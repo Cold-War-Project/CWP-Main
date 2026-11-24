@@ -1,7 +1,7 @@
 """Urban Center funding (economy rebuild phase 2; FP 9.2-9.3, build spec 5.3).
 
 Writes common/production_method_groups/cwp_econ_urban_center.txt and common/production_methods/cwp_econ_urban_center.txt
-and prints the loc lines. Funding PMs 0-200% in 25% steps per service: input 0.25 x step per Urban Center level, no
+and prints the loc lines. Funding PMs 0-200% in 25% steps per service: input 0.25 x step index (0 to 2 units) per Urban Center level, no
 modifiers (outcomes come from the monthly script, phase 4). Law ranges by disallowing_laws (unlocking_laws lists are
 'required laws'). A small administration staff on every level (V3: a building with no jobs buys nothing, and a save
 with one crashes on reload). Rerunnable. Usage: python gen_urban_center.py --mod <mod root>
@@ -9,7 +9,7 @@ with one crashes on reload). Rerunnable. Usage: python gen_urban_center.py --mod
 import argparse, os
 
 STEPS = [0, 25, 50, 75, 100, 125, 150, 175, 200]
-INPUT_PER_STEP = 0.25          # units per level at 100% (build spec 5.3)
+INPUT_PER_STEP = 1.0           # units per level at 100%: FP 9.2 '0.25 x step (0 to 2 units)', step = index 0-8
 ADMIN_CLERKS = 5               # [default] per level; the Urban Center has about 100x its old levels (C13)
 SERVICES = {
     # service: (pmg, icon, {law: (lo, hi)})
@@ -30,6 +30,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--mod', required=True); a = ap.parse_args()
     pmg = [HEAD, 'pmg_urban_center_administration = {\n\ttexture = "gfx/interface/icons/generic_icons/mixed_icon_base.dds"\n\tproduction_methods = {\n\t\tpm_urban_center_administration\n\t}\n}\n']
     pm = [HEAD, 'pm_urban_center_administration = {\n\ttexture = "gfx/interface/icons/production_method_icons/government_run.dds"\n'
+          '\tcity_lights_color_index = 0\t# was on the amenities PMs (now building_retail); must match city_graphics_data.settings\n'
           '\tbuilding_modifiers = {\n\t\tlevel_scaled = {\n\t\t\tbuilding_employment_clerks_add = %d\n\t\t}\n\t}\n}\n' % ADMIN_CLERKS]
     loc = [' pmg_urban_center_administration: "Administration"', ' pm_urban_center_administration: "Public Service Administration"']
     for svc, (g, icon, laws) in SERVICES.items():
