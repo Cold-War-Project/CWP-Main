@@ -13,10 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FOLDERS = ['common/history/buildings', 'map_data/state_regions']
 
-import conv_mines, conv_urban_center
+import conv_mines, conv_urban_center, gen_providers
 STEPS = [
     ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
     ('urban_center', conv_urban_center.run),   # phase 2: Urban Center retail jobs and deposits to building_retail
+    ('providers', gen_providers.run),   # phase 3: 1946 hospitals, schools and police stations from demand (C6)
 ]
 
 def export(mod, commit, dest):
