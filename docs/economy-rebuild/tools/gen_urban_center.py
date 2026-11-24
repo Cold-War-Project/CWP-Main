@@ -9,7 +9,9 @@ with one crashes on reload). Rerunnable. Usage: python gen_urban_center.py --mod
 import argparse, os
 
 STEPS = [0, 25, 50, 75, 100, 125, 150, 175, 200]
-INPUT_PER_STEP = 1.0           # units per level at 100%: FP 9.2 '0.25 x step (0 to 2 units)', step = index 0-8
+INPUT_PER_STEP = 0.1           # units per level at 100% [default 2026-11-24]. FP 9.2 has 1.0 ('0.25 x step index, 0 to 2 units'),
+                               # which cost the UK about 80% of GDP at the x100 level counts; 0.1 gives about 8%, near the real
+                               # 1950 share for health, education and police (6-7%). Calibrated in phase 12
 ADMIN_CLERKS = 5               # [default] per level; the Urban Center has about 100x its old levels (C13)
 SERVICES = {
     # service: (pmg, icon, {law: (lo, hi)})
