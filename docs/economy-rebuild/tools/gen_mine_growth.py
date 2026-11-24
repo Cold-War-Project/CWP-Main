@@ -163,6 +163,9 @@ cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey 
 		set_variable = {{ name = cwp_mine_survey_started_{g} }}
 		set_variable = {{ name = cwp_mine_survey_running_{g} months = cwp_mine_param_survey_months }}
 		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}	# one survey per state per 5 years, from its start
+		owner = {{	# the state leaves the journal entry's list at once, not at the next weekly refresh
+			if = {{ limit = {{ is_ai = no }} cwp_mine_refresh_survey_list = yes }}
+		}}
 	}}
 }}
 
