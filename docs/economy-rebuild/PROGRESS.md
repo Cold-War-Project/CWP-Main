@@ -8,8 +8,8 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 
 | Phase | Work | Status | Completed at commit | Notes |
 |---|---|---|---|---|
-| 0 | Plan folder committed; reference for 1.15.2; inventory incl. vanilla references; history chain driver; `tools/econ_bench` extended and baseline requested; the eight architecture tests | not started | | |
-| 1 | Mining | not started | | |
+| 0 | Plan folder committed; reference for 1.15.2; inventory incl. vanilla references; history chain driver; `tools/econ_bench` extended and baseline requested; the eight architecture tests | in progress | | Plan committed `16f95f818`. No Forge tools in the 2026-11-24 session (Windows): launches and runs wait for the user |
+| 1 | Mining | in progress | | Mines, PMGs, PMs, goods done (`5bcf355db`); conversions, laws, script next |
 | 2 | Core foundations | not started | | |
 | 3 | Providers, the university, the barracks and administration security PMG | not started | | |
 | 4 | Scripted passes | not started | | |
@@ -42,7 +42,7 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 
 | # | Result | Date, game version | Fallback taken |
 |---|---|---|---|
-| V0 | | | |
+| V0 | Pending a launch. The game here is 1.15.2; the reference was built from 1.15.1 `script_docs` (15 Nov). `docs/agents/areas/vanilla-updates.md` lists the 1.15.2 changes: law groups, subject types, single-party state, regime change, two on_actions, an alert, one conscription modifier. None touches a name the economy rebuild uses, so building continues on the 1.15.1 reference | 2026-11-24, 1.15.2 | – |
 | V1 | | | |
 | V2 | | | |
 | V3 | | | |
@@ -64,6 +64,12 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 
 V13 is void (round 8, R8-3).
 
+Added by the build:
+
+| # | Item | Result | Fallback |
+|---|---|---|---|
+| V8b | `goods_output_<good>_mult = -1` in a PM's `building_modifiers.unscaled` zeroes that output. Used by the precious metals mine's Output PMG: extraction makes both `gold` and `precious_metals`, `pm_bullion_for_reserves` cancels `precious_metals`, `pm_refined_metals_for_market` cancels `gold`. The modifier types exist (vanilla uses `goods_output_fruit_mult` in harvest conditions); no vanilla PM uses one | Pending a launch: build a precious metals mine, switch the Output PM, read the building's output | Extraction PMs carry `building_throughput_add` by tier and the Output PMs carry the goods output |
+
 ## History chain
 
 Pristine commit (history and state regions): not set.
@@ -80,6 +86,14 @@ Pristine commit (history and state regions): not set.
 
 | Date | Phase | Choice | Why | Where it is recorded in the spec or FP |
 |---|---|---|---|---|
+| 2026-11-24 | 1 | Extraction tiers and techs: artisanal (none), mechanized `industrial_shaft_mining`, open pit `bucket_wheel_excavators`, block caving `tunnel_boring`, automated `programmable_industrial_robots`. `deep_subterranean_mining` unlocks no PM; it counts in the deposit-growth technology factor | Spec 5.4 has five PMs for four existing techs plus one new; FP 21.3 lists the four techs for the factor | `tools/gen_mines.py` TIERS |
+| 2026-11-24 | 1 | Ore processing techs: gravity concentration `industrial_metallurgy`; pelletising `oxygen_steelmaking_process`; flotation and SX-EW `inorganic_synthesis`; heap leaching `advanced_chemical_synthesis`; beneficiation `intensive_fertilizer`; coal washing `mechanical_process_control`; advanced separation `computerized_heavy_industrial_processes`. Rare earths and uranium get no group step | Plan gives decades, not techs | `gen_mines.py` PROC, GROUP_STEP |
+| 2026-11-24 | 1 | Output by tier: index 1, 2, 3, 5.3, 12 of a group base B (FP 20.2); ore processing adds 0.6, 1.0, 1.5 B. B from the 1946 model, supply 1.05 x converted demand: ferro-alloys 22.8, non-ferrous 12.3, industrial minerals 17.3; precious metals 15 gold (keeps today's 8,520 gold a week of mint income), precious_metals at equal value (x100/120). Coal's processing base 25 keeps 1946 coal supply | FP 22.4 | `gen_mines.py` |
+| 2026-11-24 | 1 | Jobs per level at tiers 1-4: ferro-alloy 4,500, non-ferrous 3,000, precious metals 6,000, industrial minerals 3,500, split by FP 20.2's shares; automated 73% of that. Ore processing adds jobs (gravity +200 machinists, group step +300 engineers, advanced +400 engineers) instead of swapping them, so no pop type can go negative (the old coal PMs could: mechanized 600 machinists, bulk explosives -1,000) | Close to today's jobs per level (iron 4,750, copper/lead/bauxite about 2,700, gold 6,900, sulfur 3,600) | `gen_mines.py` NEW |
+| 2026-11-24 | 1 | Automated mining uses `computers` 5; `digital_services` is added in phase 5 when the good exists | The good does not exist before phase 5 | `gen_mines.py` TIERS; phase 5 TODO |
+| 2026-11-24 | 1 | No environmental law group exists. `law_regulatory_bodies` disallows Unregulated; `law_worker_protections` disallows Unregulated and Basic Safety. Tailings management unlocks with `clean_air_measures`, full reclamation with `urban_ecology`. Unregulated adds `state_mortality_mult` 0.0005 per level | Spec 5.4 says to ask if none exist; reversible, so decided under CLAUDE.md section 2 | `gen_mines.py` ENV |
+| 2026-11-24 | 1 | New goods: `ferroalloys` (iron icon), `nonferrous_metals` (copper icon, traded quantity 9), `precious_metals` (jewelry icon, traded quantity 3), `industrial_minerals` (phosphorus icon). Rare earths cost 40 to 60, traded quantity 10 to 7. Icons reused until art exists | Spec 5.1 | `common/goods/00_goods.txt` |
+| 2026-11-24 | 1 | Precious metals from silver and platinum regions, and phosphate and potash regions for industrial minerals (FP 24.3 step 3, "from the resource design source"), are not added: no such source is in the repo. Caps come from gold and sulphur only | The source was not imported | Revisit in phase 7a (fertiliser needs phosphate) |
 
 ## Open questions for the user
 
@@ -111,4 +125,5 @@ None yet.
 
 | Date | Done | Next |
 |---|---|---|
+| 2026-11-24 | Session 1 (Windows, no Forge tools). Plan committed (`16f95f818`). Phase 0: V0 assessed; inventory handed to a sub-agent (`docs/economy-rebuild/inventory/phase0-inventory.md`). Phase 1: `tools/gen_mines.py` written and run; goods, modifier types, text icons and text added (`5bcf355db`) | History and state-region conversion (`conv_mines`), input conversion, references, laws, script |
 | 2026-11-24 | Plan imported; instructions (`CLAUDE.md`), kickoff prompt and this file written; round 10 recorded in the spec (§2.3, §8, §9) and the FP (§44, Appendix C.5): Module A built, optional modules Housing and Informal Economy, removals approved including the three institutions, the offline calibration ignored. A first draft of the instructions was reviewed independently; the round 10 corrections were made after that review | Phase 0, starting with committing this folder |
