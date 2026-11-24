@@ -99,7 +99,7 @@ cwp_mine_amount_{g} = {{
 	min = 2
 }}
 
-cwp_mine_survey_cost_{g} = {{	# FP 21.5 / 21.7: 5,000 + 1,000 per cap level, at least as for a 10-level deposit
+cwp_mine_survey_cost_{g} = {{	# FP 21.5 / 21.7: 5,000 + 1,000 per built level (equal to the cap when the deposit is full), at least as for 10 levels
 	value = 10
 	if = {{ limit = {{ has_building = {b} }} value = {lvl} max = 1000 min = 10 }}
 	multiply = cwp_mine_param_survey_cost_per_level
@@ -156,7 +156,7 @@ cwp_mine_yearly_{g} = {{	# state scope, yearly: FP 21.2
 }}
 
 cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey button (scripted GUI) or the AI pulse
-	custom_tooltip = cwp_mine_survey_start_tt
+	custom_tooltip = cwp_mine_survey_start_{g}_tt
 	set_local_variable = {{ name = cwp_mine_survey_cost value = cwp_mine_survey_cost_{g} }}
 	owner = {{ add_treasury = {{ value = 0 subtract = local_var:cwp_mine_survey_cost }} }}
 	hidden_effect = {{
@@ -204,6 +204,7 @@ def triggers(g, b, name):
     return f"""
 cwp_mine_survey_possible_{g} = {{	# state scope: a survey of this type makes sense here (shown in the journal entry)
 	NOT = {{ has_variable = cwp_mine_survey_started_{g} }}
+	NOT = {{ has_variable = cwp_mine_survey_cooldown }}	# states on cooldown leave the list, so a shown button can only fail on money
 	OR = {{
 		AND = {{	# FP 21.5: deposit full or within 10% of full
 			has_building = {b}
@@ -222,10 +223,6 @@ cwp_mine_survey_possible_{g} = {{	# state scope: a survey of this type makes sen
 cwp_mine_survey_allowed_{g} = {{	# state scope: the survey can start now
 	cwp_mine_survey_possible_{g} = yes
 	custom_tooltip = {{
-		text = cwp_mine_survey_cooldown_tt
-		NOT = {{ has_variable = cwp_mine_survey_cooldown }}
-	}}
-	custom_tooltip = {{
 		text = cwp_mine_survey_money_tt
 		cwp_mine_survey_margin_{g} >= 0
 	}}
@@ -243,8 +240,14 @@ def sgui(g, b, name):
     return f"""
 cwp_mine_survey_{g}_sgui = {{
 	scope = state
-	is_shown = {{ cwp_mine_survey_possible_{g} = yes }}
-	is_valid = {{ cwp_mine_survey_allowed_{g} = yes }}
+	is_shown = {{
+		owner ?= {{ has_journal_entry = je_cwp_geological_surveys }}	# guards a state lost since the weekly list refresh
+		cwp_mine_survey_possible_{g} = yes
+	}}
+	is_valid = {{
+		owner ?= {{ has_journal_entry = je_cwp_geological_surveys }}
+		cwp_mine_survey_allowed_{g} = yes
+	}}
 	effect = {{ cwp_mine_start_survey_{g} = yes }}
 }}
 """
@@ -277,12 +280,17 @@ ICONS = {'ferroalloy': 'iron', 'nonferrous': 'copper', 'precious_metals': 'jewel
 JE_LOC = [
     '',
     ' je_cwp_geological_surveys: "Geological Surveys"',
-    ' je_cwp_geological_surveys_reason: "Our geological service can search a state for one kind of mineral at a time. Where a deposit is already fully worked, a survey may extend it; where the region\'s geology looks promising, it may find minerals that have never been mined there. Each survey takes a year and is paid from our treasury, and a state can start only one survey every five years."',
-    ' je_cwp_geological_surveys_goal: "Survey states where a deposit is fully used, or where the region\'s geology suggests minerals not yet mined. The list shows only states where a survey is possible."',
-    ' cwp_mine_survey_start_tt: "Geologists and drilling crews search this state for a year. A fully used deposit may be extended; where no deposit of this kind exists, one may be found."',
-    ' cwp_mine_survey_cooldown_tt: "No survey has started in this state in the last five years"',
+    # country voice, situation and stakes; durations and costs are on the buttons (je-gui-purposes 3, review finding 9)
+    ' je_cwp_geological_surveys_reason: "Our known mineral reserves are not fixed. Where a deposit is already fully worked, our geological service may find its extensions; where the geology of a region looks promising, it may find ores that have never been mined there. Prospecting is costly and slow, and it pays best when prices are high."',
+    ' cwp_mine_survey_list_header: "States where a survey is possible"',
     ' cwp_mine_survey_money_tt: "Our reserves cover the cost of the survey"',
 ]
+for _g, _b, _good, _n in GROUPS:
+    JE_LOC += [
+        f' cwp_mine_survey_start_{_g}_tt: "Geologists and drilling crews search this state for {_n.lower()} for a year. A fully used deposit may be extended; where none is mined yet, one may be found."',
+        f' cwp_mine_survey_{_g}_button_tt: "#T Geological Survey: {_n}#!\\nCost: @money![State.MakeScope.ScriptValue(\'cwp_mine_survey_cost_{_g}\')|0], paid now from our reserves. The survey takes a year, and no other survey can start in this state for five years.[AddLocalizationIf(Not(GetScriptedGui(\'cwp_mine_survey_{_g}_sgui\').IsValid( GuiScope.SetRoot( State.MakeScope ).End )), \'cwp_mine_survey_no_money_line\')]"',
+    ]
+JE_LOC += [' cwp_mine_survey_no_money_line: "\\n#N Our reserves do not cover the cost.#!"']
 
 def extra_files(files):
     files['common/scripted_triggers/cwp_mine_triggers.txt'] = HEAD + ''.join(triggers(g, b, n) for g, b, good, n in GROUPS) + (
@@ -301,20 +309,33 @@ cwp_mine_refresh_survey_list = {	# country scope: the states the Geological Surv
 	}
 }
 
-cwp_mine_ai_surveys = {	# country scope, monthly for AI countries: FP 21.5 / 21.7 rules; at most one survey per mine type a month
-""" + ''.join(f"""	random_scope_state = {{
-		limit = {{ cwp_mine_survey_allowed_{g} = yes cwp_mine_ai_wants_survey_{g} = yes }}
-		cwp_mine_start_survey_{g} = yes
+cwp_mine_ai_surveys = {	# country scope, monthly for AI countries: FP 21.5 / 21.7 price rules; at most one survey a month,
+						# and only when the reserves would still hold the cost again afterwards
+""" + ''.join(f"""	if = {{
+		limit = {{
+			NOT = {{ has_variable = cwp_mine_ai_surveyed_this_month }}
+			any_scope_state = {{ cwp_mine_survey_allowed_{g} = yes cwp_mine_ai_wants_survey_{g} = yes cwp_mine_survey_margin_{g} >= cwp_mine_survey_cost_{g} }}
+		}}
+		random_scope_state = {{
+			limit = {{ cwp_mine_survey_allowed_{g} = yes cwp_mine_ai_wants_survey_{g} = yes cwp_mine_survey_margin_{g} >= cwp_mine_survey_cost_{g} }}
+			cwp_mine_start_survey_{g} = yes
+		}}
+		set_variable = {{ name = cwp_mine_ai_surveyed_this_month days = 25 }}
 	}}
 """ for g, *_ in GROUPS) + '}\n'
     files['common/journal_entries/cwp_mine_journal_entries.txt'] = HEAD + """
 je_cwp_geological_surveys = {
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs	# country context (review finding 1)
 
 	widget = {
 		gui = "gui/journal_entry_widgets/cwp_mine_widgets.gui"
 		name = "widget_je_cwp_geological_surveys"
 		container = "custom_widget_container_3"
+	}
+
+	activation_description = {
+		always = yes
 	}
 
 	is_shown_when_inactive = {
@@ -331,7 +352,10 @@ je_cwp_geological_surveys = {
 
 	on_weekly_pulse = {
 		effect = {
-			cwp_mine_refresh_survey_list = yes
+			if = {
+				limit = { is_ai = no }	# only the player's widget reads the list
+				cwp_mine_refresh_survey_list = yes
+			}
 		}
 	}
 
@@ -354,7 +378,7 @@ je_cwp_geological_surveys = {
 				visible = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )]"
 				enabled = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsValid( GuiScope.SetRoot( State.MakeScope ).End )]"
 				onclick = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').Execute( GuiScope.SetRoot( State.MakeScope ).End )]"
-				tooltip = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').ExecuteTooltip( GuiScope.SetRoot( State.MakeScope ).End )]"
+				tooltip = "cwp_mine_survey_{g}_button_tt"
 
 				blockoverride "icon" {{
 					texture = "gfx/interface/icons/goods_icons/{ICONS[g]}.dds"
@@ -378,7 +402,7 @@ types cwp_mine_widget_types
 			spacing = 6
 
 			textbox = {
-				size = { 200 36 }
+				size = { 190 36 }
 				text = "[State.GetName]"
 				align = left|nobaseline
 				elide = right
@@ -392,8 +416,28 @@ types cwp_mine_widget_types
 flowcontainer = {
 	name = "widget_je_cwp_geological_surveys"
 	direction = vertical
+	ignoreinvisible = yes
+
+	section_header_button = {	# collapsible, as vanilla's daimyo list (ep2_japan_widgets.gui); starts collapsed
+		blockoverride "layout" {
+			size = { 520 38 }
+		}
+		blockoverride "left_text" {
+			text = "cwp_mine_survey_list_header"
+		}
+		blockoverride "onclick" {
+			onclick = "[GetVariableSystem.Toggle('cwp_mine_survey_list_toggle')]"
+		}
+		blockoverride "onclick_showmore" {
+			visible = "[Not(GetVariableSystem.Exists('cwp_mine_survey_list_toggle'))]"
+		}
+		blockoverride "onclick_showless" {
+			visible = "[GetVariableSystem.Exists('cwp_mine_survey_list_toggle')]"
+		}
+	}
 
 	fixedgridbox = {
+		visible = "[GetVariableSystem.Exists('cwp_mine_survey_list_toggle')]"
 		datamodel = "[JournalEntry.GetCountry.MakeScope.GetList('cwp_mine_survey_states')]"
 		addcolumn = 500
 		addrow = 42
