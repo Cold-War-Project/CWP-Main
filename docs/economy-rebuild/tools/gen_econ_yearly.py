@@ -176,9 +176,9 @@ def main():
         e.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_modifier = cwp_econ_stage_{k}\n\t\t\tNOT = {{ var:cwp_econ_stage = {num[k]} }}\n\t\t}}\n\t\tremove_modifier = cwp_econ_stage_{k}\n\t}}\n'
                  f'\tif = {{\n\t\tlimit = {{\n\t\t\tvar:cwp_econ_stage = {num[k]}\n\t\t\tNOT = {{ has_modifier = cwp_econ_stage_{k} }}\n\t\t}}\n\t\tadd_modifier = cwp_econ_stage_{k}\n\t}}\n')
     e.append('}\n')
-    # measurement for the group-value calibration (spec C13: 1946 Y ~ X). Console: effect cwp_econ_debug_measure_urbanization = yes
+    # measurement for the group-value calibration (spec C13: 1946 Y ~ X). Console: event cwp_econ_debug.1
     # One line per incorporated state in game.log: CWP_URB;<state>;<country>;X (script, unsmoothed);Y (engine);Urban Center levels
-    e.append('\n# Console: effect cwp_econ_debug_measure_urbanization = yes (writes CWP_URB lines to game.log; phase 4 calibration)\n'
+    e.append('\n# Run from the console with: event cwp_econ_debug.1 (writes CWP_URB lines to game.log; phase 4 calibration)\n'
              'cwp_econ_debug_measure_urbanization = {\n\tevery_country = {\n\t\tevery_scope_state = {\n'
              '\t\t\tlimit = { is_incorporated = yes }\n'
              "\t\t\tdebug_log = \"CWP_URB;[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetNameNoFormatting];"
@@ -186,6 +186,11 @@ def main():
              "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_uc_levels')|0]\"\n"
              '\t\t}\n\t}\n}\n')
     w('common/scripted_effects/cwp_econ_yearly_effects.txt', ''.join(e))
+    # the console cannot run a scripted effect by name; a hidden event fired with 'event cwp_econ_debug.1' can
+    w('events/cwp_econ_debug_events.txt', HEAD + 'namespace = cwp_econ_debug\n\n'
+      '# Console: event cwp_econ_debug.1  (writes CWP_URB lines to game.log for every incorporated state; phase 4 calibration)\n'
+      'cwp_econ_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n'
+      '\timmediate = {\n\t\tcwp_econ_debug_measure_urbanization = yes\n\t}\n}\n')
     w('common/on_actions/cwp_econ_yearly_on_actions.txt', HEAD + '# Economy rebuild phase 4: yearly passes (FP 4.4)\n\n'
       'on_yearly_pulse_state = { on_actions = { cwp_econ_on_yearly_state } }\non_yearly_pulse_country = { on_actions = { cwp_econ_on_yearly_country } }\n\n'
       'cwp_econ_on_yearly_state = {\n\teffect = {\n\t\tcwp_econ_yearly_state = yes\n\t}\n}\n\n'
