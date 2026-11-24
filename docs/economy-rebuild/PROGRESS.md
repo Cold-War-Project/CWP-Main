@@ -133,6 +133,7 @@ Run: `python docs/economy-rebuild/tools/chain.py --mod . --pristine 16f95f818` f
 | 2026-11-24 | 3 | `bg_public_services` urbanization 500 (spec 5.2: 2,000) and infrastructure 0.5 per level: at 2,000 each provider level adds 20 Urban Center levels that buy more services (loop gain 0.44-0.89); at 500 the gain is about a quarter. gen_providers counts the loop when it sizes 1946 providers | Phase 3 review finding 2 | phase 4 |
 | 2026-11-24 | 3 | Police constables are laborers, not soldiers (soldiers are a military pop type); provider construction cost high (FP 10.1); Police Automation has 4 PMs like the others (spec 5.3 says 3); General Research +1 innovation per level (was 2: it doubled 1946 university innovation); the security duties carry `ai_value` 0 and their off PMs 1000 | Phase 3 review findings 4, 5, 7, 9 | V18-type check in the run |
 | 2026-11-24 | 3 | Universities no longer give education access (was +2% to +10% per level by PM): Schools represent the education system, and from phase 4 education access comes from the education framework, scaled by the state's school supply (coverage), funding and reach. Until phase 4 nothing gives education access | **User's decision 2026-11-24** | phase 4 |
+| 2026-11-24 | 4 | The rule 'no more than two phases ahead of an unreturned checkpoint' (CLAUDE.md 5.1) is waived: phase 4 starts while phase 1's observer checkpoint (Forge) has not run | **User's decision 2026-11-24** | – |
 
 ## Open questions for the user
 
