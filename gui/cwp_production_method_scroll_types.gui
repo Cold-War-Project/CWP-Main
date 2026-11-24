@@ -1,0 +1,182 @@
+﻿# Cold War Project economy rebuild: horizontally scrolling production method strips for the Buildings list
+# (gui/building_browser_panel.gui), used for buildings with more than four production method groups so the
+# fifth and sixth groups do not run under the row buttons. Modelled on the Multi-line Production Methods
+# Framework (Steam Workshop 3029908567, MPM_custom_types.gui), whose scroll area and scrollbar this follows.
+
+types cwp_production_method_scroll_types
+{
+	type cwp_pms_scrollarea_base = container {
+		scrollarea = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			block "scrollarea_size" {
+				size = { 200 60 }
+			}
+
+			scrollbarpolicy_vertical = always_off
+
+			scrollbar_horizontal = {
+				scrollbar = {
+					name = "horizontal_scrollbar"
+					wheelstep = 60
+					direction = horizontal
+
+					block "scrollbar_size" {
+						size = { 8 8 }
+					}
+
+					track = {
+						button = {
+							texture = "gfx/interface/scrollbars/scrollbar_track_horizontal.dds"
+							spriteType = Corneredtiled
+							gfxtype = buttongfx
+							spriteborder = { 3 0 }
+							effectname = "NoHighlight"
+							intersectionmask = yes
+
+							block "track_size" {
+								size = { 8 4 }
+							}
+						}
+					}
+
+					slider = {
+						button = {
+							name = sliderbutton
+							texture = "gfx/interface/scrollbars/scrollbar_slider_horizontal.dds"
+							gfxtype = framedbuttongfx
+							effectname = "NoHighlight"
+							upframe = 1
+							overframe = 2
+							downframe = 2
+							intersectionmask = yes
+
+							block "slider_size" {
+								framesize = { 40 6 }
+							}
+						}
+					}
+
+					# the framework notes that removing these two crashes the game
+					dec_button = {
+						button = {
+						}
+					}
+
+					inc_button = {
+						button = {
+						}
+					}
+				}
+			}
+
+			scrollwidget = {
+				flowcontainer = {
+					block "scroll_datamodel" {}
+					spacing = 2
+					margin_top = 2
+
+					item = {
+						widget = {
+							block "item_widget" {}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# one building's production method groups (the building rows)
+	type cwp_pms_area_building = cwp_pms_scrollarea_base {
+		blockoverride "scroll_datamodel" {
+			datamodel = "[Building.AccessProductionMethodGroups]"
+		}
+
+		blockoverride "item_widget" {
+			size = { 50 50 }
+			datacontext = "[Building.AccessProductionMethod(ProductionMethodGroup.Self)]"
+			datacontext = "[ProductionMethod]"
+			datacontext = "[Building]"
+			datacontext = "[ProductionMethodGroup]"
+			using = tooltip_above
+			tooltip = "CHANGE_FROM_CURRENT_PRODUCTION_METHOD_TOOLTIP"
+
+			button = {
+				visible = "[NotEqualTo_int32( GetDataModelSize( ProductionMethodGroup.AccessBuildingProductionMethods( Building.Self ) ), '(int32)1' )]"
+				using = expand_button_bg_dropdown
+				size = { 100% 100% }
+				enabled = "[Building.IsOwner( GetPlayer.Self )]"
+				onclick = "[RightClickMenuManager.ToggleSwitchProductionMethodMenu(Building.AccessSelf, ProductionMethodGroup.AccessSelf, PdxGuiWidget.AccessSelf)]"
+			}
+
+			icon = {
+				size = { 40 40 }
+				parentanchor = center
+				texture = "[ProductionMethod.GetTexture]"
+			}
+		}
+	}
+
+	# a building type's production method groups, for bulk changes (the building type rows)
+	type cwp_pms_area_building_type = cwp_pms_scrollarea_base {
+		blockoverride "scroll_datamodel" {
+			datamodel = "[BuildingBrowserBuildingTypeItem.GetBuildingType.AccessProductionMethodGroups]"
+		}
+
+		blockoverride "item_widget" {
+			size = { 50 50 }
+			tooltip = "BUILDING_TYPE_BULK_CHANGE_TOOLTIP"
+			using = tooltip_above
+
+			button = {
+				visible = "[NotEqualTo_int32( GetDataModelSize( ProductionMethodGroup.AccessCountryProductionMethods( GetPlayer.Self ) ), '(int32)1' )]"
+				distribute_visual_state = no
+				inherit_visual_state = no
+				using = expand_button_bg_dropdown
+				size = { 100% 100% }
+				onclick = "[BuildingBrowserBuildingTypeItem.ToggleSwitchProductionMethodMenu( ProductionMethodGroup.AccessSelf, PdxGuiWidget.AccessSelf)]"
+				enabled = "[Not(IsDataModelEmpty(BuildingBrowserBuildingTypeItem.GetBuildingsInCountry))]"
+			}
+
+			icon = {
+				visible = "[BuildingBrowserBuildingTypeItem.HasAllSameProductionMethod( ProductionMethodGroup.Self )]"
+				size = { 40 40 }
+				parentanchor = center
+				texture = "[BuildingBrowserBuildingTypeItem.GetAllSameProductionMethodTexture( ProductionMethodGroup.Self )]"
+			}
+
+			icon = {
+				visible = "[Not( BuildingBrowserBuildingTypeItem.HasAllSameProductionMethod( ProductionMethodGroup.Self ) )]"
+				size = { 35 35 }
+				parentanchor = center
+				texture = "[ProductionMethodGroup.GetMixedIcon]"
+			}
+
+			has_new_pm_icon = {
+				position = { -2 2 }
+				parentanchor = bottom|left
+				blockoverride "visible" {
+					visible = "[And(GetPlayer.HasNewProductionMethodInGroup( ProductionMethodGroup.Self ), Not(IsDataModelEmpty(BuildingBrowserBuildingTypeItem.GetBuildingsInCountry)))]"
+				}
+			}
+
+			textbox = {
+				raw_text = "#bold [ProductionMethodGroup.GetNumAvailableOptionsForBuildingType(BuildingBrowserBuildingTypeItem.GetBuildingType.AccessSelf)]#!"
+				parentanchor = top|right
+				position = { -5 0 }
+				autoresize = yes
+				align = right|nobaseline
+				visible = "[GreaterThan_int32( ProductionMethodGroup.GetNumAvailableOptionsForBuildingType(BuildingBrowserBuildingTypeItem.GetBuildingType.AccessSelf), '(int32)1')]"
+				tooltip = "PRODUCTION_METHOD_OPTIONS_BULK"
+				using = tooltip_above
+				using = fontsize_small
+
+				background = {
+					using = default_background
+					margin = { 8 4 }
+				}
+			}
+		}
+	}
+}
