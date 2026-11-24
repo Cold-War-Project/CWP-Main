@@ -9,7 +9,7 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 | Phase | Work | Status | Completed at commit | Notes |
 |---|---|---|---|---|
 | 0 | Plan folder committed; reference for 1.15.2; inventory incl. vanilla references; history chain driver; `tools/econ_bench` extended and baseline requested; the eight architecture tests | in progress | | Plan committed `16f95f818`. No Forge tools in the 2026-11-24 session (Windows): launches and runs wait for the user |
-| 1 | Mining | in progress | | Mines, PMGs, PMs, goods done (`5bcf355db`); conversions, laws, script next |
+| 1 | Mining | built | | All of spec 8 phase 1 built (`5bcf355db`..`c54f62722`): goods, groups, mines, PMs, history and state-region conversion, equal-value inputs, references, removals, Mining Royalties, deposit growth and survey decrees, sulphur by-product. Static checks clean. Not launched (no game in this session); independent review running. Urbanization table rows for the new goods (FP 24.3 step 6) are made in phase 4, where the table is built |
 | 2 | Core foundations | not started | | |
 | 3 | Providers, the university, the barracks and administration security PMG | not started | | |
 | 4 | Scripted passes | not started | | |
@@ -125,9 +125,19 @@ For the three institutions, also list what their removal takes away that the new
 | 1 | `common/scripted_triggers/00_scripted_triggers.txt`, `00_victoria_scripted_triggers.txt`, `cwp_gfx_route_graphics_triggers.txt`, `common/scripted_effects/cwp_ai_effects.txt`, `common/ai_strategies/01_admin_strategies.txt`, `common/treaty_articles/13_goods_transfer.txt` and its `zz_vanilla_` file, `common/customizable_localization/99_fr_custom_loc.txt`, `common/journal_entries/06_economic_regeneration.txt`, `common/scripted_buttons/08_tsarpoints_buttons.txt`, `events/decree_events_02.txt`, `events/test_events.txt`, `gfx/map/city_data/city_types/*_mine.txt`, `gfx/map/spline_network/route_graphics/cwp_railroad_vehicles.txt` | Old mine and goods keys renamed by `conv_refs.py --set mining`, exact duplicates dropped |
 | 1 | `common/ship_types/*`, `common/ship_modifications/*`, `common/mobilization_options/cwp_mobilization_options.txt` | Old goods inputs converted at equal value by `conv_inputs.py` |
 
+## Launches needed
+
+This session had no Forge tools. Each item: what to run, what to look for.
+
+1. **Phase 1 load test.** Debug launch of `full-economy-rebuild` at `c54f62722` or later; start a 1946 game; read `error.log` oldest first. Expect new lines only from `law_events.5` (Q1). Any line naming `ferroalloy`, `nonferrous`, `precious_metals`, `industrial_minerals`, `cwp_mine_`, `decree_cwp_mine_`, `lawgroup_mining_policy` or the terrain `mining` entry is a phase 1 bug.
+2. **V8b.** In that game, open a precious metals mine (South Africa, Witwatersrand): with Bullion for Reserves it outputs gold only; switch to Refined Metals for Market: precious metals only.
+3. **V0.** In debug mode run the console command `script_docs`, then `python Claude-Vic3-Modding-Guide/tools/build_reference.py` to rebuild the reference for 1.15.2.
+4. **Phase 0 architecture tests** V1, V2, V3, V7, V17, V18, V19: each needs a throwaway test on a scratch branch (spec 4.2; CLAUDE.md 5.6). Not yet written.
+5. **Deposit growth smoke test.** Console: fill a mine to its cap and advance years; a toast "New ... deposits" should appear in some years. Place a Geological Survey decree; after 12 months it ends by itself and cannot be placed again in that state for 5 years.
+
 ## Untested in game
 
-Nothing built yet.
+Everything in phase 1. In particular: V8b (precious metals Output PMG); `common/terrain/zz_vanilla_terrain.txt` (terrain keyword support is [WIKI 1.13]); decrees with a script-driven lifetime; `random = { chance = <script value> }`; `set_variable` with `months = <script value>`; the yearly growth maths; `on_game_started` appended from a new file; the State Mining Company relations effect.
 
 ## Facts in player-facing text not checked against a source
 
@@ -137,5 +147,6 @@ None yet.
 
 | Date | Done | Next |
 |---|---|---|
+| 2026-11-24 | Session 1, later: phase 1 built in full (commits to `c54f62722`); inventory written (`inventory/phase0-inventory.md`); independent review of phase 1 started; Q1 raised | Fix review findings; then phase 0 tests and phase 1 launch (need the user or Forge); phase 2 work that needs no architecture test |
 | 2026-11-24 | Session 1 (Windows, no Forge tools). Plan committed (`16f95f818`). Phase 0: V0 assessed; inventory handed to a sub-agent (`docs/economy-rebuild/inventory/phase0-inventory.md`). Phase 1: `tools/gen_mines.py` written and run; goods, modifier types, text icons and text added (`5bcf355db`) | History and state-region conversion (`conv_mines`), input conversion, references, laws, script |
 | 2026-11-24 | Plan imported; instructions (`CLAUDE.md`), kickoff prompt and this file written; round 10 recorded in the spec (§2.3, §8, §9) and the FP (§44, Appendix C.5): Module A built, optional modules Housing and Informal Economy, removals approved including the three institutions, the offline calibration ignored. A first draft of the instructions was reviewed independently; the round 10 corrections were made after that review | Phase 0, starting with committing this folder |
