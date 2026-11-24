@@ -54,7 +54,7 @@ NEW = [
     dict(g='industrial_minerals', name='Industrial Minerals', good='industrial_minerals', old=['sulfur'], jobs=3500, icon='sulfur_mine'),
 ]
 KEPT = [  # extraction PMs copied verbatim; ore processing base = output that keeps 1946 supply (coal) or tier-1 output
-    dict(g='coal', name='Coal', good='coal', proc_base=25, discoverable=False),
+    dict(g='coal', name='Coal', good='coal', proc_base=17, discoverable=False),
     dict(g='rare_earth_elements', name='Rare Earth Elements', good='rare_earth_elements', proc_base=None, discoverable=True),
     dict(g='uranium', name='Uranium', good='uranium', proc_base=None, discoverable=True),
 ]
