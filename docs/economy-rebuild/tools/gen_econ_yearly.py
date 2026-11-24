@@ -52,18 +52,22 @@ PARAMS = {
     'decline_threshold': (0.9, 'decline when this year\'s employment is below this share of last year\'s (FP 16.6: a fall of more than 10%)'),
     'decline_min_jobs': (20000, 'only states with at least this many jobs in the sector a year earlier'),
     'decline_years': (5, 'years the decline modifier lasts (decaying)'),
+    'decline_warmup': (2, 'yearly pulses stored before the first comparison: the 1946 hiring settles first'),
     'stage_subsistence': (0.5, ''), 'stage_agrarian': (0.5, ''), 'stage_industrialising': (0.2, ''),
     'stage_industrial': (0.3, ''), 'stage_postindustrial': (0.5, ''), 'stage_service': (0.6, ''), 'stage_service_advanced': (0.1, ''),
 }
 STAGES = [  # key, name, modifiers, description
+    # keys keep the generator's original spelling; player text is American (docs/agents/loc-style.md)
     ('subsistence', 'Subsistence Economy', {}, 'Most workers live off their own plots.'),
-    ('agrarian', 'Agrarian Economy', {'building_group_bg_agriculture_throughput_add': 0.05, 'building_group_bg_plantations_throughput_add': 0.05},
-     'Farming employs most of the workforce.'),
-    ('industrialising', 'Industrialising Economy', {'state_construction_mult': 0.05}, 'Industry is growing and employs a fifth or more of the workforce.'),
-    ('industrial', 'Industrial Economy', {'building_group_bg_manufacturing_throughput_add': 0.05}, 'Industry is the largest sector outside farming.'),
-    ('postindustrial', 'Post-Industrial Economy', {'goods_output_professional_services_mult': 0.05}, 'Services employ more people than industry, and half the workforce.'),
+    ('agrarian', 'Agrarian Economy', {'building_group_bg_agriculture_throughput_add': 0.05, 'building_group_bg_plantations_throughput_add': 0.05,
+                                      'building_group_bg_fishing_throughput_add': 0.05},
+     'Farming employs more people than industry or services.'),
+    ('industrialising', 'Industrializing Economy', {'state_construction_mult': 0.05}, 'Industry employs a fifth or more of the workforce, and its share is growing.'),
+    ('industrial', 'Industrial Economy', {'building_group_bg_manufacturing_throughput_add': 0.05}, 'Industry employs at least as many people as services.'),
+    ('postindustrial', 'Post-Industrial Economy', {'goods_output_professional_services_mult': 0.05}, 'Services employ more people than industry.'),
     ('service', 'Service Economy', {'country_weekly_innovation_mult': 0.05}, 'Services employ most of the workforce, with a large share in finance and business services.'),
 ]
+STAGE_SECTORS = ['subsistence', 'agriculture', 'industry', 'services']   # their sum is the denominator of the shares
 
 def f(x): return ('%.5f' % x).rstrip('0').rstrip('.') if x else '0'
 
@@ -92,10 +96,6 @@ def main():
         # may not count as employed
         v.append(f'cwp_econ_sector_{s} = {{\n\tvalue = 0\n\tevery_scope_state = {{\n\t\tevery_scope_pop = {{\n\t\t\tlimit = {{\n'
                  f'\t\t\t\tOR = {{\n{cond}\t\t\t\t}}\n{exc}\t\t\t}}\n\t\t\tadd = workforce\n\t\t}}\n\t}}\n}}\n')
-    sub = ''.join(f'\t\t\t\t\tpop_employment_building_group = {g}\n' for g in descendants(a.mod, SECTORS['subsistence']))
-    v.append('cwp_econ_sector_total = {\n\tvalue = 0\n\tevery_scope_state = {\n\t\tevery_scope_pop = {\n\t\t\tlimit = {\n'
-             f'\t\t\t\tOR = {{\n\t\t\t\t\tis_employed = yes\n{sub}\t\t\t\t}}\n\t\t\t}}\n'
-             '\t\t\tadd = workforce\n\t\t}\n\t}\n}\n')
     v.append('\n# state scope: employed workforce in manufacturing and in mining (FP 16.6)\n')
     for k, g in (('manufacturing', 'bg_manufacturing'), ('mining', 'bg_mining')):
         cond = ''.join(f'\t\t\t\tpop_employment_building_group = {x}\n' for x in descendants(a.mod, [g]))
@@ -113,19 +113,35 @@ def main():
                  + ''.join(f'\t{mt} = {f(val)}\n' for mt, val in mods.items()) + '}\n\n')
     w('common/static_modifiers/cwp_econ_yearly_modifiers.txt', ''.join(m))
 
-    e = [HEAD, '# State scope (on_yearly_pulse_state): Industrial and Mining Decline (FP 16.6)\ncwp_econ_yearly_state = {\n']
+    e = [HEAD, '# State scope (on_yearly_pulse_state): Industrial and Mining Decline (FP 16.6)\ncwp_econ_yearly_state = {\n'
+         '\t# [default] no comparison over an owner change (a split or cession moves jobs away) or before the warm-up\n'
+         '\tif = {\n\t\tlimit = {\n\t\t\thas_variable = cwp_econ_decline_owner\n\t\t\tNOT = { owner = var:cwp_econ_decline_owner }\n\t\t}\n'
+         '\t\tset_variable = { name = cwp_econ_decline_pulses value = 0 }\n\t}\n'
+         '\tset_variable = { name = cwp_econ_decline_owner value = owner }\n'
+         '\tif = {\n\t\tlimit = { has_variable = cwp_econ_decline_pulses }\n\t\tchange_variable = { name = cwp_econ_decline_pulses add = 1 }\n\t}\n'
+         '\telse = {\n\t\tset_variable = { name = cwp_econ_decline_pulses value = 1 }\n\t}\n']
     for k in ('manufacturing', 'mining'):
         mod = 'cwp_econ_industrial_decline' if k == 'manufacturing' else 'cwp_econ_mining_decline'
         e.append(f'\tset_variable = {{ name = cwp_econ_{k}_jobs_now value = cwp_econ_jobs_{k} }}\n'
-                 f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_variable = cwp_econ_{k}_jobs_last\n\t\t\tvar:cwp_econ_{k}_jobs_last >= cwp_econ_param_decline_min_jobs\n'
+                 f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_variable = cwp_econ_{k}_jobs_last\n\t\t\tvar:cwp_econ_decline_pulses > cwp_econ_param_decline_warmup\n'
+                 f'\t\t\tvar:cwp_econ_{k}_jobs_last >= cwp_econ_param_decline_min_jobs\n'
                  f'\t\t\tvar:cwp_econ_{k}_jobs_now < {{ value = var:cwp_econ_{k}_jobs_last multiply = cwp_econ_param_decline_threshold }}\n'
                  f'\t\t\tNOT = {{ has_modifier = {mod} }}\n\t\t}}\n'
                  f'\t\tadd_modifier = {{ name = {mod} years = cwp_econ_param_decline_years is_decaying = yes }}\n\t}}\n'
                  f'\tset_variable = {{ name = cwp_econ_{k}_jobs_last value = var:cwp_econ_{k}_jobs_now }}\n\tremove_variable = cwp_econ_{k}_jobs_now\n')
     e.append('}\n\n# Country scope (on_yearly_pulse_country): economic stage (FP 3.1)\ncwp_econ_yearly_country = {\n'
-             '\tset_variable = { name = cwp_econ_total_jobs value = { value = cwp_econ_sector_total min = 1 } }\n')
+             '\t# [default] shares of the four sectors\' workforce: soldiers, canals and other unsectored jobs do not dilute them\n')
     for s in SECTORS:
-        e.append(f'\tset_variable = {{ name = cwp_econ_share_{s} value = {{ value = cwp_econ_sector_{s} divide = var:cwp_econ_total_jobs }} }}\n')
+        e.append(f'\tset_variable = {{ name = cwp_econ_jobs_{s} value = cwp_econ_sector_{s} }}\n')
+    e.append('\tset_variable = { name = cwp_econ_total_jobs value = { value = 0 '
+             + ' '.join(f'add = var:cwp_econ_jobs_{s}' for s in STAGE_SECTORS) + ' min = 1 } }\n')
+    for s in SECTORS:
+        e.append(f'\tset_variable = {{ name = cwp_econ_share_{s} value = {{ value = var:cwp_econ_jobs_{s} divide = var:cwp_econ_total_jobs }} }}\n'
+                 f'\tremove_variable = cwp_econ_jobs_{s}\n')
+    e.append('\t# [default] first pass: the history starts at today\'s share, so "rising" means above the first year\'s share until five are stored\n'
+             '\tif = {\n\t\tlimit = { NOT = { has_variable = cwp_econ_industry_share_y0 } }\n'
+             + ''.join(f'\t\tset_variable = {{ name = cwp_econ_industry_share_y{i} value = var:cwp_econ_share_industry }}\n' for i in range(0, 6))
+             + '\t}\n')
     e.append('\t# industry share five years ago, for "rising"\n')
     for i in range(5, 0, -1):
         e.append(f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_industry_share_y{i - 1} }}\n\t\tset_variable = {{ name = cwp_econ_industry_share_y{i} value = var:cwp_econ_industry_share_y{i - 1} }}\n\t}}\n')
@@ -138,7 +154,7 @@ def main():
         'service': 'var:cwp_econ_share_services >= cwp_econ_param_stage_service\n\t\t\tvar:cwp_econ_share_advanced >= { value = var:cwp_econ_share_services multiply = cwp_econ_param_stage_service_advanced }',
         'postindustrial': 'var:cwp_econ_share_services > var:cwp_econ_share_industry\n\t\t\tvar:cwp_econ_share_services >= cwp_econ_param_stage_postindustrial',
         'industrial': 'var:cwp_econ_share_industry >= var:cwp_econ_share_services\n\t\t\tvar:cwp_econ_share_industry >= cwp_econ_param_stage_industrial',
-        'agrarian': '{ value = var:cwp_econ_share_agriculture add = var:cwp_econ_share_subsistence } > cwp_econ_param_stage_agrarian',
+        'agrarian': 'var:cwp_econ_share_agriculture > { value = cwp_econ_param_stage_agrarian subtract = var:cwp_econ_share_subsistence }',
         'industrialising': 'var:cwp_econ_share_industry >= cwp_econ_param_stage_industrialising\n\t\t\tvar:cwp_econ_industry_rising = 1',
     }
     order = ['subsistence', 'service', 'postindustrial', 'industrial', 'industrialising', 'agrarian']
@@ -146,12 +162,16 @@ def main():
     num = {k: i + 1 for i, (k, *_) in enumerate(STAGES)}
     for i, k in enumerate(order):
         lim = conds[k]
-        if k == 'agrarian':
-            lim = 'var:cwp_econ_share_agriculture >= { value = cwp_econ_param_stage_agrarian subtract = var:cwp_econ_share_subsistence }'
         e.append(f'\t{"if" if i == 0 else "else_if"} = {{\n\t\tlimit = {{\n\t\t\t{lim}\n\t\t}}\n\t\tset_variable = {{ name = cwp_econ_stage value = {num[k]} }}\n\t}}\n')
-    e.append(f'\telse_if = {{\t# [default] fallback: the nearer of Agrarian and Industrialising\n\t\tlimit = {{ var:cwp_econ_share_industry >= var:cwp_econ_share_agriculture }}\n'
-             f'\t\tset_variable = {{ name = cwp_econ_stage value = {num["industrialising"]} }}\n\t}}\n'
-             f'\telse = {{\n\t\tset_variable = {{ name = cwp_econ_stage value = {num["agrarian"]} }}\n\t}}\n')
+    # [default] fallback: the largest sector (farming counted with subsistence); its stage's text holds in every case
+    farm = '{ value = var:cwp_econ_share_agriculture add = var:cwp_econ_share_subsistence }'
+    e.append(f'\telse_if = {{\t# fallback: services largest\n\t\tlimit = {{\n\t\t\tvar:cwp_econ_share_services > var:cwp_econ_share_industry\n'
+             f'\t\t\tvar:cwp_econ_share_services > {farm}\n\t\t}}\n'
+             f'\t\tset_variable = {{ name = cwp_econ_stage value = {num["postindustrial"]} }}\n\t}}\n'
+             f'\telse_if = {{\t# fallback: industry largest (and at least services)\n\t\tlimit = {{\n\t\t\tvar:cwp_econ_share_industry >= var:cwp_econ_share_services\n'
+             f'\t\t\tvar:cwp_econ_share_industry > {farm}\n\t\t}}\n'
+             f'\t\tset_variable = {{ name = cwp_econ_stage value = {num["industrial"]} }}\n\t}}\n'
+             f'\telse = {{\t# fallback: farming largest, or no workforce\n\t\tset_variable = {{ name = cwp_econ_stage value = {num["agrarian"]} }}\n\t}}\n')
     for k, *_ in STAGES:
         e.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_modifier = cwp_econ_stage_{k}\n\t\t\tNOT = {{ var:cwp_econ_stage = {num[k]} }}\n\t\t}}\n\t\tremove_modifier = cwp_econ_stage_{k}\n\t}}\n'
                  f'\tif = {{\n\t\tlimit = {{\n\t\t\tvar:cwp_econ_stage = {num[k]}\n\t\t\tNOT = {{ has_modifier = cwp_econ_stage_{k} }}\n\t\t}}\n\t\tadd_modifier = cwp_econ_stage_{k}\n\t}}\n')
@@ -169,12 +189,16 @@ def main():
     w('common/on_actions/cwp_econ_yearly_on_actions.txt', HEAD + '# Economy rebuild phase 4: yearly passes (FP 4.4)\n\n'
       'on_yearly_pulse_state = { on_actions = { cwp_econ_on_yearly_state } }\non_yearly_pulse_country = { on_actions = { cwp_econ_on_yearly_country } }\n\n'
       'cwp_econ_on_yearly_state = {\n\teffect = {\n\t\tcwp_econ_yearly_state = yes\n\t}\n}\n\n'
-      'cwp_econ_on_yearly_country = {\n\teffect = {\n\t\tcwp_econ_yearly_country = yes\n\t}\n}\n')
+      'cwp_econ_on_yearly_country = {\n\teffect = {\n\t\tcwp_econ_yearly_country = yes\n\t}\n}\n\n'
+      '# [default] the first stage label a month into the game (hiring has settled) and for countries that appear later\n'
+      'on_monthly_pulse_country = { on_actions = { cwp_econ_on_monthly_country_first_stage } }\n\n'
+      'cwp_econ_on_monthly_country_first_stage = {\n\ttrigger = {\n\t\tNOT = { has_variable = cwp_econ_stage }\n\t}\n'
+      '\teffect = {\n\t\tcwp_econ_yearly_country = yes\n\t}\n}\n')
     loc = ['l_english:', '', ' # Generated by docs/economy-rebuild/tools/gen_econ_yearly.py',
            ' cwp_econ_industrial_decline: "Industrial Decline"',
-           ' cwp_econ_industrial_decline_desc: "Factory employment here has fallen sharply within a year. Laid-off workers turn to radical politics and the young move away."',
+           ' cwp_econ_industrial_decline_desc: "Factory employment here has fallen sharply within a year. People here react more strongly to changes in their standard of living, and fewer workers move in from elsewhere."',
            ' cwp_econ_mining_decline: "Mining Decline"',
-           ' cwp_econ_mining_decline_desc: "Mining employment here has fallen sharply within a year. Pit closures leave communities without work and people move away."']
+           ' cwp_econ_mining_decline_desc: "Mining employment here has fallen sharply within a year. Pit closures leave communities bitter about their standard of living, and fewer workers move in from elsewhere."']
     for k, name, mods, desc in STAGES:
         loc += [f' cwp_econ_stage_{k}: "{name}"', f' cwp_econ_stage_{k}_desc: "{desc}"']
     w('localization/english/cwp/economy/cwp_econ_yearly_l_english.yml', '\n'.join(loc) + '\n')
