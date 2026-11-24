@@ -51,7 +51,18 @@ def main():
             b += '}\n'
             pm.append(b)
             loc.append(f' {k}: "{s}% {NAMES[svc]} Funding"')
-    for rel, parts in (('common/production_method_groups/cwp_econ_urban_center.txt', pmg), ('common/production_methods/cwp_econ_urban_center.txt', pm)):
+    # opening funding step at game start (phase 3 review): the step 1946 providers were sized for (gen_providers.opening_step)
+    eff = [HEAD, '# Country scope. Sets every Urban Center to the opening funding step of the country\'s law: the lowest step,\n'
+           '# or 25% where the range starts at 0 and goes higher. Called from cwp_econ_on_game_started.\n'
+           'cwp_econ_set_opening_funding = {\n']
+    for svc, (g, icon, laws) in SERVICES.items():
+        for law, (lo, hi) in laws.items():
+            step = lo if lo > 0 else (25 if hi > 0 else 0)
+            eff.append(f'\tif = {{\n\t\tlimit = {{ has_law_or_variant = law_type:{law} }}\n\t\tactivate_production_method = {{\n'
+                       f'\t\t\tbuilding_type = building_urban_center\n\t\t\tproduction_method = pm_{svc}_funding_{step:03d}\n\t\t}}\n\t}}\n')
+    eff.append('}\n')
+    for rel, parts in (('common/production_method_groups/cwp_econ_urban_center.txt', pmg), ('common/production_methods/cwp_econ_urban_center.txt', pm),
+                       ('common/scripted_effects/cwp_econ_urban_center_effects.txt', eff)):
         open(os.path.join(a.mod, rel), 'wb').write(b'\xef\xbb\xbf' + ''.join(parts).encode('utf-8'))
         print('written', rel)
     print('\n'.join(loc))

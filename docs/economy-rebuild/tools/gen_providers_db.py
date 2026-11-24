@@ -69,7 +69,7 @@ PROVIDERS = {
         mgmt=['public', 'private', 'religious']),
     'police_station': dict(
         good='public_security', name='Police Station', group='bg_police', group_name='Police', icon='public_security', jobs=1000,
-        staff={'soldiers': 500, 'officers': 100, 'clerks': 250, 'laborers': 100},
+        staff={'laborers': 600, 'officers': 100, 'clerks': 250},   # constables as laborers, not soldiers (military pops; review 3.7)
         mgmt_jobs=50,
         infra_name='Policing Infrastructure',
         infra=[
@@ -113,7 +113,7 @@ def main():
         b.append(f'\n{bk} = {{\n\tbuilding_group = {d["group"]}\n\ticon = "gfx/interface/icons/building_icons/urban_center.dds"\n'
                  f'\tcity_type = city\n\tlevels_per_mesh = 50\n\tunlocking_technologies = {{ modern_urbanism }}\n'
                  f'\tproduction_method_groups = {{\n' + ''.join(f'\t\t{x}\n' for x in pmgs) + '\t}\n'
-                 f'\trequired_construction = construction_cost_medium\n\townership_type = self\n'
+                 f'\trequired_construction = construction_cost_high\n\townership_type = self\n'
                  f'\tbackground = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"\n'
                  f'\tcan_build_government = {{\n{cond(gov)}\t}}\n\tcan_build_private = {{\n{cond(priv)}\t}}\n}}\n')
         loc += ['', f' {bk}: "{d["name"]}"', f' {bk}_lens_option: "Expand ${bk}$"', f' {d["group"]}: "{d["group_name"]}"',

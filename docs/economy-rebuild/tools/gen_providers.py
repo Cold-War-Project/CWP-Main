@@ -49,20 +49,50 @@ def country_laws(mod):
         out[tag] = laws
     return out
 
+def provider_urbanization(mod):
+    """Urban Center levels one provider level adds: bg_public_services urbanization (current file) / 100"""
+    t = read(os.path.join(mod, 'common/building_groups/00_building_groups.txt'))[0]
+    for s, o, c, k in blocks(t, 'bg_public_services'):
+        return float(re.search(r'^\s*urbanization\s*=\s*([\d.]+)', t[o + 1:c], re.M).group(1)) / 100
+    return 0.0
+
+def plan(uc, laws, ranges, prov, per_level):
+    """{(state, tag): {svc: (levels, demand)}}; the Urban Center estimate includes the providers' own urbanization,
+    iterated to a fixed point (review of phase 3, finding 2)"""
+    out = {}
+    for st, base in uc.items():
+        tag = st[1]
+        if base < 1 or tag not in laws: continue
+        lv = {}
+        for _ in range(50):
+            ucl = base + per_level * sum(v[0] for v in lv.values())
+            new = {}
+            for svc in ('healthcare', 'education', 'public_security'):
+                law = laws[tag].get(svc)
+                if not law: continue
+                lo, hi = ranges[law][1]; step = opening_step(lo, hi)
+                if not step: continue
+                d = prov[svc][1]
+                demand = ucl * gen_urban_center.INPUT_PER_STEP * step / 100
+                new[svc] = (max(1, int(math.floor(demand / d['infra'][0][3] + 0.5))), demand)
+            if new == lv: break
+            lv = new
+        out[st] = lv
+    return out
+
 def run(work, mod):
-    conv_urban_center.PRISTINE = conv_urban_center.PRISTINE   # set by chain.py
+    assert conv_urban_center.PRISTINE, 'run through chain.py (it sets the pristine commit)'
     urb, _ = conv_urban_center.estimate(mod)
     uc = {k: v for k, v in urb.items()}                       # x100 scale: Urban Center levels = pristine urbanization sum
     laws = country_laws(mod); ranges = law_ranges()
     prov = {d['good']: (key, d) for key, d in gen_providers_db.PROVIDERS.items()}
+    per_level = provider_urbanization(mod)
+    planned = plan(uc, laws, ranges, prov, per_level)
     hb = os.path.join(work, 'common/history/buildings')
-    # financial districts present at start, per (state, tag)
-    fd = set()
+    fd = set()   # financial districts exist in history only as owners of other buildings
     for f in os.listdir(hb):
-        t = read(os.path.join(hb, f))[0]
-        for ss, so, sc, sk in blocks(t, r's:STATE_\w+'):
-            for rs, ro, rc, rk in blocks(t, r'region_state:\w+', so + 1, sc):
-                if 'building="building_financial_district"' in t[ro:rc]: fd.add((sk[2:], rk.split(':')[1]))
+        for m in re.finditer(r'type="building_financial_district"\s*country="c:(\w+)"\s*levels=\d+\s*region="(\w+)"', read(os.path.join(hb, f))[0]):
+            fd.add((m.group(2), m.group(1)))
     stats = Counter(); seen = set(); notag = Counter()
     for f in sorted(os.listdir(hb)):
         if not f.endswith('.txt'): continue
@@ -79,19 +109,17 @@ def run(work, mod):
                 i1, i2, i3, i4 = ind + '\t', ind + '\t\t', ind + '\t\t\t', ind + '\t\t\t\t'
                 new = ''
                 for svc in ('healthcare', 'education', 'public_security'):
-                    law = laws[tag].get(svc)
-                    if not law: stats[f'{svc}_no_law'] += 1; continue
-                    lo, hi = ranges[law][1]; step = opening_step(lo, hi)
-                    if not step: continue
+                    if svc not in planned[(state, tag)]: continue
+                    law = laws[tag][svc]
                     key, d = prov[svc]
-                    demand = uc[(state, tag)] * gen_urban_center.INPUT_PER_STEP * step / 100
-                    lv = max(1, int(math.floor(demand / d['infra'][0][3] + 0.5)))
+                    lv, demand = planned[(state, tag)][svc]
                     gov, priv, mg = d['laws'][law]
-                    if gov or (state, tag) not in fd:
-                        own = f'{i3}country={{\n{i4}country="c:{tag}"\n{i4}levels={lv}\n{i3}}}\n'
+                    if gov:
+                        own = f'{i3}country={{\n{i4}country="c:{tag}"\n{i4}levels={lv}\n{i3}}}\n'; stats[f'{key}_owner_government'] += 1
                     else:
-                        own = (f'{i3}building={{\n{i4}type="building_financial_district"\n{i4}country="c:{tag}"\n{i4}levels={lv}\n'
-                               f'{i4}region="{state}"\n{i3}}}\n')
+                        owner = 'building_financial_district' if (state, tag) in fd else f'building_{key}'   # else self-owned
+                        own = (f'{i3}building={{\n{i4}type="{owner}"\n{i4}country="c:{tag}"\n{i4}levels={lv}\n'
+                               f'{i4}region="{state}"\n{i3}}}\n'); stats[f'{key}_owner_{owner}'] += 1
                     m = next(x for x in MGMT_PREF if x in mg and x in d['mgmt'])
                     pms = [f'pm_{key}_staffing_100', f'pm_{key}_{d["infra"][0][0]}', f'pm_{key}_paper_records', f'pm_{key}_{m}_management']
                     new += (f'{i1}create_building={{\n{i2}building="building_{key}"\n{i2}add_ownership={{\n{own}{i2}}}\n'
