@@ -101,6 +101,14 @@ LAWS = {  # service: {law: {outcome: (wealth rule?, [9 values], {modifier type: 
 }
 OUTCOME_NAMES = {'flat': 'Public Health', 'wealth': 'Private Provision', 'access': 'Schooling', 'literacy': 'Literacy Teaching',
                  'turmoil': 'Policing', 'radicals': 'Police Intelligence', 'mortality': 'Police Violence', 'radicalism': 'Repression'}
+OUTS = {svc: list(dict.fromkeys(o for outs in laws.values() for o in outs)) for svc, laws in LAWS.items()}
+UI_OUT = {  # (service, outcome): (label, loc number format)
+    ('healthcare', 'flat'): ('Mortality', '+=2%'), ('healthcare', 'wealth'): ('Mortality, wealth-weighted', '+=4'),
+    ('education', 'access'): ('Education access', '+=1%'), ('education', 'wealth'): ('Education access, wealth-weighted', '+=3'),
+    ('education', 'literacy'): ('Literacy growth', '+=5'),
+    ('public_security', 'turmoil'): ('Effects of turmoil', '+=1%'), ('public_security', 'radicals'): ('Radicals from political movements', '+=1%'),
+    ('public_security', 'mortality'): ('Mortality from turmoil', '+=2%'), ('public_security', 'radicalism'): ('Radicalism toward minorities', '+=1%'),
+}
 SVC_NAMES = {'healthcare': 'Healthcare', 'education': 'Education', 'public_security': 'Public Security'}
 ICONS = {'healthcare': 'gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds',
          'education': 'gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds',
@@ -180,6 +188,20 @@ def main():
         for law, outs in laws.items():
             for o, (wr, vals, mts) in outs.items():
                 v.append(curve_value(f'cwp_econ_curve_{law}_{o}', vals) + '\n')
+    v.append('# ---- shown in the state overview panel (gui/states_panel.gui); 0 where the pass has not run yet\n')
+    def g(name, var):
+        v.append(f'cwp_econ_ui_{name} = {{\n\tvalue = 0\n\tif = {{\n\t\tlimit = {{ has_variable = {var} }}\n\t\tvalue = var:{var}\n\t}}\n}}\n')
+    g('urb_stored', 'cwp_econ_urb_stored'); g('urb_x_last', 'cwp_econ_urb_x_last'); g('urb_t', 'cwp_econ_urb_t_applied'); g('reach', 'cwp_econ_reach')
+    v.append('cwp_econ_ui_uc_levels = {\n\tvalue = 0\n\tif = {\n\t\tlimit = { has_building = building_urban_center }\n\t\tvalue = b:building_urban_center.level\n\t}\n}\n'
+             'cwp_econ_ui_uc_target = {\n\tvalue = cwp_econ_ui_urb_x_last\n\tdivide = 100\n}\n'
+             'cwp_econ_ui_engine_urbanization = {\n\tvalue = total_urbanization\n}\n'
+             'cwp_econ_ui_months_to_recalc = {\n\tvalue = 3\n\tif = {\n\t\tlimit = { has_variable = cwp_econ_urb_clock }\n\t\tsubtract = var:cwp_econ_urb_clock\n\t}\n}\n')
+    for svc in LAWS:
+        g(f'{svc}_coverage', f'cwp_econ_{svc}_coverage'); g(f'{svc}_effective', f'cwp_econ_{svc}_effective')
+        v.append(f'cwp_econ_ui_{svc}_step = {{\n\tvalue = cwp_econ_{svc}_step\n}}\n')
+        for o in OUTS[svc]:
+            g(f'{svc}_now_{o}', f'cwp_econ_{svc}_now_{o}'); g(f'{svc}_tgt_{o}', f'cwp_econ_{svc}_tgt_{o}')
+            v.append(f'cwp_econ_ui_{svc}_chg_{o} = {{\n\tvalue = cwp_econ_ui_{svc}_tgt_{o}\n\tsubtract = cwp_econ_ui_{svc}_now_{o}\n\tmultiply = cwp_econ_param_coverage_smooth\n}}\n')
     w('common/script_values/cwp_econ_pass_values.txt', ''.join(v))
 
     # ---------------- static modifiers
@@ -210,6 +232,7 @@ def main():
              '\tif = {\t# first pass of a campaign: unsmoothed (C5), and a turn of 0-2 so states spread over the quarter\n'
              '\t\tlimit = { NOT = { has_variable = cwp_econ_urb_stored } }\n'
              '\t\tset_variable = { name = cwp_econ_urb_stored value = cwp_econ_urbanization_x }\n'
+             '\t\tset_variable = { name = cwp_econ_urb_x_last value = var:cwp_econ_urb_stored }\n'
              '\t\tset_variable = { name = cwp_econ_urb_clock value = { integer_range = { min = 0 max = 2 } } }\n'
              '\t}\n\telse = {\n\t\tchange_variable = { name = cwp_econ_urb_clock add = 1 }\n'
              '\t\tif = {\n\t\t\tlimit = { var:cwp_econ_urb_clock >= 3 }\n\t\t\tset_variable = { name = cwp_econ_urb_clock value = 0 }\n'
@@ -218,7 +241,7 @@ def main():
              '\t\t\t\tchange_variable = { name = cwp_econ_urb_stored add = { value = var:cwp_econ_urb_x subtract = var:cwp_econ_urb_stored multiply = cwp_econ_param_urb_smooth_up } }\n'
              '\t\t\t}\n\t\t\telse = {\n'
              '\t\t\t\tchange_variable = { name = cwp_econ_urb_stored add = { value = var:cwp_econ_urb_x subtract = var:cwp_econ_urb_stored multiply = cwp_econ_param_urb_smooth_down } }\n'
-             '\t\t\t}\n\t\t\tremove_variable = cwp_econ_urb_x\n\t\t}\n\t}\n}\n\n')
+             '\t\t\t}\n\t\t\tset_variable = { name = cwp_econ_urb_x_last value = var:cwp_econ_urb_x }\n\t\t\tremove_variable = cwp_econ_urb_x\n\t\t}\n\t}\n}\n\n')
     e.append('cwp_econ_urbanization_repin = {\t# FP 7.5, C14: one read, one modifier; only when T moved\n'
              '\tif = {\n\t\tlimit = {\n\t\t\tvar:cwp_econ_urb_stored > 0\n\t\t\ttotal_urbanization > 0\n\t\t}\n'
              '\t\tset_variable = { name = cwp_econ_urb_t value = cwp_econ_urbanization_threshold }\n'
@@ -238,6 +261,8 @@ def main():
                  f'\tset_variable = {{ name = cwp_econ_{svc}_coverage value = cwp_econ_{svc}_coverage }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_effective value = {{ value = cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }} }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 0 }}\n')
+        for o in OUTS[svc]:   # shown in the state panel; 0 when the law has no such outcome
+            e.append(f'\tset_variable = {{ name = cwp_econ_{svc}_now_{o} value = 0 }}\n\tset_variable = {{ name = cwp_econ_{svc}_tgt_{o} value = 0 }}\n')
         for law, o in keys:   # a law change, including to a 'No ...' law with no outcomes: old modifiers go, old strengths are cleared
             s = f'cwp_econ_{law}_s_{o}'
             e.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_variable = {s}\n\t\t\towner = {{ NOT = {{ has_law_or_variant = law_type:{law} }} }}\n\t\t}}\n'
@@ -259,7 +284,9 @@ def main():
                          f'\t\t\t\t\tNOT = {{ has_variable = {s}_applied }}\n'
                          f'\t\t\t\t\tvar:{s} >= {{ value = var:{s}_applied add = cwp_econ_param_strength_tolerance }}\n'
                          f'\t\t\t\t\tvar:{s} <= {{ value = var:{s}_applied subtract = cwp_econ_param_strength_tolerance }}\n'
-                         f'\t\t\t\t}}\n\t\t\t}}\n\t\t\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 1 }}\n\t\t}}\n')
+                         f'\t\t\t\t}}\n\t\t\t}}\n\t\t\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 1 }}\n\t\t}}\n'
+                         f'\t\tset_variable = {{ name = cwp_econ_{svc}_now_{o} value = {{ value = var:{s} multiply = {f(vals[4])} }} }}\n'
+                         f'\t\tset_variable = {{ name = cwp_econ_{svc}_tgt_{o} value = {{ value = cwp_econ_curve_{law}_{o} multiply = {f(vals[4])} }} }}\n')
             e.append('\t}\n')
         e.append(f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_tmp_e }}\n\t\tremove_variable = cwp_econ_tmp_e\n\t}}\n'
                  f'\tif = {{\n\t\tlimit = {{ var:cwp_econ_{svc}_reapply = 1 }}\n')
@@ -278,6 +305,16 @@ def main():
     w('common/on_actions/cwp_econ_pass_on_actions.txt', HEAD + '# Economy rebuild phase 4: the monthly state pass (FP 4.4)\n\n'
       'on_monthly_pulse_state = { on_actions = { cwp_econ_on_monthly_state } }\n\n'
       'cwp_econ_on_monthly_state = {\n\teffect = {\n\t\tcwp_econ_monthly_state = yes\n\t}\n}\n')
+    sv = lambda n, fmt: f"[State.MakeScope.ScriptValue('cwp_econ_ui_{n}')|{fmt}]"
+    NL = '\\n'
+    loc += ['', ' # state overview panel (gui/states_panel.gui, generated by tools/gen_state_overview.py)',
+            ' CWP_ECON_UI_HEADER: "Cities and Public Services"',
+            f' CWP_ECON_UI_URBAN: "#v Urban Development#!{NL}{sv("uc_levels", "0")} levels, heading to {sv("uc_target", "0")}"',
+            f' CWP_ECON_UI_URBAN_TT: "#header Urban Development#!{NL}The Urban Center has {sv("uc_levels", "0")} levels. It follows the state\'s calculated urbanization, smoothed: {sv("urb_stored", "0")} now, last calculated at {sv("urb_x_last", "0")}, so it is heading to {sv("uc_target", "0")} levels.{NL}{NL}Urbanization is calculated from the people working here, their families and the unemployed, and from the goods the state makes and uses. It is recalculated once a quarter (next in {sv("months_to_recalc", "0")} months) and closes 15% of the gap a quarter when growing, 6% when shrinking.{NL}{NL}Buildings here give {sv("engine_urbanization", "0")} urbanization; each Urban Center level needs {sv("urb_t", "1")} of it (base 100)."']
+    for svc in LAWS:
+        lines = NL.join(f'{UI_OUT[(svc, o)][0]}: {sv(f"{svc}_now_{o}", UI_OUT[(svc, o)][1])} now, heading to {sv(f"{svc}_tgt_{o}", UI_OUT[(svc, o)][1])} ({sv(f"{svc}_chg_{o}", UI_OUT[(svc, o)][1])} a month)' for o in OUTS[svc])
+        loc += [f' CWP_ECON_UI_{svc.upper()}: "#v {SVC_NAMES[svc]}#!{NL}Effective funding {sv(f"{svc}_effective", "%0")}"',
+                f' CWP_ECON_UI_{svc.upper()}_TT: "#header {SVC_NAMES[svc]}#!{NL}Funded {sv(f"{svc}_step", "%0")} x coverage {sv(f"{svc}_coverage", "%0")} x reach {sv("reach", "%0")} = effective funding {sv(f"{svc}_effective", "%0")}.{NL}Coverage is the share of what is ordered here that this state\'s providers supply; reach is how much town there is per head.{NL}{NL}{lines}{NL}{NL}Outcomes move a quarter of the way to their target each month."']
     w('localization/english/cwp/economy/cwp_econ_pass_l_english.yml', '\n'.join(loc) + '\n')
     print('written: parameters, values, effects, modifiers, on_actions, loc')
 

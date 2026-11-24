@@ -18,6 +18,7 @@ cwp_econ_urbanization_turn = {
 	if = {	# first pass of a campaign: unsmoothed (C5), and a turn of 0-2 so states spread over the quarter
 		limit = { NOT = { has_variable = cwp_econ_urb_stored } }
 		set_variable = { name = cwp_econ_urb_stored value = cwp_econ_urbanization_x }
+		set_variable = { name = cwp_econ_urb_x_last value = var:cwp_econ_urb_stored }
 		set_variable = { name = cwp_econ_urb_clock value = { integer_range = { min = 0 max = 2 } } }
 	}
 	else = {
@@ -33,6 +34,7 @@ cwp_econ_urbanization_turn = {
 			else = {
 				change_variable = { name = cwp_econ_urb_stored add = { value = var:cwp_econ_urb_x subtract = var:cwp_econ_urb_stored multiply = cwp_econ_param_urb_smooth_down } }
 			}
+			set_variable = { name = cwp_econ_urb_x_last value = var:cwp_econ_urb_x }
 			remove_variable = cwp_econ_urb_x
 		}
 	}
@@ -76,6 +78,10 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 	set_variable = { name = cwp_econ_healthcare_coverage value = cwp_econ_healthcare_coverage }
 	set_variable = { name = cwp_econ_healthcare_effective value = { value = cwp_econ_healthcare_step multiply = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
 	set_variable = { name = cwp_econ_healthcare_reapply value = 0 }
+	set_variable = { name = cwp_econ_healthcare_now_wealth value = 0 }
+	set_variable = { name = cwp_econ_healthcare_tgt_wealth value = 0 }
+	set_variable = { name = cwp_econ_healthcare_now_flat value = 0 }
+	set_variable = { name = cwp_econ_healthcare_tgt_flat value = 0 }
 	if = {
 		limit = {
 			has_variable = cwp_econ_law_no_health_system_s_wealth
@@ -200,6 +206,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_wealth value = { value = var:cwp_econ_law_no_health_system_s_wealth multiply = -0.002 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_wealth value = { value = cwp_econ_curve_law_no_health_system_wealth multiply = -0.002 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_charitable_health_system } }
@@ -229,6 +237,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_flat value = { value = var:cwp_econ_law_charitable_health_system_s_flat multiply = -0.08 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_flat value = { value = cwp_econ_curve_law_charitable_health_system_flat multiply = -0.08 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_charitable_health_system_s_wealth } }
@@ -255,6 +265,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_wealth value = { value = var:cwp_econ_law_charitable_health_system_s_wealth multiply = -0.0015 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_wealth value = { value = cwp_econ_curve_law_charitable_health_system_wealth multiply = -0.0015 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_public_health_insurance } }
@@ -284,6 +296,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_flat value = { value = var:cwp_econ_law_public_health_insurance_s_flat multiply = -0.3 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_flat value = { value = cwp_econ_curve_law_public_health_insurance_flat multiply = -0.3 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_mixed_healthcare } }
@@ -313,6 +327,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_flat value = { value = var:cwp_econ_law_mixed_healthcare_s_flat multiply = -0.18 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_flat value = { value = cwp_econ_curve_law_mixed_healthcare_flat multiply = -0.18 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_mixed_healthcare_s_wealth } }
@@ -339,6 +355,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_wealth value = { value = var:cwp_econ_law_mixed_healthcare_s_wealth multiply = -0.001 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_wealth value = { value = cwp_econ_curve_law_mixed_healthcare_wealth multiply = -0.001 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_private_health_insurance } }
@@ -368,6 +386,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_flat value = { value = var:cwp_econ_law_private_health_insurance_s_flat multiply = -0.05 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_flat value = { value = cwp_econ_curve_law_private_health_insurance_flat multiply = -0.05 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_healthcare_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_private_health_insurance_s_wealth } }
@@ -394,6 +414,8 @@ cwp_econ_healthcare_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S
 			}
 			set_variable = { name = cwp_econ_healthcare_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_healthcare_now_wealth value = { value = var:cwp_econ_law_private_health_insurance_s_wealth multiply = -0.004 } }
+		set_variable = { name = cwp_econ_healthcare_tgt_wealth value = { value = cwp_econ_curve_law_private_health_insurance_wealth multiply = -0.004 } }
 	}
 	if = {
 		limit = { has_variable = cwp_econ_tmp_e }
@@ -496,6 +518,12 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 	set_variable = { name = cwp_econ_education_coverage value = cwp_econ_education_coverage }
 	set_variable = { name = cwp_econ_education_effective value = { value = cwp_econ_education_step multiply = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
 	set_variable = { name = cwp_econ_education_reapply value = 0 }
+	set_variable = { name = cwp_econ_education_now_access value = 0 }
+	set_variable = { name = cwp_econ_education_tgt_access value = 0 }
+	set_variable = { name = cwp_econ_education_now_wealth value = 0 }
+	set_variable = { name = cwp_econ_education_tgt_wealth value = 0 }
+	set_variable = { name = cwp_econ_education_now_literacy value = 0 }
+	set_variable = { name = cwp_econ_education_tgt_literacy value = 0 }
 	if = {
 		limit = {
 			has_variable = cwp_econ_law_religious_schools_s_access
@@ -656,6 +684,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_access value = { value = var:cwp_econ_law_religious_schools_s_access multiply = 0.25 } }
+		set_variable = { name = cwp_econ_education_tgt_access value = { value = cwp_econ_curve_law_religious_schools_access multiply = 0.25 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_religious_schools_s_wealth } }
@@ -682,6 +712,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_wealth value = { value = var:cwp_econ_law_religious_schools_s_wealth multiply = 0.003 } }
+		set_variable = { name = cwp_econ_education_tgt_wealth value = { value = cwp_econ_curve_law_religious_schools_wealth multiply = 0.003 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_religious_schools_s_literacy } }
@@ -708,6 +740,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_literacy value = { value = var:cwp_econ_law_religious_schools_s_literacy multiply = 0.0002 } }
+		set_variable = { name = cwp_econ_education_tgt_literacy value = { value = cwp_econ_curve_law_religious_schools_literacy multiply = 0.0002 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_public_schools } }
@@ -737,6 +771,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_access value = { value = var:cwp_econ_law_public_schools_s_access multiply = 0.75 } }
+		set_variable = { name = cwp_econ_education_tgt_access value = { value = cwp_econ_curve_law_public_schools_access multiply = 0.75 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_public_schools_s_literacy } }
@@ -763,6 +799,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_literacy value = { value = var:cwp_econ_law_public_schools_s_literacy multiply = 0.0007 } }
+		set_variable = { name = cwp_econ_education_tgt_literacy value = { value = cwp_econ_curve_law_public_schools_literacy multiply = 0.0007 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_mixed_schools } }
@@ -792,6 +830,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_access value = { value = var:cwp_econ_law_mixed_schools_s_access multiply = 0.5 } }
+		set_variable = { name = cwp_econ_education_tgt_access value = { value = cwp_econ_curve_law_mixed_schools_access multiply = 0.5 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_mixed_schools_s_wealth } }
@@ -818,6 +858,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_wealth value = { value = var:cwp_econ_law_mixed_schools_s_wealth multiply = 0.012 } }
+		set_variable = { name = cwp_econ_education_tgt_wealth value = { value = cwp_econ_curve_law_mixed_schools_wealth multiply = 0.012 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_mixed_schools_s_literacy } }
@@ -844,6 +886,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_literacy value = { value = var:cwp_econ_law_mixed_schools_s_literacy multiply = 0.0005 } }
+		set_variable = { name = cwp_econ_education_tgt_literacy value = { value = cwp_econ_curve_law_mixed_schools_literacy multiply = 0.0005 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_private_schools } }
@@ -873,6 +917,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_access value = { value = var:cwp_econ_law_private_schools_s_access multiply = 0.1 } }
+		set_variable = { name = cwp_econ_education_tgt_access value = { value = cwp_econ_curve_law_private_schools_access multiply = 0.1 } }
 		set_variable = { name = cwp_econ_tmp_e value = { value = var:cwp_econ_education_coverage multiply = var:cwp_econ_reach } }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_private_schools_s_wealth } }
@@ -899,6 +945,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_wealth value = { value = var:cwp_econ_law_private_schools_s_wealth multiply = 0.04 } }
+		set_variable = { name = cwp_econ_education_tgt_wealth value = { value = cwp_econ_curve_law_private_schools_wealth multiply = 0.04 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_education_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_private_schools_s_literacy } }
@@ -925,6 +973,8 @@ cwp_econ_education_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the law S*
 			}
 			set_variable = { name = cwp_econ_education_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_education_now_literacy value = { value = var:cwp_econ_law_private_schools_s_literacy multiply = 0.0002 } }
+		set_variable = { name = cwp_econ_education_tgt_literacy value = { value = cwp_econ_curve_law_private_schools_literacy multiply = 0.0002 } }
 	}
 	if = {
 		limit = { has_variable = cwp_econ_tmp_e }
@@ -1051,6 +1101,14 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 	set_variable = { name = cwp_econ_public_security_coverage value = cwp_econ_public_security_coverage }
 	set_variable = { name = cwp_econ_public_security_effective value = { value = cwp_econ_public_security_step multiply = var:cwp_econ_public_security_coverage multiply = var:cwp_econ_reach } }
 	set_variable = { name = cwp_econ_public_security_reapply value = 0 }
+	set_variable = { name = cwp_econ_public_security_now_turmoil value = 0 }
+	set_variable = { name = cwp_econ_public_security_tgt_turmoil value = 0 }
+	set_variable = { name = cwp_econ_public_security_now_radicals value = 0 }
+	set_variable = { name = cwp_econ_public_security_tgt_radicals value = 0 }
+	set_variable = { name = cwp_econ_public_security_now_mortality value = 0 }
+	set_variable = { name = cwp_econ_public_security_tgt_mortality value = 0 }
+	set_variable = { name = cwp_econ_public_security_now_radicalism value = 0 }
+	set_variable = { name = cwp_econ_public_security_tgt_radicalism value = 0 }
 	if = {
 		limit = {
 			has_variable = cwp_econ_law_local_police_s_turmoil
@@ -1163,6 +1221,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_turmoil value = { value = var:cwp_econ_law_local_police_s_turmoil multiply = -0.75 } }
+		set_variable = { name = cwp_econ_public_security_tgt_turmoil value = { value = cwp_econ_curve_law_local_police_turmoil multiply = -0.75 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_dedicated_police } }
@@ -1192,6 +1252,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_turmoil value = { value = var:cwp_econ_law_dedicated_police_s_turmoil multiply = -0.5 } }
+		set_variable = { name = cwp_econ_public_security_tgt_turmoil value = { value = cwp_econ_curve_law_dedicated_police_turmoil multiply = -0.5 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_dedicated_police_s_radicals } }
@@ -1218,6 +1280,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_radicals value = { value = var:cwp_econ_law_dedicated_police_s_radicals multiply = -0.35 } }
+		set_variable = { name = cwp_econ_public_security_tgt_radicals value = { value = cwp_econ_curve_law_dedicated_police_radicals multiply = -0.35 } }
 	}
 	if = {
 		limit = { owner = { has_law_or_variant = law_type:law_militarized_police } }
@@ -1247,6 +1311,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_turmoil value = { value = var:cwp_econ_law_militarized_police_s_turmoil multiply = -0.55 } }
+		set_variable = { name = cwp_econ_public_security_tgt_turmoil value = { value = cwp_econ_curve_law_militarized_police_turmoil multiply = -0.55 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_radicals } }
@@ -1273,6 +1339,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_radicals value = { value = var:cwp_econ_law_militarized_police_s_radicals multiply = -0.25 } }
+		set_variable = { name = cwp_econ_public_security_tgt_radicals value = { value = cwp_econ_curve_law_militarized_police_radicals multiply = -0.25 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_mortality } }
@@ -1299,6 +1367,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_mortality value = { value = var:cwp_econ_law_militarized_police_s_mortality multiply = 0.02 } }
+		set_variable = { name = cwp_econ_public_security_tgt_mortality value = { value = cwp_econ_curve_law_militarized_police_mortality multiply = 0.02 } }
 		set_variable = { name = cwp_econ_tmp_e value = var:cwp_econ_public_security_effective }
 		if = {	# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in
 			limit = { NOT = { has_variable = cwp_econ_law_militarized_police_s_radicalism } }
@@ -1325,6 +1395,8 @@ cwp_econ_public_security_outcomes = {	# FP 9.6-9.7: C, R, E; per outcome of the 
 			}
 			set_variable = { name = cwp_econ_public_security_reapply value = 1 }
 		}
+		set_variable = { name = cwp_econ_public_security_now_radicalism value = { value = var:cwp_econ_law_militarized_police_s_radicalism multiply = -0.25 } }
+		set_variable = { name = cwp_econ_public_security_tgt_radicalism value = { value = cwp_econ_curve_law_militarized_police_radicalism multiply = -0.25 } }
 	}
 	if = {
 		limit = { has_variable = cwp_econ_tmp_e }
