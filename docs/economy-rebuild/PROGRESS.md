@@ -1,4 +1,4 @@
-# Economy rebuild: progress
+﻿# Economy rebuild: progress
 
 State of the build on branch `full-economy-rebuild`. The implementing agent reads this first in every session and updates it after every step ([`CLAUDE.md`](CLAUDE.md) §7). Write entries so that a reader with no other context can act on them.
 
@@ -43,13 +43,13 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 | # | Result | Date, game version | Fallback taken |
 |---|---|---|---|
 | V0 | **Done 2026-11-24.** The user ran `script_docs` in 1.15.2 (with the mod loaded). Engine names: 1.15.2 adds the effect `conclude_journal_entry` and the triggers `can_regime_change`, `has_naval_mission_without_area`, `is_character_interaction_available`; none removed, so every name the rebuild uses holds. Effects, triggers, iterators, event targets, index by scope and database folders rebuilt in the guide (`3289836f7`); the modifier, on_action and custom loc lists stay at 1.15.1 because a mod-loaded run puts mod names in them (a vanilla-only `script_docs` run would refresh them) | 2026-11-24, 1.15.2 | – |
-| V1 | | | |
-| V2 | | | |
-| V3 | | | |
+| V1 | **Pass.** `econ/arch-tests` `d360c81f2`, United Kingdom. `state_urbanization_per_level_add = 1` applied with `multiplier = -50` to Home Counties: urban center levels 16,237 to 32,474 (exactly double; urbanization 1,623,700 / 50). With `multiplier = 100` on another state: 85 to 42 (8,500 / 200). Negative multipliers work, `total_urbanization` reads as a value, levels update at the next monthly tick. No log lines | 2026-11-24, 1.15.2 | – |
+| V2 | **Pass.** `sg:steel.state_goods_consumption` 945.8, `state_goods_production` 307.4, `sg:electricity.state_goods_consumption` 1,194.5 in Home Counties, read as script values and shown in loc. Market-scope `market_goods_*` not tested (not needed while state reads work) | 2026-11-24, 1.15.2 | – |
+| V3 | **Fail as specified.** A building in an `is_government_funded = yes` group with no workers and no output (`level_scaled` `goods_input_paper_add = 5`, 2 levels) exists but buys nothing: Process empty, Governmental Expenses $0, absent from Goods for Government Buildings. No log lines. Which half causes it is open: second pack **V3b** (`fe1315b2e`) adds a copy with 100 clerks per level and no output, and a copy with no workers and a token professional services output | 2026-11-24, 1.15.2 | Pending V3b. Spec fallback is a token output; providers that employ staff may not need one |
 | V4 | | | |
 | V5 | | | |
 | V6 | | | |
-| V7 | | | |
+| V7 | **Pass.** `state_region = { add_arable_land = 10 }` on Home Counties (map value 286): 'from local geography' +296 at the start and +296 after save and reload. Split regions not tested | 2026-11-24, 1.15.2 | – |
 | V8 | | | |
 | V9 | | | |
 | V10 | | | |
@@ -59,8 +59,9 @@ Status: `not started`, `in progress`, `built` (static checks clean), `launched` 
 | V15 | | | |
 | V16 | | | |
 | V17 | | | |
-| V18 | | | |
-| V19 | | | |
+| V18 | **Fail for choices the AI disagrees with.** At game start 148 AI ferro-alloy mines were set to `pm_exploration_programme` (no unlock conditions, so every activation applied); by 1946.3.1 only 106 were still on it (42 switched back by the AI in two months). 53 precious metals mines set to `pm_refined_metals_for_market`: 53 kept, a choice the AI likely makes itself. A scripted PM is not a lock | 2026-11-24, 1.15.2 (2 months, not the full year: the result is already clear) | **Lock by law** (spec fallback): a funding-step or drainage PM whose alternatives are disallowed by the active law (`unlocking_laws` / `disallowing_laws`), or a scripted state button with `ai_chance`. Phase 1 is unaffected: it never sets AI mine PMs by script, it only reads the AI's own choice (`cwp_mine_values.txt`). Binds phase 2 (funding steps) and 7b (drainage) |
+| V19 | **Pass.** All 24 building-group urbanization values x100 and Urban Center `levels_per_mesh = 100`: London's mesh on the map is the same size as on `full-economy-rebuild`; Home Counties has 16,237 urban center levels (urbanization 1,623,700). Side effects to handle in phase 2: Urban Center employment and outputs are per level, so they also grew x100 (vacancies 56.8M laborers, deposits output 24.8K); and the level counts approach the 16-bit limit (see V20) | 2026-11-24, 1.15.2 | – |
+| V20 (new) | **Open.** After the first pack the game crashed to desktop when unpaused after loading the 1946.3.1 save (empty crash folder `crashes/victoria3_01261024_203227`). At that point Home Counties had 32,474 urban center levels, just under 32,767 (the signed 16-bit maximum), and the next monthly update would likely have taken it past. Hypothesis: building levels are stored in 16 bits. Not yet separated from the known Windows memory crash. The six 'Failed to read key reference' lines on load are the `objective_subgoal=""` of six concluded journal entries in the save, unrelated. Second pack (`fe1315b2e`): capital threshold -60 from month 1, about 40,600 levels | 2026-11-24, 1.15.2 | If confirmed: keep every state's Urban Center well below 32,767 levels, e.g. urbanization x10 instead of x100, or a higher base threshold. Decides the scale in phase 2 |
 
 V13 is void (round 8, R8-3).
 
@@ -144,7 +145,7 @@ This session had no Forge tools. Each item: what to run, what to look for.
 1. **Phase 1 load test.** Debug launch of `full-economy-rebuild` at `c54f62722` or later; start a 1946 game; read `error.log` oldest first. Expect new lines only from `law_events.5` (Q1). Any line naming `ferroalloy`, `nonferrous`, `precious_metals`, `industrial_minerals`, `cwp_mine_`, `decree_cwp_mine_`, `lawgroup_mining_policy` or the terrain `mining` entry is a phase 1 bug.
 2. **V8b.** In that game, open a precious metals mine (South Africa, Witwatersrand): with Bullion for Reserves it outputs gold only; switch to Refined Metals for Market: precious metals only.
 3. **V0.** Done (2026-11-24).
-4. **Phase 0 architecture tests** V1, V2, V3, V7, V17, V18, V19: each needs a throwaway test on a scratch branch (spec 4.2; CLAUDE.md 5.6). Not yet written.
+4. **Phase 0 architecture tests.** First pack done (V1, V2, V7, V19 pass; V3, V18 fail; see the table). Second pack on `econ/arch-tests` `fe1315b2e`: V3b and V20, see "Architecture test pack".
 5. **Building panel.** Open a precious metals mine (six production method groups) and a ferro-alloy mine (five): the groups should show as a row of four and a second row, none hidden behind the bars. Send a screenshot.
 6. **Geological Surveys journal entry.** In a 1946 game as a country with mines (e.g. Chile or South Africa): the journal entry lists states with icon buttons per mine type; the tooltip shows the cost; a button greys out when reserves are short; pressing it charges the treasury and the state leaves the list for five years; a year later a toast may report a find. Screenshot the widget. Unconfirmed: `Scope.GetState` in the list item, `enabled = IsValid(...)` on a button.
 7. **Deposit growth smoke test.** Console: fill a mine to its cap and advance years; a toast "New ... deposits" should appear in some years. 
@@ -163,6 +164,14 @@ Check out `econ/arch-tests`, start a 1946 game as any country (South Africa was 
 | V18 | After 1 year: AI ferro-alloy mines set to Exploration Programme vs still on it; precious metals set to Market vs still on it | Decides whether scripted PM choices hold for the AI (spec C4) |
 | V17 | Not in this pack: needs the public-service goods; moved to phase 3, first launch | – |
 
+**Second pack** (`fe1315b2e`; V1, V18 and the V7 land removed, V19 scale kept):
+
+| Test | What to look at | Pass |
+|---|---|---|
+| Repro | Before the new game: load `united kingdom_1946_03_01` (first pack) and unpause | Does it crash again at the next month? |
+| V20 | New 1946 game, United Kingdom, run past 1 February | No crash once Home Counties exceeds 32,767 urban center levels (the journal entry shows the count); a crash at the first monthly update confirms a 16-bit level limit |
+| V3b | Capital's three test buildings: 'funded, no workers' (control), 'funded, clerks' (100 clerks per level, no output), 'funded, token output' (no workers, 1 professional services per level) | Which ones buy paper and appear under Goods for Government Buildings after a month |
+
 The `Unknown combat unit group key 'combat_unit_group_infantry'` lines are on the ignore list (`.claude/rules/localization.md`: the user said to leave them).
 
 ## Untested in game
@@ -178,6 +187,7 @@ Review risk 7: `REPLACE:` hides vanilla entries from use, but the vanilla text o
 
 | Date | Done | Next |
 |---|---|---|
+| 2026-11-24 | First test pack results: V1, V2, V7, V19 pass; V3 fails (a funded building with no workers and no output buys nothing); V18 fails (the AI switched 42 of 148 scripted exploration PMs in two months: lock by law); crash on unpausing a reloaded save, suspected 16-bit building levels (London at 32,474). Second pack `fe1315b2e`: V3b, V20 | User's launch of the second pack |
 | 2026-11-24 | Architecture test pack written on the scratch branch `econ/arch-tests` (`d360c81f2`), using the user's `urbanization-revamp-testing` approach as prior art; V17 moved to phase 3 | User's test launch on `econ/arch-tests` |
 | 2026-11-24 | Launch, log clean of rebuild lines: the Buildings list's scrolling strips work (all mine rows, including coal with five groups). All phase 1 GUI checks done | Phase 0 architecture test pack (V1, V2, V3, V7, V17, V18, V19), gating phase 2 |
 | 2026-11-24 | Screenshot: the Buildings list's default rows were unchanged, because they come from `gui/production_methods.gui` (`buildings_production_method_item`), not the spreadsheet view edited before. Same strip applied there | Launch: Buildings list screenshot |
