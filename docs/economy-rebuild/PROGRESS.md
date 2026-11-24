@@ -126,6 +126,7 @@ For the three institutions, also list what their removal takes away that the new
 
 | Phase | File | What changed |
 |---|---|---|
+| 1 | `gui/building_details_panel.gui` (new same-name overwrite, user's request 2026-11-24) | Vanilla 1.15.2 copy with `maxhorizontalslots = 4` on the building panel's production method grid, so mines with five or six groups wrap to a second row instead of hiding behind the employment and cash bars (crash-fix R9: minimal edit of the 1.15 file). Re-diff after each game update. Untested: needs a screenshot |
 | 1 | `events/law_events/law_events.txt` (new same-name overwrite, user's decision Q1) | Vanilla 1.15.2 copy; `law_events.5` names the ferro-alloy, non-ferrous and industrial minerals mines. Re-diff after each game update |
 | 1 | `common/modifier_type_definitions/unwanted_modifier_types.txt` | 13 vanilla modifier types of the removed goods and mines made `script_only` (they logged "defined in script but not in code") |
 | 1 | `common/scripted_triggers/zz_vanilla_scripted_triggers.txt` | Hand-written `REPLACE:gfx_mining_train_trigger` (new mines; `building_steel_mill` was vanilla-only, now `building_steelworks`) |
@@ -142,7 +143,8 @@ This session had no Forge tools. Each item: what to run, what to look for.
 2. **V8b.** In that game, open a precious metals mine (South Africa, Witwatersrand): with Bullion for Reserves it outputs gold only; switch to Refined Metals for Market: precious metals only.
 3. **V0.** In debug mode run the console command `script_docs`, then `python Claude-Vic3-Modding-Guide/tools/build_reference.py` to rebuild the reference for 1.15.2.
 4. **Phase 0 architecture tests** V1, V2, V3, V7, V17, V18, V19: each needs a throwaway test on a scratch branch (spec 4.2; CLAUDE.md 5.6). Not yet written.
-5. **Deposit growth smoke test.** Console: fill a mine to its cap and advance years; a toast "New ... deposits" should appear in some years. Place a Geological Survey decree; after 12 months it ends by itself and cannot be placed again in that state for 5 years.
+5. **Building panel.** Open a precious metals mine (six production method groups) and a ferro-alloy mine (five): the groups should show as a row of four and a second row, none hidden behind the bars. Send a screenshot.
+6. **Deposit growth smoke test.** Console: fill a mine to its cap and advance years; a toast "New ... deposits" should appear in some years. Place a Geological Survey decree; after 12 months it ends by itself and cannot be placed again in that state for 5 years.
 
 ## Untested in game
 
