@@ -72,10 +72,13 @@ Added by the build:
 
 ## History chain
 
-Pristine commit (history and state regions): not set.
+Pristine commit (history and state regions): `16f95f818` (the plan's import commit; history and state regions identical to `CWP2` `054a4b285`).
+
+Run: `python docs/economy-rebuild/tools/chain.py --mod . --pristine 16f95f818` from the mod root. Never edit `common/history/buildings` or `map_data/state_regions` by hand.
 
 | Order | Step | Script | Last printout (totals before and after) |
 |---|---|---|---|
+| 1 | mines | `tools/conv_mines.py` | 2026-11-24. Caps: iron 8,435 -> ferro-alloy 8,435; copper 2,860 + lead 3,507 + bauxite 1,350 -> non-ferrous 7,717; gold 591 -> precious metals 591; sulfur 3,726 -> industrial minerals 3,726. History levels unchanged: ferro-alloy 1,330 (155 entries), non-ferrous 1,026 (225 entries merged to 202), precious metals 304 (54), industrial minerals 759 (73), coal 1,969 (140), uranium 5 (4). Old keys left: none |
 
 ## Baselines and observer runs
 
