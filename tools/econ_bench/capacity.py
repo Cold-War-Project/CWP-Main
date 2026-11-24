@@ -11,6 +11,8 @@ through 1980 (established bureaucracies fund more institutions and pull ahead). 
 
 Plus the AI's investment: institution levels raised and cut between consecutive samples, per run.
 Saves before the extraction existed have no institution data and are skipped.
+Since the economy rebuild (phase 2, branch full-economy-rebuild) Health System, Schools and Police are out of play
+(no law grants them), so institution_sum covers 13 institutions: compare sums only between runs on the same side of it.
 """
 from __future__ import annotations
 
