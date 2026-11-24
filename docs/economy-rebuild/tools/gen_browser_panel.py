@@ -72,5 +72,27 @@ def main():
     open(out, 'wb').write(b'\xef\xbb\xbf' + (HEAD + nl + t).encode('utf-8'))
     print('written', out)
 
+    # 3. gui/production_methods.gui: the Buildings list's default (non-spreadsheet) building type rows,
+    #    types buildings_production_method_item and buildings_production_method_item_potential
+    t = open(os.path.join(a.game, 'gui/production_methods.gui'), 'rb').read().decode('utf-8-sig')
+    nl = '\r\n' if '\r\n' in t else '\n'
+    count = 'GetDataModelSize(BuildingBrowserBuildingTypeItem.GetBuildingType.AccessProductionMethodGroups)'
+    rx = re.compile(r'fixedgridbox = \{\s*datamodel = "\[BuildingBrowserBuildingTypeItem\.GetBuildingType\.AccessProductionMethodGroups\]"\s*flipdirection = yes\s*addcolumn = 52')
+    n = 0
+    for m in reversed(list(rx.finditer(t))):
+        s = m.start(); e = block_end(t, t.index('{', s))
+        ind = re.match(r'[ \t]*', t[t.rfind('\n', 0, s) + 1:]).group(0)
+        grid = t[s:e].replace('fixedgridbox = {', 'fixedgridbox = {' + nl + ind + '\tvisible = "[LessThanOrEqualTo_int32(' + count + ", '(int32)4')]\"	# Cold War Project", 1)
+        strip = (f'cwp_pms_area_building_type = {{	# Cold War Project: scrolling strip for more than four groups, clear of the action buttons (gui/cwp_production_method_scroll_types.gui)' + nl +
+                 f'{ind}\tvisible = "[GreaterThan_int32({count}, \'(int32)4\')]"' + nl +
+                 f'{ind}\tblockoverride "scrollarea_size" {{' + nl + f'{ind}\t\tsize = {{ 200 58 }}' + nl + f'{ind}\t}}' + nl +
+                 f'{ind}}}')
+        t = t[:s] + grid + nl + nl + ind + strip + t[e:]; n += 1
+    assert n == 2, n
+    head = HEAD.replace('gui/building_browser_panel.gui', 'gui/production_methods.gui')
+    out = os.path.join(a.mod, 'gui/production_methods.gui')
+    open(out, 'wb').write(b'\xef\xbb\xbf' + (head + nl + t).encode('utf-8'))
+    print('written', out, f'({n} grids)')
+
 if __name__ == '__main__':
     main()
