@@ -1,0 +1,105 @@
+"""Add the approved research additions (group A) to a staged history folder, in place.
+
+Source: the first table of proposals/proposal_<TAG>.md (state | building | levels to add | PMs | owner | ...).
+Decision 2026-11-24 ("core + city services"): every row is added except building_service_sectors outside
+the major-city states in CITY. TRIM overrides single rows (state, building) -> levels after a later
+correction. Where the tag already has that building in that state, its levels are raised (on the
+ownership entry of the same owner type, else the first one); otherwise a new create_building block is
+inserted in the tag's region_state block, in the file's own format.
+Usage: python apply_additions.py STAGE_DIR [--dry]"""
+import json, os, re, sys, collections
+from histlib import read, write, newline, state_block, region_block, blocks, building_of, line_start, match_brace
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DIR = sys.argv[1]; DRY = '--dry' in sys.argv
+M = json.load(open(os.path.join(HERE, 'model.json')))
+TAGS = ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH']
+CITY = {'HND': {'STATE_WEST_BENGAL', 'STATE_BOMBAY', 'STATE_MADRAS', 'STATE_DELHI', 'STATE_PUNJAB', 'STATE_SINDH'},
+        'THA': {'STATE_BANGKOK'}, 'SPA': {'STATE_NEW_CASTILE', 'STATE_CATALONIA'},
+        'YUG': {'STATE_WESTERN_SERBIA', 'STATE_CROATIA'}, 'WAU': {'STATE_SENEGAL', 'STATE_IVORY_COAST'},
+        'ETH': {'STATE_OROMIA'}}
+TRIM = json.load(open(os.path.join(HERE, 'additions_trim.json'))) if os.path.exists(os.path.join(HERE, 'additions_trim.json')) else {}
+OWNER = {'financial district': 'building_financial_district', 'manor house': 'building_manor_house', 'country': None}
+
+def rows(tag):
+    out = []; inside = False
+    for line in open(os.path.join(HERE, 'proposals', f'proposal_{tag}.md'), encoding='utf-8'):
+        if re.match(r'\|\s*state\s*\|\s*building\s*\|\s*levels to add', line): inside = True; continue
+        if inside:
+            if not line.startswith('|'): break
+            c = [x.strip() for x in line.strip().strip('|').split('|')]
+            if not c[0].startswith('STATE_'): continue
+            out.append(dict(state=c[0], b=c[1].strip('`'), n=int(re.match(r'\d+', c[2]).group()),
+                            pms=[] if c[3].startswith('(') else c[3].split(), owner=c[4].lower()))  # '(default, ...)' = keep the existing block's PMs
+    return out
+
+def pm_ok(b, pms):
+    groups = M['buildings'][b]['pmgs']
+    return [p for p in pms if not any(p in M['pmgs'].get(g, []) for g in groups)]
+
+def owner_block(ind, tag, state, owner, n, nl):
+    t = OWNER[owner]
+    if t is None:
+        return f'{ind}\t\tcountry={{{nl}{ind}\t\t\tcountry="c:{tag}"{nl}{ind}\t\t\tlevels={n}{nl}{ind}\t\t}}{nl}'
+    return (f'{ind}\t\tbuilding={{{nl}{ind}\t\t\ttype="{t}"{nl}{ind}\t\t\tcountry="c:{tag}"{nl}'
+            f'{ind}\t\t\tlevels={n}{nl}{ind}\t\t\tregion="{state}"{nl}{ind}\t\t}}{nl}')
+
+files = {f: read(os.path.join(DIR, f)) for f in sorted(os.listdir(DIR)) if f.endswith('.txt')}
+summary = collections.Counter(); problems = []
+for tag in TAGS:
+    for r in rows(tag):
+        key = f"{tag}|{r['state']}|{r['b']}"
+        if r['b'] == 'building_service_sectors' and r['state'] not in CITY[tag]:
+            summary[(tag, 'skipped services')] += r['n']; continue
+        n = TRIM.get(key, r['n'])
+        if n <= 0: summary[(tag, 'trimmed')] += r['n']; continue
+        if r['b'] not in M['buildings']: problems.append(f'{key}: unknown building'); continue
+        bad = pm_ok(r['b'], r['pms'])
+        if bad: problems.append(f'{key}: PMs not in this building: {bad}'); continue
+        if r['owner'] not in OWNER: problems.append(f'{key}: owner "{r["owner"]}"'); continue
+        # find the file holding this tag in this state (or the state, or the tag)
+        fname = next((f for f, (t, _) in files.items() if region_block(t, r['state'], tag)), None) \
+            or next((f for f, (t, _) in files.items() if state_block(t, r['state'])), None) \
+            or next((f for f, (t, _) in files.items() if f'region_state:{tag}' in t), None)
+        t, bom = files[fname]; nl = newline(t)
+        rb = region_block(t, r['state'], tag)
+        if not rb:
+            sb = state_block(t, r['state'])
+            if not sb:  # new state block at the end of BUILDINGS={ }
+                top = re.search(r'BUILDINGS\s*=\s*\{', t); close = match_brace(t, top.end() - 1)
+                ins = line_start(t, close); t = t[:ins] + f'\ts:{r["state"]}={{{nl}\t}}{nl}' + t[ins:]
+                sb = state_block(t, r['state'])
+            ind = t[line_start(t, sb[0]):sb[0]] + '\t'
+            ins = line_start(t, sb[2]); t = t[:ins] + f'{ind}region_state:{tag}={{{nl}{ind}}}{nl}' + t[ins:]
+            rb = region_block(t, r['state'], tag)
+        existing = [cb for cb in blocks(t, r'\bcreate_building', rb[1], rb[2]) if building_of(t, cb) == r['b']]
+        if existing:
+            cb = existing[0]; body = t[cb[1]:cb[2]]
+            want = OWNER[r['owner']]
+            ents = list(re.finditer(r'(building|country)\s*=\s*\{', body))
+            target = None
+            for e in ents:
+                eb = body[e.end() - 1:match_brace(body, e.end() - 1)]
+                if 'levels' not in eb: continue
+                if (want and f'"{want}"' in eb) or (not want and e.group(1) == 'country' and 'type=' not in eb):
+                    target = e; break
+            if target is None:
+                target = next(e for e in ents if 'levels' in body[e.end() - 1:match_brace(body, e.end() - 1)])
+            eo = cb[1] + target.end() - 1; ec = match_brace(t, eo)
+            lm = re.search(r'\blevels\s*=\s*(\d+)', t[eo:ec])
+            a = eo + lm.start(1); b = eo + lm.end(1)
+            t = t[:a] + str(int(lm.group(1)) + n) + t[b:]
+            summary[(tag, 'levels raised')] += n
+        else:
+            ind = t[line_start(t, rb[0]):rb[0]] + '\t'
+            pms = ' '.join(f'"{p}"' for p in (r['pms'] or [M['pmgs'][g][0] for g in M['buildings'][r['b']]['pmgs']]))
+            new = (f'{ind}create_building={{{nl}{ind}\tbuilding="{r["b"]}"{nl}{ind}\tadd_ownership={{{nl}'
+                   + owner_block(ind, tag, r['state'], r['owner'], n, nl)
+                   + f'{ind}\t}}{nl}{ind}\treserves=1{nl}{ind}\tactivate_production_methods={{ {pms} }}{nl}{ind}}}{nl}')
+            ins = line_start(t, rb[2]); t = t[:ins] + new + t[ins:]
+            summary[(tag, 'levels in new blocks')] += n
+        files[fname] = (t, bom)
+if not DRY:
+    for f, (t, bom) in files.items(): write(os.path.join(DIR, f), t, bom)
+for k in sorted(summary): print(k, summary[k])
+print('problems:', problems if problems else 'none'); print('(dry run)' if DRY else 'written')
