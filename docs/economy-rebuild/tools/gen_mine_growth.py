@@ -2,8 +2,9 @@
 
 Yearly state pass: a mine type whose deposit is fully built rolls for new levels
   chance = base x technology x price x exploration x maturity; amount = max(2, level x share x random 0.5-1.5).
-Geological Survey: a state decree per mine type [default: FP 21.5 calls it a state button; 1.15 has no
-  state-scoped scripted button, decrees are the native state action]. Allowed when the deposit is full or
+Geological Survey: the journal entry je_cwp_geological_surveys lists the country's states where a survey is
+  possible, with a button per mine type (a state-scoped scripted GUI; user's decision 2026-11-24, replacing
+  a decree design). Cost 5,000 + 1,000 x cap from the treasury (FP 21.5). Allowed when the deposit is full or
   within 10%, or (FP 21.7) when the state has no deposit of that type and its region's prospectivity is 1-3.
   Runs 12 months (+1 exploration effort, +5% amount share), then one roll; 5-year cooldown per state.
 Prospectivity (O5) per state region and group, set at game start: 2 where another state of the same
@@ -39,6 +40,8 @@ cwp_mine_param_maturity_floor = 0.25
 cwp_mine_param_new_type_chance = 3		# % x prospectivity x technology (FP 21.7)
 cwp_mine_param_survey_months = 12
 cwp_mine_param_survey_cooldown_days = 1825
+cwp_mine_param_survey_cost_base = 5000
+cwp_mine_param_survey_cost_per_level = 1000
 """
 
 def values(g, b, good):
@@ -96,6 +99,18 @@ cwp_mine_amount_{g} = {{
 	min = 2
 }}
 
+cwp_mine_survey_cost_{g} = {{	# FP 21.5 / 21.7: 5,000 + 1,000 per cap level, at least as for a 10-level deposit
+	value = 10
+	if = {{ limit = {{ has_building = {b} }} value = {lvl} max = 1000 min = 10 }}
+	multiply = cwp_mine_param_survey_cost_per_level
+	add = cwp_mine_param_survey_cost_base
+}}
+
+cwp_mine_survey_margin_{g} = {{	# owner's gold reserves left after paying for the survey
+	value = owner.gold_reserves
+	subtract = cwp_mine_survey_cost_{g}
+}}
+
 cwp_mine_new_type_chance_{g} = {{
 	value = cwp_mine_param_new_type_chance
 	multiply = cwp_mine_tech_factor
@@ -140,19 +155,19 @@ cwp_mine_yearly_{g} = {{	# state scope, yearly: FP 21.2
 	}}
 }}
 
-cwp_mine_survey_{g} = {{	# state scope, monthly: start, run and end a Geological Survey decree
-	if = {{
-		limit = {{ has_decree = decree_cwp_mine_survey_{g} NOT = {{ has_variable = cwp_mine_survey_started_{g} }} }}
+cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey button (scripted GUI) or the AI pulse
+	custom_tooltip = cwp_mine_survey_start_tt
+	set_local_variable = {{ name = cwp_mine_survey_cost value = cwp_mine_survey_cost_{g} }}
+	owner = {{ add_treasury = {{ value = 0 subtract = local_var:cwp_mine_survey_cost }} }}
+	hidden_effect = {{
 		set_variable = {{ name = cwp_mine_survey_started_{g} }}
 		set_variable = {{ name = cwp_mine_survey_running_{g} months = cwp_mine_param_survey_months }}
 		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}	# one survey per state per 5 years, from its start
 	}}
-	else_if = {{	# the player or AI revoked the decree before the year was up: no result, no cooldown
-		limit = {{ has_variable = cwp_mine_survey_started_{g} NOT = {{ has_decree = decree_cwp_mine_survey_{g} }} }}
-		remove_variable = cwp_mine_survey_started_{g}
-		remove_variable = cwp_mine_survey_running_{g}
-	}}
-	else_if = {{
+}}
+
+cwp_mine_survey_{g} = {{	# state scope, monthly: end a running survey after its year, with one roll
+	if = {{
 		limit = {{ has_variable = cwp_mine_survey_started_{g} NOT = {{ has_variable = cwp_mine_survey_running_{g} }} }}
 		if = {{
 			limit = {{ has_building = {b} }}
@@ -181,57 +196,56 @@ cwp_mine_survey_{g} = {{	# state scope, monthly: start, run and end a Geological
 			}}
 		}}
 		remove_variable = cwp_mine_survey_started_{g}
-		remove_decree = decree_cwp_mine_survey_{g}
 	}}
 }}
 """
 
-def decree(g, b, name):
+def triggers(g, b, name):
     return f"""
-decree_cwp_mine_survey_{g} = {{
-	texture = "gfx/interface/icons/decree/decree_encourage_resource_industry.dds"
-	modifier = {{
-		state_bureaucracy_population_base_cost_factor_mult = 0.05	# the survey's administrative load while it runs
-	}}
-	cost = 100
-	state_trigger = {{
-		OR = {{
-			has_variable = cwp_mine_survey_started_{g}	# a running survey stays valid
-			AND = {{
-				NOT = {{ has_variable = cwp_mine_survey_cooldown }}
-				OR = {{
-					AND = {{	# FP 21.5: deposit full or within 10% of full
-						has_building = {b}
-						"num_potential_resources(bt:{b})" <= {{ value = b:{b}.level multiply = 1.1 }}
-					}}
-					AND = {{	# FP 21.7: a mine type new to the state, where its region's prospectivity is 1 or more
-						"num_potential_resources(bt:{b})" = 0
-						state_region = {{
-							has_variable = cwp_mine_prospect_{g}
-							var:cwp_mine_prospect_{g} >= 1
-						}}
-					}}
-				}}
+cwp_mine_survey_possible_{g} = {{	# state scope: a survey of this type makes sense here (shown in the journal entry)
+	NOT = {{ has_variable = cwp_mine_survey_started_{g} }}
+	OR = {{
+		AND = {{	# FP 21.5: deposit full or within 10% of full
+			has_building = {b}
+			"num_potential_resources(bt:{b})" <= {{ value = b:{b}.level multiply = 1.1 }}
+		}}
+		AND = {{	# FP 21.7: a mine type new to the state, where its region's prospectivity is 1 or more
+			"num_potential_resources(bt:{b})" = 0
+			state_region = {{
+				has_variable = cwp_mine_prospect_{g}
+				var:cwp_mine_prospect_{g} >= 1
 			}}
 		}}
 	}}
-	ai_weight = {{
-		value = 0
-		if = {{	# FP 21.5 / 21.7: the AI surveys a full deposit at +25% price, a new type at +50% with no deposit of that group
-			limit = {{
-				has_building = {b}
-				market ?= {{ mg:{GOODS[g]} = {{ market_goods_pricier >= 0.25 }} }}
-			}}
-			add = 50
-		}}
-		if = {{	# FP 21.7: a new mine type only when the good is 50% above base [default: the 'no deposit of that group in the country' test is left out]
-			limit = {{
-				NOT = {{ has_building = {b} }}
-				market ?= {{ mg:{GOODS[g]} = {{ market_goods_pricier >= 0.5 }} }}
-			}}
-			add = 25
-		}}
+}}
+
+cwp_mine_survey_allowed_{g} = {{	# state scope: the survey can start now
+	cwp_mine_survey_possible_{g} = yes
+	custom_tooltip = {{
+		text = cwp_mine_survey_cooldown_tt
+		NOT = {{ has_variable = cwp_mine_survey_cooldown }}
 	}}
+	custom_tooltip = {{
+		text = cwp_mine_survey_money_tt
+		cwp_mine_survey_margin_{g} >= 0
+	}}
+}}
+
+cwp_mine_ai_wants_survey_{g} = {{	# state scope: FP 21.5 / 21.7 AI rule
+	OR = {{
+		AND = {{ has_building = {b} market ?= {{ mg:{GOODS[g]} = {{ market_goods_pricier >= 0.25 }} }} }}
+		AND = {{ NOT = {{ has_building = {b} }} market ?= {{ mg:{GOODS[g]} = {{ market_goods_pricier >= 0.5 }} }} }}
+	}}
+}}
+"""
+
+def sgui(g, b, name):
+    return f"""
+cwp_mine_survey_{g}_sgui = {{
+	scope = state
+	is_shown = {{ cwp_mine_survey_possible_{g} = yes }}
+	is_valid = {{ cwp_mine_survey_allowed_{g} = yes }}
+	effect = {{ cwp_mine_start_survey_{g} = yes }}
 }}
 """
 
@@ -257,6 +271,140 @@ def prospectivity(mod, game):
                     if g not in caps[s] and having: out[s][g] = 2
     return out
 
+ICONS = {'ferroalloy': 'iron', 'nonferrous': 'copper', 'precious_metals': 'jewelry', 'industrial_minerals': 'phosphorus',
+         'coal': 'coal', 'rare_earth_elements': 'rare_earth_elements', 'uranium': 'uranium'}
+
+JE_LOC = [
+    '',
+    ' je_cwp_geological_surveys: "Geological Surveys"',
+    ' je_cwp_geological_surveys_reason: "Our geological service can search a state for one kind of mineral at a time. Where a deposit is already fully worked, a survey may extend it; where the region\'s geology looks promising, it may find minerals that have never been mined there. Each survey takes a year and is paid from our treasury, and a state can start only one survey every five years."',
+    ' je_cwp_geological_surveys_goal: "Survey states where a deposit is fully used, or where the region\'s geology suggests minerals not yet mined. The list shows only states where a survey is possible."',
+    ' cwp_mine_survey_start_tt: "Geologists and drilling crews search this state for a year. A fully used deposit may be extended; where no deposit of this kind exists, one may be found."',
+    ' cwp_mine_survey_cooldown_tt: "No survey has started in this state in the last five years"',
+    ' cwp_mine_survey_money_tt: "Our reserves cover the cost of the survey"',
+]
+
+def extra_files(files):
+    files['common/scripted_triggers/cwp_mine_triggers.txt'] = HEAD + ''.join(triggers(g, b, n) for g, b, good, n in GROUPS) + (
+        '\ncwp_mine_any_survey_possible = {	# state scope\n\tOR = {\n' +
+        ''.join(f'\t\tcwp_mine_survey_possible_{g} = yes\n' for g, *_ in GROUPS) + '\t}\n}\n')
+    files['common/scripted_guis/cwp_mine_sguis.txt'] = HEAD + ''.join(sgui(g, b, n) for g, b, good, n in GROUPS)
+    files['common/scripted_effects/cwp_mine_je_effects.txt'] = HEAD + """
+cwp_mine_refresh_survey_list = {	# country scope: the states the Geological Surveys journal entry lists
+	if = {
+		limit = { has_variable_list = cwp_mine_survey_states }
+		clear_variable_list = cwp_mine_survey_states
+	}
+	every_scope_state = {
+		limit = { cwp_mine_any_survey_possible = yes }
+		owner = { add_to_variable_list = { name = cwp_mine_survey_states target = prev } }
+	}
+}
+
+cwp_mine_ai_surveys = {	# country scope, monthly for AI countries: FP 21.5 / 21.7 rules; at most one survey per mine type a month
+""" + ''.join(f"""	random_scope_state = {{
+		limit = {{ cwp_mine_survey_allowed_{g} = yes cwp_mine_ai_wants_survey_{g} = yes }}
+		cwp_mine_start_survey_{g} = yes
+	}}
+""" for g, *_ in GROUPS) + '}\n'
+    files['common/journal_entries/cwp_mine_journal_entries.txt'] = HEAD + """
+je_cwp_geological_surveys = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	widget = {
+		gui = "gui/journal_entry_widgets/cwp_mine_widgets.gui"
+		name = "widget_je_cwp_geological_surveys"
+		container = "custom_widget_container_3"
+	}
+
+	is_shown_when_inactive = {
+		any_scope_state = { cwp_mine_any_survey_possible = yes }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	immediate = {
+		cwp_mine_refresh_survey_list = yes
+	}
+
+	on_weekly_pulse = {
+		effect = {
+			cwp_mine_refresh_survey_list = yes
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { is_ai = yes }
+				cwp_mine_ai_surveys = yes
+			}
+		}
+	}
+
+	transferable = no
+	weight = 10
+}
+"""
+    buttons = ''.join(f"""
+			button_icon_round = {{
+				size = {{ 36 36 }}
+				visible = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )]"
+				enabled = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsValid( GuiScope.SetRoot( State.MakeScope ).End )]"
+				onclick = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').Execute( GuiScope.SetRoot( State.MakeScope ).End )]"
+				tooltip = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').ExecuteTooltip( GuiScope.SetRoot( State.MakeScope ).End )]"
+
+				blockoverride "icon" {{
+					texture = "gfx/interface/icons/goods_icons/{ICONS[g]}.dds"
+				}}
+				blockoverride "icon_size" {{
+					size = {{ 80% 80% }}
+				}}
+			}}
+""" for g, *_ in GROUPS)
+    files['gui/journal_entry_widgets/cwp_mine_widgets.gui'] = HEAD + """
+types cwp_mine_widget_types
+{
+	type cwp_mine_survey_state_row = widget {
+		size = { 500 42 }
+		datacontext = "[Scope.GetState]"
+		visible = "[Scope.GetState.IsValid]"
+
+		flowcontainer = {
+			parentanchor = vcenter
+			margin_left = 10
+			spacing = 6
+
+			textbox = {
+				size = { 200 36 }
+				text = "[State.GetName]"
+				align = left|nobaseline
+				elide = right
+			}
+""" + buttons + """		}
+	}
+}
+
+### WIDGETS
+
+flowcontainer = {
+	name = "widget_je_cwp_geological_surveys"
+	direction = vertical
+
+	fixedgridbox = {
+		datamodel = "[JournalEntry.GetCountry.MakeScope.GetList('cwp_mine_survey_states')]"
+		addcolumn = 500
+		addrow = 42
+
+		item = {
+			cwp_mine_survey_state_row = {}
+		}
+	}
+}
+"""
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--mod', required=True); ap.add_argument('--game', required=True)
     a = ap.parse_args(); mod = a.mod
@@ -280,18 +428,20 @@ cwp_mine_on_yearly_state = { effect = { cwp_mine_yearly_state = yes } }
 cwp_mine_on_monthly_state = { effect = { cwp_mine_monthly_state = yes } }
 cwp_mine_on_game_started = { effect = { cwp_mine_set_prospectivity = yes } }
 """
-    files['common/decrees/cwp_mine_decrees.txt'] = HEAD + ''.join(decree(g, b, n) for g, b, good, n in GROUPS)
+    extra_files(files)
+    stale = os.path.join(mod, 'common/decrees/cwp_mine_decrees.txt')   # the decree design was replaced (user, 2026-11-24)
+    if os.path.exists(stale): os.remove(stale); print('removed', stale)
     msgs = ''.join(f'\ncwp_mine_deposits_found_{g} = {{\n\ttype = country\n\tgroup = "resource_discovery_notification_group"\n\tnotification_type = toast\n\tcolor = good\n\ttexture = "gfx/interface/icons/notification_icons/resource.dds"\n}}\n'
                    f'\ncwp_mine_new_deposit_{g} = {{\n\ttype = country\n\tgroup = "resource_discovery_notification_group"\n\tnotification_type = toast\n\tcolor = good\n\ttexture = "gfx/interface/icons/notification_icons/resource.dds"\n}}\n' for g, *_ in GROUPS)
     files['common/messages/cwp_mine_messages.txt'] = HEAD + msgs
     L = ['l_english:', '', '### Economy rebuild, phase 1: deposit growth and Geological Surveys (generated by gen_mine_growth.py)', '']
     for g, b, good, n in GROUPS:
-        L += [f' decree_cwp_mine_survey_{g}: "Geological Survey: {n}"',
-              f' decree_cwp_mine_survey_{g}_desc: "Geologists and drilling crews search this state for {n.lower()} deposits for a year. If the state already mines {n.lower()}, the survey can extend the deposit; if it does not, it may find a deposit where the region\'s geology makes one possible. Only one survey can start in a state every five years."',
+        L += [
               f' notification_cwp_mine_deposits_found_{g}_name: "New {n.lower()} deposits"',
               f' notification_cwp_mine_deposits_found_{g}_desc: "Exploration in [SCOPE.sState(\'cwp_mine_found_state\').GetName] has extended its {n.lower()} deposits: more mine levels can now be built."',
               f' notification_cwp_mine_new_deposit_{g}_name: "{n} deposit discovered"',
               f' notification_cwp_mine_new_deposit_{g}_desc: "A geological survey has found workable {n.lower()} deposits in [SCOPE.sState(\'cwp_mine_found_state\').GetName], where none were mined before."', '']
+    L += JE_LOC
     files['localization/english/cwp/economy/cwp_mine_growth_l_english.yml'] = '\n'.join(L) + '\n'
     for p, t in files.items():
         full = os.path.join(mod, p); os.makedirs(os.path.dirname(full), exist_ok=True)
