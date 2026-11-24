@@ -199,7 +199,7 @@ def main():
              'cwp_econ_ui_months_to_recalc = {\n\tvalue = 3\n\tif = {\n\t\tlimit = { has_variable = cwp_econ_urb_clock }\n\t\tsubtract = var:cwp_econ_urb_clock\n\t}\n}\n')
     for svc in LAWS:
         g(f'{svc}_coverage', f'cwp_econ_{svc}_coverage'); g(f'{svc}_effective', f'cwp_econ_{svc}_effective')
-        v.append(f'cwp_econ_ui_{svc}_step = {{\n\tvalue = cwp_econ_{svc}_step\n}}\n')
+        g(f'{svc}_step', f'cwp_econ_{svc}_step')   # the step the pass used, so the tooltip's product adds up
         for o in OUTS[svc]:
             g(f'{svc}_now_{o}', f'cwp_econ_{svc}_now_{o}'); g(f'{svc}_tgt_{o}', f'cwp_econ_{svc}_tgt_{o}')
             v.append(f'cwp_econ_ui_{svc}_chg_{o} = {{\n\tvalue = cwp_econ_ui_{svc}_tgt_{o}\n\tsubtract = cwp_econ_ui_{svc}_now_{o}\n\tmultiply = cwp_econ_param_coverage_smooth\n}}\n')
@@ -260,7 +260,8 @@ def main():
         keys = [(law, o) for law, outs in laws.items() for o in outs]
         e.append(f'cwp_econ_{svc}_outcomes = {{\t# FP 9.6-9.7: C, R, E; per outcome of the law S* from its curve, smoothed; modifiers re-applied when S moved\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_coverage value = cwp_econ_{svc}_coverage }}\n'
-                 f'\tset_variable = {{ name = cwp_econ_{svc}_effective value = {{ value = cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }} }}\n'
+                 f'\tset_variable = {{ name = cwp_econ_{svc}_step value = cwp_econ_{svc}_step }}\n'
+                 f'\tset_variable = {{ name = cwp_econ_{svc}_effective value = {{ value = var:cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }} }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 0 }}\n')
         for o in OUTS[svc]:   # shown in the state panel; 0 when the law has no such outcome
             e.append(f'\tset_variable = {{ name = cwp_econ_{svc}_now_{o} value = 0 }}\n\tset_variable = {{ name = cwp_econ_{svc}_tgt_{o} value = 0 }}\n')
