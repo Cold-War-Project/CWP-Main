@@ -1,4 +1,4 @@
-﻿# Economy rebuild: progress
+# Economy rebuild: progress
 
 State of the build on branch `full-economy-rebuild`. The implementing agent reads this first in every session and updates it after every step ([`CLAUDE.md`](CLAUDE.md) §7). Write entries so that a reader with no other context can act on them.
 
