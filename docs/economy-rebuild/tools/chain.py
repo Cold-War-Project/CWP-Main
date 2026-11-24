@@ -13,9 +13,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FOLDERS = ['common/history/buildings', 'map_data/state_regions']
 
-import conv_mines
+import conv_mines, conv_urban_center
 STEPS = [
     ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
+    ('urban_center', conv_urban_center.run),   # phase 2: Urban Center retail jobs and deposits to building_retail
 ]
 
 def export(mod, commit, dest):
@@ -32,6 +33,7 @@ def main():
     a = ap.parse_args()
     work = os.path.join(HERE, 'out', 'work')
     export(a.mod, a.pristine, work)
+    conv_urban_center.PRISTINE = a.pristine
     print(f'pristine {a.pristine} exported to {work}')
     for name, fn in STEPS:
         print(f'== step {name}')
