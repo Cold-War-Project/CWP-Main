@@ -153,7 +153,7 @@ def main():
              '\t\tmultiply = cwp_econ_param_urb_unemployed_weight\n\t}\n\tadd = {\n\t\tvalue = dependents\n'
              '\t\tmultiply = cwp_econ_param_urb_dependant_weight\n\t}\n\tmultiply = cwp_econ_pop_job_value\n}\n\n')
     v.append('# state scope: the calculated urbanization X (FP 7.3)\ncwp_econ_urbanization_x = {\n\tvalue = 0\n'
-             '\tadd = {\t# workforce score / divisor\n\t\tvalue = 0\n\t\tevery_scope_pop = {\n\t\t\tadd = cwp_econ_pop_urban_score\n\t\t}\n'
+             '\tadd = {\t# workforce score / divisor\n\t\tvalue = 0\n\t\tevery_scope_pop = {\n\t\t\tlimit = { NOT = { is_pop_type = peasants } }\t# job value 0\n\t\t\tadd = cwp_econ_pop_urban_score\n\t\t}\n'
              '\t\tdivide = cwp_econ_param_urb_workforce_divisor\n\t}\n\tadd = {\t# goods factor x (input score + output score)\n\t\tvalue = 0\n')
     for g, (i, o) in sorted(GOODS.items()):
         if i: v.append(f'\t\tadd = {{ value = sg:{g}.state_goods_consumption multiply = cwp_econ_param_urb_in_{g} }}\n')
@@ -193,16 +193,19 @@ def main():
         for law, outs in laws.items():
             for o, (wr, vals, mts) in outs.items():
                 key = f'cwp_econ_{law}_{o}'
-                m.append(f'{key} = {{\n\ticon = "{ICONS[svc]}"\n' + ''.join(f'\t{mt} = {f(vals[4])}\n' for mt in mts) + '}\n\n')
+                icon = 'gfx/interface/icons/timed_modifier_icons/modifier_fire_negative.dds' if (law, o) == ('law_militarized_police', 'mortality') else ICONS[svc]
+                m.append(f'{key} = {{\n\ticon = "{icon}"\n' + ''.join(f'\t{mt} = {f(vals[4])}\n' for mt in mts) + '}\n\n')
                 loc.append(f' {key}: "{SVC_NAMES[svc]}: {OUTCOME_NAMES[o]}"')
     w('common/static_modifiers/cwp_econ_modifiers.txt', ''.join(m))
 
     # ---------------- effects
     e = [HEAD, '# State scope (on_monthly_pulse_state). FP 4.4: urbanization on the state\'s turn (a third of the states\n'
          '# each month), the threshold re-pin every month, public-service coverage and outcomes every month.\n'
-         'cwp_econ_monthly_state = {\n\tcwp_econ_urbanization_turn = yes\n\tcwp_econ_urbanization_repin = yes\n']
+         'cwp_econ_monthly_state = {\n\tcwp_econ_urbanization_turn = yes\n\tcwp_econ_urbanization_repin = yes\n'
+         '\tset_variable = { name = cwp_econ_reach value = cwp_econ_reach }\n']
     for svc in LAWS: e.append(f'\tcwp_econ_{svc}_outcomes = yes\n')
-    e.append('}\n\n')
+    e.append('\tif = {\t# from the second month on, a new law\'s outcomes phase in from 0\n\t\tlimit = { NOT = { has_variable = cwp_econ_pass_started } }\n'
+             '\t\tset_variable = cwp_econ_pass_started\n\t}\n}\n\n')
     e.append('cwp_econ_urbanization_turn = {\n'
              '\tif = {\t# first pass of a campaign: unsmoothed (C5), and a turn of 0-2 so states spread over the quarter\n'
              '\t\tlimit = { NOT = { has_variable = cwp_econ_urb_stored } }\n'
@@ -231,36 +234,41 @@ def main():
              '\t\tif = {\n\t\t\tlimit = { has_variable = cwp_econ_urb_t_applied }\n\t\t\tremove_variable = cwp_econ_urb_t_applied\n\t\t}\n\t}\n}\n\n')
     for svc, laws in LAWS.items():
         keys = [(law, o) for law, outs in laws.items() for o in outs]
-        e.append(f'cwp_econ_{svc}_outcomes = {{\t# FP 9.6-9.7: C, R, E; per outcome S* from the law\'s curve, smoothed; modifiers re-applied when S moved\n'
+        e.append(f'cwp_econ_{svc}_outcomes = {{\t# FP 9.6-9.7: C, R, E; per outcome of the law S* from its curve, smoothed; modifiers re-applied when S moved\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_coverage value = cwp_econ_{svc}_coverage }}\n'
-                 f'\tset_variable = {{ name = cwp_econ_reach value = cwp_econ_reach }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_effective value = {{ value = cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }} }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 0 }}\n')
-        for law, o in keys:   # a law change, including to a 'No ...' law with no outcomes, removes the old law's modifiers
-            e.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_modifier = cwp_econ_{law}_{o}\n\t\t\towner = {{ NOT = {{ has_law_or_variant = law_type:{law} }} }}\n\t\t}}\n'
-                     f'\t\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 1 }}\n\t}}\n')
+        for law, o in keys:   # a law change, including to a 'No ...' law with no outcomes: old modifiers go, old strengths are cleared
+            s = f'cwp_econ_{law}_s_{o}'
+            e.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\thas_variable = {s}\n\t\t\towner = {{ NOT = {{ has_law_or_variant = law_type:{law} }} }}\n\t\t}}\n'
+                     f'\t\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 1 }}\n\t\tremove_variable = {s}\n'
+                     f'\t\tif = {{\n\t\t\tlimit = {{ has_variable = {s}_applied }}\n\t\t\tremove_variable = {s}_applied\n\t\t}}\n\t}}\n')
         for law, outs in laws.items():
             e.append(f'\tif = {{\n\t\tlimit = {{ owner = {{ has_law_or_variant = law_type:{law} }} }}\n')
             for o, (wr, vals, mts) in outs.items():
                 src = f'{{ value = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }}' if wr else f'var:cwp_econ_{svc}_effective'
-                s = f'cwp_econ_{svc}_s_{o}'
+                s = f'cwp_econ_{law}_s_{o}'
                 e.append(f'\t\tset_variable = {{ name = cwp_econ_tmp_e value = {src} }}\n'
-                         f'\t\tif = {{\t# first pass: unsmoothed (C5)\n\t\t\tlimit = {{ NOT = {{ has_variable = {s} }} }}\n'
-                         f'\t\t\tset_variable = {{ name = {s} value = cwp_econ_curve_{law}_{o} }}\n\t\t}}\n'
-                         f'\t\telse = {{\n\t\t\tchange_variable = {{ name = {s} add = {{ value = cwp_econ_curve_{law}_{o} subtract = var:{s} multiply = cwp_econ_param_coverage_smooth }} }}\n\t\t}}\n'
-                         f'\t\tif = {{\n\t\t\tlimit = {{\n\t\t\t\tOR = {{\n\t\t\t\t\tNOT = {{ has_modifier = cwp_econ_{law}_{o} }}\n'
+                         f'\t\tif = {{\t# first pass of a campaign: unsmoothed (C5); after a law change mid-game: from 0, smoothed in\n'
+                         f'\t\t\tlimit = {{ NOT = {{ has_variable = {s} }} }}\n'
+                         f'\t\t\tif = {{\n\t\t\t\tlimit = {{ has_variable = cwp_econ_pass_started }}\n\t\t\t\tset_variable = {{ name = {s} value = 0 }}\n\t\t\t}}\n'
+                         f'\t\t\telse = {{\n\t\t\t\tset_variable = {{ name = {s} value = cwp_econ_curve_{law}_{o} }}\n\t\t\t}}\n\t\t}}\n'
+                         f'\t\tchange_variable = {{ name = {s} add = {{ value = cwp_econ_curve_{law}_{o} subtract = var:{s} multiply = cwp_econ_param_coverage_smooth }} }}\n'
+                         f'\t\tif = {{\n\t\t\tlimit = {{\n\t\t\t\tOR = {{\n'
+                         f'\t\t\t\t\tAND = {{\n\t\t\t\t\t\tNOT = {{ has_modifier = cwp_econ_{law}_{o} }}\n\t\t\t\t\t\tvar:{s} > 0.001\n\t\t\t\t\t}}\n'
                          f'\t\t\t\t\tNOT = {{ has_variable = {s}_applied }}\n'
                          f'\t\t\t\t\tvar:{s} >= {{ value = var:{s}_applied add = cwp_econ_param_strength_tolerance }}\n'
                          f'\t\t\t\t\tvar:{s} <= {{ value = var:{s}_applied subtract = cwp_econ_param_strength_tolerance }}\n'
                          f'\t\t\t\t}}\n\t\t\t}}\n\t\t\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 1 }}\n\t\t}}\n')
             e.append('\t}\n')
-        e.append(f'\tremove_variable = cwp_econ_tmp_e\n\tif = {{\n\t\tlimit = {{ var:cwp_econ_{svc}_reapply = 1 }}\n')
+        e.append(f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_tmp_e }}\n\t\tremove_variable = cwp_econ_tmp_e\n\t}}\n'
+                 f'\tif = {{\n\t\tlimit = {{ var:cwp_econ_{svc}_reapply = 1 }}\n')
         for law, o in keys:
             e.append(f'\t\tif = {{\n\t\t\tlimit = {{ has_modifier = cwp_econ_{law}_{o} }}\n\t\t\tremove_modifier = cwp_econ_{law}_{o}\n\t\t}}\n')
         for law, outs in laws.items():
             e.append(f'\t\tif = {{\n\t\t\tlimit = {{ owner = {{ has_law_or_variant = law_type:{law} }} }}\n')
             for o in outs:
-                s = f'cwp_econ_{svc}_s_{o}'
+                s = f'cwp_econ_{law}_s_{o}'
                 e.append(f'\t\t\tif = {{\n\t\t\t\tlimit = {{ var:{s} > 0.001 }}\n\t\t\t\tadd_modifier = {{ name = cwp_econ_{law}_{o} multiplier = var:{s} }}\n\t\t\t}}\n'
                          f'\t\t\tset_variable = {{ name = {s}_applied value = var:{s} }}\n')
             e.append('\t\t}\n')
