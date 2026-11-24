@@ -76,6 +76,7 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 | Putting `effect = { }` in a vanilla-named on-action | Replaces vanilla's effect block |
 | Un-prefixed keys, variables, scripted effects | Collisions with vanilla or other mods, now or after a patch |
 | Heavy iteration in monthly pulses or `is_shown` | Late-game slowdown |
+| A building whose production methods give it no jobs at all (no `building_employment_*`), even with inputs or outputs | It buys and makes nothing (inputs scale with the share of jobs filled), and a save containing one crashes to desktop (access violation) when loaded and unpaused. Give every building at least a few jobs per level [GAME 1.15.2, tested in game 2026-11-24] |
 
 ### Process mistakes
 
