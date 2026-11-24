@@ -149,6 +149,22 @@ This session had no Forge tools. Each item: what to run, what to look for.
 6. **Geological Surveys journal entry.** In a 1946 game as a country with mines (e.g. Chile or South Africa): the journal entry lists states with icon buttons per mine type; the tooltip shows the cost; a button greys out when reserves are short; pressing it charges the treasury and the state leaves the list for five years; a year later a toast may report a find. Screenshot the widget. Unconfirmed: `Scope.GetState` in the list item, `enabled = IsValid(...)` on a button.
 7. **Deposit growth smoke test.** Console: fill a mine to its cap and advance years; a toast "New ... deposits" should appear in some years. 
 
+## Architecture test pack (scratch branch `econ/arch-tests`, commit `d360c81f2`, never merged)
+
+Check out `econ/arch-tests`, start a 1946 game as any country (South Africa was used before), open the journal entry "CWP engine tests (economy rebuild, phase 0)", which shows live values. Prior art: the user's branch `urbanization-revamp-testing` (`common/script_values/cwp_urbanization_values.txt`) already used `total_urbanization`, `sg:<good>.state_goods_consumption/production` as values and a monthly `state_urbanization_per_level_add = -1` modifier scaled by a script value; the tests confirm these on 1.15.2.
+
+| Test | What to look at | Pass |
+|---|---|---|
+| V19 | Before unpausing: map size of the capital city compared with the same city on `full-economy-rebuild` (all building-group urbanization x100, Urban Center `levels_per_mesh = 100`) | City meshes about the same size; urban center levels about 100 times higher in the Buildings list |
+| V1 | After month 2: the capital (threshold -50) and the state marked +100 (find it by its modifier "CWP test: urbanization threshold") | Capital's urban center levels about double their month-1 figure; the +100 state's about halve; no log errors |
+| V2 | Capital's steel consumed/produced and electricity consumed | Non-zero numbers that match the capital's market panel |
+| V3 | Capital's Buildings: "CWP test: funded building", 2 levels | Exists, buys paper, paid under Goods for Government Buildings; no errors |
+| V7 | Capital's state panel: Arable Land just after start; save; reload; check again | Same figure after reload (it includes +10 from the test) |
+| V18 | After 1 year: AI ferro-alloy mines set to Exploration Programme vs still on it; precious metals set to Market vs still on it | Decides whether scripted PM choices hold for the AI (spec C4) |
+| V17 | Not in this pack: needs the public-service goods; moved to phase 3, first launch | – |
+
+The `Unknown combat unit group key 'combat_unit_group_infantry'` lines are on the ignore list (`.claude/rules/localization.md`: the user said to leave them).
+
 ## Untested in game
 
 Review risk 7: `REPLACE:` hides vanilla entries from use, but the vanilla text of `mining` (terrain), `gfx_mining_train_trigger` and `ybycui_iron_works_button` is still parsed and names removed buildings; root CLAUDE.md says that can log "Failed to read key reference". If the first launch shows such lines, the cure is a same-name overwrite of those vanilla files (ask, like Q1). Everything in phase 1. In particular: V8b (precious metals Output PMG); `common/terrain/zz_vanilla_terrain.txt` (terrain keyword support is [WIKI 1.13]); decrees with a script-driven lifetime; `random = { chance = <script value> }`; `set_variable` with `months = <script value>`; the yearly growth maths; `on_game_started` appended from a new file; the State Mining Company relations effect.
@@ -162,6 +178,7 @@ Review risk 7: `REPLACE:` hides vanilla entries from use, but the vanilla text o
 
 | Date | Done | Next |
 |---|---|---|
+| 2026-11-24 | Architecture test pack written on the scratch branch `econ/arch-tests` (`d360c81f2`), using the user's `urbanization-revamp-testing` approach as prior art; V17 moved to phase 3 | User's test launch on `econ/arch-tests` |
 | 2026-11-24 | Launch, log clean of rebuild lines: the Buildings list's scrolling strips work (all mine rows, including coal with five groups). All phase 1 GUI checks done | Phase 0 architecture test pack (V1, V2, V3, V7, V17, V18, V19), gating phase 2 |
 | 2026-11-24 | Screenshot: the Buildings list's default rows were unchanged, because they come from `gui/production_methods.gui` (`buildings_production_method_item`), not the spreadsheet view edited before. Same strip applied there | Launch: Buildings list screenshot |
 | 2026-11-24 | Buildings list: at the user's request the compact grid became a scrolling strip with full-size icons, as in the Multi-line Production Methods Framework | Launch: Buildings list screenshot |
