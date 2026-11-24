@@ -18,12 +18,15 @@ TABLE = [
     ('pm_advanced_catalytic_synthesis', 'precious_metals', 2), ('pm_integrated_specialty_production', 'precious_metals', 3),
     ('pm_compact_cars', 'precious_metals', 1), ('pm_modern_sedans', 'precious_metals', 2),   # catalytic converters
     ('pm_smartphones', 'precious_metals', 1),
+    # Phase 1: sulphur recovered from refining and sour gas (Claus process) as industrial_minerals (FP 20 / spec 1) [default]
+    ('pm_hydrotreating_units', 'industrial_minerals', 2, 'output'), ('pm_integrated_hydrocracking', 'industrial_minerals', 4, 'output'),
+    ('pm_deep_hydroconversion', 'industrial_minerals', 6, 'output'), ('pm_dense_natural_gas_pumping', 'industrial_minerals', 3, 'output'),
 ]
 
-def set_input(block, good, amount):
-    line = f'goods_input_{good}_add = {amount}'
-    if re.search(rf'goods_input_{good}_add\s*=\s*[-\d.]+', block):
-        return re.sub(rf'goods_input_{good}_add\s*=\s*[-\d.]+', line, block, count=1)
+def set_input(block, good, amount, io='input'):
+    line = f'goods_{io}_{good}_add = {amount}'
+    if re.search(rf'goods_{io}_{good}_add\s*=\s*[-\d.]+', block):
+        return re.sub(rf'goods_{io}_{good}_add\s*=\s*[-\d.]+', line, block, count=1)
     bm = re.search(r'building_modifiers\s*=\s*\{', block)
     m = re.compile(r'workforce_scaled\s*=\s*\{[^\n]*\n').search(block, bm.end()) if bm else None
     if not m: raise ValueError('no building_modifiers.workforce_scaled block')
@@ -34,14 +37,14 @@ def set_input(block, good, amount):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--mod', required=True); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args(); cost = costs(a.mod); want = {}
-    for pm, g, n in TABLE: want.setdefault(pm, []).append((g, n))
+    for row in TABLE: want.setdefault(row[0], []).append(row[1:])
     found = set()
     for p in sorted(glob.glob(os.path.join(a.mod, 'common/production_methods/*.txt'))):
         raw = open(p, 'rb').read(); bom = raw.startswith(b'\xef\xbb\xbf'); t = raw.decode('utf-8-sig'); new = t
         for key, s, e in reversed(top_blocks(t)):
             if key not in want: continue
             blk = new[s:e]
-            for g, n in want[key]: blk = set_input(blk, g, n)
+            for r in want[key]: blk = set_input(blk, r[0], r[1], r[2] if len(r) > 2 else 'input')
             new = new[:s] + rebalance(blk, cost) + new[e:]; found.add(key)
         if new != t:
             print(f'{"(dry) " if a.dry else ""}{os.path.basename(p)}')
