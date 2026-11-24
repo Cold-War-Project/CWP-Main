@@ -126,6 +126,7 @@ cwp_mine_yearly_{g} = {{	# state scope, yearly: FP 21.2
 	if = {{
 		limit = {{
 			has_building = {b}
+			b:{b}.level >= 1
 			{full_trigger(b)}
 		}}
 		if = {{
@@ -144,6 +145,7 @@ cwp_mine_survey_{g} = {{	# state scope, monthly: start, run and end a Geological
 		limit = {{ has_decree = decree_cwp_mine_survey_{g} NOT = {{ has_variable = cwp_mine_survey_started_{g} }} }}
 		set_variable = {{ name = cwp_mine_survey_started_{g} }}
 		set_variable = {{ name = cwp_mine_survey_running_{g} months = cwp_mine_param_survey_months }}
+		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}	# one survey per state per 5 years, from its start
 	}}
 	else_if = {{	# the player or AI revoked the decree before the year was up: no result, no cooldown
 		limit = {{ has_variable = cwp_mine_survey_started_{g} NOT = {{ has_decree = decree_cwp_mine_survey_{g} }} }}
@@ -180,7 +182,6 @@ cwp_mine_survey_{g} = {{	# state scope, monthly: start, run and end a Geological
 		}}
 		remove_variable = cwp_mine_survey_started_{g}
 		remove_decree = decree_cwp_mine_survey_{g}
-		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}
 	}}
 }}
 """
@@ -201,10 +202,10 @@ decree_cwp_mine_survey_{g} = {{
 				OR = {{
 					AND = {{	# FP 21.5: deposit full or within 10% of full
 						has_building = {b}
-						num_potential_resources({b}) <= {{ value = b:{b}.level multiply = 1.1 }}
+						"num_potential_resources(bt:{b})" <= {{ value = b:{b}.level multiply = 1.1 }}
 					}}
 					AND = {{	# FP 21.7: a mine type new to the state, where its region's prospectivity is 1 or more
-						num_potential_resources({b}) = 0
+						"num_potential_resources(bt:{b})" = 0
 						state_region = {{
 							has_variable = cwp_mine_prospect_{g}
 							var:cwp_mine_prospect_{g} >= 1
@@ -223,6 +224,13 @@ decree_cwp_mine_survey_{g} = {{
 			}}
 			add = 50
 		}}
+		if = {{	# FP 21.7: a new mine type only when the good is 50% above base [default: the 'no deposit of that group in the country' test is left out]
+			limit = {{
+				NOT = {{ has_building = {b} }}
+				market ?= {{ mg:{GOODS[g]} = {{ market_goods_pricier >= 0.5 }} }}
+			}}
+			add = 25
+		}}
 	}}
 }}
 """
@@ -240,9 +248,9 @@ def prospectivity(mod, game):
     out = defaultdict(dict)
     sr = os.path.join(game, 'common/strategic_regions')
     for f in os.listdir(sr):
-        t = open(os.path.join(sr, f), encoding='utf-8-sig').read()
+        t = re.sub(r'#[^\n]*', '', open(os.path.join(sr, f), encoding='utf-8-sig').read())   # comments hold old regions
         for m in re.finditer(r'states\s*=\s*\{([^}]*)\}', t):
-            states = m.group(1).split()
+            states = [x for x in m.group(1).split() if re.fullmatch(r'STATE_\w+', x)]
             for g, b, good, n in GROUPS:
                 having = [s for s in states if g in caps[s]]
                 for s in states:

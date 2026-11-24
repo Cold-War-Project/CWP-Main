@@ -17,7 +17,8 @@ SETS = {
     # phase 1: the old mineral goods (word-boundary patterns that are key uses, not prose)
     'mining_goods': [rf'goods_(?:input|output)_{g}_(?:add|mult)\b' for g in OLD_GOODS] +
                     [rf'\bg:{g}\b' for g in OLD_GOODS] + [rf'(?<![\w.$@])(?:goods|good|type|target)\s*=\s*"?{g}"?(?![\w])' for g in OLD_GOODS] +
-                    [rf'^\s*{g}\s*=\s*(?:\{{|\d)' for g in OLD_GOODS],
+                    [rf'^\s*{g}\s*=\s*(?:\{{|\d)' for g in OLD_GOODS] +
+                    [rf'\b[A-Z_]+\s*=\s*{g}\b' for g in OLD_GOODS],   # scripted effect/trigger macro arguments (INPUT = iron)
     'mine_buildings': [rf'\bbuilding_{m}_mine\b' for m in OLD_MINES] + [rf'\bbg_{m}_mining\b' for m in OLD_MINES],
     'mine_pms': [r'\bpm_(?:manual_resource_extraction|mechanized_extraction|bucket_wheel_excavators|borehole_tunneling|deep_vein_mining)_(?:iron|copper|lead|bauxite|gold|sulfur)\b',
                  r'\bpm_(?:conventional_blasting|bulk_explosives|safe_mining_explosives|computer_aided_mine_planning)_\w+',
