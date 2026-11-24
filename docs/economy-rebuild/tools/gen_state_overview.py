@@ -1,5 +1,5 @@
 """Write gui/states_panel.gui: vanilla 1.15.2 with a 'Cities and Public Services' box on a state's Overview tab
-(user's request 2026-11-24), below the state traits: Urban Development, Healthcare, Education, Public Security, each
+(user's request 2026-11-24), above the GDP and Market Capital boxes: Urban Development, Healthcare, Education, Public Security, each
 with its headline value and a tooltip with the details (target, monthly change; text in cwp_econ_pass_l_english.yml,
 values from cwp_econ_ui_* script values written by gen_econ_passes.py). Only change: the inserted block.
 Rerunnable from vanilla. Usage: python gen_state_overview.py --mod <mod root> --game <vanilla game folder>
@@ -20,8 +20,8 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--mod', required=True); ap.add_argument('--game', required=True); a = ap.parse_args()
     t = open(os.path.join(a.game, 'gui/states_panel.gui'), 'rb').read().decode('utf-8-sig')
     nl = '\r\n' if '\r\n' in t else '\n'
-    anchor = nl.join(['\t\tflowcontainer = {', '\t\t\tmargin = { 10 10 }', '\t\t\tspacing = 10', '\t\t\tmargin_top = 0',
-                      '\t\t\tmaximumsize = { 550 -1 }', '', '\t\t\t### NATIONAL FOCUSES'])
+    anchor = nl.join(['\t\tflowcontainer = {', '\t\t\tmargin = { 10 10 }', '\t\t\tspacing = 10', '',
+                      '\t\t\tstate_panel_status_item = {', '\t\t\t\ttooltip = "CURRENT_GDP_STATE"'])
     assert t.count(anchor) == 1
     def item(key, tex, ind):
         return nl.join([f'{ind}state_panel_status_item_small = {{', f'{ind}\ttooltip = "{key}_TT"',
@@ -32,7 +32,7 @@ def main():
         rows.append(nl.join(['\t\t\tflowcontainer = {', '\t\t\t\tspacing = 10'] +
                             [item(k, tx, '\t\t\t\t') for k, tx in ITEMS[i:i + 2]] + ['\t\t\t}']))
     block = nl.join(['\t\t### Cold War Project: Cities and Public Services (economy rebuild; tools/gen_state_overview.py)',
-                     '\t\tflowcontainer = {', '\t\t\tdirection = vertical', '\t\t\tmargin = { 10 10 }', '\t\t\tmargin_top = 0',
+                     '\t\tflowcontainer = {', '\t\t\tdirection = vertical', '\t\t\tmargin = { 10 10 }', '\t\t\tmargin_bottom = 0',
                      '\t\t\tspacing = 10'] + rows + ['\t\t}', '', ''])
     t = t.replace(anchor, block + anchor)
     out = os.path.join(a.mod, 'gui/states_panel.gui')
