@@ -1,0 +1,73 @@
+﻿# Economy rebuild phase 5 (FP 13.5): Skyscraper level limit, business district and World's Tallest Building.
+# Called from common/on_actions/cwp_econ_offices_on_actions.txt
+
+# state scope, yearly
+cwp_econ_offices_yearly_state = {
+	if = {
+		limit = { has_modifier = cwp_econ_skyscraper_allowance }
+		remove_modifier = cwp_econ_skyscraper_allowance
+	}
+	if = {
+		limit = { cwp_econ_skyscraper_allowance_levels > 0 }
+		add_modifier = { name = cwp_econ_skyscraper_allowance multiplier = cwp_econ_skyscraper_allowance_levels }
+	}
+	if = {
+		limit = { has_modifier = cwp_econ_business_district }
+		remove_modifier = cwp_econ_business_district
+	}
+	if = {
+		limit = { has_building = building_skyscraper }
+		add_modifier = { name = cwp_econ_business_district multiplier = cwp_econ_business_district_levels }
+	}
+}
+
+# no scope, yearly: the owner of the state with the most Skyscraper levels holds the title; the holder keeps it on a tie
+cwp_econ_worlds_tallest_update = {
+	set_global_variable = { name = cwp_econ_tallest_levels value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_econ_tallest_holder }
+		remove_global_variable = cwp_econ_tallest_holder
+	}
+	every_country = {
+		limit = { has_modifier = cwp_econ_worlds_tallest_building }
+		cwp_econ_worlds_tallest_count = yes
+	}
+	every_country = {
+		limit = {
+			NOT = { has_modifier = cwp_econ_worlds_tallest_building }
+			has_building = building_skyscraper
+		}
+		cwp_econ_worlds_tallest_count = yes
+	}
+	every_country = {
+		limit = {
+			has_modifier = cwp_econ_worlds_tallest_building
+			OR = {
+				NOT = { has_global_variable = cwp_econ_tallest_holder }
+				NOT = { this = global_var:cwp_econ_tallest_holder }
+			}
+		}
+		remove_modifier = cwp_econ_worlds_tallest_building
+	}
+	if = {
+		limit = { has_global_variable = cwp_econ_tallest_holder }
+		global_var:cwp_econ_tallest_holder = {
+			if = {
+				limit = { NOT = { has_modifier = cwp_econ_worlds_tallest_building } }
+				add_modifier = { name = cwp_econ_worlds_tallest_building }
+			}
+		}
+	}
+}
+
+# country scope: a state with more Skyscraper levels than the best so far takes the lead
+cwp_econ_worlds_tallest_count = {
+	every_scope_state = {
+		limit = {
+			has_building = building_skyscraper
+			b:building_skyscraper.level > global_var:cwp_econ_tallest_levels
+		}
+		set_global_variable = { name = cwp_econ_tallest_levels value = b:building_skyscraper.level }
+		set_global_variable = { name = cwp_econ_tallest_holder value = owner }
+	}
+}

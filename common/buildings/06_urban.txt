@@ -232,18 +232,41 @@ building_nuclear_power_plant = {
 	}
 }
 
-building_skyscraper = {
+building_office_blocks = {	# economy rebuild phase 5 (FP 13.4): the old building_skyscraper, renamed; jobs and goods per level /4
+	ownership_type = self
+
+	building_group = bg_offices
+
+	city_type = city
+
+	levels_per_mesh = 4	# was 1 at a quarter of the levels
+
+	production_method_groups = {
+		pmg_office_technology
+		pmg_office_telecommunications
+		pmg_office_building_form
+	}
+
+	icon = "gfx/interface/icons/building_icons/skyscraper.dds"
+
+	required_construction = construction_cost_low	# a quarter of the old building (construction_cost_high) per level [default]
+
+	ai_value = 50000
+
+	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"
+}
+
+building_skyscraper = {	# economy rebuild phase 5 (FP 13.5): landmark towers; level limit from the state's urban center (cwp_econ_offices_effects.txt)
 	ownership_type = self
 
 	building_group = bg_skyscraper
 
 	city_type = city
 
-	levels_per_mesh = 1
+	has_max_level = yes	# max level = state_building_skyscraper_max_level_add, set yearly by cwp_econ_offices_yearly_state
 
 	production_method_groups = {
-		pmg_base_skyscraper
-		pmg_telecommunications
+		pmg_landmark_tower
 	}
 
 	unlocking_technologies = {
@@ -252,9 +275,25 @@ building_skyscraper = {
 
 	icon = "gfx/interface/icons/building_icons/skyscraper.dds"
 
-	required_construction = construction_cost_high
+	required_construction = construction_cost_monument
 
-	ai_value = 50000
+	# FP 13.5: the AI builds towers only in states with a large office and finance base
+	ai_value = {
+		value = 0
+		if = {
+			limit = {
+				any_scope_building = {
+					is_building_type = building_office_blocks
+					level >= cwp_econ_param_skyscraper_ai_office_levels
+				}
+				OR = {
+					has_building = building_banks
+					has_building = building_financial_district
+				}
+			}
+			value = 50000
+		}
+	}
 
 	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"
 }
