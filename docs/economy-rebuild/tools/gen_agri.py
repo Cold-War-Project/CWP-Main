@@ -5,7 +5,7 @@ Rerunnable and idempotent: every farm and plantation file is rebuilt from the co
 started; phase 1 had already changed 02_agro.txt, so not the history pristine 16f95f818), never from the working
 tree. Text keys that already exist are changed in place where they are; new keys go to cwp_agri_l_english.yml.
 
-Usage: python gen_agri.py --mod <mod root> --base <commit> [--dry]
+Usage: python gen_agri.py --mod <mod root> [--base <commit, default BASE>] [--dry]
 Writes (unless --dry):
   common/production_methods/02_agro.txt, common/production_method_groups/02_agro.txt, common/buildings/02_agro.txt,
   common/production_methods/04_plantations.txt,
@@ -15,15 +15,16 @@ Writes (unless --dry):
   production-method text files (cwp/ and replace/)
 Prints: the cultivation table, the employment check over every PM combination of every farm, and the 1946 nominal
 grain, fertilizer and chemicals totals before and after, from common/history/buildings (asserts world grain within
-+-5%).
++-5%), from the history at --base.
 """
-import argparse, itertools, os, re, sys
+import argparse, itertools, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from gen_mines import git_show, top_blocks, pm_block, pmg_block, write_keep_eol, load_costs, COST, PMI, BOM
 
 AGI = PMI + 'agriculture/'
+BASE = '446fc0027'   # the commit where 7a started (PROGRESS.md phase table); conv_agri uses the same
 CROPS = ['rye', 'wheat', 'rice', 'millet', 'maize']   # order of the base file
 
 # ---------------------------------------------------------------- cultivation (FP 28.2, wheat column; FP 26.1 crop profiles)
@@ -164,9 +165,10 @@ NEW_TEXT = {
     'building_fertilizer_plant_lens_option': 'Expand $building_fertilizer_plant$',
     'building_fertilizer_plant_throughput_add': '$building_fertilizer_plant$ building [concept_throughput]',
     'building_fertilizer_plant_throughput_add_desc': 'A bonus or penalty to both input and output of $building_fertilizer_plant$',
-    'pmg_fertilizer_production': 'Production',
 }
 RENAMES = {}   # existing keys whose text changes: filled in build()
+VANILLA_TEXT = {'pmg_fertilizer_production': 'Production'}   # keys vanilla's text already defines: the replace tree
+REPLACE_FILE = 'localization/english/replace/production_methods/cwp_production_methods_agri_l_english.yml'
 
 # ---------------------------------------------------------------- helpers
 def block_key_re(key):
@@ -336,11 +338,14 @@ def employment_check(out):
     assert not bad, bad
     return eff
 
-def history_entries(mod):
+def history_entries(mod, commit):
+    """farm and other entries of common/history/buildings at commit (the pre-7a history: the chain rewrites the
+    working tree's mechanization PMs, so the working tree is no baseline)"""
     rows = []
-    hdir = os.path.join(mod, 'common/history/buildings')
-    for f in sorted(os.listdir(hdir)):
-        t = open(os.path.join(hdir, f), encoding='utf-8-sig').read()
+    names = subprocess.run(['git', '-C', mod, 'ls-tree', '--name-only', f'{commit}:common/history/buildings'],
+                           capture_output=True, check=True).stdout.decode('utf-8').split()
+    for f in names:
+        t = git_show(mod, commit, f'common/history/buildings/{f}')
         for m in re.finditer(r'create_building=\{', t):
             i, d = m.end(), 1
             j = i
@@ -371,7 +376,7 @@ def report(mod, base, out):
     for crop in CROPS:
         print(f'  {crop:7s} ' + ' | '.join(f'{crop_output(crop, i):g} ({crop_jobs(crop, i)["laborers"]:.0f}/{crop_jobs(crop, i)["farmers"]:.0f})'
                                          for i in range(5)))
-    rows = history_entries(mod)
+    rows = history_entries(mod, base)
     farms = [r for r in rows if r[0] in {f'building_{c}_farm' for c in CROPS}]
     print(f'\n1946 history: {len(farms)} farm entries, {sum(r[1] for r in farms)} levels')
     G = ['grain', 'fertilizer', 'chemicals']
@@ -384,7 +389,7 @@ def report(mod, base, out):
         print(f'  {crop:7s} grain {a["grain"]:9.0f} -> {b["grain"]:9.0f} ({(b["grain"] / a["grain"] - 1) * 100:+.1f}%)' if a['grain'] else crop)
     a, b = nominal(farms, eff_old, ['grain']), nominal(farms, eff_new, ['grain'])
     ch = b['grain'] / a['grain'] - 1
-    print(f'  world farm grain change {ch * 100:+.1f}% (assert within 5%)')
+    print(f'  world farm grain change {ch * 100:+.1f}% at the pre-7a mechanization PMs (assert within 5%; the chain step agri prints the change with its remap)')
     assert abs(ch) <= 0.05, ch
 
 # ---------------------------------------------------------------- text
@@ -406,7 +411,7 @@ def text_files(mod):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--mod', required=True); ap.add_argument('--base', required=True); ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--mod', required=True); ap.add_argument('--base', default=BASE); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
     load_costs(a.mod)
     out = build(a.mod, a.base)
@@ -416,6 +421,8 @@ def main():
     loc = BOM + 'l_english:\n\n# Generated by docs/economy-rebuild/tools/gen_agri.py (Module A, phase 7a): edit the generator, not this file.\n\n'
     loc += ''.join(f' {k}: "{v}"\n' for k, v in new_text.items())
     out['localization/english/cwp/economy/cwp_agri_l_english.yml'] = loc
+    out[REPLACE_FILE] = BOM + 'l_english:\n\n# Generated by docs/economy-rebuild/tools/gen_agri.py (Module A, phase 7a): keys vanilla also defines.\n\n' + \
+        ''.join(f' {k}: "{v}"\n' for k, v in VANILLA_TEXT.items())
     print(f'\ntext: {len(RENAMES) - len(left)} existing keys changed in place in {len(changed)} files; {len(new_text)} keys in cwp_agri_l_english.yml'
           + (f' (of which renamed keys not found elsewhere: {sorted(left)})' if left else ''))
     if a.dry: return

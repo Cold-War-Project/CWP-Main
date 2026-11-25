@@ -12,7 +12,7 @@
    fertilizer demand are added in the states where it has chemical plants (one entry per state, owned like the
    chemical plant's first owner). Demand of tags without chemical plants is pooled and spread over all chemical-plant
    states by their share of chemical-plant levels, so world supply covers world demand. Coke-oven ammonia
-   everywhere, Haber-Bosch where the owner has `intensive_fertilizer`.
+   everywhere (no natural gas wells in the 1946 history).
 Inputs are frozen: country technologies are read from the pristine commit (PRISTINE, set by chain.py), the
 production methods from gen_agri's tables and the 7a base commit. Prints totals before and after.
 """
@@ -25,7 +25,7 @@ import gen_agri
 from gen_mines import git_show, load_costs
 
 PRISTINE = None      # set by chain.py
-BASE = '446fc0027'   # the 7a base of gen_agri (PROGRESS.md, phase table)
+BASE = gen_agri.BASE
 TARGET = 1.05
 FARMS = {f'building_{c}_farm': c for c in gen_agri.CROPS}
 CHEM = 'building_chemical_plants'
@@ -123,7 +123,8 @@ def run(work, mod):
                     if b == CHEM:
                         base = [p for p in pms if p in CHEM_BASE_PMS] or [CHEM_DEFAULT_PM]
                         out_pl = chem_eff[base[0]][1]['chemicals']
-                        chem_entries[tag].append((f, bs, sk, lv, out_pl))
+                        n_own = len(re.findall(r'\blevels\s*=', body))
+                        chem_entries[tag].append((f, bs, sk, lv, out_pl, lv - n_own))
                         stats['chem_entries'] += 1; stats['chem_levels'] += lv
                         continue
                     for p in pms:
@@ -143,21 +144,24 @@ def run(work, mod):
     fpm = {}       # (file, entry start) -> fertilizer PM
     for tag, es in chem_entries.items():
         out_avg = sum(e[3] * e[4] for e in es) / sum(e[3] for e in es)
-        removable = sum(e[3] - 1 for e in es)
+        removable = sum(e[5] for e in es)   # every owner of an entry keeps a level
         n_cut = min(removable, round((dchem[tag] + share_dchem[tag]) / out_avg))
-        for (f, bs, *_), k in largest_remainder(n_cut, {(e[0], e[1]): e[3] - 1 for e in es}).items():
+        for (f, bs, *_), k in largest_remainder(n_cut, {(e[0], e[1]): e[5] for e in es}).items():
             if k: cut[(f, bs)] = k
-        pm = 'pm_haber_bosch_ammonia' if 'intensive_fertilizer' in tech[tag] else 'pm_coke_oven_ammonia'
+        # coke-oven everywhere in 1946: the 1946 history has no natural gas wells, so Haber-Bosch plants would start
+        # without their main input (review 2026-11-25); the AI switches where it has gas and the technology
+        pm = 'pm_coke_oven_ammonia'
         per = fert_eff[pm][1]['fertilizer']
         n_add = round(TARGET * (dem[tag] + share_dem[tag]) / per)
         by_state = defaultdict(int); first = {}
-        for f, bs, sk, lv, _ in es:
+        for f, bs, sk, lv, *_ in es:
             by_state[sk] += lv; first.setdefault(sk, (f, bs))
         for sk, k in largest_remainder(n_add, by_state).items():
             if k: add[first[sk]] += k; fpm[first[sk]] = pm
         stats[f'fert_{pm}'] += n_add; stats['chem_cut'] += n_cut
 
     # ---- pass 2: rewrite
+    before = {f: texts[f][0] for f in files}
     for f in files:
         t, bom = texts[f]
         out, pos = [], 0
@@ -203,6 +207,7 @@ def run(work, mod):
                         out.append(t[pos:bo]); out.append(new); pos = bc + 1
         out.append(t[pos:])
         write(os.path.join(hb, f), ''.join(out), bom)
+        texts[f] = (''.join(out), bom)
 
     # ---- totals
     supply = sum(add[k] * fert_eff[fpm[k]][1]['fertilizer'] for k in add)
@@ -216,3 +221,60 @@ def run(work, mod):
           f'plants {stats["fert_entries"]} entries, levels coke-oven {stats["fert_pm_coke_oven_ammonia"]}, '
           f'Haber-Bosch {stats["fert_pm_haber_bosch_ammonia"]}; supply {supply:.0f} ({supply / world_dem:.2f} x demand)')
     assert 0.95 <= supply / world_dem <= 1.15
+    # nominal world supply/demand of the goods the step moves (named PMs at full staffing; defaults not modelled)
+    old_all, new_all = all_pm_effects(mod), all_pm_effects(mod)
+    new_all.update(new_eff); new_all.update(fert_eff)
+    a = nominal_sd(before, old_all); b = nominal_sd({f: texts[f][0] for f in files}, new_all)
+    for g in REPORT_GOODS:
+        (sa, da), (sb, db) = a.get(g, (0, 0)), b.get(g, (0, 0))
+        r = lambda s, d: f'{s / d:.3f}' if d else '-'
+        print(f'    {g:20s} supply/demand {sa:9.0f}/{da:9.0f} ({r(sa, da)}) -> {sb:9.0f}/{db:9.0f} ({r(sb, db)})')
+    fa, fb = farm_totals(before, old_all), farm_totals({f: texts[f][0] for f in files}, new_all)
+    for crop in gen_agri.CROPS:
+        (ga, ja), (gb, jb) = fa[crop], fb[crop]
+        print(f'    {crop:7s} grain {ga:8.0f} -> {gb:8.0f} ({(gb / ga - 1) * 100 if ga else 0:+.1f}%), jobs {ja:10.0f} -> {jb:10.0f}')
+    ga, gb = sum(v[0] for v in fa.values()), sum(v[0] for v in fb.values())
+    ja, jb = sum(v[1] for v in fa.values()), sum(v[1] for v in fb.values())
+    print(f'    farms   grain {ga:8.0f} -> {gb:8.0f} ({(gb / ga - 1) * 100:+.1f}%), jobs {ja:10.0f} -> {jb:10.0f}')
+
+REPORT_GOODS = ['fertilizer', 'chemicals', 'grain', 'industrial_minerals', 'coal', 'natural_gas', 'electricity']
+
+def all_pm_effects(mod):
+    """every production method at BASE (the pre-7a database)"""
+    names = subprocess.run(['git', '-C', mod, 'ls-tree', '--name-only', f'{BASE}:common/production_methods'],
+                           capture_output=True, check=True).stdout.decode('utf-8').split()
+    eff = {}
+    for n in names: eff.update(pm_table(git_show(mod, BASE, f'common/production_methods/{n}')))
+    return eff
+
+def nominal_sd(texts, eff):
+    sd = defaultdict(lambda: [0.0, 0.0])
+    for b, lv, pms in each_entry_nested(texts):
+        for p in pms:
+            if p not in eff: continue
+            i, o, _ = eff[p]
+            for g, x in o.items():
+                if x > 0: sd[g][0] += lv * x
+                else: sd[g][1] -= lv * x
+            for g, x in i.items(): sd[g][1] += lv * x
+    return {g: tuple(v) for g, v in sd.items()}
+
+def farm_totals(texts, eff):
+    out = {c: [0.0, 0.0] for c in gen_agri.CROPS}
+    for b, lv, pms in each_entry_nested(texts):
+        if b not in FARMS: continue
+        for p in pms:
+            if p not in eff: continue
+            i, o, j = eff[p]
+            out[FARMS[b]][0] += lv * (o.get('grain', 0) - i.get('grain', 0))
+            out[FARMS[b]][1] += lv * sum(j.values())
+    return {c: tuple(v) for c, v in out.items()}
+
+def each_entry_nested(texts):
+    for f, t in texts.items():
+        for ss, so, sc, sk in blocks(t, r's:STATE_\w+'):
+            for rs, ro, rc, rk in blocks(t, r'region_state:\w+', so + 1, sc):
+                for bs, bo, bc, bk in blocks(t, r'create_building', ro + 1, rc):
+                    body = t[bo:bc + 1]
+                    yield (re.search(r'\bbuilding\s*=\s*"?(\w+)', body).group(1), entry_levels(body),
+                           re.findall(r'"(pm_\w+)"', body))
