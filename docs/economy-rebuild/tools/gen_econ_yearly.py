@@ -218,7 +218,7 @@ def main():
     w('common/scripted_effects/cwp_econ_yearly_effects.txt', ''.join(e))
     # the console cannot run a scripted effect by name; a hidden event fired with 'event cwp_econ_debug.1' can
     w('events/cwp_econ_debug_events.txt', HEAD + 'namespace = cwp_econ_debug\n\n'
-      '# Console: event cwp_econ_debug.1  (play a country first: it worked while playing a country with no tag; in observer mode `event cwp_econ_debug.1 USA` left root invalid (\"Scoped object is not valid. Type: Country\", 1.15.2, 2026-11-25); a tag while playing a country is untested; writes CWP_URB lines to debug.log for every incorporated state; phase 4 calibration)\n'
+      '# Console: event cwp_econ_debug.1  (play a country first: it worked while playing a country with no tag; in observer mode `event cwp_econ_debug.1 USA` left root invalid (\"Scoped object is not valid. Type: Country\", 1.15.2, 2026-11-25); while playing a country, `event cwp_econ_debug.1 USA` ran without error (2026-11-25), but this event does not read root, so which country was root is unchecked; writes CWP_URB lines to debug.log for every incorporated state; phase 4 calibration)\n'
       'cwp_econ_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n'
       '\timmediate = {\n\t\tcwp_econ_debug_measure_urbanization = yes\n\t}\n}\n')
     w('common/on_actions/cwp_econ_yearly_on_actions.txt', HEAD + '# Economy rebuild phase 4: yearly passes (FP 4.4)\n\n'
