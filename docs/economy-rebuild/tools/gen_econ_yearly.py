@@ -36,6 +36,25 @@ def descendants(mod, roots):
     assert set(roots) <= set(out), roots
     return out
 
+def carriers(mod):
+    """{group with its own urbanization value: [groups whose buildings take that value]} (nearest ancestor-or-self with
+    a value [VERIFY: that the engine inherits urbanization from the parent group])"""
+    txt = open(os.path.join(mod, 'common/building_groups/00_building_groups.txt'), encoding='utf-8-sig').read()
+    parent, urb, cur = {}, set(), None
+    for line in txt.splitlines():
+        m = re.match(r'^(bg_\w+)\s*=', line)
+        if m:
+            cur = m.group(1); parent.setdefault(cur, None); continue
+        m = re.match(r'^\s*parent_group\s*=\s*(bg_\w+)', line)
+        if m and cur: parent[cur] = m.group(1)
+        if cur and re.match(r'^\turbanization\s*=', line): urb.add(cur)
+    out = {}
+    for g in parent:
+        c = g
+        while c and c not in urb: c = parent.get(c)
+        if c: out.setdefault(c, []).append(g)
+    return {c: sorted(gs) for c, gs in sorted(out.items())}
+
 EXCLUDE = {'agriculture': ['bg_subsistence_agriculture', 'bg_subsistence_ranching'],   # under bg_agriculture in this mod
            'services': ['bg_construction']}   # under bg_public_infrastructure
 
@@ -101,6 +120,12 @@ def main():
         cond = ''.join(f'\t\t\t\tpop_employment_building_group = {x}\n' for x in descendants(a.mod, [g]))
         v.append(f'cwp_econ_jobs_{k} = {{\n\tvalue = 0\n\tevery_scope_pop = {{\n\t\tlimit = {{\n'
                  f'\t\t\tOR = {{\n{cond}\t\t\t}}\n\t\t}}\n\t\tadd = workforce\n\t}}\n}}\n')
+    v.append('\n# state scope, measurement only (event cwp_econ_debug.1): building levels per group that carries an urbanization value\n')
+    CARRIERS = carriers(a.mod)
+    for c, gs in CARRIERS.items():
+        cond = ''.join(f'\t\t\t\tis_building_group = {g}\n' for g in gs)
+        v.append(f'cwp_econ_debug_lv_{c} = {{\n\tvalue = 0\n\tevery_scope_building = {{\n\t\tlimit = {{\n\t\t\tOR = {{\n{cond}\t\t\t}}\n\t\t}}\n'
+                 f'\t\tadd = this.level\n\t}}\n}}\n')
     w('common/script_values/cwp_econ_yearly_values.txt', ''.join(v))
 
     m = [HEAD, '# Economy rebuild: decline (FP 16.6) and economic stages (FP 3.1)\n']
@@ -177,18 +202,19 @@ def main():
                  f'\tif = {{\n\t\tlimit = {{\n\t\t\tvar:cwp_econ_stage = {num[k]}\n\t\t\tNOT = {{ has_modifier = cwp_econ_stage_{k} }}\n\t\t}}\n\t\tadd_modifier = cwp_econ_stage_{k}\n\t}}\n')
     e.append('}\n')
     # measurement for the group-value calibration (spec C13: 1946 Y ~ X). Console: event cwp_econ_debug.1
-    # One line per incorporated state in game.log: CWP_URB;<state>;<country>;X (script, unsmoothed);Y (engine);Urban Center levels
-    e.append('\n# Run from the console with: event cwp_econ_debug.1 (writes CWP_URB lines to game.log; phase 4 calibration)\n'
+    # One line per incorporated state in debug.log: CWP_URB;<state>;<country>;X (script, unsmoothed);Y (engine);Urban Center levels
+    e.append('\n# Run from the console with: event cwp_econ_debug.1 (writes CWP_URB lines to debug.log; phase 4 calibration)\n'
              'cwp_econ_debug_measure_urbanization = {\n\tevery_country = {\n\t\tevery_scope_state = {\n'
              '\t\t\tlimit = { is_incorporated = yes }\n'
              "\t\t\tdebug_log = \"CWP_URB;[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetNameNoFormatting];"
              "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_urbanization_x')|0];[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_engine_urbanization')|0];"
-             "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_uc_levels')|0]\"\n"
+             "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_uc_levels')|0]"
+             + ''.join(f";{c}=[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_lv_{c}')|0]" for c in CARRIERS) + "\"\n"
              '\t\t}\n\t}\n}\n')
     w('common/scripted_effects/cwp_econ_yearly_effects.txt', ''.join(e))
     # the console cannot run a scripted effect by name; a hidden event fired with 'event cwp_econ_debug.1' can
     w('events/cwp_econ_debug_events.txt', HEAD + 'namespace = cwp_econ_debug\n\n'
-      '# Console: event cwp_econ_debug.1  (writes CWP_URB lines to game.log for every incorporated state; phase 4 calibration)\n'
+      '# Console: event cwp_econ_debug.1  (writes CWP_URB lines to debug.log for every incorporated state; phase 4 calibration)\n'
       'cwp_econ_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n'
       '\timmediate = {\n\t\tcwp_econ_debug_measure_urbanization = yes\n\t}\n}\n')
     w('common/on_actions/cwp_econ_yearly_on_actions.txt', HEAD + '# Economy rebuild phase 4: yearly passes (FP 4.4)\n\n'

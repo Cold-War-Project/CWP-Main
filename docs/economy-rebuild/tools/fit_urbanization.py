@@ -1,16 +1,16 @@
 """Phase 4 group-value calibration (build spec C13: in 1946 the engine's urbanization Y should be close to the script's X).
 
-Input: the CWP_URB lines that the console effect `cwp_econ_debug_measure_urbanization = yes` writes to game.log
-(CWP_URB;<state name>;<country name>;X;Y;Urban Center levels), taken early in a 1946 game (before construction moves
-the history levels). The tool:
-  1. rebuilds each state region's Y from the 1946 history (levels per building x its group's urbanization, a group
-     without a value taking its nearest ancestor's) and compares it with the logged Y, so the model is checked first;
+Input: the CWP_URB lines that the console command `event cwp_econ_debug.1` writes to debug.log
+(CWP_URB;<state name>;<country name>;X;Y;Urban Center levels;<group>=<levels>;...), any date. The tool:
+  1. rebuilds each state's Y from the logged building levels per group x the group's urbanization (older logs without
+     the group fields: from the 1946 history, matched by state region name, which fails for split and occupied
+     states) and compares it with the logged Y, so the model is checked first;
   2. fits one factor per urbanization-carrying group (ridge toward 1, weighted by 1/X so large states don't dominate)
      so that the rebuilt Y matches X;
   3. prints the proposed group values (rounded to 10) and the error before and after.
 It writes nothing: apply the values to common/building_groups/00_building_groups.txt by hand or with a later step.
-States are matched by display name (the log has no keys), summed over owners. Usage:
-  python fit_urbanization.py --mod <mod root> --game <vanilla game folder> --log <game.log> [--ridge 0.005]
+Usage:
+  python fit_urbanization.py --mod <mod root> --game <vanilla game folder> --log <debug.log> [--ridge 0.005]
 """
 import argparse, glob, os, re, sys
 from collections import defaultdict
@@ -102,21 +102,29 @@ def main():
     hist = history_levels(a.mod)
     names = state_names(a.mod, a.game)
     logged = defaultdict(lambda: [0.0, 0.0])
+    contrib = {}
     unmatched = set()
-    for line in read(a.log).splitlines():
+    num = lambda s: float(s.replace(',', ''))
+    for n, line in enumerate(read(a.log).splitlines()):
         i = line.find('CWP_URB;')
         if i < 0: continue
         parts = line[i:].split(';')
         if len(parts) < 6: continue
-        key = names.get(parts[1].strip())
-        if not key: unmatched.add(parts[1]); continue
+        fields = dict(p.split('=', 1) for p in parts[6:] if '=' in p)
         try:
-            logged[key][0] += float(parts[3].replace(',', '')); logged[key][1] += float(parts[4].replace(',', ''))
+            x, y = num(parts[3]), num(parts[4])
+            if fields:   # levels per group logged in game: no history or names needed
+                key = f'{parts[1]}|{parts[2]}|{n}'
+                contrib[key] = {g: num(lv) * urb[g] for g, lv in fields.items() if g in urb and num(lv)}
+            else:        # older log format: composition from the 1946 history, matched by state name
+                key = names.get(parts[1].strip())
+                if not key: unmatched.add(parts[1]); continue
+            logged[key][0] += x; logged[key][1] += y
         except ValueError:
             continue
     if not logged: sys.exit('no CWP_URB lines matched')
-    contrib = {}
     for st in logged:
+        if st in contrib: continue
         c = defaultdict(float)
         for b, lv in hist.get(st, {}).items():
             g = carrier(bgroup.get(b))
