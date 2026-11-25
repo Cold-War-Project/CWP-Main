@@ -7,7 +7,11 @@ logged a month or so into a 1946 game (Launches needed 11). Concatenate the rota
 For each logged state the tool finds the state region key (state names from vanilla's text, the mod's overriding;
 culture-specific names such as STATE_TONKIN_vietnamese count for their region) and the owner tag (the tag that holds
 the most of the country's logged state regions in common/history/pops, so dynamic names such as 'Occupied Japan'
-resolve). It splits each good's consumption into
+resolve). Fallbacks (2026-11-25, Launches 13): a country none of whose candidate tags holds its states votes without
+the name filter, leaving out tags another logged country's name claims (Ceylon -> SRI); a country with no votes at all
+takes its one name-tag that holds regions; a state logged under its owner's name (Luxembourg's part of STATE_WALLONIA)
+takes the tag's one region the country's other states do not resolve to. Ties and duplicates stay unmatched.
+It splits each good's consumption into
   public = Urban Center levels x INPUT_PER_STEP x funding step   (the Urban Center's funding input, at full staff)
   other  = consumption - public                                  (pop needs, university and medical school inputs)
 and writes, per (state, tag): Urban Center levels, population and the 'other' demand of each good.
@@ -121,15 +125,41 @@ def main():
         for k in sorted(lookup(names, r['state'])):
             for tag in sorted(hold[k]):
                 if not cand or tag in cand: votes[r['country']][tag] += 1
+    # 2026-11-25, Launches 13: a country whose display name belongs to another tag (Ceylon is SRI in history, the
+    # name 'Ceylon' is BCE's and CEY's) gets no restricted vote: vote without the name filter, leaving out the tags
+    # that another logged country's name claims (MLD, 'Maldives', also holds STATE_CEYLON)
+    logged = sorted({r['country'] for r in rows})
+    for c in logged:
+        if votes.get(c): continue
+        taken = set().union(*(cnames.get(c2, set()) for c2 in logged if c2 != c))
+        for r in rows:
+            if r['country'] != c: continue
+            for k in sorted(lookup(names, r['state'])):
+                for tag in sorted(hold[k] - taken): votes[c][tag] += 1
+    regions_of = defaultdict(set)
+    for k, tags in hold.items():
+        for t in tags: regions_of[t].add(k)
     tag_of, ties = {}, {}
     for c, v in sorted(votes.items()):
+        if not v: continue
         best = sorted(v.items(), key=lambda x: (-x[1], x[0]))
         if len(best) > 1 and best[0][1] == best[1][1]: ties[c] = [t for t, n in best if n == best[0][1]]
         else: tag_of[c] = best[0][0]
+    for c in logged:   # no votes at all (no state name resolved, e.g. all its states named after it): its one tag with regions
+        if c in tag_of or c in ties: continue
+        held = sorted(t for t in cnames.get(c, ()) if regions_of[t])
+        if len(held) == 1: tag_of[c] = held[0]
     out, unmatched, clamped, seen = {}, [], [], Counter()
     for r in rows:
         tag = tag_of.get(r['country'])
         keys = sorted(k for k in lookup(names, r['state']) if tag in hold[k])
+        if not keys and tag and r['state'] == r['country']:
+            # a split state named after its owner ('Luxembourg' in STATE_WALLONIA): the tag's one region that none
+            # of the country's other logged states resolves to
+            other = {k for r2 in rows if r2['country'] == r['country'] and r2 is not r
+                     for k in lookup(names, r2['state']) if tag in hold[k]}
+            rest = sorted(regions_of[tag] - other)
+            if len(rest) == 1: keys = rest
         if not tag or len(keys) != 1:
             unmatched.append((r['state'], r['country'], ties.get(r['country']) or len(keys))); continue
         rec = [r['uc'], r['pop']]
