@@ -28,21 +28,21 @@ CAMPAIGNS = [
      'modifier_documents_positive', 'gfx/interface/icons/goods_icons/literature.dds',
      'Teachers and volunteers go out to the villages to teach adults to read.'),
     ('health_workers', 'Rural Health Workers', 5, 10,
-     ('owner = { NOT = { has_law_or_variant = law_type:law_no_health_system } }', 'Any healthcare law except No Public Healthcare'),
+     ('owner = { NOT = { has_law_or_variant = law_type:law_no_health_system } }', 'Any healthcare law except No Health System'),
      [('state_mortality_mult', '-0.05')],
      'modifier_flag_positive', 'gfx/interface/icons/goods_icons/healthcare.dds',
      'Villagers trained in basic medicine treat common illnesses, vaccinate and teach hygiene where there is no hospital.'),
     ('electrification', 'Rural Electrification', 10, 20,
      ('owner = { any_scope_state = { OR = { ' + ' '.join(f'has_building = {b}' for b in POWER) + ' } } }',
       'At least one power plant in the country'),
-     [('building_group_bg_agriculture_throughput_add', '0.05'), ('building_group_bg_ranching_throughput_add', '0.05'),
+     [('building_group_bg_agriculture_throughput_add', '0.05'),	# bg_agriculture holds farms, ranches and both subsistence groups in this mod
       ('building_peasants_standard_of_living_add', '1'), ('building_farmers_standard_of_living_add', '1')],
      'modifier_lightbulb_positive', 'gfx/interface/icons/goods_icons/electricity.dds',
      'Power lines are run out to farms and villages: pumps, mills and electric light.'),
     ('roads', 'Rural Roads Programme', 10, 20, None,
      [('state_infrastructure_mult', '0.1'), ('state_migration_pull_mult', '-0.05')],
      'modifier_gear_positive', 'gfx/interface/icons/goods_icons/transportation.dds',
-     'All-weather roads link villages to market towns. Farm incomes rise, and leaving gets easier.'),
+     'All-weather roads link villages to market towns, and make it easier to leave for the cities.'),
 ]
 AI_ORDER = ['literacy', 'health_workers', 'roads', 'electrification']   # first allowed is chosen [default]
 
@@ -73,6 +73,7 @@ def values():
     o = [HEAD, '# Economy rebuild phase 6: rural mechanics (FP 8). Every tunable is a cwp_econ_param_rural_* value.\n\n']
     for n, v, c in PARAMS:
         o.append(f'{P(n)} = {{ value = {f(v)} }}\t# {c}\n')
+    o.append(f'{P("remit_days")} = {{ value = {P("remit_years")} multiply = 365 }}\t# remit_years in days (set_variable takes days)\n')
     for k, name, yrs, cd, *_ in CAMPAIGNS:
         o.append(f'{P(k + "_years")} = {{ value = {yrs} }}\t# {name}: runs (FP 8.4)\n')
         o.append(f'{P(k + "_cooldown_days")} = {{ value = {cd} multiply = 365 }}\t# {name}: {cd}-year cooldown in this state, from the start (FP 8.4)\n')
@@ -91,12 +92,11 @@ cwp_econ_rural_campaign_margin = {
 }
 
 # country scope: campaigns running now
-cwp_econ_rural_active_campaigns = {
+cwp_econ_rural_active_campaigns = {	# one per campaign: a state can run several kinds at once
 	value = 0
 	every_scope_state = {
 		limit = { cwp_econ_rural_campaign_running = yes }
-		add = 1
-	}
+''' + ''.join(f'\t\tif = {{ limit = {{ has_modifier = cwp_econ_campaign_{k} }} add = 1 }}\n' for k, *_ in CAMPAIGNS) + '''	}
 }
 
 # country scope: how many campaigns may run at once
@@ -303,14 +303,22 @@ cwp_econ_rural_yearly_state = {	# state scope, run from the owner's yearly pass
 			owner = { has_variable = cwp_econ_urban_grew }
 		}
 		set_local_variable = { name = cwp_econ_pop_fall value = { value = var:cwp_econ_pop_last subtract = state_population divide = var:cwp_econ_pop_last } }
+		set_local_variable = { name = cwp_econ_remit_steps value = { value = local_var:cwp_econ_pop_fall divide = cwp_econ_param_rural_remit_fall_per_step max = cwp_econ_param_rural_remit_max_steps } }
 		if = {
-			limit = { local_var:cwp_econ_pop_fall >= cwp_econ_param_rural_remit_min_fall }
+			limit = {
+				local_var:cwp_econ_pop_fall >= cwp_econ_param_rural_remit_min_fall
+				OR = {	# a smaller new fall does not cut a larger remittance short (review 2026-11-25)
+					NOT = { has_variable = cwp_econ_remit_steps }
+					local_var:cwp_econ_remit_steps > var:cwp_econ_remit_steps
+				}
+			}
+			set_variable = { name = cwp_econ_remit_steps value = local_var:cwp_econ_remit_steps days = cwp_econ_param_rural_remit_days }
 			remove_modifier = cwp_econ_remittances
 			add_modifier = {
 				name = cwp_econ_remittances
 				years = cwp_econ_param_rural_remit_years
 				is_decaying = yes
-				multiplier = { value = local_var:cwp_econ_pop_fall divide = cwp_econ_param_rural_remit_fall_per_step max = cwp_econ_param_rural_remit_max_steps }
+				multiplier = local_var:cwp_econ_remit_steps
 			}
 		}
 	}
@@ -332,6 +340,7 @@ cwp_econ_rural_yearly_country = {	# country scope, on_yearly_pulse_country
 	}
 	set_variable = { name = cwp_econ_urban_pop_last value = local_var:cwp_econ_urban_pop }
 	every_scope_state = { cwp_econ_rural_yearly_state = yes }
+	cwp_econ_rural_update_upkeep = yes	# also picks up campaigns in states gained from another country
 	# R6: rural politics
 	set_local_variable = { name = cwp_econ_neglect value = cwp_econ_rural_neglect_points }
 	ig:ig_rural_folk ?= {
@@ -382,7 +391,7 @@ def sguis():
 cwp_econ_campaign_{k}_sgui = {{
 	scope = state
 	is_shown = {{
-		owner ?= {{ is_local_player = yes }}
+		owner ?= {{ is_ai = no }}	# deterministic in multiplayer; the GUI row shows on the local player's states only
 	}}
 	is_valid = {{
 		cwp_econ_rural_can_start_{k} = yes
@@ -419,7 +428,7 @@ def loc():
         return f"[AddLocalizationIf(GreaterThan_CFixedPoint({S}('{value}'), '(CFixedPoint)0.5'), '{key}')]"
     o = ['﻿l_english:\n', ' # Generated by docs/economy-rebuild/tools/gen_econ_rural.py: edit the generator, not this file.\n',
          ' CWP_ECON_UI_CAMPAIGNS: "#v Rural Development#!"\n',
-         ' CWP_ECON_UI_CAMPAIGNS_TT: "#header Rural Development Campaigns#!\\n\\nNational programmes aimed at one state at a time. Each costs money once and some bureaucracy while it runs, and its effect is strongest at the start and fades to nothing. It can be repeated in the same state after a cooldown.\\n\\n• Running in our country: #v [GetPlayer.MakeScope.ScriptValue(\'cwp_econ_rural_active_campaigns\')|0]#! of #v [GetPlayer.MakeScope.ScriptValue(\'cwp_econ_rural_campaign_slots\')|0]#! (one more for every 25 levels of Government Administration)\\n• Cost here: @money![State.MakeScope.ScriptValue(\'cwp_econ_rural_campaign_cost\')|0]"\n',
+         ' CWP_ECON_UI_CAMPAIGNS_TT: "#header Rural Development Campaigns#!\\n\\nNational programmes aimed at one state at a time. Each costs money once and some bureaucracy while it runs, and its effect is strongest at the start and fades to nothing. It can be repeated in the same state after a cooldown.\\n\\n• Running in our country: #v [GetPlayer.MakeScope.ScriptValue(\'cwp_econ_rural_active_campaigns\')|0]#! of #v [GetPlayer.MakeScope.ScriptValue(\'cwp_econ_rural_campaign_slots\')|0]#! (one more for every ' + f(dict((n, v) for n, v, c in PARAMS)['admin_levels_per_slot']) + ' levels of Government Administration)\\n• Cost here: @money![State.MakeScope.ScriptValue(\'cwp_econ_rural_campaign_cost\')|0]"\n',
          ' cwp_econ_campaign_not_running_tt: "Not already running in this state"\n',
          ' cwp_econ_campaign_slot_tt: "Fewer campaigns running than we can manage at once"\n',
          ' cwp_econ_campaign_money_tt: "Our reserves cover the cost"\n',
@@ -440,8 +449,7 @@ def loc():
     eff = {'state_education_access_add': lambda v: f'+{round(float(v) * 100)}% education access',
            'state_literacy_growth_add': lambda v: f'+{float(v) * 100:g}% literacy growth',
            'state_mortality_mult': lambda v: f'{round(float(v) * 100)}% mortality',
-           'building_group_bg_agriculture_throughput_add': lambda v: f'+{round(float(v) * 100)}% throughput of farms and subsistence farms',
-           'building_group_bg_ranching_throughput_add': lambda v: f'+{round(float(v) * 100)}% throughput of ranches',
+           'building_group_bg_agriculture_throughput_add': lambda v: f'+{round(float(v) * 100)}% throughput of farms, ranches and subsistence farms',
            'building_peasants_standard_of_living_add': lambda v: f'+{v} standard of living for Peasants',
            'building_farmers_standard_of_living_add': lambda v: f'+{v} standard of living for Farmers',
            'state_infrastructure_mult': lambda v: f'+{round(float(v) * 100)}% infrastructure',
@@ -455,7 +463,7 @@ def loc():
                 iff('cwp_econ_rural_ui_no_money', 'cwp_econ_campaign_no_money_line')
         o.append(f' cwp_econ_campaign_{k}: "{name}"\n')
         o.append(f' cwp_econ_campaign_{k}_desc: "{desc}"\n')
-        o.append(f' cwp_econ_campaign_{k}_button_tt: "#T {name}#!\\n{desc}\\n\\nIn this state, at the start, fading to nothing over {yrs} years:\\n{effects}\\n\\nCost: @money![{S}(\'cwp_econ_rural_campaign_cost\')|0], paid now from our reserves, and bureaucracy while it runs. It cannot start again in this state for {cd} years.{lines}"\n')
+        o.append(f' cwp_econ_campaign_{k}_button_tt: "#T {name}#!\\n{desc}\\n\\nIn this state, at the start, fading to nothing over {yrs} years:\\n{effects}\\n\\nCost: @money![{S}(\'cwp_econ_rural_campaign_cost\')|0], paid now from our reserves, and {f(dict((n, v) for n, v, c in PARAMS)["upkeep_bureaucracy"])} bureaucracy while it runs. It cannot start again in this state for {cd} years.{lines}"\n')
         o.append(f' cwp_econ_campaign_{k}_cooldown_tt: "{name} has not run in this state in the last {cd} years"\n')
         if req:
             o.append(f' cwp_econ_campaign_{k}_req_tt: "{req[1]}"\n')

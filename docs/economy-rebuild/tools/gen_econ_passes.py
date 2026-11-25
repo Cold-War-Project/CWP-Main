@@ -310,7 +310,7 @@ def main():
       'cwp_econ_on_monthly_state = {\n\teffect = {\n\t\tcwp_econ_monthly_state = yes\n\t}\n}\n')
     sv = lambda n, fmt: f"[State.MakeScope.ScriptValue('cwp_econ_ui_{n}')|{fmt}]"
     NL = '\\n'
-    LAW_NAMES = {'law_no_health_system': 'No Public Healthcare', 'law_charitable_health_system': 'Charitable Health System',
+    LAW_NAMES = {'law_no_health_system': 'No Health System', 'law_charitable_health_system': 'Charitable Health System',
                  'law_public_health_insurance': 'Public Health Insurance', 'law_mixed_healthcare': 'Mixed Healthcare',
                  'law_private_health_insurance': 'Private Health Insurance', 'law_no_schools': 'No Schools',
                  'law_religious_schools': 'Religious Schools', 'law_public_schools': 'Public Schools', 'law_mixed_schools': 'Mixed Schools',

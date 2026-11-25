@@ -99,14 +99,22 @@ cwp_econ_rural_yearly_state = {	# state scope, run from the owner's yearly pass
 			owner = { has_variable = cwp_econ_urban_grew }
 		}
 		set_local_variable = { name = cwp_econ_pop_fall value = { value = var:cwp_econ_pop_last subtract = state_population divide = var:cwp_econ_pop_last } }
+		set_local_variable = { name = cwp_econ_remit_steps value = { value = local_var:cwp_econ_pop_fall divide = cwp_econ_param_rural_remit_fall_per_step max = cwp_econ_param_rural_remit_max_steps } }
 		if = {
-			limit = { local_var:cwp_econ_pop_fall >= cwp_econ_param_rural_remit_min_fall }
+			limit = {
+				local_var:cwp_econ_pop_fall >= cwp_econ_param_rural_remit_min_fall
+				OR = {	# a smaller new fall does not cut a larger remittance short (review 2026-11-25)
+					NOT = { has_variable = cwp_econ_remit_steps }
+					local_var:cwp_econ_remit_steps > var:cwp_econ_remit_steps
+				}
+			}
+			set_variable = { name = cwp_econ_remit_steps value = local_var:cwp_econ_remit_steps days = cwp_econ_param_rural_remit_days }
 			remove_modifier = cwp_econ_remittances
 			add_modifier = {
 				name = cwp_econ_remittances
 				years = cwp_econ_param_rural_remit_years
 				is_decaying = yes
-				multiplier = { value = local_var:cwp_econ_pop_fall divide = cwp_econ_param_rural_remit_fall_per_step max = cwp_econ_param_rural_remit_max_steps }
+				multiplier = local_var:cwp_econ_remit_steps
 			}
 		}
 	}
@@ -128,6 +136,7 @@ cwp_econ_rural_yearly_country = {	# country scope, on_yearly_pulse_country
 	}
 	set_variable = { name = cwp_econ_urban_pop_last value = local_var:cwp_econ_urban_pop }
 	every_scope_state = { cwp_econ_rural_yearly_state = yes }
+	cwp_econ_rural_update_upkeep = yes	# also picks up campaigns in states gained from another country
 	# R6: rural politics
 	set_local_variable = { name = cwp_econ_neglect value = cwp_econ_rural_neglect_points }
 	ig:ig_rural_folk ?= {
