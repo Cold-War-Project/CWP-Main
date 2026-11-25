@@ -24,6 +24,10 @@ SETS = {
                  r'\bpm_(?:conventional_blasting|bulk_explosives|safe_mining_explosives|computer_aided_mine_planning)_\w+',
                  r'\bpm_standard_process\b', r'\bpmg_(?:base|mining_processes|mine_transportation)_(?:iron|copper|lead|bauxite|gold|sulfur)_mine\b',
                  r'\bpmg_mining_processes_(?:coal|rare_earth_elements|uranium)_mine\b'],
+    # phase 5: the good media, renamed entertainment (bg_media, building_media_industry, pm_home_media_devices stay)
+    'media': [r'goods_(?:input|output)_media_(?:add|mult)\b', r'\b[msg]?g:media\b', r'\bpopneed_media\b', r'@media!',
+              r'(?<![\w.$@/])(?:goods|good|type|target|default)\s*=\s*"?media"?(?![\w])', r'^\s*media\s*=\s*(?:\{|\d)',
+              r'^\s*media:\d*\s', r'\burb_(?:in|out)_media\b', r'\bicon\s*=\s*media\b'],
 }
 SKIP_DIRS = {'.git', '.claude', 'docs', 'tools', 'Claude-Vic3-Modding-Guide', 'Claude-Vic3-Content-Design-Guide', '.metadata', '.github'}
 TEXT = ('.txt', '.yml', '.gui', '.gfx', '.asset', '.settings')

@@ -26,8 +26,9 @@ GOODS = {  # good: (input value, output value)
     'aluminum': (16, 16), 'ammunition': (14, 12), 'artillery': (16, 14), 'automobiles': (18, 18), 'cement': (14, 14),
     'chemicals': (16, 16), 'clippers': (6, 6), 'clothes': (12, 12), 'coal': (8, 4), 'coffee': (2, 2),
     'commercial_aircraft': (16, 16), 'computers': (18, 18), 'consumer_electronics': (18, 18), 'deposits': (18, 20),
+    'digital_services': (20, 20),
     'education': (0, 0), 'electricity': (18, 14), 'electronics': (18, 18), 'engines': (18, 18),
-    'media': (16, 20),  # the entertainment row (media is renamed entertainment in phase 5)
+    'entertainment': (16, 20),
     'explosives': (12, 12), 'fabric': (10, 10), 'ferroalloys': (6, 4), 'financial_services': (20, 20),
     'fruit': (2, 0), 'furniture': (12, 12), 'glass': (12, 12), 'gold': (8, 8), 'grain': (2, 0), 'groceries': (12, 14),
     'healthcare': (0, 0), 'industrial_minerals': (6, 4), 'liquor': (10, 10), 'meat': (4, 4), 'merchant_marine': (8, 6),
