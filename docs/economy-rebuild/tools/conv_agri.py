@@ -99,6 +99,8 @@ def run(work, mod):
     old_eff.update(pm_table(git_show(mod, BASE, 'common/production_methods/04_plantations.txt')))
     chem_eff = pm_table(git_show(mod, PRISTINE, 'common/production_methods/01_industry.txt'))
     fert_eff = pm_table(gen['common/production_methods/cwp_agri_fertilizer_plant.txt'])
+    # 7b: Secondary PMs take land by goods_output_grain_mult; the totals apply it (the pre-7a PMs have none)
+    new_mult = gen_agri.grain_mult('\n'.join(gen[k] for k in gen if k.startswith('common/production_methods/')))
     tech = techs_by_tag(mod)
     tech_of = {pre: t for pre, t, *_ in gen_agri.LADDER}
     hb = os.path.join(work, 'common/history/buildings')
@@ -224,12 +226,12 @@ def run(work, mod):
     # nominal world supply/demand of the goods the step moves (named PMs at full staffing; defaults not modelled)
     old_all, new_all = all_pm_effects(mod), all_pm_effects(mod)
     new_all.update(new_eff); new_all.update(fert_eff)
-    a = nominal_sd(before, old_all); b = nominal_sd({f: texts[f][0] for f in files}, new_all)
+    a = nominal_sd(before, old_all); b = nominal_sd({f: texts[f][0] for f in files}, new_all, new_mult)
     for g in REPORT_GOODS:
         (sa, da), (sb, db) = a.get(g, (0, 0)), b.get(g, (0, 0))
         r = lambda s, d: f'{s / d:.3f}' if d else '-'
         print(f'    {g:20s} supply/demand {sa:9.0f}/{da:9.0f} ({r(sa, da)}) -> {sb:9.0f}/{db:9.0f} ({r(sb, db)})')
-    fa, fb = farm_totals(before, old_all), farm_totals({f: texts[f][0] for f in files}, new_all)
+    fa, fb = farm_totals(before, old_all), farm_totals({f: texts[f][0] for f in files}, new_all, new_mult)
     for crop in gen_agri.CROPS:
         (ga, ja), (gb, jb) = fa[crop], fb[crop]
         print(f'    {crop:7s} grain {ga:8.0f} -> {gb:8.0f} ({(gb / ga - 1) * 100 if ga else 0:+.1f}%), jobs {ja:10.0f} -> {jb:10.0f}')
@@ -247,26 +249,30 @@ def all_pm_effects(mod):
     for n in names: eff.update(pm_table(git_show(mod, BASE, f'common/production_methods/{n}')))
     return eff
 
-def nominal_sd(texts, eff):
+def nominal_sd(texts, eff, mult=None):
+    """world supply/demand; grain output times (1 + the entry's summed goods_output_grain_mult)"""
     sd = defaultdict(lambda: [0.0, 0.0])
     for b, lv, pms in each_entry_nested(texts):
+        m = 1 + sum((mult or {}).get(p, 0) for p in pms)
         for p in pms:
             if p not in eff: continue
             i, o, _ = eff[p]
             for g, x in o.items():
+                x = x * m if g == 'grain' and x > 0 else x
                 if x > 0: sd[g][0] += lv * x
                 else: sd[g][1] -= lv * x
             for g, x in i.items(): sd[g][1] += lv * x
     return {g: tuple(v) for g, v in sd.items()}
 
-def farm_totals(texts, eff):
+def farm_totals(texts, eff, mult=None):
     out = {c: [0.0, 0.0] for c in gen_agri.CROPS}
     for b, lv, pms in each_entry_nested(texts):
         if b not in FARMS: continue
+        m = 1 + sum((mult or {}).get(p, 0) for p in pms)
         for p in pms:
             if p not in eff: continue
             i, o, j = eff[p]
-            out[FARMS[b]][0] += lv * (o.get('grain', 0) - i.get('grain', 0))
+            out[FARMS[b]][0] += lv * (o.get('grain', 0) * (m if o.get('grain', 0) > 0 else 1) - i.get('grain', 0))
             out[FARMS[b]][1] += lv * sum(j.values())
     return {c: tuple(v) for c, v in out.items()}
 
