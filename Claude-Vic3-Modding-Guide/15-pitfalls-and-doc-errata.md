@@ -77,6 +77,8 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 | Un-prefixed keys, variables, scripted effects | Collisions with vanilla or other mods, now or after a patch |
 | Heavy iteration in monthly pulses or `is_shown` | Late-game slowdown |
 | A building whose production methods give it no jobs at all (no `building_employment_*`), even with inputs or outputs | It buys and makes nothing (inputs scale with the share of jobs filled), and a save containing one crashes to desktop (access violation) when loaded and unpaused. Give every building at least a few jobs per level [GAME 1.15.2, tested in game 2026-11-24] |
+| Counting a group's buildings with `is_building_group = bg_x` and expecting only `bg_x` itself | It matches child groups as well (a count for `bg_military` includes the logistics centres under it), so counts for a parent and its children overlap. Subtract the nested counts [GAME 1.15.2, measured in game 2026-11-25] |
+| Expecting a building group's `urbanization` to apply to subsistence buildings, or only to buildings in that exact group | Child groups without their own value take the parent's; groups with `is_subsistence = yes` give none, even under a parent that has one. With those two rules, sum(levels x group value) reproduced `total_urbanization` exactly in most of 718 states, and in the rest the gap was the commercial farms the count could not tell apart from subsistence ones [GAME 1.15.2, measured in game 2026-11-25] |
 
 ### Process mistakes
 

@@ -37,10 +37,11 @@ def groups(mod):
         if m and cur: parent[cur] = m.group(1)
         m = re.match(r'^\turbanization\s*=\s*([\d.]+)', line)
         if m and cur: urb[cur] = float(m.group(1))
-    def carrier(g):   # the group whose urbanization value applies [VERIFY: inheritance from the parent]
+        if cur and re.match(r'^\tis_subsistence\s*=\s*yes', line): urb[cur] = 0.0   # no urbanization (launch 2026-11-25)
+    def carrier(g):   # the group whose urbanization value applies (inherited from the parent: launch 2026-11-25)
         while g and g not in urb: g = parent.get(g)
         return g
-    return urb, carrier
+    return urb, carrier, parent
 
 def building_groups(mod):
     out = {}
@@ -97,7 +98,7 @@ def main():
     ap.add_argument('--mod', required=True); ap.add_argument('--log', required=True); ap.add_argument('--ridge', type=float, default=0.005)
     ap.add_argument('--game', help='vanilla game folder (state names)')
     a = ap.parse_args()
-    urb, carrier = groups(a.mod)
+    urb, carrier, parent = groups(a.mod)
     bgroup = building_groups(a.mod)
     hist = history_levels(a.mod)
     names = state_names(a.mod, a.game)
@@ -115,7 +116,12 @@ def main():
             x, y = num(parts[3]), num(parts[4])
             if fields:   # levels per group logged in game: no history or names needed
                 key = f'{parts[1]}|{parts[2]}|{n}'
-                contrib[key] = {g: num(lv) * urb[g] for g, lv in fields.items() if g in urb and num(lv)}
+                # is_building_group matches a group's descendants too (launch 2026-11-25: the military count
+                # includes the logistics centres, urban facilities include owner buildings), so a logged field
+                # is its whole subtree: subtract the fields of the nested carriers to get its own levels
+                lv = {g: num(v) for g, v in fields.items() if g in urb}
+                own = {g: v - sum(w for c, w in lv.items() if c != g and carrier(parent.get(c)) == g) for g, v in lv.items()}
+                contrib[key] = {g: v * urb[g] for g, v in own.items() if v}
             else:        # older log format: composition from the 1946 history, matched by state name
                 key = names.get(parts[1].strip())
                 if not key: unmatched.add(parts[1]); continue

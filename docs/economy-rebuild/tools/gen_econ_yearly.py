@@ -38,7 +38,8 @@ def descendants(mod, roots):
 
 def carriers(mod):
     """{group with its own urbanization value: [groups whose buildings take that value]} (nearest ancestor-or-self with
-    a value [VERIFY: that the engine inherits urbanization from the parent group])"""
+    a value: the engine inherits urbanization from the parent group, launch 2026-11-25). Groups with is_subsistence = yes
+    are their own entry: their buildings give no urbanization (same launch), so the fit must not count them"""
     txt = open(os.path.join(mod, 'common/building_groups/00_building_groups.txt'), encoding='utf-8-sig').read()
     parent, urb, cur = {}, set(), None
     for line in txt.splitlines():
@@ -48,6 +49,7 @@ def carriers(mod):
         m = re.match(r'^\s*parent_group\s*=\s*(bg_\w+)', line)
         if m and cur: parent[cur] = m.group(1)
         if cur and re.match(r'^\turbanization\s*=', line): urb.add(cur)
+        if cur and re.match(r'^\tis_subsistence\s*=\s*yes', line): urb.add(cur)
     out = {}
     for g in parent:
         c = g
@@ -120,7 +122,9 @@ def main():
         cond = ''.join(f'\t\t\t\tpop_employment_building_group = {x}\n' for x in descendants(a.mod, [g]))
         v.append(f'cwp_econ_jobs_{k} = {{\n\tvalue = 0\n\tevery_scope_pop = {{\n\t\tlimit = {{\n'
                  f'\t\t\tOR = {{\n{cond}\t\t\t}}\n\t\t}}\n\t\tadd = workforce\n\t}}\n}}\n')
-    v.append('\n# state scope, measurement only (event cwp_econ_debug.1): building levels per group that carries an urbanization value\n')
+    v.append('\n# state scope, measurement only (event cwp_econ_debug.1): building levels per group that carries an urbanization value\n'
+             '# (or is a subsistence group). is_building_group also matches child groups, so each value counts the whole subtree;\n'
+             '# fit_urbanization.py subtracts the nested ones\n')
     CARRIERS = carriers(a.mod)
     for c, gs in CARRIERS.items():
         cond = ''.join(f'\t\t\t\tis_building_group = {g}\n' for g in gs)
