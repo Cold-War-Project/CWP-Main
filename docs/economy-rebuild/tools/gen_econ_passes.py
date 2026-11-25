@@ -190,12 +190,14 @@ def main():
         for law, outs in laws.items():
             for o, (wr, vals, mts) in outs.items():
                 v.append(curve_value(f'cwp_econ_curve_{law}_{o}', vals) + '\n')
-    v.append('# ---- shown in the state overview panel (gui/states_panel.gui); 0 where the pass has not run yet\n')
+    v.append('# ---- shown in the state overview panel (gui/states_panel.gui); 0 where the pass has not run yet (the urban target shows the live calculation instead)\n')
     def g(name, var):
         v.append(f'cwp_econ_ui_{name} = {{\n\tvalue = 0\n\tif = {{\n\t\tlimit = {{ has_variable = {var} }}\n\t\tvalue = var:{var}\n\t}}\n}}\n')
     g('urb_stored', 'cwp_econ_urb_stored'); g('urb_x_last', 'cwp_econ_urb_x_last'); g('urb_t', 'cwp_econ_urb_t_applied'); g('reach', 'cwp_econ_reach')
     v.append('cwp_econ_ui_uc_levels = {\n\tvalue = 0\n\tif = {\n\t\tlimit = { has_building = building_urban_center }\n\t\tvalue = b:building_urban_center.level\n\t}\n}\n'
-             'cwp_econ_ui_uc_target = {\n\tvalue = cwp_econ_ui_urb_x_last\n\tdivide = 100\n}\n'
+             # Launches 14 (2026-11-25): before a state's first monthly pass the variable is unset and the panel
+             # read 'heading to 0'; show the live calculation until then
+             'cwp_econ_ui_uc_target = {\n\tvalue = cwp_econ_ui_urb_x_last\n\tif = {\n\t\tlimit = { NOT = { has_variable = cwp_econ_urb_x_last } }\n\t\tvalue = cwp_econ_urbanization_x\n\t}\n\tdivide = 100\n}\n'
              'cwp_econ_ui_engine_urbanization = {\n\tvalue = total_urbanization\n}\n'
              'cwp_econ_ui_months_to_recalc = {\n\tvalue = 3\n\tif = {\n\t\tlimit = { has_variable = cwp_econ_urb_clock }\n\t\tsubtract = var:cwp_econ_urb_clock\n\t}\n}\n')
     for svc in LAWS:
