@@ -31,6 +31,7 @@ GOODS = {  # good: (input value, output value)
     'entertainment': (16, 20),
     'explosives': (12, 12), 'fabric': (10, 10), 'ferroalloys': (6, 4), 'financial_services': (20, 20),
     'fertilizer': (4, 14),  # cwp_agri hook: Module A, phase 7a (spec 6.2, FP App. B)
+    'water': (2, 4),  # cwp_agri hook: Module A, phase 7b (spec 6.2, FP App. B)
     'fruit': (2, 0), 'furniture': (12, 12), 'glass': (12, 12), 'gold': (8, 8), 'grain': (2, 0), 'groceries': (12, 14),
     'healthcare': (0, 0), 'industrial_minerals': (6, 4), 'liquor': (10, 10), 'meat': (4, 4), 'merchant_marine': (8, 6),
     'military_aircraft': (16, 16), 'missiles': (14, 14), 'natural_gas': (8, 4), 'nonferrous_metals': (6, 4),

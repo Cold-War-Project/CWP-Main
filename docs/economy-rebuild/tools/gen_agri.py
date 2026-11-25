@@ -13,6 +13,12 @@ Writes (unless --dry):
   events/cwp_agri_debug_events.txt and common/script_values/cwp_agri_debug_values.txt (measurement event),
   localization/english/cwp/economy/cwp_agri_l_english.yml and in-place value changes in the agro and plantation
   production-method text files (cwp/ and replace/)
+  phase 7b (WATER_ENABLED; design docs/economy-rebuild/designs/phase7b.md): common/buildings/04_plantations.txt,
+  common/buildings/cwp_agri_irrigation_works.txt, common/production_methods|production_method_groups/cwp_agri_water.txt,
+  common/production_methods/cwp_agri_secondary.txt, common/script_values/cwp_agri_parameters.txt and
+  cwp_agri_water_values.txt, common/scripted_effects/cwp_agri_water_effects.txt,
+  common/scripted_triggers/cwp_agri_triggers.txt, common/on_actions/cwp_agri_on_actions.txt. Asserts the hand-edited
+  pmg_hydro_reservoir_use line in common/buildings/06_urban.txt.
 Prints: the cultivation table, the employment check over every PM combination of every farm, and the 1946 nominal
 grain, fertilizer and chemicals totals before and after, from common/history/buildings (asserts world grain within
 +-5%), from the history at --base.
@@ -48,8 +54,76 @@ CROP = {
     'millet': dict(F=0.8, R=0.6, jobs=1.0, mech='pmg_millet_mechanization', hyv='Hybrid Sorghum and Millet', hyv_water=False, water=True),
     'rice': dict(F=1.3, R=1.0, jobs=4 / 3, mech='pmg_paddy_mechanization', hyv=None, hyv_water=True, water=True),
 }
-WATER_ENABLED = False   # 7b: adds the Water PMG and the irrigation requirement of HYV where hyv_water
+WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement of HYV where hyv_water
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
+
+# ---------------------------------------------------------------- 7b: water and irrigation (design phase7b.md; FP 28.3, 29) [defaults]
+WATER_IN = 10            # water a farm or plantation level buys when irrigated (FP 28.3)
+IRRIGATED_MULT = 0.4     # +40% of the building's main crop (FP 28.3); a multiplier, so fertilizer and water inputs don't scale
+WATER_PMG = 'pmg_farm_water'
+PLANT_WATER = {'cotton': 'fabric', 'sugar': 'sugar'}   # plantations with a Water PMG: crop -> main good (FP 26.3)
+IRRIGATED = ['pm_irrigated_farm'] + [f'pm_irrigated_{p}_plantation' for p in PLANT_WATER]
+# Irrigation Works, Delivery: (key, technology, inputs, water out, jobs, icon, name)
+DELIVERY = [
+    ('pm_gravity_canal_irrigation', None, {'cement': 2, 'wood': 1}, 40,
+     {'laborers': 800, 'engineers': 150, 'bureaucrats': 50}, PMI + 'canals.dds', 'Gravity Canal Irrigation'),
+    ('pm_lift_irrigation', 'industrial_pneumatics_and_hydraulics', {'cement': 2, 'electricity': 5, 'engines': 1}, 60,
+     {'laborers': 650, 'machinists': 150, 'engineers': 150, 'bureaucrats': 50}, PMI + 'diesel_pump.dds', 'Lift Irrigation'),
+    ('pm_sprinkler_and_drip_irrigation', 'variety_plastics', {'cement': 1, 'electricity': 5, 'plastics': 3}, 90,
+     {'laborers': 500, 'machinists': 200, 'engineers': 250, 'bureaucrats': 50}, PMI + 'automatic_irrigation.dds', 'Sprinkler and Drip Irrigation'),
+]
+# Drainage (7c reads these keys for salinity): (key, technology, inputs, jobs, disallowing laws, icon, name); V18 lock by law
+DRAINAGE = [
+    ('pm_no_drainage', None, {}, {}, ['law_regulatory_bodies', 'law_worker_protections'], PMI + 'no_specialists.dds', 'No Drainage'),
+    ('pm_drainage_channels', None, {'cement': 2}, {'laborers': 200}, [], PMI + 'canals.dds', 'Drainage Channels'),
+    ('pm_tile_drainage', 'variety_plastics', {'plastics': 2}, {'machinists': 50}, [], PMI + 'pumps.dds', 'Tile Drainage'),
+]
+WORKS_JOBS = 1000        # spec 5.3; the employment check asserts every Delivery x Drainage combination has jobs
+RESERVOIR = [  # hydroelectric dam (FP 29.3): (key, water out, electricity out, icon, name)
+    ('pm_reservoir_power_only', 0, 0, PMI + 'urban/power_plant.dds', 'Power Only'),
+    ('pm_reservoir_multipurpose', 40, -14, PMI + 'canals.dds', 'Multipurpose Reservoir'),
+]
+# extra Secondary PMs for farms in general (judge's consolidated list): (key, crops, technology, unlocking PMs, inputs,
+# outputs, grain multiplier, jobs, icon, name, description)
+SECONDARY_NEW = [
+    ('pm_double_cropping', ['wheat', 'rice', 'maize'], 'intensive_fertilizer', ['pm_irrigated_farm'], {'fertilizer': 3, 'water': 5}, {},
+     0.3, {'laborers': 300}, AGI + 'seed_development_farming_base.dds', 'Double Cropping',
+     'Short-season varieties and an assured water supply allow a second harvest in the same year.'),
+    ('pm_sugar_beet', ['rye', 'wheat'], None, None, {}, {'sugar': 8}, -0.3, {}, PMI + 'sugar_beets.dds', 'Sugar Beet',
+     'Sugar beet in the crop rotation: the sugar crop of temperate farmland.'),
+    ('pm_dairy_farming', ['rye', 'wheat'], 'refrigeration', None, {}, {'meat': 3, 'groceries': 6}, -0.4, {'farmers': 100},
+     AGI + 'intensive_grazing.dds', 'Dairy Farming',
+     'Part of the land feeds dairy herds; milk, butter and cheese reach the market as groceries.'),
+    ('pm_mixed_crop_livestock', ['maize', 'millet'], None, None, {}, {'meat': 5}, -0.4, {}, PMI + 'simple_ranching.dds',
+     'Mixed Crop-Livestock Farming', 'Part of the harvest and the crop residues feed livestock raised on the same farm.'),
+    ('pm_rice_fish_culture', ['rice'], None, None, {}, {'meat': 4}, -0.2, {}, PMI + 'simple_fishing.dds', 'Rice-Fish Culture',
+     'Fish are raised in the flooded paddies alongside the rice.'),
+]
+SECONDARY_OLD = ['pm_potatoes', 'pm_apple_orchards', 'pm_citrus_orchards', 'pm_fig_orchards_rice', 'pm_fig_orchards_millet']
+SECONDARY_OLD_MULT = -0.3   # was goods_output_grain_add -10 (rice -30): negative net grain on Traditional farms
+WORKS_BUILDING = '''building_irrigation_works = {
+	building_group = bg_irrigation
+	icon = "gfx/interface/icons/building_icons/kiel_canal.dds"
+	city_type = farm
+	levels_per_mesh = 50
+
+	production_method_groups = {
+		pmg_irrigation_delivery
+		pmg_irrigation_drainage
+	}
+
+	required_construction = construction_cost_high
+	ownership_type = self
+
+	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"
+}
+'''
+WATER_BUILDINGS = [f'building_{c}_farm' for c in CROPS] + [f'building_{p}_plantation' for p in PLANT_WATER]
+PARAMS = {   # common/script_values/cwp_agri_parameters.txt (spec 6.1)
+    'drought_irrigation_relief': (0.5, 'drought chance x (1 - this x irrigated share) (FP 29.4; hook only once V4 passes)'),
+    'ai_works_min_farm_levels': (5, 'AI bootstrap: farm and cotton/sugar plantation levels a state needs before the AI builds Irrigation Works'),
+    'ai_works_water_pricier': (0.2, 'AI bootstrap: a state with works gets more when water is this much above base price'),
+}
 
 def half(x):
     return round(x * 2) / 2
@@ -150,7 +224,7 @@ FERT_BUILDING = '''building_fertilizer_plant = {
 	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"
 }
 '''
-DEBUG_GOODS = ['fertilizer', 'chemicals', 'grain', 'industrial_minerals', 'natural_gas', 'coal']
+DEBUG_GOODS = ['fertilizer', 'chemicals', 'grain', 'industrial_minerals', 'natural_gas', 'coal', 'water']
 HEAD = '# Generated by docs/economy-rebuild/tools/gen_agri.py (Module A, phase 7a): edit the generator, not this file.\n'
 
 # ---------------------------------------------------------------- text
@@ -182,9 +256,14 @@ def replace_block(text, key, new):
 def tex_of(block):
     return re.search(r'texture = "([^"]+)"', block).group(1)
 
-def pm_from(key, tex, tech, inputs, outputs, jobs, poll):
+def pm_from(key, tex, tech, inputs, outputs, jobs, poll, unlock_pms=None):
     """pm_block; jobs may be negative (mechanization cuts), and zero entries are left out"""
-    return pm_block(key, tex, tech=tech, inputs=inputs, outputs=outputs, jobs={p: n for p, n in jobs.items() if n}, poll=poll)
+    return pm_block(key, tex, tech=tech, inputs=inputs, outputs=outputs, jobs={p: n for p, n in jobs.items() if n}, poll=poll,
+                    unlock_pms=unlock_pms)
+
+def needs_water(block):
+    """vanilla's required_input_goods (production_methods.md: the goods must be accessible to the building); V21"""
+    return re.sub(r'(\n\ttexture = "[^"]+")', r'\1\n\trequired_input_goods = water', block, count=1)
 
 # ---------------------------------------------------------------- build
 def build(mod, base):
@@ -195,8 +274,10 @@ def build(mod, base):
     for crop in CROPS:
         for i, (pre, tech, inputs, _, _) in enumerate(LADDER):
             key = f'{pre}_{crop}_farm'
+            # 7b: wheat and rice HYV need irrigation (FP 28.2); higher steps don't (no-till and GM wheat grow rain-fed) [default]
+            unlock = ['pm_irrigated_farm'] if WATER_ENABLED and i == 2 and CROP[crop]['hyv_water'] else None
             pmt = replace_block(pmt, key, pm_from(key, tex_of(blocks[key]), tech, inputs, {'grain': crop_output(crop, i)},
-                                                   crop_jobs(crop, i), 0))
+                                                   crop_jobs(crop, i), 0, unlock))
             name = LADDER_NAMES[i]
             if i == 2 and CROP[crop]['hyv']: name = CROP[crop]['hyv']
             RENAMES[key] = name
@@ -282,7 +363,170 @@ def build(mod, base):
         'cwp_agri_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
         '\t\tevery_country = {\n\t\t\tlimit = { any_scope_state = { count >= 1 } }\n'
         '\t\t\tdebug_log = "CWP_AGRI;[THIS.GetCountry.GetNameNoFormatting];' + ';'.join(parts) + '"\n\t\t}\n\t}\n}\n')
+    if WATER_ENABLED: build_water(mod, base, out)
     return out
+
+HEAD_B = '# Generated by docs/economy-rebuild/tools/gen_agri.py (Module A, phase 7b): edit the generator, not this file.\n'
+
+def build_water(mod, base, out):
+    """7b: water PMGs on farms and cotton/sugar plantations, Irrigation Works, dam Reservoir Use, Secondary PMs, the
+    yearly irrigated-share pass and the AI bootstrap for building works (design phase7b.md)"""
+    # ---- production methods: water
+    w = []
+    w.append(pm_block('pm_rain_fed', AGI + 'simple_farming_base.dds'))
+    w.append(needs_water(pm_block('pm_irrigated_farm', AGI + 'advanced_irrigation_farming_base.dds', inputs={'water': WATER_IN},
+                                  unscaled={'goods_output_grain_mult': IRRIGATED_MULT})))
+    for p, g in PLANT_WATER.items():
+        w.append(needs_water(pm_block(f'pm_irrigated_{p}_plantation', AGI + 'advanced_irrigation_farming_base.dds',
+                                      inputs={'water': WATER_IN}, unscaled={f'goods_output_{g}_mult': IRRIGATED_MULT})))
+    NEW_TEXT.update({
+        'pm_rain_fed': 'Rain-fed',
+        'pm_rain_fed_desc': 'Fields depend on rainfall alone.',
+        'pm_irrigated_farm': 'Irrigated',
+        'pm_irrigated_farm_desc': 'Buys @water![Nbsp]Water from Irrigation Works or a multipurpose dam in this state. Needed for High-Yielding Varieties of wheat and rice.',
+    })
+    for p in PLANT_WATER:
+        NEW_TEXT[f'pm_irrigated_{p}_plantation'] = 'Irrigated'
+        NEW_TEXT[f'pm_irrigated_{p}_plantation_desc'] = 'Buys @water![Nbsp]Water from Irrigation Works or a multipurpose dam in this state.'
+    w.append('# Irrigation Works: Delivery (FP 29.2)')
+    for key, tech, inputs, wo, jobs, tex, name in DELIVERY:
+        w.append(pm_block(key, tex, tech=tech, inputs=inputs, outputs={'water': wo}, jobs=jobs)); NEW_TEXT[key] = name
+    NEW_TEXT['pm_lift_irrigation_desc'] = 'Electric and diesel pumps lift water from rivers and canals onto higher fields.'
+    w.append('# Irrigation Works: Drainage (FP 29.2; No Drainage is locked by law, V18)')
+    for key, tech, inputs, jobs, dis, tex, name in DRAINAGE:
+        w.append(pm_block(key, tex, tech=tech, inputs=inputs, jobs=jobs, disallow=dis)); NEW_TEXT[key] = name
+        NEW_TEXT[key + '_desc'] = ('Surplus water is left on the fields; without drainage, irrigated land slowly salinizes.' if key == 'pm_no_drainage'
+                                   else 'Carries surplus water away from irrigated fields, which keeps the soil from salinizing.')
+    w.append('# Hydroelectric dam: Reservoir Use (FP 29.3)')
+    for key, wo, eo, tex, name in RESERVOIR:
+        w.append(pm_block(key, tex, outputs={g: a for g, a in (('water', wo), ('electricity', eo)) if a})); NEW_TEXT[key] = name
+    NEW_TEXT['pm_reservoir_multipurpose_desc'] = 'Part of the reservoir is released for irrigation: @water![Nbsp]Water for the state, at some cost in @electricity![Nbsp]Electricity.'
+    out['common/production_methods/cwp_agri_water.txt'] = BOM + HEAD_B + '\n' + '\n\n'.join(w) + '\n'
+    # ---- PMGs
+    g = [pmg_block(WATER_PMG, ['pm_rain_fed', 'pm_irrigated_farm'])]
+    for p in PLANT_WATER: g.append(pmg_block(f'pmg_water_{p}_plantation', ['pm_rain_fed', f'pm_irrigated_{p}_plantation']))
+    g.append(pmg_block('pmg_irrigation_delivery', [d[0] for d in DELIVERY]))
+    g.append(pmg_block('pmg_irrigation_drainage', [d[0] for d in DRAINAGE]))
+    g.append(pmg_block('pmg_hydro_reservoir_use', [r[0] for r in RESERVOIR]))
+    out['common/production_method_groups/cwp_agri_water.txt'] = BOM + HEAD_B + '\n' + '\n\n'.join(g) + '\n'
+    for k in [WATER_PMG] + [f'pmg_water_{p}_plantation' for p in PLANT_WATER]: NEW_TEXT[k] = 'Water'
+    NEW_TEXT.update({'pmg_irrigation_delivery': 'Delivery', 'pmg_irrigation_drainage': 'Drainage', 'pmg_hydro_reservoir_use': 'Reservoir Use'})
+    # ---- Irrigation Works
+    out['common/buildings/cwp_agri_irrigation_works.txt'] = BOM + HEAD_B + '\n' + WORKS_BUILDING
+    NEW_TEXT.update({
+        'water': 'Water',
+        'water_desc': 'Irrigation water delivered to fields by canals, pumps and reservoirs. It cannot be traded beyond the state.',
+        'goods_input_water_add': '@water![Nbsp]Water input', 'goods_input_water_add_desc': 'The amount of @water![Nbsp]Water consumed by buildings',
+        'goods_output_water_add': 'Building @water![Nbsp]Water output', 'goods_output_water_add_desc': 'The amount of @water![Nbsp]Water produced by buildings',
+        'goods_input_water_mult': '@water![Nbsp]Water input', 'goods_input_water_mult_desc': 'A bonus or penalty to the amount of @water![Nbsp]Water consumed by buildings',
+        'goods_output_water_mult': 'Building @water![Nbsp]Water output', 'goods_output_water_mult_desc': 'A bonus or penalty to the amount of @water![Nbsp]Water produced by buildings',
+        'bg_irrigation': 'Irrigation',
+        'building_irrigation_works': 'Irrigation Works',
+        'building_irrigation_works_desc': 'Canals, pumps and field channels that deliver @water![Nbsp]Water to the farms and plantations of the state.',
+        'building_irrigation_works_lens_option': 'Expand $building_irrigation_works$',
+        'building_irrigation_works_throughput_add': '$building_irrigation_works$ building [concept_throughput]',
+        'building_irrigation_works_throughput_add_desc': 'A bonus or penalty to both input and output of $building_irrigation_works$',
+    })
+    # ---- Secondary PMs: the five old ones take land by a multiplier; five new ones
+    pmt = out['common/production_methods/02_agro.txt']
+    for key in SECONDARY_OLD:
+        b = top_blocks(pmt)[key]
+        outs = {gg: float(a) for gg, a in re.findall(r'goods_output_(\w+)_add = (-?[\d.]+)', b) if gg != 'grain'}
+        pmt = pmt.replace(b, pm_block(key, tex_of(b), outputs=outs, unscaled={'goods_output_grain_mult': SECONDARY_OLD_MULT}), 1)
+    out['common/production_methods/02_agro.txt'] = pmt
+    s = []
+    for key, crops, tech, unl, inputs, outputs, mult, jobs, tex, name, desc in SECONDARY_NEW:
+        s.append(pm_block(key, tex, tech=tech, unlock_pms=unl, inputs=inputs, outputs=outputs, jobs=jobs,
+                          unscaled={'goods_output_grain_mult': mult}))
+        NEW_TEXT[key] = name; NEW_TEXT[key + '_desc'] = desc
+    out['common/production_methods/cwp_agri_secondary.txt'] = BOM + HEAD_B + '\n' + '\n\n'.join(s) + '\n'
+    pmgt = out['common/production_method_groups/02_agro.txt']
+    for crop in CROPS:
+        k = f'pmg_secondary_building_{crop}_farm'
+        b = top_blocks(pmgt)[k]
+        add = ''.join(f'\t\t{n[0]}\n' for n in SECONDARY_NEW if crop in n[1])
+        nb = re.sub(r'(\tproduction_methods = \{\n(?:\t\t\w+\n)+)', lambda m: m.group(1) + add, b, count=1)
+        assert nb != b or not add, k
+        pmgt = pmgt.replace(b, nb, 1)
+    out['common/production_method_groups/02_agro.txt'] = pmgt
+    # ---- buildings: Water PMG after Cultivation (farms: Cultivation, Water, Mechanization, [Organisation, 7e], Secondary, Transportation)
+    bt = out['common/buildings/02_agro.txt']
+    for crop in CROPS:
+        b = top_blocks(bt)[f'building_{crop}_farm']
+        nb = b.replace(f'\t\tpmg_base_building_{crop}_farm\n', f'\t\tpmg_base_building_{crop}_farm\n\t\t{WATER_PMG}\n', 1)
+        assert nb != b, crop
+        bt = bt.replace(b, nb, 1)
+    out['common/buildings/02_agro.txt'] = bt
+    plb = git_show(mod, base, 'common/buildings/04_plantations.txt')
+    for p in PLANT_WATER:
+        b = top_blocks(plb)[f'building_{p}_plantation']
+        nb = b.replace(f'\t\tpmg_base_building_{p}_plantation\n', f'\t\tpmg_base_building_{p}_plantation\n\t\tpmg_water_{p}_plantation\n', 1)
+        assert nb != b, p
+        plb = plb.replace(b, nb, 1)
+    out['common/buildings/04_plantations.txt'] = BOM + plb
+    # ---- the dam's PMG line is a hand edit in 06_urban.txt (no generator owns that file)
+    assert 'pmg_hydro_reservoir_use' in open(os.path.join(mod, 'common/buildings/06_urban.txt'), encoding='utf-8-sig').read(), \
+        'add the tagged pmg_hydro_reservoir_use line to building_hydroelectric_power_plant in common/buildings/06_urban.txt'
+    # ---- plantation text: the misnamed "Automated Irrigation" (engines, fewer laborers) is tractor cultivation
+    RENAMES['pm_automated_irrigation_plantation'] = 'Tractor Cultivation'
+    for k in ('banana', 'coffee', 'cotton', 'sugar', 'tea', 'tobacco'):
+        RENAMES[f'pm_automated_irrigation_plantation_for_{k}_plantation'] = 'Tractor Cultivation'
+    RENAMES['pm_automated_irrigation_plantation_for_vineyard'] = 'Tractor Cultivation'
+    # ---- script: parameters, irrigated share, AI bootstrap, on_actions
+    f = lambda x: ('%.5f' % x).rstrip('0').rstrip('.')
+    out['common/script_values/cwp_agri_parameters.txt'] = BOM + HEAD_B + ''.join(
+        f'cwp_agri_param_{k} = {{ value = {f(v)} }}\t# {n}\n' for k, (v, n) in PARAMS.items())
+    def lv_sum(name, cond):
+        L = [f'{name} = {{', '\tvalue = 0']
+        for bld in WATER_BUILDINGS:
+            pm = 'pm_irrigated_farm' if bld.endswith('_farm') else f'pm_irrigated_{bld[9:-11]}_plantation'
+            lim = f'has_building = {bld}' + (f' b:{bld} = {{ has_active_production_method = {pm} }}' if cond else '')
+            L.append(f'\tif = {{ limit = {{ {lim} }} add = b:{bld}.level }}')
+        L.append('}')
+        return '\n'.join(L) + '\n'
+    out['common/script_values/cwp_agri_water_values.txt'] = BOM + HEAD_B + (
+        '\n# state scope: levels of the farms and the cotton and sugar plantations, all and irrigated\n'
+        + lv_sum('cwp_agri_state_farm_levels', False) + lv_sum('cwp_agri_state_irrigated_levels', True) +
+        '\n# state_region scope: irrigated share of those levels, over every state of the region (FP 29.4)\n'
+        'cwp_agri_region_irrigated_share = {\n\tvalue = 0\n\tevery_scope_state = { add = cwp_agri_state_irrigated_levels }\n'
+        '\tdivide = {\n\t\tvalue = 0\n\t\tevery_scope_state = { add = cwp_agri_state_farm_levels }\n\t\tmin = 1\n\t}\n\tmax = 1\n}\n'
+        '\n# state_region scope: factor for drought chance (FP 29.4); read by the drought hook once V4 passes, until then by\n'
+        '# the debug event\n'
+        'cwp_agri_drought_irrigation_factor = {\n\tvalue = 1\n\tif = {\n\t\tlimit = { has_variable = cwp_agri_irrigated_share }\n'
+        '\t\tsubtract = {\n\t\t\tvalue = var:cwp_agri_irrigated_share\n\t\t\tmultiply = cwp_agri_param_drought_irrigation_relief\n\t\t}\n\t}\n\tmin = 0\n}\n'
+        '\n# country scope: irrigated levels, for the debug event\n'
+        'cwp_agri_debug_irrigated_levels = {\n\tvalue = 0\n\tevery_scope_state = { add = cwp_agri_state_irrigated_levels }\n}\n')
+    out['common/scripted_effects/cwp_agri_water_effects.txt'] = BOM + HEAD_B + (
+        '\n# state_region scope: store the irrigated share (yearly, and at game start)\n'
+        'cwp_agri_set_irrigated_share = {\n\tset_variable = { name = cwp_agri_irrigated_share value = cwp_agri_region_irrigated_share }\n}\n'
+        '\n# state scope, yearly: each state of a split region writes the same value\n'
+        'cwp_agri_yearly_state = {\n\tstate_region = { cwp_agri_set_irrigated_share = yes }\n}\n'
+        '\n# country scope, yearly, AI only: bootstrap of the water supply. Irrigated needs water before a farm can switch\n'
+        '# (required_input_goods), and no demand can appear before supply, so the AI starts one Irrigation Works at a time\n'
+        '# where many farm levels have none, or where water is dear. Construction, not a PM choice, so V18 does not apply\n'
+        'cwp_agri_ai_irrigation_works = {\n\tif = {\n\t\tlimit = {\n\t\t\tis_ai = yes\n\t\t\thas_technology_researched = chemical_synthesis\n'
+        '\t\t\tNOT = {\n\t\t\t\tany_scope_building = {\n\t\t\t\t\tis_building_type = building_irrigation_works\n\t\t\t\t\tis_under_construction = yes\n\t\t\t\t}\n\t\t\t}\n'
+        '\t\t\tany_scope_state = { cwp_agri_ai_works_candidate = yes }\n\t\t}\n'
+        '\t\tordered_scope_state = {\n\t\t\tlimit = { cwp_agri_ai_works_candidate = yes }\n\t\t\torder_by = cwp_agri_state_farm_levels\n'
+        '\t\t\tposition = 0\n\t\t\tcheck_range_bounds = no\n\t\t\tstart_building_construction = building_irrigation_works\n\t\t}\n\t}\n}\n')
+    out['common/scripted_triggers/cwp_agri_triggers.txt'] = BOM + HEAD_B + (
+        '\n# state scope: where the AI bootstrap may start Irrigation Works\n'
+        'cwp_agri_ai_works_candidate = {\n\tis_incorporated = yes\n\tcan_construct_building = building_irrigation_works\n'
+        '\tcwp_agri_state_farm_levels >= cwp_agri_param_ai_works_min_farm_levels\n'
+        '\tOR = {\n\t\tNOT = { has_building = building_irrigation_works }\n'
+        '\t\tsg:water ?= { state_goods_pricier > cwp_agri_param_ai_works_water_pricier }\n\t}\n}\n')
+    out['common/on_actions/cwp_agri_on_actions.txt'] = BOM + HEAD_B + (
+        '\non_yearly_pulse_state = { on_actions = { cwp_agri_on_yearly_state } }\n'
+        'on_yearly_pulse_country = { on_actions = { cwp_agri_on_yearly_country } }\n'
+        'on_game_started = { on_actions = { cwp_agri_on_game_started } }\n\n'
+        'cwp_agri_on_yearly_state = { effect = { cwp_agri_yearly_state = yes } }\n'
+        'cwp_agri_on_yearly_country = { effect = { cwp_agri_ai_irrigation_works = yes } }\n'
+        'cwp_agri_on_game_started = { effect = { every_state_region = { cwp_agri_set_irrigated_share = yes } } }\n')
+    # ---- debug event: irrigated levels
+    ev = out['events/cwp_agri_debug_events.txt']
+    ev = ev.replace('"\n\t\t}\n\t}\n}\n', ";irrigated_levels=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_irrigated_levels')|0]"
+                    '"\n\t\t}\n\t}\n}\n', 1)
+    out['events/cwp_agri_debug_events.txt'] = ev
 
 def rebalance(block):
     """recompute the '# balance:' comment of an edited block from its goods lines; productivity scaled to the old
@@ -319,10 +563,19 @@ def pmgs_of(pmg_text, bld_text):
             for k, b in top_blocks(bld_text).items() if k.startswith('building_')}
     return groups, blds
 
+def grain_mult(text):
+    """{pm: goods_output_grain_mult} of every PM in text"""
+    return {k: float(m.group(1)) for k, b in top_blocks(text).items()
+            for m in [re.search(r'goods_output_grain_mult = (-?[\d.]+)', b)] if m}
+
 def employment_check(out):
-    eff = pm_effects(out['common/production_methods/02_agro.txt'])
-    groups, blds = pmgs_of(out['common/production_method_groups/02_agro.txt'], out['common/buildings/02_agro.txt'])
-    worst, n = {}, 0
+    pm_text = out['common/production_methods/02_agro.txt'] + '\n' + out.get('common/production_methods/cwp_agri_secondary.txt', '') + \
+        '\n' + out.get('common/production_methods/cwp_agri_water.txt', '')
+    eff = pm_effects(pm_text)
+    mult = grain_mult(pm_text)
+    groups, blds = pmgs_of(out['common/production_method_groups/02_agro.txt'] + '\n' +
+                           out.get('common/production_method_groups/cwp_agri_water.txt', ''), out['common/buildings/02_agro.txt'])
+    worst, n, low_mult = {}, 0, (9, None)
     for crop in CROPS:
         lists = [groups[g] for g in blds[f'building_{crop}_farm']]
         for combo in itertools.product(*lists):
@@ -332,10 +585,21 @@ def employment_check(out):
                 for p, a in eff.get(pm, ({}, {}, {}))[2].items(): tot[p] = tot.get(p, 0) + a
             for p, a in tot.items():
                 if a < worst.get((crop, p), (1e9,))[0]: worst[(crop, p)] = (a, combo)
+            m = sum(mult.get(pm, 0) for pm in combo)
+            if m < low_mult[0]: low_mult = (m, combo)
     bad = [(k, v) for k, v in worst.items() if v[0] < JOB_FLOOR]
-    print(f'employment check: {n} combinations over 5 farms; minimum per pop type:')
+    print(f'employment check: {n} combinations over 5 farms ({len(blds["building_wheat_farm"])} PMGs on a farm); minimum per pop type:')
     for (crop, p), (a, _) in sorted(worst.items()): print(f'  {crop:7s} {p:9s} {a:7.0f}')
     assert not bad, bad
+    if mult:
+        print(f'  lowest summed grain multiplier {low_mult[0]:+.2f} ({" ".join(low_mult[1])}): net grain stays positive')
+        assert low_mult[0] > -1, low_mult
+    if WATER_ENABLED:   # Irrigation Works: every Delivery x Drainage combination keeps its laborers
+        for d, dr in itertools.product(DELIVERY, DRAINAGE):
+            jobs = dict(d[4])
+            for p, a in dr[3].items(): jobs[p] = jobs.get(p, 0) + a
+            assert sum(jobs.values()) >= WORKS_JOBS - 50 and jobs['laborers'] >= JOB_FLOOR, (d[0], dr[0], jobs)
+        print(f'  irrigation works: {len(DELIVERY) * len(DRAINAGE)} combinations, {WORKS_JOBS} jobs a level or more')
     return eff
 
 def history_entries(mod, commit):
@@ -358,18 +622,22 @@ def history_entries(mod, commit):
             rows.append((bt.group(1), lv, pms))
     return rows
 
-def nominal(rows, eff, goods):
+def nominal(rows, eff, goods, mult=None):
+    """net nominal output of goods over history rows; grain output times (1 + the entry's summed goods_output_grain_mult)"""
+    mult = mult or {}
     tot = {g: 0.0 for g in goods}
     for b, lv, pms in rows:
+        m = 1 + sum(mult.get(pm, 0) for pm in pms)
         for pm in pms:
             if pm not in eff: continue
             i, o, _ = eff[pm]
-            for g in goods: tot[g] += lv * (o.get(g, 0) - i.get(g, 0))
+            for g in goods: tot[g] += lv * (o.get(g, 0) * (m if g == 'grain' else 1) - i.get(g, 0))
     return tot
 
 def report(mod, base, out):
     eff_new = employment_check(out)
     eff_new.update(pm_effects(out['common/production_methods/04_plantations.txt']))
+    mult_new = grain_mult(out['common/production_methods/02_agro.txt'] + out.get('common/production_methods/cwp_agri_secondary.txt', ''))
     eff_old = pm_effects(git_show(mod, base, 'common/production_methods/02_agro.txt'))
     eff_old.update(pm_effects(git_show(mod, base, 'common/production_methods/04_plantations.txt')))
     print('\ncultivation ladder (grain out per level; jobs laborers/farmers):')
@@ -381,13 +649,13 @@ def report(mod, base, out):
     print(f'\n1946 history: {len(farms)} farm entries, {sum(r[1] for r in farms)} levels')
     G = ['grain', 'fertilizer', 'chemicals']
     for label, rs in (('farms', farms), ('all buildings', rows)):
-        a, b = nominal(rs, eff_old, G), nominal(rs, eff_new, G)
+        a, b = nominal(rs, eff_old, G), nominal(rs, eff_new, G, mult_new)
         print(f'  {label}: net nominal per week before -> after: ' + ', '.join(f'{g} {a[g]:.0f} -> {b[g]:.0f}' for g in G))
     for crop in CROPS:
         rs = [r for r in farms if r[0] == f'building_{crop}_farm']
-        a, b = nominal(rs, eff_old, ['grain']), nominal(rs, eff_new, ['grain'])
+        a, b = nominal(rs, eff_old, ['grain']), nominal(rs, eff_new, ['grain'], mult_new)
         print(f'  {crop:7s} grain {a["grain"]:9.0f} -> {b["grain"]:9.0f} ({(b["grain"] / a["grain"] - 1) * 100:+.1f}%)' if a['grain'] else crop)
-    a, b = nominal(farms, eff_old, ['grain']), nominal(farms, eff_new, ['grain'])
+    a, b = nominal(farms, eff_old, ['grain']), nominal(farms, eff_new, ['grain'], mult_new)
     ch = b['grain'] / a['grain'] - 1
     print(f'  world farm grain change {ch * 100:+.1f}% at the pre-7a mechanization PMs (assert within 5%; the chain step agri prints the change with its remap)')
     assert abs(ch) <= 0.05, ch

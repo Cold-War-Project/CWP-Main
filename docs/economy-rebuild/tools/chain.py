@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FOLDERS = ['common/history/buildings', 'map_data/state_regions']
 
-import conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri
+import conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri, conv_agri_water
 STEPS = [
     ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
     ('urban_center', conv_urban_center.run),   # phase 2: Urban Center retail jobs and deposits to building_retail
@@ -21,6 +21,7 @@ STEPS = [
     ('offices', conv_offices.run),   # phase 5: skyscrapers to office blocks (levels x4), 1946 landmark towers
     ('tourism_traits', conv_tourism_traits.run),   # phase 5: natural-beauty and heritage state traits (FP 15.2)
     ('agri', conv_agri.run),   # phase 7a: farm mechanization remap; chemical-plant capacity to fertilizer plants
+    ('agri_water', conv_agri_water.run),   # phase 7b: 1946 irrigation, Irrigation Works entries, irrigation caps
 ]
 
 def export(mod, commit, dest):
