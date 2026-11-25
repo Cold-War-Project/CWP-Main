@@ -67,7 +67,7 @@ SECTORS = {  # sector: root building groups, expanded to every child group by de
     'industry': ['bg_manufacturing', 'bg_mining', 'bg_fossil_fuels', 'bg_power', 'bg_construction'],
     'services': ['bg_urban_facilities', 'bg_service', 'bg_public_services', 'bg_government', 'bg_research_institutes',
                  'bg_private_infrastructure', 'bg_public_infrastructure'],
-    'advanced': ['bg_financial_services', 'bg_offices'],   # phase 5: offices (professional services) and finance; bg_digital added with the digital buildings
+    'advanced': ['bg_financial_services', 'bg_offices', 'bg_digital'],   # phase 5: finance, offices (professional services), digital services
 }
 PARAMS = {
     'decline_threshold': (0.9, 'decline when this year\'s employment is below this share of last year\'s (FP 16.6: a fall of more than 10%)'),

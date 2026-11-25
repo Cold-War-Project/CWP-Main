@@ -27,8 +27,8 @@ TIERS = [
     ('mechanized_mining', 'industrial_shaft_mining', 2.0, (0.8, 0.2, 0.0), {'tools': 5, 'explosives': 5}, PMI + 'resources/mechanized_resource_extraction.dds', 'Mechanized Shaft and Pit Mining'),
     ('open_pit_mining', 'bucket_wheel_excavators', 3.0, (0.6, 1/3, 1/15), {'tools': 5, 'explosives': 5, 'engines': 5}, PMI + 'resources/heavy_equipment_extraction.dds', 'Open Pit Mining'),
     ('block_caving', 'tunnel_boring', 5.3, (0.467, 0.433, 0.1), {'tools': 5, 'explosives': 5, 'engines': 5, 'electricity': 5}, PMI + 'resources/diesel_pump.dds', 'Block Caving and Tunnel Boring'),
-    # automated mining also needs digital_services once that good exists (phase 5, spec 5.4)
-    ('automated_mining', 'programmable_industrial_robots', 12.0, (0.13, 0.43, 0.17), {'tools': 5, 'explosives': 5, 'engines': 5, 'electricity': 10, 'computers': 5}, PMI + 'assembly_lines.dds', 'Automated Mining'),
+    # automated mining also needs digital_services (spec 5.4; added in phase 5 when the good exists)
+    ('automated_mining', 'programmable_industrial_robots', 12.0, (0.13, 0.43, 0.17), {'tools': 5, 'explosives': 5, 'engines': 5, 'electricity': 10, 'computers': 5, 'digital_services': 2}, PMI + 'assembly_lines.dds', 'Automated Mining'),
 ]
 # ore processing: share of the group's processing base added as output; inputs; jobs added; pollution
 PROC = {

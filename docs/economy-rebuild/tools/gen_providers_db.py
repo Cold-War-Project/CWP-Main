@@ -21,10 +21,10 @@ AUTOMATION = [  # (key suffix, name, tech, clerk cut share, inputs)
     ('paper_records', 'Paper Records', None, 0.0, {}),
     ('computerised_records', 'Computerised Records', 'third_generation_computers', 0.2, {'computers': 0.5}),
     ('networked_systems', 'Networked Systems', 'intranet', 0.4, {'computers': 1, 'telecommunications': 1}),
-    ('digital_systems', 'Digital Systems', 'high_performance_personal_computers', 0.6, {'computers': 2, 'telecommunications': 2}),
+    ('digital_systems', 'Digital Systems', 'high_performance_personal_computers', 0.6, {'computers': 2, 'telecommunications': 1, 'digital_services': 1}),   # phase 5 (FP 14.3): digital services
 ]
 COST = {'pharmaceuticals': 60, 'paper': 30, 'electricity': 30, 'electronics': 60, 'computers': 90, 'telecommunications': 50,
-        'tools': 40, 'refined_fuel': 50, 'small_arms': 60, 'automobiles': 100, 'healthcare': 50, 'education': 40, 'public_security': 35}
+        'tools': 40, 'refined_fuel': 50, 'small_arms': 60, 'automobiles': 100, 'healthcare': 50, 'education': 40, 'public_security': 35, 'digital_services': 80}
 
 PROVIDERS = {
     'hospital': dict(
