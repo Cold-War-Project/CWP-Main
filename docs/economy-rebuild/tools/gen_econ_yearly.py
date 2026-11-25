@@ -215,12 +215,12 @@ def main():
     # One line per incorporated state in debug.log: CWP_URB;<state>;<country>;X (script, unsmoothed);Y (engine);Urban Center levels
     e.append('\n# Run from the console with: event cwp_econ_debug.1 (writes CWP_URB lines to debug.log; phase 4 calibration)\n'
              'cwp_econ_debug_measure_urbanization = {\n\tevery_country = {\n\t\tevery_scope_state = {\n'
-             '\t\t\tlimit = { is_incorporated = yes }\n'
-             "\t\t\tdebug_log = \"CWP_URB;[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetNameNoFormatting];"
+             '\t\t\tif = {\n\t\t\t\tlimit = { is_incorporated = yes }\n'
+             "\t\t\t\tdebug_log = \"CWP_URB;[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetNameNoFormatting];"
              "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_urbanization_x')|0];[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_engine_urbanization')|0];"
              "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_uc_levels')|0]"
-             + ''.join(f";{c}=[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_lv_{c}')|0]" for c in CARRIERS) + "\"\n"
-             # phase 5: CWP_SVC;<state>;<country>;Urban Center levels;population;<good>=supply/demand/funding step ...
+             + ''.join(f";{c}=[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_lv_{c}')|0]" for c in CARRIERS) + "\"\n\t\t\t}\n"
+             # phase 5, every state (unincorporated too; review 2026-11-25): CWP_SVC;<state>;<country>;Urban Center levels;population;<good>=supply/demand/funding step ...
              "\t\t\tdebug_log = \"CWP_SVC;[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetNameNoFormatting];"
              "[THIS.GetState.MakeScope.ScriptValue('cwp_econ_ui_uc_levels')|0];[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_population')|0]"
              + ''.join(f";{g}=[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_{g}_supply')|2]/[THIS.GetState.MakeScope.ScriptValue('cwp_econ_debug_{g}_demand')|2]"
@@ -229,7 +229,7 @@ def main():
     w('common/scripted_effects/cwp_econ_yearly_effects.txt', ''.join(e))
     # the console cannot run a scripted effect by name; a hidden event fired with 'event cwp_econ_debug.1' can
     w('events/cwp_econ_debug_events.txt', HEAD + 'namespace = cwp_econ_debug\n\n'
-      '# Console: event cwp_econ_debug.1  (play a country first: it worked while playing a country with no tag; in observer mode `event cwp_econ_debug.1 USA` left root invalid (\"Scoped object is not valid. Type: Country\", 1.15.2, 2026-11-25); while playing a country, `event cwp_econ_debug.1 USA` ran without error (2026-11-25), but this event does not read root, so which country was root is unchecked; writes CWP_URB and CWP_SVC lines to debug.log for every incorporated state; phase 4 calibration, phase 5 service demand)\n'
+      '# Console: event cwp_econ_debug.1  (play a country first: it worked while playing a country with no tag; in observer mode `event cwp_econ_debug.1 USA` left root invalid (\"Scoped object is not valid. Type: Country\", 1.15.2, 2026-11-25); while playing a country, `event cwp_econ_debug.1 USA` ran without error (2026-11-25), but this event does not read root, so which country was root is unchecked; writes CWP_URB lines for every incorporated state and CWP_SVC lines for every state to debug.log; phase 4 calibration, phase 5 service demand)\n'
       'cwp_econ_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n'
       '\timmediate = {\n\t\tcwp_econ_debug_measure_urbanization = yes\n\t}\n}\n')
     w('common/on_actions/cwp_econ_yearly_on_actions.txt', HEAD + '# Economy rebuild phase 4: yearly passes (FP 4.4)\n\n'

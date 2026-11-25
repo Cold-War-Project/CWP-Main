@@ -1,9 +1,13 @@
 """History chain step 'providers' (phase 3; build spec 7 gen_providers, correction C6).
 
-Writes 1946 Hospital, School and Police Station levels into each state's history from its estimated demand:
-Urban Center levels (the pristine estimate of conv_urban_center, on the x100 scale) x the funding input per level
-(gen_urban_center.INPUT_PER_STEP) x the country's opening funding step, divided by the provider's output per level
-(first infrastructure PM, 100% staffing; gen_providers_db). At least one level wherever there is demand.
+Writes 1946 Hospital, School and Police Station levels into each state's history from its demand, divided by the
+provider's output per level (first infrastructure PM, 100% staffing; gen_providers_db). Demand is public plus other:
+public = Urban Center levels x the funding input per level (gen_urban_center.INPUT_PER_STEP) x the country's opening
+funding step; other = pop needs (phase 5) and university inputs. Both come from a measurement in game, frozen in
+tools/data/svc_demand_1946.tsv (fit_services.py; Launches needed 11, 2026-11-25). States missing from it: public from
+the phase 3 estimate (pristine Urban Center estimate of conv_urban_center, x100 scale), other from the measured states'
+median demand per head x the state's 1946 history population. At least one level wherever the law opens funding; under 'No ...' laws private providers for the other demand
+where it fills half a level and the law lets private owners build.
 
 Opening step [default]: the lowest step the country's 1946 law allows (the engine opens on it), but 25% where the
 law's range starts at 0 and goes higher (Private laws), so private provision has somewhere to start; 'No ...' laws
@@ -56,29 +60,73 @@ def provider_urbanization(mod):
         return float(re.search(r'^\s*urbanization\s*=\s*([\d.]+)', t[o + 1:c], re.M).group(1)) / 100
     return 0.0
 
-def plan(uc, laws, ranges, prov, per_level):
-    """{(state, tag): {svc: (levels, demand)}}; the Urban Center estimate includes the providers' own urbanization,
-    iterated to a fixed point (review of phase 3, finding 2)"""
+MEASURED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'svc_demand_1946.tsv')
+SERVICES = ('healthcare', 'education', 'public_security')
+
+def measured(path=MEASURED):
+    """{(state, tag): (Urban Center levels, population, {svc: other demand})} from fit_services.py (frozen)"""
+    out = {}
+    if not os.path.exists(path): return out
+    for line in open(path, encoding='utf-8'):
+        if line.startswith('#') or line.startswith('state\t'): continue
+        p = line.rstrip('\n').split('\t')
+        out[(p[0], p[1])] = (float(p[2]), float(p[3]), dict(zip(SERVICES, map(float, p[4:7]))))
+    return out
+
+def history_population(mod):
+    """{(state, tag): population} from the create_pop sizes in common/history/pops"""
+    out = Counter()
+    for f in glob.glob(os.path.join(mod, 'common/history/pops/*.txt')):
+        t = read(f)[0]
+        for ss, so, sc, sk in blocks(t, r's:STATE_\w+'):
+            for rs, ro, rc, rk in blocks(t, r'region_state:\w+', so + 1, sc):
+                out[(sk[2:], rk.split(':')[1])] += sum(int(x) for x in re.findall(r'\bsize\s*=\s*(\d+)', t[ro:rc]))
+    return out
+
+def other_rates(meas):
+    """median over measured states of the other demand per head, {svc: rate}: the states missing from the measurement
+    are mostly unincorporated (the 2026-11-25 log covered incorporated states only), poorer than their owners' cores"""
+    out = {}
+    for svc in SERVICES:
+        r = sorted(other[svc] / p for (uc, p, other) in meas.values() if p > 0)
+        out[svc] = (r[len(r) // 2] + r[(len(r) - 1) // 2]) / 2 if r else 0.0
+    return out
+
+def plan(uc, laws, ranges, prov, per_level, meas, popn):
+    """{(state, tag): {svc: (levels, demand)}}, demand = public + other.
+    Measured states (phase 5, 2026-11-25): public = measured Urban Center levels x funding input x opening step, other
+    = measured (pops, universities); no loop (in game the Urban Center follows X, which a provider moves only through
+    its workers). Other states: public from the phase 3 estimate (pristine Urban Center estimate plus the providers'
+    own urbanization, iterated; review of phase 3, finding 2), other = the measured states' median other demand per
+    head x the state's 1946 history population [default 2026-11-25]. Under 'No ...' laws
+    only the other demand, and only where private owners may build."""
+    world = other_rates(meas)
+    def other_of(st, svc):
+        if st in meas: return meas[st][2][svc]
+        return world[svc] * popn.get(st, 0)
     out = {}
     for st, base in uc.items():
         tag = st[1]
         if base < 1 or tag not in laws: continue
         lv = {}
         for _ in range(50):
-            ucl = base + per_level * sum(v[0] for v in lv.values())
+            ucl = meas[st][0] if st in meas else base + per_level * sum(v[0] for v in lv.values())
             new = {}
-            for svc in ('healthcare', 'education', 'public_security'):
+            for svc in SERVICES:
                 law = laws[tag].get(svc)
                 if not law: continue
                 lo, hi = ranges[law][1]; step = opening_step(lo, hi)
-                if not step: continue
                 d = prov[svc][1]
-                demand = ucl * gen_urban_center.INPUT_PER_STEP * step / 100
-                new[svc] = (max(1, int(math.floor(demand / d['infra'][0][3] + 0.5))), demand)
+                if step: demand = ucl * gen_urban_center.INPUT_PER_STEP * step / 100 + other_of(st, svc)
+                elif d['laws'][law][1]: demand = other_of(st, svc)   # 'No ...' law, private owners may build
+                else: continue
+                levels = int(math.floor(demand / d['infra'][0][3] + 0.5))
+                if levels < 1 and not step: continue   # under 'No ...' laws only where demand fills half a level
+                new[svc] = (max(1, levels), demand)
             if new == lv: break
             lv = new
         out[st] = lv
-    return out
+    return out, world
 
 def run(work, mod):
     assert conv_urban_center.PRISTINE, 'run through chain.py (it sets the pristine commit)'
@@ -87,7 +135,8 @@ def run(work, mod):
     laws = country_laws(mod); ranges = law_ranges()
     prov = {d['good']: (key, d) for key, d in gen_providers_db.PROVIDERS.items()}
     per_level = provider_urbanization(mod)
-    planned = plan(uc, laws, ranges, prov, per_level)
+    meas = measured()
+    planned, world = plan(uc, laws, ranges, prov, per_level, meas, history_population(mod))
     hb = os.path.join(work, 'common/history/buildings')
     fd = set()   # financial districts exist in history only as owners of other buildings
     for f in os.listdir(hb):
@@ -132,6 +181,8 @@ def run(work, mod):
         out.append(t[pos:])
         t2 = ''.join(out)
         if t2 != t: write(os.path.join(hb, f), t2, bom)
+    print(f'measured states {sum(1 for k in planned if k in meas)} of {len(planned)}; median other demand per million '
+          'people (states not measured): ' + ', '.join(f'{k} {v * 1e6:.1f}' for k, v in world.items()))
     print('providers:', ', '.join(f'{k} {round(v)}' for k, v in sorted(stats.items())))
     if notag: print('states whose tag has no history/countries file (skipped):', dict(notag))
     hc = [(k, laws.get('GBR', {}).get(k)) for k in ('healthcare', 'education', 'public_security')]
