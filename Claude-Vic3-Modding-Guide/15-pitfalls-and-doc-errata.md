@@ -255,7 +255,7 @@ option. The exceptions found:
 | List entries `gui_animations`, `modifier_icons`, `sound/persistent_objects` | Not folders at those paths |
 | Console command `gui_editor` | The wiki's own note says it was removed in 1.9 |
 | `debug` console command arguments (`alwaysreform`, `artisanchange`, `cb_use`…) | Look inherited from older Paradox games; not checkable |
-| `event [event name] [<country_tag/province_id>]` fires the event for that country | [GAME 1.15.2] `event cwp_econ_debug.1 USA` printed `console_success`, but the country event's root was invalid (`Scoped object is not valid. Type: Country`); the same command without a tag, while playing a country, ran for that country. Play the country you want as root; in observer mode there is none |
+| `event [event name] [<country_tag/province_id>]` fires the event for that country | [GAME 1.15.2] In observer mode, `event cwp_econ_debug.1 USA` printed `console_success`, but the country event's root was invalid (`Scoped object is not valid. Type: Country`); without a tag, while playing a country, it ran for that country. [VERIFY] whether a tag works while playing a country: only these two combinations were tried. Safe practice: play the country you want as root |
 
 What the game files cannot check, and so remains only as good as the wiki: the load order rules, the
 keyword semantics and processing order, "first loaded event wins", the localization `replace` folder and

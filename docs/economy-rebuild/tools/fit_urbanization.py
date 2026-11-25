@@ -10,7 +10,7 @@ Input: the CWP_URB lines that the console command `event cwp_econ_debug.1` write
   3. prints the proposed group values (rounded to 10) and the error before and after.
 It writes nothing: apply the values to common/building_groups/00_building_groups.txt by hand or with a later step.
 Usage:
-  python fit_urbanization.py --mod <mod root> --game <vanilla game folder> --log <debug.log> [--ridge 0.005]
+  python fit_urbanization.py --mod <mod root> --game <vanilla game folder> --log <debug.log> [--ridge 0.2]
 """
 import argparse, glob, os, re, sys
 from collections import defaultdict
@@ -95,7 +95,7 @@ def solve(A, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--mod', required=True); ap.add_argument('--log', required=True); ap.add_argument('--ridge', type=float, default=0.005)
+    ap.add_argument('--mod', required=True); ap.add_argument('--log', required=True); ap.add_argument('--ridge', type=float, default=0.2)
     ap.add_argument('--game', help='vanilla game folder (state names)')
     a = ap.parse_args()
     urb, carrier, parent = groups(a.mod)
