@@ -151,6 +151,19 @@ Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
+### Step 12. Phase 9: research and licensing (any time; a new 1946 game is fine)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| As any country: the research panel, tooltip of an era 3, era 4 and era 5 technology | Base costs 11,250, 16,875 and 27,000 (before any modifiers), and no extra "ahead of era" cost on a later-era technology (V11) | [SHOT] of one cost tooltip |
+| The country's modifiers (Budget or the country panel's modifier list) | "Postwar Research Base" and "Diffusion of Technology"; the weekly innovation cap reads about 500 + 150 x literacy | [SHOT] of the innovation cap tooltip |
+| Research tooltip of a technology most countries already have, against one few have (V9) | "Technology Research Speed as a group" differs between the two: larger on the widespread one | [SHOT] of both tooltips |
+| As India (`tag HND`): `event cwp_econ_research_debug.1`, then the diplomacy panel | A treaty with the United States holding "Technology Licensing"; hover the article: its effects text | [SHOT] of the article |
+| Play three months as India | Each month debug.log gets a `CWP_LICENCE;India;from=United States of America;tech=...` line; the technology named gains progress (if India is researching one the USA has, that one) and India's treasury drops by the fee (V43) | [SHOT] of the research panel before and after; [LOG] |
+| *(optional)* Play until a licensed technology completes | It is researched and the next month names another (V43) | [TELL] |
+
+Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
@@ -173,6 +186,7 @@ Logs attached: error.log, error.1-5.log, debug.log (...)
 9 Midpoint, save file:
 10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
 11 Phase 8 (zone row, designate, slots, end and wait, service inputs, AI zones):
+12 Phase 9 (era costs and V11, research modifiers and the cap, V9, the licence article, monthly CWP_LICENCE lines and V43):
 Optional:
 Anything else odd:
 ```
