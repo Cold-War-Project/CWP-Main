@@ -23,17 +23,11 @@ cwp_econ_technology_licensing = {
 		is_revolutionary = no
 	}
 
-	can_ratify = {
-		custom_tooltip = {
-			text = cwp_econ_licence_nothing_eligible_tt
-			scope:target_country = { cwp_econ_licence_any_eligible = { LICENSOR = scope:source_country } }
-		}
-	}
-
+	# no can_ratify: the engine checks requirement_to_maintain there as well (vanilla treaty_articles.md)
 	requirement_to_maintain = {
 		trigger = {
 			custom_tooltip = {
-				text = cwp_econ_licence_nothing_eligible_tt
+				text = cwp_econ_licence_eligible_tt
 				scope:target_country = { cwp_econ_licence_any_eligible = { LICENSOR = scope:source_country } }
 			}
 		}
@@ -59,6 +53,10 @@ cwp_econ_technology_licensing = {
 
 		evaluation_chance = {
 			value = 0.05
+			if = {
+				limit = { gold_reserves < cwp_econ_licence_ai_reserve_need }
+				multiply = 0.5
+			}
 			add = {
 				value = country_rank
 				multiply = 0.02
@@ -94,6 +92,15 @@ cwp_econ_technology_licensing = {
 						value = -1000
 					}
 				}
+				# the fee: worth more from a licensee whose economy is not tiny next to ours (as vanilla's investment rights)
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_GDP"
+					value = "scope:target_country.ai_gdp_comparison(scope:source_country)"
+					add = 10.0
+					multiply = 2
+					min = 0
+					max = 25
+				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_INCOMPATIBLE_ECONOMIC_SYSTEMS"
 					if = {
@@ -121,6 +128,14 @@ cwp_econ_technology_licensing = {
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
 					value = 10
+				}
+				# FP 17.7: only when able to pay
+				if = {
+					limit = { scope:target_country = { gold_reserves < cwp_econ_licence_ai_reserve_need } }
+					add = {
+						desc = "cwp_econ_licence_ai_cannot_pay"
+						value = -100
+					}
 				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_ATTITUDE"
