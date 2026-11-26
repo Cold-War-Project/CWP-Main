@@ -14,6 +14,7 @@ ITEMS = [  # (loc key, texture)
     ('CWP_ECON_UI_HEALTHCARE', 'gfx/interface/icons/goods_icons/healthcare.dds'),
     ('CWP_ECON_UI_EDUCATION', 'gfx/interface/icons/goods_icons/literature.dds'),
     ('CWP_ECON_UI_PUBLIC_SECURITY', 'gfx/interface/icons/goods_icons/small_arms.dds'),
+    ('CWP_AGRI_UI_FOOD', 'gfx/interface/icons/goods_icons/grain.dds'),   # cwp_agri hook (phase 7d): Food Security
 ]
 CAMPAIGNS = [  # phase 6 (gen_econ_rural.py): campaign key, button icon
     ('literacy', 'gfx/interface/icons/goods_icons/literature.dds'),

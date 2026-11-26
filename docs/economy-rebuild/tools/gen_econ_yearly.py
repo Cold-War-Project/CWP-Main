@@ -66,8 +66,9 @@ SECTORS = {  # sector: root building groups, expanded to every child group by de
     'subsistence': ['bg_subsistence_agriculture', 'bg_subsistence_ranching'],
     'agriculture': ['bg_agriculture', 'bg_plantations', 'bg_fishing', 'bg_irrigation'],   # cwp_agri hook: bg_irrigation, phase 7b (FP 4.3)
     'industry': ['bg_manufacturing', 'bg_mining', 'bg_fossil_fuels', 'bg_power', 'bg_construction'],
-    'services': ['bg_urban_facilities', 'bg_service', 'bg_public_services', 'bg_government', 'bg_research_institutes',
+    'services': ['bg_urban_facilities', 'bg_service', 'bg_public_services', 'bg_government', 'bg_research_institutes', 'bg_grain_reserve',
                  'bg_private_infrastructure', 'bg_public_infrastructure'],
+    # cwp_agri hook (phase 7d): bg_grain_reserve counted with the services (public storage)
     'advanced': ['bg_financial_services', 'bg_offices', 'bg_digital'],   # phase 5: finance, offices (professional services), digital services
 }
 PARAMS = {
