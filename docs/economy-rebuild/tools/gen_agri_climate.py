@@ -182,7 +182,7 @@ cwp_agri_climate_adaptations = {{
 		add = 1
 	}}
 	if = {{ limit = {{ has_variable = cwp_agri_shelterbelts }} add = 1 }}
-{'	if = {{ limit = {{ has_variable = cwp_agri_great_green_wall }} add = 1 }}' + chr(10) if GREEN_WALL else ''}}}
+{'	if = { limit = { has_variable = cwp_agri_great_green_wall } add = 1 }' + chr(10) if GREEN_WALL else ''}}}
 cwp_agri_climate_steps_active_value = {{
 	value = 0
 	if = {{ limit = {{ has_variable = cwp_agri_climate_steps_active }} value = var:cwp_agri_climate_steps_active }}

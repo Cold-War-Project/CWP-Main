@@ -585,7 +585,7 @@ cwp_agri_restore_land_{c} = {{
 }}
 ''')
     trait_of = {5: 'fertile', 3: 'worn', 2: 'degraded', 1: 'exhausted'}
-    rm_traits = ''.join(f'\tif = {{{{ limit = {{{{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = {b} }}}} remove_state_trait = state_trait_cwp_agri_{tr} }}}}\n'
+    rm_traits = ''.join(f'\tif = {{ limit = {{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = {b} }} remove_state_trait = state_trait_cwp_agri_{tr} }}\n'
                         for b, tr in trait_of.items())   # review: remove only the trait the old band carried
     E.append(f'''
 # state_region: the soil band with hysteresis (spec 6.3), and its trait

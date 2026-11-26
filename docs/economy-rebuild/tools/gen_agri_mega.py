@@ -37,7 +37,6 @@ PARAMS = {
     'mega_repair_share': (0.25, 'share of the stage cost a paid repair or recovery costs'),
     'mega_setback_months': (12, 'months an accepted setback adds'),
     'mega_setback_floor': (5, 'lowest setback chance, %'),
-    'mega_tech_sched': (10, 'on-schedule % per odds technology'),
     'mega_tech_overrun': (5, 'overrun % less per odds technology'),
     'mega_tech_setback': (5, 'setback % less per odds technology'),
     'mega_ai_rare': (2, 'AI weight to launch a rare project it can afford'),
@@ -63,6 +62,20 @@ PARAMS = {
     'mega_vl_good_soil': (55, 'Virgin Lands: soil health that counts as conserved'),
     'mega_polder_dikes_setback': (10, 'Great Polder: setback % less once the dikes are built higher'),
     'mega_repair_months': (6, 'months a paid repair still adds'),
+    'mega_stretch_months': (12, 'months an overrun adds when the work is stretched instead of paid'),
+    'mega_roll_point': (0.5, 'share of a stage after which the engineers report (the roll)'),
+    'mega_restore_carry_max': (3, 'largest restoration carry kept when nothing is left to restore'),
+    'mega_ai_abandon_months': (36, 'AI: months in default or halted before it abandons a project'),
+    'mega_ai_max_debt': (0.1, 'AI: highest scaled debt at which it starts or commits a stage'),
+    'mega_jonglei_turmoil': (0.25, 'Jonglei: turmoil in the Sudd that halts work'),
+    'mega_frontier_years': (10, 'Virgin Lands stage 1: years of the Frontier Settlement modifier'),
+    'mega_crackdown_years': (5, 'Jonglei: years of the crackdown modifier'),
+    'mega_damage_years': (20, 'Siberian River Reversal: years of the damage modifier when warnings are ignored'),
+    'mega_outcry_years': (10, 'Siberian River Reversal: years of the Intelligentsia outcry'),
+    'mega_contamination_years': (25, 'Qattara nuclear: years of contamination when played down'),
+    'mega_strain_years': (5, 'NAWAPA partner: years of the strain on its interest groups'),
+    'mega_dust_years': (10, 'Virgin Lands: years of the dust-storm decade modifier'),
+    'mega_failure_years': (20, 'Atlantropa: years of the dam-failure modifier'),
     'mega_polder_min': (2, 'Great Polder: coast potential a region needs'),
     'mega_relations_hit': (30, 'relations lost with the countries a project harms'),
     'mega_relations_small': (20, 'relations lost with a downstream country (River Linking)'),
@@ -78,7 +91,7 @@ MEGA = [
      ['First Belts', 'Second Belts', 'Third Belts'], (5, 5, 5), 4e6, (65, 10, 15, 10), 'mega_ai_low_risk'),
     ('great_green_wall', 'Great Green Wall', 'rare', False, ['climate_sciences'], ['managed_sustainable_forestry'],
      ['First Plantings', 'Second Plantings', 'Third Plantings'], (10, 10, 10), 6e6, (65, 10, 15, 10), 'mega_ai_low_risk'),
-    ('great_polder', 'Great Polder', 'rare', False, ['industrial_pneumatics_and_hydraulics'], ['bucket_wheel_excavators', 'heavy_industrial_process_automation'],
+    ('great_polder', 'Polder Reclamation Scheme', 'rare', False, ['industrial_pneumatics_and_hydraulics'], ['bucket_wheel_excavators', 'heavy_industrial_process_automation'],
      ['Dikes', 'Pumping', 'Settlement'], (8, 10, 12), 20e6, (50, 20, 15, 15), 'mega_ai_rare'),
     ('gmmr', 'Great Man-Made River', 'rare', False, ['long_distance_pipelines'], ['tunnel_boring', 'geosteering_precision_recovery'],
      ['Wellfields', 'Pipelines', 'Distribution'], (6, 8, 8), 40e6, (55, 20, 15, 10), 'mega_ai_rare'),
@@ -92,7 +105,7 @@ MEGA = [
      ['Intake Dams', 'Transfer Canal', 'Refilling Lake Chad'], (8, 10, 10), 80e6, (40, 25, 15, 20), 'mega_ai_very_rare'),
     ('nawapa', 'North American Water and Power Alliance', 'very_rare', True, ['tunnel_boring', 'long_distance_pipelines'], ['computerized_heavy_industrial_processes'],
      ['Reservoirs', 'Trench and Tunnels', 'Distribution'], (10, 10, 10), 200e6, (40, 25, 15, 20), 'mega_ai_very_rare'),
-    ('qattara', 'Qattara Depression Project', 'very_rare', False, ['tunnel_boring'], ['heavy_industrial_process_automation'],
+    ('qattara', 'Qattara Depression Project', 'very_rare', False, ['bucket_wheel_excavators'], ['heavy_industrial_process_automation'],
      ['Excavation', 'Inflow Channel', 'Filling the Lake'], (8, 6, 6), 30e6, (50, 20, 15, 15), 'mega_ai_very_rare'),
     ('atlantropa', 'Atlantropa', 'very_rare', True, ['computerized_heavy_industrial_processes', 'deep_sea_extraction'], ['autonomous_industrial_robots'],
      ['Gibraltar Dam', 'Closing the Strait', 'Lowering the Sea'], (10, 15, 15), 240e6, (20, 25, 20, 35), 'mega_ai_very_rare'),
@@ -114,6 +127,7 @@ QUAL = {  # TSV roles held (largest state in the region) and how many
     'jonglei': [('site', 1)], 'river_linking': [('donor', 2), ('dry', 3)], 'siberian_reversal': [('source', 2), ('dest', 2)],
     'transaqua': [('basin', 1)], 'nawapa': [('core', 3)], 'qattara': [('site', 1)],
 }
+POLDER_POT = f'has_variable = cwp_agri_potential_coast var:cwp_agri_potential_coast >= {P("polder_min")}'
 UNREAD = {('gmmr', 'aquifer'), ('river_linking', 'donor'), ('transaqua', 'partner')}   # qualifying roles only: no list saved
 WIDE = {'nile', 'downstream', 'mexico', 'partner', 'med'}
 THIRDS = {'great_plan': 'main', 'great_green_wall': 'edge', 'river_linking': 'dry'}
@@ -156,7 +170,7 @@ SETBACK = {  # (title, desc, special options: list of (name, effect, ai weight))
     'great_plan': ('The Seedlings Have Died', 'A dry summer has killed most of this year\'s seedlings in the new forest belts.', []),
     'great_green_wall': ('Drought Kills the Young Trees', 'Drought has killed many of the young trees along the desert edge.', []),
     'great_polder': ('Storm Surge', 'A storm surge has breached the new dikes and flooded the works.',
-                     [('Build the dikes higher', 'cwp_agri_mega_great_polder_higher_dikes = yes', 40)]),
+                     [('Build the dikes higher', 'cwp_agri_mega_great_polder_higher_dikes = yes', 40, 'cwp_agri_mega_great_polder_repair_margin >= 0')]),
     'gmmr': ('Pipe Failure', 'A section of the great pipeline has burst under pressure.', []),
     'jonglei': ('Attack on the Works', 'Armed herders, whose grazing the canal will drain, have attacked the excavation camps.',
                 [('Use force', 'cwp_agri_mega_jonglei_force = yes', 40)]),
@@ -170,7 +184,7 @@ SETBACK = {  # (title, desc, special options: list of (name, effect, ai weight))
     'atlantropa': ('Foundation Failure', 'The dam foundations on the sea floor have shifted.', []),
 }
 DESC = {  # decision and journal entry text (post-1946 schemes are presented as proposals; facts unchecked, see PROGRESS)
-    'virgin_lands': 'Plow the unbroken steppe in a few great campaigns: survey teams and new state farms, then two years of mass plowing by volunteers and tractor brigades.',
+    'virgin_lands': 'Plow the unbroken steppe in great campaigns: survey teams and new state farms first, then two plowing campaigns by volunteers and tractor brigades.',
     'great_plan': 'Plant belts of forest across the steppe to break the dry winds, as the Soviet Union\'s Great Plan for the Transformation of Nature of 1948 set out to do.',
     'great_green_wall': 'Plant a wall of trees and shrubs along the desert edge, to hold back sand and wind and let lost land recover. It is slow by design.',
     'great_polder': 'Enclose a shallow sea with dikes, pump it dry and settle the new land, as the Dutch did on the Zuiderzee.',
@@ -242,7 +256,10 @@ def build(out, text, params, mod, regions_of, land_tables):
         for n, st in enumerate(GAINS[k]):
             for g in st:
                 if g[0] in ('land_pot', 'land_arable'):
-                    params[f'mega_{k}_s{n + 1}_{g[1]}_share'] = (g[-2], f'{name}: stage {n + 1} land gained, share of the {"potential" if g[0] == "land_pot" else "1946 land"}')
+                    pk = f'mega_{k}_s{n + 1}_{g[1]}_{"pot_" if g[0] == "land_pot" else ""}'
+                    assert pk + 'share' not in params and pk + 'soil' not in params, pk
+                    params[pk + 'soil'] = (g[-1], f'{name}: stage {n + 1} soil health of the new land')
+                    params[pk + 'share'] = (g[-2], f'{name}: stage {n + 1} land gained, share of the {"potential" if g[0] == "land_pot" else "1946 land"}')
                 if g[0] == 'works':
                     assert g[2] <= 127; params[f'mega_{k}_s{n + 1}_{g[1]}_works'] = (g[2], f'{name}: stage {n + 1} Irrigation Works cap per region')
                 if g[0] == 'cap':
@@ -265,6 +282,7 @@ def build(out, text, params, mod, regions_of, land_tables):
 
     def role_trigger(k, role):
         if k in RUNTIME and role == 'main': return RUNTIME[k][0]
+        if k == 'great_polder': return 'OR = { ' + ' '.join(f'this = {s(r)}' for r in rows[k][role]) + ' } ' + POLDER_POT
         return 'OR = { ' + ' '.join(f'this = {s(r)}' for r in rows[k][role]) + ' }'
 
     for i, (k, name, rar, ext, gates, ot, sn, yrs, cost, odds, ai) in enumerate(MEGA):
@@ -374,7 +392,7 @@ def build(out, text, params, mod, regions_of, land_tables):
             halt.append(f'''		is_at_war = yes
 		any_in_list = {{
 			variable = {v}_r_site
-			any_scope_state = {{ owner = root turmoil >= 0.25 }}
+			any_scope_state = {{ owner = root turmoil >= {P('jonglei_turmoil')} }}
 		}}
 ''')
         if k in PARTNER: halt.append(f'\t\t{v}_partner_ok = no\n')
@@ -390,7 +408,7 @@ def build(out, text, params, mod, regions_of, land_tables):
 {v}_ai_can_afford = {{
 	{v}_ai_margin >= 0
 	net_fixed_income > 0
-	scaled_debt <= 0.1
+	scaled_debt <= {P('ai_max_debt')}
 	is_at_war = no
 	in_default = no
 }}
@@ -402,6 +420,7 @@ def build(out, text, params, mod, regions_of, land_tables):
             lists.append(f'\tclear_variable_list = {v}_r_{role}\n')
             for r in regs:
                 cond = '' if role in WIDE else ' any_scope_state = { owner = root is_largest_state_in_region = yes }'
+                if k == 'great_polder': cond += ' ' + POLDER_POT
                 lists.append(f'\t{s(r)} = {{ if = {{ limit = {{{cond} always = yes }} save_scope_as = cwp_agri_mega_region root = {{ add_to_variable_list = {{ name = {v}_r_{role} target = scope:cwp_agri_mega_region }} }} }} }}\n')
         if k in RUNTIME:
             lists.append(f'''	clear_variable_list = {v}_r_main
@@ -445,7 +464,7 @@ def build(out, text, params, mod, regions_of, land_tables):
         if k == 'siberian_reversal':
             launch_extra = f'''	if = {{
 		limit = {{ has_technology_researched = urban_ecology }}
-		ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_env_outcry years = 10 }} }}
+		ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_env_outcry years = {P('outcry_years')} }} }}
 	}}
 '''
         if k == 'jonglei':
@@ -455,7 +474,9 @@ def build(out, text, params, mod, regions_of, land_tables):
 	}}
 '''
         very = f'\tset_global_variable = {v}_launched\n' if rar == 'very_rare' else ''
-        start = f'\ttrigger_event = {{ id = cwp_agri_mega.400 popup = yes }}\n' if nuke else f'\t{v}_commit = yes\n'
+        abroad = '\tevery_country = {\n\t\tlimit = { is_player = yes NOT = { this = root } }\n\t\tpost_notification = cwp_agri_mega_launched_abroad\n\t}\n' if rar == 'very_rare' else ''
+        start = (f'\tif = {{\n\t\tlimit = {{ {RULE_OK} has_technology_researched = civil_nuclear_power cwp_is_nuclear_power = yes }}\n'
+                 f'\t\tset_variable = {v}_choosing\n\t\ttrigger_event = {{ id = cwp_agri_mega.400 popup = yes }}\n\t}}\n\telse = {{ {v}_commit = yes }}\n') if nuke else f'\t{v}_commit = yes\n'
         E.append(f'''
 # ---- {name}
 # country: the decision is taken (a rare project abandoned earlier resumes at its next stage)
@@ -463,11 +484,7 @@ def build(out, text, params, mod, regions_of, land_tables):
 	set_variable = {v}_on
 	remove_variable = {v}_abandoned
 	set_variable = cwp_agri_mega_any
-{very}{''.join(lists)}{launch_extra}	every_country = {{
-		limit = {{ is_player = yes NOT = {{ this = root }} }}
-		post_notification = cwp_agri_mega_launched_abroad
-	}}
-	add_journal_entry = {{ type = je_{v} }}
+{very}{''.join(lists)}{launch_extra}{abroad}	add_journal_entry = {{ type = je_{v} }}
 {start}}}
 # country: commit the next stage: odds locked, the one-off paid, weekly upkeep from now
 {v}_commit = {{
@@ -522,44 +539,48 @@ def build(out, text, params, mod, regions_of, land_tables):
                 body.append(gain_code(k, v, n, g))
             if body: gains.append(f'\tif = {{\n\t\tlimit = {{ {v}_next = {n} }}\n' + ''.join(body) + '\t}\n')
         complete = COMPLETE.get(k, '').replace('{v}', v)
-        lapse = ''
-        cond_progress = 'NOT = { has_variable = ' + v + '_suspended }'
+        lapse_body = ''
+        cond_progress = 'always = yes'
         if k == 'great_plan':
-            cond_progress = f'NOT = {{ has_variable = {v}_suspended }} in_default = no'
-            lapse = f'''		else_if = {{
-			limit = {{ OR = {{ has_variable = {v}_suspended in_default = yes }} }}
-			change_variable = {{ name = {v}_months subtract = {{ value = var:{v}_length multiply = {P('gp_decay')} }} }}
+            cond_progress = 'in_default = no'
+            lapse_body = f'''			change_variable = {{ name = {v}_months subtract = {{ value = var:{v}_length multiply = {P('gp_decay')} }} }}
 			if = {{ limit = {{ var:{v}_months < 0 }} set_variable = {{ name = {v}_months value = 0 }} }}
 			change_variable = {{ name = {v}_lapse add = 1 }}
 			if = {{
 				limit = {{ var:{v}_lapse >= {P('gp_lapse_months')} has_variable = {v}_done var:{v}_done >= 1 }}
 				set_variable = {{ name = {v}_lapse value = 0 }}
-{''.join(f"""				if = {{ limit = {{ var:{v}_done = {n} }} every_in_list = {{ variable = {v}_r_main_s{n} cwp_agri_mega_lose_belts = yes }} }}
-""" for n in (1, 2, 3))}				change_variable = {{ name = {v}_done subtract = 1 }}
+''' + ''.join(f'''				if = {{ limit = {{ var:{v}_done = {n} }} every_in_list = {{ variable = {v}_r_main_s{n} cwp_agri_mega_lose_belts = yes }} }}
+''' for n in (1, 2, 3)) + f'''				change_variable = {{ name = {v}_done subtract = 1 }}
 				if = {{ limit = {{ is_player = yes }} post_notification = cwp_agri_mega_belts_lost }}
 			}}
-		}}
 '''
+        lapse_default = (f'\t\telse_if = {{\n\t\t\tlimit = {{ in_default = yes }}\n' + lapse_body + '\t\t}\n') if lapse_body else ''
         jclean = ('\tevery_in_list = {\n\t\tvariable = ' + v + '_r_site\n'
-                  '\t\tevery_scope_state = { limit = { owner = root } remove_modifier = cwp_agri_mega_jonglei_unrest }\n\t}\n') if k == 'jonglei' else ''
+                  '\t\tevery_scope_state = { remove_modifier = cwp_agri_mega_jonglei_unrest }\n\t}\n') if k == 'jonglei' else ''
         E.append(f'''# country, monthly from the journal entry: halts, progress, the mid-stage roll, the end of a stage
 {v}_monthly = {{
 	if = {{
 		limit = {{ has_variable = {v}_active }}
 		if = {{
+			limit = {{ has_variable = {v}_suspended }}
+			remove_variable = {v}_halted
+{lapse_body}		}}
+		else_if = {{
 			limit = {{ {v}_halted = yes }}
 			if = {{
 				limit = {{ NOT = {{ has_variable = {v}_halted }} }}
 				set_variable = {v}_halted
 				if = {{ limit = {{ is_player = yes }} post_notification = cwp_agri_mega_halted }}
 			}}
+			change_variable = {{ name = {v}_halted_months add = 1 }}
 		}}
-{lapse}		else_if = {{
+{lapse_default}		else_if = {{
 			limit = {{ {cond_progress} }}
 			remove_variable = {v}_halted
+			remove_variable = {v}_halted_months
 {'			remove_variable = ' + v + '_lapse' + chr(10) if k == 'great_plan' else ''}			change_variable = {{ name = {v}_months add = 1 }}
 			if = {{
-				limit = {{ NOT = {{ has_variable = {v}_rolled }} var:{v}_months >= {{ value = var:{v}_length multiply = 0.5 }} }}
+				limit = {{ NOT = {{ has_variable = {v}_rolled }} var:{v}_months >= {{ value = var:{v}_length multiply = {P('roll_point')} }} }}
 				{v}_roll = yes
 			}}
 			if = {{
@@ -638,6 +659,7 @@ def build(out, text, params, mod, regions_of, land_tables):
 	remove_variable = {v}_halted
 	remove_variable = {v}_upkeep
 {'	remove_variable = ' + v + '_lapse' + chr(10) if k == 'great_plan' else ''}	remove_variable = {v}_default_months
+	remove_variable = {v}_halted_months
 {jclean}	cwp_agri_update_project_upkeep = yes
 }}
 ''')
@@ -649,7 +671,8 @@ def build(out, text, params, mod, regions_of, land_tables):
         if k in PARTNER: poss.append(f'\t\tcustom_tooltip = {{ text = {v}_partner_tt {v}_partner_ok = yes }}\n')
         poss.append(f'\t\tcustom_tooltip = {{ text = {v}_money_tt {v}_margin >= 0 }}\n')
         poss.append('\t\tnet_fixed_income > 0\n')
-        ai_extra = f'\t\tif = {{ limit = {{ cwp_agri_country_in_food_crisis = yes }} add = {P("ai_food_crisis")} }}\n'
+        if k == 'jonglei': poss.append('\t\tis_at_war = no\n')
+        ai_extra = f'\t\t\tif = {{ limit = {{ cwp_agri_country_in_food_crisis = yes }} add = {P("ai_food_crisis")} }}\n' if rar == 'rare' else ''
         if k == 'virgin_lands':
             ai_extra += ('\t\tif = { limit = { OR = { has_law = law_type:law_collectivized_agriculture has_law = law_type:law_command_economy } } add = '
                          + P('ai_collective') + ' }\n')
@@ -741,7 +764,7 @@ je_{v} = {{
 	visible = {{
 		NOT = {{ has_variable = {v}_active }}
 		NOT = {{ has_variable = {v}_complete }}
-	}}
+{f"		NOT = {{ has_variable = {v}_choosing }}" + chr(10) if nuke else ''}	}}
 	possible = {{
 		custom_tooltip = {{ text = {v}_money_tt {v}_margin >= 0 }}
 		custom_tooltip = {{ text = {v}_not_halted_tt {v}_halted = no }}
@@ -788,23 +811,28 @@ je_{v} = {{
 	}}
 	ai_chance = {{
 		value = 0
-		if = {{ limit = {{ has_variable = {v}_default_months var:{v}_default_months >= 36 }} add = 100 }}
+		if = {{ limit = {{ has_variable = {v}_default_months var:{v}_default_months >= {P('ai_abandon_months')} }} add = 100 }}
+		if = {{ limit = {{ has_variable = {v}_halted_months var:{v}_halted_months >= {P('ai_abandon_months')} }} add = 100 }}
 	}}
 }}
 ''')
         # ---- events: overrun, delay, setback
         T_ = f'cwp_agri_mega.{100 + i}'; D_ = f'cwp_agri_mega.{200 + i}'; S_ = f'cwp_agri_mega.{300 + i}'
+        G = lambda e: f'if = {{\n\t\t\tlimit = {{ has_variable = {v}_active }}\n\t\t\t{e}\n\t\t}}'
+        scal = [n for n, st in enumerate(GAINS[k], 1) if any(g[0] in SCALABLE for g in st)]
+        T.append(f'{v}_cut_scalable = {{\n' + (f'\tOR = {{ ' + ' '.join(f'{v}_next = {n}' for n in scal) + ' }\n' if scal else '\talways = no\n') + '}\n')
         L.setdefault('ev', []).append(event(T_, 'middleeast_engineer_blueprint', [
-            (f'{T_}.a', f'set_variable = {{ name = {v}_upkeep value = {{ value = var:{v}_upkeep multiply = {P("overrun_mult")} }} }}\n\t\tcwp_agri_update_project_upkeep = yes', 70),
-            (f'{T_}.b', f'set_variable = {v}_cut\n\t\tcustom_tooltip = cwp_agri_mega_cut_tt', 30)], 0))
+            (f'{T_}.a', G(f'set_variable = {{ name = {v}_upkeep value = {{ value = var:{v}_upkeep multiply = {P("overrun_mult")} }} }}\n\t\t\tcwp_agri_update_project_upkeep = yes'), 55),
+            (f'{T_}.b', G(f'set_variable = {v}_cut\n\t\t\tcustom_tooltip = cwp_agri_mega_cut_tt'), 25, f'{v}_cut_scalable = yes'),
+            (f'{T_}.c', G(f'change_variable = {{ name = {v}_length add = {P("stretch_months")} }}'), 20)], 2))
         L['ev'].append(event(D_, 'middleeast_engineer_blueprint', [
-            (f'{D_}.a', f'change_variable = {{ name = {v}_length add = {P("delay_months")} }}', 60),
-            (f'{D_}.b', f'add_treasury = {{ value = 0 subtract = {v}_repair }}\n\t\tchange_variable = {{ name = {v}_length add = {P("recover_months")} }}', 40,
+            (f'{D_}.a', G(f'change_variable = {{ name = {v}_length add = {P("delay_months")} }}'), 60),
+            (f'{D_}.b', G(f'add_treasury = {{ value = 0 subtract = {v}_repair }}\n\t\t\tchange_variable = {{ name = {v}_length add = {P("recover_months")} }}'), 40,
              f'{v}_repair_margin >= 0')], 0))
-        opts = [(f'{S_}.a', f'add_treasury = {{ value = 0 subtract = {v}_repair }}\n\t\tchange_variable = {{ name = {v}_length add = {P("repair_months")} }}', 40, f'{v}_repair_margin >= 0'),
-                (f'{S_}.b', f'change_variable = {{ name = {v}_length add = {P("setback_months")} }}', 30)]
-        for j, (nm, eff, w) in enumerate(SETBACK[k][2]):
-            opts.append((f'{S_}.{"cde"[j]}', eff.replace('{v}', v), w))
+        opts = [(f'{S_}.a', G(f'add_treasury = {{ value = 0 subtract = {v}_repair }}\n\t\t\tchange_variable = {{ name = {v}_length add = {P("repair_months")} }}'), 40, f'{v}_repair_margin >= 0'),
+                (f'{S_}.b', G(f'change_variable = {{ name = {v}_length add = {P("setback_months")} }}'), 30)]
+        for j, (nm, eff, w, *tr) in enumerate(SETBACK[k][2]):
+            opts.append((f'{S_}.{"cde"[j]}', G(eff.replace('{v}', v)), w) + tuple(tr))
         L['ev'].append(event(S_, 'asia_dead_cattle_poor_harvest', opts, 1))
         # ---- text
         text[f'{v}_decision'] = f'Launch the {name}'
@@ -843,22 +871,26 @@ je_{v} = {{
         if k in PARTNER: text[f'{v}_partner_tt'] = 'The owner of ' + ' and '.join(f'$STATE_{r}$' for r in PARTNER[k]) + ' is us, or has signed the agreement'
         odds_t = (f"on schedule #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_sched')|0]%#!, cost overrun #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_overrun')|0]%#! "
                   f"(pay half again, or cut the stage's gains by a quarter), delay #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_delay')|0]%#! (two more years, or one if paid), "
-                  f"setback #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_setback')|0]%#! ({SETBACK[k][0].lower()})")
-        text[f'{v}_risks_tt'] = (f"Three stages of {yrs[0]}, {yrs[1]} and {yrs[2]} years" + (' (2, 4 and 6 if nuclear)' if nuke else '') +
-                                 f". At each stage's midpoint: {odds_t}. Better with " + ', '.join(f'$' + t + '$' for t in ot) + f'. {DANGER[k]}')
+                  f"setback #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_setback')|0]%#! ({SETBACK[k][0]})")
+        nuc_t = (f" Nuclear excavation (only with the Extreme Megaprojects rule, Civil Nuclear Power and our own bomb): stages of {', '.join(str(x) for x in QATTARA_NUCLEAR['years'])} years at "
+                 f"{int(PARAMS['mega_nuclear_cost_mult'][0] * 100)}% of the cost; odds on schedule {QATTARA_NUCLEAR['odds'][0]}%, overrun {QATTARA_NUCLEAR['odds'][1]}%, delay {QATTARA_NUCLEAR['odds'][2]}%, "
+                 f"contamination {QATTARA_NUCLEAR['odds'][3]}%; at once {PARAMS['mega_infamy'][0]} infamy and relations -{PARAMS['mega_relations_hit'][0]} with every major power.") if nuke else ''
+        text[f'{v}_risks_tt'] = (f"Three stages of {yrs[0]}, {yrs[1]} and {yrs[2]} years" +
+                                 f". At each stage's midpoint: {odds_t}. Better with " + ', '.join(f'$' + t + '$' for t in ot) + f'. {DANGER[k]}' + nuc_t)
         text[f'{T_}.t'] = f'Cost Overrun: {name}'
         text[f'{T_}.d'] = f'The engineers of the {name} report that the current stage will cost far more than planned.'
         text[f'{T_}.f'] = 'No great work was ever built on its first estimate.'
         text[f'{T_}.a'] = 'Pay the overrun'
         text[f'{T_}.b'] = "Cut the stage's scope"
+        text[f'{T_}.c'] = 'Stretch the work over more years'
         text[f'{D_}.t'] = f'Delay: {name}'
         text[f'{D_}.d'] = f'Shortages of machines and skilled workers have put the {name} behind schedule.'
-        text[f'{D_}.f'] = 'The plan said two years. The plan was wrong.'
+        text[f'{D_}.f'] = 'The timetable was too optimistic.'
         text[f'{D_}.a'] = 'Accept the delay'
         text[f'{D_}.b'] = 'Pay to make up the lost time'
         text[f'{S_}.t'] = f'{SETBACK[k][0]}: {name}'
         text[f'{S_}.d'] = SETBACK[k][1]
-        text[f'{S_}.f'] = 'Nature does not read the plan.'
+        text[f'{S_}.f'] = 'Great works rarely go to plan.'
         text[f'{S_}.a'] = 'Pay for repairs'
         text[f'{S_}.b'] = 'Accept the setback'
         for j, (nm, *_r) in enumerate(SETBACK[k][2]): text[f'{S_}.{"cde"[j]}'] = nm
@@ -871,6 +903,9 @@ je_{v} = {{
     out['common/scripted_buttons/cwp_agri_mega_buttons.txt'] = BOM + HEAD + ''.join(L['btn'])
     out['events/cwp_agri_mega_events.txt'] = BOM + HEAD + 'namespace = cwp_agri_mega\n' + ''.join(L['ev']) + SPECIAL_EVENTS
     write_static(out, text, rows)
+    for key in [x for x in text if 'cwp_agri_mega' in x]:
+        for nm in ('Transaqua', 'Atlantropa'):
+            text[key] = text[key].replace(f'the {nm}', nm).replace(f'The {nm}', nm)
     # debug: cwp_agri_debug.3 (mega-roll test and one status line per country with a project)
     parts = ';'.join(f"{k}=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_{k}_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_{k}_odds_sched')|0]"
                      for k in KEYS)
@@ -900,13 +935,18 @@ QUAL_TEXT = {
 }
 
 def share_value(k, v, n, g):
-    role = g[1]
+    role = g[1] + ('_pot' if g[0] == 'land_pot' else '')
     if g[0] == 'land_pot':
         base = f'var:cwp_agri_potential_{g[2]}'
     else:
         base = 'cwp_agri_land_1946'
     return (f'set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = {base} multiply = {P(f"{k}_s{n}_{role}_share")} '
             f'if = {{ limit = {{ scope:cwp_agri_mega_country = {{ has_variable = {v}_cut }} }} multiply = {P("cut_mult")} }} floor = yes }} }}')
+
+def cutm(v):
+    return f'if = {{ limit = {{ scope:cwp_agri_mega_country = {{ has_variable = {v}_cut }} }} multiply = {P("cut_mult")} }}'
+
+SCALABLE = ('land_pot', 'land_arable', 'works', 'cap')
 
 def gain_code(k, v, n, g):
     kind, role = g[0], g[1]
@@ -915,19 +955,19 @@ def gain_code(k, v, n, g):
         ty = g[2]
         return loop(f'\t\t\t{share_value(k, v, n, g)}\n'
                     f'\t\t\tchange_variable = {{ name = cwp_agri_potential_{ty} subtract = local_var:cwp_agri_land_delta }}\n'
-                    f'\t\t\tset_local_variable = {{ name = cwp_agri_land_new_soil value = {g[4]} }}\n'
+                    f'\t\t\tset_local_variable = {{ name = cwp_agri_land_new_soil value = {P(f"{k}_s{n}_{role}_pot_soil")} }}\n'
                     + ('\t\t\tchange_variable = { name = cwp_agri_polder_land add = local_var:cwp_agri_land_delta }\n' if k == 'great_polder' else '')
                     + '\t\t\tcwp_agri_add_land = yes\n', f'has_variable = cwp_agri_arable_1946 has_variable = cwp_agri_potential_{ty}')
     if kind == 'land_arable':
-        return loop(f'\t\t\t{share_value(k, v, n, g)}\n\t\t\tset_local_variable = {{ name = cwp_agri_land_new_soil value = {g[3]} }}\n'
+        return loop(f'\t\t\t{share_value(k, v, n, g)}\n\t\t\tset_local_variable = {{ name = cwp_agri_land_new_soil value = {P(f"{k}_s{n}_{role}_soil")} }}\n'
                     + ('\t\t\tchange_variable = { name = cwp_agri_polder_land add = local_var:cwp_agri_land_delta }\n' if k == 'great_polder' else '')
                     + '\t\t\tcwp_agri_add_land = yes\n')
     if kind == 'works':
-        return loop(f'\t\t\tset_local_variable = {{ name = cwp_agri_works_delta value = {P(f"{k}_s{n}_{role}_works")} }}\n\t\t\tcwp_agri_apply_works_cap_gain = yes\n', 'always = yes')
+        return loop(f'\t\t\tset_local_variable = {{ name = cwp_agri_works_delta value = {{ value = {P(f"{k}_s{n}_{role}_works")} {cutm(v)} floor = yes }} }}\n\t\t\tcwp_agri_apply_works_cap_gain = yes\n', 'always = yes')
     if kind == 'cap':
         import gen_agri_land
         b = g[2]
-        return loop(f'\t\t\tset_local_variable = {{ name = cwp_agri_mega_cap value = {P(f"{k}_s{n}_{role}_{b[9:]}")} }}\n'
+        return loop(f'\t\t\tset_local_variable = {{ name = cwp_agri_mega_cap value = {{ value = {P(f"{k}_s{n}_{role}_{b[9:]}")} {cutm(v)} floor = yes }} }}\n'
                     + ''.join('\t\t' + l + '\n' for l in gen_agri_land.cap_bits('cwp_agri_mega_cap', b).split('\n')), 'always = yes')
     if kind == 'trait':
         t = g[2]
@@ -936,8 +976,10 @@ def gain_code(k, v, n, g):
                     f'\t\t\t\tadd_state_trait = state_trait_cwp_agri_mega_{t}\n\t\t\t}}\n' + extra, 'always = yes')
     if kind == 'belts':
         return loop('\t\t\tevery_scope_state = {\n\t\t\t\tlimit = {\n\t\t\t\t\tis_largest_state_in_region = yes\n'
+                    '\t\t\t\t\towner = scope:cwp_agri_mega_country\n'
                     '\t\t\t\t\tstate_region = { NOT = { has_variable = cwp_agri_project_running } NOT = { has_variable = cwp_agri_shelterbelts } }\n'
-                    '\t\t\t\t}\n\t\t\t\tcwp_agri_finish_project_plant_shelterbelts = yes\n\t\t\t}\n', 'always = yes')
+                    '\t\t\t\t}\n\t\t\t\tcwp_agri_finish_project_plant_shelterbelts = yes\n'
+                    '\t\t\t\tstate_region = { set_variable = cwp_agri_mega_gp_planted }\n\t\t\t}\n', 'always = yes')
     if kind == 'polder':
         return loop('\t\t\tif = {\n\t\t\t\tlimit = { NOT = { has_variable = cwp_agri_polder_trait } }\n\t\t\t\tset_variable = cwp_agri_polder_trait\n'
                     '\t\t\t\tadd_state_trait = state_trait_cwp_agri_polders\n\t\t\t}\n', 'always = yes')
@@ -945,7 +987,7 @@ def gain_code(k, v, n, g):
         return loop('\t\t\tset_variable = { name = cwp_agri_virgin_land years = cwp_agri_param_soil_virgin_years }\n', 'always = yes')
     if kind == 'frontier':
         return loop('\t\t\tevery_scope_state = {\n\t\t\t\tlimit = { owner = scope:cwp_agri_mega_country }\n'
-                    '\t\t\t\tadd_modifier = { name = cwp_agri_frontier_settlement years = 10 is_decaying = yes }\n\t\t\t}\n', 'always = yes')
+                    '\t\t\t\tadd_modifier = { name = cwp_agri_frontier_settlement years = ' + P('frontier_years') + ' is_decaying = yes }\n\t\t\t}\n', 'always = yes')
     if kind == 'state_mod':
         mod, mult = g[2], g[3]
         return loop(f'\t\t\tevery_scope_state = {{\n\t\t\t\tremove_modifier = {mod}\n\t\t\t\tadd_modifier = {{ name = {mod} multiplier = {mult} }}\n\t\t\t}}\n', 'always = yes')
@@ -999,7 +1041,8 @@ SHARED_EFFECTS = f'''
 # state_region: the belts of a lapsed Great Plan stage die
 cwp_agri_mega_lose_belts = {{
 	if = {{
-		limit = {{ has_variable = cwp_agri_shelterbelts }}
+		limit = {{ has_variable = cwp_agri_mega_gp_planted has_variable = cwp_agri_shelterbelts }}
+		remove_variable = cwp_agri_mega_gp_planted
 		remove_variable = cwp_agri_shelterbelts
 		remove_state_trait = state_trait_cwp_agri_shelterbelts
 	}}
@@ -1034,18 +1077,18 @@ cwp_agri_mega_gmmr_water = {{
 }}
 # state_region: return local_var:cwp_agri_mega_rate x 1946 land a year, carried, to soil and climate losses
 cwp_agri_mega_restore_soil_climate = {{
-	set_variable = {{ name = cwp_agri_mega_restore_carry value = {{ value = cwp_agri_land_1946 multiply = local_var:cwp_agri_mega_rate if = {{ limit = {{ has_variable = cwp_agri_mega_restore_carry }} add = var:cwp_agri_mega_restore_carry }} max = 3 }} }}
+	set_variable = {{ name = cwp_agri_mega_restore_carry value = {{ value = cwp_agri_land_1946 multiply = local_var:cwp_agri_mega_rate if = {{ limit = {{ has_variable = cwp_agri_mega_restore_carry }} add = var:cwp_agri_mega_restore_carry }} max = {P('restore_carry_max')} }} }}
 	if = {{
 		limit = {{ var:cwp_agri_mega_restore_carry >= 1 }}
 		set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = var:cwp_agri_mega_restore_carry floor = yes }} }}
 		cwp_agri_restore_land_soil = yes
-		set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = var:cwp_agri_mega_restore_carry floor = yes }} }}
+		set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = var:cwp_agri_mega_restore_carry floor = yes subtract = {{ value = local_var:cwp_agri_land_delta min = 0 }} }} }}
 		cwp_agri_restore_land_climate = yes
 		change_variable = {{ name = cwp_agri_mega_restore_carry subtract = {{ value = var:cwp_agri_mega_restore_carry floor = yes }} }}
 	}}
 }}
 cwp_agri_mega_restore_salinity = {{
-	set_variable = {{ name = cwp_agri_mega_restore_carry value = {{ value = cwp_agri_land_1946 multiply = {P('aral_rate')} if = {{ limit = {{ has_variable = cwp_agri_mega_restore_carry }} add = var:cwp_agri_mega_restore_carry }} max = 3 }} }}
+	set_variable = {{ name = cwp_agri_mega_restore_carry value = {{ value = cwp_agri_land_1946 multiply = {P('aral_rate')} if = {{ limit = {{ has_variable = cwp_agri_mega_restore_carry }} add = var:cwp_agri_mega_restore_carry }} max = {P('restore_carry_max')} }} }}
 	if = {{
 		limit = {{ var:cwp_agri_mega_restore_carry >= 1 }}
 		set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = var:cwp_agri_mega_restore_carry floor = yes }} }}
@@ -1069,19 +1112,19 @@ cwp_agri_mega_virgin_lands_dust_decade = {{
 	every_in_list = {{
 		variable = cwp_agri_mega_virgin_lands_r_main
 		start_harvest_condition_with_params = {{ type = cwp_agri_dust_storm }}
-		every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_dust_decade years = 10 is_decaying = yes }} }}
+		every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_dust_decade years = {P('dust_years')} is_decaying = yes }} }}
 	}}
 }}
 # country: Great Polder setback, build the dikes higher
 cwp_agri_mega_great_polder_higher_dikes = {{
-	add_treasury = {{ value = 0 subtract = {{ value = cwp_agri_mega_great_polder_repair multiply = 2 }} }}
+	add_treasury = {{ value = 0 subtract = cwp_agri_mega_great_polder_repair }}
 	set_variable = cwp_agri_mega_great_polder_dikes
 }}
 # country: Jonglei setback, use force: the attacks stop, the region turns radical
 cwp_agri_mega_jonglei_force = {{
 	every_in_list = {{
 		variable = cwp_agri_mega_jonglei_r_site
-		every_scope_state = {{ limit = {{ owner = root }} add_modifier = {{ name = cwp_agri_mega_jonglei_crackdown years = 5 is_decaying = yes }} }}
+		every_scope_state = {{ limit = {{ owner = root }} add_modifier = {{ name = cwp_agri_mega_jonglei_crackdown years = {P('crackdown_years')} is_decaying = yes }} }}
 	}}
 }}
 # country: River Linking setback, sign a water-sharing treaty: this stage's gains cut, relations mended
@@ -1101,9 +1144,9 @@ cwp_agri_mega_river_linking_treaty = {{
 cwp_agri_mega_siberian_reversal_ignore = {{
 	every_in_list = {{
 		variable = cwp_agri_mega_siberian_reversal_r_source
-		every_scope_state = {{ limit = {{ owner = root }} add_modifier = {{ name = cwp_agri_mega_siberian_damage years = 20 }} }}
+		every_scope_state = {{ limit = {{ owner = root }} add_modifier = {{ name = cwp_agri_mega_siberian_damage years = {P('damage_years')} }} }}
 	}}
-	ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_env_outcry years = 10 }} }}
+	ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_env_outcry years = {P('outcry_years')} }} }}
 }}
 
 # country, yearly: who qualifies, and the duties of finished projects
@@ -1229,6 +1272,7 @@ cwp_agri_mega.400 = {{
 	option = {{
 		name = cwp_agri_mega.400.a
 		default_option = yes
+		remove_variable = cwp_agri_mega_qattara_choosing
 		cwp_agri_mega_qattara_commit = yes
 		ai_chance = {{ base = 90 }}
 	}}
@@ -1239,6 +1283,7 @@ cwp_agri_mega.400 = {{
 			has_technology_researched = civil_nuclear_power
 			cwp_is_nuclear_power = yes
 		}}
+		remove_variable = cwp_agri_mega_qattara_choosing
 		set_variable = cwp_agri_mega_qattara_nuclear
 		change_infamy = {P('infamy')}
 		save_scope_as = cwp_agri_mega_country
@@ -1264,7 +1309,7 @@ cwp_agri_mega.401 = {{
 	option = {{
 		name = cwp_agri_mega.401.a
 		trigger = {{ cwp_agri_mega_qattara_repair_margin >= 0 }}
-		add_treasury = {{ value = 0 subtract = {{ value = cwp_agri_mega_qattara_repair multiply = 2 }} }}
+		add_treasury = {{ value = 0 subtract = cwp_agri_mega_qattara_repair }}
 		change_variable = {{ name = cwp_agri_mega_qattara_length add = {P('repair_months')} }}
 		ai_chance = {{ base = 60 }}
 	}}
@@ -1273,7 +1318,7 @@ cwp_agri_mega.401 = {{
 		default_option = yes
 		every_in_list = {{
 			variable = cwp_agri_mega_qattara_r_site
-			every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_contamination years = 25 is_decaying = yes }} }}
+			every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_contamination years = {P('contamination_years')} is_decaying = yes }} }}
 		}}
 		ai_chance = {{ base = 40 }}
 	}}
@@ -1292,8 +1337,20 @@ cwp_agri_mega.402 = {{
 	immediate = {{
 		set_variable = cwp_agri_mega_atlantropa_failed
 		every_in_list = {{
+			variable = cwp_agri_mega_atlantropa_r_med
+			every_scope_state = {{ remove_modifier = cwp_agri_mega_med_ports }}
+		}}
+		every_in_list = {{
 			variable = cwp_agri_mega_atlantropa_r_site
-			every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_dam_failure years = 20 is_decaying = yes }} }}
+			if = {{
+				limit = {{ has_variable = cwp_agri_mega_trait_atlantropa_dam }}
+				remove_variable = cwp_agri_mega_trait_atlantropa_dam
+				remove_state_trait = state_trait_cwp_agri_mega_atlantropa_dam
+			}}
+		}}
+		every_in_list = {{
+			variable = cwp_agri_mega_atlantropa_r_site
+			every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_dam_failure years = {P('failure_years')} is_decaying = yes }} }}
 		}}
 	}}
 	option = {{
@@ -1315,8 +1372,8 @@ cwp_agri_mega.403 = {{
 	option = {{
 		name = cwp_agri_mega.403.a
 		default_option = yes
-		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_mega_partner_strain years = 5 }} }}
-		ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_partner_strain years = 5 }} }}
+		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_mega_partner_strain years = {P('strain_years')} }} }}
+		ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_partner_strain years = {P('strain_years')} }} }}
 		ai_chance = {{
 			base = 60
 			modifier = {{ trigger = {{ relations:scope:cwp_agri_mega_country < relations_threshold:cordial }} add = -40 }}
@@ -1345,6 +1402,10 @@ cwp_agri_mega.404 = {{
 	}}
 }}
 '''
+
+NUC_D = (f"Nuclear excavation: stages of {', '.join(str(x) for x in QATTARA_NUCLEAR['years'])} years at {int(PARAMS['mega_nuclear_cost_mult'][0] * 100)}% of the cost; "
+         f"odds on schedule {QATTARA_NUCLEAR['odds'][0]}%, overrun {QATTARA_NUCLEAR['odds'][1]}%, delay {QATTARA_NUCLEAR['odds'][2]}%, contamination {QATTARA_NUCLEAR['odds'][3]}%; "
+         f"{PARAMS['mega_infamy'][0]} infamy and relations -{PARAMS['mega_relations_hit'][0]} with every major power at once.")
 
 def write_static(out, text, rows):
     trig = out['common/scripted_triggers/cwp_agri_mega_triggers.txt']
@@ -1414,7 +1475,7 @@ cwp_agri_mega_stage_bar = {
     msgs = [('cwp_agri_mega_stage_done', 'good', 'goods', 'Megaproject stage finished', 'A stage of one of our megaprojects is finished. The next can be committed from its journal entry.'),
             ('cwp_agri_mega_on_schedule', 'good', 'goods', 'Megaproject on schedule', 'The engineers report that work on our megaproject is on schedule.'),
             ('cwp_agri_mega_halted', 'bad', 'harvest_conditions', 'Megaproject halted', 'Work on one of our megaprojects has halted. Its journal entry says why.'),
-            ('cwp_agri_mega_launched_abroad', 'neutral', 'goods', 'A megaproject abroad', 'Another country has launched a megaproject. Its gains may reach us, and so may its harm.'),
+            ('cwp_agri_mega_launched_abroad', 'neutral', 'goods', 'A very rare megaproject abroad', 'Another country has launched a very rare megaproject, which no other country can now build. Its gains may reach us, and so may its harm.'),
             ('cwp_agri_mega_belts_lost', 'bad', 'harvest_conditions', 'Forest belts lost', 'Unfunded for three years, the last forest belts of our Great Plan have died.'),
             ('cwp_agri_mega_aquifer_decline', 'bad', 'harvest_conditions', 'The aquifer is declining', 'The fossil water of our Great Man-Made River is running low; its flow will fall each year.')]
     ms = [HEAD]
@@ -1528,14 +1589,14 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
         'je_cwp_agri_mega_virgin_lands_watch_held_desc': 'The soil of the Virgin Lands has held.',
         'je_cwp_agri_mega_virgin_lands_watch_dust_tt': 'Half the campaign regions have Degraded or Exhausted soil without Shelterbelts or No-Till',
         'je_cwp_agri_mega_virgin_lands_watch_dust_desc': 'Dust storms sweep the Virgin Lands. The soil cause now takes land each year, warned five years ahead.',
-        'cwp_agri_mega.400.t': 'Excavating the Qattara Channel', 'cwp_agri_mega.400.d': 'The channel from the sea to the Qattara Depression can be dug by machines over years, or blasted with nuclear charges in a fraction of the time and cost, as engineers once proposed.',
+        'cwp_agri_mega.400.t': 'Excavating the Qattara Channel', 'cwp_agri_mega.400.d': 'The channel from the sea to the Qattara Depression can be dug by machines over years, or blasted with nuclear charges in a fraction of the time and cost, as engineers once proposed. ' + NUC_D,
         'cwp_agri_mega.400.f': 'Peaceful nuclear explosions were studied for canals and harbors; none was ever used on such a scale.',
         'cwp_agri_mega.400.a': 'Dig it conventionally', 'cwp_agri_mega.400.b': 'Use nuclear excavation',
         'cwp_agri_mega.401.t': 'Contamination at Qattara', 'cwp_agri_mega.401.d': 'Fallout from the excavation charges has spread beyond the channel.', 'cwp_agri_mega.401.f': 'The wind does not respect the exclusion zone.',
         'cwp_agri_mega.401.a': 'Pay for a clean-up', 'cwp_agri_mega.401.b': 'Play it down',
         'cwp_agri_mega.402.t': 'The Gibraltar Dam Fails', 'cwp_agri_mega.402.d': 'The Gibraltar Dam has failed. The Atlantic pours back through the strait and floods the shores of Andalusia and the Rif.', 'cwp_agri_mega.402.f': 'Atlantropa is over.',
         'cwp_agri_mega.402.a': 'A catastrophe',
-        'cwp_agri_mega.403.t': 'Our Rivers for Their Desert', 'cwp_agri_mega.403.d': 'The North American Water and Power Alliance is flooding our valleys to send water south to [SCOPE.sCountry(\'cwp_agri_mega_country\').GetName]. Our farmers and intellectuals demand that we withdraw from the agreement.',
+        'cwp_agri_mega.403.t': 'Opposition to NAWAPA', 'cwp_agri_mega.403.d': 'The North American Water and Power Alliance is flooding our valleys to send water south to [SCOPE.sCountry(\'cwp_agri_mega_country\').GetName]. Our farmers and intellectuals demand that we withdraw from the agreement.',
         'cwp_agri_mega.403.f': 'A dam built for a neighbor is never popular at home.',
         'cwp_agri_mega.403.a': 'Honor the agreement', 'cwp_agri_mega.403.b': 'Withdraw from the agreement',
         'cwp_agri_mega.404.t': 'Atlantropa Completed', 'cwp_agri_mega.404.d': 'The Mediterranean is falling behind the Gibraltar Dam. New land is emerging on every shore, and every Mediterranean port and fishery is losing trade.', 'cwp_agri_mega.404.f': 'Herman Sörgel\'s dream is real, and so is its cost.',
