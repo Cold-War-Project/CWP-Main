@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from gen_mines import git_show, top_blocks, pm_block, pmg_block, write_keep_eol, load_costs, COST, PMI, BOM
 import gen_agri_policy   # phase 7d (POLICY_ENABLED)
+import gen_agri_land     # phase 7c (LAND_ENABLED)
 
 AGI = PMI + 'agriculture/'
 BASE = '446fc0027'   # the commit where 7a started (PROGRESS.md phase table); conv_agri uses the same
@@ -57,6 +58,7 @@ CROP = {
 }
 WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement of HYV where hyv_water
 POLICY_ENABLED = True   # 7d: Agricultural Policy laws, Strategic Grain Reserve, food security (gen_agri_policy.py)
+LAND_ENABLED = True     # 7c: land potential, soil, land loss, land projects (gen_agri_land.py)
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
 
 # ---------------------------------------------------------------- 7b: water and irrigation (design phase7b.md; FP 28.3, 29) [defaults]
@@ -103,6 +105,10 @@ SECONDARY_NEW = [
     ('pm_rice_fish_culture', ['rice'], None, 'improved', {}, {'meat': 3.5}, -0.2, {}, PMI + 'simple_fishing.dds', 'Rice-Fish Culture',
      'Fish are raised in the flooded paddies alongside the rice.'),
 ]
+SECONDARY_NEW.append(   # 7c (design phase7c.md): Agroforestry, on every farm from Improved Varieties; soil drift in SOIL_SECONDARY
+    ('pm_agroforestry', ['rye', 'wheat', 'rice', 'millet', 'maize'], 'no_tillage_agriculture', 'improved', {}, {'wood': 3}, -0.15, {},
+     PMI + 'simple_forestry.dds', 'Agroforestry', 'Rows of trees among the fields shelter the soil and give timber and fuel.'))
+SOIL_SECONDARY = {'pm_agroforestry': 0.5}   # soil drift a year (7c)
 SECONDARY_OLD = ['pm_potatoes', 'pm_apple_orchards', 'pm_citrus_orchards', 'pm_fig_orchards_rice', 'pm_fig_orchards_millet']
 SECONDARY_OLD_MULT = -0.3   # was goods_output_grain_add -10 (rice -30): negative net grain on Traditional farms. Their
                             # fixed fruit/sugar/liquor outputs still pay on Traditional and Improved farms (secondary_values
@@ -373,6 +379,8 @@ def build(mod, base):
     if WATER_ENABLED: build_water(mod, base, out)
     if POLICY_ENABLED:
         gen_agri_policy.build(out, NEW_TEXT, PARAMS)
+    if LAND_ENABLED:
+        gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
         ev = out['events/cwp_agri_debug_events.txt']
         out['events/cwp_agri_debug_events.txt'] = ev.replace('"\n\t\t}\n\t}\n}\n',
             ";grain_stock=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_grain_stock')|0]"

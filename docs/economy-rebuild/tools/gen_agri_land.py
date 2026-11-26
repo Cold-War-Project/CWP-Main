@@ -191,6 +191,12 @@ def bits(var, sign):
         L.append(f'\tif = {{ limit = {{ local_var:{var} >= {b} }} add_arable_land = {sign}{b} change_local_variable = {{ name = {var} subtract = {b} }} }}')
     return '\n'.join(L)
 
+def cap_bits(var, bld):
+    L = []
+    for b in (64, 32, 16, 8, 4, 2, 1):
+        L.append(f'\tif = {{ limit = {{ local_var:{var} >= {b} }} change_resource_potential = {{ type = {bld} amount = {b} }} change_local_variable = {{ name = {var} subtract = {b} }} }}')
+    return '\n'.join(L)
+
 def build(out, text, params, mod, ladder, mech, soil_secondary):
     params.update(PARAMS)
     regions, pot, soil, flags = land_tables(mod)
@@ -425,6 +431,8 @@ cwp_agri_land_loss_{cause} = {{
                      f'\tmin = {P("project_min_gain")}\n\tmax = cwp_agri_proj_{key}_potential\n}}\n'
                      f'cwp_agri_proj_{key}_cost = {{\n\tvalue = cwp_agri_proj_{key}_gain\n\tmultiply = {P(f"proj_{key}_cost_per_unit")}\n}}\n')
         V.append(f'cwp_agri_proj_{key}_margin = {{\n\tvalue = owner.gold_reserves\n\tsubtract = cwp_agri_proj_{key}_cost\n}}\n'
+                 f'cwp_agri_proj_{key}_ai_margin = {{\n\tvalue = owner.gold_reserves\n\tsubtract = {{ value = cwp_agri_proj_{key}_cost '
+                 f'multiply = {P("ai_proj_polder_cover" if key == "build_polders" else "ai_proj_cost_cover")} }}\n}}\n'
                  f'cwp_agri_proj_{key}_days = {{\n\tvalue = {P(f"proj_{key}_years")}\n\tmultiply = 365\n}}\n'
                  f'cwp_agri_proj_{key}_cooldown_days = {{\n\tvalue = {P(f"proj_{key}_cooldown_years")}\n\tmultiply = 365\n\tmin = 30\n}}\n'
                  f'cwp_agri_proj_{key}_upkeep = {{\n\tvalue = cwp_agri_proj_{key}_cost\n\tmultiply = {P("project_upkeep_share")}\n'
@@ -455,6 +463,18 @@ cwp_agri_ui_salinity_years = {{
 	if = {{ limit = {{ state_region = {{ has_variable = cwp_agri_salinity_years }} }} value = state_region.var:cwp_agri_salinity_years }}
 }}
 cwp_agri_ui_land_1946 = {{ value = state_region.cwp_agri_land_1946 }}
+cwp_agri_ui_band = {{ value = state_region.cwp_agri_soil_band }}
+cwp_agri_ui_polder_land = {{ value = state_region.cwp_agri_land_polder_value }}
+cwp_agri_ui_desert_land = {{ value = state_region.cwp_agri_land_desert_value }}
+# state_region: land won by polders and desert irrigation (7f reads the polder land for flood risk)
+cwp_agri_land_polder_value = {{
+	value = 0
+	if = {{ limit = {{ has_variable = cwp_agri_polder_land }} value = var:cwp_agri_polder_land }}
+}}
+cwp_agri_land_desert_value = {{
+	value = 0
+	if = {{ limit = {{ has_variable = cwp_agri_desert_land }} value = var:cwp_agri_desert_land }}
+}}
 cwp_agri_ui_land_now = {{ value = state_region.cwp_agri_land_now }}
 cwp_agri_ui_land_lost = {{
 	value = state_region.cwp_agri_land_lost_soil_value
@@ -480,6 +500,10 @@ cwp_agri_apply_arable_gain = {{
 cwp_agri_apply_arable_loss = {{
 {bits('cwp_agri_land_delta', '-')}
 }}
+# state_region: raise the Irrigation Works cap by local_var:cwp_agri_works_delta (literal steps)
+cwp_agri_apply_works_cap_gain = {{
+{cap_bits('cwp_agri_works_delta', 'building_irrigation_works')}
+}}
 
 # ---- the land API (state_region scope; 7f and 7g call these)
 # gain: local_var:cwp_agri_land_delta units, local_var:cwp_agri_land_new_soil soil on the new land. Soil is mixed by area
@@ -496,7 +520,6 @@ cwp_agri_add_land = {{
 			}}
 		}}
 		change_variable = {{ name = cwp_agri_arable_now add = local_var:cwp_agri_land_delta }}
-		set_local_variable = {{ name = cwp_agri_land_shown value = local_var:cwp_agri_land_delta }}
 		cwp_agri_apply_arable_gain = yes
 		cwp_agri_soil_update_band = yes
 		every_scope_state = {{
@@ -875,16 +898,14 @@ cwp_agri_land.3 = {{
 	}}
 }}
 
-# Console: event cwp_agri_land.90 (play a country first). One CWP_AGRI_LAND line per state region of ours to debug.log.
+# Console: event cwp_agri_land.90 (play a country first). One CWP_AGRI_LAND line per state of ours to debug.log.
 cwp_agri_land.90 = {{
 	type = country_event
 	hidden = yes
 	orphan = yes
 	immediate = {{
 		every_scope_state = {{
-			state_region = {{
-				debug_log = "CWP_AGRI_LAND;[THIS.GetStateRegion.GetName];soil=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_soil')|1];drift=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_drift')|2];farms=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_drift_farms')|2];virgin=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_drift_virgin')|2];band=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_soil_band')|0];arable1946=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_1946')|0];now=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_now')|0];free=[THIS.GetStateRegion.MakeScope.ScriptValue('cwp_agri_land_free')|0]"
-			}}
+			debug_log = "CWP_AGRI_LAND;[THIS.GetState.GetNameNoFormatting];soil=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_soil')|1];drift=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_drift')|2];band=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_band')|0];arable1946=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_land_1946')|0];now=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_land_now')|0];lost=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_land_lost')|0];salinity_years=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_salinity_years')|0];warn_soil=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_warn_soil')|0];warn_salinity=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_warn_salinity')|0];warn_sprawl=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_warn_sprawl')|0];warn_war=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_warn_war')|0];polder=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_polder_land')|0];desert=[THIS.GetState.MakeScope.ScriptValue('cwp_agri_ui_desert_land')|0]"
 		}}
 	}}
 }}
@@ -976,7 +997,8 @@ def project_effects(p):
     start = f'''
 # state: start {name} (state panel button or the AI)
 cwp_agri_start_project_{key} = {{
-	owner = {{ add_treasury = {{ value = 0 subtract = prev.cwp_agri_proj_{key}_cost }} }}
+	set_local_variable = {{ name = cwp_agri_proj_cost value = cwp_agri_proj_{key}_cost }}
+	owner = {{ add_treasury = {{ value = 0 subtract = local_var:cwp_agri_proj_cost }} }}
 	set_variable = {{ name = cwp_agri_proj_gain value = cwp_agri_proj_{key}_gain }}
 	set_variable = {{ name = cwp_agri_proj_upkeep value = cwp_agri_proj_{key}_upkeep }}
 	set_variable = cwp_agri_proj_{key}_on
@@ -1053,7 +1075,7 @@ def ai_block():
     for k in ('plough_steppe', 'frontier_settlement', 'clear_forest', 'irrigate_desert', 'drain_wetlands', 'build_polders'):
         cover = P('ai_proj_polder_cover') if k == 'build_polders' else P('ai_proj_cost_cover')
         order.append((k, f'state_region = {{ cwp_agri_land_free_share < {P("ai_proj_free_share")} }} '
-                         f'owner.gold_reserves >= {{ value = cwp_agri_proj_{k}_cost multiply = {cover} }}'))
+                         f'cwp_agri_proj_{k}_ai_margin >= 0'))
     B = []
     for k, want in order:
         B.append(f'''			if = {{

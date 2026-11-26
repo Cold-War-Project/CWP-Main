@@ -15,6 +15,14 @@ ITEMS = [  # (loc key, texture)
     ('CWP_ECON_UI_EDUCATION', 'gfx/interface/icons/goods_icons/literature.dds'),
     ('CWP_ECON_UI_PUBLIC_SECURITY', 'gfx/interface/icons/goods_icons/small_arms.dds'),
     ('CWP_AGRI_UI_FOOD', 'gfx/interface/icons/goods_icons/grain.dds'),   # cwp_agri hook (phase 7d): Food Security
+    ('CWP_AGRI_UI_LAND', 'gfx/interface/icons/goods_icons/wood.dds'),   # cwp_agri hook (phase 7c): Land and Soil
+]
+LAND_PROJECTS = [  # cwp_agri hook (phase 7c, gen_agri_land.py PROJECTS): project key, button icon
+    ('plough_steppe', 'gfx/interface/icons/goods_icons/grain.dds'), ('clear_forest', 'gfx/interface/icons/goods_icons/wood.dds'),
+    ('drain_wetlands', 'gfx/interface/icons/goods_icons/transportation.dds'), ('build_polders', 'gfx/interface/icons/goods_icons/fabric.dds'),
+    ('irrigate_desert', 'gfx/interface/icons/goods_icons/fish.dds'), ('terrace_hills', 'gfx/interface/icons/goods_icons/tools.dds'),
+    ('plant_shelterbelts', 'gfx/interface/icons/goods_icons/wood.dds'), ('frontier_settlement', 'gfx/interface/icons/goods_icons/furniture.dds'),
+    ('reclaim_scarred_land', 'gfx/interface/icons/goods_icons/explosives.dds'),
 ]
 CAMPAIGNS = [  # phase 6 (gen_econ_rural.py): campaign key, button icon
     ('literacy', 'gfx/interface/icons/goods_icons/literature.dds'),
@@ -55,6 +63,24 @@ def main():
                          '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
                          '\t\t\t\t\ttext = "CWP_ECON_UI_CAMPAIGNS"', '\t\t\t\t\ttooltip = "CWP_ECON_UI_CAMPAIGNS_TT"',
                          '\t\t\t\t}'] + btns + ['\t\t\t}']))
+    # phase 7c: land project buttons (scripted GUIs from gen_agri_land.py); each shows only where the project could apply
+    lbtns = []
+    for key, tex in LAND_PROJECTS:
+        sg = f"GetScriptedGui('cwp_agri_proj_{key}_sgui')"
+        scope = 'GuiScope.SetRoot( State.MakeScope ).End'
+        lbtns.append(nl.join(['\t\t\t\tbutton_icon_round = {', '\t\t\t\t\tsize = { 36 36 }',
+                              f'\t\t\t\t\tvisible = "[{sg}.IsShown( {scope} )]"',
+                              f'\t\t\t\t\tenabled = "[{sg}.IsValid( {scope} )]"',
+                              f'\t\t\t\t\tonclick = "[{sg}.Execute( {scope} )]"',
+                              f'\t\t\t\t\ttooltip = "cwp_agri_proj_{key}_button_tt"',
+                              '\t\t\t\t\tblockoverride "icon" {', f'\t\t\t\t\t\ttexture = "{tex}"', '\t\t\t\t\t}',
+                              '\t\t\t\t\tblockoverride "icon_size" {', '\t\t\t\t\t\tsize = { 80% 80% }', '\t\t\t\t\t}',
+                              '\t\t\t\t}']))
+    rows.append(nl.join(['\t\t\tflowcontainer = {', '\t\t\t\tvisible = "[State.GetOwner.IsLocalPlayer]"',
+                         '\t\t\t\tspacing = 8', '\t\t\t\tignoreinvisible = yes',
+                         '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
+                         '\t\t\t\t\ttext = "CWP_AGRI_UI_PROJECTS"', '\t\t\t\t\ttooltip = "CWP_AGRI_UI_PROJECTS_TT"',
+                         '\t\t\t\t}'] + lbtns + ['\t\t\t}']))
     block =nl.join(['\t\t### Cold War Project: Cities and Public Services (economy rebuild; tools/gen_state_overview.py)',
                      '\t\tflowcontainer = {', '\t\t\tdirection = vertical', '\t\t\tmargin = { 10 10 }', '\t\t\tmargin_bottom = 0',
                      '\t\t\tspacing = 10'] + rows + ['\t\t}', '', ''])
