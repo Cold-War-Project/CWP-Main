@@ -494,11 +494,15 @@ def build(out, text, params, mod, regions_of, land_tables):
 	set_variable = {{ name = {v}_length value = {v}_stage_months }}
 	set_variable = {{ name = {v}_months value = 0 }}
 	set_variable = {{ name = {v}_upkeep value = {v}_weekly }}
-	add_treasury = {{ value = 0 subtract = {v}_oneoff }}
 	set_variable = {v}_active
 	remove_variable = {v}_rolled
 	remove_variable = {v}_cut
-	cwp_agri_update_project_upkeep = yes
+	# one line in the decision and button tooltips instead of the raw treasury and modifier effects (launch 2026-11-26)
+	custom_tooltip = {{
+		text = {v}_commit_tt
+		add_treasury = {{ value = 0 subtract = {v}_oneoff }}
+		cwp_agri_update_project_upkeep = yes
+	}}
 }}
 ''')
         # roll and its outcomes
@@ -853,6 +857,8 @@ je_{v} = {{
         text[f'je_{v}_abandoned_desc'] = f'The {name} has been abandoned.' + (' A very rare project can never be started again.' if rar == 'very_rare' else '')
         text[f'je_{v}_abandoned_tt'] = 'We abandon the project'
         text[f'{v}_next_stage_button'] = 'Commit the Next Stage'
+        text[f'{v}_commit_tt'] = (f"We pay #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money! now; "
+                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week is added to Land Projects")
         text[f'{v}_next_stage_button_desc'] = (f"Commit stage #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_next')|0]#! of 3: "
                                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money! now and #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week for "
                                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_years')|0]#! years. Odds at mid-stage: on schedule #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_sched')|0]%#!, "
@@ -923,7 +929,11 @@ je_{v} = {{
         "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
         ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]"
         # state land projects running, the player's and any the AI started before the player tagged in (review)
-        ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]\"\n"
+        ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]"
+        # stage 1 of Virgin Lands stored 25,480.7 a week against 21,634.6 from the formula (two games); the formula
+        # for the stage now due, to compare with what a commit stores
+        ";vl_weekly_formula=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_weekly')|1]"
+        ";vl_stage_cost=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_stage_cost')|0]\"\n"
         '\t\t}\n\t}\n}\n')
     # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
     v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
@@ -936,7 +946,26 @@ je_{v} = {{
         '\t\ts:STATE_KANSAS = { add_arable_land = -200 }\n\t\tdebug_log = "CWP_AGRI_V24;Kansas arable -200"\n\t}\n}\n'
         '\n# Console: event cwp_agri_debug.7 (V25): Upper Andalusia (Spain and British Gibraltar) gains 10 arable land; compare both states\n'
         'cwp_agri_debug.7 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
-        '\t\ts:STATE_UPPER_ANDALUSIA = { add_arable_land = 10 }\n\t\tdebug_log = "CWP_AGRI_V25;Upper Andalusia arable +10"\n\t}\n}\n')
+        '\t\ts:STATE_UPPER_ANDALUSIA = { add_arable_land = 10 }\n\t\tdebug_log = "CWP_AGRI_V25;Upper Andalusia arable +10"\n\t}\n}\n'
+        # V4 count (third launch 2026-11-26): the engine skips the chance when a roll is above
+        # NHarvestConditions.HARVEST_CONDITION_CHANCE_THRESHOLD (0.2) and checks each state every 3 months, so a
+        # boosted region gets at most about a 20% chance a quarter; one map screenshot cannot tell a working
+        # factor from luck. Count instead: boosted regions with a drought against all regions with one
+        '\n# Console: event cwp_agri_debug.8 (V4 count, before 1 January when the yearly pass resets the factors): drought regions, boosted and all\n'
+        'cwp_agri_debug.8 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        '\t\tset_global_variable = { name = cwp_agri_v4_all value = 0 }\n'
+        '\t\tset_global_variable = { name = cwp_agri_v4_boosted value = 0 }\n'
+        '\t\tset_global_variable = { name = cwp_agri_v4_regions value = 0 }\n'
+        '\t\tevery_state_region = {\n\t\t\tlimit = { has_variable = cwp_agri_hc_drought }\n'
+        '\t\t\tchange_global_variable = { name = cwp_agri_v4_regions add = 1 }\n'
+        '\t\t\tif = {\n\t\t\t\tlimit = { has_harvest_condition = drought }\n'
+        '\t\t\t\tchange_global_variable = { name = cwp_agri_v4_all add = 1 }\n'
+        '\t\t\t\tif = { limit = { var:cwp_agri_hc_drought >= 100 } change_global_variable = { name = cwp_agri_v4_boosted add = 1 } }\n'
+        '\t\t\t}\n\t\t}\n'
+        "\t\tdebug_log = \"CWP_AGRI_V4_COUNT;boosted_with_drought=[GetGlobalVariable('cwp_agri_v4_boosted').GetValue|0]/5"
+        ";all_with_drought=[GetGlobalVariable('cwp_agri_v4_all').GetValue|0];regions=[GetGlobalVariable('cwp_agri_v4_regions').GetValue|0]\"\n"
+        '\t\tif = { limit = { global_var:cwp_agri_v4_regions >= 0 } remove_global_variable = cwp_agri_v4_regions remove_global_variable = cwp_agri_v4_all remove_global_variable = cwp_agri_v4_boosted }\n'
+        '\t}\n}\n')
     out['events/cwp_agri_debug_events.txt'] += (
         '\n# Console: event cwp_agri_debug.4 (V4 test). The drought factor x300 in five dry regions (base chance 0.0025 becomes 0.75):\n'
         '# if harvest chances read region variables, droughts start there within weeks. The yearly climate pass resets it on 1 January\n'

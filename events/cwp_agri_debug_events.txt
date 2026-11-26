@@ -30,7 +30,7 @@ cwp_agri_debug.3 = {
 		every_country = {
 			limit = { has_variable = cwp_agri_mega_any }
 			debug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];virgin_lands=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_odds_sched')|0];great_plan=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_plan_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_plan_odds_sched')|0];great_green_wall=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_green_wall_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_green_wall_odds_sched')|0];great_polder=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_polder_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_great_polder_odds_sched')|0];gmmr=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_gmmr_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_gmmr_odds_sched')|0];jonglei=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_jonglei_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_jonglei_odds_sched')|0];river_linking=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_river_linking_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_river_linking_odds_sched')|0];siberian_reversal=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_siberian_reversal_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_siberian_reversal_odds_sched')|0];transaqua=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_transaqua_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_transaqua_odds_sched')|0];nawapa=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_nawapa_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_nawapa_odds_sched')|0];qattara=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_odds_sched')|0];atlantropa=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_atlantropa_next')|0]/[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_atlantropa_odds_sched')|0]"
-			debug_log = "CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1];mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1];land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]"
+			debug_log = "CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1];mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1];land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0];vl_weekly_formula=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_weekly')|1];vl_stage_cost=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_stage_cost')|0]"
 		}
 	}
 }
@@ -56,6 +56,30 @@ cwp_agri_debug.7 = {
 	immediate = {
 		s:STATE_UPPER_ANDALUSIA = { add_arable_land = 10 }
 		debug_log = "CWP_AGRI_V25;Upper Andalusia arable +10"
+	}
+}
+
+# Console: event cwp_agri_debug.8 (V4 count, before 1 January when the yearly pass resets the factors): drought regions, boosted and all
+cwp_agri_debug.8 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_global_variable = { name = cwp_agri_v4_all value = 0 }
+		set_global_variable = { name = cwp_agri_v4_boosted value = 0 }
+		set_global_variable = { name = cwp_agri_v4_regions value = 0 }
+		every_state_region = {
+			limit = { has_variable = cwp_agri_hc_drought }
+			change_global_variable = { name = cwp_agri_v4_regions add = 1 }
+			if = {
+				limit = { has_harvest_condition = drought }
+				change_global_variable = { name = cwp_agri_v4_all add = 1 }
+				if = { limit = { var:cwp_agri_hc_drought >= 100 } change_global_variable = { name = cwp_agri_v4_boosted add = 1 } }
+			}
+		}
+		debug_log = "CWP_AGRI_V4_COUNT;boosted_with_drought=[GetGlobalVariable('cwp_agri_v4_boosted').GetValue|0]/5;all_with_drought=[GetGlobalVariable('cwp_agri_v4_all').GetValue|0];regions=[GetGlobalVariable('cwp_agri_v4_regions').GetValue|0]"
+		if = { limit = { global_var:cwp_agri_v4_regions >= 0 } remove_global_variable = cwp_agri_v4_regions remove_global_variable = cwp_agri_v4_all remove_global_variable = cwp_agri_v4_boosted }
 	}
 }
 

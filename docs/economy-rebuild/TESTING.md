@@ -4,7 +4,7 @@ This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md)
 
 Open: **Launch 17** (phase 7a, fertilizer and farms), **18** (7b, water and irrigation) and **19** (7c to 7g: land, food policy, farm organization, climate, megaprojects), plus the unfinished parts of two older checks (items 6 and 7). What is left fits in one game, run from January 1946 to early 1948, in the order below.
 
-**Results so far.** Two sessions on 2026-11-26: the first reached Egypt, the second (commit `ddaa246f9`) ran steps 2 to 8 and stopped before the Virgin Lands midpoint. Each step lists under "Done" what is already confirmed; those rows are not repeated. Rows marked *(rerun)* failed, could not be run as written or changed after fixes, and are to be done again; rows marked *(new)* were added after the second session. Steps 9 and 10 have not been run.
+**Results so far.** Three sessions on 2026-11-26: the first reached Egypt, the second (commit `ddaa246f9`) ran steps 2 to 8, the third (commit `6f7bfaa30`) ran the rest to the end of Virgin Lands stage 1. Each step lists under "Done" what is already confirmed; those rows are not repeated. Rows marked *(rerun)* failed, could not be run as written or changed after fixes, and are to be done again; rows marked *(new)* were added after the third session. The optional long runs have not been run.
 
 ## What to send back
 
@@ -26,7 +26,7 @@ A fail is as useful as a pass. When something fails, add a screenshot if you can
 2. **Debug mode:** start the game with `-debug_mode` in the launch options (Steam: Properties > Launch Options). The console (`` ` `` key) needs it.
 3. **A new 1946 game**, not an old save.
 4. **Console commands used:**
-   - `event cwp_agri_debug.N`: a test event. Events .1, .2 and .3 write lines about every country to `debug.log`; .4, .6 and .7 change fixed regions; .5 acts on the country you play.
+   - `event cwp_agri_debug.N`: a test event. Events .1, .2, .3 and .8 write lines to `debug.log`; .4, .6 and .7 change fixed regions; .5 acts on the country you play.
    - `tag XXX`: play another country. USSR `RUS`, India `HND` (not `IND`, which is Indore), Egypt `EGY`, USA `USA`, Mexico `MEX`.
    - Changing a law at once: `change_law law_peasant_proprietorship <TAG>`, for example `change_law law_peasant_proprietorship MEX` (worked on 2026-11-26).
 
@@ -52,12 +52,13 @@ Start a 1946 game as the **USA**.
 
 Done 2026-11-26: `cwp_agri_debug.2` (V33, pass); the Kansas farm's groups; Fertilizer Plant in the build menu; the Secondary Building group; the dam's Reservoir Use group; the works cap; the chemicals icon; V22 (High-Yielding Varieties falls back to Traditional Varieties); V23 (+40% and +30% add up to +70%).
 
-Done 2026-11-26 (second session): the load-time log is clean of the five lines fixed after the first session (relations, lens icons, harvest condition, never-set variables, monuments); the California wheat farm (31 levels) runs Irrigated from the start, buys 60 water with no shortage and shows +40% grain; `cwp_agri_debug.4` ran (V4 read in step 7). Not possible as written: "two Kansas wheat farms" (all levels of one building type in a state share one set of production methods), replaced by the row below.
+Done 2026-11-26 (second session): the load-time log is clean of the five lines fixed after the first session (relations, lens icons, harvest condition, never-set variables, monuments); the California wheat farm (31 levels) runs Irrigated from the start, buys 60 water with no shortage and shows +40% grain.
+
+Done 2026-11-26 (third session): Kansas's 2-level wheat farm makes 19 grain on Rain-fed; switched to Irrigated with no water in the state, it buys 1 water and makes 5 grain, at a weekly loss. Irrigated without water is far worse than Rain-fed, so the AI has no reason to choose it: the V21 fallback (no `required_input_goods`) needs no gate.
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| `event cwp_agri_debug.4` (V4, **BLOCKING**). Raises the drought chance about 300 times in Rajputana, Gujarat and Malwa (India) and Kordofan and Darfur (Sudan). The result is read in step 7 | – | – |
-| *(rerun, replaces V21)* Kansas wheat farm: note grain output and its level count on Rain-fed (grain output tooltip). Switch Water to Irrigated (Kansas has no Irrigation Works, so it gets no water), play a month, note the same again | Irrigated shows a water shortage. If grain per level is still higher than on Rain-fed, the AI could choose Irrigated where there is no water: say which is higher | [SHOT] of the grain output tooltip before and after |
+| `event cwp_agri_debug.4` (V4, **BLOCKING**). Raises the drought chance in Rajputana, Gujarat and Malwa (India) and Kordofan and Darfur (Sudan) until 1 January. The result is counted in step 8 | – | – |
 
 ### Step 3. Mexico (`tag MEX`)
 
@@ -67,68 +68,73 @@ Nothing left in this step; `tag MEX` can be skipped.
 
 ### Step 4. India (`tag HND`)
 
-Done 2026-11-26: the Agricultural Policy law group, the Food Security item, the Strategic Grain Reserve in the build menu. Second session: a rice farm in Odisha shows Paddy Mechanization and a millet farm in Madhya Pradesh Sorghum and Millet Mechanization; Malwa has no "Land Projects" line. The method lists showed long names running under the input icons (for example "Precision Sorghum and Millet Farming (Small Farms)"); four names were shortened.
+Done 2026-11-26: the Agricultural Policy law group, the Food Security item, the Strategic Grain Reserve in the build menu. Second session: a rice farm in Odisha shows Paddy Mechanization and a millet farm in Madhya Pradesh Sorghum and Millet Mechanization; Malwa has no "Land Projects" line.
+
+Done 2026-11-26 (third session): the shortened names show (Power Tillers, Paddy Combines, Animal Traction, Precision Millet Farming). Power Tillers, Animal Traction and Small Tractors fit with "(Small Farms)"; Paddy Combines (Small Farms) touches the first input icon, and both Precision ... (Small Farms) names still run under the icons. How to name the small-farm versions is put to the user (PROGRESS, open questions).
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(new)* The Odisha rice farm: open the Paddy Mechanization list; the Madhya Pradesh millet farm: the Sorghum and Millet Mechanization list | Names read Power Tillers, Paddy Combines, Animal Traction, Precision Millet Farming, each also "(Small Farms)"; say which names still run under the icons (the Precision ones may) | [SHOT] of both lists |
-| *(new)* A wheat farm's Dryland Mechanization list (any country) | Say whether "High-Powered Self-Propelled Machinery (Small Farms)" or other names run under the icons | [SHOT] |
+| *(rerun)* A wheat farm's Dryland Mechanization list (any country) | Say whether "High-Powered Self-Propelled Machinery (Small Farms)" or other names run under the icons | [SHOT] |
 
 ### Step 5. Egypt (`tag EGY`)
 
-Done 2026-11-26: Middle Egypt's Irrigation Works on Gravity Canal Irrigation and Drainage Channels. Second session: water in Middle Egypt sells at 14.1 (-5%); the works produce 80, sugar plantations buy 62.5 and cotton plantations 12.1, so the 1946 Irrigated plantations now buy water (read from the market panel; the plantation panel screenshot was not among the files received). The No Drainage check could not run (Egypt has No Workers' Rights) and moves to step 6.
+Done 2026-11-26: Middle Egypt's Irrigation Works on Gravity Canal Irrigation and Drainage Channels. Second session: water in Middle Egypt sells at 14.1 (-5%); the works produce 80, sugar plantations buy 62.5 and cotton plantations 12.1, so the 1946 Irrigated plantations now buy water (read from the market panel; the plantation panel screenshot was not among the files received). The No Drainage check moved to step 6 (Egypt has No Workers' Rights).
 
 Nothing left in this step; `tag EGY` can be skipped.
 
 ### Step 6. The USSR (`tag RUS`), still early 1946
 
-Done 2026-11-26 (second session): a Soviet wheat farm on Collective Farms with Early Mechanized Harvesting; Akmolinsk shows "Land and Soil" (soil 72) and three land project buttons; Plow the Steppe's tooltip gives gain, cost, upkeep and duration as numbers (the cost was printed unformatted, 170000: now in K); pressing it took the money from the treasury; Niger has "Worn Soils" (V26); V32 passes: farms on Smallholdings, Dryland Mechanization kept its step as "Early Mechanized Harvesting (Small Farms)", "Farm Decollectivization" given; the Virgin Lands journal entry appears with its stage bar at 0% (V37, first part); `cwp_agri_debug.3` logged a roll of 65 (V36, pass) and the USSR's megaproject line; `cwp_agri_climate.91` four times; V25: Upper Andalusia's +10 went Spain 83 -> 92 and Gibraltar 7 -> 8, in proportion to the states' shares. Seen and fixed: the journal entry's outcomes listed "loses Land Projects / gets Land Projects indefinitely" with the whole weekly upkeep (+26,025.6) twice per outcome. Open: the Land Projects expense read 26,025.6 a week, about 3,850 more than one Plow the Steppe (544) and Virgin Lands stage 1 (21,635) make; the decision tooltip screenshot (V39) was not among the files received; V24 cut too little (Kansas 230 -> 200 from local geography, 37 used by buildings, so no farm stood above the limit).
+Do the decision rows first, straight after the game loads and before unpausing: in the third session the AI had already taken the Virgin Lands decision when the USSR was reached in February.
+
+Done 2026-11-26 (second session): a Soviet wheat farm on Collective Farms with Early Mechanized Harvesting; Akmolinsk shows "Land and Soil" (soil 72) and three land project buttons; pressing Plow the Steppe took the money from the treasury; Niger has "Worn Soils" (V26); V32 passes: farms on Smallholdings, Dryland Mechanization kept its step as "Early Mechanized Harvesting (Small Farms)", "Farm Decollectivization" given; the Virgin Lands journal entry appears with its stage bar (V37, first part); `cwp_agri_debug.3` logged a roll of 65 (V36, pass); V25: Upper Andalusia's +10 went Spain 83 -> 92 and Gibraltar 7 -> 8, in proportion to the states' shares.
+
+Done 2026-11-26 (third session): No Drainage greyed out on Azerbaijan's Irrigation Works, its tooltip naming Workers' Protections and Regulatory Bodies; Plow the Steppe reads "$ 170K now, and $ 0.54K a week"; the budget shows Land Projects under Additional Expenses (Timed Modifiers: Nuclear Weapons Program 115,200, Land Projects 25,480.7); the journal entry's outcomes read "The project's weekly upkeep ends"; `CWP_AGRI_UPKEEP`: total 26,025.6, megaprojects 25,480.7, 1 state land project. So Virgin Lands stage 1 itself stores 25,480.7 a week, where its formula gives 21,634.6 (open; see the rows below and step 10). V24 with -200: Kansas 230 -> 30 from local geography, 37 used by buildings, 1 available (0 undeveloped); wheat farms, ranches and logging camps stay, no error line.
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(new, moved from step 5)* A Soviet Irrigation Works (Tajikistan, Azerbaijan or Armenia hold the 1946 ones), its Drainage list (the USSR has Worker Protections) | No Drainage greyed out | [TELL] |
-| *(rerun)* Hover "Plow the Steppe" in Akmolinsk | Cost now shown short (about 170K), weekly upkeep as before | [TELL] |
-| *(rerun)* Press it | Budget > Government Expenses shows "Land Projects" | [TELL] the line's amount |
-| *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers. If it is greyed out, say why (it needs positive net income); `event cwp_agri_debug.5` gives 50M if money is short | [SHOT] of the tooltip |
-| *(rerun)* Take it (V37) | Treasury falls; the journal entry's outcome lines read "The project's weekly upkeep ends", not "loses / gets Land Projects" | [SHOT] of the journal entry |
-| *(new)* `event cwp_agri_debug.3` right after taking it | A `CWP_AGRI_UPKEEP` line for the USSR: `total` is the Land Projects expense, `mega` the megaprojects' part, `land_projects` how many state land projects run (the AI may have started some before you tagged in) (checked from the log) | [LOG] |
+| *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers; the effects read "We pay ... now; ... a week is added to Land Projects", not "loses $ -750000.00" | [SHOT] of the tooltip |
+| *(new)* Take it, then `event cwp_agri_debug.3` | A `CWP_AGRI_UPKEEP` line: `mega` (what the commit stored) against `vl_weekly_formula` (what the formula gives); they should match, about 21,635 for stage 1 | [LOG] |
 | `event cwp_agri_climate.91` four times (adds 1 °C of warming at the next yearly pass) | – | – |
-| *(rerun)* V24: note Kansas's arable land (Information tab, tooltip) and its farm levels, `event cwp_agri_debug.6` (now Kansas -200 arable: 230 -> 30, below the 37 its buildings use), check again after a week | Say what happened to the farms: they stay, shrink, or an error | [TELL] the numbers before and after |
 
-### Step 7. April 1946 (V4 result)
+### Step 7. April 1946 (V4)
 
-Done 2026-11-26 (second session): a drought around Rajputana (intensity 5.3 at the epicentre; Delhi 3.5, Malwa 3.4, Gujarat 2.3, Pakistan's Punjab 2.2 and three more states), and one in Chad (2.9), which borders Darfur. V4 passes as far as one game can show: the drought formed where the chance was raised.
+Done 2026-11-26 (second session): a drought around Rajputana (intensity 5.3 at the epicentre; Delhi, Malwa, Gujarat, Pakistan's Punjab and three more states), and one in Chad (2.9), which borders Darfur.
 
-| Do | Pass looks like | Send |
-|---|---|---|
-| *(new, optional)* Harvest conditions map mode in April 1946 | Droughts in some of Rajputana, Gujarat, Malwa, Kordofan or Darfur, and rare elsewhere: a second game makes chance less likely as the cause | [TELL] which regions |
+Done 2026-11-26 (third session): a drought around Orissa (4.7; Odisha, Bundelkhand, Andhra, Bihar, Madhya Pradesh), in none of the five raised regions. Why one map cannot decide V4: the engine checks each state only every 3 months and skips the chance when its roll is above 0.2 (vanilla defines, `NHarvestConditions`), so even a much raised chance may give a drought in only about one check in five. V4 is now counted at the end of the year instead (step 8).
+
+Nothing left in this step.
 
 ### Step 8. 1 January 1947: climate (switch to India first: `tag HND` in December 1946)
 
-Done 2026-11-26 (second session), on 1947.1.2: the "Global Warming" message, a "Changing Climate" toast (Delhi) and the event "A Drying Climate" in Rajasthan with three choices; Rajasthan's Climate item reads +1.00 °C with the next change in 5 years; Rajasthan has "Climate Stress"; `cwp_agri_climate.90` logged W = 1.00. Rajasthan's Food Security item read "Famine" (under the boosted drought of step 7). Seen and fixed: the Climate tooltip's Adaptations line printed raw generator code (`' + ('4' if GREEN_WALL else '3') + '`); "our share of the world's fuel burning" read 0% for India and now shows one decimal. error.log of this session: three new script errors from the yearly and monthly passes, fixed (see the last row).
+Done 2026-11-26 (second session), on 1947.1.2: the "Global Warming" message, a "Changing Climate" toast (Delhi) and the event "A Drying Climate" in Rajasthan with three choices; Rajasthan's Climate item reads +1.00 °C with the next change in 5 years; Rajasthan has "Climate Stress"; `cwp_agri_climate.90` logged W = 1.00.
+
+Done 2026-11-26 (third session): the Climate tooltip reads "Adaptations: 0 of 4" and India's fuel share 0.3%; the three script errors of the second session (food stage, salinity years, grain stock) are gone from error.log. Rajasthan, outside this game's drought, reads Famine: grain or groceries 70% above base price, peasants and laborers 95% of the people. So prices alone bring Famine to an Indian state within a year (PROGRESS, open notes).
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(rerun)* Rajasthan's Climate tooltip | Adaptations line reads "0 of 4"; fuel share with one decimal. If it still reads 0.0%, say so (it may be a calculation fault, not rounding) | [TELL] |
-| *(new)* Food Security in an Indian state outside the drought (e.g. Bihar or Madras) | "Normal", "Food Stress" or "Food Crisis"; say which, and whether any state other than the drought's shows "Famine" | [TELL] |
-| *(new)* After the turn of the year, copy `error.log` and its numbered copies | None of these lines: `cwp_agri_food_values.txt` (Wrong scope ... interest_group), `Variable not of the 'value' scope type`, `Failed to fetch variable for 'cwp_agri_grain_stock'` | [LOG] |
+| *(new, V4)* In mid-December 1946, before the turn of the year: `event cwp_agri_debug.8` | A `CWP_AGRI_V4_COUNT` line: `boosted_with_drought` (of 5) against `all_with_drought` (of `regions`). If the raised factor works, the five have droughts far more often than the rest (more than 1 of 5, against a few percent elsewhere) | [LOG] |
+| *(new)* In December 1946, India's market: grain and groceries prices; and how many Indian states show Famine, Food Crisis or Food Stress | Say the numbers | [TELL], or [SHOT] of the market's grain line |
 
 Then `tag RUS` again before February 1947.
 
 ### Step 9. 1947: the Virgin Lands midpoint (as the USSR)
 
+Done 2026-11-26 (third session): after a save and reload the journal entry and its bar come back as they were (V37). Seen: each load of the save logged about 43 lines `Failed to read key reference: : , near line: 5528877 in file: ""` (the save itself), each after the engine re-adds a trigger and two effects; the cause is not known.
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| Play to about a year after the decision (stage 1 lasts 2 years) | A toast "Megaproject on schedule", or an event: cost overrun or delay with three or two choices, or a setback "Early Dust Storms" | [TELL] which; [SHOT] of the event if one fires |
-| Save, load the save, unpause (V37) | The journal entry and its bar come back as they were | [TELL] |
+| *(rerun)* Play to about a year after the decision (stage 1 lasts 2 years) | A toast "Megaproject on schedule", or an event: cost overrun or delay with three or two choices, or a setback "Early Dust Storms" | [TELL] which; [SHOT] of the event if one fires |
+| *(new)* Save (as a plain-text save if the game offers it), load it, and send the save file with the logs | The `Failed to read key reference` lines give line numbers in the save; the file shows which object they belong to | the save file |
 
 ### Step 10. Early 1948: the end of stage 1
 
+Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit the Next Stage" reads stage 2 of 3, 1.12M now and 21.6K a week for 3 years, odds 55 / 20 / 15 / 10%. Seen and fixed: its effects listed "loses $ -1125000.00" and "loses / gets Land Projects +4391.0" (one line now).
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| Play to the end of stage 1 (about 2 years after the decision) | Toasts "Megaproject stage finished" and Frontier Settlement modifiers on the campaign's steppe states | [TELL] |
-| Hover "Commit the Next Stage" in the journal entry | Stage, cost now, weekly cost and odds as numbers | [SHOT] of the tooltip |
-| Optional: commit it | Treasury falls, the bar restarts | [TELL] |
+| *(rerun)* At the end of stage 1 | Frontier Settlement modifiers on the campaign's steppe states | [TELL] |
+| *(rerun)* Hover "Commit the Next Stage" | Effects read "We pay 1.12M now; 21.6K a week is added to Land Projects" | [SHOT] of the tooltip |
+| *(new)* Commit it, then `event cwp_agri_debug.3` | `CWP_AGRI_UPKEEP`: `mega` rises by about 21,635 (stage 2's `vl_weekly_formula`); if it rises by more, the commit stores more than the formula | [LOG] |
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
@@ -147,13 +153,12 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 Commit tested:
 Logs attached: error.log, error.1-5.log, debug.log (...)
 
-2 USA (Kansas grain on Rain-fed and on Irrigated):
-4 India (method lists):
-6 USSR (No Drainage, Plow the Steppe cost, Land Projects amount and buttons pressed, decisions and V39, V37 outcome lines, CWP_AGRI_UPKEEP, V24):
-7 V4 droughts, optional (regions in April):
-8 Climate tooltip, Food Security outside the drought, error.log after the turn of the year:
-9 Midpoint, save and reload:
-10 End of stage 1, next-stage tooltip:
+2 USA (debug.4 run):
+4 India (Dryland Mechanization list):
+6 USSR (decision tooltip V39, CWP_AGRI_UPKEEP after taking it):
+8 V4 count (debug.8 in December), India's food prices and Famine states:
+9 Midpoint, save file:
+10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP after committing:
 Optional:
 Anything else odd:
 ```
