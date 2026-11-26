@@ -1,4 +1,4 @@
-﻿# 15 — Pitfalls and errata
+# 15 — Pitfalls and errata
 
 Part 1 lists mistakes that are easy to make. Part 2 lists known errors in the game's own 1.15 script docs,
 which `reference/` reproduces verbatim. Part 3 lists where the Victoria 3 wiki pages used by this guide
@@ -38,9 +38,9 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 | `add_modifier = mm_boom` | `add_modifier = { name = mm_boom … }` |
 | `set_variable = { mm_x = 1 }` | `set_variable = { name = mm_x value = 1 }` |
 | `change_variable` on a variable that was never set | Initialise with `set_variable` first |
-| `relations:scope:x < 20` as a trigger | `scope:x.relations:root < 20`; the bare `relations:` link on the left is "Unknown trigger type" [GAME, launch 2026-11-26] |
-| `start_harvest_condition_with_params = { type = x }` | Give `intensity` (and `duration`, days): without it PostValidate fails with "intensity cannot be negative" [GAME, launch 2026-11-26] |
-| `required_input_goods = g` on a PM set in 1946 history | The history PM is dropped at load, because no market holds `g` yet; the building starts on the group's default PM [GAME, launch 2026-11-26] |
+| `relations:scope:x < 20` as a trigger | `scope:x.relations:root < 20`: a saved scope as the link's argument is "Unknown trigger type" [GAME, launch 2026-11-26]; `relations:root` inside the other country's scope also works (vanilla `00_default_strategy.txt`) |
+| `start_harvest_condition_with_params = { type = x }` | Give `intensity` (and `duration`, days): without it PostValidate fails with "intensity cannot be negative", although the shipped docs call both optional [GAME, launch 2026-11-26] |
+| `required_input_goods = g` on a PM set in 1946 history | Observed: the history PM is dropped at load and the building starts on the group's default PM [GAME, launch 2026-11-26]. Likely cause: no market holds `g` yet when the history loads [VERIFY] |
 | Function-form trigger without quotes | `"goods_production_rank(g:grain)" < 10` |
 | Key with spaces or upper-case typos | Keys are case-sensitive, no spaces |
 

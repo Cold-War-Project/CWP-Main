@@ -286,8 +286,7 @@ def needs_water(block):
     intended, but also at game start everywhere, because no water is on the market when the history loads: every
     1946 Irrigated PM fell back to Rain-fed (California, Middle Egypt). The line is dropped; a farm on Irrigated
     without water now shows a shortage instead."""
-    return block
-    return re.sub(r'(\n\ttexture = "[^"]+")', r'\1\n\trequired_input_goods = water', block, count=1)
+    return block   # the gate was: re.sub(r'(\n\ttexture = "[^"]+")', r'\1\n\trequired_input_goods = water', block, count=1)
 
 # ---------------------------------------------------------------- build
 def build(mod, base):

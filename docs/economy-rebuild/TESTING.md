@@ -1,4 +1,4 @@
-﻿# Test launches: what to look for and what to send back
+# Test launches: what to look for and what to send back
 
 This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md) into one test session for the person at the keyboard. Each step says what to do, what a pass looks like, and what to send back. PROGRESS.md keeps the background of each test (the V numbers); the agent writes your results into it.
 
@@ -45,7 +45,8 @@ The first session reached Egypt. Fixes since: the 1946 Irrigated methods now loa
 1. Read `error.log` after the game has loaded: none of these lines may remain: `relations:scope`, `lens_toolbar_icons/cwp_agri_mega`, `start_harvest_condition_with_params`, any `Variable 'cwp_agri_... is used but is never set`, `08_monuments.txt` [LOG]
 2. Step 2 again from "A California wheat farm" to "Market panel", and step 5 (Egypt) [SHOT] of the California farm's methods, the Middle Egypt cotton plantation, and the water price
 3. An Indian state with no land project available (Malwa): no "Land Projects" line on its Overview tab [TELL]
-4. Then steps 3 (Mexico's law change, not yet done), 4 (the rice and millet farms only) and 6 to 10
+4. Kansas: put one wheat farm on Irrigated (no works there, so water runs short) and leave another on Rain-fed; after a month compare the grain output per level of the two. If the short-of-water Irrigated farm still makes more, the missing gate matters [SHOT] of both farms' grain tooltips
+5. Then steps 3 (Mexico's law change, not yet done), 4 (the rice and millet farms only) and 6 to 10
 
 ## The session, in order
 
