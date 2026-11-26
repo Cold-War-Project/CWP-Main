@@ -30,6 +30,7 @@ sys.path.insert(0, HERE)
 from gen_mines import git_show, top_blocks, pm_block, pmg_block, write_keep_eol, load_costs, COST, PMI, BOM
 import gen_agri_policy   # phase 7d (POLICY_ENABLED)
 import gen_agri_land     # phase 7c (LAND_ENABLED)
+import gen_agri_org      # phase 7e (ORG_ENABLED)
 
 AGI = PMI + 'agriculture/'
 BASE = '446fc0027'   # the commit where 7a started (PROGRESS.md phase table); conv_agri uses the same
@@ -59,6 +60,8 @@ CROP = {
 WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement of HYV where hyv_water
 POLICY_ENABLED = True   # 7d: Agricultural Policy laws, Strategic Grain Reserve, food security (gen_agri_policy.py)
 LAND_ENABLED = True     # 7c: land potential, soil, land loss, land projects (gen_agri_land.py)
+ORG_ENABLED = True      # 7e: Farm Organization PMG, small-farm mechanization, transition shocks (gen_agri_org.py)
+MOD_ROOT = '.'          # set by main(): the employment check reads the plantation PMG file
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
 
 # ---------------------------------------------------------------- 7b: water and irrigation (design phase7b.md; FP 28.3, 29) [defaults]
@@ -381,6 +384,8 @@ def build(mod, base):
         gen_agri_policy.build(out, NEW_TEXT, PARAMS)
     if LAND_ENABLED:
         gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
+    if ORG_ENABLED:
+        gen_agri_org.build(out, NEW_TEXT, PARAMS, MECH, pm_from)
         ev = out['events/cwp_agri_debug_events.txt']
         out['events/cwp_agri_debug_events.txt'] = ev.replace('"\n\t\t}\n\t}\n}\n',
             ";grain_stock=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_grain_stock')|0]"
@@ -598,29 +603,51 @@ def grain_mult(text):
     return {k: float(m.group(1)) for k, b in top_blocks(text).items()
             for m in [re.search(r'goods_output_grain_mult = (-?[\d.]+)', b)] if m}
 
+def unlock_map(text):
+    """{pm: [PMs one of which must be active]} from unlocking_production_methods"""
+    r = {}
+    for k, b in top_blocks(text).items():
+        m = re.search(r'unlocking_production_methods = \{([^}]*)\}', b)
+        if k.startswith('pm_') and m: r[k] = re.findall(r'\w+', m.group(1))
+    return r
+
 def employment_check(out):
-    pm_text = out['common/production_methods/02_agro.txt'] + '\n' + out.get('common/production_methods/cwp_agri_secondary.txt', '') + \
-        '\n' + out.get('common/production_methods/cwp_agri_water.txt', '')
+    """every pop type of every farm, plantation and ranch keeps at least JOB_FLOOR jobs a level in every PM combination
+    the engine allows (combinations that break an unlocking_production_methods requirement are skipped; 7e review)"""
+    pm_text = '\n'.join(out.get(k, '') for k in (
+        'common/production_methods/02_agro.txt', 'common/production_methods/04_plantations.txt',
+        'common/production_methods/cwp_agri_secondary.txt', 'common/production_methods/cwp_agri_water.txt',
+        'common/production_methods/cwp_agri_org.txt'))
     eff = pm_effects(pm_text)
     mult = grain_mult(pm_text)
-    groups, blds = pmgs_of(out['common/production_method_groups/02_agro.txt'] + '\n' +
-                           out.get('common/production_method_groups/cwp_agri_water.txt', ''), out['common/buildings/02_agro.txt'])
+    unl = unlock_map(pm_text)
+    pl_pmg = open(os.path.join(MOD_ROOT, 'common/production_method_groups/04_plantations.txt'), encoding='utf-8-sig').read()
+    groups, blds = pmgs_of(out['common/production_method_groups/02_agro.txt'] + '\n' + pl_pmg + '\n' +
+                           out.get('common/production_method_groups/cwp_agri_water.txt', '') + '\n' +
+                           out.get('common/production_method_groups/cwp_agri_org.txt', ''),
+                           out['common/buildings/02_agro.txt'] + '\n' + out['common/buildings/04_plantations.txt'])
     worst, n, low_mult = {}, 0, (9, None)
-    for crop in CROPS:
-        lists = [groups[g] for g in blds[f'building_{crop}_farm']]
+    for b in sorted(blds):
+        lists = [groups[g] for g in blds[b] if g in groups]
         for combo in itertools.product(*lists):
+            cs = set(combo)
+            if any(p in unl and not cs & set(unl[p]) for p in combo): continue
             n += 1
             tot = {}
             for pm in combo:
                 for p, a in eff.get(pm, ({}, {}, {}))[2].items(): tot[p] = tot.get(p, 0) + a
             for p, a in tot.items():
-                if a < worst.get((crop, p), (1e9,))[0]: worst[(crop, p)] = (a, combo)
-            m = sum(mult.get(pm, 0) for pm in combo)
-            if m < low_mult[0]: low_mult = (m, combo)
+                if a < worst.get((b, p), (1e9,))[0]: worst[(b, p)] = (a, combo)
+            if b.endswith('_farm'):
+                m = sum(mult.get(pm, 0) for pm in combo)
+                if m < low_mult[0]: low_mult = (m, combo)
     bad = [(k, v) for k, v in worst.items() if v[0] < JOB_FLOOR]
-    print(f'employment check: {n} combinations over 5 farms ({len(blds["building_wheat_farm"])} PMGs on a farm); minimum per pop type:')
-    for (crop, p), (a, _) in sorted(worst.items()): print(f'  {crop:7s} {p:9s} {a:7.0f}')
-    assert not bad, bad
+    print(f'employment check: {n} allowed combinations over {len(blds)} buildings; minimum laborers / farmers:')
+    for b in sorted(blds):
+        lab = worst.get((b, 'laborers'), (None,))[0]; far = worst.get((b, 'farmers'), (None,))[0]
+        others = min((v[0] for (bb, p), v in worst.items() if bb == b and p not in ('laborers', 'farmers')), default=None)
+        print(f'  {b:34s} {lab if lab is not None else "-":>7} / {far if far is not None else "-":>7}   other pop types min {others if others is not None else "-"}')
+    assert not bad, [(k, v[0], v[1]) for k, v in bad][:5]
     if mult:
         print(f'  lowest summed grain multiplier {low_mult[0]:+.2f} ({" ".join(low_mult[1])}): net grain stays positive')
         assert low_mult[0] > -1, low_mult
@@ -733,6 +760,8 @@ def main():
     ap.add_argument('--mod', required=True); ap.add_argument('--base', default=BASE); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
     load_costs(a.mod)
+    global MOD_ROOT
+    MOD_ROOT = a.mod
     out = build(a.mod, a.base)
     report(a.mod, a.base, out)
     changed, left = text_files(a.mod)
@@ -745,6 +774,7 @@ def main():
     print(f'\ntext: {len(RENAMES) - len(left)} existing keys changed in place in {len(changed)} files; {len(new_text)} keys in cwp_agri_l_english.yml'
           + (f' (of which renamed keys not found elsewhere: {sorted(left)})' if left else ''))
     if POLICY_ENABLED: gen_agri_policy.patch_shared(a.mod, a.dry)
+    if ORG_ENABLED: gen_agri_org.patch_shared(a.mod, a.dry, gen_agri_policy.rw)
     if a.dry: return
     for rel, text in out.items():
         p = os.path.join(a.mod, rel)

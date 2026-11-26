@@ -52,7 +52,8 @@ def techs_by_tag(mod):
     for f in files:
         if not f.endswith('.txt'): continue
         t = git_show(mod, PRISTINE, f'common/history/countries/{f}')
-        for s, o, c, k in blocks(t, r'c:\w+'):
+        for m0 in re.finditer(r'\b(c:\w+)\s*\??=\s*\{', t):   # history files use 'c:TAG ?= {' (7e review of the parser)
+            k = m0.group(1); o = m0.end() - 1; c = match_brace(t, o)
             body = t[o + 1:c]
             tag = k[2:]
             tags[tag] |= set(re.findall(r'add_technology_researched\s*=\s*(\w+)', body))
