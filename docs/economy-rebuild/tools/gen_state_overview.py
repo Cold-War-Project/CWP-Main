@@ -25,6 +25,10 @@ LAND_PROJECTS = [  # cwp_agri hook (phase 7c, gen_agri_land.py PROJECTS): projec
     ('plant_shelterbelts', 'gfx/interface/icons/goods_icons/wood.dds'), ('frontier_settlement', 'gfx/interface/icons/goods_icons/furniture.dds'),
     ('reclaim_scarred_land', 'gfx/interface/icons/goods_icons/explosives.dds'),
 ]
+SEZ_BUTTONS = [  # phase 8 (gen_econ_sez.py): button key, icon
+    ('designate', 'gfx/interface/icons/law_icons/free_trade.dds'),
+    ('revoke', 'gfx/interface/icons/law_icons/protectionism.dds'),
+]
 CAMPAIGNS = [  # phase 6 (gen_econ_rural.py): campaign key, button icon
     ('literacy', 'gfx/interface/icons/goods_icons/literature.dds'),
     ('health_workers', 'gfx/interface/icons/goods_icons/healthcare.dds'),
@@ -86,6 +90,25 @@ def main():
                          '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
                          '\t\t\t\t\ttext = "CWP_AGRI_UI_PROJECTS"', '\t\t\t\t\ttooltip = "CWP_AGRI_UI_PROJECTS_TT"',
                          '\t\t\t\t}'] + lbtns + ['\t\t\t}']))
+    # phase 8: Special Economic Zone (scripted GUIs from gen_econ_sez.py): designate or end, on the player's coastal states
+    zbtns = []
+    for key, tex in SEZ_BUTTONS:
+        sg = f"GetScriptedGui('cwp_econ_sez_{key}_sgui')"
+        scope = 'GuiScope.SetRoot( State.MakeScope ).End'
+        zbtns.append(nl.join(['\t\t\t\tbutton_icon_round = {', '\t\t\t\t\tsize = { 36 36 }',
+                              f'\t\t\t\t\tvisible = "[{sg}.IsShown( {scope} )]"',
+                              f'\t\t\t\t\tenabled = "[{sg}.IsValid( {scope} )]"',
+                              f'\t\t\t\t\tonclick = "[{sg}.Execute( {scope} )]"',
+                              f'\t\t\t\t\ttooltip = "cwp_econ_sez_{key}_button_tt"',
+                              '\t\t\t\t\tblockoverride "icon" {', f'\t\t\t\t\t\ttexture = "{tex}"', '\t\t\t\t\t}',
+                              '\t\t\t\t\tblockoverride "icon_size" {', '\t\t\t\t\t\tsize = { 80% 80% }', '\t\t\t\t\t}',
+                              '\t\t\t\t}']))
+    zshown = [f"GetScriptedGui('cwp_econ_sez_{key}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )" for key, _ in SEZ_BUTTONS]
+    rows.append(nl.join(['\t\t\tflowcontainer = {', f'\t\t\t\tvisible = "[And( State.GetOwner.IsLocalPlayer, Or( {zshown[0]}, {zshown[1]} ) )]"',
+                         '\t\t\t\tspacing = 8', '\t\t\t\tignoreinvisible = yes',
+                         '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
+                         '\t\t\t\t\ttext = "CWP_ECON_UI_SEZ"', '\t\t\t\t\ttooltip = "CWP_ECON_UI_SEZ_TT"',
+                         '\t\t\t\t}'] + zbtns + ['\t\t\t}']))
     block =nl.join(['\t\t### Cold War Project: Cities and Public Services (economy rebuild; tools/gen_state_overview.py)',
                      '\t\tflowcontainer = {', '\t\t\tdirection = vertical', '\t\t\tmargin = { 10 10 }', '\t\t\tmargin_bottom = 0',
                      '\t\t\tspacing = 10'] + rows + ['\t\t}', '', ''])

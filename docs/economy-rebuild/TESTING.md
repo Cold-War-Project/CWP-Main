@@ -2,7 +2,7 @@
 
 This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md) into one test session for the person at the keyboard. Each step says what to do, what a pass looks like, and what to send back. PROGRESS.md keeps the background of each test (the V numbers); the agent writes your results into it.
 
-Open: **Launch 17** (phase 7a, fertilizer and farms), **18** (7b, water and irrigation) and **19** (7c to 7g: land, food policy, farm organization, climate, megaprojects), plus the unfinished parts of two older checks (items 6 and 7). What is left fits in one game, run from January 1946 to early 1948, in the order below.
+Open: **Launch 17** (phase 7a, fertilizer and farms), **18** (7b, water and irrigation), **19** (7c to 7g: land, food policy, farm organization, climate, megaprojects) and **20** (phase 8, manufacturing: step 11), plus the unfinished parts of two older checks (items 6 and 7). What is left fits in one game, run from January 1946 to early 1948, in the order below.
 
 **Results so far.** Three sessions on 2026-11-26: the first reached Egypt, the second (commit `ddaa246f9`) ran steps 2 to 8, the third (commit `6f7bfaa30`) ran the rest to the end of Virgin Lands stage 1. Each step lists under "Done" what is already confirmed; those rows are not repeated. Rows marked *(rerun)* failed, could not be run as written or changed after fixes, and are to be done again; rows marked *(new)* were added after the third session. The optional long runs have not been run.
 
@@ -137,6 +137,17 @@ Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit
 | *(new)* Commit it, then `event cwp_agri_debug.3` | A `CWP_AGRI_UPKEEP_PROJECT` line for Virgin Lands near 21,635 (stage 2), and one for each other running megaproject | [LOG] |
 | *(new)* The USSR's population in the top bar now, and whether the USSR lost states since 1946 | The third session showed 217M in 1946 and 181M in early 1948: say whether states were lost or a country broke away | [TELL] |
 
+### Step 11. Phase 8: manufacturing (any time; a new 1946 game is fine)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| As the USA: a coastal state's Overview tab (e.g. California) | An "Economic Zone" row with a Designate button; no row on an inland state (e.g. Kansas) | [SHOT] of the row and the button's tooltip |
+| Press Designate | The state gets "Special Economic Zone" (+10% manufacturing throughput, -25% tax collection); the country gets "Special Economic Zones" (150 bureaucracy, shown as a usage line); Trade Unions (and any group favoring Protectionism) get "Special Economic Zones" at -1 approval; the button turns into End | [SHOT] of the state's modifier and the bureaucracy tooltip |
+| Designate zones until the slots run out (the USA should have 1 + 1 per 15 incorporated states, at most 5) | The Designate tooltip on the next coastal state shows "No zone left to designate" in red and the button is greyed out | [TELL] how many zones were allowed |
+| End one zone, then hover Designate on the same state | Greyed out: "A zone ended here less than 5 years ago" | [TELL] |
+| `event cwp_agri_debug.5` (gives Computerized Heavy Industrial Processes, a 1960s technology, among others), then open a steelworks' Automation list | Computerized Furnace Management lists Professional Services among its inputs (0.7); the 1940s and 1950s methods do not | [SHOT] of the method's inputs |
+| After a year as any country under Free Trade with Laissez-faire or Interventionism (observer or `tag`) | Some AI coastal states show "Special Economic Zone" | [TELL] which country, if any |
+
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
 ## Optional, long runs
@@ -160,6 +171,7 @@ Logs attached: error.log, error.1-5.log, debug.log (...)
 8 V4 count (debug.8 in December), India's food prices and Famine states:
 9 Midpoint, save file:
 10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
+11 Phase 8 (zone row, designate, slots, end and wait, service inputs, AI zones):
 Optional:
 Anything else odd:
 ```
