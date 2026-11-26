@@ -54,10 +54,11 @@ Done 2026-11-26: `cwp_agri_debug.2` (V33, pass); the Kansas farm's groups; Ferti
 
 Done 2026-11-26 (second session): the load-time log is clean of the five lines fixed after the first session (relations, lens icons, harvest condition, never-set variables, monuments); the California wheat farm (31 levels) runs Irrigated from the start, buys 60 water with no shortage and shows +40% grain.
 
-Done 2026-11-26 (third session): Kansas's 2-level wheat farm makes 19 grain on Rain-fed; switched to Irrigated with no water in the state, it buys 1 water and makes 5 grain, at a weekly loss. Irrigated without water is far worse than Rain-fed, so the AI has no reason to choose it: the V21 fallback (no `required_input_goods`) needs no gate.
+Third session (2026-11-26), not decided: Kansas's 2-level wheat farm made 19 grain with 841 workers on Rain-fed, and 5 grain with 218 workers on Irrigated without water (1 water bought). That is the same grain per worker: the drop came from staff leaving after the switch, and the tooltip still applied +40% from Irrigated. The row below repeats it at full staff.
 
 | Do | Pass looks like | Send |
 |---|---|---|
+| *(rerun, V21)* Kansas wheat farm: switch Water to Irrigated (no water in Kansas) and play until its workforce is back to what it was on Rain-fed (about 841 for 2 levels; a few months), then compare grain output and workers with the Rain-fed figures (19 grain, 841 workers) | Say which makes more grain per level at full staff. If Irrigated without water still makes more, the AI could choose it where there is no water | [SHOT] of the grain output tooltip and the workforce |
 | `event cwp_agri_debug.4` (V4, **BLOCKING**). Raises the drought chance in Rajputana, Gujarat and Malwa (India) and Kordofan and Darfur (Sudan) until 1 January. The result is counted in step 8 | – | – |
 
 ### Step 3. Mexico (`tag MEX`)
@@ -88,12 +89,11 @@ Do the decision rows first, straight after the game loads and before unpausing: 
 
 Done 2026-11-26 (second session): a Soviet wheat farm on Collective Farms with Early Mechanized Harvesting; Akmolinsk shows "Land and Soil" (soil 72) and three land project buttons; pressing Plow the Steppe took the money from the treasury; Niger has "Worn Soils" (V26); V32 passes: farms on Smallholdings, Dryland Mechanization kept its step as "Early Mechanized Harvesting (Small Farms)", "Farm Decollectivization" given; the Virgin Lands journal entry appears with its stage bar (V37, first part); `cwp_agri_debug.3` logged a roll of 65 (V36, pass); V25: Upper Andalusia's +10 went Spain 83 -> 92 and Gibraltar 7 -> 8, in proportion to the states' shares.
 
-Done 2026-11-26 (third session): No Drainage greyed out on Azerbaijan's Irrigation Works, its tooltip naming Workers' Protections and Regulatory Bodies; Plow the Steppe reads "$ 170K now, and $ 0.54K a week"; the budget shows Land Projects under Additional Expenses (Timed Modifiers: Nuclear Weapons Program 115,200, Land Projects 25,480.7); the journal entry's outcomes read "The project's weekly upkeep ends"; `CWP_AGRI_UPKEEP`: total 26,025.6, megaprojects 25,480.7, 1 state land project. So Virgin Lands stage 1 itself stores 25,480.7 a week, where its formula gives 21,634.6 (open; see the rows below and step 10). V24 with -200: Kansas 230 -> 30 from local geography, 37 used by buildings, 1 available (0 undeveloped); wheat farms, ranches and logging camps stay, no error line.
+Done 2026-11-26 (third session): No Drainage greyed out on Azerbaijan's Irrigation Works, its tooltip naming Workers' Protections and Regulatory Bodies; Plow the Steppe reads "$ 170K now, and $ 0.54K a week"; the budget shows Land Projects under Additional Expenses (Timed Modifiers: Nuclear Weapons Program 115,200, Land Projects 25,480.7); the journal entry's outcomes read "The project's weekly upkeep ends"; `CWP_AGRI_UPKEEP`: total 26,025.6, megaprojects 25,480.7, 1 state land project: the AI had taken both Virgin Lands (21,634.6 a week) and the Great Plan (3,846.2), which add up to the 25,480.7; the formulas are right. V24 with -200: Kansas 230 -> 30 from local geography, 37 used by buildings, 1 available (0 undeveloped); wheat farms, ranches and logging camps stay, peasants 0 (subsistence farming gone), no error line.
 
 | Do | Pass looks like | Send |
 |---|---|---|
 | *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers; the effects read "We pay ... now; ... a week is added to Land Projects", not "loses $ -750000.00" | [SHOT] of the tooltip |
-| *(new)* Take it, then `event cwp_agri_debug.3` | A `CWP_AGRI_UPKEEP` line: `mega` (what the commit stored) against `vl_weekly_formula` (what the formula gives); they should match, about 21,635 for stage 1 | [LOG] |
 | `event cwp_agri_climate.91` four times (adds 1 °C of warming at the next yearly pass) | – | – |
 
 ### Step 7. April 1946 (V4)
@@ -112,7 +112,7 @@ Done 2026-11-26 (third session): the Climate tooltip reads "Adaptations: 0 of 4"
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(new, V4)* In mid-December 1946, before the turn of the year: `event cwp_agri_debug.8` | A `CWP_AGRI_V4_COUNT` line: `boosted_with_drought` (of 5) against `all_with_drought` (of `regions`). If the raised factor works, the five have droughts far more often than the rest (more than 1 of 5, against a few percent elsewhere) | [LOG] |
+| *(new, V4)* In mid-December 1946, before the turn of the year: `event cwp_agri_debug.8` | A `CWP_AGRI_V4_COUNT` line: `boosted_with_drought` (of 5) against `other_with_drought` (of every other region with farmland). It counts droughts present, not droughts started, and one drought covers its neighbours, so a single Rajputana drought can count 3 of the 5. A working factor shows a share among the five well above the share elsewhere (a few percent); 0 of 5 again would point to a failing factor | [LOG] |
 | *(new)* In December 1946, India's market: grain and groceries prices; and how many Indian states show Famine, Food Crisis or Food Stress | Say the numbers | [TELL], or [SHOT] of the market's grain line |
 
 Then `tag RUS` again before February 1947.
@@ -134,7 +134,8 @@ Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit
 |---|---|---|
 | *(rerun)* At the end of stage 1 | Frontier Settlement modifiers on the campaign's steppe states | [TELL] |
 | *(rerun)* Hover "Commit the Next Stage" | Effects read "We pay 1.12M now; 21.6K a week is added to Land Projects" | [SHOT] of the tooltip |
-| *(new)* Commit it, then `event cwp_agri_debug.3` | `CWP_AGRI_UPKEEP`: `mega` rises by about 21,635 (stage 2's `vl_weekly_formula`); if it rises by more, the commit stores more than the formula | [LOG] |
+| *(new)* Commit it, then `event cwp_agri_debug.3` | A `CWP_AGRI_UPKEEP_PROJECT` line for Virgin Lands near 21,635 (stage 2), and one for each other running megaproject | [LOG] |
+| *(new)* The USSR's population in the top bar now, and whether the USSR lost states since 1946 | The third session showed 217M in 1946 and 181M in early 1948: say whether states were lost or a country broke away | [TELL] |
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
@@ -153,12 +154,12 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 Commit tested:
 Logs attached: error.log, error.1-5.log, debug.log (...)
 
-2 USA (debug.4 run):
+2 USA (V21 at full staff, debug.4 run):
 4 India (Dryland Mechanization list):
-6 USSR (decision tooltip V39, CWP_AGRI_UPKEEP after taking it):
+6 USSR (decision tooltip V39):
 8 V4 count (debug.8 in December), India's food prices and Famine states:
 9 Midpoint, save file:
-10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP after committing:
+10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
 Optional:
 Anything else odd:
 ```

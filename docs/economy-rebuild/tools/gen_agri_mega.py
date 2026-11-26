@@ -901,7 +901,28 @@ je_{v} = {{
         text[f'{S_}.b'] = 'Accept the setback'
         for j, (nm, *_r) in enumerate(SETBACK[k][2]): text[f'{S_}.{"cde"[j]}'] = nm
 
-    out['common/script_values/cwp_agri_mega_values.txt'] = BOM + ''.join(V) + UPKEEP_VALUE + VL_VALUES
+    # Qattara's choice event (fired at launch, so stage 1) commits after setting the nuclear flag; its option
+    # tooltip is read before the flag exists, so the nuclear figures come from these previews (review 2026-11-26)
+    tot_q = ' '.join(f'add = {P(f"qattara_s{n}_years")}' for n in (1, 2, 3))
+    NUKE_PREVIEW = f'''
+# country: Qattara stage 1 by nuclear excavation, for the choice event's option tooltip
+cwp_agri_mega_qattara_nuclear_stage1_cost = {{
+	value = {P("qattara_cost")}
+	multiply = {P("qattara_s1_years")}
+	divide = {{ value = 0 {tot_q} }}
+	multiply = {P("nuclear_cost_mult")}
+}}
+cwp_agri_mega_qattara_nuclear_oneoff_preview = {{
+	value = cwp_agri_mega_qattara_nuclear_stage1_cost
+	multiply = {P("oneoff_share")}
+}}
+cwp_agri_mega_qattara_nuclear_weekly_preview = {{
+	value = cwp_agri_mega_qattara_nuclear_stage1_cost
+	multiply = {{ value = 1 subtract = {P("oneoff_share")} }}
+	divide = {{ value = {P("qattara_nuclear_s1_years")} multiply = 52 min = 1 }}
+}}
+'''
+    out['common/script_values/cwp_agri_mega_values.txt'] = BOM + ''.join(V) + UPKEEP_VALUE + VL_VALUES + NUKE_PREVIEW
     out['common/scripted_triggers/cwp_agri_mega_triggers.txt'] = BOM + ''.join(T)
     out['common/scripted_effects/cwp_agri_mega_effects.txt'] = BOM + ''.join(E) + SHARED_EFFECTS.replace('{P}', '')
     out['common/decisions/cwp_agri_mega_decisions.txt'] = BOM + HEAD + ''.join(L['dec'])
@@ -929,12 +950,12 @@ je_{v} = {{
         "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
         ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]"
         # state land projects running, the player's and any the AI started before the player tagged in (review)
-        ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]"
-        # stage 1 of Virgin Lands stored 25,480.7 a week against 21,634.6 from the formula (two games); the formula
-        # for the stage now due, to compare with what a commit stores
-        ";vl_weekly_formula=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_weekly')|1]"
-        ";vl_stage_cost=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_virgin_lands_stage_cost')|0]\"\n"
-        '\t\t}\n\t}\n}\n')
+        ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]\"\n"
+        # each megaproject's stored weekly upkeep, so `mega` can be read project by project (third launch: the
+        # 25,480.7 was Virgin Lands 21,634.6 plus the Great Plan 3,846.2, both started by the AI)
+        + ''.join(f"\t\t\tif = {{ limit = {{ has_variable = cwp_agri_mega_{k}_upkeep }} debug_log = \"CWP_AGRI_UPKEEP_PROJECT;[THIS.GetCountry.GetNameNoFormatting];{k};"
+                  f"[THIS.GetCountry.MakeScope.Var('cwp_agri_mega_{k}_upkeep').GetValue|1]\" }}\n" for k in KEYS)
+        + '\t\t}\n\t}\n}\n')
     # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
     v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
     gates = sorted({t for m in MEGA for t in m[4]} | {'civil_nuclear_power', 'intensive_fertilizer'})   # Intensive Fertilizer: the 7b tests V22, V23
@@ -951,20 +972,23 @@ je_{v} = {{
         # NHarvestConditions.HARVEST_CONDITION_CHANCE_THRESHOLD (0.2) and checks each state every 3 months, so a
         # boosted region gets at most about a 20% chance a quarter; one map screenshot cannot tell a working
         # factor from luck. Count instead: boosted regions with a drought against all regions with one
-        '\n# Console: event cwp_agri_debug.8 (V4 count, before 1 January when the yearly pass resets the factors): drought regions, boosted and all\n'
+        # review: before the first yearly pass only debug.4's regions carry the factor, so the baseline is every region
+        # with farmland; a drought counts in each region of its range, so neighbours in a boosted cluster add up
+        '\n# Console: event cwp_agri_debug.8 (V4 count, before 1 January when the yearly pass resets the factors): regions with a drought now, boosted against the rest\n'
         'cwp_agri_debug.8 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
-        '\t\tset_global_variable = { name = cwp_agri_v4_all value = 0 }\n'
         '\t\tset_global_variable = { name = cwp_agri_v4_boosted value = 0 }\n'
-        '\t\tset_global_variable = { name = cwp_agri_v4_regions value = 0 }\n'
-        '\t\tevery_state_region = {\n\t\t\tlimit = { has_variable = cwp_agri_hc_drought }\n'
-        '\t\t\tchange_global_variable = { name = cwp_agri_v4_regions add = 1 }\n'
-        '\t\t\tif = {\n\t\t\t\tlimit = { has_harvest_condition = drought }\n'
-        '\t\t\t\tchange_global_variable = { name = cwp_agri_v4_all add = 1 }\n'
-        '\t\t\t\tif = { limit = { var:cwp_agri_hc_drought >= 100 } change_global_variable = { name = cwp_agri_v4_boosted add = 1 } }\n'
+        '\t\tset_global_variable = { name = cwp_agri_v4_other value = 0 }\n'
+        '\t\tset_global_variable = { name = cwp_agri_v4_other_regions value = 0 }\n'
+        '\t\tevery_state_region = {\n\t\t\tlimit = { has_variable = cwp_agri_arable_1946 }\n'
+        '\t\t\tif = {\n\t\t\t\tlimit = { has_variable = cwp_agri_hc_drought var:cwp_agri_hc_drought >= 100 }\n'
+        '\t\t\t\tif = { limit = { has_harvest_condition = drought } change_global_variable = { name = cwp_agri_v4_boosted add = 1 } }\n'
+        '\t\t\t}\n\t\t\telse = {\n'
+        '\t\t\t\tchange_global_variable = { name = cwp_agri_v4_other_regions add = 1 }\n'
+        '\t\t\t\tif = { limit = { has_harvest_condition = drought } change_global_variable = { name = cwp_agri_v4_other add = 1 } }\n'
         '\t\t\t}\n\t\t}\n'
         "\t\tdebug_log = \"CWP_AGRI_V4_COUNT;boosted_with_drought=[GetGlobalVariable('cwp_agri_v4_boosted').GetValue|0]/5"
-        ";all_with_drought=[GetGlobalVariable('cwp_agri_v4_all').GetValue|0];regions=[GetGlobalVariable('cwp_agri_v4_regions').GetValue|0]\"\n"
-        '\t\tif = { limit = { global_var:cwp_agri_v4_regions >= 0 } remove_global_variable = cwp_agri_v4_regions remove_global_variable = cwp_agri_v4_all remove_global_variable = cwp_agri_v4_boosted }\n'
+        ";other_with_drought=[GetGlobalVariable('cwp_agri_v4_other').GetValue|0]/[GetGlobalVariable('cwp_agri_v4_other_regions').GetValue|0]\"\n"
+        '\t\tif = { limit = { global_var:cwp_agri_v4_other_regions >= 0 } remove_global_variable = cwp_agri_v4_other_regions remove_global_variable = cwp_agri_v4_other remove_global_variable = cwp_agri_v4_boosted }\n'
         '\t}\n}\n')
     out['events/cwp_agri_debug_events.txt'] += (
         '\n# Console: event cwp_agri_debug.4 (V4 test). The drought factor x300 in five dry regions (base chance 0.0025 becomes 0.75):\n'
@@ -1351,7 +1375,7 @@ cwp_agri_mega.400 = {{
 			limit = {{ country_rank >= rank_value:major_power NOT = {{ this = scope:cwp_agri_mega_country }} }}
 			change_relations = {{ country = scope:cwp_agri_mega_country value = {{ value = 0 subtract = {P('relations_hit')} }} }}
 		}}
-		cwp_agri_mega_qattara_commit = yes
+		custom_tooltip = {{ text = cwp_agri_mega_qattara_nuclear_commit_tt cwp_agri_mega_qattara_commit = yes }}
 		ai_chance = {{ base = 10 }}
 	}}
 }}
@@ -1634,6 +1658,8 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
     # JE outcomes: the cleanup removes and re-adds the Land Projects modifier, which the engine listed as two
     # lines with the whole upkeep (launch 2026-11-26); one plain line instead
     text['cwp_agri_mega_cleanup_tt'] = "The project's weekly upkeep ends"
+    text['cwp_agri_mega_qattara_nuclear_commit_tt'] = ("We pay #v [ROOT.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_nuclear_oneoff_preview')|K]#! @money! now; "
+        "#v [ROOT.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_nuclear_weekly_preview')|K]#! @money! a week is added to Land Projects")
     # shared text
     text.update({
         'rule_cwp_agri_rule_extreme_megaprojects': 'Extreme Megaprojects',
