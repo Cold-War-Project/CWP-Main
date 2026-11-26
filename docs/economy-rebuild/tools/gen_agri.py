@@ -32,6 +32,7 @@ import gen_agri_policy   # phase 7d (POLICY_ENABLED)
 import gen_agri_land     # phase 7c (LAND_ENABLED)
 import gen_agri_org      # phase 7e (ORG_ENABLED)
 import gen_agri_climate  # phase 7f (CLIMATE_ENABLED)
+import gen_agri_mega     # phase 7g (MEGA_ENABLED)
 
 AGI = PMI + 'agriculture/'
 BASE = '446fc0027'   # the commit where 7a started (PROGRESS.md phase table); conv_agri uses the same
@@ -62,7 +63,7 @@ WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement 
 POLICY_ENABLED = True   # 7d: Agricultural Policy laws, Strategic Grain Reserve, food security (gen_agri_policy.py)
 LAND_ENABLED = True     # 7c: land potential, soil, land loss, land projects (gen_agri_land.py)
 CLIMATE_ENABLED = True  # 7f: emissions, warming, harvest-condition factors, climate land shifts (gen_agri_climate.py)
-MEGA_ENABLED = False    # 7g: megaprojects and the extreme-megaprojects rule (gen_agri_mega.py)
+MEGA_ENABLED = True    # 7g: megaprojects and the extreme-megaprojects rule (gen_agri_mega.py)
 ORG_ENABLED = True      # 7e: Farm Organization PMG, small-farm mechanization, transition shocks (gen_agri_org.py)
 MOD_ROOT = '.'          # set by main(): the employment check reads the plantation PMG file
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
@@ -392,11 +393,14 @@ def build(mod, base):
             '"\n\t\t}\n\t}\n}\n', 1)
     if CLIMATE_ENABLED: gen_agri_climate.register(gen_agri_land)   # its land-loss cause, drift term and AI priority
     if ORG_ENABLED and '_small_farm' not in gen_agri_land.MECH_SUFFIXES: gen_agri_land.MECH_SUFFIXES.append('_small_farm')   # 7e twins wear virgin land too
+    if MEGA_ENABLED: gen_agri_mega.patch_land(gen_agri_land)   # megaproject upkeep in the Land Projects line
     if LAND_ENABLED:
         gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
     gen_agri_climate.GREEN_WALL = MEGA_ENABLED   # 7g sets the Great Green Wall adaptation
     if CLIMATE_ENABLED:
         gen_agri_climate.build(out, NEW_TEXT, PARAMS, mod, lambda m: gen_agri_land.load_map(m)[0])
+    if MEGA_ENABLED:
+        gen_agri_mega.build(out, NEW_TEXT, PARAMS, mod, lambda m: gen_agri_land.load_map(m)[0], gen_agri_land.land_tables)
     if ORG_ENABLED:
         gen_agri_org.build(out, NEW_TEXT, PARAMS, MECH, pm_from)
     # one writer for the parameters file: every sub-phase adds its rows to PARAMS first

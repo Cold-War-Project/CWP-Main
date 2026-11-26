@@ -95,6 +95,7 @@ BASE_CAUSES = ['soil', 'salinity', 'sprawl', 'war']
 EXTRA_CAUSES = []      # (cause, rate parameter, cap parameter, extra max value): a land-loss cause outside the warning machine
 EXTRA_DRIFT = []       # lines added to cwp_agri_land_drift_other (state_region scope)
 EXTRA_AI_FIRST = []    # (project key, extra condition): AI project priorities ahead of the others
+UPKEEP_TERMS = []       # country values added to the Land Projects upkeep (# cwp_agri hook (phase 7g): megaprojects)
 MECH_SUFFIXES = ['']    # mechanization PM families counted as mechanized (7e adds '_small_farm')
 
 # ---------------------------------------------------------------- map data and land potential
@@ -461,7 +462,7 @@ cwp_agri_country_project_upkeep = {{
 		limit = {{ has_variable = cwp_agri_proj_upkeep }}
 		add = var:cwp_agri_proj_upkeep
 	}}
-}}
+{''.join(chr(9) + 'add = ' + x + chr(10) for x in UPKEEP_TERMS)}}}
 cwp_agri_extension_cost = {{
 	value = cwp_agri_land_now
 	multiply = {P('extension_cost_per_unit')}

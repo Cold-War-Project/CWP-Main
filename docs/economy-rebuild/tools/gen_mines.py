@@ -354,6 +354,7 @@ def write_keep_eol(path, text):
     crlf = os.path.exists(path) and b'\r\n' in open(path, 'rb').read(4096)
     data = text.replace('\r\n', '\n')
     if crlf: data = data.replace('\n', '\r\n')
+    os.makedirs(os.path.dirname(path), exist_ok=True)   # a new folder (phase 7g: common/game_rules)
     open(path, 'w', encoding='utf-8', newline='').write(data)
 
 def main():
