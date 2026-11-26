@@ -44,6 +44,15 @@ ORG = [
     ('collective_farms', 'Collective Farms', ['law_collectivized_agriculture'], [], {'bureaucrats': 100}, {'bureaucrats': 100}, -0.10, 'standard',
      PMI + 'government_run.dds', 'State and collective farms worked by brigades under a plan. Under Collectivized Agriculture.'),
 ]
+def check_coverage():
+    """every land law x Cooperative Ownership leaves at least one valid organization PM (judge amendment 6)"""
+    for law in LAND_LAWS:
+        for co in (False, True):
+            have = {law} | ({'law_cooperative_ownership'} if co else set())
+            ok = [s for s, _n, unl, dis, *_r in ORG if have & set(unl) and law not in dis]
+            assert ok, f'no valid Farm Organization under {law} (Cooperative Ownership {co})'
+    return True
+
 CLASSES = [('farm', 'pmg_farm_org'), ('plantation', 'pmg_plantation_org'), ('ranch', 'pmg_ranch_org')]
 
 PARAMS = {  # FP 35.2 [numbers FP where marked]
@@ -56,6 +65,7 @@ PARAMS = {  # FP 35.2 [numbers FP where marked]
     'shock_redist': (5, 'land redistribution: farm output -% (FP 35.2)'), 'shock_redist_years': (2, ''),
     'shock_redist_gains': (5, 'then owner-farmer incentives +% (FP 35.2)'), 'shock_redist_gains_years': (5, ''),
     'shock_comm': (5, 'commercialization: farm output -% (FP 35.2)'), 'shock_comm_years': (2, ''),
+    'org_fresh_days': (30, 'days after a country first sets its land law in which law changes bring no shock (new countries) [default]'),
 }
 SHOCKS = [('collectivisation', -0.01, 'Farm Collectivization', 'Farms are being merged into collectives; output falls and recovers as the new farms settle down.'),
           ('decollectivisation', 0.01, 'Farm Decollectivization', 'Households farm their own plots again and work harder for themselves.'),
@@ -236,18 +246,42 @@ cwp_agri_shock_coll_size = {
                     'smallholdings': 'cwp_agri_org_smallholdings_law = yes NOT = { has_law_or_variant = law_type:law_cooperative_ownership }',
                     'cooperatives': 'cwp_agri_org_cooperatives_law = yes', 'agribusiness': 'cwp_agri_org_agribusiness_law = yes',
                     'collective_farms': 'cwp_agri_org_collective_law = yes'}[suf]
-            apply.append(f'\tif = {{\n\t\tlimit = {{ {cond} }}\n' + ''.join(
-                f'\t\tactivate_production_method = {{ building_type = {b} production_method = pm_{cls}_org_{suf} }}\n' for b in blds) + '\t}\n')
+            for b in blds:
+                extra = ''
+                if suf == 'cooperatives':   # Smallholdings stays valid beside Cooperatives: the owner's choice (amendment 6)
+                    extra = (f' NOT = {{ is_production_method_active = {{ building_type = {b} production_method = pm_{cls}_org_smallholdings }} }}'
+                             f' NOT = {{ is_production_method_active = {{ building_type = {b} production_method = pm_{cls}_org_cooperatives }} }}')
+                apply.append(f'\tif = {{ limit = {{ has_building = {b} owner = {{ {cond} }}{extra} }} '
+                             f'activate_production_method = {{ building_type = {b} production_method = pm_{cls}_org_{suf} }} }}\n')
     swaps = []
+    record = []    # the farm's mechanization step, recorded half-yearly (index into the PMG's list, 0 = Manual)
+    restore = []
     crops_of = {'pmg_agricultural_mechanization': ['rye', 'wheat', 'maize'], 'pmg_paddy_mechanization': ['rice'], 'pmg_millet_mechanization': ['millet']}
     for g, (_, pms) in mech.items():
+        tiers = [k for k, *_r in pms if k != 'pm_manual_harvesting']
+        for c in crops_of[g]:
+            b = f'building_{c}_farm'
+            v = f'cwp_agri_mech_tier_{c}'
+            record.append(f'\tif = {{ limit = {{ has_building = {b} }}\n\t\tset_variable = {{ name = {v} value = 0 }}\n')
+            for i, k in enumerate(tiers, 1):
+                record.append(f'\t\tif = {{ limit = {{ OR = {{ is_production_method_active = {{ building_type = {b} production_method = {k} }} '
+                              f'is_production_method_active = {{ building_type = {b} production_method = {k}_small_farm }} }} }} '
+                              f'set_variable = {{ name = {v} value = {i} }} }}\n')
+            record.append('\t}\n')
+            restore.append(f'\tif = {{\n\t\tlimit = {{ has_building = {b} has_variable = {v} var:{v} >= 1 '
+                           f'is_production_method_active = {{ building_type = {b} production_method = pm_manual_harvesting }} }}\n')
+            for i, k in enumerate(tiers, 1):
+                restore.append(f'\t\tif = {{ limit = {{ var:{v} = {i} owner = {{ cwp_agri_org_farmer_run = yes }} }} '
+                               f'activate_production_method = {{ building_type = {b} production_method = {k}_small_farm }} }}\n'
+                               f'\t\telse_if = {{ limit = {{ var:{v} = {i} }} activate_production_method = {{ building_type = {b} production_method = {k} }} }}\n')
+            restore.append('\t}\n')
         for key, *_r in pms:
             if key == 'pm_manual_harvesting': continue
             for c in crops_of[g]:
                 b = f'building_{c}_farm'
-                swaps.append(f'\t\tif = {{ limit = {{ owner = {{ cwp_agri_org_farmer_run = yes }} is_production_method_active = {{ building_type = {b} production_method = {key} }} }} '
+                swaps.append(f'\tif = {{ limit = {{ owner = {{ cwp_agri_org_farmer_run = yes }} is_production_method_active = {{ building_type = {b} production_method = {key} }} }} '
                              f'activate_production_method = {{ building_type = {b} production_method = {key}_small_farm }} }}\n'
-                             f'\t\tif = {{ limit = {{ owner = {{ cwp_agri_org_farmer_run = no }} is_production_method_active = {{ building_type = {b} production_method = {key}_small_farm }} }} '
+                             f'\tif = {{ limit = {{ owner = {{ cwp_agri_org_farmer_run = no }} is_production_method_active = {{ building_type = {b} production_method = {key}_small_farm }} }} '
                              f'activate_production_method = {{ building_type = {b} production_method = {key} }} }}\n')
     out['common/scripted_effects/cwp_agri_org_effects.txt'] = BOM + HEAD + f'''
 # country: after a land-law change, the shock of the change (FP 35.2), then every farm, plantation and ranch to the
@@ -257,6 +291,7 @@ cwp_agri_land_law_changed = {{
 		limit = {{
 			has_global_variable = cwp_agri_org_ready
 			has_variable = cwp_agri_land_regime
+			NOT = {{ has_variable = cwp_agri_land_regime_fresh }}
 			NOT = {{ cwp_agri_land_regime = cwp_agri_land_regime_now }}
 		}}
 {rm}		remove_variable = cwp_agri_redistribution_pending
@@ -278,6 +313,10 @@ cwp_agri_land_law_changed = {{
 			{shock('commercialisation', P('shock_comm'), P('shock_comm_years'))}
 		}}
 	}}
+	if = {{
+		limit = {{ has_global_variable = cwp_agri_org_ready NOT = {{ has_variable = cwp_agri_land_regime }} }}
+		set_variable = {{ name = cwp_agri_land_regime_fresh days = {P('org_fresh_days')} }}   # a new country: its first laws are no reform
+	}}
 	set_variable = {{ name = cwp_agri_land_regime value = cwp_agri_land_regime_now }}
 	if = {{
 		limit = {{ has_global_variable = cwp_agri_org_ready }}
@@ -287,11 +326,19 @@ cwp_agri_land_law_changed = {{
 
 # country: the organization PM the laws allow on every farm, plantation and ranch, and the matching mechanization family
 cwp_agri_org_apply = {{
-{''.join(apply)}	every_scope_state = {{
-{''.join(swaps)}	}}
+	every_scope_state = {{ cwp_agri_org_apply_state = yes }}
 }}
 
-# country, yearly: the second stage of a land redistribution once the first has faded
+# state (also from on_state_owner_change): the same for one state under its owner's laws. If the engine has already
+# dropped a farm to Manual Harvesting (V24), the step recorded at the last half-yearly pulse comes back in the right family
+cwp_agri_org_apply_state = {{
+{''.join(apply)}{''.join(swaps)}{''.join(restore)}}}
+
+# state, half-yearly: record each farm's mechanization step
+cwp_agri_org_record_mech = {{
+{''.join(record)}}}
+
+# country, half-yearly: the second stage of a land redistribution once the first has faded
 cwp_agri_redistribution_second_stage = {{
 	if = {{
 		limit = {{
@@ -309,31 +356,77 @@ cwp_agri_redistribution_second_stage = {{
     out['common/on_actions/cwp_agri_org_on_actions.txt'] = BOM + HEAD + '''
 on_law_activated = { on_actions = { cwp_agri_org_on_law_activated } }
 on_game_started = { on_actions = { cwp_agri_org_on_game_started } }
-on_yearly_pulse_country = { on_actions = { cwp_agri_org_on_yearly_country } }
+on_half_yearly_pulse_country = { on_actions = { cwp_agri_org_on_half_yearly_country } }
+on_state_owner_change = { on_actions = { cwp_agri_org_on_state_owner_change } }
 
-# root = the law, owner = the country (vanilla 00_code_on_actions). Any law: Cooperative Ownership also moves the organization
-cwp_agri_org_on_law_activated = { effect = { owner ?= { cwp_agri_land_law_changed = yes } } }
+# root = the law, owner = the country (vanilla 00_code_on_actions): the land laws and Cooperative Ownership only
+cwp_agri_org_on_law_activated = {
+	trigger = {
+		OR = {
+''' + ''.join(f'\t\t\ttype = law_type:{l}\n' for l in LAND_LAWS + ['law_cooperative_ownership']) + '''		}
+	}
+	effect = { owner ?= { cwp_agri_land_law_changed = yes } }
+}
+# root = the state (vanilla ip4_on_actions): a conquered, ceded or released state takes its new owner's organization
+cwp_agri_org_on_state_owner_change = {
+	trigger = { has_global_variable = cwp_agri_org_ready }
+	effect = { cwp_agri_org_apply_state = yes }
+}
 cwp_agri_org_on_game_started = {
 	effect = {
-		every_country = { set_variable = { name = cwp_agri_land_regime value = cwp_agri_land_regime_now } }
+		every_country = {
+			set_variable = { name = cwp_agri_land_regime value = cwp_agri_land_regime_now }
+			every_scope_state = { cwp_agri_org_record_mech = yes }
+		}
 		set_global_variable = cwp_agri_org_ready
 	}
 }
-cwp_agri_org_on_yearly_country = { effect = { cwp_agri_redistribution_second_stage = yes } }
+cwp_agri_org_on_half_yearly_country = {
+	effect = {
+		cwp_agri_redistribution_second_stage = yes
+		every_scope_state = { cwp_agri_org_record_mech = yes }
+	}
+}
 '''
     # law tooltips (patch_shared writes the hook lines)
-    tt = {
-        'law_serfdom': 'Farms, plantations and ranches are run as #b Estates#!.',
-        'law_manorialism': 'Farms, plantations and ranches are run as #b Estates#!.',
-        'law_latifundias': 'Farms, plantations and ranches are run as #b Estates#!.',
-        'law_expanded_latifundias': 'Farms, plantations and ranches are run as #b Estates#!.',
-        'law_tenant_farmers': 'Farms are worked as #b Tenant Farms#!.',
-        'law_commercialized_agriculture': 'Farms become #b Agribusiness#!: farm output falls 5% for 2 years while small farms are bought up and merged.',
-        'law_peasant_proprietorship': 'Farms become #b Smallholdings#! (#b Cooperatives#! under Cooperative Ownership). Breaking up estates or tenancies costs 5% of farm output for 2 years, then owner-farmers add 5% for 5 years; ending collective farms adds 10%, fading over 5 years.',
-        'law_homesteading': 'Farms become #b Smallholdings#! (#b Cooperatives#! under Cooperative Ownership). Breaking up estates or tenancies costs 5% of farm output for 2 years, then owner-farmers add 5% for 5 years; ending collective farms adds 10%, fading over 5 years.',
-        'law_collectivized_agriculture': 'Farms become #b Collective Farms#!. Farm output falls by 25% from smallholdings, 15% from tenancies or commercial farms, 10% from estates, fading over 6 years.',
-    }
+    check_coverage()
+    q = lambda n: PARAMS[n][0]
+    est = 'Farms, plantations and ranches are run as #b Estates#!. Changing to it brings no transition shock.'
+    small = (f'Farms, plantations and ranches become #b Smallholdings#! (#b Cooperatives#! under Cooperative Ownership). '
+             f'Breaking up estates or tenancies lowers their output by {q("shock_redist")}%, fading over {q("shock_redist_years")} years, '
+             f'then owner-farmers add {q("shock_redist_gains")}%, fading over {q("shock_redist_gains_years")} years; ending collective farms '
+             f'adds {q("shock_decoll")}%, fading over {q("shock_decoll_years")} years. From Agribusiness there is no transition shock.')
+    tt = {l: est for l in ESTATE_LAWS}
+    tt.update({
+        'law_tenant_farmers': 'Farms, plantations and ranches are worked as #b Tenant Farms#!. Changing to it brings no transition shock.',
+        'law_commercialized_agriculture': (f'Farms, plantations and ranches become #b Agribusiness#!: their output falls {q("shock_comm")}%, '
+                                           f'fading over {q("shock_comm_years")} years, while small farms are bought up and merged.'),
+        'law_peasant_proprietorship': small, 'law_homesteading': small,
+        'law_collectivized_agriculture': (f'Farms, plantations and ranches become #b Collective Farms#!. Their output falls by '
+                                          f'{q("shock_coll_from_smallholdings")}% from smallholdings, {q("shock_coll_from_tenant")}% from tenancies, '
+                                          f'{q("shock_coll_from_agribusiness")}% from commercial farms and {q("shock_coll_from_estates")}% from estates, '
+                                          f'fading over {q("shock_coll_years")} years.'),
+    })
     for l, s in tt.items(): text[f'cwp_agri_{l}_org_tt'] = s
+    # debug: cwp_agri_debug.2 counts buildings by organization and mechanization family (V25)
+    dv, parts = [], []
+    for suf, *_r in ORG:
+        dv.append(f'cwp_agri_debug_org_{suf} = {{\n\tvalue = 0\n\tevery_scope_building = {{\n\t\tlimit = {{\n\t\t\tOR = {{\n'
+                  + ''.join(f'\t\t\t\thas_active_production_method = pm_{cls}_org_{suf}\n' for cls, _ in CLASSES) + '\t\t\t}\n\t\t}\n\t\tadd = 1\n\t}\n}\n')
+        parts.append(f"{suf}=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_org_{suf}')|0]")
+    mk = [k for _, (_, pms) in mech.items() for k, *_r in pms if k != 'pm_manual_harvesting']
+    for fam, sfx in (('small_farm_mech', '_small_farm'), ('std_mech', '')):
+        dv.append(f'cwp_agri_debug_{fam} = {{\n\tvalue = 0\n\tevery_scope_building = {{\n\t\tlimit = {{\n\t\t\tOR = {{\n'
+                  + ''.join(f'\t\t\t\thas_active_production_method = {k}{sfx}\n' for k in mk) + '\t\t\t}\n\t\t}\n\t\tadd = 1\n\t}\n}\n')
+        parts.append(f"{fam}=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_{fam}')|0]")
+    out['common/script_values/cwp_agri_debug_values.txt'] += ''.join(dv)
+    out['events/cwp_agri_debug_events.txt'] += (
+        '\n# Console: event cwp_agri_debug.2 (phase 7e, V25). One CWP_AGRI_ORG line per country: land system (1 estates .. 5 collective),\n'
+        '# buildings by Farm Organization, farms by mechanization family\n'
+        'cwp_agri_debug.2 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        '\t\tevery_country = {\n\t\t\tlimit = { any_scope_state = { count >= 1 } }\n'
+        "\t\t\tdebug_log = \"CWP_AGRI_ORG;[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_land_regime_now')|0];"
+        + ';'.join(parts) + '"\n\t\t}\n\t}\n}\n')
     return out
 
 def patch_shared(mod, dry, rw):

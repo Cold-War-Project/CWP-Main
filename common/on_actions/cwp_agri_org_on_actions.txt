@@ -2,14 +2,44 @@
 
 on_law_activated = { on_actions = { cwp_agri_org_on_law_activated } }
 on_game_started = { on_actions = { cwp_agri_org_on_game_started } }
-on_yearly_pulse_country = { on_actions = { cwp_agri_org_on_yearly_country } }
+on_half_yearly_pulse_country = { on_actions = { cwp_agri_org_on_half_yearly_country } }
+on_state_owner_change = { on_actions = { cwp_agri_org_on_state_owner_change } }
 
-# root = the law, owner = the country (vanilla 00_code_on_actions). Any law: Cooperative Ownership also moves the organization
-cwp_agri_org_on_law_activated = { effect = { owner ?= { cwp_agri_land_law_changed = yes } } }
+# root = the law, owner = the country (vanilla 00_code_on_actions): the land laws and Cooperative Ownership only
+cwp_agri_org_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_serfdom
+			type = law_type:law_manorialism
+			type = law_type:law_tenant_farmers
+			type = law_type:law_latifundias
+			type = law_type:law_expanded_latifundias
+			type = law_type:law_commercialized_agriculture
+			type = law_type:law_peasant_proprietorship
+			type = law_type:law_homesteading
+			type = law_type:law_collectivized_agriculture
+			type = law_type:law_cooperative_ownership
+		}
+	}
+	effect = { owner ?= { cwp_agri_land_law_changed = yes } }
+}
+# root = the state (vanilla ip4_on_actions): a conquered, ceded or released state takes its new owner's organization
+cwp_agri_org_on_state_owner_change = {
+	trigger = { has_global_variable = cwp_agri_org_ready }
+	effect = { cwp_agri_org_apply_state = yes }
+}
 cwp_agri_org_on_game_started = {
 	effect = {
-		every_country = { set_variable = { name = cwp_agri_land_regime value = cwp_agri_land_regime_now } }
+		every_country = {
+			set_variable = { name = cwp_agri_land_regime value = cwp_agri_land_regime_now }
+			every_scope_state = { cwp_agri_org_record_mech = yes }
+		}
 		set_global_variable = cwp_agri_org_ready
 	}
 }
-cwp_agri_org_on_yearly_country = { effect = { cwp_agri_redistribution_second_stage = yes } }
+cwp_agri_org_on_half_yearly_country = {
+	effect = {
+		cwp_agri_redistribution_second_stage = yes
+		every_scope_state = { cwp_agri_org_record_mech = yes }
+	}
+}

@@ -95,6 +95,7 @@ BASE_CAUSES = ['soil', 'salinity', 'sprawl', 'war']
 EXTRA_CAUSES = []      # (cause, rate parameter, cap parameter, extra max value): a land-loss cause outside the warning machine
 EXTRA_DRIFT = []       # lines added to cwp_agri_land_drift_other (state_region scope)
 EXTRA_AI_FIRST = []    # (project key, extra condition): AI project priorities ahead of the others
+MECH_SUFFIXES = ['']    # mechanization PM families counted as mechanized (7e adds '_small_farm')
 
 # ---------------------------------------------------------------- map data and land potential
 STEPPE_TRAITS = {'western_steppe', 'eastern_steppe', 'pampas', 'the_great_plains', 'canadian_prairies', 'gran_chaco'}   # review: not siberian_terrain
@@ -305,7 +306,8 @@ def build(out, text, params, mod, ladder, mech, soil_secondary):
     mech_keys = sorted({k for _, (_, pms) in mech.items() for k, *_ in pms if k not in ('pm_manual_harvesting', 'pm_animal_traction_and_tools')})
     V.append('# mechanized farm levels (virgin-land wear; design: mechanized, not No-Till)\ncwp_agri_land_state_mechanized_levels = {\n\tvalue = 0\n')
     for c in CROPS:
-        for k in mech_keys: V.append(lv(f'building_{c}_farm', k) + '\n')
+        for k in mech_keys:
+            for sx in MECH_SUFFIXES: V.append(lv(f'building_{c}_farm', k + sx) + '\n')
     V.append('}\ncwp_agri_land_state_no_till_levels = {\n\tvalue = 0\n')
     V += [lv(f'building_{c}_farm', f'{ladder[3][0]}_{c}_farm') + '\n' for c in CROPS] + ['}\n']
     V.append('# levels of commercial farms, plantations and ranches (land loss never cuts below them, amendment 10)\ncwp_agri_land_state_commercial_levels = {\n\tvalue = cwp_agri_land_state_farm_levels\n')

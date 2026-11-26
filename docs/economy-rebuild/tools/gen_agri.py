@@ -390,6 +390,7 @@ def build(mod, base):
             ";worst_food_stage=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_worst_stage')|0]"
             '"\n\t\t}\n\t}\n}\n', 1)
     if CLIMATE_ENABLED: gen_agri_climate.register(gen_agri_land)   # its land-loss cause, drift term and AI priority
+    if ORG_ENABLED and '_small_farm' not in gen_agri_land.MECH_SUFFIXES: gen_agri_land.MECH_SUFFIXES.append('_small_farm')   # 7e twins wear virgin land too
     if LAND_ENABLED:
         gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
     if CLIMATE_ENABLED:
