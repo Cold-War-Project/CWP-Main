@@ -1,6 +1,6 @@
 # Phase 8 follow-up: foreign investment in Special Economic Zones (design note)
 
-FP 16.5 asks that "foreign investment is allowed in that state even without a treaty". The engine has no state-level investment right. An overlord may invest in its subjects (vanilla's concept text says so; no script grants it, so it is presumably in code), a subject may be granted rights in its overlord by a pact (`54_subjects_investment_rights.txt`), and the other routes (the Foreign Investment Rights treaty article, the power bloc principle) open a whole country. This note designs a treaty article that brings foreign investment to one zone only. It waits on two engine tests, run in vanilla with the separate test mod `mod/cwp_test_sez_investment/` (README there). Written 2026-11-26, revised after an independent review the same day; not built.
+FP 16.5 asks that "foreign investment is allowed in that state even without a treaty". The engine has no state-level investment right. An overlord may invest in its subjects (vanilla's concept text says so; no script grants it, so it is presumably in code), a subject may be granted rights in its overlord by a pact (`54_subjects_investment_rights.txt`), and the other routes (the Foreign Investment Rights treaty article, the power bloc principle) open a whole country. This note designs a treaty article that brings foreign investment to one zone only. Two engine tests were run in vanilla with the separate test mod `mod/cwp_test_sez_investment/` (results in section 1). Written 2026-11-26, revised after an independent review and again after the tests the same day; not built. **Outcome: 2A is ruled out; 2B (or 2C) is the design.**
 
 ## 1. The two tests
 
@@ -9,9 +9,15 @@ FP 16.5 asks that "foreign investment is allowed in that state even without a tr
 | T1 (V41) | What does an article with the flag `is_investment_rights` and a `state` input grant: rights in that state only, in the whole country, or nothing (vanilla defines name the article type, `TREATY_ARTICLE_INVESTMENT_RIGHTS_ARTICLE_TYPE = "foreign_investment_rights"`, so the game may recognize rights by type rather than by the flag)? | A copy of vanilla `07_foreign_investment_rights.txt` with `required_inputs = { state }`, created by `create_treaty` (Portugal hosts, the USA invests, state Estremadura); control: vanilla's own article with the Netherlands. The DLC features `foreign_investment` and `mp1_treaties` are logged, since vanilla shows the article only with one of them | Rights in that state only: section 2A. Otherwise: section 2B |
 | T2 (V42) | What does `create_building` with `add_ownership = { country = { country = X levels = N } }` do: add N foreign-owned levels to a building already in the state, shift ownership of existing levels, or nothing (the effect's doc: with an existing building "the level will be the maximum between the scripted level and the level of the existing building")? And does a building created this way count as owned by the country's government or by its investors? | Catalonia (Spain): textile mill (present in 1836) and glassworks (absent), 2 levels each, owned by the USA | Whether 2B can add to a building the zone already has, and whose income the dividends become |
 
+**Results (user, vanilla 1.15.2, 2026-11-26)** [GAME]:
+
+- **T1:** the test treaty was in force and the USA could build in Estremadura and in Beira alike (control: vanilla's article opened Holland; both DLC features present). The flag `is_investment_rights` works on any article type, but the rights cover the whole host country and the state input is ignored. Section 2A is ruled out.
+- **T2:** the textile mill went from 3 to 5 levels, 2 of them owned by the USA; the glassworks was created with 2 levels owned by the USA. `create_building` with foreign `add_ownership` adds owned levels to an existing building and creates one where there is none, without investment rights. The ownership panel shows the country (its government), so dividends go to the investor's treasury.
+- error.log: an article with `relations_progress_per_day = 0` and `relations_improvement_max` logs a reset warning; the build leaves both fields out.
+
 Vanilla facts used (game files 1.15.2): article direction from `foreign_investment_rights_article_short_desc` ("Allows TARGET_COUNTRY to build in SOURCE_COUNTRY": source hosts, target invests; vanilla's Portugal-to-Britain treaty is described as British interests in Portugal); `create_treaty` with `inputs = { { state = ... } }` as in vanilla history; links `input_state` on a treaty article and `required_construction` on a building type [DOCS]; iterators `scope_treaty` (country) and `scope_article` (treaty) [DOCS]; `has_type` on articles; `requirement_to_maintain` reading `scope:article.input_state`, as vanilla's treaty port does.
 
-## 2A. If T1 grants rights in the named state only: an engine-run zone article
+## 2A. (Ruled out by T1) An engine-run zone article
 
 `cwp_econ_sez_investment_rights`: a copy of vanilla's article with the flag and `required_inputs = { state }`;
 - `state_valid_trigger`: `scope:input` owned by the source and holding `cwp_econ_sez`;
@@ -45,12 +51,12 @@ In `cwp_econ_sez_yearly_country`, for each investor: `every_scope_treaty` → `e
 2. Choose the building: among the manufacturing building types the zone can build (`can_construct_building = <key>`, state scope), the one whose output good is in the largest shortage in the host's market. `create_building`, `has_building` and `can_construct_building` take a building key, not a scope, so `gen_econ_sez.py` writes one block per manufacturing building type (`if = { limit = { ... } create_building = { building = building_x ... } }`), with the choice ranked by a generated script value per type.
 3. Amount: N levels from the investor's reserves (a script value, capped by `cwp_econ_param_sez_fdi_max_levels`).
 4. Pay: N × `required_construction` of the type × `cwp_econ_param_sez_fdi_cost_per_construction` (first guess: what the construction would cost at the period's construction goods prices), by a negative `add_treasury` on the investor.
-5. Build: `create_building` in the zone with `add_ownership = { country = { country = <investor> levels = N } }`. If T2 shows that this cannot add to an existing building, step 2 is limited to types the zone lacks.
+5. Build: `create_building` in the zone with `add_ownership = { country = { country = <investor> levels = N } }`. T2 shows that this adds N investor-owned levels to a building the zone already has, so step 2 may pick any type the zone can build.
 6. Notify both, players only.
 
 Construction is not simulated: the yearly cadence stands for the building time, and payment is made the day the levels appear. The levels then behave as any foreign-owned levels: local workforce, dividends abroad, taxes to the host.
 
-Ownership: `add_ownership = { country = { country = X } }` most likely gives the levels to the investor's government, so dividends go to its treasury. The effect's other form (`type = building_financial_district region = <state region key> country = X`) would give them to the investor's capitalists, but it takes a literal state region, not the investor's capital as a scope; it could only be used with a generated block per capital, which is not worth it. T2's ownership screenshot shows which it is; recorded either way.
+Ownership: `add_ownership = { country = { country = X } }` gives the levels to the investor's government (T2), so dividends go to its treasury. The effect's other form (`type = building_financial_district region = <state region key> country = X`) would give them to the investor's capitalists, but it takes a literal state region, not the investor's capital as a scope; it could only be used with a generated block per capital, which is not worth it. 
 
 ### AI
 
@@ -69,6 +75,7 @@ Recommended: 2B if the treaty route is wanted for its diplomacy (the user asked 
 
 ## 3. Open points for the build
 
-- After T2: if the textile mill gained no levels (or only changed owners), limit step 2 to types the zone lacks; then each zone gets at most one foreign building per type, which may be enough.
+- Settled by T2: step 2 is not limited to types the zone lacks.
+- Left out of the article: `relations_progress_per_day` and `relations_improvement_max` (see section 1).
 - Whether scope equality works in the generated choice (`scope:x = bt:building_x`) needs one check in game.
 - Phase 10 (AI) tunes the weights; the base version would ship as a phase 8 follow-up.
