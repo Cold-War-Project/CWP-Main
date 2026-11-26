@@ -918,6 +918,21 @@ je_{v} = {{
         '\t\tif = { limit = { global_var:cwp_agri_mega_debug_roll >= 0 } remove_global_variable = cwp_agri_mega_debug_roll }\n'
         '\t\tevery_country = {\n\t\t\tlimit = { has_variable = cwp_agri_mega_any }\n'
         f'\t\t\tdebug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];{parts}"\n\t\t}}\n\t}}\n}}\n')
+    # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
+    v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
+    gates = sorted({t for m in MEGA for t in m[4]} | {'civil_nuclear_power'})
+    out['events/cwp_agri_debug_events.txt'] += (
+        '\n# Console: event cwp_agri_debug.4 (V4 test). The drought factor x300 in five dry regions (base chance 0.0025 becomes 0.75):\n'
+        '# if harvest chances read region variables, droughts start there within weeks. The yearly climate pass resets it on 1 January\n'
+        'cwp_agri_debug.4 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        + ''.join(f'\t\ts:STATE_{r} = {{ set_variable = {{ name = cwp_agri_hc_drought value = {P("debug_drought_factor")} }} }}\n' for r in v4_regions)
+        + "\t\tdebug_log = \"CWP_AGRI_V4;drought factor set in Rajputana, Gujarat, Malwa, Kordofan, Darfur\"\n\t}\n}\n"
+        '\n# Console: event cwp_agri_debug.5 (megaproject tests). The played country gets every megaproject gate technology and money\n'
+        'cwp_agri_debug.5 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        + ''.join(f'\t\tadd_technology_researched = {g}\n' for g in gates)
+        + f'\t\tadd_treasury = {P("debug_money")}\n\t}}\n}}\n')
+    params['mega_debug_drought_factor'] = (300, 'debug event cwp_agri_debug.4: the drought factor set in the five V4 test regions')
+    params['mega_debug_money'] = (50000000, 'debug event cwp_agri_debug.5: money given for megaproject tests')
 
 QUAL_TEXT = {
     'virgin_lands': 'We are the main owner of at least 3 regions with large unplowed steppe',

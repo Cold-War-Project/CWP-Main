@@ -293,6 +293,8 @@ For the three institutions, also list what their removal takes away that the new
 
 This session had no Forge tools. Each item: what to run, what to look for.
 
+The open items as checklists for the person running the game, with the evidence to send back for each (screenshot, log or a line of text): [`TESTING.md`](TESTING.md). Helper debug events for it: `cwp_agri_debug.4` (V4 droughts) and `cwp_agri_debug.5` (megaproject technologies and money).
+
 1. **Phase 1 load test.** Debug launch of `full-economy-rebuild` at `c54f62722` or later; start a 1946 game; read `error.log` oldest first. Expect new lines only from `law_events.5` (Q1). Any line naming `ferroalloy`, `nonferrous`, `precious_metals`, `industrial_minerals`, `cwp_mine_`, `decree_cwp_mine_`, `lawgroup_mining_policy` or the terrain `mining` entry is a phase 1 bug.
 2. **V8b.** In that game, open a precious metals mine (South Africa, Witwatersrand): with Bullion for Reserves it outputs gold only; switch to Refined Metals for Market: precious metals only.
 3. **V0.** Done (2026-11-24).
