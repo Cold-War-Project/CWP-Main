@@ -31,6 +31,7 @@ from gen_mines import git_show, top_blocks, pm_block, pmg_block, write_keep_eol,
 import gen_agri_policy   # phase 7d (POLICY_ENABLED)
 import gen_agri_land     # phase 7c (LAND_ENABLED)
 import gen_agri_org      # phase 7e (ORG_ENABLED)
+import gen_agri_climate  # phase 7f (CLIMATE_ENABLED)
 
 AGI = PMI + 'agriculture/'
 BASE = '446fc0027'   # the commit where 7a started (PROGRESS.md phase table); conv_agri uses the same
@@ -60,6 +61,7 @@ CROP = {
 WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement of HYV where hyv_water
 POLICY_ENABLED = True   # 7d: Agricultural Policy laws, Strategic Grain Reserve, food security (gen_agri_policy.py)
 LAND_ENABLED = True     # 7c: land potential, soil, land loss, land projects (gen_agri_land.py)
+CLIMATE_ENABLED = True  # 7f: emissions, warming, harvest-condition factors, climate land shifts (gen_agri_climate.py)
 ORG_ENABLED = True      # 7e: Farm Organization PMG, small-farm mechanization, transition shocks (gen_agri_org.py)
 MOD_ROOT = '.'          # set by main(): the employment check reads the plantation PMG file
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
@@ -387,8 +389,11 @@ def build(mod, base):
             ";grain_stock=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_grain_stock')|0]"
             ";worst_food_stage=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_worst_stage')|0]"
             '"\n\t\t}\n\t}\n}\n', 1)
+    if CLIMATE_ENABLED: gen_agri_climate.register(gen_agri_land)   # its land-loss cause, drift term and AI priority
     if LAND_ENABLED:
         gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
+    if CLIMATE_ENABLED:
+        gen_agri_climate.build(out, NEW_TEXT, PARAMS, mod, lambda m: gen_agri_land.load_map(m)[0])
     if ORG_ENABLED:
         gen_agri_org.build(out, NEW_TEXT, PARAMS, MECH, pm_from)
     # one writer for the parameters file: every sub-phase adds its rows to PARAMS first
@@ -775,6 +780,7 @@ def main():
           + (f' (of which renamed keys not found elsewhere: {sorted(left)})' if left else ''))
     if POLICY_ENABLED: gen_agri_policy.patch_shared(a.mod, a.dry)
     if ORG_ENABLED: gen_agri_org.patch_shared(a.mod, a.dry, gen_agri_policy.rw)
+    if CLIMATE_ENABLED: gen_agri_climate.patch_shared(a.mod, a.dry, gen_agri_policy.rw)
     if a.dry: return
     for rel, text in out.items():
         p = os.path.join(a.mod, rel)

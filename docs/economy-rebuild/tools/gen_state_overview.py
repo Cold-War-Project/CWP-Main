@@ -16,6 +16,7 @@ ITEMS = [  # (loc key, texture)
     ('CWP_ECON_UI_PUBLIC_SECURITY', 'gfx/interface/icons/goods_icons/small_arms.dds'),
     ('CWP_AGRI_UI_FOOD', 'gfx/interface/icons/goods_icons/grain.dds'),   # cwp_agri hook (phase 7d): Food Security
     ('CWP_AGRI_UI_LAND', 'gfx/interface/icons/goods_icons/wood.dds'),   # cwp_agri hook (phase 7c): Land and Soil
+    ('CWP_AGRI_UI_CLIMATE', 'gfx/interface/icons/goods_icons/coal.dds'),   # cwp_agri hook (phase 7f): Climate
 ]
 LAND_PROJECTS = [  # cwp_agri hook (phase 7c, gen_agri_land.py PROJECTS): project key, button icon
     ('plough_steppe', 'gfx/interface/icons/goods_icons/grain.dds'), ('clear_forest', 'gfx/interface/icons/goods_icons/wood.dds'),

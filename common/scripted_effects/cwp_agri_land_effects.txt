@@ -211,6 +211,42 @@ cwp_agri_restore_land_war = {
 		if = { limit = { var:cwp_agri_land_lost_war <= 0 } remove_variable = cwp_agri_land_lost_war }
 	}
 }
+# loss to climate: the whole units of cwp_agri_land_loss_climate, the fraction carried
+cwp_agri_lose_land_climate = {
+	set_local_variable = { name = cwp_agri_land_delta value = cwp_agri_land_loss_climate }
+	set_variable = {
+		name = cwp_agri_land_carry_climate
+		value = {
+			value = cwp_agri_land_1946
+			multiply = cwp_agri_param_loss_rate
+			if = { limit = { has_variable = cwp_agri_land_carry_climate } add = var:cwp_agri_land_carry_climate }
+			subtract = local_var:cwp_agri_land_delta
+			min = 0
+			max = 1
+		}
+	}
+	if = {
+		limit = { local_var:cwp_agri_land_delta >= 1 }
+		change_variable = { name = cwp_agri_land_lost_climate add = local_var:cwp_agri_land_delta }
+		change_variable = { name = cwp_agri_arable_now subtract = local_var:cwp_agri_land_delta }
+		cwp_agri_apply_arable_loss = yes
+		every_scope_state = {
+			save_scope_as = cwp_agri_land_state
+			owner = { post_notification = cwp_agri_land_lost_climate }
+		}
+	}
+}
+# return local_var:cwp_agri_land_delta units of the land lost to climate
+cwp_agri_restore_land_climate = {
+	set_local_variable = { name = cwp_agri_land_delta value = { value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_climate_value } }
+	if = {
+		limit = { local_var:cwp_agri_land_delta >= 1 }
+		change_variable = { name = cwp_agri_land_lost_climate subtract = local_var:cwp_agri_land_delta }
+		change_variable = { name = cwp_agri_arable_now add = local_var:cwp_agri_land_delta }
+		cwp_agri_apply_arable_gain = yes
+		if = { limit = { var:cwp_agri_land_lost_climate <= 0 } remove_variable = cwp_agri_land_lost_climate }
+	}
+}
 
 # state_region: the soil band with hysteresis (spec 6.3), and its trait
 cwp_agri_soil_update_band = {
@@ -819,6 +855,13 @@ cwp_agri_ai_land_projects = {
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_reclaim_scarred_land = yes cwp_agri_proj_reclaim_scarred_land_ai_margin >= 0 }
 					cwp_agri_start_project_reclaim_scarred_land = yes
+				}
+			}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { has_variable = cwp_agri_climate_stress } cwp_agri_proj_plant_shelterbelts_ai_margin >= 0 } }
+				random_scope_state = {
+					limit = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { has_variable = cwp_agri_climate_stress } cwp_agri_proj_plant_shelterbelts_ai_margin >= 0 }
+					cwp_agri_start_project_plant_shelterbelts = yes
 				}
 			}
 			else_if = {
