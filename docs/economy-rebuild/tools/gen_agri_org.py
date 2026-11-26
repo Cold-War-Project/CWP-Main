@@ -21,6 +21,20 @@ PLANTATIONS = ['banana', 'coffee', 'cotton', 'sugar', 'tea', 'tobacco']   # buil
 LAND_LAWS = ['law_serfdom', 'law_manorialism', 'law_tenant_farmers', 'law_latifundias', 'law_expanded_latifundias',
              'law_commercialized_agriculture', 'law_peasant_proprietorship', 'law_homesteading', 'law_collectivized_agriculture']
 ESTATE_LAWS = ['law_serfdom', 'law_manorialism', 'law_latifundias', 'law_expanded_latifundias']
+# Own short names for the small-farm twins (user's choice 2026-11-26, Q4 option a): "<base> (Small Farms)" ran under
+# the input icons in the method lists. The precision tiers share one name; each farm shows only its own group
+TWIN_NAMES = {
+    'pm_early_mechanized_harvesting': 'Smallholder Threshers',
+    'pm_high_powered_self_propelled_machinery': 'Smallholder Combines',
+    'pm_integrated_electronic_systems': 'Smallholder Farm Electronics',
+    'pm_precision_farming_machinery': 'Smallholder Precision',
+    'pm_power_tillers_and_transplanters': 'Smallholder Power Tillers',
+    'pm_paddy_combine_harvesters': 'Smallholder Paddy Combines',
+    'pm_precision_paddy_farming': 'Smallholder Precision',
+    'pm_animal_traction_and_tools': 'Smallholder Animal Traction',
+    'pm_small_tractors': 'Smallholder Tractors',
+    'pm_precision_millet_farming': 'Smallholder Precision',
+}
 SMALL_K = {'pmg_agricultural_mechanization': 0.7, 'pmg_paddy_mechanization': 0.9, 'pmg_millet_mechanization': 0.8}
 RETUNES = [('common/production_methods/02_agro.txt', 'pm_refrigerated_rail_cars_building_livestock_ranch', -1440, -900),
            ('common/production_methods/04_plantations.txt', 'pm_cold_chain_logistics_plantation', -4000, -3900)]
@@ -142,7 +156,7 @@ def build(out, text, params, mech, pm_from):
             blk = pm_from(tk, tex, tech, {a: v for a, v in ins.items() if v}, {'grain': round(grain * k * 2) / 2},
                           {'farmers': -round(k * (lcut + fcut), -1)}, round(poll * k), small_orgs)
             pm_file.append('\n' + blk + '\n')
-            text[tk] = f'${key}$ (Small Farms)'
+            text[tk] = TWIN_NAMES.get(key, f'${key}$ (Small Farms)')
             text[tk + '_desc'] = 'The same machines on a smaller scale: owner-farmers and tenants buy fewer of them and replace their own labor, not hired hands.'
             pmt = pmt.replace(blocks[key], add_unlock(blocks[key], std_orgs), 1)
             twins += 1

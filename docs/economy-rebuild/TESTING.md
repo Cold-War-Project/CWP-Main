@@ -71,11 +71,11 @@ Nothing left in this step; `tag MEX` can be skipped.
 
 Done 2026-11-26: the Agricultural Policy law group, the Food Security item, the Strategic Grain Reserve in the build menu. Second session: a rice farm in Odisha shows Paddy Mechanization and a millet farm in Madhya Pradesh Sorghum and Millet Mechanization; Malwa has no "Land Projects" line.
 
-Done 2026-11-26 (third session): the shortened names show (Power Tillers, Paddy Combines, Animal Traction, Precision Millet Farming). Power Tillers, Animal Traction and Small Tractors fit with "(Small Farms)"; Paddy Combines (Small Farms) touches the first input icon, and both Precision ... (Small Farms) names still run under the icons. How to name the small-farm versions is put to the user (PROGRESS, open questions).
+Done 2026-11-26 (third session): the shortened names show (Power Tillers, Paddy Combines, Animal Traction, Precision Millet Farming). Power Tillers, Animal Traction and Small Tractors fit with "(Small Farms)"; Paddy Combines (Small Farms) touches the first input icon, and both Precision ... (Small Farms) names still run under the icons. The small-farm versions now have their own short names ("Smallholder Combines" and so on; user's choice).
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(rerun)* A wheat farm's Dryland Mechanization list (any country) | Say whether "High-Powered Self-Propelled Machinery (Small Farms)" or other names run under the icons | [SHOT] |
+| *(rerun)* The rice, millet and a wheat farm's mechanization lists | The small-farm methods read "Smallholder ..." (Power Tillers, Paddy Combines, Precision, Animal Traction, Tractors, Threshers, Combines); say whether any name still runs under the icons | [SHOT] |
 
 ### Step 5. Egypt (`tag EGY`)
 
@@ -155,7 +155,7 @@ Commit tested:
 Logs attached: error.log, error.1-5.log, debug.log (...)
 
 2 USA (V21 at full staff, debug.4 run):
-4 India (Dryland Mechanization list):
+4 India (mechanization lists):
 6 USSR (decision tooltip V39):
 8 V4 count (debug.8 in December), India's food prices and Famine states:
 9 Midpoint, save file:
