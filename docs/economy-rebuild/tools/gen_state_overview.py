@@ -77,7 +77,11 @@ def main():
                               '\t\t\t\t\tblockoverride "icon" {', f'\t\t\t\t\t\ttexture = "{tex}"', '\t\t\t\t\t}',
                               '\t\t\t\t\tblockoverride "icon_size" {', '\t\t\t\t\t\tsize = { 80% 80% }', '\t\t\t\t\t}',
                               '\t\t\t\t}']))
-    rows.append(nl.join(['\t\t\tflowcontainer = {', '\t\t\t\tvisible = "[State.GetOwner.IsLocalPlayer]"',
+    # the row and its header show only when at least one button does (launch 2026-11-26: an empty header in Malwa)
+    shown = [f"GetScriptedGui('cwp_agri_proj_{key}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )" for key, _ in LAND_PROJECTS]
+    anyshown = shown[0]
+    for x in shown[1:]: anyshown = f'Or( {anyshown}, {x} )'
+    rows.append(nl.join(['\t\t\tflowcontainer = {', f'\t\t\t\tvisible = "[And( State.GetOwner.IsLocalPlayer, {anyshown} )]"',
                          '\t\t\t\tspacing = 8', '\t\t\t\tignoreinvisible = yes',
                          '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
                          '\t\t\t\t\ttext = "CWP_AGRI_UI_PROJECTS"', '\t\t\t\t\ttooltip = "CWP_AGRI_UI_PROJECTS_TT"',

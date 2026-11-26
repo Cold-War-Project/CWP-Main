@@ -282,7 +282,11 @@ def pm_from(key, tex, tech, inputs, outputs, jobs, poll, unlock_pms=None):
                     unlock_pms=unlock_pms)
 
 def needs_water(block):
-    """vanilla's required_input_goods (production_methods.md: the goods must be accessible to the building); V21"""
+    """V21 fallback (launch 2026-11-26): required_input_goods = water greyed Irrigated out where a state has no water, as
+    intended, but also at game start everywhere, because no water is on the market when the history loads: every
+    1946 Irrigated PM fell back to Rain-fed (California, Middle Egypt). The line is dropped; a farm on Irrigated
+    without water now shows a shortage instead."""
+    return block
     return re.sub(r'(\n\ttexture = "[^"]+")', r'\1\n\trequired_input_goods = water', block, count=1)
 
 # ---------------------------------------------------------------- build
@@ -767,6 +771,25 @@ def text_files(mod):
         if t2 != t: changed[path] = t2
     return changed, left
 
+SET_RE = re.compile(r'set_variable\s*=\s*(?:\{\s*name\s*=\s*)?(\w+)')
+CHG_RE = re.compile(r'change_variable\s*=\s*\{\s*name\s*=\s*(\w+)')
+
+def init_counters(out):
+    """The engine's variable checker does not count change_variable as setting a variable (launch of
+    2026-11-26: 38 'used but never set' lines). Before every change_variable on a variable that no
+    set_variable names, set it to 0 when absent, inline, so the init stays inside the same branch."""
+    txt = {k: v for k, v in out.items() if k.endswith('.txt')}
+    seen = set()
+    for v in txt.values(): seen.update(SET_RE.findall(v))
+    fixed = set()
+    def rep(m):
+        n = m.group(1)
+        if n in seen: return m.group(0)
+        fixed.add(n)
+        return f'if = {{ limit = {{ NOT = {{ has_variable = {n} }} }} set_variable = {{ name = {n} value = 0 }} }} ' + m.group(0)
+    for k, v in txt.items(): out[k] = CHG_RE.sub(rep, v)
+    print(f'counters initialised before change_variable: {len(fixed)}')
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mod', required=True); ap.add_argument('--base', default=BASE); ap.add_argument('--dry', action='store_true')
@@ -788,6 +811,7 @@ def main():
     if POLICY_ENABLED: gen_agri_policy.patch_shared(a.mod, a.dry)
     if ORG_ENABLED: gen_agri_org.patch_shared(a.mod, a.dry, gen_agri_policy.rw)
     if CLIMATE_ENABLED: gen_agri_climate.patch_shared(a.mod, a.dry, gen_agri_policy.rw)
+    init_counters(out)
     if a.dry: return
     for rel, text in out.items():
         p = os.path.join(a.mod, rel)

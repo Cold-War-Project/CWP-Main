@@ -1133,7 +1133,7 @@ cwp_agri_mega_virgin_lands_dust_decade = {{
 	cwp_agri_mega_virgin_lands_soil_shock = yes
 	every_in_list = {{
 		variable = cwp_agri_mega_virgin_lands_r_main
-		start_harvest_condition_with_params = {{ type = cwp_agri_dust_storm }}
+		start_harvest_condition_with_params = {{ type = cwp_agri_dust_storm intensity = 4 duration = 365 }}   # literals: the engine rejects omitted intensity (launch 2026-11-26); script values unverified here
 		every_scope_state = {{ add_modifier = {{ name = cwp_agri_mega_dust_decade years = {P('dust_years')} is_decaying = yes }} }}
 	}}
 }}
@@ -1398,7 +1398,7 @@ cwp_agri_mega.403 = {{
 		ig:ig_intelligentsia ?= {{ add_modifier = {{ name = cwp_agri_mega_partner_strain years = {P('strain_years')} }} }}
 		ai_chance = {{
 			base = 60
-			modifier = {{ trigger = {{ relations:scope:cwp_agri_mega_country < relations_threshold:cordial }} add = -40 }}
+			modifier = {{ trigger = {{ scope:cwp_agri_mega_country.relations:root < relations_threshold:cordial }} add = -40 }}
 		}}
 	}}
 	option = {{
@@ -1557,7 +1557,7 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
 			trigger = {{
 				custom_tooltip = {{
 					text = cwp_agri_mega_agreement_relations_tt
-					scope:target_country = {{ relations:root >= relations_threshold:neutral }}
+					scope:target_country.relations:root >= relations_threshold:neutral
 				}}
 			}}
 		}}
@@ -1570,8 +1570,8 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
 		will_break = {{ is_at_war = yes }}
 		accept_score = {{
 			value = -10
-			if = {{ limit = {{ relations:scope:actor >= relations_threshold:cordial }} add = 30 }}
-			if = {{ limit = {{ relations:scope:actor >= relations_threshold:friendly }} add = 20 }}
+			if = {{ limit = {{ scope:actor.relations:root >= relations_threshold:cordial }} add = 30 }}
+			if = {{ limit = {{ scope:actor.relations:root >= relations_threshold:friendly }} add = 20 }}
 		}}
 	}}
 }}

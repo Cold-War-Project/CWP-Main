@@ -1,4 +1,4 @@
-# Test launches: what to look for and what to send back
+﻿# Test launches: what to look for and what to send back
 
 This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md) into one test session for the person at the keyboard. Each step says what to do, what a pass looks like, and what to send back. PROGRESS.md keeps the background of each test (the V numbers); the agent writes your results into it.
 
@@ -38,6 +38,15 @@ Folder: `Documents/Paradox Interactive/Victoria 3/logs/`.
 
 The agent compares `error.log` with the last clean launches (phase 6, Launches 15 and 16). You don't need to read it yourself.
 
+## Rerun after the 2026-11-26 fixes
+
+The first session reached Egypt. Fixes since: the 1946 Irrigated methods now load (V21 fallback), the error.log lines from that launch are cured, and the Land Projects row hides when it has no buttons. On a new game, from the latest commit:
+
+1. Read `error.log` after the game has loaded: none of these lines may remain: `relations:scope`, `lens_toolbar_icons/cwp_agri_mega`, `start_harvest_condition_with_params`, any `Variable 'cwp_agri_... is used but is never set`, `08_monuments.txt` [LOG]
+2. Step 2 again from "A California wheat farm" to "Market panel", and step 5 (Egypt) [SHOT] of the California farm's methods, the Middle Egypt cotton plantation, and the water price
+3. An Indian state with no land project available (Malwa): no "Land Projects" line on its Overview tab [TELL]
+4. Then steps 3 (Mexico's law change, not yet done), 4 (the rice and millet farms only) and 6 to 10
+
 ## The session, in order
 
 ### Step 1. Lobby
@@ -57,14 +66,14 @@ Start a 1946 game as the **USA**.
 | A Kansas wheat farm (7a) | Improved Varieties buys Fertilizer 3; the groups are Cultivation / Water / Dryland Mechanization / Farm Organization / Secondary Building / Transportation; Farm Organization on Agribusiness (7e) | [SHOT] of the farm's production methods |
 | Build menu in a state with chemical plants (7a) | Fertilizer Plant listed; its Haber-Bosch method greyed out (needs Intensive Fertilizer). An existing Fertilizer Plant, if any, on Coke-Oven By-Product Ammonia | [TELL] |
 | A California wheat farm (7b) | On Irrigated | [TELL] |
-| A Kansas wheat farm's Water group (V21) | Irrigated greyed out if the state has no water source; say what its tooltip gives as the reason | [TELL] |
+| A Kansas wheat farm's Water group (V21, changed 2026-11-26) | Irrigated is no longer greyed out. Switch one farm to it, unpause a week: water shows a shortage icon (Kansas has no works). Switch it back | [TELL] |
 | A wheat farm's Secondary Building group (7b) | Double Cropping greyed out (needs Irrigated and Intensive Fertilizer); Sugar Beet and Dairy Farming greyed out on Traditional Varieties; the orchards' tooltip shows -30% grain | [TELL] |
 | A hydroelectric dam (7b) | A Reservoir Use group: Power Only, Multipurpose Reservoir | [TELL] |
 | Build menu, Irrigation Works (7b) | Shows a cap in states that have one | [TELL] |
 | Market panel (7a) | Chemicals use the dye icon | [TELL] |
 | Now `event cwp_agri_debug.5`: the USA gets Intensive Fertilizer and the megaproject technologies | – | – |
-| V22: on the California farm switch Cultivation to High-Yielding Varieties, then switch Water to Rain-fed | Say what happens to High-Yielding Varieties (stays, switches back by itself, or something else) | [TELL] |
-| V23: on an irrigated farm on High-Yielding Varieties, pick Double Cropping and hover the grain output | Whether +40% (Irrigated) and +30% (Double Cropping) show as added or multiplied | [SHOT] of the output tooltip |
+| ~~V22~~ | Done 2026-11-26: High-Yielding Varieties falls back to Traditional Varieties | – |
+| ~~V23~~ | Done 2026-11-26: added (+70%) | – |
 
 ### Step 3. Mexico (`tag MEX`)
 
@@ -77,7 +86,7 @@ Start a 1946 game as the **USA**.
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| A Bengal rice farm and a millet farm (7a) | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
+| A rice farm in Orissa and a millet farm in Central Provinces (7a; Bengal has neither) | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
 | Laws panel (7d) | An "Agricultural Policy" law group | [TELL] |
 | An Indian state's Overview tab (7d) | A "Food Security" item | [SHOT] of its tooltip |
 | Build menu (7d) | Strategic Grain Reserve | [TELL] |
