@@ -973,7 +973,7 @@ cwp_agri_land.90 = {{
         gain = f"[State.MakeScope.ScriptValue('cwp_agri_proj_{key}_gain')|0]"
         text[f'cwp_agri_proj_{key}_button_tt'] = (
             f'#T {name}#!\n{p[9]}\n\n' + (f'• Gain: #v {gain}#! units of farmland, in {p[4]} years\n' if p[5] or key == 'reclaim_scarred_land' else f'• Takes {p[4]} years\n') +
-            f'• Cost: @money!{cost} now, and @money![State.MakeScope.ScriptValue(\'cwp_agri_proj_' + key + '_upkeep\')|0] a week while the work goes on\n• {p[10]}' + (f'\n• It cannot start again in this state for {p[7]} years after it ends.' if p[7] else ''))
+            f'• Cost: @money!{cost} now, and @money![State.MakeScope.ScriptValue(\'cwp_agri_proj_' + key + '_upkeep\')|0] a week while the work goes on\n• ' + p[10] + (f'\n• It cannot start again in this state for {p[7]} years after it ends.' if p[7] else ''))
         text[f'cwp_agri_proj_{key}_cooldown_tt'] = f'{name} has not run in this state recently'
     text.update({
         'cwp_agri_proj_lead_tt': 'This state holds the largest share of the region',

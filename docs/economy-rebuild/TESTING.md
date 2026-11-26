@@ -1,155 +1,175 @@
 # Test launches: what to look for and what to send back
 
-This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md) into checklists for the person at the keyboard. Each check says what to do, what a pass looks like, and what to send back. PROGRESS.md keeps the full background of each test; this file is the practical version. When a launch is done, its result goes into PROGRESS.md (the agent does that from your reply).
+This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md) into one test session for the person at the keyboard. Each step says what to do, what a pass looks like, and what to send back. PROGRESS.md keeps the background of each test (the V numbers); the agent writes your results into it.
 
-Open launches: **17** (phase 7a), **18** (7b), **19** (7c to 7g), and four older checks that were never confirmed (**2, 5, 6, 7**). Nothing from phase 7 has been run in the game yet.
+Open: **Launch 17** (phase 7a, fertilizer and farms), **18** (7b, water and irrigation) and **19** (7c to 7g: land, food policy, farm organization, climate, megaprojects), plus the unfinished parts of two older checks (items 6 and 7). Nothing from phase 7 has been run in the game yet. All of it fits in one game, run from January 1946 to early 1948, in the order below.
 
 ## What to send back
 
-Every check is marked with the evidence it needs:
+Every step is marked with the evidence it needs:
 
 | Mark | Send | Why |
 |---|---|---|
-| **[LOG]** | The log files named in the check (see "Log files" below) | Exact numbers and error lines that a screenshot can't carry |
-| **[SHOT]** | A screenshot of the panel or tooltip named | Layout: text cut off, overlaps, wrong icons, raw `[...]` code instead of numbers |
-| **[TELL]** | One line: pass, fail, or what you saw | Things that are quick to see and need no proof (a group exists, a button greys out) |
+| **[LOG]** | The log files (see "Log files") | Exact numbers and error lines that a screenshot can't carry |
+| **[SHOT]** | A screenshot of the panel, tooltip or event named | Layout: text cut off, overlaps, wrong icons, or raw code such as `[State.Make...]` or `{p[10]}` instead of numbers and words |
+| **[TELL]** | One line: pass, fail, or what you saw | Quick visual checks that need no proof |
 
-A fail is as useful as a pass. When something fails, add a screenshot if you can, and the time in game when it happened. You don't need to work out why: the logs usually say.
+A fail is as useful as a pass. When something fails, add a screenshot if you can and the in-game date; you don't need to work out why.
 
-**Blocking tests** are marked **BLOCKING**. If one fails, part of a system doesn't work at all and needs a fallback before further work builds on it. Do those first if time is short.
+**BLOCKING** marks a test whose failure means part of a system does nothing and needs a fallback before more is built on it. If time is short, do those first.
 
-## Before every session
+## Before the session
 
-1. **Commit to test:** branch `full-economy-rebuild`, commit `b8c0d08c7` or later. It contains phases 7a to 7g, so Launches 17, 18 and 19 can all be done in one session.
-2. **Debug mode:** start the game with `-debug_mode` in the launcher's launch options (Steam: Properties > Launch Options). The console (`` ` `` key) and `event ...` commands need it.
-3. **New game:** start a new 1946 game each session; old saves predate these phases.
-4. **Console commands** used below (type them while playing a country; the events act on the country you play):
-   - `event cwp_agri_debug.1` and similar: run a debug event (writes lines to `debug.log`).
-   - `tag RUS`: switch to another country (USSR = `RUS`, India = `IND`, Egypt = `EGY`, USA = `USA`, Mexico = `MEX`).
-   - `change_law law_peasant_proprietorship`: change a law at once (with `fastenact` if it asks for enactment).
+1. **Commit:** the latest commit on branch `full-economy-rebuild` (the steps below need the debug events added with this version of the file).
+2. **Debug mode:** start the game with `-debug_mode` in the launch options (Steam: Properties > Launch Options). The console (`` ` `` key) needs it.
+3. **A new 1946 game**, not an old save.
+4. **Console commands used:**
+   - `event cwp_agri_debug.N`: a test event. Events .1, .2 and .3 write lines about every country to `debug.log`; .4, .6 and .7 change fixed regions; .5 acts on the country you play.
+   - `tag XXX`: play another country. USSR `RUS`, India `HND` (not `IND`, which is Indore), Egypt `EGY`, USA `USA`, Mexico `MEX`.
+   - Changing a law at once: first type `help change_law`. If it exists, use `fastenact` and then `change_law law_peasant_proprietorship`. If it doesn't, try `effect = { activate_law = law_type:law_peasant_proprietorship }`. Tell which command worked; neither has been tried in this game version.
 
 ## Log files
 
 Folder: `Documents/Paradox Interactive/Victoria 3/logs/`.
 
-- **`error.log` and `error.1.log` to `error.5.log`: send these after every session.** The game rotates `error.log` at about 512 KB and keeps five old copies, so a noisy start can push the load-time lines into the `.1`-`.5` files. Send all of them; the oldest has the load errors.
-- **`debug.log` (and `debug.1.log` to `debug.5.log` if they exist):** send when a check says [LOG] debug. The debug events write lines starting with `CWP_AGRI`.
-- Copy the files before you start the game again: a new launch overwrites them.
-- The game doesn't need to close cleanly; copy the logs while it runs if you like.
+- **`error.log` and `error.1.log` to `error.5.log`: send all of them at the end.** The game moves `error.log` into `error.1.log` at about 512 KB and keeps five old copies. If `error.5.log` exists, the start was so noisy that the earliest lines may be lost: say so.
+- **`debug.log`** (and `debug.1.log` to `debug.5.log` if they exist): send them too; the test events write lines starting with `CWP_AGRI`.
+- Copy the files before starting the game again: a new launch overwrites them. Copying while the game runs is fine.
 
-What the agent looks for in `error.log`: new lines over the last clean baseline (phase 7b). In particular any line naming `cwp_agri`, `fertilizer`, `water`, `irrigat`, `_org_`, `small_farm`, `dust_storm`, `game_rules`, `harvest_condition`, or saying a variable is "used but never set" / "set but never used". You don't need to read the log yourself.
+The agent compares `error.log` with the last clean launches (phase 6, Launches 15 and 16). You don't need to read it yourself.
 
-## Launch 19: phases 7c to 7g (land, food policy, farm organization, climate, megaprojects)
+## The session, in order
 
-The newest work and the most unknowns. Do this first if you only have time for one.
+### Step 1. Lobby
 
-### 19.1 Lobby
-
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| Game Rules in the lobby (V35) | A rule "Extreme Megaprojects", set to Allowed by default | [SHOT] of the rule, or [TELL] |
+| Open Game Rules (V35) | A rule "Extreme Megaprojects", set to Allowed | [SHOT] |
 
-### 19.2 Climate and harvest conditions (7f) **BLOCKING (V4)**
+Start a 1946 game as the **USA**.
 
-V4 asks whether harvest-condition chances can read a value stored on a region. If they can't, irrigation, shelterbelts, soil and polders don't change drought or flood odds at all, and the dust-storm risk ignores soil.
+### Step 2. 1 to 2 January 1946, as the USA
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| Play any country. In January 1946, console `event cwp_agri_debug.4`, then play on to about April 1946 | A drought starts in at least one of Rajputana, Gujarat, Malwa (India), Kordofan or Darfur within a few weeks. Those regions' drought chance is now about 300 times normal; elsewhere droughts stay rare | [TELL] which of the five regions got a drought and when (or "none by April"); [SHOT] of the harvest-conditions map mode in April |
-| Console `event cwp_agri_climate.91` four times, then `event cwp_agri_climate.90`; play to 1 January 1947 | A "Changing Climate" toast; a dry region (Sahel, Middle East, India) shows the Climate Stress state trait; a state's Climate item in the overview reads a countdown of 5 years | [TELL]; [SHOT] of one state's Climate item tooltip; [LOG] debug (a `CWP_AGRI_CLIMATE` line) |
+| Unpause to 2 January, then `event cwp_agri_debug.2` (V33) | `CWP_AGRI_ORG` lines in debug.log (checked from the log) | [LOG] |
+| `event cwp_agri_debug.4` (V4, **BLOCKING**). Raises the drought chance about 300 times in Rajputana, Gujarat and Malwa (India) and Kordofan and Darfur (Sudan). The result is read in step 7 | – | – |
+| A Kansas wheat farm (7a) | Improved Varieties buys Fertilizer 3; the groups are Cultivation / Water / Dryland Mechanization / Farm Organization / Secondary Building / Transportation; Farm Organization on Agribusiness (7e) | [SHOT] of the farm's production methods |
+| Build menu in a state with chemical plants (7a) | Fertilizer Plant listed; its Haber-Bosch method greyed out (needs Intensive Fertilizer). An existing Fertilizer Plant, if any, on Coke-Oven By-Product Ammonia | [TELL] |
+| A California wheat farm (7b) | On Irrigated | [TELL] |
+| A Kansas wheat farm's Water group (V21) | Irrigated greyed out if the state has no water source; say what its tooltip gives as the reason | [TELL] |
+| A wheat farm's Secondary Building group (7b) | Double Cropping greyed out (needs Irrigated and Intensive Fertilizer); Sugar Beet and Dairy Farming greyed out on Traditional Varieties; the orchards' tooltip shows -30% grain | [TELL] |
+| A hydroelectric dam (7b) | A Reservoir Use group: Power Only, Multipurpose Reservoir | [TELL] |
+| Build menu, Irrigation Works (7b) | Shows a cap in states that have one | [TELL] |
+| Market panel (7a) | Chemicals use the dye icon | [TELL] |
+| Now `event cwp_agri_debug.5`: the USA gets Intensive Fertilizer and the megaproject technologies | – | – |
+| V22: on the California farm switch Cultivation to High-Yielding Varieties, then switch Water to Rain-fed | Say what happens to High-Yielding Varieties (stays, switches back by itself, or something else) | [TELL] |
+| V23: on an irrigated farm on High-Yielding Varieties, pick Double Cropping and hover the grain output | Whether +40% (Irrigated) and +30% (Double Cropping) show as added or multiplied | [SHOT] of the output tooltip |
 
-### 19.3 Land and soil (7c), as the USSR (`tag RUS`)
+### Step 3. Mexico (`tag MEX`)
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| Open a Kazakh steppe state (Akmolinsk), Overview tab | A "Land and Soil" item (soil health, land potential, warnings) and a row of land project buttons | [SHOT] of the item's tooltip and the button row |
-| Hover "Plow the Steppe" | Tooltip shows the cost, the duration and the weekly upkeep | [SHOT] of the tooltip |
-| Press it | Treasury falls by the cost; Budget > Government Expenses shows a "Land Projects" line | [TELL] |
-| A Sahel state (e.g. Niger) | State traits include "Worn Soils" (V26: traits added by script show) | [TELL] |
+| A Mexican farm (7e) | Farm Organization on Tenant Farms; if it is mechanized, its mechanization PM is a small-farm version, named "... (Small Farms)" | [TELL] |
+| Change the law to Peasant Proprietorship (see "Before the session"), unpause a day | Farms switch to Smallholdings; the country gets the "Land Redistribution" modifier | [TELL] which command you used |
 
-### 19.4 Farm organization (7e)
+### Step 4. India (`tag HND`)
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| On 1946.1.2, console `event cwp_agri_debug.2` (V33) | `CWP_AGRI_ORG` lines in debug.log, one per country | [LOG] debug |
-| A Kansas wheat farm (USA); a Mexican farm; a Soviet farm | Farm Organization group shows Agribusiness / Tenant Farms (with a small-farm mechanization PM if mechanized) / Collective Farms | [SHOT] of one farm's production methods; [TELL] for the other two |
-| As the USSR: console `change_law law_peasant_proprietorship`, unpause one day (V32) | Farms switch to Smallholdings; mechanized farms keep their machinery step, in its small-farm version (not back to Manual Harvesting); the country gets a "Land Redistribution" modifier | [SHOT] of one mechanized Soviet farm before and after; [TELL] what the mechanization group shows |
+| A Bengal rice farm and a millet farm (7a) | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
+| Laws panel (7d) | An "Agricultural Policy" law group | [TELL] |
+| An Indian state's Overview tab (7d) | A "Food Security" item | [SHOT] of its tooltip |
+| Build menu (7d) | Strategic Grain Reserve | [TELL] |
 
-### 19.5 Food policy (7d), as India (`tag IND`)
+### Step 5. Egypt (`tag EGY`)
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| Laws panel | An "Agricultural Policy" law group | [TELL] |
-| An Indian state's Overview | A Food Security item (the state's food stage) | [SHOT] of its tooltip |
-| Build menu | Strategic Grain Reserve building | [TELL] |
-| After a drought in India (19.2 gives you one) | A state shows Food Stress or Food Crisis | [TELL] which state and stage |
+| Middle Egypt, a cotton plantation (7b) | A Water group on Irrigated, buying water with no shortage icon | [SHOT] of the plantation panel |
+| Middle Egypt's Irrigation Works (7b) | Gravity Canal Irrigation and Drainage Channels | [SHOT] of the works panel |
+| Middle Egypt's market, water line (7b) | Price near 15, with an icon | [SHOT] |
+| Laws: under Worker Protections or Regulatory Bodies (if Egypt has neither, skip) | The works' No Drainage method greyed out | [TELL] |
 
-### 19.6 Megaprojects (7g), as the USSR
+### Step 6. The USSR (`tag RUS`), still early 1946
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| Open Decisions before and after console `event cwp_agri_debug.5` (it gives the megaproject technologies and 50M money) | "Launch the Virgin Lands Campaign" and "Launch the Great Plan for the Transformation of Nature" are listed from the start; after the event Virgin Lands can be taken (it needs Agricultural Mechanization) | [TELL] |
-| Hover the Virgin Lands decision (V39) | The tooltip shows numbers (stage years, odds in %, cost), not raw text in square brackets | [SHOT] of the tooltip |
-| Take the decision (V37) | Treasury falls; the Land Projects expense rises; a journal entry with a "Stage Progress" bar | [SHOT] of the journal entry |
-| Hover "Commit the Next Stage" (after stage 1 ends) | Cost, weekly upkeep and odds as numbers | [SHOT] of the tooltip |
-| Console `event cwp_agri_debug.3` (V36) | A `CWP_AGRI_MEGA_ROLL` line with a number from 0 to 100, and a `CWP_AGRI_MEGA` line for the USSR | [LOG] debug |
-| Play on to the stage's midpoint (about a year) | A toast "Megaproject on schedule", or an event (cost overrun, delay or a setback) with two or three choices | [TELL] which; [SHOT] of the event if one fires |
-| Save, reload, unpause (V37) | The journal entry and its bar come back unchanged | [TELL] |
-| Optional, as Egypt (`tag EGY`, then `event cwp_agri_debug.5`): the Qattara project, after its second stage (V38) | Matruh shows a hydroelectric cap in the build menu | [TELL] |
+| A Soviet wheat farm (7e) | Farm Organization on Collective Farms; note its mechanization method | [TELL] |
+| Akmolinsk, Overview tab (7c) | A "Land and Soil" item and a row of land project buttons | [SHOT] of the item's tooltip and the buttons |
+| Hover "Plow the Steppe" (7c) | Cost now, weekly upkeep and duration, all as numbers and words (no `{p[10]}` or other raw code) | [SHOT] of the tooltip |
+| Press it | Treasury falls; Budget > Government Expenses shows "Land Projects" | [TELL] |
+| A Sahel state, e.g. Niger (7c, V26) | State traits include "Worn Soils" | [TELL] |
+| Change the law to Peasant Proprietorship, unpause a day (V32) | Farms switch to Smallholdings; mechanized farms keep their machinery step in its "(Small Farms)" version, not Manual Harvesting; the country gets "Farm Decollectivization" | [SHOT] of one mechanized farm before and after |
+| Open Decisions (7g) | "Launch the Virgin Lands Campaign" and "Launch the Great Plan for the Transformation of Nature" listed | [TELL] |
+| Hover the Virgin Lands decision (V39) | Stage years, odds in % and cost as numbers. If it is greyed out, say why (it needs positive net income); `event cwp_agri_debug.5` gives 50M if money is short | [SHOT] of the tooltip |
+| Take it (V37) | Treasury falls; Land Projects expense rises; a journal entry with a "Stage Progress" bar | [SHOT] of the journal entry |
+| `event cwp_agri_debug.3` (V36) | A `CWP_AGRI_MEGA_ROLL` line with a number 0 to 100, and a `CWP_AGRI_MEGA` line for the USSR (checked from the log) | [LOG] |
+| `event cwp_agri_climate.91` four times (adds 1 °C of warming at the next yearly pass) | – | – |
+| V24: note Kansas's arable land and farm levels (state panel), `event cwp_agri_debug.6` (Kansas -30 arable), check again after a week | Say what happened to farms above the new limit: they stay, shrink, or an error | [TELL] the numbers before and after |
+| V25: note the arable land of both states in Upper Andalusia (Spain, and British Gibraltar), `event cwp_agri_debug.7` (+10 to the region), check again | Say how the +10 is shared between the two states | [TELL] the numbers before and after |
 
-## Launch 18: phase 7b (water and irrigation)
+### Step 7. April 1946 (V4 result)
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| As Egypt, Middle Egypt: a cotton plantation | A Water group on "Irrigated", buying water with no shortage icon | [SHOT] of the plantation panel |
-| Middle Egypt's buildings | Irrigation Works (Gravity Canal Irrigation, Drainage Channels) | [SHOT] of the works panel |
-| Middle Egypt's market, water line | Price near 15, an icon shown | [SHOT] |
-| As the USA, a California wheat farm | Groups Cultivation / Water / Dryland Mechanization / Secondary / Farm Organization / Transportation; on Irrigated | [TELL] |
-| A Kansas wheat farm on Rain-fed (V21) | High-Yielding Varieties greyed out; Irrigated greyed out where the state has no water | [TELL] whether Irrigated is greyed out |
-| The Secondary group on a wheat farm | Double Cropping greyed out (needs Irrigated and Intensive Fertilizer); Sugar Beet and Dairy Farming greyed out on Traditional Varieties | [TELL] |
-| A hydroelectric dam | A Reservoir Use group (Power Only, Multipurpose Reservoir) | [TELL] |
-| V22: a California farm on High-Yielding Varieties, switch Water to Rain-fed | What happens to High-Yielding Varieties (stays, switches back, or something else) | [TELL] |
-| V23: a farm on Irrigated plus Double Cropping, hover the grain output | Whether the tooltip shows +40% and +30% added, or multiplied | [SHOT] of the output tooltip |
-| After a month, `event cwp_agri_debug.1` | `CWP_AGRI` lines with water supply and demand | [LOG] debug |
+| Harvest conditions map mode (V4, **BLOCKING**) | A drought in at least one of Rajputana, Gujarat, Malwa, Kordofan or Darfur. Elsewhere droughts stay rare | [TELL] which regions and when, or "none by April"; [SHOT] of the map mode |
 
-## Launch 17: phase 7a (fertilizer and farms)
+### Step 8. 1 January 1947: climate (switch to India first: `tag HND` in December 1946)
 
-| Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
 |---|---|---|
-| As the USA, a Kansas wheat farm | Improved Varieties buys Fertilizer 3 | [SHOT] of the farm panel |
-| As India, a Bengal rice farm and a millet farm | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
-| A US or Swedish state with chemical plants | A Fertilizer Plant on Coke-Oven By-Product Ammonia; in the build menu, Haber-Bosch greyed out without Intensive Fertilizer | [TELL] |
-| Market after a month | Fertilizer and chemicals within about 30% of their base prices (35 and 30); no fertilizer shortage icon on US, UK or Indian farms | [TELL] the two prices |
-| `event cwp_agri_debug.1` | `CWP_AGRI` lines per country | [LOG] debug |
+| Watch the turn of the year (7f) | A "Global Warming" message; a "Changing Climate" toast; a popup event "A Drying Climate" with three or four choices | [SHOT] of the popup |
+| An Indian state's Climate item (7f) | The item shows the warming in °C; its tooltip says the next change comes in 5 years | [SHOT] of the tooltip |
+| A dry Indian region, e.g. Rajputana (7f) | State trait "Climate Stress" | [TELL] |
+| `event cwp_agri_climate.90` | A `CWP_AGRI_CLIMATE` line with W about 1.0 (checked from the log) | [LOG] |
+| Any Indian state's Food Security item (7d) | If grain or grocery prices stayed at least 20% above base for three months, "Food Stress" (a drought then makes it "Food Crisis"). "Normal" is also a valid result | [TELL] what it shows |
 
-## Older checks never confirmed
+Then `tag RUS` again before February 1947.
 
-These come from phase 1. They may already work (later launches loaded cleanly); a quick look is enough.
+### Step 9. 1947: the Virgin Lands midpoint (as the USSR)
 
-| Item | Check | Pass looks like | Send |
+| Do | Pass looks like | Send |
+|---|---|---|
+| Play to about a year after the decision (stage 1 lasts 2 years) | A toast "Megaproject on schedule", or an event: cost overrun or delay with three or two choices, or a setback "Early Dust Storms" | [TELL] which; [SHOT] of the event if one fires |
+| Save, load the save, unpause (V37) | The journal entry and its bar come back as they were | [TELL] |
+
+### Step 10. Early 1948: the end of stage 1
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Play to the end of stage 1 (about 2 years after the decision) | Toasts "Megaproject stage finished" and Frontier Settlement modifiers on the campaign's steppe states | [TELL] |
+| Hover "Commit the Next Stage" in the journal entry | Stage, cost now, weekly cost and odds as numbers | [SHOT] of the tooltip |
+| Optional: commit it | Treasury falls, the bar restarts | [TELL] |
+
+Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
+
+## Optional, long runs
+
+| Item | Do | Pass looks like | Send |
 |---|---|---|---|
-| 2 (V8b) | South Africa, Witwatersrand precious metals mine: switch between Bullion for Reserves and Refined Metals for Market | Bullion outputs gold only; Market outputs precious metals only | [TELL] |
-| 5 | A precious metals mine (six groups) and a ferro-alloy mine (five) | The groups show as a row of four and a second row, none hidden behind the bars | [SHOT] of the mine panel |
-| 6 | As Chile or South Africa, the Geological Surveys journal entry | States listed with an icon button per mine type; the tooltip shows the cost; pressing charges the treasury and the state leaves the list | [SHOT] of the widget |
-| 7 | Deposit growth: a mine at its cap over some years | A toast "New ... deposits" in some years | [TELL] |
+| 7g, V38 (Qattara) | As Egypt: the Qattara decision (needs Bucket-Wheel Excavators: `event cwp_agri_debug.5`), then play through two stages (14 years, or 6 with the nuclear option, which needs our own bomb) | Matruh shows a hydroelectric cap in the build menu | [TELL] |
+| 7g, the second Virgin Lands stage | Commit stage 2 and play its 3 years | New farmland in steppe regions (toasts "New farmland") | [TELL] |
+| Item 7 (deposit growth) | With `fastbuild`, build a mine up to its state's cap; play or observe some years | A toast "New ... deposits" in some years | [TELL] |
+| Item 6, the rest (Geological Surveys) | As Chile or South Africa with little money: a survey button | Greyed out when reserves are short; a year after a survey, possibly a "New ... deposits" toast | [TELL] |
 
 ## Reply template
 
-Paste and fill in; leave out what you didn't get to.
-
 ```
-Commit tested: b8c0d08c7 (or the hash shown in git)
+Commit tested:
 Logs attached: error.log, error.1-5.log, debug.log (...)
+Law command that worked:
 
-19.1 Lobby: pass / fail: ...
-19.2 V4 droughts: region(s) and date, or none by April: ...
-19.2 climate steps: ...
-19.3 land: ...
-19.4 farm organization (V32, V33): ...
-19.5 food policy: ...
-19.6 megaprojects (V36, V37, V39, V38): ...
-18: ...
-17: ...
-Older (2, 5, 6, 7): ...
-Anything else odd: ...
+1 Lobby:
+2 USA (Kansas farm, fertilizer plant, California, V21, Secondary, dam, works cap, chemicals icon, V22, V23):
+3 Mexico:
+4 India:
+5 Egypt:
+6 USSR (farm, Land and Soil, Plow the Steppe, Worn Soils, V32, decisions, V39, V37, V24, V25):
+7 V4 droughts (regions and dates, or none by April):
+8 Climate, Food Security:
+9 Midpoint, save and reload:
+10 End of stage 1, next-stage tooltip:
+Optional:
+Anything else odd:
 ```

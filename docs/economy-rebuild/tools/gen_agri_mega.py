@@ -920,7 +920,14 @@ je_{v} = {{
         f'\t\t\tdebug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];{parts}"\n\t\t}}\n\t}}\n}}\n')
     # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
     v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
-    gates = sorted({t for m in MEGA for t in m[4]} | {'civil_nuclear_power'})
+    gates = sorted({t for m in MEGA for t in m[4]} | {'civil_nuclear_power', 'intensive_fertilizer'})   # Intensive Fertilizer: the 7b tests V22, V23
+    out['events/cwp_agri_debug_events.txt'] += (
+        '\n# Console: event cwp_agri_debug.6 (V24): Kansas loses 30 arable land; see what happens to farms above the new limit\n'
+        'cwp_agri_debug.6 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        '\t\ts:STATE_KANSAS = { add_arable_land = -30 }\n\t\tdebug_log = "CWP_AGRI_V24;Kansas arable -30"\n\t}\n}\n'
+        '\n# Console: event cwp_agri_debug.7 (V25): Upper Andalusia (Spain and British Gibraltar) gains 10 arable land; compare both states\n'
+        'cwp_agri_debug.7 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        '\t\ts:STATE_UPPER_ANDALUSIA = { add_arable_land = 10 }\n\t\tdebug_log = "CWP_AGRI_V25;Upper Andalusia arable +10"\n\t}\n}\n')
     out['events/cwp_agri_debug_events.txt'] += (
         '\n# Console: event cwp_agri_debug.4 (V4 test). The drought factor x300 in five dry regions (base chance 0.0025 becomes 0.75):\n'
         '# if harvest chances read region variables, droughts start there within weeks. The yearly climate pass resets it on 1 January\n'
