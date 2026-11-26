@@ -72,10 +72,11 @@ Done 2026-11-26: the Agricultural Policy law group, the Food Security item, the 
 | Do | Pass looks like | Send |
 |---|---|---|
 | *(new)* The Odisha rice farm: open the Paddy Mechanization list; the Madhya Pradesh millet farm: the Sorghum and Millet Mechanization list | Names read Power Tillers, Paddy Combines, Animal Traction, Precision Millet Farming, each also "(Small Farms)"; say which names still run under the icons (the Precision ones may) | [SHOT] of both lists |
+| *(new)* A wheat farm's Dryland Mechanization list (any country) | Say whether "High-Powered Self-Propelled Machinery (Small Farms)" or other names run under the icons | [SHOT] |
 
 ### Step 5. Egypt (`tag EGY`)
 
-Done 2026-11-26: Middle Egypt's Irrigation Works on Gravity Canal Irrigation and Drainage Channels. Second session: water in Middle Egypt sells at 14.1 (-5%); the works produce 80, sugar plantations buy 62.5 and cotton plantations 12.1, so the 1946 Irrigated plantations now buy water. The No Drainage check could not run (Egypt has No Workers' Rights) and moves to step 6.
+Done 2026-11-26: Middle Egypt's Irrigation Works on Gravity Canal Irrigation and Drainage Channels. Second session: water in Middle Egypt sells at 14.1 (-5%); the works produce 80, sugar plantations buy 62.5 and cotton plantations 12.1, so the 1946 Irrigated plantations now buy water (read from the market panel; the plantation panel screenshot was not among the files received). The No Drainage check could not run (Egypt has No Workers' Rights) and moves to step 6.
 
 Nothing left in this step; `tag EGY` can be skipped.
 
@@ -85,12 +86,12 @@ Done 2026-11-26 (second session): a Soviet wheat farm on Collective Farms with E
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(new, moved from step 5)* A Soviet Irrigation Works (Central Asia, e.g. Uzbekistan), its Drainage list (the USSR has Worker Protections) | No Drainage greyed out | [TELL] |
+| *(new, moved from step 5)* A Soviet Irrigation Works (Tajikistan, Azerbaijan or Armenia hold the 1946 ones), its Drainage list (the USSR has Worker Protections) | No Drainage greyed out | [TELL] |
 | *(rerun)* Hover "Plow the Steppe" in Akmolinsk | Cost now shown short (about 170K), weekly upkeep as before | [TELL] |
-| *(rerun)* Press it; note how many land project buttons you have pressed in this game so far | Budget > Government Expenses shows "Land Projects" | [TELL] the line's amount |
+| *(rerun)* Press it | Budget > Government Expenses shows "Land Projects" | [TELL] the line's amount |
 | *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers. If it is greyed out, say why (it needs positive net income); `event cwp_agri_debug.5` gives 50M if money is short | [SHOT] of the tooltip |
 | *(rerun)* Take it (V37) | Treasury falls; the journal entry's outcome lines read "The project's weekly upkeep ends", not "loses / gets Land Projects" | [SHOT] of the journal entry |
-| *(new)* `event cwp_agri_debug.3` right after taking it | A `CWP_AGRI_UPKEEP` line for the USSR: `total` is the Land Projects expense, `mega` the megaprojects' part; the rest is state land projects (checked from the log) | [LOG] |
+| *(new)* `event cwp_agri_debug.3` right after taking it | A `CWP_AGRI_UPKEEP` line for the USSR: `total` is the Land Projects expense, `mega` the megaprojects' part, `land_projects` how many state land projects run (the AI may have started some before you tagged in) (checked from the log) | [LOG] |
 | `event cwp_agri_climate.91` four times (adds 1 °C of warming at the next yearly pass) | – | – |
 | *(rerun)* V24: note Kansas's arable land (Information tab, tooltip) and its farm levels, `event cwp_agri_debug.6` (now Kansas -200 arable: 230 -> 30, below the 37 its buildings use), check again after a week | Say what happened to the farms: they stay, shrink, or an error | [TELL] the numbers before and after |
 
@@ -108,7 +109,7 @@ Done 2026-11-26 (second session), on 1947.1.2: the "Global Warming" message, a "
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(rerun)* Rajasthan's Climate tooltip | Adaptations line reads "0 of 3"; fuel share with one decimal (India's share is small) | [TELL] |
+| *(rerun)* Rajasthan's Climate tooltip | Adaptations line reads "0 of 4"; fuel share with one decimal. If it still reads 0.0%, say so (it may be a calculation fault, not rounding) | [TELL] |
 | *(new)* Food Security in an Indian state outside the drought (e.g. Bihar or Madras) | "Normal", "Food Stress" or "Food Crisis"; say which, and whether any state other than the drought's shows "Famine" | [TELL] |
 | *(new)* After the turn of the year, copy `error.log` and its numbered copies | None of these lines: `cwp_agri_food_values.txt` (Wrong scope ... interest_group), `Variable not of the 'value' scope type`, `Failed to fetch variable for 'cwp_agri_grain_stock'` | [LOG] |
 

@@ -921,7 +921,9 @@ je_{v} = {{
         # the weekly Land Projects expense split into megaprojects and state land projects (launch 2026-11-26:
         # 26,025.6 a week shown, about 22,180 expected from one Plow the Steppe and Virgin Lands stage 1)
         "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
-        ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]\"\n"
+        ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]"
+        # state land projects running, the player's and any the AI started before the player tagged in (review)
+        ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]\"\n"
         '\t\t}\n\t}\n}\n')
     # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
     v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
