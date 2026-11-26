@@ -62,6 +62,7 @@ WATER_ENABLED = True    # 7b: adds the Water PMG and the irrigation requirement 
 POLICY_ENABLED = True   # 7d: Agricultural Policy laws, Strategic Grain Reserve, food security (gen_agri_policy.py)
 LAND_ENABLED = True     # 7c: land potential, soil, land loss, land projects (gen_agri_land.py)
 CLIMATE_ENABLED = True  # 7f: emissions, warming, harvest-condition factors, climate land shifts (gen_agri_climate.py)
+MEGA_ENABLED = False    # 7g: megaprojects and the extreme-megaprojects rule (gen_agri_mega.py)
 ORG_ENABLED = True      # 7e: Farm Organization PMG, small-farm mechanization, transition shocks (gen_agri_org.py)
 MOD_ROOT = '.'          # set by main(): the employment check reads the plantation PMG file
 ORG_PMS = {}            # 7e: the Farm Organisation PMG, joined into the employment check
@@ -393,6 +394,7 @@ def build(mod, base):
     if ORG_ENABLED and '_small_farm' not in gen_agri_land.MECH_SUFFIXES: gen_agri_land.MECH_SUFFIXES.append('_small_farm')   # 7e twins wear virgin land too
     if LAND_ENABLED:
         gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
+    gen_agri_climate.GREEN_WALL = MEGA_ENABLED   # 7g sets the Great Green Wall adaptation
     if CLIMATE_ENABLED:
         gen_agri_climate.build(out, NEW_TEXT, PARAMS, mod, lambda m: gen_agri_land.load_map(m)[0])
     if ORG_ENABLED:

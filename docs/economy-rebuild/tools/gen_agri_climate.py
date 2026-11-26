@@ -49,15 +49,19 @@ PARAMS = {
     'climate_restore_rate': (0.005, 'share of 1946 land returned a year once adaptations cover a loss [default]'),
     'climate_adaptation_cut': (0.25, 'share of the climate loss each adaptation removes (FP 36.3)'),
     'climate_drought_tolerant_share': (0.5, 'drought-tolerant crops count as an adaptation from this share of grain farm levels (spec 6.3: majority)'),
-    'soil_harvest_mult': (1.25, 'drought and dust-storm chance on Degraded or Exhausted soils (FP 31.3)'),
+    'soil_harvest_mult': (1.25, 'drought chance on Degraded or Exhausted soils (FP 31.3; dust storms use their own soil bands)'),
     'shelterbelt_harvest_mult': (0.7, 'drought and dust-storm chance with shelterbelts (FP 30.3)'),
     'polder_flood_mult': (2, 'flood chance on polder land without drainage, scaled by the polder share [default]'),
-    'dust_base_chance': (0.003, 'base dust-storm chance on the open steppe'),
-    'dust_virgin_mult': (2, 'dust-storm chance on recently ploughed virgin land'),
+    'climate_programme_years': (10, 'years of the drought-tolerant crop programme (event option) [default]'),
+    'climate_programme_weekly_cost': (500, 'its weekly cost [default]'),
+    'dust_base_chance': (0.002, 'base dust-storm chance on the open steppe'),
+    'dust_virgin_mult': (2, 'dust-storm chance on recently plowed virgin land'),
     'dust_soil_loss': (1, 'soil points lost in a year after a dust storm'),
     'hc_factor_max': (4, 'largest regional harvest-chance factor'),
     'climate_event_cooldown_years': (10, 'years between two climate events for one country'),
 }
+
+GREEN_WALL = False   # set by gen_agri when MEGA_ENABLED (7g sets cwp_agri_great_green_wall); review M2
 
 def P(n): return f'cwp_agri_param_{n}'
 
@@ -178,8 +182,7 @@ cwp_agri_climate_adaptations = {{
 		add = 1
 	}}
 	if = {{ limit = {{ has_variable = cwp_agri_shelterbelts }} add = 1 }}
-	if = {{ limit = {{ has_variable = cwp_agri_great_green_wall }} add = 1 }}
-}}
+{'	if = {{ limit = {{ has_variable = cwp_agri_great_green_wall }} add = 1 }}' + chr(10) if GREEN_WALL else ''}}}
 cwp_agri_climate_steps_active_value = {{
 	value = 0
 	if = {{ limit = {{ has_variable = cwp_agri_climate_steps_active }} value = var:cwp_agri_climate_steps_active }}
@@ -263,7 +266,7 @@ cwp_agri_climate_announce = {{
 	change_variable = {{ name = cwp_agri_climate_steps_announced add = 1 }}
 	if = {{
 		limit = {{ NOT = {{ has_variable = cwp_agri_warn_climate }} }}
-		set_variable = {{ name = cwp_agri_warn_climate value = {P('climate_warn_years')} }}
+		set_variable = {{ name = cwp_agri_warn_climate value = {{ value = {P('climate_warn_years')} add = 1 }} }}   # the region pass of the same year counts one off
 	}}
 	if = {{
 		limit = {{ var:cwp_agri_climate_zone < 0 NOT = {{ has_variable = cwp_agri_climate_stress }} }}
@@ -330,7 +333,7 @@ cwp_agri_climate_region_yearly = {{
 		}}
 		else_if = {{
 			limit = {{ cwp_agri_climate_loss_room < 0 has_variable = cwp_agri_land_lost_climate }}
-			set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = cwp_agri_land_1946 multiply = {P('climate_restore_rate')} ceiling = yes }} }}
+			set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = cwp_agri_land_1946 multiply = {P('climate_restore_rate')} ceiling = yes max = {{ value = cwp_agri_climate_loss_room multiply = -1 ceiling = yes }} }} }}
 			cwp_agri_restore_land_climate = yes
 		}}
 	}}
@@ -365,14 +368,14 @@ cwp_agri_climate_step = {
     W = "[GetGlobalVariable('cwp_agri_warming').GetValue|2]"
     text.update({
         'state_trait_cwp_agri_climate_stress': 'Climate Stress',
-        'state_trait_cwp_agri_climate_stress_desc': 'Rising temperatures from the world\'s burning of coal, oil and gas are drying this region\'s farmland. For each 0.25 °C of warming, about 2% of its 1946 farmland goes out of use, five years after the warning. Each adaptation present cuts the loss by a quarter: Irrigation Works, mostly drought-tolerant crops, shelterbelts and the Great Green Wall.',
+        'state_trait_cwp_agri_climate_stress_desc': 'Rising temperatures from the world\'s burning of coal, oil and gas are drying this region\'s farmland. For each 0.25 °C of warming, about 2% of its 1946 farmland goes out of use, five years after the warning. Each adaptation present cuts the loss by a quarter: Irrigation Works, mostly drought-tolerant crops, shelterbelts' + (' and the Great Green Wall.' if GREEN_WALL else '.') + '',
         'state_trait_cwp_agri_longer_growing_season': 'Longer Growing Seasons',
         'state_trait_cwp_agri_longer_growing_season_desc': 'Warming lengthens the growing season here: about 2% more farmland for each 0.25 °C, five years after each step.',
         'notification_cwp_agri_climate_step_name': 'Global Warming',
-        'notification_cwp_agri_climate_step_desc': f'The world has warmed by {W} °C since 1946. Dry regions will lose farmland in five years; cold northern regions will gain some.',
-        'notification_cwp_agri_warn_climate_name': 'Climate Stress',
-        'notification_cwp_agri_warn_climate_desc': f'Warming will change the farmland of {S} in five years.',
-        'notification_cwp_agri_land_lost_climate_name': 'Farmland Lost to Drought',
+        'notification_cwp_agri_climate_step_desc': f'The world has warmed by {W} °C since 1946. Dry regions will lose farmland in five years, or five years after a change already under way; cold northern regions will gain some.',
+        'notification_cwp_agri_warn_climate_name': 'Changing Climate',
+        'notification_cwp_agri_warn_climate_desc': f'Warming will change the farmland of {S} in five years, or five years after a change already under way.',
+        'notification_cwp_agri_land_lost_climate_name': 'Farmland Lost to a Drying Climate',
         'notification_cwp_agri_land_lost_climate_desc': f'A warmer, drier climate has put farmland in {S} out of use. Adaptations in the region bring some of it back.',
         'cwp_agri_climate.1.t': 'A Drying Climate',
         'cwp_agri_climate.1.d': f'Our scientists warn that the warming of the world, now {W} °C since 1946, will dry the farmland of {S}. In five years the first fields will go out of use.',
@@ -380,14 +383,19 @@ cwp_agri_climate_step = {
         'cwp_agri_climate.1.a': 'Build Irrigation Works there',
         'cwp_agri_climate.1.b': 'Plant shelterbelts',
         'cwp_agri_climate.1.c': 'Leave it to the farmers',
+        'cwp_agri_climate.1.e': 'Promote drought-tolerant crops',
+        'cwp_agri_drought_tolerant_programme': 'Drought-Tolerant Crop Programme',
+        'cwp_agri_drought_tolerant_programme_desc': 'Extension workers hand out millet and sorghum seed and teach dry farming.',
+        'cwp_agri_climate_programme_cost': 'Crop Programme Costs',
+        'cwp_agri_climate_programme_cost_desc': 'The running cost of our drought-tolerant crop programmes.',
         'cwp_agri_dust_storm': 'Dust Storms',
-        'cwp_agri_dust_storm_desc': 'Strong winds lift the dry, ploughed topsoil of the steppe. Shelterbelts and conservation farming lower the risk; the soil is worse for it afterwards.',
+        'cwp_agri_dust_storm_desc': 'Strong winds lift the dry, plowed topsoil of the steppe. Shelterbelts and conservation farming lower the risk; the soil is worse for it afterwards.',
         'CWP_AGRI_UI_CLIMATE': f"#v Climate#!\n+{W} °C since 1946",
         'CWP_AGRI_UI_CLIMATE_TT': (f"#header Climate#!\n\n• Warming since 1946: #v +{W} °C#!\n"
                                    "• Our share of the world's fuel burning: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_share')|%0]#!\n"
                                    "• Drought risk here: #v x[State.MakeScope.ScriptValue('cwp_agri_ui_climate_drought')|2]#! (irrigation, soil and shelterbelts)\n"
                                    "• Climate zone: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_zone')|0]#! (-1 drying, 1 longer seasons, 0 neither); next change in #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_climate')|0]#! years\n"
-                                   "• Adaptations: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_adaptations')|0]#! of 4; farmland lost #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_lost')|0]#!, gained #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_gained')|0]#!\n\n"
+                                   "• Adaptations: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_adaptations')|0]#! of ' + ('4' if GREEN_WALL else '3') + '; farmland lost #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_lost')|0]#!, gained #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_gained')|0]#!\n\n"
                                    "#lore Warming follows the coal, oil and gas the world burns. It makes droughts, heatwaves, torrential rains and wildfires more common, and every 0.25 °C changes the farmland of dry and cold regions, announced five years ahead.#!"),
     })
     out['events/cwp_agri_climate_events.txt'] = BOM + HEAD + f'''namespace = cwp_agri_climate
@@ -412,6 +420,12 @@ cwp_agri_climate.1 = {{
 		name = cwp_agri_climate.1.b
 		trigger = {{ scope:cwp_agri_land_state = {{ cwp_agri_proj_can_start_plant_shelterbelts = yes }} }}
 		scope:cwp_agri_land_state = {{ cwp_agri_start_project_plant_shelterbelts = yes }}
+	}}
+	option = {{
+		name = cwp_agri_climate.1.e
+		trigger = {{ NOT = {{ scope:cwp_agri_land_state = {{ cwp_agri_proj_can_start_plant_shelterbelts = yes }} }} }}
+		scope:cwp_agri_land_state = {{ add_modifier = {{ name = cwp_agri_drought_tolerant_programme years = {P('climate_programme_years')} }} }}
+		add_modifier = {{ name = cwp_agri_climate_programme_cost years = {P('climate_programme_years')} multiplier = {P('climate_programme_weekly_cost')} }}
 	}}
 	option = {{
 		name = cwp_agri_climate.1.c
@@ -443,11 +457,32 @@ cwp_agri_climate.91 = {{
 	}}
 }}
 '''
+    out['common/static_modifiers/cwp_agri_climate_modifiers.txt'] = BOM + HEAD + '''
+cwp_agri_drought_tolerant_programme = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_gear_positive.dds"
+	building_group_bg_millet_farms_throughput_add = 0.1
+}
+cwp_agri_climate_programme_cost = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_coins_negative.dds"
+	country_expenses_add = 1
+}
+'''
     out['common/on_actions/cwp_agri_climate_on_actions.txt'] = BOM + HEAD + '''
 on_game_started = { on_actions = { cwp_agri_climate_on_game_started } }
 on_yearly_pulse = { on_actions = { cwp_agri_climate_on_yearly } }
 
+on_harvest_condition_started_in_country = { on_actions = { cwp_agri_climate_on_harvest_started } }
+
 cwp_agri_climate_on_game_started = { effect = { cwp_agri_set_climate_start = yes } }
+# root = country (vanilla 00_code_on_actions): a dust storm marks the region for the next yearly soil pass (review L4)
+cwp_agri_climate_on_harvest_started = {
+	effect = {
+		every_scope_state = {
+			limit = { state_region = { has_harvest_condition = cwp_agri_dust_storm } }
+			state_region = { set_variable = { name = cwp_agri_dust_storm_recent days = 400 } }
+		}
+	}
+}
 cwp_agri_climate_on_yearly = { effect = { cwp_agri_climate_yearly = yes } }
 '''
     # ---- the dust storm (own file, FP 36.4)
@@ -485,7 +520,6 @@ cwp_agri_dust_storm = {{
 		building_group_bg_wheat_farms_throughput_add = -0.02
 		building_group_bg_rye_farms_throughput_add = -0.01
 		building_group_bg_maize_farms_throughput_add = -0.01
-		building_group_bg_ranching_throughput_add = -0.02
 		state_infrastructure_mult = -0.02
 		state_peasants_consumption_multiplier_add = 0.02
 	}}
