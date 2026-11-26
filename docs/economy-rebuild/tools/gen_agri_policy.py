@@ -115,6 +115,17 @@ law_state_procurement = {{
 			}}
 			add = 750
 		}}
+		# review: under a free market the AI cannot reach Command Economy, so a socialist government moves first
+		if = {{
+			limit = {{
+				OR = {{
+					ig:ig_trade_unions ?= {{ is_in_government = yes }}
+					has_law_or_variant = law_type:law_interventionism
+				}}
+				NOT = {{ has_law_or_variant = law_type:law_laissez_faire }}
+			}}
+			add = 150
+		}}
 	}}
 }}
 
@@ -259,6 +270,12 @@ def patch_shared(mod, dry):
         assert t.count(a) == 1
         return t.replace(a, a + f'\t\t\tcwp_agri_food_stage_at_least_crisis = yes\t{TAG}: FP 34.4\n', 1)
     rw(J('common/decrees/zz_vanilla_decrees.txt'), decree, dry, 'Emergency Relief decree')
+    def isolation(t):
+        if 'law_export_subsidies' in t: return t
+        i = t.index('law_isolationism = {'); a = '\tdisallowing_laws = {\n\t\tlaw_laissez_faire\n'
+        j = t.index(a, i)
+        return t[:j + len(a)] + f'\t\tlaw_export_subsidies\t{TAG}\n' + t[j + len(a):]
+    rw(J('common/laws/00_trade_policy.txt'), isolation, dry, 'Isolationism disallows Export Subsidies')
 
 # ---------------------------------------------------------------- generated files
 STAGES = [(1, 'stress', 'Food Stress'), (2, 'crisis', 'Food Crisis'), (3, 'famine', 'Famine')]
@@ -297,7 +314,8 @@ def make_stage_effects(P):
         body = rm + ('\tremove_variable = cwp_agri_food_stage\n' if n == 0 else
                      f'\tset_variable = {{ name = cwp_agri_food_stage value = {n} }}\n\tadd_modifier = cwp_agri_food_{k}\n')
         E.append(f'cwp_agri_food_enter_{n} = {{\n{body}\tsave_scope_as = cwp_agri_food_state\n}}\n')
-    notify = lambda key: f'\towner = {{ if = {{ limit = {{ is_player = yes }} post_notification = {key} }} }}\n'
+    notify = lambda key: (f'\towner = {{ if = {{ limit = {{ is_player = yes NOT = {{ has_variable = {key}_posted }} }} '
+                          f'set_variable = {{ name = {key}_posted days = 30 }} post_notification = {key} }} }}\n')   # review: one toast per type a month
     memory = '\towner = { set_variable = { name = cwp_agri_food_crisis_memory years = 10 } }\n'
     E.append('cwp_agri_food_rise_to_1 = {\n\tcwp_agri_food_enter_1 = yes\n' + notify('cwp_agri_food_stress_started') + '}\n')
     E.append('cwp_agri_food_rise_to_2 = {\n\tcwp_agri_food_enter_2 = yes\n'
@@ -309,7 +327,9 @@ def make_stage_effects(P):
              '\towner = {\n\t\tif = {\n\t\t\tlimit = { NOT = { has_variable = cwp_agri_famine_event_cooldown } }\n'
              f'\t\t\tset_variable = {{ name = cwp_agri_famine_event_cooldown years = {P("famine_event_cooldown_years")} }}\n'
              '\t\t\ttrigger_event = { id = cwp_agri_food.1 popup = yes }\n\t\t}\n\t}\n'
-             '\tevery_country = {\n\t\tlimit = {\n\t\t\tis_player = yes\n\t\t\tNOT = { this = scope:cwp_agri_food_state.owner }\n\t\t}\n'
+             '\tevery_country = {\n\t\tlimit = {\n\t\t\tis_player = yes\n\t\t\tNOT = { this = scope:cwp_agri_food_state.owner }\n'
+             '\t\t\tNOT = { has_variable = cwp_agri_famine_abroad_posted }\n\t\t}\n'
+             '\t\tset_variable = { name = cwp_agri_famine_abroad_posted days = 30 }\n'
              '\t\tpost_notification = cwp_agri_famine_abroad\n\t}\n}\n')
     E.append('cwp_agri_food_fall_to_2 = {\n\tcwp_agri_food_enter_2 = yes\n}\n')
     E.append('cwp_agri_food_fall_to_0 = {\n\tcwp_agri_food_enter_0 = yes\n' + notify('cwp_agri_food_eased') + '}\n')
@@ -359,11 +379,11 @@ building_strategic_grain_reserve = {	# FP 33.3, spec 5.3; government-funded, so 
         'cwp_agri_food_stress': 'Food Stress',
         'cwp_agri_food_stress_desc': 'Grain or groceries have cost at least 20% above their base price here for three months. It ends after three months under that level.',
         'cwp_agri_food_crisis': 'Food Crisis',
-        'cwp_agri_food_crisis_desc': 'Grain or groceries have cost at least 40% above their base price for three months, or a drought or flood struck under Food Stress, or people are starving. It ends after three months under 20% above base. Releasing a Strategic Grain Reserve, imports and the Emergency Relief decree help.',
+        'cwp_agri_food_crisis_desc': 'Grain or groceries have cost at least 40% above their base price for three months, or a drought or flood struck under Food Stress, or people are starving. It ends after three months under 20% above base, once no drought, flood or starvation holds it. Releasing a Strategic Grain Reserve, imports and the Emergency Relief decree help.',
         'cwp_agri_food_famine': 'Famine',
-        'cwp_agri_food_famine_desc': 'Grain or groceries have cost at least 60% above their base price for six months, and most people here live by their labor. It eases to a Food Crisis after six months under 40% above base.',
+        'cwp_agri_food_famine_desc': 'Grain or groceries have cost at least 60% above their base price for six months, and peasants and laborers make up at least 40% of the people here. It eases to a Food Crisis after six months under 40% above base.',
         'cwp_agri_food_unrest': 'Food Insecurity',
-        'cwp_agri_food_unrest_desc': 'Rural workers and urban labor blame the government for the price of bread. Grows with the worst food situation in the country.',
+        'cwp_agri_food_unrest_desc': 'Rural workers and urban labor blame the government for the price of food. Grows with the worst food situation in the country.',
         'cwp_agri_famine_country': 'Famine at Home',
         'cwp_agri_famine_country_desc': 'A famine in one of our states damages our standing abroad.',
         'cwp_agri_export_subsidy_cost': 'Export Subsidies',
@@ -391,6 +411,8 @@ building_strategic_grain_reserve = {	# FP 33.3, spec 5.3; government-funded, so 
     sv.append(stepped('cwp_agri_food_premium_step', lambda s: f'cwp_agri_food_pricier = {{ P = {s} }}', [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]))
     sv.append('\n# state: the Reserve\'s staffing in steps (occupancy is a building trigger, not a value; amendment 2)\n')
     sv.append(stepped('cwp_agri_reserve_staffing', lambda s: f'b:building_strategic_grain_reserve ?= {{ occupancy >= {s} }}', [0.25, 0.5, 0.75, 1]))
+    sv.append('# the same rounded up, for the Release debit (review: output follows the real occupancy, so the account must not under-debit)\n')
+    sv.append(stepped('cwp_agri_reserve_staffing_up', lambda s: f'b:building_strategic_grain_reserve ?= {{ occupancy > {round(s - 0.25, 2)} }}', [0.25, 0.5, 0.75, 1]))
     sv.append(f'''
 # state: grain the Reserve moves in a month at its current staffing
 cwp_agri_reserve_monthly_flow = {{
@@ -401,6 +423,18 @@ cwp_agri_reserve_monthly_flow = {{
 		multiply = {P('reserve_flow')}
 		multiply = {P('reserve_weeks_per_month')}
 		multiply = cwp_agri_reserve_staffing
+	}}
+}}
+
+# state: grain the Reserve releases in a month (staffing rounded up)
+cwp_agri_reserve_monthly_flow_out = {{
+	value = 0
+	if = {{
+		limit = {{ has_building = building_strategic_grain_reserve }}
+		value = b:building_strategic_grain_reserve.level
+		multiply = {P('reserve_flow')}
+		multiply = {P('reserve_weeks_per_month')}
+		multiply = cwp_agri_reserve_staffing_up
 	}}
 }}
 
@@ -543,14 +577,19 @@ cwp_agri_reserve_on = {{
     eff = [HEAD, f'''
 # state, monthly (FP 34.2, spec 6.3, C7): counters and the stage machine
 cwp_agri_food_monthly_state = {{
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_a20 }} }} set_variable = {{ name = cwp_agri_food_a20 value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_a40 }} }} set_variable = {{ name = cwp_agri_food_a40 value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_a60 }} }} set_variable = {{ name = cwp_agri_food_a60 value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_b20 }} }} set_variable = {{ name = cwp_agri_food_b20 value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_b40 }} }} set_variable = {{ name = cwp_agri_food_b40 value = 0 }} }}
 	# consecutive months at or above each band, and under the exit bands
-	if = {{ limit = {{ cwp_agri_food_pricier = {{ P = {P('food_stress_pricier')} }} }} change_variable = {{ name = cwp_agri_food_a20 add = 1 }} remove_variable = cwp_agri_food_b20 }}
-	else = {{ remove_variable = cwp_agri_food_a20 change_variable = {{ name = cwp_agri_food_b20 add = 1 }} }}
-	if = {{ limit = {{ cwp_agri_food_pricier = {{ P = {P('food_crisis_pricier')} }} }} change_variable = {{ name = cwp_agri_food_a40 add = 1 }} remove_variable = cwp_agri_food_b40 }}
-	else = {{ remove_variable = cwp_agri_food_a40 change_variable = {{ name = cwp_agri_food_b40 add = 1 }} }}
+	if = {{ limit = {{ cwp_agri_food_pricier = {{ P = {P('food_stress_pricier')} }} }} change_variable = {{ name = cwp_agri_food_a20 add = 1 }} set_variable = {{ name = cwp_agri_food_b20 value = 0 }} }}
+	else = {{ set_variable = {{ name = cwp_agri_food_a20 value = 0 }} change_variable = {{ name = cwp_agri_food_b20 add = 1 }} }}
+	if = {{ limit = {{ cwp_agri_food_pricier = {{ P = {P('food_crisis_pricier')} }} }} change_variable = {{ name = cwp_agri_food_a40 add = 1 }} set_variable = {{ name = cwp_agri_food_b40 value = 0 }} }}
+	else = {{ set_variable = {{ name = cwp_agri_food_a40 value = 0 }} change_variable = {{ name = cwp_agri_food_b40 add = 1 }} }}
 	if = {{ limit = {{ cwp_agri_food_pricier = {{ P = {P('food_famine_pricier')} }} }} change_variable = {{ name = cwp_agri_food_a60 add = 1 }} }}
-	else = {{ remove_variable = cwp_agri_food_a60 }}
-	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_stage }} }} remove_variable = cwp_agri_food_b20 remove_variable = cwp_agri_food_b40 }}
+	else = {{ set_variable = {{ name = cwp_agri_food_a60 value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_food_stage }} }} set_variable = {{ name = cwp_agri_food_b20 value = 0 }} set_variable = {{ name = cwp_agri_food_b40 value = 0 }} }}
 	# up
 	if = {{
 		limit = {{
@@ -622,6 +661,7 @@ cwp_agri_reserve_monthly = {{
 	if = {{
 		limit = {{
 			cwp_agri_reserve_on = {{ PM = pm_grain_reserve_stockpile }}
+			has_variable = cwp_agri_reserve_was_stockpile	# review: no credit for a switch made just before the pulse
 			b:building_strategic_grain_reserve = {{ building_has_goods_shortage = no }}
 		}}
 		change_variable = {{ name = cwp_agri_grain_stock add = cwp_agri_reserve_monthly_flow }}
@@ -633,12 +673,14 @@ cwp_agri_reserve_monthly = {{
 	}}
 	else_if = {{
 		limit = {{ cwp_agri_reserve_on = {{ PM = pm_grain_reserve_release }} }}
-		change_variable = {{ name = cwp_agri_grain_stock subtract = cwp_agri_reserve_monthly_flow }}
+		change_variable = {{ name = cwp_agri_grain_stock subtract = cwp_agri_reserve_monthly_flow_out }}
 		if = {{
 			limit = {{ var:cwp_agri_grain_stock <= 0 }}
 			set_variable = {{ name = cwp_agri_grain_stock value = 0 }}
 		}}
 	}}
+	if = {{ limit = {{ cwp_agri_reserve_on = {{ PM = pm_grain_reserve_stockpile }} }} set_variable = cwp_agri_reserve_was_stockpile }}
+	else = {{ remove_variable = cwp_agri_reserve_was_stockpile }}
 	# release only with stock and a crisis
 	if = {{
 		limit = {{
@@ -746,6 +788,7 @@ cwp_agri_food_yearly_state = {{
 			NOT = {{ has_building = building_strategic_grain_reserve }}
 		}}
 		remove_variable = cwp_agri_grain_stock
+		remove_variable = cwp_agri_reserve_was_stockpile
 	}}
 }}
 
@@ -755,9 +798,8 @@ cwp_agri_food_monthly_country = {{
 	ig:ig_trade_unions ?= {{ remove_modifier = cwp_agri_food_unrest }}
 	if = {{
 		limit = {{ cwp_agri_country_worst_stage > 0 }}
-		save_temporary_value_as = {{ name = cwp_agri_worst_stage value = cwp_agri_country_worst_stage }}
-		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage }} }}
-		ig:ig_trade_unions ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage }} }}
+		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage }} }}
+		ig:ig_trade_unions ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage }} }}
 	}}
 	remove_modifier = cwp_agri_famine_country
 	if = {{
@@ -851,13 +893,13 @@ cwp_agri_food_on_pm_changed = {
         'notification_cwp_agri_food_stress_started_desc': f'Food prices in {S} have stayed at least 20% above normal for three months.',
         'notification_cwp_agri_food_crisis_started_name': 'Food Crisis',
         'notification_cwp_agri_food_crisis_started_desc': f'{S} is in a Food Crisis. A Strategic Grain Reserve may now release its stocks, and the Emergency Relief decree is open there.',
-        'notification_cwp_agri_famine_abroad_name': 'Famine abroad',
+        'notification_cwp_agri_famine_abroad_name': 'Famine Abroad',
         'notification_cwp_agri_famine_abroad_desc': f'Famine has struck {S}, in [SCOPE.sState(\'cwp_agri_food_state\').GetOwner.GetName].',
-        'notification_cwp_agri_food_eased_name': 'Food prices eased',
+        'notification_cwp_agri_food_eased_name': 'Food Prices Eased',
         'notification_cwp_agri_food_eased_desc': f'Food prices in {S} are back to normal.',
-        'notification_cwp_agri_reserve_held_empty_name': 'Grain Reserve empty',
+        'notification_cwp_agri_reserve_held_empty_name': 'Grain Reserve Empty',
         'notification_cwp_agri_reserve_held_empty_desc': f'The Strategic Grain Reserve in {S} has no grain left to release and is back to Holding Stocks.',
-        'notification_cwp_agri_reserve_held_no_crisis_name': 'Grain Reserve held',
+        'notification_cwp_agri_reserve_held_no_crisis_name': 'Grain Reserve Held',
         'notification_cwp_agri_reserve_held_no_crisis_desc': f'The Strategic Grain Reserve in {S} may release its grain only while a state of ours is in a Food Crisis or Famine. It is back to Holding Stocks.',
     })
 
@@ -906,11 +948,11 @@ cwp_agri_food.1 = {{
 '''
     text.update({
         'cwp_agri_food.1.t': 'Famine in [SCOPE.sState(\'cwp_agri_food_state\').GetName]',
-        'cwp_agri_food.1.d': 'For months the price of bread in [SCOPE.sState(\'cwp_agri_food_state\').GetName] has been beyond the reach of most families, and now people are dying of hunger. Officials ask what the government means to do.',
+        'cwp_agri_food.1.d': 'For months the price of food in [SCOPE.sState(\'cwp_agri_food_state\').GetName] has been beyond the reach of most families, and now people are dying of hunger. Officials ask what the government means to do.',
         'cwp_agri_food.1.f': 'A famine is not only a shortage of food. It is a failure to get food to the people who need it.',
         'cwp_agri_food.1.a': 'Organize famine relief',
         'cwp_agri_food.1.b': 'Appeal for international food aid',
-        'cwp_agri_food.1.c': 'Deny the famine and keep up deliveries',
+        'cwp_agri_food.1.c': 'Deny the famine',
     })
 
     # ---- journal entry (condition list; reopens on the next crisis after a cooldown)
@@ -998,8 +1040,8 @@ cwp_agri_food_stage_name = {
         'CWP_AGRI_FOOD_STAGE_2': '#n Food Crisis#!', 'CWP_AGRI_FOOD_STAGE_3': '#n Famine#!',
         'CWP_AGRI_UI_FOOD': "#v Food Security#!\n[State.GetCustom('cwp_agri_food_stage_name')]",
         'CWP_AGRI_UI_FOOD_TT': ("#header Food Security#!\n\n• Stage: [State.GetCustom('cwp_agri_food_stage_name')]\n"
-                                f"• Grain or groceries above base price: #v {V('cwp_agri_food_premium_step', 0)}#! (in steps of 0.1)\n"
-                                f"• Peasants and laborers: #v {V('cwp_agri_state_poor_share', 2)}#! of the people\n"
+                                f"• Grain or groceries above base price: #v {V('cwp_agri_food_premium_step', '%0')}#! (in steps of 10%)\n"
+                                f"• Peasants and laborers: #v {V('cwp_agri_state_poor_share', '%0')}#! of the people\n"
                                 f"• Strategic Grain Reserve: #v {V('cwp_agri_reserve_stock_weeks', 0)}#! weeks of release in store\n\n"
                                 "#lore Food Stress comes after three months at 20% above the base price of grain or groceries, a Food Crisis after three months at 40% (or a drought or flood under Food Stress), and Famine after six months at 60% where peasants and laborers are at least 40% of the people.#!"),
     })
@@ -1011,7 +1053,7 @@ cwp_agri_food_stage_name = {
         'law_free_agricultural_market': 'Free Agricultural Market',
         'law_free_agricultural_market_desc': 'Farm prices are left to the market. The state neither buys nor stores grain.',
         'law_price_supports': 'Price Supports',
-        'law_price_supports_desc': 'The state buys grain when prices fall, to hold up farm incomes. Strategic Grain Reserves stockpile by themselves while grain is cheap.',
+        'law_price_supports_desc': 'Strategic Grain Reserves buy grain whenever prices fall to or below normal, which holds up farm incomes.',
         'law_state_procurement': 'State Procurement',
         'law_state_procurement_desc': 'Farms deliver grain to the state at fixed prices, which keeps food cheap in the cities at the expense of the countryside. Strategic Grain Reserves fill up by themselves in normal times.',
         'law_export_subsidies': 'Export Subsidies',

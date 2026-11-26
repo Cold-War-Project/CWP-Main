@@ -76,6 +76,14 @@ cwp_agri_reserve_staffing = {
 	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy >= 0.75 } } value = 0.75 }
 	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy >= 1 } } value = 1 }
 }
+# the same rounded up, for the Release debit (review: output follows the real occupancy, so the account must not under-debit)
+cwp_agri_reserve_staffing_up = {
+	value = 0
+	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy > 0.0 } } value = 0.25 }
+	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy > 0.25 } } value = 0.5 }
+	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy > 0.5 } } value = 0.75 }
+	if = { limit = { b:building_strategic_grain_reserve ?= { occupancy > 0.75 } } value = 1 }
+}
 
 # state: grain the Reserve moves in a month at its current staffing
 cwp_agri_reserve_monthly_flow = {
@@ -86,6 +94,18 @@ cwp_agri_reserve_monthly_flow = {
 		multiply = cwp_agri_param_reserve_flow
 		multiply = cwp_agri_param_reserve_weeks_per_month
 		multiply = cwp_agri_reserve_staffing
+	}
+}
+
+# state: grain the Reserve releases in a month (staffing rounded up)
+cwp_agri_reserve_monthly_flow_out = {
+	value = 0
+	if = {
+		limit = { has_building = building_strategic_grain_reserve }
+		value = b:building_strategic_grain_reserve.level
+		multiply = cwp_agri_param_reserve_flow
+		multiply = cwp_agri_param_reserve_weeks_per_month
+		multiply = cwp_agri_reserve_staffing_up
 	}
 }
 
