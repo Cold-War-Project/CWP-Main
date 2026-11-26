@@ -797,8 +797,10 @@ cwp_agri_food_monthly_country = {{
 	ig:ig_trade_unions ?= {{ remove_modifier = cwp_agri_food_unrest }}
 	if = {{
 		limit = {{ cwp_agri_country_worst_stage > 0 }}
-		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage }} }}
-		ig:ig_trade_unions ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage }} }}
+		# the value loops over the country's states: read it here, not inside the interest group (launch 2026-11-26)
+		save_temporary_scope_value_as = {{ name = cwp_agri_worst_stage value = cwp_agri_country_worst_stage }}
+		ig:ig_rural_folk ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage }} }}
+		ig:ig_trade_unions ?= {{ add_modifier = {{ name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage }} }}
 	}}
 	remove_modifier = cwp_agri_famine_country
 	if = {{

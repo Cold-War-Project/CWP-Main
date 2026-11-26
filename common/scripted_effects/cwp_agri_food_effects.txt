@@ -8,11 +8,11 @@ cwp_agri_food_monthly_state = {
 	if = { limit = { NOT = { has_variable = cwp_agri_food_b20 } } set_variable = { name = cwp_agri_food_b20 value = 0 } }
 	if = { limit = { NOT = { has_variable = cwp_agri_food_b40 } } set_variable = { name = cwp_agri_food_b40 value = 0 } }
 	# consecutive months at or above each band, and under the exit bands
-	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_stress_pricier } } change_variable = { name = cwp_agri_food_a20 add = 1 } set_variable = { name = cwp_agri_food_b20 value = 0 } }
-	else = { set_variable = { name = cwp_agri_food_a20 value = 0 } change_variable = { name = cwp_agri_food_b20 add = 1 } }
-	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_crisis_pricier } } change_variable = { name = cwp_agri_food_a40 add = 1 } set_variable = { name = cwp_agri_food_b40 value = 0 } }
-	else = { set_variable = { name = cwp_agri_food_a40 value = 0 } change_variable = { name = cwp_agri_food_b40 add = 1 } }
-	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_famine_pricier } } change_variable = { name = cwp_agri_food_a60 add = 1 } }
+	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_stress_pricier } } if = { limit = { NOT = { has_variable = cwp_agri_food_a20 } } set_variable = { name = cwp_agri_food_a20 value = 0 } } change_variable = { name = cwp_agri_food_a20 add = 1 } set_variable = { name = cwp_agri_food_b20 value = 0 } }
+	else = { set_variable = { name = cwp_agri_food_a20 value = 0 } if = { limit = { NOT = { has_variable = cwp_agri_food_b20 } } set_variable = { name = cwp_agri_food_b20 value = 0 } } change_variable = { name = cwp_agri_food_b20 add = 1 } }
+	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_crisis_pricier } } if = { limit = { NOT = { has_variable = cwp_agri_food_a40 } } set_variable = { name = cwp_agri_food_a40 value = 0 } } change_variable = { name = cwp_agri_food_a40 add = 1 } set_variable = { name = cwp_agri_food_b40 value = 0 } }
+	else = { set_variable = { name = cwp_agri_food_a40 value = 0 } if = { limit = { NOT = { has_variable = cwp_agri_food_b40 } } set_variable = { name = cwp_agri_food_b40 value = 0 } } change_variable = { name = cwp_agri_food_b40 add = 1 } }
+	if = { limit = { cwp_agri_food_pricier = { P = cwp_agri_param_food_famine_pricier } } if = { limit = { NOT = { has_variable = cwp_agri_food_a60 } } set_variable = { name = cwp_agri_food_a60 value = 0 } } change_variable = { name = cwp_agri_food_a60 add = 1 } }
 	else = { set_variable = { name = cwp_agri_food_a60 value = 0 } }
 	if = { limit = { NOT = { has_variable = cwp_agri_food_stage } } set_variable = { name = cwp_agri_food_b20 value = 0 } set_variable = { name = cwp_agri_food_b40 value = 0 } }
 	# up
@@ -167,7 +167,7 @@ cwp_agri_reserve_monthly = {
 			has_variable = cwp_agri_reserve_was_stockpile	# review: no credit for a switch made just before the pulse
 			b:building_strategic_grain_reserve = { building_has_goods_shortage = no }
 		}
-		change_variable = { name = cwp_agri_grain_stock add = cwp_agri_reserve_monthly_flow }
+		if = { limit = { NOT = { has_variable = cwp_agri_grain_stock } } set_variable = { name = cwp_agri_grain_stock value = 0 } } change_variable = { name = cwp_agri_grain_stock add = cwp_agri_reserve_monthly_flow }
 		if = {
 			limit = { var:cwp_agri_grain_stock >= cwp_agri_reserve_capacity }
 			set_variable = { name = cwp_agri_grain_stock value = cwp_agri_reserve_capacity }
@@ -176,7 +176,7 @@ cwp_agri_reserve_monthly = {
 	}
 	else_if = {
 		limit = { cwp_agri_reserve_on = { PM = pm_grain_reserve_release } }
-		change_variable = { name = cwp_agri_grain_stock subtract = cwp_agri_reserve_monthly_flow_out }
+		if = { limit = { NOT = { has_variable = cwp_agri_grain_stock } } set_variable = { name = cwp_agri_grain_stock value = 0 } } change_variable = { name = cwp_agri_grain_stock subtract = cwp_agri_reserve_monthly_flow_out }
 		if = {
 			limit = { var:cwp_agri_grain_stock <= 0 }
 			set_variable = { name = cwp_agri_grain_stock value = 0 }
@@ -301,8 +301,10 @@ cwp_agri_food_monthly_country = {
 	ig:ig_trade_unions ?= { remove_modifier = cwp_agri_food_unrest }
 	if = {
 		limit = { cwp_agri_country_worst_stage > 0 }
-		ig:ig_rural_folk ?= { add_modifier = { name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage } }
-		ig:ig_trade_unions ?= { add_modifier = { name = cwp_agri_food_unrest multiplier = cwp_agri_country_worst_stage } }
+		# the value loops over the country's states: read it here, not inside the interest group (launch 2026-11-26)
+		save_temporary_scope_value_as = { name = cwp_agri_worst_stage value = cwp_agri_country_worst_stage }
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage } }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_agri_food_unrest multiplier = scope:cwp_agri_worst_stage } }
 	}
 	remove_modifier = cwp_agri_famine_country
 	if = {

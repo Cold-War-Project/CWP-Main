@@ -175,9 +175,9 @@ MECH = {
     'pmg_paddy_mechanization': ('Paddy Mechanization', [
         ('pm_manual_harvesting', None, {}, 0, 0, 0, 0, None, None),
         ('pm_power_tillers_and_transplanters', 'agricultural_mechanization', {'tools': 1, 'engines': 1, 'refined_fuel': 1}, 3, 400, 0, 1,
-         AGI + 'mechanized_harvesting_farming_auto.dds', 'Power Tillers and Transplanters'),
+         AGI + 'mechanized_harvesting_farming_auto.dds', 'Power Tillers'),
         ('pm_paddy_combine_harvesters', 'no_tillage_agriculture', {'tools': 2, 'engines': 2, 'refined_fuel': 2}, 12, 940, 0, 2,
-         AGI + 'advanced_agricultural_machinery_farming_auto.dds', 'Paddy Combine Harvesters'),
+         AGI + 'advanced_agricultural_machinery_farming_auto.dds', 'Paddy Combines'),
         ('pm_precision_paddy_farming', 'programmable_industrial_robots',
          {'tools': 5, 'engines': 3, 'electronics': 2, 'computers': 2, 'digital_services': 2}, 50, 1246, 0, 6,
          AGI + 'ai_analyzed_harvesting_farming_auto.dds', 'Precision Paddy Farming'),
@@ -185,12 +185,12 @@ MECH = {
     'pmg_millet_mechanization': ('Sorghum and Millet Mechanization', [
         ('pm_manual_harvesting', None, {}, 0, 0, 0, 0, None, None),
         ('pm_animal_traction_and_tools', None, {'tools': 2}, 4, 150, 0, 0,
-         AGI + 'traditional_harvesting_farming_auto.dds', 'Animal Traction and Improved Tools'),
+         AGI + 'traditional_harvesting_farming_auto.dds', 'Animal Traction'),
         ('pm_small_tractors', 'agricultural_mechanization', {'tools': 1, 'engines': 1, 'refined_fuel': 1}, 15, 578, 0, 1,
          AGI + 'mechanized_harvesting_farming_auto.dds', 'Small Tractors'),
         ('pm_precision_millet_farming', 'programmable_industrial_robots',
          {'tools': 5, 'engines': 3, 'electronics': 2, 'computers': 2, 'digital_services': 2}, 60, 941, 0, 6,
-         AGI + 'ai_analyzed_harvesting_farming_auto.dds', 'Precision Sorghum and Millet Farming'),
+         AGI + 'ai_analyzed_harvesting_farming_auto.dds', 'Precision Millet Farming'),
     ]),
 }
 INTERMODAL_CUT = 560   # was 1,120: with GM cultivation and precision machinery it pushed laborers below zero
@@ -774,16 +774,16 @@ SET_RE = re.compile(r'set_variable\s*=\s*(?:\{\s*name\s*=\s*)?(\w+)')
 CHG_RE = re.compile(r'change_variable\s*=\s*\{\s*name\s*=\s*(\w+)')
 
 def init_counters(out):
-    """The engine's variable checker does not count change_variable as setting a variable (launch of
-    2026-11-26: 38 'used but never set' lines). Before every change_variable on a variable that no
-    set_variable names, set it to 0 when absent, inline, so the init stays inside the same branch."""
+    """Before every change_variable, set the variable to 0 when absent, inline, so the init stays inside
+    the same branch. Two causes: the engine's variable checker does not count change_variable as setting
+    a variable (launch of 2026-11-26: 38 'used but never set' lines), and change_variable on an absent
+    variable fails at run time even where a set_variable elsewhere names it (second launch of
+    2026-11-26: 'Variable not of the value scope type. Type: empty' for cwp_agri_salinity_years and
+    cwp_agri_grain_stock)."""
     txt = {k: v for k, v in out.items() if k.endswith('.txt')}
-    seen = set()
-    for v in txt.values(): seen.update(SET_RE.findall(v))
     fixed = set()
     def rep(m):
         n = m.group(1)
-        if n in seen: return m.group(0)
         fixed.add(n)
         return f'if = {{ limit = {{ NOT = {{ has_variable = {n} }} }} set_variable = {{ name = {n} value = 0 }} }} ' + m.group(0)
     for k, v in txt.items(): out[k] = CHG_RE.sub(rep, v)

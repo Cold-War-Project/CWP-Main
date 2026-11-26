@@ -731,7 +731,7 @@ je_{v} = {{
 		conclusion_desc = je_{v}_complete_desc
 		color = "gold_positive"
 		trigger = {{ custom_tooltip = {{ text = je_{v}_complete_tt has_variable = {v}_complete }} }}
-		effect = {{ {v}_cleanup = yes }}
+		effect = {{ custom_tooltip = {{ text = cwp_agri_mega_cleanup_tt {v}_cleanup = yes }} }}
 	}}
 	outcome = {{
 		header = je_standard_failure_header
@@ -744,7 +744,7 @@ je_{v} = {{
 				{'OR = { has_variable = ' + v + '_failed ' + v + '_lost_all = yes }' if k == 'atlantropa' else v + '_lost_all = yes'}
 			}}
 		}}
-		effect = {{ {v}_cleanup = yes }}
+		effect = {{ custom_tooltip = {{ text = cwp_agri_mega_cleanup_tt {v}_cleanup = yes }} }}
 	}}
 	outcome = {{
 		header = je_standard_failure_header
@@ -752,7 +752,7 @@ je_{v} = {{
 		conclusion_desc = je_{v}_abandoned_desc
 		color = "blue_negative"
 		trigger = {{ custom_tooltip = {{ text = je_{v}_abandoned_tt has_variable = {v}_abandoned }} }}
-		effect = {{ {v}_cleanup = yes }}
+		effect = {{ custom_tooltip = {{ text = cwp_agri_mega_cleanup_tt {v}_cleanup = yes }} }}
 	}}
 }}
 ''')
@@ -854,7 +854,7 @@ je_{v} = {{
         text[f'je_{v}_abandoned_tt'] = 'We abandon the project'
         text[f'{v}_next_stage_button'] = 'Commit the Next Stage'
         text[f'{v}_next_stage_button_desc'] = (f"Commit stage #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_next')|0]#! of 3: "
-                                               f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|0]#! @money! now and #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|0]#! @money! a week for "
+                                               f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money! now and #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week for "
                                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_years')|0]#! years. Odds at mid-stage: on schedule #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_sched')|0]%#!, "
                                                f"cost overrun #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_overrun')|0]%#!, delay #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_delay')|0]%#!, "
                                                f"setback #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_setback')|0]%#!.")
@@ -866,7 +866,7 @@ je_{v} = {{
         text[f'{v}_abandon_button_desc'] = 'Stop for good. Finished stages keep their gains.' + (' A very rare project can never be started again.' if rar == 'very_rare' else ' The project can be resumed at its next stage later.')
         text[f'{v}_abandon_tt'] = 'The project ends; finished stages keep their gains.'
         text[f'{v}_qualifies_tt'] = QUAL_TEXT[k]
-        text[f'{v}_money_tt'] = f"Treasury covers the stage's first payment (#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|0]#! @money!)"
+        text[f'{v}_money_tt'] = f"Treasury covers the stage's first payment (#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money!)"
         text[f'{v}_not_halted_tt'] = 'Work is not halted'
         if k in PARTNER: text[f'{v}_partner_tt'] = 'The owner of ' + ' and '.join(f'$STATE_{r}$' for r in PARTNER[k]) + ' is us, or has signed the agreement'
         odds_t = (f"on schedule #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_sched')|0]%#!, cost overrun #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_overrun')|0]%#! "
@@ -917,14 +917,21 @@ je_{v} = {{
         "\t\tdebug_log = \"CWP_AGRI_MEGA_ROLL;[GetGlobalVariable('cwp_agri_mega_debug_roll').GetValue|0]\"\n"
         '\t\tif = { limit = { global_var:cwp_agri_mega_debug_roll >= 0 } remove_global_variable = cwp_agri_mega_debug_roll }\n'
         '\t\tevery_country = {\n\t\t\tlimit = { has_variable = cwp_agri_mega_any }\n'
-        f'\t\t\tdebug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];{parts}"\n\t\t}}\n\t}}\n}}\n')
+        f'\t\t\tdebug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];{parts}"\n'
+        # the weekly Land Projects expense split into megaprojects and state land projects (launch 2026-11-26:
+        # 26,025.6 a week shown, about 22,180 expected from one Plow the Steppe and Virgin Lands stage 1)
+        "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
+        ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]\"\n"
+        '\t\t}\n\t}\n}\n')
     # launch-test helpers (docs/economy-rebuild/TESTING.md): V4 and the megaproject technologies
     v4_regions = ['RAJPUTANA', 'GUJARAT', 'MALWA', 'KORDOFAN', 'DARFUR']
     gates = sorted({t for m in MEGA for t in m[4]} | {'civil_nuclear_power', 'intensive_fertilizer'})   # Intensive Fertilizer: the 7b tests V22, V23
     out['events/cwp_agri_debug_events.txt'] += (
-        '\n# Console: event cwp_agri_debug.6 (V24): Kansas loses 30 arable land; see what happens to farms above the new limit\n'
+        # V24 rerun: -30 left Kansas 163 free arable (launch 2026-11-26: 230 -> 200 from local geography, built
+        # buildings 37 unchanged), so no farm stood above the limit; -200 leaves 30 against the 37 its buildings use
+        '\n# Console: event cwp_agri_debug.6 (V24): Kansas loses 200 arable land (230 -> 30, below the 37 its buildings use); see what happens to farms above the new limit\n'
         'cwp_agri_debug.6 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
-        '\t\ts:STATE_KANSAS = { add_arable_land = -30 }\n\t\tdebug_log = "CWP_AGRI_V24;Kansas arable -30"\n\t}\n}\n'
+        '\t\ts:STATE_KANSAS = { add_arable_land = -200 }\n\t\tdebug_log = "CWP_AGRI_V24;Kansas arable -200"\n\t}\n}\n'
         '\n# Console: event cwp_agri_debug.7 (V25): Upper Andalusia (Spain and British Gibraltar) gains 10 arable land; compare both states\n'
         'cwp_agri_debug.7 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
         '\t\ts:STATE_UPPER_ANDALUSIA = { add_arable_land = 10 }\n\t\tdebug_log = "CWP_AGRI_V25;Upper Andalusia arable +10"\n\t}\n}\n')
@@ -1593,6 +1600,9 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
         for suf, val in txt.items(): text[a + suf] = val
     out['common/diplomatic_actions/cwp_agri_mega_agreements.txt'] = BOM + ''.join(da)
     text['cwp_agri_mega_agreement_relations_tt'] = 'Relations are at least Neutral'
+    # JE outcomes: the cleanup removes and re-adds the Land Projects modifier, which the engine listed as two
+    # lines with the whole upkeep (launch 2026-11-26); one plain line instead
+    text['cwp_agri_mega_cleanup_tt'] = "The project's weekly upkeep ends"
     # shared text
     text.update({
         'rule_cwp_agri_rule_extreme_megaprojects': 'Extreme Megaprojects',

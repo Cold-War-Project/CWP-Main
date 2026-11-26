@@ -392,10 +392,10 @@ cwp_agri_climate_step = {
         'cwp_agri_dust_storm_desc': 'Strong winds lift the dry, plowed topsoil of the steppe. Shelterbelts and conservation farming lower the risk; the soil is worse for it afterwards.',
         'CWP_AGRI_UI_CLIMATE': f"#v Climate#!\n+{W} °C since 1946",
         'CWP_AGRI_UI_CLIMATE_TT': (f"#header Climate#!\n\n• Warming since 1946: #v +{W} °C#!\n"
-                                   "• Our share of the world's fuel burning: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_share')|%0]#!\n"
+                                   "• Our share of the world's fuel burning: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_share')|%1]#!\n"
                                    "• Drought risk here: #v x[State.MakeScope.ScriptValue('cwp_agri_ui_climate_drought')|2]#! (irrigation, soil and shelterbelts)\n"
                                    "• Climate zone: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_zone')|0]#! (-1 drying, 1 longer seasons, 0 neither); next change in #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_climate')|0]#! years\n"
-                                   "• Adaptations: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_adaptations')|0]#! of ' + ('4' if GREEN_WALL else '3') + '; farmland lost #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_lost')|0]#!, gained #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_gained')|0]#!\n\n"
+                                   f"• Adaptations: #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_adaptations')|0]#! of {'4' if GREEN_WALL else '3'}; farmland lost #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_lost')|0]#!, gained #v [State.MakeScope.ScriptValue('cwp_agri_ui_climate_gained')|0]#!\n\n"
                                    "#lore Warming follows the coal, oil and gas the world burns. It makes droughts, heatwaves, torrential rains and wildfires more common, and every 0.25 °C changes the farmland of dry and cold regions, announced five years ahead.#!"),
     })
     out['events/cwp_agri_climate_events.txt'] = BOM + HEAD + f'''namespace = cwp_agri_climate
