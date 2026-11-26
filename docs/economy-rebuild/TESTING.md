@@ -75,7 +75,7 @@ Done 2026-11-26 (third session): the shortened names show (Power Tillers, Paddy 
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(rerun)* The rice, millet and a wheat farm's mechanization lists | The small-farm methods read "Smallholder ..." (Power Tillers, Paddy Combines, Precision, Animal Traction, Tractors, Threshers, Combines); say whether any name still runs under the icons | [SHOT] |
+| *(rerun)* The rice, millet and a wheat farm's mechanization lists | The small-farm methods read "Smallholder ..." (Power Tillers, Paddy Combines, Precision, Animal Traction, Tractors, Threshers, Combines, Farm Electronics); say whether any name still runs under the icons | [SHOT] |
 
 ### Step 5. Egypt (`tag EGY`)
 
@@ -145,8 +145,9 @@ Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit
 | Press Designate | The state gets "Special Economic Zone" (+10% manufacturing throughput, -25% tax collection); the country gets "Special Economic Zones" (150 bureaucracy, shown as a usage line); Trade Unions (and any group favoring Protectionism) get "Special Economic Zones" at -1 approval; the button turns into End | [SHOT] of the state's modifier and the bureaucracy tooltip |
 | Designate zones until the slots run out (the USA should have 1 + 1 per 15 incorporated states, at most 5) | The Designate tooltip on the next coastal state shows "No zone left to designate" in red and the button is greyed out | [TELL] how many zones were allowed |
 | End one zone, then hover Designate on the same state | Greyed out: "A zone ended here less than 5 years ago" | [TELL] |
-| `event cwp_agri_debug.5` (gives Computerized Heavy Industrial Processes, a 1960s technology, among others), then open a steelworks' Automation list | Computerized Furnace Management lists Professional Services among its inputs (0.7); the 1940s and 1950s methods do not | [SHOT] of the method's inputs |
-| After a year as any country under Free Trade with Laissez-faire or Interventionism (observer or `tag`) | Some AI coastal states show "Special Economic Zone" | [TELL] which country, if any |
+| `event cwp_agri_debug.5` (gives Computerized Heavy Industrial Processes, a 1960s technology, among others), then open a steelworks' Automation list | Computerized Furnace Management lists Professional Services among its inputs (1.1); the 1940s and 1950s methods do not | [SHOT] of the method's inputs |
+| After a year or two (observer, or `tag` another country) | A few AI countries hold a zone: Hong Kong, Singapore and the other Free Trade entrepots most likely (20% a year), others now and then (5%) | [TELL] which countries |
+| *(optional)* If a zone state changes owner in your game (war or treaty), check it after the next 1 January | The zone lapses if the state is not incorporated under its new owner or the new owner is under Isolationism | [TELL] |
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 

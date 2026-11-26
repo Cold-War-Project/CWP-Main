@@ -30,9 +30,27 @@ cwp_econ_sez_refresh = {
 	}
 }
 
-# country, yearly: refresh; the AI designates a zone under the export-led laws (FP 16.4): its most populous
-# eligible state
+# state: end a zone that no longer qualifies (owner change, unincorporated, Isolationism, over the slots); no cooldown
+cwp_econ_sez_lapse = {
+	remove_modifier = cwp_econ_sez
+}
+
+# country, yearly: zones that no longer qualify lapse (review: a zone state can be conquered, ceded or released, or
+# the owner can turn to Isolationism); zones over the slots lapse, smallest state first; then refresh; then the AI
+# designates its most populous eligible state
 cwp_econ_sez_yearly_country = {
+	every_scope_state = {
+		limit = { has_modifier = cwp_econ_sez NOT = { cwp_econ_sez_keeps = yes } }
+		cwp_econ_sez_lapse = yes
+	}
+	while = {
+		limit = { cwp_econ_sez_count > cwp_econ_sez_slots }
+		ordered_scope_state = {
+			limit = { has_modifier = cwp_econ_sez }
+			order_by = { value = 0 subtract = state_population }
+			cwp_econ_sez_lapse = yes
+		}
+	}
 	cwp_econ_sez_refresh = yes
 	if = {
 		limit = {
@@ -42,7 +60,7 @@ cwp_econ_sez_yearly_country = {
 			any_scope_state = { cwp_econ_sez_can_designate = yes }
 		}
 		random = {
-			chance = cwp_econ_param_sez_ai_chance
+			chance = cwp_econ_sez_ai_chance
 			ordered_scope_state = {
 				order_by = state_population
 				limit = { cwp_econ_sez_can_designate = yes }

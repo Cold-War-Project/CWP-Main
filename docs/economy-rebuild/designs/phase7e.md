@@ -198,7 +198,7 @@ Ten new PMs, one per 7a mechanization PM, keyed `<7a key>_small_farm`:
 - paddy: `pm_power_tillers_and_transplanters_small_farm`, `pm_paddy_combine_harvesters_small_farm`, `pm_precision_paddy_farming_small_farm`;
 - millet: `pm_animal_traction_and_tools_small_farm`, `pm_small_tractors_small_farm`, `pm_precision_millet_farming_small_farm`.
 
-Each twin keeps the original's technology and icon. Inputs, grain added and pollution are multiplied by factor k, rounded to 0.5; the job cut is k × (laborer cut + farmer cut), all taken from farmers. k is 0.7 for dryland, 0.9 for paddy (FP 28.5: small machines for paddy) and 0.8 for millet [default]. Each twin has `unlocking_production_methods = { pm_farm_org_tenant_farms pm_farm_org_smallholdings pm_farm_org_cooperatives }`. Name: "<7a name> (Small Farms)", a plain description. They are added to `pmg_agricultural_mechanization`, `pmg_paddy_mechanization` and `pmg_millet_mechanization` in `common/production_method_groups/02_agro.txt` (generated).
+Each twin keeps the original's technology and icon. Inputs, grain added and pollution are multiplied by factor k, rounded to 0.5; the job cut is k × (laborer cut + farmer cut), all taken from farmers. k is 0.7 for dryland, 0.9 for paddy (FP 28.5: small machines for paddy) and 0.8 for millet [default]. Each twin has `unlocking_production_methods = { pm_farm_org_tenant_farms pm_farm_org_smallholdings pm_farm_org_cooperatives }`. Name: "<7a name> (Small Farms)", a plain description. They are added to `pmg_agricultural_mechanization`, `pmg_paddy_mechanization` and `pmg_millet_mechanization` in `common/production_method_groups/02_agro.txt` (generated). [Since 2026-11-26 each twin has its own short name, e.g. "Smallholder Combines": `gen_agri_org.TWIN_NAMES`.]
 
 The 10 existing 7a PMs get `unlocking_production_methods = { pm_farm_org_estates pm_farm_org_agribusiness pm_farm_org_collective_farms }`. `pm_manual_harvesting` stays open to every organization. Inputs scale with the twin, so mechanization stays as profitable per unit and the engine's AI still mechanizes small farms, only less.
 
@@ -429,7 +429,7 @@ Expected, from a read-only count on the current tree (about 1,315 entries edited
 - The gaps in the transition matrix (from Agribusiness to Collective 15; the other changes none).
 - A new change cancels the running shock.
 - No 1946 cooperatives.
-- Twins named "(Small Farms)" and not hidden. 9 dryland mechanization PMs are visible, which is legible but long; `is_hidden_when_unavailable` would also hide tiers whose technology is not yet researched.
+- Twins named "(Small Farms)" and not hidden. 9 dryland mechanization PMs are visible, which is legible but long; `is_hidden_when_unavailable` would also hide tiers whose technology is not yet researched. [Since 2026-11-26 each twin has its own short name, e.g. "Smallholder Combines": `gen_agri_org.TWIN_NAMES`.]
 - The redistribution second stage is checked half-yearly.
 - The shock reaches plantations and ranches.
 - No new popup.

@@ -30,7 +30,8 @@ PARAMS = [
     ('upkeep_bureaucracy', 150, 'bureaucracy used by each zone (FP 16.5: authority/bureaucracy upkeep) [default]'),
     ('opposition_max', 3, 'most approval lost by an opposed interest group: 1 a zone up to this (FP 16.5) [default]'),
     ('cooldown_days', 1825, 'a state whose zone ended cannot be designated again for this long (5 years) [default]'),
-    ('ai_chance', 20, 'yearly chance in % that an AI country under the export-led laws with a free slot designates a zone [default]'),
+    ('ai_chance', 5, 'yearly chance in % that an AI country with a free slot designates a zone (not under Isolationism) [default]'),
+    ('ai_chance_free_trade', 20, 'the same under Free Trade, the export-led trade policy of FP 16.4 [default]'),
 ]
 # literal in the static modifier (modifier values can't read script values); keep the tooltip in step
 THROUGHPUT = 0.10      # manufacturing throughput in the zone (FP 16.5 'export-oriented throughput bonus') [default]
@@ -70,6 +71,10 @@ cwp_econ_sez_free_slots = {
 cwp_econ_sez_opposition = {	# country: approval each opposed interest group loses
 	value = cwp_econ_sez_count
 	max = cwp_econ_param_sez_opposition_max
+}
+cwp_econ_sez_ai_chance = {	# country: yearly AI chance
+	value = cwp_econ_param_sez_ai_chance
+	if = { limit = { has_law = law_type:law_free_trade } value = cwp_econ_param_sez_ai_chance_free_trade }
 }
 cwp_econ_sez_upkeep = {	# country: bureaucracy used by the zones
 	value = cwp_econ_sez_count
@@ -153,12 +158,13 @@ cwp_econ_sez_can_designate = {	# state
 	}
 }
 
-cwp_econ_sez_ai_wants = {	# country: the export-led combination of FP 16.4
-	has_law = law_type:law_free_trade
-	OR = {
-		has_law = law_type:law_laissez_faire
-		has_law = law_type:law_interventionism
-	}
+cwp_econ_sez_ai_wants = {	# country: any trade policy but Isolationism (review: the real zones came under Protectionism
+	cwp_econ_sez_law_ok = yes	# in Ireland and Taiwan and a planned economy in China); Free Trade raises the chance
+}
+
+cwp_econ_sez_keeps = {	# state: a zone stays valid (checked yearly; a state can change owner, or the owner its laws)
+	is_incorporated = yes
+	owner = { cwp_econ_sez_law_ok = yes }
 }
 
 cwp_econ_sez_opposed = {	# interest group: Trade Unions, and groups that favor protectionism (FP 16.5)
@@ -203,9 +209,27 @@ cwp_econ_sez_refresh = {
 	}
 }
 
-# country, yearly: refresh; the AI designates a zone under the export-led laws (FP 16.4): its most populous
-# eligible state
+# state: end a zone that no longer qualifies (owner change, unincorporated, Isolationism, over the slots); no cooldown
+cwp_econ_sez_lapse = {
+	remove_modifier = cwp_econ_sez
+}
+
+# country, yearly: zones that no longer qualify lapse (review: a zone state can be conquered, ceded or released, or
+# the owner can turn to Isolationism); zones over the slots lapse, smallest state first; then refresh; then the AI
+# designates its most populous eligible state
 cwp_econ_sez_yearly_country = {
+	every_scope_state = {
+		limit = { has_modifier = cwp_econ_sez NOT = { cwp_econ_sez_keeps = yes } }
+		cwp_econ_sez_lapse = yes
+	}
+	while = {
+		limit = { cwp_econ_sez_count > cwp_econ_sez_slots }
+		ordered_scope_state = {
+			limit = { has_modifier = cwp_econ_sez }
+			order_by = { value = 0 subtract = state_population }
+			cwp_econ_sez_lapse = yes
+		}
+	}
 	cwp_econ_sez_refresh = yes
 	if = {
 		limit = {
@@ -215,7 +239,7 @@ cwp_econ_sez_yearly_country = {
 			any_scope_state = { cwp_econ_sez_can_designate = yes }
 		}
 		random = {
-			chance = cwp_econ_param_sez_ai_chance
+			chance = cwp_econ_sez_ai_chance
 			ordered_scope_state = {
 				order_by = state_population
 				limit = { cwp_econ_sez_can_designate = yes }
@@ -272,11 +296,11 @@ def loc():
              f"Zones allowed: #v [{S}('cwp_econ_sez_ui_slots')|0]#! (1, and 1 more for every {PV['states_per_slot']} incorporated states, at most {PV['max_slots']}); held: #v [{S}('cwp_econ_sez_ui_count')|0]#!.")
     lines = {
         'CWP_ECON_UI_SEZ': '#v Economic Zone#!',
-        'CWP_ECON_UI_SEZ_TT': "#header Special Economic Zones#!\n\nA coastal state with lower taxes and fewer controls, to draw export industry, as with the Shannon Free Zone in Ireland, Kaohsiung in Taiwan and Shenzhen in China. Only coastal incorporated states can hold one, and not under Isolationism.\n\n" + rules,
+        'CWP_ECON_UI_SEZ_TT': "#header Special Economic Zones#!\n\nA coastal state with lower taxes and fewer controls, to draw export industry, as with the Shannon Free Zone in Ireland, Kaohsiung in Taiwan and Shenzhen in China. Only coastal incorporated states can be designated, and not under Isolationism. A zone lapses at the start of a year if its state no longer qualifies (another owner, no longer incorporated, Isolationism) or the country holds more zones than it may.\n\n" + rules,
         'cwp_econ_sez_designate_button_tt': "#T Designate a Special Economic Zone#!\nLower taxes and looser rules for industry that works for export.\n\nIn this state, while the zone lasts:\n" + rules
             + reason('not_incorporated', 'cwp_econ_sez_incorporated_line') + reason('not_coastal', 'cwp_econ_sez_coastal_line')
             + reason('cooldown', 'cwp_econ_sez_cooldown_line') + reason('isolationism', 'cwp_econ_sez_law_line') + reason('no_slot', 'cwp_econ_sez_slot_line'),
-        'cwp_econ_sez_revoke_button_tt': "#T End the Special Economic Zone#!\nThe zone's tax relief and manufacturing bonus end, and so do its bureaucracy cost and the opposition to it.\n\nIt cannot be designated here again for " + f"{cd_years} years.",
+        'cwp_econ_sez_revoke_button_tt': "#T End the Special Economic Zone#!\nThe zone's tax relief, manufacturing bonus and bureaucracy cost end. Opposition to our zones falls by 1, unless we still hold more zones than it counts.\n\nIt cannot be designated here again for " + f"{cd_years} years.",
         'cwp_econ_sez_incorporated_line': "\\n#N Only incorporated states.#!",
         'cwp_econ_sez_coastal_line': "\\n#N Only coastal states.#!",
         'cwp_econ_sez_cooldown_line': f"\\n#N A zone ended here less than {cd_years} years ago.#!",

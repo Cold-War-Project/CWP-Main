@@ -21,6 +21,25 @@ PM_FILE = 'common/production_methods/01_industry.txt'
 # (FP: 8-12% / 0-3%); 2000s 10% / 4%, 2010s 11% / 6%, later 12% / 8% (FP: 8-12% / 3-8%)
 SHARES = {4: (0.03, 0.0), 5: (0.05, 0.0), 6: (0.08, 0.01), 7: (0.10, 0.03), 8: (0.10, 0.04), 9: (0.11, 0.06)}
 LATE = (0.12, 0.08)   # era_10 and later
+# The tree beyond 1980 is unbuilt, so several later technologies sit in era_4 or era_5 (review 2026-11-26: smartphones
+# and stealth jets got the 1960s share and no digital services). Their tier follows the decade the technology belongs
+# to: 4 = 1960s, 5 = 1970s, 6 = 1980s, 7 = 1990s, 8 = 2000s. Only raises a tree era of 4 or more, so the first two
+# tiers stay exempt. [default] Decades from general knowledge, not checked against a source; redo when the
+# post-1980 tree is built
+DECADE = {
+    'computerized_heavy_industrial_processes': 5, 'universal_barcode_system': 5, 'programmable_industrial_robots': 5,
+    'central_processing': 5, 'self_assembly': 5, 'bottom_blown_converters': 5, 'twin_wire_forming_process': 5,
+    'stealth_aircraft': 6, 'thermal_guidance': 6, 'fourth_generation_computers': 6, 'video_game_consoles': 6,
+    'designer_polymers': 6, 'hyperprocessed_foods': 6, 'composite_glassmaking': 6, 'ultraprecision_measuring': 6,
+    'depleted_uranium_rounds': 6, 'chemithermomechanical_pulping': 6, 'antiviral_drugs': 6,
+    'hybrid_vehicles': 7, 'lithium_ion_batteries': 7, 'globalized_logistics': 7, 'biodiesel': 7, 'conductive_fibers': 7,
+    'designer_chemical_synthesis': 7, 'carbine_assault_rifles': 7,
+    'autonomous_industrial_robots': 8, 'high_performance_personal_computers': 8, 'flash_drive_storage': 8,
+}
+
+def tier(tech, eras):
+    e = eras.get(tech, 0)
+    return max(e, DECADE.get(tech, 0)) if e >= 4 else e
 SERVICES = ('professional_services', 'digital_services')
 
 def share(era):
@@ -64,7 +83,7 @@ def plan(mod):
         blk = t[a:b]
         tm = re.search(r'unlocking_technologies\s*=\s*\{([^}]*)\}', blk)
         techs = re.findall(r'\w+', re.sub(r'#[^\n]*', '', tm.group(1))) if tm else []
-        era = max([eras.get(x, 0) for x in techs] or [0])
+        era = max([tier(x, eras) for x in techs] or [0])
         bm = re.search(r'building_modifiers\s*=\s*\{', blk)
         wm = re.compile(r'workforce_scaled\s*=\s*\{(.*?)\n\s*\}', re.S).search(blk, bm.end()) if bm else None
         ins = [(g, float(v)) for g, v in re.findall(r'goods_input_(\w+?)_add\s*=\s*([-\d.]+)', wm.group(1))] if wm else []
@@ -98,6 +117,10 @@ def main():
         if r['has_wf'] and any(abs(want[g] - r['old'].get(g, 0)) > 1e-9 for g in SERVICES):
             new = rebalance(set_services(blk, r['ps'], r['ds']), cost)
             changed += 1
+        if r['ps'] or r['ds']:
+            # the 'per worker removed' figure is kept as written by rebalance (no single formula behind it): say it
+            # predates the service inputs (review 2026-11-26)
+            new = re.sub(r'(weekly productivity per worker removed -?[\d.]+)(?! \(before services\))', r'\1 (before services)', new, count=1)
         ps_tot += r['ps']; ds_tot += r['ds']; old_tot += sum(r['old'].values())
         out.append(t[pos:r['a']]); out.append(new); pos = r['b']
     out.append(t[pos:])
