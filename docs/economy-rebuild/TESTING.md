@@ -4,6 +4,8 @@ This file turns the open "Launches needed" items of [`PROGRESS.md`](PROGRESS.md)
 
 Open: **Launch 17** (phase 7a, fertilizer and farms), **18** (7b, water and irrigation) and **19** (7c to 7g: land, food policy, farm organization, climate, megaprojects), plus the unfinished parts of two older checks (items 6 and 7). Nothing from phase 7 has been run in the game yet. All of it fits in one game, run from January 1946 to early 1948, in the order below.
 
+**Results so far.** The first session (2026-11-26) reached Egypt. Each step below lists under "Done" what that session already confirmed; those rows are not repeated. Rows marked *(rerun)* failed or changed after fixes and are to be done again; rows marked *(new)* were added after it.
+
 ## What to send back
 
 Every step is marked with the evidence it needs:
@@ -38,67 +40,50 @@ Folder: `Documents/Paradox Interactive/Victoria 3/logs/`.
 
 The agent compares `error.log` with the last clean launches (phase 6, Launches 15 and 16). You don't need to read it yourself.
 
-## Rerun after the 2026-11-26 fixes
-
-The first session reached Egypt. Fixes since: the 1946 Irrigated methods now load (V21 fallback), the error.log lines from that launch are cured, and the Land Projects row hides when it has no buttons. On a new game, from the latest commit:
-
-1. Read `error.log` after the game has loaded: none of these lines may remain: `relations:scope`, `lens_toolbar_icons/cwp_agri_mega`, `start_harvest_condition_with_params`, any `Variable 'cwp_agri_... is used but is never set`, `08_monuments.txt` [LOG]
-2. Step 2 again from "A California wheat farm" to "Market panel", and step 5 (Egypt) [SHOT] of the California farm's methods, the Middle Egypt cotton plantation, and the water price
-3. An Indian state with no land project available (Malwa): no "Land Projects" line on its Overview tab [TELL]
-4. Kansas: put one wheat farm on Irrigated (no works there, so water runs short) and leave another on Rain-fed; after a month compare the grain output per level of the two. If the short-of-water Irrigated farm still makes more, the missing gate matters [SHOT] of both farms' grain tooltips
-5. Then steps 3 (Mexico's law change, not yet done), 4 (the rice and millet farms only) and 6 to 10
-
 ## The session, in order
 
 ### Step 1. Lobby
 
-| Do | Pass looks like | Send |
-|---|---|---|
-| Open Game Rules (V35) | A rule "Extreme Megaprojects", set to Allowed | [SHOT] |
+Done 2026-11-26: Game Rules shows "Extreme Megaprojects", set to Allowed (V35).
 
 Start a 1946 game as the **USA**.
 
 ### Step 2. 1 to 2 January 1946, as the USA
 
+Done 2026-11-26: `cwp_agri_debug.2` (V33, pass); the Kansas farm's groups; Fertilizer Plant in the build menu; the Secondary Building group; the dam's Reservoir Use group; the works cap; the chemicals icon; V22 (High-Yielding Varieties falls back to Traditional Varieties); V23 (+40% and +30% add up to +70%).
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| Unpause to 2 January, then `event cwp_agri_debug.2` (V33) | `CWP_AGRI_ORG` lines in debug.log (checked from the log) | [LOG] |
+| *(new)* As soon as the game has loaded, before unpausing, copy `error.log` | None of these lines: `relations:scope`, `lens_toolbar_icons/cwp_agri_mega`, `start_harvest_condition_with_params`, `Variable 'cwp_agri_...' is used but is never set`, `08_monuments.txt` | [LOG] |
 | `event cwp_agri_debug.4` (V4, **BLOCKING**). Raises the drought chance about 300 times in Rajputana, Gujarat and Malwa (India) and Kordofan and Darfur (Sudan). The result is read in step 7 | – | – |
-| A Kansas wheat farm (7a) | Improved Varieties buys Fertilizer 3; the groups are Cultivation / Water / Dryland Mechanization / Farm Organization / Secondary Building / Transportation; Farm Organization on Agribusiness (7e) | [SHOT] of the farm's production methods |
-| Build menu in a state with chemical plants (7a) | Fertilizer Plant listed; its Haber-Bosch method greyed out (needs Intensive Fertilizer). An existing Fertilizer Plant, if any, on Coke-Oven By-Product Ammonia | [TELL] |
-| A California wheat farm (7b) | On Irrigated | [TELL] |
-| A Kansas wheat farm's Water group (V21, changed 2026-11-26) | Irrigated is no longer greyed out. Switch one farm to it, unpause a week: water shows a shortage icon (Kansas has no works). Switch it back | [TELL] |
-| A wheat farm's Secondary Building group (7b) | Double Cropping greyed out (needs Irrigated and Intensive Fertilizer); Sugar Beet and Dairy Farming greyed out on Traditional Varieties; the orchards' tooltip shows -30% grain | [TELL] |
-| A hydroelectric dam (7b) | A Reservoir Use group: Power Only, Multipurpose Reservoir | [TELL] |
-| Build menu, Irrigation Works (7b) | Shows a cap in states that have one | [TELL] |
-| Market panel (7a) | Chemicals use the dye icon | [TELL] |
-| Now `event cwp_agri_debug.5`: the USA gets Intensive Fertilizer and the megaproject technologies | – | – |
-| ~~V22~~ | Done 2026-11-26: High-Yielding Varieties falls back to Traditional Varieties | – |
-| ~~V23~~ | Done 2026-11-26: added (+70%) | – |
+| *(rerun)* A California wheat farm (7b) | Water group on Irrigated from the start, buying water | [SHOT] of the farm's production methods |
+| *(new, replaces V21)* Two Kansas wheat farms: switch one to Irrigated (Kansas has no works, so its water runs short), leave the other on Rain-fed; play a month | The Irrigated farm shows a water shortage. Compare grain output per level of the two: if the short-of-water Irrigated farm still makes more, the AI could choose Irrigated where there is no water | [SHOT] of both farms' grain output tooltips |
 
 ### Step 3. Mexico (`tag MEX`)
 
+Done 2026-11-26: a Mexican farm on Tenant Farms with the small-farm mechanization.
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| A Mexican farm (7e) | Farm Organization on Tenant Farms; if it is mechanized, its mechanization PM is a small-farm version, named "... (Small Farms)" | [TELL] |
 | Change the law to Peasant Proprietorship (see "Before the session"), unpause a day | Farms switch to Smallholdings; the country gets the "Land Redistribution" modifier | [TELL] which command you used |
 
 ### Step 4. India (`tag HND`)
 
+Done 2026-11-26: the Agricultural Policy law group, the Food Security item, the Strategic Grain Reserve in the build menu.
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| A rice farm in Orissa and a millet farm in Central Provinces (7a; Bengal has neither) | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
-| Laws panel (7d) | An "Agricultural Policy" law group | [TELL] |
-| An Indian state's Overview tab (7d) | A "Food Security" item | [SHOT] of its tooltip |
-| Build menu (7d) | Strategic Grain Reserve | [TELL] |
+| *(rerun)* A rice farm in Orissa and a millet farm in Central Provinces (7a; Bengal has neither) | Paddy Mechanization; Sorghum and Millet Mechanization | [TELL] |
+| *(new)* Malwa's Overview tab (7c) | No "Land Projects" line (no project applies there); a state with a project button still shows the line | [TELL] |
 
 ### Step 5. Egypt (`tag EGY`)
 
+Done 2026-11-26: Middle Egypt's Irrigation Works on Gravity Canal Irrigation and Drainage Channels.
+
 | Do | Pass looks like | Send |
 |---|---|---|
-| Middle Egypt, a cotton plantation (7b) | A Water group on Irrigated, buying water with no shortage icon | [SHOT] of the plantation panel |
-| Middle Egypt's Irrigation Works (7b) | Gravity Canal Irrigation and Drainage Channels | [SHOT] of the works panel |
-| Middle Egypt's market, water line (7b) | Price near 15, with an icon | [SHOT] |
+| *(rerun)* Middle Egypt, a cotton plantation (7b) | A Water group on Irrigated, buying water with no shortage icon (the first session found it on Rain-fed, buying nothing) | [SHOT] of the plantation panel |
+| *(rerun)* Middle Egypt's market, water line (7b) | Price near 15, not -75% (the first session: 3.7, nothing bought it) | [SHOT] |
 | Laws: under Worker Protections or Regulatory Bodies (if Egypt has neither, skip) | The works' No Drainage method greyed out | [TELL] |
 
 ### Step 6. The USSR (`tag RUS`), still early 1946
@@ -170,11 +155,10 @@ Commit tested:
 Logs attached: error.log, error.1-5.log, debug.log (...)
 Law command that worked:
 
-1 Lobby:
-2 USA (Kansas farm, fertilizer plant, California, V21, Secondary, dam, works cap, chemicals icon, V22, V23):
-3 Mexico:
-4 India:
-5 Egypt:
+2 USA (error.log at load, California, two Kansas farms):
+3 Mexico (law change):
+4 India (rice and millet farms, Malwa):
+5 Egypt (cotton plantation, water price, No Drainage):
 6 USSR (farm, Land and Soil, Plow the Steppe, Worn Soils, V32, decisions, V39, V37, V24, V25):
 7 V4 droughts (regions and dates, or none by April):
 8 Climate, Food Security:
