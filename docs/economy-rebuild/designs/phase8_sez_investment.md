@@ -1,60 +1,74 @@
 # Phase 8 follow-up: foreign investment in Special Economic Zones (design note)
 
-FP 16.5 asks that "foreign investment is allowed in that state even without a treaty". The engine has no state-level investment right: overlords invest in subjects by hard-coded rule, and every other route (the Foreign Investment Rights treaty article, the subject pact, the power bloc principle) opens a whole country. This note designs a treaty article that brings foreign investment to one zone only. It waits on two engine tests, run in vanilla with the separate test mod `mod/cwp_test_sez_investment/` (README there). Written 2026-11-26; not built.
+FP 16.5 asks that "foreign investment is allowed in that state even without a treaty". The engine has no state-level investment right. An overlord may invest in its subjects (vanilla's concept text says so; no script grants it, so it is presumably in code), a subject may be granted rights in its overlord by a pact (`54_subjects_investment_rights.txt`), and the other routes (the Foreign Investment Rights treaty article, the power bloc principle) open a whole country. This note designs a treaty article that brings foreign investment to one zone only. It waits on two engine tests, run in vanilla with the separate test mod `mod/cwp_test_sez_investment/` (README there). Written 2026-11-26, revised after an independent review the same day; not built.
 
 ## 1. The two tests
 
 | Test | Question | Built from | Decides |
 |---|---|---|---|
-| T1 (V41) | Does an article with the hard-coded flag `is_investment_rights` and a `state` input limit the rights to that state? | A copy of vanilla `07_foreign_investment_rights.txt` with `required_inputs = { state }`, created by `create_treaty` (Portugal hosts, the USA invests, state Estremadura); control: vanilla's own article with the Netherlands | If **yes**: section 2A, the engine does the investing. If **no** (expected: the flag's behavior is in code and the format doc says nothing about it reading inputs): section 2B |
-| T2 (V42) | Does `create_building` with `add_ownership = { country = { country = X levels = N } }` add N foreign-owned levels to a building already in the state, and create a foreign-owned building where there is none? The effect's own doc says that with an existing building "the level will be the maximum between the scripted level and the level of the existing building", which may also apply to ownership | Catalonia (Spain): textile mill (present in 1836) and glassworks (absent), 2 levels each, owned by the USA | Whether 2B can add to an existing building, or only build types the zone lacks |
+| T1 (V41) | What does an article with the flag `is_investment_rights` and a `state` input grant: rights in that state only, in the whole country, or nothing (vanilla defines name the article type, `TREATY_ARTICLE_INVESTMENT_RIGHTS_ARTICLE_TYPE = "foreign_investment_rights"`, so the game may recognize rights by type rather than by the flag)? | A copy of vanilla `07_foreign_investment_rights.txt` with `required_inputs = { state }`, created by `create_treaty` (Portugal hosts, the USA invests, state Estremadura); control: vanilla's own article with the Netherlands. The DLC features `foreign_investment` and `mp1_treaties` are logged, since vanilla shows the article only with one of them | Rights in that state only: section 2A. Otherwise: section 2B |
+| T2 (V42) | What does `create_building` with `add_ownership = { country = { country = X levels = N } }` do: add N foreign-owned levels to a building already in the state, shift ownership of existing levels, or nothing (the effect's doc: with an existing building "the level will be the maximum between the scripted level and the level of the existing building")? And does a building created this way count as owned by the country's government or by its investors? | Catalonia (Spain): textile mill (present in 1836) and glassworks (absent), 2 levels each, owned by the USA | Whether 2B can add to a building the zone already has, and whose income the dividends become |
 
-Vanilla facts used (game files 1.15.2): article direction from `foreign_investment_rights_article_short_desc` ("Allows TARGET_COUNTRY to build in SOURCE_COUNTRY": source hosts, target invests); `create_treaty` [DOCS] with `inputs = { { state = ... } }` as in vanilla history; links `input_state`, `input_building_type`, `input_quantity` on a treaty article [DOCS]; iterators `scope_treaty` (country) and `scope_article` (treaty) [DOCS]; `required_construction` on a building type [DOCS].
+Vanilla facts used (game files 1.15.2): article direction from `foreign_investment_rights_article_short_desc` ("Allows TARGET_COUNTRY to build in SOURCE_COUNTRY": source hosts, target invests; vanilla's Portugal-to-Britain treaty is described as British interests in Portugal); `create_treaty` with `inputs = { { state = ... } }` as in vanilla history; links `input_state` on a treaty article and `required_construction` on a building type [DOCS]; iterators `scope_treaty` (country) and `scope_article` (treaty) [DOCS]; `has_type` on articles; `requirement_to_maintain` reading `scope:article.input_state`, as vanilla's treaty port does.
 
-## 2A. If T1 passes: an engine-run zone article
+## 2A. If T1 grants rights in the named state only: an engine-run zone article
 
-`cwp_econ_sez_investment_rights`: a copy of vanilla's article with the flag, `required_inputs = { state }`, `state_valid_trigger` limited to the source's zone states, and a `requirement_to_maintain` that breaks it when the state stops being a zone. The engine's own investors (private and government construction, companies) then build in the zone under the normal rules. The only script is the validity triggers, the AI blocks and the text.
+`cwp_econ_sez_investment_rights`: a copy of vanilla's article with the flag and `required_inputs = { state }`;
+- `state_valid_trigger`: `scope:input` owned by the source and holding `cwp_econ_sez`;
+- `requirement_to_maintain`: `scope:article.input_state` still a zone owned by `scope:article.source_country` (the article breaks when the zone ends or the state changes hands);
+- `usage_limit = once_per_side_with_same_inputs` (as the treaty port), so one investor can hold rights in several zones of one host, and vanilla's duplicate-input check in `can_ratify` per state.
 
-## 2B. If T1 fails (expected): a script-run investment agreement
+The engine's own investors (private and government construction, companies) then build in the zone under the normal rules. The only script is the triggers, the AI blocks and the text.
+
+## 2B. Otherwise: a script-run investment agreement
 
 ### The article
 
 | Field | Value |
 |---|---|
-| Key | `cwp_econ_sez_investment` (file `common/treaty_articles/cwp_econ_sez_investment.txt`, generated by `gen_econ_sez.py`; folder not in `replace_paths`, so a new file and no keyword) |
-| Name in game | "Special Economic Zone Investment" (the zone term, as used for Shenzhen; the agreement type itself resembles a bilateral investment treaty, but that term covers more) |
+| Key | `cwp_econ_sez_investment` (file `common/treaty_articles/cwp_econ_sez_investment.txt`, generated by `gen_econ_sez.py`; the folder is not in `replace_paths`, so a new file and no keyword) |
+| Name in game | "Special Economic Zone Investment" |
 | Kind | `directed`: source = host (holds the zone), target = investor, as vanilla |
-| Flags | `can_be_renegotiated`, `can_be_enforced` (a war goal can impose it, as with vanilla rights) [default]; **not** `is_investment_rights` |
-| Inputs | `state` (one of the host's zones), `building_type` (manufacturing), `quantity` (levels a year, 1 to 5) |
+| Flags | `can_be_renegotiated`; not `is_investment_rights`; not `can_be_enforced` (that needs a `wargoal` block; not wanted) |
+| Inputs | `state` only. No vanilla article combines a state with a building type, and the treaty UI and the AI choosing three inputs are untested; the yearly pass chooses the building and the amount |
 | `state_valid_trigger` | `scope:input` owned by the source and `has_modifier = cwp_econ_sez` |
-| `building_type_valid_trigger` | the building type's group is a child of `bg_manufacturing` [VERIFY the trigger for a building type's group], and it can be built in the state (if T2 fails for existing buildings: only types the state lacks) |
-| `possible` | the host holds a zone; the investor has no vanilla investment rights in the host already (then the article adds nothing) |
-| `requirement_to_maintain` | the named state is still a zone of the source (the article breaks when the zone ends or lapses) |
+| `possible` | The host holds a zone; the investor has no investment rights in the host already by another route: no vanilla rights treaty (`has_treaty_foreign_investment_rights_with`), not its overlord, not in one power bloc with the foreign investment principle |
+| `usage_limit` | `once_per_side_with_same_inputs`: one agreement per zone and investor |
+| `requirement_to_maintain` | `scope:article.input_state` still a zone owned by `scope:article.source_country` |
 | Cost and maintenance | cost 25 influence like vanilla's rights; maintenance paid by the target |
 
 ### The yearly pass (script)
 
-In `cwp_econ_sez_yearly_country`, for each investor: `every_scope_treaty` → `every_scope_article` limited to `has_type = cwp_econ_sez_investment` and `target_country = this`:
+In `cwp_econ_sez_yearly_country`, for each investor: `every_scope_treaty` → `every_scope_article` limited to `has_type = cwp_econ_sez_investment` and `target_country = this`, with `scope:article.input_state` saved as the zone:
 
-1. Read `input_state`, `input_building_type`, `input_quantity` (N).
-2. Skip if the state is occupied or at war, or the investor cannot pay.
-3. Pay: N × `required_construction` of the building type × `cwp_econ_param_sez_fdi_cost_per_construction` (a script value; first guess: what the construction points would cost at the period's construction goods prices) from the investor's treasury.
-4. Build: `create_building` in the state with `add_ownership = { country = { country = <investor> levels = N } }`.
-5. Log a notification to both (player only).
+1. Skip when the zone is occupied (`controller != owner` on the state), when host or investor `is_at_war`, or when the investor cannot pay (`gold_reserves` against the cost).
+2. Choose the building: among the manufacturing building types the zone can build (`can_construct_building = <key>`, state scope), the one whose output good is in the largest shortage in the host's market. `create_building`, `has_building` and `can_construct_building` take a building key, not a scope, so `gen_econ_sez.py` writes one block per manufacturing building type (`if = { limit = { ... } create_building = { building = building_x ... } }`), with the choice ranked by a generated script value per type.
+3. Amount: N levels from the investor's reserves (a script value, capped by `cwp_econ_param_sez_fdi_max_levels`).
+4. Pay: N × `required_construction` of the type × `cwp_econ_param_sez_fdi_cost_per_construction` (first guess: what the construction would cost at the period's construction goods prices), by a negative `add_treasury` on the investor.
+5. Build: `create_building` in the zone with `add_ownership = { country = { country = <investor> levels = N } }`. If T2 shows that this cannot add to an existing building, step 2 is limited to types the zone lacks.
+6. Notify both, players only.
 
-Construction is not simulated: the yearly cadence stands for the building time, and payment is made the day the levels appear. The levels then behave as any foreign-owned levels: local workforce, dividends to the investor, taxes to the host.
+Construction is not simulated: the yearly cadence stands for the building time, and payment is made the day the levels appear. The levels then behave as any foreign-owned levels: local workforce, dividends abroad, taxes to the host.
+
+Ownership: `add_ownership = { country = { country = X } }` most likely gives the levels to the investor's government, so dividends go to its treasury. The effect's other form (`type = building_financial_district region = <state region key> country = X`) would give them to the investor's capitalists, but it takes a literal state region, not the investor's capital as a scope; it could only be used with a generated block per capital, which is not worth it. T2's ownership screenshot shows which it is; recorded either way.
 
 ### AI
 
-- **Investor** (`ai` block): `evaluation_chance` higher for rich countries with surplus construction and under Free Trade or Laissez-faire; `building_type_input_filter` prefers manufacturing types whose goods are in shortage in the host's market or the investor's own [VERIFY the filter's scopes]; `quantity_input_value` from the investor's reserves.
+- **Investor**: `evaluation_chance` higher for rich countries with surplus reserves, under Free Trade or Laissez-faire; `state_input_filter` prefers the host's zones with the most industry. No building or quantity filter (the pass chooses).
 - **Host**: positive `inherent_accept_score` while it holds the zone (the point of a zone is to draw this); lower under Protectionism; a penalty while at war with the investor, as vanilla.
 
 ### Text keys
 
-`cwp_econ_sez_investment`, `_desc`, `_effects_desc`, `_article_short_desc` (as vanilla's four), plus the notification and two tooltip lines (cannot pay, state at war). No dates, no invented terms; established terms only.
+`cwp_econ_sez_investment`, `_desc`, `_effects_desc`, `_article_short_desc` (vanilla's four), the notification, and tooltip lines for a skipped year (cannot pay, at war, occupied).
+
+## 2C. A simpler alternative without a treaty
+
+No article at all: each year a zone, with a chance, draws investment from a qualifying foreign country (relations at least cordial, not at war, not under Isolationism, reserves to pay), chosen by the same rules as the article's AI; steps 2 to 6 of 2B run with that country as investor. Optionally a host-side "Invite Investment" button on the zone row. This avoids the treaty UI and the risk that the AI never composes the article (as V40 for the megaproject buttons), and the zone itself is the legible cause. It loses the diplomacy: no negotiated partner, no influence cost, no breaking the agreement.
+
+Recommended: 2B if the treaty route is wanted for its diplomacy (the user asked for an article), with 2C as the fallback if an observer run shows the AI never proposes it.
 
 ## 3. Open points for the build
 
-- If T2 shows that on a building already in the state `create_building` keeps the higher level and adds no foreign-owned levels: the building-type input is limited to types the zone lacks, so the first year creates the building and later years have no way to add to it. Then either the agreement ends after its first year, or it names a new building type each year. To decide after T2.
-- Whether the AI ever composes treaties with this article needs an observer run (as V40 for the megaproject buttons).
-- Phase 10 (AI) tunes the weights; the base version ships with phase 8.
+- After T2: if the textile mill gained no levels (or only changed owners), limit step 2 to types the zone lacks; then each zone gets at most one foreign building per type, which may be enough.
+- Whether scope equality works in the generated choice (`scope:x = bt:building_x`) needs one check in game.
+- Phase 10 (AI) tunes the weights; the base version would ship as a phase 8 follow-up.
