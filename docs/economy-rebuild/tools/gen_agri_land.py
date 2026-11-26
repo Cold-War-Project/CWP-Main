@@ -56,6 +56,7 @@ PARAMS = {
     'ai_proj_cost_cover': (2, 'the AI starts a land-gain project only with reserves of this many times its cost'),
     'ai_proj_polder_cover': (5, 'the same for polders'),
     'ai_proj_free_share': (0.1, 'the AI gains land where less than this share of the land is free'),
+    'ai_proj_max_running': (2, 'the AI runs at most this many land projects at once (review)'),
     'settlement_core_pop': (3000000, 'Frontier Settlement Scheme needs another state of ours this populous'),
     'extension_cost_per_unit': (500, 'agricultural extension service (event option): cost per unit of the region\'s land'),
 }
@@ -89,13 +90,18 @@ PROJECTS = [
      'Mines and shells are cleared and the damaged fields brought back into use.', 'Returns all farmland lost to war at once.'),
 ]
 TYPES = ['steppe', 'forest', 'wetland', 'coast', 'desert', 'hill']
+# extension points for later sub-phases (# cwp_agri hook (phase 7f)): filled before build() runs
+BASE_CAUSES = ['soil', 'salinity', 'sprawl', 'war']
+EXTRA_CAUSES = []      # (cause, rate parameter, cap parameter, extra max value): a land-loss cause outside the warning machine
+EXTRA_DRIFT = []       # lines added to cwp_agri_land_drift_other (state_region scope)
+EXTRA_AI_FIRST = []    # (project key, extra condition): AI project priorities ahead of the others
 
 # ---------------------------------------------------------------- map data and land potential
-STEPPE_TRAITS = {'western_steppe', 'eastern_steppe', 'pampas', 'the_great_plains', 'canadian_prairies', 'gran_chaco', 'siberian_terrain'}
+STEPPE_TRAITS = {'western_steppe', 'eastern_steppe', 'pampas', 'the_great_plains', 'canadian_prairies', 'gran_chaco'}   # review: not siberian_terrain
 FOREST_TRAITS = {'amazon_rainforest', 'congo_forest', 'borneo_rainforest', 'indochinese_forest', 'russian_forest'}
 GOOD_SOIL_TRAITS = {'good_soils', 'black_soil', 'volcanic_soil', 'scanian_soils', 'pannonian_plain'}
 SIZE = {  # type: (terrains, usable share of an eligible province, cap as a multiple of 1946 arable land)
-    'steppe': (('plains', 'savanna'), 0.6, 2.0), 'forest': (('forest', 'jungle'), 0.3, 1.0),
+    'steppe': (('plains', 'savanna'), 0.6, 0.4), 'forest': (('forest', 'jungle'), 0.3, 0.5),   # review: caps on trait-only land
     'wetland': (('wetland',), 0.3, 0.3), 'hill': (('hills',), 0.3, 0.2), 'desert': (('desert',), 0.03, 0.3),
     'coast': ((), 0, 0.15),
 }
@@ -108,7 +114,7 @@ def load_map(mod):
     names = __import__('subprocess').run(['git', '-C', mod, 'ls-tree', '--name-only', f'{PRISTINE}:map_data/state_regions'],
                                          capture_output=True, check=True).stdout.decode().split()
     regions = {}
-    for n in names:
+    for n in [x for x in names if x.endswith('.txt')]:   # review: skip state_regions.md
         t = git_show(mod, PRISTINE, f'map_data/state_regions/{n}')
         for m in re.finditer(r'(?m)^(STATE_\w+)\s*=\s*\{', t):
             i, d = m.end(), 1
@@ -296,7 +302,7 @@ def build(out, text, params, mod, ladder, mech, soil_secondary):
             V.append(lv(f'building_{c}_farm', k, P(f'soil_drift_{k[3:]}')) + '\n')
     V.append('}\n# Traditional Varieties count only below the ceiling (amendment 8): kept apart\ncwp_agri_land_state_traditional_levels = {\n\tvalue = 0\n')
     V += [lv(f'building_{c}_farm', f'{ladder[0][0]}_{c}_farm') + '\n' for c in CROPS] + ['}\n']
-    mech_keys = sorted({k for _, (_, pms) in mech.items() for k, *_ in pms if k != 'pm_manual_harvesting'})
+    mech_keys = sorted({k for _, (_, pms) in mech.items() for k, *_ in pms if k not in ('pm_manual_harvesting', 'pm_animal_traction_and_tools')})
     V.append('# mechanized farm levels (virgin-land wear; design: mechanized, not No-Till)\ncwp_agri_land_state_mechanized_levels = {\n\tvalue = 0\n')
     for c in CROPS:
         for k in mech_keys: V.append(lv(f'building_{c}_farm', k) + '\n')
@@ -304,7 +310,7 @@ def build(out, text, params, mod, ladder, mech, soil_secondary):
     V += [lv(f'building_{c}_farm', f'{ladder[3][0]}_{c}_farm') + '\n' for c in CROPS] + ['}\n']
     V.append('# levels of commercial farms, plantations and ranches (land loss never cuts below them, amendment 10)\ncwp_agri_land_state_commercial_levels = {\n\tvalue = cwp_agri_land_state_farm_levels\n')
     for b in ('banana', 'coffee', 'cotton', 'sugar', 'tea', 'tobacco'): V.append(lv(f'building_{b}_plantation') + '\n')
-    V += [lv('building_vineyard') + '\n', lv('building_livestock_ranch') + '\n', '}\n']
+    V += [lv('building_vineyard') + '\n', lv('building_livestock_ranch') + '\n', lv('building_logging_camp') + '\n', '}\n']
     V.append('cwp_agri_land_state_works_levels = {\n\tvalue = 0\n' + lv('building_irrigation_works') + '\n}\n')
     V.append('cwp_agri_land_state_undrained_levels = {\n\tvalue = 0\n' + lv('building_irrigation_works', 'pm_no_drainage') + '\n}\n')
     V.append('cwp_agri_land_state_uc_levels = {\n\tvalue = 0\n' + lv('building_urban_center') + '\n}\n')
@@ -353,7 +359,7 @@ cwp_agri_land_drift_other = {{
 		if = {{ limit = {{ has_variable = cwp_agri_terraces }} add = {P('soil_terrace_drift')} }}
 		if = {{ limit = {{ has_variable = cwp_agri_extension }} add = {P('soil_extension_drift')} }}
 	}}
-}}
+{''.join(chr(9) + l + chr(10) for l in EXTRA_DRIFT)}}}
 cwp_agri_land_drift = {{
 	value = cwp_agri_land_drift_farms
 	add = cwp_agri_land_drift_virgin
@@ -391,8 +397,8 @@ cwp_agri_land_free_share = {{
 	divide = {{ value = cwp_agri_land_now min = 1 }}
 }}
 ''')
-    for cause, rate, cap in (('soil', 'loss_rate', 'cause_cap'), ('salinity', 'loss_rate', 'cause_cap'),
-                             ('sprawl', 'sprawl_loss_rate', 'sprawl_cap'), ('war', 'loss_rate', 'cause_cap')):
+    for cause, rate, cap, extra_max in [('soil', 'loss_rate', 'cause_cap', None), ('salinity', 'loss_rate', 'cause_cap', None),
+                             ('sprawl', 'sprawl_loss_rate', 'sprawl_cap', None), ('war', 'loss_rate', 'cause_cap', None)] + EXTRA_CAUSES:
         V.append(f'''cwp_agri_land_lost_{cause}_value = {{
 	value = 0
 	if = {{ limit = {{ has_variable = cwp_agri_land_lost_{cause} }} value = var:cwp_agri_land_lost_{cause} }}
@@ -403,7 +409,7 @@ cwp_agri_land_loss_{cause} = {{
 	multiply = {P(rate)}
 	if = {{ limit = {{ has_variable = cwp_agri_land_carry_{cause} }} add = var:cwp_agri_land_carry_{cause} }}
 	max = {{ value = cwp_agri_land_1946 multiply = {P(cap)} subtract = cwp_agri_land_lost_{cause}_value min = 0 }}
-	max = cwp_agri_land_free
+	max = cwp_agri_land_free{('' if not extra_max else chr(10) + chr(9) + 'max = ' + extra_max)}
 	floor = yes
 }}
 ''')
@@ -438,6 +444,14 @@ cwp_agri_land_loss_{cause} = {{
                  f'cwp_agri_proj_{key}_upkeep = {{\n\tvalue = cwp_agri_proj_{key}_cost\n\tmultiply = {P("project_upkeep_share")}\n'
                  f'\tdivide = {{ value = {P(f"proj_{key}_years")} multiply = 52 min = 1 }}\n}}\n')
     V.append(f'''
+# country: land projects running
+cwp_agri_country_projects_running = {{
+	value = 0
+	every_scope_state = {{
+		limit = {{ has_variable = cwp_agri_proj_upkeep }}
+		add = 1
+	}}
+}}
 # country: weekly upkeep of the land projects running
 cwp_agri_country_project_upkeep = {{
 	value = 0
@@ -481,9 +495,9 @@ cwp_agri_ui_land_lost = {{
 	add = state_region.cwp_agri_land_lost_salinity_value
 	add = state_region.cwp_agri_land_lost_sprawl_value
 	add = state_region.cwp_agri_land_lost_war_value
-}}
+''' + ''.join(f'\tadd = state_region.cwp_agri_land_lost_{c[0]}_value\n' for c in EXTRA_CAUSES) + '''}
 ''')
-    for c in ('soil', 'salinity', 'sprawl', 'war'):
+    for c in BASE_CAUSES + [x[0] for x in EXTRA_CAUSES]:
         V.append(f'cwp_agri_ui_warn_{c} = {{\n\tvalue = 0\n\tif = {{ limit = {{ state_region = {{ has_variable = cwp_agri_warn_{c} }} }} '
                  f'value = state_region.var:cwp_agri_warn_{c} }}\n}}\n')
     for t in TYPES:
@@ -529,7 +543,7 @@ cwp_agri_add_land = {{
 	}}
 }}
 ''']
-    for c in ('soil', 'salinity', 'sprawl', 'war'):
+    for c in BASE_CAUSES + [x[0] for x in EXTRA_CAUSES]:
         E.append(f'''# loss to {c}: the whole units of cwp_agri_land_loss_{c}, the fraction carried
 cwp_agri_lose_land_{c} = {{
 	set_local_variable = {{ name = cwp_agri_land_delta value = cwp_agri_land_loss_{c} }}
@@ -557,6 +571,7 @@ cwp_agri_lose_land_{c} = {{
 }}
 # return local_var:cwp_agri_land_delta units of the land lost to {c}
 cwp_agri_restore_land_{c} = {{
+	set_local_variable = {{ name = cwp_agri_land_delta value = {{ value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_{c}_value }} }}
 	if = {{
 		limit = {{ local_var:cwp_agri_land_delta >= 1 }}
 		change_variable = {{ name = cwp_agri_land_lost_{c} subtract = local_var:cwp_agri_land_delta }}
@@ -567,7 +582,8 @@ cwp_agri_restore_land_{c} = {{
 }}
 ''')
     trait_of = {5: 'fertile', 3: 'worn', 2: 'degraded', 1: 'exhausted'}
-    rm_traits = ''.join(f'\tremove_state_trait = state_trait_cwp_agri_{t}\n' for t in trait_of.values())
+    rm_traits = ''.join(f'\tif = {{{{ limit = {{{{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = {b} }}}} remove_state_trait = state_trait_cwp_agri_{tr} }}}}\n'
+                        for b, tr in trait_of.items())   # review: remove only the trait the old band carried
     E.append(f'''
 # state_region: the soil band with hysteresis (spec 6.3), and its trait
 cwp_agri_soil_update_band = {{
@@ -614,9 +630,11 @@ cwp_agri_land_yearly_region = {{
 			}}
 		}}
 		change_variable = {{ name = cwp_agri_salinity_years add = 1 }}
+		set_variable = cwp_agri_undrained_now
 	}}
 	else_if = {{
 		limit = {{ has_variable = cwp_agri_salinity_years }}
+		remove_variable = cwp_agri_undrained_now
 		change_variable = {{ name = cwp_agri_salinity_years subtract = {P('salinity_decay')} }}
 		if = {{ limit = {{ var:cwp_agri_salinity_years <= 0 }} remove_variable = cwp_agri_salinity_years }}
 	}}
@@ -642,12 +660,20 @@ cwp_agri_land_yearly_region = {{
 		remove_variable = cwp_agri_salinity_trait
 		remove_state_trait = state_trait_cwp_agri_rising_salinity
 	}}
+	if = {{ limit = {{ NOT = {{ has_variable = cwp_agri_salinity_years }} }} remove_variable = cwp_agri_undrained_now }}
 	# causes: a warning first, then at most the yearly rate, capped, returning when the cause is gone (FP 31.4)
 	cwp_agri_land_cause_soil = yes
 	cwp_agri_land_cause_salinity = yes
 	cwp_agri_land_cause_sprawl = yes
 	cwp_agri_land_cause_war = yes
 	set_variable = {{ name = cwp_agri_uc_levels_last value = cwp_agri_land_region_uc_levels }}
+	if = {{
+		limit = {{
+			has_variable = cwp_agri_project_running
+			NOT = {{ any_scope_state = {{ has_variable = cwp_agri_proj_upkeep }} }}
+		}}
+		remove_variable = cwp_agri_project_running	# review: the state with the project changed hands or vanished
+	}}
 }}
 
 # state_region: the warning event to every player owning a state here ($ID$: 1 soil, 2 salinity, 3 sprawl)
@@ -667,7 +693,7 @@ cwp_agri_land_cause_{c} = {{
 		change_variable = {{ name = cwp_agri_warn_{c} add = 1 }}
 		if = {{
 			limit = {{ var:cwp_agri_warn_{c} = 1 }}
-			every_scope_state = {{ save_scope_as = cwp_agri_land_state owner = {{ post_notification = cwp_agri_warn_{c} }} }}
+			every_scope_state = {{ save_scope_as = cwp_agri_land_state owner = {{ post_notification = cwp_agri_warn_{c}{'_loss' if c == 'salinity' else ''} }} }}
 			{warn}
 		}}
 		if = {{
@@ -688,7 +714,7 @@ cwp_agri_land_cause_{c} = {{
     E.append(cause('soil', 'cwp_agri_soil_band = 1', '',
                    f'cwp_agri_soil_band >= 3',
                    f'value = cwp_agri_land_1946 multiply = {P("soil_restore_rate")} ceiling = yes max = cwp_agri_land_lost_soil_value'))
-    E.append(cause('salinity', f'has_variable = cwp_agri_salinity_years var:cwp_agri_salinity_years >= {{ value = {P("salinity_loss_years")} subtract = {P("warn_years")} }}', '',
+    E.append(cause('salinity', f'has_variable = cwp_agri_undrained_now has_variable = cwp_agri_salinity_years var:cwp_agri_salinity_years >= {{ value = {P("salinity_loss_years")} subtract = {P("warn_years")} }}', '',
                    f'NOT = {{ has_variable = cwp_agri_salinity_trait }}',
                    f'value = cwp_agri_land_1946 multiply = {P("salinity_restore_rate")} ceiling = yes max = cwp_agri_land_lost_salinity_value'))
     E.append(cause('sprawl', f'has_variable = cwp_agri_uc_levels_last var:cwp_agri_uc_levels_last > 0 '
@@ -697,14 +723,15 @@ cwp_agri_land_cause_{c} = {{
                    'cwp_agri_land_warning_event = { ID = 3 }\n\t\t\tevery_scope_state = { add_modifier = { name = cwp_agri_urban_sprawl years = 1 } }',
                    'always = no', 'value = 0'))
     E.append(cause('war', f'any_scope_state = {{ devastation > {P("war_devastation")} }}',
-                   'add_state_trait = state_trait_cwp_agri_scarred_land',
+                   'if = { limit = { NOT = { has_variable = cwp_agri_scar_trait } } set_variable = cwp_agri_scar_trait add_state_trait = state_trait_cwp_agri_scarred_land }',
                    'always = yes',
                    f'value = cwp_agri_land_lost_war_value multiply = {P("war_restore_share")} ceiling = yes'))
     E.append('''
 # state_region: the scarred-land trait follows the war loss
 cwp_agri_land_scar_trait = {
 	if = {
-		limit = { NOT = { has_variable = cwp_agri_land_lost_war } NOT = { has_variable = cwp_agri_warn_war } }
+		limit = { has_variable = cwp_agri_scar_trait NOT = { has_variable = cwp_agri_land_lost_war } NOT = { has_variable = cwp_agri_warn_war } }
+		remove_variable = cwp_agri_scar_trait
 		remove_state_trait = state_trait_cwp_agri_scarred_land
 	}
 }
@@ -747,13 +774,14 @@ cwp_agri_projects_monthly = {{
 		limit = {{ has_variable = cwp_agri_proj_{p[0]}_on NOT = {{ has_variable = cwp_agri_proj_{p[0]}_timer }} }}
 		cwp_agri_finish_project_{p[0]} = yes
 	}}
-''' for p in PROJECTS) + f'''}}
+''' for p in PROJECTS) + f'''	cwp_agri_update_project_upkeep = yes	# review: a state lost with a project must stop costing
+}}
 
 # country, yearly, AI only (FP 39, amendment 13): reclaim first; then soil projects where soil is worn and falling; then
 # land gains where little land is free and reserves are ample. At most one start a year
 cwp_agri_ai_land_projects = {{
 	if = {{
-		limit = {{ is_ai = yes }}
+		limit = {{ is_ai = yes cwp_agri_country_projects_running < {P('ai_proj_max_running')} }}
 		random = {{
 			chance = {P('ai_proj_chance')}
 ''' + ai_block() + '''		}
@@ -796,14 +824,19 @@ cwp_agri_land_on_yearly = {
 }
 cwp_agri_land_on_yearly_country = { effect = { cwp_agri_ai_land_projects = yes } }
 cwp_agri_land_on_monthly_country = {
-	trigger = { any_scope_state = { has_variable = cwp_agri_proj_upkeep } }
+	trigger = {
+		OR = {
+			any_scope_state = { has_variable = cwp_agri_proj_upkeep }
+			has_modifier = cwp_agri_project_upkeep
+		}
+	}
 	effect = { cwp_agri_projects_monthly = yes }
 }
 '''
 
     # ---- messages
-    msgs = [('cwp_agri_land_gained', 'good')] + [(f'cwp_agri_land_lost_{c}', 'bad') for c in ('soil', 'salinity', 'sprawl', 'war')] + \
-           [(f'cwp_agri_warn_{c}', 'bad') for c in ('soil', 'salinity', 'sprawl', 'war')] + [('cwp_agri_project_done', 'good')]
+    msgs = [('cwp_agri_land_gained', 'good')] + [(f'cwp_agri_land_lost_{c}', 'bad') for c in BASE_CAUSES + [x[0] for x in EXTRA_CAUSES]] + \
+           [(f'cwp_agri_warn_{c}', 'bad') for c in BASE_CAUSES + [x[0] for x in EXTRA_CAUSES]] + [('cwp_agri_warn_salinity_loss', 'bad'), ('cwp_agri_project_done', 'good')]
     out['common/messages/cwp_agri_land_messages.txt'] = BOM + HEAD + ''.join(
         f'\n{k} = {{\n\ttype = country\n\tnotification_type = toast\n\tcolor = {c}\n'
         f'\ttexture = "gfx/interface/icons/notification_icons/{"harvest_conditions" if c == "bad" else "goods"}.dds"\n}}\n' for k, c in msgs)
@@ -818,6 +851,7 @@ cwp_agri_land_on_monthly_country = {
         'notification_cwp_agri_warn_soil_name': 'Soils exhausted', 'notification_cwp_agri_warn_soil_desc': f'The soil in {S} is exhausted. Unless it recovers, farmland will go out of use in 5 years.',
         'notification_cwp_agri_warn_salinity_name': 'Rising salinity', 'notification_cwp_agri_warn_salinity_desc': f'Irrigation without drainage is leaving salt in the fields of {S}. Unless the Irrigation Works there drain their land, farmland will be lost in 10 years.',
         'notification_cwp_agri_warn_sprawl_name': 'Urban sprawl', 'notification_cwp_agri_warn_sprawl_desc': f'The cities of {S} are spreading while little land is free. If this goes on, farmland will be built over in 5 years.',
+        'notification_cwp_agri_warn_salinity_loss_name': 'Salt Spreading', 'notification_cwp_agri_warn_salinity_loss_desc': f'Salt keeps building up in the irrigated fields of {S}. Unless the Irrigation Works there drain their land, farmland will be lost in 5 years.',
         'notification_cwp_agri_warn_war_name': 'Farmland devastated', 'notification_cwp_agri_warn_war_desc': f'Fighting is devastating {S}. If it goes on for 5 years, farmland will go out of use.',
     })
 
@@ -853,12 +887,13 @@ cwp_agri_land.2 = {{
 	title = cwp_agri_land.2.t
 	desc = cwp_agri_land.2.d
 	flavor = cwp_agri_land.2.f
-	event_image = {{ video = "unspecific_politicians_arguing" }}
+	event_image = {{ video = "middleeast_engineer_blueprint" }}
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
 	duration = 3
 	option = {{
 		name = cwp_agri_land.2.a
+		trigger = {{ scope:cwp_agri_land_state.state_region = {{ any_scope_state = {{ owner = root has_building = building_irrigation_works }} }} }}
 		scope:cwp_agri_land_state.state_region = {{
 			every_scope_state = {{
 				limit = {{ owner = root has_building = building_irrigation_works }}
@@ -935,7 +970,7 @@ cwp_agri_land.90 = {{
         gain = f"[State.MakeScope.ScriptValue('cwp_agri_proj_{key}_gain')|0]"
         text[f'cwp_agri_proj_{key}_button_tt'] = (
             f'#T {name}#!\n{p[9]}\n\n' + (f'• Gain: #v {gain}#! units of farmland, in {p[4]} years\n' if p[5] or key == 'reclaim_scarred_land' else f'• Takes {p[4]} years\n') +
-            f'• Cost: @money!{cost} now, and running costs while the work goes on\n• {p[10]}' + (f'\n• It cannot start again in this state for {p[7]} years after it ends.' if p[7] else ''))
+            f'• Cost: @money!{cost} now, and @money![State.MakeScope.ScriptValue(\'cwp_agri_proj_' + key + '_upkeep\')|0] a week while the work goes on\n• {p[10]}' + (f'\n• It cannot start again in this state for {p[7]} years after it ends.' if p[7] else ''))
         text[f'cwp_agri_proj_{key}_cooldown_tt'] = f'{name} has not run in this state recently'
     text.update({
         'cwp_agri_proj_lead_tt': 'This state holds the largest share of the region',
@@ -950,10 +985,10 @@ cwp_agri_land.90 = {{
         'CWP_AGRI_UI_LAND': "#v Land and Soil#!\nSoil [State.MakeScope.ScriptValue('cwp_agri_ui_soil')|0], [State.MakeScope.ScriptValue('cwp_agri_ui_drift')|1] a year",
         'CWP_AGRI_UI_LAND_TT': ("#header Land and Soil#!\n\n• Soil health: #v [State.MakeScope.ScriptValue('cwp_agri_ui_soil')|0]#! of 100 (last year #v [State.MakeScope.ScriptValue('cwp_agri_ui_drift')|1]#!)\n"
                                 "• Farmland: #v [State.MakeScope.ScriptValue('cwp_agri_ui_land_now')|0]#! units (1946: [State.MakeScope.ScriptValue('cwp_agri_ui_land_1946')|0]); lost: #v [State.MakeScope.ScriptValue('cwp_agri_ui_land_lost')|0]#!\n"
-                                "• Years of undrained irrigation: #v [State.MakeScope.ScriptValue('cwp_agri_ui_salinity_years')|0]#! (Rising Salinity at 10, land lost from 20)\n"
+                                "• Years of undrained irrigation: #v [State.MakeScope.ScriptValue('cwp_agri_ui_salinity_years')|0]#! (Rising Salinity at 10, a second warning at 15, land lost from 21 while still undrained)\n"
                                 "• Warnings: soil #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_soil')|0]#!, salt #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_salinity')|0]#!, cities #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_sprawl')|0]#!, war #v [State.MakeScope.ScriptValue('cwp_agri_ui_warn_war')|0]#! years (land is lost after 5)\n"
                                 "• Land that could be opened: steppe [State.MakeScope.ScriptValue('cwp_agri_ui_potential_steppe')|0], forest [State.MakeScope.ScriptValue('cwp_agri_ui_potential_forest')|0], wetland [State.MakeScope.ScriptValue('cwp_agri_ui_potential_wetland')|0], coast [State.MakeScope.ScriptValue('cwp_agri_ui_potential_coast')|0], desert edge [State.MakeScope.ScriptValue('cwp_agri_ui_potential_desert')|0], hills [State.MakeScope.ScriptValue('cwp_agri_ui_potential_hill')|0]\n\n"
-                                "#lore Soil rises under Traditional Varieties and conservation farming and falls under intensive methods. Below 40 it is Degraded, below 20 Exhausted, and then fields are abandoned. Each cause of land loss is warned of first, takes at most 1% of the 1946 land a year and at most a fifth of it, and the land comes back when the cause is gone.#!"),
+                                "#lore Soil rises under Traditional Varieties (up to 80) and conservation farming and falls under intensive methods. Below 40 it is Degraded, below 20 Exhausted, and then fields are abandoned. Each cause of land loss is warned of 5 years ahead and takes at most 1% of the 1946 land a year and at most a fifth of it (spreading cities 0.5% and a tenth, for good); soil, salt and war land comes back once the cause is gone.#!"),
         'CWP_AGRI_UI_PROJECTS': '#v Land Projects#!',
         'CWP_AGRI_UI_PROJECTS_TT': '#header Land Projects#!\n\nWorks that open new farmland or protect the soil of the region. Only the state with the largest share of a region can start one, and only one at a time in a region.',
     })
@@ -1021,19 +1056,24 @@ cwp_agri_start_project_{key} = {{
     if ty in TYPES:
         take = f'\t\tchange_variable = {{ name = cwp_agri_potential_{ty} subtract = local_var:cwp_agri_land_delta }}\n\t\tif = {{ limit = {{ var:cwp_agri_potential_{ty} < 1 }} remove_variable = cwp_agri_potential_{ty} }}\n'
     elif ty == 'forest_steppe':
-        take = ('\t\tif = {\n\t\t\tlimit = { has_variable = cwp_agri_potential_steppe var:cwp_agri_potential_steppe >= local_var:cwp_agri_land_delta }\n'
-                '\t\t\tchange_variable = { name = cwp_agri_potential_steppe subtract = local_var:cwp_agri_land_delta }\n\t\t}\n'
-                '\t\telse_if = {\n\t\t\tlimit = { has_variable = cwp_agri_potential_forest }\n'
-                '\t\t\tchange_variable = { name = cwp_agri_potential_forest subtract = local_var:cwp_agri_land_delta }\n\t\t}\n')
+        take = ('\t\tset_local_variable = { name = cwp_agri_take value = local_var:cwp_agri_land_delta }\n'
+                '\t\tif = {\n\t\t\tlimit = { has_variable = cwp_agri_potential_steppe }\n'
+                '\t\t\tset_local_variable = { name = cwp_agri_take_steppe value = { value = var:cwp_agri_potential_steppe max = local_var:cwp_agri_take } }\n'
+                '\t\t\tchange_variable = { name = cwp_agri_potential_steppe subtract = local_var:cwp_agri_take_steppe }\n'
+                '\t\t\tchange_local_variable = { name = cwp_agri_take subtract = local_var:cwp_agri_take_steppe }\n'
+                '\t\t\tif = { limit = { var:cwp_agri_potential_steppe < 1 } remove_variable = cwp_agri_potential_steppe }\n\t\t}\n'
+                '\t\tif = {\n\t\t\tlimit = { has_variable = cwp_agri_potential_forest local_var:cwp_agri_take > 0 }\n'
+                '\t\t\tchange_variable = { name = cwp_agri_potential_forest subtract = local_var:cwp_agri_take }\n'
+                '\t\t\tif = { limit = { var:cwp_agri_potential_forest < 1 } remove_variable = cwp_agri_potential_forest }\n\t\t}\n')
     else:
         take = ''
     extra = {
         'plough_steppe': '\t\tset_variable = { name = cwp_agri_virgin_land years = cwp_agri_param_soil_virgin_years }\n',
-        'build_polders': '\t\tchange_variable = { name = cwp_agri_polder_land add = local_var:cwp_agri_land_delta }\n\t\tadd_state_trait = state_trait_cwp_agri_polders\n',
+        'build_polders': '\t\tchange_variable = { name = cwp_agri_polder_land add = local_var:cwp_agri_land_delta }\n\t\tif = { limit = { NOT = { has_variable = cwp_agri_polder_trait } } set_variable = cwp_agri_polder_trait add_state_trait = state_trait_cwp_agri_polders }\n',
         'irrigate_desert': '\t\tchange_variable = { name = cwp_agri_desert_land add = local_var:cwp_agri_land_delta }\n'
                            '\t\tset_local_variable = { name = cwp_agri_works_delta value = { value = local_var:cwp_agri_land_delta multiply = 0.25 ceiling = yes } }\n'
                            '\t\tcwp_agri_apply_works_cap_gain = yes\n',
-        'terrace_hills': '\t\tset_variable = cwp_agri_terraces\n\t\tadd_state_trait = state_trait_cwp_agri_terraces\n',
+        'terrace_hills': '\t\tif = { limit = { NOT = { has_variable = cwp_agri_terraces } } add_state_trait = state_trait_cwp_agri_terraces }\n\t\tset_variable = cwp_agri_terraces\n',
     }.get(key, '')
     if key == 'plant_shelterbelts':
         body = '\tstate_region = {\n\t\tset_variable = cwp_agri_shelterbelts\n\t\tadd_state_trait = state_trait_cwp_agri_shelterbelts\n\t}\n'
@@ -1069,25 +1109,21 @@ cwp_agri_finish_project_{key} = {{
 
 def ai_block():
     """the AI's project choice, in FP 39 order; a local flag stops it after one start"""
-    order = [('reclaim_scarred_land', 'always = yes'),
-             ('plant_shelterbelts', 'state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 }'),
-             ('terrace_hills', 'state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 }')]
+    order = [('reclaim_scarred_land', 'cwp_agri_proj_reclaim_scarred_land_ai_margin >= 0')] + EXTRA_AI_FIRST + [
+             ('plant_shelterbelts', 'state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_plant_shelterbelts_ai_margin >= 0'),
+             ('terrace_hills', 'state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_terrace_hills_ai_margin >= 0')]
     for k in ('plough_steppe', 'frontier_settlement', 'clear_forest', 'irrigate_desert', 'drain_wetlands', 'build_polders'):
         cover = P('ai_proj_polder_cover') if k == 'build_polders' else P('ai_proj_cost_cover')
         order.append((k, f'state_region = {{ cwp_agri_land_free_share < {P("ai_proj_free_share")} }} '
                          f'cwp_agri_proj_{k}_ai_margin >= 0'))
     B = []
-    for k, want in order:
-        B.append(f'''			if = {{
-				limit = {{
-					NOT = {{ exists = local_var:cwp_agri_ai_started }}
-					any_scope_state = {{ cwp_agri_proj_can_start_{k} = yes {want} }}
-				}}
+    for i, (k, want) in enumerate(order):
+        B.append(f'''			{'if' if i == 0 else 'else_if'} = {{
+				limit = {{ any_scope_state = {{ cwp_agri_proj_can_start_{k} = yes {want} }} }}
 				random_scope_state = {{
 					limit = {{ cwp_agri_proj_can_start_{k} = yes {want} }}
 					cwp_agri_start_project_{k} = yes
 				}}
-				set_local_variable = cwp_agri_ai_started
 			}}
 ''')
     return ''.join(B)

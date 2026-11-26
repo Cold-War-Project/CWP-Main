@@ -382,15 +382,15 @@ def build(mod, base):
     if WATER_ENABLED: build_water(mod, base, out)
     if POLICY_ENABLED:
         gen_agri_policy.build(out, NEW_TEXT, PARAMS)
-    if LAND_ENABLED:
-        gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
-    if ORG_ENABLED:
-        gen_agri_org.build(out, NEW_TEXT, PARAMS, MECH, pm_from)
         ev = out['events/cwp_agri_debug_events.txt']
         out['events/cwp_agri_debug_events.txt'] = ev.replace('"\n\t\t}\n\t}\n}\n',
             ";grain_stock=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_debug_grain_stock')|0]"
             ";worst_food_stage=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_worst_stage')|0]"
             '"\n\t\t}\n\t}\n}\n', 1)
+    if LAND_ENABLED:
+        gen_agri_land.build(out, NEW_TEXT, PARAMS, mod, LADDER, MECH, SOIL_SECONDARY)
+    if ORG_ENABLED:
+        gen_agri_org.build(out, NEW_TEXT, PARAMS, MECH, pm_from)
     # one writer for the parameters file: every sub-phase adds its rows to PARAMS first
     f = lambda x: ('%.5f' % x).rstrip('0').rstrip('.')
     out['common/script_values/cwp_agri_parameters.txt'] = BOM + HEAD_B + ''.join(

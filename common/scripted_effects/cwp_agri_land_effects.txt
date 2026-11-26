@@ -94,6 +94,7 @@ cwp_agri_lose_land_soil = {
 }
 # return local_var:cwp_agri_land_delta units of the land lost to soil
 cwp_agri_restore_land_soil = {
+	set_local_variable = { name = cwp_agri_land_delta value = { value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_soil_value } }
 	if = {
 		limit = { local_var:cwp_agri_land_delta >= 1 }
 		change_variable = { name = cwp_agri_land_lost_soil subtract = local_var:cwp_agri_land_delta }
@@ -129,6 +130,7 @@ cwp_agri_lose_land_salinity = {
 }
 # return local_var:cwp_agri_land_delta units of the land lost to salinity
 cwp_agri_restore_land_salinity = {
+	set_local_variable = { name = cwp_agri_land_delta value = { value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_salinity_value } }
 	if = {
 		limit = { local_var:cwp_agri_land_delta >= 1 }
 		change_variable = { name = cwp_agri_land_lost_salinity subtract = local_var:cwp_agri_land_delta }
@@ -164,6 +166,7 @@ cwp_agri_lose_land_sprawl = {
 }
 # return local_var:cwp_agri_land_delta units of the land lost to sprawl
 cwp_agri_restore_land_sprawl = {
+	set_local_variable = { name = cwp_agri_land_delta value = { value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_sprawl_value } }
 	if = {
 		limit = { local_var:cwp_agri_land_delta >= 1 }
 		change_variable = { name = cwp_agri_land_lost_sprawl subtract = local_var:cwp_agri_land_delta }
@@ -199,6 +202,7 @@ cwp_agri_lose_land_war = {
 }
 # return local_var:cwp_agri_land_delta units of the land lost to war
 cwp_agri_restore_land_war = {
+	set_local_variable = { name = cwp_agri_land_delta value = { value = local_var:cwp_agri_land_delta max = cwp_agri_land_lost_war_value } }
 	if = {
 		limit = { local_var:cwp_agri_land_delta >= 1 }
 		change_variable = { name = cwp_agri_land_lost_war subtract = local_var:cwp_agri_land_delta }
@@ -225,10 +229,10 @@ cwp_agri_soil_update_band = {
 			}
 		}
 		set_variable = { name = cwp_agri_soil_band value = cwp_agri_soil_band_raw }
-		remove_state_trait = state_trait_cwp_agri_fertile
-		remove_state_trait = state_trait_cwp_agri_worn
-		remove_state_trait = state_trait_cwp_agri_degraded
-		remove_state_trait = state_trait_cwp_agri_exhausted
+		if = {{ limit = {{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = 5 }} remove_state_trait = state_trait_cwp_agri_fertile }}
+		if = {{ limit = {{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = 3 }} remove_state_trait = state_trait_cwp_agri_worn }}
+		if = {{ limit = {{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = 2 }} remove_state_trait = state_trait_cwp_agri_degraded }}
+		if = {{ limit = {{ has_variable = cwp_agri_soil_band var:cwp_agri_soil_band = 1 }} remove_state_trait = state_trait_cwp_agri_exhausted }}
 		if = { limit = { var:cwp_agri_soil_band = 5 } add_state_trait = state_trait_cwp_agri_fertile }
 		if = { limit = { var:cwp_agri_soil_band = 3 } add_state_trait = state_trait_cwp_agri_worn }
 		if = { limit = { var:cwp_agri_soil_band = 2 } add_state_trait = state_trait_cwp_agri_degraded }
@@ -261,9 +265,11 @@ cwp_agri_land_yearly_region = {
 			}
 		}
 		change_variable = { name = cwp_agri_salinity_years add = 1 }
+		set_variable = cwp_agri_undrained_now
 	}
 	else_if = {
 		limit = { has_variable = cwp_agri_salinity_years }
+		remove_variable = cwp_agri_undrained_now
 		change_variable = { name = cwp_agri_salinity_years subtract = cwp_agri_param_salinity_decay }
 		if = { limit = { var:cwp_agri_salinity_years <= 0 } remove_variable = cwp_agri_salinity_years }
 	}
@@ -289,12 +295,20 @@ cwp_agri_land_yearly_region = {
 		remove_variable = cwp_agri_salinity_trait
 		remove_state_trait = state_trait_cwp_agri_rising_salinity
 	}
+	if = { limit = { NOT = { has_variable = cwp_agri_salinity_years } } remove_variable = cwp_agri_undrained_now }
 	# causes: a warning first, then at most the yearly rate, capped, returning when the cause is gone (FP 31.4)
 	cwp_agri_land_cause_soil = yes
 	cwp_agri_land_cause_salinity = yes
 	cwp_agri_land_cause_sprawl = yes
 	cwp_agri_land_cause_war = yes
 	set_variable = { name = cwp_agri_uc_levels_last value = cwp_agri_land_region_uc_levels }
+	if = {
+		limit = {
+			has_variable = cwp_agri_project_running
+			NOT = { any_scope_state = { has_variable = cwp_agri_proj_upkeep } }
+		}
+		remove_variable = cwp_agri_project_running	# review: the state with the project changed hands or vanished
+	}
 }
 
 # state_region: the warning event to every player owning a state here ($ID$: 1 soil, 2 salinity, 3 sprawl)
@@ -332,11 +346,11 @@ cwp_agri_land_cause_soil = {
 
 cwp_agri_land_cause_salinity = {
 	if = {
-		limit = { has_variable = cwp_agri_salinity_years var:cwp_agri_salinity_years >= { value = cwp_agri_param_salinity_loss_years subtract = cwp_agri_param_warn_years } }
+		limit = { has_variable = cwp_agri_undrained_now has_variable = cwp_agri_salinity_years var:cwp_agri_salinity_years >= { value = cwp_agri_param_salinity_loss_years subtract = cwp_agri_param_warn_years } }
 		change_variable = { name = cwp_agri_warn_salinity add = 1 }
 		if = {
 			limit = { var:cwp_agri_warn_salinity = 1 }
-			every_scope_state = { save_scope_as = cwp_agri_land_state owner = { post_notification = cwp_agri_warn_salinity } }
+			every_scope_state = { save_scope_as = cwp_agri_land_state owner = { post_notification = cwp_agri_warn_salinity_loss } }
 			
 		}
 		if = {
@@ -386,7 +400,7 @@ cwp_agri_land_cause_war = {
 		if = {
 			limit = { var:cwp_agri_warn_war = 1 }
 			every_scope_state = { save_scope_as = cwp_agri_land_state owner = { post_notification = cwp_agri_warn_war } }
-			add_state_trait = state_trait_cwp_agri_scarred_land
+			if = { limit = { NOT = { has_variable = cwp_agri_scar_trait } } set_variable = cwp_agri_scar_trait add_state_trait = state_trait_cwp_agri_scarred_land }
 		}
 		if = {
 			limit = { var:cwp_agri_warn_war > cwp_agri_param_warn_years }
@@ -406,7 +420,8 @@ cwp_agri_land_cause_war = {
 # state_region: the scarred-land trait follows the war loss
 cwp_agri_land_scar_trait = {
 	if = {
-		limit = { NOT = { has_variable = cwp_agri_land_lost_war } NOT = { has_variable = cwp_agri_warn_war } }
+		limit = { has_variable = cwp_agri_scar_trait NOT = { has_variable = cwp_agri_land_lost_war } NOT = { has_variable = cwp_agri_warn_war } }
+		remove_variable = cwp_agri_scar_trait
 		remove_state_trait = state_trait_cwp_agri_scarred_land
 	}
 }
@@ -543,7 +558,7 @@ cwp_agri_finish_project_build_polders = {
 		change_variable = { name = cwp_agri_potential_coast subtract = local_var:cwp_agri_land_delta }
 		if = { limit = { var:cwp_agri_potential_coast < 1 } remove_variable = cwp_agri_potential_coast }
 		change_variable = { name = cwp_agri_polder_land add = local_var:cwp_agri_land_delta }
-		add_state_trait = state_trait_cwp_agri_polders
+		if = { limit = { NOT = { has_variable = cwp_agri_polder_trait } } set_variable = cwp_agri_polder_trait add_state_trait = state_trait_cwp_agri_polders }
 		cwp_agri_add_land = yes
 	}
 	remove_variable = cwp_agri_proj_gain
@@ -615,8 +630,8 @@ cwp_agri_finish_project_terrace_hills = {
 		set_local_variable = { name = cwp_agri_land_new_soil value = { value = cwp_agri_soil add = 5 max = 100 } }
 		change_variable = { name = cwp_agri_potential_hill subtract = local_var:cwp_agri_land_delta }
 		if = { limit = { var:cwp_agri_potential_hill < 1 } remove_variable = cwp_agri_potential_hill }
+		if = { limit = { NOT = { has_variable = cwp_agri_terraces } } add_state_trait = state_trait_cwp_agri_terraces }
 		set_variable = cwp_agri_terraces
-		add_state_trait = state_trait_cwp_agri_terraces
 		cwp_agri_add_land = yes
 	}
 	remove_variable = cwp_agri_proj_gain
@@ -680,13 +695,18 @@ cwp_agri_finish_project_frontier_settlement = {
 	state_region = {
 		set_local_variable = { name = cwp_agri_land_delta value = prev.var:cwp_agri_proj_gain }
 		set_local_variable = { name = cwp_agri_land_new_soil value = cwp_agri_soil }
+		set_local_variable = { name = cwp_agri_take value = local_var:cwp_agri_land_delta }
 		if = {
-			limit = { has_variable = cwp_agri_potential_steppe var:cwp_agri_potential_steppe >= local_var:cwp_agri_land_delta }
-			change_variable = { name = cwp_agri_potential_steppe subtract = local_var:cwp_agri_land_delta }
+			limit = { has_variable = cwp_agri_potential_steppe }
+			set_local_variable = { name = cwp_agri_take_steppe value = { value = var:cwp_agri_potential_steppe max = local_var:cwp_agri_take } }
+			change_variable = { name = cwp_agri_potential_steppe subtract = local_var:cwp_agri_take_steppe }
+			change_local_variable = { name = cwp_agri_take subtract = local_var:cwp_agri_take_steppe }
+			if = { limit = { var:cwp_agri_potential_steppe < 1 } remove_variable = cwp_agri_potential_steppe }
 		}
-		else_if = {
-			limit = { has_variable = cwp_agri_potential_forest }
-			change_variable = { name = cwp_agri_potential_forest subtract = local_var:cwp_agri_land_delta }
+		if = {
+			limit = { has_variable = cwp_agri_potential_forest local_var:cwp_agri_take > 0 }
+			change_variable = { name = cwp_agri_potential_forest subtract = local_var:cwp_agri_take }
+			if = { limit = { var:cwp_agri_potential_forest < 1 } remove_variable = cwp_agri_potential_forest }
 		}
 		cwp_agri_add_land = yes
 	}
@@ -784,113 +804,78 @@ cwp_agri_projects_monthly = {
 		limit = { has_variable = cwp_agri_proj_reclaim_scarred_land_on NOT = { has_variable = cwp_agri_proj_reclaim_scarred_land_timer } }
 		cwp_agri_finish_project_reclaim_scarred_land = yes
 	}
+	cwp_agri_update_project_upkeep = yes	# review: a state lost with a project must stop costing
 }
 
 # country, yearly, AI only (FP 39, amendment 13): reclaim first; then soil projects where soil is worn and falling; then
 # land gains where little land is free and reserves are ample. At most one start a year
 cwp_agri_ai_land_projects = {
 	if = {
-		limit = { is_ai = yes }
+		limit = { is_ai = yes cwp_agri_country_projects_running < cwp_agri_param_ai_proj_max_running }
 		random = {
 			chance = cwp_agri_param_ai_proj_chance
 			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_reclaim_scarred_land = yes always = yes }
-				}
+				limit = { any_scope_state = { cwp_agri_proj_can_start_reclaim_scarred_land = yes cwp_agri_proj_reclaim_scarred_land_ai_margin >= 0 } }
 				random_scope_state = {
-					limit = { cwp_agri_proj_can_start_reclaim_scarred_land = yes always = yes }
+					limit = { cwp_agri_proj_can_start_reclaim_scarred_land = yes cwp_agri_proj_reclaim_scarred_land_ai_margin >= 0 }
 					cwp_agri_start_project_reclaim_scarred_land = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_plant_shelterbelts_ai_margin >= 0 } }
 				random_scope_state = {
-					limit = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } }
+					limit = { cwp_agri_proj_can_start_plant_shelterbelts = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_plant_shelterbelts_ai_margin >= 0 }
 					cwp_agri_start_project_plant_shelterbelts = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_terrace_hills = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_terrace_hills = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_terrace_hills_ai_margin >= 0 } }
 				random_scope_state = {
-					limit = { cwp_agri_proj_can_start_terrace_hills = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } }
+					limit = { cwp_agri_proj_can_start_terrace_hills = yes state_region = { cwp_agri_soil_band <= 3 cwp_agri_land_drift < 0 } cwp_agri_proj_terrace_hills_ai_margin >= 0 }
 					cwp_agri_start_project_terrace_hills = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_plough_steppe = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_plough_steppe_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_plough_steppe = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_plough_steppe_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_plough_steppe = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_plough_steppe_ai_margin >= 0 }
 					cwp_agri_start_project_plough_steppe = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_frontier_settlement = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_frontier_settlement_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_frontier_settlement = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_frontier_settlement_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_frontier_settlement = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_frontier_settlement_ai_margin >= 0 }
 					cwp_agri_start_project_frontier_settlement = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_clear_forest = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_clear_forest_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_clear_forest = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_clear_forest_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_clear_forest = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_clear_forest_ai_margin >= 0 }
 					cwp_agri_start_project_clear_forest = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_irrigate_desert = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_irrigate_desert_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_irrigate_desert = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_irrigate_desert_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_irrigate_desert = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_irrigate_desert_ai_margin >= 0 }
 					cwp_agri_start_project_irrigate_desert = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_drain_wetlands = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_drain_wetlands_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_drain_wetlands = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_drain_wetlands_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_drain_wetlands = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_drain_wetlands_ai_margin >= 0 }
 					cwp_agri_start_project_drain_wetlands = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
-			if = {
-				limit = {
-					NOT = { exists = local_var:cwp_agri_ai_started }
-					any_scope_state = { cwp_agri_proj_can_start_build_polders = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_build_polders_ai_margin >= 0 }
-				}
+			else_if = {
+				limit = { any_scope_state = { cwp_agri_proj_can_start_build_polders = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_build_polders_ai_margin >= 0 } }
 				random_scope_state = {
 					limit = { cwp_agri_proj_can_start_build_polders = yes state_region = { cwp_agri_land_free_share < cwp_agri_param_ai_proj_free_share } cwp_agri_proj_build_polders_ai_margin >= 0 }
 					cwp_agri_start_project_build_polders = yes
 				}
-				set_local_variable = cwp_agri_ai_started
 			}
 		}
 	}
