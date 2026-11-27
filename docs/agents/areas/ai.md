@@ -88,11 +88,11 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 
 10. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27). The
    planner (`cwp_ai_planned_economy`) gated on 50 construction-sector levels, so the 1946 USSR (10 levels) and
-   every small command economy never used it. In observer 0345d8eb1 the USSR queued nothing for its first 19
+   every small command economy never used it. In observer 0345d8eb1 (and probe 0dc6488f3) the USSR queued nothing for its first 19
    months on a 4M/week surplus. Probes on `probe/rus-bureaucracy` ruled out a bureaucracy deficit (+60k changed
    nothing), paused construction, negative influence, law enactments, plays and wars; its construction went
-   unused every month. The gate is now GDP >= 2M; the 52-week queue check limits throughput. Also: subjects at
-   peace want no naval fortifications (colonies were building them).
+   unused every month. The gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month (12 above); the 52-week queue check decides whether a month's batch starts at all. Also: subjects at
+   peace, other than dominions, want no naval fortifications (colonies were building them).
    Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
    spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
    institutions (I1). The AI is right not to plan factories on credit. The government queues of 50-100

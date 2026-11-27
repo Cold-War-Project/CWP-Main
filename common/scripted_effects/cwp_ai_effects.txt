@@ -405,8 +405,10 @@ cwp_ai_planned_economy = {
 			market ?= { owner = root }
 			# an economy of some size, not a count of construction sectors: the 1946 USSR has 10 sectors and
 			# queued nothing for its first 19 months (observer probe 0dc6488f3: no pause, war, enactment or
-			# negative influence; its construction went unused every month). Construction capacity is
-			# limited by the queue-length check below.
+			# negative influence; its construction went unused every month; the idle months are from observer
+			# 0345d8eb1). From 2M GDP the country_gdp_construction modifier gives the full free construction,
+			# so the queue-duration estimate below never sees a zero speed. The batch size is capped by
+			# capacity (cwp_plan_cap) because that check runs once, before the batch (review).
 			gdp >= 2000000
 			in_default = no
 			taking_loans = no
@@ -415,6 +417,18 @@ cwp_ai_planned_economy = {
 			construction_queue_government_duration < 52
 		}
 		set_local_variable = { name = cwp_planned value = 0 }
+		# levels per month: 12 with real construction capacity, else 2 (a 400-800 point factory is weeks
+		# of work for a country running on the free 10 points a week)
+		set_local_variable = { name = cwp_plan_cap value = 2 }
+		if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 50
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 12 }
+		}
 		cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain }
 		cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron }
 		cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric }
@@ -437,7 +451,7 @@ cwp_ai_planned_economy = {
 cwp_ai_plan_industry = {
 	if = {
 		limit = {
-			local_var:cwp_planned < 12
+			local_var:cwp_planned < local_var:cwp_plan_cap
 			# at most 5 projects of a type at a time, so prices can answer before more (review)
 			NOT = {
 				any_scope_building = {
