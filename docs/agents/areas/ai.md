@@ -91,7 +91,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    every small command economy never used it. In observer 0345d8eb1 (and probe 0dc6488f3) the USSR queued nothing for its first 19
    months on a 4M/week surplus. Probes on `probe/rus-bureaucracy` ruled out a bureaucracy deficit (+60k changed
    nothing), paused construction, negative influence, law enactments, plays and wars; its construction went
-   unused every month. The gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month (12 above); the 52-week queue check decides whether a month's batch starts at all. Also: subjects at
+   unused every month. A gate probe (`probe/rus-planner` 5b76ceec8) found the real block for the planner:
+   `construction_queue_government_duration < 52` is false on an empty queue, so the planner could only join a
+   queue the vanilla AI had started. An empty queue now counts as short. The sector gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month (12 above); the 52-week queue check decides whether a month's batch starts at all. Also: subjects at
    peace, other than dominions, want no naval fortifications (colonies were building them).
    The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
    in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145).
