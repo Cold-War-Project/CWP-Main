@@ -86,6 +86,19 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    trims one institution level per half year for broke states short of bureaucracy, least essential first,
    never administration, skipping institutions the AI is expanding.
 
+10. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27). The
+   planner (`cwp_ai_planned_economy`) gated on 50 construction-sector levels, so the 1946 USSR (10 levels) and
+   every small command economy never used it. In observer 0345d8eb1 the USSR queued nothing for its first 19
+   months on a 4M/week surplus. Probes on `probe/rus-bureaucracy` ruled out a bureaucracy deficit (+60k changed
+   nothing), paused construction, negative influence, law enactments, plays and wars; its construction went
+   unused every month. The gate is now GDP >= 2M; the 52-week queue check limits throughput. Also: subjects at
+   peace want no naval fortifications (colonies were building them).
+   Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
+   spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
+   institutions (I1). The AI is right not to plan factories on credit. The government queues of 50-100
+   construction-sector levels (AOZ, POL, SAF) cost nothing until they start: they follow from the start's
+   shortage of construction, not from an AI fault.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
