@@ -93,6 +93,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    nothing), paused construction, negative influence, law enactments, plays and wars; its construction went
    unused every month. The gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month (12 above); the 52-week queue check decides whether a month's batch starts at all. Also: subjects at
    peace, other than dominions, want no naval fortifications (colonies were building them).
+   The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
+   in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145).
    Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
    spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
    institutions (I1). The AI is right not to plan factories on credit. The government queues of 50-100
