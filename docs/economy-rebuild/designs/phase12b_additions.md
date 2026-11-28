@@ -1,6 +1,8 @@
 # Phase 12b: researched 1946 building additions, for approval
 
-Written 2026-11-28; corrected after an independent review the same day. **Nothing here is applied**: the chain step `gdp_additions` does nothing until countries are listed in `gdp-calibration/additions_approved.json`. Numbers are from the GDP model on this branch (G1, L1 and L3 in place), not from a game.
+Written 2026-11-28; corrected after an independent review the same day. **Applied 2026-11-28** (`488ca4b47`) on the user's answers: all six, option (b), L3 not scaling them up, the Dakar move ported (`fix_ownership.py` in the step; West Africa's duplicated Senegal bank and oil-mill rows trimmed in `gdp-calibration/additions_trim.json`), proposals to be researched for the larger of the other poor countries. Result (model, after every chain step): India 0.92, Spain 0.88, French West Africa 1.00, Thailand 0.96, Yugoslavia 0.92, Ethiopia 0.83; Gambia 4.5 -> 2.0; history levels 75,000 -> 76,789; benchmark error x1.55, 72% within x1.5.
+
+**Researched next** (user: 'the larger ones', defined as 4.5 M people or more and below 0.8 [default]): Iran `PER`, Vietnam `DAI`, Afghanistan `AFH`, Nepal `NEP`, Bulgaria `BUL`, Malaysia `MYY`, West Papua `WPP`, Buganda `BUG`, with `proposals/BRIEF_12b.md` and fresh data packs (`gdp-calibration/datapack.py`). The two Chinas (0.86, 0.92), North Korea (0.83) and Ruanda-Urundi (0.90) are near target. Venezuela (0.15), Ecuador and Liberia (below zero) are left out: their gap is the model's construction sector (inputs and no goods output: Venezuela's 27 levels count -5.7 M a year), which V52 settles. Numbers are from the GDP model on this branch (G1, L1 and L3 in place), not from a game.
 
 ## 1. What this is
 
