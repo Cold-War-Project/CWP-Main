@@ -24,6 +24,7 @@ In the mod's 1946 history some countries are far poorer than they were: the GDP 
 8. **Merging**: where the country already has that building in that state, write `N (merge: old -> new)` in the levels column, as `proposal_THA.md` does.
 9. **Sources and certainty.** Every row cites a source code (listed at the end, with URLs where you used one) and a certainty (high, medium, low). General knowledge that you did not check against a source gets its own code, marked as such. Never invent a figure, a firm, a date or a quotation: if unsure, say so in section 5. Wikipedia-level sources are fine; prefer contemporary statistics (UN, League of Nations, colonial reports) where they exist.
 10. **Period names**: the 1946 names of places and firms, with today's in brackets where it helps.
+11. **Technologies** (added after the launch of 2026-11-28, where India's telecommunications and media and Spain's electronics failed in game): a new building needs every technology in its `unlocking_technologies` (the mod's own `common/buildings`, not the pristine copy) among the owner's 1946 technologies, listed in `docs/economy-rebuild/tools/out/owner_techs_1946.json`. The check below skips such rows and prints `skipped ... lacks <tech>`: leave them out, or say in section 5 which technology the country would need and why it had it in 1946. A method the owner lacks does not stop the building (the game picks another); prefer methods the owner has.
 
 ## Output: `proposal_<TAG>.md`, and nothing else
 
@@ -45,7 +46,7 @@ Sections, as `proposal_THA.md`:
 From `docs/economy-rebuild/gdp-calibration/`:
 
 ```
-GDP_MODEL=../tools/out/model_pristine.json ADD_TAGS=<TAG> ADD_ALL_SERVICES=1 python apply_additions.py ../tools/out/pristine_mod/common/history/buildings --dry
+GDP_MODEL=../tools/out/model_pristine.json ADD_TAGS=<TAG> ADD_ALL_SERVICES=1 ADD_TECHS=../tools/out/owner_techs_1946.json ADD_DB="<absolute path of the mod root>" python apply_additions.py ../tools/out/pristine_mod/common/history/buildings --dry
 ```
 
-It must end `problems: none`. It reads only the first table of section 2 and writes nothing with `--dry`. It checks buildings, methods and owners only, **not** caps, arable land or workforce: check those by hand (rules 5 and 6).
+It must end `problems: none` with no `skipped ... lacks` line. It reads only the first table of section 2 and writes nothing with `--dry`. It checks buildings, methods and owners only, **not** caps, arable land or workforce: check those by hand (rules 5 and 6).
