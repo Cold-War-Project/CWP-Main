@@ -64,11 +64,12 @@ def run(work, mod):
     model = os.path.join(HERE, 'out', 'model_pristine.json')
     env = dict(os.environ, HISTORY_DIR=os.path.join(pm_dir, 'common', 'history', 'buildings'), MODEL_OUT=model, GDP_MODEL=model,
                ADD_TAGS=','.join(tags))
-    # 1946 technologies by tag (pristine history), so rows the owner cannot build are skipped (launch 2026-11-28)
+    # 1946 technologies by tag, so rows the owner cannot build are skipped (launch 2026-11-28); read from the working tree,
+    # which the game loads (round 3 E, user 2026-11-28: India's Telephone and Radio, Spain's Vacuum Tubes added there)
     import conv_agri
     conv_agri.PRISTINE = PRISTINE
     techs = os.path.join(HERE, 'out', 'owner_techs_1946.json')
-    json.dump({k: sorted(v) for k, v in conv_agri.techs_by_tag(mod).items()}, open(techs, 'w', encoding='utf-8'))
+    json.dump({k: sorted(v) for k, v in conv_agri.techs_by_tag(mod, worktree=True).items()}, open(techs, 'w', encoding='utf-8'))
     env['ADD_TECHS'] = techs
     # the working tree's databases only (what the game checks): a pristine name the later steps convert (skyscrapers to
     # office blocks) is not in them and is not checked; with the pristine databases too, Spain's skyscrapers and two

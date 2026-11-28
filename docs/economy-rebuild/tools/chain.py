@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FOLDERS = ['common/history/buildings', 'map_data/state_regions']
 
-import conv_gdp_additions, conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri, conv_agri_water, conv_agri_org, conv_gdp_levels
+import conv_gdp_additions, conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri, conv_agri_water, conv_agri_org, conv_construction, conv_gdp_levels, conv_gdp_removals
 STEPS = [
     ('gdp_additions', conv_gdp_additions.run),   # phase 12b: researched 1946 additions (approved tags only), on the pristine names; first
     ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
@@ -24,7 +24,9 @@ STEPS = [
     ('agri', conv_agri.run),   # phase 7a: farm mechanization remap; chemical-plant capacity to fertilizer plants
     ('agri_water', conv_agri_water.run),   # phase 7b: 1946 irrigation, Irrigation Works entries, irrigation caps
     ('agri_org', conv_agri_org.run),   # phase 7e: Farm Organization PMs by 1946 land law; small-farm mechanization twins
-    ('gdp_levels', conv_gdp_levels.run),   # phase 12 (L3): 1946 building levels per country towards Maddison 1946 GDP; last
+    ('construction', conv_construction.run),   # phase 12b round 3 A: construction inputs at most 3% of other value added
+    ('gdp_levels', conv_gdp_levels.run),   # phase 12 (L3): 1946 building levels per country towards Maddison 1946 GDP
+    ('gdp_removals', conv_gdp_removals.run),   # phase 12b round 3 B: approved single-entry removals in the too-rich countries; last
 ]
 
 def export(mod, commit, dest):

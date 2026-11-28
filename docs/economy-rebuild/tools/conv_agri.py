@@ -33,8 +33,17 @@ CHEM_DEFAULT_PM = 'pm_pre_war_chemicals'   # first PM of pmg_base_fertilizer: en
 CHEM_BASE_PMS = ['pm_pre_war_chemicals', 'pm_inorganic_synthesis', 'pm_bulk_petrochemical_production',
                  'pm_advanced_catalytic_synthesis', 'pm_integrated_specialty_production']   # pmg_base_fertilizer (the automation PMs only add throughput)
 
-def techs_by_tag(mod):
-    eff_text = git_show(mod, PRISTINE, 'common/scripted_effects/00_starting_inventions.txt')
+def techs_by_tag(mod, worktree=False):
+    """{tag: 1946 technologies}, from the pristine commit (frozen input), or from the working tree with worktree=True
+    (what the game checks: gdp_additions skips rows the owner cannot build, and round 3 E added technologies there)"""
+    if worktree:
+        def show(path): return open(os.path.join(mod, path), encoding='utf-8-sig').read()
+        def ls(path): return sorted(os.listdir(os.path.join(mod, path)))
+    else:
+        def show(path): return git_show(mod, PRISTINE, path)
+        def ls(path): return subprocess.run(['git', '-C', mod, 'ls-tree', '--name-only', f'{PRISTINE}:{path}'],
+                                            capture_output=True, check=True).stdout.decode('utf-8').split('\n')
+    eff_text = show('common/scripted_effects/00_starting_inventions.txt')
     eff = {}
     for s, o, c, k in blocks(eff_text, r'effect_starting_\w+'):
         body = eff_text[o + 1:c]
@@ -46,12 +55,11 @@ def techs_by_tag(mod):
         out = set(t)
         for c in calls: out |= expand(c, seen + (name,))
         return out
-    files = subprocess.run(['git', '-C', mod, 'ls-tree', '--name-only', f'{PRISTINE}:common/history/countries'],
-                           capture_output=True, check=True).stdout.decode('utf-8').split('\n')
+    files = ls('common/history/countries')
     tags = defaultdict(set)
     for f in files:
         if not f.endswith('.txt'): continue
-        t = git_show(mod, PRISTINE, f'common/history/countries/{f}')
+        t = show(f'common/history/countries/{f}')
         for m0 in re.finditer(r'\b(c:\w+)\s*\??=\s*\{', t):   # history files use 'c:TAG ?= {' (7e review of the parser)
             k = m0.group(1); o = m0.end() - 1; c = match_brace(t, o)
             body = t[o + 1:c]
