@@ -69,7 +69,12 @@ def run(work, mod):
     techs = os.path.join(HERE, 'out', 'owner_techs_1946.json')
     json.dump({k: sorted(v) for k, v in conv_agri.techs_by_tag(mod).items()}, open(techs, 'w', encoding='utf-8'))
     env['ADD_TECHS'] = techs
-    env['ADD_DB'] = os.pathsep.join([pm_dir, mod])   # the pristine databases and the working tree's (the game's)
+    # the working tree's databases only (what the game checks): a pristine name the later steps convert (skyscrapers to
+    # office blocks) is not in them and is not checked; with the pristine databases too, Spain's skyscrapers and two
+    # Yugoslav shipyards were skipped, which the game builds without complaint
+    env['ADD_DB'] = os.path.abspath(mod)   # absolute: the applier runs in gdp-calibration/
+    if not os.path.isdir(os.path.join(env['ADD_DB'], 'common', 'buildings')):
+        raise SystemExit(f'gdp_additions: no common/buildings under {env["ADD_DB"]}')
     env.pop('ADD_ALL_SERVICES', None)
     if all_services: env['ADD_ALL_SERVICES'] = '1'
     def sh(args):

@@ -60,11 +60,17 @@ def _unlocks(sub):
 NEED_B = _unlocks('buildings') if TECHS is not None else {}
 NEED_PM = _unlocks('production_methods') if TECHS is not None else {}
 
+CHAIN_RENAMED = {'building_skyscraper'}   # converted by a later chain step (conv_offices) into a building with other needs
+
 def missing_techs(tag, b, pms):
     if TECHS is None: return set()
-    need = set(NEED_B.get(b, set()))
-    for p in pms: need |= NEED_PM.get(p, set())
-    return need - TECHS.get(tag, set())
+    # the building's own technologies only: a method the owner lacks does not stop create_building (two Yugoslav
+    # shipyards on pm_refined_oil_propulsion, which needs automobiles, logged nothing in the run of 2026-11-28; the
+    # engine presumably falls back to an allowed method, unverified). Methods are reported, not skipped.
+    pm_lack = set().union(*[NEED_PM.get(p, set()) for p in pms]) - TECHS.get(tag, set()) if pms else set()
+    if pm_lack: PM_NOTES.append(f'{tag} {b}: methods need {" ".join(sorted(pm_lack))}')
+    return set(NEED_B.get(b, set())) - TECHS.get(tag, set())
+PM_NOTES = []
 
 def owner_block(ind, tag, state, owner, n, nl):
     t = OWNER[owner]
@@ -86,10 +92,6 @@ for tag in TAGS:
         bad = pm_ok(r['b'], r['pms'])
         if bad: problems.append(f'{key}: PMs not in this building: {bad}'); continue
         if r['owner'] not in OWNER: problems.append(f'{key}: owner "{r["owner"]}"'); continue
-        lack = missing_techs(tag, r['b'], r['pms'] or [M['pmgs'][g][0] for g in M['buildings'][r['b']]['pmgs']])
-        if lack:
-            summary[(tag, 'skipped: owner lacks a technology')] += n
-            print(f'skipped {key} +{n}: {tag} lacks {" ".join(sorted(lack))} in 1946'); continue
         # find the file holding this tag in this state (or the state, or the tag)
         fname = next((f for f, (t, _) in files.items() if region_block(t, r['state'], tag)), None) \
             or next((f for f, (t, _) in files.items() if state_block(t, r['state'])), None) \
@@ -106,6 +108,13 @@ for tag in TAGS:
             ins = line_start(t, sb[2]); t = t[:ins] + f'{ind}region_state:{tag}={{{nl}{ind}}}{nl}' + t[ins:]
             rb = region_block(t, r['state'], tag)
         existing = [cb for cb in blocks(t, r'\bcreate_building', rb[1], rb[2]) if building_of(t, cb) == r['b']]
+        # technology check for new blocks only: raised levels keep the entry the game already builds; skyscrapers become
+        # office blocks (no technology) in step offices, so the pristine skyscraper's early_highrises does not apply
+        lack = set() if existing or r['b'] in CHAIN_RENAMED else \
+            missing_techs(tag, r['b'], r['pms'] or [M['pmgs'][g][0] for g in M['buildings'][r['b']]['pmgs']])
+        if lack:
+            summary[(tag, 'skipped: owner lacks a technology')] += n
+            print(f'skipped {key} +{n}: {tag} lacks {" ".join(sorted(lack))} in 1946'); continue
         if existing:
             cb = existing[0]; body = t[cb[1]:cb[2]]
             want = OWNER[r['owner']]
@@ -135,4 +144,5 @@ for tag in TAGS:
 if not DRY:
     for f, (t, bom) in files.items(): write(os.path.join(DIR, f), t, bom)
 for k in sorted(summary): print(k, summary[k])
+for note in sorted(set(PM_NOTES)): print('note (new block, method the owner lacks):', note)
 print('problems:', problems if problems else 'none'); print('(dry run)' if DRY else 'written')
