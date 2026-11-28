@@ -6,7 +6,7 @@ Method: SLL's territory in the mod was identified from its country history, the 
 
 ## 1. Summary
 
-**Territory.** SLL is the **British Somaliland Protectorate** (today Somaliland). It is one of two owners of the mod's `STATE_SOMALILAND`. The other is SML (Somalia: the former Italian Somalia, under British military occupation in 1946, with its own market). SLL holds 81 provinces of that state, including its port province. Its pops are 0.59 M (450,777 Somali, 138,388 Oromo). It is a protectorate of the overlord in `common/history/diplomacy/00_subject_relationships.txt`. The Juba and Shebelle plantations, Mogadishu and Kismayu belong to SML and are not part of this proposal.
+**Territory.** SLL is the **British Somaliland Protectorate** (today Somaliland). It is one of two owners of the mod's `STATE_SOMALILAND`. The other is SML (Somalia: the former Italian Somalia, under British military occupation in 1946, with its own market). SLL holds 34 of that state's 123 provinces (SML 89; `common/history/states/00_states.txt`, review 2026-11-28), including its port province. Its pops are 0.59 M (450,777 Somali, 138,388 Oromo). It is a protectorate of the overlord in `common/history/diplomacy/00_subject_relationships.txt`. The Juba and Shebelle plantations, Mogadishu and Kismayu belong to SML and are not part of this proposal.
 
 **Ratio.** Before: **5.66**. After: **2.27** (jobs 426,212 -> 127,950; workforce 235,666). Levels 46 -> 2 in the rows below: 44 levels and 298,262 jobs cut.
 
@@ -37,19 +37,19 @@ Method: SLL's territory in the mod was identified from its country history, the 
 
 | state | building | levels now | levels after | reason | certainty | source |
 |---|---|---|---|---|---|---|
-| STATE_SOMALILAND | `building_textile_manufactories` | 11 | 0 | No textile mills in the protectorate; cloth was imported through Berbera and Zeila | high | GK |
-| STATE_SOMALILAND | `building_tool_manufactories` | 10 | 0 | No metalworking industry; tools were imported or made by local smiths | high | GK |
+| STATE_SOMALILAND | `building_textile_manufactories` | 11 | 0 | No textile mills in the protectorate; cloth was imported through Berbera and Zeila | medium | GK |
+| STATE_SOMALILAND | `building_tool_manufactories` | 10 | 0 | No metalworking industry; tools were imported or made by local smiths | medium | GK |
 | STATE_SOMALILAND | `building_food_industry` | 3 | 0 | No food-processing plant is known; ghee and dried meat were household and pastoral products, counted as subsistence | medium | GK |
-| STATE_SOMALILAND | `building_oil_refineries` | 2 | 0 | No refinery and no oil production; exploration came later and found no producing field | high | GK, W2 |
-| STATE_SOMALILAND | `building_furniture_manufactories` | 1 | 0 | No furniture industry | high | GK |
-| STATE_SOMALILAND | `building_tea_plantation` | 3 | 0 | Tea was not grown in the protectorate (semi-arid lowlands and plateau, no plantation agriculture) | high | GK |
+| STATE_SOMALILAND | `building_oil_refineries` | 2 | 0 | No refinery and no oil production; exploration wells were drilled only from the 1950s and found no producing field | medium | GK, W2 |
+| STATE_SOMALILAND | `building_furniture_manufactories` | 1 | 0 | No furniture industry | medium | GK |
+| STATE_SOMALILAND | `building_tea_plantation` | 3 | 0 | Tea was not grown in the protectorate (semi-arid lowlands and plateau, no plantation agriculture) | medium | GK |
 | STATE_SOMALILAND | `building_coffee_plantation` | 1 | 0 | No commercial coffee; the region's coffee is Harar, in Ethiopia | medium | GK |
 | STATE_SOMALILAND | `building_ferroalloy_mine` | 3 | 0 | No chromite or manganese mining is known; mineral working was negligible (today still only simple quarrying) | medium | GK, W2 |
 | STATE_SOMALILAND | `building_fishing_wharf` | 4 | 1 | Coastal fishing (Berbera, Zeila and the smaller anchorages) was small-scale and artisanal; one level is the smallest the mod keeps | medium | GK |
 | STATE_SOMALILAND | `building_railway` | 4 | 0 | The protectorate never had a railway; a line was considered in 1945 and rejected | high | W1, GK |
 | STATE_SOMALILAND | `building_port` | 2 | 1 | Berbera was the one real port, handling the livestock trade to Aden; Zeila was minor | medium | W1, GK |
 | STATE_SOMALILAND | `building_combustion_plant` | 1 | 0 | At most small diesel generating sets in Hargeisa and Berbera, far below a 5,000-job power station | low | GK, W1 |
-| STATE_SOMALILAND | `building_university` | 1 | 0 | No university or college in 1946; higher education meant study abroad (the first university in today's Somaliland was founded decades later) | high | GK |
+| STATE_SOMALILAND | `building_university` | 1 | 0 | No university or college in 1946; higher education meant study abroad (the first university in today's Somaliland was founded decades later) | medium | GK |
 
 ## 3. Unverified facts and assumptions
 
@@ -57,7 +57,7 @@ Method: SLL's territory in the mod was identified from its country history, the 
 - **Power.** The Berbera caption on Wikipedia, without a source, says the British built a power station there (and an aerodrome, a hospital and a broadcasting service), without a date [W1]. If it existed in 1946, it was a small diesel plant. Hence the low certainty on that row.
 - **Barrack.** It is kept as the local force. The Camel Corps was disbanded or evacuated after the Italian invasion of 1940 [W1]. Which unit garrisoned the protectorate in 1946 (often given as the Somaliland Scouts) was not checked.
 - **Service sectors, trade center, livestock ranch, millet farm.** These are kept as plausible, but their sizes were not checked against figures. The livestock ranch's 14,400 jobs may overlap with pastoral subsistence.
-- **Territory.** It is read from the mod's files: the SML/SLL province split of `STATE_SOMALILAND`, the protectorate pact and the pops. I assume the 81 SLL provinces are the British protectorate and the 89 SML provinces Italian Somalia (and in this state perhaps the Ogaden). The split itself was not checked on the map.
+- **Territory.** It is read from the mod's files: the SML/SLL province split of `STATE_SOMALILAND`, the protectorate pact and the pops. I assume the 34 SLL provinces are the British protectorate and the 89 SML provinces Italian Somalia (and in this state perhaps the Ogaden). The split itself was not checked on the map.
 - **Mod text.** The port hub name of the state is "Maghrebia" in `localization/english/replace/map/cwp_map_names_l_english.yml` (vanilla: Berbera). This looks wrong for this coast and should be checked by the map thread. This proposal does not change it.
 - **Target.** The proposed cuts reach 2.27, not 1.0-1.2. The rest of the gap is mainly the retail entry, which this proposal may not cut (section 1).
 
@@ -67,3 +67,5 @@ Method: SLL's territory in the mod was identified from its country history, the 
 - **W2**: Wikipedia, "Economy of Somaliland", https://en.wikipedia.org/wiki/Economy_of_Somaliland (read 2026-11-28). Used for: oil exploration licences only from 2012, and mining today limited to simple quarrying.
 - **GK**: general knowledge of the author, **not checked against a source**.
 - **Mod files** used to identify the territory: `common/history/countries/SLL - Somaliland.txt`, `common/history/states/00_states.txt` (`s:STATE_SOMALILAND`), `common/history/pops/04_subsaharan_africa.txt`, `common/history/diplomacy/00_subject_relationships.txt`, `localization/english/replace/map/countries_l_english.yml`.
+
+Certainty (review 2026-11-28: "high" lowered to "medium" where the only sources are general knowledge or a work not read): 6 rows.

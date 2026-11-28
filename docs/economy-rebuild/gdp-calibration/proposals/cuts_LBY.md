@@ -2,7 +2,7 @@
 
 Status: proposal for the mod team, not applied; written 2026-11-28 from `cuts_datapack_LBY.md`.
 
-Method: each entry of the data pack was compared with what is known of the Libyan economy in 1946 to 1951, the years of the British Military Administration of Tripolitania and Cyrenaica and the French administration of the Fezzan, up to the UN-supervised independence of December 1951. In this mod `STATE_TRIPOLI` is Tripolitania (Tripoli, Zuara [Zuwara], Garian [Gharyan]), `STATE_LIBYA` is Cyrenaica (Benghazi, Barce [Al Marj], Derna, Tobruk), and `STATE_LIBYAN_DESERT` is the desert interior: the Fezzan (Sebha [Sabha], Murzuk [Murzuq], Ghat) and the Cyrenaican interior (Kufra, Agedabia [Ajdabiya], Tazerbo [Tazirbu]). An entry for something Libya did not have in 1946 goes to 0; an entry for something it had at a far smaller scale is trimmed to the smallest level the building allows; entries for things it had are kept. The ratios are from `python cuts.py check LBY`. The protected buildings (hospital, school, police, administration, retail, construction) are not touched.
+Method: each entry of the data pack was compared with what is known of the Libyan economy in 1946 to 1951, the years of the British Military Administration of Tripolitania and Cyrenaica and the French administration of the Fezzan, up to the UN-supervised independence of December 1951. In this mod `STATE_TRIPOLI` is Tripolitania (Tripoli, Zuara [Zuwara], Garian [Gharyan]), `STATE_LIBYA` is Cyrenaica (Benghazi, Barce [Al Marj], Derna, Tobruk), and `STATE_LIBYAN_DESERT` is, for LBY, the Cyrenaican interior (Kufra, Agedabia [Ajdabiya], Tazerbo [Tazirbu], Marada [Maradah]): the Fezzan's provinces of that state belong to FEZ in the mod's history (`common/history/states/00_states.txt`; review 2026-11-28). The mod's hubs of `STATE_LIBYA` are Misrata (port) and Sirte, so 'Cyrenaica' for it is approximate. An entry for something Libya did not have in 1946 goes to 0; an entry for something it had at a far smaller scale is trimmed to the smallest level the building allows; entries for things it had are kept. The ratios are from `python cuts.py check LBY`. The protected buildings (hospital, school, police, administration, retail, construction) are not touched.
 
 ## 1. Summary
 
@@ -27,7 +27,7 @@ Method: each entry of the data pack was compared with what is known of the Libya
 |---|---|---|---|---|---|---|
 | STATE_TRIPOLI | `building_port` | 7 | 1 | Tripoli harbour was the only large port of Tripolitania; seven levels (70,000 jobs, more than any port in the Maghreb outside Algiers and Casablanca) is far beyond a town of about 100,000 to 130,000 with a small hinterland. One level keeps Tripoli harbour | medium | S2, S5, G1 |
 | STATE_TRIPOLI | `building_fishing_wharf` | 5 | 1 | Fishing was the tunny fisheries (Italian concerns) and sponge fishing along the coast; small, seasonal industries, not 50,000 jobs. One level keeps them | medium | S5, S6, G1 |
-| STATE_TRIPOLI | `building_shipyard` | 2 | 0 | No shipbuilding in Libya in 1946; Tripoli had at most boat repair | high | S2, G1 |
+| STATE_TRIPOLI | `building_shipyard` | 2 | 0 | No shipbuilding in Libya in 1946; Tripoli had at most boat repair | medium | S2, G1 |
 | STATE_TRIPOLI | `building_food_industry` | 3 | 1 | Flour mills, olive-oil presses, the tobacco factory, breweries and tunny canning in and around Tripoli: real but small. One level keeps them | medium | S5, S7, G1 |
 | STATE_TRIPOLI | `building_glassworks` | 1 | 0 | No glassworks known in Libya in 1946 | medium | S2, G1 |
 | STATE_TRIPOLI | `building_furniture_manufactories` | 2 | 0 | Woodwork was craft carpentry, not a manufactory; Libya imported its timber and manufactures | medium | S2, G1 |
@@ -37,18 +37,18 @@ Method: each entry of the data pack was compared with what is known of the Libya
 | STATE_LIBYA | `building_tool_manufactories` | 1 | 0 | No tool or metal-working manufactory in Cyrenaica | medium | S2, G1 |
 | STATE_LIBYA | `building_university` | 1 | 0 | No university before 1955 (see above); raises the ratio slightly | high | S10 |
 | STATE_LIBYA | `building_naval_administration` | 1 | 0 | Libya had no navy in 1946 (the Libyan navy was formed after independence); Tobruk was a British base, not a Libyan one. No value added; raises the ratio slightly | medium | G1 |
-| STATE_LIBYAN_DESERT | `building_service_sectors` | 3 | 0 | The desert interior had oasis towns of a few thousand people (Sebha, Murzuk, Ghat, Kufra) under French or British military rule; no modern service sector | high | S1, S2, G1 |
-| STATE_LIBYAN_DESERT | `building_textile_manufactories` | 3 | 0 | No textile mill in the Fezzan or Kufra; weaving was household craft in Tripolitania | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_telecommunications` | 2 | 0 | No telecommunications industry anywhere in Libya in 1946; the interior had military wireless and telegraph posts | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_pharmaceutical_industry` | 2 | 0 | No pharmaceutical industry in Libya | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_furniture_manufactories` | 3 | 0 | No manufactories in the desert interior | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_media_industry` | 1 | 0 | No newspapers or media in the desert interior | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_small_arms_manufactories` | 2 | 0 | No arms industry in Libya | high | S2, G1 |
-| STATE_LIBYAN_DESERT | `building_food_industry` | 2 | 0 | Date and grain processing in the oases was by hand, not industry | high | S1, S2, G1 |
-| STATE_LIBYAN_DESERT | `building_combustion_plant` | 1 | 0 | No power station in the desert interior | high | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_service_sectors` | 3 | 0 | LBY's part of the desert interior had oasis towns of a few thousand people (Kufra, Ajdabiya) under British military rule; no modern service sector | medium | S1, S2, G1 |
+| STATE_LIBYAN_DESERT | `building_textile_manufactories` | 3 | 0 | No textile mill in the Fezzan or Kufra; weaving was household craft in Tripolitania | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_telecommunications` | 2 | 0 | No telecommunications industry anywhere in Libya in 1946; the interior had military wireless and telegraph posts | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_pharmaceutical_industry` | 2 | 0 | No pharmaceutical industry in Libya | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_furniture_manufactories` | 3 | 0 | No manufactories in the desert interior | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_media_industry` | 1 | 0 | No newspapers or media in the desert interior | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_small_arms_manufactories` | 2 | 0 | No arms industry in Libya | medium | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_food_industry` | 2 | 0 | Date and grain processing in the oases was by hand, not industry | medium | S1, S2, G1 |
+| STATE_LIBYAN_DESERT | `building_combustion_plant` | 1 | 0 | No power station in the desert interior | medium | S2, G1 |
 | STATE_LIBYAN_DESERT | `building_railway` | 2 | 0 | No railway in the interior: the Italian lines ran only from Tripoli (to Zuara, Garian, Tagiura [Tajura]) and from Benghazi (to Barce and Soluch [Suluq]) | high | S11 |
 | STATE_LIBYAN_DESERT | `building_oil_refineries` | 2 | 0 | No oil in Libya until the finds of 1959; no refinery in 1946 | high | S8 |
-| STATE_LIBYAN_DESERT | `building_tool_manufactories` | 1 | 0 | No tool manufactory in the desert interior | high | S2, G1 |
+| STATE_LIBYAN_DESERT | `building_tool_manufactories` | 1 | 0 | No tool manufactory in the desert interior | medium | S2, G1 |
 | STATE_LIBYAN_DESERT | `building_university` | 2 | 0 | No university before 1955; raises the ratio slightly | high | S10 |
 
 ## 3. Unverified facts and assumptions
@@ -77,3 +77,5 @@ Method: each entry of the data pack was compared with what is known of the Libya
 - S10: Wikipedia, "University of Libya": founded by royal decree on 15 December 1955, first faculty in Benghazi. https://en.wikipedia.org/wiki/University_of_Libya
 - S11: Wikipedia, "Rail transport in Libya": about 400 km of 950 mm railway, Tripoli to Zuwara, Gharyan and Tajura, Benghazi to Marj with a branch to Suluq; last line closed 1965. https://en.wikipedia.org/wiki/Rail_transport_in_Libya
 - G1: general knowledge of the author, **not checked against a source**.
+
+Certainty (review 2026-11-28: "high" lowered to "medium" where the only sources are general knowledge or a work not read): 11 rows.

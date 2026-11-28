@@ -67,8 +67,10 @@ yield at subsistence), and the buildings the researchers could not cut already c
 step `urban_center` gave each state as many retail levels as its 1946 buildings' urbanization, before any cut, so
 Somaliland kept 10 retail levels (325,000 a year, more than its whole target) for a protectorate whose buildings are
 now gone. **Retail following the cuts** (`cuts.py`, `"rescale_retail": true` in the approval) scales each cut state's
-retail by its urbanization after / before (at least 1 level): the same rule the chain used, applied to the history
-after the cuts [default, for approval with the cuts]. Each file's section 1 also lists further cuts the researchers
+retail by the share of its buildings' urbanization the cuts leave (at least 1 level; providers left out) [default,
+for approval with the cuts]. It is weighted by today's group urbanization values, not the pristine ones step
+`urban_center` used, so it is the same idea, not the same rule (the pristine weights would give Tripoli and
+Somaliland 1 retail level each, not 2: review 2026-11-28). Each file's section 1 also lists further cuts the researchers
 judged possible but not supported by evidence (for example Eritrea's fishery, gold mine and power plant: 1.80 -> 1.42
 without the retail rescale). Eritrea's 32 trade-centre levels carry most of its urbanization and were kept (negative value added: cutting them
 raises the ratio). A dry chain run with all three approved: world typical error x1.68 -> x1.59.
