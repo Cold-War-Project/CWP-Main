@@ -28,6 +28,8 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 |---|---|
 | Unbalanced braces | Run `tools/check_mod.py`; errors appear far below the real location |
 | `NOT = { a b }` meaning "not both" | Use `NAND`. For "neither", `NOR` |
+| `add_technology_progress = { progress = <script value name> ... }` | `progress` takes a literal number only: a script value there logs `Malformed token: <name>` at load, once per call site [GAME 1.15.2, launch 2026-11-28]. Pass the number as a scripted-effect parameter (`progress = $PROGRESS$`) computed by the generator |
+| Reading a variable only in `debug_log` or localization text | Counts as never used: the load-time checker logs `Variable '<name>' is set but is never used` (its own message says text does not count). Read it in script too, e.g. a `has_variable` in the `limit` of the block that logs it [GAME 1.15.2, launch 2026-11-28] |
 | `limit` used in an `any_` trigger | `any_` blocks are the filter themselves; `limit` belongs to `every_/random_/ordered_` and `if` |
 | `else` not directly after `if`/`else_if` | Nothing may sit between them |
 | Several `modifier = { }` blocks in one `random_list` entry | Only the last is read; use one block with several `if`s |
@@ -207,6 +209,7 @@ These slips were found while compiling this guide; there may be others.
 | `any/every/random/ordered_province` | scopes and target are swapped: it iterates the **provinces** of the scoped **state** |
 | `…_neighbouring_state` | described as "states neighbouring a state region" but also listed for country, state and strategic region scopes |
 | all `…_in_<geographic region>` iterators | description text is unrelated scripted-trigger source or binary junk; the iterators themselves are real (see `reference/iterators.md`) |
+| `ordered_<base>` | the usage line lists `position`, `min`, `max` and `check_range_bounds` but gives no default. **Without `position` or `max`, the effect runs on every item, in order**, not on the first one [GAME 1.15.2, observer run 2026-11-28: an `ordered_country` with `order_by = gdp` and no `max` meant to pick the largest economy triggered its events once per country, about 140 times a snapshot]. To act on the top item write `position = 0` (with `check_range_bounds = no` when the list may be empty); for the top N, `min = 0 max = N-1` |
 
 ### On-actions
 
