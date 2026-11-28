@@ -118,13 +118,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    shortage of construction, not from an AI fault.
 
 12. GDP cap on budget-funded construction (branch `fix/ai-construction-gdp-cap`, start-situation thread's Italy
-   stall, 2026-11-28). The budget terms of `wanted_construction_output` are also capped at GDP/1.5M points
-   (GDP/750k under a command economy), about 5% (10%) of GDP in construction goods at ~1.5k a week per point.
-   The income terms reach their caps in every mid-size CWP economy, so the target ignored how much the country
-   builds: Italy went from 46 to 433 sector levels by 1952 on the new start, ran a 0.5M/week deficit and then
-   left most of it idle (~/forge/notes/start-audit/ita-stall.md). In CWP2 1952 (0345d8eb1) construction goods
-   ran at 15-41% of GDP in ITA, FRA, JAP, POL and TUR, 11% in the USA. The cap does not bind for the USA (block
-   ~770 points against ~1150) or the USSR. The pool-funded term is not capped.
+   stall, 2026-11-28). The budget terms of `wanted_construction_output` are also capped at GDP/1.5M points, about
+   7% of GDP in construction goods at ~2k a week per point on the 1946 PMs (x1.25 under the development
+   strategies). Command economies get GDP/400k, which does not bind for the USSR. The pool-funded term is not
+   capped. The income terms reach their caps in every mid-size CWP economy, so the target ignored how much the
+   country builds: on the rebuilt start Italy went from 46 to 433 sector levels by 1952, ran a 0.5M/week deficit
+   and then left most of it idle (~/forge/notes/start-audit/ita-stall.md). In CWP2 1952 (0345d8eb1)
+   construction goods ran at 15-41% of GDP in ITA, FRA, JAP, POL and TUR, and 11% in the USA. The cap binds for
+   mid powers (Italy's budget block ~300 points against a cap of ~90-150) and not for the USA (~740 against
+   ~1,130). Above the target the AI treats construction as "nice to have" and cuts it below an income/expense
+   ratio of 1.08; watch FRA and JAP for that.
 
 ## Workshop AI mods
 
