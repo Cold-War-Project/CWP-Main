@@ -83,8 +83,8 @@ class Fact:
 
 R = ".claude/rules/"
 FACTS = [
-    Fact(R + "economy.md", r"`company_types` and `prestige_goods` are replaced but (empty)",
-         lambda: ["empty" if empty("common/company_types") and empty("common/prestige_goods") else "NOT EMPTY ANY MORE"], kind="str"),
+    Fact(R + "economy.md", r"`company_types` and `prestige_goods` are replaced and (hold only the mod's own entries)",
+         lambda: ["hold only the mod's own entries" if not empty("common/company_types") and not empty("common/prestige_goods") else "EMPTY"], kind="str"),
     Fact(R + "journal-and-content.md", r"`achievements` is still (empty)",
          lambda: ["empty" if empty("common/achievements") else "NOT EMPTY ANY MORE"], kind="str"),
     Fact(R + "technology.md", r"technologies exist only in era_1 to era_(\d+)",

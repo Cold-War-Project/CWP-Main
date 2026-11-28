@@ -19,7 +19,7 @@ Audit of `CWP2` @ 067047b1, 2026-11-19. Read-only: nothing below is implemented 
 | Home Affairs | internal_security | coup resistance, activism growth -5% |
 | Police | policing | turmoil effects -10% |
 | Economic System | economic_system | market access price impact, government dividends |
-| Corporate Affairs | corporate_affairs | +1 company, +1 charter, economy of scale cap +5 |
+| Corporate Affairs | corporate_affairs | +0.5 company slot and +0.5 free charter per level (each corporate-affairs law adds a flat +1 slot: +1 at level 1, +3 at full), economy of scale cap +5. See [companies.md](companies.md) |
 | Land Reform | land_reform | subsistence arable minimum -0.05 |
 | Schools | education_system | innovation +10, tech spread +5 |
 | Health System | health_system | working adult ratio +2% |

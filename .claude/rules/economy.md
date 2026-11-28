@@ -28,7 +28,7 @@ buildings  <-  company_types, map_data/state_regions (resources), history/buildi
 ```
 Breaking any link logs an error at load and usually breaks the building.
 
-`company_types` and `prestige_goods` are replaced but empty on this branch: the mod has no companies and no prestige goods. Anything that names a `company_type:` or a prestige good resolves to nothing (vanilla leftovers remain in `scripted_triggers/00_ep2_victoria_scripted_triggers.txt` and `scripted_effects/00_victoria_scripted_effects.txt`). Adding the first company means creating the folder.
+`company_types` and `prestige_goods` are replaced and hold only the mod's own entries: generic companies, real 1946-era firms (vanilla keys reused where vanilla models the same firm) and their prestige goods. Rules, gates and the start companies are in `docs/agents/areas/companies.md`; the shared gates are in `common/scripted_triggers/cwp_company_triggers.txt`.
 
 ## Goods (`common/goods/00_goods.txt`)
 
@@ -139,5 +139,5 @@ pm_a = {
 
 - `company_types`: `icon`, `background`, `flavored_company`, `building_types = { }`, `extension_building_types = { }`, `potential`/`attainable`/`possible` (country scope, they sort a company into hidden/potential/attainable/available), `can_establish_in` (state), `prosperity_modifier`, `possible_prestige_goods`, `prestige_goods_trigger`, `preferred_headquarters`, `ai_will_do`, `ai_weight`, `ai_construction_targets = { building_x = { level = 5 state_trigger = { } } }` (an empty `state_trigger` does nothing by design), dynamic naming keys.
 - `prestige_goods`: `{ base_good = <goods> prestige_bonus = 0.1 texture = "..." possible = { } }`.
-- `company_charter_types` (not replaced; the mod rewrites the vanilla charters with `REPLACE:` in `zz_vanilla_company_charter_types.txt`): `type = industry/investment/monopoly/trade/colonization`, `icon`, `cooldown`, `additional_input`, `possible`, `ai_possible`, `ai_weight`. Charters are inert until the mod has companies.
-- Every building in `building_types` must exist. No start-date companies exist yet; when added they go in `history/countries`.
+- `company_charter_types` (not replaced; the mod rewrites the vanilla charters with `REPLACE:` in `zz_vanilla_company_charter_types.txt`): `type = industry/investment/monopoly/trade/colonization`, `icon`, `cooldown`, `additional_input`, `possible`, `ai_possible`, `ai_weight`. 
+- Every building in `building_types` must exist. Start companies are generated: `python3 -m tools.start_history companies --write` (see the companies area doc).
