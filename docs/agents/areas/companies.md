@@ -57,15 +57,34 @@ Rank modifiers (`common/country_ranks/00_country_ranks.txt`): superpower +3 slot
 
 ## Institution (corporate affairs)
 
-PENDING phase 0 probe.
+Jack's change 1: the institution keeps giving slots. Measured in game (phase-0 probe, 28 Nov 2026): `country_max_companies_add` in an institution's `modifier` is applied **per investment level** (slots read 1 tech + investment level + rank bonus), and a fractional total is **floored** (level 5 at 0.5 per level gave 2, level 3 gave 1). Now:
+
+- `institution_corporate_affairs`: `country_max_companies_add = 0.5` and `country_free_charters_add = 0.5` per level.
+- Each law that runs the institution (national champions, corporate deregulation, antitrust legislation) adds a flat `country_max_companies_add = 1`.
+- Result: +1 slot at level 1, +2 at levels 2-3, +3 at levels 4-5; 0 to 2 free charters (was 1 per level, up to 5). No corporate regulation runs no institution and gives nothing.
+
+The "start mismatch" in the plan was a misreading of the save: inactive law entries carry an `activation_date` without `active=yes`. In 1946 saves of CWP2 and start-situation runs, USA, FRA, JAP, ITA, CAN are on antitrust legislation and GBR, NET on national champions, investment 4, as their law packages set.
 
 ## Start companies
 
-PENDING phase 0 ranks.
+Rule (D3, Jack's change 1): a sovereign country starts with as many firms as its **day-1 rank** grants slots (superpower 3, great power 2, major power 1); military-occupation subjects start with none; the firms are its largest on 1 Jan 1946 that pass the scale rule; 5 levels each, moved from existing owners at a real plant site, never added. Tech and institution slots start free (the AI fills them with generics within weeks).
+
+Day-1 ranks read in game: superpower USA; great powers RUS, GBR, FRA, HND; major powers ITA, BRZ, ROC, CAN, MEX, NET, JAP (occupied: none). Ranks come from prestige against the world average (superpower 20x, great power 5x, major 2.5x).
+
+| Country | Firms (state of the 5 levels) |
+|---|---|
+| USA | General Motors (Michigan), Standard Oil NJ (New Jersey, Bayway), US Steel (Pennsylvania) |
+| RUS | Magnitogorsk (Chelyabinsk), GAZ (Nizhny Novgorod) |
+| GBR | Unilever (Home Counties), Anglo-Iranian (Wales, Llandarcy) |
+| FRA | Renault (Ile-de-France), Saint-Gobain (Poitou 4, Normandy 1) |
+| HND | Tata (Bihar, Jamshedpur), Bombay Dyeing (Bombay) |
+| ITA, BRZ, ROC, CAN, MEX, NET | Fiat (Piedmont), Vale (Minas Gerais), Shenxin (Suzhou; carved by the CCW thread under its lock), Canadian Pacific (Quebec), Pemex (Veracruz), Royal Dutch Shell (Curacao) |
+
+Tool: `python3 -m tools.start_history companies [--write]` reads `tools/start_history/companies.tsv` (levels per block) and `companies_start.tsv` (HQ, founding date) and writes the ownership entries plus `common/history/countries/zz_cwp_1946_start_companies.txt`. It is rerunnable and must run after any other slice that rewrites these blocks; a carve always leaves the old owner at least one level. Explicit locks in `locks.tsv` are respected.
 
 ## 1946 industry moves
 
-PENDING.
+Applied by the start-situation thread as pinned generator rows (417ef04d8), national totals unchanged: JAP car plants Chugoku 6->2, Tokai 1->5 (Toyota, Aichi); FRA steel Franche-Comte 5->0, Burgundy 0->5 (Schneider, Le Creusot); SWE car plants Norrland 1->0, Gotaland 0->1 (Volvo). Switzerland needed none: Basel is West Switzerland's mine hub on this map.
 
 ## Decisions taken in the build (not in the plan)
 
@@ -73,6 +92,11 @@ PENDING.
 - Integrated oil firms (Standard Oil, Shell, AGIP, Pemex, YPF, AIOC, CFP) list oil_refineries first: the scale gate counts the main building, and most of these countries refine far more than they drill.
 - Kirov Plant added under vanilla's `company_putilov_company` key (same firm); Burmeister & Wain dropped (tier D).
 - Company descriptions are written as `<key>_desc` loc, but vanilla's company panel has no description field, so nothing shows them yet. A tooltip hook is a follow-up.
+
+## Known gaps
+
+- **Azneft cannot form for the USSR.** Azerbaijanis are not a primary culture of RUS and average under 20 acceptance there in 1946, so Baku fails D10 (homeland of a primary or accepted culture). The same test correctly blocks Anshan while the USSR holds Mukden. Fixing it is a culture/acceptance question for the history thread, not a company rule.
+- Volvo (1 Swedish car level), CSN and Votorantim (3 levels), Hindustan Aircraft and Bayer (0 in their country or zone) open only once their country builds the industry.
 
 ## Not verified / follow-ups
 
