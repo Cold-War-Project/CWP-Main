@@ -15,7 +15,7 @@ from gdp import M, BASE, SUBS, work_ratio, NO_OUTPUT_GROUPS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UP_DOWN = {'bg_manufacturing', 'bg_urban_facilities', 'bg_power'}
-DOWN_ONLY = {'bg_agriculture', 'bg_plantations', 'bg_extraction', 'bg_fossil_fuels'}
+DOWN_ONLY = {'bg_plantations', 'bg_extraction', 'bg_fossil_fuels'}   # phase 12: farms (bg_agriculture) left out: Module A's food security reads them, and a calibration cut would start a food crisis no player could see the cause of
 CAPPED_GROUPS = {'bg_renewable_power', 'bg_solar_power', 'bg_wind_power', 'bg_hydroelectric_power', 'bg_tidal_power', 'bg_biomass_power'}  # resource-capped: down only
 LO, HI = 0.2, 2.0   # lower limit 0.5 -> 0.2 on 2026-11-24 (group B: cuts keep structure, invent nothing)
 FULL = 0.9   # buildings employ >= 90% of the workforce: scaling up cannot add output (L2 instead)

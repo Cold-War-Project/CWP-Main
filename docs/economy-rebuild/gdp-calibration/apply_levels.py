@@ -12,7 +12,7 @@ SRC, DST = sys.argv[1], sys.argv[2]; DRY = '--dry' in sys.argv
 M = json.load(open(os.path.join(HERE, 'model.json')))
 UP_DOWN = {'bg_manufacturing', 'bg_urban_facilities', 'bg_power'}
 CAPPED_GROUPS = {'bg_renewable_power', 'bg_solar_power', 'bg_wind_power', 'bg_hydroelectric_power', 'bg_tidal_power', 'bg_biomass_power'}  # resource-capped: down only
-DOWN_ONLY = {'bg_agriculture', 'bg_plantations', 'bg_extraction', 'bg_fossil_fuels'}
+DOWN_ONLY = {'bg_plantations', 'bg_extraction', 'bg_fossil_fuels'}   # phase 12: farms (bg_agriculture) left out: Module A's food security reads them, and a calibration cut would start a food crisis no player could see the cause of
 
 def root(g):
     for _ in range(10):

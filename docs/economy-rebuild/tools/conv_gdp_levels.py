@@ -1,0 +1,33 @@
+"""Chain step gdp_levels (phase 12, lever L3; GDP doc 6.2 and 12; FP 45.3; decision G2): 1946 building levels per
+country scaled towards Maddison 1946 GDP (gdp-calibration/).
+
+Runs on the chain's working history after every earlier step, so the plan sees the rebuilt history (mines, providers,
+offices, farms...) and never compounds: the chain always starts again from the pristine commit.
+
+  1. gdp-calibration/model.py with HISTORY_DIR = the working history  -> gdp-calibration/model.json (git-ignored)
+  2. gdp-calibration/plan_levels.py                                  -> gdp-calibration/plan_levels.csv (the record)
+  3. gdp-calibration/apply_levels.py on the working history, in place (classes 'scale' and 'scale_floor' only)
+
+Goods, production methods and pops are read from the mod itself, so L1 (subsistence output) and the G1 prices are in
+the model. The 'research' class (additions sector by sector) and 'L2' (output per worker) are not done here.
+"""
+import os, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
+
+def sh(args, env=None):
+    r = subprocess.run([sys.executable] + args, cwd=GDP, env=env, capture_output=True, text=True)
+    if r.returncode:
+        print(r.stdout); print(r.stderr); raise SystemExit(f'gdp_levels: {args[0]} failed')
+    return r.stdout
+
+def run(work, mod):
+    hist = os.path.join(work, 'common', 'history', 'buildings')
+    env = dict(os.environ, HISTORY_DIR=hist)
+    env.pop('MODEL_OUT', None)
+    print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
+    out = sh(['plan_levels.py']).strip().split('\n')
+    print('  ' + '\n  '.join(out))
+    res = sh(['apply_levels.py', hist, hist]).strip().split('\n')
+    print('  ' + '\n  '.join(l for l in res if not l.endswith('numbers changed')))
