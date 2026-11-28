@@ -72,6 +72,9 @@ def values(mod):
                  + ''.join(f'\tif = {{ limit = {{ sg:{g} ?= {{ state_goods_pricier >= {x:g} }} }} value = {x:g} }}\n' for x in LADDER[1:]) + '}\n')
     o.append('\n# ---- state\ncwp_cal_state_pop = { value = state_population }\ncwp_cal_state_urb = { value = total_urbanization }\n'
              'cwp_cal_state_grain = { value = sg:grain.state_goods_production }\n'
+             'cwp_cal_state_groceries_prod = { value = sg:groceries.state_goods_production }\n'
+             'cwp_cal_state_groceries_cons = { value = sg:groceries.state_goods_consumption }\n'
+             'cwp_cal_state_engine_famine = {\n\tvalue = 0\n\tif = { limit = { has_famine = yes } value = 1 }\n}\n'
              'cwp_cal_state_food_stage = {\n\tvalue = 0\n\tif = { limit = { has_variable = cwp_agri_food_stage } value = var:cwp_agri_food_stage }\n}\n'
              'cwp_cal_state_informal = {\n\tvalue = 0\n\tif = { limit = { has_building = building_cwp_informal_sector } value = b:building_cwp_informal_sector.level }\n}\n'
              # the run of 2026-11-28 formed no Informal Sector anywhere in ten years: which of its conditions fails
@@ -127,6 +130,18 @@ def effects(mod):
         o.append(f'\ts:{s} ?= {{\n\t\tevery_scope_state = {{\n\t\t\tdebug_log = "CWP_CAL;STATE;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];{s};'
                  f'[THIS.GetState.GetOwner.GetTagName];{sline}"\n\t\t}}\n\t}}\n')
     o.append('}\n')
+    # second observer run 2026-11-28 (user, Q13): 13-17 countries at Famine, most of their states outside the benchmarks;
+    # log every state at stage 3 every snapshot, with what the stage reads, to decide the C7 rule from evidence
+    fm = [('pop', 'cwp_cal_state_pop', '0'), ('urbanization', 'cwp_cal_state_urb', '0'), ('food_stage', 'cwp_cal_state_food_stage', '0'),
+          ('price_grain', 'cwp_cal_price_grain', '2'), ('price_groceries', 'cwp_cal_price_groceries', '2'),
+          ('grain', 'cwp_cal_state_grain', '1'), ('groceries_made', 'cwp_cal_state_groceries_prod', '1'),
+          ('groceries_bought', 'cwp_cal_state_groceries_cons', '1'), ('poor_share', 'cwp_agri_state_poor_share', '2'),
+          ('engine_famine', 'cwp_cal_state_engine_famine', '0')]
+    fline = ';'.join(f'{k}={sv(v, "State", f)}' for k, v, f in fm)
+    o.append('\n# no scope: one FAMINE line per state at food stage 3 (all owners)\ncwp_cal_famine = {\n'
+             '\tevery_state = {\n\t\tlimit = { cwp_cal_state_food_stage >= 3 }\n'
+             f'\t\tdebug_log = "CWP_CAL;FAMINE;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];'
+             f'[THIS.GetState.GetNameNoFormatting];[THIS.GetState.GetOwner.GetTagName];{fline}"\n\t}}\n}}\n')
     o.append('''
 # no scope: one WORLD line
 cwp_cal_world = {
@@ -148,6 +163,7 @@ cwp_cal_snapshot = {
 	cwp_cal_countries = yes
 	cwp_cal_goods = yes
 	cwp_cal_states = yes
+	cwp_cal_famine = yes
 	# the events loop over every country themselves: any country will do as their scope; a fixed one keeps the
 	# random generator out of it (cwp_agri_debug.3 itself still rolls one number, see the design note)
 	ordered_country = {

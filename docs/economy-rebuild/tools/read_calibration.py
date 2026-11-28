@@ -63,7 +63,7 @@ def read(srcs):
                     d = {'snap': n, 'date': date}
                     if kind == 'COUNTRY': d['tag'] = pos[0] if pos else ''
                     elif kind == 'GOODS': d['good'] = pos[0] if pos else ''
-                    elif kind == 'STATE': d['state'], d['owner'] = (pos + ['', ''])[:2]
+                    elif kind in ('STATE', 'FAMINE'): d['state'], d['owner'] = (pos + ['', ''])[:2]   # FAMINE: every state at stage 3 (Q13)
                     for x in parts[4:]:
                         if '=' in x:
                             k, v = x.split('=', 1); d[k] = v
