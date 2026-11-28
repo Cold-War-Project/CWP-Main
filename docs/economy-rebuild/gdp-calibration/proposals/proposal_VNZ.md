@@ -67,7 +67,7 @@ Not represented: asphalt (Guanoco lake, Sucre); the pearl fisheries of Margarita
 
 Jobs per level from `building_values_cwp2.md`: oil rig 10,000, refinery 1,000, service sectors 10,000, banks 10,000, food industry 5,000, livestock ranch 6,000, cement 1,000, beverage 10,000. Spare workforce is the data pack's rounded figure (0.24 M, 0.35 M), so the shares are close to the limit by design; a recount on exact figures could take one `service_sectors` level off Miranda.
 
-### Capped and resource buildings (all owners counted; pristine `map_data/state_regions/06_central_america.txt` and `common/history/buildings/07_south_america.txt`)
+### Capped and resource buildings (all owners counted; pristine `map_data/state_regions/07_south_america.txt` and `common/history/buildings/07_south_america.txt`)
 
 | state | building | cap | already there | adding | after | ok |
 |---|---|---|---|---|---|---|

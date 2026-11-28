@@ -153,6 +153,20 @@ Several existing 1946 entries look unhistorical and were left unchanged (Hong Ko
 levels; Palestine's iron and copper mines; Guatemala's steelworks and munitions; Venezuela's steelworks and tank
 factory; Uruguay's 24 trade-centre levels).
 
+Review (independent sub-agent, 2026-11-28): no blocking error; every row's arithmetic, cap, arable count, merge and owner type
+reproduced; the check passes for all nine. Fixed after it: Uruguay's telephone row owner (the existing entry is a
+financial district's, so the merged level is too), the Bank of London and South America (not the London and River Plate,
+merged 1923), Tel Aviv and Jaffa as two municipalities, the Arab citrus districts named beside the Jewish ones, Kucova
+without its 1950 name, the Banco de Guatemala's opening (1 July 1946), YPFB (December 1936) and Standard Oil's
+expropriation (March 1937) as two events, two citation slips. Still doubtful and flagged in the files: Venezuela's three
+Miranda oil levels (the eastern fields may lie in the mod's Bolivar state), Ecuador's balsa and pre-boom bananas,
+Albania's manor-house owners after the 1945-46 land reform, workforce use at 67-68% of rounded spare figures (URU, HKN,
+PAL, VNZ Miranda).
+
+**These nine have no major-city list in the applier, so the figures assume option (b), every service row.** Under the
+older rule (services only in listed major cities) all their service rows would drop; share of the gap without services:
+VNZ 7.9%, ECU 46.6%, BOL 24.2%, URU 26.2%, LEB 36.9%, HKN 33.3%, PAL 60.1%, ALB 72.6%, GUA 56.8%.
+
 Question F: which of the nine to apply (all, or by country), under option (b) as before, and whether L3 may scale them
 up (`l3_up`, default no)?
 
