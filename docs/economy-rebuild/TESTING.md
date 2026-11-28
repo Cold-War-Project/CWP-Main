@@ -209,6 +209,8 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 ### Step 16. Phase 12c: the calibration instrument (an observer game, 1946 to 1955 or longer)
 
+**First run returned 2026-11-28** (1946 to 1956; copies April 1946, February 1949, 1952, 1955, 1956). Result: the game ran; no `CWP_CAL` line survived, because an instrument bug (V53) made each snapshot write its agri lines about 140 times, which filled all six debug.log rotations within a second; the 1946 and 1956 measurements (CWP_URB, CWP_SVC) and the agri lines did survive and were used (group urbanization refit, providers resized). The error.log lines from the rebuild (licence progress, the Universal Health Coverage outcome, five census variables, four orphan flags, 11 India and Spain history blocks, 18 'not permitted to retain law Public Schools') are fixed. **Rerun this step on the new commit** (copy dates as before). What the rerun must show beyond the rows below: `CWP_CAL;COUNTRY` lines for every country in each copy; `CWP_CAL;STATE` lines carry `price_grain`, `price_groceries`, `informal_qualifies` and `subsistence_not_full`; error.log has none of the lines listed above.
+
 | Do | Pass looks like | Send |
 |---|---|---|
 Launch with debug mode, as in step 2. debug.log rotates at 512 KB and only five copies are kept (about six game years of this instrument), so **the logs folder is copied during the run**: pause, copy the whole `logs` folder to a new folder (`cal_1946`, `cal_1949`, ...), unpause.
