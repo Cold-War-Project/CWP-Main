@@ -10,6 +10,41 @@ The model is not yet checked against the game's own GDP (V52: the first observer
 instrument bug, fixed; the rerun is TESTING step 16). Sections A and C depend most on that check, because the model
 counts the construction sector as negative value added and subsistence at a fixed value per worker.
 
+## Decisions (user, 2026-11-28) and results
+
+| | Decision | Done |
+|---|---|---|
+| A | The rule at 3% | Chain step `construction` (`tools/conv_construction.py`), before `gdp_levels`: 40 countries, construction levels 811 -> 373, 34 entries removed |
+| B | The list, all countries | Chain step `gdp_removals` (`tools/conv_gdp_removals.py`, last), list `gdp-calibration/removals_approved_cwp2.csv`: 289 of 294 removed; 5 refused (Libya 4, Somaliland 1, entries now of 2 levels: see H) |
+| C | C2: subsistence yield from arable land per subsistence worker, a general rule | Not built: to be designed with L2 |
+| D | Keep the floor at 0.2 | Nothing to do |
+| E | India's Telephone and Radio, Spain's Vacuum Tubes | In `common/history/countries/HND - India.txt` and `SPA - Spain.txt`; the additions' check reads the working tree; the 11 skipped blocks are back |
+| F | All nine, option (b), no `l3_up` | In `gdp-calibration/additions_approved.json` (23 tags) |
+| G | Research commercial farms for the three | Proposals `gdp-calibration/proposals/proposal_{CZH,HUN,ROM}.md`, for approval (section G2 below) |
+
+Chain rerun `016f4a4be`. Model of the finished history (`plan_levels.py` on it): typical error x1.68, 73% within x1.5.
+Construction countries: ARG 0.52, VNZ 0.46, ECU 0.94, LIB 0.60, CAN 0.60, AST 0.58, SWE 0.58, SAF 1.01, POR 1.00, NEJ 0.95.
+Round 3 additions: BOL 0.57, URU 0.65, LEB 0.98, HKN 0.97, PAL 0.94, ALB 0.95, GUA 0.98; HND 0.88, SPA 0.86 (the money
+unit moved about 5% with the new median). Removal countries: AOZ 1.33, EQA 1.27, DLA 1.27, TNZ 1.45, PPN 1.70, SML 1.11,
+WPP 1.34, ABU 1.20, LZO 1.26, MTB 1.46, OMA 1.77, TSW 3.62, GNB 3.17, and the three of H.
+
+## H. Libya, Eritrea and Somaliland after the construction cut (new question)
+
+Their construction inputs were 44%, 28% and 32% of their other value added, which hid how large their 1946 histories
+are. With construction cut, the model has them at **6.35, 4.82 and 5.66** of target after the removals (the B preview
+had 1.02, 1.15 and 0.99 with the construction in). Libya has 521k jobs for 385k workers and Somaliland 426k for 235k,
+mostly manufacturing (25 and 27 levels), urban facilities and infrastructure; Eritrea's 242k are mostly mines and 40
+infrastructure levels. Because jobs exceed workers, cutting levels hardly lowers the modelled GDP until jobs fall
+below the workforce, so L3 now leaves Libya and Somaliland alone (class `research`), which is why five of B's rows
+found 2-level entries. A second single-level pass offers only 13 entries (Libya 6.35 -> 6.08).
+
+Options: (H1) researched cuts by sector of their multi-level entries, as B but sized to the 1946 economy under British
+military administration (recommended: the histories read like the prewar Italian colonies at full scale); (H2) exempt
+the three from the construction rule (the model's GDP falls back, the treasury still pays for construction no economy
+of that size carried); (H3) leave them until L2 and C2.
+
+Question H: H1, H2 or H3?
+
 ## A. Construction sector levels sized to the economy
 
 **Finding.** `building_construction_sector` buys goods and makes none, so the model counts its inputs against GDP.
