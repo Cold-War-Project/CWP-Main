@@ -109,6 +109,14 @@ Farms, plantations, ranches and logging camps count against `arable_land`; every
 
 **Existing 1946 entries that look unhistorical (not changed here):** a tea plantation in `STATE_BALKH` and one in `STATE_CENTRAL_HIGHLANDS` (Afghanistan grew no commercial tea); two logging camps in `STATE_KABUL` (the Kunar and Paktia forests were worked, but they lie east and south of Kabul).
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound with fixes. Changes made after it, by the main session:
+
+- The fruit gardens as `building_vineyard` (11 levels, 31% of the gain, 110,000 jobs) are the largest substitution and rest on "fruit was the second export group": their size is **low certainty**. Trimming to 8 levels and moving the difference to commerce or herds is an option for the lead.
+- Baghlan sugar: the founding date is disputed (1938, 1940 or 1941 by source); Bank-i-Milli was the principal owner, with German technical help. The row's medium certainty and `financial district` owner stand.
+- Possibly missing: the Jabal-us-Siraj textile mill (1930s; from memory, not checked) in STATE_KABUL.
+
 ## Sources
 
 - [A1] Wikipedia, "1948 in Afghanistan" (the falling price of karakul lambskins, the most valuable of the country's exports, unbalanced trade), https://en.wikipedia.org/wiki/1948_in_Afghanistan

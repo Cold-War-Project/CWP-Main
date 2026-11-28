@@ -78,3 +78,29 @@ The offline copy moved Dakar's economy first: 13 Gambian (`GAM`) entries in STAT
 ## 8. To apply after approval
 
 Write `gdp-calibration/additions_approved.json` as `{"tags": ["HND", ...], "all_services": true, "l3_up": false}` (`all_services: false` for (a)), run `python docs/economy-rebuild/tools/chain.py --mod . --pristine 3316f3766`, commit the history with the printed totals.
+
+## 9. Second round: eight researched proposals, for approval
+
+Researched 2026-11-28 by four sub-agents from `gdp-calibration/proposals/BRIEF_12b.md` and fresh data packs; reviewed independently (all eight sound, none needing rework; owner and wording fixes made, listed in a "Review notes" section at the end of each proposal). **Not applied.** Model, with option (b) and L3 not scaling them up:
+
+| Country | People | Now | With proposal | Share of its gap | Commerce's share of the gain | Notes |
+|---|---|---|---|---|---|---|
+| Iran (`PER`) | 14.4 M | 0.57 | 0.92 | 78% (stops short) | 70% | AIOC's Abadan refinery and fields under a PER private owner; the rest of the gap is the mod's low value per oil worker |
+| Vietnam, Tonkin only (`DAI`) | 9.8 M | 0.74 | 0.93 | 71% (stops short) | 67% | The all-Vietnam target applied to the poorer north; Saigon's rice and the rubber are `VNM`'s |
+| Afghanistan (`AFH`) | 7.3 M | 0.39 | 0.92 | 92% | 37% | Fruit as vineyards (31% of the gain, low certainty), karakul herds |
+| Nepal (`NEP`) | 7.2 M | 0.51 | 0.82 | 62% (stops short) | 59% | The Biratnagar jute mill as one 10,000-job level for a mill of about 2,400 |
+| Bulgaria (`BUL`) | 7.0 M | 0.56 | 0.88 | 70% (stops short) | 50% | Tobacco, vineyards; no manufacturing added; Pernik coal impossible (no coal cap) |
+| Malaysia (`MYY`) | 5.7 M | 0.73 | 1.01 | 99% | 76% | Commerce stands in for rubber (no rubber building); tin as lead mines |
+| West Papua (`WPP`) | 5.4 M | 0.73 | 0.80 | 24% (stops short) | 51% | The mod's population is about 5.4 M; the real one was about 0.7 M (UN, 1954) |
+| Buganda, the Uganda Protectorate (`BUG`) | 4.8 M | 0.67 | 1.01 | 103% | 13% | Sized from the 1946 export table in Saben's 1947/48 directory |
+
+Preview with all fourteen countries: history levels 75,000 -> 77,190, Urban Center estimate 10,764 levels, no old keys left; planner error over all countries x1.91 -> x1.77 after L3 (66% within x1.5).
+
+### Questions
+
+1. **Which of the eight?** Recommended: all eight.
+2. **Commerce's share.** Five lean on commerce for half or more of the gain (Malaysia 76%, Iran 70%, Vietnam 67%, Nepal 59%, Bulgaria 50%), each stated and argued. Accept, or set a cap (for example: commerce at most half of a proposal's gain, the rest of the gap left open)? Recommended: accept as researched.
+3. **Malaysia's rubber**: commerce as now, or the stand-in of its section 5 (10 tea-plantation levels in place of about 11 service levels)? Recommended: commerce (a tea plantation would misname the crop in game).
+4. **Bulgaria's options**: add Madan and Rudozem lead-zinc (1 or 2 copper-mine levels, converted to non-ferrous; medium to low certainty)? Drop the cement row (no works named)? Recommended: add 1 level; drop cement.
+5. **West Papua's population**: fix it from 5.4 M to about 0.7 M (a separate history change in `common/history/pops/12_indonesia.txt`, outside the chain), instead of or as well as the small proposal? Recommended: fix the population, keep the small proposal, then recompute.
+6. **Later, not now**: Iran's oil value (a more productive oil method, the question L2 also raises); Bulgaria's missing coal cap (map data); the unhistorical existing buildings most proposals list (a cleanup pass that would itself move these gaps).

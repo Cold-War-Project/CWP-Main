@@ -51,7 +51,7 @@ Not represented: the Caspian fisheries (the Soviet-Iranian fisheries company and
 | STATE_KERMAN | `building_textile_manufactories` | 2 | pm_tailored_garments pm_no_automation | financial district | 129,876 | Kerman's export carpet industry, commercialised from the 1890s | high (activity) / medium (size) | P7 |
 | STATE_FARS | `building_textile_manufactories` | 1 | pm_tailored_garments pm_no_automation | financial district | 64,938 | Shiraz and Qashqai tribal rugs and the Shiraz bazaar weavers | medium | P7, GK |
 | STATE_PERSIAN_KURDISTAN | `building_textile_manufactories` | 1 (merge: 1 -> 2) | pm_tailored_garments pm_no_automation | financial district | 64,938 | Senneh (Sanandaj) and Bijar carpets | medium | P7, GK |
-| STATE_IRAKAJEMI | `building_food_industry` | 3 (merge: 1 -> 4) | pm_traditional_groceries pm_no_packaging pm_no_automation | country | 90,387 | State sugar mills of Kahrizak (revived 1931), Karaj and Varamin; Tehran flour mills | high (activity) / medium (size) | P6 |
+| STATE_IRAKAJEMI | `building_food_industry` | 3 (merge: 1 -> 4) | pm_traditional_groceries pm_no_packaging pm_no_automation | financial district | 90,387 | State sugar mills of Kahrizak (revived 1931), Karaj and Varamin; Tehran flour mills | high (activity) / medium (size) | P6 |
 | STATE_MAZANDARAN | `building_food_industry` | 2 (merge: 1 -> 3) | pm_traditional_groceries pm_no_packaging pm_no_automation | financial district | 60,258 | Rice husking in Gilan and Mazandaran, Caspian fish salting and caviar processing | medium | GK |
 | STATE_KHORASAN | `building_food_industry` | 1 | pm_traditional_groceries pm_no_packaging pm_no_automation | country | 30,129 | Mashhad (Abkuh) sugar factory and flour mills | low | GK |
 | STATE_FARS | `building_food_industry` | 1 | pm_traditional_groceries pm_no_packaging pm_no_automation | country | 30,129 | Marvdasht sugar factory and Shiraz flour mills | low | GK |
@@ -154,6 +154,14 @@ Farms, plantations, ranches and logging camps count against `arable_land`; every
 - Owners: state mills, sugar, cement, coal and the banks `country` (they were state enterprises or state banks; the Imperial Bank was British and private, folded into the same row); carpets, bazaar trade and AIOC `financial district`; farms and herds `manor house`.
 
 **Existing 1946 entries that look unhistorical (not changed here):** an aircraft factory, chemical plant and two glassworks in `STATE_IRAKAJEMI`; oil refineries in `STATE_IRAKAJEMI` (2) and `STATE_SEMNAN` (1) while Abadan has none; a steelworks, small-arms and munitions plants in `STATE_KERMAN`; 12 barracks in `STATE_SISTAN`; 9 tea and 6 sugar plantation levels in `STATE_MAZANDARAN` (Lahijan tea existed but was small in 1946). They carry part of the model GDP now; moving them (for example the refineries to Abadan) would change the gap.
+
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound with fixes. Changes made after it, by the main session:
+
+- The Irakajemi sugar row merges into an existing private entry, so its owner is now `financial district` (the applier raises that entry either way; GDP unchanged).
+- The banks row (3 levels, `country`) covers the state banks (Bank Melli and others); the British, private Imperial Bank of Iran is not in it.
+- AIOC's refinery and fields stay under a PER `financial district` (the applier has no British owner); the team may give them to GBR by hand. Sizes (25 refinery and 4 rig levels, 65,000 jobs) are plausible against "employees and contractors some 80,000" in the late 1940s (search result). The gap left is the model's low value per oil worker; this proposal's option (b), a more productive oil method, is the one for the lead.
 
 ## Sources
 

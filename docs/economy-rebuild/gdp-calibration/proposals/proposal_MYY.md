@@ -81,6 +81,13 @@ Logging is in the state's `arable_resources`. Already there (all owners): MYY ri
 
 **Existing 1946 entries that look unhistorical (not changed):** banana 8 and sugar 8 plantations in STATE_MALAYA (perhaps meant for rubber, coconut and pineapple), steelworks, shipyard and 3 oil refineries; gold 5, iron 2 and a small-arms factory in STATE_NORTH_BORNEO. They already carry part of the model GDP.
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound. Changes made after it, by the main session:
+
+- Commerce carries 76% of the gain, the highest of the eight, standing in for rubber; the lead chooses between it and the stand-in plantation of section 5.
+- Tin as `building_lead_mine` (9 levels at 17,661 each) is undervalued until the conversion makes it a non-ferrous mine. Tin is confirmed: 7,619 tons exported in 1946; 1947 mine output 27,026 tons, "more than trebled" 1946.
+
 ## Sources
 
 - [M1] HC Deb 07 July 1948, rubber and tin industries (rehabilitation "satisfactory but slow"): https://api.parliament.uk/historic-hansard/commons/1948/jul/07/rubber-and-tin-industries

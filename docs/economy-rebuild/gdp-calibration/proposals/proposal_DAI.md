@@ -83,6 +83,12 @@ No farm, plantation, ranch or logging levels are added (arable land unaffected).
 
 **Existing 1946 entries (not changed):** coffee plantation 1 (Tonkin had small French coffee estates, GK), 5 logging levels, 8 barracks. They already carry part of the model GDP.
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound. Changes made after it, by the main session:
+
+- No changes: stopping at 71% is well reasoned (the all-Vietnam target applied to Tonkin alone); the 1946 dates are correct.
+
 ## Sources
 
 - [D1] L. Guillaumat, Mines de l'Indochine (Entreprises coloniales archive; 1937 coal output 2,308,000 t): https://www.entreprises-coloniales.fr/inde-indochine/Guillaumat-Mines_Indochine.pdf

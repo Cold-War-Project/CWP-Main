@@ -57,7 +57,8 @@ def run(work, mod):
     pm_dir = os.path.join(HERE, 'out', 'pristine_mod')
     if os.path.exists(pm_dir): shutil.rmtree(pm_dir)
     os.makedirs(pm_dir)
-    data = subprocess.run(['git', '-C', mod, 'archive', '--format=tar', PRISTINE, 'common'], capture_output=True, check=True).stdout
+    # common and the state regions: researchers read the pristine caps here (BRIEF_12b.md rule 6); the review found it missing
+    data = subprocess.run(['git', '-C', mod, 'archive', '--format=tar', PRISTINE, 'common', 'map_data/state_regions'], capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as tf: tf.extractall(pm_dir)
     model = os.path.join(HERE, 'out', 'model_pristine.json')
     env = dict(os.environ, HISTORY_DIR=os.path.join(pm_dir, 'common', 'history', 'buildings'), MODEL_OUT=model, GDP_MODEL=model,

@@ -46,18 +46,18 @@ Largest sectors: town commerce and transport (Sofia, Plovdiv, Varna, Ruse, Burga
 | STATE_NORTHERN_THRACE | `building_vineyard` | 3 | pm_traditional_growing_vineyard pm_manual_harvesting_plantation pm_no_transport_plantation | manor house | 280,614 | Thracian vineyards (Plovdiv-Asenovgrad, Pazardzhik, Stara Zagora, Sliven, Pomorie) | medium | GK |
 | STATE_NORTHERN_THRACE | `building_cotton_plantation` | 2 | pm_traditional_growing_cotton_plantation pm_manual_harvesting_plantation pm_no_transport_plantation | manor house | 62,276 | Cotton in the Thracian plain (Haskovo, Chirpan, Plovdiv), promoted for the domestic mills from the 1930s | low | GK |
 | STATE_NORTHERN_THRACE | `building_livestock_ranch` | 2 | pm_butchering_tools pm_simple_ranch_no pm_standard_fences pm_unrefrigerated | manor house | 49,846 | Commercial sheep and dairy (sheep cheese, meat, wool) for town markets and export | low | B1, GK |
-| STATE_NORTHERN_THRACE | `building_logging_camp` | 2 | pm_manual_operations pm_axes_and_saws pm_manual_transportation_misc | manor house | 93,476 | Rhodope forests (Velingrad, Batak, Smolyan) and sawmills | medium | GK |
+| STATE_NORTHERN_THRACE | `building_logging_camp` | 2 | pm_manual_operations pm_axes_and_saws pm_manual_transportation_misc | country | 93,476 | Rhodope forests (Velingrad, Batak, Smolyan) and sawmills | medium | GK |
 | STATE_NORTHERN_THRACE | `building_fishing_wharf` | 1 | pm_simple_fishing pm_traditional_packaging_fishing | financial district | 36,338 | Black Sea fishing at Burgas, Sozopol and Pomorie | low | GK |
 | STATE_NORTHERN_THRACE | `building_beverage_industries` | 1 | pm_traditional_distillation_liquor pm_no_automation | financial district | 18,138 | Breweries (Kamenitza, Plovdiv; Zagorka, Stara Zagora) and rakia distilleries | medium | GK |
 | STATE_NORTHERN_THRACE | `building_railway` | 2 (merge: 1 -> 3) | pm_steam_trains pm_basic_rolling_stock | country | 51,938 | Bulgarian State Railways (BDZ): Sofia-Plovdiv-Svilengrad main line, Plovdiv-Stara Zagora-Burgas, state-owned | medium | B2, GK |
 | STATE_NORTHERN_THRACE | `building_service_sectors` | 10 | pm_general_services pm_no_restaurants pm_no_clubs | financial district | 831,380 | Commerce and transport of Plovdiv (second city, tobacco trade), the port of Burgas, Stara Zagora, Haskovo, Sliven, Kazanlak | medium | B1, B4, GK |
 | STATE_BULGARIA | `building_vineyard` | 2 | pm_traditional_growing_vineyard pm_manual_harvesting_plantation pm_no_transport_plantation | manor house | 187,076 | Danubian-plain vineyards (Suhindol, Pleven, Lyaskovets, Svishtov) and Black Sea coast near Varna | medium | GK |
 | STATE_BULGARIA | `building_livestock_ranch` | 2 | pm_butchering_tools pm_simple_ranch_no pm_standard_fences pm_unrefrigerated | manor house | 49,846 | Commercial livestock, dairy and poultry for Sofia and export (butter and meat named among large-scale products) | low | B1, GK |
-| STATE_BULGARIA | `building_logging_camp` | 2 | pm_manual_operations pm_axes_and_saws pm_manual_transportation_misc | manor house | 93,476 | Forests of the Balkan range (Stara Planina) and Rila, with sawmills | medium | GK |
+| STATE_BULGARIA | `building_logging_camp` | 2 | pm_manual_operations pm_axes_and_saws pm_manual_transportation_misc | country | 93,476 | Forests of the Balkan range (Stara Planina) and Rila, with sawmills | medium | GK |
 | STATE_BULGARIA | `building_fishing_wharf` | 1 | pm_simple_fishing pm_traditional_packaging_fishing | financial district | 36,338 | Black Sea fishing at Varna and Danube fishing | low | GK |
 | STATE_BULGARIA | `building_cement_plants` | 2 | pm_wet_process_kilns pm_no_automation | financial district | 117,508 | Cement works of north-western Bulgaria and the Sofia basin (names and output not checked) | low | GK |
 | STATE_BULGARIA | `building_beverage_industries` | 1 | pm_traditional_distillation_liquor pm_no_automation | financial district | 18,138 | Breweries (Shumensko, Shumen; Ariana, Sofia) and distilleries | medium | GK |
-| STATE_BULGARIA | `building_banks` | 2 (merge: 1 -> 3) | pm_traditional_financial_services | financial district | 207,876 | Sofia banking: Bulgarian National Bank, Bulgarian Agricultural and Cooperative Bank, the popular (cooperative) banks and the private commercial banks, nationalised in December 1947 | medium | B2, GK |
+| STATE_BULGARIA | `building_banks` | 2 (merge: 1 -> 3) | pm_traditional_financial_services | country | 207,876 | Sofia banking: Bulgarian National Bank, Bulgarian Agricultural and Cooperative Bank, the popular (cooperative) banks and the private commercial banks, nationalised in December 1947 | medium | B2, GK |
 | STATE_BULGARIA | `building_railway` | 2 (merge: 1 -> 3) | pm_steam_trains pm_basic_rolling_stock | country | 51,938 | BDZ: Sofia junction, Sofia-Gorna Oryahovitsa-Varna and Ruse lines, Pernik coal lines, state-owned | medium | B2, GK |
 | STATE_BULGARIA | `building_service_sectors` | 13 | pm_general_services pm_no_restaurants pm_no_clubs | financial district | 1,080,794 | Commerce and transport of Sofia (capital, 287,095 people in 1934), the port of Varna, the Danube port of Ruse, Pleven, Veliko Tarnovo, Gabrovo, Shumen | medium | B1, B2, B4 |
 | STATE_DOBRUDJA | `building_fishing_wharf` | 1 | pm_simple_fishing pm_traditional_packaging_fishing | financial district | 36,338 | Black Sea fishing at Balchik and Kavarna | low | GK |
@@ -110,6 +110,16 @@ Jobs: tobacco, vineyard, cotton, logging, fishing, beverage, banks and service l
 **Not representable or left out:** Pernik and other coal (no coal cap in any BUL state); Rhodope lead-zinc at Madan (no lead cap); rose oil (no building); tobacco processing as such (no building, folded into the plantations); hydro power at Pasarel and other small stations (no hydro cap in `STATE_BULGARIA`, none known in Thrace in 1946); aircraft workshops at Bozhurishte and Kazanlak [B1] (small, and the small-arms level already stands for state military works).
 
 **Existing 1946 entries that look unhistorical (not changed here):** oil refineries (3 in Thrace, 2 in `STATE_BULGARIA`), steelworks (1 + 1), and the overall size of the placeholder light industry. They carry part of the model GDP; removing them would widen the gap.
+
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound with fixes. Changes made after it, by the main session:
+
+- Owners (rule 7): the two logging rows from `manor house` to `country` (forests largely state or communal; general knowledge); the banks row from `financial district` to `country` (the proposal's own source B2: the main banks predominantly state-owned by 1944).
+- The "manufacturing twice the 1939 industrial workforce" argument counts factories only (112,000 workers in 3,345 enterprises, 1939). A Soviet-sourced CIA text (1949, unevaluated) puts pre-war artisan employment at about 200,000 in some 100,000 shops: factories and crafts together about 310,000, so the history's 217,000 manufacturing jobs are not clearly too many. The decision to add no manufacturing stands, on that weaker footing.
+- Option, not in the table: Madan and Rudozem lead-zinc as 1 or 2 levels of `building_copper_mine` in STATE_NORTHERN_THRACE (pre-conversion copper cap 15; the copper mine converts to the non-ferrous group, as Vietnam's tin and zinc). The mines were worked in the 1940s; Gorubso's founding is disputed (1945 or 1950). Medium to low certainty.
+- Pernik coal cannot be placed: no Bulgarian state has a coal cap. A gap in the map data, for the lead.
+- The cement row names no works and is low certainty: drop it unless a works can be named.
 
 ## Sources
 

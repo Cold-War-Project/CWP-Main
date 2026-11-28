@@ -48,4 +48,4 @@ From `docs/economy-rebuild/gdp-calibration/`:
 GDP_MODEL=../tools/out/model_pristine.json ADD_TAGS=<TAG> ADD_ALL_SERVICES=1 python apply_additions.py ../tools/out/pristine_mod/common/history/buildings --dry
 ```
 
-It must end `problems: none`. It reads only the first table of section 2 and writes nothing with `--dry`.
+It must end `problems: none`. It reads only the first table of section 2 and writes nothing with `--dry`. It checks buildings, methods and owners only, **not** caps, arable land or workforce: check those by hand (rules 5 and 6).

@@ -82,6 +82,12 @@ None added. The state's caps are `building_copper_mine` 18 and `building_solar_f
 - **Existing 1946 entries** in the state (one level each of nine farm types and a `trade_center`) are left as they are. The existing culture mix (`hutu`, `chewa`) looks like a placeholder for Ganda and other Ugandan peoples; not in the scope of this proposal.
 - **Owen Falls**: construction began in 1948 (brief; GK), so no `building_hydroelectric_power_plant` is proposed.
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound. Changes made after it, by the main session:
+
+- No changes.
+
 ## Sources
 
 - [U1] Saben's Commercial Directory and Handbook of Uganda 1947/48 (1st issue), Kampala: chapters "Uganda Cotton", "Coffee", "Sugar", "Tea", "Tobacco", statistical tables 9, 10 and 12 (principal exports 1935-46 in tons and £; railway freight), population and wages; OCR text at https://archive.org/stream/sabens-directory-uganda-1947/SabensDirectoryUganda1947_djvu.txt

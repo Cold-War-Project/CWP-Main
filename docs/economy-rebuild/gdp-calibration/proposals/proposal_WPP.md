@@ -72,6 +72,12 @@ WPP is the only owner in the state (one `region_state` in `common/history/buildi
 - **Existing 1946 entries that look unhistorical** (not changed here): `building_government_administration` 22, `building_paper_manufactories` 2, `building_textile_manufactories` 2, `building_small_arms_manufactories` 2, `building_shipyard` 1, `building_combustion_plant` 1, `building_railway` 1, `building_banks` 1. They carry most of the current model GDP. Removing them would widen the gap; with a historical population they would be far above the target.
 - The `moluccan` share (0.54 M) in the pops may stand for the Moluccan and Kei officials, teachers and traders in the towns, but at that size it is not historical either.
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound. Changes made after it, by the main session:
+
+- Population date: the UN report A/4088/Add.12 gives 321,000 as the **1950** administered population and about 700,000 as the 1954 total including unadministered areas (not 321,000 for 1955). The case for fixing the mod's 5.40 M stands; 0.7 M is the figure to fix it to. After such a fix the target falls and the existing unhistorical buildings may exceed it: recompute then.
+
 ## Sources
 
 - [W1] Wikipedia, "Dutch New Guinea" (NNGPM at Babo from 23 April 1935; 1955 population 321,000; Linggadjati and the Dutch reservation of New Guinea; departments): https://en.wikipedia.org/wiki/Dutch_New_Guinea

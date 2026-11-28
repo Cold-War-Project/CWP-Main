@@ -79,6 +79,12 @@ No capped building is added (the state's caps are `building_lead_mine` 8 and `bu
 
 **Existing 1946 entries:** tea plantation 1 (Ilam tea, historical, GK), tobacco 1 and livestock 1 are kept; the livestock level is merged into.
 
+## Review notes (2026-11-28)
+
+An independent review found this proposal sound. Changes made after it, by the main session:
+
+- The jute mill's 2,400 workers (Kathmandu Post, Kantipur, with 400 staff) is confirmed; one source (Rising Nepal) claims up to 7,000, undated.
+
 ## Sources
 
 - [N1] Wikipedia, "Biratnagar Jute Mill" (founded 1936; about 2,400 workers and 400 staff at peak; founding accounts differ) and "Biratnagar Jute Mill Strike" (March 1947): https://en.wikipedia.org/wiki/Biratnagar_Jute_Mill
