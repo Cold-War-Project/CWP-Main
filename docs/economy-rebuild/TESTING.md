@@ -195,6 +195,17 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
+### Step 15. Phase 12a: GDP after calibration (a new 1946 game)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Start as any country, unpause for one week, pause. Open the GDP of the USA, Britain, India (`HND`), Mexico and Brazil (diplomacy or the country panel; the yearly figure) (V52) | About USA 910M, Britain 324M, India 222M, Mexico 62M, Brazil 77M (the model's figures at base prices); within about 20% each is a pass | [TELL] the five figures; [SHOT] of one GDP tooltip |
+| The Soviet Union (`tag RUS`): Buildings tab of Moscow and the Urals | Factories at about half their former levels (calibration); farms unchanged | [SHOT] |
+| A grain market's price after a month | Grain not in a deep glut from the doubled subsistence output | [TELL] the price against base 22 |
+| *(observer, 1946 to 1955)* | No scaled economy collapses (debt, mass unemployment); GDP ranking plausible (USA, USSR, Britain at the top) | [TELL]; [LOG] |
+
+Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
@@ -218,6 +229,7 @@ Logs attached: error.log, error.1-5.log, debug.log (...)
 10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
 11 Phase 8 (zone row, designate, slots, end and wait, service inputs, AI zones):
 12 Phase 9 (era costs and V11, research modifiers and the cap, V9, the licence article, monthly CWP_LICENCE lines and V43):
+15 Phase 12a (five GDP figures V52, Soviet factories, grain price, observer):
 14 Phase 11 (Informal Sector in Indian or Egyptian cities, no tax line, CWP_INFORMAL lines, USA small, observer V51):
 13 Phase 10 (stances, USSR private health, overview items and Apply, law change and V49, alerts and V46, HYV text V48, debug.1 and underfunding, emergency decision, UHC entry, Megaprojects line, observer V45 and V47):
 Optional:
