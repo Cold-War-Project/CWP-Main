@@ -20,7 +20,7 @@ def main():
     prop = {}
     for line in open(a.fit, encoding='utf-8', errors='replace'):
         m = re.match(r'(bg_\w+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s*$', line)
-        if m: prop[m.group(1)] = (int(m.group(2)), int(m.group(4)))
+        if m: prop[m.group(1)] = (int(m.group(2)), int(m.group(4)), float(m.group(3)))
     if not prop: raise SystemExit(f'{a.fit}: no group table')
     p = os.path.join(a.mod, FILE)
     raw = open(p, 'rb').read()
@@ -36,7 +36,9 @@ def main():
             now, new = int(u.group(2)), prop[cur][1]
             if now != prop[cur][0]:
                 raise SystemExit(f'{cur}: file has {now}, the fit was made at {prop[cur][0]}: refit on the current values')
-            if now and abs(new - now) / now >= MIN_MOVE:
+            # the rule is tested on the fit's factor, not on the value rounded to 10 (review 2026-11-28: rounding took two
+            # factors of 1.03 and 0.97 to exactly 5%)
+            if now and abs(prop[cur][2] - 1) >= MIN_MOVE:
                 line = f'{u.group(1)}urbanization = {new}\t# {a.note} (was {now})'
                 changed.append((cur, now, new))
         out.append(line)

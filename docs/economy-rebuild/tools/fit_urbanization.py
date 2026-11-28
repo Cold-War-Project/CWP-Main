@@ -112,8 +112,10 @@ def main():
     ratio = sorted(m / y for m, y in pairs if y)
     print(f'states matched {len(logged)}, unmatched names {len(unmatched)}')
     if ratio:
-        print(f'model Y / logged Y: median {ratio[len(ratio) // 2]:.3f}, 10th {ratio[len(ratio) // 10]:.3f}, 90th {ratio[9 * len(ratio) // 10]:.3f}'
-              ' (far from 1: the model misses a source of urbanization; fix before trusting the fit)')
+        lo, md, hi = ratio[len(ratio) // 10], ratio[len(ratio) // 2], ratio[9 * len(ratio) // 10]
+        print(f'model Y / logged Y: median {md:.3f}, 10th {lo:.3f}, 90th {hi:.3f}'
+              + (' (far from 1: the model misses a source of urbanization; fix before trusting the fit)' if max(abs(lo - 1), abs(hi - 1)) > 0.05 else ' (the model rebuilds the logged Y)'))
+    print('(the "after" errors below are for every fitted factor; apply_group_fit.py applies only factors at least 5% from 1)')
     # 2. fit
     gs = sorted({g for c in contrib.values() for g in c})
     idx = {g: i for i, g in enumerate(gs)}

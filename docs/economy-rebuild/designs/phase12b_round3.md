@@ -77,6 +77,11 @@ office block in Westphalia). By country, ratio before -> after:
 The American Occupation Zone's 84 include 11 arms works and 18 high-technology entries (electronics, pharmaceuticals and the like) in the
 occupation zone. Not checked one by one against 1946 sources: the list ranks by kind, not by a researched history.
 
+**West Papua (WPP) is a special case:** its 12b additions were approved in round 2, and it is too rich (1.83) only
+because its population was then cut from 5.40 M to 0.70 M (user's answer), leaving its older 1946 buildings out of
+scale. The 6 removals proposed are of those older entries; withdrawing or shrinking the approved additions instead is
+the other way to bring it down (its additions alone gave 1.01 at the old population).
+
 Question B: approve the list (all, or by country), or ask for researched lists first for the larger ones (AOZ, TNZ,
 EQA, DLA)?
 
