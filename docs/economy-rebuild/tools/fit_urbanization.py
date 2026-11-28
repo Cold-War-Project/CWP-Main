@@ -97,16 +97,62 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mod', required=True); ap.add_argument('--log', required=True); ap.add_argument('--ridge', type=float, default=0.2)
     ap.add_argument('--game', help='vanilla game folder (state names)')
+    ap.add_argument('--eval', action='append', default=[],
+                    help='another log (one snapshot): print the error of the fitted values on it alone (phase 12c: '
+                         'a fit over several snapshots is checked on each)')
     a = ap.parse_args()
     urb, carrier, parent = groups(a.mod)
     bgroup = building_groups(a.mod)
     hist = history_levels(a.mod)
     names = state_names(a.mod, a.game)
+    logged, contrib, unmatched = parse(a.log, urb, carrier, parent, bgroup, hist, names)
+    if not logged: sys.exit('no CWP_URB lines matched')
+    # 1. model check
+    pairs = [(sum(contrib[s].values()), logged[s][1]) for s in logged if logged[s][1] > 0]
+    ratio = sorted(m / y for m, y in pairs if y)
+    print(f'states matched {len(logged)}, unmatched names {len(unmatched)}')
+    if ratio:
+        print(f'model Y / logged Y: median {ratio[len(ratio) // 2]:.3f}, 10th {ratio[len(ratio) // 10]:.3f}, 90th {ratio[9 * len(ratio) // 10]:.3f}'
+              ' (far from 1: the model misses a source of urbanization; fix before trusting the fit)')
+    # 2. fit
+    gs = sorted({g for c in contrib.values() for g in c})
+    idx = {g: i for i, g in enumerate(gs)}
+    n = len(gs)
+    AtA = [[0.0] * n for _ in range(n)]; Atb = [0.0] * n
+    states = [s for s in logged if logged[s][0] > 0]
+    for s in states:
+        x, w = logged[s][0], 1.0 / logged[s][0]
+        row = [0.0] * n
+        for g, v in contrib[s].items(): row[idx[g]] = v
+        for i in range(n):
+            if row[i]:
+                Atb[i] += w * row[i] * x
+                for j in range(n):
+                    if row[j]: AtA[i][j] += w * row[i] * row[j]
+    scale = sum(AtA[i][i] for i in range(n)) / max(n, 1)
+    for i in range(n):
+        AtA[i][i] += a.ridge * scale; Atb[i] += a.ridge * scale
+    f = [max(0.0, v) for v in solve(AtA, Atb)]
+    def err(fac, lg=logged, ct=contrib):
+        sts = [s for s in lg if lg[s][0] > 0]
+        e = sorted(abs(sum((fac[idx[g]] if g in idx else 1.0) * v for g, v in ct[s].items()) - lg[s][0]) / lg[s][0] for s in sts)
+        return e[len(e) // 2], e[9 * len(e) // 10]
+    print('relative |Y - X| / X (median, 90th): before %.2f %.2f, after %.2f %.2f' % (*err([1.0] * n), *err(f)))
+    for ev in a.eval:
+        lg, ct, _ = parse(ev, urb, carrier, parent, bgroup, hist, names)
+        print('  on %s alone: before %.2f %.2f, after %.2f %.2f' % (os.path.basename(ev), *err([1.0] * n, lg, ct), *err(f, lg, ct)))
+    print('\ngroup                              now   factor  proposed')
+    for g in gs:
+        print(f'{g:34s} {urb[g]:6.0f}  {f[idx[g]]:6.2f}  {round(urb[g] * f[idx[g]] / 10) * 10:8.0f}')
+    if unmatched:
+        print('\nunmatched state names (first 10):', sorted(unmatched)[:10])
+
+def parse(path, urb, carrier, parent, bgroup, hist, names):
     logged = defaultdict(lambda: [0.0, 0.0])
     contrib = {}
     unmatched = set()
     num = lambda s: float(s.replace(',', ''))
-    for n, line in enumerate(read(a.log).splitlines()):
+    for n, line in enumerate(read(path).splitlines()):
         i = line.find('CWP_URB;')
         if i < 0: continue
         parts = line[i:].split(';')
@@ -136,41 +182,7 @@ def main():
             g = carrier(bgroup.get(b))
             if g: c[g] += lv * urb[g]
         contrib[st] = c
-    # 1. model check
-    pairs = [(sum(contrib[s].values()), logged[s][1]) for s in logged if logged[s][1] > 0]
-    ratio = sorted(m / y for m, y in pairs if y)
-    print(f'states matched {len(logged)}, unmatched names {len(unmatched)}')
-    if ratio:
-        print(f'model Y / logged Y: median {ratio[len(ratio) // 2]:.3f}, 10th {ratio[len(ratio) // 10]:.3f}, 90th {ratio[9 * len(ratio) // 10]:.3f}'
-              ' (far from 1: the model misses a source of urbanization; fix before trusting the fit)')
-    # 2. fit
-    gs = sorted({g for c in contrib.values() for g in c})
-    idx = {g: i for i, g in enumerate(gs)}
-    n = len(gs)
-    AtA = [[0.0] * n for _ in range(n)]; Atb = [0.0] * n
-    states = [s for s in logged if logged[s][0] > 0]
-    for s in states:
-        x, w = logged[s][0], 1.0 / logged[s][0]
-        row = [0.0] * n
-        for g, v in contrib[s].items(): row[idx[g]] = v
-        for i in range(n):
-            if row[i]:
-                Atb[i] += w * row[i] * x
-                for j in range(n):
-                    if row[j]: AtA[i][j] += w * row[i] * row[j]
-    scale = sum(AtA[i][i] for i in range(n)) / max(n, 1)
-    for i in range(n):
-        AtA[i][i] += a.ridge * scale; Atb[i] += a.ridge * scale
-    f = [max(0.0, v) for v in solve(AtA, Atb)]
-    def err(fac):
-        e = sorted(abs(sum(fac[idx[g]] * v for g, v in contrib[s].items()) - logged[s][0]) / logged[s][0] for s in states)
-        return e[len(e) // 2], e[9 * len(e) // 10]
-    print('relative |Y - X| / X (median, 90th): before %.2f %.2f, after %.2f %.2f' % (*err([1.0] * n), *err(f)))
-    print('\ngroup                              now   factor  proposed')
-    for g in gs:
-        print(f'{g:34s} {urb[g]:6.0f}  {f[idx[g]]:6.2f}  {round(urb[g] * f[idx[g]] / 10) * 10:8.0f}')
-    if unmatched:
-        print('\nunmatched state names (first 10):', sorted(unmatched)[:10])
+    return logged, contrib, unmatched
 
 if __name__ == '__main__':
     main()
