@@ -45,6 +45,8 @@ of that size carried); (H3) leave them until L2 and C2.
 
 Question H: H1, H2 or H3?
 
+**Answered 2026-11-28: H1.** Data packs `gdp-calibration/proposals/cuts_datapack_{LBY,ERI,SLL}.md`, tool `gdp-calibration/cuts.py`, chain step `gdp_cuts`; proposals `cuts_<TAG>.md` for approval.
+
 ## G2. Commercial farms for Czechoslovakia, Hungary and Romania (for approval)
 
 Researched by three sub-agents (`gdp-calibration/proposals/BRIEF_12b.md` with an addendum: size each crop by the share
@@ -68,6 +70,8 @@ in all three, 1946 commercial farming was mostly private peasant farms (new smal
 with the state's land funds and reserves; the Farm Organization methods come from the 1946 land law (step `agri_org`).
 Facts not checked against a source are listed in each proposal's section 5 (crop regions, stud farms, wine districts,
 the 1945-46 delivery quotas, the date of the first state farms).
+
+**Answered 2026-11-28: apply all three** (chain rerun `0813979d0`).
 
 Question G2: apply all three; Czechoslovakia at a smaller share (for example half; not yet measured) or not at all; and Romania, which rises further above target until C2?
 
