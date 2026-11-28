@@ -75,6 +75,8 @@ judged possible but not supported by evidence (for example Eritrea's fishery, go
 without the retail rescale). Eritrea's 32 trade-centre levels carry most of its urbanization and were kept (negative value added: cutting them
 raises the ratio). A dry chain run with all three approved: world typical error x1.68 -> x1.59.
 
+**Answered 2026-11-28: apply the three with retail following the cuts** (chain step `gdp_cuts`; 53 entries cut, LBY 2.12, ERI 1.73, SLL 1.53; world typical error x1.59).
+
 Question H2: apply the three cut lists, with retail following the cuts (recommended), without it, or not; and any of
 the further cuts beyond the evidence?
 
