@@ -259,6 +259,9 @@ NEW_TEXT = {
     'building_fertilizer_plant_lens_option': 'Expand $building_fertilizer_plant$',
     'building_fertilizer_plant_throughput_add': '$building_fertilizer_plant$ building [concept_throughput]',
     'building_fertilizer_plant_throughput_add_desc': 'A bonus or penalty to both input and output of $building_fertilizer_plant$',
+    # phase 10 (V22): switching Water back to Rain-fed sends Cultivation to the group's first method, not the next valid one
+    'pm_high_yielding_varieties_wheat_farm_desc': 'Needs Irrigated water. If the farm goes back to Rain-fed, Cultivation falls back to Traditional Varieties, not Improved Varieties.',
+    'pm_high_yielding_varieties_rice_farm_desc': 'Needs Irrigated water. If the farm goes back to Rain-fed, Cultivation falls back to Traditional Varieties, not Improved Varieties.',
 }
 RENAMES = {}   # existing keys whose text changes: filled in build()
 VANILLA_TEXT = {'pmg_fertilizer_production': 'Production'}   # keys vanilla's text already defines: the replace tree

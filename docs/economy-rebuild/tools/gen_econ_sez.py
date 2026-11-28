@@ -32,6 +32,7 @@ PARAMS = [
     ('cooldown_days', 1825, 'a state whose zone ended cannot be designated again for this long (5 years) [default]'),
     ('ai_chance', 5, 'yearly chance in % that an AI country with a free slot designates a zone (not under Isolationism) [default]'),
     ('ai_chance_free_trade', 20, 'the same under Free Trade, the export-led trade policy of FP 16.4 [default]'),
+    ('ai_export_mult', 2, 'phase 10 (FP 39): the AI chance is multiplied by this under the export strategies [default]'),
 ]
 # literal in the static modifier (modifier values can't read script values); keep the tooltip in step
 THROUGHPUT = 0.10      # manufacturing throughput in the zone (FP 16.5 'export-oriented throughput bonus') [default]
@@ -75,6 +76,10 @@ cwp_econ_sez_opposition = {	# country: approval each opposed interest group lose
 cwp_econ_sez_ai_chance = {	# country: yearly AI chance
 	value = cwp_econ_param_sez_ai_chance
 	if = { limit = { has_law = law_type:law_free_trade } value = cwp_econ_param_sez_ai_chance_free_trade }
+	if = {	# phase 10 (FP 39): export strategies designate zones more readily
+		limit = { OR = { has_strategy = ai_strategy_high_value_export_economy has_strategy = ai_strategy_petroleum_export_economy } }
+		multiply = cwp_econ_param_sez_ai_export_mult
+	}
 }
 cwp_econ_sez_upkeep = {	# country: bureaucracy used by the zones
 	value = cwp_econ_sez_count

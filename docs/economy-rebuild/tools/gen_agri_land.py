@@ -96,6 +96,7 @@ EXTRA_CAUSES = []      # (cause, rate parameter, cap parameter, extra max value)
 EXTRA_DRIFT = []       # lines added to cwp_agri_land_drift_other (state_region scope)
 EXTRA_AI_FIRST = []    # (project key, extra condition): AI project priorities ahead of the others
 UPKEEP_TERMS = []       # country values added to the Land Projects upkeep (# cwp_agri hook (phase 7g): megaprojects)
+UPKEEP_LINES = []       # (modifier, country value): further expense lines refreshed with Land Projects (phase 10: megaprojects on a line of their own)
 MECH_SUFFIXES = ['']    # mechanization PM families counted as mechanized (7e adds '_small_farm')
 
 # ---------------------------------------------------------------- map data and land potential
@@ -769,7 +770,7 @@ cwp_agri_update_project_upkeep = {{
 		limit = {{ cwp_agri_country_project_upkeep > 0 }}
 		add_modifier = {{ name = cwp_agri_project_upkeep multiplier = cwp_agri_country_project_upkeep }}
 	}}
-}}
+{''.join(chr(9) + 'remove_modifier = ' + m + chr(10) + chr(9) + 'if = {' + chr(10) + chr(9) * 2 + 'limit = { ' + v + ' > 0 }' + chr(10) + chr(9) * 2 + 'add_modifier = { name = ' + m + ' multiplier = ' + v + ' }' + chr(10) + chr(9) + '}' + chr(10) for m, v in UPKEEP_LINES)}}}
 
 # country, monthly: finish the projects whose time is up
 cwp_agri_projects_monthly = {{
@@ -831,6 +832,7 @@ cwp_agri_land_on_monthly_country = {
 		OR = {
 			any_scope_state = { has_variable = cwp_agri_proj_upkeep }
 			has_modifier = cwp_agri_project_upkeep
+''' + ''.join(chr(9) * 3 + 'has_modifier = ' + m + chr(10) for m, v in UPKEEP_LINES) + '''
 		}
 	}
 	effect = { cwp_agri_projects_monthly = yes }

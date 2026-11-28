@@ -8,7 +8,7 @@ Called by gen_agri.py when MEGA_ENABLED, after 7c (the land API) and 7f. One sha
   with them: on schedule, cost overrun, delay, or the project's own setback event. Stage gains come when a stage ends;
 - suspend, resume and abandon buttons; work halts while a project region is occupied (and per project: Jonglei at war or
   in turmoil, the partner projects without their agreement);
-- upkeep joins 7c's Land Projects expense line through gen_agri_land.UPKEEP_TERMS (hook, phase 7g);
+- upkeep has its own Megaprojects expense line, refreshed with 7c's Land Projects line (gen_agri_land.UPKEEP_LINES; phase 10);
 - the game rule cwp_agri_rule_extreme_megaprojects gates Atlantropa, the Siberian River Reversal, NAWAPA, Transaqua and
   the Qattara nuclear option; two diplomatic agreements (Transaqua, NAWAPA).
 Rewards only through what script can change: 7c land API, Irrigation Works / hydro / fishing caps, traits, modifiers,
@@ -859,7 +859,7 @@ je_{v} = {{
         text[f'je_{v}_abandoned_tt'] = 'We abandon the project'
         text[f'{v}_next_stage_button'] = 'Commit the Next Stage'
         text[f'{v}_commit_tt'] = (f"We pay #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money! now; "
-                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week is added to Land Projects")
+                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week is added to Megaprojects")
         text[f'{v}_next_stage_button_desc'] = (f"Commit stage #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_next')|0]#! of 3: "
                                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_oneoff')|K]#! @money! now and #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_weekly')|K]#! @money! a week for "
                                                f"#v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_years')|0]#! years. Odds at mid-stage: on schedule #v [ROOT.GetCountry.MakeScope.ScriptValue('{v}_odds_sched')|0]%#!, "
@@ -1100,7 +1100,7 @@ COMPLETE = {  # extra effects when the third stage ends ({v} = the project's var
 ''',
 }
 
-UPKEEP_VALUE = '\n# country: weekly upkeep of the megaprojects at work (7c adds it to the Land Projects expense line)\ncwp_agri_mega_country_upkeep = {\n\tvalue = 0\n' + ''.join(
+UPKEEP_VALUE = '\n# country: weekly upkeep of the megaprojects at work (its own Megaprojects expense line since phase 10)\ncwp_agri_mega_country_upkeep = {\n\tvalue = 0\n' + ''.join(
     f'\tif = {{ limit = {{ has_variable = cwp_agri_mega_{k}_upkeep NOT = {{ has_variable = cwp_agri_mega_{k}_suspended }} NOT = {{ has_variable = cwp_agri_mega_{k}_halted }} }} add = var:cwp_agri_mega_{k}_upkeep }}\n'
     for k in KEYS) + '}\n'
 
@@ -1535,6 +1535,7 @@ cwp_agri_mega_stage_bar = {
 }
 '''
     mods = [
+        ('cwp_agri_mega_upkeep', 'modifier_coins_negative', ['country_expenses_add = 1'], 'Megaprojects', 'The running cost of our megaprojects.'),   # phase 10 (FP 38)
         ('cwp_agri_mega_gmmr_water', 'modifier_gear_positive', ['building_irrigation_works_throughput_add = 0.5'], 'Great Man-Made River Water', 'Fossil water piped from the desert aquifers.'),
         ('cwp_agri_mega_transaqua_water', 'modifier_gear_positive', ['building_irrigation_works_throughput_add = 0.25'], 'Transaqua Water', 'Water carried from the Congo basin, while the agreement holds.'),
         ('cwp_agri_mega_jonglei_unrest', 'modifier_fist_negative', ['state_turmoil_effects_mult = 0.1', 'state_radicals_and_loyalists_from_sol_change_mult = 0.25'], 'Jonglei Canal Unrest', 'The herders of the Sudd resist a canal that will drain their grazing.'),
@@ -1660,7 +1661,7 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
     # lines with the whole upkeep (launch 2026-11-26); one plain line instead
     text['cwp_agri_mega_cleanup_tt'] = "The project's weekly upkeep ends"
     text['cwp_agri_mega_qattara_nuclear_commit_tt'] = ("We pay #v [ROOT.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_nuclear_oneoff_preview')|K]#! @money! now; "
-        "#v [ROOT.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_nuclear_weekly_preview')|K]#! @money! a week is added to Land Projects")
+        "#v [ROOT.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_qattara_nuclear_weekly_preview')|K]#! @money! a week is added to Megaprojects")
     # shared text
     text.update({
         'rule_cwp_agri_rule_extreme_megaprojects': 'Extreme Megaprojects',
@@ -1696,6 +1697,8 @@ cwp_agri_mega_on_game_started = { effect = { every_country = { cwp_agri_mega_yea
     return out
 
 def patch_land(gen_agri_land):
-    """the upkeep term in 7c's Land Projects expense line (gen_agri_land.UPKEEP_TERMS, hook phase 7g)"""
-    if 'cwp_agri_mega_country_upkeep' not in gen_agri_land.UPKEEP_TERMS:
-        gen_agri_land.UPKEEP_TERMS.append('cwp_agri_mega_country_upkeep')
+    """megaproject upkeep on an expense line of its own, refreshed with 7c's Land Projects line (gen_agri_land.UPKEEP_LINES;
+    phase 10, FP 38: was a term inside Land Projects, gen_agri_land.UPKEEP_TERMS, hook phase 7g)"""
+    line = ('cwp_agri_mega_upkeep', 'cwp_agri_mega_country_upkeep')
+    if line not in gen_agri_land.UPKEEP_LINES:
+        gen_agri_land.UPKEEP_LINES.append(line)
