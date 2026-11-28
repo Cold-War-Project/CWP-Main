@@ -102,7 +102,40 @@ Not in L2 (all three drafts and the judge). No simulated signal separates them f
 pay full wages for half the output. Candidates for later, after 12c: war damage as a 1946 state modifier removed by
 reconstruction (construction in the state, not a date), or a Command Economy penalty (a politics decision).
 
-## Questions for the user
+## Decisions (2026-11-28: the user asked the agent to answer with its best judgement)
+
+Taken after the second observer run, which changed two premises: the planner now values output at the prices the game
+settles at (Q11), where the USA is at 0.62 and Britain at 0.74 of target, and the game's GDP of rich industrial
+economies runs 17-32% above the model at the same prices (output the model does not see).
+
+1. **Draft 1 with the four changes: accepted.** It acts on the binding constraint (idle capital in labour-scarce
+   economies), is decided by the simulation and reads plainly. Built only after V54 passes (below).
+2. **Throughput first, levels last.** The capped throughput bonus (+0.4) carries 1946; L3 scales the L2 countries' levels up
+   only for what remains. More levels cost memory and urbanization, and the Windows crash was traced to memory at this
+   scale (root memory note). About +25-30% world manufactured output and 5-15% cheaper consumer goods are accepted: the
+   second run already shows prices far from base, so the shift is within what the game does by itself. **The cap and the
+   start step are sized at the run's prices, and the 17-32% the game already adds is measured first** (V52 rows), so L2
+   does not double-count it: the planner's L2 target is the gap left after that excess.
+3. **Industrial Decline: measure it on levels, and use multiplicative steps (5% of the current factor).** Decline means
+   capacity closing; fewer workers per level is mechanization, not decline, and the multiplicative step keeps the jobs
+   change in a year small anyway.
+4. **Construction first: done** (round 3 A). V52: done (second run). **V54 remains, and blocks the build** (TESTING
+   step 17, scratch branch `econ/v54-test`).
+5. **Switzerland at 0.80-0.83: accepted for now.** Revisit after L2 is built and measured at the run's prices; researched
+   additions (finance, watchmaking, chemicals) only if it is still below 0.8. Venezuela, Bolivia and Uruguay go to L2's
+   labour-scarcity signal where it applies and are measured after.
+6. **Model the AI's method re-picking through V52 at year 1: yes** (the planner's prices come from year 1). **Draft 3's
+   1946 method reset: no** (about x1.4 world output, and the AI re-picks within months anyway).
+7. **L3 cutting the over-built small L2 countries (Norway, Chile, New Zealand, Luxembourg, NEJ): accepted.** It moves
+   them towards their targets by the same rule as every other country; the replan of Q11 already moved Norway and Chile.
+8. **The USSR and Japan: revisit after 12c**, as the judge proposed (war damage removed by reconstruction, or a Command
+   Economy penalty); at the run's prices L3 already brings both to 1.00.
+
+Engine names to add when building: `building_group_<bg>_employee_mult` is defined in vanilla for 12 groups only
+(manufacturing, agriculture, plantations, mining, logging, fishing, oil extraction, government, infrastructure, service,
+rubber, whaling); the urban facilities and power groups need definitions in `cwp_building_modifier_types.txt`.
+
+## Questions for the user (answered above)
 
 1. Accept draft 1 with the four changes (mechanization plus a capped throughput on one labour-scarcity signal, a
    reserve-only controller, the start step computed in game, V52 at week 1 and year 1)?

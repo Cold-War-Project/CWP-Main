@@ -227,6 +227,22 @@ Launch with debug mode, as in step 2. debug.log rotates at 512 KB and only five 
 
 The error logs of the last copy are the ones to check for new lines from the instrument (the `cwp_cal_*` files).
 
+### Step 17. V54: does fewer workers per level keep a building's output? (blocks L2; a played game, about a month)
+
+**Branch `econ/v54-test`** (commit `b395f7c79`, a scratch branch, never merged): check it out for this test only, then
+switch back to `full-economy-rebuild` for anything else. Debug mode, a new 1946 game as the USA.
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Unpause for a few days. Open one large Steel Mill (heavy industry; Pittsburgh or any big one) and note its levels, its **maximum workers**, its workers now and its **steel output**. Do the same for a Textile Factory | – | [SHOT] both building panels |
+| Console `event cwp_v54.1`. The country gets the modifier "V54 Test: Mechanization" (manufacturing employees -50%) | The modifier shows in the country's modifiers | [TELL] |
+| Run about one month at normal speed, then look at the same two buildings | Maximum workers about half of before; the building fills; **output per level unchanged** (output / levels the same as before, give or take price-driven method changes) | [SHOT] both panels again |
+| Console `event cwp_v54.2` (the same -50% applied in five steps through a variable), one more week | The modifier "V54 Test: Mechanization Steps" replaces the first; maximum workers stay about half | [SHOT] or [TELL] |
+| Console `event cwp_v54.3`, quit | – | [LOG] error.log |
+
+Fail looks like: maximum workers do not change (the parent group's modifier does not reach heavy industry), or output
+falls with the workers (then L2 takes its fallback: throughput instead of fewer workers).
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
