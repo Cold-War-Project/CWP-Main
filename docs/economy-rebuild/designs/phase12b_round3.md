@@ -47,6 +47,35 @@ Question H: H1, H2 or H3?
 
 **Answered 2026-11-28: H1.** Data packs `gdp-calibration/proposals/cuts_datapack_{LBY,ERI,SLL}.md`, tool `gdp-calibration/cuts.py`, chain step `gdp_cuts`; proposals `cuts_<TAG>.md` for approval.
 
+### H2. The researched cuts (for approval)
+
+Three researchers (one per country) cut what each economy did not have in 1946 and kept one level of what it had,
+with sources and certainties in each file. They were not allowed to cut hospitals, schools, police stations,
+government administration, retail, construction or owner buildings. `cuts.py check` passes for all three.
+
+| | LBY Libya | ERI Eritrea | SLL Somaliland |
+|---|---|---|---|
+| Territory in 1946 | British (Tripolitania, Cyrenaica) and French (Fezzan) military administration | British Military Administration | British Somaliland protectorate (the mod's `STATE_SOMALILAND` is shared with SML, the former Italian Somalia) |
+| Cut | 25 rows, 53 -> 3 levels, 322k jobs: textiles, pharmaceuticals, arms, glass, tools, refineries, shipyard; Tripoli port 7 -> 1, desert railway and power, desert services and telecoms, fishing 5 -> 1 | 10 rows, 24 -> 5 levels, 111k jobs: ferroalloy mine 6 -> 0, port 4 -> 1, railway 3 -> 1, sugar and tobacco estates, tools, one fishery | 13 rows, 46 -> 2 levels, 298k jobs: all 27 manufacturing levels, the ferroalloy mine, tea and coffee estates, the railway the protectorate never had, port 2 -> 1 |
+| Kept (one level each, as in 1946) | ports of Tripoli and Benghazi, tuna and sponge fishing, food industry, the Tripoli and Benghazi railways, ranches, a wheat farm | Massawa port, the Asmara railway, commerce, power, food, a brewery, the Tessenei cotton scheme, the gold mine, one fishery, farm and ranch | Berbera port, fishing, livestock ranches, a sorghum farm, commerce |
+| Main evidence | UN and Library of Congress descriptions (seen through summaries; the 1953 Higgins UN report not read) | the British labour census of June 1944 (Temesgen, *Aethiopica* 23, 2020): 128,750 of 188,750 Eritrean workers in farming or herding, 35,000 unemployed | Wikipedia "British Somaliland" (1947 budget, Berbera's customs, the railway decision of 1945); no colonial report read |
+| Ratio, history only | 6.35 -> 2.70 | 4.82 -> 1.80 | 5.66 -> 2.27 |
+| **Ratio, with retail following the cuts** | **2.12** (retail 14 -> 4) | **1.73** (retail 3 -> 2) | **1.53** (retail 10 -> 2) |
+
+**Why none reaches 1.0-1.2.** Their targets are tiny (Libya's 458,808 a year is barely above what its 385,000 workers
+yield at subsistence), and the buildings the researchers could not cut already carry most of it. Above all retail:
+step `urban_center` gave each state as many retail levels as its 1946 buildings' urbanization, before any cut, so
+Somaliland kept 10 retail levels (325,000 a year, more than its whole target) for a protectorate whose buildings are
+now gone. **Retail following the cuts** (`cuts.py`, `"rescale_retail": true` in the approval) scales each cut state's
+retail by its urbanization after / before (at least 1 level): the same rule the chain used, applied to the history
+after the cuts [default, for approval with the cuts]. Each file's section 1 also lists further cuts the researchers
+judged possible but not supported by evidence (for example Eritrea's fishery, gold mine and power plant: 1.80 -> 1.42
+without the retail rescale). Eritrea's 32 trade-centre levels carry most of its urbanization and were kept (negative value added: cutting them
+raises the ratio). A dry chain run with all three approved: world typical error x1.68 -> x1.59.
+
+Question H2: apply the three cut lists, with retail following the cuts (recommended), without it, or not; and any of
+the further cuts beyond the evidence?
+
 ## G2. Commercial farms for Czechoslovakia, Hungary and Romania (for approval)
 
 Researched by three sub-agents (`gdp-calibration/proposals/BRIEF_12b.md` with an addendum: size each crop by the share
