@@ -31,7 +31,9 @@ def run(work, mod):
     # phase 12b: countries given researched additions are not scaled up afterwards unless the approval says "l3_up": true
     import conv_gdp_additions
     tags, _ = conv_gdp_additions.approved()
-    env['L3_NO_UP'] = '' if conv_gdp_additions.l3_up() else ','.join(tags)
+    # round 3 G: the farm proposals (conv_gdp_additions.L3_FREE) were not sized to a GDP gap, so L3 scales those countries
+    # as before, up or down
+    env['L3_NO_UP'] = '' if conv_gdp_additions.l3_up() else ','.join(t for t in tags if t not in conv_gdp_additions.L3_FREE)
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
     out = sh(['plan_levels.py'], env).strip().split('\n')
     print('  ' + '\n  '.join(out))

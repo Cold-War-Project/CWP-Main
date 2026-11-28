@@ -20,7 +20,7 @@ counts the construction sector as negative value added and subsistence at a fixe
 | D | Keep the floor at 0.2 | Nothing to do |
 | E | India's Telephone and Radio, Spain's Vacuum Tubes | In `common/history/countries/HND - India.txt` and `SPA - Spain.txt`; the additions' check reads the working tree; the 11 skipped blocks are back |
 | F | All nine, option (b), no `l3_up` | In `gdp-calibration/additions_approved.json` (23 tags) |
-| G | Research commercial farms for the three | Proposals `gdp-calibration/proposals/proposal_{CZH,HUN,ROM}.md`, for approval (section G2 below) |
+| G | Research commercial farms for the three | Proposals `gdp-calibration/proposals/proposal_{CZH,HUN,ROM}.md`, for approval (section G2 below; not applied) |
 
 Chain rerun `016f4a4be`. Model of the finished history (`plan_levels.py` on it): typical error x1.68, 73% within x1.5.
 Construction countries: ARG 0.52, VNZ 0.46, ECU 0.94, LIB 0.60, CAN 0.60, AST 0.58, SWE 0.58, SAF 1.01, POR 1.00, NEJ 0.95.
@@ -44,6 +44,32 @@ the three from the construction rule (the model's GDP falls back, the treasury s
 of that size carried); (H3) leave them until L2 and C2.
 
 Question H: H1, H2 or H3?
+
+## G2. Commercial farms for Czechoslovakia, Hungary and Romania (for approval)
+
+Researched by three sub-agents (`gdp-calibration/proposals/BRIEF_12b.md` with an addendum: size each crop by the share
+of 1946 farming done on commercial, market-oriented holdings, not by a GDP gap). Every row is a new block, owner
+`manor house`, the first methods of each group, no technology needed; the applier's check passes for all three
+(`problems: none`, no row skipped; rerun by the main session), and the arable resources and caps were spot-checked.
+
+| | CZH Czechoslovakia | HUN Hungary | ROM Romania |
+|---|---|---|---|
+| Added | rye farms 60 (Bohemia), wheat farms 10, ranches 21, vineyard 1 (Slovakia) | wheat farms 75, ranches 11, vineyards 5 (Central Hungary, Transdanubia) | wheat farms 147, vineyards 8, ranches 8 (eight states, Wallachia 65 levels) |
+| Jobs | 346k | 341k | 569k |
+| Commercial share of farm workers, chosen | 30% Czech lands, 15% Slovakia (17% of the 2.01 M active in farming on 1 Sept 1946) | about 12% (range 8-18%) | about 7-8% |
+| Basis | 1945 decrees: 1.41 M ha of confiscated German, Hungarian and collaborators' farmland in the Czech lands, held by the National Land Fund or given to settlers; cooperatives and state farms only from 1949 | Oros (Hungarian statistical office, 2000): medium and large holdings 34.6% of arable land in 1935, 6.4% in 1949; 1945 reform 3.2 M ha to 642,000 people; war destroyed 53% of farm capital | March 1945 reform: 1.44 M ha expropriated above 50 ha, 1.06 M ha to 726,129 families, 388,000 ha state reserve; 1946 drought and Moldavian famine noted, not modelled |
+| Share certainty | low (judgement; no source for the marketed share) | low (judgement) | low (judgement) |
+| Cannot be shown | sugar beet and hops (no building), wheat in Bohemia (rye farms stand in); Moravia gets nothing: it has no spare workforce in the model | maize, tobacco, sugar beet (not in these states' arable resources; maize folded into wheat) | maize as its own building, sugar beet, sunflower; tobacco only allowed in Dobrudja |
+| Model after the whole chain (preview) | **0.85** (now 1.00): L3 would need x2.4 to scale its industry up, above its limit of 2, because the farms take the spare workers it scaled into | 1.00 (now 1.00) | 1.35 (now 1.27; already at the 0.2 floor) |
+
+Step `gdp_levels` keeps scaling these three as before (`conv_gdp_additions.L3_FREE`); without that, Czechoslovakia
+would not be scaled up at all and Hungary would stay at 0.98. The owner is `manor house` by the brief's rule only:
+in all three, 1946 commercial farming was mostly private peasant farms (new smallholders and the middle peasantry),
+with the state's land funds and reserves; the Farm Organization methods come from the 1946 land law (step `agri_org`).
+Facts not checked against a source are listed in each proposal's section 5 (crop regions, stud farms, wine districts,
+the 1945-46 delivery quotas, the date of the first state farms).
+
+Question G2: apply all three; Czechoslovakia at a smaller share (for example half; not yet measured) or not at all; and Romania, which rises further above target until C2?
 
 ## A. Construction sector levels sized to the economy
 

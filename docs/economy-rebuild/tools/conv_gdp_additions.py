@@ -17,8 +17,12 @@ import json, os, re, subprocess, sys, tarfile, io, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
 ALL = ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH', 'PER', 'DAI', 'AFH', 'NEP', 'BUL', 'MYY', 'WPP', 'BUG',   # the preview: the 14 applied
-       'VNZ', 'ECU', 'BOL', 'URU', 'LEB', 'HKN', 'PAL', 'ALB', 'GUA']   # and round 3's nine (not approved)
+       'VNZ', 'ECU', 'BOL', 'URU', 'LEB', 'HKN', 'PAL', 'ALB', 'GUA',   # round 3's nine (approved 2026-11-28)
+       'CZH', 'HUN', 'ROM']   # round 3 G: commercial farms (not approved)
 PRISTINE = None   # set by chain.py
+# round 3 G: commercial-farm proposals sized by the commercial share of 1946 farming, not by a GDP gap; step gdp_levels
+# scales these countries as it did before (the rule 'no L3 scaling up after additions' does not apply to them)
+L3_FREE = {'CZH', 'HUN', 'ROM'}
 
 def approved():
     """(tags, all_services): option (a) adds service_sectors only in the major-city states, (b) every proposed row"""
