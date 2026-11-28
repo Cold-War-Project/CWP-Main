@@ -164,6 +164,25 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
+### Step 13. Phase 10: politics, AI, interface (any time; a new 1946 game is fine)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| As the UK: hover the Health System, Education System and Policing laws in the Politics panel | The groups show stances on every law, the Mixed laws included (for example Industrialists approve Mixed and Private health, Trade Unions approve Public Schools) | [SHOT] of the three law tooltips |
+| As the USSR (`tag RUS`): the Health System law list | Private Health Insurance is greyed out, naming Command Economy | [SHOT] |
+| A state's Overview tab | Eight items in four rows (the eighth is Economic Stage, its tooltip with four sector shares); a row "Apply to all states" with three buttons; the Healthcare tooltip has a line "Allowed funding under this law: x% to y%" | [SHOT] of the box and two tooltips |
+| Press the Healthcare "Apply to all states" button in a state at a different step from another state | The other state's Urban Center now shows the same healthcare step | [SHOT] of both Urban Centers |
+| Enact a different health law by console (`effect activate_law = law_type:law_private_health_insurance` as the UK), then unpause a day (V49) | A toast "Healthcare Funding Changed by Law"; an alert "Funding changed by law" for 90 days; every Urban Center at 75% or lower | [SHOT] of the toast, the alert and one Urban Center |
+| The top bar's alerts (V46) | "Public services short" grouped by state where coverage is under 75%; "Food Stress" and "Farmland at risk" where those apply | [SHOT] |
+| A farm with Irrigated water: hover High-Yielding Varieties (V48) | The method's tooltip warns that Rain-fed resets Cultivation to Traditional Varieties | [SHOT] or [TELL] not shown |
+| `event cwp_econ_politics_debug.1` | One `CWP_P10_FUND` line per country in debug.log; groups that back an underfunded law carry "Underfunded Healthcare" (or Education, Public Security) | [LOG]; [SHOT] of one group's modifier |
+| Decisions panel (a country with Public Health Insurance and three states under 60% coverage) | "Emergency Hospital Programme" available; taking it starts three hospital constructions | [SHOT] of the queue |
+| Journal (a country with Public Health Insurance or Mixed) | "Universal Health Coverage" with its button and three conditions | [SHOT] |
+| A country with a megaproject under way | Budget: "Megaprojects" as an expense line apart from "Land Projects" | [SHOT] of the budget |
+| *(observer, 1946 to 1950)* | `CWP_P10_FUND` lines each January: AI mean steps cluster near 1.0 under Basic, Mixed and Universal, 0.75 under Private (V45); AI countries start hospitals, schools and police stations (V47) | [LOG] |
+
+Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
@@ -187,6 +206,7 @@ Logs attached: error.log, error.1-5.log, debug.log (...)
 10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
 11 Phase 8 (zone row, designate, slots, end and wait, service inputs, AI zones):
 12 Phase 9 (era costs and V11, research modifiers and the cap, V9, the licence article, monthly CWP_LICENCE lines and V43):
+13 Phase 10 (stances, USSR private health, overview items and Apply, law change and V49, alerts and V46, HYV text V48, debug.1 and underfunding, emergency decision, UHC entry, Megaprojects line, observer V45 and V47):
 Optional:
 Anything else odd:
 ```

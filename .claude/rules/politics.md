@@ -42,6 +42,8 @@ lawgroup_judiciary = {
 ```
 Mod groups (24): `governance_principles distribution_of_power citizenship caste_hegemony church_and_state bureaucracy army_model internal_security judiciary economic_system trade_policy corporate_affairs taxation land_reform policing education_system health_system free_speech labor_rights childrens_rights rights_of_women welfare migration labour_associations` (prefix `lawgroup_`). Vanilla groups the mod dropped (e.g. navy model, colonization, slavery) may still be named by vanilla files that load: check before assuming. The mod keeps such vanilla law keys as empty, group-less stubs (`laws/00_slavery.txt`, `laws/00_colonial_affairs_compatibility.txt`); do not delete them or give them a group.
 
+Stances on the health, education and policing law groups in ten ideologies (economy rebuild phase 10), Rural Folk's `agrarian` stance on collectivization, and the private-law restrictions are written by `docs/economy-rebuild/tools/gen_econ_politics.py` (patch mode, lines tagged `# economy rebuild phase 10`): change them in its `STANCES` table and rerun it, or a rerun overwrites the hand edit.
+
 A new law group also needs: `country_can_impose_same_<lawgroup>_in_power_bloc_bool` modifier type if power bloc law imposition should cover it, loc, a starting law for every country in `history/countries`, and stance blocks in ideologies.
 
 ## Laws (`common/laws/00_<group>.txt`)
