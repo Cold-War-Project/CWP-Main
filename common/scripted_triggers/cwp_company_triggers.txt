@@ -1,0 +1,47 @@
+﻿# Cold War Project: shared gates for company types (docs/agents/areas/companies.md).
+# Every real firm uses these, so one rule holds for all firms; no firm has its own exception.
+
+# Country scope. The country owns an incorporated part of the firm's head-office state region,
+# and that state is a homeland of a culture the country counts as its own (rule D10).
+# Usage: cwp_company_hq_state = { STATE = STATE_MICHIGAN }
+cwp_company_hq_state = {
+	any_scope_state = {
+		state_region = s:$STATE$
+		is_incorporated = yes
+		cwp_company_home_culture_state = yes
+	}
+}
+
+# State scope. Homeland of one of the owner's primary cultures, or the state's pops on average
+# hold the acceptance vanilla treats as "accepted" (60, the CHARACTER_TEMPLATE_CULTURE_ACCEPTED_THRESHOLD define).
+cwp_company_home_culture_state = {
+	OR = {
+		is_homeland_of_country_cultures = owner
+		state_average_culture_pop_acceptance >= 60
+	}
+}
+
+# Country scope. Scale rule: at least 5 levels of the firm's main building across the whole country
+# (vanilla's COMPANY_MINIMUM_LEVELS_PER_HQ). Usage: cwp_company_scale = { BUILDING = building_steelworks }
+cwp_company_scale = {
+	country_has_building_type_levels = {
+		target = bt:$BUILDING$
+		value >= 5
+	}
+}
+
+# Country scope. Occupation gate (rule D5): only for firms the occupiers dissolved or broke up
+# (Krupp, the IG Farben successors, the big banks, the zaibatsu). They wait for sovereignty.
+cwp_company_not_under_occupation = {
+	NOT = { is_subject_type = subject_type_military_occupation }
+}
+
+# Country scope. Nationalization gate: firms born of postwar nationalization (National Coal Board,
+# EDF, Petrobras, NIOC) need an economic system that nationalizes.
+cwp_company_nationalizing_economy = {
+	OR = {
+		has_law = law_type:law_interventionism
+		has_law = law_type:law_command_economy
+		has_law = law_type:law_cooperative_ownership
+	}
+}
