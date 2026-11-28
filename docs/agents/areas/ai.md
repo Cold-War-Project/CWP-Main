@@ -31,7 +31,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 | F4 | Poor states run structural deficits for decades. The construction target's population, kickstart and rank terms don't depend on income, so a state earning a fraction of one sector's upkeep was "critically" short and kept building. | 19-25 states in default in every sample. Afghanistan spends 5-30x income (construction sector 30x income in 1970), in default 1956-1990. | Fix 2: budget terms capped at income/2500 |
 | F5 | Tiny states keep armies costing several times their income while in default. | 1980-90: Kuwait 6-7x income on military, Qatar 7x, Abu Dhabi 6x, Iceland 4-5x, ZZB 14x. | Military thread (army sizing) |
 | F7 | Democracies barely legislate. | 1946-1990 law changes: GBR 0, GER 1, CAN 1, JAP 2, USA 4 (and the USA's are censorship, combination acts, national guard); median country 7. | Politics/history threads (change_law_chance in political strategies) |
-| F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40) |
+| F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40); per 150k, max 100 on `fix/ai-construction-workforce-cap` |
 | F9 | Microstates build construction sectors they can't pay for: the target's flat floor of 10 exceeds their free construction (2 + 8 x GDP/2M). | 1bf5b419c 1958: 31 in default, nearly all microstates with 2-6 construction levels; their armies cost 2-6.5x income (military thread). | Fix 7 |
 | F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | Not started |
 
@@ -53,8 +53,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    populous incorporated state (and the second, for countries over 40M people). At most 25 queued government levels.
 
 5. (stage 2) `cwp_construction_workforce` state modifier (+1 construction sector max level per 400k people,
-   max 40; per 150k, max 100 from `fix/ai-construction-workforce-cap`, after Japan's 12 large states sat at the
-   cap 1960-80 with a 1.2-4bn idle pool and 13M unemployed), recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
+   max 40). `fix/ai-construction-workforce-cap` makes it 1 per 150k, max 100: Japan's 12 large states sat
+   at or near the cap 1960-80 with a 1.2-4bn idle pool and 13M unemployed. It applies to player states
+   too, which only lifts a limit., recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
    `can_construct_building = building_construction_sector`.
 6. (stage 2) `wanted_construction_output`: an extra income/12500 term above 1M/week income, since
    vanilla's income term caps at 200 (1M/week), which every major power passes in 1946. USSR 1960
