@@ -80,7 +80,7 @@ All are used elsewhere, in vanilla or the mod, which is the evidence they work: 
 
 ## Cost
 
-A snapshot loops over every state twice for each of 65 goods, and once per country for the provider and level values. That is a few hundred thousand reads once a year. The full measurement every five years is the existing debug event, which already ran in a single launch. If the yearly pulse visibly stalls an observer run, lower the frequency in the generator (`EVERY_N_YEARS` for the full measurement, or a snapshot every second year).
+A snapshot loops over every state twice for each of 65 goods, and once per country for the provider and level values. That is a few hundred thousand reads once a year. The full measurement every ten years is the existing debug event, which already ran in a single launch. If the yearly pulse visibly stalls an observer run, lower the frequency in the generator (`EVERY_N_YEARS` for the full measurement, or a snapshot every second year).
 
 ## Removal
 

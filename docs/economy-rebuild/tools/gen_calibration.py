@@ -7,7 +7,7 @@ Design note: docs/economy-rebuild/designs/calibration_instrument.md. What it wri
          (cwp_econ_debug_measure_urbanization: the inputs of fit_urbanization.py and fit_services.py)
   yearly (1 January): COUNTRY (every tag with states), GOODS (every good), STATE (the FP 45.1 benchmark states), WORLD;
          CWP_AGRI and CWP_AGRI_MEGA / CWP_AGRI_UPKEEP (cwp_agri_debug.1 and .3);
-         every 5 years also CWP_URB / CWP_SVC again
+         every 10 years also CWP_URB / CWP_SVC and CWP_AGRI_ORG again; every year CWP_AGRI_CLIMATE
   Lines other passes write on their own in every game: CWP_P10_FUND (yearly), CWP_INFORMAL (yearly), CWP_LICENCE (monthly)
 
 Active when no country is played (an observer game), or after `event cwp_cal.1` (switch on in a played game, for a test);
