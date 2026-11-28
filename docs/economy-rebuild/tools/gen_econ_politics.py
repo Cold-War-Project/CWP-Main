@@ -325,7 +325,10 @@ def effects():
     fields = ';'.join(f'{svc}=step [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_mean_step\').GetValue|2] short [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_short_share\').GetValue|2] '
                       f'served [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_served_share\').GetValue|2] points [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_points\').GetValue|0] groups [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_igs\').GetValue|0]' for svc in SVC)
     o.append(f'\n# country: one debug.log line a year (V45: does the AI follow the funding gradient?)\ncwp_econ_politics_census = {{\n'
-             f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_pol_healthcare_mean_step }}\n'
+             # every variable the line prints is tested: a read in text alone is 'set but never used' (launch 2026-11-28)
+             f'\tif = {{\n\t\tlimit = {{ '
+             + ' '.join(f'has_variable = cwp_econ_pol_{svc}_{v}' for svc in SVC for v in ('mean_step', 'short_share', 'served_share', 'points', 'igs'))
+             + ' }\n'
              f'\t\tdebug_log = "CWP_P10_FUND;[THIS.GetCountry.GetNameNoFormatting];{fields}"\n\t}}\n}}\n')
     # AI providers fallback (FP 39)
     o.append('\n# country (yearly, AI): one provider level per service where coverage is low (FP 39 fallback; V17)\ncwp_econ_ai_providers = {\n'
@@ -448,6 +451,7 @@ je_cwp_econ_universal_health_coverage = {
 
 	outcome = {
 		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
 		conclusion_desc = je_cwp_econ_universal_health_coverage_complete_desc
 		color = "gold_positive"
 		trigger = { custom_tooltip = { text = je_cwp_econ_universal_health_coverage_complete_tt has_variable = cwp_econ_uhc_declared } }

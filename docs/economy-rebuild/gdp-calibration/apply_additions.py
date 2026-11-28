@@ -37,6 +37,35 @@ def pm_ok(b, pms):
     groups = M['buildings'][b]['pmgs']
     return [p for p in pms if not any(p in M['pmgs'].get(g, []) for g in groups)]
 
+# phase 12b (launch 2026-11-28): create_building fails in game when the owner lacks a technology the building or one of
+# its methods needs ('India must have invented Telephone'). With ADD_TECHS (json: tag -> 1946 technologies) and ADD_DB
+# (folders holding common/buildings and common/production_methods), such rows are skipped and listed, so the model
+# counts only what the game creates.
+TECHS = {k: set(v) for k, v in json.load(open(os.environ['ADD_TECHS'])).items()} if os.environ.get('ADD_TECHS') else None
+
+def _unlocks(sub):
+    need = {}
+    for root in filter(None, os.environ.get('ADD_DB', '').split(os.pathsep)):
+        d = os.path.join(root, 'common', sub)
+        if not os.path.isdir(d): continue
+        for f in os.listdir(d):
+            if not f.endswith('.txt'): continue
+            t = open(os.path.join(d, f), encoding='utf-8-sig', errors='replace').read()
+            t = re.sub(r'#[^\n]*', '', t)
+            for m in re.finditer(r'^(\w+)\s*=\s*\{', t, re.M):
+                c = match_brace(t, m.end() - 1)
+                u = re.search(r'\bunlocking_technologies\s*=\s*\{([^}]*)\}', t[m.end():c])
+                if u: need.setdefault(m.group(1), set()).update(u.group(1).split())
+    return need
+NEED_B = _unlocks('buildings') if TECHS is not None else {}
+NEED_PM = _unlocks('production_methods') if TECHS is not None else {}
+
+def missing_techs(tag, b, pms):
+    if TECHS is None: return set()
+    need = set(NEED_B.get(b, set()))
+    for p in pms: need |= NEED_PM.get(p, set())
+    return need - TECHS.get(tag, set())
+
 def owner_block(ind, tag, state, owner, n, nl):
     t = OWNER[owner]
     if t is None:
@@ -57,6 +86,10 @@ for tag in TAGS:
         bad = pm_ok(r['b'], r['pms'])
         if bad: problems.append(f'{key}: PMs not in this building: {bad}'); continue
         if r['owner'] not in OWNER: problems.append(f'{key}: owner "{r["owner"]}"'); continue
+        lack = missing_techs(tag, r['b'], r['pms'] or [M['pmgs'][g][0] for g in M['buildings'][r['b']]['pmgs']])
+        if lack:
+            summary[(tag, 'skipped: owner lacks a technology')] += n
+            print(f'skipped {key} +{n}: {tag} lacks {" ".join(sorted(lack))} in 1946'); continue
         # find the file holding this tag in this state (or the state, or the tag)
         fname = next((f for f, (t, _) in files.items() if region_block(t, r['state'], tag)), None) \
             or next((f for f, (t, _) in files.items() if state_block(t, r['state'])), None) \

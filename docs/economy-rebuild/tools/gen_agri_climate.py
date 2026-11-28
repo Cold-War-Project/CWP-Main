@@ -437,7 +437,6 @@ cwp_agri_climate.1 = {{
 cwp_agri_climate.90 = {{
 	type = country_event
 	hidden = yes
-	orphan = yes
 	immediate = {{
 		debug_log = "CWP_AGRI_CLIMATE;burn=[GetGlobalVariable('cwp_agri_burn_year').GetValue|0];emissions=[GetGlobalVariable('cwp_agri_emissions').GetValue|1];W=[GetGlobalVariable('cwp_agri_warming').GetValue|2];steps=[GetGlobalVariable('cwp_agri_climate_steps').GetValue|0];hc_warm=[GetGlobalVariable('cwp_agri_hc_warm').GetValue|2]"
 	}}

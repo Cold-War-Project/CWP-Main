@@ -386,7 +386,7 @@ def build(mod, base):
         'namespace = cwp_agri_debug\n\n'
         '# Console: event cwp_agri_debug.1 (play a country first, as with cwp_econ_debug.1). Writes one CWP_AGRI line per\n'
         '# country with states to debug.log: country;good=supply/demand a week, summed over its states\n'
-        'cwp_agri_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        'cwp_agri_debug.1 = {\n\ttype = country_event\n\thidden = yes\n\n\timmediate = {\n'	# not an orphan: the calibration snapshot calls it
         '\t\tevery_country = {\n\t\t\tlimit = { any_scope_state = { count >= 1 } }\n'
         '\t\t\tdebug_log = "CWP_AGRI;[THIS.GetCountry.GetNameNoFormatting];' + ';'.join(parts) + '"\n\t\t}\n\t}\n}\n')
     if WATER_ENABLED: build_water(mod, base, out)

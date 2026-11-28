@@ -940,7 +940,7 @@ cwp_agri_mega_qattara_nuclear_weekly_preview = {{
     out['events/cwp_agri_debug_events.txt'] += (
         '\n# Console: event cwp_agri_debug.3 (phase 7g). A CWP_AGRI_MEGA_ROLL line with a fixed_range roll (mega-roll test), then one\n'
         '# CWP_AGRI_MEGA line per country with a megaproject: project=next stage/on-schedule odds\n'
-        'cwp_agri_debug.3 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        'cwp_agri_debug.3 = {\n\ttype = country_event\n\thidden = yes\n\n\timmediate = {\n'	# not an orphan: the calibration snapshot calls it
         '\t\tset_global_variable = { name = cwp_agri_mega_debug_roll value = { fixed_range = { min = 0 max = 100 } } }\n'
         "\t\tdebug_log = \"CWP_AGRI_MEGA_ROLL;[GetGlobalVariable('cwp_agri_mega_debug_roll').GetValue|0]\"\n"
         '\t\tif = { limit = { global_var:cwp_agri_mega_debug_roll >= 0 } remove_global_variable = cwp_agri_mega_debug_roll }\n'

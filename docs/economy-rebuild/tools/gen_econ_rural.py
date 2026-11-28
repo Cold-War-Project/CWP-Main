@@ -377,7 +377,8 @@ cwp_econ_rural_ai_campaign = {	# country scope
 			OR = {
 ''')
     o += [f'\t\t\t\tcwp_econ_rural_can_start_{k} = yes\n' for k in AI_ORDER]
-    o.append('\t\t\t}\n\t\t}\n\t\torder_by = state_population\n')
+    # position = 0: without it an ordered_ iterator visits every state (calibration run 2026-11-28)
+    o.append('\t\t\t}\n\t\t}\n\t\torder_by = state_population\n\t\tposition = 0\n\t\tcheck_range_bounds = no\n')
     for i, k in enumerate(AI_ORDER):
         kw = 'if' if i == 0 else 'else_if'
         o.append(f'\t\t{kw} = {{\n\t\t\tlimit = {{ cwp_econ_rural_can_start_{k} = yes }}\n\t\t\tcwp_econ_rural_start_{k} = yes\n\t\t}}\n')

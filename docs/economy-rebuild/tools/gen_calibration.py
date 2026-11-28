@@ -145,6 +145,8 @@ cwp_cal_snapshot = {
 	ordered_country = {
 		limit = { any_scope_state = { count >= 1 } }
 		order_by = gdp
+		position = 0	# without position or max an ordered_ iterator visits every item (run of 2026-11-28: ~140 calls a snapshot)
+		check_range_bounds = no
 		trigger_event = { id = cwp_agri_debug.1 }	# CWP_AGRI lines (farm goods by country)
 		trigger_event = { id = cwp_agri_debug.3 }	# CWP_AGRI_MEGA, CWP_AGRI_UPKEEP lines
 		trigger_event = { id = cwp_agri_climate.90 }	# CWP_AGRI_CLIMATE line

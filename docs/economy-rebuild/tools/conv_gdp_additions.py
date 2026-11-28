@@ -63,6 +63,13 @@ def run(work, mod):
     model = os.path.join(HERE, 'out', 'model_pristine.json')
     env = dict(os.environ, HISTORY_DIR=os.path.join(pm_dir, 'common', 'history', 'buildings'), MODEL_OUT=model, GDP_MODEL=model,
                ADD_TAGS=','.join(tags))
+    # 1946 technologies by tag (pristine history), so rows the owner cannot build are skipped (launch 2026-11-28)
+    import conv_agri
+    conv_agri.PRISTINE = PRISTINE
+    techs = os.path.join(HERE, 'out', 'owner_techs_1946.json')
+    json.dump({k: sorted(v) for k, v in conv_agri.techs_by_tag(mod).items()}, open(techs, 'w', encoding='utf-8'))
+    env['ADD_TECHS'] = techs
+    env['ADD_DB'] = os.pathsep.join([pm_dir, mod])   # the pristine databases and the working tree's (the game's)
     env.pop('ADD_ALL_SERVICES', None)
     if all_services: env['ADD_ALL_SERVICES'] = '1'
     def sh(args):

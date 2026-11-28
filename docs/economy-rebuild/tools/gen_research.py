@@ -157,7 +157,7 @@ cwp_econ_licence_grant = {
 		limit = { gold_reserves >= cwp_econ_licence_fee_$ERA$ }
 		add_treasury = { value = 0 subtract = cwp_econ_licence_fee_$ERA$ }
 		scope:cwp_econ_licensor = { add_treasury = cwp_econ_licence_fee_$ERA$ }
-		add_technology_progress = { progress = cwp_econ_licence_progress_$ERA$ technology = $TECH$ }
+		add_technology_progress = { progress = $PROGRESS$ technology = $TECH$ }	# a literal: a script value here is a 'Malformed token' at load (launch 2026-11-28)
 		set_variable = { name = cwp_econ_licence_granted days = 7 }
 		debug_log = "CWP_LICENCE;[THIS.GetCountry.GetNameNoFormatting];from=[SCOPE.sCountry('cwp_econ_licensor').GetNameNoFormatting];tech=$TECH$;progress=[THIS.GetCountry.MakeScope.ScriptValue('cwp_econ_licence_progress_$ERA$')|0];fee=[THIS.GetCountry.MakeScope.ScriptValue('cwp_econ_licence_fee_$ERA$')|0]"
 	}
@@ -177,7 +177,7 @@ cwp_econ_licence_apply = {
         first = False
         mil = '\t\t\tcwp_econ_licence_military_ok = { LICENSOR = scope:cwp_econ_licensor }\n' if c == 'military' else ''
         return (f'\t{kw} = {{\n\t\tlimit = {{\n\t\t\t{cond}\n\t\t\tscope:cwp_econ_licensor = {{ has_technology_researched = {k} }}\n{mil}\t\t}}\n'
-                f'\t\tcwp_econ_licence_grant = {{ TECH = {k} ERA = {e} }}\n\t}}\n')
+                f'\t\tcwp_econ_licence_grant = {{ TECH = {k} ERA = {e} PROGRESS = {round(eras[e] * LICENCE_PROGRESS_SHARE)} }}\n\t}}\n')
     for k, e, c, f in techs:
         o.append(block(k, e, c, f'is_researching_technology = {k}'))
     for k, e, c, f in techs:

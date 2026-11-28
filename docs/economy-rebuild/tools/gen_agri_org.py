@@ -437,7 +437,7 @@ cwp_agri_org_on_half_yearly_country = {
     out['events/cwp_agri_debug_events.txt'] += (
         '\n# Console: event cwp_agri_debug.2 (phase 7e, V25). One CWP_AGRI_ORG line per country: land system (1 estates .. 5 collective),\n'
         '# buildings by Farm Organization, farms by mechanization family\n'
-        'cwp_agri_debug.2 = {\n\ttype = country_event\n\thidden = yes\n\torphan = yes\n\n\timmediate = {\n'
+        'cwp_agri_debug.2 = {\n\ttype = country_event\n\thidden = yes\n\n\timmediate = {\n'	# not an orphan: the calibration snapshot calls it
         '\t\tevery_country = {\n\t\t\tlimit = { any_scope_state = { count >= 1 } }\n'
         "\t\t\tdebug_log = \"CWP_AGRI_ORG;[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_land_regime_now')|0];"
         + ';'.join(parts) + '"\n\t\t}\n\t}\n}\n')
