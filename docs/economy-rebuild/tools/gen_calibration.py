@@ -26,17 +26,9 @@ STATES = ['STATE_HOME_COUNTIES', 'STATE_NEW_YORK', 'STATE_MOSCOW', 'STATE_BOMBAY
           'STATE_PUNJAB', 'STATE_AWADH', 'STATE_WEST_BENGAL', 'STATE_AKMOLINSK', 'STATE_ANTOFAGASTA', 'STATE_NIGER']   # FP 45.1 (Bihar: Awadh and Bengal)
 PRICE_REFS = ['USA', 'GBR', 'HND', 'RUS']   # capitals whose local prices are logged
 STAGES = ['subsistence', 'agrarian', 'industrialising', 'industrial', 'postindustrial', 'service']
-SHARES = ['subsistence', 'agriculture', 'industry', 'services']
+SHARES = ['subsistence', 'agriculture', 'industry', 'services', 'advanced']
 LADDER = [round(-0.75 + 0.05 * i, 2) for i in range(31)]
-EVERY_N_YEARS = 5   # the full state measurement
-
-def tags(mod):
-    out = []
-    for f in ('00_countries.txt', 'starting_countries.txt', 'unused_countries.txt'):
-        p = os.path.join(mod, 'common/country_definitions', f)
-        if os.path.exists(p):
-            out += re.findall(r'(?m)^([A-Z][A-Z0-9]{2})\s*=\s*\{', open(p, encoding='utf-8-sig').read())
-    return sorted(set(out))
+EVERY_N_YEARS = 10   # the full state measurement (about 1.3 MB of log: debug.log rotates at 512 KB and keeps five copies)
 
 def goods(mod):
     t = open(os.path.join(mod, 'common/goods/00_goods.txt'), encoding='utf-8-sig').read()
@@ -68,7 +60,7 @@ def values(mod):
     cost = dict(G)
     for svc, b in SVC.items():
         o.append(levels(f'cwp_cal_{svc}_levels', b))
-        o.append(f'cwp_cal_{svc}_output = {{\t# a year, at base price\n\tvalue = 0\n\tevery_scope_state = {{\n\t\tadd = {{ value = sg:{svc}.state_goods_production multiply = {cost[svc] * 52:g} }}\n\t}}\n}}\n'
+        o.append(f'cwp_cal_{svc}_output = {{\t# a year, at base price\n\tvalue = 0\n\tevery_scope_state = {{\n\t\tadd = {{ value = sg:{svc}.state_goods_production multiply = {round(cost[svc] * 52)} }}\n\t}}\n}}\n'
                  f'cwp_cal_{svc}_step = {{\n\tvalue = 0\n\tif = {{ limit = {{ has_variable = cwp_econ_pol_{svc}_mean_step }} value = var:cwp_econ_pol_{svc}_mean_step }}\n}}\n')
     for e, ks in E.items():
         o.append(f'cwp_cal_techs_{e} = {{\n\tvalue = 0\n' + ''.join(f'\tif = {{ limit = {{ has_technology_researched = {k} }} add = 1 }}\n' for k in ks) + '}\n')
@@ -100,20 +92,17 @@ def effects(mod):
     fields += [(f'techs_{e}', f'cwp_cal_techs_{e}', '0') for e in E]
     fields += [('worst_food_stage', 'cwp_agri_country_worst_stage', '0')]
     line = ';'.join(f'{k}={sv(v, fmt=f)}' for k, v, f in fields)
-    o = [HEAD, '\n# country scope, TAG: one COUNTRY line (only a country with states)\ncwp_cal_country_line = {\n'
-         '\tif = {\n\t\tlimit = { any_scope_state = { count >= 1 } }\n'
-         f'\t\tdebug_log = "CWP_CAL;COUNTRY;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[GetCurrentDate.GetString];$TAG$;{line}"\n\t}}\n}}\n']
-    o.append('\n# no scope: every country (the tag written as a literal: localization has no tag function)\ncwp_cal_countries = {\n')
-    for t in tags(mod):
-        o.append(f'\tc:{t} ?= {{ cwp_cal_country_line = {{ TAG = {t} }} }}\n')
-    o.append('}\n')
+    o = [HEAD, '\n# no scope: one COUNTRY line for every country with states (countries released during the run included)\ncwp_cal_countries = {\n'
+         '\tevery_country = {\n\t\tlimit = { any_scope_state = { count >= 1 } }\n'
+         f'\t\tdebug_log = "CWP_CAL;COUNTRY;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];[THIS.GetCountry.GetTagName];{line}"\n\t}}\n}}\n']
     o.append('\n# no scope: one GOODS line per good: world production and consumption a week, local price in four capitals\ncwp_cal_goods = {\n')
     for g, c in G:
         for r in PRICE_REFS:
+            o.append(f'\tset_global_variable = {{ name = cwp_cal_p_{r.lower()} value = -1 }}\n')
             o.append(f'\tc:{r} ?= {{ capital ?= {{ set_global_variable = {{ name = cwp_cal_p_{r.lower()} value = cwp_cal_price_{g} }} }} }}\n')
         o.append(f'\tset_global_variable = {{ name = cwp_cal_prod value = cwp_cal_prod_{g} }}\n\tset_global_variable = {{ name = cwp_cal_cons value = cwp_cal_cons_{g} }}\n')
         prices = ';'.join(f"price_{r}=[GetGlobalVariable('cwp_cal_p_{r.lower()}').GetValue|2]" for r in PRICE_REFS)
-        o.append(f'\tdebug_log = "CWP_CAL;GOODS;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[GetCurrentDate.GetString];{g};base={c:g};production=[GetGlobalVariable(\'cwp_cal_prod\').GetValue|1];'
+        o.append(f'\tdebug_log = "CWP_CAL;GOODS;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];{g};base={c:g};production=[GetGlobalVariable(\'cwp_cal_prod\').GetValue|1];'
                  f'consumption=[GetGlobalVariable(\'cwp_cal_cons\').GetValue|1];{prices}"\n')
         for r in PRICE_REFS: o.append(f'\tremove_global_variable = cwp_cal_p_{r.lower()}\n')
     o.append('\tremove_global_variable = cwp_cal_prod\n\tremove_global_variable = cwp_cal_cons\n}\n')
@@ -127,8 +116,8 @@ def effects(mod):
     sline = ';'.join(f'{k}={sv(v, "State", f)}' for k, v, f in st)
     o.append('\n# no scope: one STATE line per benchmark state (FP 45.1) and owner\ncwp_cal_states = {\n')
     for s in STATES:
-        o.append(f'\ts:{s} ?= {{\n\t\tevery_scope_state = {{\n\t\t\tdebug_log = "CWP_CAL;STATE;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[GetCurrentDate.GetString];{s};'
-                 f'[THIS.GetState.GetOwner.GetNameNoFormatting];{sline}"\n\t\t}}\n\t}}\n')
+        o.append(f'\ts:{s} ?= {{\n\t\tevery_scope_state = {{\n\t\t\tdebug_log = "CWP_CAL;STATE;[GetGlobalVariable(\'cwp_cal_snap\').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];{s};'
+                 f'[THIS.GetState.GetOwner.GetTagName];{sline}"\n\t\t}}\n\t}}\n')
     o.append('}\n')
     o.append('''
 # no scope: one WORLD line
@@ -137,7 +126,7 @@ cwp_cal_world = {
 	set_global_variable = { name = cwp_cal_e value = 0 }
 	if = { limit = { has_global_variable = cwp_agri_warming } set_global_variable = { name = cwp_cal_w value = global_var:cwp_agri_warming } }
 	if = { limit = { has_global_variable = cwp_agri_emissions } set_global_variable = { name = cwp_cal_e value = global_var:cwp_agri_emissions } }
-	debug_log = "CWP_CAL;WORLD;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[GetCurrentDate.GetString];warming=[GetGlobalVariable('cwp_cal_w').GetValue|3];emissions=[GetGlobalVariable('cwp_cal_e').GetValue|1]"
+	debug_log = "CWP_CAL;WORLD;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];warming=[GetGlobalVariable('cwp_cal_w').GetValue|3];emissions=[GetGlobalVariable('cwp_cal_e').GetValue|1]"
 	remove_global_variable = cwp_cal_w
 	remove_global_variable = cwp_cal_e
 }
@@ -146,15 +135,23 @@ cwp_cal_world = {
 cwp_cal_snapshot = {
 	if = { limit = { NOT = { has_global_variable = cwp_cal_snap } } set_global_variable = { name = cwp_cal_snap value = 0 } }
 	change_global_variable = { name = cwp_cal_snap add = 1 }	# orders the snapshots, whatever the date format
-	debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[GetCurrentDate.GetString];snapshot"
+	debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];snapshot"
 	cwp_cal_world = yes
 	cwp_cal_countries = yes
 	cwp_cal_goods = yes
 	cwp_cal_states = yes
-	random_country = {
+	# the events loop over every country themselves: any country will do as their scope; a fixed one keeps the
+	# random generator out of it (cwp_agri_debug.3 itself still rolls one number, see the design note)
+	ordered_country = {
 		limit = { any_scope_state = { count >= 1 } }
+		order_by = gdp
 		trigger_event = { id = cwp_agri_debug.1 }	# CWP_AGRI lines (farm goods by country)
 		trigger_event = { id = cwp_agri_debug.3 }	# CWP_AGRI_MEGA, CWP_AGRI_UPKEEP lines
+		trigger_event = { id = cwp_agri_climate.90 }	# CWP_AGRI_CLIMATE line
+		if = {
+			limit = { always = $FULL$ }
+			trigger_event = { id = cwp_agri_debug.2 }	# CWP_AGRI_ORG lines (land system by country)
+		}
 	}
 	if = {
 		limit = { always = $FULL$ }
@@ -180,7 +177,8 @@ cwp_cal_on_monthly = {{
 	effect = {{
 		set_global_variable = cwp_cal_start_done
 		set_global_variable = {{ name = cwp_cal_years value = 0 }}
-		debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[GetCurrentDate.GetString];start"
+		if = {{ limit = {{ NOT = {{ has_global_variable = cwp_cal_snap }} }} set_global_variable = {{ name = cwp_cal_snap value = 0 }} }}
+		debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];start"
 		cwp_cal_snapshot = {{ FULL = yes }}
 	}}
 }}
@@ -216,7 +214,8 @@ cwp_cal.1 = {
 	orphan = yes
 	immediate = {
 		set_global_variable = cwp_cal_on
-		debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[GetCurrentDate.GetString];switched on"
+		if = { limit = { NOT = { has_global_variable = cwp_cal_snap } } set_global_variable = { name = cwp_cal_snap value = 0 } }
+		debug_log = "CWP_CAL;MARK;[GetGlobalVariable('cwp_cal_snap').GetValue|0];[TimeKeeper.GetCurrentDate.GetString];switched on"
 	}
 }
 
@@ -239,7 +238,7 @@ def write(mod, rel, text):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--mod', required=True); a = ap.parse_args()
-    print(f'tags {len(tags(a.mod))}, goods {len(goods(a.mod))}, benchmark states {len(STATES)}')
+    print(f'goods {len(goods(a.mod))}, benchmark states {len(STATES)}')
     write(a.mod, 'common/script_values/cwp_cal_values.txt', values(a.mod))
     write(a.mod, 'common/scripted_effects/cwp_cal_effects.txt', effects(a.mod))
     write(a.mod, 'common/on_actions/cwp_cal_on_actions.txt', ON_ACTIONS)

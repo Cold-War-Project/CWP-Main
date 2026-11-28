@@ -211,10 +211,17 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| Start a 1946 game in observer mode (no country played) and let it run at full speed to at least 1 January 1956; to 1966 if time allows | The run keeps going. The 1 January pulses stall for a moment at most; say if one takes several seconds | [TELL] the end date reached, and roughly how long a year took |
-| *(optional, a played game)* Console `event cwp_cal.1`, then `event cwp_cal.2` | debug.log gains a `CWP_CAL;MARK;...;switched on` line, then a block of `CWP_CAL;COUNTRY;...`, `GOODS`, `STATE` and `WORLD` lines | [TELL] whether the lines appeared |
+Launch with debug mode, as in step 2. debug.log rotates at 512 KB and only five copies are kept (about six game years of this instrument), so **the logs folder is copied during the run**: pause, copy the whole `logs` folder to a new folder (`cal_1946`, `cal_1949`, ...), unpause.
 
-Then quit and send the logs: **[LOG] debug.log and every numbered copy (debug.1.log to debug.5.log: a ten-year run rotates them), error.log and error.1.log to error.5.log.** If the rotations have already dropped the earliest debug lines (look for `CWP_CAL;MARK;0;` near the top of the oldest), say so: the start snapshot is the one V52 needs, and a second run stopped in 1947 would give it.
+| Do | Pass looks like | Send |
+|---|---|---|
+| Start a 1946 game in observer mode (no country played: the `observe` console command at the start). Unpause | The game runs | – |
+| In March 1946, pause and copy the logs folder (`cal_1946`) | debug.log has a line `CWP_CAL;MARK;1;...;snapshot` followed by `CWP_CAL;COUNTRY;1;...` lines, one per country | [TELL] whether the lines are there |
+| Run at full speed; pause and copy the logs folder in January 1949, 1952 and 1955 (`cal_1949`, ...) | The run keeps going. The 1 January pulses stall for a moment at most; say if one takes several seconds | [TELL] roughly how long a year took |
+| Run to at least 1 January 1956 (1966 if time allows), quit, copy the logs folder once more | – | [LOG] every copied folder, zipped; [TELL] the end date |
+| *(optional, a played game)* Console `event cwp_cal.1`, then `event cwp_cal.2` (if the console asks for a country, add one: `event cwp_cal.2 USA`) | debug.log gains a `CWP_CAL;MARK;0;...;switched on` line, then a block of `CWP_CAL;COUNTRY;...`, `GOODS`, `STATE` and `WORLD` lines | [TELL] whether the lines appeared |
+
+The error logs of the last copy are the ones to check for new lines from the instrument (the `cwp_cal_*` files).
 
 ## Optional, long runs
 
