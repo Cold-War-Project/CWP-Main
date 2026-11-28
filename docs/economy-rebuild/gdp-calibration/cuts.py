@@ -17,8 +17,10 @@ Three commands, run in gdp-calibration/:
 
   python cuts.py apply HISTORY_DIR
       (chain step gdp_cuts) applies the proposals of the tags listed in cuts_approved.json ({"tags": [...]}): an entry is
-      changed only if it is the tag's one create_building of that building in the state and holds `levels now`; levels
-      after 0 removes the block. Any row that does not match stops the chain (exit 1) before anything is written.
+      changed only if it is the tag's one create_building of that building in the state; it is set to `levels after`
+      (0 removes the block) whatever it holds, never raised, and rows whose start differs from `levels now` are printed
+      (the approval is for the end state; Q11 moved L3's levels after the approval). A missing or ambiguous entry stops
+      the chain (exit 1) before anything is written.
 
 Value added at base prices; staffing at workforce / jobs where jobs exceed the workforce (gdp.py), so cutting an
 over-staffed economy lowers GDP only once its jobs fall towards its workforce.
@@ -131,7 +133,8 @@ def datapack(tags):
         print(f'{t}: ratio {r:.2f}, {len(es)} entries, jobs {jobs:,.0f}, workforce {wf:,.0f}')
 
 def locate(files, tag, st, b, now):
-    """(file, create_building span, levels match) of the tag's one entry of b in st holding `now` levels, or an error"""
+    """(file, create_building span, levels match) of the tag's one entry of b in st holding `now` levels (any number of
+    levels when now is None), or an error"""
     sys.path.insert(0, HERE)
     from histlib import region_block, blocks, building_of
     for f, (t, bom) in files.items():
@@ -140,7 +143,7 @@ def locate(files, tag, st, b, now):
         cbs = [cb for cb in blocks(t, r'\bcreate_building', rb[1], rb[2]) if building_of(t, cb) == b]
         if not cbs: continue
         lvs = list(re.finditer(r'\blevels?\s*=\s*(\d+)', t[cbs[0][1]:cbs[0][2]]))
-        if len(cbs) != 1 or len(lvs) != 1 or int(lvs[0].group(1)) != now:
+        if len(cbs) != 1 or len(lvs) != 1 or (now is not None and int(lvs[0].group(1)) != now):
             return f'{tag} {st} {b}: {len(cbs)} entries, {[int(m.group(1)) for m in lvs]} levels, the row says {now}'
         return f, cbs[0], lvs[0]
     return f'{tag} {st} {b}: not found'
@@ -184,7 +187,7 @@ def apply(hist):
         build_final_from(hist)       # is older): this history, rebuilt here
         PL, G = planner()
     files = history_files(hist)
-    done, refused, before, after_total = 0, [], 0, 0
+    done, refused, before, after_total, moved, kept = 0, [], 0, 0, [], []
     for tag in tags:
         rows = read_table(tag)
         if cfg.get('rescale_retail'):
@@ -192,9 +195,19 @@ def apply(hist):
             rr = retail_rescale(G, tag, {(st, b): after for st, b, now, after in rows})
             rows += [(st, b, round(es[(st, b)][0]), n) for (st, b), n in sorted(rr.items())]
         for st, b, now, after in rows:
-            hit = locate(files, tag, st, b, now)
+            # the approval is for the end state (levels after), not for the count a row started from: a later change to an
+            # earlier step (L3 at the run's prices, Q11) may leave the entry at another size. Set it to `after`, never
+            # raise it, and print every row whose start differed
+            hit = locate(files, tag, st, b, None)
+            if isinstance(hit, str) and hit.endswith('not found') and after == 0:
+                kept.append(f'{tag} {st} {b}: already gone (an earlier step removed it)'); continue
             if isinstance(hit, str): refused.append(hit); continue
             f, cb, lv = hit
+            cur = int(lv.group(1))
+            if cur <= after:
+                kept.append(f'{tag} {st} {b}: {cur} levels, at or under {after}'); continue
+            if cur != now: moved.append(f'{tag} {st} {b}: {cur} levels (row: {now}) -> {after}')
+            now = cur
             t, bom = files[f]
             if after == 0:
                 s = line_start(t, cb[0]); e = t.index('\n', cb[2]) + 1
@@ -206,6 +219,8 @@ def apply(hist):
         raise SystemExit(f'cuts.py apply: {len(refused)} rows do not match the history, nothing written: {refused}')
     for f, (t, bom) in files.items(): write(os.path.join(hist, f), t, bom)
     print(f'tags {",".join(tags)}: {done} entries cut, levels {before} -> {after_total}; refused: none')
+    if moved: print(f'  {len(moved)} rows started from another level count than their proposal: {moved}')
+    if kept: print(f'  {len(kept)} rows already at or under their levels after, left: {kept}')
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''

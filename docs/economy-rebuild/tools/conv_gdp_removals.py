@@ -5,7 +5,8 @@ Removes the approved single-entry 1946 buildings of the countries still too rich
 16 countries; farms, plantations, mines, logging, fishing and oil never listed). Runs LAST, after gdp_levels. The list
 was made on the history before round 3 A and F (construction cut, nine additions), so its ratios ("until 1.2") no longer
 describe the outcome; an entry is removed only if it is the country's one entry of that building in the state and holds
-the levels the row names (gdp-calibration/apply_removals.py); anything else is printed and left.
+the levels the row names, or, since Q11 moved L3's levels after the approval, any number of levels (--any-levels:
+the approval is for the entry, the rows whose size differs are printed; gdp-calibration/apply_removals.py).
 """
 import os, re, subprocess, sys
 
@@ -24,7 +25,7 @@ def run(work, mod):
             n += sum(int(x) for x in re.findall(r'\blevels?\s*=\s*(\d+)', t)); e += len(re.findall(r'\bcreate_building\s*=', t))
         return n, e
     before = total()
-    r = subprocess.run([sys.executable, 'apply_removals.py', hist, CSV], cwd=GDP, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, 'apply_removals.py', hist, CSV, '--any-levels'], cwd=GDP, capture_output=True, text=True)
     if r.returncode:
         print(r.stdout); print(r.stderr); raise SystemExit('gdp_removals: apply_removals.py failed')
     print('  ' + r.stdout.strip().replace('\n', '\n  '))

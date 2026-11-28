@@ -138,7 +138,10 @@ for t in sorted(tags, key=lambda t: -M['pops'][t]):
             cls = 'ok'; m = 1.0
     elif m > 1 and full:
         cls = 'L2'
-    elif m < LO and model(t, LO)[0] < g0 * 0.99:
+    # too rich: cut to the floor where that lowers GDP, or where buildings offer more jobs than the workforce (the cut
+    # brings jobs towards the workforce even when the modelled GDP hardly moves; without it the class flipped on small
+    # price changes, Eritrea and Somaliland in the Q11 replan 2026-11-28) [default]
+    elif m < LO and (model(t, LO)[0] < g0 * 0.99 or jobs > wf):
         cls = 'scale_floor'; m = LO   # too rich even at the floor: cut as far as allowed, removals (group C) do the rest
     else:
         cls = 'research'
