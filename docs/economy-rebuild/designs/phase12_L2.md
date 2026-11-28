@@ -102,38 +102,62 @@ Not in L2 (all three drafts and the judge). No simulated signal separates them f
 pay full wages for half the output. Candidates for later, after 12c: war damage as a 1946 state modifier removed by
 reconstruction (construction in the state, not a date), or a Command Economy penalty (a politics decision).
 
-## Decisions (2026-11-28: the user asked the agent to answer with its best judgement)
+## Decisions (2026-11-28: the user asked the agent to answer with its best judgement; revised after an independent review the same day)
 
-Taken after the second observer run, which changed two premises: the planner now values output at the prices the game
-settles at (Q11), where the USA is at 0.62 and Britain at 0.74 of target, and the game's GDP of rich industrial
-economies runs 17-32% above the model at the same prices (output the model does not see).
+Taken after the second observer run, which changed two premises. The planner now values output at the prices the game
+settles at (Q11): there the USA is at 0.62 and Britain at 0.74 of target. And the game's GDP of rich industrial
+economies runs above the model at the same prices: by 17% (Britain) and 32% (USA) in February 1946, by **44% and 41%
+at year 1**, the year whose prices the planner uses. Those ratios were measured on the history before the Q11 replan
+(commit `4e82c7de5`), so they are re-measured on the third run before anything is sized on them. On year-1 figures
+Britain may already be near its target in the game (0.74 x 1.44, about 1.07) and the USA at about 0.87.
 
-1. **Draft 1 with the four changes: accepted.** It acts on the binding constraint (idle capital in labour-scarce
-   economies), is decided by the simulation and reads plainly. Built only after V54 passes (below).
-2. **Throughput first, levels last.** The capped throughput bonus (+0.4) carries 1946; L3 scales the L2 countries' levels up
-   only for what remains. More levels cost memory and urbanization, and the Windows crash was traced to memory at this
-   scale (root memory note). About +25-30% world manufactured output and 5-15% cheaper consumer goods are accepted: the
-   second run already shows prices far from base, so the shift is within what the game does by itself. **The cap and the
-   start step are sized at the run's prices, and the 17-32% the game already adds is measured first** (V52 rows), so L2
-   does not double-count it: the planner's L2 target is the gap left after that excess.
-3. **Industrial Decline: measure it on levels, and use multiplicative steps (5% of the current factor).** Decline means
-   capacity closing; fewer workers per level is mechanization, not decline, and the multiplicative step keeps the jobs
-   change in a year small anyway.
+1. **Draft 1 with the four changes: accepted, with one change named below for the user.** It acts on the binding
+   constraint (idle capital in labour-scarce economies), is decided by the simulation and reads plainly. **It changes a
+   decided rule:** spec 2.2 (R9-2, G2, decided 2026-11-24) defines L2 as "output per worker by production-method
+   tier"; draft 1 replaces that with mechanization under labour scarcity and keeps method tiers only as the
+   1960s method ladder, because tiers do not separate the L2 class in 1946 (the USSR and Japan hold the same tiers as
+   the USA). **This needs the user's confirmation** (question L2-A) before the spec's record is changed and L2 is built.
+2. **Throughput first, levels last, sized on the game's GDP, not the model's.** The capped throughput bonus (+0.4)
+   carries 1946; L3 scales the L2 countries' levels up only for what remains (more levels cost memory and urbanization,
+   and the Windows crash was traced to memory at this scale). The size of the L2 step is set from the **third run's
+   game GDP at year 1 against target**, country by country, not from the model plus an excess factor: that measures
+   the output the model misses and the AI's method re-picking together, once, with no double count. If Britain is
+   already at target in the game, it gets no L2 bonus. About +25-30% world manufactured output and 5-15% cheaper
+   consumer goods are accepted as the order of magnitude, to be re-estimated with the new sizing.
+3. **Industrial Decline: multiplicative mechanization steps (5% of the current factor), and decline measured on
+   manufacturing employment as FP 16.6 defines it, net of the L2 factor only.** A state's jobs are compared with last
+   year's after dividing out the change in its owner's mechanization factor, so L2's own step never reads as decline,
+   while automation methods, closures and lost markets still do (FP: automation job losses are the late-game driver).
+   Not on levels: Victoria 3 buildings shed workers long before they lose levels, so a levels test would silence the
+   decline the FP wants.
 4. **Construction first: done** (round 3 A). V52: done (second run). **V54 remains, and blocks the build** (TESTING
    step 17, scratch branch `econ/v54-test`).
-5. **Switzerland at 0.80-0.83: accepted for now.** Revisit after L2 is built and measured at the run's prices; researched
-   additions (finance, watchmaking, chemicals) only if it is still below 0.8. Venezuela, Bolivia and Uruguay go to L2's
-   labour-scarcity signal where it applies and are measured after.
-6. **Model the AI's method re-picking through V52 at year 1: yes** (the planner's prices come from year 1). **Draft 3's
-   1946 method reset: no** (about x1.4 world output, and the AI re-picks within months anyway).
-7. **L3 cutting the over-built small L2 countries (Norway, Chile, New Zealand, Luxembourg, NEJ): accepted.** It moves
-   them towards their targets by the same rule as every other country; the replan of Q11 already moved Norway and Chile.
-8. **The USSR and Japan: revisit after 12c**, as the judge proposed (war damage removed by reconstruction, or a Command
+5. **The labour-scarcity signal leaves out the unemployed, and has a ratchet.** The reserve is subsistence and informal
+   workers over the workforce. Mechanization itself frees workers, and a recession raises unemployment: if the
+   unemployed counted, the controller would ease mechanization in a slump and re-tighten in the recovery (a yearly
+   swing, and industry "de-mechanizing" in a recession, which no player could read). The factor rises when the reserve
+   is below the engage line and falls only when it is above a higher release line [default: release = engage + 5
+   points of the workforce].
+6. **Switzerland: accepted for now**, re-measured after L2 at the run's prices; researched additions only if it is
+   still below 0.8. **Venezuela, Bolivia and Uruguay are not reached by L2**: their gap is value per worker in oil and
+   mining, the throughput bonus covers manufacturing, urban facilities and power only, and their subsistence reserves
+   are large. Their gap stays open; it goes with the other open items to 12c (a researched look at 1946 oil and mining
+   productivity, for the user).
+7. **The AI's method re-picking is not modelled in the planner**; it is captured by sizing on the run's game GDP at year
+   1 (point 2). **Draft 3's 1946 method reset: no** (about x1.4 world output, and the AI re-picks within months anyway).
+8. **L3 cutting over-built small L2 countries: accepted as a rule**; which countries it touches is listed when L2 is
+   built (after the Q11 replan Chile is no longer L2 and Norway is scaled by L3, so the drafts' list is stale).
+9. **The USSR and Japan: revisit after 12c**, as the judge proposed (war damage removed by reconstruction, or a Command
    Economy penalty); at the run's prices L3 already brings both to 1.00.
+
+Figures quoted earlier in this note (the judge's USA 0.93, Britain 1.20, Switzerland 0.83) are from the base-price
+model and are superseded by the sizing of point 2.
 
 Engine names to add when building: `building_group_<bg>_employee_mult` is defined in vanilla for 12 groups only
 (manufacturing, agriculture, plantations, mining, logging, fishing, oil extraction, government, infrastructure, service,
-rubber, whaling); the urban facilities and power groups need definitions in `cwp_building_modifier_types.txt`.
+rubber, whaling); the urban facilities and power groups need definitions in `cwp_building_modifier_types.txt`. V54
+tests the manufacturing and agriculture parents on a child-group building (Steelworks, Wheat Farm); child-group
+modifier types (`building_group_bg_heavy_industry_employee_mult`) are not tested and not relied on.
 
 ## Questions for the user (answered above)
 

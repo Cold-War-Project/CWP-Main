@@ -229,19 +229,26 @@ The error logs of the last copy are the ones to check for new lines from the ins
 
 ### Step 17. V54: does fewer workers per level keep a building's output? (blocks L2; a played game, about a month)
 
-**Branch `econ/v54-test`** (commit `b395f7c79`, a scratch branch, never merged): check it out for this test only, then
-switch back to `full-economy-rebuild` for anything else. Debug mode, a new 1946 game as the USA.
+**Branch `econ/v54-test`** (commit `e4e98423c`, a scratch branch, never merged): check it out for this test only, then
+switch back to `full-economy-rebuild` for anything else. Debug mode, a new 1946 game as the USA. The building names are
+as the game shows them: **Steelworks** (heavy industry), **Textile Manufactories** (light industry), **Wheat Farm**.
+
+For each building, read four numbers from its panel: **levels**, **workers now**, **maximum workers**, and its main
+**output** (steel, fabric, grain). The comparison that matters is output per level *at the same fill*: output / levels /
+(workers now / maximum workers). Many US buildings start short of workers, so when maximum workers halve they fill up
+and plain output per level can rise; a rise up to the old fill gap is a pass.
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| Unpause for a few days. Open one large Steel Mill (heavy industry; Pittsburgh or any big one) and note its levels, its **maximum workers**, its workers now and its **steel output**. Do the same for a Textile Factory | – | [SHOT] both building panels |
-| Console `event cwp_v54.1`. The country gets the modifier "V54 Test: Mechanization" (manufacturing employees -50%) | The modifier shows in the country's modifiers | [TELL] |
-| Run about one month at normal speed, then look at the same two buildings | Maximum workers about half of before; the building fills; **output per level unchanged** (output / levels the same as before, give or take price-driven method changes) | [SHOT] both panels again |
-| Console `event cwp_v54.2` (the same -50% applied in five steps through a variable), one more week | The modifier "V54 Test: Mechanization Steps" replaces the first; maximum workers stay about half | [SHOT] or [TELL] |
-| Console `event cwp_v54.3`, quit | – | [LOG] error.log |
+| Unpause for a few days. Pick one large Steelworks (Pennsylvania has them), one Textile Manufactories and one Wheat Farm; note the four numbers for each | – | [SHOT] the three building panels |
+| Console `event cwp_v54.1` (manufacturing employees -50%) and `event cwp_v54.4` (agriculture employees -50%) | The country's modifiers list shows "V54 Test: Mechanization" and "V54 Test: Farm Mechanization", each at -50% | [SHOT] the modifier tooltip |
+| Run about one month at normal speed, then read the same three buildings again | Maximum workers about half of before in all three; output per level at the same fill unchanged | [SHOT] the three panels |
+| Console `event cwp_v54.2` (the manufacturing -50% again, now as five steps of -10% through a variable), one more week | "V54 Test: Mechanization Steps" replaces "V54 Test: Mechanization" and its tooltip reads **-50%** (if it reads -10% or 0%, the variable multiplier failed) | [SHOT] the tooltip |
+| Console `event cwp_v54.3`, quit | – | [LOG] error.log and debug.log (the `CWP_V54` lines) |
 
-Fail looks like: maximum workers do not change (the parent group's modifier does not reach heavy industry), or output
-falls with the workers (then L2 takes its fallback: throughput instead of fewer workers).
+Fail looks like: maximum workers do not change in the Steelworks or the Wheat Farm (a parent group's modifier does not
+reach its child groups), or output per level at the same fill falls with the workers (then L2 takes its fallback:
+throughput instead of fewer workers).
 
 ## Optional, long runs
 
