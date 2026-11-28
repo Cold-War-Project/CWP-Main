@@ -387,7 +387,8 @@ cwp_ai_superpower_bloc_update = {
 # read. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
 # queued no construction sector for 19 months (observer 0345d8eb1, and again with the planner running:
 # 8cf2352f4). When the government queue is long, money sits idle and the budget is sound, a rational
-# planner adds capacity: one level a month in the most populous state, two above 40M people.
+# planner adds capacity: one level a month in the most populous state, two above 40M people. Sectors it
+# adds lengthen the queue, which holds back the planner's next factory batch until capacity catches up.
 cwp_ai_command_construction_backstop = {
 	if = {
 		limit = {
@@ -396,11 +397,24 @@ cwp_ai_command_construction_backstop = {
 			in_default = no
 			taking_loans = no
 			scaled_debt < 0.25
-			scaled_gold_reserves >= 0.5
+			gdp >= 2000000
+			# idle money: from 0.8 of the reserve limit, where the treasury ramp in wanted_construction_output
+			# starts, and only while the budget runs a surplus (review)
+			scaled_gold_reserves >= 0.8
+			net_total_income > 0
 			has_wasted_construction = no
+			# >= 5 queued levels also keeps the duration test off an empty queue, where it reads false
 			construction_queue_num_queued_government_levels >= 5
 			construction_queue_government_duration >= 26
 			construction_queue_num_queued_government_levels < 60
+			# at most 3 sector levels under way, so it doesn't queue a dozen before the first one helps (review)
+			NOT = {
+				any_scope_building = {
+					count >= 3
+					is_building_type = building_construction_sector
+					is_under_construction = yes
+				}
+			}
 			any_scope_state = {
 				is_incorporated = yes
 				state_population >= 250000
