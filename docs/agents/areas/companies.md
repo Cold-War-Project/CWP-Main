@@ -25,7 +25,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 **Head office.** `preferred_headquarters` and the HQ gate use the head office on 1 Jan 1946, not the main works. A firm whose head office moved before 1955 lists both states (Siemens: Berlin/Brandenburg, Munich/Bavaria).
 
 **Gates** (`cwp_company_triggers.txt`):
-- `cwp_company_hq_state`: an incorporated state in the HQ state region that is a homeland of a primary culture, or whose pops average acceptance >= 60 (vanilla's "accepted" threshold; rule D10).
+- `cwp_company_hq_state` (rule D10, revised 28 Nov 2026): the country owns an incorporated part of the HQ state region, and no other **independent** country that holds part of that region has a primary culture with a homeland there that is not also one of ours. Examples: the USSR can found Azneft in Baku (Iran holds none of the region); it can found Anshan only if it keeps all of Manchuria and builds the steel, a legible deviation; South Africa can found Anglo American although protectorate Swaziland holds part of the Transvaal; Switzerland cannot found Montecatini from its corner of Lombardy. (The first version, "homeland of a primary or accepted culture", blocked Azneft: Soviet Azerbaijanis are not a RUS primary culture and average under 20 acceptance.)
 - `cwp_company_scale`: at least 5 levels of the main building (listed first) across the country.
 - `cwp_company_not_under_occupation`: only Krupp, BASF, Bayer and the four zaibatsu (D5).
 - `cwp_company_nationalizing_economy`: only the National Coal Board and EDF.
@@ -95,7 +95,6 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 
 ## Known gaps
 
-- **Azneft cannot form for the USSR.** Azerbaijanis are not a primary culture of RUS and average under 20 acceptance there in 1946, so Baku fails D10 (homeland of a primary or accepted culture). The same test correctly blocks Anshan while the USSR holds Mukden. Fixing it is a culture/acceptance question for the history thread, not a company rule.
 - Volvo (1 Swedish car level), CSN and Votorantim (3 levels), Hindustan Aircraft and Bayer (0 in their country or zone) open only once their country builds the industry.
 
 ## Not verified / follow-ups

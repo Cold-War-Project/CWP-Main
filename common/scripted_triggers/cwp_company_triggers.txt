@@ -1,30 +1,26 @@
 ﻿# Cold War Project: shared gates for company types (docs/agents/areas/companies.md).
 # Every real firm uses these, so one rule holds for all firms; no firm has its own exception.
 
-# Country scope. The country owns an incorporated part of the firm's head-office state region,
-# and that state is a homeland of a culture the country counts as its own (rule D10).
+# Country scope. The country owns an incorporated part of the firm's head-office state region, and that
+# region is not the national homeland of another existing independent country that holds part of it (rule D10, as
+# revised 28 Nov 2026): no other independent country (not a subject) that holds a state in the region has a primary culture with a
+# homeland there that is not also one of ours. Example: the USSR may found Azneft in Baku while no
+# Azerbaijani state holds part of the region (Iran holds none of it); it may found Anshan if it keeps
+# Manchuria, a legible deviation, but not while China holds part of Shengjing.
 # Usage: cwp_company_hq_state = { STATE = STATE_MICHIGAN }
 cwp_company_hq_state = {
 	any_scope_state = {
 		state_region = s:$STATE$
 		is_incorporated = yes
-		cwp_company_home_culture_state = yes
 	}
-}
-
-# State scope. Homeland of one of the owner's primary cultures, or of a culture the owner accepts:
-# its pops average at least 60 acceptance across the country (vanilla's "accepted" threshold,
-# CHARACTER_TEMPLATE_CULTURE_ACCEPTED_THRESHOLD; same pattern as vanilla's India home rule JE).
-cwp_company_home_culture_state = {
-	OR = {
-		is_homeland_of_country_cultures = owner
-		any_scope_culture = {
-			has_homeland = prev
-			prev.owner = {
-				country_average_culture_pop_acceptance = {
-					culture = prev
-					value >= 60
-				}
+	NOT = {
+		any_country = {
+			NOT = { this = root }
+			is_subject = no
+			has_state_in_state_region = $STATE$
+			any_primary_culture = {
+				has_homeland = s:$STATE$
+				NOT = { is_primary_culture_of = root }
 			}
 		}
 	}
