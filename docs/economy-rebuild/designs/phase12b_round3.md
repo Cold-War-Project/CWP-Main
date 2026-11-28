@@ -131,3 +131,14 @@ Researched (user's decision Q5 of round 1: proposals for the larger of the other
 Ecuador, Bolivia, Uruguay, Lebanon, Hong Kong, Mandatory Palestine, Albania and Guatemala: see the proposals in
 `gdp-calibration/proposals/` once reviewed (this section is completed when the research returns). Venezuela and
 Ecuador were sized to the gap after A.
+
+## G. Farms in Czechoslovakia, Hungary and Romania
+
+The open note of 2026-11-26 (no farms, plantations or ranches in five Eastern Bloc histories) is half closed: the 12b
+additions gave Yugoslavia 10 farm, 3 plantation and 3 ranch levels and Bulgaria 11 plantation and 4 ranch levels.
+Czechoslovakia (ratio 1.00 after L3), Hungary (1.00) and Romania (1.34, section C) still have none: their farming is
+all subsistence. Adding commercial farms there would move workers out of subsistence and raise GDP, and L3 would then
+scale their industry down to stay on target.
+
+Question G: research commercial farms for Czechoslovakia and Hungary (and Romania with C), or leave farming to the AI's
+first years?
