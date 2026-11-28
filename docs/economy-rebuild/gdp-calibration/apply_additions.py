@@ -12,8 +12,8 @@ from histlib import read, write, newline, state_block, region_block, blocks, bui
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = sys.argv[1]; DRY = '--dry' in sys.argv
-M = json.load(open(os.path.join(HERE, 'model.json')))
-TAGS = ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH']
+M = json.load(open(os.environ.get('GDP_MODEL', os.path.join(HERE, 'model.json'))))   # phase 12: the model of the history being edited
+TAGS = os.environ['ADD_TAGS'].split(',') if os.environ.get('ADD_TAGS') else ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH']   # phase 12b: the approved tags
 CITY = {'HND': {'STATE_WEST_BENGAL', 'STATE_BOMBAY', 'STATE_MADRAS', 'STATE_DELHI', 'STATE_PUNJAB', 'STATE_SINDH'},
         'THA': {'STATE_BANGKOK'}, 'SPA': {'STATE_NEW_CASTILE', 'STATE_CATALONIA'},
         'YUG': {'STATE_WESTERN_SERBIA', 'STATE_CROATIA'}, 'WAU': {'STATE_SENEGAL', 'STATE_IVORY_COAST'},
@@ -49,7 +49,7 @@ summary = collections.Counter(); problems = []
 for tag in TAGS:
     for r in rows(tag):
         key = f"{tag}|{r['state']}|{r['b']}"
-        if r['b'] == 'building_service_sectors' and r['state'] not in CITY[tag]:
+        if r['b'] == 'building_service_sectors' and r['state'] not in CITY[tag] and not os.environ.get('ADD_ALL_SERVICES'):   # phase 12b: option (b) adds them all
             summary[(tag, 'skipped services')] += r['n']; continue
         n = TRIM.get(key, r['n'])
         if n <= 0: summary[(tag, 'trimmed')] += r['n']; continue
