@@ -53,7 +53,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    populous incorporated state (and the second, for countries over 40M people). At most 25 queued government levels.
 
 5. (stage 2) `cwp_construction_workforce` state modifier (+1 construction sector max level per 400k people,
-   max 40), recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
+   max 40; per 150k, max 100 from `fix/ai-construction-workforce-cap`, after Japan's 12 large states sat at the
+   cap 1960-80 with a 1.2-4bn idle pool and 13M unemployed), recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
    `can_construct_building = building_construction_sector`.
 6. (stage 2) `wanted_construction_output`: an extra income/12500 term above 1M/week income, since
    vanilla's income term caps at 200 (1M/week), which every major power passes in 1946. USSR 1960
