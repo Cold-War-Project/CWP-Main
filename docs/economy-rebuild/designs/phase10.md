@@ -57,7 +57,7 @@ Carriers are chosen so the drift events (`events/cwp_ideology_drift_events.txt`,
 
 ### 2.2 Restrictions (FP 37.1)
 
-`law_command_economy` and `law_cooperative_ownership` gain `law_private_health_insurance` and `law_private_schools` in `disallowing_laws`; the two private laws mirror it. `law_religious_schools` `ai_enact_weight_modifier` +150 under `law_theocracy`; Private and No Schools −100 under it. No 1946 country or law package holds a now-forbidden pair (judge's scan); the generator re-checks and fails loudly if one appears.
+`law_command_economy` and `law_cooperative_ownership` gain `law_private_health_insurance` and `law_private_schools` in `disallowing_laws`; the two private laws mirror it. `law_religious_schools` `ai_enact_weight_modifier` +150 under `law_theocracy`; Private Schools −100 under it (No Schools has `ai_will_do = no`, so no weight). No 1946 country or law package holds a now-forbidden pair (judge's scan); the generator re-checks and fails loudly if one appears.
 
 ### 2.3 Devout weight
 
@@ -69,19 +69,19 @@ Carriers are chosen so the drift events (`events/cwp_ideology_drift_events.txt`,
 
 ### 2.5 Law change clamps funding (FP 40)
 
-`on_law_activated` (root = law, `owner` = country; the route phase 7e tested), only for the 14 service laws, only after the start (global variable set by `on_game_started`). For each state with an Urban Center: read the step (`var:cwp_econ_<svc>_step`), clamp it into the new law's range, `activate_production_method` at state scope. For a player: toast "Funding Changed by Law" and variable `cwp_econ_funding_reset_<svc>` for 90 days (alert).
+`on_law_activated` (root = law, `owner` = country; the route phase 7e tested), only for the 14 service laws, only after the start (global variable set by `on_game_started`). For each state with an Urban Center: read last month's stored step (`var:cwp_econ_<svc>_step`, the live PM if none; the engine may already have moved an invalid PM to the first method, V22), clamp it into the new law's range, `activate_production_method` at state scope. For a player: toast "Funding Changed by Law" and variable `cwp_econ_funding_reset_<svc>` for 90 days (alert).
 
 ### 2.6 Underfunding and approval (FP 37.3)
 
-Yearly, `on_yearly_pulse_country`, one loop over the country's incorporated states. Per service, the law's promise (parameter): Universal, Public Schools, Dedicated Police 1.0; Mixed, Militarized Police 0.75; Basic, Religious Schools, Local Police 0.5; Private and the "No" laws 0 (no check). Population share of states with effective funding below 0.75 × promise → points = floor(share / 0.25), at most 3; share at or above 0.9 × promise stored for item 12. Every interest group whose `law_stance` on the active law is approve or better: remove, then add `cwp_econ_underfunded_<svc>` (`interest_group_approval_add = -1` × points × `cwp_econ_param_pol_ai_mult` for AI countries, 1 by default). Rural Folk are skipped while Rural Neglect holds 3 or more.
+Yearly, `on_yearly_pulse_country`, one loop over the country's incorporated states. Per service, the law's promise (parameter): Universal, Public Schools, Dedicated Police 1.0; Mixed, Militarized Police 0.75; Basic, Religious Schools, Local Police 0.5; Private and the "No" laws 0 (no check). Population share of states where funding × coverage (reach left out after the review: a rural state at full funding was "underfunded"; Rural Neglect answers for reach) is below 0.75 × promise → points = floor(share / 0.25), at most 3; share at or above 0.9 × promise stored for item 12. Every interest group whose `law_stance` on the active law is approve or better: remove, then add `cwp_econ_underfunded_<svc>` (`interest_group_approval_add = -1` × points × `cwp_econ_param_pol_ai_mult` for AI countries, 1 by default). Rural Folk are skipped while Rural Neglect holds 3 or more.
 
 ### 2.7 Census
 
-Yearly per AI country: `CWP_P10_FUND;tag;health law;mean step;...;net income;scaled debt` and `CWP_P10_IG;tag;ig;points` lines. Debug event `cwp_econ_politics_debug.1` writes them for every country at once.
+Yearly per country: `CWP_P10_FUND;country;` then per service the population-weighted mean step (over states that have one), the underfunded and served shares, the points and the number of groups penalised. Built without the law, income and debt fields and without separate `CWP_P10_IG` lines (review: not reliably printable; the group count stands in). Debug event `cwp_econ_politics_debug.1` writes them for every country at once.
 
 ### 2.8 Providers (FP 39)
 
-`01_admin_strategies.txt`: `bg_public_services` weights (1.5 in placate_population and postwar_reconstruction, 1 elsewhere) [VERIFY that child groups inherit; fallback: the three child groups]. Yearly AI fallback per service, behind `cwp_econ_param_ai_provider_fallback` (1): the law lets the government build, not `in_default`, `net_total_income > 0`, government queue under 10 levels: the most populous incorporated state with coverage under 0.6, at least 250k people and `can_construct_building`: `start_building_construction`. One level per service per country per year.
+`01_admin_strategies.txt`: `bg_public_services` weights (1.5 in placate_population and postwar_reconstruction, 1 elsewhere) [VERIFY that child groups inherit; fallback: the three child groups]. Yearly AI fallback per service, behind `cwp_econ_param_ai_provider_fallback` (1): the law lets the government build, not `in_default`, `net_total_income > 0`, government queue under 10 levels: the most populous incorporated state with the service funded (step above 0), coverage under 0.6, at least 250k people and `can_construct_building`: `start_building_construction`. One level per service per country per year.
 
 ### 2.9 Emergency programmes (FP 40)
 
@@ -107,7 +107,7 @@ New `common/alert_types/cwp_econ_alert_types.txt` and `common/alert_groups/cwp_e
 
 ### 2.12 Universal Health Coverage (FP 40)
 
-A mission confirmed by a button (pattern 3; "universal health coverage" is the WHO term). Shown under Basic, Universal or Mixed health law. Conditions: Universal or Mixed in force; at least 75% of the people in states served to 90% of the law's promise; no state in Food Crisis. Button "Declare Universal Health Coverage" (`ai_chance` 50). Reward: ten years of +2 approval for the groups that back the law and lower mortality. Invalid (quietly) if the law falls to Private or none. No timeout.
+A mission confirmed by a button (pattern 3; "universal health coverage" is the WHO term). Shown under Basic, Universal or Mixed health law. Conditions: Universal or Mixed in force; at least 75% of the people in states served to 90% of the law's promise; no state in Food Crisis. Button "Declare Universal Health Coverage" (`ai_chance` 50). Reward: ten years of +2 approval for the groups that back the law and lower mortality. Invalid (quietly, `flags = { hidden invalid_outcome }`) if the law falls to Private or none; the entry can show again under a law that funds provision. No timeout.
 
 ### 2.13 Budget line, small items
 

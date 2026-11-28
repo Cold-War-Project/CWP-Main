@@ -93,7 +93,7 @@ Done 2026-11-26 (third session): No Drainage greyed out on Azerbaijan's Irrigati
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers; the effects read "We pay ... now; ... a week is added to Land Projects", not "loses $ -750000.00" | [SHOT] of the tooltip |
+| *(rerun)* Open Decisions and hover the Virgin Lands decision (V39) | "Launch the Great Plan for the Transformation of Nature" is listed too. Stage years, odds in % and cost as numbers; the effects read "We pay ... now; ... a week is added to Megaprojects" (Land Projects before phase 10), not "loses $ -750000.00" | [SHOT] of the tooltip |
 | `event cwp_agri_climate.91` four times (adds 1 °C of warming at the next yearly pass) | – | – |
 
 ### Step 7. April 1946 (V4)
@@ -133,7 +133,7 @@ Done 2026-11-26 (third session): the toast "Megaproject stage finished"; "Commit
 | Do | Pass looks like | Send |
 |---|---|---|
 | *(rerun)* At the end of stage 1 | Frontier Settlement modifiers on the campaign's steppe states | [TELL] |
-| *(rerun)* Hover "Commit the Next Stage" | Effects read "We pay 1.12M now; 21.6K a week is added to Land Projects" | [SHOT] of the tooltip |
+| *(rerun)* Hover "Commit the Next Stage" | Effects read "We pay 1.12M now; 21.6K a week is added to Megaprojects" (Land Projects before phase 10) | [SHOT] of the tooltip |
 | *(new)* Commit it, then `event cwp_agri_debug.3` | A `CWP_AGRI_UPKEEP_PROJECT` line for Virgin Lands near 21,635 (stage 2), and one for each other running megaproject | [LOG] |
 | *(new)* The USSR's population in the top bar now, and whether the USSR lost states since 1946 | The third session showed 217M in 1946 and 181M in early 1948: say whether states were lost or a country broke away | [TELL] |
 
@@ -172,7 +172,7 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 | As the USSR (`tag RUS`): the Health System law list | Private Health Insurance is greyed out, naming Command Economy | [SHOT] |
 | A state's Overview tab | Eight items in four rows (the eighth is Economic Stage, its tooltip with four sector shares); a row "Apply to all states" with three buttons; the Healthcare tooltip has a line "Allowed funding under this law: x% to y%" | [SHOT] of the box and two tooltips |
 | Press the Healthcare "Apply to all states" button in a state at a different step from another state | The other state's Urban Center now shows the same healthcare step | [SHOT] of both Urban Centers |
-| Enact a different health law by console (`effect activate_law = law_type:law_private_health_insurance` as the UK), then unpause a day (V49) | A toast "Healthcare Funding Changed by Law"; an alert "Funding changed by law" for 90 days; every Urban Center at 75% or lower | [SHOT] of the toast, the alert and one Urban Center |
+| Enact a different health law by console (`effect activate_law = law_type:law_private_health_insurance` as the UK), then unpause a day (V49) | A toast "Healthcare Funding Changed by Law"; an alert "Funding changed by law" for 90 days; every Urban Center that was above 75% is now at exactly 75% (the nearest allowed step), the others unchanged | [SHOT] of the toast, the alert and one Urban Center |
 | The top bar's alerts (V46) | "Public services short" grouped by state where coverage is under 75%; "Food Stress" and "Farmland at risk" where those apply | [SHOT] |
 | A farm with Irrigated water: hover High-Yielding Varieties (V48) | The method's tooltip warns that Rain-fed resets Cultivation to Traditional Varieties | [SHOT] or [TELL] not shown |
 | `event cwp_econ_politics_debug.1` | One `CWP_P10_FUND` line per country in debug.log; groups that back an underfunded law carry "Underfunded Healthcare" (or Education, Public Security) | [LOG]; [SHOT] of one group's modifier |

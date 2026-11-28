@@ -17,7 +17,7 @@ ITEMS = [  # (loc key, texture)
     ('CWP_AGRI_UI_FOOD', 'gfx/interface/icons/goods_icons/grain.dds'),   # cwp_agri hook (phase 7d): Food Security
     ('CWP_AGRI_UI_LAND', 'gfx/interface/icons/goods_icons/wood.dds'),   # cwp_agri hook (phase 7c): Land and Soil
     ('CWP_AGRI_UI_CLIMATE', 'gfx/interface/icons/goods_icons/coal.dds'),   # cwp_agri hook (phase 7f): Climate
-    ('CWP_ECON_UI_STAGE', 'gfx/interface/icons/building_icons/urban_center.dds'),   # phase 10 (gen_econ_politics.py): Economic Stage
+    ('CWP_ECON_UI_STAGE', 'gfx/interface/icons/goods_icons/services.dds'),   # phase 10 (gen_econ_politics.py): Economic Stage
 ]
 FUNDING_BUTTONS = [  # phase 10 (gen_econ_politics.py, gen_urban_center.py): Apply to all states, per service
     ('healthcare', 'gfx/interface/icons/goods_icons/healthcare.dds'),

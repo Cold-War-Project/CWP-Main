@@ -344,7 +344,7 @@ def main():
             lo, hi = gen_urban_center.SERVICES[svc][2][law]
             rng = f'Allowed funding under this law: #v {lo}%#! to #v {hi}%#!{NL}'   # phase 10 (FP 40)
             if not outs:
-                loc.append(f' CWP_ECON_UI_{U}_EFFECTS_{law.upper()}: "#title Effects under {LAW_NAMES[law]}#!{NL}None: this law funds no public provision."')
+                loc.append(f' CWP_ECON_UI_{U}_EFFECTS_{law.upper()}: "#title Effects under {LAW_NAMES[law]}#!{NL}{rng}None: this law funds no public provision."')
                 continue
             lines = rng + NL.join(f'• {UI_OUT[(svc, o)][0]}: #bold {sv(f"{svc}_now_{o}", UI_OUT[(svc, o)][1])}#! now{NL}'
                             f'   heading to {sv(f"{svc}_tgt_{o}", UI_OUT[(svc, o)][1])}, {sv(f"{svc}_chg_{o}", UI_OUT[(svc, o)][1])} a month' for o in outs)

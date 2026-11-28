@@ -68,12 +68,17 @@ def main():
     for svc, (g, icon, laws) in SERVICES.items():
         # phase 10 (FP 40): a law change moves a step the new law rules out to the nearest one it allows
         eff.append(f'\n# State scope (on_law_activated, from cwp_econ_politics): {svc} funding into the range of the owner\'s law\n'
-                   f'cwp_econ_clamp_{svc}_funding = {{\n')
+                   f'cwp_econ_clamp_{svc}_funding = {{\n'
+                   # the step stored by last month's pass: the engine may already have moved an invalid PM to the group's
+                   # first allowed one (V22) before this runs, so the live PM is not the step the player had (review)
+                   f'\tset_local_variable = {{ name = cwp_econ_clamp_step value = cwp_econ_{svc}_step }}\n'
+                   f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_{svc}_step }}\n'
+                   f'\t\tset_local_variable = {{ name = cwp_econ_clamp_step value = var:cwp_econ_{svc}_step }}\n\t}}\n')
         for law, (lo, hi) in laws.items():
             eff.append(f'\tif = {{\n\t\tlimit = {{ owner = {{ has_law_or_variant = law_type:{law} }} }}\n'
-                       f'\t\tif = {{\n\t\t\tlimit = {{ cwp_econ_{svc}_step < {lo / 100:g} }}\n'
+                       f'\t\tif = {{\n\t\t\tlimit = {{ local_var:cwp_econ_clamp_step < {lo / 100:g} }}\n'
                        f'\t\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{lo:03d} }}\n\t\t}}\n'
-                       f'\t\telse_if = {{\n\t\t\tlimit = {{ cwp_econ_{svc}_step > {hi / 100:g} }}\n'
+                       f'\t\telse_if = {{\n\t\t\tlimit = {{ local_var:cwp_econ_clamp_step > {hi / 100:g} }}\n'
                        f'\t\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{hi:03d} }}\n\t\t}}\n\t}}\n')
         eff.append('}\n')
         # phase 10 (FP 40) 'Apply to all states': this state's step for every Urban Center of the owner (a player button)

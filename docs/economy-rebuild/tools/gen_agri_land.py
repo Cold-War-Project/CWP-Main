@@ -832,8 +832,7 @@ cwp_agri_land_on_monthly_country = {
 		OR = {
 			any_scope_state = { has_variable = cwp_agri_proj_upkeep }
 			has_modifier = cwp_agri_project_upkeep
-''' + ''.join(chr(9) * 3 + 'has_modifier = ' + m + chr(10) for m, v in UPKEEP_LINES) + '''
-		}
+''' + ''.join(chr(9) * 3 + 'has_modifier = ' + m + chr(10) for m, v in UPKEEP_LINES) + '''		}
 	}
 	effect = { cwp_agri_projects_monthly = yes }
 }

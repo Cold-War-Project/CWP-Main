@@ -126,7 +126,7 @@ def patch_shared(mod, dry):
     rw(J('common/laws/00_health_system.txt'), lambda t: add_disallowed(t, 'law_private_health_insurance', PLANNED), dry, 'private health insurance')
     def edu(t):
         t = add_disallowed(t, 'law_private_schools', PLANNED)
-        for law, w in (('law_religious_schools', THEOCRACY_RELIGIOUS), ('law_private_schools', THEOCRACY_OTHERS), ('law_no_schools', THEOCRACY_OTHERS)):
+        for law, w in (('law_religious_schools', THEOCRACY_RELIGIOUS), ('law_private_schools', THEOCRACY_OTHERS)):   # law_no_schools: ai_will_do is always = no
             s, e = block(t, law); body = t[s:e]
             if TAG in body and 'law_theocracy' in body: continue
             a = block(body, 'ai_enact_weight_modifier', indent='\t')
@@ -259,10 +259,10 @@ def triggers():
         o.append(f'\n# state: where the AI fallback (and the emergency programme) builds {PROVIDER_NAME[svc]}\n'
                  f'cwp_econ_pol_provider_target_{svc} = {{\n\tis_incorporated = yes\n\tstate_population >= {P("ai_provider_min_pop")}\n'
                  f'\thas_variable = cwp_econ_{svc}_coverage\n\tvar:cwp_econ_{svc}_coverage < {P("ai_provider_coverage")}\n'
-                 f'\tcan_construct_building = {b}\n}}\n'
+                 f'\tcan_construct_building = {b}\n\tcwp_econ_{svc}_step > 0\t# a "No ..." law orders nothing: coverage reads 0 there\n}}\n'
                  f'\n# country: the {svc} law lets the government build {PROVIDER_NAME[svc]}\ncwp_econ_pol_gov_builds_{svc} = {{\n\tOR = {{\n'
                  + ''.join(f'\t\thas_law_or_variant = law_type:{l}\n' for l in GOV_LAWS[svc]) + '\t}\n}\n'
-                 f'\n# state: badly served (emergency programmes)\ncwp_econ_pol_badly_served_{svc} = {{\n\tis_incorporated = yes\n'
+                 f'\n# state: badly served (emergency programmes)\ncwp_econ_pol_badly_served_{svc} = {{\n\tis_incorporated = yes\n\tcwp_econ_{svc}_step > 0\n'
                  f'\thas_variable = cwp_econ_{svc}_coverage\n\tvar:cwp_econ_{svc}_coverage < {P("emergency_coverage")}\n}}\n'
                  f'\n# state: alert, a funded service short of providers\ncwp_econ_pol_short_{svc} = {{\n\thas_variable = cwp_econ_{svc}_coverage\n'
                  f'\tvar:cwp_econ_{svc}_coverage < {P("alert_coverage")}\n\tcwp_econ_{svc}_step > 0\n}}\n')
@@ -287,36 +287,43 @@ def effects():
              'cwp_econ_politics_yearly = {\n\tset_local_variable = { name = cwp_econ_pol_pop value = 0 }\n')
     for svc in SVC:
         o.append(f'\tset_local_variable = {{ name = cwp_econ_pol_short_{svc} value = 0 }}\n\tset_local_variable = {{ name = cwp_econ_pol_served_{svc} value = 0 }}\n'
-                 f'\tset_local_variable = {{ name = cwp_econ_pol_steps_{svc} value = 0 }}\n'
+                 f'\tset_local_variable = {{ name = cwp_econ_pol_steps_{svc} value = 0 }}\n\tset_local_variable = {{ name = cwp_econ_pol_pop_{svc} value = 0 }}\n'
+                 f'\tset_local_variable = {{ name = cwp_econ_pol_igs_{svc} value = 0 }}\n'
                  f'\tset_local_variable = {{ name = cwp_econ_pol_line_short_{svc} value = {{ value = cwp_econ_pol_promise_{svc} multiply = {P("pol_floor")} }} }}\n'
                  f'\tset_local_variable = {{ name = cwp_econ_pol_line_served_{svc} value = {{ value = cwp_econ_pol_promise_{svc} multiply = {P("pol_served")} }} }}\n')
     o.append('\tevery_scope_state = {\n\t\tlimit = { is_incorporated = yes }\n\t\tchange_local_variable = { name = cwp_econ_pol_pop add = state_population }\n')
     for svc in SVC:
-        o.append(f'\t\tif = {{\n\t\t\tlimit = {{ has_variable = cwp_econ_{svc}_effective }}\n'
-                 f'\t\t\tchange_local_variable = {{ name = cwp_econ_pol_steps_{svc} add = {{ value = state_population multiply = cwp_econ_{svc}_step }} }}\n'
-                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ var:cwp_econ_{svc}_effective < local_var:cwp_econ_pol_line_short_{svc} }}\n'
+        o.append(f'\t\tif = {{\n\t\t\tlimit = {{ has_variable = cwp_econ_{svc}_step has_variable = cwp_econ_{svc}_coverage }}\n'
+                 # funding x coverage: what the government orders and gets; reach (town per head) is left out, so a rural
+                 # state is not 'underfunded' at full funding (phase 10 review; Rural Neglect already answers for reach)
+                 f'\t\t\tset_local_variable = {{ name = cwp_econ_pol_fund value = {{ value = var:cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage }} }}\n'
+                 f'\t\t\tchange_local_variable = {{ name = cwp_econ_pol_pop_{svc} add = state_population }}\n'
+                 f'\t\t\tchange_local_variable = {{ name = cwp_econ_pol_steps_{svc} add = {{ value = state_population multiply = var:cwp_econ_{svc}_step }} }}\n'
+                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ local_var:cwp_econ_pol_fund < local_var:cwp_econ_pol_line_short_{svc} }}\n'
                  f'\t\t\t\tchange_local_variable = {{ name = cwp_econ_pol_short_{svc} add = state_population }}\n\t\t\t}}\n'
-                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ var:cwp_econ_{svc}_effective >= local_var:cwp_econ_pol_line_served_{svc} }}\n'
+                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ local_var:cwp_econ_pol_fund >= local_var:cwp_econ_pol_line_served_{svc} }}\n'
                  f'\t\t\t\tchange_local_variable = {{ name = cwp_econ_pol_served_{svc} add = state_population }}\n\t\t\t}}\n\t\t}}\n')
     o.append('\t}\n\tif = {\n\t\tlimit = { local_var:cwp_econ_pol_pop > 0 }\n')
     for svc in SVC:
         o.append(f'\t\tset_variable = {{ name = cwp_econ_pol_{svc}_short_share value = {{ value = local_var:cwp_econ_pol_short_{svc} divide = local_var:cwp_econ_pol_pop }} }}\n'
                  f'\t\tset_variable = {{ name = cwp_econ_pol_{svc}_served_share value = {{ value = local_var:cwp_econ_pol_served_{svc} divide = local_var:cwp_econ_pol_pop }} }}\n'
-                 f'\t\tset_variable = {{ name = cwp_econ_pol_{svc}_mean_step value = {{ value = local_var:cwp_econ_pol_steps_{svc} divide = local_var:cwp_econ_pol_pop }} }}\n'
+                 f'\t\tset_variable = {{ name = cwp_econ_pol_{svc}_mean_step value = {{ value = local_var:cwp_econ_pol_steps_{svc} divide = {{ value = local_var:cwp_econ_pol_pop_{svc} min = 1 }} }} }}\n'
                  f'\t\tset_variable = {{ name = cwp_econ_pol_{svc}_points value = {{\n\t\t\tvalue = var:cwp_econ_pol_{svc}_short_share\n'
                  f'\t\t\tdivide = {P("pol_share_per_point")}\n\t\t\tfloor = yes\n\t\t\tmax = {P("pol_points_max")}\n'
                  f'\t\t\tif = {{ limit = {{ cwp_econ_pol_promise_{svc} <= 0 }} value = 0 }}\n'
                  f'\t\t\tif = {{ limit = {{ is_ai = yes }} multiply = {P("pol_ai_mult")} }}\n\t\t}} }}\n')
-    o.append('\t}\n\tset_local_variable = { name = cwp_econ_pol_neglect value = cwp_econ_rural_neglect_points }\n\tevery_interest_group = {\n')
+    o.append('\t}\n\tset_local_variable = { name = cwp_econ_pol_neglect value = { value = cwp_econ_rural_neglect_points floor = yes } }\n\tevery_interest_group = {\n')
     for svc in SVC:
         o.append(f'\t\tremove_modifier = cwp_econ_underfunded_{svc}\n\t\tif = {{\n\t\t\tlimit = {{\n\t\t\t\troot = {{ has_variable = cwp_econ_pol_{svc}_points var:cwp_econ_pol_{svc}_points > 0 }}\n'
                  f'\t{law_backed(svc)}'
                  f'\t\t\t\tNOT = {{ AND = {{ is_interest_group_type = ig_rural_folk local_var:cwp_econ_pol_neglect >= {P("pol_rural_neglect_cap")} }} }}\n'
-                 f'\t\t\t}}\n\t\t\tadd_modifier = {{ name = cwp_econ_underfunded_{svc} multiplier = root.var:cwp_econ_pol_{svc}_points }}\n\t\t}}\n')
-    o.append('\t}\n\tcwp_econ_politics_census = yes\n}\n')
+                 f'\t\t\t}}\n\t\t\tadd_modifier = {{ name = cwp_econ_underfunded_{svc} multiplier = root.var:cwp_econ_pol_{svc}_points }}\n'
+                 f'\t\t\tchange_local_variable = {{ name = cwp_econ_pol_igs_{svc} add = 1 }}\n\t\t}}\n')
+    o.append('\t}\n' + ''.join(f'\tset_variable = {{ name = cwp_econ_pol_{svc}_igs value = local_var:cwp_econ_pol_igs_{svc} }}\n' for svc in SVC)
+             + '\tcwp_econ_politics_census = yes\n}\n')
     # census (Launches 22): mean step, underfunded and served shares, points per service
     fields = ';'.join(f'{svc}=step [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_mean_step\').GetValue|2] short [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_short_share\').GetValue|2] '
-                      f'served [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_served_share\').GetValue|2] points [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_points\').GetValue|0]' for svc in SVC)
+                      f'served [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_served_share\').GetValue|2] points [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_points\').GetValue|0] groups [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_igs\').GetValue|0]' for svc in SVC)
     o.append(f'\n# country: one debug.log line a year (V45: does the AI follow the funding gradient?)\ncwp_econ_politics_census = {{\n'
              f'\tif = {{\n\t\tlimit = {{ has_variable = cwp_econ_pol_healthcare_mean_step }}\n'
              f'\t\tdebug_log = "CWP_P10_FUND;[THIS.GetCountry.GetNameNoFormatting];{fields}"\n\t}}\n}}\n')
@@ -371,7 +378,7 @@ def decisions():
         o.append(f'\ncwp_econ_emergency_{svc}_decision = {{\n\tis_shown = {{\n\t\tcwp_econ_pol_gov_builds_{svc} = yes\n\t}}\n'
                  f'\tpossible = {{\n\t\tNOT = {{ has_variable = cwp_econ_emergency_{svc}_cooldown }}\n\t\tin_default = no\n'
                  f'\t\tcustom_tooltip = {{\n\t\t\ttext = cwp_econ_emergency_{svc}_need_tt\n'
-                 f'\t\t\tany_scope_state = {{ count >= {dict((n, v) for n, v, c in PARAMS)["emergency_min_states"]} cwp_econ_pol_badly_served_{svc} = yes }}\n\t\t}}\n\t}}\n'
+                 f'\t\t\tany_scope_state = {{ count >= {dict((n, v) for n, v, c in PARAMS)["emergency_min_states"]} cwp_econ_pol_badly_served_{svc} = yes }}\t# = {P("emergency_min_states")} (count takes a number)\n\t\t}}\n\t}}\n'
                  f'\twhen_taken = {{\n\t\tcustom_tooltip = {{ text = cwp_econ_emergency_{svc}_effect_tt cwp_econ_emergency_{svc} = yes }}\n\t}}\n'
                  '\tai_chance = {\n\t\tvalue = 5\n\t\tif = { limit = { has_strategy = ai_strategy_placate_population } add = 20 }\n\t}\n}\n')
     return ''.join(o)
@@ -441,16 +448,13 @@ je_cwp_econ_universal_health_coverage = {
 
 	outcome = {
 		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
 		conclusion_desc = je_cwp_econ_universal_health_coverage_complete_desc
 		color = "gold_positive"
 		trigger = { custom_tooltip = { text = je_cwp_econ_universal_health_coverage_complete_tt has_variable = cwp_econ_uhc_declared } }
 	}
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
+	outcome = {	# quiet: the entry comes back when a health law that funds provision does
+		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_econ_universal_health_coverage_dropped_desc
-		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
 				text = je_cwp_econ_universal_health_coverage_dropped_tt
@@ -469,7 +473,7 @@ je_cwp_econ_universal_health_coverage = {
 '''
 
 def alert_types():
-    o = [HEAD, '\n# Every valid block reads stored variables or modifiers, so the per-frame check is cheap.\n']
+    o = [HEAD, '\n# The valid blocks read stored variables, modifiers and the nine-branch step values; the megaproject check runs only\n# for countries with a megaproject journal entry.\n']
     short = ''.join(f'\t\t\tcwp_econ_pol_short_{svc} = yes\n' for svc in SVC)
     o.append(f'''
 cwp_econ_low_coverage_alert = {{
@@ -574,11 +578,11 @@ def loc():
     for svc in SVC:
         n, low = SVC_NAME[svc], SVC_LOWER[svc]
         L[f'cwp_econ_underfunded_{svc}'] = f'Underfunded {n}'
-        L[f'cwp_econ_underfunded_{svc}_desc'] = (f'This group backs our {low} law, but many of our people live in states where {low} gets less than three quarters of what that law promises.')
+        L[f'cwp_econ_underfunded_{svc}_desc'] = (f'This group backs our {low} law, but many of our people live in states where funding times coverage of {low} is below three quarters of what that law promises.')
         L[f'notification_cwp_econ_funding_reset_{svc}_name'] = f'{n} Funding Changed by Law'
         L[f'notification_cwp_econ_funding_reset_{svc}_desc'] = (f'The new law sets a different range for {low} funding. Urban Centers outside it now fund the nearest step the law allows.')
         L[f'cwp_econ_apply_{svc}_button_tt'] = (f'#header Apply to All States#!{NL}Fund {low} in every one of our states at this state\'s step: '
-                                                 f'#v [State.MakeScope.ScriptValue(\'cwp_econ_ui_{svc}_step\')|%0]#!.')
+                                                 f'#v [State.MakeScope.ScriptValue(\'cwp_econ_{svc}_step\')|%0]#!.')
     L['CWP_ECON_UI_FUNDING'] = 'Apply to all states'
     L['CWP_ECON_UI_FUNDING_TT'] = (f'#header Apply to All States#!{NL}Each button sets that service\'s funding in every one of our states to the step this state has. '
                                    'Funding stays within what the law allows.')
@@ -635,7 +639,7 @@ def loc():
     L['cwp_econ_uhc_declare_button'] = 'Declare Universal Health Coverage'
     L['cwp_econ_uhc_declare_button_desc'] = 'Proclaim that health care now reaches nearly all of our people.'
     L['cwp_econ_uhc_law_tt'] = 'Public Health Insurance or Mixed Healthcare is in force'
-    L['cwp_econ_uhc_served_tt'] = ('At least 75% of our people live in states where healthcare gets nine tenths of what the law promises '
+    L['cwp_econ_uhc_served_tt'] = ('At least 75% of our people live in states where healthcare funding times coverage is nine tenths of what the law promises '
                                    '(counted on 1 January)')
     L['cwp_econ_uhc_food_tt'] = 'No state is in Food Crisis or Famine'
     L['je_cwp_econ_universal_health_coverage'] = 'Universal Health Coverage'

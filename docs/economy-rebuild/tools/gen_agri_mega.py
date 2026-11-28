@@ -948,7 +948,7 @@ cwp_agri_mega_qattara_nuclear_weekly_preview = {{
         f'\t\t\tdebug_log = "CWP_AGRI_MEGA;[THIS.GetCountry.GetNameNoFormatting];{parts}"\n'
         # the weekly Land Projects expense split into megaprojects and state land projects (launch 2026-11-26:
         # 26,025.6 a week shown, about 22,180 expected from one Plow the Steppe and Virgin Lands stage 1)
-        "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];total=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
+        "\t\t\tdebug_log = \"CWP_AGRI_UPKEEP;[THIS.GetCountry.GetNameNoFormatting];land_line=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_project_upkeep')|1]"
         ";mega=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_mega_country_upkeep')|1]"
         # state land projects running, the player's and any the AI started before the player tagged in (review)
         ";land_projects=[THIS.GetCountry.MakeScope.ScriptValue('cwp_agri_country_projects_running')|0]\"\n"
