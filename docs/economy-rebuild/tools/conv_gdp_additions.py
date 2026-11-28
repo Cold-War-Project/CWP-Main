@@ -71,6 +71,14 @@ def run(work, mod):
         return r.stdout.strip()
     sh(['model.py', pm_dir])
     print(f'  tags {",".join(tags)}; service_sectors: {"every proposed row (b)" if all_services else "major-city states only (a)"}')
+    if 'WAU' in tags:
+        # user 2026-11-28 (question 4): Dakar's economy, given to the Gambia in the history, moves to French West Africa first
+        # (gdp-calibration/fix_ownership.py, as the offline copy did); the West African proposal's Senegal bank and oil-mill
+        # rows, which would duplicate what moves, are trimmed to 0 in gdp-calibration/additions_trim.json
+        tmp = os.path.join(HERE, 'out', 'before_dakar')
+        if os.path.exists(tmp): shutil.rmtree(tmp)
+        shutil.copytree(hist, tmp)
+        print('  ' + sh(['fix_ownership.py', tmp, hist]).replace('\n', '\n  '))
     def total():
         return sum(int(x) for f in os.listdir(hist) for x in re.findall(r'\blevels?\s*=\s*(\d+)', open(os.path.join(hist, f), encoding='utf-8-sig').read()))
     before = total()
