@@ -17,6 +17,9 @@ import os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
+# user 2026-11-28 (Q11, option a): the planner values output at the prices the game settled at in the second observer
+# run, a year in (tools/extract_prices.py; [default] the January 1947 snapshot); a frozen input, replaced only by a new run
+PRICES = os.path.join(HERE, 'data', 'calibration', 'prices_1947_run2.json')
 
 def sh(args, env=None):
     r = subprocess.run([sys.executable] + args, cwd=GDP, env=env, capture_output=True, text=True)
@@ -27,7 +30,8 @@ def sh(args, env=None):
 def run(work, mod):
     hist = os.path.join(work, 'common', 'history', 'buildings')
     model = os.path.join(HERE, 'out', 'model_gdp_levels.json'); plan = os.path.join(HERE, 'out', 'plan_levels.csv')
-    env = dict(os.environ, HISTORY_DIR=hist, MODEL_OUT=model, GDP_MODEL=model, PLAN_CSV=plan)
+    env = dict(os.environ, HISTORY_DIR=hist, MODEL_OUT=model, GDP_MODEL=model, PLAN_CSV=plan,
+               PLAN_PRICES=PRICES)   # Q11 (a): plan at the prices of an observer run, not base prices
     # phase 12b: countries given researched additions are not scaled up afterwards unless the approval says "l3_up": true
     import conv_gdp_additions
     tags, _ = conv_gdp_additions.approved()

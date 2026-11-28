@@ -44,16 +44,40 @@ for key, pop in M['state_pops'].items():
         unmapped.append(key); continue
     target[t] += pop * gdppc(m['entity'])
 
+# ---- prices (phase 12, user 2026-11-28, Q11 option a): the prices the game settled at in an observer run, from
+# PLAN_PRICES (tools/extract_prices.py: four capitals' markets, the median of the four for every other country);
+# without it, base prices. The second run found grain at the floor in most large markets, so base prices overvalued
+# food economies (V52)
+_PF = os.environ.get('PLAN_PRICES')
+_P = json.load(open(_PF, encoding='utf-8')) if _PF else None
+_WORLD = {g: _P['world'].get(g, BASE[g]) for g in BASE} if _P else BASE
+_MKT = {t: {g: p.get(g, _WORLD[g]) for g in BASE} for t, p in _P['markets'].items()} if _P else {}
+def prices(tag):
+    return _MKT.get(tag, _WORLD)
+
 # ---- model per tag as a function of m
-SUBS_VA = 52 * sum(x * BASE[g] for g, x in SUBS.items())   # per subsistence worker per year
+SUBS_VA = 52 * sum(x * BASE[g] for g, x in SUBS.items())   # per subsistence worker per year, at base prices (other tools)
+_SUBS_VA = {}
+def subs_va(tag):
+    """per subsistence worker per year, at the tag's prices"""
+    p = prices(tag)
+    if id(p) not in _SUBS_VA: _SUBS_VA[id(p)] = 52 * sum(x * p[g] for g, x in SUBS.items())
+    return _SUBS_VA[id(p)]
 rows_by = collections.defaultdict(list)
 for r in M['rows']:
     rows_by[r['tag']].append(r)
 
+_VA = {}
 def entry_va(r):
-    if r['root'] in NO_OUTPUT_GROUPS and not r['out']:
-        return 0.0
-    return 52 * (sum(x * BASE[g] for g, x in r['out'].items()) - sum(x * BASE[g] for g, x in r['inp'].items())) / r['lv']
+    """value added per level, at the row's owner's prices (cached: the grid search calls it often)"""
+    k = id(r)
+    if k not in _VA:
+        if r['root'] in NO_OUTPUT_GROUPS and not r['out']:
+            _VA[k] = 0.0
+        else:
+            p = prices(r['tag'])
+            _VA[k] = 52 * (sum(x * p[g] for g, x in r['out'].items()) - sum(x * p[g] for g, x in r['inp'].items())) / r['lv']
+    return _VA[k]
 
 def scaled_levels(r, m):
     if r['group'] in FIXED: return r['lv']
@@ -70,7 +94,7 @@ def model(tag, m):
         va += L * entry_va(r)
         jobs += L * sum(r['emp'].values()) / r['lv']
     f = min(1.0, wf / jobs) if jobs else 1.0
-    return va * f + SUBS_VA * max(0.0, wf - jobs), jobs, wf
+    return va * f + subs_va(tag) * max(0.0, wf - jobs), jobs, wf
 
 def required_m(tag, goal):
     lo, hi = 0.01, 50.0
