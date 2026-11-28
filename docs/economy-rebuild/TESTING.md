@@ -207,6 +207,15 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
+### Step 16. Phase 12c: the calibration instrument (an observer game, 1946 to 1955 or longer)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Start a 1946 game in observer mode (no country played) and let it run at full speed to at least 1 January 1956; to 1966 if time allows | The run keeps going. The 1 January pulses stall for a moment at most; say if one takes several seconds | [TELL] the end date reached, and roughly how long a year took |
+| *(optional, a played game)* Console `event cwp_cal.1`, then `event cwp_cal.2` | debug.log gains a `CWP_CAL;MARK;...;switched on` line, then a block of `CWP_CAL;COUNTRY;...`, `GOODS`, `STATE` and `WORLD` lines | [TELL] whether the lines appeared |
+
+Then quit and send the logs: **[LOG] debug.log and every numbered copy (debug.1.log to debug.5.log: a ten-year run rotates them), error.log and error.1.log to error.5.log.** If the rotations have already dropped the earliest debug lines (look for `CWP_CAL;MARK;0;` near the top of the oldest), say so: the start snapshot is the one V52 needs, and a second run stopped in 1947 would give it.
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
