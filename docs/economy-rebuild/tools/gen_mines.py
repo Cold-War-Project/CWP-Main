@@ -353,6 +353,11 @@ def write_keep_eol(path, text):
     """write text with the file's existing line endings (CRLF if the current file uses them)"""
     crlf = os.path.exists(path) and b'\r\n' in open(path, 'rb').read(4096)
     data = text.replace('\r\n', '\n')
+    if os.sep + 'production_methods' + os.sep in os.path.normpath(path):
+        # phase 12 (G1): blocks copied from a pristine commit carry the old prices in their balance comments; reprice them
+        # the same way tools/reprice.py does, so a rerun of gen_agri or gen_mines cannot bring the old numbers back
+        import reprice
+        data = '\n'.join(reprice.redo(l)[0] if '# balance:' in l else l for l in data.split('\n'))
     if crlf: data = data.replace('\n', '\r\n')
     os.makedirs(os.path.dirname(path), exist_ok=True)   # a new folder (phase 7g: common/game_rules)
     open(path, 'w', encoding='utf-8', newline='').write(data)

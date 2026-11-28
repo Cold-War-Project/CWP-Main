@@ -120,7 +120,8 @@ def main():
         if r['ps'] or r['ds']:
             # the 'per worker removed' figure is kept as written by rebalance (no single formula behind it): say it
             # predates the service inputs (review 2026-11-26)
-            new = re.sub(r'(weekly productivity per worker removed -?[\d.]+)(?! \(before services\))', r'\1 (before services)', new, count=1)
+            # (?![\d.]) stops the number backtracking to a shorter match before an existing tag (phase 12: a doubled tag)
+            new = re.sub(r'(weekly productivity per worker removed -?[\d.]+)(?![\d.])(?! \(before services\))', r'\1 (before services)', new, count=1)
         ps_tot += r['ps']; ds_tot += r['ds']; old_tot += sum(r['old'].values())
         out.append(t[pos:r['a']]); out.append(new); pos = r['b']
     out.append(t[pos:])
