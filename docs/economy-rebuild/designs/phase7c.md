@@ -158,7 +158,7 @@ Marks: [FP §], [spec §], [default], [GAME], [VERIFY].
 - `pm_agroforestry` "Agroforestry", added as a new row of `SECONDARY_NEW`, on all five farms:
   - unlocked from Improved Varieties up (the `'improved'` rule; the 7b review found that fixed outputs on Traditional farms beat the main crop);
   - tech `no_tillage_agriculture`;
-  - `unscaled goods_output_grain_mult = -0.15`; wood 3, workforce-scaled (about the grain it takes at Improved: 20 × 0.15 = 3 grain, and grain and wood both cost 20);
+  - `unscaled goods_output_grain_mult = -0.15`; wood 3, workforce-scaled (about the grain it takes at Improved: 20 × 0.15 = 3 grain, and grain and wood both cost 20; grain 22 since phase 12 G1);
   - no jobs; icon `PMI + 'simple_forestry.dds'` (vanilla).
   - Text: "Rows of trees among the fields shelter the soil and give timber and fuel."
 - New table `SOIL_SECONDARY = {'pm_agroforestry': +0.5}`. The soil pass adds this to the cultivation drift.

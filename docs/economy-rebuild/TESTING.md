@@ -199,8 +199,9 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| Start as any country, unpause for one week, pause. Open the GDP of the USA, Britain, India (`HND`), Mexico and Brazil (diplomacy or the country panel; the yearly figure) (V52) | About USA 910M, Britain 324M, India 222M, Mexico 62M, Brazil 77M (the model's figures at base prices); within about 20% each is a pass | [TELL] the five figures; [SHOT] of one GDP tooltip |
-| The Soviet Union (`tag RUS`): Buildings tab of Moscow and the Urals | Factories at about half their former levels (calibration); farms unchanged | [SHOT] |
+| Start as any country, unpause for one week, pause. Open the GDP of the USA, Britain, India (`HND`), Mexico and Brazil (diplomacy or the country panel; the yearly figure) (V52) | About USA 910M, Britain 324M, India 222M, Mexico 70M, Brazil 77M (and USSR 414M, Japan 175M: the model's figures at base prices); within about 20% each is a pass | [TELL] the five figures; [SHOT] of one GDP tooltip |
+| The Soviet Union (`tag RUS`): Buildings tab of Moscow and the Urals | Factories at about 40% of their former levels (calibration); farms and mines unchanged | [SHOT] |
+| Moscow and Mexico City: the Urban Center's level and the Healthcare item (coverage) | Urban Centers smaller than before phase 12; hospitals now over-supplied for them (coverage near or above 100%): expected, re-sized in 12c | [SHOT] of both items |
 | A grain market's price after a month | Grain not in a deep glut from the doubled subsistence output | [TELL] the price against base 22 |
 | *(observer, 1946 to 1955)* | No scaled economy collapses (debt, mass unemployment); GDP ranking plausible (USA, USSR, Britain at the top) | [TELL]; [LOG] |
 
