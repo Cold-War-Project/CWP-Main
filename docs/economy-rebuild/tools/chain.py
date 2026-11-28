@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FOLDERS = ['common/history/buildings', 'map_data/state_regions']
 
-import conv_gdp_additions, conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri, conv_agri_water, conv_agri_org, conv_construction, conv_gdp_levels, conv_gdp_removals
+import conv_gdp_additions, conv_mines, conv_urban_center, gen_providers, conv_offices, conv_tourism_traits, conv_agri, conv_agri_water, conv_agri_org, conv_construction, conv_gdp_levels, conv_gdp_removals, conv_gdp_cuts
 STEPS = [
     ('gdp_additions', conv_gdp_additions.run),   # phase 12b: researched 1946 additions (approved tags only), on the pristine names; first
     ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
@@ -27,7 +27,8 @@ STEPS = [
     ('construction', conv_construction.run),   # phase 12b round 3 A: construction inputs at most 3% of other value added
     ('gdp_levels', conv_gdp_levels.run),   # phase 12 (L3): 1946 building levels per country towards Maddison 1946 GDP
     ('construction_after', conv_construction.run_after),   # round 3 A again: L3 lowered the other value added of the countries it cut
-    ('gdp_removals', conv_gdp_removals.run),   # phase 12b round 3 B: approved single-entry removals in the too-rich countries; last
+    ('gdp_removals', conv_gdp_removals.run),   # phase 12b round 3 B: approved single-entry removals in the too-rich countries
+    ('gdp_cuts', conv_gdp_cuts.run),   # phase 12b round 3 H: researched cuts of multi-level entries (approved tags only); last
 ]
 
 def export(mod, commit, dest):
