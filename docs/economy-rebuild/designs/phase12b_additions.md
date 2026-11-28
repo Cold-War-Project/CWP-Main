@@ -79,7 +79,11 @@ The offline copy moved Dakar's economy first: 13 Gambian (`GAM`) entries in STAT
 
 Write `gdp-calibration/additions_approved.json` as `{"tags": ["HND", ...], "all_services": true, "l3_up": false}` (`all_services: false` for (a)), run `python docs/economy-rebuild/tools/chain.py --mod . --pristine 3316f3766`, commit the history with the printed totals.
 
-## 9. Second round: eight researched proposals, for approval
+## 9. Second round: eight researched proposals
+
+**Applied 2026-11-28** on the user's answers: all eight; commerce accepted as researched; Malaysia's rubber left to commerce; Bulgaria with 1 level of Madan and Rudozem lead-zinc (`building_copper_mine`, Northern Thrace) and without the cement row; West Papua's 1946 population fixed from 5.40 M to 0.70 M (`common/history/pops/12_indonesia.txt`: 650,000 Melanesian, 50,000 Moluccan [default split]) and its small proposal kept. Result after the chain: Iran 0.92, Vietnam 0.93, Afghanistan 0.92, Nepal 0.82, Bulgaria 0.87, Malaysia 1.01, Buganda 1.01; the first six 0.82 to 0.99; **West Papua now 1.94 too rich** even at the L3 floor (its existing buildings, flagged as unhistorical by its researcher, exceed the lower target); benchmark error x1.54, 76% within x1.5; history levels 75,000 -> 77,188.
+
+As proposed (before the answers):
 
 Researched 2026-11-28 by four sub-agents from `gdp-calibration/proposals/BRIEF_12b.md` and fresh data packs; reviewed independently (all eight sound, none needing rework; owner and wording fixes made, listed in a "Review notes" section at the end of each proposal). **Not applied.** Model, with option (b) and L3 not scaling them up:
 

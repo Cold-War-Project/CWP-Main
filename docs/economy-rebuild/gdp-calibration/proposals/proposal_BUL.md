@@ -7,8 +7,8 @@ Method in one paragraph: Bulgaria in 1946 was a peasant country with a small, li
 ## 1. Summary
 
 - Gap to close: **5,864,614** game money a year.
-- Net gain proposed: **4,124,252** (**70.3% of the gap**; short of the 90-110% window on purpose, see below).
-- Levels added: 62; jobs added: 566,000. No state uses more than 19% of its spare workforce; no cap or arable limit is exceeded.
+- Net gain proposed: **4,034,805** (**68.8% of the gap**; short of the 90-110% window on purpose, see below).
+- Levels added: 61; jobs added: 567,000. No state uses more than 19% of its spare workforce; no cap or arable limit is exceeded.
 
 | building | levels | net gain | share of proposal |
 |---|---|---|---|
@@ -17,13 +17,13 @@ Method in one paragraph: Bulgaria in 1946 was a peasant country with a small, li
 | `building_vineyard` | 5 | 467,690 | 11.3% |
 | `building_banks` | 2 | 207,876 | 5.0% |
 | `building_logging_camp` | 4 | 186,952 | 4.5% |
-| `building_cement_plants` | 2 | 117,508 | 2.8% |
+| `building_copper_mine` | 1 | 28,061 | 0.7% |
 | `building_fishing_wharf` | 3 | 109,014 | 2.6% |
 | `building_railway` | 4 | 103,876 | 2.5% |
 | `building_livestock_ranch` | 4 | 99,692 | 2.4% |
 | `building_cotton_plantation` | 2 | 62,276 | 1.5% |
 | `building_beverage_industries` | 2 | 36,276 | 0.9% |
-| **total** | **62** | **4,124,252** | **70.3% of the gap** |
+| **total** | **61** | **4,034,805** | **68.8% of the gap** |
 
 Largest sectors: town commerce and transport (Sofia, Plovdiv, Varna, Ruse, Burgas and the market towns; half of the gain), oriental tobacco in Thrace and the Rhodopes, wine, banking in Sofia, forestry in the Rhodopes and the Balkan range.
 
@@ -55,7 +55,6 @@ Largest sectors: town commerce and transport (Sofia, Plovdiv, Varna, Ruse, Burga
 | STATE_BULGARIA | `building_livestock_ranch` | 2 | pm_butchering_tools pm_simple_ranch_no pm_standard_fences pm_unrefrigerated | manor house | 49,846 | Commercial livestock, dairy and poultry for Sofia and export (butter and meat named among large-scale products) | low | B1, GK |
 | STATE_BULGARIA | `building_logging_camp` | 2 | pm_manual_operations pm_axes_and_saws pm_manual_transportation_misc | country | 93,476 | Forests of the Balkan range (Stara Planina) and Rila, with sawmills | medium | GK |
 | STATE_BULGARIA | `building_fishing_wharf` | 1 | pm_simple_fishing pm_traditional_packaging_fishing | financial district | 36,338 | Black Sea fishing at Varna and Danube fishing | low | GK |
-| STATE_BULGARIA | `building_cement_plants` | 2 | pm_wet_process_kilns pm_no_automation | financial district | 117,508 | Cement works of north-western Bulgaria and the Sofia basin (names and output not checked) | low | GK |
 | STATE_BULGARIA | `building_beverage_industries` | 1 | pm_traditional_distillation_liquor pm_no_automation | financial district | 18,138 | Breweries (Shumensko, Shumen; Ariana, Sofia) and distilleries | medium | GK |
 | STATE_BULGARIA | `building_banks` | 2 (merge: 1 -> 3) | pm_traditional_financial_services | country | 207,876 | Sofia banking: Bulgarian National Bank, Bulgarian Agricultural and Cooperative Bank, the popular (cooperative) banks and the private commercial banks, nationalised in December 1947 | medium | B2, GK |
 | STATE_BULGARIA | `building_railway` | 2 (merge: 1 -> 3) | pm_steam_trains pm_basic_rolling_stock | country | 51,938 | BDZ: Sofia junction, Sofia-Gorna Oryahovitsa-Varna and Ruse lines, Pernik coal lines, state-owned | medium | B2, GK |
@@ -89,6 +88,7 @@ Jobs: tobacco, vineyard, cotton, logging, fishing, beverage, banks and service l
 | state | arable_land | allowed (arable_resources) used here | farm/plantation/ranch/logging levels already there (all owners) | adding | after | ok |
 |---|---|---|---|---|---|---|
 | STATE_NORTHERN_THRACE | 198 | tobacco, vineyard, cotton, livestock, logging (all listed) | 0 | 18 | 18 | yes |
+| STATE_NORTHERN_THRACE | `building_copper_mine` | 1 | pm_manual_resource_extraction_copper pm_standard_process pm_manual_transportation_mines | financial district | 28,061 | Madan and Rudozem lead-zinc mines in the Rhodopes, worked in the 1940s (Gorubso founded 1945 or 1950, disputed); the copper mine converts to the non-ferrous group (added by the lead, 2026-11-28; state cap 15, none there) | low | review |
 | STATE_BULGARIA | 171 | vineyard, livestock, logging (all listed; tobacco is not, so no tobacco here) | 0 | 6 | 6 | yes |
 | STATE_DOBRUDJA | 48 | none added | 0 | 0 | 0 | yes |
 
@@ -131,3 +131,4 @@ An independent review found this proposal sound with fixes. Changes made after i
 - [B6] Économie rurale 68 (1966), table of Bulgarian national income 1939-1960 at 1957 prices (industry 15%, agriculture 65% in 1939), search excerpt only: https://ageconsearch.umn.edu/record/350479/files/ecoru_0013-0559_1966_num_68_1_1935.pdf
 - [B7] Wikipedia, "Plovdiv tobacco workers' strike" (tobacco industry nationalised in 1947), search excerpt: https://en.wikipedia.org/wiki/Plovdiv_tobacco_workers%27_strike
 - GK: general historical knowledge, not checked against a source in this session.
+- **Lead's decision (2026-11-28)**: Madan and Rudozem added as 1 level of `building_copper_mine` in STATE_NORTHERN_THRACE (+28,061); the cement row dropped (-117,508: no works named). New total 4,034,805, 68.8% of the gap; 61 levels, 567,000 jobs. In the gain-by-building table the mine replaces cement; the other shares are of the earlier total.
