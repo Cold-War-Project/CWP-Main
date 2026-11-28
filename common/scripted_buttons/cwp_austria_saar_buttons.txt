@@ -1,5 +1,80 @@
 ﻿# Cold War Project: buttons for the Austrian State Treaty and the Saar.
 # Journal entries: common/journal_entries/cwp_austria_saar.txt
+# Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md); consent is free.
+
+# Stage: reconstruction begun. Ticks once for Austria; nothing is gated on it.
+cwp_at_stage_recovery_begun_button = {
+	name = "cwp_at_stage_recovery_begun_button"
+	desc = "cwp_at_stage_recovery_begun_button_desc"
+	autocomplete = yes
+
+	visible = {
+		c:AUS ?= this
+	}
+
+	selected = {
+		has_variable = cwp_at_stage_recovery_begun
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_at_stage_recovery_begun }
+		}
+		custom_tooltip = {
+			text = cwp_at_recovery_begun_tt
+			cwp_recovery_begun = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_at_stage_recovery_begun
+		add_modifier = {
+			name = cwp_at_recovery_begun
+			months = 60
+		}
+	}
+}
+
+# Stage: reconstruction complete. Ticks once for Austria; nothing is gated on it.
+cwp_at_stage_recovery_complete_button = {
+	name = "cwp_at_stage_recovery_complete_button"
+	desc = "cwp_at_stage_recovery_complete_button_desc"
+	autocomplete = yes
+
+	visible = {
+		c:AUS ?= this
+	}
+
+	selected = {
+		has_variable = cwp_at_stage_recovery_complete
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_at_stage_recovery_complete }
+		}
+		custom_tooltip = {
+			text = cwp_at_recovery_complete_tt
+			cwp_recovery_complete = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_at_stage_recovery_complete
+		add_modifier = {
+			name = cwp_at_recovery_complete
+			months = 60
+		}
+	}
+}
 
 # Austria: promise permanent neutrality in return for a State Treaty
 cwp_at_neutrality_button = {
@@ -12,11 +87,22 @@ cwp_at_neutrality_button = {
 	}
 
 	possible = {
-		always = yes
+		custom_tooltip = {
+			text = cwp_at_occupied_tt
+			exists = c:RUS
+			is_subject_of = c:RUS
+		}
 	}
 
+	# The AI path in je_cwp_austrian_state_treaty's monthly pulse repeats this effect
 	effect = {
-		set_global_variable = cwp_at_neutrality_pledged
+		add_modifier = {
+			name = cwp_at_neutrality_pledge
+			months = 12
+		}
+		c:RUS = { change_relations = { country = root value = 20 } }
+		custom_tooltip = cwp_at_neutrality_je_tt
+		hidden_effect = { set_global_variable = cwp_at_neutrality_pledged }
 	}
 
 	ai_chance = {
@@ -42,7 +128,11 @@ cwp_at_consent_button = {
 	}
 
 	possible = {
-		always = yes
+		custom_tooltip = {
+			text = cwp_at_occupied_tt
+			exists = c:RUS
+			c:AUS ?= { is_subject_of = c:RUS }
+		}
 	}
 
 	effect = {
@@ -106,6 +196,7 @@ cwp_at_usia_button = {
 				name = cwp_at_usia_loss
 				days = short_modifier_time
 			}
+			change_relations = { country = root value = -10 }
 		}
 	}
 
@@ -137,8 +228,19 @@ cwp_saar_statute_button = {
 	}
 
 	effect = {
-		set_variable = cwp_saar_agreed
+		add_modifier = {
+			name = cwp_saar_statute_diplomacy
+			months = 12
+		}
+		if = {
+			limit = { c:FRA ?= this }
+			c:GER = { change_relations = { country = root value = 20 } }
+		}
+		else = {
+			c:FRA = { change_relations = { country = root value = 20 } }
+		}
 		custom_tooltip = cwp_saar_statute_button_tt
+		hidden_effect = { set_variable = cwp_saar_agreed }
 	}
 
 	# The Paris Agreements (1954) paired Bonn's sovereignty with a Saar statute put to a vote.
@@ -176,8 +278,24 @@ cwp_at_buy_back_button = {
 		}
 	}
 
+	# The AI path in je_cwp_austrian_state_treaty's monthly pulse repeats this effect
+	# The price is paid in kind (oil and goods to the USSR, as in 1955): cwp_at_reparation_deliveries.
 	effect = {
-		cwp_at_buy_back_assets = yes
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_at_reparation_deliveries
+				days = long_modifier_time
+			}
+		}
+		every_scope_state = {
+			limit = { state_region = s:STATE_AUSTRIA }
+			add_modifier = {
+				name = cwp_at_assets_returned
+				months = 24
+			}
+		}
+		custom_tooltip = cwp_at_buy_back_je_tt
+		hidden_effect = { cwp_at_buy_back_assets = yes }
 	}
 
 	ai_chance = {

@@ -1,6 +1,81 @@
 ﻿# Cold War Project: buttons for the German question, chapter 1 (occupation and division).
 # Journal entry: common/journal_entries/cwp_german_question.txt
 # root = the country pressing the button; scope:journal_entry is the German question.
+# Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+# Stage: reconstruction begun. Ticks once per German state; nothing is gated on it.
+cwp_gq_stage_recovery_begun_button = {
+	name = "cwp_gq_stage_recovery_begun_button"
+	desc = "cwp_gq_stage_recovery_begun_button_desc"
+	autocomplete = yes
+
+	visible = {
+		cwp_gq_is_german_party = yes
+	}
+
+	selected = {
+		has_variable = cwp_gq_stage_recovery_begun
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_gq_stage_recovery_begun }
+		}
+		custom_tooltip = {
+			text = cwp_gq_recovery_begun_tt
+			cwp_recovery_begun = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_gq_stage_recovery_begun
+		add_modifier = {
+			name = cwp_gq_recovery_begun
+			months = 60
+		}
+	}
+}
+
+# Stage: reconstruction complete. Ticks once per German state; nothing is gated on it.
+cwp_gq_stage_recovery_complete_button = {
+	name = "cwp_gq_stage_recovery_complete_button"
+	desc = "cwp_gq_stage_recovery_complete_button_desc"
+	autocomplete = yes
+
+	visible = {
+		cwp_gq_is_german_party = yes
+	}
+
+	selected = {
+		has_variable = cwp_gq_stage_recovery_complete
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_gq_stage_recovery_complete }
+		}
+		custom_tooltip = {
+			text = cwp_gq_recovery_complete_tt
+			cwp_recovery_complete = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_gq_stage_recovery_complete
+		add_modifier = {
+			name = cwp_gq_recovery_complete
+			months = 60
+		}
+	}
+}
 
 # USA and Britain: agree to merge the American and British zones (both must agree)
 cwp_gq_merge_zones_button = {
@@ -29,8 +104,12 @@ cwp_gq_merge_zones_button = {
 	}
 
 	effect = {
-		set_variable = cwp_gq_agreed_bizone
+		add_modifier = {
+			name = cwp_gq_merge_zones
+			months = 12
+		}
 		custom_tooltip = cwp_gq_merge_zones_button_tt
+		hidden_effect = { set_variable = cwp_gq_agreed_bizone }
 	}
 
 	ai_chance = {
@@ -63,10 +142,14 @@ cwp_gq_join_trizone_button = {
 	}
 
 	effect = {
-		remove_global_variable = cwp_gq_french_reservations
+		hidden_effect = { remove_global_variable = cwp_gq_french_reservations }
 		if = {
 			limit = { has_modifier = cwp_gq_french_reservations }
 			remove_modifier = cwp_gq_french_reservations
+		}
+		add_modifier = {
+			name = cwp_gq_trizone_joined
+			months = 12
 		}
 		custom_tooltip = cwp_gq_join_trizone_button_tt
 		hidden_effect = { set_global_variable = cwp_gq_trizone }
@@ -114,16 +197,23 @@ cwp_gq_marshall_aid_button = {
 
 	effect = {
 		add_modifier = {
-			name = cwp_gq_marshall_aid_donor
-			days = normal_modifier_time
+			name = cwp_gq_marshall_aid_cost
+			months = 48
+			multiplier = cwp_cost_m
 		}
+		add_modifier = {
+			name = cwp_gq_marshall_aid_donor
+			months = 48
+		}
+		# Recipients: only the western zones or the Federal Republic, never the Soviet zone
 		every_country = {
 			limit = { cwp_gq_is_west_german = yes }
 			add_modifier = {
 				name = cwp_gq_marshall_aid
-				days = normal_modifier_time
+				months = 48
 			}
 		}
+		custom_tooltip = cwp_gq_marshall_aid_je_tt
 	}
 
 	ai_chance = {
@@ -134,6 +224,7 @@ cwp_gq_marshall_aid_button = {
 			}
 			add = 10
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -155,8 +246,20 @@ cwp_gq_currency_reform_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_gq_currency_reform
+		add_modifier = {
+			name = cwp_gq_currency_reform
+			months = 12
+		}
+		every_country = {
+			limit = { cwp_gq_is_west_german = yes }
+			add_modifier = {
+				name = cwp_gq_deutsche_mark
+				months = 24
+			}
+		}
+		custom_tooltip = cwp_gq_currency_reform_je_tt
 		hidden_effect = {
+			set_global_variable = cwp_gq_currency_reform
 			c:RUS ?= { trigger_event = { id = cwp_german_question.4 days = 7 popup = yes } }
 		}
 	}
@@ -208,8 +311,9 @@ cwp_gq_self_government_button = {
 	effect = {
 		add_modifier = {
 			name = cwp_gq_self_government
-			days = short_modifier_time
+			months = 12
 		}
+		custom_tooltip = cwp_gq_self_government_je_tt
 	}
 
 	ai_chance = {
@@ -230,7 +334,10 @@ cwp_gq_central_government_button = {
 	}
 
 	possible = {
-		always = yes
+		custom_tooltip = {
+			text = cwp_gq_control_council_tt
+			NOT = { has_global_variable = cwp_gq_concluded }
+		}
 	}
 
 	selected = {
@@ -300,8 +407,12 @@ cwp_gq_land_reform_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_gq_land_reform
+		hidden_effect = { set_global_variable = cwp_gq_land_reform }
 		c:DDR = {
+			add_modifier = {
+				name = cwp_gq_land_reform_administration
+				months = 12
+			}
 			add_modifier = {
 				name = cwp_gq_land_reform
 				days = long_modifier_time
@@ -313,6 +424,7 @@ cwp_gq_land_reform_button = {
 				}
 			}
 		}
+		custom_tooltip = cwp_gq_land_reform_je_tt
 	}
 
 	ai_chance = {
@@ -338,8 +450,15 @@ cwp_gq_sed_merger_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_gq_sed_formed
+		c:DDR = {
+			add_modifier = {
+				name = cwp_gq_sed_merger
+				months = 12
+			}
+		}
+		custom_tooltip = cwp_gq_sed_merger_je_tt
 		hidden_effect = {
+			set_global_variable = cwp_gq_sed_formed
 			c:DDR = { trigger_event = { id = cwp_german_question.9 days = 3 popup = yes } }
 		}
 	}
@@ -380,6 +499,11 @@ cwp_gq_dismantling_button = {
 				days = short_modifier_time
 			}
 		}
+		every_country = {
+			limit = { cwp_gq_is_western_occupier = yes }
+			change_relations = { country = root value = -10 }
+		}
+		custom_tooltip = cwp_gq_dismantling_je_tt
 	}
 
 	ai_chance = {
@@ -417,6 +541,7 @@ cwp_gq_antifascist_bloc_button = {
 			name = cwp_gq_antifascist_bloc
 			days = short_modifier_time
 		}
+		custom_tooltip = cwp_gq_antifascist_bloc_je_tt
 	}
 
 	ai_chance = {
@@ -445,9 +570,14 @@ cwp_gq_blockade_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_gq_blockade
-		set_global_variable = { name = cwp_gq_blockade_months value = 0 }
+		add_modifier = {
+			name = cwp_gq_blockade
+			months = 12
+		}
+		custom_tooltip = cwp_gq_blockade_je_tt
 		hidden_effect = {
+			set_global_variable = cwp_gq_blockade
+			set_global_variable = { name = cwp_gq_blockade_months value = 0 }
 			if = {
 				limit = { exists = c:USA }
 				c:USA = { trigger_event = { id = cwp_german_question.5 days = 3 popup = yes } }
@@ -505,6 +635,10 @@ cwp_gq_lift_blockade_button = {
 
 	effect = {
 		cwp_gq_end_blockade = yes
+		if = {
+			limit = { has_modifier = cwp_gq_blockade }
+			remove_modifier = cwp_gq_blockade
+		}
 	}
 
 	# The longer the airlift holds, the likelier Moscow gives up
@@ -552,9 +686,14 @@ cwp_gq_stalin_note_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_gq_stalin_note
+		add_modifier = {
+			name = cwp_gq_stalin_note
+			months = 12
+		}
+		change_relations = { country = c:GER value = 10 }
 		custom_tooltip = cwp_gq_stalin_note_button_tt
 		hidden_effect = {
+			set_global_variable = cwp_gq_stalin_note
 			c:GER = { trigger_event = { id = cwp_german_question.12 days = 7 popup = yes } }
 		}
 	}

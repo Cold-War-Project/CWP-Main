@@ -1,4 +1,4 @@
-# Journal entry design patterns: not everything is a bar
+﻿# Journal entry design patterns: not everything is a bar
 
 Written 2026-11-18 after feedback from Jack's team: CWP journal entries had become the same game every time (one or two scripted bars, a row of buttons that push them, an outcome at 100). Bars are good when they model a continuous quantity, but most content should use other mechanics, and **each JE should have a twist of its own**. Everything stays diegetic: the player acts through the simulation (laws, buildings, wars, characters, IGs), not only through buttons. The no-forced-outcomes rule ([AGENTS.md](../../AGENTS.md)) still applies to every pattern below.
 
@@ -50,6 +50,33 @@ One bar per JE is a sensible ceiling unless the content is a genuine tug-of-war 
 - Is it different from the last three CWP JEs? If it uses a bar, why can't a game value or a checklist do the job?
 - Are its outcomes conditions the player can see (`custom_tooltip`), and does no outcome follow from the calendar?
 - Guard every `je:<key>` in an event option with `has_journal_entry`: an AI can resolve an event after the JE has concluded.
+
+## Costs, benefits and stages
+
+Jack, 2026-11-28. Every button the player presses pays a real price, buys something the player wants, and says in one line what it does to the JE. Plan and per-button mapping: project files `notes/je-costs/plan.md`.
+
+**The price is what the act really uses up.**
+
+| The act uses up | Price |
+|---|---|
+| Diplomatic standing: mediation, pressure on another state, recognition, treaties, sponsoring a resolution | Influence, as `country_influence_mult` -5% or -10%. **Influence is never the price of anything else** |
+| Domestic administration: elections, constitutions, land and currency reform, purges, loyalty boards, rationing | Bureaucracy, `country_bureaucracy_mult` -5% or -10% |
+| The executive's political capital: campaigns, decrees, emergency rule | Authority, `country_authority_mult` -5% or -10% |
+| Money: troops, cash aid, subsidies, development, buyouts | A timed weekly expense (below) |
+| Arms and materiel handed over | Donor `country_military_goods_cost_mult` +10%, plus the 2% expense. Script cannot move goods without a receiving market |
+| A decision whose real cost was political | Prestige, legitimacy or IG approval |
+
+**Money is a timed weekly expense, never a one-time treasury hit.** Use its own modifier holding only `country_expenses_add = 1`, applied with `months = N multiplier = cwp_cost_s|m|l` (`common/script_values/cwp_cost_values.txt`). The tiers are 2%, 5% and 10% of realized weekly revenue (`cwp_revenue_week`: total government income from all sources), rounded to two significant figures. Size by the real act's share of the budget; 10% is for what really dominated a budget (the Marshall Plan as a whole, fuel subsidies, an energy programme); a colonial war is 5%, since several can run at once. The cost lasts as long as the benefit. `multiplier` scales every line of a modifier, so a cost modifier holds nothing else. A named script value is evaluated where it is used: apply the cost inside the paying country's scope. Never use `money_amount_multiplier_*`, `gdp` or `add_treasury` for a CWP cost.
+
+**The benefit is felt outside the JE.** Moving a bar is not a benefit; it is the JE line. One benefit modifier, as long as the price: unit offense or defense for operations, turmoil or authority for policing, throughput or a lobby's approval for development, relations with the client for aid, legitimacy or an IG's approval for reform. A button that is itself an outcome needs none.
+
+**One line each.** The engine draws the price and benefit from the modifiers. Add at most one `<button>_je_tt` line saying what it does to the JE. Four effect lines at most; flags, cooldowns and event triggers go in `hidden_effect`. No numbers in `desc`.
+
+**Conditions.** Every priced button has a game-state condition besides its cooldown: the act's real precondition (war, subject status, a law, an IG), or a minimum on the quantity it counters. No `possible = { always = yes }`.
+
+**Stages are checkboxes.** Discrete milestones, such as recovery from devastation (`cwp_recovery_begun`: no state at 50% or more; `cwp_recovery_complete`: none at 10% or more; the trigger reads devastation on a 0-1 scale, `common/scripted_triggers/cwp_stage_triggers.txt`), are `autocomplete = yes` buttons with `selected = { has_variable = <stage var> }`, the done-check in `hidden_trigger`, `ai_chance = 100`, and a small reward. They come first in the JE's `scripted_button` list, which is the highlight (vanilla pattern: `08_tsarpoints_buttons.txt`). At most four per JE. Stages mirror existing conditions; they do not gate new things.
+
+**Free by rule:** votes, sign/decline and consents in the international organizations, withdrawals (they remove the running cost instead), war declarations, and buttons that only open an event or sub-JE carrying its own price.
 
 ## What each panel element is for
 

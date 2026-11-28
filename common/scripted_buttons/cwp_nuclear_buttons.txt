@@ -8,19 +8,34 @@ cwp_nuc_uranium_button = {
 		NOT = { has_variable = cwp_nuc_uranium_var }
 	}
 
-	possible = { always = yes }
+	# Ore is bought abroad only by a country without mines of its own (JE costs rule R6).
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_no_uranium_mine_tt
+			NOT = { any_scope_building = { is_building_type = building_uranium_mine } }
+			NOT = {
+				any_subject_or_below = {
+					any_scope_building = { is_building_type = building_uranium_mine }
+				}
+			}
+		}
+	}
 
 	effect = {
-		set_variable = cwp_nuc_uranium_var
+		hidden_effect = { set_variable = cwp_nuc_uranium_var }
+		# Price: ore contracts and prospecting, a small weekly expense (cwp_cost_values.txt).
 		add_modifier = {
 			name = cwp_nuc_uranium_cost
-			days = normal_modifier_time
-			multiplier = cwp_nuc_programme_cost
+			months = 12
+			multiplier = cwp_cost_s
 		}
 		custom_tooltip = cwp_nuc_uranium_tt
 	}
 
-	ai_chance = { value = 30 }
+	ai_chance = {
+		value = 30
+		multiply = cwp_ai_money_factor
+	}
 }
 
 # Spies inside a nuclear power's programme (Fuchs and the Rosenbergs for the Soviet Union).
@@ -41,23 +56,35 @@ cwp_nuc_espionage_button = {
 	}
 
 	effect = {
-		set_variable = cwp_nuc_espionage_var
 		custom_tooltip = cwp_nuc_espionage_tt
-		random_list = {
-			70 = {}
-			30 = {
-				random_country = {
-					limit = {
-						cwp_is_nuclear_power = yes
-						relations:root <= relations_threshold:neutral
+		# Price: the intelligence budget (cwp_cost_values.txt).
+		add_modifier = {
+			name = cwp_nuc_espionage_cost
+			months = 12
+			multiplier = cwp_cost_s
+		}
+		hidden_effect = {
+			set_variable = cwp_nuc_espionage_var
+			# The risk is stated in cwp_nuc_espionage_tt.
+			random_list = {
+				70 = {}
+				30 = {
+					random_country = {
+						limit = {
+							cwp_is_nuclear_power = yes
+							relations:root <= relations_threshold:neutral
+						}
+						change_relations = { country = root value = -30 }
 					}
-					change_relations = { country = root value = -30 }
 				}
 			}
 		}
 	}
 
-	ai_chance = { value = 40 }
+	ai_chance = {
+		value = 40
+		multiply = cwp_ai_money_factor
+	}
 }
 
 # A nuclear ally shares its knowledge (the Anglo-American partnership, Soviet aid to China in 1957).
@@ -86,8 +113,13 @@ cwp_nuc_foreign_help_button = {
 	}
 
 	effect = {
-		set_variable = cwp_nuc_foreign_help_var
+		hidden_effect = { set_variable = cwp_nuc_foreign_help_var }
 		custom_tooltip = cwp_nuc_foreign_help_tt
+		# Price: the diplomatic standing it takes to be trusted with the secret (JE costs rule R1).
+		add_modifier = {
+			name = cwp_nuc_foreign_help
+			months = 12
+		}
 	}
 
 	ai_chance = { value = 40 }
@@ -165,10 +197,17 @@ cwp_nuc_abandon_button = {
 
 	visible = { always = yes }
 
-	possible = { always = yes }
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_programme_running_tt
+			has_modifier = cwp_nuc_programme_cost
+		}
+	}
 
+	# Free (JE costs rule R8): the price is the weapon we give up. The outcome removes the running costs.
 	effect = {
-		set_variable = cwp_nuc_abandoned_var
+		hidden_effect = { set_variable = cwp_nuc_abandoned_var }
+		custom_tooltip = cwp_nuc_abandon_je_tt
 	}
 
 	ai_chance = {

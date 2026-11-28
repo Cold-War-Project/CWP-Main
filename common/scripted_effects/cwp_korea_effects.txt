@@ -119,14 +119,14 @@ cwp_korea_cleanup_effect = {
 	remove_global_variable = cwp_korea_deterrence_months
 	c:USA ?= {
 		if = {
-			limit = { has_modifier = cwp_korea_us_garrison }
-			remove_modifier = cwp_korea_us_garrison
+			limit = { has_modifier = cwp_korea_us_garrison_cost }
+			remove_modifier = cwp_korea_us_garrison_cost
 		}
 	}
 	c:RUS ?= {
 		if = {
-			limit = { has_modifier = cwp_korea_soviet_garrison }
-			remove_modifier = cwp_korea_soviet_garrison
+			limit = { has_modifier = cwp_korea_soviet_garrison_cost }
+			remove_modifier = cwp_korea_soviet_garrison_cost
 		}
 		if = {
 			limit = { has_modifier = cwp_korea_security_council_boycott }
@@ -187,6 +187,9 @@ cwp_korea_monthly_effect = {
 		}
 		cwp_korea_proclaim_dprk_effect = yes
 	}
+
+	# 1c. Occupation troops in a proclaimed state cost their country money while they stay
+	cwp_korea_garrison_costs_effect = yes
 
 	# 2. Deterrence: both sovereign, no war, and each side's attack held back by something real
 	if = {
@@ -306,6 +309,33 @@ cwp_korea_join_war_effect = {
 	}
 }
 
+# Occupation troops in a proclaimed Korean state: a standing weekly expense ($S) on the occupier,
+# re-applied for 12 months whenever it lapses, until the troops withdraw (button) or the chapter ends (cleanup).
+# The payer's own revenue sizes it, so the value is saved in its scope (a bare script value reads root).
+cwp_korea_garrison_costs_effect = {
+	c:USA ?= {
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_korea_us_withdrawn }
+				c:STK ?= { is_subject = no }
+				NOT = { has_modifier = cwp_korea_us_garrison_cost }
+			}
+			save_scope_value_as = { name = cwp_cost value = cwp_cost_s }
+			add_modifier = { name = cwp_korea_us_garrison_cost months = 12 multiplier = scope:cwp_cost }
+		}
+	}
+	c:RUS ?= {
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_korea_soviet_withdrawn }
+				c:NRK ?= { is_subject = no }
+				NOT = { has_modifier = cwp_korea_soviet_garrison_cost }
+			}
+			save_scope_value_as = { name = cwp_cost value = cwp_cost_s }
+			add_modifier = { name = cwp_korea_soviet_garrison_cost months = 12 multiplier = scope:cwp_cost }
+		}
+	}
+}
 
 # ---- Chapter 2: the two Koreas (je_cwp_two_koreas) ----
 
@@ -332,6 +362,24 @@ cwp_tkor_monthly_effect = {
 		set_global_variable = cwp_tkor_bomb_noticed
 		c:STK ?= { trigger_event = { id = cwp_korea.42 popup = yes } }
 		c:USA ?= { trigger_event = { id = cwp_korea.42 popup = yes } }
+	}
+	# US forces stationed in the South: standing cost ($S) on the US and the defense bonus on the South,
+	# each re-applied for 12 months whenever it lapses, while cwp_tkor_usfk holds
+	if = {
+		limit = { has_global_variable = cwp_tkor_usfk }
+		c:USA ?= {
+			if = {
+				limit = { NOT = { has_modifier = cwp_korea_us_garrison_cost } }
+				save_scope_value_as = { name = cwp_cost value = cwp_cost_s }
+				add_modifier = { name = cwp_korea_us_garrison_cost months = 12 multiplier = scope:cwp_cost }
+			}
+		}
+		c:STK ?= {
+			if = {
+				limit = { NOT = { has_modifier = cwp_tkor_us_forces_korea } }
+				add_modifier = { name = cwp_tkor_us_forces_korea months = 12 }
+			}
+		}
 	}
 }
 
@@ -369,8 +417,14 @@ cwp_tkor_cleanup_effect = {
 	remove_global_variable = cwp_korea_war
 	c:USA ?= {
 		if = {
-			limit = { has_modifier = cwp_korea_us_garrison }
-			remove_modifier = cwp_korea_us_garrison
+			limit = { has_modifier = cwp_korea_us_garrison_cost }
+			remove_modifier = cwp_korea_us_garrison_cost
+		}
+	}
+	c:STK ?= {
+		if = {
+			limit = { has_modifier = cwp_tkor_us_forces_korea }
+			remove_modifier = cwp_tkor_us_forces_korea
 		}
 	}
 	c:NRK ?= { remove_variable = cwp_tkor_agrees }
@@ -391,12 +445,7 @@ cwp_korea_proclaim_rok_effect = {
 			add_modifier = { name = cwp_korea_un_recognition days = long_modifier_time }
 		}
 	}
-	c:USA ?= {
-		if = {
-			limit = { NOT = { has_global_variable = cwp_korea_us_withdrawn } }
-			add_modifier = { name = cwp_korea_us_garrison }
-		}
-	}
+	cwp_korea_garrison_costs_effect = yes
 	c:STK ?= { trigger_event = { id = cwp_korea.3 popup = yes } }
 	c:NRK ?= { trigger_event = { id = cwp_korea.3 popup = yes } }
 	c:USA ?= { trigger_event = { id = cwp_korea.3 popup = yes } }
@@ -409,12 +458,7 @@ cwp_korea_proclaim_dprk_effect = {
 		make_independent = yes
 		add_modifier = { name = cwp_korea_new_army days = 365 }
 	}
-	c:RUS ?= {
-		if = {
-			limit = { NOT = { has_global_variable = cwp_korea_soviet_withdrawn } }
-			add_modifier = { name = cwp_korea_soviet_garrison }
-		}
-	}
+	cwp_korea_garrison_costs_effect = yes
 	c:STK ?= { trigger_event = { id = cwp_korea.4 popup = yes } }
 	c:NRK ?= { trigger_event = { id = cwp_korea.4 popup = yes } }
 	c:USA ?= { trigger_event = { id = cwp_korea.4 popup = yes } }
