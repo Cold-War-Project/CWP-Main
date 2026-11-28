@@ -19,7 +19,9 @@ PARAMS = [
     ('min_reach', 0.2, 'the sector forms only where reach (Urban Center levels per 1,000 people / 2) is at least this'),
     ('exit_reach', 0.15, 'an existing sector is removed only when reach falls below this (no yearly flip at the entry line)'),
     ('max_gdp_rank', 25, 'only in countries outside this many richest by GDP per head (FP 41.4: poor cities)'),
-    ('subsistence_full', 0.95, 'only where every subsistence building in the state is at least this full (else the unemployed go to subsistence)'),
+    ('subsistence_full', 0.8, 'only where every subsistence building in the state is at least this full (else the unemployed go to subsistence; user 2026-11-28, Q12: 0.95 -> 0.8, the second observer run found 0.95 blocked every benchmark state but Kanto)'),
+    ('min_urbanization_rate', 0.25, 'only where state_urbanization_rate is at least this (user 2026-11-28, Q12; [default] 0.25: in the second run Bombay and West Bengal 0.27-0.32, Kanto 0.70-0.78, rural Awadh, Punjab and Jiangsu 0.02-0.12)'),
+    ('exit_urbanization_rate', 0.2, 'an existing sector is removed only when state_urbanization_rate falls below this (no yearly flip at the entry line)'),
     ('absorb_share', 0.5, 'share of the pool (unemployed plus its own workers) the sector employs'),
     ('shrink_slack', 1.25, 'the sector is rebuilt smaller only when it is more than this many times the target, and more than two levels above it'),
 ]
@@ -100,6 +102,8 @@ def values():
              f'\t\t\thas_building = building_urban_center\n\t\t\thas_variable = cwp_econ_reach\n'
              f'\t\t\tOR = {{\n\t\t\t\tvar:cwp_econ_reach >= {P("min_reach")}\n'
              f'\t\t\t\tAND = {{ has_building = {B} var:cwp_econ_reach >= {P("exit_reach")} }}\n\t\t\t}}\n'
+             f'\t\t\tOR = {{\n\t\t\t\tstate_urbanization_rate >= {P("min_urbanization_rate")}\n'
+             f'\t\t\t\tAND = {{ has_building = {B} state_urbanization_rate >= {P("exit_urbanization_rate")} }}\n\t\t\t}}\n'
              f'\t\t\towner = {{ gdp_per_capita_ranking > {P("max_gdp_rank")} }}\n'
              f'\t\t\tNOT = {{\n\t\t\t\tany_scope_building = {{\n\t\t\t\t\tOR = {{\n\t\t\t\t\t\tis_building_group = bg_subsistence_agriculture\n'
              f'\t\t\t\t\t\tis_building_group = bg_subsistence_ranching\n\t\t\t\t\t}}\n\t\t\t\t\toccupancy < {P("subsistence_full")}\n\t\t\t\t}}\n\t\t\t}}\n'
