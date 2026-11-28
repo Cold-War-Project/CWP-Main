@@ -22,6 +22,9 @@ FIXED = {'bg_skyscraper', 'bg_company_headquarter', 'bg_company_regional_headqua
 CAPPED_GROUPS = {'bg_renewable_power', 'bg_solar_power', 'bg_wind_power', 'bg_hydroelectric_power', 'bg_tidal_power', 'bg_biomass_power'}  # resource-capped: down only
 LO, HI = 0.2, 2.0   # lower limit 0.5 -> 0.2 on 2026-11-24 (group B: cuts keep structure, invent nothing)
 NO_UP = set(filter(None, os.environ.get('L3_NO_UP', '').split(',')))   # phase 12b: tags given researched additions, not scaled up
+# round 3 H2 (review 2026-11-28): the countries given researched cuts keep the L3 class they had when the cuts were
+# approved, so a replan never stacks a floor cut the cuts were not sized for (L3_FIXED='TAG:class,...')
+FIXED_CLS = dict(x.split(':') for x in filter(None, os.environ.get('L3_FIXED', '').split(',')))
 FULL = 0.9   # buildings employ >= 90% of the workforce: scaling up cannot add output (L2 instead)
 
 # ---- GDP per head by entity
@@ -124,7 +127,9 @@ for t in sorted(tags, key=lambda t: -M['pops'][t]):
     g0, jobs, wf = model(t, 1.0)
     m = required_m(t, goal)
     full = jobs >= FULL * wf
-    if t in NO_UP and m > 1:
+    if t in FIXED_CLS:
+        cls = FIXED_CLS[t]; m = LO if cls == 'scale_floor' else 1.0
+    elif t in NO_UP and m > 1:
         cls = 'additions'; m = 1.0   # phase 12b: researched additions already sized this economy; L3 may only cut it
     elif LO <= m <= HI and not (m > 1 and full):
         cls = 'scale'
@@ -138,10 +143,11 @@ for t in sorted(tags, key=lambda t: -M['pops'][t]):
             cls = 'ok'; m = 1.0
     elif m > 1 and full:
         cls = 'L2'
-    # too rich: cut to the floor where that lowers GDP, or where buildings offer more jobs than the workforce (the cut
-    # brings jobs towards the workforce even when the modelled GDP hardly moves; without it the class flipped on small
-    # price changes, Eritrea and Somaliland in the Q11 replan 2026-11-28) [default]
-    elif m < LO and (model(t, LO)[0] < g0 * 0.99 or jobs > wf):
+    # too rich: cut to the floor where that lowers GDP, or where the country is clearly too rich (over 1.1 of its goal)
+    # and its buildings offer more jobs than its workforce (the cut brings jobs towards the workforce even when the
+    # modelled GDP hardly moves; m_required reads 0.01 for any over-staffed country, so the goal test is needed: the
+    # review of 2026-11-28 found Saudi Arabia at 1.01 floored without it) [default]
+    elif m < LO and (model(t, LO)[0] < g0 * 0.99 or (jobs > wf and g0 > 1.1 * goal)):
         cls = 'scale_floor'; m = LO   # too rich even at the floor: cut as far as allowed, removals (group C) do the rest
     else:
         cls = 'research'

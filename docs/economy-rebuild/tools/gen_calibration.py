@@ -68,8 +68,10 @@ def values(mod):
     for g, c in G:
         o.append(f'cwp_cal_prod_{g} = {{\n\tvalue = 0\n\tevery_state = {{ add = sg:{g}.state_goods_production }}\n}}\n'
                  f'cwp_cal_cons_{g} = {{\n\tvalue = 0\n\tevery_state = {{ add = sg:{g}.state_goods_consumption }}\n}}\n'
-                 f'cwp_cal_price_{g} = {{\n\tvalue = -0.75\n'
-                 + ''.join(f'\tif = {{ limit = {{ sg:{g} ?= {{ state_goods_pricier >= {x:g} }} }} value = {x:g} }}\n' for x in LADDER[1:]) + '}\n')
+                 # value -1 where the state has no market entry for the good (review 2026-11-28: the floor -0.75 and
+                 # "missing" were one value, so the price file read absent military goods as a glut)
+                 f'cwp_cal_price_{g} = {{\n\tvalue = -1\n'
+                 + ''.join(f'\tif = {{ limit = {{ sg:{g} ?= {{ state_goods_pricier >= {x:g} }} }} value = {x:g} }}\n' for x in LADDER) + '}\n')
     o.append('\n# ---- state\ncwp_cal_state_pop = { value = state_population }\ncwp_cal_state_urb = { value = total_urbanization }\n'
              'cwp_cal_state_grain = { value = sg:grain.state_goods_production }\n'
              'cwp_cal_state_groceries_prod = { value = sg:groceries.state_goods_production }\n'

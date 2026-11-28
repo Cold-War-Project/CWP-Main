@@ -20,6 +20,7 @@ GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
 # user 2026-11-28 (Q11, option a): the planner values output at the prices the game settled at in the second observer
 # run, a year in (tools/extract_prices.py; [default] the January 1947 snapshot); a frozen input, replaced only by a new run
 PRICES = os.path.join(HERE, 'data', 'calibration', 'prices_1947_run2.json')
+FIXED_CLASS = {'LBY': 'research', 'SLL': 'research', 'ERI': 'scale_floor'}   # as when their cuts were approved (Q10)
 
 def sh(args, env=None):
     r = subprocess.run([sys.executable] + args, cwd=GDP, env=env, capture_output=True, text=True)
@@ -37,6 +38,8 @@ def run(work, mod):
     tags, _ = conv_gdp_additions.approved()
     # round 3 G: the farm proposals (conv_gdp_additions.L3_FREE) were not sized to a GDP gap, so L3 scales those countries
     # as before, up or down
+    # round 3 H2: the cut countries keep the class they had when the cuts were approved (plan of e859786d8)
+    env['L3_FIXED'] = ','.join(f'{k}:{v}' for k, v in FIXED_CLASS.items())
     env['L3_NO_UP'] = '' if conv_gdp_additions.l3_up() else ','.join(t for t in tags if t not in conv_gdp_additions.L3_FREE)
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
     out = sh(['plan_levels.py'], env).strip().split('\n')
