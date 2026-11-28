@@ -20,6 +20,11 @@ Three commands, run in gdp-calibration/:
 
 Value added at base prices; staffing at workforce / jobs where jobs exceed the workforce (gdp.py), so cutting an
 over-staffed economy lowers GDP only once its jobs fall towards its workforce.
+
+Retail follows the cuts (`check --retail`; in `apply` when cuts_approved.json has "rescale_retail": true): step
+urban_center gave each state as many building_retail levels as its 1946 buildings' urbanization (levels x group
+urbanization / 100), before any cut, so in every state a tag's cuts touch, its retail is scaled by its urbanization
+after / before (working-tree group values, retail itself and subsistence left out), rounded, at least 1 level.
 """
 import collections, contextlib, io, json, os, re, subprocess, sys
 
@@ -29,6 +34,10 @@ FINAL = os.path.normpath(os.path.join(HERE, '..', 'tools', 'out', 'model_final.j
 PROP = os.path.join(HERE, 'proposals')
 APPROVED = os.path.join(HERE, 'cuts_approved.json')
 HEADER = '| state | building | levels now | levels after | reason | certainty | source |'
+
+def build_final_from(hist):
+    env = dict(os.environ, MODEL_OUT=FINAL, HISTORY_DIR=hist)
+    subprocess.run([sys.executable, 'model.py', MOD], cwd=HERE, env=env, check=True, capture_output=True)
 
 def build_final():
     env = dict(os.environ, MODEL_OUT=FINAL); env.pop('HISTORY_DIR', None)
@@ -50,6 +59,29 @@ def entries(G, tag):
         e[0] += r['lv']; e[1] += sum(r['emp'].values()); e[3] = r['root']
         if not (r['root'] in G.NO_OUTPUT_GROUPS and not r['out']):
             e[2] += 52 * (sum(x * G.BASE[g] for g, x in r['out'].items()) - sum(x * G.BASE[g] for g, x in r['inp'].items()))
+    return out
+
+def group_urb():
+    """{group: urbanization} with inheritance, from the working tree (tools/fit_urbanization.groups)"""
+    sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+    import fit_urbanization
+    urb, carrier, parent = fit_urbanization.groups(MOD)
+    return lambda g: urb.get(carrier(g), 0.0) if carrier(g) else 0.0
+
+def retail_rescale(G, tag, cuts):
+    """{(state, 'building_retail'): new levels} for the states the cuts touch"""
+    u = group_urb(); es = entries(G, tag); out = {}
+    for st in {s for s, b in cuts}:
+        key = (st, 'building_retail')
+        if key not in es or key in cuts: continue
+        before = after = 0.0
+        for (s, b), (lv, j, v, g) in es.items():
+            if s != st or b == 'building_retail': continue
+            x = u(G.M['buildings'][b]['group']) if b in G.M['buildings'] else 0.0
+            before += lv * x; after += cuts.get((s, b), lv) * x
+        now = round(es[key][0])
+        new = max(1, round(now * after / before)) if before > 0 else now
+        if new < now: out[key] = new
     return out
 
 def ratio(PL, G, tag, cuts=None):
@@ -91,7 +123,7 @@ def datapack(tags):
         open(os.path.join(PROP, f'cuts_datapack_{t}.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
         print(f'{t}: ratio {r:.2f}, {len(es)} entries, jobs {jobs:,.0f}, workforce {wf:,.0f}')
 
-def check(tag):
+def check(tag, retail=False):
     build_final(); PL, G = planner()
     es = entries(G, tag); rows = read_table(tag); bad = []
     cuts = {}
@@ -101,6 +133,10 @@ def check(tag):
         if round(e[0]) != now: bad.append(f'{st} {b}: entry has {e[0]:.0f} levels, the row says {now}')
         if not 0 <= after < now: bad.append(f'{st} {b}: levels after {after} must be 0..{now - 1}')
         cuts[(st, b)] = after
+    if retail:
+        rr = retail_rescale(G, tag, cuts)
+        for (st, b), n in sorted(rr.items()): print(f'  retail {st}: {round(es[(st, b)][0])} -> {n}')
+        cuts = {**cuts, **rr}
     r0 = ratio(PL, G, tag); r1 = ratio(PL, G, tag, cuts)
     print(f'{tag}: {len(rows)} rows, levels {sum(r[2] for r in rows)} -> {sum(r[3] for r in rows)}; '
           f'ratio {r0[0]:.2f} -> {r1[0]:.2f}; jobs {r0[1]:,.0f} -> {r1[1]:,.0f} (workforce {r0[2]:,.0f})')
@@ -109,12 +145,21 @@ def check(tag):
 def apply(hist):
     sys.path.insert(0, HERE)
     from histlib import read, write, region_block, blocks, building_of, line_start
-    tags = json.load(open(APPROVED, encoding='utf-8')).get('tags', []) if os.path.exists(APPROVED) else []
+    cfg = json.load(open(APPROVED, encoding='utf-8')) if os.path.exists(APPROVED) else {}
+    tags = cfg.get('tags', [])
     if not tags: print('no approved cuts: nothing to do'); return
+    if cfg.get('rescale_retail'):   # from the model of the history before the cuts (the chain's final model of step gdp_levels
+        build_final_from(hist)       # is older): this history, rebuilt here
+        PL, G = planner()
     files = {f: read(os.path.join(hist, f)) for f in sorted(os.listdir(hist)) if f.endswith('.txt')}
     done, refused, before, after_total = 0, [], 0, 0
     for tag in tags:
-        for st, b, now, after in read_table(tag):
+        rows = read_table(tag)
+        if cfg.get('rescale_retail'):
+            es = entries(G, tag)
+            rr = retail_rescale(G, tag, {(st, b): after for st, b, now, after in rows})
+            rows += [(st, b, round(es[(st, b)][0]), n) for (st, b), n in sorted(rr.items())]
+        for st, b, now, after in rows:
             hit = False
             for f, (t, bom) in files.items():
                 rb = region_block(t, st, tag)
@@ -140,6 +185,6 @@ def apply(hist):
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'datapack': datapack(sys.argv[2:])
-    elif cmd == 'check': check(sys.argv[2])
+    elif cmd == 'check': check(sys.argv[2], '--retail' in sys.argv)
     elif cmd == 'apply': apply(sys.argv[2])
     else: raise SystemExit(__doc__)
