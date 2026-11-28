@@ -28,6 +28,10 @@ def run(work, mod):
     hist = os.path.join(work, 'common', 'history', 'buildings')
     model = os.path.join(HERE, 'out', 'model_gdp_levels.json'); plan = os.path.join(HERE, 'out', 'plan_levels.csv')
     env = dict(os.environ, HISTORY_DIR=hist, MODEL_OUT=model, GDP_MODEL=model, PLAN_CSV=plan)
+    # phase 12b: countries given researched additions are not scaled up afterwards unless the approval says "l3_up": true
+    import conv_gdp_additions
+    tags, _ = conv_gdp_additions.approved()
+    env['L3_NO_UP'] = '' if conv_gdp_additions.l3_up() else ','.join(tags)
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
     out = sh(['plan_levels.py'], env).strip().split('\n')
     print('  ' + '\n  '.join(out))

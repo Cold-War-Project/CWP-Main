@@ -47,12 +47,19 @@ def building_groups(mod):
             if m: out[k] = m.group(1)
     return out
 
+ADDED_HISTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'additions_history')   # written by step gdp_additions
+
 def estimate(mod):
-    """{(state, tag): urbanization} from the pristine history"""
+    """{(state, tag): urbanization} from the pristine history, or from the pristine history with the approved phase 12b
+    additions when step gdp_additions has run (it leaves its result in ADDED_HISTORY, still on pristine names, and removes
+    it when nothing is approved): the added buildings then count towards the Urban Centers and the providers (review)"""
     gu, bg = group_urbanization(mod), building_groups(mod)
     urb, missing = Counter(), Counter()
-    for path in git_ls(mod, 'common/history/buildings'):
-        t = git_show(mod, path)
+    if os.path.isdir(ADDED_HISTORY):
+        texts = [open(os.path.join(ADDED_HISTORY, f), encoding='utf-8-sig').read() for f in sorted(os.listdir(ADDED_HISTORY)) if f.endswith('.txt')]
+    else:
+        texts = [git_show(mod, path) for path in git_ls(mod, 'common/history/buildings')]
+    for t in texts:
         for ss, so, sc, sk in blocks(t, r's:STATE_\w+'):
             st = t[so + 1:sc]
             for rs, ro, rc, rk in blocks(st, r'region_state:\w+'):

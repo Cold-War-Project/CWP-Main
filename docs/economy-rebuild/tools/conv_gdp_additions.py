@@ -12,7 +12,7 @@ user approves (designs/phase12b_additions.md). The environment variable CWP_ADDI
 the major-city states (decision 'core + city services' of the offline copy, to be confirmed), levels merged into an
 existing building of the same owner type, else a new create_building block.
 """
-import json, os, subprocess, sys, tarfile, io, shutil
+import json, os, re, subprocess, sys, tarfile, io, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
@@ -24,13 +24,34 @@ def approved():
     if os.environ.get('CWP_ADDITIONS_PREVIEW') == 'all':
         return ALL, bool(os.environ.get('ADD_ALL_SERVICES'))
     p = os.path.join(GDP, 'additions_approved.json')
-    d = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+    try:
+        d = json.load(open(p, encoding='utf-8')) if os.path.exists(p) and os.path.getsize(p) else {}
+    except ValueError as e:
+        raise SystemExit(f'gdp_additions: {p} is not valid JSON ({e})')
     return d.get('tags', []), bool(d.get('all_services'))
 
+def l3_up():
+    """may step gdp_levels scale the countries given additions up further? ("l3_up" in the approval file; default no)"""
+    if os.environ.get('CWP_ADDITIONS_PREVIEW') == 'all':
+        return bool(os.environ.get('ADD_L3_UP'))
+    p = os.path.join(GDP, 'additions_approved.json')
+    try:
+        return bool(json.load(open(p, encoding='utf-8')).get('l3_up')) if os.path.exists(p) and os.path.getsize(p) else False
+    except ValueError:
+        return False
+
+ADDED_HISTORY = os.path.join(HERE, 'out', 'additions_history')   # read by conv_urban_center.estimate (and so gen_providers)
+
 def run(work, mod):
+    if os.path.exists(ADDED_HISTORY): shutil.rmtree(ADDED_HISTORY)   # never a stale copy
     tags, all_services = approved()
     if not tags:
         print('  no approved additions (gdp-calibration/additions_approved.json): nothing to do'); return
+    if os.environ.get('CWP_ADDITIONS_PREVIEW') and not os.environ.get('CWP_CHAIN_DRY'):
+        raise SystemExit('gdp_additions: CWP_ADDITIONS_PREVIEW is for chain.py --dry only (it would write unapproved additions into the mod)')
+    unknown = [t for t in tags if not os.path.exists(os.path.join(GDP, 'proposals', f'proposal_{t}.md'))]
+    if unknown:
+        raise SystemExit(f'gdp_additions: no proposal for {unknown} (gdp-calibration/proposals/proposal_<TAG>.md)')
     hist = os.path.join(work, 'common', 'history', 'buildings')
     # a model of the pristine mod: the proposals' buildings and methods exist there
     pm_dir = os.path.join(HERE, 'out', 'pristine_mod')
@@ -50,4 +71,9 @@ def run(work, mod):
         return r.stdout.strip()
     sh(['model.py', pm_dir])
     print(f'  tags {",".join(tags)}; service_sectors: {"every proposed row (b)" if all_services else "major-city states only (a)"}')
+    def total():
+        return sum(int(x) for f in os.listdir(hist) for x in re.findall(r'\blevels?\s*=\s*(\d+)', open(os.path.join(hist, f), encoding='utf-8-sig').read()))
+    before = total()
     print('  ' + sh(['apply_additions.py', hist]).replace('\n', '\n  '))
+    print(f'  history building levels {before} -> {total()}')
+    shutil.copytree(hist, ADDED_HISTORY)

@@ -21,6 +21,7 @@ DOWN_ONLY = {'bg_plantations'}   # phase 12: farms (bg_agriculture) left out: Mo
 FIXED = {'bg_skyscraper', 'bg_company_headquarter', 'bg_company_regional_headquarter', 'bg_manor_houses'}   # landmarks and owner buildings: never scaled
 CAPPED_GROUPS = {'bg_renewable_power', 'bg_solar_power', 'bg_wind_power', 'bg_hydroelectric_power', 'bg_tidal_power', 'bg_biomass_power'}  # resource-capped: down only
 LO, HI = 0.2, 2.0   # lower limit 0.5 -> 0.2 on 2026-11-24 (group B: cuts keep structure, invent nothing)
+NO_UP = set(filter(None, os.environ.get('L3_NO_UP', '').split(',')))   # phase 12b: tags given researched additions, not scaled up
 FULL = 0.9   # buildings employ >= 90% of the workforce: scaling up cannot add output (L2 instead)
 
 # ---- GDP per head by entity
@@ -99,7 +100,9 @@ for t in sorted(tags, key=lambda t: -M['pops'][t]):
     g0, jobs, wf = model(t, 1.0)
     m = required_m(t, goal)
     full = jobs >= FULL * wf
-    if LO <= m <= HI and not (m > 1 and full):
+    if t in NO_UP and m > 1:
+        cls = 'additions'; m = 1.0   # phase 12b: researched additions already sized this economy; L3 may only cut it
+    elif LO <= m <= HI and not (m > 1 and full):
         cls = 'scale'
         # levels are whole numbers (min 1 per ownership entry), so GDP is a step function of m:
         # take the grid point that actually lands closest, and do nothing if none beats m = 1
