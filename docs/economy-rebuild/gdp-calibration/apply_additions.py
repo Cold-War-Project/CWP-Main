@@ -49,7 +49,7 @@ summary = collections.Counter(); problems = []
 for tag in TAGS:
     for r in rows(tag):
         key = f"{tag}|{r['state']}|{r['b']}"
-        if r['b'] == 'building_service_sectors' and r['state'] not in CITY[tag] and not os.environ.get('ADD_ALL_SERVICES'):   # phase 12b: option (b) adds them all
+        if r['b'] == 'building_service_sectors' and r['state'] not in CITY.get(tag, set()) and not os.environ.get('ADD_ALL_SERVICES'):   # phase 12b: option (b) adds them all
             summary[(tag, 'skipped services')] += r['n']; continue
         n = TRIM.get(key, r['n'])
         if n <= 0: summary[(tag, 'trimmed')] += r['n']; continue
