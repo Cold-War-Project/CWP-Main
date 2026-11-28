@@ -86,7 +86,11 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    trims one institution level per half year for broke states short of bureaucracy, least essential first,
    never administration, skipping institutions the AI is expanding.
 
-10. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27).
+10. (institutions thread, branch `fix/institution-affordability`) `wanted_construction_output`: while the country is in
+    default, borrowing at 25%+ scaled debt, or at 50%+ scaled debt (`cwp_ai_state_affordable = no`), the budget-funded
+    terms are capped at income/10000 instead of income/2500 (x1.25 under the industrial strategies; pool and GDP-base terms uncapped). The PRC ran construction at 0.9-1.2x income in debt and defaulted five times by 1962.
+
+11. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27).
    - The planner (`cwp_ai_planned_economy`) required 50 construction-sector levels, so the 1946 USSR
      (10 levels) and every small command economy never used it. In observer 0345d8eb1 the USSR queued
      nothing for its first 19 months on a 4M/week surplus.
