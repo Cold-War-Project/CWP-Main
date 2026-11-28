@@ -22,7 +22,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 
 **Which real firms.** Operating on 1 Jan 1946, led its country in a sector the mod models, maps onto 1-3 mod buildings; 1946 names; no invented firms. Count per country by 1950 Maddison GDP rank (tiers A 1-2, B 3-9, C 10-25 sovereign at start, D the rest -> phase 2). Dominions (CAN, AST, SAF, HND) count as sovereign; military-occupation subjects do not. Denmark is 26th, so Burmeister & Wain moved to phase 2.
 
-**Head office.** `preferred_headquarters` and the HQ gate use the head office on 1 Jan 1946, not the main works. A firm whose head office moved before 1955 lists both states (Siemens: Berlin/Brandenburg, Munich/Bavaria).
+**Head office.** `preferred_headquarters` and the HQ gate use the head office on 1 Jan 1946, not the main works (Schneider: 42 rue d'Anjou, Paris; Rolls-Royce: Conduit Street, London; Peugeot stays at Sochaux, its Paris seat dates from the 1960s; LKAB's 1946 seat is unconfirmed and stays in Norrland). A firm whose head office moved before 1955 lists both states (Siemens: Berlin/Brandenburg, Munich/Bavaria).
 
 **Gates** (`cwp_company_triggers.txt`):
 - `cwp_company_hq_state` (rule D10, revised 28 Nov 2026): the country owns an incorporated part of the HQ state region, and no other **independent** country that holds part of that region has a primary culture with a homeland there that is not also one of ours. Examples: the USSR can found Azneft in Baku (Iran holds none of the region); it can found Anshan only if it keeps all of Manchuria and builds the steel, a legible deviation; South Africa can found Anglo American although protectorate Swaziland holds part of the Transvaal; Switzerland cannot found Montecatini from its corner of Lombardy. (The first version, "homeland of a primary or accepted culture", blocked Azneft: Soviet Azerbaijanis are not a RUS primary culture and average under 20 acceptance.)
@@ -61,7 +61,8 @@ Jack's change 1: the institution keeps giving slots. Measured in game (phase-0 p
 
 - `institution_corporate_affairs`: `country_max_companies_add = 0.5` and `country_free_charters_add = 0.5` per level.
 - Each law that runs the institution (national champions, corporate deregulation, antitrust legislation) adds a flat `country_max_companies_add = 1`.
-- Result: +1 slot at level 1, +2 at levels 2-3, +3 at levels 4-5; 0 to 2 free charters (was 1 per level, up to 5). No corporate regulation runs no institution and gives nothing.
+- Each of those laws also adds a flat +1 free charter on top of its own charters, so the institution's charters follow the same shape.
+- Result: +1 slot and +1 charter at level 1, +2 at levels 2-3, +3 at levels 4-5 (charters were 1 per level, up to 5). No corporate regulation runs no institution and gives nothing.
 
 The "start mismatch" in the plan was a misreading of the save: inactive law entries carry an `activation_date` without `active=yes`. In 1946 saves of CWP2 and start-situation runs, USA, FRA, JAP, ITA, CAN are on antitrust legislation and GBR, NET on national champions, investment 4, as their law packages set.
 
