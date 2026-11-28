@@ -12,7 +12,10 @@ STEPS = [0, 25, 50, 75, 100, 125, 150, 175, 200]
 INPUT_PER_STEP = 0.1           # units per level at 100% [default 2026-11-24]. FP 9.2 has 1.0 ('0.25 x step index, 0 to 2 units'),
                                # which cost the UK about 80% of GDP at the x100 level counts; 0.1 gives about 8%, near the real
                                # 1950 share for health, education and police (6-7%). Calibrated in phase 12
-ADMIN_CLERKS = 5               # [default] per level; the Urban Center has about 100x its old levels (C13)
+# phase 10 (FP 39): the AI's preference among the steps its law allows, peaking at 100% so it neither starves nor
+# overspends (static, so it cannot follow the budget; V45) [default]
+AI_VALUE = {0: 1, 25: 10, 50: 100, 75: 1000, 100: 10000, 125: 3000, 150: 300, 175: 30, 200: 3}
+ADMIN_CLERKS = 5              # [default] per level; the Urban Center has about 100x its old levels (C13)
 SERVICES = {
     # service: (pmg, icon, {law: (lo, hi)})
     'healthcare': ('pmg_healthcare_funding', 'gfx/interface/icons/goods_icons/healthcare.dds', {
@@ -45,6 +48,7 @@ def main():
             ok = [l for l, (lo, hi) in laws.items() if lo <= s <= hi]
             b = f'\n{k} = {{\n\ttexture = "{icon}"\n'
             b += f'\t# allowed under: {", ".join(ok)}\n'
+            b += f'\tai_value = {AI_VALUE[s]}\t# phase 10: the AI prefers the allowed step nearest 100%\n'
             if dis: b += '\tdisallowing_laws = {\n' + ''.join(f'\t\t{l}\n' for l in dis) + '\t}\n'
             if s:
                 b += f'\tbuilding_modifiers = {{\n\t\tlevel_scaled = {{\n\t\t\tgoods_input_{svc}_add = {INPUT_PER_STEP * s / 100:g}\n\t\t}}\n\t}}\n'
@@ -61,6 +65,25 @@ def main():
             eff.append(f'\tif = {{\n\t\tlimit = {{ has_law_or_variant = law_type:{law} }}\n\t\tactivate_production_method = {{\n'
                        f'\t\t\tbuilding_type = building_urban_center\n\t\t\tproduction_method = pm_{svc}_funding_{step:03d}\n\t\t}}\n\t}}\n')
     eff.append('}\n')
+    for svc, (g, icon, laws) in SERVICES.items():
+        # phase 10 (FP 40): a law change moves a step the new law rules out to the nearest one it allows
+        eff.append(f'\n# State scope (on_law_activated, from cwp_econ_politics): {svc} funding into the range of the owner\'s law\n'
+                   f'cwp_econ_clamp_{svc}_funding = {{\n')
+        for law, (lo, hi) in laws.items():
+            eff.append(f'\tif = {{\n\t\tlimit = {{ owner = {{ has_law_or_variant = law_type:{law} }} }}\n'
+                       f'\t\tif = {{\n\t\t\tlimit = {{ cwp_econ_{svc}_step < {lo / 100:g} }}\n'
+                       f'\t\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{lo:03d} }}\n\t\t}}\n'
+                       f'\t\telse_if = {{\n\t\t\tlimit = {{ cwp_econ_{svc}_step > {hi / 100:g} }}\n'
+                       f'\t\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{hi:03d} }}\n\t\t}}\n\t}}\n')
+        eff.append('}\n')
+        # phase 10 (FP 40) 'Apply to all states': this state's step for every Urban Center of the owner (a player button)
+        eff.append(f'\n# State scope (scripted GUI cwp_econ_apply_{svc}_sgui): this state\'s {svc} step in every state of the owner\n'
+                   f'cwp_econ_apply_{svc}_to_all = {{\n')
+        for i, st in enumerate(STEPS):
+            eff.append(f'\t{"if" if i == 0 else "else_if"} = {{\n'
+                       f'\t\tlimit = {{ is_production_method_active = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{st:03d} }} }}\n'
+                       f'\t\towner = {{ activate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{st:03d} }} }}\n\t}}\n')
+        eff.append('}\n')
     for rel, parts in (('common/production_method_groups/cwp_econ_urban_center.txt', pmg), ('common/production_methods/cwp_econ_urban_center.txt', pm),
                        ('common/scripted_effects/cwp_econ_urban_center_effects.txt', eff)):
         open(os.path.join(a.mod, rel), 'wb').write(b'\xef\xbb\xbf' + ''.join(parts).encode('utf-8'))
