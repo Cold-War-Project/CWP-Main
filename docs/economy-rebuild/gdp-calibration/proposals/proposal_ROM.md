@@ -10,7 +10,7 @@ Method in one paragraph: this round is not about GDP. Romania is already above i
 - Levels added: **163**; jobs added: **569,000**, all taken out of subsistence.
 - Workers moved out of subsistence: 569,000 of a model spare (subsistence) workforce of 8.21 M, **6.9%**. Against a historical agricultural workforce of about 7.0 M (78.7% [R2] of the model workforce of 9.34 M would be 7.35 M; 75% gives 7.0 M), the commercial buildings hold **about 8%** of agricultural workers.
 - Net gain: **1,327,095** game money a year (for information; the later scaling step adjusts industry).
-- No state uses more than 17.3% of its spare workforce (Dobrudja; Wallachia and Moldavia 6-7%); no state uses more than 35% of its arable land (Dobrudja, 17 of 48), and every type added is in the state's `arable_resources`.
+- No state uses more than 17.3% of its spare workforce (Dobrudja; Wallachia and Moldavia 6-7%); no state uses more than 36% of its arable land (Dobrudja, 17 of 48), and every type added is in the state's `arable_resources`.
 
 | building | levels | jobs | net gain | share of jobs |
 |---|---|---|---|---|

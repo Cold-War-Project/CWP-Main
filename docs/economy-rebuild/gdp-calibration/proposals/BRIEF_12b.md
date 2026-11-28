@@ -50,3 +50,20 @@ GDP_MODEL=../tools/out/model_pristine.json ADD_TAGS=<TAG> ADD_ALL_SERVICES=1 ADD
 ```
 
 It must end `problems: none` with no `skipped ... lacks` line. It reads only the first table of section 2 and writes nothing with `--dry`. It checks buildings, methods and owners only, **not** caps, arable land or workforce: check those by hand (rules 5 and 6).
+
+## Addendum: commercial-farm proposals (round 3 G, 2026-11-28)
+
+Given to the researchers of `proposal_CZH.md`, `proposal_HUN.md` and `proposal_ROM.md` (countries whose 1946 history held
+no farm, plantation or ranch, at or above their GDP target). It replaces rule 2 for them:
+
+- The goal is a historically shaped commercial farm sector, not a GDP gap (a farm level adds about 2,600 a year net;
+  step `gdp_levels` scales industry afterwards).
+- Size each crop by the share of the country's 1946 agricultural output or workforce produced on commercial,
+  market-oriented holdings (estates, cooperatives, state and church land, larger peasant farms selling to the market)
+  against peasant self-provision, from contemporary or near-period statistics; state the share chosen, why, and its
+  certainty.
+- Account for the 1945-1946 land reforms and say who farmed commercially in 1946; the owner stays `manor house` (rule 7),
+  with the historical owners named in section 5.
+- Rules 3-11 hold (70% of spare workforce, arable land and `arable_resources`, technologies).
+- Section 1 gives levels and jobs by building, the workers moved out of subsistence, the share of the agricultural
+  workforce now in commercial buildings and the net gain (for information), in place of the share of the gap.

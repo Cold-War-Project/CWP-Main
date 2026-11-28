@@ -1,12 +1,18 @@
 """Chain step construction (phase 12b round 3 A, user 2026-11-28: "apply the rule at 3%").
 
 building_construction_sector buys goods and makes none, and some 1946 histories hold far more of it than the economy
-carries (Ecuador's inputs were 170% of the rest of its value added, Argentina's 26%; the world 2.8%). This step cuts a
+carries (round 3 A, before the additions: Ecuador's inputs were 170% of the rest of its value added, Argentina's 26%;
+the world 2.8%). This step cuts a
 country's 1946 construction levels so their inputs are at most SHARE of its other value added, never raises them, and
 keeps at least one level per country.
 
-Runs before gdp_levels, on the chain's working history: gdp-calibration/model.py is run on it (its own model,
-tools/out/model_construction.json); value added at base prices and full staffing, as designs/phase12b_round3.md A.
+Runs twice: before gdp_levels (step construction), so L3 plans with the cut in its model, and again after it (step
+construction_after), because L3 cuts the other value added of countries it scales down (Mexico, Turkey, South Africa)
+and does not scale construction, so their share rose above the rule again (review 2026-11-28: Mexico 6.6%). The second
+pass only cuts further; L3 is not replanned after it. Each pass runs gdp-calibration/model.py on the chain's working
+history (its own model, tools/out/model_construction[_after].json); value added at base prices and full staffing, as
+designs/phase12b_round3.md A. The one-level minimum leaves tiny economies above the share (Maldives, Somalia, Abu Dhabi):
+the rule as approved.
 "Other value added" is the sum over every building row other than construction of output minus input (government and
 military inputs included, subsistence not). Levels are shared over the country's construction entries by largest
 remainder in proportion to their levels; an entry that gets none is removed (every 1946 construction entry has one
@@ -68,9 +74,12 @@ def share_out(n, sizes):
         got[i] += 1
     return got
 
-def run(work, mod):
+def run_after(work, mod):
+    run(work, mod, 'model_construction_after.json')
+
+def run(work, mod, model_name='model_construction.json'):
     hist = os.path.join(work, 'common', 'history', 'buildings')
-    model = os.path.join(HERE, 'out', 'model_construction.json')
+    model = os.path.join(HERE, 'out', model_name)
     env = dict(os.environ, HISTORY_DIR=hist, MODEL_OUT=model, GDP_MODEL=model)
     r = subprocess.run([sys.executable, 'model.py', os.path.abspath(mod)], cwd=GDP, env=env, capture_output=True, text=True)
     if r.returncode:

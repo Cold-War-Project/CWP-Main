@@ -14,12 +14,12 @@ counts the construction sector as negative value added and subsistence at a fixe
 
 | | Decision | Done |
 |---|---|---|
-| A | The rule at 3% | Chain step `construction` (`tools/conv_construction.py`), before `gdp_levels`: 40 countries, construction levels 811 -> 373, 34 entries removed |
+| A | The rule at 3% | Chain steps `construction` before `gdp_levels` (40 countries, 811 -> 373 levels, 34 entries removed) and `construction_after` after it, because L3 lowered the other value added of the countries it cut (MEX 21 -> 9, SAF 16 -> 10, NET 16 -> 12, TUR 7 -> 4, IRE 2 -> 1; 347 levels in all). The one-level minimum leaves tiny economies above 3% (Maldives, Somalia, Abu Dhabi, Bahrain, Kuwait, Oman) |
 | B | The list, all countries | Chain step `gdp_removals` (`tools/conv_gdp_removals.py`, last), list `gdp-calibration/removals_approved_cwp2.csv`: 289 of 294 removed; 5 refused (Libya 4, Somaliland 1, entries now of 2 levels: see H) |
 | C | C2: subsistence yield from arable land per subsistence worker, a general rule | Not built: to be designed with L2 |
 | D | Keep the floor at 0.2 | Nothing to do |
 | E | India's Telephone and Radio, Spain's Vacuum Tubes | In `common/history/countries/HND - India.txt` and `SPA - Spain.txt`; the additions' check reads the working tree; the 11 skipped blocks are back |
-| F | All nine, option (b), no `l3_up` | In `gdp-calibration/additions_approved.json` (23 tags) |
+| F | All nine, option (b), no `l3_up` | In `gdp-calibration/additions_approved.json` (23 tags). Albania's and Bolivia's oil-rig rows name methods that need `automobiles`, which neither has: the game should pick another method (unverified) |
 | G | Research commercial farms for the three | Proposals `gdp-calibration/proposals/proposal_{CZH,HUN,ROM}.md`, for approval (section G2 below; not applied) |
 
 Chain rerun `016f4a4be`. Model of the finished history (`plan_levels.py` on it): typical error x1.68, 73% within x1.5.

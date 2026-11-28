@@ -1,7 +1,8 @@
 """Chain step gdp_additions (phase 12b, GDP doc 12.1-12.2): researched 1946 building additions for countries the level
 scaling (step gdp_levels) cannot reach, from gdp-calibration/proposals/proposal_<TAG>.md.
 
-Runs FIRST, on the pristine history: the proposals name the pristine buildings and methods (iron, lead, copper, bauxite
+Runs FIRST, on the pristine history (the technology check alone reads the working tree's country histories, so a
+later edit to a country history or to the starting technology packages changes which rows are skipped: round 3 E): the proposals name the pristine buildings and methods (iron, lead, copper, bauxite
 and sulfur mines, skyscrapers, the old coal-mine methods), so the later steps convert the added levels exactly as they
 convert the 1946 ones (conv_mines to the four mine groups, conv_offices to office blocks x4, conv_agri...), and
 gdp_levels then plans on the history with the additions in it.

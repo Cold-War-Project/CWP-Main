@@ -26,6 +26,7 @@ STEPS = [
     ('agri_org', conv_agri_org.run),   # phase 7e: Farm Organization PMs by 1946 land law; small-farm mechanization twins
     ('construction', conv_construction.run),   # phase 12b round 3 A: construction inputs at most 3% of other value added
     ('gdp_levels', conv_gdp_levels.run),   # phase 12 (L3): 1946 building levels per country towards Maddison 1946 GDP
+    ('construction_after', conv_construction.run_after),   # round 3 A again: L3 lowered the other value added of the countries it cut
     ('gdp_removals', conv_gdp_removals.run),   # phase 12b round 3 B: approved single-entry removals in the too-rich countries; last
 ]
 
