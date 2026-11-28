@@ -187,11 +187,11 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 | Do | Pass looks like | Send |
 |---|---|---|
-| As India (`tag HND`) or Egypt, after 1 January 1947: a large city state (e.g. Bombay, Bengal, Cairo), Buildings tab | An "Informal Sector" building with laborers and shopkeepers, making services; the state's unemployment lower than in December (V50) | [SHOT] of the building and the state's population tooltip |
+| As India (`tag HND`) or Egypt, after 1 January 1947: a large city state (e.g. Bombay, Bengal, Cairo), Buildings tab | An "Informal Sector" building with laborers and shopkeepers, making services; the state's unemployment lower than in December; the subsistence farms keep their workers (V50) | [SHOT] of the building and the state's population tooltip |
 | Its building panel | No tax line among its costs; its workers came from the unemployed (employment fills within weeks) | [SHOT] |
 | debug.log | One `CWP_INFORMAL;<state>;pool=...;before=...;after=...` line per qualifying state each January | [LOG] |
 | As the USA: New York or Illinois | A small Informal Sector or none (little unemployment) | [TELL] |
-| *(observer, 1946 to 1955)* | In a state where industry grows, `after` falls over the years (V51); after a smaller rebuild the building is staffed again within the week | [LOG]; [TELL] |
+| *(observer, 1946 to 1955)* | In a state where industry grows, `after` falls over the years (V51); the day after a smaller rebuild the building exists at the new level (not gone, not the old level) and is staffed again within the week | [LOG]; [TELL] |
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 

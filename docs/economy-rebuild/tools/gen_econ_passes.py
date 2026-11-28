@@ -162,7 +162,8 @@ def main():
         v.append(f'\t{"if" if first else "else_if"} = {{\n\t\tlimit = {{ is_pop_type = {k} }}\n\t\tvalue = cwp_econ_param_urb_job_{k}\n\t}}\n'); first = False
     v.append('}\n\n')
     v.append('# pop scope: workforce x job value (unemployed at half) + dependants x job value x a quarter (FP 7.3)\n'
-             'cwp_econ_pop_urban_score = {\n\tvalue = workforce\n\tif = {\n\t\tlimit = { is_employed = no }\n'
+             'cwp_econ_pop_urban_score = {\n\tvalue = workforce\n\tif = {\n'
+             '\t\tlimit = { OR = { is_employed = no pop_employment_building = building_cwp_informal_sector } }\t# cwp_informal hook (phase 11): informal work weighs as unemployment\n'
              '\t\tmultiply = cwp_econ_param_urb_unemployed_weight\n\t}\n\tadd = {\n\t\tvalue = dependents\n'
              '\t\tmultiply = cwp_econ_param_urb_dependant_weight\n\t}\n\tmultiply = cwp_econ_pop_job_value\n}\n\n')
     v.append('# state scope: the calculated urbanization X (FP 7.3)\ncwp_econ_urbanization_x = {\n\tvalue = 0\n'

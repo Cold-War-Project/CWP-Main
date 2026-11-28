@@ -17,10 +17,12 @@ SERVICES = 2          # services per level: 60 a week at base price, 0.06 per wo
 URBANIZATION = 100    # per level, C13 scale: a fortieth of the urban facilities (3,900) [default]
 PARAMS = [
     ('min_reach', 0.2, 'the sector forms only where reach (Urban Center levels per 1,000 people / 2) is at least this'),
+    ('exit_reach', 0.15, 'an existing sector is removed only when reach falls below this (no yearly flip at the entry line)'),
+    ('max_gdp_rank', 25, 'only in countries outside this many richest by GDP per head (FP 41.4: poor cities)'),
+    ('subsistence_full', 0.95, 'only where every subsistence building in the state is at least this full (else the unemployed go to subsistence)'),
     ('absorb_share', 0.5, 'share of the pool (unemployed plus its own workers) the sector employs'),
-    ('shrink_slack', 1.25, 'the sector is rebuilt smaller only when it is this many times the target (and two levels above it); documentary: the ladder below is written from it'),
+    ('shrink_slack', 1.25, 'the sector is rebuilt smaller only when it is more than this many times the target, and more than two levels above it'),
 ]
-SLACK = dict((n, v) for n, v, c in PARAMS)['shrink_slack']
 LADDER = [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 64, 80, 100, 128, 160, 200, 250, 320, 400, 500]   # create_building takes an integer level
 
 def P(n): return f'cwp_informal_param_{n}'
@@ -60,6 +62,7 @@ BUILDING = HEAD + f'''
 	expandable = no
 	downsizeable = no
 	ownership_type = self
+	can_switch_owner = no	# as vanilla's script-placed building_cossack_host and the mod's subsistence buildings
 
 	background = "gfx/interface/icons/building_icons/backgrounds/building_panel_bg_light_industry.dds"
 }}
@@ -86,17 +89,21 @@ pm_cwp_informal_street_trade = {{
 		}}
 		level_scaled = {{
 {emp}		}}
-		unscaled = {{
-			building_shopkeepers_shares_add = 1
-		}}
 	}}
 }}
 '''
 
 def values():
     o = [HEAD, '\n'] + [f'{P(n)} = {v}\t# {c}\n' for n, v, c in PARAMS]
-    o.append(f'\n# state: the sector may form here\ncwp_informal_state_qualifies = {{\n\tvalue = 0\n\tif = {{\n\t\tlimit = {{\n\t\t\tis_incorporated = yes\n'
-             f'\t\t\thas_building = building_urban_center\n\t\t\thas_variable = cwp_econ_reach\n\t\t\tvar:cwp_econ_reach >= {P("min_reach")}\n\t\t}}\n\t\tvalue = 1\n\t}}\n}}\n')
+    o.append(f'\n# state: the sector may form (or, if it exists, stay) here: a town in a poor country whose subsistence land is taken\n'
+             f'cwp_informal_state_qualifies = {{\n\tvalue = 0\n\tif = {{\n\t\tlimit = {{\n\t\t\tis_incorporated = yes\n'
+             f'\t\t\thas_building = building_urban_center\n\t\t\thas_variable = cwp_econ_reach\n'
+             f'\t\t\tOR = {{\n\t\t\t\tvar:cwp_econ_reach >= {P("min_reach")}\n'
+             f'\t\t\t\tAND = {{ has_building = {B} var:cwp_econ_reach >= {P("exit_reach")} }}\n\t\t\t}}\n'
+             f'\t\t\towner = {{ gdp_per_capita_ranking > {P("max_gdp_rank")} }}\n'
+             f'\t\t\tNOT = {{\n\t\t\t\tany_scope_building = {{\n\t\t\t\t\tOR = {{\n\t\t\t\t\t\tis_building_group = bg_subsistence_agriculture\n'
+             f'\t\t\t\t\t\tis_building_group = bg_subsistence_ranching\n\t\t\t\t\t}}\n\t\t\t\t\toccupancy < {P("subsistence_full")}\n\t\t\t\t}}\n\t\t\t}}\n'
+             f'\t\t}}\n\t\tvalue = 1\n\t}}\n}}\n')
     return ''.join(o)
 
 def effects():
@@ -108,7 +115,10 @@ cwp_informal_yearly_state = {{
 		set_local_variable = {{ name = cwp_informal_pool value = 0 }}
 		every_scope_pop = {{
 			limit = {{
-				strata <= middle	# the lower and middle strata; no aristocrat or capitalist takes street work
+				OR = {{	# the lower strata and shopkeepers: counting unemployed clerks or engineers would turn them into laborers (review)
+					strata = lower
+					is_pop_type = shopkeepers
+				}}
 				OR = {{
 					is_employed = no
 					pop_employment_building = {B}
@@ -119,13 +129,15 @@ cwp_informal_yearly_state = {{
 		set_local_variable = {{ name = cwp_informal_target value = {{ value = local_var:cwp_informal_pool multiply = {P("absorb_share")} divide = {jobs_per_level()} }} }}
 		set_local_variable = {{ name = cwp_informal_before value = 0 }}
 		if = {{ limit = {{ has_building = {B} }} set_local_variable = {{ name = cwp_informal_before value = b:{B}.level }} }}
+		# rebuilt smaller only when well above the target, not the rung (review: rungs more than 1.25 apart chattered)
+		set_local_variable = {{ name = cwp_informal_shrink_a value = {{ value = local_var:cwp_informal_target multiply = {P("shrink_slack")} }} }}
+		set_local_variable = {{ name = cwp_informal_shrink_b value = {{ value = local_var:cwp_informal_target add = 2 }} }}
 		set_variable = {{ name = cwp_informal_pool value = local_var:cwp_informal_pool }}	# for the debug line and the tooltip
 		set_variable = {{ name = cwp_informal_before value = local_var:cwp_informal_before }}
 ''']
     for i, r in enumerate(reversed(LADDER)):
-        shrink = max(r * SLACK, r + 2)
         o.append(f'\t\t{"if" if i == 0 else "else_if"} = {{\n\t\t\tlimit = {{ local_var:cwp_informal_target >= {r} }}\n'
-                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ local_var:cwp_informal_before > {shrink:g} }}\n\t\t\t\tremove_building = {B}\n\t\t\t}}\n'
+                 f'\t\t\tif = {{\n\t\t\t\tlimit = {{ local_var:cwp_informal_before > local_var:cwp_informal_shrink_a local_var:cwp_informal_before > local_var:cwp_informal_shrink_b }}\n\t\t\t\tremove_building = {B}\n\t\t\t}}\n'
                  f'\t\t\tcreate_building = {{ building = {B} level = {r} }}\n\t\t}}\n')
     o.append(f'''		else_if = {{
 			limit = {{ has_building = {B} }}
@@ -161,11 +173,13 @@ cwp_informal_on_yearly_state = {
 def loc():
     L = {
         B: 'Informal Sector',
-        f'{B}_desc': 'Street trade, hawking, casual labour and backyard workshops: the way people without a formal job make a living in the cities. It hires only the unemployed, pays little and no tax, and shrinks as formal jobs appear.',
+        f'{B}_desc': 'Street trade, hawking, casual labor and backyard workshops: the way people without a formal job make a living in the cities of poorer countries. It hires only the unemployed, pays no tax, and shrinks as formal jobs appear.',
+        f'{B}_throughput_add': '$building_cwp_informal_sector$ building [concept_throughput]',
+        f'{B}_throughput_add_desc': 'A bonus or penalty to both input and output of $building_cwp_informal_sector$',
         'bg_cwp_informal_sector': 'Informal Sector',
         'bg_cwp_informal_sector_desc': 'Work outside formal employment, regulation and taxation.',
         'pmg_cwp_informal_sector': 'Informal Work',
-        'pm_cwp_informal_street_trade': 'Street Trade and Casual Labour',
+        'pm_cwp_informal_street_trade': 'Street Trade and Casual Labor',
         'pm_cwp_informal_street_trade_desc': 'Low-paid work for those without a formal job.',
     }
     o = ['﻿l_english:\n # Generated by %s: edit the generator, not this file.\n' % TOOL]

@@ -2,10 +2,13 @@
 # Optional module Informal Economy (economy rebuild phase 11, FP 41.4).
 
 cwp_informal_param_min_reach = 0.2	# the sector forms only where reach (Urban Center levels per 1,000 people / 2) is at least this
+cwp_informal_param_exit_reach = 0.15	# an existing sector is removed only when reach falls below this (no yearly flip at the entry line)
+cwp_informal_param_max_gdp_rank = 25	# only in countries outside this many richest by GDP per head (FP 41.4: poor cities)
+cwp_informal_param_subsistence_full = 0.95	# only where every subsistence building in the state is at least this full (else the unemployed go to subsistence)
 cwp_informal_param_absorb_share = 0.5	# share of the pool (unemployed plus its own workers) the sector employs
-cwp_informal_param_shrink_slack = 1.25	# the sector is rebuilt smaller only when it is this many times the target (and two levels above it); documentary: the ladder below is written from it
+cwp_informal_param_shrink_slack = 1.25	# the sector is rebuilt smaller only when it is more than this many times the target, and more than two levels above it
 
-# state: the sector may form here
+# state: the sector may form (or, if it exists, stay) here: a town in a poor country whose subsistence land is taken
 cwp_informal_state_qualifies = {
 	value = 0
 	if = {
@@ -13,7 +16,20 @@ cwp_informal_state_qualifies = {
 			is_incorporated = yes
 			has_building = building_urban_center
 			has_variable = cwp_econ_reach
-			var:cwp_econ_reach >= cwp_informal_param_min_reach
+			OR = {
+				var:cwp_econ_reach >= cwp_informal_param_min_reach
+				AND = { has_building = building_cwp_informal_sector var:cwp_econ_reach >= cwp_informal_param_exit_reach }
+			}
+			owner = { gdp_per_capita_ranking > cwp_informal_param_max_gdp_rank }
+			NOT = {
+				any_scope_building = {
+					OR = {
+						is_building_group = bg_subsistence_agriculture
+						is_building_group = bg_subsistence_ranching
+					}
+					occupancy < cwp_informal_param_subsistence_full
+				}
+			}
 		}
 		value = 1
 	}
