@@ -257,7 +257,8 @@ def build(out, text, params, mod, regions_of, land_tables):
             for g in st:
                 if g[0] in ('land_pot', 'land_arable'):
                     pk = f'mega_{k}_s{n + 1}_{g[1]}_{"pot_" if g[0] == "land_pot" else ""}'
-                    assert pk + 'share' not in params and pk + 'soil' not in params, pk
+                    # a clash is two different values for one key; the same value again is a second build() in one process (the chain calls it per step)
+                    assert params.get(pk + 'soil', (g[-1],))[0] == g[-1] and params.get(pk + 'share', (g[-2],))[0] == g[-2], pk
                     params[pk + 'soil'] = (g[-1], f'{name}: stage {n + 1} soil health of the new land')
                     params[pk + 'share'] = (g[-2], f'{name}: stage {n + 1} land gained, share of the {"potential" if g[0] == "land_pot" else "1946 land"}')
                 if g[0] == 'works':
