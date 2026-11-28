@@ -2,7 +2,7 @@
 the engine's definition (concept_gdp_desc: value of production minus value of inputs)."""
 import json, os, collections, math
 HERE = os.path.dirname(__file__)
-M = json.load(open(os.path.join(HERE, 'model.json')))
+M = json.load(open(os.environ.get('GDP_MODEL', os.path.join(HERE, 'model.json'))))   # the chain's step uses its own model
 GOODS = list(M['goods'])
 BASE = {g: v['cost'] for g, v in M['goods'].items()}
 WOMEN = json.load(open(os.path.join(HERE, 'women_law.json')))

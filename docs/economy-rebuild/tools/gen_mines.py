@@ -365,7 +365,10 @@ def write_keep_eol(path, text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mod', required=True); ap.add_argument('--pristine', required=True)
-    ap.add_argument('--model', default=os.path.join(HERE, '..', 'gdp-calibration', 'model.json'))
+    # a model of the pristine mod (old mines still defined), not of this branch: build it with
+    #   git archive <pristine> common | tar -x -C <dir>;  MODEL_OUT=../tools/out/model_pristine.json python model.py <dir>  (in gdp-calibration/)
+    # (phase 12: gdp-calibration/model.json is rebuilt from the current history and no longer serves)
+    ap.add_argument('--model', default=os.path.join(HERE, 'out', 'model_pristine.json'))
     ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
     files, report, B = build(a.mod, a.pristine, a.model)

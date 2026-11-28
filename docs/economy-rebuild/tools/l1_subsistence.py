@@ -26,7 +26,7 @@ def scale_comment(l):
     head, body = l.split('# balance:', 1)
     parts = body.split(';')
     a, b = reprice.side(parts[0]), reprice.side(parts[1])
-    if not b or b[3] is None: return l
+    if not b or b[3] is None or not b[2]: return l   # 'outputs 0 (none)': nothing was doubled (review)
     kind, tot, ts, tt, tail = b
     terms = ' + '.join(f'{g} {num(float(x) * FACTOR)}x{c}' for g, x, c in ts)
     parts[1] = f' {kind} {reprice.fmt(float(tot) * FACTOR, tot)} ({terms}){tail}'

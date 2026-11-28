@@ -54,7 +54,7 @@ def redo(line):
     out = [render(a), render(b)]
     for p in parts[2:]:
         m = re.match(r'(\s*weekly productivity(?: per worker removed)?) (-?[\d.]+)(.*)$', p)
-        if m and old_net:
+        if m and old_net and '(before services)' not in m.group(3):   # that figure predates the service inputs (review)
             out.append(f'{m.group(1)} {float(m.group(2)) * new_net / old_net:.3f}{m.group(3)}')
         else:
             out.append(p)

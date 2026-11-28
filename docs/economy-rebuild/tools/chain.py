@@ -38,6 +38,7 @@ def main():
     ap.add_argument('--mod', required=True); ap.add_argument('--pristine', required=True)
     ap.add_argument('--until'); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
+    if a.dry: os.environ['CWP_CHAIN_DRY'] = '1'   # steps that keep a record in the repo skip it (gdp_levels)
     work = os.path.join(HERE, 'out', 'work')
     export(a.mod, a.pristine, work)
     conv_urban_center.PRISTINE = a.pristine

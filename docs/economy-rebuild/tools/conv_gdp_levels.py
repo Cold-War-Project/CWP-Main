@@ -4,8 +4,10 @@ country scaled towards Maddison 1946 GDP (gdp-calibration/).
 Runs on the chain's working history after every earlier step, so the plan sees the rebuilt history (mines, providers,
 offices, farms...) and never compounds: the chain always starts again from the pristine commit.
 
-  1. gdp-calibration/model.py with HISTORY_DIR = the working history  -> gdp-calibration/model.json (git-ignored)
-  2. gdp-calibration/plan_levels.py                                  -> gdp-calibration/plan_levels.csv (the record)
+  1. gdp-calibration/model.py with HISTORY_DIR = the working history  -> tools/out/model_gdp_levels.json (its own model:
+     gdp-calibration/model.json is left alone, gen_mines.py reads a model of the pristine history from there)
+  2. gdp-calibration/plan_levels.py                                  -> tools/out/plan_levels.csv, copied to
+     gdp-calibration/plan_levels.csv (the record) unless the chain runs with --dry
   3. gdp-calibration/apply_levels.py on the working history, in place (classes 'scale' and 'scale_floor' only)
 
 Goods, production methods and pops are read from the mod itself, so L1 (subsistence output) and the G1 prices are in
@@ -24,10 +26,13 @@ def sh(args, env=None):
 
 def run(work, mod):
     hist = os.path.join(work, 'common', 'history', 'buildings')
-    env = dict(os.environ, HISTORY_DIR=hist)
-    env.pop('MODEL_OUT', None)
+    model = os.path.join(HERE, 'out', 'model_gdp_levels.json'); plan = os.path.join(HERE, 'out', 'plan_levels.csv')
+    env = dict(os.environ, HISTORY_DIR=hist, MODEL_OUT=model, GDP_MODEL=model, PLAN_CSV=plan)
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
-    out = sh(['plan_levels.py']).strip().split('\n')
+    out = sh(['plan_levels.py'], env).strip().split('\n')
     print('  ' + '\n  '.join(out))
-    res = sh(['apply_levels.py', hist, hist]).strip().split('\n')
+    res = sh(['apply_levels.py', hist, hist], env).strip().split('\n')
+    if not os.environ.get('CWP_CHAIN_DRY'):
+        import shutil
+        shutil.copyfile(plan, os.path.join(GDP, 'plan_levels.csv'))
     print('  ' + '\n  '.join(l for l in res if not l.endswith('numbers changed')))
