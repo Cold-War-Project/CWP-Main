@@ -17,6 +17,12 @@ ITEMS = [  # (loc key, texture)
     ('CWP_AGRI_UI_FOOD', 'gfx/interface/icons/goods_icons/grain.dds'),   # cwp_agri hook (phase 7d): Food Security
     ('CWP_AGRI_UI_LAND', 'gfx/interface/icons/goods_icons/wood.dds'),   # cwp_agri hook (phase 7c): Land and Soil
     ('CWP_AGRI_UI_CLIMATE', 'gfx/interface/icons/goods_icons/coal.dds'),   # cwp_agri hook (phase 7f): Climate
+    ('CWP_ECON_UI_STAGE', 'gfx/interface/icons/building_icons/urban_center.dds'),   # phase 10 (gen_econ_politics.py): Economic Stage
+]
+FUNDING_BUTTONS = [  # phase 10 (gen_econ_politics.py, gen_urban_center.py): Apply to all states, per service
+    ('healthcare', 'gfx/interface/icons/goods_icons/healthcare.dds'),
+    ('education', 'gfx/interface/icons/goods_icons/literature.dds'),
+    ('public_security', 'gfx/interface/icons/goods_icons/small_arms.dds'),
 ]
 LAND_PROJECTS = [  # cwp_agri hook (phase 7c, gen_agri_land.py PROJECTS): project key, button icon
     ('plough_steppe', 'gfx/interface/icons/goods_icons/grain.dds'), ('clear_forest', 'gfx/interface/icons/goods_icons/wood.dds'),
@@ -51,6 +57,25 @@ def main():
     for i in range(0, len(ITEMS), 2):
         rows.append(nl.join(['\t\t\tflowcontainer = {', '\t\t\t\tspacing = 10'] +
                             [item(k, tx, '\t\t\t\t') for k, tx in ITEMS[i:i + 2]] + ['\t\t\t}']))
+    # phase 10: Apply to all states (scripted GUIs from gen_econ_politics.py), the player's states with an Urban Center
+    fbtns = []
+    for key, tex in FUNDING_BUTTONS:
+        sg = f"GetScriptedGui('cwp_econ_apply_{key}_sgui')"
+        scope = 'GuiScope.SetRoot( State.MakeScope ).End'
+        fbtns.append(nl.join(['\t\t\t\tbutton_icon_round = {', '\t\t\t\t\tsize = { 36 36 }',
+                              f'\t\t\t\t\tvisible = "[{sg}.IsShown( {scope} )]"',
+                              f'\t\t\t\t\tenabled = "[{sg}.IsValid( {scope} )]"',
+                              f'\t\t\t\t\tonclick = "[{sg}.Execute( {scope} )]"',
+                              f'\t\t\t\t\ttooltip = "cwp_econ_apply_{key}_button_tt"',
+                              '\t\t\t\t\tblockoverride "icon" {', f'\t\t\t\t\t\ttexture = "{tex}"', '\t\t\t\t\t}',
+                              '\t\t\t\t\tblockoverride "icon_size" {', '\t\t\t\t\t\tsize = { 80% 80% }', '\t\t\t\t\t}',
+                              '\t\t\t\t}']))
+    fshown = f"GetScriptedGui('cwp_econ_apply_{FUNDING_BUTTONS[0][0]}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )"
+    rows.append(nl.join(['\t\t\tflowcontainer = {', f'\t\t\t\tvisible = "[And( State.GetOwner.IsLocalPlayer, {fshown} )]"',
+                         '\t\t\t\tspacing = 8', '\t\t\t\tignoreinvisible = yes',
+                         '\t\t\t\ttextbox = {', '\t\t\t\t\tsize = { 150 36 }', '\t\t\t\t\talign = left|nobaseline',
+                         '\t\t\t\t\ttext = "CWP_ECON_UI_FUNDING"', '\t\t\t\t\ttooltip = "CWP_ECON_UI_FUNDING_TT"',
+                         '\t\t\t\t}'] + fbtns + ['\t\t\t}']))
     # phase 6: rural development campaign buttons (scripted GUIs from gen_econ_rural.py), the owner's states only
     btns = []
     for key, tex in CAMPAIGNS:
