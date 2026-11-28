@@ -155,3 +155,10 @@ On branch fix/gq-currency-reform-ai. In 2 of the 6 staging-batch runs of 23 Nov 
 - **Berlin is not divided on the map**: DDR owns all of STATE_BRANDENBURG. The blockade is therefore modelled through variables and modifiers, not territory.
 - **GER formable** (#783 makes GER formable by any north German country with 63% of its culture states). A western zone or the DDR could form GER outside this JE. The formable should require the German question to be concluded, or not be a zone (to settle with the history thread).
 - Not built yet: the parent JE with a chapter-list widget (see above).
+
+## Army and Bizone after the occupation (2026-11-28, release runs on 43ec6372b)
+
+In all three release runs GER kept `law_disarmed_nation` from 1950 to 1990, and the 1946 `cwp_gq_bizone` modifier was still on it in 1990. The disarmament comes from the zones' occupation law package, and no AI weight ever moved a country out of `law_disarmed_nation`. The Bizone modifier was added to the zones without a duration and carried over into the merged Federal Republic.
+
+- **Army:** `law_professional_army`'s `ai_enact_weight_modifier` gets +1000 for GER while it holds `law_disarmed_nation`, is not a subject, and is sovereign (`cwp_gq_frg_sovereign`) or united as a neutral state (`cwp_gq_neutral_unification`; the Stalin Note offered national armed forces). This is the same size as vanilla's push out of peasant levies. It steers the AI only; the interest groups still pass or block the law, and a player decides freely. Japan is not covered: its army question runs through the Article 9 amendments.
+- **Bizone:** `cwp_gq_proclaim_frg` removes `cwp_gq_bizone` at the Basic Law, when the Bizone's administration passed to the federal government (1949). The global variable `cwp_gq_bizone` stays, so the bars and buttons that read it are unchanged.
