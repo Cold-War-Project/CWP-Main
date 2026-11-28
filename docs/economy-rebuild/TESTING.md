@@ -183,6 +183,18 @@ Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debu
 
 Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
 
+### Step 14. Phase 11: Informal Economy (a new 1946 game; play past 1 January 1947)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| As India (`tag HND`) or Egypt, after 1 January 1947: a large city state (e.g. Bombay, Bengal, Cairo), Buildings tab | An "Informal Sector" building with laborers and shopkeepers, making services; the state's unemployment lower than in December (V50) | [SHOT] of the building and the state's population tooltip |
+| Its building panel | No tax line among its costs; its workers came from the unemployed (employment fills within weeks) | [SHOT] |
+| debug.log | One `CWP_INFORMAL;<state>;pool=...;before=...;after=...` line per qualifying state each January | [LOG] |
+| As the USA: New York or Illinois | A small Informal Sector or none (little unemployment) | [TELL] |
+| *(observer, 1946 to 1955)* | In a state where industry grows, `after` falls over the years (V51); after a smaller rebuild the building is staffed again within the week | [LOG]; [TELL] |
+
+Then quit and send the logs: **[LOG] error.log, error.1.log to error.5.log, debug.log (and its numbered copies).**
+
 ## Optional, long runs
 
 | Item | Do | Pass looks like | Send |
@@ -206,6 +218,7 @@ Logs attached: error.log, error.1-5.log, debug.log (...)
 10 Frontier Settlement, next-stage tooltip, CWP_AGRI_UPKEEP_PROJECT after committing, USSR population and states:
 11 Phase 8 (zone row, designate, slots, end and wait, service inputs, AI zones):
 12 Phase 9 (era costs and V11, research modifiers and the cap, V9, the licence article, monthly CWP_LICENCE lines and V43):
+14 Phase 11 (Informal Sector in Indian or Egyptian cities, no tax line, CWP_INFORMAL lines, USA small, observer V51):
 13 Phase 10 (stances, USSR private health, overview items and Apply, law change and V49, alerts and V46, HYV text V48, debug.1 and underfunding, emergency decision, UHC entry, Megaprojects line, observer V45 and V47):
 Optional:
 Anything else odd:
