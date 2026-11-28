@@ -16,7 +16,8 @@ import json, os, re, subprocess, sys, tarfile, io, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
-ALL = ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH', 'PER', 'DAI', 'AFH', 'NEP', 'BUL', 'MYY', 'WPP', 'BUG']   # the preview: the six applied and the eight researched in 12b
+ALL = ['HND', 'THA', 'SPA', 'YUG', 'WAU', 'ETH', 'PER', 'DAI', 'AFH', 'NEP', 'BUL', 'MYY', 'WPP', 'BUG',   # the preview: the 14 applied
+       'VNZ', 'ECU', 'BOL', 'URU', 'LEB', 'HKN', 'PAL', 'ALB', 'GUA']   # and round 3's nine (not approved)
 PRISTINE = None   # set by chain.py
 
 def approved():

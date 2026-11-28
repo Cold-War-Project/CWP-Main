@@ -127,10 +127,34 @@ come back, or leave them out?
 
 ## F. Researched additions for the remaining too-poor countries
 
-Researched (user's decision Q5 of round 1: proposals for the larger of the other poor countries) for Venezuela,
-Ecuador, Bolivia, Uruguay, Lebanon, Hong Kong, Mandatory Palestine, Albania and Guatemala: see the proposals in
-`gdp-calibration/proposals/` once reviewed (this section is completed when the research returns). Venezuela and
-Ecuador were sized to the gap after A.
+Researched by four sub-agents from `gdp-calibration/proposals/BRIEF_12b.md` (rule 11, technologies, added this round)
+on the user's decision Q5 of round 1. Each `proposal_<TAG>.md` passes the applier's check (`problems: none`, no
+technology skip); caps, arable land and workforce were checked by hand in its section 4. Model ratio after the whole
+chain (preview `CWP_ADDITIONS_PREVIEW=all ADD_ALL_SERVICES=1 chain.py --dry`, without section A):
+
+| tag | levels | jobs | share of gap | ratio now -> preview | largest sectors | why short |
+|---|---|---|---|---|---|---|
+| LEB Lebanon | 31 | 280k | 99.5% | 0.31 -> 1.03 | commerce 63%, banks, mountain resorts, Chekka cement, Tripoli refinery | – |
+| HKN Hong Kong | 28 | 266k | 89% | 0.45 -> 0.97 | commerce 63%, banks 26%, telephone, Green Island cement | 70% workforce rule; the history already holds more industry than the 1946 Annual Report's 30,000 factory workers |
+| PAL Mandatory Palestine | 21 | 154k | 92% | 0.74 -> 0.99 | commerce 35%, banks 29%, citrus, Nesher cement, Haifa refinery, Palestine Potash, the Electric Corporation | diamond polishing has no building |
+| ALB Albania | 13 | 102k | 98.9% | 0.55 -> 0.99 | commerce and the State Bank 43%, ranching, tobacco, Kuçova oil, Rubik copper | chrome and Selenica bitumen have no building |
+| GUA Guatemala | 23 | 211k | 93.5% | 0.72 -> 0.99 | coffee 49%, commerce 39% | – |
+| ECU Ecuador | 45 | 405k | 90.8% of the post-A gap | -0.04 -> 0.47 (about 0.95 with A) | commerce 49%, coffee, textiles and toquilla hats, banks | sized to the gap after A |
+| BOL Bolivia | 52 | 343k | 45% | 0.21 -> 0.60 | commerce 46%, banks, ranching, tin (Catavi-Siglo XX, Huanuni), Corocoro copper, railways | the non-farm workforce (1950 census: 72% in farming) is used up: value per mine worker, not missing buildings |
+| URU Uruguay | 46 | 365k | 47% | 0.39 -> 0.68 | commerce 44%, banks, Rincón del Bonete dam, ranching, frigoríficos | the 70% workforce rule binds |
+| VNZ Venezuela | 44 | 395k | 16% of the post-A gap | 0.16 -> 0.26 (about 0.5 with A) | commerce 52%, oil (Zulia) 20%, banks 19% | 82% of the workforce already works in buildings; oil's value per worker would need about 190 oil rig levels |
+
+Commerce (`service_sectors`) carries 35-63% of each gain, as in the earlier rounds (the user accepted option (b),
+every service row, for those). **Venezuela, Bolivia and Uruguay are output-per-worker cases**, like the L2 class: their
+researchers stopped where the history ran out, and say the rest needs more value per worker (oil and mining above
+all), which the L2 design takes up. Sources and certainty are in each file's rows and section 5; the researchers
+found few 1946 figures (1938, 1950 and 1954 figures stand in), and every proposal lists the facts not checked.
+Several existing 1946 entries look unhistorical and were left unchanged (Hong Kong's tank, motor and pharmaceutical
+levels; Palestine's iron and copper mines; Guatemala's steelworks and munitions; Venezuela's steelworks and tank
+factory; Uruguay's 24 trade-centre levels).
+
+Question F: which of the nine to apply (all, or by country), under option (b) as before, and whether L3 may scale them
+up (`l3_up`, default no)?
 
 ## G. Farms in Czechoslovakia, Hungary and Romania
 
