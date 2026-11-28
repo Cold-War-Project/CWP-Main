@@ -73,7 +73,12 @@ def values(mod):
     o.append('\n# ---- state\ncwp_cal_state_pop = { value = state_population }\ncwp_cal_state_urb = { value = total_urbanization }\n'
              'cwp_cal_state_grain = { value = sg:grain.state_goods_production }\n'
              'cwp_cal_state_food_stage = {\n\tvalue = 0\n\tif = { limit = { has_variable = cwp_agri_food_stage } value = var:cwp_agri_food_stage }\n}\n'
-             'cwp_cal_state_informal = {\n\tvalue = 0\n\tif = { limit = { has_building = building_cwp_informal_sector } value = b:building_cwp_informal_sector.level }\n}\n')
+             'cwp_cal_state_informal = {\n\tvalue = 0\n\tif = { limit = { has_building = building_cwp_informal_sector } value = b:building_cwp_informal_sector.level }\n}\n'
+             # the run of 2026-11-28 formed no Informal Sector anywhere in ten years: which of its conditions fails
+             '# subsistence buildings below the Informal Sector\'s "full" share (any one of them blocks the sector)\n'
+             'cwp_cal_state_subs_unfull = {\n\tvalue = 0\n\tevery_scope_building = {\n\t\tlimit = {\n\t\t\tOR = {\n'
+             '\t\t\t\tis_building_group = bg_subsistence_agriculture\n\t\t\t\tis_building_group = bg_subsistence_ranching\n\t\t\t}\n'
+             '\t\t\toccupancy < cwp_informal_param_subsistence_full\n\t\t}\n\t\tadd = 1\n\t}\n}\n')
     return ''.join(o)
 
 def sv(name, scope='Country', fmt='2'):
@@ -112,7 +117,10 @@ def effects(mod):
         st += [(f'{svc}_step', f'cwp_econ_ui_{svc}_step', '2'), (f'{svc}_coverage', f'cwp_econ_ui_{svc}_coverage', '2'),
                (f'{svc}_effective', f'cwp_econ_ui_{svc}_effective', '2')]
     st += [('grain', 'cwp_cal_state_grain', '1'), ('arable_now', 'cwp_agri_ui_land_now', '0'), ('soil', 'cwp_agri_ui_soil', '0'),
-           ('food_stage', 'cwp_cal_state_food_stage', '0'), ('informal_levels', 'cwp_cal_state_informal', '0')]
+           ('food_stage', 'cwp_cal_state_food_stage', '0'), ('informal_levels', 'cwp_cal_state_informal', '0'),
+           # run of 2026-11-28: Famine in grain-surplus countries (which price drives it) and no Informal Sector anywhere
+           ('price_grain', 'cwp_cal_price_grain', '2'), ('price_groceries', 'cwp_cal_price_groceries', '2'),
+           ('informal_qualifies', 'cwp_informal_state_qualifies', '0'), ('subsistence_not_full', 'cwp_cal_state_subs_unfull', '0')]
     sline = ';'.join(f'{k}={sv(v, "State", f)}' for k, v, f in st)
     o.append('\n# no scope: one STATE line per benchmark state (FP 45.1) and owner\ncwp_cal_states = {\n')
     for s in STATES:
