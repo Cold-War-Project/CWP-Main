@@ -383,6 +383,66 @@ cwp_ai_superpower_bloc_update = {
 	}
 }
 
+# Construction backstop for command economies, which have no private queue for the backstop above to
+# read. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
+# queued no construction sector for 19 months (observer 0345d8eb1, and again with the planner running:
+# 8cf2352f4). When the government queue is long, money sits idle and the budget is sound, a rational
+# planner adds capacity: one level a month in the most populous state, two above 40M people.
+cwp_ai_command_construction_backstop = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_law_or_variant = law_type:law_command_economy
+			in_default = no
+			taking_loans = no
+			scaled_debt < 0.25
+			scaled_gold_reserves >= 0.5
+			has_wasted_construction = no
+			construction_queue_num_queued_government_levels >= 5
+			construction_queue_government_duration >= 26
+			construction_queue_num_queued_government_levels < 60
+			any_scope_state = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
+		}
+		if = {
+			limit = {
+				total_population >= 40000000
+				any_scope_state = {
+					count >= 2
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+				order_by = state_population
+				position = 1
+				check_range_bounds = no
+				start_building_construction = building_construction_sector
+			}
+		}
+	}
+}
+
 # Planned-economy construction. Under a command economy there is no investment pool, so only the
 # government builds industry, and the vanilla AI does not: in observer base 831affc99 the USSR's
 # government queue held no production building in any sample 1950-59 (administration, barracks,

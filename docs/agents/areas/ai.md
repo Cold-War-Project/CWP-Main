@@ -101,6 +101,10 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    - The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
      in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
      now comes before them, since they use it.
+   - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
+     1948. `cwp_ai_command_construction_backstop` (monthly) adds one sector level, two above 40M people, when a
+     solvent command economy holds at least half its reserve limit, wastes no construction, and its government
+     queue holds 5-59 levels estimated at 26 weeks or more.
    - Subjects at peace, other than dominions, want no naval fortifications (colonies were building them).
    Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
    spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
