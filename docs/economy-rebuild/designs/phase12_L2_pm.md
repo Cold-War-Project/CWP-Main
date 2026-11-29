@@ -28,7 +28,7 @@ L2-A falls away. The V54 test stays on its scratch branch as the fallback's test
 
 ## 2. Objects
 
-One new production method group per manufacturing building that has an automation group (24 buildings: every building
+One new production method group per manufacturing building that has an automation group (25 buildings: every building
 whose automation group starts with `pm_no_automation`, from the food industry to shipyards and the arms works), added
 to the building's `production_method_groups` (hook line `# cwp_econ hook (L2 mechanization)`). It **stacks with the
 automation ladder** (a building runs one method per group), so automation tiers keep their meaning.
@@ -88,3 +88,24 @@ If V55 shows the AI ignores wages (adopts everywhere or nowhere whatever `BREAK_
 ## 6. Instrument
 
 The COUNTRY line gains `mech_levels`: levels of the country's buildings running Labor-Saving Mechanization, for V55.
+
+## 7. Built (2026-11-29, commit `80817d95d`)
+
+- `tools/gen_mechanization.py`: 25 groups, 25 methods plus the shared default, 25 hook lines in
+  `common/buildings/01_industry.txt` (rerunnable: a second run adds none). Workers per level fall by a quarter
+  (Steelworks 1,000 -> 750, Textile Manufactories 10,000 -> 7,500); extra inputs per level from tools 0.25 /
+  electricity 0.33 (synthetics plant) to tools 6.56 / electricity 8.75 (consumer electronics). Textile Manufactories
+  need no technology (their first automation step has none).
+- Chain step `mechanization` (`tools/conv_mechanization.py`), with a third condition added while building: **the
+  country's buildings offer more jobs than it has workers**, so the freed workers have jobs to go to (without it the
+  model had Austria and Syria losing output; both still qualify at this point of the chain). 11 countries qualify:
+  Greenland 0.07, Qatar 0.11, Iceland 0.15, Maldives 0.29, Saudi Arabia 0.40, Luxembourg 0.47, Bahrain 0.52,
+  Switzerland 0.76, Denmark 0.79, Syria 0.86, Austria 0.87 (game ratio, run 2, year 1); the method is set on 149
+  entries, 766 levels (Switzerland 262, Austria 243, Denmark 192, Luxembourg 28, Saudi Arabia 22, Syria 19); 68 entries
+  skipped where the owner lacks the technology (the small Gulf and island states, mostly).
+- **The 1946 effect is small**: predicted game ratio (run 2 times the model's change) Switzerland 0.76 -> 0.81,
+  Denmark 0.79 -> 0.82, Luxembourg 0.47 -> 0.49, Austria 0.87 -> 0.85. Manufacturing is a minority of these
+  economies' jobs, so a quarter saved there raises staffing elsewhere a little. Section 2's claim that Switzerland and
+  Denmark "approach target" was the design's estimate, not borne out; they stay near 0.8 (decision 6 of
+  `phase12_L2.md` accepted Switzerland there). The method's main work is the AI's adoption over the run (V55).
+- Instrument: COUNTRY lines carry `mech_buildings` (buildings running the method).
