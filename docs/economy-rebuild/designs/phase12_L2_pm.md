@@ -35,9 +35,9 @@ automation ladder** (a building runs one method per group), so automation tiers 
 
 | Key | What |
 |---|---|
-| `pmg_cwp_econ_mech_<building>` | Group "Mechanization", two methods |
+| `pmg_cwp_econ_mech_<building>` | Group "Labor-Saving Methods" (renamed from "Mechanization" after the review: automation steps and logging already use that word), two methods |
 | `pm_cwp_econ_labor_intensive` | "Labor-Intensive Methods": no effect; shared by every group (as vanilla shares `pm_no_automation`); the default |
-| `pm_cwp_econ_mech_<building>` | "Labor-Saving Mechanization": the building's workers per level x (1 - `SAVE`), every pop type in proportion; extra tools and electricity per level worth `SAVE x jobs x BREAK_EVEN x` the building's value added per worker; no throughput change; unlocked by the technology of the building's first automation step (era 1-2, so most 1946 industrial countries have it); **no `ai_value`**, so the AI's choice rests on profit and the labour factor above |
+| `pm_cwp_econ_mech_<building>` | "Labor-Saving Mechanization": the building's workers per level x (1 - `SAVE`), every pop type in proportion, each capped at the least that type any method of the building's other groups employs (so no cut runs past zero under a later main method; the saving is then smaller: Computer Manufactories 6%, Paper 12%, Steelworks 20%, most 22-25%); extra tools and electricity per level worth the workers actually saved x `BREAK_EVEN` x the building's value added per worker; no throughput change; unlocked by the technology of the building's first automation step (era 1-2, so most 1946 industrial countries have it); **no `ai_value`**, so the AI's choice rests on profit and the labour factor above |
 
 Values [default]:
 
@@ -47,19 +47,25 @@ Values [default]:
 | `BREAK_EVEN` | 0.4 | The method's extra inputs equal the wages it saves when the wage is 40% of the building's value added per worker (base prices, the first methods of its groups): roughly a high-wage economy's labour share. Where wages are below that, the method loses money and the profit term counts against it; above it, it pays |
 | Input split | half tools, half electricity, by value at base prices | The two goods the 1940s mechanization steps of the ladder already buy |
 
-Worked values (base prices): Steelworks 1,000 workers, value added per worker 0.23 a week (manufacturing average) ->
-250 fewer workers, extra inputs 23 a week (tools 0.29, electricity 0.38 per level); Textile Manufactories 10,000 and
-0.15 -> 2,500 fewer, inputs 150 (tools 1.87, electricity 2.5). The generator computes each building from the model.
+Worked values (base prices, as generated): Steelworks 1,000 workers, value added 0.70 a worker a week -> 200 fewer
+(machinists capped by the electric arc furnace method), extra inputs 56 a week (tools 0.70, electricity 0.93 per
+level); Textile Manufactories 10,000 -> 2,250 fewer (no shopkeepers under the later methods), tools 1.63, electricity
+2.18. Value added per worker is understated where a first method takes inputs and makes nothing (aircraft, automobile
+and shipyard propulsion methods), which makes the method cheaper there than `BREAK_EVEN` intends: a calibration point
+for V55. `building_biofuel_refineries` is left out (its first methods have negative value added at base prices).
 
 ## 3. The 1946 rule (chain step `mechanization`, before `gdp_levels`)
 
-A country's 1946 entries of these 24 buildings start on Labor-Saving Mechanization when, by rule:
+A country's 1946 entries of these 25 buildings start on Labor-Saving Mechanization when, by rule (revised after the review):
 
-1. **its labour reserve is used up**: subsistence workers below 5% of its workforce in the chain's model of the
-   history at that point (the AI's own test, no unemployed or peasants, in model terms), and
+1. **its buildings offer more jobs than it has workers** in the chain's model of the history at that point (in the
+   model that also means no subsistence workers, the AI's own "no labour available" test; the first version's separate
+   5% reserve test was redundant), and
 2. **its game GDP was below 0.9 of target** in the calibration run (second observer run, year 1, normalised as in 1);
    the figures are frozen in `tools/data/calibration/l2_game_ratio_run2.json`, replaced only by a new run, and
-3. the owner has the method's technology in 1946.
+3. **mechanizing it raises its modelled GDP** at the planner's prices (the first version mechanized Austria, which the
+   model then showed losing output), and
+4. the owner has the method's technology in 1946.
 
 Otherwise entries keep `pm_cwp_econ_labor_intensive`, and the AI moves them when its scoring says so. Countries the step
 mechanizes are not scaled up by L3 afterwards (added to `L3_NO_UP`), so the two never compound. The labour-abundant are
@@ -71,7 +77,12 @@ never touched: India, China and the USSR keep their history.
   on the building ("Labor-Saving Mechanization") and in its tooltip (fewer workers, more tools and electricity).
 - **Unverified (V55, the next observer run):** whether the AI adopts the method where labour is scarce and leaves it
   where labour is abundant. The score's labour factor favours saving labour everywhere (by 1.5 where labour is abundant,
-  2.5 where it is not, for a quarter saved), and only the profit term holds it back where wages are low. If the AI
+  2.5 where it is not, for a quarter saved), but `PRODUCTION_METHOD_STICKINESS_DOWNGRADE = 0.75` ([GAME], `00_ai.txt`)
+  multiplies a switch to a method making the same goods, so the net is about 1.1 and 1.9; only the profit term holds it
+  back where wages are low, and it is small beside `PRODUCTION_METHOD_BASE_VALUE` (1,000) and the 0.25 x produced-value
+  term (review 2026-11-29). Once adopted the method is sticky (going back adds a third more workers, so its score is
+  divided by up to 3 and also taken x0.75): India or China adopting early would not revert, and raising `BREAK_EVEN`
+  may barely move the AI. If the AI
   adopts it in India too, `BREAK_EVEN` is raised (dearer inputs); if nowhere, lowered.
 - Input demand: more tools and electricity wherever it is adopted; the run's goods lines show the price response.
 - Not in this build: urban facilities, power and private infrastructure (no automation groups to mirror, and the gap
@@ -87,25 +98,24 @@ If V55 shows the AI ignores wages (adopts everywhere or nowhere whatever `BREAK_
 
 ## 6. Instrument
 
-The COUNTRY line gains `mech_levels`: levels of the country's buildings running Labor-Saving Mechanization, for V55.
+The COUNTRY line gains `mech_buildings`: the number of the country's buildings running Labor-Saving Mechanization, for V55 (buildings, not levels: no building-scope level value was confirmed in the reference).
 
-## 7. Built (2026-11-29, commit `80817d95d`)
+## 7. Built (2026-11-29, commits `80817d95d`, review fixes after it)
 
 - `tools/gen_mechanization.py`: 25 groups, 25 methods plus the shared default, 25 hook lines in
-  `common/buildings/01_industry.txt` (rerunnable: a second run adds none). Workers per level fall by a quarter
-  (Steelworks 1,000 -> 750, Textile Manufactories 10,000 -> 7,500); extra inputs per level from tools 0.25 /
+  `common/buildings/01_industry.txt` (rerunnable: a second run adds none). Workers per level fall by 6-25% (most
+  22-25%; Steelworks 1,000 -> 800, Textile Manufactories 10,000 -> 7,750); extra inputs per level from tools 0.25 /
   electricity 0.33 (synthetics plant) to tools 6.56 / electricity 8.75 (consumer electronics). Textile Manufactories
   need no technology (their first automation step has none).
-- Chain step `mechanization` (`tools/conv_mechanization.py`), with a third condition added while building: **the
-  country's buildings offer more jobs than it has workers**, so the freed workers have jobs to go to (without it the
-  model had Austria and Syria losing output; both still qualify at this point of the chain). 11 countries qualify:
-  Greenland 0.07, Qatar 0.11, Iceland 0.15, Maldives 0.29, Saudi Arabia 0.40, Luxembourg 0.47, Bahrain 0.52,
-  Switzerland 0.76, Denmark 0.79, Syria 0.86, Austria 0.87 (game ratio, run 2, year 1); the method is set on 149
-  entries, 766 levels (Switzerland 262, Austria 243, Denmark 192, Luxembourg 28, Saudi Arabia 22, Syria 19); 68 entries
-  skipped where the owner lacks the technology (the small Gulf and island states, mostly).
-- **The 1946 effect is small**: predicted game ratio (run 2 times the model's change) Switzerland 0.76 -> 0.81,
-  Denmark 0.79 -> 0.82, Luxembourg 0.47 -> 0.49, Austria 0.87 -> 0.85. Manufacturing is a minority of these
-  economies' jobs, so a quarter saved there raises staffing elsewhere a little. Section 2's claim that Switzerland and
-  Denmark "approach target" was the design's estimate, not borne out; they stay near 0.8 (decision 6 of
-  `phase12_L2.md` accepted Switzerland there). The method's main work is the AI's adoption over the run (V55).
-- Instrument: COUNTRY lines carry `mech_buildings` (buildings running the method).
+- Chain step `mechanization` (`tools/conv_mechanization.py`), rule of section 3: 6 countries qualify (game ratio, run 2,
+  year 1; modelled gain): Saudi Arabia 0.40 (x1.018), Luxembourg 0.47 (x1.019), Switzerland 0.76 (x1.059), Denmark
+  0.79 (x1.042), Syria 0.86 (x1.016), Austria 0.87 (x1.046); Iceland, Greenland, Qatar, Bahrain and Maldives are left
+  out (no gain: their entries lack the technology). The method is set on 149 entries, 766 levels (Switzerland 262,
+  Austria 243, Denmark 192, Luxembourg 28, Saudi Arabia 22, Syria 19); 66 entries skipped for the technology. The
+  chain deletes `tools/out/mech_tags.json` at its start, and the planner labels these countries `mechanized`.
+- **The 1946 effect is small** (the modelled gains above): Switzerland and Denmark stay near 0.8, as decision 6 of
+  `phase12_L2.md` accepted for Switzerland. The method's main work is the AI's adoption over the run (V55).
+- **Austria: the model and the game disagree.** The model has Austria at 2.66 of target, so L3 cuts it to the floor
+  after mechanization; the game had it at 0.87 (run 2, on the history before the Q11 replan). The third run shows
+  which is right; if the game, Austria's L3 class needs the run's evidence (an open note).
+- Instrument: COUNTRY lines carry `mech_buildings`.

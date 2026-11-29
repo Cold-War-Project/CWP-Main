@@ -45,22 +45,32 @@ def pm_techs(mod):
     return out
 
 def targets(M, techs):
-    """[(building, automation group, technologies, {pop: jobs}, value added per worker a week)]"""
+    """[(building, automation group, technologies, {pop: jobs}, value added per worker a week, {pop: cut})]
+
+    The cut of a pop type is SAVE x its jobs under the first methods, capped at the least that type any method of the
+    building's other groups employs (summed over the groups, the automation group left out), so the cut never runs past
+    zero whichever main method the building runs (review 2026-11-29: Computer Manufactories under personal computers
+    employ no machinists; the later food, furniture, glass, textile and tool methods no shopkeepers)"""
     base = {g: v['cost'] for g, v in M['goods'].items()}
     res = []
     for b, v in sorted(M['buildings'].items()):
         groups = [g for g in v['pmgs'] if not g.startswith('pmg_cwp_econ_mech_')]
         auto = [g for g in groups if 'automation' in g and M['pmgs'].get(g, [None])[0] == 'pm_no_automation']
         if len(auto) != 1: continue
-        emp, va = {}, 0.0
+        emp, va, floor = {}, 0.0, {}
         for g in groups:
             pm = M['pms'][M['pmgs'][g][0]]
             for k, x in pm['emp'].items(): emp[k] = emp.get(k, 0) + x
             va += sum(x * base[k] for k, x in pm['out'].items()) - sum(x * base[k] for k, x in pm['inp'].items())
+            if g == auto[0]: continue
+            ks = {k for q in M['pmgs'][g] for k in M['pms'][q]['emp']}
+            for k in ks:
+                floor[k] = floor.get(k, 0) + min(M['pms'][q]['emp'].get(k, 0) for q in M['pmgs'][g])
         jobs = sum(emp.values())
         if jobs <= 0 or va <= 0: continue
         step1 = M['pmgs'][auto[0]][1] if len(M['pmgs'][auto[0]]) > 1 else None
-        res.append((b, auto[0], techs.get(step1, []) if step1 else [], emp, va / jobs))
+        cut = {k: min(SAVE * x, max(0.0, floor.get(k, 0))) for k, x in emp.items()}
+        res.append((b, auto[0], techs.get(step1, []) if step1 else [], emp, va / jobs, cut))
     return res
 
 def fmt(x):
@@ -110,20 +120,22 @@ def main():
     pmg = [HEAD]; pms = [HEAD, f'\n{OFF} = {{\t# Labor-Intensive Methods: the default, no effect (shared by every mechanization group)\n\ttexture = "{OFF_TEX}"\n}}\n']
     loc = ['﻿l_english:', f' {OFF}: "Labor-Intensive Methods"']
     print(f'{len(T)} buildings; SAVE {SAVE}, BREAK_EVEN {BREAK_EVEN}')
-    for b, auto, tech, emp, vapw in T:
+    for b, auto, tech, emp, vapw, cut in T:
         s = b[len('building_'):]
-        jobs = sum(emp.values()); cost = SAVE * jobs * BREAK_EVEN * vapw
+        jobs = sum(emp.values()); saved = sum(round(x) for x in cut.values()); cost = saved * BREAK_EVEN * vapw
+        if saved <= 0:
+            print(f'  {b:45} skipped: no pop type is employed by every one of its methods'); continue
         t_in, e_in = cost / 2 / tools, cost / 2 / elec
         pmg.append(f'\npmg_cwp_econ_mech_{s} = {{\n\ttexture = "{PMG_TEX}"\n\tproduction_methods = {{\n\t\t{OFF}\n\t\tpm_cwp_econ_mech_{s}\n\t}}\n}}\n')
-        emp_lines = ''.join(f'\t\t\tbuilding_employment_{k}_add = -{round(SAVE * x)}\n' for k, x in sorted(emp.items()) if round(SAVE * x) > 0)
+        emp_lines = ''.join(f'\t\t\tbuilding_employment_{k}_add = -{round(x)}\n' for k, x in sorted(cut.items()) if round(x) > 0)
         tl = (f'\tunlocking_technologies = {{\n' + ''.join(f'\t\t{x}\n' for x in tech) + '\t}\n') if tech else ''
         pms.append(f'\npm_cwp_econ_mech_{s} = {{\t# {jobs:.0f} workers per level, value added {vapw:.3f} a worker a week (first methods, base prices); first automation step {M["pmgs"][auto][1] if len(M["pmgs"][auto]) > 1 else "-"}\n'
                    f'\ttexture = "{ON_TEX}"\n{tl}\tbuilding_modifiers = {{\n\t\tworkforce_scaled = {{\n'
                    f'\t\t\tgoods_input_tools_add = {fmt(t_in)}\n\t\t\tgoods_input_electricity_add = {fmt(e_in)}\n'
-                   f'\t\t\t# balance: inputs {cost:.1f} a week = {SAVE} x {jobs:.0f} workers x {BREAK_EVEN} x {vapw:.3f}\n'
+                   f'\t\t\t# balance: inputs {cost:.1f} a week = {saved} workers saved ({saved / jobs:.0%} of {jobs:.0f}; at most {SAVE:.0%}) x {BREAK_EVEN} x {vapw:.3f}\n'
                    f'\t\t}}\n\t\tlevel_scaled = {{\n{emp_lines}\t\t}}\n\t}}\n}}\n')
-        loc += [f' pmg_cwp_econ_mech_{s}: "Mechanization"', f' pm_cwp_econ_mech_{s}: "Labor-Saving Mechanization"']
-        print(f'  {b:45} jobs {jobs:6.0f} -> {jobs * (1 - SAVE):6.0f}; tools {fmt(t_in)}, electricity {fmt(e_in)}; tech {",".join(tech) or "-"}')
+        loc += [f' pmg_cwp_econ_mech_{s}: "Labor-Saving Methods"', f' pm_cwp_econ_mech_{s}: "Labor-Saving Mechanization"']
+        print(f'  {b:45} jobs {jobs:6.0f} -> {jobs - saved:6.0f} ({saved / jobs:.0%}); tools {fmt(t_in)}, electricity {fmt(e_in)}; tech {",".join(tech) or "-"}')
     write(a.mod, 'common/production_method_groups/cwp_econ_mech_pmgs.txt', ''.join(pmg), a.dry)
     write(a.mod, 'common/production_methods/cwp_econ_mech_pms.txt', ''.join(pms), a.dry)
     write(a.mod, 'localization/english/cwp/economy/cwp_econ_mech_l_english.yml', '\n'.join(loc) + '\n', a.dry)

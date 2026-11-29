@@ -1,11 +1,12 @@
 """Chain step mechanization (phase 12 L2 by production methods; designs/phase12_L2_pm.md section 3).
 
 A country's 1946 entries of the mechanization buildings (gen_mechanization.py) start on Labor-Saving Mechanization
-when, by rule: its labour reserve is used up (subsistence workers below RESERVE of its workforce, in a model of the
-chain's working history at this point) and its buildings offer more jobs than it has workers (so the workers the
-method frees have jobs to go to: without this Austria and Syria lost output in the model, 2026-11-29), its game GDP was below RATIO of target in the calibration run
-(tools/data/calibration/l2_game_ratio_run2.json, normalised to the median country), and it has the method's
-technology in 1946 (the working tree's country histories, as the additions' check). The method is added to the entry's
+when, by rule: its buildings offer more jobs than it has workers (in a model of the chain's working history at this
+point; in the model that also means no subsistence workers, the AI's own "no labour available" test), its game GDP was
+below RATIO of target in the calibration run (tools/data/calibration/l2_game_ratio_run2.json, normalised to the median
+country), mechanizing it raises its modelled GDP at the planner's prices (review 2026-11-29: Austria qualified on the
+first two and lost output), and it has the method's technology in 1946 (the working tree's country histories, as the
+additions' check). The method is added to the entry's
 activate_production_methods; nothing else changes. Runs before gdp_levels; the tags it mechanizes are written to
 tools/out/mech_tags.json, and gdp_levels does not scale them up. Prints totals.
 """
@@ -16,7 +17,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GDP = os.path.normpath(os.path.join(HERE, '..', 'gdp-calibration'))
 DATA = os.path.join(HERE, 'data', 'calibration', 'l2_game_ratio_run2.json')
 TAGS_OUT = os.path.join(HERE, 'out', 'mech_tags.json')
-RESERVE = 0.05   # [default] the AI's own test is "no unemployed or peasants"; 5% of the workforce in the model
 RATIO = 0.9      # [default] game GDP below this share of target (normalised) in the calibration run
 PM_FILE = 'common/production_methods/cwp_econ_mech_pms.txt'
 
@@ -62,15 +62,36 @@ def run(work, mod):
     import importlib, gdp as G
     importlib.reload(G)
     ratio = json.load(open(DATA, encoding='utf-8'))['ratio']
-    tags = []
-    for t, pop in G.M['pops'].items():
-        wf = pop * G.work_ratio(t)
-        jobs = sum(sum(q['emp'].values()) for q in G.ROWS_BY_TAG.get(t, []))
-        if wf > 0 and max(0.0, wf - jobs) / wf < RESERVE and jobs > wf and t in ratio and ratio[t] < RATIO:
-            tags.append((t, ratio[t], max(0.0, wf - jobs) / wf))
     meth = methods(mod)
     import conv_agri
     techs = conv_agri.techs_by_tag(mod, worktree=True)
+    # the planner's prices (the run's markets, their median elsewhere: conv_gdp_levels.PRICES)
+    import conv_gdp_levels
+    P = json.load(open(conv_gdp_levels.PRICES, encoding='utf-8'))
+    world = {g: P['world'].get(g, c) for g, c in G.BASE.items()}
+    def price(tag): return {g: P['markets'].get(tag, {}).get(g, world[g]) for g in G.BASE}
+    pm_of = {pm: b for b, (pm, _) in meth.items()}
+    def gdp(tag, mech):
+        """modelled GDP a week, with the method on every eligible entry when mech"""
+        p = price(tag); wf = G.M['pops'][tag] * G.work_ratio(tag); va = jobs = 0.0
+        for q in G.ROWS_BY_TAG.get(tag, []):
+            emp = dict(q['emp']); inp = dict(q['inp'])
+            if mech and q['b'] in meth and set(meth[q['b']][1]) <= techs.get(tag, set()) and meth[q['b']][0] not in q['pms']:
+                d = G.M['pms'][meth[q['b']][0]]
+                for k, x in d['emp'].items(): emp[k] = max(0.0, emp.get(k, 0) + x * q['lv'])
+                for g, x in d['inp'].items(): inp[g] = inp.get(g, 0) + x * q['lv']
+            jobs += sum(emp.values())
+            if not (q['root'] in G.NO_OUTPUT_GROUPS and not q['out']):
+                va += sum(x * p[g] for g, x in q['out'].items()) - sum(x * p[g] for g, x in inp.items())
+        f = min(1.0, wf / jobs) if jobs else 1.0
+        return va * f + sum(x * p[g] for g, x in G.SUBS.items()) * max(0.0, wf - jobs)
+    tags, losers = [], []
+    for t, pop in G.M['pops'].items():
+        wf = pop * G.work_ratio(t)
+        jobs = sum(sum(q['emp'].values()) for q in G.ROWS_BY_TAG.get(t, []))
+        if not (wf > 0 and jobs > wf and t in ratio and ratio[t] < RATIO): continue
+        g0, g1 = gdp(t, False), gdp(t, True)
+        (tags if g1 > g0 else losers).append((t, ratio[t], g1 / g0 if g0 > 0 else 1.0))
     qual = {t for t, _, _ in tags}
     entries = levels = notech = 0
     per = defaultdict(int)
@@ -109,7 +130,8 @@ def run(work, mod):
             for a, b, s in sorted(edits, reverse=True): t = t[:a] + s + t[b:]
             open(p, 'wb').write((b'\xef\xbb\xbf' if bom else b'') + t.encode('utf-8'))
     json.dump(sorted(per), open(TAGS_OUT, 'w'))
-    print(f'  rule: reserve below {RESERVE:.0%} of the workforce, more jobs than workers, and game GDP below {RATIO} of target (run 2, year 1): '
-          f'{len(tags)} countries: ' + ', '.join(f'{t} {r:.2f}' for t, r, _ in sorted(tags, key=lambda x: x[1])))
+    print(f'  rule: more jobs than workers, game GDP below {RATIO} of target (run 2, year 1), and a modelled gain: '
+          f'{len(tags)} countries: ' + ', '.join(f'{t} {r:.2f} (x{x:.3f})' for t, r, x in sorted(tags, key=lambda x: x[1])))
+    if losers: print('  left out, mechanizing lowers their modelled GDP: ' + ', '.join(f'{t} {r:.2f} (x{x:.3f})' for t, r, x in losers))
     print(f'  Labor-Saving Mechanization set on {entries} entries, {levels} levels '
           f'({", ".join(f"{t} {n}" for t, n in sorted(per.items(), key=lambda kv: -kv[1]))}); {notech} entries skipped (owner lacks the technology)')

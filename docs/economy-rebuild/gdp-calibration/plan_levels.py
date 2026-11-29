@@ -24,6 +24,7 @@ LO, HI = 0.2, 2.0   # lower limit 0.5 -> 0.2 on 2026-11-24 (group B: cuts keep s
 NO_UP = set(filter(None, os.environ.get('L3_NO_UP', '').split(',')))   # phase 12b: tags given researched additions, not scaled up
 # round 3 H2 (review 2026-11-28): the countries given researched cuts keep the L3 class they had when the cuts were
 # approved, so a replan never stacks a floor cut the cuts were not sized for (L3_FIXED='TAG:class,...')
+MECH = set(filter(None, os.environ.get('L3_MECH', '').split(',')))   # L2 by production methods: mechanized in 1946, not scaled up
 FIXED_CLS = dict(x.split(':') for x in filter(None, os.environ.get('L3_FIXED', '').split(',')))
 FULL = 0.9   # buildings employ >= 90% of the workforce: scaling up cannot add output (L2 instead)
 
@@ -130,7 +131,7 @@ for t in sorted(tags, key=lambda t: -M['pops'][t]):
     if t in FIXED_CLS:
         cls = FIXED_CLS[t]; m = LO if cls == 'scale_floor' else 1.0
     elif t in NO_UP and m > 1:
-        cls = 'additions'; m = 1.0   # phase 12b: researched additions already sized this economy; L3 may only cut it
+        cls = 'mechanized' if t in MECH else 'additions'; m = 1.0   # phase 12b additions / L2 mechanization already sized this economy; L3 may only cut it
     elif LO <= m <= HI and not (m > 1 and full):
         cls = 'scale'
         # levels are whole numbers (min 1 per ownership entry), so GDP is a step function of m:

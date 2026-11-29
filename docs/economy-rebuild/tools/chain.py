@@ -52,6 +52,9 @@ def main():
     conv_agri_org.PRISTINE = a.pristine
     conv_gdp_additions.PRISTINE = a.pristine
     print(f'pristine {a.pristine} exported to {work}')
+    # outputs one step leaves for a later one: never read a stale copy (review 2026-11-29)
+    stale = os.path.join(HERE, 'out', 'mech_tags.json')
+    if os.path.exists(stale): os.remove(stale)
     for name, fn in STEPS:
         print(f'== step {name}')
         fn(work, a.mod)

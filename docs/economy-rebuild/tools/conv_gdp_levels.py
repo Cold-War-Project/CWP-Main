@@ -46,6 +46,7 @@ def run(work, mod):
     mt = os.path.join(HERE, 'out', 'mech_tags.json')
     mech = json.load(open(mt)) if os.path.exists(mt) else []
     env['L3_NO_UP'] = ','.join(sorted(set(filter(None, env['L3_NO_UP'].split(','))) | set(mech)))
+    env['L3_MECH'] = ','.join(mech)
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
     out = sh(['plan_levels.py'], env).strip().split('\n')
     print('  ' + '\n  '.join(out))
