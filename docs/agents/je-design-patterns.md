@@ -70,7 +70,7 @@ Jack, 2026-11-28. Every button the player presses pays a real price, buys someth
 
 **The benefit is felt outside the JE.** Moving a bar is not a benefit; it is the JE line. One benefit modifier, as long as the price: unit offense or defense for operations, turmoil or authority for policing, throughput or a lobby's approval for development, relations with the client for aid, legitimacy or an IG's approval for reform. A button that is itself an outcome needs none.
 
-**One line each.** The engine draws the price and benefit from the modifiers. Add at most one `<button>_je_tt` line saying what it does to the JE. Four effect lines at most; flags, cooldowns and event triggers go in `hidden_effect`. No numbers in `desc`.
+**One line each.** The engine draws the benefit from its modifier. The money price is one line: put the cost `add_modifier` in `hidden_effect` and add `custom_tooltip = cwp_cost_<s|m|l>_<N>m_tt` (`cwp_save_...` for savings), which reads "Costs [amount] a week for [duration]" (keys in `cwp_event_choices_l_english.yml` for the durations in use; add one for a new duration). It reads the viewer's own value, so a cost charged to another country gets its own line. Add at most one `<button>_je_tt` line saying what it does to the JE. Four effect lines at most; flags, cooldowns and event triggers go in `hidden_effect`. No numbers in `desc`.
 
 **Conditions.** Every priced button has a game-state condition besides its cooldown: the act's real precondition (war, subject status, a law, an IG), or a minimum on the quantity it counters. No `possible = { always = yes }`.
 
