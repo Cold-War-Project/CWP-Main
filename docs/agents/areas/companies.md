@@ -6,7 +6,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 
 | Piece | Where | Count |
 |---|---|---|
-| Generic companies (vanilla's basic-company shape, dynamic names) | `common/company_types/cwp_00_generic_companies.txt` | 34 |
+| Generic companies (one per supply chain, dynamic names) | `common/company_types/cwp_00_generic_companies.txt` | 16 |
 | Real firms, by region | `common/company_types/cwp_{americas_oceania_africa,western_europe,central_east_europe_asia}_companies.txt` | 84 |
 | Regional speciality prestige goods (generics) | `common/prestige_goods/cwp_regional_prestige_goods.txt` | 10 |
 | Branded prestige goods (real firms) | `common/prestige_goods/cwp_brand_prestige_goods.txt` | 12 |
@@ -18,7 +18,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 
 ## Rules (one rule set, no per-firm exceptions)
 
-**Generic coverage.** Every privately ownable building that makes a tradeable good is in exactly one generic's `building_types`. Local goods (power, telecom, services, railway, port, trade center) have no generic. Aristocrat-owned where the 1946 history owns the buildings through manor houses (farms, ranches, plantations); capitalist otherwise. Possible: an incorporated state with a level-5 building of the company's types (vanilla).
+**Generic coverage.** One generic per supply chain (Jack, 29 Nov 2026: fewer, larger generics so they can reach full prosperity): grain; livestock and fisheries; plantations; forestry and paper; mining (all nine mines); oil, gas and refining; chemicals and plastics; steel and building materials; machinery and vehicles; aircraft and ships; electronics; armaments; food and drink; textiles and home goods; finance; media and leisure. Every privately ownable building that makes a tradeable good is in exactly one generic's `building_types` (59 buildings); several generics exceed vanilla's 3-building maximum on purpose. Local goods (power, telecom, services, railway, port, trade center) have no generic. Aristocrat-owned where the 1946 history owns the buildings through manor houses (grain, livestock, plantations); capitalist otherwise. Each generic has one prosperity bonus, and no two share one. Possible: an incorporated state with a level-5 building of the company's types (vanilla). The first build had 34 narrower generics; in the 1966 measure their median prosperity was 51 with 8% at 100.
 
 **Which real firms.** Operating on 1 Jan 1946, led its country in a sector the mod models, maps onto 1-3 mod buildings; 1946 names; no invented firms. Count per country by 1950 Maddison GDP rank (tiers A 1-2, B 3-9, C 10-25 sovereign at start, D the rest -> phase 2). Dominions (CAN, AST, SAF, HND) count as sovereign; military-occupation subjects do not. Denmark is 26th, so Burmeister & Wain moved to phase 2.
 
@@ -89,7 +89,6 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 
 ## Decisions taken in the build (not in the plan)
 
-- Gold mining and strategic minerals (uranium, rare earths) are generics of their own, so no generic has more than 3 buildings (34 generics, not 32).
 - Integrated oil firms (Standard Oil, Shell, AGIP, Pemex, YPF, AIOC, CFP) list oil_refineries first: the scale gate counts the main building, and most of these countries refine far more than they drill.
 - Kirov Plant added under vanilla's `company_putilov_company` key (same firm); Burmeister & Wain dropped (tier D).
 - Company descriptions are written as `<key>_desc` loc, but vanilla's company panel has no description field, so nothing shows them yet. A tooltip hook is a follow-up.
