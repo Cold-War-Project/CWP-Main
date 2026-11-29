@@ -103,7 +103,13 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 - 29 Nov 2026 probe: the gate blocks SWI for Lombardy (Montecatini) and passes RUS for Azerbaijan and SAF for the Transvaal. `has_homeland = s:STATE_X` is always false in culture scope, so the trigger uses `s:STATE_X = { is_homeland = prev }` (recorded in the modding guide's pitfalls chapter). Before that fix, SWI founded Montecatini in both 1952 staging runs.
 - Staging runs to 1952 (batches 20c4 and f5b7, built from 3d02f33b3): 219-221 companies in 103 countries, about a quarter of them real firms; USA 8, FRA 7, GBR 6, ITA 5-6, RUS 3-4, GER (West Germany) 5-7 including Krupp and Siemens; no error lines attributed to the branch. Ford and Philips are flagged as able to produce their brand goods; no regional speciality was flagged by 1952.
 
+- Measure companies-20261129010046 (3 runs each to 1966, e16e93c07 vs start-situation 417ef04d8), medians:
+  - 1956 acceptance met: 227-229 companies in 106 countries; USA 8, GBR 7, FRA 7, ITA 6, USSR 5 (Azneft formed); Japan 4 listed firms (Sumitomo, Mitsubishi, Toyota, Hitachi), West Germany 2 (Daimler-Benz, Siemens); great powers' companies are nearly all real firms.
+  - GDP: world +6.5% in 1956 and +13% in 1966; USA +8% in 1956; USA share of world GDP 33% vs 34%; ratios to the USA within run spread (USSR 0.29 vs 0.28 in 1956). USA growth 1951-1966 1.53x base vs 1.67x companies (Maddison ~2x for 1950-1970), so companies move growth toward history, not past the benchmark ranges. No trim. Mechanism: a firm's prosperity throughput is a country modifier on every building of that type, plus the engine's company throughput bonuses.
+  - Prices: grain lower (0.70 -> 0.58 in 1956), cement higher (0.92 -> 1.17), oil and steel slightly lower.
+  - Prosperity in 1966: real firms median 96, 37% at 100, 78% at or above 75 (the deactivation threshold); generics median 51, 8% at 100. The plan's "half of companies older than 5 years at full prosperity" is not met overall; real firms come close on the activated-bonus measure, generics stay small (5-level firms).
+  - Prestige goods producible in 1966 (across runs): Philips, Fiat, Shell, Boeing, Krupp, Ford, Rolls-Royce brands, and the beverage-crops generic (a regional speciality), so the regional rule's scope works.
+
 ## Not verified / follow-ups
 
 - Whether a company type can exist in only one country at a time, and what happens to a company when its HQ state changes hands or its possible fails (in-game test).
-- Prestige good `possible` scope: the regional rule enters `owner ?=`, which works from country or company scope.
