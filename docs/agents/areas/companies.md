@@ -101,7 +101,7 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 ## Tested in game
 
 - 29 Nov 2026 probe: the gate blocks SWI for Lombardy (Montecatini) and passes RUS for Azerbaijan and SAF for the Transvaal. `has_homeland = s:STATE_X` is always false in culture scope, so the trigger uses `s:STATE_X = { is_homeland = prev }` (recorded in the modding guide's pitfalls chapter). Before that fix, SWI founded Montecatini in both 1952 staging runs.
-- Staging runs to 1952 (batches 20c4 and f5b7, built from 3d02f33b3): 219-221 companies in 103 countries, about a quarter of them real firms; USA 8, FRA 7, GBR 6, ITA 5-6, RUS 3-4, GER (West Germany) 5-7 including Krupp and Siemens; no error lines attributed to the branch. Ford and Philips produce their brand goods.
+- Staging runs to 1952 (batches 20c4 and f5b7, built from 3d02f33b3): 219-221 companies in 103 countries, about a quarter of them real firms; USA 8, FRA 7, GBR 6, ITA 5-6, RUS 3-4, GER (West Germany) 5-7 including Krupp and Siemens; no error lines attributed to the branch. Ford and Philips are flagged as able to produce their brand goods; no regional speciality was flagged by 1952.
 
 ## Not verified / follow-ups
 
