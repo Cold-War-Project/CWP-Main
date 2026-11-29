@@ -28,7 +28,7 @@ Replaced folders (mod-only content): `combat_unit_groups`, `combat_unit_types`, 
 
 ## Land units
 
-`combat_unit_groups`: `combat_unit_group_x = { icon = "..." color = { r g b } default_group = yes }`. Mod groups: `frontline_brigades`, `fire_support`, `aviation`, `marines`, `escort_ships`, `capital_ship`, `submarines` (prefix `combat_unit_group_`). Vanilla's own groups (`infantry`, `artillery`, `cavalry`) do not exist here; vanilla loc that calls `GetCombatUnitGroup('combat_unit_group_infantry')` logs ~875 "Unknown combat unit group key" lines, which the user has said to **ignore**. Vanilla's header notes each group needs a text icon entry in `gui/texticons.gui`; the mod does not override that file, so only `combat_unit_group_marines` has one. The mod's groups also lack loc.
+`combat_unit_groups`: `combat_unit_group_x = { icon = "..." color = { r g b } default_group = yes }`. Mod groups: `frontline_brigades` (infantry), `armor` (armored and mechanized brigades, split off so infantry armies keep building infantry after `armored_warfare`; the AI builds the last unlocked type of a group), `fire_support`, `aviation`, `marines`, `escort_ships`, `capital_ship`, `submarines` (prefix `combat_unit_group_`). Vanilla's own groups (`infantry`, `artillery`, `cavalry`) do not exist here; vanilla loc that calls `GetCombatUnitGroup('combat_unit_group_infantry')` logs ~875 "Unknown combat unit group key" lines, which the user has said to **ignore**. Vanilla's header notes each group needs a text icon entry in `gui/texticons.gui`; the mod does not override that file, so only `combat_unit_group_marines` has one. Group names are in `localization/english/cwp/military/cwp_military_group_names_l_english.yml`.
 
 ```
 combat_unit_type_armored_brigade = {
@@ -46,7 +46,7 @@ combat_unit_type_armored_brigade = {
 }
 ```
 - **Order matters:** within a group, list types in ascending tier. A country's default type is the last one in the file it can build.
-- Mod types (prefix `combat_unit_type_`): `asymmetrical_forces infantry_brigade armored_brigade mechanized_brigade air_mobile_brigade tactical_brigade`; `wartime_artillery self_propelled_guns rocket_artillery airmobile_howitzers tbm_launchers`; `wartime_aircraft air_superiority_fighters tactical_bombers fighter_bombers stealth_aircraft`; `low_tier_marines mid_tier_marines high_tier_marines`.
+- Mod types (prefix `combat_unit_type_`): `asymmetrical_forces infantry_brigade air_mobile_brigade tactical_brigade` (frontline); `armored_brigade mechanized_brigade` (armor); `wartime_artillery self_propelled_guns rocket_artillery airmobile_howitzers tbm_launchers`; `wartime_aircraft air_superiority_fighters tactical_bombers fighter_bombers stealth_aircraft`; `low_tier_marines mid_tier_marines high_tier_marines`.
 - `upkeep_modifier` uses `goods_input_<mod goods>_add`. Unit keys are referenced as `unit_type:<key>` in history formations, AI strategies (`combat_unit_group_weights`), events, army diorama/front entity graphics and modifier types (`unit_*`, per-type knobs in `cwp_unit_modifier_types.txt`).
 - `combat_unit_experience_levels`: `level`, `needed_experience`, `unit_modifier`, `icon`.
 
