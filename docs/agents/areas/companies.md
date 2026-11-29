@@ -25,7 +25,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 **Head office.** `preferred_headquarters` and the HQ gate use the head office on 1 Jan 1946, not the main works (Schneider: 42 rue d'Anjou, Paris; Rolls-Royce: Conduit Street, London; Peugeot stays at Sochaux, its Paris seat dates from the 1960s; LKAB's 1946 seat is unconfirmed and stays in Norrland). A firm whose head office moved before 1955 lists both states (Siemens: Berlin/Brandenburg, Munich/Bavaria).
 
 **Gates** (`cwp_company_triggers.txt`):
-- `cwp_company_hq_state` (rule D10, revised 28 Nov 2026): the country owns an incorporated part of the HQ state region, and no other **independent** country that holds part of that region has a primary culture with a homeland there that is not also one of ours. Examples: the USSR can found Azneft in Baku (Iran holds none of the region); it can found Anshan only if it keeps all of Manchuria and builds the steel, a legible deviation; South Africa can found Anglo American although protectorate Swaziland holds part of the Transvaal; Switzerland cannot found Montecatini from its corner of Lombardy. (The first version, "homeland of a primary or accepted culture", blocked Azneft: Soviet Azerbaijanis are not a RUS primary culture and average under 20 acceptance.)
+- `cwp_company_hq_state` (rule D10, revised 28 Nov 2026): the country owns an incorporated part of the HQ state region, and no other **independent** country that holds part of that region has a primary culture with a homeland there that is not also one of ours. Examples: the USSR can found Azneft in Baku (Iran holds none of the region); it could found Anshan only if it keeps all of Manchuria and builds the steel, a legible deviation (at the 1946 start the gate does not pass for Shengjing); South Africa can found Anglo American although protectorate Swaziland holds part of the Transvaal; Switzerland cannot found Montecatini from its corner of Lombardy. (The first version, "homeland of a primary or accepted culture", blocked Azneft: Soviet Azerbaijanis are not a RUS primary culture and average under 20 acceptance.)
 - `cwp_company_scale`: at least 5 levels of the main building (listed first) across the country.
 - `cwp_company_not_under_occupation`: only Krupp, BASF, Bayer and the four zaibatsu (D5).
 - `cwp_company_nationalizing_economy`: only the National Coal Board and EDF.
@@ -97,6 +97,11 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 ## Known gaps
 
 - Volvo (1 Swedish car level), CSN and Votorantim (3 levels), Hindustan Aircraft and Bayer (0 in their country or zone) open only once their country builds the industry.
+
+## Tested in game
+
+- 29 Nov 2026 probe: the gate blocks SWI for Lombardy (Montecatini) and passes RUS for Azerbaijan and SAF for the Transvaal. `has_homeland = s:STATE_X` is always false in culture scope, so the trigger uses `s:STATE_X = { is_homeland = prev }` (recorded in the modding guide's pitfalls chapter). Before that fix, SWI founded Montecatini in both 1952 staging runs.
+- Staging runs to 1952 (batches 20c4 and f5b7, built from 3d02f33b3): 219-221 companies in 103 countries, about a quarter of them real firms; USA 8, FRA 7, GBR 6, ITA 5-6, RUS 3-4, GER (West Germany) 5-7 including Krupp and Siemens; no error lines attributed to the branch. Ford and Philips produce their brand goods.
 
 ## Not verified / follow-ups
 
