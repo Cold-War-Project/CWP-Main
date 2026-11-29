@@ -108,7 +108,7 @@ Nothing left in this step.
 
 Done 2026-11-26 (second session), on 1947.1.2: the "Global Warming" message, a "Changing Climate" toast (Delhi) and the event "A Drying Climate" in Rajasthan with three choices; Rajasthan's Climate item reads +1.00 °C with the next change in 5 years; Rajasthan has "Climate Stress"; `cwp_agri_climate.90` logged W = 1.00.
 
-Done 2026-11-26 (third session): the Climate tooltip reads "Adaptations: 0 of 4" and India's fuel share 0.3%; the three script errors of the second session (food stage, salinity years, grain stock) are gone from error.log. Rajasthan, outside this game's drought, reads Famine: grain or groceries 70% above base price, peasants and laborers 95% of the people. So prices alone bring Famine to an Indian state within a year (PROGRESS, open notes).
+Done 2026-11-26 (third session): the Climate tooltip reads "Adaptations: 0 of 4" and India's fuel share 0.3%; the three script errors of the second session (food stage, salinity years, grain stock) are gone from error.log. Rajasthan, outside this game's drought, reads Famine (under the rule of that time; since Q13, 2026-11-29, both goods must be dear): grain or groceries 70% above base price, peasants and laborers 95% of the people. So prices alone bring Famine to an Indian state within a year (PROGRESS, open notes).
 
 | Do | Pass looks like | Send |
 |---|---|---|
@@ -228,6 +228,17 @@ Launch with debug mode, as in step 2. debug.log rotates at 512 KB and only five 
 
 The error logs of the last copy are the ones to check for new lines from the instrument (the `cwp_cal_*` files).
 
+**Third run returned 2026-11-29** (commit `c40a17d69`; all 11 snapshots, 271 FAMINE lines; results in PROGRESS: V55 pass for direction, Q13 decided, the fiscal brake). **Fourth run wanted** on the latest commit (it carries Q14, the Spending Ceilings), same copy dates and speed. What it must show beyond the rows above: no `not permitted to retain law` lines in error.log (the 1946 service laws, `designs/phase12_service_laws.md`); no `cwp_agri_dust_storm` animation line; fewer FAMINE lines in grain-glut states (Beijing, Henan, Gonder, Baluchistan); the start values in the Feb 1946 CWP_SVC lines (states at 0 for healthcare, education, public security: 126 / 79 / 98 in the third run, about 1 / 18 / 3 expected); V56: debt far below the third run (median 0.34, 30 of 108 over half the ceiling by 1956), the `CWP_P10_FUND` lines carry `budget=`. In a played game, a screenshot of an Urban Center's production methods panel (seven groups now, with the three Spending Ceilings).
+
+### Step 18. Day-one public services (a played game, 1 January 1946, paused)
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Start a 1946 game as India (`tag HND` if needed), stay paused on 1 January. Open a state's panel (Bombay), the public services lines (healthcare, education, public security) | Coverage and funding are not 0: about 0.9 coverage, funding 25% healthcare (Charitable Health System), 50% education (Mixed Schools), 50% public security (Dedicated Police); the outcome modifiers (Healthcare, Education, Public Security) are listed on the state | [SHOT] the panel and the state's modifiers |
+| The same in a rich state (New York, `tag USA`) | Coverage near 0.9-1.0 and the laws' steps | [SHOT] |
+| Unpause to 2 February 1946 | The values move to the market's reading without a jump to 0 | [TELL] |
+| Quit | – | [LOG] error.log |
+
 ### Step 17. V54: does fewer workers per level keep a building's output? (blocks L2; a played game, about a month)
 
 **Branch `econ/v54-test`** (commit `e4e98423c`, a scratch branch, never merged): check it out for this test only, then
@@ -250,6 +261,16 @@ and plain output per level can rise; a rise up to the old fill gap is a pass.
 Fail looks like: maximum workers do not change in the Steelworks or the Wheat Farm (a parent group's modifier does not
 reach its child groups), or output per level at the same fill falls with the workers (then L2 takes its fallback:
 throughput instead of fewer workers).
+
+### Step 19. Where the money goes (a played game, about 1950; Q15)
+
+Debt climbs in most countries with public-service funding held at the laws' minimums (fourth run). One cause is likely: tax capacity in the largest states (India collects an estimated 30% of its taxes; Q16). The budget panel shows whether it is the only one. Also note each state's Tax Capacity line (India: Bombay, Malwa) and whether "Insufficient Tax Capacity" shows.
+
+| Do | Pass looks like | Send |
+|---|---|---|
+| Start a 1946 game, run to about January 1950 (observer, or play and leave the AI alone). Switch to the USA (`tag USA`), open the Budget panel | – | [SHOT] the income and expenses lists (all lines visible) |
+| The same for India (`tag HND`) and Austria (`tag AUS`) | – | [SHOT] each |
+| Hover the largest expense line of each | – | [SHOT] the tooltip |
 
 ## Optional, long runs
 

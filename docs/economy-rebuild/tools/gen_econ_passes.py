@@ -52,6 +52,7 @@ PARAMS = {  # name: (value, note)
     'urb_smooth_down': (0.06, 'quarterly share of the gap closed when X is lower'),
     'urb_repin_tolerance': (0.5, 're-apply the threshold modifier only when T moved by at least this'),
     'reach_norm': (2.0, 'Urban Center levels per 1,000 people at full reach (R8-1)'),
+    'uc_x_per_level': (100, 'urbanization X per Urban Center level, for day-one reach (third run, Feb 1946: 99.6 Bac Ky, 104 Home Counties)'),
     'coverage_smooth': (0.25, 'monthly share of the gap closed by an outcome strength (FP 9.6)'),
     'strength_tolerance': (0.01, 're-apply outcome modifiers only when a strength moved by at least this (C10)'),
 }
@@ -179,6 +180,12 @@ def main():
     v.append('# state scope: reach R = min(1, (stored X / 100) / (population / 1,000) / norm) (R8-1)\n'
              'cwp_econ_reach = {\n\tvalue = 0\n\tif = {\n\t\tlimit = { has_variable = cwp_econ_urb_stored state_population > 0 }\n'
              '\t\tvalue = var:cwp_econ_urb_stored\n\t\tmultiply = 10\n\t\tdivide = state_population\n'
+             '\t\tdivide = cwp_econ_param_reach_norm\n\t\tmax = 1\n\t}\n}\n\n'
+             '# state scope: reach on 1 January 1946, before the first pass stores X (gen_start_services.py): the Urban\n'
+             '# Center follows X / 100, so its level x 100 stands in for X (third observer run, February 1946: X / levels 99.6\n'
+             '# in Bac Ky, 104 in the Home Counties)\n'
+             'cwp_econ_reach_start = {\n\tvalue = 0\n\tif = {\n\t\tlimit = { has_building = building_urban_center state_population > 0 }\n'
+             '\t\tvalue = b:building_urban_center.level\n\t\tmultiply = cwp_econ_param_uc_x_per_level\n\t\tmultiply = 10\n\t\tdivide = state_population\n'
              '\t\tdivide = cwp_econ_param_reach_norm\n\t\tmax = 1\n\t}\n}\n\n')
     for svc in LAWS:
         v.append(f'# state scope: coverage of {svc}: production / consumption in the state, at most 1 (R8-2)\n'
@@ -236,6 +243,12 @@ def main():
     for svc in LAWS: e.append(f'\tcwp_econ_{svc}_outcomes = yes\n')
     e.append('\tif = {\t# from the second month on, a new law\'s outcomes phase in from 0\n\t\tlimit = { NOT = { has_variable = cwp_econ_pass_started } }\n'
              '\t\tset_variable = cwp_econ_pass_started\n\t}\n}\n\n')
+    e.append('# State scope, 1 January 1946 (cwp_econ_start_services, on_game_started): coverage, step and outcomes from the\n'
+             '# start values gen_start_services.py writes, for states with providers and a readable Urban Center; the first\n'
+             '# monthly pass then reads the market and moves each strength from these values at the usual smoothing\n'
+             'cwp_econ_day_one_state = {\n\tset_variable = { name = cwp_econ_reach value = cwp_econ_reach_start }\n')
+    for svc in LAWS: e.append(f'\tcwp_econ_{svc}_outcomes = yes\n')
+    e.append('}\n\n')
     e.append('cwp_econ_urbanization_turn = {\n'
              '\tif = {\t# first pass of a campaign: unsmoothed (C5), and a turn of 0-2 so states spread over the quarter\n'
              '\t\tlimit = { NOT = { has_variable = cwp_econ_urb_stored } }\n'
@@ -266,8 +279,14 @@ def main():
     for svc, laws in LAWS.items():
         keys = [(law, o) for law, outs in laws.items() for o in outs]
         e.append(f'cwp_econ_{svc}_outcomes = {{\t# FP 9.6-9.7: C, R, E; per outcome of the law S* from its curve, smoothed; modifiers re-applied when S moved\n'
-                 f'\tset_variable = {{ name = cwp_econ_{svc}_coverage value = cwp_econ_{svc}_coverage }}\n'
-                 f'\tset_variable = {{ name = cwp_econ_{svc}_step value = cwp_econ_{svc}_step }}\n'
+                 f'\tif = {{\t# 1 January 1946: the start values (gen_start_services.py), read once\n'
+                 f'\t\tlimit = {{ has_variable = cwp_econ_start_{svc}_coverage }}\n'
+                 f'\t\tset_variable = {{ name = cwp_econ_{svc}_coverage value = var:cwp_econ_start_{svc}_coverage }}\n'
+                 f'\t\tset_variable = {{ name = cwp_econ_{svc}_step value = var:cwp_econ_start_{svc}_step }}\n'
+                 f'\t\tremove_variable = cwp_econ_start_{svc}_coverage\n\t\tremove_variable = cwp_econ_start_{svc}_step\n\t}}\n'
+                 f'\telse = {{\n'
+                 f'\t\tset_variable = {{ name = cwp_econ_{svc}_coverage value = cwp_econ_{svc}_coverage }}\n'
+                 f'\t\tset_variable = {{ name = cwp_econ_{svc}_step value = cwp_econ_{svc}_step }}\n\t}}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_effective value = {{ value = var:cwp_econ_{svc}_step multiply = var:cwp_econ_{svc}_coverage multiply = var:cwp_econ_reach }} }}\n'
                  f'\tset_variable = {{ name = cwp_econ_{svc}_reapply value = 0 }}\n')
         for o in OUTS[svc]:   # shown in the state panel; 0 when the law has no such outcome

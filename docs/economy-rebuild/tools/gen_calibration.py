@@ -46,6 +46,13 @@ def values(mod):
     o = [HEAD, '\n# ---- country\n',
          'cwp_cal_gdp = { value = gdp }\ncwp_cal_pop = { value = total_population }\ncwp_cal_lit = { value = literacy_rate }\n'
          'cwp_cal_debt = { value = scaled_debt }\ncwp_cal_reserves = { value = gold_reserves }\n'
+         # the budget, weekly (fourth run 2026-11-29: debt climbs with public-service funding held; where does it go?)
+         'cwp_cal_fixed_income = { value = fixed_income }\ncwp_cal_fixed_expenses = { value = fixed_expenses }\ncwp_cal_net_income = { value = net_total_income }\n'
+         # tax capacity (user 2026-11-29: India's taxes): the states' capacity and use, summed (use is thought to be people / NPops INDIVIDUALS_TAXED_PER_TAX_CAPACITY, unconfirmed: compare with pop)
+         'cwp_cal_tax_capacity = {\n\tvalue = 0\n\tevery_scope_state = { add = tax_capacity }\n}\n'
+         'cwp_cal_tax_usage = {\n\tvalue = 0\n\tevery_scope_state = { add = tax_capacity_usage }\n}\n'
+         'cwp_cal_tax_short = {\t# use beyond capacity, summed over the states, incorporated or not (a diagnostic: insufficient_tax_capacity scales with each state\'s relative shortfall, so this is not lost collection)\n\tvalue = 0\n'
+         '\tevery_scope_state = {\n\t\tlimit = { tax_capacity < tax_capacity_usage }\n\t\tadd = { value = tax_capacity_usage subtract = tax_capacity }\n\t}\n}\n'
          'cwp_cal_default = {\n\tvalue = 0\n\tif = { limit = { in_default = yes } value = 1 }\n}\n'
          'cwp_cal_stage = {\t# 0 none yet, 1 subsistence ... 6 service\n\tvalue = 0\n'
          + ''.join(f'\tif = {{ limit = {{ has_modifier = cwp_econ_stage_{s} }} value = {i + 1} }}\n' for i, s in enumerate(STAGES)) + '}\n']
@@ -96,7 +103,9 @@ def sv(name, scope='Country', fmt='2'):
 def effects(mod):
     G, E = goods(mod), techs_by_era(mod)
     fields = [('gdp', 'cwp_cal_gdp', '0'), ('pop', 'cwp_cal_pop', '0'), ('literacy', 'cwp_cal_lit', '3'), ('debt', 'cwp_cal_debt', '3'),
-              ('reserves', 'cwp_cal_reserves', '0'), ('default', 'cwp_cal_default', '0'), ('stage', 'cwp_cal_stage', '0'),
+              ('reserves', 'cwp_cal_reserves', '0'), ('fixed_income', 'cwp_cal_fixed_income', '0'), ('fixed_expenses', 'cwp_cal_fixed_expenses', '0'),
+              ('net_income', 'cwp_cal_net_income', '0'), ('tax_capacity', 'cwp_cal_tax_capacity', '0'), ('tax_usage', 'cwp_cal_tax_usage', '0'),
+              ('tax_short', 'cwp_cal_tax_short', '0'), ('default', 'cwp_cal_default', '0'), ('stage', 'cwp_cal_stage', '0'),
               ('jobs', 'cwp_cal_jobs', '0')]
     fields += [(f'share_{s}', f'cwp_cal_share_{s}', '3') for s in SHARES]
     fields += [('construction_levels', 'cwp_cal_construction_levels', '0'), ('uc_levels', 'cwp_cal_uc_levels', '0'),

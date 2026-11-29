@@ -237,7 +237,7 @@ Radicals are added once, when a stage is entered: Crisis `add_radicals_in_state 
 
 **Scripted triggers** (`cwp_agri_food_triggers.txt`):
 - **`cwp_agri_state_harvest_shock`.** State scope: `state_region = { OR = { has_harvest_condition = drought has_harvest_condition = flood } }`. **This is the named interface for 7f**, which extends it (heatwave, locusts and so on) without touching the stage machine.
-- `cwp_agri_food_price_at_least` (taking `$P$`: grain or groceries `state_goods_pricier >= $P$`, with `sg:x ?=`).
+- `cwp_agri_food_price_at_least` (taking `$P$`: grain or groceries `state_goods_pricier >= $P$`, with `sg:x ?=`) (revised 2026-11-29, Q13: grain and groceries both, a good with no state entry not counting against it).
 - `cwp_agri_food_stage_at_least_crisis`.
 - `cwp_agri_reserve_may_release`.
 - Each player-facing trigger wrapped in a `custom_tooltip`.
@@ -250,7 +250,7 @@ Radicals are added once, when a stage is entered: Crisis `add_radicals_in_state 
 - `cwp_agri_food_enter_stage` / `_leave_stage` helpers.
 
 **Stage machine** (monthly, every state):
-- Counters, as state variables that exist only while non-zero, so saves stay small: `cwp_agri_food_up20`, `up40`, `up60` (consecutive months with grain or groceries at or above 20/40/60% over base) and `cwp_agri_food_dn20`, `dn40` (months below the exit level).
+- Counters, as state variables that exist only while non-zero, so saves stay small: `cwp_agri_food_up20`, `up40`, `up60` (consecutive months with grain or groceries at or above 20/40/60% over base;(revised 2026-11-29, Q13: grain and groceries both, a good with no state entry not counting against it) and `cwp_agri_food_dn20`, `dn40` (months below the exit level).
 - Stage `cwp_agri_food_stage` (0 to 3; spec 5.7's `cwp_agri_food_stage_months` is replaced by these counters [default]).
 - Going up:
   - Stress when up20 ≥ 3.

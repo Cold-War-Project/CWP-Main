@@ -203,6 +203,9 @@ PARAMS = [   # (name, value, comment)
     ('pol_points_max', 3, 'most approval lost per service'),
     ('pol_ai_mult', 1, 'multiplier on the penalty for AI countries (0 turns it off for the AI while V45 is open)'),
     ('pol_rural_neglect_cap', 3, 'Rural Folk get no underfunding penalty while Rural Neglect is at least this (no double count)'),
+    ('ai_fund_months', 3, 'Q14 (user 2026-11-29): months between the AI budget checks of the Spending Ceiling'),
+    ('ai_fund_debt_floor', 0.02, 'Q14: debt (share of the ceiling, scaled_debt) below which a rise does not cut funding'),
+    ('ai_fund_debt_rise', 0.005, 'Q14: a rise of scaled_debt since the last check of at least this cuts one step'),
     ('ai_provider_fallback', 1, 'yearly AI construction of providers where coverage is low (0 = off, if V17 shows the engine builds them)'),
     ('ai_provider_coverage', 0.6, 'the AI fallback builds where coverage is below this'),
     ('ai_provider_min_pop', 250000, 'and the state has at least this many people'),
@@ -279,6 +282,7 @@ def effects():
     o.append('\n# country (on_law_activated). $SVC$: the service whose law changed. Steps the new law rules out move to the nearest\n'
              '# allowed one (cwp_econ_clamp_<svc>_funding, gen_urban_center.py); a player is told\n'
              'cwp_econ_pol_law_changed = {\n\tevery_scope_state = {\n\t\tlimit = { has_building = building_urban_center }\n'
+             '\t\tcwp_econ_repair_ceilings = yes\t# Q14: each Spending Ceiling at least its law\'s minimum step, so the clamp has a step to go to\n'
              '\t\tcwp_econ_clamp_$SVC$_funding = yes\n\t}\n\tif = {\n\t\tlimit = { is_ai = no }\n'
              f'\t\tset_variable = {{ name = cwp_econ_funding_reset_$SVC$ days = {RESET_DAYS} }}\n'
              '\t\tpost_notification = cwp_econ_funding_reset_$SVC$\n\t}\n}\n')
@@ -322,14 +326,47 @@ def effects():
     o.append('\t}\n' + ''.join(f'\tset_variable = {{ name = cwp_econ_pol_{svc}_igs value = local_var:cwp_econ_pol_igs_{svc} }}\n' for svc in SVC)
              + '\tcwp_econ_politics_census = yes\n}\n')
     # census (Launches 22): mean step, underfunded and served shares, points per service
-    fields = ';'.join(f'{svc}=step [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_mean_step\').GetValue|2] short [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_short_share\').GetValue|2] '
+    fields = 'budget=[THIS.GetCountry.MakeScope.Var(\'cwp_econ_aif_last_mode\').GetValue|0];' + ';'.join(f'{svc}=step [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_mean_step\').GetValue|2] short [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_short_share\').GetValue|2] '
                       f'served [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_served_share\').GetValue|2] points [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_points\').GetValue|0] groups [THIS.GetCountry.MakeScope.Var(\'cwp_econ_pol_{svc}_igs\').GetValue|0]' for svc in SVC)
     o.append(f'\n# country: one debug.log line a year (V45: does the AI follow the funding gradient?)\ncwp_econ_politics_census = {{\n'
              # every variable the line prints is tested: a read in text alone is 'set but never used' (launch 2026-11-28)
              f'\tif = {{\n\t\tlimit = {{ '
              + ' '.join(f'has_variable = cwp_econ_pol_{svc}_{v}' for svc in SVC for v in ('mean_step', 'short_share', 'served_share', 'points', 'igs'))
+             + ' has_variable = cwp_econ_aif_last_mode'
              + ' }\n'
              f'\t\tdebug_log = "CWP_P10_FUND;[THIS.GetCountry.GetNameNoFormatting];{fields}"\n\t}}\n}}\n')
+    # Q14 (user 2026-11-29): the AI raises funding only while the budget is in surplus and cuts a step as debt climbs
+    o.append('\n# country (monthly; a check every ai_fund_months): the Spending Ceiling of an AI country\'s Urban Centers (Q14).\n'
+             '# Debt climbing (in default, or scaled_debt up since the last check and above the floor): in each state the\n'
+             '# most-funded service one step down. Otherwise, a budget surplus (net_total_income > 0): every ceiling one step\n'
+             '# above its step. Otherwise every ceiling at its step. Never under the law\'s minimum. The first check is in the\n'
+             '# first month (the game starts with each ceiling at the opening step); a player\'s ceilings are kept at 200%\n'
+             'cwp_econ_ai_funding_budget = {\n'
+             f'\tif = {{\n\t\tlimit = {{ NOT = {{ has_variable = cwp_econ_aif_clock }} }}\n\t\tset_variable = {{ name = cwp_econ_aif_clock value = {{ value = {P("ai_fund_months")} subtract = 1 }} }}\n\t}}\n'
+             '\tchange_variable = { name = cwp_econ_aif_clock add = 1 }\n'
+             f'\tif = {{\n\t\tlimit = {{ var:cwp_econ_aif_clock >= {P("ai_fund_months")} }}\n'
+             '\t\tset_variable = { name = cwp_econ_aif_clock value = 0 }\n'
+             '\t\tif = {\n\t\t\tlimit = { is_ai = yes }\n'
+             '\t\t\tset_local_variable = { name = cwp_econ_aif_mode value = 0 }\n'
+             '\t\t\tif = {\n\t\t\t\tlimit = { has_variable = cwp_econ_aif_debt }\n'
+             '\t\t\t\tif = {\n\t\t\t\t\tlimit = {\n\t\t\t\t\t\tOR = {\n\t\t\t\t\t\t\tin_default = yes\n'
+             f'\t\t\t\t\t\t\tAND = {{\n\t\t\t\t\t\t\t\tscaled_debt >= {P("ai_fund_debt_floor")}\n'
+             f'\t\t\t\t\t\t\t\tscaled_debt >= {{ value = var:cwp_econ_aif_debt add = {P("ai_fund_debt_rise")} }}\n'
+             '\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n'
+             '\t\t\t\t\tset_local_variable = { name = cwp_econ_aif_mode value = -1 }\n\t\t\t\t}\n'
+             '\t\t\t\telse_if = {\n\t\t\t\t\tlimit = { net_total_income > 0 }\n'
+             '\t\t\t\t\tset_local_variable = { name = cwp_econ_aif_mode value = 1 }\n\t\t\t\t}\n\t\t\t}\n'
+             '\t\t\tset_variable = { name = cwp_econ_aif_last_mode value = local_var:cwp_econ_aif_mode }\n'
+             '\t\t\tevery_scope_state = {\n\t\t\t\tlimit = { has_building = building_urban_center }\n'
+             '\t\t\t\tif = {\n\t\t\t\t\tlimit = { local_var:cwp_econ_aif_mode < 0 }\n\t\t\t\t\tcwp_econ_ceilings_cut = yes\n\t\t\t\t}\n'
+             '\t\t\t\telse_if = {\n\t\t\t\t\tlimit = { local_var:cwp_econ_aif_mode > 0 }\n\t\t\t\t\tcwp_econ_ceilings_raise = yes\n\t\t\t\t}\n'
+             '\t\t\t\telse = {\n\t\t\t\t\tcwp_econ_ceilings_hold = yes\n\t\t\t\t}\n\t\t\t}\n\t\t}\n'
+             '\t\telse = {\t# a player: every ceiling at 200% (the budget rule is the AI\'s); 2 = not managed (the census reads it)\n'
+             '\t\t\tset_variable = { name = cwp_econ_aif_last_mode value = 2 }\n'
+             '\t\t\tset_local_variable = { name = cwp_econ_ceil_t value = 2 }\n'
+             '\t\t\tevery_scope_state = {\n\t\t\t\tlimit = { has_building = building_urban_center }\n'
+             + ''.join(f'\t\t\t\tcwp_econ_set_{svc}_ceiling = yes\n' for svc in SVC) + '\t\t\t}\n\t\t}\n'
+             '\t\tset_variable = { name = cwp_econ_aif_debt value = scaled_debt }\n\t}\n}\n')
     # AI providers fallback (FP 39)
     o.append('\n# country (yearly, AI): one provider level per service where coverage is low (FP 39 fallback; V17)\ncwp_econ_ai_providers = {\n'
              f'\tif = {{\n\t\tlimit = {{\n\t\t\tis_ai = yes\n\t\t\t{P("ai_provider_fallback")} > 0\n\t\t\tin_default = no\n\t\t\tnet_total_income > 0\n'
@@ -358,6 +395,12 @@ def on_actions():
     o = [HEAD, '\non_game_started = { on_actions = { cwp_econ_politics_on_game_started } }\n'
          'on_law_activated = { on_actions = { cwp_econ_politics_on_law_activated } }\n'
          'on_yearly_pulse_country = { on_actions = { cwp_econ_politics_on_yearly_country } }\n'
+         'on_monthly_pulse_country = { on_actions = { cwp_econ_politics_on_monthly_country } }\n'
+         'on_state_owner_change = { on_actions = { cwp_econ_politics_on_state_owner_change } }\n'
+         '\n# Q14 (review 2026-11-29): root = the state; its Spending Ceilings at least the new owner\'s law minimums\n'
+         'cwp_econ_politics_on_state_owner_change = {\n\ttrigger = { has_global_variable = cwp_econ_politics_ready has_building = building_urban_center }\n'
+         '\teffect = { cwp_econ_repair_ceilings = yes }\n}\n'
+         '\n# Q14 (user 2026-11-29): the AI\'s budget check of the Spending Ceiling\ncwp_econ_politics_on_monthly_country = {\n\teffect = { cwp_econ_ai_funding_budget = yes }\n}\n'
          '\ncwp_econ_politics_on_game_started = {\n\teffect = { set_global_variable = cwp_econ_politics_ready }\n}\n'
          '\n# root = the law, owner = the country; only after the start (history laws are set before the Urban Centers run)\n'
          'cwp_econ_politics_on_law_activated = {\n\ttrigger = { has_global_variable = cwp_econ_politics_ready }\n\teffect = {\n']

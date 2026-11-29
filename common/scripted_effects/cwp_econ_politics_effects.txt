@@ -6,6 +6,7 @@
 cwp_econ_pol_law_changed = {
 	every_scope_state = {
 		limit = { has_building = building_urban_center }
+		cwp_econ_repair_ceilings = yes	# Q14: each Spending Ceiling at least its law's minimum step, so the clamp has a step to go to
 		cwp_econ_clamp_$SVC$_funding = yes
 	}
 	if = {
@@ -175,8 +176,74 @@ cwp_econ_politics_yearly = {
 # country: one debug.log line a year (V45: does the AI follow the funding gradient?)
 cwp_econ_politics_census = {
 	if = {
-		limit = { has_variable = cwp_econ_pol_healthcare_mean_step has_variable = cwp_econ_pol_healthcare_short_share has_variable = cwp_econ_pol_healthcare_served_share has_variable = cwp_econ_pol_healthcare_points has_variable = cwp_econ_pol_healthcare_igs has_variable = cwp_econ_pol_education_mean_step has_variable = cwp_econ_pol_education_short_share has_variable = cwp_econ_pol_education_served_share has_variable = cwp_econ_pol_education_points has_variable = cwp_econ_pol_education_igs has_variable = cwp_econ_pol_public_security_mean_step has_variable = cwp_econ_pol_public_security_short_share has_variable = cwp_econ_pol_public_security_served_share has_variable = cwp_econ_pol_public_security_points has_variable = cwp_econ_pol_public_security_igs }
-		debug_log = "CWP_P10_FUND;[THIS.GetCountry.GetNameNoFormatting];healthcare=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_igs').GetValue|0];education=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_igs').GetValue|0];public_security=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_igs').GetValue|0]"
+		limit = { has_variable = cwp_econ_pol_healthcare_mean_step has_variable = cwp_econ_pol_healthcare_short_share has_variable = cwp_econ_pol_healthcare_served_share has_variable = cwp_econ_pol_healthcare_points has_variable = cwp_econ_pol_healthcare_igs has_variable = cwp_econ_pol_education_mean_step has_variable = cwp_econ_pol_education_short_share has_variable = cwp_econ_pol_education_served_share has_variable = cwp_econ_pol_education_points has_variable = cwp_econ_pol_education_igs has_variable = cwp_econ_pol_public_security_mean_step has_variable = cwp_econ_pol_public_security_short_share has_variable = cwp_econ_pol_public_security_served_share has_variable = cwp_econ_pol_public_security_points has_variable = cwp_econ_pol_public_security_igs has_variable = cwp_econ_aif_last_mode }
+		debug_log = "CWP_P10_FUND;[THIS.GetCountry.GetNameNoFormatting];budget=[THIS.GetCountry.MakeScope.Var('cwp_econ_aif_last_mode').GetValue|0];healthcare=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_healthcare_igs').GetValue|0];education=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_education_igs').GetValue|0];public_security=step [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_mean_step').GetValue|2] short [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_short_share').GetValue|2] served [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_served_share').GetValue|2] points [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_points').GetValue|0] groups [THIS.GetCountry.MakeScope.Var('cwp_econ_pol_public_security_igs').GetValue|0]"
+	}
+}
+
+# country (monthly; a check every ai_fund_months): the Spending Ceiling of an AI country's Urban Centers (Q14).
+# Debt climbing (in default, or scaled_debt up since the last check and above the floor): in each state the
+# most-funded service one step down. Otherwise, a budget surplus (net_total_income > 0): every ceiling one step
+# above its step. Otherwise every ceiling at its step. Never under the law's minimum. The first check is in the
+# first month (the game starts with each ceiling at the opening step); a player's ceilings are kept at 200%
+cwp_econ_ai_funding_budget = {
+	if = {
+		limit = { NOT = { has_variable = cwp_econ_aif_clock } }
+		set_variable = { name = cwp_econ_aif_clock value = { value = cwp_econ_param_ai_fund_months subtract = 1 } }
+	}
+	change_variable = { name = cwp_econ_aif_clock add = 1 }
+	if = {
+		limit = { var:cwp_econ_aif_clock >= cwp_econ_param_ai_fund_months }
+		set_variable = { name = cwp_econ_aif_clock value = 0 }
+		if = {
+			limit = { is_ai = yes }
+			set_local_variable = { name = cwp_econ_aif_mode value = 0 }
+			if = {
+				limit = { has_variable = cwp_econ_aif_debt }
+				if = {
+					limit = {
+						OR = {
+							in_default = yes
+							AND = {
+								scaled_debt >= cwp_econ_param_ai_fund_debt_floor
+								scaled_debt >= { value = var:cwp_econ_aif_debt add = cwp_econ_param_ai_fund_debt_rise }
+							}
+						}
+					}
+					set_local_variable = { name = cwp_econ_aif_mode value = -1 }
+				}
+				else_if = {
+					limit = { net_total_income > 0 }
+					set_local_variable = { name = cwp_econ_aif_mode value = 1 }
+				}
+			}
+			set_variable = { name = cwp_econ_aif_last_mode value = local_var:cwp_econ_aif_mode }
+			every_scope_state = {
+				limit = { has_building = building_urban_center }
+				if = {
+					limit = { local_var:cwp_econ_aif_mode < 0 }
+					cwp_econ_ceilings_cut = yes
+				}
+				else_if = {
+					limit = { local_var:cwp_econ_aif_mode > 0 }
+					cwp_econ_ceilings_raise = yes
+				}
+				else = {
+					cwp_econ_ceilings_hold = yes
+				}
+			}
+		}
+		else = {	# a player: every ceiling at 200% (the budget rule is the AI's); 2 = not managed (the census reads it)
+			set_variable = { name = cwp_econ_aif_last_mode value = 2 }
+			set_local_variable = { name = cwp_econ_ceil_t value = 2 }
+			every_scope_state = {
+				limit = { has_building = building_urban_center }
+				cwp_econ_set_healthcare_ceiling = yes
+				cwp_econ_set_education_ceiling = yes
+				cwp_econ_set_public_security_ceiling = yes
+			}
+		}
+		set_variable = { name = cwp_econ_aif_debt value = scaled_debt }
 	}
 }
 

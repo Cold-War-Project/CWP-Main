@@ -19,7 +19,7 @@ HARVEST_SHOCK = ['drought', 'flood', 'heatwave', 'locust_swarm', 'cwp_agri_dust_
 
 # ---------------------------------------------------------------- parameters (cwp_agri_param_<name>) [default unless FP]
 PARAMS = {
-    'food_stress_pricier': (0.2, 'Food Stress: grain or groceries this much above base price (C7)'),
+    'food_stress_pricier': (0.2, 'Food Stress: grain and groceries both this much above base price (C7; Q13 2026-11-29)'),
     'food_crisis_pricier': (0.4, 'Food Crisis: this much above base (C7)'),
     'food_famine_pricier': (0.6, 'Famine: this much above base (C7)'),
     'food_stress_months': (3, 'months at or above the Stress price before Food Stress (FP 34.2)'),
@@ -378,11 +378,11 @@ building_strategic_grain_reserve = {	# FP 33.3, spec 5.3; government-funded, so 
     out['common/static_modifiers/cwp_agri_food_modifiers.txt'] = BOM + HEAD + '\n' + '\n'.join(mods)
     text.update({
         'cwp_agri_food_stress': 'Food Stress',
-        'cwp_agri_food_stress_desc': 'Grain or groceries have cost at least 20% above their base price here for three months. It ends after three months under that level.',
+        'cwp_agri_food_stress_desc': 'Grain and groceries have both cost at least 20% above their base price here for three months. It ends after three months under that level.',
         'cwp_agri_food_crisis': 'Food Crisis',
-        'cwp_agri_food_crisis_desc': 'Grain or groceries have cost at least 40% above their base price for three months, or a drought, flood, heatwave, locust swarm or dust storm struck under Food Stress, or people are starving. It ends after three months under 20% above base, once no harvest disaster or starvation holds it. Releasing a Strategic Grain Reserve, imports and the Emergency Relief decree help.',
+        'cwp_agri_food_crisis_desc': 'Grain and groceries have both cost at least 40% above their base price for three months, or a drought, flood, heatwave, locust swarm or dust storm struck under Food Stress, or people are starving. It ends after three months under 20% above base, once no harvest disaster or starvation holds it. Releasing a Strategic Grain Reserve, imports and the Emergency Relief decree help.',
         'cwp_agri_food_famine': 'Famine',
-        'cwp_agri_food_famine_desc': 'Grain or groceries have cost at least 60% above their base price for six months, and peasants and laborers make up at least 40% of the people here. It eases to a Food Crisis after six months under 40% above base.',
+        'cwp_agri_food_famine_desc': 'Grain and groceries have both cost at least 60% above their base price for six months, and peasants and laborers make up at least 40% of the people here. It eases to a Food Crisis after six months under 40% above base.',
         'cwp_agri_food_unrest': 'Food Insecurity',
         'cwp_agri_food_unrest_desc': 'Rural workers and urban labor blame the government for the price of food. Grows with the worst food situation in the country.',
         'cwp_agri_famine_country': 'Famine at Home',
@@ -408,7 +408,7 @@ building_strategic_grain_reserve = {	# FP 33.3, spec 5.3; government-funded, so 
     sv.append('cwp_agri_state_poor_share = {\n\tvalue = cwp_agri_state_peasant_share\n\tadd = cwp_agri_state_laborer_share\n}\n')
     sv.append('\n# state: the food stage (0 Normal, 1 Food Stress, 2 Food Crisis, 3 Famine)\n'
               'cwp_agri_food_stage_value = {\n\tvalue = 0\n\tif = { limit = { has_variable = cwp_agri_food_stage } value = var:cwp_agri_food_stage }\n}\n')
-    sv.append('\n# state: the higher premium of grain and groceries over base price, in steps of 0.1 (text and debug)\n')
+    sv.append('\n# state: the lower premium of grain and groceries over base price, in steps of 0.1 (text and debug)\n')
     sv.append(stepped('cwp_agri_food_premium_step', lambda s: f'cwp_agri_food_pricier = {{ P = {s} }}', [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]))
     sv.append('\n# state: the Reserve\'s staffing in steps (occupancy is a building trigger, not a value; amendment 2)\n')
     sv.append(stepped('cwp_agri_reserve_staffing', lambda s: f'b:building_strategic_grain_reserve ?= {{ occupancy >= {s} }}', [0.25, 0.5, 0.75, 1]))
@@ -532,11 +532,22 @@ cwp_agri_debug_grain_stock = {{
 
     # ---- triggers
     out['common/scripted_triggers/cwp_agri_food_triggers.txt'] = BOM + HEAD + f'''
-# state: grain or groceries at least $P$ above base price (C7: the stage machine reads both)
+# state: grain and groceries both at least $P$ above base price: the cheaper of the two decides (C7 as revised by
+# Q13, 2026-11-29: the third observer run had Famine in Beijing, Henan, Gonder and Baluchistan with grain 40-100%
+# below base and only groceries dear, because no food industry was near; people eat grain when groceries are dear).
+# A good with no entry in the state does not count against it (review 2026-11-29); at least one must have one.
 cwp_agri_food_pricier = {{
 	OR = {{
 		sg:grain ?= {{ state_goods_pricier >= $P$ }}
+		NOT = {{ sg:grain ?= {{ always = yes }} }}
+	}}
+	OR = {{
 		sg:groceries ?= {{ state_goods_pricier >= $P$ }}
+		NOT = {{ sg:groceries ?= {{ always = yes }} }}
+	}}
+	OR = {{
+		sg:grain ?= {{ always = yes }}
+		sg:groceries ?= {{ always = yes }}
 	}}
 }}
 
@@ -1041,10 +1052,10 @@ cwp_agri_food_stage_name = {
         'CWP_AGRI_FOOD_STAGE_2': '#n Food Crisis#!', 'CWP_AGRI_FOOD_STAGE_3': '#n Famine#!',
         'CWP_AGRI_UI_FOOD': "#v Food Security#!\n[State.GetCustom('cwp_agri_food_stage_name')]",
         'CWP_AGRI_UI_FOOD_TT': ("#header Food Security#!\n\n• Stage: [State.GetCustom('cwp_agri_food_stage_name')]\n"
-                                f"• Grain or groceries above base price: #v {V('cwp_agri_food_premium_step', '%0')}#! (in steps of 10%)\n"
+                                f"• Grain and groceries both above base price: #v {V('cwp_agri_food_premium_step', '%0')}#! (in steps of 10%)\n"
                                 f"• Peasants and laborers: #v {V('cwp_agri_state_poor_share', '%0')}#! of the people\n"
                                 f"• Strategic Grain Reserve: #v {V('cwp_agri_reserve_stock_weeks', 0)}#! weeks of release in store\n\n"
-                                "#lore Food Stress comes after three months at 20% above the base price of grain or groceries, a Food Crisis after three months at 40% (or a drought, flood, heatwave, locust swarm or dust storm under Food Stress), and Famine after six months at 60% where peasants and laborers are at least 40% of the people.#!"),
+                                "#lore Food Stress comes after three months at 20% above the base price of both grain and groceries, a Food Crisis after three months at 40% (or a drought, flood, heatwave, locust swarm or dust storm under Food Stress), and Famine after six months at 60% where peasants and laborers are at least 40% of the people.#!"),
     })
 
     # ---- laws, building, group text

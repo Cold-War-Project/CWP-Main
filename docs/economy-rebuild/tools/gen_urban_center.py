@@ -50,11 +50,81 @@ def main():
             b += f'\t# allowed under: {", ".join(ok)}\n'
             b += f'\tai_value = {AI_VALUE[s]}\t# phase 10: the AI prefers the allowed step nearest 100%\n'
             if dis: b += '\tdisallowing_laws = {\n' + ''.join(f'\t\t{l}\n' for l in dis) + '\t}\n'
+            if s:   # Q14 (user 2026-11-29): a step needs its service's Spending Ceiling at or above it (any one of the list unlocks)
+                b += '\tunlocking_production_methods = {\n' + ''.join(f'\t\tpm_{svc}_ceiling_{c:03d}\n' for c in STEPS if c >= s) + '\t}\n'
             if s:
                 b += f'\tbuilding_modifiers = {{\n\t\tlevel_scaled = {{\n\t\t\tgoods_input_{svc}_add = {INPUT_PER_STEP * s / 100:g}\n\t\t}}\n\t}}\n'
             b += '}\n'
             pm.append(b)
             loc.append(f' {k}: "{s}% {NAMES[svc]} Funding"')
+    # Q14 (user 2026-11-29): a Spending Ceiling per service, the highest step its funding group may take. The AI's budget
+    # pass (gen_econ_politics.py, cwp_econ_ai_funding_budget) keeps it one step above the step while the budget is in
+    # surplus, at the step otherwise, and lowers one service a step as debt climbs (review 2026-11-29: one ceiling for
+    # the three let the lower services climb). 200% first, so it is the default: a new Urban Center starts unconstrained.
+    vals = [HEAD, '# State scope (Q14, the AI\'s budget pass): each service\'s Spending Ceiling and the lowest step the owner\'s law\n'
+            '# allows (the ceiling never goes under it), as fractions 0 to 2\n']
+    eff_c = []
+    for svc, (g, icon, laws) in SERVICES.items():
+        pmg.append(f'\npmg_{svc}_ceiling = {{\n\ttexture = "gfx/interface/icons/generic_icons/mixed_icon_base.dds"\n\tproduction_methods = {{\n'
+                   + ''.join(f'\t\tpm_{svc}_ceiling_{c:03d}\n' for c in reversed(STEPS)) + '\t}\n}\n')
+        loc.append(f' pmg_{svc}_ceiling: "{NAMES[svc]} Spending Ceiling"')
+        for c in STEPS:
+            pm.append(f'\npm_{svc}_ceiling_{c:03d} = {{\n\ttexture = "{icon}"\n'
+                      f'\tai_value = 1\t# all equal: the AI keeps the ceiling its budget pass sets (no effect of its own)\n}}\n')
+            loc.append(f' pm_{svc}_ceiling_{c:03d}: "' + ('No Funding Allowed"' if c == 0 else f'Funding up to {c}%"'))
+        vals.append(f'\ncwp_econ_{svc}_ceiling = {{\n\tvalue = 2\n')
+        for c in STEPS[:-1]:
+            vals.append(f'\tif = {{ limit = {{ is_production_method_active = {{ building_type = building_urban_center production_method = pm_{svc}_ceiling_{c:03d} }} }} value = {c / 100:g} }}\n')
+        vals.append(f'}}\n\ncwp_econ_{svc}_ceiling_floor = {{\n\tvalue = 0\n')
+        for law, (lo, hi) in laws.items():
+            if lo: vals.append(f'\tif = {{ limit = {{ owner = {{ has_law_or_variant = law_type:{law} }} }} value = {lo / 100:g} }}\n')
+        vals.append('}\n')
+        # state scope: the ceiling to local_var:cwp_econ_ceil_t (a step, at least the floor: the caller sees to it); the
+        # step comes down to it first, so it is never above the ceiling (the engine would move it to the group's first
+        # allowed step, V22)
+        eff_c.append(f'\n# State scope (Q14). local_var:cwp_econ_ceil_t: the new {svc} Spending Ceiling (at least cwp_econ_{svc}_ceiling_floor,\n'
+                     f'# set by the caller). The step comes down to it first, then the ceiling is set\ncwp_econ_set_{svc}_ceiling = {{\n')
+        for i, c in enumerate(STEPS):
+            eff_c.append(f'\t{"if" if i == 0 else "else_if"} = {{\n\t\tlimit = {{ local_var:cwp_econ_ceil_t <= {c / 100:g} }}\n'
+                         f'\t\tif = {{\n\t\t\tlimit = {{ cwp_econ_{svc}_step > {c / 100:g} }}\n'
+                         f'\t\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{c:03d} }}\n\t\t}}\n'
+                         f'\t\tactivate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_ceiling_{c:03d} }}\n\t}}\n')
+        eff_c.append('}\n')
+        # state scope: the ceiling at least the law's minimum (a law change, a new owner)
+        eff_c.append(f'\n# State scope (Q14): the {svc} ceiling at least the owner\'s law minimum (law change, new owner)\n'
+                     f'cwp_econ_repair_{svc}_ceiling = {{\n\tif = {{\n\t\tlimit = {{ cwp_econ_{svc}_ceiling < cwp_econ_{svc}_ceiling_floor }}\n'
+                     f'\t\tset_local_variable = {{ name = cwp_econ_ceil_t value = cwp_econ_{svc}_ceiling_floor }}\n\t\tcwp_econ_set_{svc}_ceiling = yes\n\t}}\n}}\n')
+    eff_c.append('\n# State scope (Q14): every service\'s ceiling at least its law minimum\ncwp_econ_repair_ceilings = {\n'
+                 + ''.join(f'\tcwp_econ_repair_{svc}_ceiling = yes\n' for svc in SERVICES) + '}\n')
+    # country scope, game start: each ceiling at the opening step, so the AI cannot climb before its first check
+    eff_c.append('\n# Country scope (Q14; cwp_econ_on_game_started, after the opening funding): every ceiling at the opening step of the\n'
+                 '# country\'s law; the first monthly budget check lifts a player\'s to 200% and holds or raises an AI\'s\ncwp_econ_set_opening_ceilings = {\n')
+    for svc, (g, icon, laws) in SERVICES.items():
+        for law, (lo, hi) in laws.items():
+            step = lo if lo > 0 else (25 if hi > 0 else 0)
+            eff_c.append(f'\tif = {{\n\t\tlimit = {{ has_law_or_variant = law_type:{law} }}\n\t\tactivate_production_method = {{\n'
+                         f'\t\t\tbuilding_type = building_urban_center\n\t\t\tproduction_method = pm_{svc}_ceiling_{step:03d}\n\t\t}}\n\t}}\n')
+    eff_c.append('}\n')
+    # state scope, the budget pass: one service's ceiling a step under its step (local_var:cwp_econ_aif_cut_done set
+    # once a service is cut, so one cut per state per check), or every ceiling one step above its step (raise), or at it
+    for mode in ('hold', 'raise'):
+        eff_c.append(f'\n# State scope (Q14): every ceiling {"one step above" if mode == "raise" else "at"} its step (at most 200%, at least the law minimum)\n'
+                     f'cwp_econ_ceilings_{mode} = {{\n')
+        for svc in SERVICES:
+            eff_c.append(f'\tset_local_variable = {{ name = cwp_econ_ceil_t value = {{ value = cwp_econ_{svc}_step'
+                         + (' add = 0.25 max = 2' if mode == 'raise' else '') + f' min = cwp_econ_{svc}_ceiling_floor }} }}\n\tcwp_econ_set_{svc}_ceiling = yes\n')
+        eff_c.append('}\n')
+    eff_c.append('\n# State scope (Q14): one step off the most-funded service that is above its law minimum (ties: healthcare, then\n'
+                 '# education, then public security); the others held at their step\ncwp_econ_ceilings_cut = {\n'
+                 '\tcwp_econ_ceilings_hold = yes\n\tset_local_variable = { name = cwp_econ_aif_cut_done value = 0 }\n\tset_local_variable = { name = cwp_econ_aif_top value = cwp_econ_max_step }\n')
+    for pass_ in ('top', 'any'):
+        for svc in SERVICES:
+            cond = f'\t\t\tcwp_econ_{svc}_step >= local_var:cwp_econ_aif_top\n' if pass_ == 'top' else ''
+            eff_c.append(f'\tif = {{\n\t\tlimit = {{\n\t\t\tlocal_var:cwp_econ_aif_cut_done = 0\n{cond}\t\t\tcwp_econ_{svc}_step > cwp_econ_{svc}_ceiling_floor\n\t\t}}\n'
+                         f'\t\tset_local_variable = {{ name = cwp_econ_ceil_t value = {{ value = cwp_econ_{svc}_step subtract = 0.25 }} }}\n'
+                         f'\t\tcwp_econ_set_{svc}_ceiling = yes\n\t\tset_local_variable = {{ name = cwp_econ_aif_cut_done value = 1 }}\n\t}}\n')
+    eff_c.append('}\n')
+    vals.append('\ncwp_econ_max_step = {\n' + ''.join(f'\t{"value" if i == 0 else "min"} = cwp_econ_{svc}_step\n' for i, svc in enumerate(SERVICES)) + '}\n')
     # opening funding step at game start (phase 3 review): the step 1946 providers were sized for (gen_providers.opening_step)
     eff = [HEAD, '# Country scope. Sets every Urban Center to the opening funding step of the country\'s law: the lowest step,\n'
            '# or 25% where the range starts at 0 and goes higher. Called from cwp_econ_on_game_started.\n'
@@ -89,8 +159,10 @@ def main():
                        f'\t\tlimit = {{ is_production_method_active = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{st:03d} }} }}\n'
                        f'\t\towner = {{ activate_production_method = {{ building_type = building_urban_center production_method = pm_{svc}_funding_{st:03d} }} }}\n\t}}\n')
         eff.append('}\n')
+    eff += eff_c
     for rel, parts in (('common/production_method_groups/cwp_econ_urban_center.txt', pmg), ('common/production_methods/cwp_econ_urban_center.txt', pm),
-                       ('common/scripted_effects/cwp_econ_urban_center_effects.txt', eff)):
+                       ('common/scripted_effects/cwp_econ_urban_center_effects.txt', eff),
+                       ('common/script_values/cwp_econ_urban_center_values.txt', vals)):
         open(os.path.join(a.mod, rel), 'wb').write(b'\xef\xbb\xbf' + ''.join(parts).encode('utf-8'))
         print('written', rel)
     print('\n'.join(loc))

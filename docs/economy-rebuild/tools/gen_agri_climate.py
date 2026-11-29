@@ -541,6 +541,7 @@ cwp_agri_dust_storm = {{
 	icon = "gfx/interface/icons/harvest_condition_icons/extreme_winds.dds"
 	map_texture = "gfx/map/map_painting/harvest_conditions_map_patterns/harvest_conditions_bad.dds"
 	graphics = extreme_winds
+	has_animation = no	# no animation state for this type in harvest_conditions.asset (run 3 error.log; vanilla's sea types do the same)
 }}
 '''
     return out
