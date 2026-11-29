@@ -119,7 +119,13 @@ cmd_lock() {
         # fd 9 open. Holder files are only written by whoever has the flock, so waiters never clobber them.
         # With --owner-pid, the holder gives the lock back as soon as that process (the runner) is gone,
         # so a runner killed by a restart cannot keep the game slot for hours.
-        setsid bash -c 'exec 9>>"$1"; flock -w "$2" 9 || exit 1; echo "$7" > "$8"; echo $$ > "$3"; printf "%s\n" "$5" > "$4"
+        # Inside a systemd service (systemd-run, cwp-vic job) the unit's cgroup is killed when its main process
+        # exits (KillMode=control-group), which would take this holder with it and hand the lock on (28 Nov).
+        # Give the holder its own scope there so it lives as long as the lock does.
+        local scope=(); if grep -q '\.service$' /proc/self/cgroup 2>/dev/null && command -v systemd-run >/dev/null \
+          && systemctl --user show-environment >/dev/null 2>&1; then   # needs the user manager (not e.g. cron.service)
+          scope=(systemd-run --user --scope --quiet --collect --expand-environment=no); fi   # no: it would turn $$ into $
+        "${scope[@]}" setsid bash -c 'exec 9>>"$1"; flock -w "$2" 9 || exit 1; echo "$7" > "$8"; echo $$ > "$3"; printf "%s\n" "$5" > "$4"
           if [ "$7" -gt 0 ]; then end=$(( $(date +%s) + $6 )); while kill -0 "$7" 2>/dev/null && [ "$(date +%s)" -lt "$end" ]; do sleep 5; done
           else exec sleep "$6"; fi' \
           _ "$LOCK" "$((deadline - SECONDS + 1))" "$HOLDER" "$OWNER" "$stamp" "$MAX_HOLD" "$owner_pid" "$OWNERPID" </dev/null >/dev/null 2>&1 &
