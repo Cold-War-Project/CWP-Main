@@ -62,6 +62,10 @@ def values(mod):
         o.append(levels(f'cwp_cal_{svc}_levels', b))
         o.append(f'cwp_cal_{svc}_output = {{\t# a year, at base price\n\tvalue = 0\n\tevery_scope_state = {{\n\t\tadd = {{ value = sg:{svc}.state_goods_production multiply = {round(cost[svc] * 52)} }}\n\t}}\n}}\n'
                  f'cwp_cal_{svc}_step = {{\n\tvalue = 0\n\tif = {{ limit = {{ has_variable = cwp_econ_pol_{svc}_mean_step }} value = var:cwp_econ_pol_{svc}_mean_step }}\n}}\n')
+    # L2 by production methods (designs/phase12_L2_pm.md, V55): buildings running Labor-Saving Mechanization
+    mech = sorted(re.findall(r'(?m)^(pm_cwp_econ_mech_\w+) = \{', open(os.path.join(mod, 'common/production_methods/cwp_econ_mech_pms.txt'), encoding='utf-8-sig').read()))
+    o.append('cwp_cal_mech_buildings = {\n\tvalue = 0\n\tevery_scope_building = {\n\t\tlimit = {\n\t\t\tOR = {\n'
+             + ''.join(f'\t\t\t\thas_active_production_method = {p}\n' for p in mech) + '\t\t\t}\n\t\t}\n\t\tadd = 1\n\t}\n}\n')
     for e, ks in E.items():
         o.append(f'cwp_cal_techs_{e} = {{\n\tvalue = 0\n' + ''.join(f'\tif = {{ limit = {{ has_technology_researched = {k} }} add = 1 }}\n' for k in ks) + '}\n')
     o.append('\n# ---- goods: world totals (a week) and local prices (state scope, relative to base)\n')
@@ -100,7 +104,7 @@ def effects(mod):
     for svc in SVC:
         fields += [(f'{svc}_levels', f'cwp_cal_{svc}_levels', '0'), (f'{svc}_output', f'cwp_cal_{svc}_output', '0'), (f'{svc}_step', f'cwp_cal_{svc}_step', '2')]
     fields += [(f'techs_{e}', f'cwp_cal_techs_{e}', '0') for e in E]
-    fields += [('worst_food_stage', 'cwp_agri_country_worst_stage', '0')]
+    fields += [('worst_food_stage', 'cwp_agri_country_worst_stage', '0'), ('mech_buildings', 'cwp_cal_mech_buildings', '0')]
     line = ';'.join(f'{k}={sv(v, fmt=f)}' for k, v, f in fields)
     o = [HEAD, '\n# no scope: one COUNTRY line for every country with states (countries released during the run included)\ncwp_cal_countries = {\n'
          '\tevery_country = {\n\t\tlimit = { any_scope_state = { count >= 1 } }\n'

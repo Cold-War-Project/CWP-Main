@@ -41,6 +41,11 @@ def run(work, mod):
     # round 3 H2: the cut countries keep the class they had when the cuts were approved (plan of e859786d8)
     env['L3_FIXED'] = ','.join(f'{k}:{v}' for k, v in FIXED_CLASS.items())
     env['L3_NO_UP'] = '' if conv_gdp_additions.l3_up() else ','.join(t for t in tags if t not in conv_gdp_additions.L3_FREE)
+    # L2 (designs/phase12_L2_pm.md): the countries step mechanization put on Labor-Saving Mechanization are not scaled up
+    import json
+    mt = os.path.join(HERE, 'out', 'mech_tags.json')
+    mech = json.load(open(mt)) if os.path.exists(mt) else []
+    env['L3_NO_UP'] = ','.join(sorted(set(filter(None, env['L3_NO_UP'].split(','))) | set(mech)))
     print('  ' + sh(['model.py', os.path.abspath(mod)], env).strip().replace('\n', '\n  '))   # the scripts run in gdp-calibration/
     out = sh(['plan_levels.py'], env).strip().split('\n')
     print('  ' + '\n  '.join(out))
