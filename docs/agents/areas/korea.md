@@ -108,3 +108,7 @@ Neither Korean army existed on 1 January 1946. The rebuilt start gives NRK about
 - Each "Aid the Southern Government" package (USA) raises STK's to 3, then 6, then at most 8 levels, with a 15% cut. Washington withheld tanks and combat aircraft.
 - `cwp_korea_army_buildup_effect` counts packages in the country variable `cwp_korea_army_stage`. `create_building` never lowers an existing level.
 - No package is automatic. A Soviet Union that does not arm the North, or a US that arms the South, changes the balance.
+
+## Relief in occupied areas (Jack, 2026-11-28, branch `history/start-situation`)
+
+The Emergency Relief decree in devastated states (its authority is the occupier's under a military occupation; start-situation.md). Korea starts with no devastation, so these only act on battle damage: the chapter 1 terms are a dormant safety net (the bar stops at war, and a zone must still be occupied), the chapter 2 terms are the live ones after the war. Balance bar: a zone still under `subject_type_military_occupation` with a devastated state lacking the decree loses 1 a month (`cwp_korea_balance_south_unrelieved` +1, `_north_unrelieved` -1). Tension bar (chapter 2, both sovereign): -0.5 `cwp_tkor_tension_reconstruction` while every devastated Korean state has the decree (and one does), +0.5 `cwp_tkor_tension_unrelieved` while one lacks it.

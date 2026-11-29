@@ -1,0 +1,124 @@
+﻿# Cold War Project: relief in occupied areas (docs/agents/areas/start-situation.md, "War damage as devastation").
+# Jack (28 Nov 2026): relief through the emergency relief decree, paid with the occupier's authority. The decrees in
+# a military occupation's states cost the subject their decree_cost in authority; the occupier carries that cost
+# (cwp_occupation_relief_occupier) and the subject gets it back (cwp_occupation_relief_subject). The transfer lapses
+# by conditions only: no relief decree left, the occupation ends, or the occupier's own authority runs out (it
+# resumes once the occupier can carry the whole cost again).
+
+# Country scope. Run monthly on every occupation subject, every occupier, and every country that held either
+# modifier.
+cwp_occupation_relief_update = {
+	save_scope_as = cwp_occupation_relief_occupier
+	# Occupier side first, so that its subjects see this month's lapse flag.
+	if = {
+		limit = { has_modifier = cwp_occupation_relief_occupier }
+		if = {
+			limit = { authority < 0 }
+			set_variable = cwp_occupation_relief_lapsed_var
+		}
+		remove_modifier = cwp_occupation_relief_occupier
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_occupation_relief_lapsed_var
+			authority >= cwp_occupation_relief_subject_cost
+		}
+		remove_variable = cwp_occupation_relief_lapsed_var
+	}
+	if = {
+		limit = {
+			cwp_occupation_relief_subject_cost > 0
+			NOT = { has_variable = cwp_occupation_relief_lapsed_var }
+		}
+		add_modifier = {
+			name = cwp_occupation_relief_occupier
+			multiplier = cwp_occupation_relief_subject_cost
+		}
+		set_variable = cwp_occupation_relief_occupier_var
+	}
+	else_if = {
+		limit = { cwp_occupation_relief_subject_cost <= 0 }
+		if = {
+			limit = { has_variable = cwp_occupation_relief_occupier_var }
+			remove_variable = cwp_occupation_relief_occupier_var
+		}
+		if = {
+			limit = { has_variable = cwp_occupation_relief_lapsed_var }
+			remove_variable = cwp_occupation_relief_lapsed_var
+		}
+	}
+	# Subject side.
+	remove_modifier = cwp_occupation_relief_subject
+	if = {
+		limit = {
+			is_subject_type = subject_type_military_occupation
+			cwp_occupation_relief_cost > 0
+			overlord = { NOT = { has_variable = cwp_occupation_relief_lapsed_var } }
+		}
+		add_modifier = {
+			name = cwp_occupation_relief_subject
+			multiplier = cwp_occupation_relief_cost
+		}
+		set_variable = cwp_occupation_relief_subject_var
+		overlord = { set_variable = cwp_occupation_relief_occupier_var }
+	}
+	else_if = {
+		limit = { has_variable = cwp_occupation_relief_subject_var }
+		remove_variable = cwp_occupation_relief_subject_var
+	}
+}
+
+# No root scope (on_game_started). Occupied states devastated by the 1946 history start with the decree, as many as
+# each occupier's available authority pays for, most populous subject and state first.
+cwp_occupation_relief_start = {
+	every_country = {
+		limit = {
+			any_subject_or_below = { is_subject_type = subject_type_military_occupation }
+		}
+		save_scope_as = cwp_occupation_relief_occupier
+		set_variable = { name = cwp_occupation_relief_spent_var value = 0 }
+		ordered_subject_or_below = {
+			limit = {
+				is_direct_subject_of = scope:cwp_occupation_relief_occupier
+				is_subject_type = subject_type_military_occupation
+			}
+			order_by = total_population
+			max = 50
+			check_range_bounds = no
+			ordered_scope_state = {
+				limit = {
+					devastation > 0.2
+					NOT = { has_decree = decree_emergency_relief }
+				}
+				order_by = state_population
+				max = 50
+				check_range_bounds = no
+				set_local_variable = { name = cwp_occupation_relief_cost_lvar value = decree_cost:decree_emergency_relief }
+				scope:cwp_occupation_relief_occupier = {
+					change_variable = { name = cwp_occupation_relief_spent_var add = local_var:cwp_occupation_relief_cost_lvar }
+				}
+				if = {
+					limit = {
+						scope:cwp_occupation_relief_occupier = { authority >= var:cwp_occupation_relief_spent_var }
+					}
+					add_decree = decree_emergency_relief
+				}
+				else = {
+					scope:cwp_occupation_relief_occupier = {
+						change_variable = { name = cwp_occupation_relief_spent_var subtract = local_var:cwp_occupation_relief_cost_lvar }
+					}
+				}
+			}
+		}
+		remove_variable = cwp_occupation_relief_spent_var
+	}
+	every_country = {
+		limit = {
+			OR = {
+				is_subject_type = subject_type_military_occupation
+				any_subject_or_below = { is_subject_type = subject_type_military_occupation }
+			}
+		}
+		cwp_occupation_relief_update = yes
+	}
+}

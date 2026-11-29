@@ -10,6 +10,9 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 - **Military cost tiers** (`common/scripted_effects/cwp_military_effects.txt`, applied at game start and yearly from `common/on_actions/cwp_military_on_actions.txt`; modifiers in `common/static_modifiers/cwp_military_cost_modifiers.txt`). Military goods cost: the largest economy (`gdp_ranking = 1`) *Global Power Projection* +150%, ranks 2-5 *Overseas Commitments* +50%, `gdp_per_capita_ranking > 90` *Labour-Intensive Forces* -40%. With land upkeep at 3x the original values, poor countries such as India (9% of GDP and 59% of income in 1946) were paying industrial-power prices.
 - **Start-force floor** (start audit H1/H2; `cwp_military_store_start_forces` at game start, trigger `cwp_military_start_floor_valid` in `common/scripted_triggers/cwp_military_triggers.txt`). `wanted_army_size_script_value` keeps at least 0.8x the 1946 battalions (`army_size`), and `wanted_navy_size_script_value` keeps naval bases for 0.8x the 1946 ships (0.52 levels a ship). Both apply after the peacetime ceiling. The floor lapses in default, after an army-law change, below half the 1946 population, or when the estimated force cost (`cwp_military_force_cost_estimate`: 1,000 a week a regular battalion and 800 a ship, times the cost tier) passes 30% of income; countries with `cwp_guerrilla_war`, and the PRC while `cwp_ccw_war_running`, are exempt from that spending test.
 - **Military production methods.** Ammunition, missile, artillery and military aircraft methods are gated by CWP techs. The 1946 history uses the best method each country's starting military tech tier allows.
+- **Start fleets (slice S3).** 1946 fleets for 34 navies (39 planned; five fail the surplus cap) are generated into
+  `common/history/military_formations/cwp_1946_fleets_*.txt`, and naval administration is sized to their crews at
+  coastal bases; rules in `docs/agents/areas/start-situation.md` ("Fleets").
 - `common/naval_battle_conditions/00_naval_battle_conditions.txt` is a same-name overwrite: its fixed_range intensities were replaced by their midpoints.
 
 ## Measured (econ_bench observer runs, 1946-58)
@@ -19,6 +22,7 @@ Units, ships, mobilization, commanders, and the AI's army and navy sizing. The h
 ## Open
 
 - The USA's AI builds barracks slowly (about 15 levels a year from 1952), well below its target, so its share of GDP falls as GDP doubles. Historical 1951-55 spending of 10-14% came from the Korean War, which the x1.5 at-war multiplier only covers if the USA is actually at war. Options: a larger US start army (history thread), or faster AI military construction.
-- No country fields artillery or aircraft units, because new unit types only appear with new barracks levels.
+- Artillery and aircraft units only appear with new barracks levels, except in the 1946 history: the start-situation slice S4 gives every tier 1-3 army typed artillery (and tier 1-2 armor and aircraft) through `common/history/military_formations/cwp_1946_armies_*.txt` (`docs/agents/areas/start-situation.md`, "Armies").
+- The start-force floor's flat estimate (1,500 a week per battalion) is above 30% of income at start for 22 countries whose measured army cost passes S4's cap (cheap tier-0.6 infantry armies: HND, YUG, PER, EGY...), so the floor lapses for them from day one. An estimate from the unit mix and cost tier would keep it.
 - Protectors paying for their protectorates' defence (the Gulf states, Djibouti, Greenland) has been proposed by the AI thread.
 - STATE_PANAMA's city and port hubs must stay swapped against vanilla (see `.claude/rules/map.md`).
