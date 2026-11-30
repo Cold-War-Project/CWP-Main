@@ -84,7 +84,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    (0.9 stalled US admin at 271 vs 308). Below a bureaucracy ratio of 1.0 the engine still builds admin
    regardless of money, so `cwp_ai_institution_austerity` (monthly, branch `fix/ai-institution-austerity`)
    trims one institution level per half year for broke states short of bureaucracy, least essential first,
-   never administration, skipping institutions the AI is expanding.
+   never administration, skipping institutions the AI is expanding. Under universal suffrage Voting is cut last,
+   since the AI rebuilds it soon after a cut (institutions thread, 2026-11-28).
 
 10. (institutions thread, branch `fix/institution-affordability`) `wanted_construction_output`: while the country is in
     default, borrowing at 25%+ scaled debt, or at 50%+ scaled debt (`cwp_ai_state_affordable = no`), the budget-funded
