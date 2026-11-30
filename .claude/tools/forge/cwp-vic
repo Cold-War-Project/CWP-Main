@@ -34,7 +34,7 @@ case ":$PATH:" in *:/usr/games:*) ;; *) export PATH="$PATH:/usr/games" ;; esac
 FORGE="${FORGE:-$HOME/forge}"
 LOCK="$FORGE/.vic3.lock"
 HOLDER="$FORGE/.vic3.lock.holder"      # pid of the sleep that holds the flock
-OWNER="$FORGE/.vic3.lock.owner"        # free-text note: who and why, since when
+OWNER="$FORGE/.vic3.lock.owner"        # free-text note: who and why, requested when
 GAMEPID="$FORGE/.vic3.game.pid"        # pid of the game started by the current lock holder
 OWNERPID="$FORGE/.vic3.lock.ownerpid"  # --owner-pid of the holder (0 if none); vic-guard lets only its descendants drive the game
 USERDIR="$HOME/.local/share/Paradox Interactive/Victoria 3"
@@ -51,7 +51,7 @@ holder_alive() { [[ -s "$HOLDER" ]] && kill -0 "$(cat "$HOLDER")" 2>/dev/null; }
 need_lock() { holder_alive || die "you must hold the lock first: cwp-vic lock \"<who>: <why>\""; }
 
 cmd_status() {
-  if holder_alive; then echo "lock:    HELD (pid $(cat "$HOLDER")) by: $(cat "$OWNER" 2>/dev/null)"
+  if holder_alive; then echo "lock:    HELD (pid $(cat "$HOLDER")) by: $(cat "$OWNER" 2>/dev/null); taken $(date -r "$HOLDER" "+%F %T %Z" 2>/dev/null)"
   elif ! flock -n "$LOCK" true 2>/dev/null; then
     echo "lock:    HELD by a plain flock caller (not cwp-vic); holder and queue:"
     for p in /proc/[0-9]*; do ls -l "$p/fd" 2>/dev/null | grep -qF "$LOCK" && \
@@ -88,7 +88,7 @@ cmd_lock() {
   # (the taker is a setsid group leader, so kill its whole group, including the flock it runs).
   trap 'rm -f "$QUEUE/'"$ticket"'"; [[ $taken == 0 && -n "$child" ]] && kill -- -"$child" 2>/dev/null' EXIT
   trap 'exit 1' INT TERM HUP
-  local stamp; stamp="$note (since $(date '+%F %T %Z'), req $$-$RANDOM)"
+  local stamp; stamp="$note (requested $(date '+%F %T %Z'), req $$-$RANDOM)"
   local deadline=$((SECONDS + wait))
   echo "queued (position $(( $(ls "$QUEUE" | sort | grep -n "^$ticket$" | cut -d: -f1) ))); waiting up to ${wait}s ..."
   while (( SECONDS < deadline )); do
