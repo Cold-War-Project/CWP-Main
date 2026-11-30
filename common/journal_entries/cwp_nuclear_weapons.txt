@@ -95,6 +95,32 @@ je_cwp_nuclear_programme = {
 		}
 	}
 
+	# AI fallback: take the final step once its conditions have held for a while (cwp_ai_mission_wait).
+	on_monthly_pulse = {
+		effect = {
+			cwp_ai_mission_wait = { NAME = cwp_nuc_site READY = cwp_nuc_site_ready DAYS = 90 }
+			if = {
+				limit = { has_variable = cwp_nuc_site_ai_due }
+				remove_variable = cwp_nuc_site_ai_due
+				ordered_scope_state = {
+					limit = { is_incorporated = yes }
+					order_by = {
+						value = 0
+						subtract = this.state_population
+					}
+					save_scope_as = cwp_nuc_site
+				}
+				set_variable = { name = cwp_nuc_test_site_var value = scope:cwp_nuc_site }
+			}
+			cwp_ai_mission_wait = { NAME = cwp_nuc_test READY = cwp_nuc_test_ready DAYS = 90 }
+			if = {
+				limit = { has_variable = cwp_nuc_test_ai_due }
+				remove_variable = cwp_nuc_test_ai_due
+				trigger_event = { id = cwp_nuc.1 popup = yes }
+			}
+		}
+	}
+
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
