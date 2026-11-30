@@ -55,3 +55,7 @@ Not every JE is bar management. Current shapes:
 | Royal Question (Belgium) | No bar: a checklist (Catholics in government, a year of regency, a won consultation with the poll shown in the status text, then a country that accepts it) |
 | Nuclear programme | Two parallel tracks (fissile material, weapon design), helped by espionage or an ally, then the government's call to test |
 | Spain's Law of Succession | A single decision |
+
+## Relief in occupied Japan (Jack, 2026-11-28, branch `history/start-situation`)
+
+`je_cwp_ending_the_occupation` (moved from the constitution JE, which can end before devastation clears): monthly, while any devastated state lacks the Emergency Relief decree (authority carried by the occupier; start-situation.md), Japan holds `cwp_jap_food_crisis` (legitimacy -5, Trade Unions political strength +10%; 45 days, renewed monthly, so it lapses if the JE goes away), removed when relief covers every devastated state (it runs out within 45 days after the JE ends); status line `_status_food_crisis` ("Food crisis; states without SCAP relief: N") ranks after "refused".

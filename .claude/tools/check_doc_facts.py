@@ -92,6 +92,13 @@ FACTS = [
                   "".join(open(p, encoding="utf-8-sig").read() for p in files(ROOT, "common/technology/technologies"))))]),
     Fact(R + "history.md", r"On this branch only (.+?) have files\.", lambda: [", ".join(history_split()[0])], kind="list"),
     Fact(R + "history.md", r"have files\. (.+?) are in `replace_paths` but empty", lambda: [", ".join(history_split()[1])], kind="list"),
+    Fact("docs/agents/areas/start-situation.md", r"min\(`CAP` (\d+), `SCALE` (\d+) x damage\)",
+         lambda: [re.search(r"^CAP = (\d+)", open(mod("tools/start_history/devastation.py")).read(), re.M).group(1),
+                  re.search(r"^SCALE = (\d+)", open(mod("tools/start_history/devastation.py")).read(), re.M).group(1)]),
+    Fact("docs/agents/areas/start-situation.md", r"`state_mortality_mult = (-?[\d.]+)` \(100% of",
+         lambda: [re.search(r"REPLACE:decree_emergency_relief = \{.*?state_mortality_mult = (-?[\d.]+)",
+                            open(mod("common/decrees/zz_vanilla_decrees.txt"), encoding="utf-8-sig").read(), re.S).group(1)],
+         kind="str"),
 ]
 
 

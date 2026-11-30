@@ -11,6 +11,10 @@ REPLACE:decree_emergency_relief = {
 		state_infrastructure_mult = 0.1
 		state_market_access_price_impact = 0.05
 		state_food_security_add = 0.05
+		# Cold War Project: relief cancels most of the mortality of war devastation (state_region_devastation adds
+		# state_mortality_mult +0.01 a point; the 1946 start's median is 40 over devastated states, 60 over occupied
+		# ones). docs/agents/areas/start-situation.md
+		state_mortality_mult = -0.4
 	}
 
 	state_trigger = {
@@ -42,6 +46,22 @@ REPLACE:decree_emergency_relief = {
 		if = {
 			limit = { average_sol < average_expected_sol }
 			add = 100
+		}
+
+		# Cold War Project: war-devastated states, above all under a military occupation whose occupier has the
+		# authority to carry the decree (cwp_occupation_relief_update moves its cost to the occupier).
+		if = {
+			limit = { devastation > 0.2 }
+			add = 150
+			if = {
+				limit = {
+					scope:country = {
+						is_subject_type = subject_type_military_occupation
+						overlord = { authority >= 50 }
+					}
+				}
+				add = 150
+			}
 		}
 
 		if = {

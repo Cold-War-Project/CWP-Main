@@ -1,0 +1,685 @@
+# Start situation: the 1946 buildings history, rebuilt by rule
+
+Goal (Jack, 2026-11-26): before release, refactor the starting situation country by country so that GDP is in line
+with history, industries sit in sensible places, there are no crippling shortfalls, every country has some
+construction to start with (within what it can pay: see the S1 cuts), and armies and navies match reality. The audit (one file per country, regional
+summaries, two plans and the judge's merged plan with its slice list S0-S13) lives in the start-audit notes on
+Forge, not in this repo. This file holds what landed and the rules the tool applies.
+
+Ownership: this thread owns `common/history/buildings` sizing. It does not edit institutions, arable land, AI
+construction logic or army sizing scripts; those go to their owners as hand-offs (listed in the judge plan).
+
+## The tool: `tools/start_history`
+
+Stdlib Python, run from the mod root, export-ignored like `tools/econ_bench`.
+
+```
+python3 -m tools.start_history check                 # round trip, duplicate state/owner blocks, lock rules
+python3 -m tools.start_history rows > rows.tsv       # one row per create_building
+python3 -m tools.start_history gates --save SAVE [--before LIST --after LIST]
+python3 -m tools.start_history s1 --save SAVE --reference REF [--base CWP2] [--write] [--report OUT.md] [--json OUT.json]
+python3 -m tools.start_history s2 --save SAVE --reference REF [--base CWP2] [--pack DIR] [--regions FILE] [--write] [--report OUT.md]
+python3 -m tools.start_history s5 --save SAVE --reference REF --pack DIR --save-rev REV [--base CWP2] [--s2-base REV] [--tags T,..] [--write] [--report OUT.md] [--json OUT.json]
+python3 -m tools.start_history s5 --calibrate --save PROBE --save-rev PROBE_REV --pack PROBE_PACK --pre-pack DIR --k TAG=k,.. --base CWP2 [--write]
+python3 -m tools.start_history s6 (the s5 options) [--s2-tip REV]
+python3 -m tools.start_history s7 (the s5 arguments)  # eastern Europe (east_europe.py)
+python3 -m tools.start_history s8 (same arguments as s5)
+python3 -m tools.start_history s9 --save SAVE --reference REF --pack DIR --save-rev REV [--base REV] [--s2-base REV --s2-head REV] [--tags T,..] [--write] [--report OUT.md] [--json OUT.json]
+python3 -m tools.start_history s10 --save SAVE --reference REF --pack DIR --save-rev REV [--base CWP2] [--tags T,..] [--write] [--report OUT.md] [--json OUT.json]
+python3 -m tools.start_history fleets --navies TSV --bases TSV --names TSV --summary TSV [--s1-json JSON] [--write] [--update-navies] [--report OUT.md]
+python3 -m tools.start_history s4 --armies ARMIES.tsv --data DATA_DIR --reference REF [--floor-data PROBE_PACK] [--base REF] [--write] [--update-armies] [--report OUT.md]
+python3 -m tools.start_history s13-pred --save SAVE --reference REF --sources S6=JSON@PROBE,.. [--measured PROBE:T+T] [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv
+python3 -m tools.start_history s13-set [--set FILE] [--base REF] [--write]      # fixed rows in s13.tsv
+python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUT --armies TSV --navies TSV --bases TSV --names TSV [--floor-data PROBE_PACK] [--base REF] [--write] [--json OUT]
+```
+
+`--base REF` regenerates from the buildings files as committed at REF, with blame at REF: the way to re-run a slice
+on a newer CWP2 instead of rebasing its output.
+
+- `parse.py` reads every `create_building` with its byte span, state, owner, ownership entries, reserves,
+  subsidies and PMs. `emit.py` re-renders a block from its tree. **Round trip:** re-rendering every block and
+  reassembling the file gives back the original bytes on all 18 files (BOM, LF/CRLF and comments are kept,
+  because only the rewritten spans change). The 22 hand-formatted monument blocks in `16_special.txt` do not
+  render canonically and are never rewritten.
+- Every block the tool writes carries a `# start_history <TAG> <rule>` comment on the line above; a re-touched
+  block has its comment replaced. Removed blocks leave no comment; the S1 table lists them per country ("blocks removed").
+- **Duplicates.** `check` fails on a state/owner pair that has two `region_state` blocks, unless `locks.tsv` lists
+  it as a known duplicate (then the pair is locked). There is none since S2 merged the CZH `STATE_MORAVIA` pair
+  (`00_west_europe.txt`). It also warns about one building twice in a state, e.g. monuments created both in a
+  region file and in `16_special.txt` (Big Ben, the Eiffel Tower, the Statue of Liberty, Cristo Redentor, the
+  Djenne mosque) and three trade centres there.
+- **Locks.** `locks.tsv` (other threads may append rows: tag, state, building, commit, mode, reason) plus the
+  blame rule: a block whose data lines `git blame` gives to a commit other than the bulk generators (f61a8147b,
+  15db926c9, c7999a7f7) is locked unless `overrides.tsv` names that commit for that building with a reason. Locks with a commit also close a state/owner pair to new rows when one of its rows carries that commit (the
+  Java enclaves). `floor` rows are kept as they are for now (growing them is not implemented). A slice
+  that re-sizes something another commit sized adds an override and says so. Note that a re-run on the tool's own
+  output needs an override for the slice's commit; slices regenerate from current CWP2 instead of rebasing.
+- `model.py`: `GDP_pred = GDP_save + sum(d_levels x VA_per_level x 52) / r_tag`, VA per level per country and
+  building from `tools/econ_bench/save.py` on a 1946.10 observer save, a type new to a country at the world median
+  times the country's price index. Government, military and construction buildings have **no direct GDP effect**:
+  they sell nothing, the budget pays their goods and wages, and the save's GDP does not subtract them (producing
+  buildings' VA alone is ~0.91 of GDP, median over tags over 2M). Their demand for goods is not modelled.
+- `report.py` writes the S1 tables; `war_damaged.py` the S5 report. `fit.py` solves one k per country on a spec's
+  elastic rows (S5 on); `geo.tsv` holds the per-state weights of each tag's sectors, filled for the S5 tags.
+
+## Model gates (S0, 1946.10 save of 0345d8eb1)
+
+- **Held-out types: FAIL.** Fit on half the building types, predict the other half with world median x price
+  index: a median 72% of the 81 tags over £2M land within 15% over 20 random splits (54-78%; the gate asks for
+  80%). The fallback is the weak part: VA per level varies a lot between countries (PM mix, loss-making
+  buildings). Slices that add types new to a country must probe and refit (judge plan step 3) rather than trust
+  it. S1 does not depend on it.
+- **ARG barracks change 7615ff12b: not testable as specified.** No observer runs isolate it: it reached CWP2 in
+  the same staging batch as the private-ownership change (f54194144), which raised every economy's GDP 25-50%.
+  The model predicts 0 (barracks are government-paid). Measured instead: ARG GDP over its nine Latin American
+  peers, 19 runs before vs 45 after, +2.6% (95% bootstrap -2.3% to +8.0%), consistent with 0.
+
+## Construction rule (S1, branch `history/start-construction`)
+
+Points from the sector = k x min(target x aim, GDP_pred), on top of the free 10; a basis under £4M gives 0 levels.
+
+| | value |
+|---|---|
+| k | 0.25; 0.35 for FRA ITA NET BEL LUX GRE AUS POL CZH HUN YUG RUS JAP AOZ BOZ FOZ DDR PHI; 0.15 under 1,000 GK$ per head |
+| aim | 1.0; 1.2 for RUS and JAP; 0.75 under 1,000 GK$ per head |
+| target | Maddison 1946 GDP / 0.92 (start-audit `reference.tsv`) |
+| PM | steel framing (2 points) only where the country's own steel, cement and glass output is at least 1.5x the sector's need and the save's literacy is at least 35% (it reads about half of real 1946 literacy); brick and wood (1 point) elsewhere and in every puppet or protectorate (no `colony` pacts exist in history). Dominions and occupation zones are judged on their own economy. `country_type = colonial` is a vanilla leftover (set on CAN, AST, CLM, VNZ...) and is not used. |
+| cap | full-use weekly cost (inputs at the save's prices plus measured wages) at most 30% of weekly income and 60% of the surplus with current construction spending added back; otherwise levels are cut and reported |
+| placement | most populous incorporated states (history pops), about one state per 4 levels, in proportion, capped by the technology max level per state (`modern_urbanism` 15, `enclosed_arcades` +5, `modular_tower_crane` +10, `prefabricated_buildings` and `sky_lobbies` +5 each: 20 at society tiers 1-2, 15 at 3-5, NET 25) and 3% of the state's population in jobs |
+
+Points per level and inputs are read from `common/production_methods/13_construction.txt`. ROC and PRC are locked
+(Chinese Civil War thread), as are the Java enclave rows. The S1 report (before/after per country, cuts) is in
+the start-audit notes.
+
+Findings to carry forward:
+
+- The save's literacy is about half of real 1946 literacy for developed countries (GBR, SWE, CAN, AST 46%, JAP
+  42%, RUS 41%), so the test uses 35% (about 70% real); at 50% only the USA and Ireland qualified. Steel and brick cost about the same per
+  point, but brick needs twice the labourers per point. The literacy gap belongs to the start-SoL thread.
+- 83 tags end with no sector: a basis under £4M (game GDP or target) or the surplus test.
+- The surplus test cuts countries that ran a deficit in the 1946.10 save to few or no levels (NET, NOR, CZH, HND
+  and others): the slice report lists them.
+
+## Strip and legality, paired with supply (S2, branch `history/start-cleanup`)
+
+`cleanup.py` applies the rows of `tools/start_history/s2.tsv` (one row per change, each with a reason and a source)
+and three global rules. `gamedata.py` reads production methods, groups, map caps and starting technologies.
+
+- **Rows (`set`, `keep`, `kit`, `nokit`, `defer`).** Refineries in markets with no crude go to the real 1946
+  centres the audit files name; phantom rigs go; consumer electronics (the only PM is `pm_televisions`) are cut to
+  radio-era scale where an audit says so (GBR, FRA, AOZ, DDR, NOR, NZL, SAF, AUS); the real supply is added at the
+  **US ratio**, stated in the file header: 94 US rig levels for ~234 Mt of 1946 crude (2.5 Mt a level), 620 US
+  refinery levels for ~245 Mt of runs (0.4 Mt a level). Khuzestan +7 rigs and Abadan 40, Saudi 3 rigs, Kirkuk,
+  Burgan, Bahrain (rig 1, Sitra 6), Haifa 7, Ploiesti +2 rigs, Venezuela 2 -> 21 rigs, Trinidad (rig 1, refinery 6),
+  Curacao/Aruba 45 (NET), Zistersdorf, Lispe, Digboi, Syriam.
+- **`defer` rows are not applied.** The GBR metropolitan and Italian refinery cuts wait for the slices that cut those
+  countries' fuel consumers (S5/S6): those refineries ran unshort and made about a fifth of the world's refined fuel.
+  With them stripped too, fuel supply falls to ~0.69 of demand (pops included) against ~0.94 with them kept; crude
+  would go to ~44 instead of ~49.
+- **Kit rule.** In tags under 1,500 GK$ per head (plus the `kit` tags, minus `nokit`: the slices that redesign them),
+  every block of a modern heavy-industry type (`KIT_TYPES`) with at most 6 levels goes, except `keep` rows (RISCO
+  steel, Rhodesian explosives and chemicals, the Katanga acid plant, Ras Tanura, Lutong, La Libertad).
+- **Anachronisms.** Computer manufactories go except the USA's and 3 in Britain (tabulators). No prefab PM was left.
+- **CZH merge.** The first `region_state:CZH` block in `STATE_MORAVIA` (Bohemia's share of the 15db926c9 seed; the
+  game loaded only the second) is merged into Bohemia, levels added to Bohemia's blocks or copied there with the
+  ownership region renamed, and the duplicate `s:` block is removed. The model counts those levels as new.
+- **PM legality** on every surviving block except construction (S1's): agro trucks -> manual transport,
+  `pm_citrus_orchards` -> `pm_no_secondary`, electronic metrology -> none, and in a state/owner with no power plant
+  every PM with an electricity input -> the best PM of its group without one that the country has the technology for.
+  Electric base PMs with no alternative (copper lines, vacuum tubes, Hall-Heroult, rotary kilns, nylon) are reported.
+- **Power plants.** `pm_oil_fired_plant` (refined fuel, gas-turbine era) -> `pm_coal_fired_plant` where the country
+  has `mass_electrification`, with levels x 160/110 so the plant keeps its electricity (347 -> 470 levels): 1946
+  thermal power ran on coal, and the swap takes ~10k/wk of refined-fuel demand off the market that loses the
+  phantom refineries, against a ~24k/wk coal surplus in the save (coal demand 97k -> 109k on 121k). The model
+  counts the added plant levels as new VA (USA +£5.7M), which overstates GDP: output per level falls.
+- Phantom rigs in the countries of later slices (BOZ, AOZ, GBR, ITA, DDR, CAN, RUS) are `defer` rows: they feed the
+  refineries left in place.
+- Naval administration in coastal states only is S3's.
+
+Overrides added for S2 (`overrides.tsv`): the rebuild bulk port and error-fix commits, the ownership regenerator,
+a syntax repair, and three targeted passes whose rows S2 only moves or re-PMs (urban jobs, trade capacity, Austrian
+ownership) or re-sizes with a source (the GBR trim's TV plants). Rows of other commits stay locked and are listed in
+the slice report (`pm_locked`).
+
+The model now also reads per-building goods from the save (`model.building_goods`) for the oil and fuel balance.
+Findings to carry forward:
+
+- **The game's fuel economy is built on the phantom refineries.** World refined-fuel output in the 1946.10 save is
+  ~62k/wk and clears near base price; refining sized at the US ratio everywhere would make well under half of that,
+  because fuel demand (combustion plants, cars, shipyards, logistics) comes from the same oversized industries. Cut
+  refining only together with the consumers it supplies.
+- **Crude stays short at the US ratio.** The USA itself demands ~1.4x its crude at its own levels (rigs 57% staffed,
+  catalytic refineries and oil-feedstock chemical plants). Economy thread (hand-off E2).
+- Removing the kit lowers GDP in colonies whose real staples are still missing (MOR, MKU, TUN, IRQ, SYR, EGY): S9/S10
+  add them.
+
+## War-damaged economies (S5, branch `history/start-war-damaged`)
+
+`war_damaged.py` applies one spec per country, `tools/start_history/specs/<TAG>.tsv` (JAP AOZ BOZ FOZ DDR ITA GRE RUS
+MGL), one row per building with its total, distribution, PM, class, reason and source:
+
+- **Classes.** `fixed` (primary, heavy industry, staples, mines: the total is set), `elastic` (offices, services,
+  trade, banks, food, furniture, consumer textiles, hotels, media, telecoms: total = round(k x nominal)) and `strip`.
+- **Distribution.** `geo:<sector>` (weights in `geo.tsv`), `scale` (the tag's current split, in proportion) or
+  explicit `STATE_X:w` weights. States outside it lose the building; locked blocks keep their levels and count toward
+  the total; map caps (all owners) and arable land clip the allocation and are reported, and a new rural block goes
+  only where the state's `arable_resources` list the building.
+- **PM.** `-` keeps the country's PMs (new blocks copy its most common set); a PM list applies to new blocks; a list
+  starting with `=` is set on every block of the building (DDR's crude-oil fired power plants to coal).
+- **Fit.** `fit.py` solves k in [0.3, 2.0] so that the prediction equals target x aim (aim 1.2 for RUS and JAP,
+  0.75 under 1,000 GK$ per head, else 1.0). If the slice would add more than 3 pp of unemployment, the goal rises in
+  5% steps up to 1.2 x aim (inside the band), keeping more of the elastic rows and their jobs. RUS, DDR, GRE and MGL
+  have no elastic rows (their specs set every total; see below).
+- **Prediction.** `model.py`'s baseline-plus-delta, measured from the history the save ran on (`--save-rev`): a cut
+  block is predicted at min(after, the save's level), growth beyond that history adds on top of the save. Plus
+  three knock-ons the S0 model left out: financial districts (their levels equal the levels they own, 1:1 in the
+  save), urban centres (about one level per 100-170 urbanization) and labour. Freed workers (removed levels x jobs x
+  the save's staffing) take new positions first, then the vacancies of profitable kept buildings (adding their VA per
+  worker), then subsistence room (vacancies plus 25,000 places per arable unit freed from commercial farms, ranches
+  and logging; 62,500 for rice paddies). The rest is unemployment, over salaried + unemployed as in S2. Subsistence
+  levels follow free arable land (1946.10 save: subsistence levels = arable - rural buildings, to the unit, in
+  wholly-owned states).
+- **Checks** in the report: per-tag budget (income scaled with GDP, expenses with S1's sector), S1's basis
+  (re-run S1 only if it moves more than 25%), domestic coverage of the main industries' inputs at the save's rates
+  (tag level: BOZ and FOZ trade in their occupiers' markets), and S5's change to the world crude and fuel balance on
+  top of S2's after state (`--s2-base`).
+
+Overrides added for S5 (`overrides.tsv`): the bulk commits S2 overrode, the urban-jobs pass 24c393241 (S5 reports the
+jobs it frees), S2's own commits, cb7262316 for the building types it re-sizes, and cd184ab9d for AOZ's trade centres.
+`locks.tsv` gains the RUS-owned Manchurian states (Shengjing, Southern and Northern Manchuria, Hinggan) for the Chinese
+Civil War thread. Barracks (S4), naval administration (S3), construction (S1), administration, universities and
+railways are not in any spec.
+
+Findings to carry forward:
+
+- **Full employment caps how low GDP can go.** The game's buildings pay £5-20 a worker a year of value added; the
+  1946 targets need ~£4 in the German zones. Cutting offices frees millions of workers, and only subsistence room
+  absorbs them at near-zero value added. AOZ had almost none (27 subsistence levels: logging and commercial farms
+  used the arable land), so its spec returns part of the land to peasant farms; BOZ and AOZ both land at 1.20 of aim
+  under the jobs rule. The arable-land floor was computed from a 1946 save in which those peasants worked
+  in factories (arable-land owner).
+- **The world's crude and fuel balance rests on phantom capacity.** Stripping the zones' and Italy's phantom rigs
+  takes world crude demand/supply from 1.50 to ~1.65; stripping Italy's refineries takes fuel supply/demand from 0.94
+  to ~0.85. S5 moves them to the real fields and refinery sites at the same size instead (economy thread, E2).
+- **Landlocked AOZ cannot import**, so its coal, steel and fuel stand in for what came from the Ruhr and abroad
+  (Germany thread: a Bizone market).
+- **War damage shows as subsistence.** JAP, ITA and the zones move millions of workers into subsistence farms: SoL and
+  radicals need a probe (start-SoL thread).
+
+**The probe correction (S5, judge plan 2.1 step 3).** `--calibrate` takes the quick probe of the slice as the model's
+save (VA per level, levels, per-state labour from `model.state_labour`) and `--save-rev` the commit it ran; `--k` sets
+each elastic tag's k' = k x aim / probe GDP without refitting. A tag still out of band then gets a spec fix. In this
+mode unemployment is a per-state balance: the probe's jobless plus workers freed against the probe's history, minus new
+positions and the state's subsistence room, against the tag's pre-slice rate (`--pre-pack`). Spec rows of class
+`absorb` (total = share in percent) add that building in each state whose jobless exceed the pre-slice rate + 2 pp of
+its population. Split states get a region's resource cap by their share of its provinces (`gamedata.state_shares`),
+which matches the game's "can only support N" for the Ruhr (3 of 4 provinces: 41 of 55) but not everywhere: for
+AOZ's Westphalia sliver the game allowed 3 against the rule's 10, so AOZ has no coal there, and the rule is an
+approximation (stricter than the game elsewhere). Calibration unemployment is over population, as the probe brief asked;
+over salaried + unemployed (S2's convention) the same numbers read about 2-4 times higher.
+
+Findings from the S5 probe (1946.8):
+
+- **Subsistence absorbs only where the land is.** The national model sent freed workers to subsistence room in other
+  states; in the probe Kanto's paddies were full and 2.3M of JAP's 3.7M jobless sat there (AOZ Franconia 0.7M, BOZ North
+  Rhine 0.7M). Urban jobless do not migrate to rural subsistence within seven months.
+- **Demand falls with the jobs.** VA per level fell well below the 1946.10 save's (JAP services ~£3 a worker a year):
+  the cut economies' own demand collapses, which the linear model does not see. The refit uses the probe's VA.
+- **Trade centres carry exports.** They have no VA in the model, but cutting them choked trade: capacity was (nearly) fully used
+  at the cut size (DDR 85 of 85, BOZ 431 of 431, ITA 994 of 1,013, against 263, 602 and 1,606 used in the 1946.10 save),
+  and the DDR read 0.46 of aim (0.87-1.08 in two S4-branch probes at the same date). DDR and ITA are back at their
+  pre-S5 size, BOZ at 110 (148 before S5).
+
+## North Atlantic economies (S6, branch `history/start-north-atlantic`)
+
+`s6` runs the S5 machinery (`war_damaged.py`, `fit.py`, `specs/<TAG>.tsv`) on 26 tags: USA CAN NEW GRN MEX GBR IRE
+MLT CYP ICL AST NZL SAF FRA BEL NET LUX SPA POR SWI SWE NOR DEN FIN AUS TUR. Aims as in S5 (FRA 1.05: the judge's band
+is 0.13-0.18 of the USA). The per-tag report (GDP, levels by building and state, jobs, input coverage, budget) is in
+the start-audit notes (`s6-north-atlantic.md`). What S6 adds to the tool, for S6 only (S5 regenerates unchanged):
+
+- **Labour cap.** New positions count at the save's staffing of their type (a relocation is neutral) and are filled
+  by freed workers, then by the tag's jobless and subsistence workers; the value added of the added levels falls with
+  the share left empty. **Labour rule:** if more than 5% would stay empty, the fit lowers k until they are staffed.
+- **Capped resources** (mines, rigs, hydro, fishing) go only where the state region lists them.
+- **Spec additions:** `scale!STATE_A,STATE_B` distributions; an optional 8th column `va`: `median` (added levels at
+  the world median VA per level, for a save economy broken by a cause the spec removes) or `pm` (levels valued at
+  their blocks' PMs and the save's prices, fully staffed: farms after S2's PM fix).
+- **World oil** starts from S5's after state: S2's analysis plus the history change from S2's final commit to the
+  base (`--s2-tip`).
+- **S1 re-run** (the S1 rule with the slice's predicted GDP) for any tag whose construction basis moves more than
+  25%: SPA 7 -> 12 brick, SWI 0 -> 3 steel. Overrides for S1's own commits allow it.
+- Agriculture's share of GDP (farms; with forestry and fishing) per tag in the report.
+
+Overrides added for S6 (`overrides.tsv`): the bulk commits S5 overrode, S2's own commits, the airport pass 7b77b65b8
+(git gives it the structural lines of neighbouring blocks), the GBR trim 47cdb4898 (S6 re-sizes Britain toward the
+same band), the bulk tech/cap reconcile f4cf06105, the Austrian ownership move 54acca0bd, and S1's 27fa9b4b0 and
+f07804f9b for the S1 re-run. Trade centres sized by cd184ab9d stay locked.
+
+Findings to carry forward:
+
+- **The USA anchor holds** (predicted 1.01): relocations keep national totals, so they move GDP only through the farm,
+  fishing and wine rows. Agriculture with forestry and fishing reaches ~5% of GDP; farms alone ~3% (the judge's 5% is
+  not met), because farm goods sell at 0.3-0.8 of base in the save (gluts the slices are cutting).
+- **The model's labour pool is national.** The US relocation leaves 11 states with net new positions above a quarter
+  of their population (Oregon, Hawaii, the Carolinas, Michigan, Ohio...); a per-state cap is the follow-up.
+- **Small rich economies are labour-bound.** SWI, LUX and DEN employ their whole workforce in the save at low value
+  added per worker; adding buildings only adds empty levels. S6 swaps phantom low-value jobs for real high-value ones
+  and they land at ~0.75 of aim; NEW is short of people (0.59 of its real population).
+- **Refining still carries the world's fuel.** GBR's deferred cut stops at 249 -> 170 (with Curacao/Aruba 45 -> 75) to
+  keep refined fuel supply/demand at 0.95; the audit's ~14 would take it to ~0.82.
+- **The map decides several placements** the audits wanted elsewhere (Texas oil 26, Minnesota iron 45, no Sudbury or
+  Porcupine in Ontario, no western beet sugar, no wheat in most of the Corn Belt); each spec row says so (map owner).
+- **Budgets:** GBR goes into deficit at its target GDP (~-£0.4M/wk predicted); BEL and AUS slightly. Judge risk 1.
+
+**S6 probe correction** (1946.10 probe of the slice; same `--calibrate` mode as S5's, now shared by `s6`). k' = k x aim /
+probe GDP, absorb rows in the states the probe left jobless (GBR East Anglia, West Country, Jamaica; NET Holland,
+Friesland, Gelre; Puerto Rico), trade centres back near their pre-slice size where the cut size ran at full staffing
+(TUR IRE NOR FIN BEL MEX NET), spec fixes for SPA and TUR. Tool additions: a building is not placed for a country
+without its unlocking technology (the game refuses it: SPA lacked Early Highrises); absorb rows round and respect
+technology; the S1 rule is also re-run where the probe itself ran a deficit and S1's affordability test cuts (GBR
+construction 37 -> 31), with S1's basis read from the pre-slice pack. Findings:
+
+- **Labour-bound economies do not respond to added buildings.** SWI read 0.30 against a model 0.75: its workforce was
+  fully employed and new levels stayed unstaffed. SWI, DEN, LUX (and NEW, short of people) stay out of band after the
+  correction; the fix is value added per worker (economy thread), not more levels.
+- **Cuts bite harder than the model says and additions realise less** (IRE, NET, BEL, TUR cuts 1.5-1.7x; SWI additions
+  0.03x, SPA 0.78x): the corrected table, which rests on absorbers, is optimistic.
+- **NET's deficit is not a buildings problem**: the theatre army and non-building budget lines exceed what any
+  plausible Dutch GDP pays (military/institutions).
+
+## Eastern Europe (S7, branch `history/start-east-europe`)
+
+`east_europe.py` runs S5's machinery (specs, distributions, locks, caps, arable, fit, jobs rule, report) on
+`specs/<TAG>.tsv` for POL CZH HUN ROM BUL YUG ALB, replacing the 15db926c9 seed (Finland's industrial mix,
+government-owned, spread over each country's states by population, with no farms, mines or logging). It changes only
+what that seed needs:
+
+- **Baseline without the CZH duplicate.** The save loaded only the second CZH `STATE_MORAVIA` block, so the first
+  (merged into Bohemia by S2) is left out of `--save-rev`'s history and its levels count as new.
+- **Price index for new types** = the tag's index over its unshort, staffed types (input shortage <= 0.05, staffing
+  >= 0.9; 1.0 with fewer than four). The plain index read CZH 0.30, BUL 0.55, HUN 0.58 in a Soviet market where POL reads
+  1.20: input starvation, not prices.
+- **Recovery.** In CZH (share 1.0), YUG and BUL (0.5) a type that ran at an input shortage >= 0.2 recovers that share
+  of the gap to the median x that index, on kept and added levels, because S7 supplies the missing coal, iron, wood and
+  grain. It is reported as its own part and is the first thing the probe checks (CZH at share 0.5 needed k 1.83 instead of ~1.4).
+- **New blocks:** the tag's ownership pattern for the building, else f54194144's default (manor houses for farms,
+  ranches and plantations; the state for power, ports and government buildings and in YUG and ALB; a financial district
+  otherwise). PMs: the tag's most common set, else the world's most common set the tag has the technologies for;
+  explicit manual PMs where a one-country market cannot supply chemicals, explosives or clippers (YUG, ALB).
+- **Coverage** at the blocks' own PM rates (the save's rates only where the block was staffed and supplied) with a
+  Soviet-market column; **S1 re-run** (`rerun_s1`) for tags whose basis moves more than 25%, with S7's GDP and income
+  (override row for S1's own commit 27fa9b4b0), using S7's aims.
+- **Displaced subsistence:** a new rural level takes a level of arable land from the subsistence farms, so their VA per
+  level is subtracted (S5's prediction removes their places but not their output).
+- **ROM** aims at 1.3x its target (the audit's 1938-based estimate, inside Jack's 1.5x), not the low-income 0.75, in
+  the fit and in the S1 re-run.
+
+Findings to carry forward:
+
+- **Agrarian economies stop short.** With every primary sector the map allows, BUL (0.76), ALB (0.77 of its 0.75 aim)
+  and YUG (0.78) land at the band's lower edge with k clamped at 2.0: commercial farms add little value per worker in
+  the game (wheat ~£3k a level a year, subsistence less), so the gap is the economy thread's E1, not more buildings.
+- **Vanilla's Polish states:** STATE_GREATER_POLAND holds Warsaw, Lodz, Radom and Czestochowa (CWP's loc names its hub
+  Poznan); STATE_UPPER_SILESIA is the Opole-Katowice basin; STATE_LESSER_POLAND is Lublin.
+- **Missing map caps** put real mines in neighbouring states: Bor copper (Eastern Serbia has none), Jiu coal (Southern
+  Transylvania), Bosnian and Pernik coal (none placed). Map thread.
+- **Thin markets glut.** One-country markets (YUG, ALB) and a bauxite or glass surplus in the Soviet market are valued
+  at world median VA by the model but sell at the floor: size exporters to the market, not to the 1946 tonnage.
+- **Isolated markets.** YUG (market 20) and ALB (21) trade with no one; a port needs clippers, and no shipyard PM is
+  legal without the automobiles technology, so S7 adds none there. ROM and BUL ports sit in the Soviet market.
+- **Nationalised industry.** Poland and Czechoslovakia had nationalised mining and heavy industry by 1946, but the new
+  blocks copy the f54194144 private pattern; CZH's financial districts have negative value added (no professional
+  services), which costs ~£3.6M of predicted GDP. Ownership question for the economy thread.
+
+## Asia (S8, branch `history/start-asia`)
+
+`asia.py` runs S5's machinery (`war_damaged.WarDamaged`) on HND PAK SRI MYM NEP BHU MLD THA VNM DAI MYY SGP BRU IDS PHI
+PPN WPP AFH STK NRK HKN MAO (`python3 -m tools.start_history s8`, same arguments as `s5`, with `--base` at the pre-S8
+revision a7255dcb3: freed workers are counted against the history being replaced, so a run on S8's own output is not
+idempotent). Specs in
+`tools/start_history/specs/<TAG>.tsv` use explicit state weights or `pop` (the tag's history population); S8 adds no
+rows to `geo.tsv`. Blame-rule overrides for S8 are in `overrides_s8.tsv` (read in addition to `overrides.tsv`): the
+bulk commits 55b6a3b64, f54194144 and 3e97a8091, and S1's 27fa9b4b0 for the construction re-run.
+
+- **Pakistan is a virtual tag.** It has no history: the decolonization effect hands it six HND states during the run,
+  and the 1946.10 save has it. S8 treats HND's blocks in PUNJAB, SINDH, EAST_BENGAL, BALUCHISTAN, QUETTA and
+  PASHTUNISTAN as PAK's for the spec and the prediction; new blocks there stay in `region_state:HND` and are owned by
+  `c:HND`.
+- **Model additions.** New types at the world median x the tag's clean price index, clamped to [0.5, 1.0]; levels added
+  beyond twice the save's count take min(own VA, that median), because a thin market's own VA is scarcity (HND tea
+  £6.4k a level, median £2.0k); displaced subsistence as S7; input coverage from PM rates with HND, PAK and NEP as one
+  market.
+- **Ownership.** New food and furniture blocks in tags under 1,000 GK$ a head go to a manor house in the state
+  (household and bazaar industry; not NRK, a command economy, or STK): a financial-district owner adds a district level
+  per level owned, and the Asian districts run at a loss for want of professional services. A modelling stopgap for
+  Jack's sign-off. New blocks of a type the tag lacks take the first PM of each group it has the technology for
+  (1930s-40s methods), not the world's most common set.
+- **Aims.** HND and PAK at 0.35 of target (Jack: India and Pakistan may sit at 0.35-0.45 at release, E1 owns the rest);
+  the rest by the global rule (STK reads 1.32 of its 0.75 aim because its subsistence sells near base: a question for
+  Jack).
+- **Proxies (judge 3.5)**, labelled in the spec reasons: jute and abaca as cotton (the Hooghly mills as textiles), rubber
+  as sugar plantations in the rubber districts, tin as lead, palm and copra as fruit (`banana_plantation`).
+- **Locked and left:** the Java states (Dutch enclaves), DAI (DRV Tonkin, 50127a461 and e9a16ce96), the CCW blocks
+  (blame), IDS military industry, cd184ab9d's trade centres, railway floors, S2's oil rows, and every barracks,
+  conscription, administration, university, naval administration and construction block.
+
+Findings to carry forward:
+
+- **India's gap is subsistence pricing, not missing buildings.** With the real modern sector (steel 14, coal 45, cement
+  9, mills 93, tea 38, railways 44) and household industry at twice its nominal size (food 400, furniture 100), HND
+  reaches 0.32 of target and PAK 0.32. THA, IDS, NRK, NEP and AFH stay at 0.2-0.55 of aim for the same reason (E1).
+- **Plantations displace paddy.** A plantation level takes a level of arable land (62,500 rice-paddy places) for 10,000
+  jobs; Ceylon, with 31% too many pops, keeps 15 textile levels (handloom and coir) so the slice adds no unemployment.
+- **Stripping placeholders costs colonial budgets.** SGP, PPN and WPP turn to small deficits in the model: their
+  locked administration and universities were sized for the phantom economies, under a colonial tax package that took
+  22-94% of GDP (institutions and politics owners). This fails the slice's "no new deficit tag" gate pending a waiver.
+- **The map lacks slots** for Benguet and Bulolo gold, Burma's oil fields, East Bengal jute and Agra/Awadh wheat (map
+  owner).
+
+**S8 probe correction** (1946.8 probe of 3dc326e67). `s8` takes S5's `--calibrate`, `--pre-pack` and `--k` (the S5
+correction e634e5156 is merged in; the regeneration base is a7255dcb3 with it, local ref `history/start-asia-base`).
+k' = k x aim / probe GDP only where the 1946.8 and 1947.2 saves both put a tag out of band (SGP); the other tags keep k
+or stay clamped. Findings:
+
+- Pakistan is created days before 1946.8 in this run, so it has no GDP sample there and HND's figure is India alone
+  (0.28 of target). By 1947.2 the first-pass history read HND 0.33 and PAK 0.31. After the correction the model (on
+  the 1946.8 slump) reads HND 0.301 and PAK 0.23: PAK is below the 0.30 gate until a probe of the corrected history.
+- Household industry has a market limit: India's 400 food levels sold groceries at £149 VA a level against the £862
+  the first pass assumed. The correction halves them and adds handloom textiles and port trade centres.
+- Cutting trade centres chokes exports, as in S5: PHI's 124 -> 4 left 44 of capacity against 306 used, part of its fall
+  13.1 -> 6.5; it gets 30 back as its one correction. THA's capacity fell 60 -> 17 without an S8 cut (cause unknown);
+  Bangkok's added trade centres are speculative. The model gives trade centres no VA, so neither is in its numbers.
+- The game gave Brunei's sliver of NORTH_BORNEO no oil or fishing slot (Seria needs a map fix) and accepted the
+  Maldives' wharf in CEYLON; S8 applies no province-share rule (a rounding share rule would fit every S8 case).
+- Still out of band after the correction (model): PAK, MYY, PHI, THA (trade not modelled), MYM, IDS, NEP, AFH, BHU,
+  MLD, DAI (locked), BRU, PPN, WPP. Gates failed: PPN is a new deficit tag; world fuel supply/demand is 0.89 on the probe
+  (inherited, S8's increment is nil).
+
+## Latin America and MENA (S9, branch `history/start-latam-mena`)
+
+`latam_mena.py` (`s9` subcommand) runs S5's spec and fit machinery on 42 tags: BRZ ARG CHL CLM PEU VNZ CUB GUA HAI DCR
+URU HON PRG ELS ECU NIC PNM BOL COS and EGY SYR IRQ PER NEJ ADE YEM KUW ABU OMA BHN QAT LEB PAL EOT KUR TUN MOR LBY FEZ
+SDN ERI DJI (MEX is S6). Aims: Maddison / 0.92, 0.75 under 1,000 GK$ a head, VNZ at Maddison. The branch first merges
+the decolonization thread's Libya split (LBY holds Tripolitania and Cyrenaica, FEZ only the Fezzan) and re-applies
+S1/S2 to the moved blocks. Blame-rule overrides for S9 live in its own `overrides_s9.tsv`. Regenerate with `--base`
+set to the commit S9 was generated on (the S1 re-run and blame read the tree at that commit).
+
+What the module adds to S5's prediction:
+
+- LBY/FEZ targets re-divided after the split; FEZ is valued bottom-up, LBY gets the pair's joint prediction minus FEZ.
+- Added levels of a type new or nearly new to a tag use the world median x the tag's price index clamped to 0.5-1.5
+  (own VA only from >= 3 save levels at >= 50% staffing); removed levels use the tag's measured VA.
+- Jobs are netted per building over a tag's states, so relocations neither free nor add workers.
+- **Labour bound:** after the fit, k falls until net new positions are at most 70% of the pack's subsisting +
+  unemployed workers; the report flags tags above 50%. Tags with only fixed rows (KUW, QAT, FEZ) are not bound,
+  only flagged.
+- A type new to a tag takes each group's basic PM its technology allows; rows for buildings its technology does not
+  unlock are dropped (tier-4 societies have no radio or telephone).
+- The S1 rule is re-run on the predicted GDP where the construction basis moves by more than 25%.
+
+Findings to carry forward:
+
+- **Labour, not buildings, caps GDP in the richer Latin American tags.** A worker makes £1-2 of VA a year on a farm,
+  £6-15 in services and light industry; URU, VNZ, PNM, NEJ need £8-15 a worker and have small subsistence pools.
+  Argentina has none at all (every level ~43% staffed), so cutting its phantom industry lowers predicted GDP
+  (0.75 -> 0.69): its manufacturing was moved to the littoral at the same totals rather than cut.
+- **Oil by value equals S2's US ratio** (a rig level makes ~£140k a year at the save's price): no oil row changed.
+  VNZ lands at 0.36 of the PPP target, about 1.0 of the audit's nominal reading (~£10M); a decision for Jack.
+- Microstate GDP (ERI, ABU, DJI) sits in financial districts and urban centres that no history row sizes.
+- Arable lists block some audit items (wheat in Santa Fe/Tucuman, tea in Corrientes, rice in Ecuador, dates in Basra,
+  Nejd, Oman, Tunisia): map owner.
+
+## Sub-Saharan Africa (S10, branch `history/start-africa`)
+
+`africa.py` runs the S5 machinery on 29 specs (SOK CNG KKY GLC EQA TNZ DLA OVM MKU MTB MGS WAU SLL SML LZO NAM RWD BUG
+BMB GAM SIL LIB TSW ZZB GNB ESW BST EWE ETH), each distribution written as explicit `STATE_X:w` weights (no `geo.tsv`
+rows). Its blame-rule overrides are in `africa_overrides.tsv` (slice S10), read on top of `overrides.tsv`. SAF is S6's.
+
+- **Proxies (Jack, 26 Nov, decision 3.5):** cocoa -> coffee plantation, palm and copra -> banana plantation,
+  groundnuts -> millet farm, sisal -> cotton plantation, rubber -> sugar plantation (labelled, rubber districts only:
+  LIB, SOK, CNG, DLA), diamonds -> gold mine, tin -> lead mine. Spec reasons say which rows are proxies.
+- **Mines by value (decision 3.6):** a level is ~US$6M of 1946 output, anchored on the Copperbelt (~190 kt -> 11) and
+  Katanga (~155 kt + cobalt -> 11); gold at $35/oz is ~0.17 Moz a level. The report's gold table gives every
+  producer's implied level (SAF ~70, CAN ~16, USA ~9, AST ~5, GLC ~5). Where the map has no resource for a proxy
+  (diamonds in Kasai, Lunda, Kono, SWA; gold in Kilo-Moto, Geita; coal at Luena) nothing is placed.
+- **Model rules added for thin economies:** levels added to a type the tag holds fewer than 3 levels of take the
+  region's median VA per level; removed levels take the tag's own measured VA; new rural levels displace subsistence;
+  a resource building gets no room where the state has no cap for it; missing `region_state` blocks are created
+  (WAU in Ivory Coast and Outer Hausaland) after checking the owner in `common/history/states`.
+- **Elastic k at most 1, budget rule:** S10 never grows the generic package (k capped at 1.0). After the fit and the
+  jobs rule, a tag in deficit has its goal raised in 5% steps up to 1.25 x aim (1.4 for CNG and LZO).
+- **Ownership:** new blocks copy the tag's pattern; new ports and railways without one are country-owned (as every
+  port and railway in the history is), other types take the financial-district default.
+- **S1 re-run:** for tags whose construction basis moves more than 25% the S1 rule is re-applied (S1's commit
+  27fa9b4b0 has an S10 override for construction only).
+- **Price check:** for the goods the slice changes, the world price after under fixed demand (inferred from the save's
+  price with the game's `price = base x (1 + 0.75 x (D - S) / min(D, S))`) and pooled over the pop need's goods.
+
+Findings to carry forward:
+
+- **Groundnuts as millet add jobs, not GDP:** the millet farm earns ~£10-40 a week a level, so the groundnut economies
+  (Senegal, northern Nigeria, the Gambia) get their GDP from ports, oil mills and other crops (economy thread, E2).
+- **Cocoa in coffee is the binding price constraint:** ~+60 coffee levels move the coffee price from 0.60 to ~0.48 of
+  base with fixed demand (0.59 pooled with tea and wine); African cocoa at tonnage would be ~70 levels on its own.
+- **Some GDP cannot be removed by buildings:** GAM and TSW have save GDPs about twice their buildings' value added
+  (r 0.40 and 0.53), so they stay at 2-5x their tiny aims; ZZB's excess is its 5x pops (S11).
+- **Colonial administration was sized to the phantom revenue:** cutting the generic industry puts KKY, DLA, EQA, MTB,
+  SLL and NAM into small deficits (institutions thread, I1).
+- **Map gaps:** STATE_SOMALILAND's `arable_resources` have no banana, sugar or cotton (Italian Somalia's Juba and
+  Shebelle plantations), Katanga has no coal or hydro resource, Transvaal's gold cap was 12 (the Rand needs ~45-70; S13 raised it to 48).
+
+## 1946 populations (S11, branch `history/start-pops`)
+
+Pass: every tag's history pops within 0.75-1.33 of its 1946 population in the start-audit reference (Maddison 1946,
+or the estimate stated per tag there). Edits are in `common/history/pops`; each changed `region_state` block carries an
+`# S11 (1946 populations):` comment with the figure, its source and the old size, except TIB's two blocks, which
+are kept byte-identical to `history/ccw-start` so the branches merge cleanly. No other tag's total changed.
+
+| tag | before (M) | after (M) | 1946 (M) | what changed |
+|---|---:|---:|---:|---|
+| YEM | 2.24 | 3.87 | 3.87 | the YEM and ADE blocks were identical copies; Zaydi Shia ~45%, Shafi'i Sunni ~55%, Yemenite Jews 45k |
+| ADE | 2.24 | 0.72 | 0.72 | Aden Colony and protectorates, Sunni Arab with Indians, Somalis and Jews in Aden |
+| XIN | 1.76 | 0.70 | 0.70 | the block repeated ROC's Uighur and Kyrgyz numbers; now the Three Districts, Kazakhs the largest group (Benson 1990) |
+| TIB | 2.01 | 1.09 | 1.10 | Lhasa and Ngari as on `history/ccw-start` (same hunk; Han 470k -> 5k, no Kachin) |
+| WPP | 5.40 | 0.70 | 0.70 | contemporary Dutch estimate |
+| ZZB | 1.31 | 0.25 | 0.25 | 1948 census 264k: Shirazi/Swahili (`shona`, Sunni), Arabs, Indians (`gujarati`) |
+| PPN | 1.92 | 1.30 | 1.30 | both states scaled by 0.68 |
+| NEW | 0.19 | 0.32 | 0.32 | 1945 census; a third Catholic (`anglo_canadian` with `religion = catholic`) |
+| NET | 31.54 | 26.01 | 23.08 | Java enclaves (Batavia/Buitenzorg/Bandung 1.5M, Semarang 0.3M, Surabaya 0.5M with their Dutch pops) instead of 7.84M by province share |
+| IDS | 43.58 | 49.12 | 63.61 | the enclaves' surplus Javanese and Chinese, in the same three states |
+| NRK | 11.07 | 9.20 | 9.30 | Hwanghae 2.81 -> 1.70M, the Seoul-state part 1.66 -> 0.90M |
+| STK | 15.45 | 17.31 | 19.37 | the North's 1.87M as refugees and repatriates (Seoul +1.2M, Yangho +0.67M) |
+| YUG | 16.17 | 16.17 | 15.45 | Kosovo 3.48 -> 0.93M (no Greeks), the rest to the Serbian states, Croatia, Slovenia and Vojvodina by the 1948 census |
+
+Rules and findings:
+
+- **The Java enclave design stands.** NET still owns the same provinces and urban buildings; only the population in
+  them was resized to the cities. The enclaves' staffing stays well inside their workforce (jobs 0.3-0.6 of it).
+- **Moves stay where the land is.** Every state that gained pops has the subsistence room (arable land not used by
+  rural buildings, x25,000 peasants a level, x62,500 for rice) for its workforce less its building jobs, with this
+  branch's buildings and with the S7/S8 branches'. Slovenia is ~11k short on this branch's buildings and has room on S7's.
+- **Employment after the cuts.** On this branch's buildings PPN's Eastern New Guinea (jobs 1.35x its workforce) and
+  Bougainville (2.1x, already 1.4x before) have more jobs than workers, and WPP (0.98) and ADE (0.89) are near full;
+  S8's and S9's buildings bring them to 0.5-0.95. For S13: size these with the S8/S9 buildings, not this base.
+- **Still short or wrong, not fixed here:** Java holds ~37M against ~48M (the reference's IDS assumes all of Java and
+  Sumatra), so IDS stays at 0.77; Java's Chinese pops (7.5M, ~0.6M real) and Dutch Borneo (4.05M, ~2.3M real) are
+  culture and size errors left for a later pass. Tags outside the band that S11 does not own: ABU, ERI, MAO, GRN,
+  QAT, PRC (Chinese Civil War) and PAK/HND/RUS, whose start totals change at runtime (Pakistan's release, Manchuria).
+- SoL and radicals need an observer run; the cut blocks were the ones carrying most of the 1946.10 save's
+  unemployment (ADE 190k, XIN 743k, ZZB 195k).
+
+## Fleets (S3, branch `history/start-fleets`)
+
+`python3 -m tools.start_history fleets` (`fleets.py`) writes `common/history/military_formations/cwp_1946_fleets_<group>.txt`
+(europe, americas, asia_pacific, africa_middle_east), the fleet names in
+`localization/english/cwp/military/cwp_1946_fleet_names_l_english.yml` (`cwp_mf_<tag>_<fleet>`) and the naval
+administration rows. Its inputs are the start-audit tables `gen/navies.tsv` (one row per fleet and real class, with
+source; the tool fills `game_type` and `game_count`), `gen/naval_bases.tsv` (real main bases and weights) and
+`gen/fleet_names.tsv`. Edit those and regenerate; do not hand-edit the generated files.
+
+| | rule |
+|---|---|
+| eligible | in commission on 1 Jan 1946 and still active on 1 Jul 1947 (ships commissioned or transferred in 1946-47 are out) |
+| ratio game:real | 1:1 carriers, battleships, cruisers; 1:2 destroyers, submarines; 1:4 frigates/sloops/DEs and corvettes/minesweepers/small craft; 1:10 landing ships, troopships, replenishment. Per country and class, round half up |
+| types | CV `fleet_carrier`; CVL, CVE `escort_carrier`; BB `battleship`; Yavuz `battlecruiser`; CA/CL and coastal-defence ships `cruiser`; DD `destroyer`; DE/sloop `frigate`; MS/PT/gunboat `corvette`; SS `diesel_electric_submarine`; LST `landing_ship`; AP `troopship`; AO `underway_replenishment_ship`. Every type unlocks with `naval_warfare`, which every military starting tier grants |
+| HQ | a strategic region where the tag owns a coastal state (bases may be unincorporated where the real main base was: Pearl Harbor, Guam, Bermuda, Gibraltar, Mers-el-Kebir, Port Arthur) (vanilla's rule: its 1836 stations sit in regions with land, not always a naval administration). GBR's East Indies/Pacific and FRA's Far East ships sit in their Mediterranean fleets: neither owns coast in those regions at start (Hong Kong, Singapore, Ceylon, Malta and Indochina are other tags) |
+| upkeep cap | at-sea upkeep (0.006 x construction goods at base prices, x2.5 / x1.5 / x0.6 cost tier) <= 1.5% of GDP and <= 50% of the 1946.10 surplus left after S1 construction (raised from 25%, coordinator 2026-11-26); frigates and corvettes are cut first, then submarines, then cruisers, then the other types, destroyers last |
+| sailors | naval administration = ceil(1.1 x crew / 1,000), only at the bases in `naval_bases.tsv` (coastal), by weight, capped at 5% of the state's population per 1,000 jobs. Every other movable row of the tag goes, and tags without a fleet keep none |
+
+Findings to carry forward:
+
+- The surplus test removes whole navies: NET, NOR, HND, THA and ECU ran a deficit in the 1946.10 save. At 50% of
+  the surplus GBR keeps everything but 13 frigates and 9 corvettes (£59k/wk at sea, 0.66% of GDP).
+- Locked naval administration stays: NET's Indies rows (Indonesia/Java locks). Upkeep counts hull goods only;
+  modifications and `materiel_goods` (oil, groceries, ammunition) add goods, and ships also draw construction points (vanilla `SHIP_CONSTRUCTION_MAINTENANCE_FRACTION`),
+  which the S3 report estimates but nothing caps. The slice report is in the start-audit notes (`s3-fleets.md`).
+
+## Armies (S4, branch `history/start-armies`)
+
+`tools/start_history/armies.py`, driven by the start audit's `gen/armies.tsv` (real force per country with sources,
+garrison states and weights, mix) and the 1946.10 data pack. Ownership: this slice owns barracks levels and the
+`cwp_1946_armies_<group>.txt` formation files; the AI's army sizing and the start-force floor stay with the
+military thread (`docs/agents/areas/military.md`).
+
+| | value |
+|---|---|
+| force | ground personnel in service on 1 Jan 1946 and still in service on 1 Jul 1947; marines count; SWI/SWE standing force only; forces held by colony tags (Troupes coloniales, KAR, RWAFF) count for the colony, not the metropole |
+| ratio | 1 barracks level per 5,000, rounded up; a force of 2,500 or more gets 1 level, a smaller one none; the cap wins over that minimum (ALB, MGL, BOL, LEB, EOT, LBY end at 0 on their 1946.10 income) |
+| cost per level | unit upkeep goods at the save's prices x the military cost tier (`cwp_military_effects.txt`) + barracks wages measured in the save; this reproduces the save's military spending (logistics centres pay the unit goods) |
+| cap | at most 6% of basis GDP (12% under `law_mass_conscription` or at war at start) and 30% of weekly income; basis as in S1; locked levels count in the cost; levels are cut and reported |
+| floor cap | (`--floor-data`, the integrated probe's data pack) the start-force floor's own test holds with a 10% margin: `cwp_military_force_cost_estimate` = (barracks battalions x 1,000 + ships x 800) x `cwp_military_cost_tier_factor` (x2.5 GDP rank 1, x1.5 ranks 2-5, x0.6 GDP per head rank > 90, ranked in the pack) <= 0.9 x 30% of the pack's weekly income. Battalions count locked and theatre rows, ships the fleet files; only new levels are cut. Locked armies are tested and reported, never changed |
+| cap exempt | `CAP_EXEMPT` in `armies.py`: NRK (Soviet-funded army, coordinator 27 Nov, see `korea.md`) skips the cap and the floor cap and starts at its full 4 (3 infantry, 1 artillery; was cut 4 -> 1 by the floor cap); its floor lapses at start (73% of probe income), accepted: the Korea JE's Soviet aid builds it up |
+| placement | real garrison states inside the country's own territory, by weight, capped by the army law's barracks max level (levies 25, militia 50, professional and mass conscription 100, disarmed 0) and 5% of the state's population per 1,000 jobs. Garrisons abroad are slice S12 |
+| mix | by starting military tech tier: tier 1 60% infantry, 10% armored, 10% mechanized, 15% `wartime_artillery`, 5% `wartime_aircraft`; tier 2 70/5/5/15/5; tier 3 85% infantry, 15% artillery; tiers 4-5 infantry; irregulars `asymmetrical_forces` |
+| formations | one `type = army` formation per strategic region (split at 40 units), `hq_region` that region. **Each history `combat_unit` creates its own barracks level**, so a sized country has no barracks rows left in `common/history/buildings` (only locked rows stay) and its formations alone give the planned levels; no unit is placed in a state that holds a locked barracks row |
+| locked | IDS DAI VNM GRE (theatre), ARG (military thread), ROC PRC and every state they own land in, TIB and XIN (Chinese Civil War thread), NET's Indies theatre rows (on top of NET's home army); the CCW formation file and the tech files are not touched |
+
+Findings to carry forward:
+
+- **Buildings barracks plus formations double.** Vanilla gives every country its barracks either from buildings
+  history (128 tags) or from military formations (139 tags), never both. The first S4 build had both and the
+  2026-11-26 smoke run started RUS at 1,119 barracks levels (plan 560), GBR 320 (160), USA 311 (156), with one new
+  error.log line, "Assertion failed: DownsizeMilitaryBuildingsToUnitCount called for building Building 'Barracks'".
+  The Chinese Civil War file does the same on top of locked barracks (ROC 180 + 88 field-army units, 260 levels in the
+  save): reported to that thread, not changed here.
+- Barracks created by formations take the engine's production method, not the tier's best history PM.
+- History barracks levels without a history unit are filled by the engine with the default group's last unlocked
+  type; since the armor split that is `infantry_brigade` for every 1946 tier, so locked rows start as infantry.
+- The start-force floor counts `army_size`, one battalion per barracks level, so typed units and filled levels count
+  alike. Its validity test (`cwp_military_start_floor_valid`) estimates 1,000 a battalion and 800 a ship times the
+  cost tier and lapses above 30% of `total_income`; then the GDP ceiling disbands the army. On the integrated probe
+  (1946.9) that test failed at start for 23 sized countries (YUG 67 battalions at 90% of income, ROM 30 at 67%, NRK 4
+  at 73%), so the floor cap above re-cut them: HND 81 -> 58, YUG 67 -> 18, ROM 30 -> 11, CZH 26 -> 12, PER 18 -> 10,
+  MOR 10 -> 7, THA 9 -> 6, ETH 5 -> 1, IRQ 5 -> 2, NRK 4 -> 1, TUN 4 -> 2, YEM 3 -> 1, BOL 2 -> 1, NEJ 2 -> 1,
+  SPA 70 -> 69, TUR 42 -> 41, and ALB 3, KUR 2, ADE, AFH, EOT, LEB, NEP 1 -> 0 (147 levels). Every sized army now
+  passes (highest SPA 27.0%). Locked armies that fail on their own, not changed: ROC 90% (268 battalions with the CCW
+  field armies), PRC 374%, IDS 37%, DAI 36%, XIN 181%, TIB 182%, and the single locked rows of FEZ (116%) and MAO
+  (43%); AZR is not in the probe (no floor cap). These are cut against the real 1946 forces; the economy, not the
+  army, is what keeps them low (YUG 400k real, 18 levels).
+- Since S13 the armies are regenerated with `s4 --data <S13's predicted data pack> --floor-data <integrated probe
+  pack>` on the working tree (blame at HEAD), which reproduces S13's army files byte for byte before the floor cap.
+  Construction and fleets were not re-sized after the floor cap (the cut only lowers army spending).
+- Regenerate S4 with `--base <the slice's base>` (blame at that commit): on its own output the S4 commit is neither a bulk generator nor an override, so its rows are locked.
+- The S4 report (real strength, target, after cap, cost shares, mix, cuts) is in the start-audit notes.
+
+## Integration and the final re-size (S13, branch `history/start-situation`)
+
+The branch holds every slice (S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11 with their probe corrections) and four
+other threads' branches, which must land on CWP2 first or together with it: `history/ccw-start` (4204f1184, through
+the S8 base `history/start-asia-base`), `fix/libya-split` (09b0a6eae, plus S9's S1/S2 re-apply of its blocks),
+`fix/military-start-floor` (a6b3ae87e) and `fix/ai-armor-group` (5908dc72e). `fix/ccw-barracks-double` is not in it.
+
+**Merge method.** Each slice branch was merged for its code, specs, formations, pops and docs; its buildings rows were
+regenerated with its own command and `--base HEAD` in the order S6, S7, S8, S9, S10, S3, S4, then compared per
+state/owner block with the slice branch. Differences are only what the merged rules now enforce on slices built before
+them: S7 gets the merged tool's PMs (S6's vineyard PM, a rye secondary, PM order); S9 loses COS and BOL hydro (no `mass_electrification`) and two pearling wharves in the
+split STATE_ABU_DHABI; RUS's Port Arthur naval base moves to Vladivostok (STATE_SHENGJING is locked for the CCW thread);
+LBY and FEZ keep fix/libya-split's barracks. `latam_mena.py` needed one fix for the corrected S5 machinery (its
+per-building netting gives its stand-in units their base levels in `base_st`). `overrides.tsv` names the slice commits
+and regeneration merges for the S1, S3, S4 and S13 rows that `git blame` attributes to them.
+
+**S13 (`resize.py`).** One prediction per tag (`s13-pred`): measured in a probe of the same history where one exists
+(S5's tags in the S6 probe, the CCW tags in the S8 probe), else the owning slice's report, probe-calibrated for S6, S8
+and S10, model-only for S7 and S9; producing levels changed later are added at the model's VA. `s13-set` applies the
+fixed rows of `s13.tsv`: gold by value (judge decision 3.6: SAF Witwatersrand 45 in Transvaal, Free State 0; USA 9,
+CAN 16, MEX 3) and every split-state cap by int(region cap x province share). The Transvaal gold cap in
+`map_data/state_regions/04_subsaharan_africa.txt` is 48 for this (its own commit; map owner to confirm). `s13` re-runs
+S4's army caps on the predicted GDP, income and ranks (with `--floor-data` also the start-force floor cap), S1's
+construction on min(target x aim, predicted GDP) with the surplus net of the new army and the navy S3 wants, and S3's
+fleets on the surplus left after both, then trims escorts and then construction for a great power in deficit (none
+needed). The floor cap was applied after that run, to the armies alone (see "Armies").
+
+**Company relocations (s13.tsv, 28 Nov; companies thread):** JAP cars Chugoku 6 -> 2, Tokai 1 -> 5 (Toyota); FRA steel
+Franche-Comte 5 -> Burgundy (Le Creusot); SWE cars Norrland -> Gotaland (Volvo). National totals kept; `s13-set` now
+creates a missing block from the tag's donor block. SWI chemicals stay in West Switzerland (Basel is its mine hub).
+
+Findings to carry forward:
+
+- No great power is in deficit at start in the budget model (USA +1,160, RUS +2,165, GBR +264, FRA +433, ITA +241,
+  JAP +156 £k/wk); GBR is the thin one.
+- Predicted: 94 of 139 tags in band, 79.6% of target GDP; without HND, PAK, ROC and PRC, 90.4%. The judge's S13 bar
+  (110 tags, 85%) is not met; the gaps are E1 (Asian subsistence), labour-bound services (SWI, DEN, LUX, VNZ, URU),
+  the CCW tags, and S10's tags after their probe calibration.
+- World fuel supply/demand: 0.944 on the S6 probe (the closest history) carried to this tree; the pre-S6 probes
+  carried linearly read 0.85-0.86. Every real 1946 oil field and refinery site is already at or above its US-ratio
+  size, so nothing was added; Abadan's catalytic cracking needs PER's `catalytic_cracking` (tech/economy owners).
+- The CCW field armies still add their own barracks on top of the ROC/PRC buildings rows in nine states
+  (`fix/ccw-barracks-double`, China thread). Five tags keep old pharmaceutical levels without `chemical_synthesis`
+  (they raised no error in the probes).
+- Not yet run in game: the next step is a quick probe of this branch and the combined measure to 1956. The per-tag
+  table and owners are in the start-audit notes (`s13-integration.md`).
+
+
+## War damage as devastation (`devastation.py`, branch `history/start-situation`)
+
+Jack (28 Nov 2026): war-damaged economies start depressed by vanilla state devastation and recover as it clears,
+by one rule for every country and with no date in it. `python3 -m tools.start_history devastation --probe SAVE
+--pre-ref 43ec6372b [--base REF] [--write] [--report OUT.md] [--json OUT.json]` (SAVE: the integrated probe's
+decompressed 1946.9.1 save).
+
+- **Engine** (vanilla 1.15.2, not overridden): `state_region_devastation` scales linearly with devastation (at 100:
+  throughput -25%, infrastructure -75%, construction -50%, mortality +100%, decay x4); decay is 0.04 a day x (1 + 3 x
+  D/100) with no battle in the state for 180 days, so D0 clears after 833 ln(1 + 0.03 D0) days (60: 858 days). The
+  integrated probe confirms it to the decimal (Japan's old 100/85/60 read 66.3/55.1/36.4 on 1946.9.1).
+- **Rule.** devastation = min(`CAP` 60, `SCALE` 200 x damage) on every state of an exposed region, each owner at its
+  own index, written as `region_state:TAG = { add_devastation = N } # start_history devastation` in the region's block
+  of `common/history/states/00_states.txt` (replacing the old per-country `effect_*_devastation` lines; the probe shows
+  devastation is held per state). damage = max(0, 1 - GDP 1946 / GDP 1938), Maddison's own series (`war_damage.tsv`;
+  the start audit's 1946 estimate where Maddison has none); an owner with no index or 0 gets none; exposure = a 1939-45 land front or battle or a strategic-bombing campaign (`war_theatres.tsv`,
+  one source per row). SCALE 200 reads half the 1938-46 loss as idle capacity; CAP 60 keeps the start infrastructure
+  cut at -45% (the share of the applied population under its infrastructure usage goes 18% -> 36% at start, 28% on
+  1946.9) and mortality at +60%.
+- **Not applied** (computed and listed in the report for their threads): regions owned in part by ROC, PRC, TIB,
+  XIN (Chinese Civil War), IDS (at war at start), DAI, VNM, and the RUS Manchurian states locked to the China thread.
+- **Restore.** In applied regions, light industry and services (`RESTORE`: food, textiles, furniture, tools, paper,
+  glass, beverages, services) up to the level before the slices (`--pre-ref`) come back on existing blocks until the
+  model's 1946.9 GDP under the new devastation equals the probe's, where the slices left room; at most half the state's subsisting and unemployed
+  workforce. Phantom mines, plantations and offices are never restored. Overrides: slice `DEV` rows in `overrides.tsv`, one per restored building type and commit.
+- **Relief in occupied areas.** `decree_emergency_relief` (`common/decrees/zz_vanilla_decrees.txt`) also gives
+  `state_mortality_mult = -0.4` (100% of the devastation mortality at the median start value over devastated states,
+  40; 67% at the occupied states' 60) and a higher AI weight in devastated states. The decrees in a military
+  occupation's states cost the subject their `decree_cost`; monthly (`cwp_occupation_relief_update`,
+  `common/on_actions/cwp_occupation_relief_on_actions.txt`) the subject gets it back as `cwp_occupation_relief_subject`
+  (country_authority_add +1 x the cost) and its direct occupier carries it as `cwp_occupation_relief_occupier` (-1 x
+  the cost). It lapses when no decree is left, the occupation ends, or the occupier's authority goes negative (it
+  resumes when the occupier can carry the whole cost). At game start each occupier enacts the decree in its
+  occupations' devastated states while its available authority covers the cost. For journal entries:
+  `cwp_state_has_occupation_relief` (scripted trigger, state), `cwp_occupation_relief_decrees`,
+  `cwp_devastated_states_with_relief`, `cwp_devastated_states_without_relief` (script values, country).
+  Used by the German question and Korea bars, the Austrian treaty conditions and Japan's constitution JE
+  (germany.md, korea.md, minor-content.md, "Relief").
+
+Findings to carry forward:
+
+- The lever is small: at CAP 60 devastation gives at most 1.10x back from the 1946.9 level (BOZ, JAP, POL, GRE,
+  AUS, ROM; ITA 1.06, FRA 1.04, RUS 1.03; the engine's -25% throughput at 100 would allow ~1.2x), well under
+  Maddison's 1946-50 growth (1.4-1.9).
+  Reconstruction growth beyond it needs ERP or catch-up content.
+- Tags whose slices cut little light industry (DDR, PHI, MYM, BUL, YUG, POL) have little or nothing to restore and lose
+  2-9% of 1946.9 GDP to the devastation; JAP and FOZ gain 4% because the old Japan history devastation (85-100) was
+  above the rule's 60.
+- Occupied countries could already enact decrees (the probe had 1-5 each); the blockers for relief were the AI
+  weight and authority. The `devastation` trigger's scale (points or a fraction) is unverified; new comparisons use the
+  decree's own `devastation > 0.2`.
+- Not yet run in game. The per-country table, the China/Indonesia list and the risks are in the start-audit notes
+  (`s5-war-damaged.md`, "Devastation"; `gen/devastation.md`).
