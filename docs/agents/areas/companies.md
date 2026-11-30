@@ -109,6 +109,8 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
   - Prosperity in 1966: real firms median 96, 37% at 100, 78% at or above 75 (the deactivation threshold); generics median 51, 8% at 100. The plan's "half of companies older than 5 years at full prosperity" is not met overall; real firms come close on the activated-bonus measure, generics stay small (5-level firms).
   - Prestige goods producible in 1966 (across runs): Philips, Fiat, Shell, Boeing, Krupp, Ford, Rolls-Royce brands, and the beverage-crops generic (a regional speciality), so the regional rule's scope works.
 
+- Measure companies-20261129184952 (20 generics, 3 runs to 1966 against the same three 417ef04d8 base runs): generics in 1966 median prosperity 56 / 60 / 58, at 100 14% / 10% / 17%, at or above 75 34% / 37% / 39%; real firms median 93-97, 34-39% at 100. Jack's generic targets (median >= 75, half of generics older than 5 years at 100) are **not met**. Cause: consolidating types does not make companies bigger. The AI still founds about one generic per type per country (about 200 generics per run in 1966, as with 34 types), each stays near its founding 5 levels, and the prosperity target is about productivity (up to 50) plus 1 per employed level (up to 50). GDP as before: world +5% in 1956 and +14% in 1966 against the base, USA share of world GDP 34% vs 33% in 1956. Brand goods and the plantations generic's regional speciality are producible.
+
 ## Not verified / follow-ups
 
 - Whether a company type can exist in only one country at a time, and what happens to a company when its HQ state changes hands or its possible fails (in-game test).
