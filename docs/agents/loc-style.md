@@ -34,6 +34,7 @@ These strings sit in fixed-width widgets, so they are limits, not ceilings. Chec
 
 | String | Limit |
 |---|---|
+| Bars per journal entry | At most 3 visible at once, native bar included, and 2 unless the JE is a three-way contest (vanilla ceiling; see je-gui-purposes.md 7h). Bars stack and make the entry taller in the panel, list and outliner |
 | Scripted bar `desc` | Drawn **on the bar** (504 px, one line): `Name: value`, about 40 characters, e.g. `#tooltippable;tooltip:[GetPlayer.GetTooltipTag],<bar>_explain_tt Western integration#!: #v [JournalEntry.GetCurrentBarValue(ScriptedProgressBar.Self)\|0]#!`. The explanation goes in `<bar>_explain_tt`, shown on hover |
 | Scripted bar `second_desc` | Right-aligned on the same line; only drawn on `default_green` and script-defined (texture) bars. **The other pole of a two-sided bar only** ("Against", "Nationalists - · Communists +"); never thresholds or hints, which go in the outcome conditions and `_explain_tt` |
 | `status_desc` | One line, about 50 characters (60 at most), stating where things stand now: a stage or a live value. It is the only authored line in the outliner. No rules, goals or background; a JE with no meaningful stage may have none |
