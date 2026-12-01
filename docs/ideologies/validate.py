@@ -119,7 +119,9 @@ def definitions(folder: Path):
     for path in sorted(folder.glob("*.txt")):
         for p in pairs(parse(path.read_text(encoding="utf-8-sig"))):
             if isinstance(p.value, Node):
-                result.setdefault(p.key, []).append((path, p.value))
+                # REPLACE:/TRY_REPLACE:/... overrides (e.g. zz_vanilla_education_system.txt) redefine the same key
+                key = p.key.split(":", 1)[1] if ":" in p.key else p.key
+                result.setdefault(key, []).append((path, p.value))
     return result
 
 
@@ -186,9 +188,10 @@ def main() -> None:
         icon = scalar(body, "icon")
         require(icon and ((ROOT / icon).is_file() or (args.vanilla / icon).is_file()), f"Missing icon: {key}: {icon}")
         groups = [p for p in pairs(body) if p.key.startswith("lawgroup_")]
-        cap = 3 if key in packs.get("interest_group", {}) else 4
-        if key == "ideology_cwp_dissident_democrat":
-            cap = 5  # extra power-structure opinion added in the November 2026 roster review
+        # Original pack caps were 4 (character) and 3 (IG). Later area work deliberately added groups (army-model
+        # stances for Westbindung and the AI's IG law stances, a power-structure opinion for Dissident Democrat),
+        # so the caps are now 5 for both; keep profiles focused.
+        cap = 5
         require(1 <= len(groups) <= cap, f"Law-group cap exceeded: {key}: {len(groups)} > {cap}")
         direct = Counter(p.key for p in pairs(body))
         require(all(n == 1 for n in direct.values()), f"Repeated ideology field: {key}")
