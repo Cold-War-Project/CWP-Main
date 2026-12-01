@@ -102,7 +102,7 @@ pm_a = {
 	                                             # unlocking_principles, unlocking_identity, required_input_goods
 	building_modifiers = {
 		workforce_scaled = {                     # scales with staffing
-			goods_input_iron_add = 40
+			goods_input_ferroalloys_add = 40
 			goods_output_steel_add = 65
 		}
 		level_scaled = {                         # per building level

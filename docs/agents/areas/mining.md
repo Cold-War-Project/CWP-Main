@@ -31,7 +31,7 @@ Only the mining module comes over; the rest of the economy rebuild does not.
 | Deposit growth and the Geological Surveys journal entry | `cwp_mine_*` script values, effects, triggers, scripted GUIs, on_actions, messages, journal entry, `gui/journal_entry_widgets/cwp_mine_widgets.gui` |
 | Panels that fit five or six method groups | same-name overwrites `gui/building_details_panel.gui` (`datamodel_wrap = 4`), `gui/building_browser_panel.gui`, `gui/production_methods.gui` (scrolling strip for more than four groups), new `gui/cwp_production_method_scroll_types.gui` |
 
-The same-name overwrites of vanilla (`law_events.txt` and the three GUI files) are copies of vanilla 1.15.2:
+The same-name overwrites of vanilla (`law_events.txt` and the three GUI files) are copies of vanilla 1.15.3 (the game Steam installed on 2026-12-01; this branch otherwise targets 1.15.2):
 re-diff them after every game update.
 
 ## Plan
@@ -67,6 +67,7 @@ commit: `b465e24ed` (CWP2 before the port).
 | 5 Deposit growth | Prospectivity 668 state regions, 2,717 entries |
 | 6 Extras | `popneed_luxury_items` entry (weight 1, max share 0.15); `cwp_mine_ai_gold_output` in `common/scripted_effects/cwp_mine_ai_effects.txt`, yearly per state from `common/on_actions/cwp_mine_ai_on_actions.txt`: AI owners switch to market at `market_goods_pricier >= 0.2`, back to bullion at `<= 0` |
 | 7 Checks | `check_mod.py` on 119 touched files: 0 findings. `check_doc_facts.py`: current. `economy.md` goods list and `gui-gfx.md` `gui/` line corrected |
+| 8 Review | Independent review (2026-12-01): no live reference to a removed key; history levels per state and group equal to the pristine commit; every PM, PMG, technology, law and texture resolves; no PM combination gives negative employment. Fixed from it: the three GUI overwrites rebuilt from **1.15.3** (Steam updated the Windows game on 2026-12-01; the 1.15.2 copies dropped 1.15.3's construction-amount right-click menu, bulk actions and always-privatized marker), `law_events.txt` header to 1.15.3 (content already matched); AI weights so a state-led economy leaves Mining Concessions (concessions block command economy: Royalty Regime +200 under interventionism or cooperative ownership, State Mining Company +500 under council republic or single-party state); duplicate `building_nonferrous_mine` line removed from six mine city types; stale `iron` examples in `economy.md` and `chinese-civil-war.md`. Left as is: `precious_metals` keeps `category = industrial` although pops now buy it as jewellery |
 
 ### Untested in game on this branch
 
