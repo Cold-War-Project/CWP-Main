@@ -18,7 +18,7 @@ paths:
 - `gfx/interface/icons/`: `building_icons`, `generic_icons`, `goods_icons`, `invention_icons`, `lens_toolbar_icons`, `production_method_icons`.
 - `gfx/map/`: `air_graphics`, `army_dioramas`, `city_data` (`city_centerpiece`, `city_types`, `city_vfx`), `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network`.
 - `gfx/models/buildings`, `gfx/portraits/portrait_animations`, `gfx/portraits/portrait_modifiers`.
-- **No `gui/` folder on `cwp_rebuild` yet.** The interface is vanilla; the gui-art port adds small new files there. Add only small new files, never copies of whole vanilla windows.
+- `gui/`: mostly vanilla. New mod files are small (`cwp_goods_texticons.gui`, `cwp_production_method_scroll_types.gui`, `journal_entry_widgets/`). Whole vanilla windows are copied only where a layout change needs it, as same-name overwrites with a `# Cold War Project: same-name overwrite` header: `ship_panel.gui`, `ship_designer_popup.gui`, and for the mines' five or six method groups `building_details_panel.gui`, `building_browser_panel.gui`, `production_methods.gui` (`docs/agents/areas/mining.md`). Re-diff those against vanilla after every game update.
 
 Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network/military_route_graphics`, `spline_network/route_graphics`, `gfx/portraits/portrait_animations`, `portrait_modifiers`.
 

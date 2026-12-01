@@ -58,4 +58,47 @@ commit: `b465e24ed` (CWP2 before the port).
 
 ## Record
 
-(filled in as the port runs)
+| Step | Result |
+|---|---|
+| 1 Net diff | 85 files, applied without conflict (`cwp_ai_effects.txt` merged 3-way) |
+| 2 History chain | Caps: ferro-alloy 8,439; non-ferrous 7,717; precious metals 627; industrial minerals 3,726. 1946 levels: ferro-alloy 791 (102 entries), non-ferrous 904 (183 entries merged to 165), precious metals 174, industrial minerals 504; coal 1,672 and uranium 6 unchanged. No old key left. Where two old mines of one group stood in a state, the merged entry keeps the first entry's methods |
+| 3 Sizing | Tier-1 output per level: ferro-alloys 31.10 (source branch 22.8), non-ferrous 13.11 (12.3), industrial minerals 20.88 (17.3), gold 14.94 (15). The ferro-alloy rise is real: 1946 demand for former iron is higher on this history. Only output numbers and their balance comments changed |
+| 4 References | Removed-key report: nothing live in the mod (the hits are the `script_only` stubs in `unwanted_modifier_types.txt` and the wagon graphics names `iron`/`sulfur` in `cwp_railroad_vehicles.txt`); vanilla loc only (dead text) |
+| 5 Deposit growth | Prospectivity 668 state regions, 2,717 entries |
+| 6 Extras | `popneed_luxury_items` entry (weight 1, max share 0.15); `cwp_mine_ai_gold_output` in `common/scripted_effects/cwp_mine_ai_effects.txt`, yearly per state from `common/on_actions/cwp_mine_ai_on_actions.txt`: AI owners switch to market at `market_goods_pricier >= 0.2`, back to bullion at `<= 0` |
+| 7 Checks | `check_mod.py` on 119 touched files: 0 findings. `check_doc_facts.py`: current. `economy.md` goods list and `gui-gfx.md` `gui/` line corrected |
+
+### Untested in game on this branch
+
+Everything the source branch confirmed (launch clean, building panel wrap, Buildings list strips, survey journal
+entry, the Output switch both ways) holds for its own tree; on this branch nothing has been launched yet.
+Specific risks:
+- `activate_production_method` in state scope from a pulse (the AI gold rule): only vanilla history uses it.
+  The engine's own AI may also switch the Output method back on profitability between yearly runs.
+- The luxury-need entry changes demand on every high-wealth pop; precious metals had no pop buyer before.
+- Mine output sizes rest on a static 1946 model, not an observer run.
+
+### Rerunning the generators
+
+The tools are not stored in the mod (CLAUDE.md rule 8). Take them from the source branch:
+`git show d90ffe618:docs/economy-rebuild/tools/<name>.py` for `gen_mines.py`, `conv_mines.py`, `chain.py`,
+`gen_mine_growth.py`, `conv_refs_report.py`, `gen_browser_panel.py` (and `conv_inputs.py`, `set_inputs.py`,
+`conv_refs.py`, `conv_state_traits.py`, `add_mining_policy.py` for the one-off conversions), plus
+`docs/economy-rebuild/gdp-calibration/model.py` and `pdx.py`. Commands used here (pristine `b465e24ed`):
+
+```
+MODEL_OUT=model_pristine.json python model.py <mod>          # 1946 model of the pristine history
+python chain.py --mod <mod> --pristine b465e24ed             # history and state regions
+python gen_mines.py --mod <mod> --pristine b465e24ed --model model_pristine.json
+python gen_mine_growth.py --mod <mod> --game <vanilla game folder>
+python conv_refs_report.py --mod <mod> --game <vanilla game folder> --set mining_goods --set mine_buildings --set mine_pms
+```
+
+`tools/start_history` (the 1946 history transformer, `start-situation.md`) still names the old mines and goods
+in its slice inputs (`specs/*.tsv`, `overrides*.tsv`, `s13.tsv`, `geo.tsv`, `africa.py`, `east_europe.py`;
+about 300 uses). `check` passes on the converted history (no lock names a mine). Re-running a slice that writes
+mine rows needs those inputs mapped first: iron -> `building_ferroalloy_mine`, copper/lead/bauxite ->
+`building_nonferrous_mine`, gold -> `building_precious_metals_mine`, sulfur -> `building_industrial_minerals_mine`.
+
+`chain.py` rebuilds `common/history/buildings` and `map_data/state_regions` from the pristine commit: rerun it
+only on a tree whose history has no hand edits after the port, or convert new mine entries by hand.
