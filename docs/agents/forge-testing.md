@@ -117,6 +117,8 @@ systemctl --user status cwp-job-my-run                                 # is it s
 
 Safety nets in `cwp-vic`: a runner that takes the lock with `--owner-pid $$` (cwp-observe does) releases it the moment the runner dies, and whoever takes the lock next stops any game still running, since it can only be an orphan.
 
+A lock taken inside a systemd service (`systemd-run`, `cwp-vic job`) is held by a process in its own scope, so it survives the unit's main process exiting (with the default `KillMode=control-group` the holder used to die with the unit and the next waiter took the slot; fixed 28 Nov). No `-p KillMode=process` is needed. The flip side: a job that takes the lock without `--owner-pid` and is then stopped keeps the slot until `CWP_VIC_MAX_HOLD` (2 h), so job runners should always pass `--owner-pid $$`.
+
 While such a runner holds the lock, `vic-click` and `vic-key` refuse to act for any process outside it (they are a guard, `vic-guard`, in front of the `/usr/local/bin` tools). So never drive the game without the lock: a stray click or console command pauses or derails another thread's run. `VIC_GUARD_OFF=1` overrides it for a deliberate rescue. Refusals are logged in `~/forge/jobs/vic-guard-refusals.log`.
 
 `cwp-observe` also has a stall watchdog. If no new autosave appears for 10 minutes (`CWP_OBSERVE_STALL_SECONDS`), it takes a screenshot and tries toggling pause and closing a panel, with a different nudge every two minutes. Each nudge is logged in `STALLS` in the run folder. After eight nudges it gives up and writes `FAILED`.
