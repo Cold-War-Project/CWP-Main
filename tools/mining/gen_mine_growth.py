@@ -85,6 +85,7 @@ cwp_mine_chance_{g} = {{	# percent
 	multiply = cwp_mine_price_factor_{g}
 	multiply = {{ value = cwp_mine_effort_{g} multiply = 2 add = 1 }}
 	multiply = cwp_mine_maturity_{g}
+	max = 100
 }}
 
 cwp_mine_amount_{g} = {{
@@ -150,6 +151,7 @@ cwp_mine_survey_chance_{g} = {{	# percent: the survey's roll on a worked deposit
 	multiply = cwp_mine_price_factor_{g}
 	multiply = cwp_mine_survey_effort_factor_{g}
 	multiply = cwp_mine_maturity_{g}
+	max = 100
 }}
 
 cwp_mine_survey_find_{g} = {{	# levels a successful survey adds, before the random 0.5-1.5 (effort is at least 1 while it runs)
@@ -228,7 +230,7 @@ cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey 
 		set_variable = {{ name = cwp_mine_survey_running_{g} months = cwp_mine_param_survey_months }}
 		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}	# one survey per state per 5 years, from its start
 		owner = {{	# the state leaves the journal entry's list at once, not at the next weekly refresh
-			if = {{ limit = {{ is_ai = no }} cwp_mine_refresh_survey_list = yes }}
+			cwp_mine_refresh_survey_list = yes	# also for AI countries: an observer reads an AI country's list
 		}}
 	}}
 }}
@@ -344,13 +346,37 @@ def prospectivity(mod, game):
 ICONS = {'ferroalloy': 'iron', 'nonferrous': 'copper', 'precious_metals': 'jewelry', 'industrial_minerals': 'phosphorus',
          'coal': 'coal', 'rare_earth_elements': 'rare_earth_elements', 'uranium': 'uranium'}
 
+def _param(name):
+    return float(re.search(rf'^cwp_mine_param_{name} = ([\d.]+)', PARAMS, re.M).group(1))
+
+def _num(x):
+    return str(int(x)) if x == int(x) else f'{x:g}'
+
+def _pct(x):
+    return _num(round(x * 100, 1))
+
+_S0, _SE, _SS = _param('share_base'), _param('share_effort'), _param('share_survey')
+_EFFORT_MAX = 2   # cwp_mine_effort_*: max = 2, factor = 1 + 2 x effort
+EXPLAIN = ('Every year, each fully built deposit may be extended. The chance is '
+    f'#v {_num(_param("base_chance"))}%#! × technology × price × exploration × maturity:\\n'
+    f'#indent_newline:3 • Technology: #v ×1#!, and #v +{_num(_param("tech_step"))}#! for each of four mining technologies and satellite communication#!\\n'
+    '#indent_newline:3 • Price: #v ×0.25#! when the mineral sells at half its base price or less, up to #v ×2#! at half again above it#!\\n'
+    f'#indent_newline:3 • Exploration: #v ×1#! to #v ×{_num(1 + 2 * _EFFORT_MAX)}#!, raised by the mine\'s exploration method and by a running survey#!\\n'
+    f'#indent_newline:3 • Maturity: #v ×1#! until a deposit has grown to {_num(_param("maturity_full"))} times its size when first fully built, '
+    f'falling to #v ×{_num(_param("maturity_floor"))}#! at {_num(_param("maturity_floor_at"))} times#!\\n'
+    f'A yearly find adds on average #v {_pct(_S0)}%#! to #v {_pct(_S0 + _SE)}%#! of the deposit, depending on the exploration method; '
+    f'a find during a survey adds about #v {_pct(_S0 + _SE + _SS)}%#! (at least #v 2#! levels either way). '
+    f'Where a mineral is not mined at all, a survey looks for a first deposit instead: #v {_num(_param("new_type_chance"))}%#! × the promise of the region\'s geology × technology, '
+    'opening #v 3#! to #v 10#! levels. Hover a button for that state\'s numbers.')
+
 JE_LOC = [
     '',
     ' je_cwp_geological_surveys: "Geological Surveys"',
     # country voice, situation and stakes; durations and costs are on the buttons (je-gui-purposes 3, review finding 9)
     ' je_cwp_geological_surveys_reason: "Our known mineral reserves are not fixed. Where a deposit is already fully worked, our geological service may find its extensions; where the geology of a region looks promising, it may find ores that have never been mined there. Prospecting is costly and slow, and it pays best when prices are high."',
     # the rules in plain words, above the state list (user 2026-12-01: tooltips carry the numbers, one paragraph explains them)
-    ' cwp_mine_survey_explain: "#header How discoveries work#!\\nEvery year, each fully built deposit may be extended. The chance is #v 5%#! × technology × price × exploration × maturity:\\n#indent_newline:3 • Technology: #v ×1#!, and #v +0.25#! for each of five mining technologies researched#!\\n#indent_newline:3 • Price: from #v ×0.25#! when the mineral sells at half its base price to #v ×2#! at half again above it#!\\n#indent_newline:3 • Exploration: from #v ×1#! to #v ×5#!, raised by the mine\'s exploration method and by a running survey#!\\n#indent_newline:3 • Maturity: #v ×1#! until a deposit has doubled since it was first fully built, falling to #v ×0.25#! at four times that size#!\\nA survey adds one more roll at the end of its year, with its exploration bonus, and a find adds about a fifth of the deposit. Where a mineral is not mined at all, a survey looks for a first deposit instead. Hover a button for that state\'s numbers."',
+    ' cwp_mine_survey_explain: "' + EXPLAIN + '"',
+    ' cwp_mine_survey_rules_header: "How discoveries work"',
     ' cwp_mine_survey_list_header: "States where a survey is possible"',
     ' cwp_mine_survey_money_tt: "Our reserves cover the cost of the survey"',
     ' cwp_mine_survey_no_money_line: "\\n#N Our reserves do not cover the cost.#!"',
@@ -364,7 +390,7 @@ for _g, _b, _good, _n in GROUPS:
         f' cwp_mine_survey_{_g}_button_tt: "#header Geological Survey: {_n}#!\\n$TOOLTIP_DELIMITER$\\n'
         f'[AddLocalizationIf(GreaterThan_CFixedPoint({has}, \'(CFixedPoint)0\'), \'cwp_mine_survey_{_g}_extend_tt\')]'
         f'[AddLocalizationIf(EqualTo_CFixedPoint({has}, \'(CFixedPoint)0\'), \'cwp_mine_survey_{_g}_new_tt\')]'
-        f'\\n$TOOLTIP_DELIMITER$\\nCost: #v @money!{sv("cwp_mine_survey_cost_" + _g)}|*0]#!, paid now from our reserves\\nThe survey takes a year. No other survey can start in this state for five years.'
+        f'\\n$TOOLTIP_DELIMITER$\\nCost: #v @money!{sv("cwp_mine_survey_cost_" + _g)}|*]#!, paid now from our reserves\\nThe survey takes a year. No other survey can start in this state for five years.'
         f'[AddLocalizationIf(Not(GetScriptedGui(\'cwp_mine_survey_{_g}_sgui\').IsValid( GuiScope.SetRoot( State.MakeScope ).End )), \'cwp_mine_survey_no_money_line\')]"',
         f' cwp_mine_survey_{_g}_extend_tt: "Searches for extensions of the worked {_n.lower()} deposit.\\n'
         f'Chance of a find: #v {sv("cwp_mine_survey_chance_" + _g)}|1]%#!\\n'
@@ -378,7 +404,7 @@ for _g, _b, _good, _n in GROUPS:
         f' cwp_mine_survey_{_g}_new_tt: "Looks for {_n.lower()} where none is mined yet.\\n'
         f'Chance of a find: #v {sv("cwp_mine_new_type_chance_" + _g)}|1]%#!\\n'
         f'#indent_newline:3 • Base: #v {sv("cwp_mine_param_new_type_chance")}|0]%#!#!\\n'
-        f'#indent_newline:3 • Promise of the region\'s geology: #v ×{sv("cwp_mine_prospect_value_" + _g)}|0]#! (of 3)#!\\n'
+        f'#indent_newline:3 • Promise of the region\'s geology: #v ×{sv("cwp_mine_prospect_value_" + _g)}|0]#! (2 at the start, 1 less after each failed survey)#!\\n'
         f'#indent_newline:3 • Technology: #v ×{sv("cwp_mine_tech_factor")}|2]#!#!\\n'
         f'A find opens a deposit of #v 3#! to #v 10#! levels. If nothing is found, the region looks less promising for the next survey."',
     ]
@@ -510,11 +536,30 @@ flowcontainer = {
 	direction = vertical
 	ignoreinvisible = yes
 
-	textbox = {	# the rules in plain words (user 2026-12-01); the numbers are in the button tooltips
+	section_header_button = {	# the rules in plain words (user 2026-12-01), collapsed by default; numbers are in the tooltips
+		blockoverride "layout" {
+			size = { 520 38 }
+		}
+		blockoverride "left_text" {
+			text = "cwp_mine_survey_rules_header"
+		}
+		blockoverride "onclick" {
+			onclick = "[GetVariableSystem.Toggle('cwp_mine_survey_rules_toggle')]"
+		}
+		blockoverride "onclick_showmore" {
+			visible = "[Not(GetVariableSystem.Exists('cwp_mine_survey_rules_toggle'))]"
+		}
+		blockoverride "onclick_showless" {
+			visible = "[GetVariableSystem.Exists('cwp_mine_survey_rules_toggle')]"
+		}
+	}
+
+	textbox = {
+		visible = "[GetVariableSystem.Exists('cwp_mine_survey_rules_toggle')]"
 		text = "cwp_mine_survey_explain"
 		multiline = yes
 		autoresize = yes
-		maxwidth = 500
+		max_width = 500
 		margin = { 10 6 }
 	}
 
