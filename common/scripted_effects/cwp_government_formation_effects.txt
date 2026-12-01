@@ -4,13 +4,20 @@
 # government of whatever ran it before, often one interest group with a quarter of the clout, which shows as an
 # illegitimate government until the AI reforms it or an election is held. Call this right after the laws that
 # create the new state are activated. It adds the strongest non-marginal interest group outside the government,
-# one at a time, until the government reaches 50 legitimacy (at most four additions). It picks by clout, not by
-# script, so no outcome is forced. Bureaucrats are left out, as in a newly founded state they hold no party base.
+# one at a time, until the government holds a majority of clout (at most four additions). Legitimacy itself is
+# only recomputed on the next tick, so the loop tracks clout. It picks by clout, not by script, so no outcome is
+# forced. Bureaucrats are left out, as in a newly founded state they hold no party base.
 cwp_effect_form_provisional_government = {
+	set_local_variable = { name = cwp_pg_clout value = 0 }
+	every_interest_group = {
+		limit = { is_in_government = yes }
+		change_local_variable = { name = cwp_pg_clout add = ig_clout }
+	}
 	set_local_variable = { name = cwp_pg_added value = 0 }
 	while = {
 		limit = {
 			legitimacy < 50
+			local_var:cwp_pg_clout < 0.5
 			local_var:cwp_pg_added < 4
 			any_interest_group = {
 				is_in_government = no
@@ -26,6 +33,7 @@ cwp_effect_form_provisional_government = {
 			}
 			order_by = ig_clout
 			position = 0
+			change_local_variable = { name = cwp_pg_clout add = ig_clout }
 			add_ruling_interest_group = yes
 		}
 		change_local_variable = { name = cwp_pg_added add = 1 }
