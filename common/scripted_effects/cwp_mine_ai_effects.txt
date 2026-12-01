@@ -1,0 +1,49 @@
+﻿# Cold War Project mining (Module M, FP 22.3): the AI's choice on the precious metals mine's Output group.
+# Hand-written (not generated). Run yearly from on_yearly_pulse_state (root = state), see
+# common/on_actions/cwp_mine_ai_on_actions.txt.
+#
+# An AI owner sells refined metals on the market once precious_metals is 20% or more above its base price,
+# and goes back to bullion for reserves once the price falls to base or below (the gap keeps it from
+# switching every year). Players choose for themselves.
+cwp_mine_ai_gold_output = {
+	if = {
+		limit = {
+			owner = { is_ai = yes }
+			has_building = building_precious_metals_mine
+		}
+		if = {
+			limit = {
+				market = {
+					mg:precious_metals = { market_goods_pricier >= 0.2 }
+				}
+				NOT = {
+					is_production_method_active = {
+						building_type = building_precious_metals_mine
+						production_method = pm_refined_metals_for_market
+					}
+				}
+			}
+			activate_production_method = {
+				building_type = building_precious_metals_mine
+				production_method = pm_refined_metals_for_market
+			}
+		}
+		else_if = {
+			limit = {
+				market = {
+					mg:precious_metals = { market_goods_pricier <= 0 }
+				}
+				NOT = {
+					is_production_method_active = {
+						building_type = building_precious_metals_mine
+						production_method = pm_bullion_for_reserves
+					}
+				}
+			}
+			activate_production_method = {
+				building_type = building_precious_metals_mine
+				production_method = pm_bullion_for_reserves
+			}
+		}
+	}
+}
