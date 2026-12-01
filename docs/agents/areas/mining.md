@@ -113,3 +113,105 @@ mine rows needs those inputs mapped first: iron -> `building_ferroalloy_mine`, c
 
 `chain.py` rebuilds `common/history/buildings` and `map_data/state_regions` from the pristine commit: rerun it
 only on a tree whose history has no hand edits after the port, or convert new mine entries by hand.
+
+## Plan: extraction ladder, 1946-2040s (user 2026-12-01; planned, not started)
+
+**Why.** The extraction ladder has five tiers. Automated Mining (x12 output) unlocks with `programmable_industrial_robots`
+(era_4, 1960s), about forty years before autonomous haulage went into service (around 2008). Nothing represents
+1970-2040. No tier burns diesel (`refined_fuel`). `deep_subterranean_mining` (era_4) unlocks no group-mine method.
+Coal, rare earths and uranium still use the old mod's five methods.
+
+**Decisions (user).** A nine-tier ladder shared by all seven mines; three new mining technologies gate the
+post-1980 tiers (the tree ends at era_5).
+
+### The ladder
+
+| # | Key `pm_<suffix>_<g>` | Name | Unlock | Output index | Jobs (laborers / machinists / engineers, share of the mine's jobs J) | Inputs per level |
+|---|---|---|---|---|---|---|
+| 1 | `artisanal_mining` | Artisanal Mining | none | 1 | 1 / 0 / 0 | tools 5 |
+| 2 | `mechanized_mining` | Mechanised Underground Mining | `industrial_shaft_mining` (era_1) | 2 | .80 / .20 / 0 | tools 5, explosives 5 |
+| 3 | `open_pit_mining` | Truck-and-Shovel Open-Pit Mining | `bucket_wheel_excavators` (era_2) | 3 | .60 / .33 / .07 | + engines 5, refined_fuel 5 |
+| 4 | `block_caving` | Mass Mining: Block Caving and Longwall | `tunnel_boring` (era_3) | 4 | .47 / .43 / .10 | + electricity 5, refined_fuel 3 |
+| 5 | `trackless_mining` (new) | Trackless Mechanised Mining | `deep_subterranean_mining` (era_4) | 5.2 | .40 / .48 / .12 | explosives 8, engines 8, refined_fuel 8, electricity 5 |
+| 6 | `computerized_mine_planning` (new) | Computerised Mine Planning and Dispatch | `high_performance_personal_computers` (era_5) | 6.5 | .31 / .48 / .16 (0.95 J) | + computers 2, electricity 8 |
+| 7 | `tele_remote_mining` (new) | Tele-Remote Operation | `cwp_tele_remote_mining` (new, era_7) | 8 | .21 / .43 / .21 (0.85 J) | + telecommunications 3, computers 4, electricity 10 |
+| 8 | `automated_mining` (kept key) | Autonomous Haulage and Drilling | `cwp_autonomous_haulage` (new, era_8) | 10 | .13 / .43 / .17 (0.73 J) | engines 10, electricity 12, refined_fuel 8, computers 6, telecommunications 4 |
+| 9 | `battery_electric_mining` (new) | Battery-Electric Autonomous Mining | `cwp_battery_electric_mining` (new, era_9) | 12 | .10 / .38 / .17 (0.65 J) | electricity 25, no refined_fuel; computers 6, telecommunications 4 |
+
+- **Tiers 1-3 keep their keys and output index**, so the four group mines' 1946 history and sizing are unchanged.
+  Tier 4 moves from x5.3 to x4 and the top stays x12. Laborers never go below `MIN_LABORERS` (700).
+- **Inputs and jobs above are first figures.** The generator's balance comments show weekly productivity per tier;
+  each tier should be more productive per worker than the one below, with the gain shrinking as input costs grow.
+  Check this before writing and adjust the inputs, not the output index.
+- **Mine-specific names are not used:** "Longwall" in tier 4 covers coal. Rare earths and uranium share the ladder as is.
+- **Dates are from general knowledge, not checked against sources:** truck dispatch late 1970s, tele-remote loaders
+  1990s, autonomous haulage about 2008, battery-electric fleets 2010s-20s.
+
+### New technologies (`common/technology/technologies/10_production.txt`, production category)
+
+| Key | Era | Prerequisites | Text (draft) |
+|---|---|---|---|
+| `cwp_tele_remote_mining` | era_7 | `deep_subterranean_mining`, `high_performance_personal_computers` | Operators drive loaders and drills from a control room on the surface, over the mine's communication network |
+| `cwp_autonomous_haulage` | era_8 | `cwp_tele_remote_mining`, `autonomous_industrial_robots` | Driverless haul trucks and drill rigs, guided by satellite positioning and supervised from remote operations centres |
+| `cwp_battery_electric_mining` | era_9 | `cwp_autonomous_haulage` | Battery-electric loaders and trucks replace diesel underground and in the pits, cutting ventilation and fuel costs |
+
+- Fields as `autonomous_industrial_robots`: `texture` = `invention_placeholder.dds` unless a suitable unused
+  invention icon exists in `gfx/interface/icons/invention_icons/`, empty `modifier`, `ai_weight = { value = 1 }`.
+- Loc `<key>` and `<key>_desc` go in `localization/english/cwp/technology/cwp_technologies_l_english.yml` (shared loc:
+  one writer). Not in any starting-tech tier (they are all after 1946).
+- They are the only technologies in eras 7-9 until the tree is built out. Note this in `docs/agents/areas/tech.md`
+  so the tech thread can re-home them. Prerequisites stay inside the existing tree, so nothing is orphaned.
+- **Open choice for the build:** add the three to `cwp_mine_tech_factor` (deposit-growth technology factor)? The
+  default is no: the factor stays at five technologies.
+
+### Code changes (`tools/mining/`)
+
+1. **`gen_mines.py`**
+   - `TIERS` becomes the nine rows above (texture per tier from `production_method_icons/`, picked when building).
+   - `OLD_EXTRACTION` maps the old ladder: `manual_resource_extraction` -> `artisanal_mining`,
+     `mechanized_extraction` -> `mechanized_mining`, `bucket_wheel_excavators` -> `open_pit_mining`,
+     `borehole_tunneling` -> `block_caving`, `deep_vein_mining` -> `trackless_mining`. It was `automated_mining`, which
+     was the anachronism.
+   - The `KEPT` groups (coal, rare earths, uranium) get the generated ladder and ore processing exactly like `NEW`,
+     instead of copying their old extraction methods verbatim. Their tier-1 base B is sized to keep today's supply,
+     like gold: B = today's output of the good from the pristine model / output units of their 1946 rows.
+     Jobs J: coal 3,000, rare earths 3,000, uranium 3,000 (today's tier-1 jobs).
+   - Their old PM keys and loc lines disappear; `pmg_base_<g>_mine` is generated.
+2. **`conv_mines.py`** already remaps extraction through `OLD_EXTRACTION`; check it covers the kept mines.
+   - History today names `pm_manual_resource_extraction_coal` (67), `pm_mechanized_extraction_coal` (53),
+     `pm_bucket_wheel_excavators_coal` (19) and four uranium rows.
+3. **Rerun from the pristine commit:**
+   - `model.py` on `b465e24ed`;
+   - `gen_mines.py --pristine b465e24ed`;
+   - `chain.py --pristine b465e24ed`;
+   - `gen_mine_growth.py`.
+   - Expect the group mines' B to stay as recorded (31.10 / 13.11 / 20.88 / 14.94) and the coal, rare earth and
+     uranium supply to equal today's.
+4. **Leftover sweep:** grep `common/`, `events/`, `localization/` and `gfx/` for the removed coal, rare earth and
+   uranium PM keys (`pm_manual_resource_extraction_`, `pm_mechanized_extraction_`, `pm_bucket_wheel_excavators_`,
+   `pm_borehole_tunneling_`, `pm_deep_vein_mining_`), for example AI strategies and city types.
+   `programmable_industrial_robots` stays a technology; only its pointer from the mines goes.
+5. **Docs:** this note's Record; `.claude/rules/technology.md` says technologies exist only in era_1 to era_5. That
+   becomes "...except three mining technologies in era_7 to era_9". Run `check_doc_facts.py`.
+
+### Checks
+
+- `check_mod.py` on every touched file; every new PM in a PMG; every unlocking technology exists.
+- No pop type goes negative for any PM combination: the reviewer's check from round 1, rerun over the nine tiers
+  with the transport and ore-processing methods.
+- Balance comments: per-worker productivity rises tier over tier.
+- Independent review (AGENTS.md rule 6); then a launch:
+  - `error.log` clean;
+  - the extraction group shows nine methods in the building panel (the wrap still 4 + 2 groups);
+  - a tech panel screenshot of eras 7-9;
+  - a 1946 coal mine on its remapped methods.
+
+### Risks
+
+- **The engine may not handle a technology alone in an empty era.** Era columns 6-9 have no other techs, and
+  era_6 would be empty between them. A layout or research-path problem would show in the tech panel; the fallback
+  is to put the three in era_6 to era_8, or in era_5.
+- **AI building choices change:** more expensive late tiers, and a diesel input that competes with transport.
+  It needs an observer run.
+- **Coal supply depends on the 1946 coal rows' remap.** The sizing keeps the total, but individual states' output
+  shifts where their old method's output differed from the new index x B.
