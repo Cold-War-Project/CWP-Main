@@ -111,6 +111,8 @@ Applied by the start-situation thread as pinned generator rows (417ef04d8), nati
 
 - Measure companies-20261129184952 (20 generics, 3 runs to 1966 against the same three 417ef04d8 base runs): generics in 1966 median prosperity 56 / 60 / 58, at 100 14% / 10% / 17%, at or above 75 34% / 37% / 39%; real firms median 93-97, 34-39% at 100. Jack's generic targets (median >= 75, half of generics older than 5 years at 100) are **not met**. Cause: consolidating types does not make companies bigger. The AI still founds about one generic per type per country (about 200 generics per run in 1966, as with 34 types), each stays near its founding 5 levels, and the prosperity target is about productivity (up to 50) plus 1 per employed level (up to 50). GDP as before: world +5% in 1956 and +14% in 1966 against the base, USA share of world GDP 34% vs 33% in 1956. Brand goods and the plantations generic's regional speciality are producible.
 
+- **Prosperity per level (Jack, 1 Dec 2026, option a):** `NEconomy COMPANY_PROSPERITY_EMPLOYED_LEVELS_MULTIPLIER` 1 -> 4 in `common/defines/cwp_defines.txt`, so a company with about 13 fully employed levels reaches the 50 cap of that term (`COMPANY_PROSPERITY_EMPLOYED_LEVELS_MAX`, kept at 50: at 4 per level the cap still binds above 12.5 levels). Engine-wide: real firms gain too. Measured on branch econ/companies-prosperity.
+
 ## Not verified / follow-ups
 
 - Whether a company type can exist in only one country at a time, and what happens to a company when its HQ state changes hands or its possible fails (in-game test).
