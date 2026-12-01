@@ -121,11 +121,6 @@ cwp_mine_new_type_chance_{g} = {{
 
 # Survey preview for the journal entry's button tooltips: the same numbers the survey's end-of-year roll uses
 # (cwp_mine_survey_{g} in cwp_mine_effects.txt), read before the survey starts.
-cwp_mine_has_deposit_{g} = {{	# 1 when a survey here would extend a worked deposit, 0 when it would look for a new one
-	value = 0
-	if = {{ limit = {{ has_building = {b} }} value = 1 }}
-}}
-
 cwp_mine_prospect_value_{g} = {{	# the region's prospectivity, 0-3
 	value = 0
 	if = {{ limit = {{ state_region = {{ has_variable = cwp_mine_prospect_{g} }} }} value = state_region.var:cwp_mine_prospect_{g} }}
@@ -183,6 +178,21 @@ cwp_mine_survey_find_high_{g} = {{
 	min = 2
 	max = {MAX_FIND}
 }}
+
+cwp_mine_level_{g} = {{	# built levels, for the tooltip's deposit line
+	value = 0
+	if = {{ limit = {{ has_building = {b} }} value = {lvl} }}
+}}
+
+cwp_mine_survey_active_{g} = {{	# 1 while a survey of this type runs here (until its end-of-year roll)
+	value = 0
+	if = {{ limit = {{ has_variable = cwp_mine_survey_started_{g} }} value = 1 }}
+}}
+
+cwp_mine_survey_months_left_{g} = {{	# "Surveys under way": at least 1 until the roll
+	value = 1
+	if = {{ limit = {{ has_variable = cwp_mine_survey_months_left_{g} }} value = var:cwp_mine_survey_months_left_{g} min = 1 }}
+}}
 """
 
 def full_trigger(b):
@@ -228,6 +238,7 @@ cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey 
 	hidden_effect = {{
 		set_variable = {{ name = cwp_mine_survey_started_{g} }}
 		set_variable = {{ name = cwp_mine_survey_running_{g} months = cwp_mine_param_survey_months }}
+		set_variable = {{ name = cwp_mine_survey_months_left_{g} value = cwp_mine_param_survey_months }}	# shown in "Surveys under way"
 		set_variable = {{ name = cwp_mine_survey_cooldown days = cwp_mine_param_survey_cooldown_days }}	# one survey per state per 5 years, from its start
 		owner = {{	# the state leaves the journal entry's list at once, not at the next weekly refresh
 			cwp_mine_refresh_survey_list = yes	# also for AI countries: an observer reads an AI country's list
@@ -235,9 +246,17 @@ cwp_mine_start_survey_{g} = {{	# state scope: run by the journal entry's survey 
 	}}
 }}
 
-cwp_mine_survey_{g} = {{	# state scope, monthly: end a running survey after its year, with one roll
+cwp_mine_survey_{g} = {{	# state scope, monthly: count a running survey down; end it after its year, with one roll
+	if = {{
+		limit = {{ has_variable = cwp_mine_survey_months_left_{g} has_variable = cwp_mine_survey_running_{g} }}
+		change_variable = {{ name = cwp_mine_survey_months_left_{g} subtract = 1 }}
+	}}
 	if = {{
 		limit = {{ has_variable = cwp_mine_survey_started_{g} NOT = {{ has_variable = cwp_mine_survey_running_{g} }} }}
+		if = {{
+			limit = {{ has_variable = cwp_mine_survey_months_left_{g} }}
+			remove_variable = cwp_mine_survey_months_left_{g}
+		}}
 		if = {{
 			limit = {{ has_building = {b} }}
 			random = {{ chance = cwp_mine_chance_{g} cwp_mine_find_{g} = yes }}
@@ -271,21 +290,27 @@ cwp_mine_survey_{g} = {{	# state scope, monthly: end a running survey after its 
 
 def triggers(g, b, name):
     return f"""
-cwp_mine_survey_possible_{g} = {{	# state scope: a survey of this type makes sense here (shown in the journal entry)
+cwp_mine_survey_possible_extend_{g} = {{	# state scope: FP 21.5, extend a worked deposit that is full or within 10% of full
 	NOT = {{ has_variable = cwp_mine_survey_started_{g} }}
 	NOT = {{ has_variable = cwp_mine_survey_cooldown }}	# states on cooldown leave the list, so a shown button can only fail on money
+	has_building = {b}
+	"num_potential_resources(bt:{b})" <= {{ value = b:{b}.level multiply = 1.1 }}
+}}
+
+cwp_mine_survey_possible_new_{g} = {{	# state scope: FP 21.7, a mine type new to the state, where its region's prospectivity is 1 or more
+	NOT = {{ has_variable = cwp_mine_survey_started_{g} }}
+	NOT = {{ has_variable = cwp_mine_survey_cooldown }}
+	"num_potential_resources(bt:{b})" = 0
+	state_region = {{
+		has_variable = cwp_mine_prospect_{g}
+		var:cwp_mine_prospect_{g} >= 1
+	}}
+}}
+
+cwp_mine_survey_possible_{g} = {{	# state scope: a survey of this type makes sense here (shown in the journal entry)
 	OR = {{
-		AND = {{	# FP 21.5: deposit full or within 10% of full
-			has_building = {b}
-			"num_potential_resources(bt:{b})" <= {{ value = b:{b}.level multiply = 1.1 }}
-		}}
-		AND = {{	# FP 21.7: a mine type new to the state, where its region's prospectivity is 1 or more
-			"num_potential_resources(bt:{b})" = 0
-			state_region = {{
-				has_variable = cwp_mine_prospect_{g}
-				var:cwp_mine_prospect_{g} >= 1
-			}}
-		}}
+		cwp_mine_survey_possible_extend_{g} = yes
+		cwp_mine_survey_possible_new_{g} = yes
 	}}
 }}
 
@@ -306,12 +331,13 @@ cwp_mine_ai_wants_survey_{g} = {{	# state scope: FP 21.5 / 21.7 AI rule
 """
 
 def sgui(g, b, name):
-    return f"""
-cwp_mine_survey_{g}_sgui = {{
+    # one scripted GUI per list section (extend a worked deposit / look for a new one); same cost check and effect
+    return ''.join(f"""
+cwp_mine_survey_{kind}_{g}_sgui = {{
 	scope = state
 	is_shown = {{
 		owner ?= {{ has_journal_entry = je_cwp_geological_surveys }}	# guards a state lost since the weekly list refresh
-		cwp_mine_survey_possible_{g} = yes
+		cwp_mine_survey_possible_{kind}_{g} = yes
 	}}
 	is_valid = {{
 		owner ?= {{ has_journal_entry = je_cwp_geological_surveys }}
@@ -319,7 +345,7 @@ cwp_mine_survey_{g}_sgui = {{
 	}}
 	effect = {{ cwp_mine_start_survey_{g} = yes }}
 }}
-"""
+""" for kind in ('extend', 'new'))
 
 GOODS = {g: good for g, b, good, n in GROUPS}
 
@@ -357,74 +383,321 @@ def _pct(x):
 
 _S0, _SE, _SS = _param('share_base'), _param('share_effort'), _param('share_survey')
 _EFFORT_MAX = 2   # cwp_mine_effort_*: max = 2, factor = 1 + 2 x effort
-EXPLAIN = ('Every year, each fully built deposit may be extended. The chance is '
-    f'#v {_num(_param("base_chance"))}%#! × technology × price × exploration × maturity:\\n'
-    f'#indent_newline:3 • Technology: #v ×1#!, and #v +{_num(_param("tech_step"))}#! for each of four mining technologies and satellite communication#!\\n'
-    '#indent_newline:3 • Price: #v ×0.25#! when the mineral sells at half its base price or less, up to #v ×2#! at half again above it#!\\n'
-    f'#indent_newline:3 • Exploration: #v ×1#! to #v ×{_num(1 + 2 * _EFFORT_MAX)}#!, raised by the mine\'s exploration method and by a running survey#!\\n'
-    f'#indent_newline:3 • Maturity: #v ×1#! until a deposit has grown to {_num(_param("maturity_full"))} times its size when first fully built, '
-    f'falling to #v ×{_num(_param("maturity_floor"))}#! at {_num(_param("maturity_floor_at"))} times#!\\n'
-    f'A yearly find adds on average #v {_pct(_S0)}%#! to #v {_pct(_S0 + _SE)}%#! of the deposit, depending on the exploration method; '
-    f'a find during a survey adds about #v {_pct(_S0 + _SE + _SS)}%#! (at least #v 2#! levels either way). '
-    f'Where a mineral is not mined at all, a survey looks for a first deposit instead: #v {_num(_param("new_type_chance"))}%#! × the promise of the region\'s geology × technology, '
-    'opening #v 3#! to #v 10#! levels. Hover a button for that state\'s numbers.')
+CHANCE_HIGH, CHANCE_LOW = 25, 5   # tooltip colours: green from 25%, red under 5% (user 2026-12-01)
+COUNTRY = "JournalEntry.GetCountry.MakeScope"
+
+# "How discoveries work": a factor table built from GUI rows (user 2026-12-01). Every number comes from PARAMS.
+# (key, name, range, what moves it)
+RULE_ROWS = [
+    ('tech', 'Technology', f'×1 to ×{_num(1 + 5 * _param("tech_step"))}',
+     f'#v +{_num(_param("tech_step"))}#! for each of four mining technologies and satellite communication. '
+     f'Ours: #v ×[{COUNTRY}.ScriptValue(\'cwp_mine_country_tech_factor\')|2]#!'),
+    ('price', 'Price', '×0.25 to ×2',
+     'The mineral\'s market price against its base price: #v ×2#! from 50% above, #v ×1.5#! from 25% above, '
+     '#v ×0.5#! from 25% below, #v ×0.25#! from 50% below'),
+    ('explo', 'Exploration', f'×1 to ×{_num(1 + 2 * _EFFORT_MAX)}',
+     'The mine\'s exploration method: Exploration Programme #v ×2#!, Intensive Exploration #v ×3#!. '
+     'A running survey adds #v +2#!'),
+    ('mature', 'Maturity', f'×1 to ×{_num(_param("maturity_floor"))}',
+     f'#v ×1#! until the deposit has grown to {_num(_param("maturity_full"))} times its size when it was first fully built, '
+     f'then falling to #v ×{_num(_param("maturity_floor"))}#! at {_num(_param("maturity_floor_at"))} times'),
+]
+SIZE_ROWS = [
+    ('yearly', 'Yearly find', f'{_pct(_S0)}% to {_pct(_S0 + _SE)}%',
+     f'of the deposit: no exploration {_pct(_S0)}%, Exploration Programme {_pct(_S0 + _SE / 2)}%, '
+     f'Intensive Exploration {_pct(_S0 + _SE)}%'),
+    ('survey', 'Survey find', f'{_pct(_S0 + _SE + _SS)}%', 'of the deposit'),
+    ('either', 'Either', f'2 to {MAX_FIND} levels', 'The amount found varies by half either way'),
+]
+NEW_ROWS = [
+    ('chance', 'Chance', f'{_num(_param("new_type_chance"))}% × geology × technology',
+     'Geology is the promise of the region: #v 2#! at the start'),
+    ('find', 'A find', '3 to 10 levels', 'A new deposit, which then grows like any other'),
+    ('miss', 'No find', 'geology −1', 'At #v 0#!, the mineral leaves the region\'s list'),
+]
 
 JE_LOC = [
     '',
     ' je_cwp_geological_surveys: "Geological Surveys"',
     # country voice, situation and stakes; durations and costs are on the buttons (je-gui-purposes 3, review finding 9)
     ' je_cwp_geological_surveys_reason: "Our known mineral reserves are not fixed. Where a deposit is already fully worked, our geological service may find its extensions; where the geology of a region looks promising, it may find ores that have never been mined there. Prospecting is costly and slow, and it pays best when prices are high."',
-    # the rules in plain words, above the state list (user 2026-12-01: tooltips carry the numbers, one paragraph explains them)
-    ' cwp_mine_survey_explain: "' + EXPLAIN + '"',
     ' cwp_mine_survey_rules_header: "How discoveries work"',
-    ' cwp_mine_survey_list_header: "States where a survey is possible"',
+    f' cwp_mine_rules_formula: "#bold Chance each year#! = #v {_num(_param("base_chance"))}%#! × Technology × Price × Exploration × Maturity"',
+    ' cwp_mine_rules_formula_note: "Every fully built deposit is searched once a year. A survey adds one more search at the end of its year, with its exploration bonus."',
+    ' cwp_mine_rules_size_header: "#bold Size of a find#!"',
+    ' cwp_mine_rules_new_header: "#bold A mineral new to the state#!"',
+    ' cwp_mine_survey_running_header: "Surveys under way (#v [GetDataModelSize(' + COUNTRY + '.GetList(\'cwp_mine_survey_states_running\'))]#!)"',
+    ' cwp_mine_survey_extend_header: "Extend a worked deposit (#v [GetDataModelSize(' + COUNTRY + '.GetList(\'cwp_mine_survey_states_extend\'))]#!)"',
+    ' cwp_mine_survey_new_header: "Look for a new deposit (#v [GetDataModelSize(' + COUNTRY + '.GetList(\'cwp_mine_survey_states_new\'))]#!)"',
     ' cwp_mine_survey_money_tt: "Our reserves cover the cost of the survey"',
     ' cwp_mine_survey_no_money_line: "\\n#N Our reserves do not cover the cost.#!"',
+    ' cwp_mine_survey_timing: "The survey takes a year. No other survey can start in this state for five years."',
 ]
+for _k, _name, _range, _what in RULE_ROWS + SIZE_ROWS + NEW_ROWS:
+    JE_LOC += [f' cwp_mine_rules_{_k}_name: "{_name}"', f' cwp_mine_rules_{_k}_range: "#v {_range}#!"',
+               f' cwp_mine_rules_{_k}_what: "{_what}"']
+
+def _sv(k):
+    return f"State.MakeScope.ScriptValue('{k}')"
+
+def _coloured(key, value):
+    """Inline text for a percentage script value in green, plain or red; adds its three keys to JE_LOC"""
+    v = _sv(value)
+    JE_LOC.extend([f' {key}_hi: "#P [{v}|1]%#!"', f' {key}_mid: "#v [{v}|1]%#!"', f' {key}_lo: "#N [{v}|1]%#!"'])
+    hi, lo = f"'(CFixedPoint){CHANCE_HIGH}'", f"'(CFixedPoint){CHANCE_LOW}'"
+    return (f"[AddLocalizationIf(GreaterThanOrEqualTo_CFixedPoint({v}, {hi}), '{key}_hi')]"
+            f"[AddLocalizationIf(And(LessThan_CFixedPoint({v}, {hi}), GreaterThanOrEqualTo_CFixedPoint({v}, {lo})), '{key}_mid')]"
+            f"[AddLocalizationIf(LessThan_CFixedPoint({v}, {lo}), '{key}_lo')]")
+
+def _cost_lines(kind, g):
+    return (f'\\n$TOOLTIP_DELIMITER$\\nCost: #v @money![{_sv("cwp_mine_survey_cost_" + g)}|*0]#!, paid now from our reserves\\n'
+            f'$cwp_mine_survey_timing$'
+            f"[AddLocalizationIf(Not(GetScriptedGui('cwp_mine_survey_{kind}_{g}_sgui').IsValid( GuiScope.SetRoot( State.MakeScope ).End )), 'cwp_mine_survey_no_money_line')]")
+
 for _g, _b, _good, _n in GROUPS:
-    sv = lambda k: f"[State.MakeScope.ScriptValue(\'{k}\')"
-    has = f"State.MakeScope.ScriptValue(\'cwp_mine_has_deposit_{_g}\')"
+    low, high = _sv('cwp_mine_survey_find_low_' + _g), _sv('cwp_mine_survey_find_high_' + _g)
     JE_LOC += [
         f' cwp_mine_survey_start_{_g}_tt: "Geologists and drilling crews search this state for {_n.lower()} for a year. A fully used deposit may be extended; where none is mined yet, one may be found."',
-        # header, the state-specific half (worked deposit or new one), then cost and timing
-        f' cwp_mine_survey_{_g}_button_tt: "#header Geological Survey: {_n}#!\\n$TOOLTIP_DELIMITER$\\n'
-        f'[AddLocalizationIf(GreaterThan_CFixedPoint({has}, \'(CFixedPoint)0\'), \'cwp_mine_survey_{_g}_extend_tt\')]'
-        f'[AddLocalizationIf(EqualTo_CFixedPoint({has}, \'(CFixedPoint)0\'), \'cwp_mine_survey_{_g}_new_tt\')]'
-        f'\\n$TOOLTIP_DELIMITER$\\nCost: #v @money!{sv("cwp_mine_survey_cost_" + _g)}|*]#!, paid now from our reserves\\nThe survey takes a year. No other survey can start in this state for five years.'
-        f'[AddLocalizationIf(Not(GetScriptedGui(\'cwp_mine_survey_{_g}_sgui\').IsValid( GuiScope.SetRoot( State.MakeScope ).End )), \'cwp_mine_survey_no_money_line\')]"',
-        f' cwp_mine_survey_{_g}_extend_tt: "Searches for extensions of the worked {_n.lower()} deposit.\\n'
-        f'Chance of a find: #v {sv("cwp_mine_survey_chance_" + _g)}|1]%#!\\n'
-        f'#indent_newline:3 • Base: #v {sv("cwp_mine_param_base_chance")}|0]%#!#!\\n'
-        f'#indent_newline:3 • Technology: #v ×{sv("cwp_mine_tech_factor")}|2]#!#!\\n'
-        f'#indent_newline:3 • Price: #v ×{sv("cwp_mine_price_factor_" + _g)}|2]#!#!\\n'
-        f'#indent_newline:3 • Exploration, with the survey: #v ×{sv("cwp_mine_survey_effort_factor_" + _g)}|1]#!#!\\n'
-        f'#indent_newline:3 • Maturity: #v ×{sv("cwp_mine_maturity_" + _g)}|2]#!#!\\n'
-        f'Likely find: #v {sv("cwp_mine_survey_find_" + _g)}|0]#! levels (#v {sv("cwp_mine_survey_find_low_" + _g)}|0]#! to #v {sv("cwp_mine_survey_find_high_" + _g)}|0]#!)\\n'
-        f'Without a survey: #v {sv("cwp_mine_chance_" + _g)}|1]%#! a year, once every level is built"',
-        f' cwp_mine_survey_{_g}_new_tt: "Looks for {_n.lower()} where none is mined yet.\\n'
-        f'Chance of a find: #v {sv("cwp_mine_new_type_chance_" + _g)}|1]%#!\\n'
-        f'#indent_newline:3 • Base: #v {sv("cwp_mine_param_new_type_chance")}|0]%#!#!\\n'
-        f'#indent_newline:3 • Promise of the region\'s geology: #v ×{sv("cwp_mine_prospect_value_" + _g)}|0]#! (2 at the start, 1 less after each failed survey)#!\\n'
-        f'#indent_newline:3 • Technology: #v ×{sv("cwp_mine_tech_factor")}|2]#!#!\\n'
-        f'A find opens a deposit of #v 3#! to #v 10#! levels. If nothing is found, the region looks less promising for the next survey."',
+        f' cwp_mine_survey_{_g}_range: " (#v [{low}|0]#! to #v [{high}|0]#!)"',
     ]
+    JE_LOC.append(
+        f' cwp_mine_survey_extend_{_g}_tt: "#header Geological Survey: {_n}#!\\n'
+        f'Searches for extensions of the worked {_n.lower()} deposit.\\n$TOOLTIP_DELIMITER$\\n'
+        f'Deposit: #v [{_sv("cwp_mine_level_" + _g)}|0]#! levels built\\n'
+        f'Chance of a find: {_coloured("cwp_mine_survey_chance_" + _g + "_c", "cwp_mine_survey_chance_" + _g)}\\n'
+        f'#indent_newline:3 • Base: #v [{_sv("cwp_mine_param_base_chance")}|0]%#!#!\\n'
+        f'#indent_newline:3 • Technology: #v ×[{_sv("cwp_mine_tech_factor")}|2]#!#!\\n'
+        f'#indent_newline:3 • Price: #v ×[{_sv("cwp_mine_price_factor_" + _g)}|2]#!#!\\n'
+        f'#indent_newline:3 • Exploration, with the survey: #v ×[{_sv("cwp_mine_survey_effort_factor_" + _g)}|1]#!#!\\n'
+        f'#indent_newline:3 • Maturity: #v ×[{_sv("cwp_mine_maturity_" + _g)}|2]#!#!\\n'
+        f'Likely find: #v [{_sv("cwp_mine_survey_find_" + _g)}|0]#! levels'
+        f"[AddLocalizationIf(Not(EqualTo_CFixedPoint({low}, {high})), 'cwp_mine_survey_{_g}_range')]\\n"
+        f'Without a survey: {_coloured("cwp_mine_chance_" + _g + "_c", "cwp_mine_chance_" + _g)} a year, once every level is built'
+        + _cost_lines('extend', _g) + '"')
+    JE_LOC.append(
+        f' cwp_mine_survey_new_{_g}_tt: "#header Geological Survey: {_n}#!\\n'
+        f'Looks for {_n.lower()} where none is mined yet.\\n$TOOLTIP_DELIMITER$\\n'
+        f'Chance of a find: {_coloured("cwp_mine_new_type_chance_" + _g + "_c", "cwp_mine_new_type_chance_" + _g)}\\n'
+        f'#indent_newline:3 • Base: #v [{_sv("cwp_mine_param_new_type_chance")}|0]%#!#!\\n'
+        f'#indent_newline:3 • Promise of the region\'s geology: #v ×[{_sv("cwp_mine_prospect_value_" + _g)}|0]#! (2 at the start, 1 less after each failed survey)#!\\n'
+        f'#indent_newline:3 • Technology: #v ×[{_sv("cwp_mine_tech_factor")}|2]#!#!\\n'
+        f'A find opens a deposit of #v 3#! to #v 10#! levels. If nothing is found, the region looks less promising for the next survey.'
+        + _cost_lines('new', _g) + '"')
+    JE_LOC.append(f' cwp_mine_survey_running_{_g}: "{_n}: #v [{_sv("cwp_mine_survey_months_left_" + _g)}|0]#! months left"')
+
+def _any(name, inner):
+    return (f'\n{name} = {{	# state scope\n\tOR = {{\n' +
+            ''.join(f'\t\t{inner.format(g=g)}\n' for g, *_ in GROUPS) + '\t}\n}\n')
+
+def _header(key, var, collapsed_by_default, list_name=None):
+    """vanilla's collapsible section header (ep2_japan_widgets.gui). The GetVariableSystem flag means 'open' for a section
+    that starts collapsed, and 'closed' for one that starts open."""
+    shown = f"GetVariableSystem.Exists('{var}')" if collapsed_by_default else f"Not(GetVariableSystem.Exists('{var}'))"
+    hidden = f"Not(GetVariableSystem.Exists('{var}'))" if collapsed_by_default else f"GetVariableSystem.Exists('{var}')"
+    vis = f'\n\t\tvisible = "[Not(IsDataModelEmpty({COUNTRY}.GetList(\'{list_name}\')))]"' if list_name else ''
+    return f"""
+	section_header_button = {{{vis}
+		blockoverride "layout" {{
+			size = {{ 520 38 }}
+		}}
+		blockoverride "left_text" {{
+			text = "{key}"
+		}}
+		blockoverride "onclick" {{
+			onclick = "[GetVariableSystem.Toggle('{var}')]"
+		}}
+		blockoverride "onclick_showmore" {{
+			visible = "[{hidden}]"
+		}}
+		blockoverride "onclick_showless" {{
+			visible = "[{shown}]"
+		}}
+	}}
+""", shown
+
+def _rule_row(k):
+    return f"""
+			flowcontainer = {{
+				spacing = 8
+				margin_left = 10
+				textbox = {{
+					size = {{ 100 22 }}
+					text = "cwp_mine_rules_{k}_name"
+					default_format = "#bold"
+					align = left|nobaseline
+				}}
+				textbox = {{
+					size = {{ 120 22 }}
+					text = "cwp_mine_rules_{k}_range"
+					align = left|nobaseline
+				}}
+				textbox = {{
+					text = "cwp_mine_rules_{k}_what"
+					multiline = yes
+					autoresize = yes
+					max_width = 270
+					min_width = 270
+					align = left|nobaseline
+				}}
+			}}
+"""
+
+def _rules_block(shown):
+    rows = lambda keys: ''.join(_rule_row(k) for k in keys)
+    return f"""
+	flowcontainer = {{	# "How discoveries work": a factor table (user 2026-12-01); the state numbers are in the button tooltips
+		visible = "[{shown}]"
+		direction = vertical
+		spacing = 4
+		margin_top = 4
+		margin_bottom = 8
+
+		textbox = {{
+			text = "cwp_mine_rules_formula"
+			multiline = yes
+			autoresize = yes
+			max_width = 500
+			margin_left = 10
+		}}
+		textbox = {{
+			text = "cwp_mine_rules_formula_note"
+			multiline = yes
+			autoresize = yes
+			max_width = 500
+			margin_left = 10
+			default_format = "#italic"
+		}}
+		divider_clean = {{}}
+{rows([r[0] for r in RULE_ROWS])}
+		divider_clean = {{}}
+		textbox = {{
+			text = "cwp_mine_rules_size_header"
+			autoresize = yes
+			margin_left = 10
+		}}
+{rows([r[0] for r in SIZE_ROWS])}
+		divider_clean = {{}}
+		textbox = {{
+			text = "cwp_mine_rules_new_header"
+			autoresize = yes
+			margin_left = 10
+		}}
+{rows([r[0] for r in NEW_ROWS])}
+	}}
+"""
+
+def _state_row(kind):
+    buttons = ''.join(f"""
+			button_icon_round = {{
+				size = {{ 36 36 }}
+				visible = "[GetScriptedGui('cwp_mine_survey_{kind}_{g}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )]"
+				enabled = "[GetScriptedGui('cwp_mine_survey_{kind}_{g}_sgui').IsValid( GuiScope.SetRoot( State.MakeScope ).End )]"
+				onclick = "[GetScriptedGui('cwp_mine_survey_{kind}_{g}_sgui').Execute( GuiScope.SetRoot( State.MakeScope ).End )]"
+				tooltip = "cwp_mine_survey_{kind}_{g}_tt"
+
+				blockoverride "icon" {{
+					texture = "gfx/interface/icons/goods_icons/{ICONS[g]}.dds"
+				}}
+				blockoverride "icon_size" {{
+					size = {{ 80% 80% }}
+				}}
+			}}
+""" for g, *_ in GROUPS)
+    return f"""
+	type cwp_mine_survey_{kind}_row = widget {{
+		size = {{ 500 42 }}
+		datacontext = "[Scope.GetState]"
+		visible = "[Scope.GetState.IsValid]"
+
+		flowcontainer = {{
+			parentanchor = vcenter
+			margin_left = 10
+			spacing = 6
+
+			textbox = {{
+				size = {{ 190 36 }}
+				text = "[State.GetName]"
+				align = left|nobaseline
+				elide = right
+			}}
+{buttons}		}}
+	}}
+"""
+
+def _running_row():
+    items = ''.join(f"""
+			flowcontainer = {{
+				visible = "[GreaterThan_CFixedPoint(State.MakeScope.ScriptValue('cwp_mine_survey_active_{g}'), '(CFixedPoint)0')]"
+				spacing = 6
+				icon = {{
+					size = {{ 30 30 }}
+					texture = "gfx/interface/icons/goods_icons/{ICONS[g]}.dds"
+				}}
+				textbox = {{
+					size = {{ 290 30 }}
+					text = "cwp_mine_survey_running_{g}"
+					align = left|nobaseline
+				}}
+			}}
+""" for g, *_ in GROUPS)
+    return f"""
+	type cwp_mine_survey_running_row = widget {{
+		size = {{ 500 36 }}
+		datacontext = "[Scope.GetState]"
+		visible = "[Scope.GetState.IsValid]"
+
+		flowcontainer = {{
+			parentanchor = vcenter
+			margin_left = 10
+			spacing = 6
+			ignoreinvisible = yes
+
+			textbox = {{
+				size = {{ 190 30 }}
+				text = "[State.GetName]"
+				align = left|nobaseline
+				elide = right
+			}}
+{items}		}}
+	}}
+"""
+
+def _list(list_name, row, shown, rowh):
+    return f"""
+	fixedgridbox = {{
+		visible = "[{shown}]"
+		datamodel = "[{COUNTRY}.GetList('{list_name}')]"
+		addcolumn = 500
+		addrow = {rowh}
+
+		item = {{
+			{row} = {{}}
+		}}
+	}}
+"""
 
 def extra_files(files):
-    files['common/scripted_triggers/cwp_mine_triggers.txt'] = HEAD + ''.join(triggers(g, b, n) for g, b, good, n in GROUPS) + (
-        '\ncwp_mine_any_survey_possible = {	# state scope\n\tOR = {\n' +
-        ''.join(f'\t\tcwp_mine_survey_possible_{g} = yes\n' for g, *_ in GROUPS) + '\t}\n}\n')
+    files['common/scripted_triggers/cwp_mine_triggers.txt'] = (HEAD + ''.join(triggers(g, b, n) for g, b, good, n in GROUPS) +
+        _any('cwp_mine_any_survey_possible', 'cwp_mine_survey_possible_{g} = yes') +
+        _any('cwp_mine_any_survey_extend', 'cwp_mine_survey_possible_extend_{g} = yes') +
+        _any('cwp_mine_any_survey_new', 'cwp_mine_survey_possible_new_{g} = yes') +
+        _any('cwp_mine_any_survey_running', 'has_variable = cwp_mine_survey_started_{g}'))
     files['common/scripted_guis/cwp_mine_sguis.txt'] = HEAD + ''.join(sgui(g, b, n) for g, b, good, n in GROUPS)
+    lists = [('cwp_mine_survey_states_running', 'cwp_mine_any_survey_running'),
+             ('cwp_mine_survey_states_extend', 'cwp_mine_any_survey_extend'),
+             ('cwp_mine_survey_states_new', 'cwp_mine_any_survey_new')]
+    refresh = ''.join(f"""	if = {{
+		limit = {{ has_variable_list = {name} }}
+		clear_variable_list = {name}
+	}}
+	every_scope_state = {{
+		limit = {{ {trig} = yes }}
+		owner = {{ add_to_variable_list = {{ name = {name} target = prev }} }}
+	}}
+""" for name, trig in lists)
     files['common/scripted_effects/cwp_mine_je_effects.txt'] = HEAD + """
-cwp_mine_refresh_survey_list = {	# country scope: the states the Geological Surveys journal entry lists
-	if = {
-		limit = { has_variable_list = cwp_mine_survey_states }
-		clear_variable_list = cwp_mine_survey_states
-	}
-	every_scope_state = {
-		limit = { cwp_mine_any_survey_possible = yes }
-		owner = { add_to_variable_list = { name = cwp_mine_survey_states target = prev } }
-	}
-}
+cwp_mine_refresh_survey_list = {	# country scope: the three lists of the Geological Surveys journal entry
+""" + refresh + """}
 
 cwp_mine_ai_surveys = {	# country scope, monthly for AI countries: FP 21.5 / 21.7 price rules; at most one survey a month,
 						# and only when the reserves would still hold the cost again afterwards
@@ -470,7 +743,7 @@ je_cwp_geological_surveys = {
 	on_weekly_pulse = {
 		effect = {
 			if = {
-				limit = { is_ai = no }	# only the player's widget reads the list
+				limit = { is_ai = no }	# the player's widget: weekly
 				cwp_mine_refresh_survey_list = yes
 			}
 		}
@@ -490,44 +763,13 @@ je_cwp_geological_surveys = {
 	weight = 10
 }
 """
-    buttons = ''.join(f"""
-			button_icon_round = {{
-				size = {{ 36 36 }}
-				visible = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsShown( GuiScope.SetRoot( State.MakeScope ).End )]"
-				enabled = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').IsValid( GuiScope.SetRoot( State.MakeScope ).End )]"
-				onclick = "[GetScriptedGui('cwp_mine_survey_{g}_sgui').Execute( GuiScope.SetRoot( State.MakeScope ).End )]"
-				tooltip = "cwp_mine_survey_{g}_button_tt"
-
-				blockoverride "icon" {{
-					texture = "gfx/interface/icons/goods_icons/{ICONS[g]}.dds"
-				}}
-				blockoverride "icon_size" {{
-					size = {{ 80% 80% }}
-				}}
-			}}
-""" for g, *_ in GROUPS)
+    rules_head, rules_shown = _header('cwp_mine_survey_rules_header', 'cwp_mine_survey_rules_open', True)
+    run_head, run_shown = _header('cwp_mine_survey_running_header', 'cwp_mine_survey_running_closed', False, 'cwp_mine_survey_states_running')
+    ext_head, ext_shown = _header('cwp_mine_survey_extend_header', 'cwp_mine_survey_extend_closed', False, 'cwp_mine_survey_states_extend')
+    new_head, new_shown = _header('cwp_mine_survey_new_header', 'cwp_mine_survey_new_open', True, 'cwp_mine_survey_states_new')
     files['gui/journal_entry_widgets/cwp_mine_widgets.gui'] = HEAD + """
 types cwp_mine_widget_types
-{
-	type cwp_mine_survey_state_row = widget {
-		size = { 500 42 }
-		datacontext = "[Scope.GetState]"
-		visible = "[Scope.GetState.IsValid]"
-
-		flowcontainer = {
-			parentanchor = vcenter
-			margin_left = 10
-			spacing = 6
-
-			textbox = {
-				size = { 190 36 }
-				text = "[State.GetName]"
-				align = left|nobaseline
-				elide = right
-			}
-""" + buttons + """		}
-	}
-}
+{""" + _state_row('extend') + _state_row('new') + _running_row() + """}
 
 ### WIDGETS
 
@@ -535,63 +777,9 @@ flowcontainer = {
 	name = "widget_je_cwp_geological_surveys"
 	direction = vertical
 	ignoreinvisible = yes
-
-	section_header_button = {	# the rules in plain words (user 2026-12-01), collapsed by default; numbers are in the tooltips
-		blockoverride "layout" {
-			size = { 520 38 }
-		}
-		blockoverride "left_text" {
-			text = "cwp_mine_survey_rules_header"
-		}
-		blockoverride "onclick" {
-			onclick = "[GetVariableSystem.Toggle('cwp_mine_survey_rules_toggle')]"
-		}
-		blockoverride "onclick_showmore" {
-			visible = "[Not(GetVariableSystem.Exists('cwp_mine_survey_rules_toggle'))]"
-		}
-		blockoverride "onclick_showless" {
-			visible = "[GetVariableSystem.Exists('cwp_mine_survey_rules_toggle')]"
-		}
-	}
-
-	textbox = {
-		visible = "[GetVariableSystem.Exists('cwp_mine_survey_rules_toggle')]"
-		text = "cwp_mine_survey_explain"
-		multiline = yes
-		autoresize = yes
-		max_width = 500
-		margin = { 10 6 }
-	}
-
-	section_header_button = {	# collapsible, as vanilla's daimyo list (ep2_japan_widgets.gui); starts collapsed
-		blockoverride "layout" {
-			size = { 520 38 }
-		}
-		blockoverride "left_text" {
-			text = "cwp_mine_survey_list_header"
-		}
-		blockoverride "onclick" {
-			onclick = "[GetVariableSystem.Toggle('cwp_mine_survey_list_toggle')]"
-		}
-		blockoverride "onclick_showmore" {
-			visible = "[Not(GetVariableSystem.Exists('cwp_mine_survey_list_toggle'))]"
-		}
-		blockoverride "onclick_showless" {
-			visible = "[GetVariableSystem.Exists('cwp_mine_survey_list_toggle')]"
-		}
-	}
-
-	fixedgridbox = {
-		visible = "[GetVariableSystem.Exists('cwp_mine_survey_list_toggle')]"
-		datamodel = "[JournalEntry.GetCountry.MakeScope.GetList('cwp_mine_survey_states')]"
-		addcolumn = 500
-		addrow = 42
-
-		item = {
-			cwp_mine_survey_state_row = {}
-		}
-	}
-}
+""" + rules_head + _rules_block(rules_shown) + run_head + _list('cwp_mine_survey_states_running', 'cwp_mine_survey_running_row', run_shown, 36) + \
+        ext_head + _list('cwp_mine_survey_states_extend', 'cwp_mine_survey_extend_row', ext_shown, 42) + \
+        new_head + _list('cwp_mine_survey_states_new', 'cwp_mine_survey_new_row', new_shown, 42) + """}
 """
 
 def main():
@@ -600,7 +788,7 @@ def main():
     files = {}
     files['common/script_values/cwp_mine_parameters.txt'] = HEAD + PARAMS
     tech = '\n'.join(f'\tif = {{ limit = {{ owner = {{ has_technology_researched = {t} }} }} add = cwp_mine_param_tech_step }}' for t in TECHS)
-    files['common/script_values/cwp_mine_values.txt'] = HEAD + f'\ncwp_mine_tech_factor = {{	# state scope; FP 21.3\n\tvalue = 1\n{tech}\n}}\n' + ''.join(values(g, b, good) for g, b, good, n in GROUPS)
+    files['common/script_values/cwp_mine_values.txt'] = HEAD + f'\ncwp_mine_tech_factor = {{	# state scope; FP 21.3\n\tvalue = 1\n{tech}\n}}\n' + ''.join(values(g, b, good) for g, b, good, n in GROUPS) + '\ncwp_mine_country_tech_factor = {\t# country scope: the journal entry\'s rules table\n\tvalue = 1\n' + ''.join(f'\tif = {{ limit = {{ has_technology_researched = {t} }} add = cwp_mine_param_tech_step }}\n' for t in TECHS) + '}\n'
     pro = prospectivity(mod, a.game)
     ps = '\n'.join(f'\ts:{s} = {{ ' + ' '.join(f'set_variable = {{ name = cwp_mine_prospect_{g} value = {v} }}' for g, v in sorted(d.items())) + ' }'
                    for s, d in sorted(pro.items()))
