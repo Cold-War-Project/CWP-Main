@@ -129,6 +129,13 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    ~1,130). Above the target the AI treats construction as "nice to have" and cuts it below an income/expense
    ratio of 1.08; watch FRA and JAP for that.
 
+14. Planner throughput (branch `fix/ai-planner-throughput`, stacked on the GDP cap, 2026-12-01). In the 3v3 to 1960
+    the USSR held ~1,100 sector levels but only 48 government projects, spent 2.9M a week on construction goods on
+    an 11.4M income (5.8M spending) and let ~5M a week of surplus decay above its reserve limit. The planner now
+    scales with capacity: from 300 sector levels up to 30 levels a month and 10 projects per type in progress,
+    from 800 up to 60 and 20, making 2 or 4 passes over the goods list (one pass queues at most one level per
+    good, since each state takes one project of a type).
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
