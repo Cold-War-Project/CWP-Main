@@ -1,0 +1,101 @@
+﻿# Economy rebuild, phase 1: Mining Royalties (resource nationalism), FP 23 and build spec 5.5.
+# Starting values; the AI weights and stances are a first pass for phase 10.
+
+law_mining_concessions = {
+	group = lawgroup_mining_policy
+	icon = "gfx/interface/icons/law_icons/extraction_economy.dds"
+	progressiveness = 0
+
+	disallowing_laws = {
+		law_command_economy	# FP 37.1: command economy needs a royalty regime or a state mining company
+	}
+
+	modifier = {
+		building_group_bg_mining_tax_mult = -0.25
+		building_group_bg_mining_throughput_add = 0.05
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = { has_law_or_variant = law_type:law_laissez_faire }
+			add = 500
+		}
+	}
+}
+
+law_royalty_regime = {
+	group = lawgroup_mining_policy
+	icon = "gfx/interface/icons/law_icons/interventionism.dds"
+	progressiveness = 25
+
+	modifier = {
+		building_group_bg_mining_tax_mult = 0.5
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			add = 500
+		}
+	}
+}
+
+law_state_mining_company = {
+	group = lawgroup_mining_policy
+	icon = "gfx/interface/icons/law_icons/command_economy.dds"
+	progressiveness = 50
+
+	modifier = {
+		building_group_bg_mining_throughput_add = 0.10
+		# applies to every building, not only mines (FP 23.2 accepts this; no mining-only modifier exists)
+		building_nationalization_cost_mult = -0.5
+	}
+
+	# FP 23.2: countries that own mine levels in this country resent the move
+	on_activate = {
+		every_country = {
+			limit = { NOT = { this = root } }
+			save_temporary_scope_as = cwp_mine_foreign_owner
+			if = {
+				limit = {
+					root = {
+						any_scope_building = {
+							OR = {
+								is_building_group = bg_ferroalloy_mining
+								is_building_group = bg_nonferrous_mining
+								is_building_group = bg_precious_metals_mining
+								is_building_group = bg_industrial_minerals_mining
+								is_building_group = bg_coal_mining
+								is_building_group = bg_rare_earth_elements_mining
+								is_building_group = bg_uranium_mining
+							}
+							fraction_of_levels_owned_by_country = {
+								target = scope:cwp_mine_foreign_owner
+								value > 0.1
+							}
+						}
+					}
+				}
+				change_relations = {
+					country = root
+					value = -20
+				}
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_command_economy
+					has_law_or_variant = law_type:law_cooperative_ownership
+				}
+			}
+			add = 750
+		}
+	}
+}
