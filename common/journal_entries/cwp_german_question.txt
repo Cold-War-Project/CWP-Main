@@ -16,6 +16,9 @@ je_cwp_german_question = {
 	scripted_progress_bar = cwp_gq_western_bar
 	scripted_progress_bar = cwp_gq_soviet_bar
 
+	# Stages first, so the ticked goals read as milestones above the actions
+	scripted_button = cwp_gq_stage_recovery_begun_button
+	scripted_button = cwp_gq_stage_recovery_complete_button
 	scripted_button = cwp_gq_merge_zones_button
 	scripted_button = cwp_gq_join_trizone_button
 	scripted_button = cwp_gq_marshall_aid_button
@@ -95,6 +98,11 @@ je_cwp_german_question = {
 
 	on_monthly_pulse = {
 		effect = {
+			scope:journal_entry = {
+				every_scope_je_involved = {
+					cwp_note_war_damage = yes
+				}
+			}
 			# Bizone: the American and British zones merge once both occupiers agree
 			if = {
 				limit = {
@@ -141,6 +149,26 @@ je_cwp_german_question = {
 						}
 					}
 					trigger_event = { id = cwp_german_question.3 popup = yes }
+				}
+			}
+			# Berlin: the blockade's price (cwp_gq_blockade) runs while the blockade lasts, refreshed each year
+			c:RUS ?= {
+				if = {
+					limit = {
+						has_global_variable = cwp_gq_blockade
+						NOT = { has_modifier = cwp_gq_blockade }
+					}
+					add_modifier = {
+						name = cwp_gq_blockade
+						months = 12
+					}
+				}
+				else_if = {
+					limit = {
+						NOT = { has_global_variable = cwp_gq_blockade }
+						has_modifier = cwp_gq_blockade
+					}
+					remove_modifier = cwp_gq_blockade
 				}
 			}
 			# Berlin: each month the airlift holds, the blockade costs Moscow more prestige
