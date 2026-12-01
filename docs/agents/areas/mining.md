@@ -37,8 +37,8 @@ re-diff them after every game update.
 ## Plan
 
 Tools: the source branch's generators at `d90ffe618` (`docs/economy-rebuild/tools/*.py`, gdp-calibration
-`model.py` and `pdx.py`), run from the scratchpad (CLAUDE.md rule 8), not stored in the mod. Pristine
-commit: `b465e24ed` (CWP2 before the port).
+`model.py` and `pdx.py`), first run from the scratchpad; since 2026-12-01 kept in `tools/mining/` (see
+"Rerunning the generators"). Pristine commit: `b465e24ed` (CWP2 before the port).
 
 1. **Net diff.** Apply `git diff 16f95f818 d90ffe618` with 3-way merge, excluding `docs/`, the modding guide,
    `common/history/buildings` and `map_data/state_regions`. Check: applies, `check_mod.py` clean on the touched files.
@@ -68,32 +68,41 @@ commit: `b465e24ed` (CWP2 before the port).
 | 6 Extras | `popneed_luxury_items` entry (weight 1, max share 0.15); `cwp_mine_ai_gold_output` in `common/scripted_effects/cwp_mine_ai_effects.txt`, yearly per state from `common/on_actions/cwp_mine_ai_on_actions.txt`: AI owners switch to market at `market_goods_pricier >= 0.2`, back to bullion at `<= 0` |
 | 7 Checks | `check_mod.py` on 119 touched files: 0 findings. `check_doc_facts.py`: current. `economy.md` goods list and `gui-gfx.md` `gui/` line corrected |
 | 8 Review | Independent review (2026-12-01): no live reference to a removed key; history levels per state and group equal to the pristine commit; every PM, PMG, technology, law and texture resolves; no PM combination gives negative employment. Fixed from it: the three GUI overwrites rebuilt from **1.15.3** (Steam updated the Windows game on 2026-12-01; the 1.15.2 copies dropped 1.15.3's construction-amount right-click menu, bulk actions and always-privatized marker), `law_events.txt` header to 1.15.3 (content already matched); AI weights so a state-led economy leaves Mining Concessions (concessions block command economy: Royalty Regime +200 under interventionism or cooperative ownership, State Mining Company +500 under council republic or single-party state); duplicate `building_nonferrous_mine` line removed from six mine city types; stale `iron` examples in `economy.md` and `chinese-civil-war.md`. Left as is: `precious_metals` keeps `category = industrial` although pops now buy it as jewellery |
+| 9 First launch (user, 2026-12-01, Windows 1.15.3) | error.log: no line from the mining work (the `dynamite` lines come from vanilla mountain state traits the port does not touch). Confirmed: the building panel wraps six groups into 4 + 2; the Buildings list strips; the survey journal entry lists states, the buttons charge the treasury; bullion mode outputs gold only |
+| 10 Survey feedback | (a) **Bug:** at game start the list held only full deposits. The journal entry activates and builds its list before `on_game_started` sets prospectivity, and the weekly refresh skipped AI countries (an observed country is AI); the list filled in only when a survey started. Fixed: `on_game_started` refreshes every country's list after prospectivity, and AI countries refresh monthly. (b) Button tooltips rewritten in vanilla style (header, dividers, indented breakdown): for a worked deposit, the survey's chance of a find with each factor, the likely find (levels, with the 0.5-1.5 range) and the yearly chance without a survey; for a new mineral, the chance from base, the region's prospectivity and technology, and the 3-10 level find. (c) A paragraph above the list explains the rules (user chose tooltips plus one paragraph over a per-mineral table). New preview values in `cwp_mine_values.txt` mirror the survey's end-of-year roll |
 
 ### Untested in game on this branch
 
 Everything the source branch confirmed (launch clean, building panel wrap, Buildings list strips, survey journal
-entry, the Output switch both ways) holds for its own tree; on this branch nothing has been launched yet.
+entry, the Output switch both ways) holds for its own tree; the first launch on this branch (row 9) confirmed the same.
 Specific risks:
 - `activate_production_method` in state scope from a pulse (the AI gold rule): only vanilla history uses it.
   The engine's own AI may also switch the Output method back on profitability between yearly runs.
 - The luxury-need entry changes demand on every high-wealth pop; precious metals had no pop buyer before.
 - Mine output sizes rest on a static 1946 model, not an observer run.
+- The rewritten survey tooltips and the explanation paragraph (row 10): text layout and numbers need a screenshot.
 
 ### Rerunning the generators
 
-The tools are not stored in the mod (CLAUDE.md rule 8). Take them from the source branch:
-`git show d90ffe618:docs/economy-rebuild/tools/<name>.py` for `gen_mines.py`, `conv_mines.py`, `chain.py`,
-`gen_mine_growth.py`, `conv_refs_report.py`, `gen_browser_panel.py` (and `conv_inputs.py`, `set_inputs.py`,
-`conv_refs.py`, `conv_state_traits.py`, `add_mining_policy.py` for the one-off conversions), plus
-`docs/economy-rebuild/gdp-calibration/model.py` and `pdx.py`. Commands used here (pristine `b465e24ed`):
+The generators live in `tools/mining/` (like `tools/start_history`: in git, out of Workshop packages). The mine
+files now differ from what the source branch's copies would generate (paths, the survey tooltips), so edit
+these copies, not the source branch's: `gen_mines.py`, `gen_mine_growth.py`, `gen_browser_panel.py`,
+`conv_state_traits.py`, `chain.py` with `conv_mines.py`, `conv_refs_report.py`, and `model.py` with `pdx.py`.
+The one-off conversions (`conv_inputs.py`, `set_inputs.py`, `conv_refs.py`, `add_mining_policy.py`) stay on the
+source branch (`git show d90ffe618:docs/economy-rebuild/tools/<name>.py`). From the mod root
+(pristine `b465e24ed`):
 
 ```
-MODEL_OUT=model_pristine.json python model.py <mod>          # 1946 model of the pristine history
-python chain.py --mod <mod> --pristine b465e24ed             # history and state regions
-python gen_mines.py --mod <mod> --pristine b465e24ed --model model_pristine.json
-python gen_mine_growth.py --mod <mod> --game <vanilla game folder>
-python conv_refs_report.py --mod <mod> --game <vanilla game folder> --set mining_goods --set mine_buildings --set mine_pms
+MODEL_OUT=<scratch>/model_pristine.json python tools/mining/model.py .   # 1946 model of the pristine history
+python tools/mining/chain.py --mod . --pristine b465e24ed                 # history and state regions
+python tools/mining/gen_mines.py --mod . --pristine b465e24ed --model <scratch>/model_pristine.json
+python tools/mining/gen_mine_growth.py --mod . --game <vanilla game folder>
+python tools/mining/gen_browser_panel.py --mod . --game <vanilla game folder>   # GUI overwrites, after a game update
+python tools/mining/conv_refs_report.py --mod . --game <vanilla game folder> --set mining_goods --set mine_buildings --set mine_pms
 ```
+
+`model.py` reads `common/history/buildings` of the folder it is given: for the pristine model run it on a
+checkout of `b465e24ed` (or set `HISTORY_DIR`). `gen_mine_growth.py` writes LF files; git normalises them.
 
 `tools/start_history` (the 1946 history transformer, `start-situation.md`) still names the old mines and goods
 in its slice inputs (`specs/*.tsv`, `overrides*.tsv`, `s13.tsv`, `geo.tsv`, `africa.py`, `east_europe.py`;

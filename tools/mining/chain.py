@@ -1,0 +1,53 @@
+"""Mining history chain (docs/agents/areas/mining.md; from the economy rebuild branch).
+
+common/history/buildings and map_data/state_regions are generated: this driver exports both folders from a
+pristine commit, applies every step in order, prints each step's totals, and writes the result into the mod.
+Hand edits to those folders are lost at the next run: make them a step, or commit them to the pristine source.
+
+Usage: python chain.py --mod <mod root> --pristine <commit> [--until <step>] [--dry]
+The pristine commit is recorded in PROGRESS.md ("History chain"). Steps are listed in STEPS, in order.
+"""
+import argparse, io, os, shutil, subprocess, sys, tarfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+FOLDERS = ['common/history/buildings', 'map_data/state_regions']
+
+import conv_mines
+STEPS = [
+    ('mines', conv_mines.run),   # phase 1: old mines to the four mine groups; process PMs remapped
+]
+
+def export(mod, commit, dest):
+    if os.path.exists(dest): shutil.rmtree(dest)
+    os.makedirs(dest)
+    data = subprocess.run(['git', '-C', mod, 'archive', '--format=tar', commit] + FOLDERS, capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        tf.extractall(dest)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--mod', required=True); ap.add_argument('--pristine', required=True)
+    ap.add_argument('--until'); ap.add_argument('--dry', action='store_true')
+    a = ap.parse_args()
+    work = os.path.join(HERE, 'out', 'work')
+    export(a.mod, a.pristine, work)
+    print(f'pristine {a.pristine} exported to {work}')
+    for name, fn in STEPS:
+        print(f'== step {name}')
+        fn(work, a.mod)
+        if name == a.until: break
+    for folder in FOLDERS:
+        src = os.path.join(work, folder)
+        for f in sorted(os.listdir(src)):
+            s, d = os.path.join(src, f), os.path.join(a.mod, folder, f)
+            new = open(s, 'rb').read().replace(b'\r\n', b'\n')
+            # keep the working copy's line endings (git normalises them; a checkout on Windows has CRLF)
+            if os.path.exists(d) and b'\r\n' in open(d, 'rb').read(8192):
+                new = new.replace(b'\n', b'\r\n')
+            if not os.path.exists(d) or open(d, 'rb').read() != new:
+                print(f'{"(dry) would write" if a.dry else "write"} {folder}/{f}')
+                if not a.dry: open(d, 'wb').write(new)
+
+if __name__ == '__main__':
+    main()
