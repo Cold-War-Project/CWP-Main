@@ -3,19 +3,31 @@
 # A newly proclaimed or newly democratic state (for example the Federal Republic at the Basic Law) inherits the
 # government of whatever ran it before, often one interest group with a quarter of the clout, which shows as an
 # illegitimate government until the AI reforms it or an election is held. Call this right after the laws that
-# create the new state are activated: the engine forms a government from these interest groups that reaches at
-# least the given legitimacy, adding as many as it needs. It picks by clout and ideology, not by script, so no
-# outcome is forced.
+# create the new state are activated. It adds the strongest non-marginal interest group outside the government,
+# one at a time, until the government reaches 50 legitimacy (at most four additions). It picks by clout, not by
+# script, so no outcome is forced. Bureaucrats are left out, as in a newly founded state they hold no party base.
 cwp_effect_form_provisional_government = {
-	try_form_government_with = {
-		value = 50
-		interest_group_type = ig_trade_unions
-		interest_group_type = ig_intelligentsia
-		interest_group_type = ig_petty_bourgeoisie
-		interest_group_type = ig_devout
-		interest_group_type = ig_industrialists
-		interest_group_type = ig_rural_folk
-		interest_group_type = ig_landowners
-		interest_group_type = ig_armed_forces
+	set_local_variable = { name = cwp_pg_added value = 0 }
+	while = {
+		limit = {
+			legitimacy < 50
+			local_var:cwp_pg_added < 4
+			any_interest_group = {
+				is_in_government = no
+				is_marginal = no
+				NOT = { is_interest_group_type = ig_bureaucrats }
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				is_in_government = no
+				is_marginal = no
+				NOT = { is_interest_group_type = ig_bureaucrats }
+			}
+			order_by = ig_clout
+			position = 0
+			add_ruling_interest_group = yes
+		}
+		change_local_variable = { name = cwp_pg_added add = 1 }
 	}
 }
