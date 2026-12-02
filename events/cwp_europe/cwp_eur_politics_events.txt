@@ -1,13 +1,14 @@
 ﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
 # Fired by the journal entries in common/journal_entries/cwp_eur_politics.txt and the effects in
 # common/scripted_effects/cwp_eur_politics_effects.txt.
-namespace = cwp_eur_ita
-namespace = cwp_eur_fra
+namespace = cwp_eur_cwe
+namespace = cwp_eur_gi
 
-############ Italy ############
+############ The Cold War election ############
 
-# The Socialists split (Palazzo Barberini, January 1947). Fired by je_cwp_eur_italy's pulse.
-cwp_eur_ita.1 = {
+# The socialists split: the reformists break with the Communists. Fired by je_cwp_eur_cold_war_election's
+# pulse once the Intelligentsia (social democrats) and the Trade Unions (Communists) are led apart.
+cwp_eur_cwe.1 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -16,14 +17,14 @@ cwp_eur_ita.1 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 
-	title = cwp_eur_ita.1.t
-	desc = cwp_eur_ita.1.d
-	flavor = cwp_eur_ita.1.f
+	title = cwp_eur_cwe.1.t
+	desc = cwp_eur_cwe.1.d
+	flavor = cwp_eur_cwe.1.f
 
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_eur_italy
+		has_journal_entry = je_cwp_eur_cold_war_election
 	}
 
 	immediate = {
@@ -33,7 +34,7 @@ cwp_eur_ita.1 = {
 	}
 
 	option = {
-		name = cwp_eur_ita.1.a
+		name = cwp_eur_cwe.1.a
 		default_option = yes
 		ig:ig_intelligentsia ?= {
 			add_modifier = {
@@ -41,9 +42,11 @@ cwp_eur_ita.1 = {
 				years = 2
 			}
 		}
-		add_modifier = {
-			name = cwp_eur_ita_socialist_split
-			years = 5
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_eur_cwe_socialist_split
+				years = 5
+			}
 		}
 		ai_chance = {
 			base = 60
@@ -51,8 +54,9 @@ cwp_eur_ita.1 = {
 	}
 
 	option = {
-		name = cwp_eur_ita.1.b
-		ig:ig_devout ?= {
+		name = cwp_eur_cwe.1.b
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_centre_ig }
 			add_modifier = {
 				name = cwp_choice_grievance
 				years = 2
@@ -64,8 +68,9 @@ cwp_eur_ita.1 = {
 	}
 }
 
-# The election campaign begins. Fired once by cwp_eur_ita_track_elections.
-cwp_eur_ita.2 = {
+# The election campaign begins: whom does the government court? Fired once by cwp_eur_cwe_track_elections.
+# The two momentum options are symmetric.
+cwp_eur_cwe.2 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -74,89 +79,125 @@ cwp_eur_ita.2 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
 
-	title = cwp_eur_ita.2.t
-	desc = cwp_eur_ita.2.d
-	flavor = cwp_eur_ita.2.f
+	title = cwp_eur_cwe.2.t
+	desc = cwp_eur_cwe.2.d
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_cwe.2.f_ITA
+				trigger = { c:ITA ?= root }
+			}
+			desc = cwp_eur_cwe.2.f
+		}
+	}
 
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_eur_italy
+		has_journal_entry = je_cwp_eur_cold_war_election
 	}
 
+	# Court the Church and the centre
 	option = {
-		name = cwp_eur_ita.2.a
-		trigger = {
-			custom_tooltip = {
-				text = cwp_eur_ita_oeec_member_tt
-				cwp_io_is_member = { ORG = oeec }
-			}
-		}
-		if = {
-			limit = { exists = py:religious_party }
-			py:religious_party = { add_momentum = momentum_large }
-		}
-		else = {
-			add_modifier = {
-				name = cwp_eur_ita_committees
-				months = 12
-			}
-		}
-		ig:ig_trade_unions ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
-			}
-		}
-		ai_chance = {
-			base = 60
-		}
-	}
-
-	option = {
-		name = cwp_eur_ita.2.b
-		default_option = yes
+		name = cwp_eur_cwe.2.a
 		if = {
 			limit = { exists = py:religious_party }
 			py:religious_party = { add_momentum = momentum_medium }
 		}
+		else_if = {
+			limit = { exists = py:conservative_party }
+			py:conservative_party = { add_momentum = momentum_medium }
+		}
 		else = {
-			add_modifier = {
-				name = cwp_eur_ita_committees
-				months = 6
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_centre_ig }
+				add_modifier = {
+					name = cwp_eur_cwe_mobilized
+					months = 6
+				}
 			}
 		}
-		ig:ig_devout ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 2
-			}
-		}
-		ig:ig_intelligentsia ?= {
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_left_ig }
 			add_modifier = {
 				name = cwp_choice_grievance
 				years = 2
 			}
 		}
 		ai_chance = {
-			base = 30
+			base = 40
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_centre_ig
+						is_in_government = yes
+						is_strongest_ig_in_government = yes
+					}
+				}
+				add = 30
+			}
 		}
 	}
 
+	# Court the left
 	option = {
-		name = cwp_eur_ita.2.c
+		name = cwp_eur_cwe.2.b
+		if = {
+			limit = { exists = py:communist_party }
+			py:communist_party = { add_momentum = momentum_medium }
+		}
+		else_if = {
+			limit = { exists = py:social_democrat_party }
+			py:social_democrat_party = { add_momentum = momentum_medium }
+		}
+		else = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_left_ig }
+				add_modifier = {
+					name = cwp_eur_cwe_mobilized
+					months = 6
+				}
+			}
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_centre_ig }
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_left_ig
+						is_in_government = yes
+						is_strongest_ig_in_government = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	# Campaign for national unity
+	option = {
+		name = cwp_eur_cwe.2.c
+		default_option = yes
 		add_modifier = {
 			name = cwp_choice_rally_effect
 			years = 2
 		}
 		ai_chance = {
-			base = 10
+			base = 20
 		}
 	}
 }
 
-# The West leader and the Italian election. Fired once by cwp_eur_ita_track_elections to the West's leader.
-cwp_eur_ita.3 = {
+# The West's leader and a foreign election. Fired by cwp_eur_cwe_track_elections; the target country is
+# the one that flagged itself cwp_eur_cwe_west_target (one event per target).
+cwp_eur_cwe.3 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -165,47 +206,54 @@ cwp_eur_ita.3 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
 
-	title = cwp_eur_ita.3.t
-	desc = cwp_eur_ita.3.d
-	flavor = cwp_eur_ita.3.f
+	title = cwp_eur_cwe.3.t
+	desc = cwp_eur_cwe.3.d
+	flavor = cwp_eur_cwe.3.f
 
 	duration = 3
 
 	trigger = {
-		c:ITA ?= {
-			has_journal_entry = je_cwp_eur_italy
-			in_election_campaign = yes
-			OR = {
-				cwp_cw_in_west = yes
-				cwp_io_is_member = { ORG = oeec }
-			}
+		any_country = {
+			has_variable = cwp_eur_cwe_west_target
+			has_journal_entry = je_cwp_eur_cold_war_election
 		}
 	}
 
 	immediate = {
-		c:ITA ?= { save_scope_as = cwp_eur_italy }
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_west_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_west_target
+		}
 	}
 
 	option = {
-		name = cwp_eur_ita.3.a
+		name = cwp_eur_cwe.3.a
 		default_option = yes
 		hidden_effect = {
 			add_modifier = {
-				name = cwp_eur_ita_funding_cost
+				name = cwp_eur_cwe_funding_cost
 				months = 6
 				multiplier = cwp_cost_s
 			}
 		}
 		custom_tooltip = cwp_cost_s_6m_tt
-		scope:cwp_eur_italy = {
+		scope:cwp_eur_cwe_country = {
 			if = {
 				limit = { exists = py:religious_party }
 				py:religious_party = { add_momentum = momentum_medium }
 			}
+			else_if = {
+				limit = { exists = py:conservative_party }
+				py:conservative_party = { add_momentum = momentum_medium }
+			}
 			else = {
-				add_modifier = {
-					name = cwp_eur_ita_committees
-					months = 6
+				random_interest_group = {
+					limit = { has_variable = cwp_eur_cwe_centre_ig }
+					add_modifier = {
+						name = cwp_eur_cwe_mobilized
+						months = 6
+					}
 				}
 			}
 		}
@@ -215,15 +263,18 @@ cwp_eur_ita.3 = {
 	}
 
 	option = {
-		name = cwp_eur_ita.3.b
+		name = cwp_eur_cwe.3.b
 		add_modifier = {
-			name = cwp_eur_ita_aid_warning
+			name = cwp_eur_cwe_pressure
 			months = 6
 		}
-		scope:cwp_eur_italy = {
-			if = {
-				limit = { exists = py:communist_party }
-				py:communist_party = { add_momentum = momentum_medium_decrease }
+		scope:cwp_eur_cwe_country = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_left_ig }
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 2
+				}
 			}
 			change_relations = { country = root value = -10 }
 		}
@@ -233,16 +284,17 @@ cwp_eur_ita.3 = {
 	}
 
 	option = {
-		name = cwp_eur_ita.3.c
-		custom_tooltip = cwp_eur_ita.3.c.tt
+		name = cwp_eur_cwe.3.c
+		custom_tooltip = cwp_eur_cwe.3.c.tt
 		ai_chance = {
 			base = 20
 		}
 	}
 }
 
-# A Popular Front government in Rome. Fired to the West's leader by je_cwp_eur_italy's Popular Front outcome.
-cwp_eur_ita.4 = {
+# A Popular Front government. Fired to the West's leader by je_cwp_eur_cold_war_election's Popular Front
+# outcome; the target country flagged itself cwp_eur_cwe_front_target.
+cwp_eur_cwe.4 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -251,35 +303,41 @@ cwp_eur_ita.4 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
 
-	title = cwp_eur_ita.4.t
-	desc = cwp_eur_ita.4.d
-	flavor = cwp_eur_ita.4.f
+	title = cwp_eur_cwe.4.t
+	desc = cwp_eur_cwe.4.d
+	flavor = cwp_eur_cwe.4.f
 
 	duration = 3
 
 	trigger = {
-		has_global_variable = cwp_eur_ita_popular_front
-		exists = c:ITA
+		any_country = {
+			has_variable = cwp_eur_cwe_front_target
+			has_variable = cwp_eur_popular_front
+		}
 	}
 
 	immediate = {
-		c:ITA ?= { save_scope_as = cwp_eur_italy }
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_front_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_front_target
+		}
 	}
 
 	option = {
-		name = cwp_eur_ita.4.a
-		scope:cwp_eur_italy = {
+		name = cwp_eur_cwe.4.a
+		scope:cwp_eur_cwe_country = {
 			set_variable = cwp_eur_erp_suspended
 			change_relations = { country = root value = -30 }
 		}
-		custom_tooltip = cwp_eur_ita.4.a.tt
+		custom_tooltip = cwp_eur_cwe.4.a.tt
 		ai_chance = {
 			base = 70
 		}
 	}
 
 	option = {
-		name = cwp_eur_ita.4.b
+		name = cwp_eur_cwe.4.b
 		default_option = yes
 		add_modifier = {
 			name = cwp_eur_west_setback
@@ -291,10 +349,103 @@ cwp_eur_ita.4 = {
 	}
 }
 
-############ France ############
+# The East's leader and a foreign election: the mirror of cwp_eur_cwe.3. Fired by
+# cwp_eur_cwe_track_elections; the target flagged itself cwp_eur_cwe_east_target.
+cwp_eur_cwe.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "votp_conspiring"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
 
-# Ministerial crisis: the government loses a confidence vote. Fired by je_cwp_eur_fourth_republic's pulse.
-cwp_eur_fra.1 = {
+	title = cwp_eur_cwe.5.t
+	desc = cwp_eur_cwe.5.d
+	flavor = cwp_eur_cwe.5.f
+
+	duration = 3
+
+	trigger = {
+		any_country = {
+			has_variable = cwp_eur_cwe_east_target
+			has_journal_entry = je_cwp_eur_cold_war_election
+		}
+	}
+
+	immediate = {
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_east_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_east_target
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_cwe_funding_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		scope:cwp_eur_cwe_country = {
+			if = {
+				limit = { exists = py:communist_party }
+				py:communist_party = { add_momentum = momentum_medium }
+			}
+			else = {
+				random_interest_group = {
+					limit = { has_variable = cwp_eur_cwe_left_ig }
+					add_modifier = {
+						name = cwp_eur_cwe_mobilized
+						months = 6
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.b
+		add_modifier = {
+			name = cwp_eur_cwe_pressure
+			months = 6
+		}
+		scope:cwp_eur_cwe_country = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_centre_ig }
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 2
+				}
+			}
+			change_relations = { country = root value = -10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.c
+		custom_tooltip = cwp_eur_cwe.5.c.tt
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+############ Government instability ############
+
+# A government falls in the assembly. Fired by je_cwp_eur_government_instability's pulse.
+cwp_eur_gi.1 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -303,14 +454,14 @@ cwp_eur_fra.1 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 
-	title = cwp_eur_fra.1.t
-	desc = cwp_eur_fra.1.d
-	flavor = cwp_eur_fra.1.f
+	title = cwp_eur_gi.1.t
+	desc = cwp_eur_gi.1.d
+	flavor = cwp_eur_gi.1.f
 
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_eur_fourth_republic
+		has_journal_entry = je_cwp_eur_government_instability
 	}
 
 	immediate = {
@@ -330,10 +481,10 @@ cwp_eur_fra.1 = {
 	}
 
 	option = {
-		name = cwp_eur_fra.1.a
+		name = cwp_eur_gi.1.a
 		default_option = yes
 		add_modifier = {
-			name = cwp_eur_fra_third_force
+			name = cwp_eur_gi_centre_cabinet
 			months = 12
 		}
 		ai_chance = {
@@ -342,12 +493,12 @@ cwp_eur_fra.1 = {
 	}
 
 	option = {
-		name = cwp_eur_fra.1.b
+		name = cwp_eur_gi.1.b
 		trigger = {
 			in_election_campaign = no
 		}
 		add_modifier = {
-			name = cwp_eur_fra_dissolution
+			name = cwp_eur_gi_dissolution
 			months = 6
 		}
 		call_election = {
@@ -359,7 +510,7 @@ cwp_eur_fra.1 = {
 	}
 
 	option = {
-		name = cwp_eur_fra.1.c
+		name = cwp_eur_gi.1.c
 		trigger = {
 			exists = scope:cwp_eur_strong_state_ig
 		}
@@ -375,7 +526,7 @@ cwp_eur_fra.1 = {
 				years = 2
 			}
 		}
-		custom_tooltip = cwp_eur_fra.1.c.tt
+		custom_tooltip = cwp_eur_gi.1.c.tt
 		hidden_effect = {
 			set_variable = cwp_eur_strong_executive_called
 		}
@@ -389,9 +540,9 @@ cwp_eur_fra.1 = {
 	}
 }
 
-# Full powers: the Assembly is asked to invest a strong man and let him write a constitution.
-# Fired by je_cwp_eur_fourth_republic's pulse (the Algerian strongman, or a regime worn out).
-cwp_eur_fra.2 = {
+# Full powers: the assembly is asked to invest a strong man and let him write a constitution.
+# Fired by je_cwp_eur_government_instability's pulse under cwp_eur_gi_regime_crisis.
+cwp_eur_gi.2 = {
 	type = country_event
 	placement = root
 	event_image = {
@@ -400,14 +551,22 @@ cwp_eur_fra.2 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_military.dds"
 
-	title = cwp_eur_fra.2.t
-	desc = cwp_eur_fra.2.d
-	flavor = cwp_eur_fra.2.f
+	title = cwp_eur_gi.2.t
+	desc = cwp_eur_gi.2.d
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_gi.2.f_FRA
+				trigger = { c:FRA ?= root }
+			}
+			desc = cwp_eur_gi.2.f
+		}
+	}
 
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_eur_fourth_republic
+		has_journal_entry = je_cwp_eur_government_instability
 	}
 
 	immediate = {
@@ -429,7 +588,7 @@ cwp_eur_fra.2 = {
 	}
 
 	option = {
-		name = cwp_eur_fra.2.a
+		name = cwp_eur_gi.2.a
 		if = {
 			limit = {
 				enacting_any_law = no
@@ -466,8 +625,8 @@ cwp_eur_fra.2 = {
 			modifier = {
 				trigger = {
 					OR = {
-						has_variable = cwp_algeria_strongman
 						any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+						ig:ig_armed_forces ?= { is_powerful = yes }
 					}
 				}
 				add = 40
@@ -476,7 +635,7 @@ cwp_eur_fra.2 = {
 	}
 
 	option = {
-		name = cwp_eur_fra.2.b
+		name = cwp_eur_gi.2.b
 		default_option = yes
 		if = {
 			limit = { exists = ig:ig_armed_forces }
@@ -496,8 +655,8 @@ cwp_eur_fra.2 = {
 			modifier = {
 				trigger = {
 					OR = {
-						has_variable = cwp_algeria_strongman
 						any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+						ig:ig_armed_forces ?= { is_powerful = yes }
 					}
 				}
 				add = -40

@@ -1,51 +1,11 @@
-﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Triggers for the Greek Civil War, the
-# Transition to Democracy, the Portuguese PREC and the Military Conspiracy (common/journal_entries/cwp_eur_south.txt).
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Triggers for the Truman decision, the
+# Transition to Democracy (a global template: see docs/agents/areas/western-europe.md, "Hook") and the
+# revolutionary process (common/journal_entries/cwp_eur_south.txt).
 
 ############################################################
-# Greek Civil War
+# Aid to Greece and Turkey
 ############################################################
 
-# Country scope: a communist movement with real support is at least agitating.
-cwp_eur_gre_communists_agitating = {
-	any_political_movement = {
-		cwp_cw_is_communist_movement = yes
-		political_movement_support >= 0.15
-		political_movement_radicalism >= define:NPolitics|RADICALISM_AGITATING_THRESHOLD
-	}
-}
-
-# Country scope: the insurgency the Greek JE is about exists (a communist revolution, or the movement agitating).
-cwp_eur_gre_insurgency = {
-	OR = {
-		cwp_cw_communist_revolution_under_way = yes
-		cwp_eur_gre_communists_agitating = yes
-	}
-}
-
-# Country scope: the government holds the decisive regions (Macedonia, Thessaly, Thrace, Attica, the Peloponnese).
-cwp_eur_gre_holds_heartland = {
-	has_state_in_state_region = STATE_MACEDONIA
-	has_state_in_state_region = STATE_THESSALIA
-	has_state_in_state_region = STATE_WESTERN_THRACE
-	has_state_in_state_region = STATE_ATTICA
-	has_state_in_state_region = STATE_PELOPONNESE
-}
-
-# Country scope: a communist neighbour on good terms with Moscow shelters the guerrillas across the border.
-# Geography, not a tag list: it closes by itself if the neighbour falls out with the Eastern camp leader.
-cwp_eur_gre_sanctuary = {
-	exists = global_var:cwp_cw_east_leader
-	global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_eur_gre_east_tmp }
-	any_neighbouring_state = {
-		owner ?= {
-			cwp_cw_is_communist_state = yes
-			OR = {
-				this = scope:cwp_eur_gre_east_tmp
-				"relations(scope:cwp_eur_gre_east_tmp)" >= relations_threshold:cordial
-			}
-		}
-	}
-}
 
 # Country scope: a Western European ally the West leader can arm (Truman Doctrine): a communist revolution, or a
 # border with the Eastern camp leader under poor relations.
@@ -92,15 +52,37 @@ cwp_eur_founder_present = {
 	any_scope_character = { has_variable = cwp_eur_regime_founder }
 }
 
-# Country scope: one of the three openings of a transition.
+# Country scope: who the transition and revolutionary-process JEs apply to: Western and Southern Europe. Another
+# thread widens it by adding its own generic condition here in a coordinated edit (no tag checks).
+cwp_eur_tr_eligible = {
+	cwp_eur_is_west_european = yes
+}
+
+# Country scope: a military regime: personal rule with the Armed Forces leading the government.
+cwp_eur_military_regime = {
+	has_law = law_type:law_autocracy
+	ig:ig_armed_forces ?= {
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+	}
+}
+
+# Country scope: one of the three openings of a transition: the founders are gone; a military regime lost a war, or
+# lost its legitimacy once its founder no longer rules; or legitimacy collapsed with no founder left.
 cwp_eur_tr_opening = {
 	OR = {
 		cwp_eur_founder_gone = yes
 		AND = {
-			has_variable = cwp_eur_junta
+			OR = {
+				has_variable = cwp_eur_junta
+				cwp_eur_military_regime = yes
+			}
 			OR = {
 				has_variable = recently_lost_war
-				legitimacy < 20
+				AND = {
+					legitimacy < 20
+					NOT = { ruler ?= { has_variable = cwp_eur_regime_founder } }
+				}
 			}
 		}
 		AND = {
@@ -142,9 +124,50 @@ cwp_eur_army_hostile = {
 	}
 }
 
+# Country scope, in cwp_eur_tr.3 (scope:cwp_eur_king saved if a monarch reigns): the officers are strong enough to
+# attempt a real coup. Clout of the army against the government's legitimacy and the standing of whoever must face
+# them down (the monarch, or else the ruler).
+cwp_eur_tr_coup_prevails = {
+	ig:ig_armed_forces ?= { ig_clout >= 0.2 }
+	legitimacy < 50
+	trigger_if = {
+		limit = { exists = scope:cwp_eur_king }
+		scope:cwp_eur_king = { popularity < 25 }
+	}
+	trigger_else = {
+		ruler ?= { popularity < 25 }
+	}
+}
+
+# Character scope: a general of the Armed Forces who could lead a coup.
+cwp_eur_putschist = {
+	has_role_of_type = general
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_ruler_of_own_country = no
+	interest_group ?= { is_interest_group_type = ig_armed_forces }
+}
+
 ############################################################
-# Portugal, PREC
+# Revolutionary process (Portugal's PREC is the model)
 ############################################################
+
+# Country scope: the army has overthrown the old regime and leads the government while its laws still stand:
+# the coup the Portuguese Africa JE produces (cwp_portugal_carnation), or any recent army takeover of a dictatorship
+# (cwp_eur_army_takeover, set monthly in cwp_eur_south_on_actions.txt when the Armed Forces come to lead the
+# government of a country with a marked regime founder).
+cwp_eur_prec_opening = {
+	OR = {
+		has_modifier = cwp_portugal_carnation
+		AND = {
+			has_variable = cwp_eur_army_takeover
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+		}
+	}
+}
 
 # Country scope: the Catholic and rural north outweighs the unions (the Hot Summer's balance of forces).
 cwp_eur_moderates_outweigh_unions = {
@@ -173,65 +196,5 @@ cwp_eur_moderates_outweigh_unions = {
 	}
 	trigger_else = {
 		always = yes
-	}
-}
-
-############################################################
-# Military Conspiracy
-############################################################
-
-# Character scope: an officer who could lead a colonels' plot.
-cwp_eur_col_plotter = {
-	has_role_of_type = general
-	is_character_alive = yes
-	is_in_exile_pool = no
-	is_ruler_of_own_country = no
-	interest_group ?= { is_interest_group_type = ig_armed_forces }
-}
-
-# Country scope: the conspirator saved by the JE is still at large and still an Armed Forces general.
-cwp_eur_conspirator_active = {
-	var:cwp_eur_conspirator ?= {
-		is_character_alive = yes
-		is_in_exile_pool = no
-		has_role_of_type = general
-		interest_group ?= { is_interest_group_type = ig_armed_forces }
-	}
-}
-
-# Country scope: a centre-left government (Greece 1965-67): Trade Unions or Intelligentsia lead it, or the ruler is
-# a social liberal or democratic socialist.
-cwp_eur_col_centre_left = {
-	OR = {
-		any_interest_group = {
-			is_in_government = yes
-			is_strongest_ig_in_government = yes
-			OR = {
-				is_interest_group_type = ig_trade_unions
-				is_interest_group_type = ig_intelligentsia
-			}
-		}
-		ruler ?= {
-			OR = {
-				has_ideology = ideology:ideology_cwp_social_liberal
-				has_ideology = ideology:ideology_cwp_democratic_socialist
-			}
-		}
-	}
-}
-
-# Country scope: the officers are powerful and resentful.
-cwp_eur_col_army_restless = {
-	ig:ig_armed_forces ?= {
-		is_powerful = yes
-		ig_approval <= -5
-	}
-}
-
-# Country scope: the anticommunist state within the state exists (a won civil war), or communism has a following.
-cwp_eur_col_anticommunist_motive = {
-	OR = {
-		has_variable = cwp_eur_parastate
-		cwp_cw_communist_movement_support = { VALUE = 0.05 }
 	}
 }

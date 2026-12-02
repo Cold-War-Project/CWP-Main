@@ -1,52 +1,48 @@
 ﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_). Design: docs/agents/areas/western-europe.md.
-# je_cwp_eur_italy: Christian Democrats against Communists; the engine's own election decides (competing checklists).
-# je_cwp_eur_fourth_republic: the cabinet carousel of the Fourth Republic, counted; the end comes through the law system.
-# The late-1960s protest wave moved to je_cwp_new_left (common/journal_entries/cwp_new_left.txt).
-# Nothing here reads the date.
+# je_cwp_eur_cold_war_election: a democracy split between a mass Communist party and an anti-Communist centre;
+#   the engine's own election decides (competing checklists), and both camp leaders can intervene.
+# je_cwp_eur_government_instability: a parliamentary republic of weak many-party cabinets; the fall of governments
+#   is counted, and the end comes through the law system (a presidential constitution can fail to pass).
+# The late-1960s protest wave is je_cwp_new_left (common/journal_entries/cwp_new_left.txt).
+# No tag and no date decides anything here.
 
-je_cwp_eur_italy = {
+je_cwp_eur_cold_war_election = {
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
 	group = je_group_internal_affairs
 
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = {
-		c:ITA ?= this
-		NOT = { has_variable = cwp_eur_ita_done }
+		NOT = { has_variable = cwp_eur_cwe_cd }
+		cwp_eur_is_west_european = yes
+		has_law = law_type:law_universal_suffrage
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_eur_ita_possible_tt
-			cwp_eur_ita_can_open = yes
+			text = cwp_eur_cwe_possible_tt
+			cwp_eur_cwe_can_open = yes
 		}
 	}
 
 	immediate = {
-		set_variable = { name = cwp_eur_ita_elections value = 0 }
-		if = {
-			limit = { in_election_campaign = yes }
-			set_variable = cwp_eur_ita_in_campaign
-			set_variable = cwp_eur_ita_campaign_preexisting
-		}
+		cwp_eur_cwe_record_start = yes
 	}
 
-	scripted_button = cwp_eur_ita_civic_committees_button
-	scripted_button = cwp_eur_ita_popular_front_button
+	scripted_button = cwp_eur_cwe_centre_campaign_button
+	scripted_button = cwp_eur_cwe_popular_front_button
 
 	on_monthly_pulse = {
 		effect = {
-			cwp_eur_ita_track_elections = yes
+			cwp_eur_cwe_track_elections = yes
+			# The socialists split once the reformists and the Communists are led apart
 			if = {
 				limit = {
-					NOT = { has_variable = cwp_eur_ita_split_done }
-					scope:journal_entry.journal_entry_age >= 180
-					ig:ig_intelligentsia ?= {
-						leader ?= { has_ideology = ideology:ideology_cwp_democratic_socialist }
-					}
+					NOT = { has_variable = cwp_eur_cwe_split_done }
+					cwp_eur_cwe_left_divided = yes
 				}
-				set_variable = cwp_eur_ita_split_done
-				trigger_event = { id = cwp_eur_ita.1 days = 1 popup = yes }
+				set_variable = cwp_eur_cwe_split_done
+				trigger_event = { id = cwp_eur_cwe.1 days = 1 popup = yes }
 			}
 		}
 	}
@@ -54,65 +50,81 @@ je_cwp_eur_italy = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_eur_italy_status_campaign
+				desc = je_cwp_eur_cold_war_election_status_campaign
 				trigger = { in_election_campaign = yes }
 			}
 			triggered_desc = {
-				desc = je_cwp_eur_italy_status_opposition
-				trigger = {
-					ig:ig_trade_unions ?= { is_in_government = no }
-				}
+				desc = je_cwp_eur_cold_war_election_status_opposition
+				trigger = { cwp_eur_ml_led_ig_in_government = no }
 			}
-			desc = je_cwp_eur_italy_status_coalition
+			desc = je_cwp_eur_cold_war_election_status_coalition
 		}
 	}
 
-	# Centrismo: the Christian Democrats govern without the Communists
+	# Centrism: the centre governs without the Communists
 	outcome = {
-		header = je_cwp_eur_italy_centrism_header
-		effect_header = je_cwp_eur_italy_centrism_effect_header
-		conclusion_desc = je_cwp_eur_italy_centrism_desc
+		header = je_cwp_eur_cold_war_election_centrism_header
+		effect_header = je_cwp_eur_cold_war_election_centrism_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_centrism_desc
 		color = "gold_positive"
 		flags = { historical }
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_ita_election_held_tt
-				var:cwp_eur_ita_elections >= 1
+				text = cwp_eur_cwe_election_held_tt
+				var:cwp_eur_cwe_elections >= 1
 			}
-			ig:ig_devout ?= { is_in_government = yes is_strongest_ig_in_government = yes }
-			ig:ig_trade_unions ?= { is_in_government = no }
+			custom_tooltip = {
+				text = cwp_eur_cwe_centre_leads_tt
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_centre_ig
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_communists_out_tt
+				cwp_eur_ml_led_ig_in_government = no
+			}
 		}
 		effect = {
 			add_modifier = {
-				name = cwp_eur_ita_centrism
+				name = cwp_eur_cwe_centrism
 				years = 10
 				is_decaying = yes
 			}
-			custom_tooltip = je_cwp_eur_italy_centrism_result_tt
+			custom_tooltip = je_cwp_eur_cold_war_election_centrism_result_tt
 			hidden_effect = {
 				set_variable = cwp_eur_left_excluded
 				set_variable = { name = cwp_eur_left_excluded_recent years = 15 }
 			}
-			cwp_eur_ita_cleanup = yes
+			cwp_eur_cwe_cleanup = yes
 		}
 	}
 
-	# The Popular Democratic Front leads the government
+	# The Communist-led left leads the government
 	outcome = {
-		header = je_cwp_eur_italy_front_header
-		effect_header = je_cwp_eur_italy_front_effect_header
-		conclusion_desc = je_cwp_eur_italy_front_desc
+		header = je_cwp_eur_cold_war_election_front_header
+		effect_header = je_cwp_eur_cold_war_election_front_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_front_desc
 		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_ita_election_held_tt
-				var:cwp_eur_ita_elections >= 1
+				text = cwp_eur_cwe_election_held_tt
+				var:cwp_eur_cwe_elections >= 1
 			}
 			custom_tooltip = {
-				text = cwp_eur_ita_ml_leads_tt
+				text = cwp_eur_cwe_ml_leads_tt
 				cwp_eur_ml_led_ig_leads_government = yes
 			}
-			ig:ig_devout ?= { is_in_government = no }
+			custom_tooltip = {
+				text = cwp_eur_cwe_centre_out_tt
+				NOT = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_centre_ig
+						is_in_government = yes
+					}
+				}
+			}
 		}
 		effect = {
 			global_var:cwp_cw_west_leader ?= {
@@ -121,33 +133,40 @@ je_cwp_eur_italy = {
 					change_relations = { country = root value = -30 }
 				}
 			}
-			custom_tooltip = je_cwp_eur_italy_front_result_tt
+			custom_tooltip = je_cwp_eur_cold_war_election_front_result_tt
 			hidden_effect = {
-				set_global_variable = cwp_eur_ita_popular_front
+				set_variable = cwp_eur_popular_front
 				global_var:cwp_cw_west_leader ?= {
 					if = {
 						limit = { NOT = { this = root } }
-						trigger_event = { id = cwp_eur_ita.4 days = 1 popup = yes }
+						root = { set_variable = { name = cwp_eur_cwe_front_target days = 60 } }
+						trigger_event = { id = cwp_eur_cwe.4 days = 1 popup = yes }
 					}
 				}
 			}
-			cwp_eur_ita_cleanup = yes
+			cwp_eur_cwe_cleanup = yes
 		}
 	}
 
 	# A second election and the grand coalition still stands
 	outcome = {
-		header = je_cwp_eur_italy_unity_header
-		effect_header = je_cwp_eur_italy_unity_effect_header
-		conclusion_desc = je_cwp_eur_italy_unity_desc
+		header = je_cwp_eur_cold_war_election_unity_header
+		effect_header = je_cwp_eur_cold_war_election_unity_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_unity_desc
 		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_ita_two_elections_tt
-				var:cwp_eur_ita_elections >= 2
+				text = cwp_eur_cwe_two_elections_tt
+				var:cwp_eur_cwe_elections >= 2
 			}
-			ig:ig_devout ?= { is_in_government = yes }
-			ig:ig_trade_unions ?= { is_in_government = yes }
+			custom_tooltip = {
+				text = cwp_eur_cwe_both_govern_tt
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_centre_ig
+					is_in_government = yes
+				}
+				cwp_eur_ml_led_ig_in_government = yes
+			}
 		}
 		effect = {
 			add_modifier = {
@@ -155,25 +174,25 @@ je_cwp_eur_italy = {
 				years = 5
 				is_decaying = yes
 			}
-			cwp_eur_ita_cleanup = yes
+			cwp_eur_cwe_cleanup = yes
 		}
 	}
 
-	# Three elections without a decisive cabinet: the question dissolves into ordinary politics
+	# Three elections without a decisive cabinet: the question passes into ordinary politics
 	outcome = {
-		header = je_cwp_eur_italy_stalemate_header
-		effect_header = je_cwp_eur_italy_stalemate_effect_header
-		conclusion_desc = je_cwp_eur_italy_stalemate_desc
+		header = je_cwp_eur_cold_war_election_stalemate_header
+		effect_header = je_cwp_eur_cold_war_election_stalemate_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_stalemate_desc
 		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_ita_three_elections_tt
-				var:cwp_eur_ita_elections >= 3
+				text = cwp_eur_cwe_three_elections_tt
+				var:cwp_eur_cwe_elections >= 3
 			}
 		}
 		effect = {
-			custom_tooltip = je_cwp_eur_italy_stalemate_result_tt
-			cwp_eur_ita_cleanup = yes
+			custom_tooltip = je_cwp_eur_cold_war_election_stalemate_result_tt
+			cwp_eur_cwe_cleanup = yes
 		}
 	}
 
@@ -182,7 +201,7 @@ je_cwp_eur_italy = {
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_ita_invalid_tt
+				text = cwp_eur_cwe_invalid_tt
 				OR = {
 					country_has_voting_franchise = no
 					cwp_cw_is_communist_state = yes
@@ -190,7 +209,7 @@ je_cwp_eur_italy = {
 			}
 		}
 		effect = {
-			cwp_eur_ita_cleanup = yes
+			cwp_eur_cwe_cleanup = yes
 		}
 	}
 
@@ -200,48 +219,46 @@ je_cwp_eur_italy = {
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }
 
-je_cwp_eur_fourth_republic = {
+je_cwp_eur_government_instability = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	group = je_group_internal_affairs
 
 	activation_description = { always = yes }
 
 	is_shown_when_inactive = {
-		cwp_eur_fra_has_assembly_government = yes
-		NOT = { has_variable = cwp_eur_fra_done }
-		NOT = { has_global_variable = cwp_eur_fifth_republic }
+		NOT = { has_variable = cwp_eur_gi_cd }
+		has_law = law_type:law_parliamentary_republic
+		cwp_io_in_eastern_camp = no
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_eur_fra_possible_tt
-			cwp_eur_fra_can_open = yes
+			text = cwp_eur_gi_possible_tt
+			cwp_eur_gi_can_open = yes
 		}
 	}
 
 	immediate = {
-		set_variable = { name = cwp_eur_fra_falls value = 0 }
+		set_variable = { name = cwp_eur_gi_falls value = 0 }
 	}
 
-	scripted_button = cwp_eur_fra_monnet_plan_button
+	scripted_button = cwp_eur_national_plan_button
 
 	on_monthly_pulse = {
 		effect = {
-			# Ministerial crisis: low legitimacy, or Communists and Gaullists both in opposition and together strong
+			# A government falls: low legitimacy, or the anti-system parties (Communist- or Gaullist-led)
+			# together strong in opposition
 			if = {
-				limit = { NOT = { has_variable = cwp_eur_fra_crisis_cd } }
+				limit = { NOT = { has_variable = cwp_eur_gi_crisis_cd } }
 				set_local_variable = {
-					name = cwp_eur_fra_opposition_clout
+					name = cwp_eur_gi_opposition_clout
 					value = {
 						value = 0
 						every_interest_group = {
 							limit = {
 								is_in_government = no
 								OR = {
-									AND = {
-										is_interest_group_type = ig_trade_unions
-										cwp_eur_ig_is_ml_led = yes
-									}
+									cwp_eur_ig_is_ml_led = yes
 									cwp_eur_ig_is_gaullist_led = yes
 								}
 							}
@@ -253,41 +270,24 @@ je_cwp_eur_fourth_republic = {
 					limit = {
 						OR = {
 							legitimacy < 40
-							AND = {
-								ig:ig_trade_unions ?= {
-									is_in_government = no
-									cwp_eur_ig_is_ml_led = yes
-								}
-								any_interest_group = {
-									is_in_government = no
-									cwp_eur_ig_is_gaullist_led = yes
-								}
-								local_var:cwp_eur_fra_opposition_clout >= 0.35
-							}
+							local_var:cwp_eur_gi_opposition_clout >= 0.35
 						}
 					}
-					change_variable = { name = cwp_eur_fra_falls add = 1 }
-					set_variable = { name = cwp_eur_fra_crisis_cd months = 9 }
-					trigger_event = { id = cwp_eur_fra.1 days = 1 popup = yes }
+					change_variable = { name = cwp_eur_gi_falls add = 1 }
+					set_variable = { name = cwp_eur_gi_crisis_cd months = 9 }
+					trigger_event = { id = cwp_eur_gi.1 days = 1 popup = yes }
 				}
 			}
-			# Full powers: the Algerian crisis, or a regime worn out by its own carousel
+			# Full powers: the army hostile, a war lost or unpopular or a strong man waiting, and the
+			# parliamentary system worn out
 			if = {
 				limit = {
-					NOT = { has_variable = cwp_eur_fra_full_powers_cd }
+					NOT = { has_variable = cwp_eur_gi_full_powers_cd }
 					enacting_any_law = no
-					OR = {
-						has_variable = cwp_algeria_strongman
-						AND = {
-							var:cwp_eur_fra_falls >= 6
-							has_variable = cwp_eur_strong_executive_called
-							ig:ig_armed_forces ?= { ig_approval <= -5 }
-							legitimacy < 40
-						}
-					}
+					cwp_eur_gi_regime_crisis = yes
 				}
-				set_variable = { name = cwp_eur_fra_full_powers_cd years = 2 }
-				trigger_event = { id = cwp_eur_fra.2 days = 1 popup = yes }
+				set_variable = { name = cwp_eur_gi_full_powers_cd years = 2 }
+				trigger_event = { id = cwp_eur_gi.2 days = 1 popup = yes }
 			}
 		}
 	}
@@ -295,22 +295,22 @@ je_cwp_eur_fourth_republic = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
-				desc = je_cwp_eur_fourth_republic_status_enacting
+				desc = je_cwp_eur_government_instability_status_enacting
 				trigger = { is_enacting_law = law_type:law_presidential_republic }
 			}
 			triggered_desc = {
-				desc = je_cwp_eur_fourth_republic_status_falls
-				trigger = { var:cwp_eur_fra_falls >= 1 }
+				desc = je_cwp_eur_government_instability_status_falls
+				trigger = { var:cwp_eur_gi_falls >= 1 }
 			}
-			desc = je_cwp_eur_fourth_republic_status_stable
+			desc = je_cwp_eur_government_instability_status_stable
 		}
 	}
 
-	# A presidential constitution replaces the regime of parties
+	# A presidential constitution replaces the parliamentary regime
 	outcome = {
-		header = je_cwp_eur_fourth_republic_fifth_header
-		effect_header = je_cwp_eur_fourth_republic_fifth_effect_header
-		conclusion_desc = je_cwp_eur_fourth_republic_fifth_desc
+		header = je_cwp_eur_government_instability_presidential_header
+		effect_header = je_cwp_eur_government_instability_presidential_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_presidential_desc
 		color = "gold_positive"
 		flags = { historical }
 		trigger = {
@@ -318,56 +318,57 @@ je_cwp_eur_fourth_republic = {
 		}
 		effect = {
 			add_modifier = {
-				name = cwp_eur_fifth_republic
+				name = cwp_eur_presidential_regime
 				years = 10
 				is_decaying = yes
 			}
-			hidden_effect = {
-				set_global_variable = cwp_eur_fifth_republic
-			}
-			cwp_eur_fra_cleanup = yes
+			cwp_eur_gi_cleanup = yes
 		}
 	}
 
-	# The assembly regime reformed from within
+	# The parliamentary republic reformed from within
 	outcome = {
-		header = je_cwp_eur_fourth_republic_reformed_header
-		effect_header = je_cwp_eur_fourth_republic_reformed_effect_header
-		conclusion_desc = je_cwp_eur_fourth_republic_reformed_desc
+		header = je_cwp_eur_government_instability_reformed_header
+		effect_header = je_cwp_eur_government_instability_reformed_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_reformed_desc
 		color = "gold_positive"
 		trigger = {
 			has_law = law_type:law_parliamentary_republic
 			custom_tooltip = {
-				text = cwp_eur_fra_amendment_repealed_tt
-				cwp_eur_fra_has_assembly_government = no
+				text = cwp_eur_gi_amendment_repealed_tt
+				cwp_eur_gi_has_assembly_government = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_gi_stable_majority_tt
+				cwp_eur_gi_stable_majority = yes
 			}
 			legitimacy >= 50
 		}
 		effect = {
 			add_modifier = {
-				name = cwp_eur_fra_reformed
+				name = cwp_eur_gi_reformed
 				years = 5
 				is_decaying = yes
 			}
-			cwp_eur_fra_cleanup = yes
+			cwp_eur_gi_cleanup = yes
 		}
 	}
 
 	# The Communists lead the government
 	outcome = {
-		header = je_cwp_eur_fourth_republic_front_header
-		effect_header = je_cwp_eur_fourth_republic_front_effect_header
-		conclusion_desc = je_cwp_eur_fourth_republic_front_desc
+		header = je_cwp_eur_government_instability_front_header
+		effect_header = je_cwp_eur_government_instability_front_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_front_desc
 		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_fra_ml_leads_tt
+				text = cwp_eur_gi_ml_leads_tt
 				cwp_eur_ml_led_ig_leads_government = yes
 			}
 		}
 		effect = {
-			custom_tooltip = je_cwp_eur_fourth_republic_front_result_tt
-			cwp_eur_fra_cleanup = yes
+			custom_tooltip = je_cwp_eur_government_instability_front_result_tt
+			cwp_eur_gi_cleanup = yes
 		}
 	}
 
@@ -376,9 +377,10 @@ je_cwp_eur_fourth_republic = {
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
 			custom_tooltip = {
-				text = cwp_eur_fra_invalid_tt
+				text = cwp_eur_gi_invalid_tt
 				OR = {
 					country_has_voting_franchise = no
+					cwp_cw_is_communist_state = yes
 					NOR = {
 						has_law = law_type:law_parliamentary_republic
 						has_law = law_type:law_presidential_republic
@@ -387,7 +389,7 @@ je_cwp_eur_fourth_republic = {
 			}
 		}
 		effect = {
-			cwp_eur_fra_cleanup = yes
+			cwp_eur_gi_cleanup = yes
 		}
 	}
 

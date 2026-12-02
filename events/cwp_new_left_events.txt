@@ -116,7 +116,8 @@ cwp_nl.2 = {
 	}
 }
 
-# Eurocommunism: the Communist party and Moscow.
+# Eurocommunism: a shock in the Eastern camp, or long exclusion from office, divides the Communist party
+# over its loyalty to Moscow. The government chooses how to answer; who leads the party is left to the engine.
 cwp_nl.3 = {
 	type = country_event
 	placement = root
@@ -147,23 +148,27 @@ cwp_nl.3 = {
 			}
 			order_by = ig_clout
 			save_scope_as = cwp_nl_party_ig
-			leader ?= { save_scope_as = cwp_nl_party_leader }
 		}
 	}
 
+	# Welcome the reformers: the party gains voters; its leadership is left to the party's own contests
 	option = {
 		name = cwp_nl.3.a
 		default_option = yes
-		if = {
-			limit = { exists = scope:cwp_nl_party_leader }
-			scope:cwp_nl_party_leader = {
-				set_ideology = ideology:ideology_cwp_neocommunist
+		scope:cwp_nl_party_ig ?= {
+			add_modifier = {
+				name = cwp_nl_eurocommunism
+				years = 5
 			}
 		}
-		global_var:cwp_cw_east_leader ?= {
-			if = {
-				limit = { NOT = { this = root } }
-				change_relations = { country = root value = -20 }
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_nl_ig_is_centre_right = yes
+			}
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
 			}
 		}
 		ai_chance = {
@@ -175,18 +180,23 @@ cwp_nl.3 = {
 		}
 	}
 
+	# Treat it as Moscow's party still
 	option = {
 		name = cwp_nl.3.b
 		scope:cwp_nl_party_ig ?= {
 			add_modifier = {
-				name = cwp_choice_concession
+				name = cwp_choice_grievance
 				years = 2
 			}
 		}
-		global_var:cwp_cw_west_leader ?= {
-			if = {
-				limit = { NOT = { this = root } }
-				change_relations = { country = root value = -10 }
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_nl_ig_is_centre_right = yes
+			}
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
 			}
 		}
 		ai_chance = {
@@ -434,28 +444,17 @@ cwp_nl.6 = {
 		}
 	}
 
-	# The environmental movement: the Intelligentsia take up its cause under a new leader
+	# The environmental movement: the Intelligentsia take up its cause and draw new supporters. Who leads them
+	# (a green or democratic-socialist leader, when those ideologies are available) is left to the engine.
 	option = {
 		name = cwp_nl.6.b
 		trigger = {
 			exists = scope:cwp_nl_intelligentsia
-			scope:cwp_nl_intelligentsia = {
-				exists = leader
-				cwp_eur_ig_is_ml_led = no
-				cwp_nl_ig_is_new_left_led = no
-			}
 		}
 		scope:cwp_nl_intelligentsia = {
-			leader = {
-				# The Green ideology becomes available to leaders in 1980 (its own country_trigger);
-				# before that the movement's leaders are democratic socialists.
-				if = {
-					limit = { game_date >= 1980.1.1 }
-					set_ideology = ideology:ideology_cwp_green
-				}
-				else = {
-					set_ideology = ideology:ideology_cwp_democratic_socialist
-				}
+			add_modifier = {
+				name = cwp_nl_environmental_cause
+				years = 5
 			}
 			add_modifier = {
 				name = cwp_choice_concession

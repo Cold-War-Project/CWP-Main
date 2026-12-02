@@ -1,36 +1,108 @@
 ﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
-# Triggers for je_cwp_eur_italy and je_cwp_eur_fourth_republic
+# Triggers for je_cwp_eur_cold_war_election and je_cwp_eur_government_instability
 # (common/journal_entries/cwp_eur_politics.txt). Shared Europe triggers: cwp_eur_triggers.txt.
 
-# Interest group scope: led by a Gaullist (de Gaulle's Rassemblement in the Armed Forces or elsewhere).
+# Interest group scope: led by a Gaullist.
 cwp_eur_ig_is_gaullist_led = {
 	leader ?= { has_ideology = ideology:ideology_cwp_gaullist }
 }
 
-# Country scope: Italy's post-war contest between the Christian Democrats and the Communists can open.
-cwp_eur_ita_can_open = {
-	has_variable = cwp_iq_settled_var
-	country_has_voting_franchise = yes
+# Interest group scope: a party of the centre or right that can lead an anti-Communist list.
+cwp_eur_cwe_ig_is_centre_right = {
 	OR = {
-		AND = {
-			ig:ig_devout ?= { is_in_government = yes }
-			ig:ig_trade_unions ?= { is_in_government = yes }
-		}
-		cwp_cw_communist_movement_support = { VALUE = 0.10 }
+		is_interest_group_type = ig_devout
+		is_interest_group_type = ig_industrialists
+		is_interest_group_type = ig_petty_bourgeoisie
+		is_interest_group_type = ig_landowners
 	}
+	cwp_eur_ig_is_ml_led = no
 }
 
-# Country scope: the amendment is attached to the governance-principles law (has_amendment is a law-scope trigger).
-cwp_eur_fra_has_assembly_government = {
+# Country scope: a West European democracy where a powerful centre-right party and a powerful
+# Communist-led one face each other, and the Communist movement has mass support.
+cwp_eur_cwe_can_open = {
+	NOT = { has_variable = cwp_eur_cwe_cd }
+	cwp_eur_is_west_european = yes
+	cwp_cw_is_communist_state = no
+	has_law = law_type:law_universal_suffrage
+	country_has_voting_franchise = yes
+	NOT = { has_journal_entry = je_cwp_institutional_question }
+	any_interest_group = {
+		cwp_eur_cwe_ig_is_centre_right = yes
+		is_powerful = yes
+	}
+	any_interest_group = {
+		cwp_eur_ig_is_ml_led = yes
+		is_powerful = yes
+	}
+	cwp_cw_communist_movement_support = { VALUE = 0.10 }
+}
+
+# Country scope: the reformist socialists and the Communists are led apart (a social democrat at the
+# head of the Intelligentsia, a Marxist-Leninist at the head of the Trade Unions).
+cwp_eur_cwe_left_divided = {
+	ig:ig_intelligentsia ?= {
+		leader ?= { has_ideology = ideology:ideology_cwp_democratic_socialist }
+	}
+	ig:ig_trade_unions ?= { cwp_eur_ig_is_ml_led = yes }
+}
+
+# Country scope: the assembly-government amendment is attached to the governance-principles law
+# (has_amendment is a law-scope trigger). Only France can hold it; it is one opening, not the only one.
+cwp_eur_gi_has_assembly_government = {
 	active_law:lawgroup_governance_principles ?= {
 		has_amendment = amendment_type:cwp_amendment_assembly_government
 	}
 }
 
-# Country scope: the Fourth Republic's assembly government is in force (only France can hold the amendment).
-cwp_eur_fra_can_open = {
+# Country scope: a parliamentary republic whose cabinets rest on weak, many-party majorities.
+cwp_eur_gi_can_open = {
+	NOT = { has_variable = cwp_eur_gi_cd }
 	has_law = law_type:law_parliamentary_republic
-	cwp_eur_fra_has_assembly_government = yes
-	has_variable = cwp_fra_constitution_settled_var
+	country_has_voting_franchise = yes
+	cwp_cw_is_communist_state = no
+	cwp_io_in_eastern_camp = no
 	NOT = { has_journal_entry = je_cwp_fra_constituent_assembly }
+	NOT = { has_journal_entry = je_cwp_institutional_question }
+	OR = {
+		cwp_eur_gi_has_assembly_government = yes
+		AND = {
+			legitimacy < 50
+			any_interest_group = {
+				count >= 3
+				is_in_government = yes
+			}
+		}
+	}
+}
+
+# Country scope: the regime itself is in danger (the conditions for a call for full powers): the army is
+# hostile, the country is losing or tiring of a war or the army or a Gaullist movement is strong, and the
+# parliamentary system has worn itself out (many falls, very low legitimacy, or calls for a stronger executive).
+cwp_eur_gi_regime_crisis = {
+	ig:ig_armed_forces ?= { ig_approval <= -5 }
+	OR = {
+		has_variable = recently_lost_war
+		cwp_nl_unpopular_war = yes
+		ig:ig_armed_forces ?= { is_powerful = yes }
+		any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+	}
+	OR = {
+		var:cwp_eur_gi_falls >= 4
+		legitimacy < 30
+		AND = {
+			has_variable = cwp_eur_strong_executive_called
+			var:cwp_eur_gi_falls >= 2
+		}
+	}
+}
+
+# Country scope: a stable majority (two parties or fewer in cabinet).
+cwp_eur_gi_stable_majority = {
+	NOT = {
+		any_interest_group = {
+			count >= 3
+			is_in_government = yes
+		}
+	}
 }

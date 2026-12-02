@@ -1,5 +1,5 @@
-﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Effects for the Transition to Democracy,
-# the Portuguese PREC and the Military Conspiracy (common/journal_entries/cwp_eur_south.txt). Country scope.
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Effects for the Transition to Democracy and
+# the revolutionary process (common/journal_entries/cwp_eur_south.txt). Country scope.
 
 # Count elections without on_actions: a campaign that has ended is one election held (final.md section 1).
 cwp_eur_tr_count_elections = {
@@ -52,15 +52,18 @@ cwp_eur_tr_cleanup = {
 	remove_variable = cwp_eur_reform_young
 	remove_variable = cwp_eur_tr_in_campaign
 	remove_variable = cwp_eur_tr_elections
-	remove_variable = cwp_eur_tr_coup_won
 }
 
 # The regime is gone for good: the junta and the old dictator's mark go with it.
 cwp_eur_tr_end_regime = {
 	remove_variable = cwp_eur_junta
 	remove_variable = cwp_eur_has_founder
-	remove_variable = cwp_eur_prev_franchise
-	remove_variable = cwp_eur_prev_speech
+	remove_variable = cwp_eur_army_led
+	remove_variable = cwp_eur_army_takeover
+	every_scope_character = {
+		limit = { has_variable = cwp_eur_regime_founder }
+		remove_variable = cwp_eur_regime_founder
+	}
 	remove_modifier = cwp_eur_junta_rule
 }
 
@@ -68,40 +71,136 @@ cwp_eur_prec_cleanup = {
 	remove_variable = cwp_eur_prec_in_campaign
 	remove_variable = cwp_eur_prec_elections
 	remove_variable = cwp_eur_hot_summer_recent
+	remove_variable = cwp_eur_army_takeover
 }
 
-# The colonels take power (je_cwp_eur_conspiracy outcome 1). Saves the franchise and free-speech laws so a royal
-# counter-coup (cwp_eur_col.2) can restore them; the junta's end is je_cwp_eur_transition's path (ii).
-cwp_eur_junta_effect = {
-	active_law:lawgroup_distribution_of_power ?= { save_scope_as = cwp_eur_prev_franchise_scope }
-	active_law:lawgroup_free_speech ?= { save_scope_as = cwp_eur_prev_speech_scope }
-	if = {
-		limit = { exists = scope:cwp_eur_prev_franchise_scope }
-		set_variable = { name = cwp_eur_prev_franchise value = scope:cwp_eur_prev_franchise_scope.type }
+# Mark the founders of a dictatorship: a flag on each founder and one on the country, replacing any earlier marks.
+# A ruler of the regime's ideology (fascist or integralist: Franco) is the founder alone. Otherwise (a figurehead
+# head of state such as Carmona) the founders are the leaders of governing groups who hold it (Salazar); if none
+# does (a junta, a one-party state), the ruler and the leader of the strongest governing group.
+# je_cwp_eur_transition opens once every marked founder is dead or gone (cwp_eur_founder_gone). A flag on the
+# character avoids storing a character in a country variable.
+cwp_eur_mark_founders = {
+	every_scope_character = {
+		limit = { has_variable = cwp_eur_regime_founder }
+		remove_variable = cwp_eur_regime_founder
 	}
 	if = {
-		limit = { exists = scope:cwp_eur_prev_speech_scope }
-		set_variable = { name = cwp_eur_prev_speech value = scope:cwp_eur_prev_speech_scope.type }
+		limit = {
+			ruler ?= {
+				OR = {
+					has_ideology = ideology:ideology_fascist
+					has_ideology = ideology:ideology_integralist
+				}
+			}
+		}
+		ruler = { set_variable = cwp_eur_regime_founder }
 	}
-	activate_law = law_type:law_autocracy
-	activate_law = law_type:law_outlawed_dissent
-	var:cwp_eur_conspirator ?= {
-		if = {
-			limit = { is_interest_group_leader = no }
-			set_as_interest_group_leader = yes
+	else_if = {
+		limit = {
+			any_interest_group = {
+				is_in_government = yes
+				leader ?= {
+					OR = {
+						has_ideology = ideology:ideology_fascist
+						has_ideology = ideology:ideology_integralist
+					}
+				}
+			}
+		}
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				leader ?= {
+					OR = {
+						has_ideology = ideology:ideology_fascist
+						has_ideology = ideology:ideology_integralist
+					}
+				}
+			}
+			leader = { set_variable = cwp_eur_regime_founder }
 		}
 	}
-	set_ruling_interest_groups = { ig_armed_forces ig_landowners }
-	set_variable = cwp_eur_junta
-	add_modifier = {
-		name = cwp_eur_junta_rule
-		years = 10
-		is_decaying = yes
+	else = {
+		ruler ?= { set_variable = cwp_eur_regime_founder }
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+			leader ?= { set_variable = cwp_eur_regime_founder }
+		}
 	}
-	trigger_event = { id = cwp_eur_col.2 popup = yes }
+	if = {
+		limit = { cwp_eur_founder_present = yes }
+		set_variable = cwp_eur_has_founder
+	}
+	# The army already leading the regime when it is founded is no takeover.
+	if = {
+		limit = {
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+		}
+		set_variable = cwp_eur_army_led
+	}
+	else = {
+		remove_variable = cwp_eur_army_led
+	}
 }
 
-# The conspiracy is over: forget the conspirator.
-cwp_eur_col_cleanup = {
-	remove_variable = cwp_eur_conspirator
+# Monthly, for a dictatorship with marked founders: the Armed Forces have come to lead its government (an army
+# takeover, opening je_cwp_eur_prec), or have stopped leading it.
+cwp_eur_track_army_takeover = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_eur_army_led }
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+			}
+		}
+		set_variable = cwp_eur_army_led
+		set_variable = { name = cwp_eur_army_takeover months = 24 }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_eur_army_led
+			NOT = {
+				ig:ig_armed_forces ?= {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+		}
+		remove_variable = cwp_eur_army_led
+	}
+}
+
+# Flavor for the shared army-against-communists template (je_cwp_tmpl_army_vs_communists, owned by the Asia thread,
+# docs/agents/areas/cold-war-templates.md): Western and Southern European countries get the cwp_eur_tmpl_ac_* text.
+cwp_eur_update_tmpl_flavor = {
+	if = {
+		limit = { cwp_eur_is_west_european = yes }
+		set_variable = cwp_tmpl_ac_flavor_eur
+	}
+	else = {
+		remove_variable = cwp_tmpl_ac_flavor_eur
+	}
+}
+
+# The revolutionary process: free assembly goes through the law system (cwp_eur_por.1).
+cwp_eur_prec_free_assembly = {
+	if = {
+		limit = {
+			has_law = law_type:law_outlawed_dissent
+			enacting_any_law = no
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:law_right_of_assembly
+			}
+		}
+		start_enactment = law_type:law_right_of_assembly
+	}
 }

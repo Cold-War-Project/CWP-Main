@@ -28,7 +28,25 @@ cwp_eur_csce_frontiers_button = {
 		hidden_effect = { set_global_variable = cwp_eur_csce_basket1 }
 	}
 	ai_chance = {
-		value = 90
+		# Tabling the demand commits Moscow to the talks: weighed by relations with the Western camp leader.
+		value = 10
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial } }
+			add = 20
+		}
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:amicable } }
+			add = 20
+		}
+		if = {
+			# Reciprocity: the other camp has already tabled its demand.
+			limit = { has_global_variable = cwp_eur_csce_basket3 }
+			add = 20
+		}
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { relations:root < 0 } }
+			multiply = 0.25
+		}
 	}
 }
 
@@ -56,7 +74,25 @@ cwp_eur_csce_human_contacts_button = {
 		hidden_effect = { set_global_variable = cwp_eur_csce_basket3 }
 	}
 	ai_chance = {
-		value = 90
+		# Tabling the demand commits Washington to the talks: weighed by relations with the Eastern camp leader.
+		value = 10
+		if = {
+			limit = { global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:cordial } }
+			add = 20
+		}
+		if = {
+			limit = { global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:amicable } }
+			add = 20
+		}
+		if = {
+			# Reciprocity: the other camp has already tabled its demand.
+			limit = { has_global_variable = cwp_eur_csce_basket1 }
+			add = 20
+		}
+		if = {
+			limit = { global_var:cwp_cw_east_leader ?= { relations:root < 0 } }
+			multiply = 0.25
+		}
 	}
 }
 
@@ -88,7 +124,59 @@ cwp_eur_csce_sign_button = {
 		hidden_effect = { cwp_io_cast_vote = { PROP = csce_conf VOTE = yes } }
 	}
 	ai_chance = {
-		value = 80
+		value = 20
+		# Relations with each camp leader (a camp leader is not weighed against itself).
+		if = {
+			limit = {
+				global_var:cwp_cw_west_leader ?= {
+					NOT = { this = root }
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			add = 20
+		}
+		if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= {
+					NOT = { this = root }
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			add = 20
+		}
+		if = {
+			limit = {
+				OR = {
+					global_var:cwp_cw_west_leader ?= {
+						NOT = { this = root }
+						relations:root < relations_threshold:poor
+					}
+					global_var:cwp_cw_east_leader ?= {
+						NOT = { this = root }
+						relations:root < relations_threshold:poor
+					}
+				}
+			}
+			add = -20
+		}
+		# Basket I recognizes the eastern camp's post-war frontiers.
+		if = {
+			limit = { cwp_io_in_eastern_camp = yes }
+			add = 15
+		}
+		# Basket III binds the signer to human rights and free movement: a police state signs reluctantly.
+		if = {
+			limit = { has_law = law_type:law_secret_police }
+			add = -15
+		}
+		if = {
+			limit = { has_law = law_type:law_outlawed_dissent }
+			add = -15
+		}
+		if = {
+			limit = { has_law = law_type:law_censorship }
+			add = -5
+		}
 		if = {
 			# Albania alone stayed away from Helsinki.
 			limit = { has_law = law_type:law_isolationism }

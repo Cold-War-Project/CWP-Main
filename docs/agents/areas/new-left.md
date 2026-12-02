@@ -1,4 +1,4 @@
-# Area notes: the counterculture and the rise of the New Left (`cwp_nl_`)
+﻿# Area notes: the counterculture and the rise of the New Left (`cwp_nl_`)
 
 Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). Jack widened the West European "student and worker protests" JE (`je_cwp_eur_contestation`, now gone) into one global JE for developed capitalist democracies: the United States, Canada, Japan, Australia, Western Europe and any other country that qualifies in the simulation. Untested in game.
 
@@ -39,7 +39,7 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
   - `cwp_nl.5` the anti-war movement. Only while `cwp_nl_unpopular_war`. Options: escalate, seek a negotiated peace (influence price; no peace is forced), or end the draft (starts `law_professional_army` where the country has mass conscription).
   - `cwp_nl.6` the new social movements. Options:
     - the women's movement starts the next women's-rights law (`law_women_in_the_workplace`, then `law_womens_suffrage`);
-    - the environmental movement gives the Intelligentsia a new leader: `ideology_cwp_green` from 1980 (that ideology's own `country_trigger`), democratic-socialist before;
+    - the environmental movement gives the Intelligentsia an attraction modifier (`cwp_nl_environmental_cause`); who leads them is left to the engine's leader selection (green and democratic-socialist leaders appear when those ideologies' own triggers allow, 1975-1980);
     - dismiss them.
 - Outcomes:
   1. Reform: a law the protesters lacked at activation has been enacted (worker protections or a women's-rights step, `cwp_nl_reform_won`), and neither Trade Unions nor Intelligentsia are angry.
@@ -53,7 +53,7 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
   - `cwp_nl_emergency_powers_button`: special police powers. Price: authority.
   - `cwp_nl_compromise_button`: talks with the Communists. Visible only where `cwp_nl_has_communist_party`: an ML or neo-communist leader at the head of the Trade Unions or Intelligentsia, or a `py:communist_party`.
 - Events:
-  - `cwp_nl.3` Eurocommunism. Fires in phase 2, or where `cwp_eur_left_excluded` (set by `je_cwp_eur_italy`'s centrism outcome) is more than 15 years old.
+  - `cwp_nl.3` Eurocommunism (any phase). Fires after an Eastern-camp shock (`cwp_nl_eastern_camp_shock`: the German question's `cwp_gq_uprising` or the Sino-Soviet split `cwp_asia_sss_split`), or where `cwp_eur_left_excluded` (set by `je_cwp_eur_cold_war_election`'s centrism outcome) is more than 15 years old. The government welcomes the party's new course (attraction modifier `cwp_nl_eurocommunism` on the party IG) or treats it as Moscow's party; no leader's ideology is changed by script.
   - `cwp_nl.4` a statesman kidnapped while the talks are open. The hostage is the leader of the strongest governing interest group. The firmness option risks his death (`kill_character`, 60%).
 - Outcomes:
   - Historic compromise: talks open, a non-ML Trade Unions group in government with a centre or right group, and no `cwp_nl_firmness`.
@@ -64,14 +64,14 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
 
 | Reads | Set by |
 |---|---|
-| `cwp_eur_left_excluded`, `cwp_eur_left_excluded_recent` (ITA) | `je_cwp_eur_italy` (`cwp_eur_politics.txt`) |
-| `cwp_eur_junta` | `je_cwp_eur_conspiracy` (`cwp_eur_south.txt`) |
+| `cwp_eur_left_excluded`, `cwp_eur_left_excluded_recent` | `je_cwp_eur_cold_war_election` (`cwp_eur_politics.txt`) |
+| `cwp_gq_uprising`, `cwp_asia_sss_split` (globals) | Germany and Asia threads |
+| `cwp_eur_junta` | set when a regime law is enacted under an Armed Forces government (`cwp_eur_south_on_actions.txt`) |
 | `cwp_eur_tech_mass_culture`, `cwp_eur_ig_is_ml_led` | `cwp_eur_triggers.txt` |
 | `cwp_cw_*`, `cwp_io_in_eastern_camp` | Cold War and intl-org threads |
 
 ## Not verified in game
 
 - What a 1960s save gives for `gdp_per_capita_ranking`: is a cut at 30 the OECD world?
-- Whether `set_ideology` to `ideology_cwp_green` before 1980 is avoided correctly. The script only sets it from 1980.
 - That `has_war_support = { target = root value < 20 }` inside `any_scope_war` reads the root country.
 - That a concluded country JE reopens after its cooldown.

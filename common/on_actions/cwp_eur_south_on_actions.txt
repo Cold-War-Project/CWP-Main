@@ -1,50 +1,70 @@
-﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Chained into the code on_action, so no
-# shared file changes.
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Chained into the code on_actions, so no
+# shared file changes. Effects in common/scripted_effects/cwp_eur_south_effects.txt.
 
 on_game_started = {
 	on_actions = { cwp_eur_south_game_start }
 }
 
-# Mark the founders of each Western European dictatorship of 1946. If the ruler holds the regime's ideology (fascist or
-# integralist: Franco) the ruler alone is the founder. Otherwise (a figurehead president such as Carmona) the founders
-# are the leaders of governing groups who hold it (Salazar, Devout, integralist). A flag on each character and one on
-# the country. je_cwp_eur_transition opens once every marked founder is dead or gone from the country. A flag on the
-# character avoids storing a character in a country variable.
+on_law_activated = {
+	on_actions = { cwp_eur_south_on_law_activated }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_eur_south_monthly_pulse_country }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_eur_south_yearly_pulse_country }
+}
+
+# Mark the founders of every dictatorship of 1946 (cwp_eur_mark_founders), and flavor the shared
+# army-against-communists template for Western and Southern Europe.
 cwp_eur_south_game_start = {
 	effect = {
 		every_country = {
-			limit = {
-				cwp_eur_is_west_european = yes
-				cwp_eur_tr_regime_law = yes
-				exists = ruler
-			}
+			limit = { cwp_eur_tr_regime_law = yes }
+			cwp_eur_mark_founders = yes
+		}
+		every_country = {
+			cwp_eur_update_tmpl_flavor = yes
+		}
+	}
+}
+
+# Root = law, owner = country. A new dictatorship (personal rule, corporate state, one-party rule) has new founders:
+# whoever rules when its law comes into force. Under an Armed Forces government it is a junta.
+cwp_eur_south_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_autocracy
+			type = law_type:law_corporate_state
+			type = law_type:law_single_party_state
+		}
+	}
+	effect = {
+		owner = {
+			cwp_eur_mark_founders = yes
 			if = {
-				limit = {
-					ruler = {
-						OR = {
-							has_ideology = ideology:ideology_fascist
-							has_ideology = ideology:ideology_integralist
-						}
-					}
-				}
-				ruler = { set_variable = cwp_eur_regime_founder }
-				set_variable = cwp_eur_has_founder
-			}
-			else = {
-				every_interest_group = {
-					limit = {
-						is_in_government = yes
-						leader ?= {
-							OR = {
-								has_ideology = ideology:ideology_fascist
-								has_ideology = ideology:ideology_integralist
-							}
-						}
-					}
-					leader = { set_variable = cwp_eur_regime_founder }
-					owner = { set_variable = cwp_eur_has_founder }
-				}
+				limit = { cwp_eur_military_regime = yes }
+				set_variable = cwp_eur_junta
 			}
 		}
+	}
+}
+
+# Root = country. A dictatorship whose government the Armed Forces come to lead has been taken over by the army
+# (opens je_cwp_eur_prec through cwp_eur_prec_opening). Cheapest check first.
+cwp_eur_south_monthly_pulse_country = {
+	trigger = {
+		has_variable = cwp_eur_has_founder
+	}
+	effect = {
+		cwp_eur_track_army_takeover = yes
+	}
+}
+
+cwp_eur_south_yearly_pulse_country = {
+	effect = {
+		cwp_eur_update_tmpl_flavor = yes
 	}
 }

@@ -3,92 +3,6 @@
 # Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
 
 ############################################################
-# The Greek Civil War
-############################################################
-
-# A mass amnesty for those who lay down their arms. Price: the administration of it.
-cwp_eur_gre_amnesty_button = {
-	name = "cwp_eur_gre_amnesty_button"
-	desc = "cwp_eur_gre_amnesty_button_desc"
-
-	visible = { always = yes }
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_eur_gre_insurgency_tt
-			cwp_eur_gre_insurgency = yes
-		}
-		custom_tooltip = {
-			text = cwp_eur_gre_ruler_not_royalist_tt
-			NOT = { ruler ?= { has_ideology = ideology:ideology_royalist } }
-		}
-		NOT = { has_modifier = cwp_eur_gre_amnesty }
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_eur_gre_amnesty_admin
-			months = 12
-		}
-		add_modifier = {
-			name = cwp_eur_gre_amnesty
-			months = 12
-		}
-	}
-
-	cooldown = { months = 12 }
-
-	ai_chance = {
-		value = 25
-	}
-}
-
-# Clearing operations in the mountains (Operations Coronis and Torch). Price: the troops, a timed expense.
-cwp_eur_gre_clearing_button = {
-	name = "cwp_eur_gre_clearing_button"
-	desc = "cwp_eur_gre_clearing_button_desc"
-
-	visible = { always = yes }
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_eur_gre_revolution_tt
-			cwp_cw_communist_revolution_under_way = yes
-		}
-		NOT = { has_modifier = cwp_eur_gre_clearing }
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_eur_gre_clearing_cost
-				months = 12
-				multiplier = cwp_cost_m
-			}
-		}
-		custom_tooltip = cwp_cost_m_12m_tt
-		add_modifier = {
-			name = cwp_eur_gre_clearing
-			months = 12
-		}
-		ig:ig_rural_folk ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				months = 12
-			}
-		}
-	}
-
-	ai_chance = {
-		value = 50
-		if = {
-			limit = { has_global_variable = cwp_eur_truman_doctrine }
-			add = 25
-		}
-	}
-}
-
-############################################################
 # Transition to Democracy
 ############################################################
 
@@ -153,13 +67,16 @@ cwp_eur_political_reform_button = {
 	}
 }
 
-# After a collapse (Greece 1974): recall the exiled statesman to lead a government of national unity.
+# After a military regime collapses (model: Greece 1974): recall the exiled statesman to lead a government of national unity.
 cwp_eur_recall_statesman_button = {
 	name = "cwp_eur_recall_statesman_button"
 	desc = "cwp_eur_recall_statesman_button_desc"
 
 	visible = {
-		has_variable = cwp_eur_junta
+		OR = {
+			has_variable = cwp_eur_junta
+			cwp_eur_military_regime = yes
+		}
 		NOT = { has_variable = cwp_eur_reform_launched }
 		NOT = { has_law = law_type:law_universal_suffrage }
 	}
@@ -202,7 +119,7 @@ cwp_eur_recall_statesman_button = {
 }
 
 ############################################################
-# Portugal, PREC
+# Revolutionary process (model: Portugal's PREC)
 ############################################################
 
 # Elections to a Constituent Assembly (25 April 1975).
@@ -307,86 +224,5 @@ cwp_eur_nationalize_banks_button = {
 			limit = { ig:ig_trade_unions ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
 			add = 35
 		}
-	}
-}
-
-############################################################
-# Military Conspiracy
-############################################################
-
-# Retire the conspirators. If the army is too angry, the purge only radicalizes it.
-cwp_eur_purge_officers_button = {
-	name = "cwp_eur_purge_officers_button"
-	desc = "cwp_eur_purge_officers_button_desc"
-
-	visible = { always = yes }
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_eur_col_conspirator_active_tt
-			cwp_eur_conspirator_active = yes
-		}
-		NOT = { has_modifier = cwp_eur_coup_resistance }
-	}
-
-	effect = {
-		add_modifier = {
-			name = cwp_eur_purge_authority
-			months = 12
-		}
-		add_modifier = {
-			name = cwp_eur_coup_resistance
-			months = 12
-		}
-		if = {
-			limit = { ig:ig_armed_forces ?= { ig_approval > -10 } }
-			var:cwp_eur_conspirator ?= { exile_character_with_role_cleanup = yes }
-		}
-		else_if = {
-			limit = { exists = ig:ig_armed_forces }
-			add_radicals = {
-				value = large_radicals
-				interest_group = ig:ig_armed_forces
-			}
-		}
-	}
-
-	ai_chance = {
-		value = 40
-	}
-}
-
-# Raise the defence budget to buy the officers' loyalty.
-cwp_eur_reassure_army_button = {
-	name = "cwp_eur_reassure_army_button"
-	desc = "cwp_eur_reassure_army_button_desc"
-
-	visible = { always = yes }
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_eur_col_conspirator_active_tt
-			cwp_eur_conspirator_active = yes
-		}
-		NOT = { has_modifier = cwp_eur_defence_budget }
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_eur_defence_budget_cost
-				months = 24
-				multiplier = cwp_cost_s
-			}
-		}
-		custom_tooltip = cwp_cost_s_24m_tt
-		add_modifier = {
-			name = cwp_eur_defence_budget
-			months = 24
-		}
-	}
-
-	ai_chance = {
-		value = 30
 	}
 }
