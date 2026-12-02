@@ -1,13 +1,13 @@
 # Testing on Forge: launch, error.log, observer runs, performance
 
-Forge is the shared Linux test machine with Victoria 3 1.15.2 installed (one GPU, X11 display `:0`; Steam auto-updated it from 1.15.1 on 20 Nov 2026). Agents launch the game themselves; nobody needs to ask Jack to test. Only **one** Victoria 3 may run at a time, and many agents share the machine, so every game session goes through the lock.
+Forge is the shared Linux test machine with Victoria 3 1.15.3 installed (one GPU, X11 display `:0`). Steam runs in offline mode (Jack, 1 Dec 2026), so it does not update the game by itself: see [areas/vanilla-updates.md](areas/vanilla-updates.md). Agents launch the game themselves; nobody needs to ask Jack to test. Only **one** Victoria 3 may run at a time, and many agents share the machine, so every game session goes through the lock.
 
 ## Paths on Forge
 
 | What | Where |
 |---|---|
 | Game install (read only) | `~/.steam/steam/steamapps/common/Victoria 3/game` |
-| Vanilla text snapshots, one git tag per version (read only) | `~/forge/vanilla` (`git -C ~/forge/vanilla diff v1.15.2 v1.15.3 -- game/common`); see [areas/vanilla-updates.md](areas/vanilla-updates.md) |
+| Vanilla text snapshots, one git tag per version (read only) | `~/forge/vanilla` (`git -C ~/forge/vanilla diff v1.15.2 v1.15.3 -- game/common`; tags v1.15.2, v1.15.3); see [areas/vanilla-updates.md](areas/vanilla-updates.md) |
 | User folder | `~/.local/share/Paradox Interactive/Victoria 3` |
 | Logs | `<user folder>/logs/error.log`, rotated `error.1.log`..`error.5.log` (also `debug.log`, `game.log`, `warning.log`) |
 | Which mod the game loads | `<user folder>/content_load.json` (written by `cwp-vic link`; do not edit by hand) |
@@ -116,6 +116,8 @@ systemctl --user status cwp-job-my-run                                 # is it s
 ```
 
 Safety nets in `cwp-vic`: a runner that takes the lock with `--owner-pid $$` (cwp-observe does) releases it the moment the runner dies, and whoever takes the lock next stops any game still running, since it can only be an orphan.
+
+A lock taken inside a systemd service (`systemd-run`, `cwp-vic job`) is held by a process in its own scope, so it survives the unit's main process exiting (with the default `KillMode=control-group` the holder used to die with the unit and the next waiter took the slot; fixed 28 Nov). No `-p KillMode=process` is needed. The flip side: a job that takes the lock without `--owner-pid` and is then stopped keeps the slot until `CWP_VIC_MAX_HOLD` (2 h), so job runners should always pass `--owner-pid $$`.
 
 While such a runner holds the lock, `vic-click` and `vic-key` refuse to act for any process outside it (they are a guard, `vic-guard`, in front of the `/usr/local/bin` tools). So never drive the game without the lock: a stray click or console command pauses or derails another thread's run. `VIC_GUARD_OFF=1` overrides it for a deliberate rescue. Refusals are logged in `~/forge/jobs/vic-guard-refusals.log`.
 

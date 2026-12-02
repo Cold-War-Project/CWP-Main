@@ -1,6 +1,7 @@
 ﻿# Cold War Project: buttons for the German question, chapter 2 (the two Germanies).
 # Journal entry: common/journal_entries/cwp_two_germanies.txt
 # root = the country pressing the button; scope:journal_entry is the chapter.
+# Prices and benefits follow the JE costs rule (docs/agents/je-design-patterns.md).
 
 # GDR: close the border with the West, Berlin included
 cwp_tg_wall_button = {
@@ -20,9 +21,22 @@ cwp_tg_wall_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_tg_wall
-		add_modifier = { name = cwp_tg_wall }
 		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_wall_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = { name = cwp_tg_wall }
+		add_modifier = {
+			name = cwp_tg_wall_workforce
+			months = 24
+		}
+		custom_tooltip = cwp_tg_wall_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_tg_wall
 			every_country = {
 				limit = {
 					cwp_tg_is_party = yes
@@ -41,6 +55,7 @@ cwp_tg_wall_button = {
 			}
 			add = 25
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -64,8 +79,9 @@ cwp_tg_stasi_button = {
 	effect = {
 		add_modifier = {
 			name = cwp_tg_stasi
-			days = normal_modifier_time
+			months = 24
 		}
+		custom_tooltip = cwp_tg_legitimacy_24_je_tt
 	}
 
 	ai_chance = {
@@ -91,10 +107,19 @@ cwp_tg_consumer_socialism_button = {
 	}
 
 	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_consumer_socialism_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
 		add_modifier = {
 			name = cwp_tg_consumer_socialism
-			days = normal_modifier_time
+			months = 24
 		}
+		custom_tooltip = cwp_tg_legitimacy_24_je_tt
 	}
 
 	ai_chance = {
@@ -105,6 +130,7 @@ cwp_tg_consumer_socialism_button = {
 			}
 			add = 5
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -126,9 +152,16 @@ cwp_tg_ostpolitik_button = {
 	}
 
 	effect = {
-		remove_global_variable = cwp_tg_hallstein
-		set_global_variable = cwp_tg_ostpolitik
+		add_modifier = {
+			name = cwp_tg_ostpolitik_diplomacy
+			months = 12
+		}
+		c:RUS ?= { change_relations = { country = root value = 10 } }
 		add_journal_entry = { type = je_cwp_ostpolitik }
+		hidden_effect = {
+			remove_global_variable = cwp_tg_hallstein
+			set_global_variable = cwp_tg_ostpolitik
+		}
 	}
 
 	# Ostpolitik followed détente and a closed border (1969): the weight sits on those conditions
@@ -191,9 +224,14 @@ cwp_tg_basic_treaty_button = {
 	}
 
 	effect = {
-		set_global_variable = { name = cwp_tg_basic_treaty_offered days = very_short_modifier_time }
+		add_modifier = {
+			name = cwp_tg_basic_treaty_diplomacy
+			months = 12
+		}
+		change_relations = { country = c:DDR value = 20 }
 		custom_tooltip = cwp_tg_basic_treaty_button_tt
 		hidden_effect = {
+			set_global_variable = { name = cwp_tg_basic_treaty_offered days = very_short_modifier_time }
 			c:DDR = { trigger_event = { id = cwp_two_germanies.3 days = 7 popup = yes } }
 		}
 	}
@@ -222,20 +260,29 @@ cwp_tg_freikauf_button = {
 	}
 
 	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_freikauf_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
 		add_modifier = {
 			name = cwp_tg_freikauf
-			days = short_modifier_time
+			months = 24
 		}
 		c:DDR = {
 			add_modifier = {
 				name = cwp_tg_freikauf_income
-				days = short_modifier_time
+				months = 24
 			}
 		}
 	}
 
 	ai_chance = {
 		value = 3
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -254,9 +301,18 @@ cwp_tg_withdraw_support_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_tg_support_withdrawn
 		add_modifier = { name = cwp_tg_support_withdrawn }
 		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_support_savings
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_save_m_24m_tt
+		custom_tooltip = cwp_tg_withdraw_support_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_tg_support_withdrawn
 			c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
 		}
 	}
@@ -293,11 +349,24 @@ cwp_tg_reaffirm_support_button = {
 	}
 
 	effect = {
-		remove_global_variable = cwp_tg_support_withdrawn
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_tg_support_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		change_relations = { country = c:DDR value = 20 }
 		if = {
 			limit = { has_modifier = cwp_tg_support_withdrawn }
 			remove_modifier = cwp_tg_support_withdrawn
 		}
+		if = {
+			limit = { has_modifier = cwp_tg_support_savings }
+			remove_modifier = cwp_tg_support_savings
+		}
+		hidden_effect = { remove_global_variable = cwp_tg_support_withdrawn }
 	}
 
 	ai_chance = {
@@ -306,6 +375,7 @@ cwp_tg_reaffirm_support_button = {
 			limit = { radical_fraction = { value < 0.1 } }
 			add = 2
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -328,8 +398,13 @@ cwp_tg_moscow_treaty_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_tg_moscow_treaty
+		add_modifier = {
+			name = cwp_tg_moscow_treaty_diplomacy
+			months = 12
+		}
 		change_relations = { country = c:RUS value = 20 }
+		custom_tooltip = cwp_tg_moscow_treaty_je_tt
+		hidden_effect = { set_global_variable = cwp_tg_moscow_treaty }
 	}
 
 	ai_chance = {
@@ -356,8 +431,12 @@ cwp_tg_warsaw_treaty_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_tg_warsaw_treaty
+		add_modifier = {
+			name = cwp_tg_warsaw_treaty_diplomacy
+			months = 12
+		}
 		change_relations = { country = c:POL value = 30 }
+		hidden_effect = { set_global_variable = cwp_tg_warsaw_treaty }
 		add_modifier = {
 			name = cwp_tg_oder_neisse_accepted
 			days = normal_modifier_time

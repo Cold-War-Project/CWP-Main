@@ -30,8 +30,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 | F3 | Rich treasuries hoard and never borrow. The AI trims spending at an income/expense ratio of 1.0-1.05 with reserves above the 20%-of-GDP limit (excess decays) and zero debt. | USA 1990: 518M cash, 0 debt, 1.6B unused credit, medium taxes. No major economy carried debt in any sampled year. | Defines (cwp_ai.txt) |
 | F4 | Poor states run structural deficits for decades. The construction target's population, kickstart and rank terms don't depend on income, so a state earning a fraction of one sector's upkeep was "critically" short and kept building. | 19-25 states in default in every sample. Afghanistan spends 5-30x income (construction sector 30x income in 1970), in default 1956-1990. | Fix 2: budget terms capped at income/2500 |
 | F5 | Tiny states keep armies costing several times their income while in default. | 1980-90: Kuwait 6-7x income on military, Qatar 7x, Abu Dhabi 6x, Iceland 4-5x, ZZB 14x. | Military thread (army sizing) |
-| F7 | Democracies barely legislate. | 1946-1990 law changes: GBR 0, GER 1, CAN 1, JAP 2, USA 4 (and the USA's are censorship, combination acts, national guard); median country 7. | Politics/history threads (change_law_chance in political strategies) |
-| F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40) |
+| F7 | Democracies barely legislate. | 1946-1990 law changes: GBR 0, GER 1, CAN 1, JAP 2, USA 4 (and the USA's are censorship, combination acts, national guard); median country 7. Release runs 43ec6372b: GER same 23 laws 1950-90 in 2 of 3, USA segregation to 1990 in 3 of 3, IG approval +5 to -5..-20, radicals track it (r = -0.85). | `fix/ai-law-reform`: change_law_chance 2.5 -> 10 for the democratic agendas, 5 for conservative and reformist communist, +25 with an enactment JE or law commitment |
+| F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40); per 150k, max 100 on `fix/ai-construction-workforce-cap` |
 | F9 | Microstates build construction sectors they can't pay for: the target's flat floor of 10 exceeds their free construction (2 + 8 x GDP/2M). | 1bf5b419c 1958: 31 in default, nearly all microstates with 2-6 construction levels; their armies cost 2-6.5x income (military thread). | Fix 7 |
 | F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | Not started |
 
@@ -53,7 +53,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    populous incorporated state (and the second, for countries over 40M people). At most 25 queued government levels.
 
 5. (stage 2) `cwp_construction_workforce` state modifier (+1 construction sector max level per 400k people,
-   max 40), recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
+   max 40). `fix/ai-construction-workforce-cap` makes it 1 per 150k, max 100: Japan's 12 large states sat
+   at or near the cap 1960-80 with a 1.2-4bn idle pool and 13M unemployed. It applies to player states
+   too, which only lifts a limit., recomputed yearly from `on_yearly_pulse_state`. The backstop only builds where
    `can_construct_building = building_construction_sector`.
 6. (stage 2) `wanted_construction_output`: an extra income/12500 term above 1M/week income, since
    vanilla's income term caps at 200 (1M/week), which every major power passes in 1946. USSR 1960
@@ -84,11 +86,69 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    (0.9 stalled US admin at 271 vs 308). Below a bureaucracy ratio of 1.0 the engine still builds admin
    regardless of money, so `cwp_ai_institution_austerity` (monthly, branch `fix/ai-institution-austerity`)
    trims one institution level per half year for broke states short of bureaucracy, least essential first,
-   never administration, skipping institutions the AI is expanding.
+   never administration, skipping institutions the AI is expanding. Under universal suffrage Voting is cut last,
+   since the AI rebuilds it soon after a cut (institutions thread, 2026-11-28).
 
 10. (institutions thread, branch `fix/institution-affordability`) `wanted_construction_output`: while the country is in
     default, borrowing at 25%+ scaled debt, or at 50%+ scaled debt (`cwp_ai_state_affordable = no`), the budget-funded
     terms are capped at income/10000 instead of income/2500 (x1.25 under the industrial strategies; pool and GDP-base terms uncapped). The PRC ran construction at 0.9-1.2x income in debt and defaulted five times by 1962.
+
+11. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27).
+   - The planner (`cwp_ai_planned_economy`) required 50 construction-sector levels, so the 1946 USSR
+     (10 levels) and every small command economy never used it. In observer 0345d8eb1 the USSR queued
+     nothing for its first 19 months on a 4M/week surplus.
+   - Probes on `probe/rus-bureaucracy` ruled out a bureaucracy deficit (+60k changed nothing), paused
+     construction, negative influence, law enactments, plays and wars; its construction went unused every
+     month.
+   - A gate probe (`probe/rus-planner` 5b76ceec8) found what held the planner back:
+     `construction_queue_government_duration < 52` is false on an empty queue (23 idle months in that probe),
+     so the planner could only join a queue the vanilla AI had started. An empty queue now counts as short.
+   - The size gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month
+     (12 above). A month's batch starts only on an empty queue or one estimated under 52 weeks.
+   - The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
+     in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
+     now comes before them, since they use it.
+   - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
+     1948. `cwp_ai_command_construction_backstop` (monthly) adds one sector level, two above 40M people, when a
+     solvent command economy (GDP 2M+) runs a surplus, holds at least 0.8 of its reserve limit, wastes no
+     construction, has fewer than 3 sector levels under way, and its government queue holds 5+ levels
+     estimated at 26 weeks or more.
+   - Subjects at peace, other than dominions, want no naval fortifications (colonies were building them).
+   Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
+   spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
+   institutions (I1). The AI is right not to plan factories on credit. The government queues of 50-100
+   construction-sector levels (AOZ, POL, SAF) cost nothing until they start: they follow from the start's
+   shortage of construction, not from an AI fault.
+
+12. GDP cap on budget-funded construction (branch `fix/ai-construction-gdp-cap`, start-situation thread's Italy
+   stall, 2026-11-28). The budget terms of `wanted_construction_output` are also capped at GDP/1.5M points, about
+   7% of GDP in construction goods at ~2k a week per point on the 1946 PMs (x1.25 under the development
+   strategies). Command economies get GDP/400k, which does not bind for the USSR. The pool-funded term is not
+   capped. The income terms reach their caps in every mid-size CWP economy, so the target ignored how much the
+   country builds: on the rebuilt start Italy went from 46 to 433 sector levels by 1952, ran a 0.5M/week deficit
+   and then left most of it idle (~/forge/notes/start-audit/ita-stall.md). In CWP2 1952 (0345d8eb1)
+   construction goods ran at 15-41% of GDP in ITA, FRA, JAP, POL and TUR, and 11% in the USA. The cap binds for
+   mid powers (Italy's budget block ~300 points against a cap of ~90-150) and not for the USA (~740 against
+   ~1,130). Above the target the AI treats construction as "nice to have" and cuts it below an income/expense
+   ratio of 1.08; watch FRA and JAP for that.
+
+14. Planner throughput (branch `fix/ai-planner-throughput`, stacked on the GDP cap, 2026-12-01). In the 3v3 to 1960
+    the USSR held ~1,100 sector levels but only 48 government projects, spent 2.9M a week on construction goods on
+    an 11.4M income (5.8M spending) and let ~5M a week of surplus decay above its reserve limit. The planner now
+    scales with capacity: from 300 sector levels up to 30 levels a month and 10 projects per type in progress,
+    from 800 up to 60 and 20, making 2 or 4 passes over the goods list (each pass starts at most one level per
+    good). Open question: whether a project queued earlier in the same month is visible to the next pass; if
+    not, up to 4 levels of a type can stack in the most populous state that month.
+
+13. IG law stances (branch `fix/ai-law-stances`, 2026-11-30). The AI scores a law change by how many
+    ideologies of the IGs its political strategy favours (`pro_interest_groups`, +100 each; -25 for
+    `anti_interest_groups`) approve it. Among the IG base ideologies only the armed forces had an army-model
+    stance and nothing opposed racial segregation. Observer germany-20261130135051: 3 of 130 countries changed
+    their army law 1946-60; release runs: the USA kept segregation to 1990 in 3 of 3. Each IG's Cold War base
+    ideology now states a period view on the army model (employers, landowners and small proprietors against
+    a disarmed nation; farmers and unions for a militia; the intelligentsia for a professional army), and the
+    intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
+    force, by +-1 or 2 against a cap of +-5 per IG.
 
 ## Workshop AI mods
 

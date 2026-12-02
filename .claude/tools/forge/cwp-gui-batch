@@ -33,6 +33,9 @@ find "${XDG_RUNTIME_DIR:-/tmp}/vic" -maxdepth 1 -name 'shot-*.png' -mmin +120 -d
 # Bookings and branch heads are read only now that the game is ours, so late bookings and new commits count.
 mapfile -t books < <(ls -1 "$B"/*.sh 2>/dev/null)
 (( ${#books[@]} )) || { echo "no bookings"; exit 0; }
+# Bookings kept after a branch conflict go first, so their branches merge before the ones they clashed with.
+first=(); later=(); for bk in "${books[@]}"; do [[ -e "$B/.$(basename "$bk").conflicts" ]] && first+=("$bk") || later+=("$bk"); done
+books=("${first[@]}" "${later[@]}")
 branches=$(grep -h '^# branch:' "${books[@]}" | awk '{print $3}' | awk '!s[$0]++')
 needs_game=$(grep -lh '^# needs-game: yes' "${books[@]}" | head -1)
 SAVES="$HOME/.local/share/Paradox Interactive/Victoria 3/save games"
@@ -47,7 +50,7 @@ if [[ -n "$load_save" ]]; then
   found=""
   for alt in "$load_save" "$load_save.zst" "$load_save.gz"; do [[ -f "$alt" ]] && { found=$alt; break; }; done
   if [[ -z "${found:-}" ]]; then   # a broken booking must not block the queue: set it aside, run the rest
-    for bk in "${mine[@]}"; do mkdir -p "$D/$stamp-$(basename "$bk" .sh)"; mv "$bk" "$D/$stamp-$(basename "$bk" .sh)/"; done
+    for bk in "${mine[@]}"; do mkdir -p "$D/$stamp-$(basename "$bk" .sh)"; mv "$bk" "$D/$stamp-$(basename "$bk" .sh)/"; rm -f "$B/.$(basename "$bk").conflicts"; done
     echo "$(date +%T) load-save: $load_save not found; booking(s) moved to done/ unrun" | tee -a "$D/$stamp-batch.log"
     rest=(); for bk in "$B"/*.sh; do [[ -f "$bk" && -z "$(save_of "$bk")" ]] && rest+=("$bk"); done   # other saves wait an hour
     books=("${rest[@]}")
@@ -61,10 +64,31 @@ if [[ -n "$load_save" ]]; then
     branches=$(grep -h '^# branch:' "${books[@]}" | awk '{print $3}' | awk '!s[$0]++')
   fi
 fi
+conflicted=()
 git -C ~/forge/CWP-Main fetch -q origin CWP2
 git -C "$WT" checkout -q --detach origin/CWP2
-for br in $branches; do git -C "$WT" merge -q --no-ff --no-edit -m "gui-batch: $br" "$br" >/dev/null 2>&1 \
-  || { git -C "$WT" merge --abort; echo "branch $br: CONFLICT, skipped" | tee -a "$D/$stamp-batch.log"; }; done
+for br in $branches; do
+  git -C "$WT" rev-parse -q --verify "$br^{commit}" >/dev/null || { echo "branch $br: NOT FOUND, skipped" | tee -a "$D/$stamp-batch.log"; conflicted+=("$br"); continue; }
+  git -C "$WT" merge -q --no-ff --no-edit -m "gui-batch: $br" "$br" >/dev/null 2>&1 \
+  || { git -C "$WT" merge --abort; echo "branch $br: CONFLICT, skipped" | tee -a "$D/$stamp-batch.log"; conflicted+=("$br"); }; done
+# A booking whose branch did not merge must not run on a build without it (28 Nov: start-relief ran and was
+# deleted on plain CWP2). Keep it in book/ for the next batch; after 3 conflicted batches set it aside in done/.
+run=()
+for bk in "${books[@]}"; do
+  bad=""; for br in $(grep -h '^# branch:' "$bk" | awk '{print $3}'); do
+    for c in "${conflicted[@]}"; do [[ "$br" == "$c" ]] && bad=$br; done; done
+  if [[ -z "$bad" ]]; then run+=("$bk"); rm -f "$B/.$(basename "$bk").conflicts"; continue; fi
+  cf="$B/.$(basename "$bk").conflicts"; n=$(( $(cat "$cf" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$cf"
+  if (( n >= 3 )); then
+    o="$D/$stamp-$(basename "$bk" .sh)"; mkdir -p "$o"; mv "$bk" "$o/"; rm -f "$cf"
+    echo "branch $bad failed to merge (conflict or missing) $n batches running: $(basename "$bk") moved to done/ unrun" | tee -a "$D/$stamp-batch.log" "$o/log.txt"
+  else
+    echo "$(basename "$bk"): its branch $bad did not merge; kept in book/ unrun ($n/3)" | tee -a "$D/$stamp-batch.log"
+  fi
+done
+books=("${run[@]}")
+(( ${#books[@]} )) || { echo "$(date +%T) every booking's branch conflicted; nothing to run" | tee -a "$D/$stamp-batch.log"; exit 0; }
+grep -q '^# needs-game: yes' "${books[@]}" || needs_game=""
 # A failed launch or game start keeps the bookings for the next hour (20 Nov: a launch that never
 # happened produced black screenshots and the bookings were deleted).
 keep() { echo "$(date +%T) $1; bookings kept for the next batch" | tee -a "$D/$stamp-batch.log"; exit 1; }

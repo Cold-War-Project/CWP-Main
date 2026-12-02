@@ -1,0 +1,149 @@
+﻿# Cold War Project: money costs for journal entry buttons and event options. Country scope.
+# Rule (Jack, 2026-11-28): a money cost is a timed weekly expense, a share of the payer's realized weekly
+# revenue, rounded to two significant figures. Apply with
+#   add_modifier = { name = <stem>_cost months = N multiplier = cwp_cost_s|m|l }
+# on a modifier that holds only country_expenses_add = 1. A named script value is evaluated in the scope
+# where it is used, so call it inside the paying country's scope. See docs/agents/je-design-patterns.md.
+
+# Realized weekly government revenue, all sources (taxes, state-firm dividends, tariffs...): Jack, 2026-11-28.
+cwp_revenue_week = {
+	value = total_income
+	min = 0
+}
+
+cwp_cost_s_raw = {
+	value = cwp_revenue_week
+	multiply = 0.02
+}
+
+# 2% of weekly revenue, two significant figures, at least 100.
+cwp_cost_s = {
+	value = cwp_cost_s_raw
+	if = {
+		limit = { cwp_cost_s_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_cost_s_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_cost_s_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_cost_s_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+cwp_cost_m_raw = {
+	value = cwp_revenue_week
+	multiply = 0.05
+}
+
+# 5% of weekly revenue, two significant figures, at least 100.
+cwp_cost_m = {
+	value = cwp_cost_m_raw
+	if = {
+		limit = { cwp_cost_m_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_cost_m_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_cost_m_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_cost_m_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+cwp_cost_l_raw = {
+	value = cwp_revenue_week
+	multiply = 0.10
+}
+
+# 10% of weekly revenue, two significant figures, at least 100.
+cwp_cost_l = {
+	value = cwp_cost_l_raw
+	if = {
+		limit = { cwp_cost_l_raw >= 10000000 }
+		divide = 1000000
+		round = yes
+		multiply = 1000000
+	}
+	else_if = {
+		limit = { cwp_cost_l_raw >= 1000000 }
+		divide = 100000
+		round = yes
+		multiply = 100000
+	}
+	else_if = {
+		limit = { cwp_cost_l_raw >= 100000 }
+		divide = 10000
+		round = yes
+		multiply = 10000
+	}
+	else_if = {
+		limit = { cwp_cost_l_raw >= 10000 }
+		divide = 1000
+		round = yes
+		multiply = 1000
+	}
+	else = {
+		divide = 100
+		round = yes
+		multiply = 100
+	}
+	min = 100
+}
+
+# AI: priced buttons multiply their ai_chance by these, never to 0, so historical paths still fire.
+cwp_ai_money_factor = {
+	value = 1
+	if = {
+		limit = { net_total_income < 0 }
+		value = 0.5
+	}
+	if = {
+		limit = { scaled_debt > 0.75 }
+		value = 0.25
+	}
+	if = {
+		limit = { in_default = yes }
+		value = 0.05
+	}
+}

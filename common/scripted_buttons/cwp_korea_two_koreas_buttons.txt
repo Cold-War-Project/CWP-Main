@@ -14,8 +14,13 @@ cwp_tkor_provocation_button = {
 	}
 
 	effect = {
-		add_modifier = { name = cwp_tkor_provocations days = 365 }
-		c:STK ?= { trigger_event = { id = cwp_korea.40 days = 3 popup = yes } }
+		hidden_effect = {
+			add_modifier = { name = cwp_tkor_provocation_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_tkor_provocations months = 12 }
+		custom_tooltip = cwp_tkor_provocation_button_je_tt
+		hidden_effect = { c:STK ?= { trigger_event = { id = cwp_korea.40 days = 3 popup = yes } } }
 	}
 
 	ai_chance = {
@@ -30,6 +35,7 @@ cwp_tkor_provocation_button = {
 			limit = { has_modifier = cwp_tkor_dialogue }
 			multiply = 0.3
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -53,10 +59,12 @@ cwp_tkor_restrain_button = {
 	}
 
 	effect = {
+		add_modifier = { name = cwp_tkor_restraining_pyongyang months = 24 }
 		c:NRK = {
-			add_modifier = { name = cwp_tkor_restraint days = 730 }
+			add_modifier = { name = cwp_tkor_restraint months = 24 }
 			change_relations = { country = root value = -10 }
 		}
+		custom_tooltip = cwp_tkor_restrain_button_je_tt
 	}
 
 	ai_chance = {
@@ -79,8 +87,14 @@ cwp_tkor_station_forces_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_tkor_usfk
-		add_modifier = { name = cwp_korea_us_garrison }
+		# Standing cost: cwp_tkor_monthly_effect re-applies both modifiers while cwp_tkor_usfk holds
+		hidden_effect = {
+			add_modifier = { name = cwp_korea_us_garrison_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		c:STK ?= { add_modifier = { name = cwp_tkor_us_forces_korea months = 12 } }
+		custom_tooltip = cwp_tkor_station_forces_button_je_tt
+		hidden_effect = { set_global_variable = cwp_tkor_usfk }
 	}
 
 	ai_chance = {
@@ -91,6 +105,7 @@ cwp_tkor_station_forces_button = {
 			}
 			add = 15
 		}
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -108,11 +123,17 @@ cwp_tkor_withdraw_forces_button = {
 	}
 
 	effect = {
-		remove_global_variable = cwp_tkor_usfk
 		if = {
-			limit = { has_modifier = cwp_korea_us_garrison }
-			remove_modifier = cwp_korea_us_garrison
+			limit = { has_modifier = cwp_korea_us_garrison_cost }
+			remove_modifier = cwp_korea_us_garrison_cost
 		}
+		c:STK ?= {
+			if = {
+				limit = { has_modifier = cwp_tkor_us_forces_korea }
+				remove_modifier = cwp_tkor_us_forces_korea
+			}
+		}
+		hidden_effect = { remove_global_variable = cwp_tkor_usfk }
 	}
 
 	ai_chance = {
@@ -148,7 +169,8 @@ cwp_tkor_dialogue_button = {
 	}
 
 	effect = {
-		add_modifier = { name = cwp_tkor_dialogue days = 730 }
+		add_modifier = { name = cwp_tkor_dialogue months = 24 }
+		custom_tooltip = cwp_tkor_dialogue_button_je_tt
 		if = {
 			limit = {
 				OR = {
@@ -220,14 +242,20 @@ cwp_tkor_engagement_button = {
 	}
 
 	effect = {
-		add_modifier = { name = cwp_tkor_engagement_cost days = 1095 }
-		c:NRK ?= {
-			add_modifier = { name = cwp_tkor_engagement days = 1095 }
+		hidden_effect = {
+			add_modifier = { name = cwp_tkor_engagement_cost months = 36 multiplier = cwp_cost_s }
 		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		c:NRK ?= {
+			add_modifier = { name = cwp_tkor_engagement months = 36 }
+			change_relations = { country = root value = 20 }
+		}
+		custom_tooltip = cwp_tkor_engagement_button_je_tt
 	}
 
 	ai_chance = {
 		value = 4
+		multiply = cwp_ai_money_factor
 	}
 }
 
@@ -351,10 +379,12 @@ cwp_tkor_reunification_button = {
 			limit = { c:STK ?= this }
 			add = 30
 		}
+		# The northern leadership would sign away its own state only when isolated and losing its grip at home
 		if = {
 			limit = {
 				c:NRK ?= this
 				cwp_tkor_north_isolated = yes
+				government_legitimacy < 30
 			}
 			add = 20
 		}

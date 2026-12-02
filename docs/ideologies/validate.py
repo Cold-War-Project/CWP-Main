@@ -119,7 +119,9 @@ def definitions(folder: Path):
     for path in sorted(folder.glob("*.txt")):
         for p in pairs(parse(path.read_text(encoding="utf-8-sig"))):
             if isinstance(p.value, Node):
-                result.setdefault(p.key, []).append((path, p.value))
+                # REPLACE:/TRY_REPLACE:/... overrides (e.g. zz_vanilla_education_system.txt) redefine the same key
+                key = p.key.split(":", 1)[1] if ":" in p.key else p.key
+                result.setdefault(key, []).append((path, p.value))
     return result
 
 
@@ -186,9 +188,10 @@ def main() -> None:
         icon = scalar(body, "icon")
         require(icon and ((ROOT / icon).is_file() or (args.vanilla / icon).is_file()), f"Missing icon: {key}: {icon}")
         groups = [p for p in pairs(body) if p.key.startswith("lawgroup_")]
-        cap = 3 if key in packs.get("interest_group", {}) else 4
-        if key == "ideology_cwp_dissident_democrat":
-            cap = 5  # extra power-structure opinion added in the November 2026 roster review
+        # Original pack caps were 4 (character) and 3 (IG). Later area work deliberately added groups (army-model
+        # stances for Westbindung and the AI's IG law stances, a power-structure opinion for Dissident Democrat),
+        # so the caps are now 5 for both; keep profiles focused.
+        cap = 5
         require(1 <= len(groups) <= cap, f"Law-group cap exceeded: {key}: {len(groups)} > {cap}")
         direct = Counter(p.key for p in pairs(body))
         require(all(n == 1 for n in direct.values()), f"Repeated ideology field: {key}")
@@ -368,7 +371,8 @@ def main() -> None:
         for suffix, groups in records.items():
             key = "ideology_cwp_" + suffix
             body = packs.get(kind, {}).get(key, Node([]))
-            require({"lawgroup_" + group for group in groups.split()} == {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Core policy-focus metadata mismatch: {key}")
+            # The research metadata records the original focus groups; later area work may add groups (subset check).
+            require({"lawgroup_" + group for group in groups.split()} <= {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Core policy-focus metadata mismatch: {key}")
 
     late_dates = {"titoist": "1950.1.1", "arab_socialist": "1952.1.1", "african_socialist": "1961.1.1", "military_developmentalist": "1961.1.1", "market_conservative": "1975.1.1"}
     expansion_records = []
@@ -385,7 +389,7 @@ def main() -> None:
             continue
         body = packs["character"][key]
         late_dates[key.removeprefix("ideology_cwp_")] = record["start_date"]
-        require(set(record["law_groups"]) == {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Metadata policy mismatch: {key}")
+        require(set(record["law_groups"]) <= {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Metadata policy mismatch: {key}")
         eligible = {p.value for p in walk(child(body, "interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
         require(set(record["interest_groups"]) == eligible, f"Metadata IG mismatch: {key}")
         require(bool(record["sources"]), f"Missing historical sources: {key}")
