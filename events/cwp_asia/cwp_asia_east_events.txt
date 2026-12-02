@@ -1,0 +1,569 @@
+﻿# Cold War Project: events for the East Asian content (docs/agents/areas/asia-cold-war.md).
+# .1-.4 the 1955 System, .10-.11 Income Doubling, .20-.23 Taiwan, .130-.134 the Sino-Soviet split.
+namespace = cwp_asia_east
+
+# Conservative merger (fired by cwp_asia_conservative_merger_button)
+cwp_asia_east.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.1.t
+	desc = cwp_asia_east.1.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_asia_east.1.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = cwp_asia_east.1.b
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 60 }
+	}
+}
+
+# Anpo protests (fired by cwp_asia_revise_treaty_button)
+cwp_asia_east.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.3.t
+	desc = cwp_asia_east.3.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = { exists = c:USA }
+
+	immediate = {
+		c:USA = { save_scope_as = cwp_asia_usa }
+	}
+
+	option = {
+		name = cwp_asia_east.3.a
+		default_option = yes
+		add_modifier = { name = cwp_asia_anpo_crisis months = 12 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		c:USA ?= { change_relations = { country = root value = 20 } }
+		custom_tooltip = cwp_asia_east.3.a_tt
+		hidden_effect = { set_variable = cwp_asia_anpo_ratified }
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_asia_east.3.b
+		c:USA ?= { change_relations = { country = root value = -30 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Okinawa reversion (USA; yearly roll from cwp_asia_east_yearly_effect)
+cwp_asia_east.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.4.t
+	desc = cwp_asia_east.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		c:USA ?= this
+		exists = c:JAP
+		exists = s:STATE_RYUKYU_ISLANDS.region_state:USA
+		NOT = { has_variable = cwp_asia_okinawa_refused }
+		game_date >= 1965.1.1
+		c:JAP = {
+			is_subject = no
+			OR = {
+				has_variable = cwp_asia_anpo_ratified
+				cwp_asia_japan_bound_to_usa = yes
+			}
+		}
+		"relations(c:JAP)" >= relations_threshold:cordial
+	}
+
+	immediate = {
+		c:JAP = { save_scope_as = cwp_asia_japan }
+	}
+
+	option = {
+		name = cwp_asia_east.4.a
+		default_option = yes
+		s:STATE_RYUKYU_ISLANDS.region_state:USA ?= { set_state_owner = c:JAP }
+		change_relations = { country = c:JAP value = 30 }
+		ai_chance = { base = 60 }
+	}
+	option = {
+		name = cwp_asia_east.4.b
+		change_relations = { country = c:JAP value = -20 }
+		hidden_effect = { set_variable = { name = cwp_asia_okinawa_refused days = 1095 } }
+		ai_chance = { base = 40 }
+	}
+}
+
+# Pollution disease (Japan, from je_cwp_asia_income_doubling's monthly pulse)
+cwp_asia_east.10 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.10.t
+	desc = cwp_asia_east.10.d
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_asia_east.10.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_asia_east.10.b
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 50 }
+	}
+}
+
+# Textile dispute with the United States (Japan, from je_cwp_asia_income_doubling's monthly pulse)
+cwp_asia_east.11 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.11.t
+	desc = cwp_asia_east.11.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = { exists = c:USA }
+
+	immediate = {
+		c:USA = { save_scope_as = cwp_asia_usa }
+	}
+
+	option = {
+		name = cwp_asia_east.11.a
+		default_option = yes
+		c:USA ?= { change_relations = { country = root value = 15 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 60 }
+	}
+	option = {
+		name = cwp_asia_east.11.b
+		c:USA ?= { change_relations = { country = root value = -20 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ai_chance = { base = 40 }
+	}
+}
+
+# Shelling of the offshore islands (ROC; yearly roll)
+cwp_asia_east.20 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.20.t
+	desc = cwp_asia_east.20.d
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_asia_taiwan_miracle
+		exists = c:PRC
+		NOT = { has_war_with = c:PRC }
+		"relations(c:PRC)" <= relations_threshold:cold
+		NOT = { has_variable = cwp_asia_strait_crisis_recent }
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_asia_prc }
+		set_variable = { name = cwp_asia_strait_crisis_recent days = 1825 }
+	}
+
+	option = {
+		name = cwp_asia_east.20.a
+		default_option = yes
+		c:USA ?= {
+			change_relations = { country = root value = 10 }
+			trigger_event = { id = cwp_asia_east.21 days = 5 popup = yes }
+		}
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_asia_east.20.b
+		add_modifier = { name = cwp_asia_offshore_retreat months = 24 }
+		c:PRC ?= { change_relations = { country = root value = 10 } }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Formosa Resolution (USA; fired by cwp_asia_east.20)
+cwp_asia_east.21 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.21.t
+	desc = cwp_asia_east.21.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = { exists = c:ROC }
+
+	immediate = {
+		c:ROC = { save_scope_as = cwp_asia_roc }
+	}
+
+	option = {
+		name = cwp_asia_east.21.a
+		default_option = yes
+		add_modifier = { name = cwp_asia_formosa_resolution_price months = 12 }
+		c:ROC ?= {
+			add_modifier = { name = cwp_asia_us_pledge months = 24 }
+			change_relations = { country = root value = 20 }
+		}
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_asia_east.21.b
+		c:ROC ?= { change_relations = { country = root value = -10 } }
+		ai_chance = { base = 30 }
+	}
+}
+
+# An opposition outside the party (ROC; yearly roll)
+cwp_asia_east.22 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.22.t
+	desc = cwp_asia_east.22.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_asia_taiwan_miracle
+		NOT = { has_variable = cwp_asia_dangwai_tolerated }
+		NOT = { has_variable = cwp_asia_dangwai_recent }
+		ig:ig_intelligentsia ?= { ig_approval < 0 }
+	}
+
+	immediate = {
+		set_variable = { name = cwp_asia_dangwai_recent days = 1825 }
+	}
+
+	option = {
+		name = cwp_asia_east.22.a
+		default_option = yes
+		custom_tooltip = cwp_asia_east.22.a_tt
+		hidden_effect = { set_variable = cwp_asia_dangwai_tolerated }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = cwp_asia_east.22.b
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance months = 36 } }
+		add_radicals = {
+			value = 0.05
+			interest_group = ig:ig_intelligentsia
+		}
+		ai_chance = { base = 60 }
+	}
+}
+
+# Washington recognizes Beijing (ROC; fired by cwp_asia_east.132)
+cwp_asia_east.23 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.23.t
+	desc = cwp_asia_east.23.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:USA
+		exists = c:PRC
+	}
+
+	immediate = {
+		c:USA = { save_scope_as = cwp_asia_usa }
+		c:PRC = { save_scope_as = cwp_asia_prc }
+	}
+
+	option = {
+		name = cwp_asia_east.23.a
+		default_option = yes
+		add_modifier = { name = cwp_asia_taiwan_lobby_price months = 12 }
+		add_modifier = { name = cwp_asia_us_arms_sales months = 60 }
+		ai_chance = { base = 60 }
+	}
+	option = {
+		name = cwp_asia_east.23.b
+		hidden_effect = {
+			add_modifier = { name = cwp_asia_roc_arms_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = { name = cwp_asia_roc_arms_purchases months = 24 }
+		ai_chance = { base = 40 }
+	}
+}
+
+# The split becomes public (Soviet Union; fired when relations with China fall to poor)
+cwp_asia_east.130 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.130.t
+	desc = cwp_asia_east.130.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = { exists = c:PRC }
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_asia_prc }
+	}
+
+	option = {
+		name = cwp_asia_east.130.a
+		default_option = yes
+		c:PRC ?= {
+			if = {
+				limit = { has_modifier = cwp_asia_soviet_specialists }
+				remove_modifier = cwp_asia_soviet_specialists
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = cwp_asia_soviet_specialists_cost }
+				remove_modifier = cwp_asia_soviet_specialists_cost
+			}
+			add_modifier = { name = cwp_choice_savings months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_save_m_12m_tt
+		change_relations = { country = c:PRC value = -20 }
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_asia_east.130.b
+		change_relations = { country = c:PRC value = 10 }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Border clash on the Ussuri (Soviet Union; yearly roll in phase 2, once)
+cwp_asia_east.131 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.131.t
+	desc = cwp_asia_east.131.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:PRC
+		has_global_variable = cwp_asia_sss_split
+		NOT = { has_global_variable = cwp_asia_sss_clash }
+		NOT = { has_war_with = c:PRC }
+		"relations(c:PRC)" <= relations_threshold:cold
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_asia_prc }
+		set_global_variable = cwp_asia_sss_clash
+	}
+
+	option = {
+		name = cwp_asia_east.131.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		change_relations = { country = c:PRC value = -20 }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_asia_east.131.b
+		change_relations = { country = c:PRC value = 10 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = { base = 50 }
+	}
+}
+
+# Opening to Beijing (United States; yearly roll in phase 2, once)
+cwp_asia_east.132 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.132.t
+	desc = cwp_asia_east.132.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:PRC
+		exists = c:RUS
+		has_global_variable = cwp_asia_sss_split
+		NOT = { has_global_variable = cwp_asia_sss_opening }
+		cwp_asia_sss_relations_poor = yes
+		NOT = { has_war_with = c:PRC }
+	}
+
+	immediate = {
+		c:PRC = { save_scope_as = cwp_asia_prc }
+		c:RUS ?= { save_scope_as = cwp_asia_ussr }
+		set_global_variable = cwp_asia_sss_opening
+	}
+
+	option = {
+		name = cwp_asia_east.132.a
+		default_option = yes
+		change_relations = { country = c:PRC value = 40 }
+		if = {
+			limit = { exists = c:ROC }
+			change_relations = { country = c:ROC value = -30 }
+			hidden_effect = {
+				c:ROC = { trigger_event = { id = cwp_asia_east.23 days = 30 popup = yes } }
+			}
+		}
+		ai_chance = { base = 60 }
+	}
+	option = {
+		name = cwp_asia_east.132.b
+		if = {
+			limit = { exists = c:ROC }
+			change_relations = { country = c:ROC value = 10 }
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# Mongolia asks for Soviet troops (Soviet Union; fired by cwp_asia_request_troops_button)
+cwp_asia_east.133 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.133.t
+	desc = cwp_asia_east.133.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = { exists = c:MGL }
+
+	immediate = {
+		c:MGL = { save_scope_as = cwp_asia_mgl }
+	}
+
+	option = {
+		name = cwp_asia_east.133.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_asia_mongolia_garrison_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		c:MGL ?= { add_modifier = { name = cwp_asia_soviet_troops months = 60 } }
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = -15 }
+		}
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_asia_east.133.b
+		change_relations = { country = c:MGL value = -20 }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Sino-Soviet normalization (both; formalizes the outcome of je_cwp_asia_sino_soviet_split)
+cwp_asia_east.134 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_asia_east.134.t
+	desc = cwp_asia_east.134.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:RUS
+		exists = c:PRC
+	}
+
+	immediate = {
+		c:RUS = { save_scope_as = cwp_asia_ussr }
+		c:PRC = { save_scope_as = cwp_asia_prc }
+	}
+
+	option = {
+		name = cwp_asia_east.134.a
+		default_option = yes
+	}
+}

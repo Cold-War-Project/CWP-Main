@@ -1,0 +1,743 @@
+﻿# Cold War Project: Southeast Asia in the Cold War, 1946-1991 (docs/agents/areas/asia-cold-war.md).
+# Nothing here is scheduled: every ending is a condition the player can see. Dates only gate when an
+# entry can open. Opened by cwp_asia_sea_monthly_effect (common/scripted_effects/cwp_asia_sea_effects.txt),
+# chained from common/on_actions/cwp_asia_on_actions.txt, or by the decisions in cwp_asia_sea_decisions.txt.
+
+# ---- JE 8: Guided Democracy (Indonesia). Competing checklists (vanilla 05_danubian_federation.txt). ----
+# Nasakom: the government rests on two rivals, the Army and the PKI. Each ending reads real numbers
+# (Armed Forces clout, communist movement support, laws); the turning point is the 30 September Movement.
+je_cwp_asia_guided_democracy = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		c:IDS ?= this
+	}
+
+	possible = {
+		c:IDS ?= this
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_asia_gd_independent_tt
+			has_variable = cwp_former_colony
+			NOT = { has_global_variable = cwp_indonesia_active }
+		}
+		game_date >= 1955.1.1
+	}
+
+	scripted_button = cwp_asia_decree_5_july_button
+	scripted_button = cwp_asia_konfrontasi_button
+	scripted_button = cwp_asia_west_irian_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_asia_gd_status_purge
+				trigger = { has_variable = cwp_asia_ids_g30s_army }
+			}
+			triggered_desc = {
+				desc = cwp_asia_gd_status_shielded
+				trigger = { has_variable = cwp_asia_ids_g30s_pki }
+			}
+			triggered_desc = {
+				desc = cwp_asia_gd_status_nasakom
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# New Order
+	outcome = {
+		header = je_cwp_asia_gd_new_order
+		effect_header = je_cwp_asia_gd_new_order_effect_header
+		conclusion_desc = je_cwp_asia_gd_new_order_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_gd_crisis_passed_tt
+				OR = {
+					has_variable = cwp_asia_ids_g30s
+					AND = {
+						has_variable = cwp_asia_gd_months
+						var:cwp_asia_gd_months >= 120
+					}
+				}
+			}
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				is_powerful = yes
+			}
+			custom_tooltip = {
+				text = cwp_asia_gd_pki_broken_tt
+				NOT = { cwp_cw_communist_movement_support = { VALUE = 0.10 } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_asia_new_order months = 120 }
+			if = {
+				limit = { exists = c:USA }
+				change_relations = { country = c:USA value = 20 }
+			}
+			hidden_effect = {
+				set_variable = cwp_asia_ids_new_order
+				cwp_asia_gd_end_effect = yes
+			}
+		}
+	}
+
+	# The PKI in power
+	outcome = {
+		header = je_cwp_asia_gd_pki
+		effect_header = je_cwp_asia_gd_pki_effect_header
+		conclusion_desc = je_cwp_asia_gd_pki_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_gd_communist_state_tt
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		effect = {
+			if = {
+				limit = { exists = c:PRC }
+				change_relations = { country = c:PRC value = 30 }
+			}
+			hidden_effect = { cwp_asia_gd_end_effect = yes }
+		}
+	}
+
+	# Parliamentary democracy restored
+	outcome = {
+		header = je_cwp_asia_gd_democracy
+		effect_header = je_cwp_asia_gd_democracy_effect_header
+		conclusion_desc = je_cwp_asia_gd_democracy_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_gd_crisis_passed_tt
+				OR = {
+					has_variable = cwp_asia_ids_g30s
+					AND = {
+						has_variable = cwp_asia_gd_months
+						var:cwp_asia_gd_months >= 120
+					}
+				}
+			}
+			has_law = law_type:law_parliamentary_republic
+			has_law = law_type:law_universal_suffrage
+			ig:ig_armed_forces ?= { is_in_government = no }
+		}
+		effect = {
+			add_modifier = { name = cwp_asia_ids_democracy months = 60 }
+			hidden_effect = { cwp_asia_gd_end_effect = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_gd_invalid_tt
+				is_subject = yes
+			}
+		}
+		effect = { }
+	}
+
+	progressbar = no
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- JE 9: Vietnam War. Territory and the home front (vanilla 09_forest_of_bayonets.txt). ----
+# Phase 1 is the all-Vietnam elections, a real joint choice. After that the war is fought through the
+# engine's diplomatic plays on the claims both states hold; the American side is decided by war support
+# (cwp_asia_war_support), the South's by its own communist movement.
+je_cwp_asia_vietnam_war = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_global_international_situations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+
+	possible = {
+		exists = c:DAI
+		exists = c:VNM
+	}
+
+	should_be_involved = {
+		OR = {
+			c:DAI ?= this
+			c:VNM ?= this
+			c:USA ?= this
+			c:RUS ?= this
+			c:PRC ?= this
+			c:LAO ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		country_rank >= rank_value:great_power
+	}
+
+	immediate = {
+		set_global_variable = cwp_asia_vn_active
+		# The Geneva line is "provisional": each government claims the other's half.
+		if = {
+			limit = { exists = c:DAI }
+			s:STATE_ANNAM = { add_claim = c:DAI }
+			s:STATE_MEKONG = { add_claim = c:DAI }
+		}
+		if = {
+			limit = { exists = c:VNM }
+			s:STATE_TONKIN = { add_claim = c:VNM }
+		}
+	}
+
+	scripted_button = cwp_asia_vn_elections_button
+	scripted_button = cwp_asia_vn_refuse_elections_button
+	scripted_button = cwp_asia_vn_resolution_15_button
+	scripted_button = cwp_asia_vn_maag_button
+	scripted_button = cwp_asia_vn_tonkin_button
+	scripted_button = cwp_asia_vn_vietnamization_button
+	scripted_button = cwp_asia_vn_partition_button
+	scripted_button = cwp_asia_lao_neutrality_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_asia_vn_status_war_us
+				trigger = {
+					cwp_asia_vn_at_war = yes
+					c:USA ?= { has_variable = cwp_asia_vn_committed }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_asia_vn_status_war
+				trigger = { cwp_asia_vn_at_war = yes }
+			}
+			triggered_desc = {
+				desc = cwp_asia_vn_status_refused
+				trigger = { has_global_variable = cwp_asia_vn_elections_refused }
+			}
+			triggered_desc = {
+				desc = cwp_asia_vn_status_divided
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Reunification under Hanoi
+	outcome = {
+		header = je_cwp_asia_vn_hanoi
+		effect_header = je_cwp_asia_vn_hanoi_effect_header
+		conclusion_desc = je_cwp_asia_vn_hanoi_desc
+		color = "blue_negative"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_vn_south_gone_tt
+				exists = c:DAI
+				NOT = { exists = c:VNM }
+				exists = s:STATE_MEKONG.region_state:DAI
+			}
+		}
+		effect = {
+			c:USA ?= {
+				if = {
+					limit = {
+						has_variable = cwp_asia_vn_committed
+						NOT = { has_global_variable = cwp_asia_vn_reunified_by_vote }
+					}
+					add_modifier = { name = cwp_asia_vietnam_syndrome months = 60 }
+				}
+			}
+			hidden_effect = {
+				c:DAI ?= { trigger_event = { id = cwp_asia_sea.83 days = 1 popup = yes } }
+				cwp_asia_vn_cleanup_effect = yes
+			}
+		}
+	}
+
+	# Reunification under Saigon
+	outcome = {
+		header = je_cwp_asia_vn_saigon
+		effect_header = je_cwp_asia_vn_saigon_effect_header
+		conclusion_desc = je_cwp_asia_vn_saigon_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_vn_north_gone_tt
+				exists = c:VNM
+				NOT = { exists = c:DAI }
+				exists = s:STATE_TONKIN.region_state:VNM
+			}
+		}
+		effect = {
+			hidden_effect = {
+				c:VNM ?= { trigger_event = { id = cwp_asia_sea.84 days = 1 popup = yes } }
+				cwp_asia_vn_cleanup_effect = yes
+			}
+		}
+	}
+
+	# Two Vietnams
+	outcome = {
+		header = je_cwp_asia_vn_two_states
+		effect_header = je_cwp_asia_vn_two_states_effect_header
+		conclusion_desc = je_cwp_asia_vn_two_states_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_vn_both_accept_tt
+				c:DAI ?= { has_variable = cwp_asia_vn_partition_accepted }
+				c:VNM ?= { has_variable = cwp_asia_vn_partition_accepted }
+			}
+			custom_tooltip = {
+				text = cwp_asia_vn_no_war_tt
+				NOT = { cwp_asia_vn_at_war = yes }
+			}
+			custom_tooltip = {
+				text = cwp_asia_vn_insurgency_weak_tt
+				c:VNM ?= { NOT = { cwp_cw_communist_movement_support = { VALUE = 0.15 } } }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_asia_vn_two_states_tt
+			hidden_effect = {
+				c:DAI ?= {
+					if = {
+						limit = { exists = c:VNM }
+						create_bidirectional_truce = { country = c:VNM months = 120 }
+					}
+					s:STATE_ANNAM = { remove_claim = prev }
+					s:STATE_MEKONG = { remove_claim = prev }
+				}
+				c:VNM ?= {
+					s:STATE_TONKIN = { remove_claim = prev }
+				}
+				cwp_asia_vn_cleanup_effect = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_vn_invalid_tt
+				OR = {
+					AND = {
+						NOT = { exists = c:DAI }
+						NOT = { exists = c:VNM }
+					}
+					c:DAI ?= { is_subject = yes }
+					c:VNM ?= { is_subject = yes }
+					AND = {
+						NOT = { exists = c:VNM }
+						NOT = { exists = s:STATE_MEKONG.region_state:DAI }
+					}
+					AND = {
+						NOT = { exists = c:DAI }
+						NOT = { exists = s:STATE_TONKIN.region_state:VNM }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_asia_vn_cleanup_effect = yes
+		}
+	}
+
+	progressbar = no
+	weight = 1000
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+	can_revolution_inherit = yes
+}
+
+# ---- JE 10: Democratic Kampuchea. Pressure with a cost on a third country, two patrons. ----
+# Models: vanilla 07_tenpo_crisis.txt (the drain) and 01_ryukyu_rivalry.txt (two powers over a small state).
+# Opens only if Cambodia has become a communist state through the simulation; Year Zero drains it until
+# Vietnam intervenes or the regime falls from within.
+je_cwp_asia_kampuchea = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_global_international_situations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+
+	possible = {
+		exists = c:CAM
+		exists = c:DAI
+	}
+
+	should_be_involved = {
+		OR = {
+			c:CAM ?= this
+			c:DAI ?= this
+			c:PRC ?= this
+			c:THA ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		country_rank >= rank_value:great_power
+	}
+
+	immediate = {
+		set_global_variable = cwp_asia_kh_active
+		c:CAM ?= {
+			add_modifier = { name = cwp_asia_year_zero months = 12 }
+			trigger_event = { id = cwp_asia_sea.90 days = 5 popup = yes }
+		}
+	}
+
+	scripted_button = cwp_asia_kh_shelter_button
+	scripted_button = cwp_asia_kh_arms_button
+	scripted_button = cwp_asia_kh_kufns_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_asia_kh_status_war
+				trigger = {
+					exists = c:CAM
+					c:DAI ?= { has_war_with = c:CAM }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_asia_kh_status_year_zero
+				trigger = { c:CAM ?= { has_modifier = cwp_asia_year_zero } }
+			}
+			triggered_desc = {
+				desc = cwp_asia_kh_status_regime
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Vietnamese intervention
+	outcome = {
+		header = je_cwp_asia_kh_intervention
+		effect_header = je_cwp_asia_kh_intervention_effect_header
+		conclusion_desc = je_cwp_asia_kh_intervention_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_kh_dai_in_cambodia_tt
+				cwp_asia_dai_in_cambodia = yes
+			}
+		}
+		effect = {
+			hidden_effect = {
+				c:DAI ?= { trigger_event = { id = cwp_asia_sea.93 days = 1 popup = yes } }
+				cwp_asia_kh_cleanup_effect = yes
+			}
+		}
+	}
+
+	# The regime falls from within
+	outcome = {
+		header = je_cwp_asia_kh_regime_falls
+		effect_header = je_cwp_asia_kh_regime_falls_effect_header
+		conclusion_desc = je_cwp_asia_kh_regime_falls_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_kh_not_communist_tt
+				c:CAM ?= { cwp_cw_is_communist_state = no }
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_asia_kh_cleanup_effect = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_kh_invalid_tt
+				NOT = { exists = c:CAM }
+				NOT = { cwp_asia_dai_in_cambodia = yes }
+			}
+		}
+		effect = {
+			cwp_asia_kh_cleanup_effect = yes
+		}
+	}
+
+	progressbar = no
+	weight = 1000
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+	can_revolution_inherit = yes
+}
+
+# ---- JE 11: Martial law in the Philippines. Character-bound (vanilla je_isabel, 02_pedro_brazil.txt). ----
+# Opened by cwp_asia_proclamation_1081_decision with scope:target = the president who proclaimed it.
+# It ends only when that president leaves office; the laws in force then decide which ending it is.
+je_cwp_asia_marcos = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	# No is_shown_when_inactive or possible: only the decision opens it (vanilla je_isabel pattern).
+
+	immediate = {
+		scope:target ?= { save_scope_as = cwp_asia_ml_president }
+	}
+
+	scripted_button = cwp_asia_ml_cronyism_button
+	scripted_button = cwp_asia_ml_lift_button
+	scripted_button = cwp_asia_ml_snap_election_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_asia_ml_status_martial_law
+				trigger = { has_modifier = cwp_asia_martial_law }
+			}
+			triggered_desc = {
+				desc = cwp_asia_ml_status_lifted
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# People Power
+	outcome = {
+		header = je_cwp_asia_ml_people_power
+		effect_header = je_cwp_asia_ml_people_power_effect_header
+		conclusion_desc = je_cwp_asia_ml_people_power_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_ml_leader_gone_tt
+				cwp_asia_leader_gone = yes
+			}
+			OR = {
+				has_law = law_type:law_universal_suffrage
+				has_law = law_type:law_census_voting
+			}
+			NOT = { has_law = law_type:law_autocracy }
+		}
+		effect = {
+			add_modifier = { name = cwp_asia_people_power months = 120 }
+			if = {
+				limit = { exists = c:USA }
+				change_relations = { country = c:USA value = 20 }
+			}
+			hidden_effect = {
+				if = {
+					limit = { has_modifier = cwp_asia_martial_law }
+					remove_modifier = cwp_asia_martial_law
+				}
+			}
+		}
+	}
+
+	# The regime outlives its founder
+	outcome = {
+		header = je_cwp_asia_ml_succession
+		effect_header = je_cwp_asia_ml_succession_effect_header
+		conclusion_desc = je_cwp_asia_ml_succession_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_ml_leader_gone_tt
+				cwp_asia_leader_gone = yes
+			}
+			custom_tooltip = {
+				text = cwp_asia_ml_no_free_vote_tt
+				NOR = {
+					has_law = law_type:law_universal_suffrage
+					has_law = law_type:law_census_voting
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_asia_ml_succession_tt
+			hidden_effect = {
+				if = {
+					limit = { has_modifier = cwp_asia_martial_law }
+					remove_modifier = cwp_asia_martial_law
+				}
+			}
+		}
+	}
+
+	progressbar = no
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- JE 12: ASEAN. Checklist with per-member ticks; signs itself when every tick holds. ----
+# The obstacles are among the members themselves (Konfrontasi, the Sabah claim), not outside powers.
+je_cwp_asia_asean = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_global_international_situations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_asia_asean_three_free_tt
+			calc_true_if = {
+				amount >= 3
+				c:IDS ?= { cwp_asia_free_state = yes }
+				c:MYY ?= { cwp_asia_free_state = yes }
+				c:PHI ?= { cwp_asia_free_state = yes }
+				c:SGP ?= { cwp_asia_free_state = yes }
+				c:THA ?= { cwp_asia_free_state = yes }
+			}
+		}
+	}
+
+	should_be_involved = {
+		OR = {
+			c:IDS ?= this
+			c:MYY ?= this
+			c:PHI ?= this
+			c:SGP ?= this
+			c:THA ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = no
+	}
+
+	immediate = {
+		set_global_variable = cwp_asia_asean_active
+	}
+
+	scripted_button = cwp_asia_asean_sign_button
+	scripted_button = cwp_asia_end_konfrontasi_button
+	scripted_button = cwp_asia_edb_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_asia_asean_status_konfrontasi
+				trigger = { cwp_asia_ids_claims_borneo = yes }
+			}
+			triggered_desc = {
+				desc = cwp_asia_asean_status_sabah
+				trigger = { cwp_asia_phi_claims_borneo = yes }
+			}
+			triggered_desc = {
+				desc = cwp_asia_asean_status_talks
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Bangkok Declaration
+	outcome = {
+		header = je_cwp_asia_asean_founded
+		effect_header = je_cwp_asia_asean_founded_effect_header
+		conclusion_desc = je_cwp_asia_asean_founded_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_asean_four_free_tt
+				calc_true_if = {
+					amount >= 4
+					c:IDS ?= { cwp_asia_free_state = yes }
+					c:MYY ?= { cwp_asia_free_state = yes }
+					c:PHI ?= { cwp_asia_free_state = yes }
+					c:SGP ?= { cwp_asia_free_state = yes }
+					c:THA ?= { cwp_asia_free_state = yes }
+				}
+			}
+			custom_tooltip = {
+				text = cwp_asia_asean_four_signed_tt
+				calc_true_if = {
+					amount >= 4
+					c:IDS ?= { cwp_asia_free_state = yes has_variable = cwp_asia_asean_signed }
+					c:MYY ?= { cwp_asia_free_state = yes has_variable = cwp_asia_asean_signed }
+					c:PHI ?= { cwp_asia_free_state = yes has_variable = cwp_asia_asean_signed }
+					c:SGP ?= { cwp_asia_free_state = yes has_variable = cwp_asia_asean_signed }
+					c:THA ?= { cwp_asia_free_state = yes has_variable = cwp_asia_asean_signed }
+				}
+			}
+			custom_tooltip = {
+				text = cwp_asia_asean_no_konfrontasi_tt
+				NOT = { cwp_asia_ids_claims_borneo = yes }
+			}
+			custom_tooltip = {
+				text = cwp_asia_asean_no_sabah_tt
+				NOT = { cwp_asia_phi_claims_borneo = yes }
+			}
+			custom_tooltip = {
+				text = cwp_asia_asean_no_war_tt
+				NOT = { cwp_asia_founders_at_war = yes }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_asia_asean_founded_tt
+			hidden_effect = {
+				every_country = {
+					limit = { cwp_asia_asean_founder = yes }
+					add_modifier = { name = cwp_asia_asean_member months = 120 }
+					trigger_event = { id = cwp_asia_sea.120 days = 1 popup = yes }
+				}
+				remove_global_variable = cwp_asia_asean_active
+				set_global_variable = cwp_asia_asean_concluded
+			}
+		}
+	}
+
+	# ASEAN is stillborn
+	outcome = {
+		header = je_cwp_asia_asean_stillborn
+		effect_header = je_cwp_asia_asean_stillborn_effect_header
+		conclusion_desc = je_cwp_asia_asean_stillborn_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_asia_asean_two_communist_tt
+				calc_true_if = {
+					amount >= 2
+					c:IDS ?= { cwp_cw_is_communist_state = yes }
+					c:MYY ?= { cwp_cw_is_communist_state = yes }
+					c:PHI ?= { cwp_cw_is_communist_state = yes }
+					c:SGP ?= { cwp_cw_is_communist_state = yes }
+					c:THA ?= { cwp_cw_is_communist_state = yes }
+				}
+			}
+		}
+		effect = {
+			hidden_effect = {
+				remove_global_variable = cwp_asia_asean_active
+				set_global_variable = cwp_asia_asean_concluded
+			}
+		}
+	}
+
+	progressbar = no
+	weight = 1000
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+	can_revolution_inherit = yes
+}

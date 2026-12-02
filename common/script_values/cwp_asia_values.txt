@@ -1,0 +1,63 @@
+﻿# Cold War Project: script values for the Asia content (cwp_asia_*; docs/agents/areas/asia-cold-war.md).
+
+# War support from the Asia journal entries. Added to REPLACE:war_support_from_journal_entries
+# (zz_vanilla_script_values.txt). Root = the country whose war support changes, scope:war = the war.
+# War support runs 0-100; native per-beat factors reach -5 (occupation), so these are sized to match.
+cwp_asia_war_support = {
+	value = 0
+
+	# Vietnam: the American home front. The longer the war against the North runs, the wider the
+	# credibility gap; Vietnamization stops the count (cwp_asia_sea_monthly_effect).
+	if = {
+		limit = {
+			has_global_variable = cwp_asia_vn_active
+			has_variable = cwp_asia_vn_committed
+			NOT = { has_variable = cwp_asia_vn_vietnamization }
+			has_variable = cwp_asia_vn_war_months
+			exists = c:DAI
+			scope:war = {
+				is_war_participant = c:DAI
+				is_war_participant = root
+			}
+		}
+		if = {
+			limit = { var:cwp_asia_vn_war_months >= 72 }
+			add = {
+				value = -3
+				desc = "cwp_asia_war_support_credibility_gap"
+			}
+		}
+		else_if = {
+			limit = { var:cwp_asia_vn_war_months >= 48 }
+			add = {
+				value = -2
+				desc = "cwp_asia_war_support_credibility_gap"
+			}
+		}
+		else_if = {
+			limit = { var:cwp_asia_vn_war_months >= 24 }
+			add = {
+				value = -1
+				desc = "cwp_asia_war_support_credibility_gap"
+			}
+		}
+	}
+
+	# Vietnam: the North fights a people's war against the American intervention.
+	if = {
+		limit = {
+			has_global_variable = cwp_asia_vn_active
+			c:DAI ?= this
+			exists = c:USA
+			has_war_with = c:USA
+			scope:war = {
+				is_war_participant = c:USA
+				is_war_participant = root
+			}
+		}
+		add = {
+			value = 2
+			desc = "cwp_asia_war_support_peoples_war"
+		}
+	}
+}

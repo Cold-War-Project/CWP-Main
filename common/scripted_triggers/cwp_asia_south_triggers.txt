@@ -1,0 +1,71 @@
+﻿# Cold War Project: triggers for the South Asia content (docs/agents/areas/asia-cold-war.md).
+
+# India holds Kashmir.
+cwp_asia_kashmir_held_by_india = {
+	exists = s:STATE_KASHMIR.region_state:HND
+}
+
+# The Kashmir conflict can open: both dominions free of the transfer of power, India holds the state and
+# Pakistan claims it (the claim comes from cwp_india_partition_effect).
+cwp_asia_kashmir_can_open = {
+	exists = c:HND
+	exists = c:PAK
+	NOT = { has_global_variable = cwp_india_active }
+	NOT = { has_global_variable = cwp_asia_kashmir_active }
+	NOT = { has_global_variable = cwp_asia_kashmir_concluded }
+	s:STATE_KASHMIR.region_state:HND ?= { has_claim_by = c:PAK }
+}
+
+# India and Pakistan have fought at least one war since the conflict opened.
+cwp_asia_kashmir_fought = {
+	has_global_variable = cwp_asia_kashmir_wars
+	global_var:cwp_asia_kashmir_wars >= 1
+}
+
+# India and Pakistan are at war with each other.
+cwp_asia_kashmir_war_running = {
+	exists = c:PAK
+	c:HND ?= { has_war_with = c:PAK }
+}
+
+# Pakistan holds both wings: East Bengal and Punjab or Sindh. Country scope (Pakistan).
+cwp_asia_ep_two_wings_held = {
+	exists = s:STATE_EAST_BENGAL.region_state:PAK
+	OR = {
+		exists = s:STATE_PUNJAB.region_state:PAK
+		exists = s:STATE_SINDH.region_state:PAK
+	}
+}
+
+# The Non-alignment legacy holds. Country scope (India).
+cwp_asia_na_nonaligned = {
+	NOT = { cwp_cw_in_east = yes }
+	NOT = { cwp_cw_in_west = yes }
+	NOT = {
+		AND = {
+			exists = c:USA
+			cwp_asia_bound_to = { A = c:USA B = root }
+		}
+	}
+	NOT = {
+		AND = {
+			exists = c:RUS
+			cwp_asia_bound_to = { A = c:RUS B = root }
+		}
+	}
+	OR = {
+		NOT = { exists = c:USA }
+		c:USA = { relations:root >= relations_threshold:neutral }
+	}
+	OR = {
+		NOT = { exists = c:RUS }
+		c:RUS = { relations:root >= relations_threshold:neutral }
+	}
+}
+
+# Under the Emergency: no state in serious unrest. Country scope.
+cwp_asia_em_order_restored = {
+	NOT = {
+		any_scope_state = { turmoil >= 0.2 }
+	}
+}

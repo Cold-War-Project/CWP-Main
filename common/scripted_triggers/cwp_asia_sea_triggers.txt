@@ -1,0 +1,117 @@
+﻿# Cold War Project: triggers for the Southeast Asia content (cwp_asia_sea; docs/agents/areas/asia-cold-war.md).
+
+# ---- Vietnam War (je_cwp_asia_vietnam_war) ----
+# Both Vietnams stand on their own once France has left Indochina (decolonization JE outcome A or B).
+cwp_asia_vn_can_open = {
+	NOT = { has_global_variable = cwp_asia_vn_active }
+	NOT = { has_global_variable = cwp_asia_vn_concluded }
+	NOT = { has_global_variable = cwp_indochina_active }
+	exists = c:DAI
+	exists = c:VNM
+	c:DAI = { is_subject = no }
+	c:VNM = { is_subject = no }
+	c:FRA ?= { has_variable = cwp_france_lost_indochina }
+}
+
+# The two Vietnamese states are at war with each other.
+cwp_asia_vn_at_war = {
+	exists = c:DAI
+	exists = c:VNM
+	c:DAI = { has_war_with = c:VNM }
+}
+
+# ---- Democratic Kampuchea (je_cwp_asia_kampuchea) ----
+cwp_asia_kh_can_open = {
+	NOT = { has_global_variable = cwp_asia_kh_active }
+	NOT = { has_global_variable = cwp_asia_kh_concluded }
+	game_date >= 1965.1.1
+	exists = c:CAM
+	exists = c:DAI
+	c:CAM = {
+		is_subject = no
+		cwp_cw_is_communist_state = yes
+	}
+}
+
+# Vietnam has installed itself in Cambodia: Cambodia is its subject, or it holds Cambodian ground.
+cwp_asia_dai_in_cambodia = {
+	exists = c:DAI
+	OR = {
+		c:CAM ?= { is_subject_of = c:DAI }
+		exists = s:STATE_CAMBODIA.region_state:DAI
+	}
+}
+
+# ---- ASEAN (je_cwp_asia_asean) ----
+# Country scope: one of the five founding states, standing on its own and not communist.
+cwp_asia_asean_founder = {
+	OR = {
+		c:IDS ?= this
+		c:MYY ?= this
+		c:PHI ?= this
+		c:SGP ?= this
+		c:THA ?= this
+	}
+	cwp_asia_free_state = yes
+}
+
+cwp_asia_asean_can_open = {
+	NOT = { has_global_variable = cwp_asia_asean_active }
+	NOT = { has_global_variable = cwp_asia_asean_concluded }
+	game_date >= 1960.1.1
+	calc_true_if = {
+		amount >= 3
+		c:IDS ?= { cwp_asia_free_state = yes }
+		c:MYY ?= { cwp_asia_free_state = yes }
+		c:PHI ?= { cwp_asia_free_state = yes }
+		c:SGP ?= { cwp_asia_free_state = yes }
+		c:THA ?= { cwp_asia_free_state = yes }
+	}
+}
+
+# Indonesia claims North Borneo (Konfrontasi).
+cwp_asia_ids_claims_borneo = {
+	exists = c:IDS
+	s:STATE_NORTH_BORNEO = {
+		any_scope_state = { has_claim_by = c:IDS }
+	}
+}
+
+# The Philippines claims North Borneo (the Sabah claim).
+cwp_asia_phi_claims_borneo = {
+	exists = c:PHI
+	s:STATE_NORTH_BORNEO = {
+		any_scope_state = { has_claim_by = c:PHI }
+	}
+}
+
+# Two founding states are at war with each other.
+cwp_asia_founders_at_war = {
+	OR = {
+		c:IDS ?= { is_at_war = yes any_country = { cwp_asia_asean_founder = yes has_war_with = prev } }
+		c:MYY ?= { is_at_war = yes any_country = { cwp_asia_asean_founder = yes has_war_with = prev } }
+		c:PHI ?= { is_at_war = yes any_country = { cwp_asia_asean_founder = yes has_war_with = prev } }
+		c:SGP ?= { is_at_war = yes any_country = { cwp_asia_asean_founder = yes has_war_with = prev } }
+		c:THA ?= { is_at_war = yes any_country = { cwp_asia_asean_founder = yes has_war_with = prev } }
+	}
+}
+
+# ---- SEATO ----
+# Country scope: a government the United States can invite to Manila.
+cwp_asia_seato_candidate = {
+	OR = {
+		c:PHI ?= this
+		c:THA ?= this
+		c:PAK ?= this
+		c:AST ?= this
+		c:NZL ?= this
+		c:GBR ?= this
+		c:FRA ?= this
+	}
+	OR = {
+		is_subject = no
+		is_subject_type = subject_type_dominion
+	}
+	cwp_cw_is_communist_state = no
+	c:USA ?= { relations:prev >= relations_threshold:cordial }
+}
