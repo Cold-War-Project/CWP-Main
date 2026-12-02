@@ -50,7 +50,7 @@ Build 27028128, installed with `~/forge/admin/steam-update-online.sh` (Steam is 
 | `on_state_owner_change` chains `separatist_arms_caches_remove_on_state_lost` | Ported into `00_code_on_actions.txt` (harmless: nothing in the mod applies the modifier) |
 | `@usa_canton_height = 0.542` in the US flag | Ported into `01_flag_definitions_usa.txt` |
 
-**Live now, a design question for Jack:** the two new treaty articles let AI and players make protectorates and tributaries by treaty from 1946. Tributary is a Victorian, Qing-style status, and `subject_type_tributary` is vanilla's (only the protectorate is tuned by the mod). To restrict or disable them, `REPLACE:` the articles (for example `can_ratify = { always = no }`).
+**Treaty articles (Jack, 2 Dec 2026):** `establish_protectorate` stays live (from 1946, AI and players can make protectorates by treaty). `establish_tributary` is disabled, because a tributary is a Victorian, Qing-style status: `REPLACE:` in `common/treaty_articles/zz_vanilla_treaty_article_establish_tributary.txt` with `visible`, `possible` and `can_ratify` set to `always = no`. The key stays because alliance, defensive pact, guarantee independence and the protectorate article list it as a mutual exclusion.
 
 Accepted as is (vanilla files that load unchanged in the mod; no errors expected):
 - `interest_tier_types` gain `neighbor_involvement` and the define `INTEREST_CAPITAL_NEIGHBOR_TARGET_INVOLVEMENT` is gone, so interest involvement in neighbouring regions is computed the new way.
