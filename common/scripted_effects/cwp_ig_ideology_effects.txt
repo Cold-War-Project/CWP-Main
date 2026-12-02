@@ -392,6 +392,34 @@ cwp_ideo_yearly_tick = {
 		set_variable = { name = cwp_ideo_had_landed_estates years = 2 }
 	}
 
+	# P1-8: re-open Bureaucratic Authoritarianism after a timeout and its 10-year cooldown, under the JE's own
+	# is_shown_when_inactive and possible conditions (add_journal_entry ignores them). If the engine re-activates a
+	# concluded JE by itself, has_journal_entry stops a second copy.
+	if = {
+		limit = {
+			has_variable = cwp_ideo_ba_timed_out_var
+			NOT = { has_variable = cwp_ideo_ba_cooldown_var }
+			NOT = { has_variable = cwp_ideo_ba_done_var }
+			NOT = { has_journal_entry = je_cwp_bureaucratic_authoritarianism }
+			has_technology_researched = macroeconomics
+			cwp_country_is_established_democracy = no
+			cwp_cw_is_communist_state = no
+			exists = ig:ig_bureaucrats
+			OR = {
+				scaled_debt >= 0.3
+				in_default = yes
+				has_journal_entry = je_cwp_imf_programme
+				AND = {
+					has_variable = recent_coup_or_revolution_var
+					ig:ig_armed_forces ?= { is_in_government = yes }
+				}
+				has_variable = cwp_ideo_chicago_boys_var
+			}
+		}
+		remove_variable = cwp_ideo_ba_timed_out_var
+		add_journal_entry = { type = je_cwp_bureaucratic_authoritarianism }
+	}
+
 	# P1-8 reverse: universal suffrage held 3 years lifts the repression of the universities.
 	if = {
 		limit = {
@@ -426,15 +454,22 @@ cwp_ideo_yearly_global = {
 		remove_variable = cwp_ideo_crushing_noted_var
 	}
 
-	# P1-10: the Second Vatican Council. Possible from 1959 (John XXIII's announcement): a gate, not a cause.
-	# Convoked once at least half of the Catholic-majority democracies have a Christian-democratic Devout; it
-	# concludes three years later. If Catholic democracy collapses in a run, the council comes late or never.
+	# P1-10: the Second Vatican Council. 1959 (John XXIII's announcement) is a date gate on possibility only; the
+	# flag's only reader is cwp_ideo.4, which still needs unrest and a choice. Conditions that can fail: at least
+	# half of the Catholic-majority democracies have a Christian-democratic Devout (start rule S6 makes this hold at
+	# the start, so it fails only if Catholic democracy collapses), and some Catholic state still binds its Church
+	# to the regime (corporatist Devout under a Catholic state religion): the problem the council answered and
+	# .4's audience. It concludes three years later.
 	if = {
 		limit = {
 			game_date >= 1959.1.1
 			NOT = { has_global_variable = cwp_ideo_council_convoked }
 			cwp_ideo_catholic_democracies >= 1
 			cwp_ideo_christian_democracies >= cwp_ideo_catholic_democracies_half
+			any_country = {
+				country_has_state_religion = rel:catholic
+				ig:ig_devout ?= { has_ideology = ideology:ideology_corporatist }
+			}
 		}
 		set_global_variable = cwp_ideo_council_convoked
 		set_global_variable = { name = cwp_ideo_council_in_session years = 3 }
@@ -518,7 +553,7 @@ cwp_ideo_bu_swap = {
 cwp_ideo_nomenklatura_shift = {
 	cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_cwp_party_apparatus }
 	set_variable = cwp_ideo_party_apparatus_var
-	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+	set_variable = { name = cwp_ideo_lock_bu_party years = 5 }
 }
 
 # P1-4: the reform faction. Managerial, or socialist under cooperative ownership (the Yugoslav 1965
@@ -527,12 +562,14 @@ cwp_ideo_reform_shift = {
 	if = {
 		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
 		cwp_ideo_bu_swap = { FROM = ideology_cwp_party_apparatus TO = ideology_socialist }
+		# read by cwp_ideo.10 at the end of the party-state (the self-management apparatus's own way back)
+		set_variable = cwp_ideo_bu_socialist_var
 	}
 	else = {
 		cwp_ideo_bu_swap = { FROM = ideology_cwp_party_apparatus TO = ideology_managerial }
 	}
 	remove_variable = cwp_ideo_party_apparatus_var
-	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+	set_variable = { name = cwp_ideo_lock_bu_party years = 5 }
 }
 
 # Revoke an apparatus amendment if it is in force. $LAWGROUP$ holds its law.
@@ -616,7 +653,6 @@ cwp_ideo_ba_take_power = {
 			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_military_guardianship LAWGROUP = lawgroup_army_model IG = ig_armed_forces }
 		}
 	}
-	set_variable = { name = cwp_ideo_lock_bu years = 10 }
 }
 
 #################################################################################################################
@@ -739,4 +775,58 @@ cwp_ideo_unions_auxiliary = {
 	cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_free_trade_unionism TO = ideology_populist }
 	set_variable = cwp_ideo_party_unions_var
 	set_variable = { name = cwp_ideo_lock_tu years = 10 }
+}
+
+#################################################################################################################
+# Corporate state at runtime (start rules S4 and S4b, both ways). Law-driven: ignores the locks.
+#################################################################################################################
+
+# law_corporate_state activated: the apparatus becomes the Movimiento; under a state church the Devout become
+# National Catholic (from social teaching, else from the patriarchal pole).
+cwp_ideo_corporate_state_began = {
+	cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_corporatist }
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_state_religion
+			ig:ig_devout ?= { NOT = { has_ideology = ideology:ideology_corporatist } }
+		}
+		if = {
+			limit = { ig:ig_devout ?= { has_ideology = ideology:ideology_cwp_religious_social_solidarity } }
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_cwp_religious_social_solidarity TO = ideology_corporatist }
+		}
+		else = {
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_patriarchal TO = ideology_corporatist }
+		}
+	}
+}
+
+# Any other form of government: the apparatus goes back to managerial; the Devout take the start rule S6 pole
+# (social teaching under universal suffrage, otherwise patriarchal).
+cwp_ideo_corporate_state_ended = {
+	cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_managerial }
+	if = {
+		limit = { ig:ig_devout ?= { has_ideology = ideology:ideology_corporatist } }
+		if = {
+			limit = { has_law_or_variant = law_type:law_universal_suffrage }
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_corporatist TO = ideology_cwp_religious_social_solidarity }
+		}
+		else = {
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_corporatist TO = ideology_patriarchal }
+		}
+		# the target pole was already held: drop corporatism alone while 2 others remain
+		ig:ig_devout ?= {
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_corporatist
+					has_ideology = ideology:ideology_pious
+					OR = {
+						has_ideology = ideology:ideology_moralist
+						has_ideology = ideology:ideology_cwp_religious_social_solidarity
+						has_ideology = ideology:ideology_patriarchal
+					}
+				}
+				remove_ideology = ideology_corporatist
+			}
+		}
+	}
 }
