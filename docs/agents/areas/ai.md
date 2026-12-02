@@ -93,6 +93,33 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     default, borrowing at 25%+ scaled debt, or at 50%+ scaled debt (`cwp_ai_state_affordable = no`), the budget-funded
     terms are capped at income/10000 instead of income/2500 (x1.25 under the industrial strategies; pool and GDP-base terms uncapped). The PRC ran construction at 0.9-1.2x income in debt and defaulted five times by 1962.
 
+11. Command economies (branch `fix/ai-command-economy-start`, start-audit hand-off A1, 2026-11-27).
+   - The planner (`cwp_ai_planned_economy`) required 50 construction-sector levels, so the 1946 USSR
+     (10 levels) and every small command economy never used it. In observer 0345d8eb1 the USSR queued
+     nothing for its first 19 months on a 4M/week surplus.
+   - Probes on `probe/rus-bureaucracy` ruled out a bureaucracy deficit (+60k changed nothing), paused
+     construction, negative influence, law enactments, plays and wars; its construction went unused every
+     month.
+   - A gate probe (`probe/rus-planner` 5b76ceec8) found what held the planner back:
+     `construction_queue_government_duration < 52` is false on an empty queue (23 idle months in that probe),
+     so the planner could only join a queue the vanilla AI had started. An empty queue now counts as short.
+   - The size gate is now GDP >= 2M. Below 50 sector levels the planner queues at most 2 levels a month
+     (12 above). A month's batch starts only on an empty queue or one estimated under 52 weeks.
+   - The planner also covers electronics, computers, consumer electronics and semiconductors (economy thread:
+     in release run 43ec6372b the USSR had no computer or electronics plant through 1970, the USA 145). Glass
+     now comes before them, since they use it.
+   - With the planner running from 1946 (8cf2352f4) the vanilla AI still added no construction sector until
+     1948. `cwp_ai_command_construction_backstop` (monthly) adds one sector level, two above 40M people, when a
+     solvent command economy (GDP 2M+) runs a surplus, holds at least 0.8 of its reserve limit, wastes no
+     construction, has fewer than 3 sector levels under way, and its government queue holds 5+ levels
+     estimated at 26 weeks or more.
+   - Subjects at peace, other than dominions, want no naval fortifications (colonies were building them).
+   Not changed here: Yugoslavia has a bureaucracy surplus, but its income fell from 53k to 41k a week while
+   spending rose from 47k to 70k (1946-48), all of it borrowed. That budget belongs to the start audit (S7) and
+   institutions (I1). The AI is right not to plan factories on credit. The government queues of 50-100
+   construction-sector levels (AOZ, POL, SAF) cost nothing until they start: they follow from the start's
+   shortage of construction, not from an AI fault.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes

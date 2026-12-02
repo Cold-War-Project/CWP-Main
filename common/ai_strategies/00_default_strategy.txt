@@ -1175,6 +1175,27 @@ ai_strategy_default = {
 				min = 0
 			}
 
+			# CWP AI: a command economy has no private investors to put a surplus to work; idle treasury
+			# money is its investment fund (USSR 1949-60 sat on ~3x its reserve limit with income ~20%
+			# over spending). Ramp from nothing at 0.8 of the limit to income/16000 at 1.5x, so the target
+			# only grows on money that is truly idle (above the limit it decays) and fades well before the
+			# treasury runs low (review: income/8000 from 0.5x outran the surplus). Market economies are
+			# left out: there an all-country version lowered GDP in a 1946-60 test.
+			if = {
+				limit = { has_law_or_variant = law_type:law_command_economy }
+				add = {
+					value = scaled_gold_reserves
+					subtract = 0.8
+					divide = 0.7
+					min = 0
+					max = 1
+					multiply = {
+						value = income
+						divide = 16000
+					}
+				}
+			}
+
 			add = {
 				value = total_population
 				divide = 2000000 # 1 construction output per this much population
@@ -1496,6 +1517,20 @@ ai_strategy_default = {
 				any_scope_strait = {} # Is there a strait linked to this state?
 			}
 			add = 2
+		}
+		# CWP AI: a subject other than a dominion (colony, protectorate, puppet, occupation zone) leaves
+		# coastal defence to its overlord in peacetime. In the 1946 start audit (observer 0345d8eb1,
+		# 1946.10) colonies with no navy, such as the Belgian Congo and French Chad, had naval fortifications
+		# queued that their budgets paid for. Dominions (Canada, Australia, South Africa) kept their own.
+		if = {
+			limit = {
+				owner ?= {
+					is_subject = yes
+					NOT = { is_subject_type = subject_type_dominion }
+					is_at_war = no
+				}
+			}
+			multiply = 0
 		}
 		max = 5
 	}
