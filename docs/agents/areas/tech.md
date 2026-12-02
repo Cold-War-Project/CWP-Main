@@ -37,6 +37,10 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 - **Diffusion techs**, +10 `country_tech_spread_add` each: `technical_assistance` (1940s), `standardized_global_exchange` (1960s), `technology_transfer_agreements` (1980s), `open_science` (2010s).
 - **Base spread**: `REPLACE:base_values` spread 25 -> 45 and `REPLACE:country_literacy_rate` spread 75 -> 55 in `common/static_modifiers/zz_vanilla_static_modifiers.txt`: +20 per slot at literacy 0, +2 at literacy 0.9. Spread runs in three slots (one per category) and only delivers techs some country already holds, so laggards converge on the pack but do not pass it. A fixed buff cannot stop the gap growing as costs rise; a spread that rises each decade is the lever if laggards fall too far behind.
 
+### Gas wells
+
+`pm_natural_gas_fracking` and `pm_dense_natural_gas_pumping` both sit on `shale_gas_fracturing` (2000s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
+
 ### Merges and stacked modifiers
 
 36 keys merged into survivors (`removed.txt`). Where both had modifiers: `clean_air_measures` keeps -0.1 pollution health and takes the car-factory throughput -0.05 from `catalytic_convertors`; `immunosuppressants` takes +0.01 birth rate from IVF (not +0.05); `international_institutions` gets influence +0.2 (0.15 + 0.15 summed down) and authority +0.1 from `political_internationalism`; `modern_multinational_structure` gets 3 company slots and 1 free charter (with `horizontal_organization`); `universal_barcode_system` carries groceries output +0.25 from `universal_product_code`; the services output -0.25 of `digitized_point_of_sale` was dropped (a nationwide services cut in the 1980s had no basis).
