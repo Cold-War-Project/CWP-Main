@@ -8,7 +8,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 
 | Code | Journal entry | Owner | `scope:target` | What it tracks |
 |---|---|---|---|---|
-| `er` | `je_cwp_tmpl_emergency_rule` | a democracy whose government suspends normal politics | none | emergency rule: elections restored, or rule by decree entrenched |
+| `er` | `je_cwp_tmpl_emergency_rule` | any government (democratic or not, communist included) facing low legitimacy and high turmoil or a strong movement or insurgency | none | emergency rule: normal politics restored, or emergency rule entrenched |
 | `ds` | `je_cwp_tmpl_developmental_state` | any country that adopts a growth plan (decision) | none | state-led growth: the plan's GDP target met, or abandoned |
 | `dp` | `je_cwp_tmpl_dominant_party` | a democracy where one coalition has governed for years | none | dominant-party system: entrenchment or alternation in power |
 | `ac` | `je_cwp_tmpl_army_vs_communists` | a country with powerful armed forces and a strong communist movement | none | the army against the communists: military regime, communist state, or civilian democracy |
@@ -16,7 +16,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 | `dt` | `je_cwp_tmpl_disputed_territory` | the country that owns a state a neighbor claims | the state | disputed territory: kept, lost by war or treaty, or the claim dropped |
 | `sr` | `je_cwp_tmpl_secessionist_region` | a country with a state where a separatist movement is strong | the state | secessionist region: autonomy settlement, or independence through the movement's own revolt or a war |
 | `dn` | `je_cwp_tmpl_divided_nation` | each of two countries sharing a primary culture and claiming each other's states | the other country | divided nation: reunification by war or game diplomacy, or two states that accept each other |
-| `cs` | `je_cwp_tmpl_communist_schism` | a communist country on poor terms with a communist great power | the other country | schism in the communist camp: open split, or reconciliation |
+| `cs` | `je_cwp_tmpl_communist_schism` | a communist country outside a communist great power's power bloc, or with a different ruling ideology | the great power | schism in the communist camp: open split, or reconciliation; relations fall through the JE's own buttons and pulse, not a scripted event |
 
 Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/scripted_triggers/cwp_tmpl_triggers.txt`); read them if a region needs to know whether a country qualifies. Korea and Germany keep their own JEs and are excluded from `dn` by those JEs' own variables.
 
@@ -53,6 +53,13 @@ Agreed with the USA/Africa thread (branch `feat/content-usa-afr`, 2 December 202
 
 - **Army versus the communists (`ac`) is the political standoff before any war.** It ends with the outcome "Overtaken by civil war" as soon as a revolution or secession civil war is fought in the country (`any_civil_war = { is_civil_war_type = revolution }` or `secession`, the same test as their `cwp_afr_in_civil_war`). From there their proxy-war JE (`je_cwp_afr_proxy_war`, which opens on that civil war plus outside camp involvement) takes over. `ac` does not open while such a civil war is under way.
 - **Emergency rule (`er`) does not open while the country has their abuse-of-power scandal JE (`je_cwp_usa_watergate`) or their demagogue JE (`je_cwp_usa_mccarthyism`).** They add the reverse check against `je_cwp_tmpl_emergency_rule`. Because each side names the other's JE ids, the two branches must land in the same build (or the template branch after theirs).
+
+Agreed with the Soviet bloc thread (branch `feat/ebloc-content`, 2 December 2026):
+
+- **Emergency rule (`er`) is open to any government type**, communist states included: low legitimacy plus high turmoil or a strong movement or insurgency, no democracy requirement. Its endings (normal politics restored, or emergency rule entrenched) are read from the same systems for every government type.
+- **Secessionist region (`sr`) does not open while the state's owner has `je_cwp_ebloc_union_crisis`** (`NOT = { has_journal_entry = je_cwp_ebloc_union_crisis }` on the owner). The union crisis handles republics leaving a federal communist state.
+- **Communist schism (`cs`)**: a communist great power paired with another communist country that is outside its power bloc or has a different ruling ideology or leader, so Yugoslavia against the Soviet Union qualifies. The Soviet bloc thread flavors it with `cwp_tmpl_cs_flavor_ebloc`.
+- Landing: `sr` names their JE id, so `feat/asia-generalize` must land with or after `feat/ebloc-content`.
 
 ## Status
 
