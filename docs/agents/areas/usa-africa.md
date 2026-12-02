@@ -37,7 +37,7 @@ Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from
 
 | Cut | Why |
 |---|---|
-| Space race | Jack deferred all space content. Last present at `cc865856a` (JE, three milestone buttons, events `cwp_usa.30-31`) |
+| Space race | Jack deferred all space content. Kept on local branch `archive/usa-afr-space-race` (cc865856a: JE, three milestone buttons, events `cwp_usa.30-31`) |
 | US tag and date gates on all six USA JEs; McCarthy/King templates as triggers; censure, prosecutor and treaty flags as endings | scripted history; replaced by the general forms above |
 | `resign_and_retire` in the scandal | forced removal of a ruler |
 | SALT/INF names and the outlawed-dissent condition for the third treaty | named historical sequence; glasnost encoded as a gate |
@@ -51,6 +51,10 @@ Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from
 | Angola bar and accords button | the bar and a button decided the war; the proxy-war JE now ends on the civil war itself |
 | Cuba and South Africa AI weights on the aid decisions | tags steering history |
 | `cwp_afr_war_support` and its line in `zz_vanilla_script_values.txt` | its only lines were Biafra and the Ogaden |
+
+## Deferred (Jack 2 Dec): space race
+
+Script and loc are kept on local branch `archive/usa-afr-space-race` (cc865856a). Design as built: `je_cwp_usa_space_race`, a race (pattern 10) with milestone buttons (pattern 3), one JE per camp leader at great-power rank with `rocketry`; firsts (satellite, crewed orbit, Moon) in global variables. Buttons cost `cwp_cost_m` for 12/24/48 months, gated on techs (`rocketry`, `transistors`, `satellite_communication`, `third_generation_computers`) and building levels (untuned); benefit prestige, plus a "first" modifier. Events `cwp_usa.30` (a rival's satellite: fund science education or dismiss it) and `.31` (a Moon landing: congratulate, or wind down our program). To revive under the 2 Dec rule: drop its 1955 date gate, keep it open to any great power, and keep the firsts as levers rather than endings. Vanilla's video alias is `unspecific_airplane` (lowercase).
 
 ## Open follow-ups
 
