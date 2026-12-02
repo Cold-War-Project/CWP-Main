@@ -374,6 +374,24 @@ cwp_ideo_yearly_tick = {
 		set_variable = { name = cwp_ideo_af_outside_govt_recent years = 10 }
 	}
 
+	# Phase 3 markers. The Devout outside government within the last 5 years (P2-11 Muslim democracy: "in
+	# government 5 years"); the unions likewise (P2-15: "a labour government for 5 years").
+	if = {
+		limit = { ig:ig_devout ?= { is_in_government = no } }
+		set_variable = { name = cwp_ideo_de_outside_govt_recent years = 5 }
+	}
+	if = {
+		limit = { ig:ig_trade_unions ?= { is_in_government = no } }
+		set_variable = { name = cwp_ideo_tu_outside_govt_recent years = 5 }
+	}
+
+	# Landlord tenure within the last 2 years (P2-13), for land reforms that come by revolution rather than
+	# enactment (cwp_ideo_on_law_enactment_started records the enacted ones).
+	if = {
+		limit = { cwp_ideo_has_landed_estates = yes }
+		set_variable = { name = cwp_ideo_had_landed_estates years = 2 }
+	}
+
 	# P1-8 reverse: universal suffrage held 3 years lifts the repression of the universities.
 	if = {
 		limit = {
@@ -599,4 +617,115 @@ cwp_ideo_ba_take_power = {
 		}
 	}
 	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+}
+
+#################################################################################################################
+# Phase 3 (P2-11 to P2-15).
+#################################################################################################################
+
+# P2-11: the Devout take up political Islam. From moral defense (moralist), or from Christian-style social
+# teaching where that is what they hold; added outright only when they hold neither. Called from the
+# law_theocracy hook in a Muslim state (law-driven: ignores the lock) and from cwp_ideo.21.
+cwp_ideo_devout_to_political_islam = {
+	ig:ig_devout ?= {
+		if = {
+			limit = { NOT = { has_ideology = ideology:ideology_cwp_political_islam } }
+			if = {
+				limit = { has_ideology = ideology:ideology_moralist }
+				remove_ideology = ideology_moralist
+			}
+			else_if = {
+				limit = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+				remove_ideology = ideology_cwp_religious_social_solidarity
+			}
+			add_ideology = ideology_cwp_political_islam
+		}
+	}
+}
+
+# P2-11 reverse: theocracy repealed. The Islamized ministries go back to managerial (law-driven: ignores the
+# lock). Called from cwp_ideo_on_law_held.
+cwp_ideo_theocracy_ended = {
+	cwp_ideo_bu_swap = { FROM = ideology_cwp_political_islam TO = ideology_managerial }
+	remove_variable = cwp_ideo_islamized_apparatus_var
+}
+
+# P2-13 reverse: landlord tenure restored after a compensated land reform. The landowners' commercial pole goes
+# back to hierarchic, and they regain paternalism (republican outside a monarchy, as start rule S5), which
+# matches the start rule S8 list for estates (paternalistic, patriarchal, hierarchic). Law-driven.
+cwp_ideo_land_reform_reverted = {
+	ig:ig_landowners ?= {
+		if = {
+			limit = {
+				has_ideology = ideology:ideology_cwp_commercial_landowners
+				NOT = { has_ideology = ideology:ideology_hierarchic }
+			}
+			remove_ideology = ideology_cwp_commercial_landowners
+			add_ideology = ideology_hierarchic
+		}
+		if = {
+			limit = {
+				NOR = {
+					has_ideology = ideology:ideology_paternalistic
+					has_ideology = ideology:ideology_republican_paternalistic
+				}
+			}
+			if = {
+				limit = { owner = { has_law_or_variant = law_type:law_monarchy } }
+				add_ideology = ideology_paternalistic
+			}
+			else = {
+				add_ideology = ideology_republican_paternalistic
+			}
+		}
+	}
+	remove_variable = cwp_ideo_land_reform_var
+}
+
+# P2-13: the landowners become commercial farmers (paternalism -> commercial). cwp_ideo.6 option a also drops
+# the hierarchic pole (compensation in industrial shares: the old landlords become shareholders, Taiwan 1953).
+cwp_ideo_landowners_commercialized = {
+	ig:ig_landowners ?= {
+		if = {
+			limit = { NOT = { has_ideology = ideology:ideology_cwp_commercial_landowners } }
+			add_ideology = ideology_cwp_commercial_landowners
+		}
+		if = {
+			limit = { has_ideology = ideology:ideology_paternalistic }
+			remove_ideology = ideology_paternalistic
+		}
+		if = {
+			limit = { has_ideology = ideology:ideology_republican_paternalistic }
+			remove_ideology = ideology_republican_paternalistic
+		}
+	}
+	set_variable = cwp_ideo_land_reform_var
+}
+
+# P2-14 Solidarnosc: the unions leave the party's tutelage. -populist, -socialist, +free unionism (the unions
+# keep proletarian or social democratic and egalitarian, so they stay at 3).
+cwp_ideo_unions_independent = {
+	ig:ig_trade_unions ?= {
+		if = {
+			limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+			add_ideology = ideology_cwp_free_trade_unionism
+		}
+		if = {
+			limit = { has_ideology = ideology:ideology_populist }
+			remove_ideology = ideology_populist
+		}
+		if = {
+			limit = { has_ideology = ideology:ideology_socialist }
+			remove_ideology = ideology_socialist
+		}
+	}
+	remove_variable = cwp_ideo_party_unions_var
+	set_variable = { name = cwp_ideo_lock_tu years = 10 }
+}
+
+# P2-15: the unions become an auxiliary of the ruling party. Free unionism -> populist.
+cwp_ideo_unions_auxiliary = {
+	cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_free_trade_unionism TO = ideology_populist }
+	set_variable = cwp_ideo_party_unions_var
+	set_variable = { name = cwp_ideo_lock_tu years = 10 }
 }

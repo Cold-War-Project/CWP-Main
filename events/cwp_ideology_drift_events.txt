@@ -1,15 +1,18 @@
 ﻿namespace = cwp_ideo
 
-# Cold War Project: interest-group ideology shifts, phase 2 (docs/agents/areas/ig-ideology-shifts.md).
+# Cold War Project: interest-group ideology shifts, phases 2 and 3 (docs/agents/areas/ig-ideology-shifts.md).
 # Fired by the yearly detector in common/on_actions/cwp_ig_ideology_on_actions.txt, by the end of a party-state
 # (law on_deactivate) and by je_cwp_bureaucratic_authoritarianism. Each shift sits behind a has_ideology check,
 # sets a 10-year lock on its IG (cwp_ideo_lock_<ig>) and leaves no IG below 2 ideologies.
 # The Educated Professionals (ig_intelligentsia) are never converted: regimes only court or repress them.
 #
 # Ids: .1/.2 Bad Godesberg and the Winter of Discontent (P1-6); .3/.4 Christian democracy and the Second Vatican
-# Council (P1-10); .5/.6 reserved for P2-12/P2-13; .7 party army (P1-2); .8 nomenklatura (P1-3); .9 the Thaw
-# (P1-4); .10/.11/.19 the end of the party-state (P1-5); .12/.13 Eurocommunism and communist-led unions (P1-7);
+# Council (P1-10); .5 social partnership (P2-12); .6 land to the tiller (P2-13); .7 party army (P1-2);
+# .8 nomenklatura (P1-3); .9 the Thaw (P1-4); .10/.11/.19 the end of the party-state (P1-5); .12/.13
+# Eurocommunism and communist-led unions (P1-7);
 # .14/.15/.16 Bureaucratic Authoritarianism (P1-8); .17/.18 Free Officers and infitah (P1-9).
+# Phase 3: .20 the neoliberal turn (P2-12); .21/.22/.23 the Islamic revival, Islamization of the apparatus and
+# Muslim democracy (P2-11); .24 independent unions (P2-14); .25/.26 unions as party auxiliaries (P2-15).
 
 #################################################################################################################
 # P1-6 Bad Godesberg (Godesberg, 15 November 1959; the tournant de la rigueur, 1983; Clause IV, 1995)
@@ -296,19 +299,178 @@ cwp_ideo.4 = {
 	}
 }
 
-# Reserved for phase 3 (P2-12 social partnership, P2-13 land to the tiller).
+#################################################################################################################
+# P2-12 Social partnership (Montan-Mitbestimmung 1951; the Austrian Parity Commission, March 1957). The
+# neoliberal turn, its reverse, is cwp_ideo.20. Axis: business individualist <-> organized employers.
+# The lobbying law group (feat/lobbying-regulation, not yet on CWP2) is not read here; see the area doc.
+#################################################################################################################
+
 cwp_ideo.5 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.5.t
+	desc = cwp_ideo.5.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_ind }
+		cwp_country_is_established_democracy = yes
+		OR = {
+			has_law_or_variant = law_type:law_cwp_social_partnership
+			has_law_or_variant = law_type:law_interventionism
+		}
+		ig:ig_trade_unions ?= { is_powerful = yes }
+		ig:ig_industrialists ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_individualist
+			NOT = { has_ideology = ideology:ideology_cwp_organized_employers }
+		}
+	}
+
+	immediate = {
+		ig:ig_industrialists = { save_scope_as = cwp_ideo_ig }
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_unions }
+	}
+
+	option = { # Social partnership
+		name = cwp_ideo.5.a
+		default_option = yes
+		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_individualist TO = ideology_cwp_organized_employers }
+		scope:cwp_ideo_unions = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_cwp_social_partnership }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Fight the unions
+		name = cwp_ideo.5.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		scope:cwp_ideo_unions = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_anti_strike_laws }
+				factor = 2
+			}
+		}
+	}
 }
+
+#################################################################################################################
+# P2-13 Land to the tiller (Japan 1946-50; Taiwan's Land-to-the-Tiller Act, January 1953, 70% land bonds and
+# 30% shares in state enterprises; Egypt September 1952; Peru 24 June 1969). Fired from cwp_ideo_on_law_held a
+# day after a land reform replaces landlord tenure. The reverse is law-driven (cwp_ideo_land_reform_reverted).
+#################################################################################################################
 
 cwp_ideo.6 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.6.t
+	desc = cwp_ideo.6.d
+	flavor = cwp_ideo.6.f
+
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		OR = {
+			has_law_or_variant = law_type:law_peasant_proprietorship
+			has_law_or_variant = law_type:law_homesteading
+		}
+		ig:ig_landowners ?= {
+			OR = {
+				has_ideology = ideology:ideology_paternalistic
+				has_ideology = ideology:ideology_republican_paternalistic
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_landowners = { save_scope_as = cwp_ideo_ig }
+		ig:ig_industrialists ?= { save_scope_as = cwp_ideo_business }
+	}
+
+	option = { # Compensation in industrial shares
+		name = cwp_ideo.6.a
+		cwp_ideo_landowners_commercialized = yes
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_hierarchic
+					has_ideology = ideology:ideology_patriarchal
+					has_ideology = ideology:ideology_cwp_commercial_landowners
+				}
+				remove_ideology = ideology_hierarchic
+			}
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		scope:cwp_ideo_business ?= {
+			add_modifier = { name = cwp_ideo_land_for_shares years = 10 }
+		}
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_national_champions }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Land bonds
+		name = cwp_ideo.6.b
+		default_option = yes
+		cwp_ideo_landowners_commercialized = yes
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 10 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Expropriation without compensation
+		name = cwp_ideo.6.c
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 10 multiplier = 15 }
+		}
+		add_loyalists = {
+			strata = lower
+			value = 0.05
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_reactionary }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_cw_is_communist_state = yes
+						ruler ?= { has_socialist_ideology = yes }
+					}
+				}
+				factor = 4
+			}
+		}
+	}
 }
 
 #################################################################################################################
@@ -1086,6 +1248,7 @@ cwp_ideo.14 = {
 			OR = {
 				has_journal_entry = je_cwp_imf_programme
 				in_default = yes
+				has_variable = cwp_ideo_chicago_boys_var # P2-12c
 			}
 		}
 		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_laissez_faire }
@@ -1389,6 +1552,598 @@ cwp_ideo.18 = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
 		change_relations = { country = scope:cwp_ideo_west_leader value = -20 }
+		ai_chance = { base = 4 }
+	}
+}
+
+#################################################################################################################
+# Phase 3
+#################################################################################################################
+
+#################################################################################################################
+# P2-12 The neoliberal turn (the Chicago Boys in Chile from 1975; Thatcher 1979; Reagan 1981): a crisis of the
+# post-Bretton Woods economy under interventionism turns organized employers back to individualism. Without
+# the crisis there is no turn.
+#################################################################################################################
+
+cwp_ideo.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.20.t
+	desc = cwp_ideo.20.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_ind }
+		has_technology_researched = floated_exchange_rates
+		OR = {
+			has_law_or_variant = law_type:law_interventionism
+			has_law_or_variant = law_type:law_cwp_social_partnership
+		}
+		ig:ig_industrialists ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_cwp_organized_employers
+			NOT = { has_ideology = ideology:ideology_individualist }
+		}
+		ig:ig_trade_unions ?= { is_powerful = yes }
+		OR = {
+			has_journal_entry = je_cwp_energy_crisis
+			has_journal_entry = je_cwp_imf_programme
+			AND = {
+				has_variable = cwp_ideo_sol_falling_years
+				var:cwp_ideo_sol_falling_years >= 3
+			}
+		}
+		OR = {
+			any_political_movement = {
+				is_political_movement_type = movement_cwp_market_reform
+				political_movement_support >= 0.08
+			}
+			any_interest_group = {
+				is_in_government = yes
+				leader ?= {
+					OR = {
+						has_ideology = ideology:ideology_market_liberal
+						has_ideology = ideology:ideology_cwp_libertarian
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_industrialists = { save_scope_as = cwp_ideo_ig }
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_unions }
+	}
+
+	option = { # There is no alternative
+		name = cwp_ideo.20.a
+		default_option = yes
+		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+		scope:cwp_ideo_unions = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Concerted action
+		name = cwp_ideo.20.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_ideo_sol_falling_years }
+				change_variable = { name = cwp_ideo_sol_falling_years divide = 2 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_cwp_social_partnership }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # The Chicago Boys (dictatorships): arms Bureaucratic Authoritarianism's stabilization plan
+		name = cwp_ideo.20.c
+		trigger = { has_law_or_variant = law_type:law_autocracy }
+		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+		custom_tooltip = cwp_ideo_chicago_boys_tt
+		add_radicals = {
+			strata = lower
+			value = 0.05
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_ideo_chicago_boys_var years = 5 }
+			set_variable = { name = cwp_ideo_lock_ind years = 10 }
+		}
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 2
+			}
+		}
+	}
+}
+
+#################################################################################################################
+# P2-11 Political Islam and Muslim democracy (the 15 Khordad uprising, 5 June 1963; the 1967 defeat; Iran
+# 1979; the Hudood Ordinances, 10 February 1979; the AKP, 14 August 2001; Ennahda, May 2016).
+# .21 the Islamic revival; .22 the apparatus under a theocracy (fired by cwp_ideo_on_law_held); .23 Muslim
+# democracy. The Educated Professionals are only repressed (.22 option b), never converted.
+#################################################################################################################
+
+cwp_ideo.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.21.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ideo.21.d_separation
+				trigger = { has_law_or_variant = law_type:law_total_separation }
+			}
+			triggered_desc = {
+				desc = cwp_ideo.21.d_land_reform
+				trigger = { has_variable = cwp_ideo_new_peasant_proprietorship }
+			}
+			triggered_desc = {
+				desc = cwp_ideo.21.d_defeat
+				trigger = { has_variable = recently_lost_war }
+			}
+			desc = cwp_ideo.21.d
+		}
+	}
+
+	event_image = { video = "middleeast_islam" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_de }
+		country_is_islamic = yes
+		ig:ig_devout ?= {
+			is_marginal = no
+			is_in_government = no
+			has_ideology = ideology:ideology_moralist
+			NOT = { has_ideology = ideology:ideology_cwp_political_islam }
+		}
+		any_political_movement = {
+			is_political_movement_type = movement_religious_majority
+			political_movement_support >= 0.15
+		}
+		OR = {
+			# A secularizing shock: separation of mosque and state
+			has_law_or_variant = law_type:law_total_separation
+			# A modernizing shock: a monarchy's land reform (the White Revolution, 1963)
+			AND = {
+				has_law_or_variant = law_type:law_monarchy
+				has_variable = cwp_ideo_new_peasant_proprietorship
+			}
+			# A lost war under a military-socialist regime (1967)
+			AND = {
+				has_variable = recently_lost_war
+				ig:ig_armed_forces ?= { has_ideology = ideology:ideology_socialist }
+			}
+			# Without such a shock: widespread radicalism
+			radical_fraction = { value > 0.25 }
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # The Islamic revival
+		name = cwp_ideo.21.a
+		default_option = yes
+		cwp_ideo_devout_to_political_islam = yes
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The quietist clergy
+		name = cwp_ideo.21.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
+		ai_chance = { base = 4 }
+	}
+
+	option = { # Islamization from above (a military government: Pakistan from 1977)
+		name = cwp_ideo.21.c
+		trigger = {
+			has_law_or_variant = law_type:law_autocracy
+			ig:ig_armed_forces ?= { is_in_government = yes }
+		}
+		cwp_ideo_devout_to_political_islam = yes
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_religious_majority }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
+		ai_chance = { base = 8 }
+	}
+}
+
+# A theocracy in a Muslim state decides what to do with the civil service (Iran 1979-82; the universities were
+# closed in the Cultural Revolution, 1980-83). The Devout's own shift is automatic (cwp_ideo_on_law_held).
+cwp_ideo.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.22.t
+	desc = cwp_ideo.22.d
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_law_or_variant = law_type:law_theocracy
+		country_is_islamic = yes
+		ig:ig_bureaucrats ?= {
+			has_ideology = ideology:ideology_managerial
+			NOT = { has_ideology = ideology:ideology_cwp_political_islam }
+		}
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+		ig:ig_devout ?= { save_scope_as = cwp_ideo_devout }
+		ig:ig_intelligentsia ?= { save_scope_as = cwp_ideo_professions }
+	}
+
+	option = { # Islamize the ministries
+		name = cwp_ideo.22.a
+		default_option = yes
+		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_cwp_political_islam }
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
+		}
+		hidden_effect = {
+			set_variable = cwp_ideo_islamized_apparatus_var
+			set_variable = { name = cwp_ideo_lock_bu years = 10 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Islamize the ministries and close the universities
+		name = cwp_ideo.22.b
+		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_cwp_political_islam }
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
+		}
+		add_modifier = { name = cwp_ideo_university_intervention years = 10 }
+		add_radicals = {
+			strata = middle
+			value = 0.05
+		}
+		hidden_effect = {
+			set_variable = cwp_ideo_islamized_apparatus_var
+			set_variable = { name = cwp_ideo_lock_bu years = 10 }
+		}
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { radical_fraction = { value > 0.15 } }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Keep the technocrats
+		name = cwp_ideo.22.c
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		scope:cwp_ideo_devout ?= {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		ai_chance = { base = 4 }
+	}
+}
+
+# Muslim democracy (Nasr): an Islamist party that has governed a democracy for years turns into a conservative
+# party of government (the AKP 2001; Ennahda 2016).
+cwp_ideo.23 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.23.t
+	desc = cwp_ideo.23.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_de }
+		cwp_country_is_established_democracy = yes
+		NOT = { has_variable = cwp_ideo_de_outside_govt_recent }
+		ig:ig_devout ?= {
+			is_in_government = yes
+			has_ideology = ideology:ideology_cwp_political_islam
+			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+		}
+		OR = {
+			ig:ig_devout ?= { leader ?= { has_ideology = ideology:ideology_cwp_islamic_democrat } }
+			average_sol >= 15
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # Muslim democracy
+		name = cwp_ideo.23.a
+		default_option = yes
+		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_cwp_political_islam TO = ideology_cwp_religious_social_solidarity }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The old guard keeps the movement
+		name = cwp_ideo.23.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_religious_majority }
+		ai_chance = { base = 4 }
+	}
+}
+
+#################################################################################################################
+# P2-14 Independent unions in a party-state (the Gdansk Agreement, 31 August 1980; registration of the union,
+# 24 October and 10 November 1980; martial law, 13 December 1981). Martial law does not reset the counters, so
+# the pressure returns.
+#################################################################################################################
+
+cwp_ideo.24 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.24.t
+	desc = cwp_ideo.24.d
+
+	event_image = { video = "ip2_india_factory_floor" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		cwp_is_party_state = yes
+		ig:ig_trade_unions ?= {
+			is_in_government = no
+			ig_approval <= -5
+			NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism }
+		}
+		has_variable = cwp_ideo_sol_falling_years
+		var:cwp_ideo_sol_falling_years >= 3
+		OR = {
+			ig:ig_devout ?= { is_marginal = no }
+			any_interest_group = {
+				leader ?= { has_ideology = ideology:ideology_cwp_dissident_democrat }
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+		ig:ig_bureaucrats ?= { save_scope_as = cwp_ideo_apparatus }
+		ig:ig_armed_forces ?= { save_scope_as = cwp_ideo_army }
+	}
+
+	option = { # Sign the agreement
+		name = cwp_ideo.24.a
+		default_option = yes
+		cwp_ideo_unions_independent = yes
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		scope:cwp_ideo_apparatus ?= {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Martial law
+		name = cwp_ideo.24.b
+		add_modifier = { name = cwp_martial_law years = 3 }
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_union_delegalized years = 5 }
+		}
+		scope:cwp_ideo_apparatus ?= {
+			add_modifier = { name = cwp_ideo_martial_law_regime years = 5 }
+		}
+		scope:cwp_ideo_army ?= {
+			add_modifier = { name = cwp_ideo_martial_law_regime years = 5 }
+		}
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Register the union with the leading-role clause
+		name = cwp_ideo.24.c
+		trigger = {
+			active_law:lawgroup_distribution_of_power ?= {
+				has_amendment = amendment_type:cwp_amendment_leading_role_of_the_party
+			}
+		}
+		cwp_ideo_unions_independent = yes
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+		}
+		scope:cwp_ideo_apparatus ?= {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 }
+		}
+		ai_chance = { base = 8 }
+	}
+}
+
+#################################################################################################################
+# P2-15 Unions as party auxiliaries (Peron and the CGT from 17 October 1945; the CTM as the labor sector of the
+# PRI; Tanzania's NUTA, 1964). Reverse: a multiparty democracy with free association (Zambia 1991), or P2-14.
+#################################################################################################################
+
+cwp_ideo.25 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.25.t
+	desc = cwp_ideo.25.d
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		cwp_cw_is_communist_state = no
+		ig:ig_trade_unions ?= {
+			is_in_government = yes
+			has_ideology = ideology:ideology_cwp_free_trade_unionism
+			NOT = { has_ideology = ideology:ideology_populist }
+		}
+		OR = {
+			has_law_or_variant = law_type:law_single_party_state
+			has_law_or_variant = law_type:law_corporate_state
+			# Corporatized unions held 5 years under a labor government of 5 years (a democracy's path)
+			AND = {
+				has_law_or_variant = law_type:law_corporatized_unions
+				NOT = { has_variable = cwp_ideo_new_corporatized_unions }
+				NOT = { has_variable = cwp_ideo_tu_outside_govt_recent }
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # A sector of the party
+		name = cwp_ideo.25.a
+		default_option = yes
+		cwp_ideo_unions_auxiliary = yes
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Arm's length
+		name = cwp_ideo.25.b
+		scope:cwp_ideo_ig = {
+			remove_ruling_interest_group = yes
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Merge the unions by law
+		name = cwp_ideo.25.c
+		trigger = {
+			has_law_or_variant = law_type:law_single_party_state
+			NOT = { has_law_or_variant = law_type:law_corporatized_unions }
+		}
+		cwp_ideo_unions_auxiliary = yes
+		activate_law = law_type:law_corporatized_unions
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
+		}
+		ai_chance = { base = 6 }
+	}
+}
+
+# The unions break with the former ruling party once free elections and free association are established.
+cwp_ideo.26 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.26.t
+	desc = cwp_ideo.26.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		has_variable = cwp_ideo_party_unions_var
+		cwp_is_party_state = no
+		has_law_or_variant = law_type:law_universal_suffrage
+		NOT = { has_variable = cwp_ideo_new_universal_suffrage }
+		has_law_or_variant = law_type:law_right_to_associate
+		NOT = { has_variable = cwp_ideo_new_right_to_associate }
+		ig:ig_trade_unions ?= {
+			has_ideology = ideology:ideology_populist
+			NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism }
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # The unions break with the party
+		name = cwp_ideo.26.a
+		default_option = yes
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_populist TO = ideology_cwp_free_trade_unionism }
+		hidden_effect = {
+			remove_variable = cwp_ideo_party_unions_var
+			set_variable = { name = cwp_ideo_lock_tu years = 10 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The old alliance holds
+		name = cwp_ideo.26.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
 		ai_chance = { base = 4 }
 	}
 }
