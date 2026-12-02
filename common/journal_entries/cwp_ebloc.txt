@@ -101,6 +101,10 @@ je_cwp_ebloc_succession = {
 		color = "gold_positive"
 		trigger = {
 			custom_tooltip = {
+				text = cwp_ebloc_new_leaders_tt
+				has_variable = cwp_ebloc_new_leadership_var
+			}
+			custom_tooltip = {
 				text = cwp_ebloc_speech_given_tt
 				has_variable = cwp_ebloc_secret_speech_var
 			}
@@ -113,7 +117,7 @@ je_cwp_ebloc_succession = {
 		}
 		effect = {
 			cwp_ebloc_end_succession = yes
-			set_variable = cwp_ebloc_destalinized_var
+			set_variable = { name = cwp_ebloc_destalinized_var years = 20 }
 			add_modifier = { name = cwp_ebloc_destalinized years = 10 }
 		}
 	}
@@ -402,7 +406,10 @@ je_cwp_ebloc_bloc_crisis = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_ebloc_no_longer_communist_tt
-				cwp_cw_is_communist_state = no
+				OR = {
+					cwp_cw_is_communist_state = no
+					overlord ?= { cwp_cw_is_communist_state = no }
+				}
 			}
 		}
 		effect = {
@@ -601,22 +608,20 @@ je_cwp_ebloc_stagnation = {
 	possible = {
 		NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		custom_tooltip = {
-			text = cwp_ebloc_aging_leadership_tt
-			ruler ?= { age >= 60 }
+			text = cwp_ebloc_flat_growth_tt
+			has_variable = cwp_ebloc_flat_years
+			var:cwp_ebloc_flat_years >= 3
 		}
 	}
 
 	immediate = {
 		set_variable = { name = cwp_ebloc_stagnation_sol value = average_sol }
+		set_variable = { name = cwp_ebloc_stagnation_months value = 0 }
 	}
 
 	current_value = { value = average_sol }
 	goal_add_value = { value = 2 }
 	progressbar = yes
-
-	modifiers_while_active = {
-		cwp_ebloc_stagnation
-	}
 
 	scripted_button = cwp_ebloc_kosygin_reform_button
 
@@ -627,6 +632,7 @@ je_cwp_ebloc_stagnation = {
 			5 = cwp_ebloc.41
 		}
 		effect = {
+			change_variable = { name = cwp_ebloc_stagnation_months add = 1 }
 			every_subject_or_below = {
 				limit = {
 					cwp_ebloc_is_satellite = yes
@@ -673,7 +679,11 @@ je_cwp_ebloc_stagnation = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_ebloc_sol_below_start_tt
-				average_sol < var:cwp_ebloc_stagnation_sol
+				average_sol < { value = var:cwp_ebloc_stagnation_sol subtract = 1 }
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_two_years_tt
+				var:cwp_ebloc_stagnation_months >= 24
 			}
 			OR = {
 				scaled_debt >= 0.25
@@ -978,6 +988,7 @@ je_cwp_ebloc_perestroika = {
 				text = cwp_ebloc_no_longer_communist_tt
 				cwp_cw_is_communist_state = no
 				NOT = { has_variable = cwp_ebloc_putsch_var }
+				NOT = { has_law = law_type:law_universal_suffrage }
 			}
 		}
 		effect = {
