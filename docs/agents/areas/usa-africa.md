@@ -116,6 +116,8 @@ Script and loc are kept on local branch `archive/usa-afr-space-race` (cc865856a)
 
 ## Open follow-ups
 
+- **Pending: African coup flavor** (coordinator, 2 Dec). Once `feat/cold-war-coups` (230be20d5) has landed on CWP2, read `docs/agents/areas/coups.md` and, in a separate small commit, set `cwp_coup_flavor_afr` by the same condition as our template flavor (former colony with a Sub-Saharan capital, no tags), add the afr block to `common/customizable_localization/cwp_coup_flavor.txt` before the generic fallback (that block only), and write `cwp_afr_coup_1/2/4/5` `_t`/`_d` and the stem `cwp_afr_coup_` (Sonnet loc, fresh review: no scripted history, Wikipedia style, no personified objects, no dates or later outcomes). No USA flavor; no sponsored plots unless a proxy-war decision maps onto them. Not started: that branch had not landed on 2 Dec 2026 (CWP2 297b1edd0).
+
 - Untested: whether movement support ever reaches the minority-rule threshold of 25%, how often the generic welfare, stagflation and scandal JEs open, and whether the demagogue's popularity thresholds are reachable.
 - Map: the Ogaden has no state region of its own (inside STATE_OROMIA, Ethiopia's capital).
 - Decolonization: Eritrea stays a British military occupation forever.
