@@ -116,7 +116,10 @@ je_cwp_eur_italy = {
 		}
 		effect = {
 			global_var:cwp_cw_west_leader ?= {
-				change_relations = { country = root value = -30 }
+				if = {
+					limit = { NOT = { this = root } }
+					change_relations = { country = root value = -30 }
+				}
 			}
 			custom_tooltip = je_cwp_eur_italy_front_result_tt
 			hidden_effect = {
@@ -152,6 +155,24 @@ je_cwp_eur_italy = {
 				years = 5
 				is_decaying = yes
 			}
+			cwp_eur_ita_cleanup = yes
+		}
+	}
+
+	# Three elections without a decisive cabinet: the question dissolves into ordinary politics
+	outcome = {
+		header = je_cwp_eur_italy_stalemate_header
+		effect_header = je_cwp_eur_italy_stalemate_effect_header
+		conclusion_desc = je_cwp_eur_italy_stalemate_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_ita_three_elections_tt
+				var:cwp_eur_ita_elections >= 3
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_italy_stalemate_result_tt
 			cwp_eur_ita_cleanup = yes
 		}
 	}
@@ -397,6 +418,10 @@ je_cwp_eur_contestation = {
 
 	immediate = {
 		set_variable = { name = cwp_eur_68_elections value = 0 }
+		if = {
+			limit = { NOT = { has_law = law_type:law_worker_protections } }
+			set_variable = cwp_eur_68_lacked_protections
+		}
 		ordered_interest_group = {
 			limit = { is_in_government = yes }
 			order_by = ig_clout
@@ -506,7 +531,11 @@ je_cwp_eur_contestation = {
 				text = cwp_eur_68_not_lead_tt
 				NOT = { has_variable = cwp_eur_lead_phase }
 			}
-			has_law = law_type:law_worker_protections
+			custom_tooltip = {
+				text = cwp_eur_68_protections_won_tt
+				has_variable = cwp_eur_68_lacked_protections
+				has_law = law_type:law_worker_protections
+			}
 			ig:ig_trade_unions ?= { ig_approval >= 0 }
 		}
 		effect = {

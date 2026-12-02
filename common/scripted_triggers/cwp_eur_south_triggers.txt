@@ -35,7 +35,7 @@ cwp_eur_gre_holds_heartland = {
 # Geography, not a tag list: it closes by itself if the neighbour falls out with the Eastern camp leader.
 cwp_eur_gre_sanctuary = {
 	exists = global_var:cwp_cw_east_leader
-	global_var:cwp_cw_east_leader = { save_temporary_scope_as = cwp_eur_gre_east_tmp }
+	global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_eur_gre_east_tmp }
 	any_neighbouring_state = {
 		owner ?= {
 			cwp_cw_is_communist_state = yes
@@ -58,7 +58,7 @@ cwp_eur_truman_recipient = {
 		cwp_cw_communist_revolution_under_way = yes
 		AND = {
 			exists = global_var:cwp_cw_east_leader
-			global_var:cwp_cw_east_leader = { save_temporary_scope_as = cwp_eur_truman_east_tmp }
+			global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_eur_truman_east_tmp }
 			any_neighbouring_state = {
 				owner ?= { this = scope:cwp_eur_truman_east_tmp }
 			}
@@ -80,10 +80,16 @@ cwp_eur_tr_regime_law = {
 	}
 }
 
-# Country scope: the dictator who founded the regime (marked at game start, cwp_eur_south_on_actions.txt) no longer rules.
+# Country scope: every founder of the regime marked at game start (the ruler and the head of the leading ruling
+# group: Franco; Carmona and Salazar) is dead or gone from the country (cwp_eur_south_on_actions.txt).
 cwp_eur_founder_gone = {
 	has_variable = cwp_eur_has_founder
-	NOT = { ruler ?= { has_variable = cwp_eur_regime_founder } }
+	cwp_eur_founder_present = no
+}
+
+# Country scope: a marked founder is still alive in the country.
+cwp_eur_founder_present = {
+	any_scope_character = { has_variable = cwp_eur_regime_founder }
 }
 
 # Country scope: one of the three openings of a transition.
@@ -99,7 +105,7 @@ cwp_eur_tr_opening = {
 		}
 		AND = {
 			legitimacy < 15
-			NOT = { ruler ?= { has_variable = cwp_eur_regime_founder } }
+			cwp_eur_founder_present = no
 		}
 	}
 }

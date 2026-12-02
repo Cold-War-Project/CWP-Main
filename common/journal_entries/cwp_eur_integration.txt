@@ -74,7 +74,11 @@ je_cwp_eur_erp = {
 			else = {
 				cwp_eur_erp_sync_programme = yes
 				cwp_io_count_members = { ORG = oeec }
-				cwp_eur_erp_pay_tranches = yes
+				# The appropriations cover four years; no tranche once they have run out.
+				if = {
+					limit = { global_var:cwp_eur_erp_months < 54 }
+					cwp_eur_erp_pay_tranches = yes
+				}
 			}
 		}
 	}
@@ -138,6 +142,40 @@ je_cwp_eur_erp = {
 			}
 			hidden_effect = {
 				set_global_variable = cwp_eur_erp_recovered
+				cwp_eur_erp_conclude = yes
+			}
+		}
+	}
+
+	# The four years have run out, but a member is still in ruins or has gone Communist: a partial recovery.
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_erp_expired_desc
+		color = "white_outcome"
+		trigger = {
+			is_goal_complete = yes
+			custom_tooltip = {
+				text = cwp_eur_erp_programme_running_tt
+				global_var:cwp_eur_erp_stage ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_expired_tt
+				any_country = {
+					has_variable = cwp_io_member_oeec
+					OR = {
+						any_scope_state = { devastation >= 0.5 }
+						cwp_cw_is_communist_state = yes
+					}
+				}
+			}
+		}
+		effect = {
+			every_country = {
+				limit = { has_variable = cwp_io_member_oeec }
+				add_modifier = { name = cwp_eur_productivity years = 5 is_decaying = yes }
+			}
+			hidden_effect = {
 				cwp_eur_erp_conclude = yes
 			}
 		}
