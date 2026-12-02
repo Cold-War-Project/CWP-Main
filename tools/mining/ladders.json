@@ -1,0 +1,183 @@
+{
+ "_about": [
+  "Spec for tools/mining/gen_ladders.py (mining rework WP2). Design of record: JUDGE.md 2.4.1-2.4.3 with REVIEW.md M4, M5, M6, M8, m6, m7, m8, m11.",
+  "Every number the generator writes comes from this file and the goods costs in common/goods. LADDERS.md (written by gen_ladders.py --report) shows the result with its derivation.",
+  "Rungs: r0 manual and r1 mechanized are never touched (1946 intact). r2, r3, r5 keep their keys and techs; r4, r6, r7, r8 are new PMs.",
+  "Existing PMs: only inputs, outputs, employment and the balance comment change. unlocking_technologies of existing PMs is never written."
+ ],
+
+ "mine_template": {
+  "_why": [
+   "Output index (x r1 units): JUDGE 2.4.1, r5 flattened from 3.15 to 2.8 (REVIEW M8).",
+   "Jobs index (x r1 jobs): chosen so labour productivity (output index / jobs index) tracks history. The 1980s rung (r5) gives 3.1x r1 in the base group alone (US coal ~2.5x 1946-1980, RESERVES.md); r6 (late 1990s) 6.9x as JUDGE (US coal 1950-2000 ~9.2x with the process and transport groups). JUDGE's 0.93/0.83/0.73/0.63 gave 5.0x at r5, which REVIEW M8 flags as an overshoot.",
+   "L/M/E shares: JUDGE 2.4.1. Laborers never fall below laborer_floor, the 600 that double-stack containers (pm_double_stack_containers_mines) remove, so no combination goes negative.",
+   "Input mix: JUDGE (B's lists) with computers 1 in r5/r6 replaced by electricity 3 (same value, 90): a method rung that cuts jobs and adds computers would read as a labour-replacing rung and break the automation rule; only r7 carries machine goods.",
+   "Input VALUE per rung comes from the ratio path in gen_ladders.py (see ratio_path), not from the mix: the mix only splits it between goods."
+  ],
+  "laborer_floor": 600,
+  "rungs": {
+   "r2": {"out": 1.45, "jobs": 0.97, "lme": [66, 29, 5], "mix": {"tools": 4, "explosives": 6, "engines": 3}},
+   "r3": {"out": 1.92, "jobs": 0.95, "lme": [56, 36, 8], "mix": {"tools": 4, "explosives": 6, "engines": 4, "electricity": 4}},
+   "r4": {"out": 2.50, "jobs": 0.92, "lme": [45, 43, 12], "mix": {"tools": 5, "explosives": 6, "engines": 4, "electricity": 6}},
+   "r5": {"out": 2.80, "jobs": 0.90, "lme": [37, 47, 16], "mix": {"tools": 5, "explosives": 6, "engines": 5, "electricity": 11}},
+   "r6": {"out": 3.91, "jobs": 0.57, "lme": [29, 50, 21], "mix": {"tools": 5, "explosives": 7, "engines": 6, "electricity": 11}},
+   "r7": {"out": 4.17, "jobs": 0.43, "lme": [19, 50, 31], "bundle_split": {"computers": 0.625, "electronics": 0.375}},
+   "r8": {"out": 4.38, "jobs": 0.55, "lme": [25, 50, 25], "from_r6": {"engines": 0.3333, "electricity": 2.25}}
+  },
+  "ratio_path": {
+   "_why": [
+    "Input value per unit of output (as a share of output value at base prices), r1 = the family's CWP2 r1 (450 / r1 output value).",
+    "Anchor (REVIEW M4): no rung is dearer per unit than the CWP2 rung it replaces at the same tech. Rung order maps r2 -> CWP2 bucket wheel, r3 and r4 -> CWP2 borehole (in the decade-era tree deep_subterranean_mining is era 6, after every r4 tech), r5-r8 -> CWP2 deep vein.",
+    "r6 is capped so that r7 (r6 plus its machine bundle, sized 1/1.25 of its added output) still fits under the deep-vein anchor; r6 is also capped at 0.70 x r1 (JUDGE's r6 inputs/output index).",
+    "Between r1 and r6 the ratio falls geometrically; r2-r5 input value never falls below the rung before it unless the anchor forces it.",
+    "anchor_margin keeps rounding (inputs to 0.5 units) under the anchor."
+   ],
+   "r6_cap_vs_r1": 0.70,
+   "anchor_margin": 0.97,
+   "anchor_rung": {"r2": "r2", "r3": "r3", "r4": "r3", "r5": "r5", "r6": "r5", "r7": "r5", "r8": "r5"}
+  },
+  "r7_break_even": 1.25,
+  "round_units": 0.5,
+  "round_jobs": 50,
+  "textures": {
+   "r4": "gfx/interface/icons/production_method_icons/resources/heavy_equipment_extraction.dds",
+   "r6": "gfx/interface/icons/production_method_icons/other/hauling_trucks.dds",
+   "r7": "gfx/interface/icons/production_method_icons/other/double_stack_containers.dds",
+   "r8": "gfx/interface/icons/production_method_icons/resources/mechanized_resource_extraction.dds"
+  },
+  "new_keys": {"r6": "pm_ultra_class_haulage_{x}", "r7": "pm_autonomous_haulage_{x}", "r8": "pm_battery_electric_mining_{x}"},
+  "new_techs": {"r6": "ultra_class_haul_trucks", "r7": "autonomous_haulage_systems", "r8": "battery_electric_mining_equipment"},
+  "new_names": {"r6": "Ultra-Class Haulage", "r7": "Autonomous Haulage", "r8": "Battery-Electric Mining"},
+  "renames": {
+   "_why": "JUDGE 2.4.1 display names for the kept keys (loc only; keys and techs unchanged).",
+   "r2": "Open-Pit and Bucket-Wheel Mining",
+   "r3": "Continuous Miners and Tunnel Boring",
+   "r5": "Deep and Large-Scale Mining"
+  }
+ },
+
+ "families": {
+  "_why": [
+   "cwp2: input value and output units of the CWP2 rungs (CWP2 297b1edd0, inventory in build/baseline/cwp2-297b1edd0.json; ferroalloy = WP1 copy of copper at 0.8 x units, same values). The anchors are input value / output value of these rungs.",
+   "r4: the family rung of JUDGE 2.4.1. heavy_industrial_process_automation exists in CWP2 (era_3), so the concentrator rung uses it as JUDGE says."
+  ],
+  "coal":       {"good": "coal", "suffix": "coal", "cwp2": {"r2": [750, 55], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_longwall_mining_coal", "tech": "longwall_mining", "name": "Longwall Mining"}},
+  "iron":       {"good": "iron", "suffix": "iron", "cwp2": {"r2": [750, 60], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_taconite_pelletizing_iron", "tech": "ore_beneficiation", "name": "Taconite Pelletizing"}},
+  "copper":     {"good": "copper", "suffix": "copper", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_heap_leaching_sx_ew_copper", "tech": "solvent_extraction_electrowinning", "name": "Heap Leaching and SX-EW"}},
+  "ferroalloy": {"good": "ferroalloys", "suffix": "ferroalloy", "cwp2": {"r2": [750, 36], "r3": [900, 64], "r5": [1100, 144]},
+                 "r4": {"key": "pm_large_scale_concentrators_ferroalloy", "tech": "heavy_industrial_process_automation", "name": "Large-Scale Concentrators"}},
+  "rare_earth_elements": {"good": "rare_earth_elements", "suffix": "rare_earth_elements", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_solvent_extraction_separation_rare_earth_elements", "tech": "solvent_extraction_electrowinning", "name": "Solvent-Extraction Separation"}},
+  "bauxite":    {"good": "bauxite", "suffix": "bauxite", "cwp2": {"r2": [750, 60], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_large_scale_concentrators_bauxite", "tech": "heavy_industrial_process_automation", "name": "Large-Scale Concentrators"}},
+  "uranium":    {"good": "uranium", "suffix": "uranium", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_in_situ_leach_mining_uranium", "tech": "solvent_extraction_electrowinning", "name": "In-Situ Leach Mining",
+                        "_why": "JUDGE: ISL, jobs x0.4 instead of the template's, inputs chemicals 10 + electricity 5 per 1,380 of r1 output value (no explosives, no haulage).",
+                        "jobs": 0.40, "mix": {"chemicals": 10, "electricity": 5}, "mix_is_absolute": true}},
+  "lead":       {"good": "lead", "suffix": "lead", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_large_scale_concentrators_lead", "tech": "heavy_industrial_process_automation", "name": "Large-Scale Concentrators"}},
+  "sulfur":     {"good": "sulfur", "suffix": "sulfur", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+                 "r4": {"key": "pm_longwall_mining_sulfur", "tech": "longwall_mining", "name": "Longwall Mining"}}
+ },
+
+ "gold": {
+  "_why": [
+   "Gold is fixed-price, so it takes half the gains (JUDGE 2.4.1, REVIEW m8): output index = 1 + 0.5 x (template - 1). Jobs follow the template from CWP2's 7,000.",
+   "Not anchored to CWP2: CWP2's deep vein gives 180 gold (6x r1) for 1,100 of inputs; half gains cannot match it per unit. Input value per unit is held at gold's r1 share (0.15) on every method rung instead of falling (the deep-gold cost rise JUDGE calls real is carried by the halved output gains).",
+   "r7's machine bundle is sized to gold's own added output so it breaks even at 1.25 like every other mine (REVIEW m8 noted that scaling the template bundle by 2.17 left gold at ~0.62, never automating)."
+  ],
+  "good": "gold", "suffix": "gold", "cwp2": {"r2": [750, 45], "r3": [900, 80], "r5": [1100, 180]},
+  "gain_share": 0.5,
+  "r4": {"key": "pm_heap_leaching_gold", "tech": "solvent_extraction_electrowinning", "name": "Heap Leaching"}
+ },
+
+ "process_group": {
+  "_why": [
+   "pmg_mining_processes_<mine>: structure from econ/automation-rule (engineers only: +100/+200/+300/+400 per level, no machinist cuts, so manual extraction + blasting can never leave negative machinists). Its input lists are kept.",
+   "REVIEW M6: every rung has VA >= 0 at base on its own goods. conventional and bulk outputs are automation's except where VA < 0 (coal conventional 8 -> 9, rare earths bulk 10 -> 15, gold bulk 5 -> 15).",
+   "Machine-goods rungs follow Jack's automation rule against bulk explosives (the best rung without machine goods): output value = bulk output value + extra explosives at cost + 1.25 x machine-goods value. They break even at a 1.25 machine/output price ratio at zero wage and lose to bulk explosives when machine goods sit at 1.75x.",
+   "Coal's bulk rung keeps explosives 5 (automation's list): it is the 1946 start PM on 68 coal mines, and its numbers stay as they are."
+  ],
+  "engineers": {"conventional_blasting": 100, "bulk_explosives": 200, "safe_mining_explosives": 300, "computer_aided_mine_planning": 400},
+  "inputs": {
+   "default": {"conventional_blasting": {"explosives": 5}, "bulk_explosives": {"explosives": 10},
+               "safe_mining_explosives": {"explosives": 10, "electronics": 5}, "computer_aided_mine_planning": {"explosives": 10, "computers": 5}},
+   "coal":   {"bulk_explosives": {"explosives": 5}, "safe_mining_explosives": {"explosives": 5, "electronics": 5}, "computer_aided_mine_planning": {"explosives": 10, "computers": 5}},
+   "iron":   {"computer_aided_mine_planning": {"explosives": 15, "computers": 5}},
+   "rare_earth_elements": {"computer_aided_mine_planning": {"explosives": 15, "computers": 5}},
+   "sulfur": {"computer_aided_mine_planning": {"explosives": 15, "computers": 5}},
+   "gold":   {"bulk_explosives": {"explosives": 15}, "safe_mining_explosives": {"explosives": 20, "electronics": 5}, "computer_aided_mine_planning": {"explosives": 25, "computers": 5}}
+  },
+  "outputs": {
+   "_why": "Output units of the non-machine rungs (automation's values; fixes marked in _why above). ferroalloy = copper's value in units x 40/50.",
+   "default":  {"conventional_blasting": 8, "bulk_explosives": 15},
+   "coal":     {"conventional_blasting": 9, "bulk_explosives": 10},
+   "ferroalloy": {"conventional_blasting": 6.4, "bulk_explosives": 12},
+   "sulfur":   {"conventional_blasting": 8, "bulk_explosives": 15},
+   "gold":     {"conventional_blasting": 8, "bulk_explosives": 15}
+  },
+  "break_even": 1.25,
+  "round_units": 0.05
+ },
+
+ "fuel": {
+  "_why": [
+   "JUDGE 2.4.2 (oil rig, gas well, oil platform) with REVIEW M5/m6/m11. Jobs fall from 10,000 (oil, platform) and 5,000 (gas, audit fixes) to 1,500-4,000.",
+   "Inputs per unit are the JUDGE ratios (value of inputs / value of main output); goods mixes are CWP2's per building, scaled. Computers come out of the method rungs (geosteering, tension leg, integrated deepwater) for the same reason as the mines: only the labour-replacing rungs carry machine goods.",
+   "pm_rotary_drilling keeps CWP2 inputs and output (only jobs change, 1946 intact apart from the job cut JUDGE asks for).",
+   "Labour-replacing rungs (pm_automated_drilling, pm_subsea_production_systems) = the rung below plus a machine bundle worth 1/1.25 of the added output: break-even 1.25, lose at 1.75.",
+   "Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).",
+   "pm_natural_gas_fracking is the shale rung (REVIEW m6); it waits on the tech-tree thread to re-point it to shale_gas_fracturing. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.",
+   "Laborers never fall below 1,000, the most a land pipeline or a shuttle tanker now removes."
+  ],
+  "pms": {
+   "pm_rotary_drilling":            {"in": {"tools": 10, "engines": 5}, "out": {"oil": 55}, "jobs": {"laborers": 2600, "machinists": 1200, "engineers": 200}},
+   "pm_waterflooding_recovery":     {"in": {"tools": 10.5, "engines": 7, "electricity": 3.5}, "out": {"oil": 85}, "jobs": {"laborers": 2100, "machinists": 1150, "engineers": 250}},
+   "pm_enhanced_oil_recovery":      {"in": {"tools": 12.5, "engines": 9.5, "electricity": 6}, "out": {"oil": 115}, "jobs": {"laborers": 1750, "machinists": 1000, "engineers": 250}},
+   "pm_seismic_field_development":  {"in": {"tools": 13.5, "engines": 11, "electricity": 8.5}, "out": {"oil": 140}, "jobs": {"laborers": 1450, "machinists": 850, "engineers": 300},
+                                     "new": {"after": "pm_enhanced_oil_recovery", "tech": "three_dimensional_seismic", "name": "3D Seismic Field Development",
+                                             "texture": "gfx/interface/icons/production_method_icons/resources/combustion_derricks.dds"}},
+   "pm_geosteering_precision_recovery": {"in": {"tools": 15.5, "engines": 13, "electricity": 10}, "out": {"oil": 165}, "jobs": {"laborers": 1150, "machinists": 750, "engineers": 300}},
+   "pm_automated_drilling":         {"base": "pm_geosteering_precision_recovery", "bundle": {"computers": 2, "electronics": 2.35}, "out": {"oil": 175}, "jobs": {"laborers": 1000, "machinists": 350, "engineers": 350},
+                                     "new": {"after": "pm_geosteering_precision_recovery", "tech": "autonomous_haulage_systems", "name": "Automated Drilling",
+                                             "texture": "gfx/interface/icons/production_method_icons/resources/condensing_engine_pump.dds"}},
+   "pm_pad_drilling":               {"in": {"tools": 20.5, "engines": 17.5, "electricity": 13}, "out": {"oil": 195}, "jobs": {"laborers": 1000, "machinists": 250, "engineers": 250},
+                                     "new": {"after": "pm_automated_drilling", "tech": "pad_drilling", "name": "Pad Drilling",
+                                             "texture": "gfx/interface/icons/production_method_icons/resources/simple_oil_extraction.dds"}},
+
+   "pm_natural_gas_pumps":          {"in": {"tools": 7, "engines": 4}, "out": {"natural_gas": 50}, "jobs": {"laborers": 2150, "machinists": 650, "engineers": 200}},
+   "pm_dense_natural_gas_pumping":  {"in": {"tools": 9, "engines": 6.5, "electricity": 4.5}, "out": {"natural_gas": 85}, "jobs": {"laborers": 1700, "machinists": 650, "engineers": 250}},
+   "pm_seismic_gas_field_development": {"in": {"tools": 12.5, "engines": 9.5, "electricity": 6}, "out": {"natural_gas": 120}, "jobs": {"laborers": 1350, "machinists": 550, "engineers": 300},
+                                     "new": {"after": "pm_dense_natural_gas_pumping", "tech": "three_dimensional_seismic", "name": "3D Seismic Field Development",
+                                             "texture": "gfx/interface/icons/production_method_icons/resources/pumps.dds"}},
+   "pm_natural_gas_fracking":       {"in": {"tools": 19, "engines": 13, "electricity": 6.5}, "out": {"natural_gas": 160, "sulfur": 2}, "jobs": {"laborers": 1150, "machinists": 450, "engineers": 300}},
+   "pm_pad_drilling_gas":           {"in": {"tools": 22, "engines": 15, "electricity": 7.5}, "out": {"natural_gas": 185, "sulfur": 2}, "jobs": {"laborers": 1000, "machinists": 250, "engineers": 250},
+                                     "new": {"after": "pm_natural_gas_fracking", "tech": "pad_drilling", "name": "Pad Drilling",
+                                             "texture": "gfx/interface/icons/production_method_icons/resources/combustion_derricks.dds"}},
+
+   "pm_fixed_steel_platforms":      {"in": {"tools": 6.5, "engines": 6.5, "steel": 13}, "out": {"oil": 70}, "jobs": {"laborers": 1800, "machinists": 1000, "engineers": 200}},
+   "pm_floating_semi_submersibles": {"in": {"tools": 11, "engines": 5.5, "steel": 22}, "out": {"oil": 120}, "jobs": {"laborers": 1500, "machinists": 950, "engineers": 250}},
+   "pm_tension_leg_platforms":      {"in": {"tools": 17, "engines": 11, "steel": 28}, "out": {"oil": 185}, "jobs": {"laborers": 1300, "machinists": 800, "engineers": 300}},
+   "pm_integrated_deepwater_systems": {"in": {"tools": 18.5, "engines": 14, "steel": 32.5}, "out": {"oil": 205}, "jobs": {"laborers": 1300, "machinists": 800, "engineers": 300}},
+   "pm_subsea_production_systems":  {"base": "pm_integrated_deepwater_systems", "bundle": {"computers": 2, "electronics": 5}, "out": {"oil": 220}, "jobs": {"laborers": 1000, "machinists": 450, "engineers": 350},
+                                     "new": {"after": "pm_integrated_deepwater_systems", "tech": "autonomous_haulage_systems", "name": "Subsea Production Systems",
+                                             "texture": "gfx/interface/icons/production_method_icons/unused/base3.dds"}},
+
+   "pm_pipelines":                  {"in": {"steel": 7.5, "engines": 3}, "jobs": {"laborers": -500}},
+   "pm_high_density_pipelines":     {"in": {"steel": 8.5, "engines": 4.5}, "jobs": {"laborers": -800}},
+   "pm_long_distance_pipelines":    {"in": {"steel": 8.8, "engines": 3.5}, "jobs": {"laborers": -1000}},
+   "pm_shuttle_tankers":            {"in": {"clippers": 6.25}, "jobs": {"laborers": -500}},
+   "pm_direct_positioning_shuttle_tankers": {"in": {"clippers": 7.5}, "jobs": {"laborers": -1000}}
+  },
+  "transport_why": "Pipelines and shuttle tankers remove a quarter of what they did (-500/-800/-1,000 laborers), because wells now employ 1,500-4,000 instead of 5,000-10,000. Their inputs keep the same extra cost per laborer removed over the plain rung (tanker trucks: 500 of automobiles; tanker barges: clippers 5): pipelines 0.11 (was 0.12), high-density 0.24 (0.24), long-distance 0.15 (0.15), shuttle 0.075 (0.075), dynamic positioning 0.075 (0.075).",
+  "pmg_order": {
+   "pmg_base_conventional_oil_well": ["pm_rotary_drilling", "pm_waterflooding_recovery", "pm_enhanced_oil_recovery", "pm_seismic_field_development", "pm_geosteering_precision_recovery", "pm_automated_drilling", "pm_pad_drilling"],
+   "pmg_base_conventional_gas_well": ["pm_natural_gas_pumps", "pm_dense_natural_gas_pumping", "pm_seismic_gas_field_development", "pm_natural_gas_fracking", "pm_pad_drilling_gas"],
+   "pmg_base_conventional_oil_platform": ["pm_fixed_steel_platforms", "pm_floating_semi_submersibles", "pm_tension_leg_platforms", "pm_integrated_deepwater_systems", "pm_subsea_production_systems"]
+  },
+  "renames": {"pm_natural_gas_fracking": "Shale Gas Fracturing"}
+ }
+}
