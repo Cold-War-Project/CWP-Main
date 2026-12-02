@@ -23,12 +23,15 @@ Model (no date gates, no PM names):
   states), horizontal fracturing (shale states: hydraulic_fracking + geosteering_precision_recovery; TODO switch
   to shale_gas_fracturing when the tech tree adds it). Each qualifying owned state gets one 25% discovery roll.
 
-Usage: python3 -I tools/mining/gen_pulse.py [--root .]
+Usage: python3 -I tools/mining/gen_pulse.py [--root .] [--check]
+  --check regenerates in memory and diffs against the files (idempotence); exit 1 if any is stale.
 """
 
 import argparse
 import csv
+import difflib
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -277,6 +280,7 @@ def on_actions():
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Generate the mining pulse")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--check", action="store_true", help="regenerate in memory and diff against the files; write nothing")
     a = ap.parse_args(argv)
     named, lat, brine, so, sg = lists(a.root)
     files = {
@@ -285,11 +289,31 @@ def main(argv=None):
         "common/scripted_effects/cwp_mining_effects.txt": effects(),
         "common/on_actions/cwp_resource_discovery_on_actions.txt": on_actions(),
     }
+    stale = 0
     for p, txt in files.items():
-        with open(os.path.join(a.root, p), "w", encoding="utf-8", newline="") as h:
+        path = os.path.join(a.root, p)
+        if a.check:
+            cur = open(path, encoding="utf-8", newline="").read() if os.path.exists(path) else None
+            if cur == txt:
+                print("ok      %s" % p)
+                continue
+            stale += 1
+            if cur is None:
+                print("MISSING %s" % p)
+            else:
+                diff = list(difflib.unified_diff(cur.splitlines(), txt.splitlines(), p, p + " (generated)", n=0, lineterm=""))
+                print("STALE   %s (%d changed lines)" % (p, sum(1 for l in diff if l[:1] in "+-") - 2))
+                for line in diff[:20]:
+                    print("        " + line)
+            continue
+        with open(path, "w", encoding="utf-8", newline="") as h:
             h.write(txt)
         print("wrote %s (%d lines)" % (p, txt.count("\n")))
+    if a.check:
+        print("%d of %d files pending" % (stale, len(files)))
+        return 1 if stale else 0
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
