@@ -1,0 +1,76 @@
+﻿# Cold War Project: communist states and their blocs (docs/agents/areas/ebloc.md). Yearly, cheap condition first.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_ebloc_yearly_pulse_country }
+}
+
+cwp_ebloc_yearly_pulse_country = {
+	effect = {
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = cwp_ebloc_was_communist_var
+			# Leader tracking: a ruler who held office five years or more has gone, which opens the succession JE.
+			if = {
+				limit = {
+					exists = ruler
+					exists = var:cwp_ebloc_tracked_ruler
+					ruler = { NOT = { this = root.var:cwp_ebloc_tracked_ruler } }
+				}
+				if = {
+					limit = { var:cwp_ebloc_ruler_years >= 5 }
+					set_variable = { name = cwp_ebloc_leader_left_var years = 3 }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else_if = {
+				limit = {
+					exists = ruler
+					NOT = { exists = var:cwp_ebloc_tracked_ruler }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_ebloc_ruler_years add = 1 }
+			}
+		}
+		# Eastern-bloc flavor for the shared Cold War templates (docs/agents/areas/cold-war-templates.md): communist
+		# states in Europe read our text for the communist schism, non-aligned leader and secessionist region.
+		if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				capital ?= { is_in_geographic_region = geographic_region_europe }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_cs_flavor_ebloc } }
+				set_variable = cwp_tmpl_cs_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_na_flavor_ebloc } }
+				set_variable = cwp_tmpl_na_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_sr_flavor_ebloc } }
+				set_variable = cwp_tmpl_sr_flavor_ebloc
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_tmpl_cs_flavor_ebloc }
+			remove_variable = cwp_tmpl_cs_flavor_ebloc
+			remove_variable = cwp_tmpl_na_flavor_ebloc
+			remove_variable = cwp_tmpl_sr_flavor_ebloc
+		}
+		# A formerly communist European state that has left one-party rule: Eastern-bloc flavor for the Western Europe
+		# thread's transition to democracy (je_cwp_eur_transition; contract not yet documented there).
+		if = {
+			limit = {
+				has_variable = cwp_ebloc_was_communist_var
+				cwp_cw_is_communist_state = no
+				capital ?= { is_in_geographic_region = geographic_region_europe }
+				NOT = { has_variable = cwp_tr_flavor_ebloc }
+			}
+			set_variable = cwp_tr_flavor_ebloc
+		}
+	}
+}

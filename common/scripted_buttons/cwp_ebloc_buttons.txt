@@ -13,7 +13,10 @@ cwp_ebloc_secret_speech_button = {
 	}
 
 	possible = {
-		cwp_ebloc_founder_gone = yes
+		custom_tooltip = {
+			text = cwp_ebloc_new_leaders_tt
+			has_variable = cwp_ebloc_new_leadership_var
+		}
 		custom_tooltip = {
 			text = cwp_ebloc_not_hardline_ruler_tt
 			cwp_ebloc_hardline_ruler = no
@@ -28,7 +31,7 @@ cwp_ebloc_secret_speech_button = {
 		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 2 } }
 		custom_tooltip = cwp_ebloc_secret_speech_button_je_tt
 		hidden_effect = {
-			set_global_variable = cwp_ebloc_thaw
+			set_variable = cwp_ebloc_thaw_var
 			every_subject_or_below = {
 				limit = { cwp_ebloc_is_satellite = yes }
 				trigger_event = { id = cwp_ebloc.3 days = 14 popup = yes }
@@ -78,10 +81,7 @@ cwp_ebloc_declare_neutrality_button = {
 		add_liberty_desire = 25
 		custom_tooltip = cwp_ebloc_declare_neutrality_button_je_tt
 		hidden_effect = {
-			c:RUS ?= {
-				add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
-				trigger_event = { id = cwp_ebloc.11 popup = yes }
-			}
+			cwp_ebloc_ask_overlord = yes
 		}
 	}
 
@@ -94,78 +94,7 @@ cwp_ebloc_declare_neutrality_button = {
 	}
 }
 
-# Poland: the army takes over before Moscow does.
-cwp_ebloc_martial_law_button = {
-	name = "cwp_ebloc_martial_law_button"
-	desc = "cwp_ebloc_martial_law_button_desc"
 
-	visible = {
-		NOT = { has_variable = cwp_ebloc_martial_law_var }
-	}
-
-	possible = {
-		radical_fraction = { value >= 0.15 }
-		ig:ig_armed_forces ?= {
-			OR = {
-				is_in_government = yes
-				is_powerful = yes
-			}
-		}
-	}
-
-	effect = {
-		set_variable = cwp_ebloc_martial_law_var
-		add_modifier = { name = cwp_ebloc_martial_law years = 2 }
-		custom_tooltip = cwp_ebloc_martial_law_button_je_tt
-	}
-
-	ai_chance = {
-		value = 5
-		if = {
-			limit = { cwp_ebloc_opposition_movement = { VALUE = 0.30 } }
-			add = 15
-		}
-	}
-}
-
-# Yugoslavia: host a conference of non-aligned states.
-cwp_ebloc_nam_conference_button = {
-	name = "cwp_ebloc_nam_conference_button"
-	desc = "cwp_ebloc_nam_conference_button_desc"
-
-	visible = {
-		NOT = { has_variable = cwp_ebloc_nam_var }
-	}
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_ebloc_split_tt
-			has_variable = cwp_ebloc_split_var
-		}
-		is_in_power_bloc = no
-		custom_tooltip = {
-			text = cwp_ebloc_nonaligned_partners_tt
-			any_country = {
-				count >= 3
-				NOT = { this = root }
-				is_in_power_bloc = no
-				is_subject = no
-				NOT = { has_variable = cwp_cw_east }
-				NOT = { has_variable = cwp_cw_west }
-			}
-		}
-	}
-
-	effect = {
-		set_variable = cwp_ebloc_nam_var
-		add_modifier = { name = cwp_ebloc_nam_conference years = 2 }
-		custom_tooltip = cwp_ebloc_nam_conference_button_je_tt
-	}
-
-	ai_chance = {
-		value = 20
-	}
-}
 
 # Stagnation: profit and sales as targets for the enterprises.
 cwp_ebloc_kosygin_reform_button = {
@@ -192,7 +121,7 @@ cwp_ebloc_kosygin_reform_button = {
 	}
 }
 
-# Afghanistan: send the army in, or bring it home.
+# A client war: send the army in, or bring it home.
 cwp_ebloc_send_contingent_button = {
 	name = "cwp_ebloc_send_contingent_button"
 	desc = "cwp_ebloc_send_contingent_button_desc"
@@ -206,12 +135,7 @@ cwp_ebloc_send_contingent_button = {
 		is_at_war = no
 		custom_tooltip = {
 			text = cwp_ebloc_kabul_in_revolt_tt
-			c:AFH ?= {
-				OR = {
-					radical_fraction = { value >= 0.15 }
-					any_civil_war = { always = yes }
-				}
-			}
+			var:cwp_ebloc_client ?= { cwp_ebloc_client_in_revolt = yes }
 		}
 	}
 
@@ -235,7 +159,7 @@ cwp_ebloc_withdraw_contingent_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_ebloc_contingent_a_year_tt
-			var:cwp_ebloc_afghanistan_months >= 12
+			var:cwp_ebloc_client_months >= 12
 		}
 	}
 
@@ -248,7 +172,7 @@ cwp_ebloc_withdraw_contingent_button = {
 		value = 0
 		if = {
 			limit = {
-				var:cwp_ebloc_afghanistan_months >= 60
+				var:cwp_ebloc_client_months >= 60
 				OR = {
 					cwp_ebloc_reformer_ruler = yes
 					government_legitimacy < 50
@@ -296,7 +220,7 @@ cwp_ebloc_sinatra_doctrine_button = {
 	desc = "cwp_ebloc_sinatra_doctrine_button_desc"
 
 	visible = {
-		NOT = { has_global_variable = cwp_ebloc_sinatra_doctrine }
+		NOT = { has_variable = cwp_ebloc_sinatra_var }
 	}
 
 	possible = {
@@ -310,9 +234,10 @@ cwp_ebloc_sinatra_doctrine_button = {
 	}
 
 	effect = {
-		set_global_variable = cwp_ebloc_sinatra_doctrine
+		set_variable = cwp_ebloc_sinatra_var
 		add_modifier = { name = cwp_ebloc_sinatra_doctrine years = 5 }
-		c:USA ?= {
+		# The leader of the rival camp welcomes it.
+		global_var:cwp_cw_west_leader ?= {
 			change_relations = { country = root value = 30 }
 		}
 		custom_tooltip = cwp_ebloc_sinatra_doctrine_button_je_tt

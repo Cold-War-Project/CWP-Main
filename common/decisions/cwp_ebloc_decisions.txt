@@ -1,37 +1,7 @@
-﻿# Cold War Project: the Soviet Union and the Eastern Bloc (design: docs/agents/areas/ebloc.md).
+﻿# Cold War Project: communist states and their blocs (design: docs/agents/areas/ebloc.md). General: no tags or dates.
 # Costs follow the JE costs rule (docs/agents/je-design-patterns.md).
 
-# Plough the steppe of Kazakhstan and Siberia for grain.
-cwp_ebloc_virgin_lands_decision = {
-	is_shown = {
-		c:RUS ?= this
-		cwp_cw_is_communist_state = yes
-		NOT = { has_variable = cwp_ebloc_virgin_lands_var }
-	}
-
-	possible = {
-		has_law = law_type:law_collectivized_agriculture
-		custom_tooltip = {
-			text = cwp_ebloc_owns_steppe_tt
-			any_scope_state = { state_region = { is_homeland = cu:kazak } }
-		}
-	}
-
-	when_taken = {
-		set_variable = cwp_ebloc_virgin_lands_var
-		hidden_effect = {
-			add_modifier = { name = cwp_ebloc_virgin_lands_cost months = 36 multiplier = cwp_cost_m }
-		}
-		custom_tooltip = cwp_cost_m_36m_tt
-		add_modifier = { name = cwp_ebloc_virgin_lands years = 10 }
-	}
-
-	ai_chance = {
-		value = 5
-	}
-}
-
-# A satellite whose uprising was crushed restores party rule on its own terms.
+# A subject whose crisis was put down by its overlord's troops restores party rule on its own terms.
 cwp_ebloc_normalization_decision = {
 	is_shown = {
 		has_variable = cwp_ebloc_crushed_var
@@ -60,11 +30,10 @@ cwp_ebloc_normalization_decision = {
 	}
 }
 
-# Bind the satellites' economies to the Soviet plan through the Council for Mutual Economic Assistance.
+# A communist overlord coordinates its subjects' plans with its own.
 cwp_ebloc_comecon_decision = {
 	is_shown = {
-		c:RUS ?= this
-		cwp_cw_is_communist_state = yes
+		cwp_ebloc_is_communist_overlord = yes
 	}
 
 	possible = {
@@ -92,13 +61,9 @@ cwp_ebloc_comecon_decision = {
 	}
 }
 
-# Romania or Albania: an independent line in foreign policy, still communist at home.
+# A communist subject that wants more room charts its own foreign policy; the game's subject mechanics decide the rest.
 cwp_ebloc_independent_course_decision = {
 	is_shown = {
-		OR = {
-			c:ROM ?= this
-			c:ALB ?= this
-		}
 		cwp_ebloc_is_satellite = yes
 		NOT = { has_variable = cwp_ebloc_independent_course_var }
 	}
@@ -115,20 +80,9 @@ cwp_ebloc_independent_course_decision = {
 	when_taken = {
 		set_variable = cwp_ebloc_independent_course_var
 		add_modifier = { name = cwp_ebloc_independent_course years = 2 }
-		# Romania stays in the Pact and pursues its own line inside it; Albania leaves.
-		if = {
-			limit = {
-				c:ROM ?= this
-				is_subject = yes
-			}
-			add_liberty_desire = 25
-		}
-		else = {
-			cwp_ebloc_leave_warsaw_pact = yes
-			make_independent = yes
-		}
+		add_liberty_desire = 25
 		hidden_effect = {
-			c:RUS ?= {
+			overlord ?= {
 				add_to_variable_list = { name = cwp_ebloc_independent_targets target = root }
 				trigger_event = { id = cwp_ebloc.71 popup = yes }
 			}
@@ -137,5 +91,54 @@ cwp_ebloc_independent_course_decision = {
 
 	ai_chance = {
 		value = 5
+	}
+}
+
+# A communist power commits itself to a communist client in revolt: our subject or a friendly government.
+cwp_ebloc_client_war_decision = {
+	is_shown = {
+		cwp_cw_is_communist_state = yes
+		country_rank >= rank_value:major_power
+		NOT = { has_journal_entry = je_cwp_ebloc_client_war }
+		NOT = { has_variable = cwp_ebloc_client_war_cooldown_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_client_in_revolt_tt
+			any_country = {
+				NOT = { this = root }
+				cwp_ebloc_client_in_revolt = yes
+				OR = {
+					is_subject_of = root
+					relations:root >= relations_threshold:cordial
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		ordered_country = {
+			limit = {
+				NOT = { this = root }
+				cwp_ebloc_client_in_revolt = yes
+				OR = {
+					is_subject_of = root
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			order_by = total_population
+			max = 1
+			root = { set_variable = { name = cwp_ebloc_client value = prev } }
+		}
+		add_journal_entry = { type = je_cwp_ebloc_client_war }
+	}
+
+	ai_chance = {
+		value = 2
+		if = {
+			limit = { cwp_ebloc_hardline_ruler = yes }
+			add = 5
+		}
 	}
 }

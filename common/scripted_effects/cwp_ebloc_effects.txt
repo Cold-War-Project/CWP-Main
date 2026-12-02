@@ -1,50 +1,21 @@
-﻿# Cold War Project: the Soviet Union and the Eastern Bloc. Country scope unless stated.
+﻿# Cold War Project: communist states and their blocs. Country scope unless stated. General: no tags or dates.
 
-# The Soviet Union releases the union republic $TAG$: every state it holds inside the republic's 1946 borders.
-# Called only from the dissolution option of cwp_ebloc.70, a choice of the Soviet government.
-cwp_ebloc_release_republic = {
-	if = {
-		limit = {
-			NOT = { exists = c:$TAG$ }
-			any_scope_state = { cwp_ebloc_republic_state_$TAG$ = yes }
-		}
-		ordered_scope_state = {
-			limit = { cwp_ebloc_republic_state_$TAG$ = yes }
-			order_by = state_population
-			max = 1
-			save_scope_as = cwp_ebloc_republic_seed
-		}
-		create_country = {
-			tag = $TAG$
-			origin = root
-			state = scope:cwp_ebloc_republic_seed
-			on_created = { save_scope_as = cwp_ebloc_new_republic }
-		}
-		every_scope_state = {
-			limit = { cwp_ebloc_republic_state_$TAG$ = yes }
-			set_state_owner = scope:cwp_ebloc_new_republic
-		}
+# A subject asks its overlord to decide on its crisis (cwp_ebloc.11). Subjects queue in a list on the overlord.
+cwp_ebloc_ask_overlord = {
+	overlord ?= {
+		add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
+		trigger_event = { id = cwp_ebloc.11 popup = yes }
 	}
 }
 
-cwp_ebloc_dissolve_union = {
-	cwp_ebloc_release_republic = { TAG = EST }
-	cwp_ebloc_release_republic = { TAG = LAT }
-	cwp_ebloc_release_republic = { TAG = LIT }
-	cwp_ebloc_release_republic = { TAG = UKR }
-	cwp_ebloc_release_republic = { TAG = BYE }
-	cwp_ebloc_release_republic = { TAG = MLV }
-	cwp_ebloc_release_republic = { TAG = GEO }
-	cwp_ebloc_release_republic = { TAG = ARM }
-	cwp_ebloc_release_republic = { TAG = AZB }
-	cwp_ebloc_release_republic = { TAG = KAZ }
-	cwp_ebloc_release_republic = { TAG = UZB }
-	cwp_ebloc_release_republic = { TAG = KYR }
-	cwp_ebloc_release_republic = { TAG = TJK }
-	cwp_ebloc_release_republic = { TAG = TKM }
+# The succession question is settled or has lapsed: it can return after a later change of leader.
+cwp_ebloc_end_succession = {
+	set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+	remove_variable = cwp_ebloc_leader_left_var
+	remove_variable = cwp_ebloc_new_leadership_var
 }
 
-# A satellite leaves the Warsaw Pact (the intl-orgs hook) if it is a member.
+# A subject leaves the Warsaw Pact (the intl-orgs hook) if it is a member.
 cwp_ebloc_leave_warsaw_pact = {
 	if = {
 		limit = { cwp_io_is_member = { ORG = wp } }
@@ -53,7 +24,20 @@ cwp_ebloc_leave_warsaw_pact = {
 	}
 }
 
-# The Soviet Union sends the Limited Contingent to Afghanistan (button, cwp_ebloc.50, and the JE's renewal every two years).
+# A subject brought back under control rejoins the Warsaw Pact if it had left and its overlord is a member.
+cwp_ebloc_rejoin_warsaw_pact = {
+	if = {
+		limit = {
+			has_global_variable = cwp_wp_founded
+			NOT = { cwp_io_is_member = { ORG = wp } }
+			overlord ?= { cwp_io_is_member = { ORG = wp } }
+		}
+		cwp_io_add_member = { ORG = wp }
+		je:je_cwp_wp ?= { add_involved_country = ROOT }
+	}
+}
+
+# Troops for the client regime stored in cwp_ebloc_client (button, cwp_ebloc.50, and the JE's two-yearly renewal).
 cwp_ebloc_send_contingent = {
 	set_variable = cwp_ebloc_contingent_var
 	remove_variable = cwp_ebloc_advisers_var
@@ -62,29 +46,29 @@ cwp_ebloc_send_contingent = {
 	}
 	custom_tooltip = cwp_cost_m_24m_tt
 	add_modifier = { name = cwp_ebloc_contingent months = 24 }
-	c:AFH ?= {
+	var:cwp_ebloc_client ?= {
 		remove_modifier = cwp_ebloc_advisers_support
 		add_modifier = { name = cwp_ebloc_contingent_support months = 24 }
 	}
 }
 
-# The Soviet Union brings the contingent home (button and cwp_ebloc.51).
+# The troops come home (button and cwp_ebloc.51).
 cwp_ebloc_withdraw_contingent = {
 	remove_variable = cwp_ebloc_contingent_var
 	set_variable = cwp_ebloc_withdrawn_var
 	remove_modifier = cwp_ebloc_contingent
 	remove_modifier = cwp_ebloc_contingent_cost
-	c:AFH ?= { remove_modifier = cwp_ebloc_contingent_support }
+	var:cwp_ebloc_client ?= { remove_modifier = cwp_ebloc_contingent_support }
 }
 
-# A satellite brought back under control rejoins the Warsaw Pact if it had left (the intl-orgs hooks).
-cwp_ebloc_rejoin_warsaw_pact = {
+# The client war is over, however it ended.
+cwp_ebloc_end_client_war = {
 	if = {
-		limit = {
-			has_global_variable = cwp_wp_founded
-			NOT = { cwp_io_is_member = { ORG = wp } }
-		}
-		cwp_io_add_member = { ORG = wp }
-		je:je_cwp_wp ?= { add_involved_country = ROOT }
+		limit = { has_variable = cwp_ebloc_contingent_var }
+		cwp_ebloc_withdraw_contingent = yes
 	}
+	remove_variable = cwp_ebloc_advisers_var
+	var:cwp_ebloc_client ?= { remove_modifier = cwp_ebloc_advisers_support }
+	remove_variable = cwp_ebloc_client
+	set_variable = { name = cwp_ebloc_client_war_cooldown_var years = 10 }
 }

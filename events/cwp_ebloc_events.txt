@@ -1,10 +1,10 @@
 ﻿namespace = cwp_ebloc
 
-# Cold War Project: the Soviet Union and the Eastern Bloc (design: docs/agents/areas/ebloc.md).
+# Cold War Project: communist states and their blocs (design: docs/agents/areas/ebloc.md). General: no tags or dates.
 # Fired by the je_cwp_ebloc_* journal entries (common/journal_entries/cwp_ebloc.txt), their buttons and decisions.
 # Nothing fires by date.
 
-########## Succession (RUS) ##########
+########## Succession ##########
 
 # The leader is gone: who rules now?
 cwp_ebloc.1 = {
@@ -115,7 +115,7 @@ cwp_ebloc.3 = {
 	}
 
 	immediate = {
-		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+		overlord ?= { save_scope_as = cwp_ebloc_moscow }
 	}
 
 	option = {
@@ -182,34 +182,8 @@ cwp_ebloc.10 = {
 	placement = root
 
 	title = cwp_ebloc.10.t
-	desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_ebloc.10.d_hun
-				trigger = { c:HUN ?= this }
-			}
-			triggered_desc = {
-				desc = cwp_ebloc.10.d_czh
-				trigger = {
-					c:CZH ?= this
-					game_date >= 1965.1.1
-				}
-			}
-			desc = cwp_ebloc.10.d
-		}
-	}
-	flavor = {
-		first_valid = {
-			triggered_desc = {
-				desc = cwp_ebloc.10.f_czh
-				trigger = {
-					c:CZH ?= this
-					game_date >= 1965.1.1
-				}
-			}
-			desc = cwp_ebloc.10.f
-		}
-	}
+	desc = cwp_ebloc.10.d
+	flavor = cwp_ebloc.10.f
 
 	event_image = { video = "votp_barricade" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -222,7 +196,7 @@ cwp_ebloc.10 = {
 	}
 
 	immediate = {
-		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+		overlord ?= { save_scope_as = cwp_ebloc_moscow }
 	}
 
 	option = { # Reform course
@@ -234,7 +208,7 @@ cwp_ebloc.10 = {
 		add_liberty_desire = 10
 		custom_tooltip = cwp_ebloc_moscow_will_answer_tt
 		hidden_effect = {
-			c:RUS ?= {
+			overlord ?= {
 				add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
 				trigger_event = { id = cwp_ebloc.11 days = 30 popup = yes }
 			}
@@ -296,7 +270,7 @@ cwp_ebloc.11 = {
 	option = { # Intervene
 		name = cwp_ebloc.11.a
 		trigger = {
-			NOT = { has_global_variable = cwp_ebloc_sinatra_doctrine }
+			NOT = { has_variable = cwp_ebloc_sinatra_var }
 		}
 		hidden_effect = {
 			add_modifier = { name = cwp_ebloc_intervention_cost months = 12 multiplier = cwp_cost_m }
@@ -312,14 +286,14 @@ cwp_ebloc.11 = {
 					remove_variable = cwp_ebloc_neutrality_var
 				}
 				if = {
-					limit = { NOT = { has_global_variable = cwp_ebloc_brezhnev_doctrine } }
+					limit = { NOT = { has_variable = cwp_ebloc_doctrine_var } }
 					trigger_event = { id = cwp_ebloc.13 days = 30 popup = yes }
 				}
 			}
 		}
 		else = {
 			custom_tooltip = cwp_ebloc_intervention_fails_tt
-			scope:cwp_ebloc_satellite = { make_independent = yes }
+			scope:cwp_ebloc_satellite = { add_liberty_desire = 50 }
 		}
 		ai_chance = {
 			base = 10
@@ -328,11 +302,11 @@ cwp_ebloc.11 = {
 				add = 20
 			}
 			modifier = {
-				trigger = { has_global_variable = cwp_ebloc_hardline }
+				trigger = { has_variable = cwp_ebloc_hardline_var }
 				add = 10
 			}
 			modifier = {
-				trigger = { has_global_variable = cwp_ebloc_brezhnev_doctrine }
+				trigger = { has_variable = cwp_ebloc_doctrine_var }
 				add = 10
 			}
 			modifier = {
@@ -364,7 +338,7 @@ cwp_ebloc.11 = {
 			set_variable = cwp_ebloc_tolerated_var
 			if = {
 				limit = { has_variable = cwp_ebloc_neutrality_var }
-				make_independent = yes
+				add_liberty_desire = 40
 			}
 			else = {
 				add_liberty_desire = 20
@@ -377,7 +351,7 @@ cwp_ebloc.11 = {
 				add = 20
 			}
 			modifier = {
-				trigger = { has_global_variable = cwp_ebloc_sinatra_doctrine }
+				trigger = { has_variable = cwp_ebloc_sinatra_var }
 				add = 50
 			}
 		}
@@ -438,14 +412,14 @@ cwp_ebloc.13 = {
 	duration = 3
 
 	trigger = {
-		NOT = { has_global_variable = cwp_ebloc_brezhnev_doctrine }
+		NOT = { has_variable = cwp_ebloc_doctrine_var }
 		NOT = { has_variable = cwp_ebloc_doctrine_declined_var }
 	}
 
 	option = {
 		name = cwp_ebloc.13.a
 		default_option = yes
-		set_global_variable = cwp_ebloc_brezhnev_doctrine
+		set_variable = cwp_ebloc_doctrine_var
 		custom_tooltip = cwp_ebloc_brezhnev_doctrine_tt
 		every_subject_or_below = {
 			limit = { cwp_ebloc_is_satellite = yes }
@@ -457,7 +431,7 @@ cwp_ebloc.13 = {
 	option = {
 		name = cwp_ebloc.13.b
 		set_variable = { name = cwp_ebloc_doctrine_declined_var years = 10 }
-		c:USA ?= { change_relations = { country = root value = 10 } }
+		global_var:cwp_cw_west_leader ?= { change_relations = { country = root value = 10 } }
 		ai_chance = {
 			base = 2
 			modifier = {
@@ -468,7 +442,7 @@ cwp_ebloc.13 = {
 	}
 }
 
-########## Poland ##########
+########## Workers against the party ##########
 
 # The Polish October.
 cwp_ebloc.20 = {
@@ -486,14 +460,15 @@ cwp_ebloc.20 = {
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_poland
-		has_global_variable = cwp_ebloc_thaw
+		has_journal_entry = je_cwp_ebloc_labour_unrest
+		cwp_ebloc_is_satellite = yes
+		overlord ?= { has_variable = cwp_ebloc_thaw_var }
 		NOT = { has_variable = cwp_ebloc_october_var }
 	}
 
 	immediate = {
 		set_variable = cwp_ebloc_october_var
-		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+		overlord ?= { save_scope_as = cwp_ebloc_moscow }
 	}
 
 	option = {
@@ -529,7 +504,7 @@ cwp_ebloc.21 = {
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_poland
+		has_journal_entry = je_cwp_ebloc_labour_unrest
 		NOT = { has_modifier = cwp_ebloc_price_rises }
 		NOT = { has_modifier = cwp_ebloc_prices_rolled_back }
 	}
@@ -575,9 +550,8 @@ cwp_ebloc.22 = {
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_poland
+		has_journal_entry = je_cwp_ebloc_labour_unrest
 		NOT = { has_variable = cwp_ebloc_union_registered_var }
-		NOT = { has_variable = cwp_ebloc_martial_law_var }
 		cwp_ebloc_opposition_movement = { VALUE = 0.20 }
 	}
 
@@ -596,158 +570,10 @@ cwp_ebloc.22 = {
 	}
 }
 
-# The Round Table.
-cwp_ebloc.23 = {
-	type = country_event
-	placement = root
 
-	title = cwp_ebloc.23.t
-	desc = cwp_ebloc.23.d
-	flavor = cwp_ebloc.23.f
 
-	event_image = { video = "unspecific_signed_contract" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 
-	duration = 3
 
-	option = {
-		name = cwp_ebloc.23.a
-		default_option = yes
-		add_modifier = { name = cwp_ebloc_round_table years = 5 }
-		add_liberty_desire = 20
-		ai_chance = { base = 10 }
-	}
-
-	option = {
-		name = cwp_ebloc.23.b
-		add_modifier = { name = cwp_ebloc_power_sharing years = 5 }
-		ai_chance = { base = 5 }
-	}
-}
-
-########## Yugoslavia ##########
-
-# The Cominform's demands.
-cwp_ebloc.30 = {
-	type = country_event
-	placement = root
-
-	title = cwp_ebloc.30.t
-	desc = cwp_ebloc.30.d
-	flavor = cwp_ebloc.30.f
-
-	event_image = { video = "africa_leader_arguing" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
-
-	duration = 3
-
-	trigger = {
-		has_journal_entry = je_cwp_ebloc_yugoslavia
-	}
-
-	immediate = {
-		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
-	}
-
-	option = { # Reject
-		name = cwp_ebloc.30.a
-		default_option = yes
-		set_variable = cwp_ebloc_split_var
-		ruler ?= { root = { set_variable = { name = cwp_ebloc_split_ruler value = prev } } }
-		add_modifier = { name = cwp_ebloc_split_with_moscow years = 5 }
-		# The split is a break in state relations, not only between parties (other content reads YUG-RUS relations).
-		c:RUS ?= { change_relations = { country = root value = -75 } }
-		ai_chance = { base = 10 }
-	}
-
-	option = { # Submit
-		name = cwp_ebloc.30.b
-		set_variable = cwp_ebloc_cominform_var
-		add_modifier = { name = cwp_ebloc_submitted_to_moscow years = 3 }
-		c:RUS ?= { change_relations = { country = root value = 30 } }
-		ai_chance = { base = 3 }
-	}
-}
-
-# Workers' self-management.
-cwp_ebloc.31 = {
-	type = country_event
-	placement = root
-
-	title = cwp_ebloc.31.t
-	desc = cwp_ebloc.31.d
-	flavor = cwp_ebloc.31.f
-
-	event_image = { video = "asia_union_leader" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_industry.dds"
-
-	duration = 3
-
-	trigger = {
-		has_journal_entry = je_cwp_ebloc_yugoslavia
-		has_variable = cwp_ebloc_split_var
-		NOT = { has_variable = cwp_ebloc_self_management_asked_var }
-	}
-
-	immediate = {
-		set_variable = cwp_ebloc_self_management_asked_var
-	}
-
-	option = {
-		name = cwp_ebloc.31.a
-		default_option = yes
-		add_modifier = { name = cwp_ebloc_self_management_drive years = 5 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
-		ai_chance = { base = 10 }
-	}
-
-	option = {
-		name = cwp_ebloc.31.b
-		add_modifier = { name = cwp_ebloc_central_planning_kept years = 3 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 3 } }
-		ai_chance = { base = 3 }
-	}
-}
-
-# A new leader in Belgrade.
-cwp_ebloc.32 = {
-	type = country_event
-	placement = root
-
-	title = cwp_ebloc.32.t
-	desc = cwp_ebloc.32.d
-	flavor = cwp_ebloc.32.f
-
-	event_image = { video = "unspecific_politicians_arguing" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
-
-	duration = 3
-
-	trigger = {
-		has_journal_entry = je_cwp_ebloc_yugoslavia
-	}
-
-	immediate = {
-		ruler ?= { save_scope_as = cwp_ebloc_leader }
-	}
-
-	option = {
-		name = cwp_ebloc.32.a
-		default_option = yes
-		add_modifier = { name = cwp_ebloc_rotating_presidency years = 10 }
-		ai_chance = { base = 10 }
-	}
-
-	option = {
-		name = cwp_ebloc.32.b
-		add_modifier = { name = cwp_ebloc_strong_successor years = 5 }
-		ai_chance = { base = 5 }
-	}
-}
 
 ########## Stagnation ##########
 
@@ -810,6 +636,10 @@ cwp_ebloc.41 = {
 	trigger = {
 		has_journal_entry = je_cwp_ebloc_stagnation
 		NOT = { has_variable = cwp_ebloc_oil_asked_var }
+		any_scope_building = {
+			is_building_type = building_oil_rig
+			level >= 3
+		}
 	}
 
 	immediate = {
@@ -868,9 +698,9 @@ cwp_ebloc.42 = {
 	}
 }
 
-########## Afghanistan ##########
+########## A war for a client regime ##########
 
-# Kabul asks for Soviet troops.
+# The client government asks for troops.
 cwp_ebloc.50 = {
 	type = country_event
 	placement = root
@@ -886,12 +716,12 @@ cwp_ebloc.50 = {
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_afghanistan
-		exists = c:AFH
+		has_journal_entry = je_cwp_ebloc_client_war
+		exists = var:cwp_ebloc_client
 	}
 
 	immediate = {
-		c:AFH = { save_scope_as = cwp_ebloc_kabul }
+		var:cwp_ebloc_client = { save_scope_as = cwp_ebloc_kabul }
 	}
 
 	option = { # The Limited Contingent
@@ -946,9 +776,9 @@ cwp_ebloc.51 = {
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
-		has_journal_entry = je_cwp_ebloc_afghanistan
+		has_journal_entry = je_cwp_ebloc_client_war
 		has_variable = cwp_ebloc_contingent_var
-		var:cwp_ebloc_afghanistan_months >= 36
+		var:cwp_ebloc_client_months >= 36
 	}
 
 	option = { # Withdraw
@@ -975,7 +805,7 @@ cwp_ebloc.51 = {
 		}
 		custom_tooltip = cwp_cost_l_12m_tt
 		add_modifier = { name = cwp_ebloc_escalation years = 1 }
-		c:AFH ?= {
+		var:cwp_ebloc_client ?= {
 			add_modifier = { name = cwp_ebloc_contingent_support months = 24 }
 		}
 		ai_chance = {
@@ -1098,12 +928,23 @@ cwp_ebloc.62 = {
 		has_journal_entry = je_cwp_ebloc_perestroika
 	}
 
-	option = { # Stand with the reformers
+	option = { # Call on the public to resist
 		name = cwp_ebloc.62.a
 		default_option = yes
-		set_variable = cwp_ebloc_putsch_failed_var
-		add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
+		if = {
+			limit = { cwp_ebloc_putsch_prevails = yes }
+			custom_tooltip = cwp_ebloc_putsch_army_strong_tt
+			set_variable = cwp_ebloc_putsch_won_var
+			add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+			add_radicals = { value = 0.10 }
+		}
+		else = {
+			custom_tooltip = cwp_ebloc_putsch_army_weak_tt
+			set_variable = cwp_ebloc_putsch_failed_var
+			add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
+		}
 		ai_chance = {
 			base = 5
 			modifier = {
@@ -1113,45 +954,32 @@ cwp_ebloc.62 = {
 		}
 	}
 
-	option = { # Back the Emergency Committee
+	option = { # Negotiate with the committee
 		name = cwp_ebloc.62.b
-		set_variable = cwp_ebloc_putsch_won_var
-		add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+		if = {
+			limit = { cwp_ebloc_putsch_prevails = yes }
+			custom_tooltip = cwp_ebloc_putsch_army_strong_tt
+			set_variable = cwp_ebloc_putsch_won_var
+			add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+		}
+		else = {
+			custom_tooltip = cwp_ebloc_putsch_army_weak_tt
+			set_variable = cwp_ebloc_putsch_failed_var
+			add_modifier = { name = cwp_ebloc_anti_party_compromise years = 3 }
+			ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 3 } }
+		}
 		ai_chance = {
-			base = 3
+			base = 5
 			modifier = {
 				trigger = { cwp_ebloc_hardline_ruler = yes }
 				add = 10
 			}
 		}
 	}
-
-	option = { # Wait: the army's weight decides
-		name = cwp_ebloc.62.c
-		if = {
-			limit = {
-				OR = {
-					ig:ig_armed_forces ?= { ig_clout >= 0.20 }
-					ig:ig_bureaucrats ?= { ig_clout >= 0.25 }
-				}
-			}
-			custom_tooltip = cwp_ebloc_putsch_army_strong_tt
-			set_variable = cwp_ebloc_putsch_won_var
-			add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
-		}
-		else = {
-			custom_tooltip = cwp_ebloc_putsch_army_weak_tt
-			set_variable = cwp_ebloc_putsch_failed_var
-			add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
-		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
-		}
-		ai_chance = { base = 5 }
-	}
 }
 
-########## The union ##########
+########## National movements ##########
 
 # The republics declare sovereignty.
 cwp_ebloc.70 = {
@@ -1193,28 +1021,9 @@ cwp_ebloc.70 = {
 		}
 	}
 
-	option = { # Dissolve the union
-		name = cwp_ebloc.70.c
-		trigger = {
-			OR = {
-				government_legitimacy < 30
-				has_variable = cwp_ebloc_putsch_failed_var
-			}
-		}
-		set_variable = cwp_ebloc_union_dissolved_var
-		custom_tooltip = cwp_ebloc_dissolve_union_tt
-		hidden_effect = { cwp_ebloc_dissolve_union = yes }
-		ai_chance = {
-			base = 2
-			modifier = {
-				trigger = { has_variable = cwp_ebloc_putsch_failed_var }
-				add = 20
-			}
-		}
-	}
 }
 
-# A satellite charts its own foreign policy (cwp_ebloc_independent_course_decision).
+# A subject charts its own foreign policy (cwp_ebloc_independent_course_decision); its overlord answers.
 cwp_ebloc.71 = {
 	type = country_event
 	placement = root
