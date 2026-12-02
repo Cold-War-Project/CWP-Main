@@ -60,6 +60,10 @@ cwp_eur_tr_end_regime = {
 	remove_variable = cwp_eur_has_founder
 	remove_variable = cwp_eur_army_led
 	remove_variable = cwp_eur_army_takeover
+	remove_variable = cwp_tr_was_communist
+	remove_variable = cwp_tr_fell
+	remove_variable = cwp_tr_noncom_since
+	remove_variable = cwp_tr_noncom_young
 	every_scope_character = {
 		limit = { has_variable = cwp_eur_regime_founder }
 		remove_variable = cwp_eur_regime_founder
@@ -70,7 +74,6 @@ cwp_eur_tr_end_regime = {
 cwp_eur_prec_cleanup = {
 	remove_variable = cwp_eur_prec_in_campaign
 	remove_variable = cwp_eur_prec_elections
-	remove_variable = cwp_eur_hot_summer_recent
 	remove_variable = cwp_eur_army_takeover
 }
 
@@ -202,5 +205,32 @@ cwp_eur_prec_free_assembly = {
 			}
 		}
 		start_enactment = law_type:law_right_of_assembly
+	}
+}
+
+# Monthly, for a country that was a Marxist-Leninist state: six months out of communist rule mark the regime as
+# fallen (cwp_tr_fell); a return to communist rule resets the clock.
+cwp_eur_track_communist_fall = {
+	if = {
+		limit = { cwp_cw_is_communist_state = yes }
+		remove_variable = cwp_tr_noncom_since
+		remove_variable = cwp_tr_noncom_young
+		remove_variable = cwp_tr_fell
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = cwp_tr_noncom_since }
+			NOT = { has_variable = cwp_tr_fell }
+		}
+		set_variable = cwp_tr_noncom_since
+		set_variable = { name = cwp_tr_noncom_young months = 6 }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_tr_noncom_since
+			NOT = { has_variable = cwp_tr_noncom_young }
+		}
+		remove_variable = cwp_tr_noncom_since
+		set_variable = cwp_tr_fell
 	}
 }

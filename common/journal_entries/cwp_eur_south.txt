@@ -70,6 +70,17 @@ je_cwp_eur_transition = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_eur_tr_count_elections = yes
+			# A reform that failed in the legislature (and was not stopped by the army) can be tried again.
+			if = {
+				limit = {
+					has_variable = cwp_eur_reform_launched
+					NOT = { has_variable = cwp_eur_reform_young }
+					NOT = { has_law = law_type:law_universal_suffrage }
+					NOT = { is_enacting_law = law_type:law_universal_suffrage }
+					cwp_eur_army_hostile = no
+				}
+				remove_variable = cwp_eur_reform_launched
+			}
 		}
 		events = {
 			cwp_eur_tr.1
@@ -129,6 +140,7 @@ je_cwp_eur_transition = {
 				has_variable = cwp_eur_reform_launched
 				NOT = { has_variable = cwp_eur_reform_young }
 				NOT = { has_law = law_type:law_universal_suffrage }
+				NOT = { is_enacting_law = law_type:law_universal_suffrage }
 				cwp_eur_army_hostile = yes
 				NOT = { has_variable = cwp_eur_coup_failed }
 			}
@@ -172,6 +184,7 @@ je_cwp_eur_transition = {
 		trigger = {
 			OR = {
 				has_law = law_type:law_council_republic
+				cwp_cw_is_communist_state = yes
 				has_journal_entry = je_cwp_eur_prec
 			}
 		}
@@ -200,7 +213,7 @@ je_cwp_eur_prec = {
 
 	is_shown_when_inactive = {
 		cwp_eur_tr_regime_law = yes
-		cwp_eur_tr_eligible = yes
+		cwp_eur_is_west_european = yes
 	}
 
 	possible = {
@@ -348,11 +361,29 @@ je_cwp_eur_prec = {
 		}
 	}
 
+	# Stalemate: four years on, no side has won; the provisional order becomes the country's ordinary politics.
+	outcome = {
+		header = je_cwp_eur_prec_stalemate_header
+		effect_header = je_cwp_eur_prec_stalemate_effect_header
+		conclusion_desc = je_cwp_eur_prec_stalemate_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_four_years_tt
+				scope:journal_entry = { journal_entry_age >= 1460 }
+			}
+		}
+		effect = {
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-			cwp_eur_tr_eligible = no
+			cwp_eur_is_west_european = no
 		}
 		effect = {
 			cwp_eur_prec_cleanup = yes

@@ -17,7 +17,15 @@ cwp_eur_erp.1 = {
 	icon = "gfx/interface/icons/event_icons/event_trade.dds"
 
 	title = cwp_eur_erp.1.t
-	desc = cwp_eur_erp.1.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_erp.1.d
+				trigger = { exists = scope:cwp_eur_east }
+			}
+			desc = cwp_eur_erp.1.d_generic
+		}
+	}
 	flavor = {
 		first_valid = {
 			triggered_desc = {
@@ -38,10 +46,25 @@ cwp_eur_erp.1 = {
 		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_east }
 	}
 
-	# Invite every European government, Moscow included.
+	# Invite every European government, the Eastern camp leader included.
 	option = {
 		name = cwp_eur_erp.1.a
+		trigger = { exists = scope:cwp_eur_east }
 		default_option = yes
+		custom_tooltip = cwp_eur_erp.1.a.tt
+		hidden_effect = {
+			cwp_eur_erp_open_conference = yes
+			cwp_eur_erp_invite_east = yes
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Fallback when no Eastern camp leader exists: invite every European government.
+	option = {
+		name = cwp_eur_erp.1.c
+		trigger = { NOT = { exists = scope:cwp_eur_east } }
 		custom_tooltip = cwp_eur_erp.1.a.tt
 		hidden_effect = {
 			cwp_eur_erp_open_conference = yes
@@ -402,8 +425,8 @@ cwp_eur_int.1 = {
 				add = 50
 			}
 			modifier = {
-				# Sovereignty through integration.
-				trigger = { cwp_gq_is_frg = yes }
+				# Limited sovereignty: integration is the way back to equality (an occupied or subject state).
+				trigger = { is_subject = yes }
 				add = 20
 			}
 		}
@@ -418,7 +441,7 @@ cwp_eur_int.1 = {
 			modifier = {
 				# A power that leads its own bloc keeps its industry national (Britain, 1950).
 				trigger = {
-					cwp_gq_is_frg = no
+					is_subject = no
 					OR = {
 						is_power_bloc_leader = yes
 						country_rank >= rank_value:great_power
@@ -427,16 +450,15 @@ cwp_eur_int.1 = {
 				add = 50
 			}
 			modifier = {
-				# The Saar still sits in the sponsor's economic union without an agreed statute.
+				# The sponsor still holds the Saar in its economic union without an agreed statute.
 				trigger = {
-					cwp_gq_is_frg = yes
 					exists = scope:cwp_eur_sponsor
 					scope:cwp_eur_sponsor = {
 						has_modifier = cwp_saar_economic_union
 						NOT = { has_variable = cwp_saar_agreed }
 					}
 				}
-				add = 30
+				add = 15
 			}
 		}
 	}
