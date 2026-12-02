@@ -119,8 +119,13 @@ cwp_coup.2 = {
 
 	immediate = {
 		cwp_coup_save_scopes = yes
+		# Roll only for the real plotter (golpista_var, or the copy kept by ip4_coup.2), never for the fallback.
 		if = {
 			limit = {
+				OR = {
+					any_scope_character = { has_variable = golpista_var }
+					exists = var:cwp_coup_plotter
+				}
 				exists = scope:golpista_general
 				scope:golpista_general = {
 					is_character_alive = yes
@@ -255,17 +260,14 @@ cwp_coup.4 = {
 		var:cwp_coup_exposed_in = { save_scope_as = cwp_coup_target }
 	}
 
-	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table).
+	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table; the mod's superpower rank counts as major).
 	option = {
 		name = cwp_coup.4.a
 		default_option = yes
 		if = {
 			limit = {
 				scope:cwp_coup_target = {
-					OR = {
-						country_rank = rank_value:great_power
-						country_rank = rank_value:major_power
-					}
+					country_rank >= rank_value:major_power
 				}
 			}
 			change_infamy = 15
@@ -327,6 +329,10 @@ cwp_coup.4 = {
 				}
 			}
 			scope:cwp_coup_target = { set_variable = orchestrate_coup_aborted }
+			remove_diplomatic_pact = {
+				country = scope:cwp_coup_target
+				type = orchestrate_coup
+			}
 		}
 		ai_chance = {
 			base = 1
