@@ -91,6 +91,13 @@ differ from the 1.15.1 game files. Entries marked [GAME] were confirmed against 
 **Rule: the entry's heading is the real name. The usage line beneath it may show a different, wrong name.**
 These slips were found while compiling this guide; there may be others.
 
+### Documented forms that do not work in game
+
+| Docs say | Tested result (1.15.2, CWP, 29 Nov 2026) | Use instead |
+|---|---|---|
+| `has_homeland` (culture scope) takes "state/state region" | `has_homeland = s:STATE_X` is false even when the region is a homeland of the culture (no error logged) | `s:STATE_X = { is_homeland = prev }` from the culture scope |
+| `state_average_culture_pop_acceptance >= 60` (comparison form) | Logs "requires culture" and is always false | `state_average_culture_pop_acceptance = { culture = cu:x value >= 60 }`, or `country_average_culture_pop_acceptance = { culture = prev value >= 60 }` as vanilla's India home rule does |
+
 ### Effects whose usage text shows the wrong name
 
 | Entry (correct name) | Usage text wrongly shows |

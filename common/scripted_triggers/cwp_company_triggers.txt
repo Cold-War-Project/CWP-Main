@@ -1,0 +1,58 @@
+﻿# Cold War Project: shared gates for company types (docs/agents/areas/companies.md).
+# Every real firm uses these, so one rule holds for all firms; no firm has its own exception.
+
+# Country scope. The country owns an incorporated part of the firm's head-office state region, and that
+# region is not the national homeland of another existing independent country that holds part of it (rule D10, as
+# revised 28 Nov 2026): no other independent country (not a subject) that holds a state in the region has a primary culture with a
+# homeland there that is not also one of ours. Example: the USSR may found Azneft in Baku while no
+# Azerbaijani state holds part of the region (Iran holds none of it); it may found Anshan if it keeps
+# Manchuria, a legible deviation, but not while China holds part of Shengjing.
+# Usage: cwp_company_hq_state = { STATE = STATE_MICHIGAN }
+cwp_company_hq_state = {
+	any_scope_state = {
+		state_region = s:$STATE$
+		is_incorporated = yes
+	}
+	custom_tooltip = {
+		text = cwp_company_hq_not_foreign_homeland_tt
+		NOT = {
+			s:$STATE$ = {
+				any_scope_state = {
+					owner = {
+						NOT = { this = root }
+						is_subject = no
+						any_primary_culture = {
+							s:$STATE$ = { is_homeland = prev } # not has_homeland = s:..., which is false for a state region (tested 29 Nov 2026)
+							NOT = { is_primary_culture_of = root }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope. Scale rule: at least 5 levels of the firm's main building across the whole country
+# (vanilla's COMPANY_MINIMUM_LEVELS_PER_HQ). Usage: cwp_company_scale = { BUILDING = building_steelworks }
+cwp_company_scale = {
+	country_has_building_type_levels = {
+		target = bt:$BUILDING$
+		value >= 5
+	}
+}
+
+# Country scope. Occupation gate (rule D5): only for firms the occupiers dissolved or broke up
+# (Krupp, the IG Farben successors, the big banks, the zaibatsu). They wait for sovereignty.
+cwp_company_not_under_occupation = {
+	NOT = { is_subject_type = subject_type_military_occupation }
+}
+
+# Country scope. Nationalization gate: firms born of postwar nationalization (National Coal Board,
+# EDF) need an economic system that nationalizes.
+cwp_company_nationalizing_economy = {
+	OR = {
+		has_law = law_type:law_interventionism
+		has_law = law_type:law_command_economy
+		has_law = law_type:law_cooperative_ownership
+	}
+}

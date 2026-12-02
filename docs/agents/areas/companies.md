@@ -1,0 +1,122 @@
+# Companies
+
+Companies for the Steam release, built on `econ/companies` from the approved plan ("Companies plan for the Steam release", Jack, 28 Nov 2026) and Jack's three changes of the same day. Vanilla reference: the 1.15.2 inventory kept outside the repo (231 types, 7 start companies, 7-slot ceiling).
+
+## What ships
+
+| Piece | Where | Count |
+|---|---|---|
+| Generic companies (one per supply chain, dynamic names) | `common/company_types/cwp_00_generic_companies.txt` | 20 |
+| Real firms, by region | `common/company_types/cwp_{americas_oceania_africa,western_europe,central_east_europe_asia}_companies.txt` | 84 |
+| Regional speciality prestige goods (generics) | `common/prestige_goods/cwp_regional_prestige_goods.txt` | 10 |
+| Branded prestige goods (real firms) | `common/prestige_goods/cwp_brand_prestige_goods.txt` | 12 |
+| Shared gates | `common/scripted_triggers/cwp_company_triggers.txt` | 5 triggers |
+| HQ ownership PMs by company category | `common/production_methods/11_private_infrastructure.txt` | +3 PMs |
+| Start companies | `tools/start_history/companies*.tsv` -> buildings history + `common/history/countries/zz_cwp_1946_start_companies.txt` | see below |
+
+`common/company_types` and `common/prestige_goods` are both in `replace_paths`, so nothing of vanilla's loads there. Vanilla keys are reused where vanilla models the same firm (D6), with 1946 names in `localization/english/replace/companies/`.
+
+## Rules (one rule set, no per-firm exceptions)
+
+**Generic coverage.** One generic per supply chain (Jack, 29 Nov 2026: fewer, larger generics so they can reach full prosperity). A supply chain here is a set of buildings that make the same kind of product from the same kind of input: grain; cattle; fisheries; plantations (coffee, tea, tobacco, sugar, bananas, cotton); forestry and paper; mining (all nine mines); oil, gas and refining; chemicals and plastics (chemical plants, explosives, plastics, synthetics); pharmaceuticals; steel and building materials (steel, aluminium, cement, glass); machinery (tools); motor vehicles (cars, engines); aircraft; shipbuilding; electronics (components, semiconductors, consumer electronics, computers); armaments (small arms, munitions, tanks); food and drink (food, beverages, vineyards); textiles and home goods; finance; media and leisure. That is 20 generics over 59 buildings; each privately ownable building that makes a tradeable good is in exactly one, and several exceed vanilla's 3-building maximum on purpose. Local goods (power, telecom, services, railway, port, trade center) have no generic. Category: aristocrat-owned where the 1946 history owns the buildings through manor houses (grain, cattle, plantations); capitalist otherwise (fishing wharves and vineyards are mostly owned through financial districts, so they sit in capitalist generics). Each generic has one prosperity bonus, and no two share one. Possible: an incorporated state with a level-5 building of the company's types (vanilla). The first build had 34 narrower generics; in the 1966 measure their median prosperity was 51 with 8% at 100.
+
+**Which real firms.** Operating on 1 Jan 1946, led its country in a sector the mod models, maps onto 1-3 mod buildings; 1946 names; no invented firms. Count per country by 1950 Maddison GDP rank (tiers A 1-2, B 3-9, C 10-25 sovereign at start, D the rest -> phase 2). Dominions (CAN, AST, SAF, HND) count as sovereign; military-occupation subjects do not. Denmark is 26th, so Burmeister & Wain moved to phase 2.
+
+**Head office.** `preferred_headquarters` and the HQ gate use the head office on 1 Jan 1946, not the main works (Schneider: 42 rue d'Anjou, Paris; Rolls-Royce: Conduit Street, London; Peugeot stays at Sochaux, its Paris seat dates from the 1960s; LKAB's 1946 seat is unconfirmed and stays in Norrland). A firm whose head office moved before 1955 lists both states (Siemens: Berlin/Brandenburg, Munich/Bavaria).
+
+**Gates** (`cwp_company_triggers.txt`):
+- `cwp_company_hq_state` (rule D10, revised 28 Nov 2026): the country owns an incorporated part of the HQ state region, and no other **independent** country that holds part of that region has a primary culture with a homeland there that is not also one of ours. Examples: the USSR can found Azneft in Baku (Iran holds none of the region); it could found Anshan only if it keeps all of Manchuria and builds the steel, a legible deviation (at the 1946 start the gate does not pass for Shengjing); South Africa can found Anglo American although protectorate Swaziland holds part of the Transvaal; Switzerland cannot found Montecatini from its corner of Lombardy. (The first version, "homeland of a primary or accepted culture", blocked Azneft: Soviet Azerbaijanis are not a RUS primary culture and average under 20 acceptance.)
+- `cwp_company_scale`: at least 5 levels of the main building (listed first) across the country.
+- `cwp_company_not_under_occupation`: only Krupp, BASF, Bayer and the four zaibatsu (D5).
+- `cwp_company_nationalizing_economy`: only the National Coal Board and EDF.
+- Firms founded after 1946: the product's technology (Intel `monolithic_integrated_circuit`, Tokyo Tsushin Kogyo `transistors`). No dates, no tag checks.
+
+**State firms** are `category = bureaucrat_owned` (privately owned bureaucrats PM, government dividends +0.25). Under command economy or cooperative ownership the law picks the government-run or cooperative HQ PM for every company; nothing is scripted.
+
+**Prosperity.** Two entries per real firm: +10% throughput on its main building (+15% for a single-building firm, never above +25%), plus one role stat from this whitelist:
+
+| Role | Modifier | Range |
+|---|---|---|
+| research, engineering | `country_weekly_innovation_mult` | 0.05-0.1 |
+| steel | `state_construction_mult` | 0.05 |
+| arms, armour | `country_military_goods_cost_mult` | -0.05 to -0.1 |
+| flagship brands | `country_prestige_mult` | 0.05-0.1 |
+| state firms | `country_bureaucracy_mult`, `country_authority_mult` | 0.05 |
+| infrastructure | `state_infrastructure_mult` | 0.05 |
+| extraction exporters | `country_leverage_generation_mult` | 0.05 |
+
+Throughput modifier types for 19 mod buildings had no definition and 36 had no loc; both were added (`cwp_company_modifier_types.txt`, `cwp_company_modifiers_l_english.yml`).
+
+**AI.** Real firms: `ai_weight = 3`, `ai_will_do` = the HQ gate, construction target = main building level 5 in the HQ state if it can hold it, else any state with the resource (`has_potential_resource`).
+
+**Prestige goods** (Jack's change 2: they ship). Texture = the base good's own icon. Brands: at most one per real firm, only a product known abroad by name (Ford, Volkswagen, Fiat cars; Boeing airliners; Rolls-Royce engines; Krupp steel; Philips radios; Sony electronics; IBM machines; Bayer aspirin; Nestle foods; Shell fuel). Regional specialities for generics (Scotch whisky, Cognac, Bordeaux, Champagne, Ceylon and Assam tea, Brazilian and Colombian coffee, Havana cigars, Argentine beef), one rule: the producing country holds an incorporated state in an origin state region with at least 5 levels of the building that makes the base good. No JEs. The monopoly charter is untouched; its AI condition now works.
+
+## Slots
+
+Rank modifiers (`common/country_ranks/00_country_ranks.txt`): superpower +3 slots +1 free charter, great power +2 +1, major power +1. Techs unchanged (economic_science +1, vertical_organization +1, horizontal_organization +1, modern_multinational_structure +2); horizontal_organization's free charters +2 -> +1. law_technocracy +1. Corporate affairs institution: kept (Jack's change 1), see "Institution" below. A country that falls a rank keeps its firms; over the cap the engine shrinks every company bonus in proportion (to no less than a third).
+
+## Institution (corporate affairs)
+
+Jack's change 1: the institution keeps giving slots. Measured in game (phase-0 probe, 28 Nov 2026): `country_max_companies_add` in an institution's `modifier` is applied **per investment level** (slots read 1 tech + investment level + rank bonus), and a fractional total is **floored** (level 5 at 0.5 per level gave 2, level 3 gave 1). Now:
+
+- `institution_corporate_affairs`: `country_max_companies_add = 0.5` and `country_free_charters_add = 0.5` per level.
+- Each law that runs the institution (national champions, corporate deregulation, antitrust legislation) adds a flat `country_max_companies_add = 1`.
+- Each of those laws also adds a flat +1 free charter on top of its own charters, so the institution's charters follow the same shape.
+- Result: +1 slot and +1 charter at level 1, +2 at levels 2-3, +3 at levels 4-5 (charters were 1 per level, up to 5). No corporate regulation runs no institution and gives nothing.
+
+The "start mismatch" in the plan was a misreading of the save: inactive law entries carry an `activation_date` without `active=yes`. In 1946 saves of CWP2 and start-situation runs, USA, FRA, JAP, ITA, CAN are on antitrust legislation and GBR, NET on national champions, investment 4, as their law packages set.
+
+## Start companies
+
+Rule (D3, Jack's change 1): a sovereign country starts with as many firms as its **day-1 rank** grants slots (superpower 3, great power 2, major power 1); military-occupation subjects start with none; the firms are its largest on 1 Jan 1946 that pass the scale rule; 5 levels each, moved from existing owners at a real plant site, never added. Tech and institution slots start free (the AI fills them with generics within weeks).
+
+Day-1 ranks read in game: superpower USA; great powers RUS, GBR, FRA, HND; major powers ITA, BRZ, ROC, CAN, MEX, NET, JAP (occupied: none). Ranks come from prestige against the world average (superpower 20x, great power 5x, major 2.5x).
+
+| Country | Firms (state of the 5 levels) |
+|---|---|
+| USA | General Motors (Michigan), Standard Oil NJ (New Jersey, Bayway), US Steel (Pennsylvania) |
+| RUS | Magnitogorsk (Chelyabinsk), GAZ (Nizhny Novgorod) |
+| GBR | Unilever (Home Counties), Anglo-Iranian (Wales, Llandarcy) |
+| FRA | Renault (Ile-de-France), Saint-Gobain (Poitou 4, Normandy 1) |
+| HND | Tata (Bihar, Jamshedpur), Bombay Dyeing (Bombay) |
+| ITA, BRZ, ROC, CAN, MEX, NET | Fiat (Piedmont), Vale (Minas Gerais), Shenxin (Suzhou; carved by the CCW thread under its lock), Canadian Pacific (Quebec), Pemex (Veracruz), Royal Dutch Shell (Curacao) |
+
+Tool: `python3 -m tools.start_history companies [--write]` reads `tools/start_history/companies.tsv` (levels per block) and `companies_start.tsv` (HQ, founding date) and writes the ownership entries plus `common/history/countries/zz_cwp_1946_start_companies.txt`. It is rerunnable and must run after any other slice that rewrites these blocks; a carve always leaves the old owner at least one level. Explicit locks in `locks.tsv` are respected.
+
+## 1946 industry moves
+
+Applied by the start-situation thread as pinned generator rows (417ef04d8), national totals unchanged: JAP car plants Chugoku 6->2, Tokai 1->5 (Toyota, Aichi); FRA steel Franche-Comte 5->0, Burgundy 0->5 (Schneider, Le Creusot); SWE car plants Norrland 1->0, Gotaland 0->1 (Volvo). Switzerland needed none: Basel is West Switzerland's mine hub on this map.
+
+## Decisions taken in the build (not in the plan)
+
+- Integrated oil firms (Standard Oil, Shell, AGIP, Pemex, YPF, AIOC, CFP) list oil_refineries first: the scale gate counts the main building, and most of these countries refine far more than they drill.
+- Kirov Plant added under vanilla's `company_putilov_company` key (same firm); Burmeister & Wain dropped (tier D).
+- Company descriptions are written as `<key>_desc` loc, but vanilla's company panel has no description field, so nothing shows them yet. A tooltip hook is a follow-up.
+
+## Known gaps
+
+- Volvo (1 Swedish car level), CSN and Votorantim (3 levels), Hindustan Aircraft and Bayer (0 in their country or zone) open only once their country builds the industry.
+
+## Tested in game
+
+- 29 Nov 2026 probe: the gate blocks SWI for Lombardy (Montecatini) and passes RUS for Azerbaijan and SAF for the Transvaal. `has_homeland = s:STATE_X` is always false in culture scope, so the trigger uses `s:STATE_X = { is_homeland = prev }` (recorded in the modding guide's pitfalls chapter). Before that fix, SWI founded Montecatini in both 1952 staging runs.
+- Staging runs to 1952 (batches 20c4 and f5b7, built from 3d02f33b3): 219-221 companies in 103 countries, about a quarter of them real firms; USA 8, FRA 7, GBR 6, ITA 5-6, RUS 3-4, GER (West Germany) 5-7 including Krupp and Siemens; no error lines attributed to the branch. Ford and Philips are flagged as able to produce their brand goods; no regional speciality was flagged by 1952.
+
+- Measure companies-20261129010046 (3 runs each to 1966, e16e93c07 vs start-situation 417ef04d8), medians:
+  - 1956 acceptance met: 227-229 companies in 106 countries; USA 8, GBR 7, FRA 7, ITA 6, USSR 5 (Azneft formed); Japan 4 listed firms (Sumitomo, Mitsubishi, Toyota, Hitachi), West Germany 2 (Daimler-Benz, Siemens); great powers' companies are nearly all real firms.
+  - GDP: world +6.5% in 1956 and +13% in 1966; USA +8% in 1956; USA share of world GDP 33% vs 34%; ratios to the USA within run spread (USSR 0.29 vs 0.28 in 1956). USA growth 1951-1966 1.53x base vs 1.67x companies (Maddison ~2x for 1950-1970), so companies move growth toward history, not past the benchmark ranges. No trim. Mechanism: a firm's prosperity throughput is a country modifier on every building of that type, plus the engine's company throughput bonuses.
+  - Prices: grain lower (0.70 -> 0.58 in 1956), cement higher (0.92 -> 1.17), oil and steel slightly lower.
+  - Prosperity in 1966: real firms median 96, 37% at 100, 78% at or above 75 (the deactivation threshold); generics median 51, 8% at 100. The plan's "half of companies older than 5 years at full prosperity" is not met overall; real firms come close on the activated-bonus measure, generics stay small (5-level firms).
+  - Prestige goods producible in 1966 (across runs): Philips, Fiat, Shell, Boeing, Krupp, Ford, Rolls-Royce brands, and the beverage-crops generic (a regional speciality), so the regional rule's scope works.
+
+- Measure companies-20261129184952 (20 generics, 3 runs to 1966 against the same three 417ef04d8 base runs): generics in 1966 median prosperity 56 / 60 / 58, at 100 14% / 10% / 17%, at or above 75 34% / 37% / 39%; real firms median 93-97, 34-39% at 100. Jack's generic targets (median >= 75, half of generics older than 5 years at 100) are **not met**. Cause: consolidating types does not make companies bigger. The AI still founds about one generic per type per country (about 200 generics per run in 1966, as with 34 types), each stays near its founding 5 levels, and the prosperity target is about productivity (50 at the world average, up to 100) plus 1 per employed level (up to 50). GDP as before: world +5% in 1956 and +14% in 1966 against the base, USA share of world GDP 34% vs 33% in 1956. Brand goods and the plantations generic's regional speciality are producible.
+
+- **Prosperity per level (Jack, 30 Nov 2026, option a):** `NEconomy COMPANY_PROSPERITY_EMPLOYED_LEVELS_MULTIPLIER` 1 -> 4 in `common/defines/cwp_defines.txt`, so a company with about 13 fully employed levels reaches the 50 cap of that term (`COMPANY_PROSPERITY_EMPLOYED_LEVELS_MAX`, kept at 50: at 4 per level the cap still binds above 12.5 levels). Engine-wide: real firms below 50 levels gain too. Only the target moves; the weekly approach (0.2 + 0.04 per employed level) is unchanged. A 5-level company gains 20 from this term, so it still needs above-average productivity to reach 100. To be measured on branch econ/companies-prosperity.
+
+- **Head-office collisions (found 1 Dec 2026 in the 1966 runs):** from about 1953-61, about 2 runs in 3 logged hundreds of "Tried to create building of Type building_company_<type> in State '<x>', but such a building already exists" lines (Westphalia after the German zone merge, Lebanon, Ceylon, Panama). Confirmed by the post-fix runs (zero collision lines): the engine gives every company type its own head-office building type, named `building_` + the company key (so `building_company_cwp_basic_food`), made at runtime from `building_company_headquarter`; when a company is disbanded its building can stay behind, and the AI then keeps trying to found the same type there. Cure, one rule for every company type: `can_establish_in = { NOT = { any_scope_building = { is_building_type = building_<company key> } } }`. The 1952 staging runs end before the first collision, which is why it was missed.
+
+- Measure companies-20261201165011 (release branch econ/companies-prosperity: prosperity per level 4 + head-office rule; 3 runs to 1966 against the three 20-generic runs): **zero** "such a building already exists" lines in all three runs and no company, charter or prestige-good error lines (107 / 124 / 135 error lines in total, against 390-505 in the colliding runs before the fix), which confirms the leftover-building cause. Generics in 1966: median 83 / 77 / 75, at 100 24% / 20% / 16%, at or above 75 58% / 53% / 51% (Jack: median target met, the half-at-100 miss accepted for now). Real firms: median 96 / 97 / 90. GDP in 1966 within the 20-generic spread (world 8.35 / 8.87 / 9.77 B vs 8.68-9.79 B). In 1956 the USA ran above the 20-generic spread in two runs (2,201 / 2,357M vs 1,865-1,962M) and inside it in the third (1,929M); read as noise between runs.
+
+## Not verified / follow-ups
+
+- Whether a company type can exist in only one country at a time, and what happens to a company when its HQ state changes hands or its possible fails (in-game test).

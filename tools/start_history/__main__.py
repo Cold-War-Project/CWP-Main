@@ -34,6 +34,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history s13-pred --save SAVE --reference REF --sources S6=JSON@PROBE,... [--measured PROBE:T+T]
             [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv   # S13 final prediction per tag (resize.py)
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
+  python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
             --armies TSV --navies TSV --bases TSV --names TSV [--base REF] [--write] [--json OUT]
@@ -601,6 +602,10 @@ def main(argv=None):
     r13.add_argument("--floor-data", help="the integrated probe's data pack, for S4's start-force floor cap")
     r13.add_argument("--write", action="store_true")
     r13.add_argument("--json")
+    cp = sub.add_parser("companies")
+    cp.add_argument("--set", default=None, help="companies.tsv: tag, company, state, building, levels, source")
+    cp.add_argument("--base")
+    cp.add_argument("--write", action="store_true")
     dv = sub.add_parser("devastation")
     dv.add_argument("--probe", required=True, help="the integrated probe's 1946.9.1 save (decompressed)")
     dv.add_argument("--pre-ref", required=True, help="the commit before the slices (CWP2 base), for the levels the slices cut")
@@ -608,6 +613,9 @@ def main(argv=None):
         dv.add_argument(a)
     dv.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "companies":
+        from . import companies
+        return companies.cmd_companies(args)
     if args.cmd == "devastation":
         from . import devastation
         return devastation.cmd_devastation(args)
