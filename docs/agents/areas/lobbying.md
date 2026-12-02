@@ -4,15 +4,16 @@ Jack's design (2026-12-02). In 1946 every democracy votes under a universal fran
 
 ## Mechanics
 
-- **Base:** every state gets +75% Political Strength from Wealth (`state_political_strength_from_wealth_mult`) through `INJECT:base_values` in `common/static_modifiers/cwp_lobbying_modifiers.txt`. Vote-based political strength is untouched, so the base shifts clout from voters toward wealth.
-- **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight):
+- **Base:** every country gets +75% political strength for Business Interests and Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`) through `INJECT:base_values` in `common/static_modifiers/cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
+- **Why not Political Strength from Wealth** (Jack's first idea): `state_political_strength_from_wealth_mult` multiplies every pop's political strength alike, and in 1946 votes add almost nothing, so clout shares did not move at all from +0% to +150% (probe run 20261202-1159-...-b99287374). Pop-type multipliers on capitalists and aristocrats barely help either, since they are a small part of Business Interests' base. IG-level multipliers act directly on clout.
+- **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight). Net Business / Landowners bonus:
 
-| Law | Institution | Effect on PS from Wealth (net of the base) | Other |
-|---|---|---|---|
-| Unregulated Lobbying | none | +75% | radicals and loyalists from SoL change +10% |
-| Regulated Lobbying | yes | -5% per level (+50% at level 5) | |
-| Banned Lobbying | yes | -35% flat, -7% per level (+5% at level 5) | |
-| Corporatized Lobbying | yes | +5% per level (+100% at level 5) | Business Interests pol. strength +15% flat, +5% per level; not with a command economy |
+| Law | Institution | Business | Landowners | Other |
+|---|---|---|---|---|
+| Unregulated Lobbying | none | +75% | +75% | radicals and loyalists from SoL change +10% |
+| Regulated Lobbying | -5% each per level | +50% at level 5 | +50% | |
+| Banned Lobbying | -35% flat, -7% per level | +5% at level 5 | +5% | |
+| Corporatized Lobbying | +10% / +5% per level, Business +15% flat | +140% at level 5 | +100% | not with a command economy |
 
 - **1946 starts** (`00_starting_law_packages.txt`): Unregulated everywhere except Banned for the Soviet-style packages (level 3; the Chinese Communist base area level 1) and Corporatized for the fascist-corporatist package (level 3).
 - **IG stances:** plutocratic and organized-employers ideologies favour Unregulated/Corporatized; proletarian, liberal, statist, small-proprietor and agrarian ideologies favour Regulated (proletarian and statist also Banned).
