@@ -1,4 +1,4 @@
-# Area notes: Western and Southern Europe, 1946-1991 (`cwp_eur_`)
+﻿# Area notes: Western and Southern Europe, 1946-1991 (`cwp_eur_`)
 
 Built 2026-12-02 for Jack's "nominal but high-quality content through 1991" brief (testing waived; load check through staging only). Design: two competing plans (historian-first, systems-first) and a judge; this file records what was built. Germany, NATO, the 1946 constitutional questions, colonial wars and the energy crisis belong to other areas and are only read, never edited.
 
@@ -10,7 +10,7 @@ Built 2026-12-02 for Jack's "nominal but high-quality content through 1991" brie
 | `je_cwp_eur_communities` European Communities | contextless org on the intl-org template; opened by `cwp_eur_schuman_decision` | 3 inside an org JE | `je_cwp_nato` | Coal and steel first, then the Treaties of Rome need every member to ratify; enlargement by unanimity (a Gaullist ruler's "Trojan horse" veto) and an accession referendum. `cwp_eur_ec_apply_decision` needs a franchise and no autocracy, so the southern transitions lead to accession without a scripted link |
 | `je_cwp_eur_italy` Christian Democrats and Communists | ITA after the institutional question | 2 competing checklists | `05_danubian_federation.txt` | The engine's own election decides; campaign events push party momentum |
 | `je_cwp_eur_fourth_republic` | the holder of `cwp_amendment_assembly_government` (France) | 2 with a live count of fallen governments | `08_russification.txt` | The May crisis (`cwp_eur_fra.2`, also opened by `cwp_algeria_strongman`) starts a presidential-republic enactment that can fail |
-| `je_cwp_eur_contestation` Student and Worker Protests | any West European democracy with high literacy and an agitating left movement | 9 pressure with a cost, then a second phase | `07_tenpo_crisis.txt` | Phase 1 ends through a law, the ballot or the police; if it doesn't, the JE hardens into the Years of Lead (historic compromise, the line of firmness) |
+| `je_cwp_new_left` The New Left (moved out 2026-12-02) | any developed capitalist democracy, worldwide | see [new-left.md](new-left.md) | | Was `je_cwp_eur_contestation`; widened by Jack into a global counterculture and New Left JE with its own `cwp_nl_` files. It still reads `cwp_eur_left_excluded` (Italy) and `cwp_eur_junta` (conspiracy) |
 | `je_cwp_eur_greek_civil_war` | GRE with a communist revolution or an agitating communist movement | 8 territory | `09_forest_of_bayonets.txt` | A communist neighbour on good terms with Moscow shelters the guerrillas; a simulated Tito-Stalin split closes the sanctuary. `cwp_eur_truman_doctrine_decision` is the West leader's arms aid |
 | `je_cwp_eur_transition` Transition to Democracy | European autocracies once the founder no longer rules, or a junta that lost a war or its legitimacy | 3 mission then button, with a failure list | `08_tsarpoints.txt` | Reform *de la ley a la ley*: the regime's own law system votes it out; the bunker and a 23-F-style coup can stop it |
 | `je_cwp_eur_prec` Ongoing Revolutionary Process | holder of `cwp_portugal_carnation` still under the old laws | 2, three-way | `05_danubian_federation.txt` | Three real cabinet compositions race; the Hot Summer and a 25 November-style showdown |
@@ -34,4 +34,4 @@ No scripted progress bars. Native bars: ERP months, CSCE months.
 
 ## Status
 
-Branch `feat/western-europe`; not launched before staging (testing waived by Jack). Independent script and loc reviews done and fixed. Unverified in game: a concluded country JE reopening after its cooldown (contestation, conspiracy, transition), `activate_law = var:` with a saved law type (junta restore), the conspirator name data chain.
+Branch `feat/western-europe`; not launched before staging (testing waived by Jack). Independent script and loc reviews done and fixed. Unverified in game: a concluded country JE reopening after its cooldown (conspiracy, transition; the New Left JE too), `activate_law = var:` with a saved law type (junta restore), the conspirator name data chain.

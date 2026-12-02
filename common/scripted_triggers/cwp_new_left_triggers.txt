@@ -1,0 +1,146 @@
+﻿# Cold War Project: the counterculture and the rise of the New Left (cwp_nl_). Design: docs/agents/areas/new-left.md.
+# Triggers for je_cwp_new_left (common/journal_entries/cwp_new_left.txt). Country scope unless noted.
+
+# A developed capitalist country. "Developed" is relative, as the period understood it (the OECD world):
+# among the 30 richest countries by GDP per head (the engine's own ranking, so the mod's price level and
+# currency multiplier do not matter) and with a literate, schooled population.
+cwp_nl_is_developed = {
+	gdp_per_capita_ranking <= 30
+	literacy_rate >= 0.8
+}
+
+# A left-wing or New Left movement is agitating (radicalism at the engine's agitating threshold,
+# RADICALISM_AGITATING_THRESHOLD = 0.25) and is not marginal. Civil rights movements are left to the
+# country content that models them (the USA's je_cwp_usa_civil_rights).
+cwp_nl_left_movement_agitating = {
+	any_political_movement = {
+		OR = {
+			is_political_movement_type = movement_socialist
+			is_political_movement_type = movement_radical
+			is_political_movement_type = movement_cwp_democratic_socialist
+			is_political_movement_type = movement_cwp_orthodox_communist
+		}
+		political_movement_support >= 0.05
+		political_movement_radicalism >= 0.25
+	}
+}
+
+# At war, and the public has turned against the war (the anti-war movement).
+cwp_nl_unpopular_war = {
+	is_at_war = yes
+	any_scope_war = {
+		has_war_support = { target = root value < 20 }
+	}
+}
+
+# The conditions of the late-1960s protest wave: a rich democracy with mass universities and television,
+# and something to protest about.
+cwp_nl_can_open = {
+	NOT = { has_variable = cwp_nl_cd }
+	cwp_cw_is_communist_state = no
+	cwp_io_in_eastern_camp = no
+	cwp_nl_is_developed = yes
+	has_law = law_type:law_universal_suffrage
+	OR = {
+		has_law = law_type:law_right_of_assembly
+		has_law = law_type:law_protected_speech
+	}
+	cwp_eur_tech_mass_culture = yes
+	OR = {
+		cwp_nl_left_movement_agitating = yes
+		ig:ig_trade_unions ?= { ig_approval <= -5 }
+		ig:ig_intelligentsia ?= { ig_approval <= -5 }
+		cwp_nl_unpopular_war = yes
+	}
+}
+
+# A police force able to clear streets and campuses.
+cwp_nl_has_riot_police = {
+	OR = {
+		has_law = law_type:law_dedicated_police
+		has_law = law_type:law_militarized_police
+	}
+}
+
+# A Communist party (Trade Unions or Intelligentsia led by a Marxist-Leninist) that could take its
+# distance from Moscow.
+cwp_nl_has_ml_left_party = {
+	OR = {
+		ig:ig_trade_unions ?= { cwp_eur_ig_is_ml_led = yes }
+		ig:ig_intelligentsia ?= { cwp_eur_ig_is_ml_led = yes }
+	}
+}
+
+# A mass Communist party exists to compromise with: an ML or neo-communist leader at the head of the
+# Trade Unions or Intelligentsia, or a Communist party in the party system.
+cwp_nl_has_communist_party = {
+	OR = {
+		exists = py:communist_party
+		cwp_nl_has_ml_left_party = yes
+		ig:ig_trade_unions ?= { leader ?= { has_ideology = ideology:ideology_cwp_neocommunist } }
+		ig:ig_intelligentsia ?= { leader ?= { has_ideology = ideology:ideology_cwp_neocommunist } }
+	}
+}
+
+# Interest group scope: led by the New Left (a green or democratic-socialist leader).
+cwp_nl_ig_is_new_left_led = {
+	leader ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_green
+			has_ideology = ideology:ideology_cwp_democratic_socialist
+		}
+	}
+}
+
+# Interest group scope: a party of the centre or right that a historic compromise would be made with.
+cwp_nl_ig_is_centre_right = {
+	OR = {
+		is_interest_group_type = ig_devout
+		is_interest_group_type = ig_industrialists
+		is_interest_group_type = ig_petty_bourgeoisie
+		is_interest_group_type = ig_landowners
+	}
+}
+
+# A women's-rights law the women's movement can demand, and the country can enact now.
+cwp_nl_womens_law_open = {
+	enacting_any_law = no
+	OR = {
+		AND = {
+			NOT = { has_law = law_type:law_women_in_the_workplace }
+			NOT = { has_law = law_type:law_womens_suffrage }
+			any_law = {
+				this.type = law_type:law_women_in_the_workplace
+				law_is_available = yes
+			}
+		}
+		AND = {
+			has_law = law_type:law_women_in_the_workplace
+			any_law = {
+				this.type = law_type:law_womens_suffrage
+				law_is_available = yes
+			}
+		}
+	}
+}
+
+# A reform the protesters demanded has become law since the protests began.
+cwp_nl_reform_won = {
+	OR = {
+		AND = {
+			has_variable = cwp_nl_lacked_worker_protections
+			has_law = law_type:law_worker_protections
+		}
+		AND = {
+			has_variable = cwp_nl_lacked_women_workplace
+			OR = {
+				has_law = law_type:law_women_in_the_workplace
+				has_law = law_type:law_womens_suffrage
+			}
+		}
+		AND = {
+			has_variable = cwp_nl_lacked_womens_suffrage
+			has_law = law_type:law_womens_suffrage
+		}
+	}
+}

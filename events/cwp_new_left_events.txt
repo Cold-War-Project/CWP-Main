@@ -1,0 +1,496 @@
+﻿# Cold War Project: the counterculture and the rise of the New Left (cwp_nl_).
+# Fired by je_cwp_new_left (common/journal_entries/cwp_new_left.txt): .1 by its immediate, the others by its pulse.
+namespace = cwp_nl
+
+# The universities are occupied.
+cwp_nl.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "votp_barricade"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	title = cwp_nl.1.t
+	desc = cwp_nl.1.d
+	flavor = cwp_nl.1.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_new_left
+	}
+
+	option = {
+		name = cwp_nl.1.a
+		default_option = yes
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_nl.1.b
+		add_modifier = {
+			name = cwp_nl_riot_police
+			months = 12
+		}
+		if = {
+			limit = { exists = ig:ig_intelligentsia }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_intelligentsia
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# A general strike, called from below.
+cwp_nl.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_factory_closed"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	title = cwp_nl.2.t
+	desc = cwp_nl.2.d
+	flavor = cwp_nl.2.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_new_left
+	}
+
+	option = {
+		name = cwp_nl.2.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_choice_expense
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_nl.2.b
+		add_modifier = {
+			name = cwp_nl_requisition
+			months = 12
+		}
+		if = {
+			limit = { exists = ig:ig_trade_unions }
+			add_radicals = {
+				value = large_radicals
+				interest_group = ig:ig_trade_unions
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Eurocommunism: the Communist party and Moscow.
+cwp_nl.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "votp_agitator_speaking"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	title = cwp_nl.3.t
+	desc = cwp_nl.3.d
+	flavor = cwp_nl.3.f
+
+	duration = 3
+
+	trigger = {
+		cwp_nl_has_ml_left_party = yes
+	}
+
+	immediate = {
+		ordered_interest_group = {
+			limit = {
+				OR = {
+					is_interest_group_type = ig_trade_unions
+					is_interest_group_type = ig_intelligentsia
+				}
+				cwp_eur_ig_is_ml_led = yes
+			}
+			order_by = ig_clout
+			save_scope_as = cwp_nl_party_ig
+			leader ?= { save_scope_as = cwp_nl_party_leader }
+		}
+	}
+
+	option = {
+		name = cwp_nl.3.a
+		default_option = yes
+		if = {
+			limit = { exists = scope:cwp_nl_party_leader }
+			scope:cwp_nl_party_leader = {
+				set_ideology = ideology:ideology_cwp_neocommunist
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = { NOT = { this = root } }
+				change_relations = { country = root value = -20 }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_nl_party_ig ?= { is_marginal = no } }
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_nl.3.b
+		scope:cwp_nl_party_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = { NOT = { this = root } }
+				change_relations = { country = root value = -10 }
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# A statesman kidnapped while talks with the Communists are open (Aldo Moro, 1978; Hanns Martin Schleyer, 1977).
+cwp_nl.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "southamerica_public_figure_assassination"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	title = cwp_nl.4.t
+	desc = cwp_nl.4.d
+	flavor = cwp_nl.4.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_new_left
+		any_interest_group = {
+			is_in_government = yes
+			exists = leader
+		}
+	}
+
+	immediate = {
+		ordered_interest_group = {
+			limit = {
+				is_in_government = yes
+				exists = leader
+			}
+			order_by = ig_clout
+			save_scope_as = cwp_nl_hostage_ig
+			leader ?= {
+				save_scope_as = cwp_nl_hostage
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_nl.4.a
+		default_option = yes
+		scope:cwp_nl_hostage_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_nl.4.a.tt
+		hidden_effect = {
+			set_variable = { name = cwp_nl_firmness years = 5 }
+			revoke_temporary_event_immortality = { CHARACTER = scope:cwp_nl_hostage }
+			# The death is a risk of the choice, not a script
+			random_list = {
+				60 = {
+					scope:cwp_nl_hostage ?= { kill_character = yes }
+				}
+				40 = {
+				}
+			}
+		}
+		ai_chance = {
+			base = 75
+		}
+	}
+
+	option = {
+		name = cwp_nl.4.b
+		add_modifier = {
+			name = cwp_nl_negotiated
+			years = 3
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		revoke_temporary_event_immortality = { CHARACTER = scope:cwp_nl_hostage }
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# The anti-war movement: an unpopular war abroad brings the protests onto the war itself.
+cwp_nl.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "africa_public_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	title = cwp_nl.5.t
+	desc = cwp_nl.5.d
+	flavor = cwp_nl.5.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_new_left
+		is_at_war = yes
+	}
+
+	# Escalate: more troops and more bombing to win before the home front breaks
+	option = {
+		name = cwp_nl.5.a
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		if = {
+			limit = { exists = ig:ig_intelligentsia }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_intelligentsia
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# Seek a negotiated peace (the price is diplomatic; the war goes on until a peace is actually made)
+	option = {
+		name = cwp_nl.5.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_nl_peace_feelers
+			months = 12
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# End the draft: a professional army instead of conscripts
+	option = {
+		name = cwp_nl.5.c
+		trigger = {
+			has_law = law_type:law_mass_conscription
+			enacting_any_law = no
+			any_law = {
+				this.type = law_type:law_professional_army
+				law_is_available = yes
+			}
+		}
+		start_enactment = law_type:law_professional_army
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The new social movements: the women's movement and the environmental movement.
+cwp_nl.6 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_sufferage"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	title = cwp_nl.6.t
+	desc = cwp_nl.6.d
+	flavor = cwp_nl.6.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_new_left
+	}
+
+	immediate = {
+		ig:ig_intelligentsia ?= { save_scope_as = cwp_nl_intelligentsia }
+	}
+
+	# The women's movement: the next women's-rights law starts enactment
+	option = {
+		name = cwp_nl.6.a
+		trigger = {
+			cwp_nl_womens_law_open = yes
+		}
+		if = {
+			limit = { NOT = { has_law = law_type:law_women_in_the_workplace } }
+			start_enactment = law_type:law_women_in_the_workplace
+		}
+		else = {
+			start_enactment = law_type:law_womens_suffrage
+		}
+		add_enactment_modifier = {
+			name = cwp_nl_womens_movement
+		}
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# The environmental movement: the Intelligentsia take up its cause under a new leader
+	option = {
+		name = cwp_nl.6.b
+		trigger = {
+			exists = scope:cwp_nl_intelligentsia
+			scope:cwp_nl_intelligentsia = {
+				exists = leader
+				cwp_eur_ig_is_ml_led = no
+				cwp_nl_ig_is_new_left_led = no
+			}
+		}
+		scope:cwp_nl_intelligentsia = {
+			leader = {
+				# The Green ideology becomes available to leaders in 1980 (its own country_trigger);
+				# before that the movement's leaders are democratic socialists.
+				if = {
+					limit = { game_date >= 1980.1.1 }
+					set_ideology = ideology:ideology_cwp_green
+				}
+				else = {
+					set_ideology = ideology:ideology_cwp_democratic_socialist
+				}
+			}
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# Dismiss them as a passing fashion
+	option = {
+		name = cwp_nl.6.c
+		default_option = yes
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
