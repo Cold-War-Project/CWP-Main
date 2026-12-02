@@ -1,61 +1,40 @@
-# Area notes: Asia in the Cold War, 1946-1991 (`cwp_asia_`)
+# Area notes: Asia in the Cold War (`cwp_asia_`)
 
-Nominal content for Asia outside China and Korea, built 2 December 2026 on local branch `feat/asia-cold-war` (off CWP2 62759f30a). Jack asked for "some nominal content through the Cold War"; testing is waived to a load check through staging. Two independent plans were drafted and a judge merged them; three independent reviews were run and their findings fixed before queuing.
+## What changed on 2 December 2026
 
-Every key is prefixed `cwp_asia_`. Nothing is scheduled: dates only gate when something becomes possible; outcomes come from laws, interest groups, relations, wars, claims and the governments' own choices.
+The first Asia slice (`feat/asia-cold-war`, landed on CWP2 at 903bec438) had 13 country-specific journal entries. Jack's verdict the same day: "we'd like all outcomes to be decided by the systems within the game, guided or tracked by journal entries... Reject anything that is an attempt to script history." A fresh reviewer classified that content: of 13 JEs, 4 scripted history (Kashmir, East Pakistan, Vietnam War, martial law in the Philippines), 7 were generic mechanics behind a tag gate, 2 were generic. The worst items were effects that set results: the Vietnam election `annex`, the Gulf of Tonkin `join_war`, India's scripted 1971 war start, Bangladesh by `create_country`, the Kashmir plebiscite and Okinawa `set_state_owner`, the Marcos exile, and claims added for historical targets.
+
+On `feat/asia-generalize` all of it was **deleted** and replaced by nine world-wide **Cold War templates** (`cwp_tmpl_`, owned by this thread; contract and cross-thread boundaries in [cold-war-templates.md](cold-war-templates.md)). Asia keeps only **flavor text** for its real-history cases. The Vietnam war-support value (`cwp_asia_war_support`) and its line in `zz_vanilla_script_values.txt` were removed with it.
+
+| Old Asia JE | Now |
+|---|---|
+| The Emergency (India), Martial law (Philippines) | `er` emergency rule, Indian, Philippine and Ceylonese flavor |
+| Income Doubling (Japan), Taiwan Miracle (ROC) | `ds` developmental state, flavor for India, Japan (Income Doubling Plan name from 27 December 1960 only), ROC, South Korea |
+| The 1955 System (Japan) | `dp` dominant-party system, Japanese and Indian flavor |
+| Guided Democracy (Indonesia) | `ac` army versus the communists, Indonesian flavor |
+| Non-alignment (India) | `na` non-aligned leadership, Indian, Indonesian and Burmese flavor |
+| Kashmir | `dt` disputed territory, Kashmir text for either holder when the target state is Kashmir |
+| East Pakistan | `sr` secessionist region, East Bengal text when the target state is East Bengal |
+| Vietnam War | `dn` divided nation, flavor for the two Vietnams and the two Chinas |
+| Sino-Soviet split | `cs` communist schism, PRC flavor when the partner is the Soviet Union |
+| Democratic Kampuchea, ASEAN, SEATO decision, Okinawa, Konfrontasi, West Irian | Deleted. ASEAN and SEATO are offered to the intl-orgs owner as regional-association and alliance ideas |
 
 ## Files
 
-| What | Where |
-|---|---|
-| Opening and trackers | `common/on_actions/cwp_asia_on_actions.txt` chains `on_monthly_pulse`/`on_yearly_pulse` into `cwp_asia_<region>_monthly_effect` / `_yearly_effect` (regions `east`, `south`, `sea`) |
-| Shared triggers | `common/scripted_triggers/cwp_asia_triggers.txt`: `cwp_asia_bound_to = { A = B = }` (alliance or defensive pact), `cwp_asia_leader_gone` (JE `scope:target` no longer rules), `cwp_asia_free_state` |
-| Per region | `common/journal_entries/cwp_asia_<region>.txt`, `scripted_buttons/`, `decisions/`, `static_modifiers/`, `scripted_effects/`, `scripted_triggers/` (same stem), events `events/cwp_asia/cwp_asia_<region>_events.txt` (namespaces `cwp_asia_east`, `cwp_asia_south`, `cwp_asia_sea`), loc `localization/english/cwp/asia/cwp_asia_<region>_l_english.yml` |
-| War support | `common/script_values/cwp_asia_values.txt` (`cwp_asia_war_support`: US credibility gap after 24/48/72 months at war with North Vietnam; people's war for the DRV), wired with one line in `REPLACE:war_support_from_journal_entries` (`zz_vanilla_script_values.txt`, shared file) |
+- `common/scripted_effects/cwp_asia_tmpl_effects.txt`: `cwp_asia_tmpl_flavor_effect` sets or removes `cwp_tmpl_<code>_flavor_asia` by tag. Text only: no mechanic reads these variables.
+- `common/on_actions/cwp_asia_on_actions.txt`: runs that effect at game start and monthly (monthly, so a new country such as Pakistan has its switch before the yearly template openers run).
+- `common/customizable_localization/cwp_asia_tmpl.txt`: per-country selectors `cwp_asia_<code>_<field>`, each ending in the generic fallback. Names of institutions and policies are gated so they only show when true (Article 352 from 26 January 1950; the Income Doubling Plan from 27 December 1960; Guided Democracy only when Indonesia is not a parliamentary republic; Two Chinas only while the ROC holds Formosa and no mainland ground; Kashmir and East Bengal only when the JE's target is that state; the Sino-Soviet text only against the Soviet Union).
+- `localization/english/cwp/asia/cwp_asia_tmpl_l_english.yml`.
 
-## Journal entries
+## Reviews
 
-| JE | Owner | Pattern (je-design-patterns.md) | Opens | Endings |
-|---|---|---|---|---|
-| `je_cwp_asia_1955_system` | JAP | 2 competing checklists (vanilla Danubian federation) | after `je_cwp_ending_the_occupation` (`cwp_occ_settled_var`), Japan independent | LDP dominance (historical) / unarmed neutrality |
-| `je_cwp_asia_income_doubling` | JAP | 11 native bar on GDP growth since adoption (Belle Époque) | decision `cwp_asia_income_doubling_decision` | income doubled / plan abandoned (default, collapse, command economy); no timeout |
-| `je_cwp_asia_taiwan_miracle` | ROC | 1 checklist (zaibatsu) | China civil war concluded with the ROC on Formosa only | land reform, Formosa export industry, literacy, no foreign aid |
-| `je_cwp_asia_sino_soviet_split` | contextless (RUS, PRC, MGL, DAI, HND, USA) | two phases on real RUS-PRC relations | China civil war concluded, both communist | normalization after Deng's three obstacles (historical) / the alliance holds 20 years |
-| `je_cwp_asia_kashmir` | contextless (HND, PAK, RUS) | 8 territory | after the India JE, Pakistan holds its partition claim on Kashmir | Line of Control (Simla) / plebiscite (needs Pakistan's withdrawal and India's own vote) / Pakistan holds Kashmir |
-| `je_cwp_asia_east_pakistan` | PAK | 9 pressure with a cost (Tenpō crisis) | Pakistan holds both wings | federal settlement / Bangladesh / East Bengal lost |
-| `je_cwp_asia_non_alignment` | HND | 7 character-bound (`target` = the prime minister) | after the India JE | Nehruvian legacy / alignment, graded when that leader leaves office |
-| `je_cwp_asia_emergency` | HND | 9 + mission and button | event: the High Court voids the election; India proclaims an emergency | elections restored / authoritarian rule |
-| `je_cwp_asia_guided_democracy` | IDS | 2, three checklists | after the Indonesian revolution | New Order (historical) / PKI in power / parliamentary democracy |
-| `je_cwp_asia_vietnam_war` | contextless | 8 territory + home front | after the Indochina JE with two independent Vietnams | reunification under Hanoi (historical) / under Saigon / two Vietnams by both governments' consent |
-| `je_cwp_asia_kampuchea` | contextless | 9 pressure on a third country + patron contest | Cambodia turns communist through the simulation | Vietnamese intervention (historical) / the regime falls |
-| `je_cwp_asia_marcos` | PHI | 7 character-bound | decision `cwp_asia_proclamation_1081_decision` | People Power (historical) / authoritarian succession |
-| `je_cwp_asia_asean` | contextless | 1 checklist with per-founder consent | 1960+ with three of IDS, MYY, PHI, SGP, THA free | Bangkok Declaration / stillborn |
-
-Decisions: `cwp_asia_income_doubling_decision` (JAP), `cwp_asia_recognize_bangladesh_decision` (HND, peacetime, on an East Bengal state India owns: the only `create_country`), `cwp_asia_proclamation_1081_decision` (PHI), `cwp_asia_manila_pact_decision` (USA: SEATO as invitation events each government answers, not an organization JE).
-
-## Hooks into other areas (read only, never written)
-
-`cwp_occ_settled_var` (occupation), `cwp_ccw_concluded` + `cwp_ccw_roc_holds_formosa`/`_mainland` (China; the historical outcome is `standoff`, not `divided`), `cwp_india_active` and Pakistan's partition claim on `STATE_KASHMIR` (decolonization), `cwp_indonesia_active` + `cwp_former_colony`, `cwp_indochina_active` + FRA `cwp_france_lost_indochina`, `cwp_cw_*` camp triggers and the `cwp_cw_aid_recipient` aid marker (Cold War group), `cwp_tide_tier`.
-
-Cross-region variables: global `cwp_asia_sss_split` (east sets; south reads in the Forward Policy event), DAI `cwp_asia_kh_raids` (sea sets; east reads in an AI weight).
-
-## Kept risky effects (all the act of the government concerned, all guarded)
-
-- One scripted war: India's intervention in East Pakistan (`cwp_asia_south.42` option a), copied from the tested Indochina `dp_return_state` block.
-- One `join_war`: the US Gulf of Tonkin button, vanilla `every_scope_war` shape.
-- `set_state_owner`: the Kashmir plebiscite (Pakistan withdraws, India holds it, the state's real Sunni share decides) and Okinawa reversion (the US chooses).
-- `annex`: the all-Vietnam elections, only when both governments have agreed and are at peace.
-- `exile_character_with_role_cleanup` on the Philippine president after a lost snap election or EDSA, the player's option.
+Two template plans and a judge; four parallel builders; a second fresh reviewer re-ran the classification on the result (0 scripts-history items; one "partly", the communist-schism drift, reworked so relations fall only while the government's own polemic campaign runs) and checked script validity (findings fixed); a separate loc-style review (Jack's rule: Wikipedia-style sentences, no personified objects) flagged 72 lines, all rewritten and re-checked.
 
 ## Open questions for Jack
 
-1. Consent-based transfers (Kashmir plebiscite, Vietnam elections annex): acceptable under the no-forced-outcomes rule?
-2. India 1971: keep the one scripted war (India's event choice), or claims only?
-3. Cambodia: Vietnam gets a claim, so an engine war annexes rather than installing a client; accept, or allow a protectorate play?
-4. SEATO as a US decision: should the intl-orgs owner later build it on the NATO template?
-5. Income Doubling goal +100% (Ikeda's plan) or +80% if the mod's growth makes doubling unrealistic.
-6. Crony monopolies (Marcos) priced in Petty Bourgeoisie approval instead of a standard cost.
+1. The median run now reaches the historical cases only through the simulation (India's legitimacy and turmoil, Indonesia's army and communist movement, Pakistan's Bengali movement, the Kashmir claim, the Soviet-Chinese rift). Some may not happen in a given run, and nothing forces them. Thresholds are untuned until an observer run counts openings (each opener writes a `debug_log` line).
+2. ASEAN and SEATO: should the intl-orgs owner build them as a generic regional association and alliance?
 
-## Not verified (load check pending)
+## Not verified until it loads
 
-`add_journal_entry` with a character `target` in a country JE, `set_country_type = recognized` on the new Bangladesh, `join_war` from a button, building-group throughput modifiers for `bg_light_industry`/`bg_service`, relations comparisons inside `c:` scopes. Nothing has been launched; no observer run (Jack waived testing to a startup check).
+The custom-loc `parent`/`suffix` chain, nested `GetCustom` across scopes, `on_election_campaign_end` timing relative to government formation, variables holding state regions, and the three sibling JE ids (this branch must land with or after `feat/content-usa-afr` and `feat/ebloc-content`).

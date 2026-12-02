@@ -72,4 +72,4 @@ Agreed with the Middle East thread (branch `feat/mena-content`, 2 December 2026)
 
 ## Status
 
-Contract fixed 2 December 2026. Template script, the generic text and the Asian flavor (`cwp_asia_tmpl_*`) are being built on `feat/asia-generalize`; this section will list what has landed.
+Built 2 December 2026 on `feat/asia-generalize`: all nine templates, generic text, the selectors and the switch registry, plus the Asian flavor ([asia-cold-war.md](asia-cold-war.md)). Script files are split by group: `cwp_tmpl_politics*` (er, dp, ac), `cwp_tmpl_blocs*` (ds, na, cs; the ds decision and values), `cwp_tmpl_territory*` (dt, sr, dn), with shared helpers in `cwp_tmpl_triggers.txt`, hooks in `cwp_tmpl_on_actions.txt` and loc under `localization/english/cwp/tmpl/`. Every opener writes `debug_log = "cwp_tmpl <code> opened ..."` so an observer run can count openings per template; thresholds are untuned until then. Must land with or after `feat/content-usa-afr` and `feat/ebloc-content` (it names their JE ids).
