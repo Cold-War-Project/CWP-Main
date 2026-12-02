@@ -1,12 +1,12 @@
 # Vanilla game updates
 
-How the mod follows Paradox patches, and what each patch needed. The mod was built on 1.15.1; Steam auto-updated Forge to **1.15.2** (build 26763837, "Ivan-Chai") on 20 Nov 2026.
+How the mod follows Paradox patches, and what each patch needed. The mod was built on 1.15.1; Steam auto-updated Forge to **1.15.2** (build 26763837, "Ivan-Chai") on 20 Nov 2026, and to **1.15.3** (build 27028128) on 2 Dec 2026.
 
 ## Vanilla snapshots: `~/forge/vanilla`
 
-A local git repo (not part of CWP-Main) holding the text files of the installed `game/` folder (`.txt`, `.yml`, `.gui`, `.md`, shaders, settings; no textures, meshes or binaries), one commit and tag per version: `v1.15.2` so far. There is no 1.15.1 snapshot: no copy existed on Forge when 1.15.2 arrived, so the 1.15.1 side was reconstructed from the mod's same-name copies (taken from 1.15.1), their git history, and the 1.15.1-generated references (`Claude-Vic3-Modding-Guide/reference/vanilla/*.md`, `.claude/reference/vanilla-fields.md`).
+A local git repo (not part of CWP-Main) holding the text files of the installed `game/` folder (`.txt`, `.yml`, `.gui`, `.md`, shaders, settings; no textures, meshes or binaries), one commit and tag per version: `v1.15.2`, `v1.15.3`. There is no 1.15.1 snapshot: no copy existed on Forge when 1.15.2 arrived, so the 1.15.1 side was reconstructed from the mod's same-name copies (taken from 1.15.1), their git history, and the 1.15.1-generated references (`Claude-Vic3-Modding-Guide/reference/vanilla/*.md`, `.claude/reference/vanilla-fields.md`).
 
-**Before the next update installs** (or right after, if Steam beats you to it), nothing is lost as long as the snapshot exists: Steam overwrites the game folder in place.
+**Getting an update onto Forge.** Since 1 Dec 2026 Forge's Steam runs in offline mode (Jack: runs died when his account signed in elsewhere; `~/forge/admin/steam-offline.sh`), so it never updates the game by itself. `~/forge/admin/steam-update-online.sh` waits for the game lock, brings Steam online until the new build is installed, and returns it to offline mode. Going online signs Forge into Jack's account, so run it only with Jack's own go-ahead. Snapshot the new version right after it installs: Steam overwrites the game folder in place.
 
 ## Procedure for a new patch
 
@@ -37,3 +37,29 @@ A local git repo (not part of CWP-Main) holding the text files of the installed 
 **Regime-change thresholds:** retuned per law group on Jack's call of 22 Nov 2026, with four progressiveness changes; see [regime-change.md](regime-change.md).
 
 Not ported, on purpose: the `favorite_can_be_appointed_alert` rewording (`is_character_interaction_available = appoint_favorite`; the mod's 1.15.1 form still works), changes to Victorian content the mod has stubbed or replaced (tsarpoints decrees and `tsarpoints_update_subject_decrees`, the communism and populism journal entries and their bars, which 1.15.2 moved off `calculate_communism_progress`/`calculate_populism_progress`; the mod keeps those effects in its own copy, Russian decisions and buttons, decree variants, favourite interactions, the "white" journal-entry map colours, the autocracy and Congress Poland one-liners). The six overwritten Victorian event files stay hidden stubs. If one of those systems is re-enabled, port its 1.15.2 version first.
+
+## 1.15.3 (ported 2 Dec 2026, branch `feat/vanilla-1.15.3`)
+
+Build 27028128, installed with `~/forge/admin/steam-update-online.sh` (Steam is offline on Forge). 553 vanilla text files changed. Nothing that the regime-change guard, monarchy tradition, crown dynasties, the single-party-state port or the law-group thresholds rely on changed: no war goal, diplomatic action, single-party-state event, amendment the mod uses, party or subject type file.
+
+| Change in 1.15.3 | What the mod does |
+|---|---|
+| New treaty articles `establish_protectorate` and `establish_tributary` (`37_`/`38_` files). They call the new scripted effect `acquire_subject_through_treaty` and scripted trigger `ai_is_threatening_neighbor`, and the alliance, defensive pact and guarantee independence articles now exclude them | The effect is ported into the same-name copy of `00_scripted_effects.txt` and the trigger into `00_ai_triggers.txt`. The two exclusions are added to the `REPLACE:` blocks in `zz_vanilla_treaty_article_{alliance,defensive_pact,guarantee_independence}.txt` (which win) and to the same-name copies. Their script values live in vanilla `00_infamy_values.txt`, which loads |
+| `base_values` (`00_code_static_modifiers.txt`) drops officers' x3 and soldiers' x1.5 political strength; vanilla moves that power into flat `country_*_pol_str_add` modifiers on its army, bureaucracy and other laws | The mod's laws (replace_paths) still use the 1.15.2 multipliers, so the two lines are restored with `REPLACE:base_values` in the new `common/static_modifiers/zz_vanilla_static_modifiers.txt` (otherwise armed forces IGs would lose most of their clout). Adopting vanilla's new flat values is a politics/IG-attraction decision, not part of this port |
+| 16 mountain state traits get `technology_modifier = { technologies = { dynamite } ... }` | The mod has no `dynamite` technology: the 16 traits are `REPLACE:`d in `zz_vanilla_state_traits.txt` without that block (as in 1.15.2) |
+| `on_state_owner_change` chains `separatist_arms_caches_remove_on_state_lost` | Ported into `00_code_on_actions.txt` (harmless: nothing in the mod applies the modifier) |
+| `@usa_canton_height = 0.542` in the US flag | Ported into `01_flag_definitions_usa.txt` |
+
+**Treaty articles (Jack, 2 Dec 2026):** `establish_protectorate` stays live (from 1946, AI and players can make protectorates by treaty). `establish_tributary` is disabled, because a tributary is a Victorian, Qing-style status: `REPLACE:` in `common/treaty_articles/zz_vanilla_treaty_article_establish_tributary.txt` with `visible`, `possible` and `can_ratify` set to `always = no`. The key stays because alliance, defensive pact, guarantee independence and the protectorate article list it as a mutual exclusion.
+
+Accepted as is (vanilla files that load unchanged in the mod; no errors expected):
+- `interest_tier_types` gain `neighbor_involvement` and the define `INTEREST_CAPITAL_NEIGHBOR_TARGET_INVOLVEMENT` is gone, so interest involvement in neighbouring regions is computed the new way.
+- `amendment_farmers_cooperatives` also allows `law_peasant_proprietorship` (the mod has that law).
+- New defines `INCORPORATION_TIME_SAME_TRADITION` and the bulk construction-queue sizes; the `in_election_campaign` condition on political lobbies; the USA exclusion in `je_liberalism_1`.
+- `REPLACE:base_values` is the mod's first REPLACE of an engine static modifier: check error.log for a database error on it and the officers' clout early in a run.
+
+Not ported, on purpose:
+- Vanilla content in replace_paths folders: the political-strength rebalance in laws, institutions and ideologies; new per-law subject-type rules on governance principles (and the governance law group no longer forbidding personal unions); trade-center auto-expand and downsizing; country, culture and history tweaks; banana plantations moved in `map_data/state_regions` 01 and 03 (no province changes; the mod's own resource lists stay).
+- Victorian same-name copies: five stubbed event files, and the People's Springtime journal entry (a full copy, unreachable in the mod; its line 543 still uses `springtime_of_the_peoples_timer_dummy_tt`, which 1.15.3 removed from vanilla loc).
+- The ship panel and ship designer GUI entries for Victorian ship types the mod does not have.
+- New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`): available to the mod, nothing to port.
