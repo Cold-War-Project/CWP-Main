@@ -1,0 +1,137 @@
+﻿namespace = cwp_latam_debt
+namespace = cwp_latam_nat
+
+# Cold War Project: cwp_latam_ module, events of the debt crisis and nationalization JEs, open to any country
+# (common/journal_entries/cwp_latam_conflict.txt). Fired by: debt.1 JE8 immediate; debt.2 JE8 pulse; nat.1 JE9
+# immediate.
+
+# ---------------------------------------------------------------------------------------------------------------
+# Capital Flight: the debt crisis opens.
+cwp_latam_debt.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_debt.1.t
+	desc = cwp_latam_debt.1.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_latam_debt.1.a
+		default_option = yes
+		add_modifier = { name = cwp_latam_exchange_controls months = 24 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_latam_debt.1.b
+		add_modifier = { name = cwp_latam_devaluation months = 24 }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 3 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Riots over Subsidy Cuts: the price of the orthodox path. Fired by the JE8 pulse.
+cwp_latam_debt.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_debt.2.t
+	desc = cwp_latam_debt.2.d
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	cooldown = { days = 730 }
+
+	trigger = {
+		has_journal_entry = je_cwp_latam_debt_crisis
+		OR = {
+			has_journal_entry = je_cwp_imf_programme
+			ig:ig_trade_unions ?= { has_modifier = cwp_latam_austerity_resented }
+		}
+	}
+
+	option = {
+		name = cwp_latam_debt.2.a
+		default_option = yes
+		add_modifier = { name = cwp_latam_bread_riots months = 24 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 3 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_latam_debt.2.b
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_subsidy_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		add_modifier = { name = cwp_choice_rally_effect years = 2 }
+		ig:ig_trade_unions ?= { remove_modifier = cwp_latam_austerity_resented }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# A country expropriates our investors (an investor that is not a camp leader; a camp leader gets cwp_latam_int.1
+# instead). Root = the investor; scope:cwp_latam_nat_expropriator = the expropriating country.
+cwp_latam_nat.1 = {
+	type = country_event
+	placement = scope:cwp_latam_nat_expropriator
+
+	title = cwp_latam_nat.1.t
+	desc = cwp_latam_nat.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_latam_nat_expropriator
+	}
+
+	option = {
+		name = cwp_latam_nat.1.a
+		default_option = yes
+		change_relations = { country = scope:cwp_latam_nat_expropriator value = -30 }
+		add_modifier = { name = cwp_choice_diplomatic_protest years = 1 }
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_latam_nat.1.b
+		scope:cwp_latam_nat_expropriator = {
+			custom_tooltip = {
+				text = cwp_latam_nat_accepted_tt
+				remove_variable = cwp_latam_expropriated
+			}
+		}
+		change_relations = { country = scope:cwp_latam_nat_expropriator value = 20 }
+		add_modifier = { name = cwp_latam_investors_lost months = 24 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}

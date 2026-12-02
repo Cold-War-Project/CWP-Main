@@ -1,0 +1,56 @@
+﻿# Cold War Project: cwp_latam_ module. Root = country, scope:war = the war. Added each weekly beat to war support
+# through war_support_from_journal_entries (the REPLACE in zz_vanilla_script_values.txt).
+# Scale: enemy occupation costs up to -5 a beat; vanilla's Carlist war adds +10.
+cwp_latam_war_support = {
+	value = 0
+	# A camp leader at war with the government it opened an intervention file on (je_cwp_latam_intervention).
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_latam_intervention
+			cwp_latam_is_camp_leader = yes
+			has_variable = cwp_latam_int_target
+			exists = var:cwp_latam_int_target
+			scope:war = { is_war_participant = root.var:cwp_latam_int_target }
+			has_war_with = var:cwp_latam_int_target
+		}
+		# The target sits in the rival camp: the public sees a war against the other side.
+		if = {
+			limit = { var:cwp_latam_int_target = { cwp_latam_int_in_rival_camp = yes } }
+			add = {
+				value = 5
+				desc = "cwp_latam_ws_rollback"
+			}
+		}
+		else = {
+			add = {
+				value = -5
+				desc = "cwp_latam_ws_reformist_target"
+			}
+		}
+	}
+	# A country invaded by a camp leader that has opened an intervention file on it.
+	if = {
+		limit = {
+			OR = {
+				global_var:cwp_cw_west_leader ?= {
+					NOT = { this = root }
+					has_variable = cwp_latam_int_target
+					var:cwp_latam_int_target ?= root
+					has_war_with = root
+					scope:war = { is_war_participant = prev }
+				}
+				global_var:cwp_cw_east_leader ?= {
+					NOT = { this = root }
+					has_variable = cwp_latam_int_target
+					var:cwp_latam_int_target ?= root
+					has_war_with = root
+					scope:war = { is_war_participant = prev }
+				}
+			}
+		}
+		add = {
+			value = 10
+			desc = "cwp_latam_ws_hegemon_intervention"
+		}
+	}
+}

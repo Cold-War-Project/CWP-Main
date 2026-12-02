@@ -1,0 +1,372 @@
+﻿# Cold War Project: cwp_latam_ module, economic JEs open to any sovereign country (docs/agents/areas/latin-america.md).
+# je_cwp_latam_debt_crisis                pattern 9 (pressure with a cost), vanilla 07_tenpo_crisis
+# je_cwp_latam_nationalization            pattern 11 (native bar on a real quantity), vanilla 00_belle_epoque
+# Nothing here is tag-locked, region-gated or date-gated: each JE opens from a situation in game state.
+
+# ---------------------------------------------------------------------------------------------------------------
+# JE8 The Debt Crisis. Capital flight drains the country while it runs. Three exits through other systems: the
+# IMF stand-by arrangement (je_cwp_imf / je_cwp_imf_programme; no duplicate button here), a heterodox shock that
+# can end in hyperinflation, or a moratorium.
+je_cwp_latam_debt_crisis = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_crises
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_latam_debt_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { has_variable = cwp_latam_debt_cd }
+			OR = {
+				scaled_debt >= 0.75
+				in_default = yes
+				AND = {
+					taking_loans = yes
+					weeks_until_bankruptcy < 26
+				}
+			}
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_debt_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { has_variable = cwp_latam_debt_cd }
+			OR = {
+				scaled_debt >= 0.75
+				in_default = yes
+				AND = {
+					taking_loans = yes
+					weeks_until_bankruptcy < 26
+				}
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_latam_default_months value = 0 }
+		set_variable = { name = cwp_latam_debt_calm_months value = 0 }
+		trigger_event = { id = cwp_latam_debt.1 popup = yes }
+	}
+
+	modifiers_while_active = {
+		cwp_latam_capital_flight
+	}
+
+	scripted_button = cwp_latam_debt_austerity_button
+	scripted_button = cwp_latam_debt_shock_button
+	scripted_button = cwp_latam_debt_moratorium_button
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { in_default = yes }
+				change_variable = { name = cwp_latam_default_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_latam_default_months value = 0 }
+			}
+			# Months in a row with moderate debt and no new borrowing.
+			if = {
+				limit = {
+					scaled_debt < 0.5
+					taking_loans = no
+					in_default = no
+				}
+				change_variable = { name = cwp_latam_debt_calm_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_latam_debt_calm_months value = 0 }
+			}
+			# The shock plan has run its course: judged on the debt it leaves behind.
+			if = {
+				limit = {
+					has_variable = cwp_latam_debt_shock_on
+					NOT = { has_modifier = cwp_latam_heterodox_shock }
+				}
+				if = {
+					limit = { scaled_debt >= 0.6 }
+					set_variable = cwp_latam_debt_shock_failed
+				}
+				else = {
+					remove_variable = cwp_latam_debt_shock_on
+				}
+			}
+		}
+		random_events = {
+			100 = 0
+			5 = cwp_latam_debt.2
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_latam_debt_crisis_status_default
+				trigger = { in_default = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_debt_crisis_status_shock
+				trigger = { has_modifier = cwp_latam_heterodox_shock }
+			}
+			desc = je_cwp_latam_debt_crisis_status_creditors
+		}
+	}
+
+	outcome = {
+		header = je_cwp_latam_debt_crisis_stabilized_header
+		effect_header = je_cwp_latam_debt_crisis_stabilized_effect_header
+		conclusion_desc = je_cwp_latam_debt_crisis_stabilized_desc
+		color = "gold_positive"
+		trigger = {
+			scaled_debt < 0.4
+			in_default = no
+			custom_tooltip = {
+				text = cwp_latam_debt_budget_holds_tt
+				NOT = {
+					AND = {
+						taking_loans = yes
+						weeks_until_bankruptcy < 26
+					}
+				}
+			}
+			hidden_trigger = { NOT = { has_variable = cwp_latam_debt_shock_failed } }
+		}
+		effect = {
+			add_modifier = { name = cwp_latam_stabilized months = 60 }
+			hidden_effect = {
+				remove_variable = cwp_latam_default_months
+				remove_variable = cwp_latam_debt_calm_months
+				remove_variable = cwp_latam_debt_shock_on
+				remove_variable = cwp_latam_debt_shock_failed
+				set_variable = { name = cwp_latam_debt_cd years = 10 }
+			}
+		}
+	}
+
+	# The pressure eases without a program: a year of moderate debt and no new borrowing.
+	outcome = {
+		header = je_cwp_latam_debt_crisis_passes_header
+		effect_header = je_cwp_latam_debt_crisis_passes_effect_header
+		conclusion_desc = je_cwp_latam_debt_crisis_passes_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_debt_calm_year_tt
+				has_variable = cwp_latam_debt_calm_months
+				var:cwp_latam_debt_calm_months >= 12
+			}
+			hidden_trigger = { NOT = { has_variable = cwp_latam_debt_shock_failed } }
+		}
+		effect = {
+			custom_tooltip = cwp_latam_debt_passes_result_tt
+			hidden_effect = {
+				remove_variable = cwp_latam_default_months
+				remove_variable = cwp_latam_debt_calm_months
+				remove_variable = cwp_latam_debt_shock_on
+				remove_variable = cwp_latam_debt_shock_failed
+				set_variable = { name = cwp_latam_debt_cd years = 10 }
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_latam_debt_crisis_hyperinflation_header
+		effect_header = je_cwp_latam_debt_crisis_hyperinflation_effect_header
+		conclusion_desc = je_cwp_latam_debt_crisis_hyperinflation_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_debt_shock_failed_tt
+				has_variable = cwp_latam_debt_shock_failed
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_latam_hyperinflation months = 36 }
+			hidden_effect = {
+				remove_variable = cwp_latam_default_months
+				remove_variable = cwp_latam_debt_calm_months
+				remove_variable = cwp_latam_debt_shock_on
+				remove_variable = cwp_latam_debt_shock_failed
+				set_variable = { name = cwp_latam_debt_cd years = 10 }
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_latam_debt_crisis_prolonged_default_header
+		effect_header = je_cwp_latam_debt_crisis_prolonged_default_effect_header
+		conclusion_desc = je_cwp_latam_debt_crisis_prolonged_default_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_debt_default_year_tt
+				has_variable = cwp_latam_default_months
+				var:cwp_latam_default_months >= 12
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_latam_prolonged_default months = 60 }
+			hidden_effect = {
+				remove_variable = cwp_latam_default_months
+				remove_variable = cwp_latam_debt_calm_months
+				remove_variable = cwp_latam_debt_shock_on
+				remove_variable = cwp_latam_debt_shock_failed
+				set_variable = { name = cwp_latam_debt_cd years = 10 }
+			}
+		}
+	}
+
+	weight = 300
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# JE9 Nationalization of Foreign Holdings. Added only, by cwp_latam_expropriate_decision, with
+# target = the investor country. There is no "nationalize" button: the act is the engine's own building
+# nationalization, and the bar reads how much of the investor's GDP share is gone. The JE handles the politics.
+je_cwp_latam_nationalization = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	immediate = {
+		set_variable = {
+			name = cwp_latam_nat_start_ratio
+			value = "gdp_ownership_ratio(scope:target)"
+		}
+		set_variable = { name = cwp_latam_nat_target value = scope:target }
+		set_variable = cwp_latam_expropriated
+		# A coup that happened before the program began does not end it.
+		if = {
+			limit = { has_variable = cwp_latam_couped_recently }
+			set_variable = { name = cwp_latam_nat_prior_coup years = 2 }
+		}
+		save_scope_as = cwp_latam_int_target
+		# A camp leader (either camp) may open an intervention file; any other investor protests or accepts.
+		if = {
+			limit = { scope:target = { cwp_latam_is_camp_leader = yes } }
+			scope:target = { trigger_event = { id = cwp_latam_int.1 popup = yes } }
+		}
+		else = {
+			save_scope_as = cwp_latam_nat_expropriator
+			scope:target = { trigger_event = { id = cwp_latam_nat.1 popup = yes } }
+		}
+	}
+
+	scripted_button = cwp_latam_nat_nationalism_button
+	scripted_button = cwp_latam_nat_bonds_button
+
+	on_monthly_pulse = {
+		effect = {
+			# Credit embargo by the investor's country: a refreshing two-month modifier, so it lapses as soon as
+			# relations or compensation settle it.
+			if = {
+				limit = {
+					has_variable = cwp_latam_expropriated
+					exists = scope:target
+					scope:target = { relations:root < relations_threshold:cordial }
+				}
+				remove_modifier = cwp_latam_credit_embargo
+				add_modifier = { name = cwp_latam_credit_embargo months = 2 }
+			}
+		}
+	}
+
+	current_value = {
+		value = cwp_latam_nat_progress
+	}
+
+	goal_add_value = {
+		add = 75
+	}
+
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_latam_nationalization_status_embargo
+				trigger = { has_modifier = cwp_latam_credit_embargo }
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_nationalization_status_dispute
+				trigger = { has_variable = cwp_latam_expropriated }
+			}
+			desc = je_cwp_latam_nationalization_status_settled
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_latam_nationalization_done_desc
+		color = "gold_positive"
+		trigger = {
+			scope:journal_entry = { is_goal_complete = yes }
+		}
+		effect = {
+			add_modifier = { name = cwp_latam_economic_sovereignty months = 120 }
+			if = {
+				limit = {
+					has_variable = cwp_latam_expropriated
+					exists = scope:target
+				}
+				change_relations = { country = scope:target value = -20 }
+			}
+			hidden_effect = { cwp_latam_nat_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_latam_nationalization_reversed_header
+		effect_header = je_cwp_latam_nationalization_reversed_effect_header
+		conclusion_desc = je_cwp_latam_nationalization_reversed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_nat_couped_tt
+				has_variable = cwp_latam_couped_recently
+				NOT = { has_variable = cwp_latam_nat_prior_coup }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_latam_nat_reversed_tt
+			hidden_effect = { cwp_latam_nat_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		flags = { timeout }
+		effect = {
+			custom_tooltip = cwp_latam_nat_timeout_result_tt
+			hidden_effect = { cwp_latam_nat_cleanup = yes }
+		}
+	}
+
+	# The investor state no longer exists.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			NOT = { exists = scope:target }
+		}
+		effect = {
+			cwp_latam_nat_cleanup = yes
+		}
+	}
+
+	timeout = 3650
+	weight = 300
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
