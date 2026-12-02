@@ -1,0 +1,1241 @@
+﻿namespace = cwp_ebloc
+
+# Cold War Project: the Soviet Union and the Eastern Bloc (design: docs/agents/areas/ebloc.md).
+# Fired by the je_cwp_ebloc_* journal entries (common/journal_entries/cwp_ebloc.txt), their buttons and decisions.
+# Nothing fires by date.
+
+########## Succession (RUS) ##########
+
+# The leader is gone: who rules now?
+cwp_ebloc.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.1.t
+	desc = cwp_ebloc.1.d
+	flavor = cwp_ebloc.1.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_succession
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_ebloc_leader }
+	}
+
+	option = { # Collective leadership
+		name = cwp_ebloc.1.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_collective_leadership years = 2 }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The marshals
+		name = cwp_ebloc.1.b
+		add_modifier = { name = cwp_ebloc_backed_the_marshals years = 3 }
+		set_variable = { name = cwp_ebloc_hard_line_var years = 15 }
+		ai_chance = { base = 3 }
+	}
+
+	option = { # The party apparatus and its First Secretary
+		name = cwp_ebloc.1.c
+		add_modifier = { name = cwp_ebloc_backed_the_apparatus years = 3 }
+		set_variable = { name = cwp_ebloc_reform_line_var years = 15 }
+		ai_chance = { base = 10 }
+	}
+}
+
+# The Thaw: writers test the limits.
+cwp_ebloc.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.2.t
+	desc = cwp_ebloc.2.d
+	flavor = cwp_ebloc.2.f
+
+	event_image = { video = "ep2_intellectual_writer" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_succession
+		has_variable = cwp_ebloc_secret_speech_var
+		NOT = { has_modifier = cwp_ebloc_thaw }
+		NOT = { has_modifier = cwp_ebloc_cultural_freeze }
+	}
+
+	option = {
+		name = cwp_ebloc.2.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_thaw years = 3 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.2.b
+		add_modifier = { name = cwp_ebloc_cultural_freeze years = 3 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# The Secret Speech reaches the satellites.
+cwp_ebloc.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.3.t
+	desc = cwp_ebloc.3.d
+	flavor = cwp_ebloc.3.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ebloc_is_satellite = yes
+	}
+
+	immediate = {
+		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+	}
+
+	option = {
+		name = cwp_ebloc.3.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_speech_published years = 3 }
+		add_liberty_desire = 5
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = cwp_ebloc.3.b
+		add_modifier = { name = cwp_ebloc_speech_suppressed years = 2 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# The old guard moves against the First Secretary.
+cwp_ebloc.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.4.t
+	desc = cwp_ebloc.4.d
+	flavor = cwp_ebloc.4.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_succession
+		has_variable = cwp_ebloc_secret_speech_var
+		NOT = { has_variable = cwp_ebloc_anti_party_var }
+	}
+
+	immediate = {
+		set_variable = cwp_ebloc_anti_party_var
+	}
+
+	option = {
+		name = cwp_ebloc.4.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_anti_party_purge years = 3 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.4.b
+		add_modifier = { name = cwp_ebloc_anti_party_compromise years = 3 }
+		ai_chance = { base = 5 }
+	}
+}
+
+########## Crises in the satellites ##########
+
+# Unrest becomes a political crisis. Hungary and Czechoslovakia have their own text.
+cwp_ebloc.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ebloc.10.d_hun
+				trigger = { c:HUN ?= this }
+			}
+			triggered_desc = {
+				desc = cwp_ebloc.10.d_czh
+				trigger = {
+					c:CZH ?= this
+					game_date >= 1965.1.1
+				}
+			}
+			desc = cwp_ebloc.10.d
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ebloc.10.f_czh
+				trigger = {
+					c:CZH ?= this
+					game_date >= 1965.1.1
+				}
+			}
+			desc = cwp_ebloc.10.f
+		}
+	}
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_bloc_crisis
+	}
+
+	immediate = {
+		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+	}
+
+	option = { # Reform course
+		name = cwp_ebloc.10.a
+		default_option = yes
+		set_variable = cwp_ebloc_reform_course_var
+		add_modifier = { name = cwp_ebloc_reform_course years = 3 }
+		add_liberty_desire = 10
+		custom_tooltip = cwp_ebloc_moscow_will_answer_tt
+		hidden_effect = {
+			c:RUS ?= {
+				add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
+				trigger_event = { id = cwp_ebloc.11 days = 30 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 15
+			}
+		}
+	}
+
+	option = { # Hold the line
+		name = cwp_ebloc.10.b
+		set_variable = cwp_ebloc_hold_line_var
+		add_modifier = { name = cwp_ebloc_hold_the_line years = 2 }
+		add_radicals = { value = 0.05 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# Moscow decides what to do about a satellite.
+cwp_ebloc.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.11.t
+	desc = cwp_ebloc.11.d
+	flavor = cwp_ebloc.11.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable_list = cwp_ebloc_crisis_targets
+		any_in_list = { variable = cwp_ebloc_crisis_targets always = yes }
+	}
+
+	immediate = {
+		ordered_in_list = {
+			variable = cwp_ebloc_crisis_targets
+			order_by = total_population
+			max = 1
+			save_scope_as = cwp_ebloc_satellite
+		}
+		remove_list_variable = { name = cwp_ebloc_crisis_targets target = scope:cwp_ebloc_satellite }
+	}
+
+	option = { # Intervene
+		name = cwp_ebloc.11.a
+		trigger = {
+			NOT = { has_global_variable = cwp_ebloc_sinatra_doctrine }
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_intervention_cost months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		add_modifier = { name = cwp_ebloc_intervention_prestige years = 2 }
+		if = {
+			limit = { cwp_ebloc_intervention_prevails = yes }
+			custom_tooltip = cwp_ebloc_intervention_prevails_tt
+			hidden_effect = {
+				scope:cwp_ebloc_satellite = {
+					set_variable = cwp_ebloc_crushed_var
+					remove_variable = cwp_ebloc_neutrality_var
+				}
+				if = {
+					limit = { NOT = { has_global_variable = cwp_ebloc_brezhnev_doctrine } }
+					trigger_event = { id = cwp_ebloc.13 days = 30 popup = yes }
+				}
+			}
+		}
+		else = {
+			custom_tooltip = cwp_ebloc_intervention_fails_tt
+			scope:cwp_ebloc_satellite = { make_independent = yes }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { has_global_variable = cwp_ebloc_hardline }
+				add = 10
+			}
+			modifier = {
+				trigger = { has_global_variable = cwp_ebloc_brezhnev_doctrine }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_ebloc_satellite ?= { has_variable = cwp_ebloc_neutrality_var } }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = -8
+			}
+		}
+	}
+
+	option = { # Negotiate
+		name = cwp_ebloc.11.b
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_negotiated_settlement years = 1 }
+		scope:cwp_ebloc_satellite = {
+			set_variable = cwp_ebloc_negotiated_var
+			add_liberty_desire = 10
+		}
+		ai_chance = { base = 5 }
+	}
+
+	option = { # Tolerate
+		name = cwp_ebloc.11.c
+		add_modifier = { name = cwp_ebloc_tolerated_reform years = 2 }
+		scope:cwp_ebloc_satellite = {
+			set_variable = cwp_ebloc_tolerated_var
+			if = {
+				limit = { has_variable = cwp_ebloc_neutrality_var }
+				make_independent = yes
+			}
+			else = {
+				add_liberty_desire = 20
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { has_global_variable = cwp_ebloc_sinatra_doctrine }
+				add = 50
+			}
+		}
+	}
+}
+
+# After the tanks: the satellite's new leadership.
+cwp_ebloc.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.12.t
+	desc = cwp_ebloc.12.d
+	flavor = cwp_ebloc.12.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_ebloc_crushed_var
+	}
+
+	option = { # Purge
+		name = cwp_ebloc.12.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_purge_reformers years = 3 }
+		ai_chance = { base = 5 }
+	}
+
+	option = { # Consumer goods
+		name = cwp_ebloc.12.b
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_consumer_goods_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = { name = cwp_ebloc_consolidation years = 2 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# The doctrine of limited sovereignty, after the first intervention.
+cwp_ebloc.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.13.t
+	desc = cwp_ebloc.13.d
+	flavor = cwp_ebloc.13.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_global_variable = cwp_ebloc_brezhnev_doctrine }
+		NOT = { has_variable = cwp_ebloc_doctrine_declined_var }
+	}
+
+	option = {
+		name = cwp_ebloc.13.a
+		default_option = yes
+		set_global_variable = cwp_ebloc_brezhnev_doctrine
+		custom_tooltip = cwp_ebloc_brezhnev_doctrine_tt
+		every_subject_or_below = {
+			limit = { cwp_ebloc_is_satellite = yes }
+			add_liberty_desire = -10
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.13.b
+		set_variable = { name = cwp_ebloc_doctrine_declined_var years = 10 }
+		c:USA ?= { change_relations = { country = root value = 10 } }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+########## Poland ##########
+
+# The Polish October.
+cwp_ebloc.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.20.t
+	desc = cwp_ebloc.20.d
+	flavor = cwp_ebloc.20.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_poland
+		has_global_variable = cwp_ebloc_thaw
+		NOT = { has_variable = cwp_ebloc_october_var }
+	}
+
+	immediate = {
+		set_variable = cwp_ebloc_october_var
+		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+	}
+
+	option = {
+		name = cwp_ebloc.20.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_national_communism years = 5 }
+		add_liberty_desire = 10
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.20.b
+		add_modifier = { name = cwp_ebloc_called_moscow years = 3 }
+		add_liberty_desire = -10
+		ai_chance = { base = 3 }
+	}
+}
+
+# Food prices go up before a holiday.
+cwp_ebloc.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.21.t
+	desc = cwp_ebloc.21.d
+	flavor = cwp_ebloc.21.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_poland
+		NOT = { has_modifier = cwp_ebloc_price_rises }
+		NOT = { has_modifier = cwp_ebloc_prices_rolled_back }
+	}
+
+	option = {
+		name = cwp_ebloc.21.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_price_freeze_cost months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		add_modifier = { name = cwp_ebloc_prices_rolled_back years = 1 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.21.b
+		add_modifier = { name = cwp_ebloc_price_rises years = 2 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { scaled_debt >= 0.25 }
+				add = 10
+			}
+		}
+	}
+}
+
+# Strikers demand a trade union independent of the party.
+cwp_ebloc.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.22.t
+	desc = cwp_ebloc.22.d
+	flavor = cwp_ebloc.22.f
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_poland
+		NOT = { has_variable = cwp_ebloc_union_registered_var }
+		NOT = { has_variable = cwp_ebloc_martial_law_var }
+		cwp_ebloc_opposition_movement = { VALUE = 0.20 }
+	}
+
+	option = {
+		name = cwp_ebloc.22.a
+		default_option = yes
+		set_variable = cwp_ebloc_union_registered_var
+		add_modifier = { name = cwp_ebloc_union_registered years = 3 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.22.b
+		add_modifier = { name = cwp_ebloc_union_refused years = 3 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# The Round Table.
+cwp_ebloc.23 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.23.t
+	desc = cwp_ebloc.23.d
+	flavor = cwp_ebloc.23.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ebloc.23.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_round_table years = 5 }
+		add_liberty_desire = 20
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.23.b
+		add_modifier = { name = cwp_ebloc_power_sharing years = 5 }
+		ai_chance = { base = 5 }
+	}
+}
+
+########## Yugoslavia ##########
+
+# The Cominform's demands.
+cwp_ebloc.30 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.30.t
+	desc = cwp_ebloc.30.d
+	flavor = cwp_ebloc.30.f
+
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_yugoslavia
+	}
+
+	immediate = {
+		c:RUS ?= { save_scope_as = cwp_ebloc_moscow }
+	}
+
+	option = { # Reject
+		name = cwp_ebloc.30.a
+		default_option = yes
+		set_variable = cwp_ebloc_split_var
+		ruler ?= { root = { set_variable = { name = cwp_ebloc_split_ruler value = prev } } }
+		add_modifier = { name = cwp_ebloc_split_with_moscow years = 5 }
+		c:RUS ?= { change_relations = { country = root value = -50 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Submit
+		name = cwp_ebloc.30.b
+		set_variable = cwp_ebloc_cominform_var
+		add_modifier = { name = cwp_ebloc_submitted_to_moscow years = 3 }
+		c:RUS ?= { change_relations = { country = root value = 30 } }
+		ai_chance = { base = 3 }
+	}
+}
+
+# Workers' self-management.
+cwp_ebloc.31 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.31.t
+	desc = cwp_ebloc.31.d
+	flavor = cwp_ebloc.31.f
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_yugoslavia
+		has_variable = cwp_ebloc_split_var
+		NOT = { has_variable = cwp_ebloc_self_management_asked_var }
+	}
+
+	immediate = {
+		set_variable = cwp_ebloc_self_management_asked_var
+	}
+
+	option = {
+		name = cwp_ebloc.31.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_self_management_drive years = 5 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.31.b
+		add_modifier = { name = cwp_ebloc_central_planning_kept years = 3 }
+		ai_chance = { base = 3 }
+	}
+}
+
+# A new leader in Belgrade.
+cwp_ebloc.32 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.32.t
+	desc = cwp_ebloc.32.d
+	flavor = cwp_ebloc.32.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_yugoslavia
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_ebloc_leader }
+	}
+
+	option = {
+		name = cwp_ebloc.32.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_rotating_presidency years = 10 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.32.b
+		add_modifier = { name = cwp_ebloc_strong_successor years = 5 }
+		ai_chance = { base = 5 }
+	}
+}
+
+########## Stagnation ##########
+
+# An ageing leadership.
+cwp_ebloc.40 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.40.t
+	desc = cwp_ebloc.40.d
+	flavor = cwp_ebloc.40.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_stagnation
+		ruler ?= { age >= 70 }
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_ebloc_leader }
+	}
+
+	option = {
+		name = cwp_ebloc.40.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_younger_cadres years = 3 }
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = cwp_ebloc.40.b
+		add_modifier = { name = cwp_ebloc_stability_of_cadres years = 5 }
+		ai_chance = { base = 10 }
+	}
+}
+
+# Oil prices rise on the world market.
+cwp_ebloc.41 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.41.t
+	desc = cwp_ebloc.41.d
+	flavor = cwp_ebloc.41.f
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_stagnation
+		NOT = { has_variable = cwp_ebloc_oil_asked_var }
+	}
+
+	immediate = {
+		set_variable = cwp_ebloc_oil_asked_var
+	}
+
+	option = {
+		name = cwp_ebloc.41.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_western_imports years = 5 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.41.b
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_oil_investment_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = { name = cwp_ebloc_siberian_oil years = 5 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# A satellite in debt to Western banks.
+cwp_ebloc.42 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.42.t
+	desc = cwp_ebloc.42.d
+	flavor = cwp_ebloc.42.f
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_ebloc_is_satellite = yes
+	}
+
+	option = {
+		name = cwp_ebloc.42.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_western_credit years = 5 }
+		add_liberty_desire = 10
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.42.b
+		add_modifier = { name = cwp_ebloc_austerity years = 3 }
+		ai_chance = { base = 5 }
+	}
+}
+
+########## Afghanistan ##########
+
+# Kabul asks for Soviet troops.
+cwp_ebloc.50 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.50.t
+	desc = cwp_ebloc.50.d
+	flavor = cwp_ebloc.50.f
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_afghanistan
+		exists = c:AFH
+	}
+
+	immediate = {
+		c:AFH = { save_scope_as = cwp_ebloc_kabul }
+	}
+
+	option = { # The Limited Contingent
+		name = cwp_ebloc.50.a
+		default_option = yes
+		cwp_ebloc_send_contingent = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Advisers and arms only
+		name = cwp_ebloc.50.b
+		set_variable = cwp_ebloc_advisers_var
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_advisers_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		scope:cwp_ebloc_kabul = {
+			add_modifier = { name = cwp_ebloc_advisers_support months = 24 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Refuse
+		name = cwp_ebloc.50.c
+		scope:cwp_ebloc_kabul = {
+			change_relations = { country = root value = -20 }
+		}
+		ai_chance = { base = 3 }
+	}
+}
+
+# Years into the war: stay or go?
+cwp_ebloc.51 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.51.t
+	desc = cwp_ebloc.51.d
+	flavor = cwp_ebloc.51.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_afghanistan
+		has_variable = cwp_ebloc_contingent_var
+		var:cwp_ebloc_afghanistan_months >= 36
+	}
+
+	option = { # Withdraw
+		name = cwp_ebloc.51.a
+		default_option = yes
+		cwp_ebloc_withdraw_contingent = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Escalate
+		name = cwp_ebloc.51.b
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_escalation_cost months = 12 multiplier = cwp_cost_l }
+		}
+		custom_tooltip = cwp_cost_l_12m_tt
+		add_modifier = { name = cwp_ebloc_escalation years = 1 }
+		c:AFH ?= {
+			add_modifier = { name = cwp_ebloc_contingent_support months = 24 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+########## Perestroika ##########
+
+# A new General Secretary chooses where to begin.
+cwp_ebloc.60 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.60.t
+	desc = cwp_ebloc.60.d
+	flavor = cwp_ebloc.60.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+	}
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_ebloc_leader }
+	}
+
+	option = {
+		name = cwp_ebloc.60.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_acceleration_first years = 3 }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = cwp_ebloc.60.b
+		add_modifier = { name = cwp_ebloc_glasnost_first years = 3 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# A reactor accident.
+cwp_ebloc.61 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.61.t
+	desc = cwp_ebloc.61.d
+	flavor = cwp_ebloc.61.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+		NOT = { has_variable = cwp_ebloc_reactor_var }
+		any_scope_building = { is_building_type = building_nuclear_power_plant }
+	}
+
+	immediate = {
+		set_variable = cwp_ebloc_reactor_var
+	}
+
+	option = {
+		name = cwp_ebloc.61.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_disaster_admitted years = 2 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_ebloc.61.b
+		add_modifier = { name = cwp_ebloc_disaster_concealed years = 3 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# Hardliners declare a state of emergency.
+cwp_ebloc.62 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.62.t
+	desc = cwp_ebloc.62.d
+	flavor = cwp_ebloc.62.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+	}
+
+	option = { # Stand with the reformers
+		name = cwp_ebloc.62.a
+		default_option = yes
+		set_variable = cwp_ebloc_putsch_failed_var
+		add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_reformer_ruler = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Back the Emergency Committee
+		name = cwp_ebloc.62.b
+		set_variable = cwp_ebloc_putsch_won_var
+		add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Wait: the army's weight decides
+		name = cwp_ebloc.62.c
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_clout >= 0.20 } }
+			custom_tooltip = cwp_ebloc_putsch_army_strong_tt
+			set_variable = cwp_ebloc_putsch_won_var
+			add_modifier = { name = cwp_ebloc_state_of_emergency years = 5 }
+		}
+		else = {
+			custom_tooltip = cwp_ebloc_putsch_army_weak_tt
+			set_variable = cwp_ebloc_putsch_failed_var
+			add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
+		}
+		ai_chance = { base = 5 }
+	}
+}
+
+########## The union ##########
+
+# The republics declare sovereignty.
+cwp_ebloc.70 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.70.t
+	desc = cwp_ebloc.70.d
+	flavor = cwp_ebloc.70.f
+
+	event_image = { video = "europenorthamerica_springtime_of_nations" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_union_crisis
+	}
+
+	option = { # A new union treaty
+		name = cwp_ebloc.70.a
+		default_option = yes
+		set_variable = cwp_ebloc_union_treaty_var
+		add_modifier = { name = cwp_ebloc_union_treaty years = 3 }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Force
+		name = cwp_ebloc.70.b
+		set_variable = cwp_ebloc_union_force_var
+		add_modifier = { name = cwp_ebloc_force_in_the_republics years = 3 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_ebloc_hardline_ruler = yes }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Dissolve the union
+		name = cwp_ebloc.70.c
+		trigger = {
+			OR = {
+				government_legitimacy < 30
+				has_variable = cwp_ebloc_putsch_failed_var
+			}
+		}
+		set_variable = cwp_ebloc_union_dissolved_var
+		custom_tooltip = cwp_ebloc_dissolve_union_tt
+		hidden_effect = { cwp_ebloc_dissolve_union = yes }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { has_variable = cwp_ebloc_putsch_failed_var }
+				add = 20
+			}
+		}
+	}
+}
+
+# A satellite charts its own foreign policy (cwp_ebloc_independent_course_decision).
+cwp_ebloc.71 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ebloc.71.t
+	desc = cwp_ebloc.71.d
+	flavor = cwp_ebloc.71.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable_list = cwp_ebloc_independent_targets
+		any_in_list = { variable = cwp_ebloc_independent_targets always = yes }
+	}
+
+	immediate = {
+		ordered_in_list = {
+			variable = cwp_ebloc_independent_targets
+			order_by = total_population
+			max = 1
+			save_scope_as = cwp_ebloc_satellite
+		}
+		remove_list_variable = { name = cwp_ebloc_independent_targets target = scope:cwp_ebloc_satellite }
+	}
+
+	option = { # Accept
+		name = cwp_ebloc.71.a
+		default_option = yes
+		add_modifier = { name = cwp_ebloc_tolerated_reform years = 2 }
+		scope:cwp_ebloc_satellite = { change_relations = { country = root value = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Isolate
+		name = cwp_ebloc.71.b
+		add_modifier = { name = cwp_ebloc_independent_course_isolation years = 2 }
+		scope:cwp_ebloc_satellite = { change_relations = { country = root value = -40 } }
+		ai_chance = { base = 5 }
+	}
+}

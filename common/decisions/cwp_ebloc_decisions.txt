@@ -1,0 +1,139 @@
+﻿# Cold War Project: the Soviet Union and the Eastern Bloc (design: docs/agents/areas/ebloc.md).
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+# Plough the steppe of Kazakhstan and Siberia for grain.
+cwp_ebloc_virgin_lands_decision = {
+	is_shown = {
+		c:RUS ?= this
+		cwp_cw_is_communist_state = yes
+		NOT = { has_variable = cwp_ebloc_virgin_lands_var }
+	}
+
+	possible = {
+		has_law = law_type:law_collectivized_agriculture
+		custom_tooltip = {
+			text = cwp_ebloc_owns_steppe_tt
+			any_scope_state = { state_region = { is_homeland = cu:kazak } }
+		}
+	}
+
+	when_taken = {
+		set_variable = cwp_ebloc_virgin_lands_var
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_virgin_lands_cost months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		add_modifier = { name = cwp_ebloc_virgin_lands years = 10 }
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# A satellite whose uprising was crushed restores party rule on its own terms.
+cwp_ebloc_normalization_decision = {
+	is_shown = {
+		has_variable = cwp_ebloc_crushed_var
+		has_modifier = cwp_ebloc_soviet_occupation
+	}
+
+	possible = {
+		OR = {
+			has_law = law_type:law_censorship
+			has_law = law_type:law_outlawed_dissent
+		}
+		OR = {
+			has_law = law_type:law_single_party_state
+			has_law = law_type:law_council_republic
+		}
+	}
+
+	when_taken = {
+		remove_modifier = cwp_ebloc_soviet_occupation
+		add_modifier = { name = cwp_ebloc_normalization years = 2 }
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# Bind the satellites' economies to the Soviet plan through the Council for Mutual Economic Assistance.
+cwp_ebloc_comecon_decision = {
+	is_shown = {
+		c:RUS ?= this
+		cwp_cw_is_communist_state = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_two_satellites_tt
+			any_subject_or_below = {
+				count >= 2
+				cwp_ebloc_is_satellite = yes
+			}
+		}
+		NOT = { has_modifier = cwp_ebloc_comecon }
+	}
+
+	when_taken = {
+		add_modifier = { name = cwp_ebloc_comecon years = 5 }
+		every_subject_or_below = {
+			limit = { cwp_ebloc_is_satellite = yes }
+			add_liberty_desire = -10
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# Romania or Albania: an independent line in foreign policy, still communist at home.
+cwp_ebloc_independent_course_decision = {
+	is_shown = {
+		OR = {
+			c:ROM ?= this
+			c:ALB ?= this
+		}
+		cwp_ebloc_is_satellite = yes
+		NOT = { has_variable = cwp_ebloc_independent_course_var }
+	}
+
+	possible = {
+		liberty_desire >= 40
+		NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis }
+		custom_tooltip = {
+			text = cwp_ebloc_not_reformer_tt
+			cwp_ebloc_reformer_ruler = no
+		}
+	}
+
+	when_taken = {
+		set_variable = cwp_ebloc_independent_course_var
+		add_modifier = { name = cwp_ebloc_independent_course years = 2 }
+		# Romania stays in the Pact and pursues its own line inside it; Albania leaves.
+		if = {
+			limit = {
+				c:ROM ?= this
+				is_subject = yes
+			}
+			add_liberty_desire = 25
+		}
+		else = {
+			cwp_ebloc_leave_warsaw_pact = yes
+			make_independent = yes
+		}
+		hidden_effect = {
+			c:RUS ?= {
+				add_to_variable_list = { name = cwp_ebloc_independent_targets target = root }
+				trigger_event = { id = cwp_ebloc.71 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
