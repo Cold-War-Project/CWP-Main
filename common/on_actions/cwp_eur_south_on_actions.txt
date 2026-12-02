@@ -5,9 +5,10 @@ on_game_started = {
 	on_actions = { cwp_eur_south_game_start }
 }
 
-# Mark the founders of each Western European dictatorship of 1946: the ruler and the leader of the strongest ruling
-# group (Franco; President Carmona and Salazar, the head of government). A flag on each character and one on the
-# country. je_cwp_eur_transition opens once every marked founder is dead or gone from the country. A flag on the
+# Mark the founders of each Western European dictatorship of 1946. If the ruler holds the regime's ideology (fascist or
+# integralist: Franco) the ruler alone is the founder. Otherwise (a figurehead president such as Carmona) the founders
+# are the leaders of governing groups who hold it (Salazar, Devout, integralist). A flag on each character and one on
+# the country. je_cwp_eur_transition opens once every marked founder is dead or gone from the country. A flag on the
 # character avoids storing a character in a country variable.
 cwp_eur_south_game_start = {
 	effect = {
@@ -17,12 +18,33 @@ cwp_eur_south_game_start = {
 				cwp_eur_tr_regime_law = yes
 				exists = ruler
 			}
-			ruler = { set_variable = cwp_eur_regime_founder }
-			random_interest_group = {
-				limit = { is_strongest_ig_in_government = yes }
-				leader ?= { set_variable = cwp_eur_regime_founder }
+			if = {
+				limit = {
+					ruler = {
+						OR = {
+							has_ideology = ideology:ideology_fascist
+							has_ideology = ideology:ideology_integralist
+						}
+					}
+				}
+				ruler = { set_variable = cwp_eur_regime_founder }
+				set_variable = cwp_eur_has_founder
 			}
-			set_variable = cwp_eur_has_founder
+			else = {
+				every_interest_group = {
+					limit = {
+						is_in_government = yes
+						leader ?= {
+							OR = {
+								has_ideology = ideology:ideology_fascist
+								has_ideology = ideology:ideology_integralist
+							}
+						}
+					}
+					leader = { set_variable = cwp_eur_regime_founder }
+					owner = { set_variable = cwp_eur_has_founder }
+				}
+			}
 		}
 	}
 }

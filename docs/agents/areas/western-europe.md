@@ -30,7 +30,7 @@ No scripted progress bars. Native bars: ERP months, CSCE months.
 - `has_amendment` is a law-scope trigger: `active_law:lawgroup_x ?= { has_amendment = amendment_type:y }`.
 - `remove_ruling_interest_group = yes` works in IG scope.
 - A failed contextless conference deactivates (`can_deactivate`) rather than concluding, so it can reopen after a cooldown (NATO conference pattern). Not verified in game.
-- Founders are tracked as a character flag set at `on_game_started`, not a character variable on the country.
+- Founders are tracked as a character flag set at `on_game_started`, not a character variable on the country: a ruler of fascist or integralist ideology, or else the governing IG leaders who hold it (Portugal: Salazar, not the figurehead President Carmona).
 
 ## Status
 
