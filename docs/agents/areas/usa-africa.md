@@ -27,11 +27,65 @@ Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from
 | JE | Opens when | Ends when |
 |---|---|---|
 | `je_cwp_afr_minority_rule` "Minority Rule" | exclusionary citizenship law (segregation, national supremacy, ethnostate), no universal suffrage, civil-rights movement >= 25% (proxy for "the excluded are the majority") | majority rule by law, or the law falls without elections. Native bar: countries embargoing us. Bush-war modifier scales with free majority-rule neighbors |
-| `je_cwp_afr_proxy_war` "A Proxy War" | a revolution or secession civil war while a camp aids the government (`cwp_cw_aid_recipient` / `cwp_cw_fraternal_target`) | the civil war is over; the government's camp at that moment picks the ending. Decisions let any East-camp or West-camp country aid or arm the sides |
+| `je_cwp_afr_proxy_war` "A Proxy War" (shared, see below) | a civil war being fought against the country while a camp intervenes | the civil war is over; the government's camp at that moment picks the ending. Four decisions let either camp support a government or arm insurgents |
 
 ### Template flavor hooks
 
 `common/on_actions/cwp_afr_tmpl_flavor_on_actions.txt` sets `cwp_tmpl_<code>_flavor_afr` for er, dp, ac, na, dt and sr on every former colony (`cwp_former_colony`) whose capital is in `geographic_region_subsaharan_africa` (removed when either stops holding). Text in `localization/english/cwp/africa/cwp_afr_tmpl_l_english.yml`. Variables and loc only, no `cwp_tmpl_` trigger or effect is referenced. Land **after `feat/asia-generalize`**, which reads the switches (without it the variables are set but never read). The `dt`/`sr`/`na` texts use the scopes the contract names (`JournalEntry.GetTarget`, `scope:cwp_tmpl_target`); confirm once the template script exists. No `usa` flavor yet.
+
+## Proxy war: shared entry and flavor contract
+
+`je_cwp_afr_proxy_war` is camp-generic and region-generic: any country can get it, and other threads (Asia, Latin America, the Middle East, the Soviet bloc) use it for their own civil wars by adding flavor text only. It hands off with the Asia thread's `je_cwp_tmpl_army_vs_communists`: that template tracks the struggle before the shooting; this entry opens only once a civil war is actually being fought.
+
+**Opening** (`is_shown_when_inactive` and `possible`, `common/journal_entries/cwp_afr_journal_entries.txt`): `NOT = { has_variable = cwp_afr_proxy_war_done }` (a 5-year flag set by every ending, so a later civil war can reopen it), `cwp_proxy_in_civil_war = yes` and `cwp_proxy_camp_intervenes = yes` (`common/scripted_triggers/cwp_afr_triggers.txt`):
+
+```
+cwp_proxy_in_civil_war = {
+	is_at_war = yes
+	any_country = {
+		OR = {
+			is_revolutionary = yes
+			is_secessionist = yes
+		}
+		civil_war_origin_country ?= prev
+		has_war_with = prev
+	}
+}
+cwp_proxy_camp_intervenes = {
+	OR = {
+		has_variable = cwp_cw_aid_recipient       # Western economic aid (cwp_cold_war_actions.txt)
+		has_variable = cwp_cw_fraternal_target    # Eastern fraternal support
+		has_variable = cwp_proxy_gov_aid_east     # the four proxy-war decisions
+		has_variable = cwp_proxy_gov_aid_west
+		has_variable = cwp_proxy_rebel_aid_east
+		has_variable = cwp_proxy_rebel_aid_west
+	}
+}
+```
+
+Only the government (the civil war's origin country) qualifies; the rebel country does not. `can_revolution_inherit = yes`.
+
+**Endings** (all read game state): the civil war is over (`NOT = { cwp_proxy_in_civil_war = yes }`) and the government is in the Eastern camp (`cwp_cw_in_east`), the Western camp (`cwp_cw_in_west`) or neither. Hidden invalid: the country becomes a subject.
+
+**Decisions** (`common/decisions/cwp_afr_decisions.txt`; targets: `cwp_proxy_is_target` = a government fighting a civil war, not the deciding country; one picked at random; the support itself can open the entry):
+
+| Decision | Who | Target | Effect on target | Cost |
+|---|---|---|---|---|
+| `cwp_proxy_east_support_government_decision` | East camp | not in the West camp | `cwp_proxy_gov_aid_east` 48 months, unit offense +10%, +20 relations | 5% weekly revenue 48 months, military goods +10%, prestige +10% |
+| `cwp_proxy_east_arm_insurgents_decision` | East camp | in the West camp | `cwp_proxy_rebel_aid_east` 24 months, legitimacy -5, radicals +10%, -20 relations | 2% weekly revenue 24 months, military goods +10%, Defense Establishment +1 |
+| `cwp_proxy_west_support_government_decision` | West camp | not in the East camp | `cwp_proxy_gov_aid_west`, as above | as above |
+| `cwp_proxy_west_arm_insurgents_decision` | West camp | in the East camp | `cwp_proxy_rebel_aid_west`, as above | as above |
+
+AI weights: camp leaders only.
+
+**Flavor contract.** No tag may gate the entry; regions only set a variable and write loc, as in `cold-war-templates.md`.
+
+1. Set the country variable `cwp_proxy_war_flavor_<region>` (regions: `asia`, `eur`, `ebloc`, `mena`, `latam`, `usa`, `afr`) on your countries, by a condition-based rule, and remove it when the rule stops holding. Set it only if your loc exists.
+2. Write `cwp_<region>_proxy_war_title` and `cwp_<region>_proxy_war_reason` (required). `cwp_<region>_proxy_war_open_t` and `_open_d` (the opening event, `cwp_afr.40`) are optional: the selectors list them only for regions that provide them (currently `afr`); ask to be added.
+3. The selectors are `cwp_proxy_war_title`, `cwp_proxy_war_reason`, `cwp_proxy_war_open_t`, `cwp_proxy_war_open_d` (`common/customizable_localization/cwp_proxy_flavor.txt`, type country). The title and reason selectors list only regions that set their variable: currently `ebloc` (Soviet bloc thread, whose existing `cwp_ebloc_proxy_war_title`/`_reason` keys fit unchanged) and `afr`, then the fallback. A selector that reads a variable nobody sets logs "read but never set", so another region asks the owner of this file to add its entries when it hooks in. Fallback keys: `cwp_proxy_war_generic_title`, `_reason`, `_open_t`, `_open_d` (`localization/english/cwp/cold_war/cwp_proxy_war_l_english.yml`). The JE title and reason keys are `[ROOT.GetCountry.GetCustom('cwp_proxy_war_title')]` and `..._reason`; the event's title and description use `_open_t`/`_open_d`.
+4. Text rules: fit every moment the entry can open (no dates, no later facts), title 39 characters or fewer, reason 100 words or fewer in the first person plural, open_d 80 words or fewer, dynamic names.
+
+Africa's switch: `common/on_actions/cwp_afr_tmpl_flavor_on_actions.txt` sets `cwp_proxy_war_flavor_afr` on a country with `cwp_former_colony` and a capital in `geographic_region_subsaharan_africa`, and removes it when either fails.
 
 ## Cut and why (2 Dec 2026)
 

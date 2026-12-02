@@ -46,20 +46,37 @@ cwp_afr_is_free_former_colony = {
 	NOT = { cwp_afr_has_minority_citizenship = yes }
 }
 
-# A revolution or secession civil war is being fought in this country.
-cwp_afr_in_civil_war = {
-	any_civil_war = {
+# Proxy war (je_cwp_afr_proxy_war, shared, camp-generic): a civil war is being FOUGHT against this country, not merely
+# brewing. A revolutionary or secessionist country that broke away from us (civil_war_origin_country, as vanilla
+# 08_russia_provisional_government.txt) is at war with us. Only the origin government qualifies, not the rebels.
+cwp_proxy_in_civil_war = {
+	is_at_war = yes
+	any_country = {
 		OR = {
-			is_civil_war_type = revolution
-			is_civil_war_type = secession
+			is_revolutionary = yes
+			is_secessionist = yes
 		}
+		# prev is the country being tested (not root), so the trigger also works inside iterators.
+		civil_war_origin_country ?= prev
+		has_war_with = prev
 	}
 }
 
-# Outside camps are involved: Western economic aid or Eastern fraternal support (cwp_cold_war_actions.txt).
-cwp_afr_camp_intervenes = {
+# A Cold War camp is involved: Western economic aid or Eastern fraternal support (cwp_cold_war_actions.txt), or
+# support for the government or the insurgents from one of the proxy-war decisions.
+cwp_proxy_camp_intervenes = {
 	OR = {
 		has_variable = cwp_cw_aid_recipient
 		has_variable = cwp_cw_fraternal_target
+		has_variable = cwp_proxy_gov_aid_east
+		has_variable = cwp_proxy_gov_aid_west
+		has_variable = cwp_proxy_rebel_aid_east
+		has_variable = cwp_proxy_rebel_aid_west
 	}
+}
+
+# A government the proxy-war decisions may target: in a fought civil war, not the deciding country.
+cwp_proxy_is_target = {
+	NOT = { this = root }
+	cwp_proxy_in_civil_war = yes
 }

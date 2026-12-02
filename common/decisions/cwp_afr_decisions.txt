@@ -1,24 +1,20 @@
-﻿# Cold War Project: Africa thread (cwp_afr_), decisions. Country scope. Outside powers in a proxy civil war
-# (je_cwp_afr_proxy_war): a member of the Eastern camp sends an internationalist mission to a government that
-# is not in the Western camp; a member of the Western camp arms the insurgents against a government that is not
-# in its camp. The target is any country with the JE; the decision picks one at random among those eligible.
+﻿# Cold War Project: the shared proxy war (je_cwp_afr_proxy_war), decisions. Country scope. Either camp can support a
+# government in a civil war that is not in the other camp, or arm the insurgents against a government in the other
+# camp. Targets are any government fighting a civil war (cwp_proxy_is_target), whether or not it has the JE yet: the
+# support itself counts as a camp's intervention and can open the JE. One target is picked at random.
 
-cwp_afr_internationalist_mission_decision = {
+# The Eastern camp sends an internationalist mission to a government outside the Western camp.
+cwp_proxy_east_support_government_decision = {
 	is_shown = {
 		cwp_cw_in_east = yes
 		any_country = {
-			has_journal_entry = je_cwp_afr_proxy_war
-			NOT = { this = root }
+			cwp_proxy_is_target = yes
 			NOT = { cwp_cw_in_west = yes }
-			NOT = { has_variable = cwp_afr_east_mission }
+			NOT = { has_variable = cwp_proxy_gov_aid_east }
 		}
 	}
 
 	possible = {
-		custom_tooltip = {
-			text = cwp_afr_communist_state_tt
-			cwp_cw_is_communist_state = yes
-		}
 		is_at_war = no
 	}
 
@@ -40,16 +36,15 @@ cwp_afr_internationalist_mission_decision = {
 			months = 48
 		}
 		custom_tooltip = {
-			text = cwp_afr_internationalist_mission_decision_je_tt
+			text = cwp_proxy_east_support_government_decision_je_tt
 			random_country = {
 				limit = {
-					has_journal_entry = je_cwp_afr_proxy_war
-					NOT = { this = root }
+					cwp_proxy_is_target = yes
 					NOT = { cwp_cw_in_west = yes }
-					NOT = { has_variable = cwp_afr_east_mission }
+					NOT = { has_variable = cwp_proxy_gov_aid_east }
 				}
 				set_variable = {
-					name = cwp_afr_east_mission
+					name = cwp_proxy_gov_aid_east
 					months = 48
 				}
 				add_modifier = {
@@ -74,14 +69,14 @@ cwp_afr_internationalist_mission_decision = {
 	}
 }
 
-cwp_afr_covert_assistance_decision = {
+# The Eastern camp arms the insurgents against a Western-camp government.
+cwp_proxy_east_arm_insurgents_decision = {
 	is_shown = {
-		cwp_cw_in_west = yes
+		cwp_cw_in_east = yes
 		any_country = {
-			has_journal_entry = je_cwp_afr_proxy_war
-			NOT = { this = root }
-			NOT = { cwp_cw_in_west = yes }
-			NOT = { has_variable = cwp_afr_insurgent_aid }
+			cwp_proxy_is_target = yes
+			cwp_cw_in_west = yes
+			NOT = { has_variable = cwp_proxy_rebel_aid_east }
 		}
 	}
 
@@ -107,21 +102,156 @@ cwp_afr_covert_assistance_decision = {
 			months = 24
 		}
 		custom_tooltip = {
-			text = cwp_afr_covert_assistance_decision_je_tt
+			text = cwp_proxy_east_arm_insurgents_decision_je_tt
 			random_country = {
 				limit = {
-					has_journal_entry = je_cwp_afr_proxy_war
-					NOT = { this = root }
-					NOT = { cwp_cw_in_west = yes }
-					NOT = { has_variable = cwp_afr_insurgent_aid }
+					cwp_proxy_is_target = yes
+					cwp_cw_in_west = yes
+					NOT = { has_variable = cwp_proxy_rebel_aid_east }
 				}
 				set_variable = {
-					name = cwp_afr_insurgent_aid
+					name = cwp_proxy_rebel_aid_east
 					months = 24
 				}
 				add_modifier = {
 					name = cwp_afr_insurgents_armed
 					months = 24
+				}
+				change_relations = {
+					country = root
+					value = -20
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_cw_is_east_leader = yes }
+			add = 5
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# The Western camp sends military advisers and aid to a government outside the Eastern camp.
+cwp_proxy_west_support_government_decision = {
+	is_shown = {
+		cwp_cw_in_west = yes
+		any_country = {
+			cwp_proxy_is_target = yes
+			NOT = { cwp_cw_in_east = yes }
+			NOT = { has_variable = cwp_proxy_gov_aid_west }
+		}
+	}
+
+	possible = {
+		is_at_war = no
+	}
+
+	when_taken = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_mission_cost
+				months = 48
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_48m_tt
+		add_modifier = {
+			name = cwp_afr_mission_arms
+			months = 48
+		}
+		add_modifier = {
+			name = cwp_afr_mission_prestige
+			months = 48
+		}
+		custom_tooltip = {
+			text = cwp_proxy_west_support_government_decision_je_tt
+			random_country = {
+				limit = {
+					cwp_proxy_is_target = yes
+					NOT = { cwp_cw_in_east = yes }
+					NOT = { has_variable = cwp_proxy_gov_aid_west }
+				}
+				set_variable = {
+					name = cwp_proxy_gov_aid_west
+					months = 48
+				}
+				add_modifier = {
+					name = cwp_afr_mission_support
+					months = 48
+				}
+				change_relations = {
+					country = root
+					value = 20
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_cw_is_west_leader = yes }
+			add = 5
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# The Western camp arms the insurgents against an Eastern-camp government.
+cwp_proxy_west_arm_insurgents_decision = {
+	is_shown = {
+		cwp_cw_in_west = yes
+		any_country = {
+			cwp_proxy_is_target = yes
+			cwp_cw_in_east = yes
+			NOT = { has_variable = cwp_proxy_rebel_aid_west }
+		}
+	}
+
+	possible = {
+		is_at_war = no
+	}
+
+	when_taken = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_afr_covert_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = {
+			name = cwp_afr_covert_arms
+			months = 24
+		}
+		add_modifier = {
+			name = cwp_afr_covert_benefit
+			months = 24
+		}
+		custom_tooltip = {
+			text = cwp_proxy_west_arm_insurgents_decision_je_tt
+			random_country = {
+				limit = {
+					cwp_proxy_is_target = yes
+					cwp_cw_in_east = yes
+					NOT = { has_variable = cwp_proxy_rebel_aid_west }
+				}
+				set_variable = {
+					name = cwp_proxy_rebel_aid_west
+					months = 24
+				}
+				add_modifier = {
+					name = cwp_afr_insurgents_armed
+					months = 24
+				}
+				change_relations = {
+					country = root
+					value = -20
 				}
 			}
 		}
