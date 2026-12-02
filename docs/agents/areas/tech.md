@@ -39,7 +39,7 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 ### Merges and stacked modifiers
 
-36 keys merged into survivors (`removed.txt`). Where both had modifiers: `clean_air_measures` keeps -0.1 pollution health and takes the car-factory throughput -0.05 from `catalytic_convertors`; `immunosuppressants` takes +0.01 birth rate from IVF (not +0.05); `international_institutions` gets influence +0.2 (0.15 + 0.15 summed down) and authority +0.1 from `political_internationalism`; `modern_multinational_structure` gets 3 company slots and 1 free charter (with `horizontal_organization`); `universal_barcode_system` carries groceries output +0.25 and services output -0.25 from the two point-of-sale keys.
+36 keys merged into survivors (`removed.txt`). Where both had modifiers: `clean_air_measures` keeps -0.1 pollution health and takes the car-factory throughput -0.05 from `catalytic_convertors`; `immunosuppressants` takes +0.01 birth rate from IVF (not +0.05); `international_institutions` gets influence +0.2 (0.15 + 0.15 summed down) and authority +0.1 from `political_internationalism`; `modern_multinational_structure` gets 3 company slots and 1 free charter (with `horizontal_organization`); `universal_barcode_system` carries groceries output +0.25 from `universal_product_code`; the services output -0.25 of `digitized_point_of_sale` was dropped (a nationwide services cut in the 1980s had no basis).
 
 ### Techs whose PM family is still to be written
 
@@ -94,7 +94,6 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 
 - Tech balance beyond the cap and spread line is untested in observer runs (paused). Watch: whether leaders finish eras on their decade, laggard lag, the 866 start step-downs (trade capacity, mine output, plantation labor), and whether the military +0.05 stack (eras 6-12: +0.30 offense, +0.40 defense at most) is too strong.
 - The PM families in the table above, and late military unit types.
-- `universal_barcode_system` carries services output -25% from the old `digitized_point_of_sale`; review whether that penalty is intended.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
 - Icons: 80 techs have their own icon; the rest use the placeholder.
