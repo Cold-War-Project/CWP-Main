@@ -74,3 +74,212 @@ cwp_ideo_councils_revert = {
 		remove_variable = cwp_ideo_councils_var
 	}
 }
+
+#################################################################################################################
+# P1-0 Start baseline (design section 6, rules S1-S8 with S4b). Every IG starts with the same list in every
+# country; these rules leave one pole of each pair, keyed on the country's laws only. The intelligentsia
+# (Educated Professionals) is never changed here: regimes act on the Bureaucratic Apparatus instead.
+#
+# Run once for every country from common/history/global/cwp_ig_ideologies_1946.txt (global history runs after
+# all country laws are set), which then sets cwp_ideo_baseline_done_var. After that, each IG's on_enable runs
+# its own part for countries created during the game. Every rule is idempotent, so running twice is harmless.
+#################################################################################################################
+
+cwp_ideo_apply_baseline = {
+	cwp_ideo_baseline_trade_unions = yes
+	cwp_ideo_baseline_armed_forces = yes
+	cwp_ideo_baseline_bureaucrats = yes
+	cwp_ideo_baseline_devout = yes
+	cwp_ideo_baseline_industrialists = yes
+	cwp_ideo_baseline_landowners = yes
+}
+
+# Trade unions: S1 (party-state unions) and S2 (communist-led unions, CGT/CGIL 1946).
+cwp_ideo_baseline_trade_unions = {
+	ig:ig_trade_unions ?= {
+		if = {
+			# S1: council republic or command economy: -free unionism, +populist, +socialist (4)
+			limit = {
+				owner = {
+					OR = {
+						has_law_or_variant = law_type:law_council_republic
+						has_law_or_variant = law_type:law_command_economy
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_populist } }
+				add_ideology = ideology_populist
+			}
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_socialist } }
+				add_ideology = ideology_socialist
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_cwp_free_trade_unionism }
+				remove_ideology = ideology_cwp_free_trade_unionism
+			}
+		}
+		else_if = {
+			# S2: communists in government: +socialist (4)
+			limit = {
+				owner = { cwp_communists_in_government = yes }
+				NOT = { has_ideology = ideology:ideology_socialist }
+			}
+			add_ideology = ideology_socialist
+		}
+	}
+}
+
+# Armed forces: S3 (Soviet-model party army: RUS, MGL, YUG, ALB in 1946). The people's democracies get it at
+# runtime after sovietization. cwp_ideo_party_army_var marks the shift for its reversal at the end of the
+# party-state.
+cwp_ideo_baseline_armed_forces = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+			has_law_or_variant = law_type:law_command_economy
+			NOT = { has_variable = cwp_ideo_party_army_var }
+		}
+		ig:ig_armed_forces ?= {
+			if = {
+				limit = { has_ideology = ideology:ideology_jingoist }
+				remove_ideology = ideology_jingoist
+				add_ideology = ideology_socialist
+				owner = { set_variable = cwp_ideo_party_army_var }
+			}
+		}
+	}
+}
+
+# Bureaucratic Apparatus: S3 (nomenklatura in the Soviet-model states) and S4b (corporate states: the
+# Movimiento and the vertical syndicates). cwp_ideo_party_apparatus_var marks the S3 shift for its reversal.
+cwp_ideo_baseline_bureaucrats = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+			has_law_or_variant = law_type:law_command_economy
+			NOT = { has_variable = cwp_ideo_party_apparatus_var }
+		}
+		ig:ig_bureaucrats ?= {
+			if = {
+				limit = { has_ideology = ideology:ideology_managerial }
+				remove_ideology = ideology_managerial
+				add_ideology = ideology_cwp_party_apparatus
+				owner = { set_variable = cwp_ideo_party_apparatus_var }
+			}
+		}
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_corporate_state }
+		ig:ig_bureaucrats ?= {
+			if = {
+				limit = { has_ideology = ideology:ideology_managerial }
+				remove_ideology = ideology_managerial
+				add_ideology = ideology_corporatist
+			}
+		}
+	}
+}
+
+# Devout: S4 (National Catholicism under a corporate state with a state church) and S6 (Christian democracy
+# under universal suffrage; elsewhere vanilla's patriarchal church).
+cwp_ideo_baseline_devout = {
+	ig:ig_devout ?= {
+		if = {
+			# S4: -solidarity, +corporatist (3)
+			limit = {
+				owner = {
+					has_law_or_variant = law_type:law_corporate_state
+					has_law_or_variant = law_type:law_state_religion
+				}
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+				remove_ideology = ideology_cwp_religious_social_solidarity
+				add_ideology = ideology_corporatist
+			}
+		}
+		else_if = {
+			# S6, democracies: -moralist (2: pious and social teaching)
+			limit = { owner = { has_law_or_variant = law_type:law_universal_suffrage } }
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_moralist
+					has_ideology = ideology:ideology_pious
+					has_ideology = ideology:ideology_cwp_religious_social_solidarity
+				}
+				remove_ideology = ideology_moralist
+			}
+		}
+		else = {
+			# S6, others: -solidarity, +patriarchal (3)
+			if = {
+				limit = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+				remove_ideology = ideology_cwp_religious_social_solidarity
+				add_ideology = ideology_patriarchal
+			}
+		}
+	}
+}
+
+# Business: S7. Organized employers only where social partnership is the law (DEN, NOR, SWE, NET, SWI in
+# 1946); elsewhere vanilla's individualist employers (the Taft-Hartley stance). Partnership arrives later.
+cwp_ideo_baseline_industrialists = {
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:law_cwp_social_partnership } }
+		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_ideology = ideology:ideology_cwp_organized_employers }
+				remove_ideology = ideology_cwp_organized_employers
+				add_ideology = ideology_individualist
+			}
+		}
+	}
+}
+
+# Landowners: S5 (republican paternalism in non-communist republics) and S8 (commercial farming drops
+# paternalism; elsewhere vanilla's hierarchic estates replace the commercial pole).
+cwp_ideo_baseline_landowners = {
+	ig:ig_landowners ?= {
+		# S5
+		if = {
+			limit = {
+				owner = {
+					country_has_monarchy_law = no
+					cwp_cw_is_communist_state = no
+				}
+				has_ideology = ideology:ideology_paternalistic
+			}
+			remove_ideology = ideology_paternalistic
+			add_ideology = ideology_republican_paternalistic
+		}
+		# S8
+		if = {
+			limit = { owner = { has_law_or_variant = law_type:law_commercialized_agriculture } }
+			# 2: commercial and patriarchal
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_cwp_commercial_landowners
+					has_ideology = ideology:ideology_patriarchal
+				}
+				if = {
+					limit = { has_ideology = ideology:ideology_paternalistic }
+					remove_ideology = ideology_paternalistic
+				}
+				if = {
+					limit = { has_ideology = ideology:ideology_republican_paternalistic }
+					remove_ideology = ideology_republican_paternalistic
+				}
+			}
+		}
+		else = {
+			# 3: paternalistic, patriarchal, hierarchic
+			if = {
+				limit = { has_ideology = ideology:ideology_cwp_commercial_landowners }
+				remove_ideology = ideology_cwp_commercial_landowners
+				add_ideology = ideology_hierarchic
+			}
+		}
+	}
+}
