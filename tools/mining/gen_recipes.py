@@ -179,8 +179,8 @@ def rebalance_comment(lines, pm, costs):
                           tail)
         else:
             pts = re.search(r"(\d+) construction point", mid)
-            tail = re.sub(r"\d+ goods per point",
-                          lambda mm: "%d goods per point" % round(vin / float(pts.group(1))), tail)
+            mid = re.sub(r"\d+ goods per point",
+                         lambda mm: "%d goods per point" % round(vin / float(pts.group(1))), mid)
         lines[i] = "%s# balance: inputs %s (%s); %s%s%s" % (m.group(1), fnum(vin), terms(ins), mid, tail, eol_of(raw))
         return True
     return False
@@ -229,7 +229,7 @@ def main(argv=None):
             for key, old, new in done:
                 print("%s %s: %s %s -> %s" % (f, ch["pm"], key, fnum(old), fnum(new)))
             total += len(done)
-            if done and not args.check:
+            if not args.check:
                 rebalance_comment(lines, ch["pm"], costs)
         new_text = "".join(lines)
         for t in spec.get("text", []):
