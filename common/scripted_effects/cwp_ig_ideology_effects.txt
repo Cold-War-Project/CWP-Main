@@ -1,0 +1,76 @@
+﻿# Cold War Project: interest-group ideology shifts (docs/agents/areas/ig-ideology-shifts.md).
+# All effects run in country scope. Every add or remove sits behind a has_ideology check, and every remove is
+# paired with an add, except where the design accepts an IG at 2 ideologies; no IG is left below 2.
+
+#################################################################################################################
+# P1-1a End of monarchy: the landowners' paternalism loses its crown (Italy 1946, Greece 1974).
+# Called from cwp_ideo_on_law_activated when a republic or corporate-state law becomes active; the exact
+# reversal runs when law_monarchy becomes active again.
+#################################################################################################################
+
+cwp_ideo_monarchy_fell = {
+	ig:ig_landowners ?= {
+		if = {
+			limit = { has_ideology = ideology:ideology_paternalistic }
+			remove_ideology = ideology_paternalistic
+			add_ideology = ideology_republican_paternalistic
+		}
+	}
+}
+
+cwp_ideo_monarchy_restored = {
+	ig:ig_landowners ?= {
+		if = {
+			limit = { has_ideology = ideology:ideology_republican_paternalistic }
+			remove_ideology = ideology_republican_paternalistic
+			add_ideology = ideology_paternalistic
+		}
+	}
+}
+
+#################################################################################################################
+# P1-1b Workers' self-management (Yugoslav Basic Law, 26 June 1950). Called from law_factory_councils and
+# amendment_factory_councils on_activate / on_deactivate. cwp_ideo_councils_var records that the councils gave
+# the unions their socialism, so a repeal only removes what the councils added.
+#################################################################################################################
+
+cwp_ideo_councils_shift = {
+	ig:ig_trade_unions ?= {
+		if = {
+			limit = { NOT = { has_ideology = ideology:ideology_socialist } }
+			add_ideology = ideology_socialist
+			owner = { set_variable = cwp_ideo_councils_var }
+		}
+		# In a party-state the councils are run through the party, not by free unions.
+		if = {
+			limit = {
+				owner = { cwp_is_party_state = yes }
+				has_ideology = ideology:ideology_cwp_free_trade_unionism
+				has_ideology = ideology:ideology_socialist
+			}
+			remove_ideology = ideology_cwp_free_trade_unionism
+		}
+	}
+}
+
+# Repeal in an established democracy (Portugal after 25 November 1975) returns the unions to free unionism.
+# In a party-state the unions stay socialist: transmission belts (Hungary 1956-57).
+cwp_ideo_councils_revert = {
+	if = {
+		limit = {
+			has_variable = cwp_ideo_councils_var
+			cwp_country_is_established_democracy = yes
+		}
+		ig:ig_trade_unions ?= {
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_socialist }
+				remove_ideology = ideology_socialist
+			}
+		}
+		remove_variable = cwp_ideo_councils_var
+	}
+}

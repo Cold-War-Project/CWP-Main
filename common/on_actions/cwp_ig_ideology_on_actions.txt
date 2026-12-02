@@ -1,0 +1,35 @@
+﻿# Cold War Project: interest-group ideology shifts (docs/agents/areas/ig-ideology-shifts.md).
+# Chained into the code on_action, so no shared file changes.
+
+on_law_activated = {
+	on_actions = { cwp_ideo_on_law_activated }
+}
+
+# Root = law, owner = country.
+# P1-1a End of monarchy. A hook on the law change instead of each law's on_activate: law_monarchy carries two
+# on_activate blocks (as in vanilla), and one hook covers every road to a republic (enactment, revolution,
+# regime change). The swap is state-based and exactly reversible: a republic or corporate state turns paternalistic
+# landowners republican-paternalistic; law_monarchy turns them back. In a republic that started that way
+# (start rule S5) the swap finds nothing to do.
+# Not during the 1946 setup, where S5 decides (it leaves communist states' landowners paternalistic).
+cwp_ideo_on_law_activated = {
+	trigger = {
+		game_date > 1946.1.2 # the 1946 setup is start rule S5 (cwp_ideo_baseline_landowners)
+		OR = {
+			type = law_type:law_monarchy
+			type = law_type:law_presidential_republic
+			type = law_type:law_parliamentary_republic
+			type = law_type:law_council_republic
+			type = law_type:law_corporate_state
+		}
+	}
+	effect = {
+		if = {
+			limit = { type = law_type:law_monarchy }
+			owner = { cwp_ideo_monarchy_restored = yes }
+		}
+		else = {
+			owner = { cwp_ideo_monarchy_fell = yes }
+		}
+	}
+}
