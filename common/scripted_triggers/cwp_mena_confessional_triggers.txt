@@ -1,0 +1,73 @@
+﻿# Cold War Project: confessional power-sharing (je_cwp_mena_confessional). Country scope.
+#
+# Religious plurality is measured over incorporated states only, yearly, by cwp_mena_conf_measure_plurality
+# (common/scripted_effects/cwp_mena_confessional_effects.txt, explained there), into the country variable
+# cwp_mena_conf_plural. religion_percent_country is not used because it counts colonial populations too.
+
+# A republic or a monarchy with an elected or limited government: not a single-party state, not absolutism.
+cwp_mena_conf_constitutional = {
+	OR = {
+		has_law = law_type:law_parliamentary_republic
+		has_law = law_type:law_presidential_republic
+		has_law = law_type:law_monarchy
+	}
+	NOR = {
+		has_law = law_type:law_single_party_state
+		has_law = law_type:law_autocracy
+		has_law = law_type:law_neo_absolutism
+		has_law = law_type:law_anarchy
+	}
+}
+
+# Opening rule. Cheapest checks first.
+# The yearly measurement runs only for countries that pass the other checks (cwp_mena_confessional_on_actions.txt).
+cwp_mena_conf_candidate = {
+	is_subject = no
+	NOT = { has_variable = cwp_mena_conf_done }
+	has_variable = cwp_mena_conf_plural
+	cwp_mena_conf_constitutional = yes
+}
+
+# Some independent neighbor, not at war with us and on cordial terms with us, can host and mediate talks.
+cwp_mena_conf_has_mediator = {
+	any_country = {
+		NOT = { this = root }
+		is_subject = no
+		is_adjacent_to_country = root
+		NOT = { has_war_with = root }
+		relations:root >= relations_threshold:cordial
+	}
+}
+
+# Some great power on cordial terms with us, and not at war with us, could send peacekeepers.
+cwp_mena_conf_has_peacekeeper = {
+	any_country = {
+		NOT = { this = root }
+		country_rank >= rank_value:great_power
+		NOT = { has_war_with = root }
+		relations:root >= relations_threshold:cordial
+	}
+}
+
+# Cheap prefilter for the yearly pop walk: no religion holds 90% or more of the whole population (engine-cached shares).
+# A country this homogeneous overall cannot be plural in its incorporated states in any realistic case.
+cwp_mena_conf_maybe_plural = {
+	NOR = {
+		religion_percent_country = { target = rel:sunni value >= 0.9 }
+		religion_percent_country = { target = rel:shiite value >= 0.9 }
+		religion_percent_country = { target = rel:catholic value >= 0.9 }
+		religion_percent_country = { target = rel:protestant value >= 0.9 }
+		religion_percent_country = { target = rel:orthodox value >= 0.9 }
+		religion_percent_country = { target = rel:oriental_orthodox value >= 0.9 }
+		religion_percent_country = { target = rel:ibadi value >= 0.9 }
+		religion_percent_country = { target = rel:jewish value >= 0.9 }
+		religion_percent_country = { target = rel:mahayana value >= 0.9 }
+		religion_percent_country = { target = rel:gelugpa value >= 0.9 }
+		religion_percent_country = { target = rel:theravada value >= 0.9 }
+		religion_percent_country = { target = rel:confucian value >= 0.9 }
+		religion_percent_country = { target = rel:hindu value >= 0.9 }
+		religion_percent_country = { target = rel:shinto value >= 0.9 }
+		religion_percent_country = { target = rel:sikh value >= 0.9 }
+		religion_percent_country = { target = rel:animist value >= 0.9 }
+	}
+}

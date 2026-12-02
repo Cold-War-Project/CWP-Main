@@ -1,0 +1,168 @@
+﻿namespace = cwp_mena_cartel
+
+# Cold War Project: the producers' cartel (je_cwp_mena_cartel).
+
+# An exporter is invited to join the cartel. Fired by cwp_mena_cartel_conference_button and the JE pulse.
+cwp_mena_cartel.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_mena_cartel.1.t
+	desc = cwp_mena_cartel.1.d
+	flavor = cwp_mena_cartel.1.f
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		has_global_variable = cwp_mena_cartel_founded
+		NOT = { has_variable = cwp_mena_cartel_member_var }
+	}
+
+	immediate = {
+		global_var:cwp_mena_cartel_founder ?= { save_scope_as = cwp_mena_cartel_founder }
+	}
+
+	# Join.
+	option = {
+		name = cwp_mena_cartel.1.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_mena_cartel_joins_tt
+			set_variable = cwp_mena_cartel_member_var
+		}
+		scope:cwp_mena_cartel_founder ?= {
+			change_relations = {
+				country = root
+				value = 10
+			}
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { country_rank >= rank_value:great_power }
+				add = -3
+			}
+		}
+	}
+	# Stay out and sell as much as we like.
+	option = {
+		name = cwp_mena_cartel.1.b
+		scope:cwp_mena_cartel_founder ?= {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A member under quota is tempted to sell more than its share. Fired by the JE pulse.
+cwp_mena_cartel.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_mena_cartel.2.t
+	desc = cwp_mena_cartel.2.d
+	flavor = cwp_mena_cartel.2.f
+
+	event_image = {
+		video = "middleeast_oil_derricks"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_mena_cartel_member_var
+		has_modifier = cwp_mena_cartel_quota
+	}
+
+	cooldown = { days = long_modifier_time }
+
+	# Keep to the quota.
+	option = {
+		name = cwp_mena_cartel.2.a
+		default_option = yes
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		every_country = {
+			limit = {
+				has_variable = cwp_mena_cartel_member_var
+				NOT = { this = root }
+			}
+			change_relations = {
+				country = root
+				value = 5
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+	# Sell above the quota.
+	option = {
+		name = cwp_mena_cartel.2.b
+		remove_modifier = cwp_mena_cartel_quota
+		if = {
+			limit = { has_modifier = cwp_mena_cartel_quota_standing }
+			remove_modifier = cwp_mena_cartel_quota_standing
+		}
+		add_modifier = {
+			name = cwp_mena_cartel_quota_breaker
+			months = 12
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_mena_cartel_member_var
+				NOT = { this = root }
+			}
+			change_relations = {
+				country = root
+				value = -15
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { in_default = yes }
+				add = 3
+			}
+		}
+	}
+	# Leave the cartel.
+	option = {
+		name = cwp_mena_cartel.2.c
+		remove_modifier = cwp_mena_cartel_quota
+		custom_tooltip = {
+			text = cwp_mena_cartel_leaves_tt
+			remove_variable = cwp_mena_cartel_member_var
+		}
+		hidden_effect = {
+			set_variable = {
+				name = cwp_mena_cartel_invited_var
+				years = 5
+			}
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_mena_cartel_member_var
+				NOT = { this = root }
+			}
+			change_relations = {
+				country = root
+				value = -25
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}

@@ -1,0 +1,147 @@
+﻿# Cold War Project: confessional power-sharing (je_cwp_mena_confessional). Country scope.
+
+# The breakdown modifier lasts two months and is renewed every month while the breakdown lasts.
+cwp_mena_conf_refresh_breakdown = {
+	if = {
+		limit = { has_modifier = cwp_mena_conf_breakdown_modifier }
+		remove_modifier = cwp_mena_conf_breakdown_modifier
+	}
+	add_modifier = { name = cwp_mena_conf_breakdown_modifier months = 2 }
+}
+
+# Every ending: clear the JE's variables and the breakdown modifier. The JE cannot reopen for 20 years.
+cwp_mena_conf_conclude = {
+	if = {
+		limit = { has_variable = cwp_mena_conf_breakdown }
+		remove_variable = cwp_mena_conf_breakdown
+	}
+	if = {
+		limit = { has_variable = cwp_mena_conf_calm_months }
+		remove_variable = cwp_mena_conf_calm_months
+	}
+	if = {
+		limit = { has_variable = cwp_mena_conf_pact_months }
+		remove_variable = cwp_mena_conf_pact_months
+	}
+	if = {
+		limit = { has_variable = cwp_mena_conf_conference_agreed }
+		remove_variable = cwp_mena_conf_conference_agreed
+	}
+	if = {
+		limit = { has_modifier = cwp_mena_conf_breakdown_modifier }
+		remove_modifier = cwp_mena_conf_breakdown_modifier
+	}
+	set_variable = { name = cwp_mena_conf_done years = 20 }
+}
+
+# Religious plurality over incorporated states only, so colonial and other unincorporated populations do not count.
+# Run yearly from common/on_actions/cwp_mena_confessional_on_actions.txt, and at game start, for countries that pass
+# the cheap checks; the result is the country variable cwp_mena_conf_plural, read by cwp_mena_conf_candidate.
+# Script cannot loop over religions, so every religion the mod loads is named (the 17 vanilla religions; the mod has
+# no common/religions). Rule: no religion at 60% or more; at least two (atheists not counted) at 20% or more.
+cwp_mena_conf_tally_religion = {
+	set_local_variable = {
+		name = cwp_mena_conf_share
+		value = {
+			every_scope_state = {
+				limit = { is_incorporated = yes }
+				every_scope_pop = {
+					limit = { has_pop_religion = $REL$ }
+					add = total_size
+				}
+			}
+			divide = local_var:cwp_mena_conf_pop
+		}
+	}
+	if = {
+		limit = { local_var:cwp_mena_conf_share >= 0.6 }
+		set_local_variable = cwp_mena_conf_majority
+	}
+	if = {
+		limit = { local_var:cwp_mena_conf_share >= 0.2 }
+		change_local_variable = { name = cwp_mena_conf_large add = 1 }
+	}
+}
+
+cwp_mena_conf_measure_plurality = {
+	set_local_variable = {
+		name = cwp_mena_conf_pop
+		value = {
+			every_scope_state = {
+				limit = { is_incorporated = yes }
+				add = state_population
+			}
+			min = 1
+		}
+	}
+	set_local_variable = { name = cwp_mena_conf_large value = 0 }
+	cwp_mena_conf_tally_religion = { REL = sunni }
+	cwp_mena_conf_tally_religion = { REL = shiite }
+	cwp_mena_conf_tally_religion = { REL = catholic }
+	cwp_mena_conf_tally_religion = { REL = protestant }
+	cwp_mena_conf_tally_religion = { REL = orthodox }
+	cwp_mena_conf_tally_religion = { REL = oriental_orthodox }
+	cwp_mena_conf_tally_religion = { REL = ibadi }
+	cwp_mena_conf_tally_religion = { REL = jewish }
+	cwp_mena_conf_tally_religion = { REL = mahayana }
+	cwp_mena_conf_tally_religion = { REL = gelugpa }
+	cwp_mena_conf_tally_religion = { REL = theravada }
+	cwp_mena_conf_tally_religion = { REL = confucian }
+	cwp_mena_conf_tally_religion = { REL = hindu }
+	cwp_mena_conf_tally_religion = { REL = shinto }
+	cwp_mena_conf_tally_religion = { REL = sikh }
+	cwp_mena_conf_tally_religion = { REL = animist }
+	# Atheists can form a clear majority, but are not counted as a community of the pact.
+	set_local_variable = {
+		name = cwp_mena_conf_share
+		value = {
+			every_scope_state = {
+				limit = { is_incorporated = yes }
+				every_scope_pop = {
+					limit = { has_pop_religion = atheist }
+					add = total_size
+				}
+			}
+			divide = local_var:cwp_mena_conf_pop
+		}
+	}
+	if = {
+		limit = { local_var:cwp_mena_conf_share >= 0.6 }
+		set_local_variable = cwp_mena_conf_majority
+	}
+	if = {
+		limit = {
+			NOT = { has_local_variable = cwp_mena_conf_majority }
+			local_var:cwp_mena_conf_large >= 2
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_mena_conf_plural } }
+			set_variable = cwp_mena_conf_plural
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_mena_conf_plural }
+		remove_variable = cwp_mena_conf_plural
+	}
+}
+
+# Country scope. Measure only where the JE could open; otherwise clear the result.
+cwp_mena_conf_update_plurality = {
+	if = {
+		limit = {
+			is_subject = no
+			NOT = { has_journal_entry = je_cwp_mena_confessional }
+			NOT = { has_variable = cwp_mena_conf_done }
+			cwp_mena_conf_constitutional = yes
+			cwp_mena_conf_maybe_plural = yes
+		}
+		cwp_mena_conf_measure_plurality = yes
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_mena_conf_plural
+			NOT = { has_journal_entry = je_cwp_mena_confessional }
+		}
+		remove_variable = cwp_mena_conf_plural
+	}
+}

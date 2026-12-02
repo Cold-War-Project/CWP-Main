@@ -1,0 +1,224 @@
+﻿# Cold War Project: confessional power-sharing. A generic country JE for any independent country where, counting
+# incorporated states only (measured yearly), no religion holds a clear majority, at least two religious communities
+# are each large, and the government is a
+# republic or constitutional monarchy rather than a single-party or absolutist state (cwp_mena_conf_candidate,
+# common/scripted_triggers/cwp_mena_confessional_triggers.txt). No tag, culture, state, character or date.
+#
+# Not the secessionist-region template (je_cwp_tmpl_secessionist_region, Asia thread): that one tracks one state
+# whose separatist movement wants to leave the country. This JE tracks power-sharing between religious communities
+# at the national level, in the capital: who holds offices, whether the pact keeps every community inside the
+# government, and whether the country slides into civil conflict. It reads no state and no separatist movement.
+#
+# Pattern 2 (competing condition lists) with a pressure phase (pattern 9):
+#   - the pact holds: ten years of legitimacy 40 or more with no insurrectionary interest group;
+#   - the pact breaks down (legitimacy below 40 while an interest group is insurrectionary): a monthly-refreshed
+#     breakdown modifier until one of three exits, all read from the game:
+#       a national reconciliation conference (mission button: no insurrectionary group, a cordial neighbor to mediate),
+#       the fighting burns out (24 consecutive months of legitimacy 50 or more with no insurrectionary group),
+#       or the dispute passes to a revolution, which the civil war decides.
+#   - a revolution breaks out in open war against the government (with or without a breakdown first): the war decides.
+#   - the country abandons constitutional government (single-party or absolutist law): the pact ends.
+
+je_cwp_mena_confessional = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_mena_conf_candidate_tt
+			cwp_mena_conf_candidate = yes
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_conf_candidate_tt
+			cwp_mena_conf_candidate = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_mena_conf_pact_months value = 0 }
+	}
+
+	scripted_button = cwp_mena_conf_reconciliation_button
+	scripted_button = cwp_mena_conf_offices_button
+	scripted_button = cwp_mena_conf_army_button
+	scripted_button = cwp_mena_conf_peacekeepers_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_mena_confessional_status_breakdown
+				trigger = { has_variable = cwp_mena_conf_breakdown }
+			}
+			triggered_desc = {
+				desc = je_cwp_mena_confessional_status_pact
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { has_variable = cwp_mena_conf_breakdown }
+				cwp_mena_conf_refresh_breakdown = yes
+				# The fighting burns out when the government recovers and no group is in arms, two years running.
+				if = {
+					limit = {
+						government_legitimacy >= 50
+						NOT = { any_interest_group = { is_insurrectionary = yes } }
+					}
+					change_variable = { name = cwp_mena_conf_calm_months add = 1 }
+				}
+				else = {
+					set_variable = { name = cwp_mena_conf_calm_months value = 0 }
+				}
+			}
+			else_if = {
+				limit = {
+					government_legitimacy < 40
+					any_interest_group = { is_insurrectionary = yes }
+				}
+				set_variable = cwp_mena_conf_breakdown
+				set_variable = { name = cwp_mena_conf_calm_months value = 0 }
+				cwp_mena_conf_refresh_breakdown = yes
+			}
+			else_if = {
+				limit = {
+					government_legitimacy >= 40
+					NOT = { any_interest_group = { is_insurrectionary = yes } }
+				}
+				change_variable = { name = cwp_mena_conf_pact_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_mena_conf_pact_months value = 0 }
+			}
+		}
+		random_events = {
+			100 = 0
+			8 = cwp_mena_conf.1
+			8 = cwp_mena_conf.2
+			8 = cwp_mena_conf.3
+		}
+	}
+
+	# The pact holds: ten years without a breakdown.
+	outcome = {
+		header = je_cwp_mena_confessional_pact_header
+		effect_header = je_cwp_mena_confessional_pact_effect_header
+		conclusion_desc = je_cwp_mena_confessional_pact_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_conf_no_breakdown_tt
+				NOT = { has_variable = cwp_mena_conf_breakdown }
+			}
+			custom_tooltip = {
+				text = cwp_mena_conf_ten_years_tt
+				has_variable = cwp_mena_conf_pact_months
+				var:cwp_mena_conf_pact_months >= 120
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_mena_conf_pact_renewed years = 5 }
+			hidden_effect = { cwp_mena_conf_conclude = yes }
+		}
+	}
+
+	# A national reconciliation conference agrees a new distribution of offices.
+	outcome = {
+		header = je_cwp_mena_confessional_reconciliation_header
+		effect_header = je_cwp_mena_confessional_reconciliation_effect_header
+		conclusion_desc = je_cwp_mena_confessional_reconciliation_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_conf_conference_agreed_tt
+				has_variable = cwp_mena_conf_conference_agreed
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_mena_conf_settlement years = 5 }
+			hidden_effect = { cwp_mena_conf_conclude = yes }
+		}
+	}
+
+	# The fighting burns out without a settlement.
+	outcome = {
+		header = je_cwp_mena_confessional_burnout_header
+		effect_header = je_cwp_mena_confessional_burnout_effect_header
+		conclusion_desc = je_cwp_mena_confessional_burnout_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_conf_breakdown_tt
+				has_variable = cwp_mena_conf_breakdown
+			}
+			custom_tooltip = {
+				text = cwp_mena_conf_calm_tt
+				has_variable = cwp_mena_conf_calm_months
+				var:cwp_mena_conf_calm_months >= 24
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_mena_conf_conclude = yes }
+		}
+	}
+
+	# A revolution is in open war against the government: the civil war, not the JE, decides who governs.
+	# Reads actual fighting (a revolutionary country at war with us), not a revolution that is only brewing:
+	# a brewing revolution is what makes an interest group insurrectionary in the first place.
+	outcome = {
+		header = je_cwp_mena_confessional_revolution_header
+		effect_header = je_cwp_mena_confessional_revolution_effect_header
+		conclusion_desc = je_cwp_mena_confessional_revolution_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_conf_revolution_tt
+				any_country = {
+					is_revolutionary = yes
+					has_war_with = root
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_mena_conf_conclude = yes }
+		}
+	}
+
+	# The country leaves constitutional government: power is no longer shared between communities.
+	outcome = {
+		header = je_cwp_mena_confessional_abandoned_header
+		effect_header = je_cwp_mena_confessional_abandoned_effect_header
+		conclusion_desc = je_cwp_mena_confessional_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_conf_not_constitutional_tt
+				NOT = { cwp_mena_conf_constitutional = yes }
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_mena_conf_conclude = yes }
+		}
+	}
+
+	# Lost independence: the JE no longer applies.
+	outcome = {
+		flags = { invalid_outcome hidden }
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_mena_conf_conclude = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

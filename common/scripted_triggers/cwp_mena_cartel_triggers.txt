@@ -1,0 +1,41 @@
+﻿# Cold War Project: the producers' cartel (je_cwp_mena_cartel). Nothing here names a country, region or date.
+
+# Country scope. A major oil exporter: an independent country with at least 12 levels of oil extraction whose
+# market sells oil abroad. The threshold comes from the 1946 building history: only the United States (94), the
+# Soviet Union (32) and Venezuela (21) have that much at the start, and the export test drops any of them that burn
+# all they pump, so the cartel cannot open until other producers develop their fields.
+# The levels are cached yearly in cwp_mena_oil_levels_var (cwp_mena_cartel_on_actions.txt) to keep pulses cheap.
+cwp_mena_cartel_exporter = {
+	is_subject = no
+	has_variable = cwp_mena_oil_levels_var
+	var:cwp_mena_oil_levels_var >= 12
+	market ?= {
+		mg:oil = { market_goods_exports > 0 }
+	}
+}
+
+# Country scope. A member of the cartel.
+cwp_mena_cartel_member = {
+	has_variable = cwp_mena_cartel_member_var
+}
+
+# Country scope. Oil costs at least $PCT$ more than its base price in this country's market (0.5 = 50%).
+# Same form as cwp_ec_fuel_pricier (cwp_energy_crisis_triggers.txt).
+cwp_mena_cartel_oil_pricier = {
+	market_capital ?= {
+		market = {
+			mg:oil = { market_goods_pricier > $PCT$ }
+		}
+	}
+}
+
+# No scope. The cartel can open: four exporters, no cartel running, none ended in the last ten years.
+cwp_mena_cartel_can_open = {
+	NOT = { has_global_variable = cwp_mena_cartel_active }
+	NOT = { has_global_variable = cwp_mena_cartel_done }
+	NOT = { has_global_variable = cwp_mena_cartel_cooldown }
+	any_country = {
+		count >= 4
+		cwp_mena_cartel_exporter = yes
+	}
+}

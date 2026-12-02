@@ -1,0 +1,144 @@
+﻿namespace = cwp_mena_conf
+
+# Cold War Project: confessional power-sharing (je_cwp_mena_confessional). All three are fired at random by the
+# JE's monthly pulse; each trigger checks the JE is open. General situations: no tag, state, person or date.
+
+# A census dispute: a new count of the population would show the communities' real shares.
+cwp_mena_conf.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mena_conf.1.t
+	desc = cwp_mena_conf.1.d
+	flavor = cwp_mena_conf.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	cooldown = { days = long_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_mena_confessional
+		NOT = { has_variable = cwp_mena_conf_breakdown }
+	}
+
+	option = {
+		name = cwp_mena_conf.1.a
+		default_option = yes
+		add_modifier = { name = cwp_mena_conf_census_cost months = 12 }
+		add_modifier = { name = cwp_mena_conf_census_held years = 3 }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_mena_conf.1.b
+		add_modifier = { name = cwp_mena_conf_census_postponed years = 3 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Armed militias form around a disaffected interest group, where turmoil is already high.
+cwp_mena_conf.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mena_conf.2.t
+	desc = cwp_mena_conf.2.d
+	flavor = cwp_mena_conf.2.f
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_mena_confessional
+		any_scope_state = { turmoil >= 0.2 }
+		any_interest_group = {
+			is_marginal = no
+			ig_approval < 0
+		}
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = {
+				is_marginal = no
+				ig_approval < 0
+			}
+			save_scope_as = cwp_mena_conf_ig
+		}
+	}
+
+	option = {
+		name = cwp_mena_conf.2.a
+		default_option = yes
+		add_modifier = { name = cwp_mena_conf_disarm_cost months = 12 }
+		add_modifier = { name = cwp_mena_conf_disarmed years = 2 }
+		scope:cwp_mena_conf_ig = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_mena_conf.2.b
+		scope:cwp_mena_conf_ig = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		add_modifier = { name = cwp_mena_conf_militias years = 2 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Communal violence while the pact has broken down.
+cwp_mena_conf.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mena_conf.3.t
+	desc = cwp_mena_conf.3.d
+	flavor = cwp_mena_conf.3.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		has_journal_entry = je_cwp_mena_confessional
+		has_variable = cwp_mena_conf_breakdown
+	}
+
+	option = {
+		name = cwp_mena_conf.3.a
+		default_option = yes
+		add_modifier = { name = cwp_mena_conf_curfew_cost months = 12 }
+		add_modifier = { name = cwp_mena_conf_curfew months = 12 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 1 } }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	option = {
+		name = cwp_mena_conf.3.b
+		add_modifier = { name = cwp_mena_conf_violence months = 12 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}

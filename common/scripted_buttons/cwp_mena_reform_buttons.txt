@@ -1,0 +1,220 @@
+﻿# Cold War Project: reform from above. Country scope; scope:journal_entry = je_cwp_mena_reform.
+# The three stages come first: they are the checklist, ticked when the law or literacy is reached by normal play.
+# Each tick also restarts the stall counter. The referendum costs bureaucracy (domestic administration).
+
+# Stage: land reform.
+cwp_mena_reform_stage_land_button = {
+	name = "cwp_mena_reform_stage_land_button"
+	desc = "cwp_mena_reform_stage_land_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_mena_reform_stage_land_var
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_mena_reform_stage_land_var }
+		}
+		custom_tooltip = {
+			text = cwp_mena_reform_land_tt
+			cwp_mena_reform_land_done = yes
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_mena_reform_stage_land_var
+			set_variable = {
+				name = cwp_mena_reform_stalled_months
+				value = 0
+			}
+		}
+		add_modifier = {
+			name = cwp_mena_reform_land_reward
+			months = 60
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# Stage: votes for women.
+cwp_mena_reform_stage_suffrage_button = {
+	name = "cwp_mena_reform_stage_suffrage_button"
+	desc = "cwp_mena_reform_stage_suffrage_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_mena_reform_stage_suffrage_var
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_mena_reform_stage_suffrage_var }
+		}
+		has_law = law_type:law_womens_suffrage
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_mena_reform_stage_suffrage_var
+			set_variable = {
+				name = cwp_mena_reform_stalled_months
+				value = 0
+			}
+		}
+		add_modifier = {
+			name = cwp_mena_reform_suffrage_reward
+			months = 60
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# Stage: a literate countryside.
+cwp_mena_reform_stage_literacy_button = {
+	name = "cwp_mena_reform_stage_literacy_button"
+	desc = "cwp_mena_reform_stage_literacy_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_mena_reform_stage_literacy_var
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_mena_reform_stage_literacy_var }
+		}
+		literacy_rate >= 0.4
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_mena_reform_stage_literacy_var
+			set_variable = {
+				name = cwp_mena_reform_stalled_months
+				value = 0
+			}
+		}
+		add_modifier = {
+			name = cwp_mena_reform_literacy_reward
+			months = 60
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# The mission's button: put the program to the nation in a referendum.
+cwp_mena_reform_referendum_button = {
+	name = "cwp_mena_reform_referendum_button"
+	desc = "cwp_mena_reform_referendum_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_reform_no_referendum_yet_tt
+			NOT = { has_variable = cwp_mena_reform_referendum_var }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_reform_land_ticked_tt
+			has_variable = cwp_mena_reform_stage_land_var
+		}
+		custom_tooltip = {
+			text = cwp_mena_reform_suffrage_ticked_tt
+			has_variable = cwp_mena_reform_stage_suffrage_var
+		}
+		custom_tooltip = {
+			text = cwp_mena_reform_literacy_ticked_tt
+			has_variable = cwp_mena_reform_stage_literacy_var
+		}
+		ig:ig_landowners ?= { is_powerful = no }
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_mena_reform_referendum_var
+			set_variable = {
+				name = cwp_mena_reform_months
+				value = 0
+			}
+		}
+		add_modifier = {
+			name = cwp_mena_reform_referendum_bureaucracy
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_mena_reform_referendum
+			months = 12
+		}
+		custom_tooltip = cwp_mena_reform_referendum_button_je_tt
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+# Give the program up before it is put to the vote. Free: a withdrawal.
+cwp_mena_reform_abandon_button = {
+	name = "cwp_mena_reform_abandon_button"
+	desc = "cwp_mena_reform_abandon_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_reform_no_referendum_yet_tt
+			NOT = { has_variable = cwp_mena_reform_referendum_var }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_reform_no_referendum_yet_tt
+			NOT = { has_variable = cwp_mena_reform_referendum_var }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_mena_reform_abandon_var }
+		custom_tooltip = cwp_mena_reform_abandon_button_je_tt
+	}
+
+	ai_chance = {
+		value = 0
+		# A crown whose landowners sit in government and block the program for years may give it up.
+		if = {
+			limit = {
+				ig:ig_landowners ?= { is_in_government = yes }
+				has_variable = cwp_mena_reform_stalled_months
+				var:cwp_mena_reform_stalled_months >= 36
+			}
+			add = 5
+		}
+		# A program stalled for six years is given up whoever governs.
+		if = {
+			limit = {
+				has_variable = cwp_mena_reform_stalled_months
+				var:cwp_mena_reform_stalled_months >= 72
+			}
+			add = 10
+		}
+	}
+}
