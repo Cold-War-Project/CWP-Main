@@ -990,24 +990,28 @@ ip4_coup_cleanup_effects = {
 }
 
 create_coup_from_character = { # Takes scope golpista_character
-	if = { # Ignores the cooldown
-		limit = {
-			has_variable = coup_cooldown_var
+	# Cold War Project: no second plot while one is pending (callers: cwp_eur_tr.3, Portugal decisions). See docs/agents/areas/coups.md.
+	if = {
+		limit = { cwp_coup_is_under_way = no }
+		if = { # Ignores the cooldown
+			limit = {
+				has_variable = coup_cooldown_var
+			}
+			remove_variable = coup_cooldown_var
 		}
-		remove_variable = coup_cooldown_var
-	}
-	$CHARACTER$ = {
-		set_variable = golpista_var
-		save_scope_as = golpista_general
-		interest_group ?= {
-			set_variable = golpista_ig_var
-			save_scope_as = golpista_ig
-		}
-		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
-		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
-		character_get_and_save_coup_reason = yes
-		owner = {
-			add_journal_entry = { type = je_ip4_coup }
+		$CHARACTER$ = {
+			set_variable = golpista_var
+			save_scope_as = golpista_general
+			interest_group ?= {
+				set_variable = golpista_ig_var
+				save_scope_as = golpista_ig
+			}
+			set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
+			set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
+			character_get_and_save_coup_reason = yes
+			owner = {
+				add_journal_entry = { type = je_ip4_coup }
+			}
 		}
 	}
 }
