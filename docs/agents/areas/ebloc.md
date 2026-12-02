@@ -68,7 +68,7 @@ Educated Professionals (`ig_intelligentsia`) appear only as pressure from below.
 
 - **Asia's `cwp_tmpl_` templates** (`docs/agents/areas/cold-war-templates.md` on `feat/asia-generalize`): communist states with a capital in Europe get `cwp_tmpl_<cs|na|sr|er>_flavor_ebloc` (communist schism, non-aligned leader, secessionist region, emergency rule), set yearly and removed if the state stops being communist. Loc: `cwp_ebloc_tmpl_<code>_<title|reason|open_t|open_d>`. These replace our own Tito-Stalin split, non-aligned conference, republic release and martial law; `je_cwp_ebloc_labour_unrest` is the lead-in to emergency rule. The schism template does its own relations drop. Asia keeps `sr` closed while `je_cwp_ebloc_union_crisis` is active.
 - **Europe's transition to democracy** (`je_cwp_eur_transition`, opens for any post-communist state; `docs/agents/areas/western-europe.md`, "Hook"): a formerly communist state with a European capital or bloc history (`cwp_ebloc_was_bloc_var`) whose regime has fallen gets `cwp_tr_flavor_ebloc`. Our entries in Europe's selectors read it; loc `cwp_ebloc_tr_title`, `cwp_ebloc_tr_reason`. This branch sits on top of `feat/western-europe` and must land after it.
-- **USA/Africa's proxy war** (`je_cwp_afr_proxy_war` on `feat/content-usa-afr`): a camp aiding a government in a civil war. It replaces our client-war entry. TODO: hook it once it has a flavor contract; loc `cwp_ebloc_proxy_war_title`/`_reason` is ready.
+- **USA/Africa's proxy war** (`je_cwp_afr_proxy_war` on `feat/content-usa-afr`; contract in `docs/agents/areas/usa-africa.md`, "Proxy war: shared entry and flavor contract"): a government at war with its own rebels while a camp intervenes. It replaces our client-war entry. Communist states with a European capital get `cwp_proxy_war_flavor_ebloc` in the same yearly block; loc `cwp_ebloc_proxy_war_title`/`_reason` (the open event uses their generic fallback). Their selector (`cwp_proxy_flavor.txt`) is theirs; we do not edit it.
 
 ## Cut in the generalization pass
 
@@ -87,4 +87,4 @@ Educated Professionals (`ig_intelligentsia`) appear only as pressure from below.
 
 - Untested beyond the startup check (Jack waived testing). Thresholds are first guesses.
 - An intervention is an event choice plus a condition check, not a war.
-- The `cwp_tmpl_` flavor only shows once `feat/asia-generalize` lands. Europe's transition text and `cwp_eur_helsinki` come from `feat/western-europe`, which this branch is built on.
+- The `cwp_tmpl_` flavor only shows once `feat/asia-generalize` lands, the proxy-war flavor once `feat/content-usa-afr` does. Europe's transition text and `cwp_eur_helsinki` come from `feat/western-europe`, which this branch is built on.
