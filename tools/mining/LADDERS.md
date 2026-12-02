@@ -11,6 +11,7 @@ Columns: **out** units of the mined good; **jobs** total (laborers/machinists/en
 - L/M/E shares: JUDGE 2.4.1. Laborers never fall below laborer_floor, the 600 that double-stack containers (pm_double_stack_containers_mines) remove, so no combination goes negative.
 - Input mix: JUDGE (B's lists) with computers 1 in r5/r6 replaced by electricity 3 (same value, 90): a method rung that cuts jobs and adds computers would read as a labour-replacing rung and break the automation rule; only r7 carries machine goods.
 - Input VALUE per rung comes from the ratio path in gen_ladders.py (see ratio_path), not from the mix: the mix only splits it between goods.
+- On CWP2's current tech tree (before the decade-era re-point) deep_subterranean_mining (r5) is era 4, so r5 (about 2.8x r1) replaces CWP2's 6x deep vein in the 1960s and output per level from era 4 to 6 sits 28-53% below CWP2 (gold 68%); the metal pools make up the capacity, capped sulfur does not. longwall_mining (r4 of coal and sulfur) is era 5, after r5, so it is a dead rung there. The rungs are meant for the decade-era tree (r5 era 6, r6 era 7).
 - Input value per unit of output (as a share of output value at base prices), r1 = the family's CWP2 r1 (450 / r1 output value).
 - Anchor (REVIEW M4): no rung is dearer per unit than the CWP2 rung it replaces at the same tech. Rung order maps r2 -> CWP2 bucket wheel, r3 and r4 -> CWP2 borehole (in the decade-era tree deep_subterranean_mining is era 6, after every r4 tech), r5-r8 -> CWP2 deep vein.
 - r6 is capped so that r7 (r6 plus its machine bundle, sized 1/1.25 of its added output) still fits under the deep-vein anchor; r6 is also capped at 0.70 x r1 (JUDGE's r6 inputs/output index).
@@ -239,6 +240,7 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 - Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).
 - pm_natural_gas_fracking is the shale rung (REVIEW m6); it waits on the tech-tree thread to re-point it to shale_gas_fracturing. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
 - Laborers never fall below 1,000, the most a land pipeline or a shuttle tanker now removes.
+- On CWP2's current tech tree (before the decade-era re-point) hydraulic_fracking is era 2, so the shale rung pm_natural_gas_fracking (160 gas, 1,900 jobs) is researchable from 1946 and makes pm_dense_natural_gas_pumping (era 3) and pm_seismic_gas_field_development (era 6) dead rungs; the shale discovery roll also opens in era 4. The numbers are meant for the decade-era tree; this branch lands behind it.
 - Pipelines and shuttle tankers remove a quarter of what they did (-500/-800/-1,000 laborers), because wells now employ 1,500-4,000 instead of 5,000-10,000. Their inputs keep the same extra cost per laborer removed over the plain rung (tanker trucks: 500 of automobiles; tanker barges: clippers 5): pipelines 0.11 (was 0.12), high-density 0.24 (0.24), long-distance 0.15 (0.15), shuttle 0.075 (0.075), dynamic positioning 0.075 (0.075).
 
 | PMG | PM | out | jobs (L/M/E) | inputs | ratio | VA | step |

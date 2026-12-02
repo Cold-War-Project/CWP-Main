@@ -17,7 +17,7 @@ below into common/history/buildings/*.txt, in place and idempotently:
 Standard library only. Usage (from the mod root):
 
     python3 -I tools/mining/gen_ferro_start.py            # write
-    python3 -I tools/mining/gen_ferro_start.py --check    # report only
+    python3 -I tools/mining/gen_ferro_start.py --check    # report only; exit 1 if history or START.md is stale
 
 The levels and their sources are listed in tools/mining/START.md.
 """
@@ -216,13 +216,47 @@ def apply(root, write):
         owner_desc = own[1].get("region") and "%s financial district (%s)" % (own[1]["country"], own[1]["region"]) \
             or "%s government" % own[1]["country"]
         report.append((state, tag, levels, pms[0], owner_desc, metals, note, os.path.basename(f)))
-    if write:
-        for f in files:
-            old = open(f, encoding="utf-8-sig", newline="").read()
-            if texts[f] != old:
+    pending = []
+    for f in files:
+        old = open(f, encoding="utf-8-sig", newline="").read()
+        if texts[f] != old:
+            pending.append(os.path.relpath(f, root))
+            if write:
                 with open(f, "w", encoding="utf-8-sig", newline="") as h:
                     h.write(texts[f])
-    return report
+    return report, pending
+
+
+START_MD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "START.md")
+
+
+def start_md(report):
+    """START.md, generated from the START table and the history it writes."""
+    lv = {r[0]: r[2] for r in report}
+    tot = sum(lv.values())
+    mech = sum(r[2] for r in report if r[3] == PM_MECH[0])
+    w = ["# Ferroalloy mines in the 1946 start history", "",
+         "Written by `tools/mining/gen_ferro_start.py` together with the history blocks (re-run it after a rebase; it "
+         "replaces its own blocks and this file). Levels are sized to the 1946 world output of the metals the "
+         "`ferroalloys` good covers, weighted by rough value: nickel about 30%, chromium and manganese about 15% each, "
+         "platinum-group metals about 13%, molybdenum 7%, cobalt 6%, titanium 5%, tungsten and vanadium 3% each. The "
+         "start is trimmed so that 1946 ferroalloy supply meets the steel and alloy demand of the recipes builder "
+         "(supply / demand 1.00; BUILD item 4, Rule 2).", "",
+         "Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with bulk "
+         "explosives and rail haulage; the others (production tiers 3-5) get manual extraction, because a PM whose "
+         "technology the owner lacks is invalid in history.", "",
+         "| State | Owner | Levels | Extraction PM | Ownership | Metals | Deposit |",
+         "|---|---|---|---|---|---|---|"]
+    for state, tag, levels, pm, owner, metals, note, f in report:
+        w.append("| `%s` | %s | %d | `%s` | %s | %s | %s |" % (state, tag, levels, pm, owner, metals, note))
+    w += ["", "**Total: %d levels in %d states** (%d mechanized, %d manual)." % (tot, len(report), mech, tot - mech), "",
+          "New Caledonia (`STATE_KANAK`): the French-owned copper mine (1 level, the CWP2 stand-in for nickel) is "
+          "converted into the ferroalloy mine and set to %d levels; Kanak keeps a small copper pool on the map."
+          % lv.get("STATE_KANAK", 0), "",
+          "Shares are approximate (USGS Minerals Yearbook era figures and the deposit pages cited in `deposits.csv`); "
+          "Sudbury's %d levels reflect Inco and Falconbridge's dominance of nickel and their copper, cobalt and "
+          "platinum by-products." % lv.get("STATE_ONTARIO", 0)]
+    return "\n".join(w) + "\n"
 
 
 def main(argv=None):
@@ -230,13 +264,22 @@ def main(argv=None):
     ap.add_argument("--root", default=".")
     ap.add_argument("--check", action="store_true", help="report only, write nothing")
     a = ap.parse_args(argv)
-    rep = apply(a.root, not a.check)
+    rep, pending = apply(a.root, not a.check)
     tot = 0
     for state, tag, lv, pm, owner, metals, note, f in rep:
         tot += lv
         print("%-26s %-3s %3d  %-42s %s" % (state, tag, lv, pm, owner))
     print("total levels: %d in %d states" % (tot, len(rep)))
+    md = start_md(rep)
+    old = open(START_MD, encoding="utf-8").read() if os.path.exists(START_MD) else ""
+    if md != old:
+        pending.append(os.path.relpath(START_MD, os.path.abspath(a.root)))
+        if not a.check:
+            with open(START_MD, "w", encoding="utf-8", newline="") as h:
+                h.write(md)
+    print("%s: %s" % ("pending" if a.check else "written", ", ".join(pending) or "none"))
+    return 1 if a.check and pending else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
