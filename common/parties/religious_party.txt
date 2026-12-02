@@ -181,6 +181,56 @@ religious_party = {
 			}
 		}
 
+		# Christian democracy (general rule, any country with elections): where the churches' interest group is
+		# led by a Christian Democrat, it builds its own party rather than joining the secular right, and that
+		# party draws the confessional middle classes, farmers and business as a catch-all party of the
+		# center-right (CDU/CSU, Democrazia Cristiana, OeVP, CVP/PSC). Leaders of the left stay out.
+		if = {
+			limit = {
+				is_interest_group_type = ig_devout
+				leader ?= { has_ideology = ideology:ideology_cwp_christian_democrat }
+			}
+			add = {
+				value = 20
+				desc = "from_cwp_christian_democratic_leader"
+			}
+		}
+
+		if = {
+			limit = {
+				OR = {
+					is_interest_group_type = ig_petty_bourgeoisie
+					is_interest_group_type = ig_industrialists
+					is_interest_group_type = ig_rural_folk
+					is_interest_group_type = ig_landowners
+				}
+				owner = { ig:ig_devout ?= { leader ?= { has_ideology = ideology:ideology_cwp_christian_democrat } } }
+				NOT = {
+					leader ?= {
+						OR = {
+							has_socialist_ideology = yes
+							has_progressive_ideology = yes
+						}
+					}
+				}
+			}
+			add = {
+				value = 12
+				desc = "from_cwp_christian_democratic_catch_all"
+			}
+		}
+
+		if = {
+			limit = {
+				NOT = { is_interest_group_type = ig_devout }
+				leader ?= { has_ideology = ideology:ideology_cwp_christian_democrat }
+			}
+			add = {
+				value = 10
+				desc = "from_cwp_christian_democratic_ig_leader"
+			}
+		}
+
 		if = { # ITA: Christian Democracy's Catholic and middle-class base
 			limit = {
 				owner = { c:ITA ?= this }
@@ -221,8 +271,11 @@ religious_party = {
 		}
 
 		if = { # nobody will join if the devout don't join
+			# cwp: unless the churches are led by a Christian Democrat; they are often marginal in literate
+			# postwar societies, but Christian democratic parties still formed around them
 			limit = {
 				NOT = { is_interest_group_type = ig_devout }
+				NOT = { owner = { ig:ig_devout ?= { leader ?= { has_ideology = ideology:ideology_cwp_christian_democrat } } } }
 				OR = {
 					NOT = { exists = owner.py:religious_party }
 					AND = {
