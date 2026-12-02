@@ -1,0 +1,733 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_): the Greek Civil War, the Transition to
+# Democracy (Spain after Franco, Greece after the junta), Portugal's PREC and the Military Conspiracy.
+# Design: docs/agents/areas/western-europe.md. Buttons: common/scripted_buttons/cwp_eur_south_buttons.txt.
+# Events: events/cwp_europe/cwp_eur_south_events.txt.
+
+############################################################
+# The Greek Civil War. Pattern: territory and the map (vanilla 09_forest_of_bayonets.txt).
+# Twist: the guerrillas' sanctuary is read from a real relationship (a communist neighbour friendly with Moscow).
+############################################################
+je_cwp_eur_greek_civil_war = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		c:GRE ?= this
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_gre_insurgency_tt
+			cwp_eur_gre_insurgency = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_gre_regime_question_tt
+			OR = {
+				has_variable = cwp_iq_settled_var
+				has_journal_entry = je_cwp_institutional_question
+			}
+		}
+	}
+
+	immediate = {
+		if = {
+			limit = { cwp_cw_communist_revolution_under_way = yes }
+			set_variable = cwp_eur_gre_war_began
+		}
+		else = {
+			trigger_event = { id = cwp_eur_gre.1 days = 7 popup = yes }
+		}
+	}
+
+	scripted_button = cwp_eur_gre_amnesty_button
+	scripted_button = cwp_eur_gre_clearing_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_greek_civil_war_status_war
+				trigger = { cwp_cw_communist_revolution_under_way = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_greek_civil_war_status_agitation
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					cwp_cw_communist_revolution_under_way = yes
+					NOT = { has_variable = cwp_eur_gre_war_began }
+				}
+				set_variable = cwp_eur_gre_war_began
+			}
+		}
+	}
+
+	# Root = state. The decisive regions: red where the guerrillas hold or contest them.
+	map_color = {
+		if = {
+			limit = {
+				OR = {
+					state_region = s:STATE_MACEDONIA
+					state_region = s:STATE_THESSALIA
+					state_region = s:STATE_WESTERN_THRACE
+					state_region = s:STATE_ATTICA
+					state_region = s:STATE_PELOPONNESE
+				}
+				OR = {
+					is_in_revolt = yes
+					owner ?= { cwp_cw_is_communist_state = yes }
+				}
+			}
+			value = { 190 50 50 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					state_region = s:STATE_MACEDONIA
+					state_region = s:STATE_THESSALIA
+					state_region = s:STATE_WESTERN_THRACE
+					state_region = s:STATE_ATTICA
+					state_region = s:STATE_PELOPONNESE
+				}
+			}
+			value = { 60 100 180 }
+		}
+	}
+
+	# The government wins the war and holds the country.
+	outcome = {
+		header = je_cwp_eur_greek_civil_war_victory_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_greek_civil_war_victory_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gre_war_began_tt
+				has_variable = cwp_eur_gre_war_began
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_no_revolution_tt
+				cwp_cw_communist_revolution_under_way = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_heartland_tt
+				cwp_eur_gre_holds_heartland = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_no_sanctuary_tt
+				cwp_eur_gre_sanctuary = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_not_communist_tt
+				cwp_cw_is_communist_state = no
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_gre_victory
+				years = 10
+				is_decaying = yes
+			}
+			custom_tooltip = je_cwp_eur_greek_civil_war_parastate_tt
+			hidden_effect = {
+				set_variable = cwp_eur_parastate
+				remove_variable = cwp_eur_gre_war_began
+				trigger_event = { id = cwp_eur_gre.2 popup = yes }
+			}
+		}
+	}
+
+	# The Democratic Army wins: the JE passes to the revolution, the Cold War layer counts the new communist state.
+	outcome = {
+		header = je_cwp_eur_greek_civil_war_dse_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_greek_civil_war_dse_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gre_communist_state_tt
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		effect = {
+			remove_variable = cwp_eur_gre_war_began
+		}
+	}
+
+	# No war came: the movement subsided after two years.
+	outcome = {
+		header = je_cwp_eur_greek_civil_war_disarm_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_greek_civil_war_disarm_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gre_no_war_tt
+				NOT = { has_variable = cwp_eur_gre_war_began }
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_not_agitating_tt
+				cwp_eur_gre_insurgency = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_gre_two_years_tt
+				scope:journal_entry = { journal_entry_age >= 730 }
+			}
+		}
+		effect = {
+			hidden_effect = {
+				trigger_event = { id = cwp_eur_gre.2 popup = yes }
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_eur_greek_civil_war_disarm_desc
+		trigger = {
+			NOT = { c:GRE ?= this }
+			cwp_cw_is_communist_state = no
+		}
+		effect = {
+			remove_variable = cwp_eur_gre_war_began
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+############################################################
+# Transition to Democracy. Pattern: mission, then a button (vanilla 08_tsarpoints.txt reform pool,
+# 06_spain_provisional_government.txt), with a failure list. Twist: "de la ley a la ley", the regime's own
+# law-making votes the regime out. Generic: Spain after Franco, Greece after the junta.
+############################################################
+je_cwp_eur_transition = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_eur_tr_regime_law = yes
+		cwp_eur_is_west_european = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_regime_tt
+			cwp_eur_tr_regime_law = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_not_prec_tt
+			NOT = { has_modifier = cwp_portugal_carnation }
+			NOT = { has_journal_entry = je_cwp_eur_prec }
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_opening_tt
+			cwp_eur_tr_opening = yes
+		}
+		NOT = { has_modifier = cwp_eur_bunker }
+	}
+
+	scripted_button = cwp_eur_political_reform_button
+	scripted_button = cwp_eur_recall_statesman_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_reform
+				trigger = { has_variable = cwp_eur_reform_launched }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_junta
+				trigger = { has_variable = cwp_eur_junta }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_regime
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_tr_count_elections = yes
+		}
+		events = {
+			cwp_eur_tr.1
+			cwp_eur_tr.2
+			cwp_eur_tr.3
+		}
+	}
+
+	# Democratic consolidation (Linz and Stepan): free elections held under a parliamentary constitution.
+	outcome = {
+		header = je_cwp_eur_transition_consolidation_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_transition_consolidation_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_tr_parliamentary_tt
+				OR = {
+					has_law = law_type:law_parliamentary_republic
+					AND = {
+						has_law = law_type:law_monarchy
+						cwp_crown_amendment = yes
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_tr_elections_tt
+				has_variable = cwp_eur_tr_elections
+				var:cwp_eur_tr_elections >= 1
+			}
+			NOT = { has_law = law_type:law_secret_police }
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_transition_consensus
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_tr_end_regime = yes
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	# El bunker: the regime's hard core stops the reform, or the officers' coup succeeds.
+	outcome = {
+		header = je_cwp_eur_transition_bunker_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_eur_transition_bunker_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_tr_bunker_tt
+				OR = {
+					has_variable = cwp_eur_tr_coup_won
+					AND = {
+						has_variable = cwp_eur_reform_launched
+						NOT = { has_variable = cwp_eur_reform_young }
+						NOT = { has_law = law_type:law_universal_suffrage }
+						cwp_eur_army_hostile = yes
+						NOT = { has_variable = cwp_eur_coup_failed }
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_bunker
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	# Ruptura democratica: the opposition won universal suffrage without the regime's reform.
+	outcome = {
+		header = je_cwp_eur_transition_rupture_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_transition_rupture_desc
+		color = "gold_positive"
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_tr_no_reform_tt
+				NOT = { has_variable = cwp_eur_reform_launched }
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_transition_rupture_tt
+			hidden_effect = {
+				cwp_eur_tr_end_regime = yes
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_eur_transition_bunker_desc
+		trigger = {
+			OR = {
+				has_law = law_type:law_council_republic
+				cwp_io_in_eastern_camp = yes
+				has_modifier = cwp_portugal_carnation
+				has_journal_entry = je_cwp_eur_prec
+			}
+		}
+		effect = {
+			cwp_eur_tr_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+############################################################
+# Ongoing Revolutionary Process (Portugal, Processo Revolucionario Em Curso). Pattern: competing checklists
+# (vanilla 05_danubian_federation.txt). Twist: a race between three real cabinet compositions; no bar.
+# Opened by the coup the Portuguese Africa JE produces (cwp_portugal_carnation, cwp_decolonization_africa.txt).
+############################################################
+je_cwp_eur_prec = {
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		has_modifier = cwp_portugal_carnation
+	}
+
+	possible = {
+		has_modifier = cwp_portugal_carnation
+		custom_tooltip = {
+			text = cwp_eur_tr_regime_tt
+			cwp_eur_tr_regime_law = yes
+		}
+	}
+
+	immediate = {
+		set_ruling_interest_groups = { ig_armed_forces ig_intelligentsia }
+		if = {
+			limit = { has_law = law_type:law_outlawed_dissent }
+			activate_law = law_type:law_right_of_assembly
+		}
+		trigger_event = { id = cwp_eur_por.1 popup = yes }
+	}
+
+	scripted_button = cwp_eur_constituent_elections_button
+	scripted_button = cwp_eur_nationalize_banks_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_prec_status_left
+				trigger = { cwp_eur_ml_led_ig_leads_government = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_prec_status_officers
+				trigger = { ig:ig_armed_forces ?= { is_strongest_ig_in_government = yes } }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_prec_status_moderates
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_prec_count_elections = yes
+		}
+		events = {
+			cwp_eur_por.2
+			cwp_eur_por.3
+		}
+	}
+
+	# A constitutional democracy: an elected assembly, the officers back in barracks, the Communists outvoted.
+	outcome = {
+		header = je_cwp_eur_prec_democracy_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_prec_democracy_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_prec_elections_tt
+				has_variable = cwp_eur_prec_elections
+				var:cwp_eur_prec_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_officers_not_leading_tt
+				NOT = { ig:ig_armed_forces ?= { is_strongest_ig_in_government = yes } }
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_left_not_leading_tt
+				cwp_eur_ml_led_ig_leads_government = no
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_prec_constitution
+				years = 5
+			}
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
+	# A people's democracy: the soviets or a Communist-led command economy. The Cold War layer counts the fall.
+	outcome = {
+		header = je_cwp_eur_prec_peoples_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_prec_peoples_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_peoples_tt
+				OR = {
+					has_law = law_type:law_council_republic
+					AND = {
+						has_law = law_type:law_command_economy
+						cwp_eur_ml_led_ig_leads_government = yes
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_no_order_tt
+				NOT = { has_variable = cwp_eur_prec_order }
+			}
+		}
+		effect = {
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
+	# Counter-revolution: the dictatorship's laws are still in force and a right-wing general leads the army.
+	outcome = {
+		header = je_cwp_eur_prec_counter_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_eur_prec_counter_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_eighteen_months_tt
+				scope:journal_entry = { journal_entry_age >= 540 }
+			}
+			has_law = law_type:law_autocracy
+			custom_tooltip = {
+				text = cwp_eur_prec_right_general_tt
+				ig:ig_armed_forces ?= {
+					leader ?= {
+						OR = {
+							has_ideology = ideology:ideology_integralist
+							has_ideology = ideology:ideology_fascist
+							has_ideology = ideology:ideology_royalist
+							has_ideology = ideology:ideology_traditionalist
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_junta_rule
+				years = 10
+				is_decaying = yes
+			}
+			custom_tooltip = je_cwp_eur_prec_counter_tt
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = {
+				set_variable = cwp_eur_junta
+				cwp_eur_prec_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_eur_prec_counter_desc
+		trigger = {
+			NOT = { capital ?= { is_in_geographic_region = geographic_region_europe } }
+		}
+		effect = {
+			cwp_eur_prec_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+############################################################
+# Military Conspiracy. Pattern: character-bound (vanilla 08_tsarpoints.txt favourites, 01_dreyfus_affair.txt).
+# Twist: the JE lives and dies with one officer, a colonel rather than the chief of staff.
+############################################################
+je_cwp_eur_conspiracy = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		country_has_voting_franchise = yes
+		cwp_eur_is_west_european = yes
+	}
+
+	possible = {
+		NOT = { c:TUR ?= this }
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_eur_col_army_restless_tt
+			cwp_eur_col_army_restless = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_col_centre_left_tt
+			cwp_eur_col_centre_left = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_col_motive_tt
+			cwp_eur_col_anticommunist_motive = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_col_officer_tt
+			any_scope_character = { cwp_eur_col_plotter = yes }
+		}
+		custom_tooltip = {
+			text = cwp_eur_col_cooldown_tt
+			NOT = { has_variable = cwp_eur_col_cooldown }
+			NOT = { has_variable = cwp_eur_junta }
+		}
+	}
+
+	immediate = {
+		ordered_scope_character = {
+			limit = { cwp_eur_col_plotter = yes }
+			order_by = {
+				value = 100
+				subtract = popularity
+			}
+			position = 0
+			save_scope_as = cwp_eur_conspirator_scope
+		}
+		if = {
+			limit = { exists = scope:cwp_eur_conspirator_scope }
+			set_variable = { name = cwp_eur_conspirator value = scope:cwp_eur_conspirator_scope }
+		}
+	}
+
+	scripted_button = cwp_eur_purge_officers_button
+	scripted_button = cwp_eur_reassure_army_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_conspiracy_status_plot
+				trigger = { cwp_eur_conspirator_active = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_conspiracy_status_exposed
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		random_events = {
+			90 = 0
+			10 = cwp_eur_col.1
+		}
+	}
+
+	# The colonels' coup.
+	outcome = {
+		header = je_cwp_eur_conspiracy_coup_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_eur_conspiracy_coup_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_col_conspirator_active_tt
+				cwp_eur_conspirator_active = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_col_six_months_tt
+				scope:journal_entry = { journal_entry_age >= 180 }
+			}
+			custom_tooltip = {
+				text = cwp_eur_col_army_restless_tt
+				cwp_eur_col_army_restless = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_col_centre_left_tt
+				cwp_eur_col_centre_left = yes
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_conspiracy_coup_tt
+			hidden_effect = {
+				cwp_eur_junta_effect = yes
+				cwp_eur_col_cleanup = yes
+			}
+		}
+	}
+
+	# The plot is exposed: the conspirator is dead, in exile or no longer an Armed Forces general.
+	outcome = {
+		header = je_cwp_eur_conspiracy_exposed_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_conspiracy_exposed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_col_conspirator_gone_tt
+				cwp_eur_conspirator_active = no
+			}
+		}
+		effect = {
+			hidden_effect = {
+				set_variable = { name = cwp_eur_col_cooldown months = 60 }
+				cwp_eur_col_cleanup = yes
+			}
+		}
+	}
+
+	# The army returns to barracks.
+	outcome = {
+		header = je_cwp_eur_conspiracy_barracks_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_conspiracy_barracks_desc
+		color = "gold_positive"
+		trigger = {
+			ig:ig_armed_forces ?= { ig_approval >= 0 }
+		}
+		effect = {
+			hidden_effect = {
+				set_variable = { name = cwp_eur_col_cooldown months = 60 }
+				cwp_eur_col_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_eur_conspiracy_exposed_desc
+		trigger = {
+			OR = {
+				country_has_voting_franchise = no
+				cwp_io_in_eastern_camp = yes
+			}
+		}
+		effect = {
+			cwp_eur_col_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

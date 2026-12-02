@@ -1,0 +1,127 @@
+﻿# Cold War Project: Conference on Security and Co-operation in Europe (je_cwp_eur_csce). Events.
+namespace = cwp_eur_csce
+
+# Helsinki monitoring groups. Fired 180 days after the Final Act to each eastern-camp signatory
+# (je_cwp_eur_csce success outcome).
+cwp_eur_csce.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "middleeast_police_breaking_door"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	title = cwp_eur_csce.1.t
+	desc = cwp_eur_csce.1.d
+	flavor = cwp_eur_csce.1.f
+
+	duration = 3
+
+	trigger = {
+		cwp_io_in_eastern_camp = yes
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_eur_csce_west }
+	}
+
+	option = {
+		name = cwp_eur_csce.1.a
+		add_modifier = { name = cwp_eur_helsinki_dissent years = 5 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_eur_csce_west
+				NOT = { scope:cwp_eur_csce_west = root }
+			}
+			change_relations = { country = scope:cwp_eur_csce_west value = 10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_eur_csce.1.b
+		default_option = yes
+		if = {
+			limit = { exists = ig:ig_intelligentsia }
+			add_radicals = {
+				value = large_radicals
+				interest_group = ig:ig_intelligentsia
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_eur_csce_west
+				NOT = { scope:cwp_eur_csce_west = root }
+			}
+			change_relations = { country = scope:cwp_eur_csce_west value = -20 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { has_law = law_type:law_secret_police }
+				add = 20
+			}
+		}
+	}
+}
+
+# The conference failed (breakdown or lapse). Fired by cwp_eur_csce_fail to the proposer.
+cwp_eur_csce.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_csce.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_csce.2.d_breakdown
+				trigger = { global_var:cwp_eur_csce_failure ?= flag:breakdown }
+			}
+			triggered_desc = {
+				desc = cwp_eur_csce.2.d_lapse
+			}
+		}
+	}
+	flavor = cwp_eur_csce.2.f
+
+	duration = 3
+
+	# Call a follow-up meeting: pay again, and the conference can be proposed after two years.
+	option = {
+		name = cwp_eur_csce.2.a
+		add_modifier = { name = cwp_eur_csce_call_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_csce.2.a.tt
+		hidden_effect = {
+			remove_global_variable = cwp_io_csce_conf_cooldown
+			set_global_variable = { name = cwp_io_csce_conf_cooldown years = 2 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { influence > 50 }
+				add = 20
+			}
+		}
+	}
+
+	# Let the initiative rest: no further cost, five years before anyone proposes it again.
+	option = {
+		name = cwp_eur_csce.2.b
+		default_option = yes
+		custom_tooltip = cwp_eur_csce.2.b.tt
+		ai_chance = {
+			base = 50
+		}
+	}
+}

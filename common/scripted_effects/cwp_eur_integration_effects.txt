@@ -1,0 +1,285 @@
+﻿# Cold War Project: Western European integration (je_cwp_eur_erp, je_cwp_eur_communities). Effects.
+# Both journal entries run on the international organization template (cwp_intl_org_effects.txt):
+#   erp_conf  the Paris conference on the European Recovery Program (one signature each, 6 months)
+#   oeec      the Organisation for European Economic Co-operation (the programme's members)
+#   ec        the European Communities (coal and steel, then the common market; unanimity on accession)
+#
+# State:
+#   global var  cwp_eur_erp_donor        the country paying for the programme
+#   global var  cwp_eur_erp_pending      timed; the offer is on the donor's desk (decision -> cwp_eur_erp.1)
+#   global var  cwp_eur_erp_open         the ERP journal entry runs (conference or programme)
+#   global var  cwp_eur_erp_stage        1 conference, 2 programme
+#   global var  cwp_eur_erp_months       months since the conference opened (native bar; 6 + 48 to finish)
+#   global var  cwp_eur_erp_walkout      the Eastern camp leader has left the conference
+#   global var  cwp_eur_erp_cooldown     timed; a failed conference cannot be called again yet
+#   global var  cwp_eur_erp_begun        the programme exists (read by other threads)
+#   global var  cwp_eur_erp_ended        the donor stopped the appropriations
+#   global var  cwp_eur_erp_concluded    the journal entry concluded; the offer is not made again
+#   global var  cwp_eur_erp_recovered    the programme succeeded (read by other threads)
+#   country var cwp_eur_erp_terms_sent   Washington's conditions were put to this member (cwp_eur_erp.3)
+#   global var  cwp_eur_schuman_sponsor  the country that proposed the coal and steel pool
+#   global var  cwp_eur_schuman_pending  timed; the invitations are out (settled by cwp_eur_int.0)
+#   country var cwp_eur_schuman_cooldown timed; the sponsor's proposal failed
+#   global var  cwp_eur_ec_founded       the Communities exist (activates je_cwp_eur_communities)
+#   global var  cwp_eur_ec_stage         1 coal and steel, 2 common market
+#   global var  cwp_eur_ec_stage_months  months in the current stage
+#   global var  cwp_eur_rome_open        the Treaties of Rome are before the parliaments
+#   global var  cwp_eur_rome_months      months the ratification has run
+#   global var  cwp_eur_rome_rejected    timed (2 years); a parliament rejected the treaties
+#   global var  cwp_eur_eec_founded      the common market exists (read by other threads)
+#   global var  cwp_eur_ec_applicant     the applicant before the members (template TARGET)
+
+########## European Recovery Program ##########
+
+# Donor scope (cwp_eur_erp.1): open the Paris conference and invite the West. The Eastern camp is invited
+# separately by the option that includes it.
+cwp_eur_erp_open_conference = {
+	set_global_variable = { name = cwp_eur_erp_donor value = root }
+	set_global_variable = { name = cwp_eur_erp_stage value = 1 }
+	set_global_variable = { name = cwp_eur_erp_months value = 0 }
+	if = {
+		limit = { has_global_variable = cwp_eur_erp_walkout }
+		remove_global_variable = cwp_eur_erp_walkout
+	}
+	cwp_io_open_proposal = { PROP = erp_conf }
+	every_country = {
+		limit = {
+			is_subject = no
+			cwp_eur_is_west_european = yes
+		}
+		cwp_io_add_member = { ORG = erp_conf }
+	}
+	cwp_io_add_member = { ORG = erp_conf }
+	cwp_io_cast_vote = { PROP = erp_conf VOTE = yes }
+	set_global_variable = cwp_eur_erp_open
+}
+
+# Donor scope: also invite the European governments of the Eastern camp, the Soviet Union included.
+cwp_eur_erp_invite_east = {
+	every_country = {
+		limit = {
+			is_subject = no
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+			cwp_io_in_eastern_camp = yes
+		}
+		cwp_io_add_member = { ORG = erp_conf }
+	}
+	global_var:cwp_cw_east_leader ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_io_member_erp_conf } }
+			cwp_io_add_member = { ORG = erp_conf }
+		}
+	}
+}
+
+# No scope: end the conference, whatever its result.
+cwp_eur_erp_close_conference = {
+	every_country = {
+		limit = { has_variable = cwp_io_member_erp_conf }
+		cwp_io_remove_member = { ORG = erp_conf }
+	}
+	cwp_io_close_proposal = { PROP = erp_conf }
+}
+
+# No scope: the conference succeeded; the European signatories form the OEEC and the programme starts.
+cwp_eur_erp_begin_programme = {
+	cwp_io_setup_org = { ORG = oeec THRESHOLD = 100 ROTATING_PRESIDENCY = 0 }
+	every_country = {
+		limit = { cwp_eur_erp_european_signer = yes }
+		cwp_io_add_member = { ORG = oeec }
+		trigger_event = { id = cwp_eur_erp.4 popup = yes }
+	}
+	cwp_io_count_members = { ORG = oeec }
+	set_global_variable = { name = cwp_eur_erp_stage value = 2 }
+	set_global_variable = cwp_eur_erp_begun
+	global_var:cwp_eur_erp_donor ?= {
+		add_modifier = {
+			name = cwp_eur_erp_cost
+			months = 48
+			multiplier = cwp_cost_l
+		}
+	}
+	cwp_eur_erp_close_conference = yes
+	cwp_eur_erp_sync_programme = yes
+}
+
+# No scope: the conference failed; it can be called again in two years.
+cwp_eur_erp_fail_conference = {
+	set_global_variable = { name = cwp_eur_erp_cooldown years = 2 }
+	cwp_eur_erp_close_conference = yes
+	remove_global_variable = cwp_eur_erp_open
+}
+
+# No scope: in the programme, the involved countries are the OEEC members and the donor.
+cwp_eur_erp_sync_programme = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_io_member_oeec
+				cwp_eur_erp_is_donor = yes
+			}
+			NOT = { is_involved_in_journal_entry = je_cwp_eur_erp }
+		}
+		je:je_cwp_eur_erp ?= { add_involved_country = PREV }
+	}
+	every_country = {
+		limit = {
+			is_involved_in_journal_entry = je_cwp_eur_erp
+			NOT = { has_variable = cwp_io_member_oeec }
+			cwp_eur_erp_is_donor = no
+		}
+		je:je_cwp_eur_erp ?= { remove_involved_country = PREV }
+	}
+}
+
+# No scope, monthly in the programme: each member's tranche, if Washington's conditions hold.
+cwp_eur_erp_pay_tranches = {
+	every_country = {
+		limit = { has_variable = cwp_io_member_oeec }
+		cwp_note_war_damage = yes
+		# The western zones and the Federal Republic are paid by the German question's button from the
+		# same appropriation, so they draw nothing here.
+		if = {
+			limit = {
+				cwp_eur_erp_paid_through_germany = no
+				cwp_eur_erp_conditions_met = yes
+			}
+			if = {
+				limit = { has_modifier = cwp_eur_erp_aid }
+				remove_modifier = cwp_eur_erp_aid
+			}
+			add_modifier = { name = cwp_eur_erp_aid days = 45 }
+		}
+		else_if = {
+			limit = {
+				cwp_eur_erp_paid_through_germany = no
+				NOT = { has_variable = cwp_eur_erp_terms_sent }
+				cwp_eur_ml_led_ig_in_government = yes
+			}
+			set_variable = cwp_eur_erp_terms_sent
+			trigger_event = { id = cwp_eur_erp.3 popup = yes }
+		}
+	}
+}
+
+# No scope: stop the donor's appropriations.
+cwp_eur_erp_remove_cost = {
+	global_var:cwp_eur_erp_donor ?= {
+		if = {
+			limit = { has_modifier = cwp_eur_erp_cost }
+			remove_modifier = cwp_eur_erp_cost
+		}
+	}
+}
+
+# No scope: the journal entry concluded (any outcome).
+cwp_eur_erp_conclude = {
+	cwp_eur_erp_remove_cost = yes
+	set_global_variable = cwp_eur_erp_concluded
+	remove_global_variable = cwp_eur_erp_open
+}
+
+# Country scope: the Communists leave the cabinet (cwp_eur_erp.3, option a). Their IG is removed from the
+# government, resents it, and its supporters radicalize.
+cwp_eur_dismiss_communists = {
+	every_interest_group = {
+		limit = {
+			is_in_government = yes
+			cwp_eur_ig_is_ml_led = yes
+		}
+		save_temporary_scope_as = cwp_eur_dismissed_ig
+		remove_ruling_interest_group = yes
+		add_modifier = { name = cwp_choice_grievance years = 2 }
+		root = {
+			add_radicals = {
+				value = medium_radicals
+				interest_group = scope:cwp_eur_dismissed_ig
+			}
+		}
+	}
+}
+
+########## European Communities ##########
+
+# Sponsor scope (cwp_eur_schuman_decision): put the plan to the other governments.
+cwp_eur_schuman_invite = {
+	set_global_variable = { name = cwp_eur_schuman_sponsor value = root }
+	set_global_variable = { name = cwp_eur_schuman_pending days = 200 }
+	every_country = {
+		limit = {
+			NOT = { this = root }
+			cwp_eur_schuman_invitee = yes
+		}
+		trigger_event = { id = cwp_eur_int.1 popup = yes }
+	}
+	trigger_event = { id = cwp_eur_int.0 days = 180 }
+}
+
+# No scope, monthly: membership benefits for the current stage (45 days, renewed while a member).
+cwp_eur_ec_apply_benefits = {
+	every_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		if = {
+			limit = { global_var:cwp_eur_ec_stage >= 2 }
+			if = {
+				limit = { has_modifier = cwp_eur_ecsc_member }
+				remove_modifier = cwp_eur_ecsc_member
+			}
+			if = {
+				limit = { has_modifier = cwp_eur_eec_member }
+				remove_modifier = cwp_eur_eec_member
+			}
+			add_modifier = { name = cwp_eur_eec_member days = 45 }
+		}
+		else = {
+			if = {
+				limit = { has_modifier = cwp_eur_ecsc_member }
+				remove_modifier = cwp_eur_ecsc_member
+			}
+			add_modifier = { name = cwp_eur_ecsc_member days = 45 }
+		}
+	}
+}
+
+# No scope, monthly: the ratification of the Treaties of Rome closes after three months. If no parliament
+# rejected them, the common market begins.
+cwp_eur_ec_settle_rome = {
+	if = {
+		limit = { has_global_variable = cwp_eur_rome_open }
+		change_global_variable = { name = cwp_eur_rome_months add = 1 }
+		if = {
+			limit = { global_var:cwp_eur_rome_months >= 3 }
+			remove_global_variable = cwp_eur_rome_open
+			if = {
+				limit = { NOT = { has_global_variable = cwp_eur_rome_rejected } }
+				set_global_variable = { name = cwp_eur_ec_stage value = 2 }
+				set_global_variable = { name = cwp_eur_ec_stage_months value = 0 }
+				set_global_variable = cwp_eur_eec_founded
+			}
+		}
+	}
+}
+
+# No scope, monthly: enlargement. One applicant at a time; the members vote through cwp_eur_int.4,
+# unanimity decides, and an admitted applicant still holds its referendum (cwp_eur_int.3).
+cwp_eur_ec_admissions = {
+	cwp_io_queue_admission = { ORG = ec PROP = ec_admission TARGET = cwp_eur_ec_applicant }
+	if = {
+		limit = { has_global_variable = cwp_io_ec_admission_open }
+		if = {
+			limit = { global_var:cwp_io_ec_admission_months = 0 }
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_ec
+					NOT = { global_var:cwp_eur_ec_applicant ?= this }
+				}
+				trigger_event = { id = cwp_eur_int.4 popup = yes }
+			}
+		}
+		cwp_io_advance_proposal = { ORG = ec PROP = ec_admission VETO = cwp_io_no_veto_check MONTHS = 6 COOLDOWN = 365 }
+		cwp_io_settle_admission = {
+			ORG = ec PROP = ec_admission JE = je_cwp_eur_communities TARGET = cwp_eur_ec_applicant
+			EVENT_YES = cwp_eur_int.3 EVENT_NO = cwp_eur_int.5
+		}
+	}
+}

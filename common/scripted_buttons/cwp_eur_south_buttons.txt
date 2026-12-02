@@ -1,0 +1,365 @@
+﻿# Cold War Project: buttons for the south part of Western and Southern Europe (cwp_eur_).
+# Journal entries: common/journal_entries/cwp_eur_south.txt. Country scope.
+# Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+############################################################
+# The Greek Civil War
+############################################################
+
+# A mass amnesty for those who lay down their arms. Price: the administration of it.
+cwp_eur_gre_amnesty_button = {
+	name = "cwp_eur_gre_amnesty_button"
+	desc = "cwp_eur_gre_amnesty_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_gre_insurgency_tt
+			cwp_eur_gre_insurgency = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_gre_ruler_not_royalist_tt
+			NOT = { ruler ?= { has_ideology = ideology:ideology_royalist } }
+		}
+		NOT = { has_modifier = cwp_eur_gre_amnesty }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_gre_amnesty_admin
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_eur_gre_amnesty
+			months = 12
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 25
+	}
+}
+
+# Clearing operations in the mountains (Operations Coronis and Torch). Price: emergency powers.
+cwp_eur_gre_clearing_button = {
+	name = "cwp_eur_gre_clearing_button"
+	desc = "cwp_eur_gre_clearing_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_gre_revolution_tt
+			cwp_cw_communist_revolution_under_way = yes
+		}
+		NOT = { has_modifier = cwp_eur_gre_clearing }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_gre_clearing_authority
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_eur_gre_clearing
+			months = 12
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 12
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 50
+		if = {
+			limit = { has_global_variable = cwp_eur_truman_doctrine }
+			add = 25
+		}
+	}
+}
+
+############################################################
+# Transition to Democracy
+############################################################
+
+# The Law for Political Reform: the regime's own legislature votes for universal suffrage.
+cwp_eur_political_reform_button = {
+	name = "cwp_eur_political_reform_button"
+	desc = "cwp_eur_political_reform_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_eur_reform_launched }
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_head_of_state_tt
+			cwp_eur_tr_head_of_state_open = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_cabinet_not_fascist_tt
+			cwp_eur_tr_cabinet_not_fascist = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_army_tolerates_tt
+			ig:ig_armed_forces ?= { ig_approval > -10 }
+		}
+		NOT = { has_law = law_type:law_outlawed_dissent }
+		enacting_any_law = no
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_reform_admin
+			months = 12
+		}
+		start_enactment = law_type:law_universal_suffrage
+		add_enactment_modifier = { name = cwp_eur_political_reform }
+		custom_tooltip = cwp_eur_political_reform_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_eur_reform_launched
+			set_variable = { name = cwp_eur_reform_young months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 25
+		if = {
+			limit = {
+				OR = {
+					exists = var:cwp_monarch_var
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+				}
+			}
+			add = 35
+		}
+	}
+}
+
+# After a collapse (Greece 1974): recall the exiled statesman to lead a government of national unity.
+cwp_eur_recall_statesman_button = {
+	name = "cwp_eur_recall_statesman_button"
+	desc = "cwp_eur_recall_statesman_button_desc"
+
+	visible = {
+		has_variable = cwp_eur_junta
+		NOT = { has_variable = cwp_eur_reform_launched }
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_junta_discredited_tt
+			legitimacy < 30
+		}
+		enacting_any_law = no
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_recall_authority
+			months = 6
+		}
+		add_modifier = {
+			name = cwp_eur_recall_statesman
+			months = 24
+		}
+		start_enactment = law_type:law_universal_suffrage
+		add_enactment_modifier = { name = cwp_eur_recall_enactment }
+		custom_tooltip = cwp_eur_recall_statesman_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_eur_reform_launched
+			set_variable = { name = cwp_eur_reform_young months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+############################################################
+# Portugal, PREC
+############################################################
+
+# Elections to a Constituent Assembly (25 April 1975).
+cwp_eur_constituent_elections_button = {
+	name = "cwp_eur_constituent_elections_button"
+	desc = "cwp_eur_constituent_elections_button_desc"
+
+	visible = {
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		enacting_any_law = no
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_constituent_admin
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_eur_constituent_legitimacy
+			months = 12
+		}
+		start_enactment = law_type:law_universal_suffrage
+		add_enactment_modifier = { name = cwp_eur_constituent }
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 40
+		if = {
+			limit = { cwp_eur_moderates_outweigh_unions = yes }
+			add = 20
+		}
+	}
+}
+
+# Nationalize the banks (March 1975). Only a Communist-led labour movement in the cabinet pushes it.
+cwp_eur_nationalize_banks_button = {
+	name = "cwp_eur_nationalize_banks_button"
+	desc = "cwp_eur_nationalize_banks_button_desc"
+
+	visible = {
+		NOT = { has_law = law_type:law_command_economy }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_prec_unions_ml_in_government_tt
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+		}
+		enacting_any_law = no
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_nationalize_admin
+			months = 12
+		}
+		start_enactment = law_type:law_command_economy
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		if = {
+			limit = { exists = ig:ig_industrialists }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_industrialists
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_trade_unions ?= { is_strongest_ig_in_government = yes } }
+			add = 35
+		}
+	}
+}
+
+############################################################
+# Military Conspiracy
+############################################################
+
+# Retire the conspirators. If the army is too angry, the purge only radicalizes it.
+cwp_eur_purge_officers_button = {
+	name = "cwp_eur_purge_officers_button"
+	desc = "cwp_eur_purge_officers_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_col_conspirator_active_tt
+			cwp_eur_conspirator_active = yes
+		}
+		NOT = { has_modifier = cwp_eur_coup_resistance }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_purge_authority
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_eur_coup_resistance
+			months = 12
+		}
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval > -10 } }
+			var:cwp_eur_conspirator ?= { exile_character_with_role_cleanup = yes }
+		}
+		else = {
+			add_radicals = {
+				value = large_radicals
+				interest_group = ig:ig_armed_forces
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 40
+	}
+}
+
+# Raise the defence budget to buy the officers' loyalty.
+cwp_eur_reassure_army_button = {
+	name = "cwp_eur_reassure_army_button"
+	desc = "cwp_eur_reassure_army_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_col_conspirator_active_tt
+			cwp_eur_conspirator_active = yes
+		}
+		NOT = { has_modifier = cwp_eur_defence_budget }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_defence_budget_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = {
+			name = cwp_eur_defence_budget
+			months = 24
+		}
+	}
+
+	ai_chance = {
+		value = 30
+	}
+}

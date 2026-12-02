@@ -1,0 +1,95 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
+# Effects for common/journal_entries/cwp_eur_politics.txt. Country scope throughout.
+
+# Italy: count general elections without on_actions (design section 1). A campaign already running when
+# the journal entry opened is not counted: the outcomes wait for the first new one.
+cwp_eur_ita_track_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_ita_in_campaign }
+		}
+		set_variable = cwp_eur_ita_in_campaign
+		if = {
+			limit = { NOT = { has_variable = cwp_eur_ita_campaign_events_sent } }
+			set_variable = cwp_eur_ita_campaign_events_sent
+			trigger_event = { id = cwp_eur_ita.2 days = 1 popup = yes }
+			global_var:cwp_cw_west_leader ?= {
+				if = {
+					limit = { NOT = { c:ITA ?= this } }
+					trigger_event = { id = cwp_eur_ita.3 days = 2 popup = yes }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_ita_in_campaign
+		}
+		remove_variable = cwp_eur_ita_in_campaign
+		if = {
+			limit = { has_variable = cwp_eur_ita_campaign_preexisting }
+			remove_variable = cwp_eur_ita_campaign_preexisting
+		}
+		else = {
+			change_variable = { name = cwp_eur_ita_elections add = 1 }
+		}
+	}
+}
+
+cwp_eur_ita_cleanup = {
+	set_variable = cwp_eur_ita_done
+	remove_variable = cwp_eur_ita_in_campaign
+	remove_variable = cwp_eur_ita_campaign_preexisting
+	remove_variable = cwp_eur_ita_elections
+}
+
+cwp_eur_fra_cleanup = {
+	set_variable = cwp_eur_fra_done
+	remove_variable = cwp_eur_fra_falls
+	remove_variable = cwp_eur_strong_executive_called
+}
+
+# Contestation: count elections held while the crisis is open.
+cwp_eur_68_track_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_68_in_campaign }
+		}
+		set_variable = cwp_eur_68_in_campaign
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_68_in_campaign
+		}
+		remove_variable = cwp_eur_68_in_campaign
+		change_variable = { name = cwp_eur_68_elections add = 1 }
+	}
+}
+
+# Contestation: phase 2. The protests harden into political violence.
+cwp_eur_68_enter_years_of_lead = {
+	set_variable = cwp_eur_lead_phase
+	set_variable = { name = cwp_eur_lead_months value = 0 }
+	add_modifier = { name = cwp_eur_years_of_lead }
+}
+
+# Contestation: any ending. A new wave of protest cannot open for 15 years.
+cwp_eur_68_cleanup = {
+	set_variable = { name = cwp_eur_contestation_cd years = 15 }
+	remove_modifier = cwp_eur_years_of_lead
+	remove_variable = cwp_eur_lead_phase
+	remove_variable = cwp_eur_lead_months
+	remove_variable = cwp_eur_68_in_campaign
+	remove_variable = cwp_eur_68_elections
+	remove_variable = cwp_eur_68_strike_done
+	remove_variable = cwp_eur_compromise_talks
+	remove_variable = cwp_eur_68_kidnapping_done
+	every_interest_group = {
+		limit = { has_variable = cwp_eur_68_government_ig }
+		remove_variable = cwp_eur_68_government_ig
+	}
+}

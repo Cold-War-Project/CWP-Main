@@ -1,0 +1,204 @@
+﻿# Cold War Project: Conference on Security and Co-operation in Europe (contextless).
+# Design: docs/agents/areas/western-europe.md (CSCE). Template: docs/agents/areas/intl-orgs.md.
+#
+# Opened by cwp_eur_csce_call_decision; a founding conference on the organization template
+# (ORG = PROP = csce_conf), shaped like je_cwp_nato_founding. Participating states: every European
+# state, both camp leaders, and the Atlantic alliance's North American members.
+#
+# Linkage (the twist): the Eastern camp leader lodges the inviolability of frontiers (Basket I),
+# the Western camp leader human contacts and human rights (Basket III); nobody can sign the Final
+# Act until both are on the table, so one signature accepts both.
+#
+# Success (the historical outcome, not forced): both camp leaders and two thirds of the
+# participating states sign. Failure is not an outcome block but a closure in the monthly pulse,
+# as in the NATO conference, so the conference can be proposed again after a five-year cooldown:
+#   breakdown  a war between the camps involving a European state, camp-leader relations below 0,
+#              or a camp leader gone
+#   lapse      24 months without a Final Act; extended once to 48 when, at 24 months, both
+#              demands are lodged and detente holds (both sides still negotiating in good faith)
+# The proposer gets cwp_eur_csce.2 either way and chooses whether to call a follow-up meeting.
+
+je_cwp_eur_csce = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_cwp_international_organizations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { has_global_variable = cwp_io_csce_conf_open }
+	possible = { has_global_variable = cwp_io_csce_conf_open }
+	can_deactivate = yes
+
+	should_be_involved = {
+		cwp_io_is_member = { ORG = csce_conf }
+	}
+	should_show_when_not_involved = { always = no }
+
+	scripted_button = cwp_eur_csce_frontiers_button
+	scripted_button = cwp_eur_csce_human_contacts_button
+	scripted_button = cwp_eur_csce_sign_button
+
+	current_value = { value = global_var:cwp_io_csce_conf_months }
+	goal_add_value = { value = cwp_eur_csce_deadline }
+	progressbar = yes
+
+	on_monthly_pulse = {
+		effect = {
+			# A camp leader that changed while the conference sat is invited too.
+			every_country = {
+				limit = {
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+					NOT = { has_variable = cwp_io_member_csce_conf }
+				}
+				set_variable = cwp_io_member_csce_conf
+			}
+			cwp_io_sync_involved = { ORG = csce_conf JE = je_cwp_eur_csce }
+			cwp_io_count_members = { ORG = csce_conf }
+			change_global_variable = { name = cwp_io_csce_conf_months add = 1 }
+			cwp_io_tally_votes = { ORG = csce_conf PROP = csce_conf VETO = cwp_io_no_veto_check }
+			if = {
+				# Breakdown: the camps fall out, or one of them is gone.
+				limit = {
+					OR = {
+						NOT = { exists = global_var:cwp_cw_east_leader }
+						NOT = { exists = global_var:cwp_cw_west_leader }
+						AND = {
+							global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_eur_csce_east_tmp }
+							global_var:cwp_cw_west_leader ?= { "relations(scope:cwp_eur_csce_east_tmp)" < 0 }
+						}
+						any_country = {
+							cwp_cw_in_east = yes
+							is_at_war = yes
+							OR = {
+								AND = {
+									capital ?= { is_in_geographic_region = geographic_region_europe }
+									any_country = {
+										cwp_cw_in_west = yes
+										has_war_with = prev
+									}
+								}
+								any_country = {
+									cwp_cw_in_west = yes
+									has_war_with = prev
+									capital ?= { is_in_geographic_region = geographic_region_europe }
+								}
+							}
+						}
+					}
+				}
+				cwp_eur_csce_fail = { REASON = breakdown }
+			}
+			else = {
+				# Good faith: both demands on the table and the camp leaders still on speaking
+				# terms at the first deadline, so the talks go on (once) instead of lapsing.
+				if = {
+					limit = {
+						global_var:cwp_io_csce_conf_months >= 24
+						NOT = { has_global_variable = cwp_eur_csce_extended }
+						has_global_variable = cwp_eur_csce_basket1
+						has_global_variable = cwp_eur_csce_basket3
+						cwp_eur_detente = yes
+					}
+					set_global_variable = cwp_eur_csce_extended
+				}
+				if = {
+					limit = {
+						global_var:cwp_io_csce_conf_months >= cwp_eur_csce_deadline
+						NOT = {
+							AND = {
+								global_var:cwp_cw_east_leader ?= { var:cwp_io_vote_csce_conf ?= flag:yes }
+								global_var:cwp_cw_west_leader ?= { var:cwp_io_vote_csce_conf ?= flag:yes }
+								global_var:cwp_io_csce_conf_yes >= cwp_eur_csce_signatures_needed
+							}
+						}
+					}
+					cwp_eur_csce_fail = { REASON = lapse }
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_csce_status_signing
+				trigger = {
+					has_global_variable = cwp_eur_csce_basket1
+					has_global_variable = cwp_eur_csce_basket3
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_csce_status_frontiers
+				trigger = { has_global_variable = cwp_eur_csce_basket1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_csce_status_human_contacts
+				trigger = { has_global_variable = cwp_eur_csce_basket3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_csce_status_no_demands
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_csce_final_act_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_csce_east_signed_tt
+				global_var:cwp_cw_east_leader ?= { var:cwp_io_vote_csce_conf ?= flag:yes }
+			}
+			custom_tooltip = {
+				text = cwp_eur_csce_west_signed_tt
+				global_var:cwp_cw_west_leader ?= { var:cwp_io_vote_csce_conf ?= flag:yes }
+			}
+			custom_tooltip = {
+				text = cwp_eur_csce_two_thirds_signed_tt
+				global_var:cwp_io_csce_conf_yes >= cwp_eur_csce_signatures_needed
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_eur_csce_final_act_effect_tt
+			hidden_effect = {
+				set_global_variable = cwp_eur_helsinki
+				set_global_variable = { name = cwp_io_csce_conf_result value = flag:passed }
+				every_country = {
+					limit = { var:cwp_io_vote_csce_conf ?= flag:yes }
+					global_var:cwp_cw_west_leader ?= {
+						if = {
+							limit = { NOT = { this = prev } }
+							change_relations = { country = prev value = 10 }
+						}
+					}
+					global_var:cwp_cw_east_leader ?= {
+						if = {
+							# The two leaders gain +10 with each other once, through the block above.
+							limit = {
+								NOT = { this = prev }
+								NOT = { prev = { cwp_cw_is_west_leader = yes } }
+							}
+							change_relations = { country = prev value = 10 }
+						}
+					}
+					if = {
+						limit = { cwp_io_in_eastern_camp = yes }
+						add_modifier = { name = cwp_eur_helsinki_frontiers years = 20 }
+						# Monitoring groups formed within a year of the Final Act (Moscow, May 1976).
+						trigger_event = { id = cwp_eur_csce.1 days = 180 popup = yes }
+					}
+				}
+				cwp_eur_csce_end_conference = yes
+			}
+		}
+	}
+
+	weight = 70
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

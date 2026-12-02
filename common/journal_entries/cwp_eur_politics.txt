@@ -1,0 +1,645 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_). Design: docs/agents/areas/western-europe.md.
+# je_cwp_eur_italy: Christian Democrats against Communists; the engine's own election decides (competing checklists).
+# je_cwp_eur_fourth_republic: the cabinet carousel of the Fourth Republic, counted; the end comes through the law system.
+# je_cwp_eur_contestation: the late-1960s protest wave (pressure with a cost), which can harden into the Years of Lead.
+# Nothing here reads the date.
+
+je_cwp_eur_italy = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		c:ITA ?= this
+		NOT = { has_variable = cwp_eur_ita_done }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_ita_possible_tt
+			cwp_eur_ita_can_open = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_eur_ita_elections value = 0 }
+		if = {
+			limit = { in_election_campaign = yes }
+			set_variable = cwp_eur_ita_in_campaign
+			set_variable = cwp_eur_ita_campaign_preexisting
+		}
+	}
+
+	scripted_button = cwp_eur_ita_civic_committees_button
+	scripted_button = cwp_eur_ita_popular_front_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_ita_track_elections = yes
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_ita_split_done }
+					scope:journal_entry.journal_entry_age >= 180
+					ig:ig_intelligentsia ?= {
+						leader ?= { has_ideology = ideology:ideology_cwp_democratic_socialist }
+					}
+				}
+				set_variable = cwp_eur_ita_split_done
+				trigger_event = { id = cwp_eur_ita.1 days = 1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_italy_status_campaign
+				trigger = { in_election_campaign = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_italy_status_opposition
+				trigger = {
+					ig:ig_trade_unions ?= { is_in_government = no }
+				}
+			}
+			desc = je_cwp_eur_italy_status_coalition
+		}
+	}
+
+	# Centrismo: the Christian Democrats govern without the Communists
+	outcome = {
+		header = je_cwp_eur_italy_centrism_header
+		effect_header = je_cwp_eur_italy_centrism_effect_header
+		conclusion_desc = je_cwp_eur_italy_centrism_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_ita_election_held_tt
+				var:cwp_eur_ita_elections >= 1
+			}
+			ig:ig_devout ?= { is_strongest_ig_in_government = yes }
+			ig:ig_trade_unions ?= { is_in_government = no }
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_ita_centrism
+				years = 10
+				is_decaying = yes
+			}
+			custom_tooltip = je_cwp_eur_italy_centrism_result_tt
+			hidden_effect = {
+				set_variable = cwp_eur_left_excluded
+				set_variable = { name = cwp_eur_left_excluded_recent years = 15 }
+			}
+			cwp_eur_ita_cleanup = yes
+		}
+	}
+
+	# The Popular Democratic Front leads the government
+	outcome = {
+		header = je_cwp_eur_italy_front_header
+		effect_header = je_cwp_eur_italy_front_effect_header
+		conclusion_desc = je_cwp_eur_italy_front_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_ita_election_held_tt
+				var:cwp_eur_ita_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_ita_ml_leads_tt
+				cwp_eur_ml_led_ig_leads_government = yes
+			}
+			ig:ig_devout ?= { is_in_government = no }
+		}
+		effect = {
+			global_var:cwp_cw_west_leader ?= {
+				change_relations = { country = root value = -30 }
+			}
+			custom_tooltip = je_cwp_eur_italy_front_result_tt
+			hidden_effect = {
+				set_global_variable = cwp_eur_ita_popular_front
+				global_var:cwp_cw_west_leader ?= {
+					if = {
+						limit = { NOT = { this = root } }
+						trigger_event = { id = cwp_eur_ita.4 days = 1 popup = yes }
+					}
+				}
+			}
+			cwp_eur_ita_cleanup = yes
+		}
+	}
+
+	# A second election and the grand coalition still stands
+	outcome = {
+		header = je_cwp_eur_italy_unity_header
+		effect_header = je_cwp_eur_italy_unity_effect_header
+		conclusion_desc = je_cwp_eur_italy_unity_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_ita_two_elections_tt
+				var:cwp_eur_ita_elections >= 2
+			}
+			ig:ig_devout ?= { is_in_government = yes }
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_ita_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_ita_invalid_tt
+				OR = {
+					country_has_voting_franchise = no
+					cwp_cw_is_communist_state = yes
+				}
+			}
+		}
+		effect = {
+			cwp_eur_ita_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_eur_fourth_republic = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_eur_fra_has_assembly_government = yes
+		NOT = { has_variable = cwp_eur_fra_done }
+		NOT = { has_global_variable = cwp_eur_fifth_republic }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_fra_possible_tt
+			cwp_eur_fra_can_open = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_eur_fra_falls value = 0 }
+	}
+
+	scripted_button = cwp_eur_fra_monnet_plan_button
+
+	on_monthly_pulse = {
+		effect = {
+			# Ministerial crisis: low legitimacy, or Communists and Gaullists both in opposition and together strong
+			if = {
+				limit = { NOT = { has_variable = cwp_eur_fra_crisis_cd } }
+				set_local_variable = {
+					name = cwp_eur_fra_opposition_clout
+					value = {
+						value = 0
+						every_interest_group = {
+							limit = {
+								is_in_government = no
+								OR = {
+									AND = {
+										is_interest_group_type = ig_trade_unions
+										cwp_eur_ig_is_ml_led = yes
+									}
+									cwp_eur_ig_is_gaullist_led = yes
+								}
+							}
+							add = ig_clout
+						}
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							legitimacy < 40
+							AND = {
+								ig:ig_trade_unions ?= {
+									is_in_government = no
+									cwp_eur_ig_is_ml_led = yes
+								}
+								any_interest_group = {
+									is_in_government = no
+									cwp_eur_ig_is_gaullist_led = yes
+								}
+								local_var:cwp_eur_fra_opposition_clout >= 0.35
+							}
+						}
+					}
+					change_variable = { name = cwp_eur_fra_falls add = 1 }
+					set_variable = { name = cwp_eur_fra_crisis_cd months = 9 }
+					trigger_event = { id = cwp_eur_fra.1 days = 1 popup = yes }
+				}
+			}
+			# Full powers: the Algerian crisis, or a regime worn out by its own carousel
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_fra_full_powers_cd }
+					enacting_any_law = no
+					OR = {
+						has_variable = cwp_algeria_strongman
+						AND = {
+							var:cwp_eur_fra_falls >= 6
+							has_variable = cwp_eur_strong_executive_called
+							ig:ig_armed_forces ?= { ig_approval <= -5 }
+							legitimacy < 40
+						}
+					}
+				}
+				set_variable = { name = cwp_eur_fra_full_powers_cd years = 2 }
+				trigger_event = { id = cwp_eur_fra.2 days = 1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_fourth_republic_status_enacting
+				trigger = { is_enacting_law = law_type:law_presidential_republic }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_fourth_republic_status_falls
+				trigger = { var:cwp_eur_fra_falls >= 1 }
+			}
+			desc = je_cwp_eur_fourth_republic_status_stable
+		}
+	}
+
+	# A presidential constitution replaces the regime of parties
+	outcome = {
+		header = je_cwp_eur_fourth_republic_fifth_header
+		effect_header = je_cwp_eur_fourth_republic_fifth_effect_header
+		conclusion_desc = je_cwp_eur_fourth_republic_fifth_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_presidential_republic
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_fifth_republic
+				years = 10
+				is_decaying = yes
+			}
+			hidden_effect = {
+				set_global_variable = cwp_eur_fifth_republic
+			}
+			cwp_eur_fra_cleanup = yes
+		}
+	}
+
+	# The assembly regime reformed from within
+	outcome = {
+		header = je_cwp_eur_fourth_republic_reformed_header
+		effect_header = je_cwp_eur_fourth_republic_reformed_effect_header
+		conclusion_desc = je_cwp_eur_fourth_republic_reformed_desc
+		color = "gold_positive"
+		trigger = {
+			has_law = law_type:law_parliamentary_republic
+			custom_tooltip = {
+				text = cwp_eur_fra_amendment_repealed_tt
+				cwp_eur_fra_has_assembly_government = no
+			}
+			legitimacy >= 50
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_fra_reformed
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_fra_cleanup = yes
+		}
+	}
+
+	# The Communists lead the government
+	outcome = {
+		header = je_cwp_eur_fourth_republic_front_header
+		effect_header = je_cwp_eur_fourth_republic_front_effect_header
+		conclusion_desc = je_cwp_eur_fourth_republic_front_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_fra_ml_leads_tt
+				cwp_eur_ml_led_ig_leads_government = yes
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_fourth_republic_front_result_tt
+			cwp_eur_fra_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_fra_invalid_tt
+				OR = {
+					country_has_voting_franchise = no
+					NOR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_eur_fra_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_eur_contestation = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+		NOT = { has_variable = cwp_eur_contestation_cd }
+		cwp_eur_tech_mass_culture = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_68_possible_tt
+			cwp_eur_contestation_can_open = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_eur_68_elections value = 0 }
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			set_variable = cwp_eur_68_government_ig
+		}
+		trigger_event = { id = cwp_eur_68.1 days = 3 popup = yes }
+	}
+
+	modifiers_while_active = {
+		cwp_eur_general_strike
+	}
+
+	# Phase 1 (May)
+	scripted_button = cwp_eur_dissolve_button
+	scripted_button = cwp_eur_riot_police_button
+	scripted_button = cwp_eur_grenelle_button
+	# Phase 2 (Years of Lead)
+	scripted_button = cwp_eur_lead_reale_button
+	scripted_button = cwp_eur_lead_compromise_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_68_track_elections = yes
+			if = {
+				limit = { has_variable = cwp_eur_lead_phase }
+				change_variable = { name = cwp_eur_lead_months add = 1 }
+			}
+			# The protests harden into armed struggle when the left movement is still agitating after 18 months
+			else_if = {
+				limit = {
+					scope:journal_entry.journal_entry_age >= 540
+					cwp_eur_left_movement_agitating = yes
+				}
+				cwp_eur_68_enter_years_of_lead = yes
+			}
+			# A general strike (May 1968, the Hot Autumn of 1969)
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_lead_phase }
+					NOT = { has_variable = cwp_eur_68_strike_done }
+				}
+				random = {
+					chance = 25
+					set_variable = cwp_eur_68_strike_done
+					trigger_event = { id = cwp_eur_68.2 days = 1 popup = yes }
+				}
+			}
+			# Eurocommunism: in the Years of Lead, or where the Communists have been out of office for 15 years
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_68_eurocommunism_done }
+					cwp_eur_has_ml_left_party = yes
+					OR = {
+						has_variable = cwp_eur_lead_phase
+						AND = {
+							has_variable = cwp_eur_left_excluded
+							NOT = { has_variable = cwp_eur_left_excluded_recent }
+						}
+					}
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_eur_68_eurocommunism_done
+					trigger_event = { id = cwp_eur_68.3 days = 1 popup = yes }
+				}
+			}
+			# A statesman kidnapped while talks with the Communists are open
+			if = {
+				limit = {
+					has_variable = cwp_eur_lead_phase
+					has_variable = cwp_eur_compromise_talks
+					NOT = { has_variable = cwp_eur_68_kidnapping_done }
+					var:cwp_eur_lead_months >= 12
+					ig:ig_devout ?= { exists = leader }
+				}
+				random = {
+					chance = 15
+					set_variable = cwp_eur_68_kidnapping_done
+					trigger_event = { id = cwp_eur_68.4 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_contestation_status_lead
+				trigger = { has_variable = cwp_eur_lead_phase }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_contestation_status_campaign
+				trigger = { in_election_campaign = yes }
+			}
+			desc = je_cwp_eur_contestation_status_protest
+		}
+	}
+
+	# Phase 1: a settlement with the unions
+	outcome = {
+		header = je_cwp_eur_contestation_grenelle_header
+		effect_header = je_cwp_eur_contestation_grenelle_effect_header
+		conclusion_desc = je_cwp_eur_contestation_grenelle_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_68_not_lead_tt
+				NOT = { has_variable = cwp_eur_lead_phase }
+			}
+			has_law = law_type:law_worker_protections
+			ig:ig_trade_unions ?= { ig_approval >= 0 }
+		}
+		effect = {
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			cwp_eur_68_cleanup = yes
+		}
+	}
+
+	# Phase 1: the electorate returns the government
+	outcome = {
+		header = je_cwp_eur_contestation_order_header
+		effect_header = je_cwp_eur_contestation_order_effect_header
+		conclusion_desc = je_cwp_eur_contestation_order_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_68_not_lead_tt
+				NOT = { has_variable = cwp_eur_lead_phase }
+			}
+			custom_tooltip = {
+				text = cwp_eur_68_election_held_tt
+				var:cwp_eur_68_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_68_government_returned_tt
+				any_interest_group = {
+					is_strongest_ig_in_government = yes
+					has_variable = cwp_eur_68_government_ig
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_68_party_of_order
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_68_cleanup = yes
+		}
+	}
+
+	# Phase 2: the Communists brought into the governing majority
+	outcome = {
+		header = je_cwp_eur_contestation_compromise_header
+		effect_header = je_cwp_eur_contestation_compromise_effect_header
+		conclusion_desc = je_cwp_eur_contestation_compromise_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_68_lead_tt
+				has_variable = cwp_eur_lead_phase
+			}
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				custom_tooltip = {
+					text = cwp_eur_68_unions_not_ml_tt
+					cwp_eur_ig_is_ml_led = no
+				}
+			}
+			ig:ig_devout ?= { is_in_government = yes }
+			custom_tooltip = {
+				text = cwp_eur_68_no_firmness_tt
+				NOT = { has_variable = cwp_eur_firmness }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_national_solidarity
+				years = 10
+			}
+			cwp_eur_68_cleanup = yes
+		}
+	}
+
+	# Phase 2: the armed groups are defeated
+	outcome = {
+		header = je_cwp_eur_contestation_defeat_header
+		effect_header = je_cwp_eur_contestation_defeat_effect_header
+		conclusion_desc = je_cwp_eur_contestation_defeat_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_68_lead_24_tt
+				has_variable = cwp_eur_lead_phase
+				var:cwp_eur_lead_months >= 24
+			}
+			custom_tooltip = {
+				text = cwp_eur_68_no_agitation_tt
+				cwp_eur_left_movement_agitating = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_68_no_junta_tt
+				NOT = { has_variable = cwp_eur_junta }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_68_cleanup = yes
+		}
+	}
+
+	# Revolution (the Cold War layer handles it), or the democratic order is gone
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_68_invalid_tt
+				OR = {
+					cwp_cw_communist_revolution_under_way = yes
+					cwp_cw_is_communist_state = yes
+					country_has_voting_franchise = no
+				}
+			}
+		}
+		effect = {
+			cwp_eur_68_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

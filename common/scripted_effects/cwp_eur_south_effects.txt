@@ -1,0 +1,107 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Effects for the Transition to Democracy,
+# the Portuguese PREC and the Military Conspiracy (common/journal_entries/cwp_eur_south.txt). Country scope.
+
+# Count elections without on_actions: a campaign that has ended is one election held (final.md section 1).
+cwp_eur_tr_count_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_tr_in_campaign }
+		}
+		set_variable = cwp_eur_tr_in_campaign
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_tr_in_campaign
+		}
+		remove_variable = cwp_eur_tr_in_campaign
+		if = {
+			limit = { NOT = { has_variable = cwp_eur_tr_elections } }
+			set_variable = { name = cwp_eur_tr_elections value = 0 }
+		}
+		change_variable = { name = cwp_eur_tr_elections add = 1 }
+	}
+}
+
+cwp_eur_prec_count_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_prec_in_campaign }
+		}
+		set_variable = cwp_eur_prec_in_campaign
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_prec_in_campaign
+		}
+		remove_variable = cwp_eur_prec_in_campaign
+		if = {
+			limit = { NOT = { has_variable = cwp_eur_prec_elections } }
+			set_variable = { name = cwp_eur_prec_elections value = 0 }
+		}
+		change_variable = { name = cwp_eur_prec_elections add = 1 }
+	}
+}
+
+# The transition is over, whichever way: clear its working variables.
+cwp_eur_tr_cleanup = {
+	remove_variable = cwp_eur_reform_launched
+	remove_variable = cwp_eur_reform_young
+	remove_variable = cwp_eur_tr_in_campaign
+	remove_variable = cwp_eur_tr_elections
+	remove_variable = cwp_eur_tr_coup_won
+}
+
+# The regime is gone for good: the junta and the old dictator's mark go with it.
+cwp_eur_tr_end_regime = {
+	remove_variable = cwp_eur_junta
+	remove_variable = cwp_eur_has_founder
+	remove_variable = cwp_eur_prev_franchise
+	remove_variable = cwp_eur_prev_speech
+	remove_modifier = cwp_eur_junta_rule
+}
+
+cwp_eur_prec_cleanup = {
+	remove_variable = cwp_eur_prec_in_campaign
+	remove_variable = cwp_eur_prec_elections
+	remove_variable = cwp_eur_hot_summer_recent
+}
+
+# The colonels take power (je_cwp_eur_conspiracy outcome 1). Saves the franchise and free-speech laws so a royal
+# counter-coup (cwp_eur_col.2) can restore them; the junta's end is je_cwp_eur_transition's path (ii).
+cwp_eur_junta_effect = {
+	active_law:lawgroup_distribution_of_power ?= { save_scope_as = cwp_eur_prev_franchise_scope }
+	active_law:lawgroup_free_speech ?= { save_scope_as = cwp_eur_prev_speech_scope }
+	if = {
+		limit = { exists = scope:cwp_eur_prev_franchise_scope }
+		set_variable = { name = cwp_eur_prev_franchise value = scope:cwp_eur_prev_franchise_scope.type }
+	}
+	if = {
+		limit = { exists = scope:cwp_eur_prev_speech_scope }
+		set_variable = { name = cwp_eur_prev_speech value = scope:cwp_eur_prev_speech_scope.type }
+	}
+	activate_law = law_type:law_autocracy
+	activate_law = law_type:law_outlawed_dissent
+	var:cwp_eur_conspirator ?= {
+		if = {
+			limit = { is_interest_group_leader = no }
+			set_as_interest_group_leader = yes
+		}
+	}
+	set_ruling_interest_groups = { ig_armed_forces ig_landowners }
+	set_variable = cwp_eur_junta
+	add_modifier = {
+		name = cwp_eur_junta_rule
+		years = 10
+		is_decaying = yes
+	}
+	trigger_event = { id = cwp_eur_col.2 popup = yes }
+}
+
+# The conspiracy is over: forget the conspirator.
+cwp_eur_col_cleanup = {
+	remove_variable = cwp_eur_conspirator
+}

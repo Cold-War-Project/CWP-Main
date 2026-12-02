@@ -1,0 +1,709 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_). Fired by the journal entries in
+# common/journal_entries/cwp_eur_south.txt (immediate, outcomes and monthly pulses).
+
+namespace = cwp_eur_gre
+namespace = cwp_eur_tr
+namespace = cwp_eur_por
+namespace = cwp_eur_col
+
+############################################################
+# The Greek Civil War
+############################################################
+
+# On activation, before any revolution: the first post-war elections (March 1946).
+cwp_eur_gre.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_gre.1.t
+	desc = cwp_eur_gre.1.d
+	flavor = cwp_eur_gre.1.f
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_cw_communist_revolution_under_way = no
+	}
+
+	option = {
+		name = cwp_eur_gre.1.a
+		add_modifier = {
+			name = cwp_eur_gre_amnesty
+			months = 12
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_eur_gre.1.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_eur_gre_polarization
+			months = 36
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+}
+
+# The war is over (outcome 1 or 3 of je_cwp_eur_greek_civil_war). Formalizes it.
+cwp_eur_gre.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_gre.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_gre.2.d_victory
+				trigger = { has_variable = cwp_eur_parastate }
+			}
+			triggered_desc = {
+				desc = cwp_eur_gre.2.d_disarm
+			}
+		}
+	}
+	flavor = cwp_eur_gre.2.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_eur_gre.2.a
+		default_option = yes
+	}
+}
+
+############################################################
+# Transition to Democracy
+############################################################
+
+# Universal suffrage is in force but the Communist Party is still illegal (Spain, April 1977).
+cwp_eur_tr.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_tr.1.t
+	desc = cwp_eur_tr.1.d
+	flavor = cwp_eur_tr.1.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_law = law_type:law_universal_suffrage
+		NOT = { has_law = law_type:law_protected_speech }
+		NOT = { has_law = law_type:law_right_of_assembly }
+		NOT = { has_variable = cwp_eur_tr1_done }
+	}
+
+	immediate = {
+		set_variable = cwp_eur_tr1_done
+	}
+
+	option = {
+		name = cwp_eur_tr.1.a
+		default_option = yes
+		if = {
+			limit = { enacting_any_law = no }
+			start_enactment = law_type:law_right_of_assembly
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { exists = var:cwp_monarch_var }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_tr.1.b
+		if = {
+			limit = { exists = ig:ig_trade_unions }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_trade_unions
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The Moncloa Pacts (October 1977): inflation and strikes after the first free elections.
+cwp_eur_tr.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_tr.2.t
+	desc = cwp_eur_tr.2.d
+	flavor = cwp_eur_tr.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_law = law_type:law_universal_suffrage
+		ig:ig_trade_unions ?= { ig_approval <= -5 }
+		NOT = { has_variable = cwp_eur_tr2_done }
+	}
+
+	immediate = {
+		set_variable = cwp_eur_tr2_done
+	}
+
+	option = {
+		name = cwp_eur_tr.2.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_moncloa_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_eur_tr.2.b
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		if = {
+			limit = { exists = ig:ig_trade_unions }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_trade_unions
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Officers seize the parliament during the reform (Spain, 23 February 1981).
+cwp_eur_tr.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_tr.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_tr.3.d_king
+				trigger = { exists = scope:cwp_eur_king }
+			}
+			triggered_desc = {
+				desc = cwp_eur_tr.3.d
+			}
+		}
+	}
+	flavor = cwp_eur_tr.3.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_eur_reform_launched
+		cwp_eur_army_hostile = yes
+		NOT = { has_variable = cwp_eur_tr3_done }
+	}
+
+	immediate = {
+		set_variable = cwp_eur_tr3_done
+		cwp_crown_save_monarch_scope = { NAME = cwp_eur_king }
+	}
+
+	# The King orders the army back to barracks.
+	option = {
+		name = cwp_eur_tr.3.a
+		trigger = { exists = scope:cwp_eur_king }
+		add_modifier = {
+			name = cwp_eur_coup_defeated
+			years = 5
+		}
+		every_interest_group = {
+			limit = { NOT = { is_interest_group_type = ig_armed_forces } }
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		custom_tooltip = cwp_eur_tr.3.coup_failed_tt
+		hidden_effect = {
+			set_variable = { name = cwp_eur_coup_failed months = 120 }
+		}
+		ai_chance = {
+			base = 85
+		}
+	}
+
+	# Negotiate with the officers: the army's guardianship enters the constitution.
+	option = {
+		name = cwp_eur_tr.3.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_eur_coup_appeased
+			years = 5
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law = law_type:law_peasant_levies
+					has_law = law_type:law_professional_army
+					has_law = law_type:law_national_militia
+					has_law = law_type:law_mass_conscription
+				}
+			}
+			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_military_guardianship LAWGROUP = lawgroup_army_model IG = ig_armed_forces }
+		}
+		else = {
+			ig:ig_armed_forces ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					months = 24
+				}
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { NOT = { exists = scope:cwp_eur_king } }
+				add = 35
+			}
+		}
+	}
+
+	# No crown to stand above the parties: the government calls the people into the streets.
+	option = {
+		name = cwp_eur_tr.3.c
+		trigger = { NOT = { exists = scope:cwp_eur_king } }
+		random_list = {
+			50 = {
+				add_modifier = {
+					name = cwp_eur_coup_defeated
+					years = 5
+				}
+				custom_tooltip = cwp_eur_tr.3.coup_failed_tt
+				hidden_effect = {
+					set_variable = { name = cwp_eur_coup_failed months = 120 }
+				}
+			}
+			50 = {
+				activate_law = law_type:law_autocracy
+				custom_tooltip = cwp_eur_tr.3.coup_won_tt
+				hidden_effect = {
+					set_variable = cwp_eur_tr_coup_won
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+############################################################
+# Portugal, PREC
+############################################################
+
+# The Armed Forces Movement takes power (25 April 1974). Formalizes the coup of the Portuguese Africa JE.
+cwp_eur_por.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_por.1.t
+	desc = cwp_eur_por.1.d
+	flavor = cwp_eur_por.1.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_eur_por.1.a
+		default_option = yes
+	}
+}
+
+# The Hot Summer (1975): the Catholic north turns on the revolutionary government.
+cwp_eur_por.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_por.2.t
+	desc = cwp_eur_por.2.d
+	flavor = cwp_eur_por.2.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = cwp_eur_hot_summer }
+		cwp_eur_ml_led_ig_in_government = yes
+		OR = {
+			ig:ig_devout ?= { ig_approval <= -5 }
+			ig:ig_rural_folk ?= { ig_approval <= -5 }
+		}
+	}
+
+	immediate = {
+		set_variable = cwp_eur_hot_summer
+		set_variable = { name = cwp_eur_hot_summer_recent months = 3 }
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+			save_scope_as = cwp_eur_ml_ig
+		}
+	}
+
+	# Back the revolutionary government.
+	option = {
+		name = cwp_eur_por.2.a
+		scope:cwp_eur_ml_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		if = {
+			limit = { exists = ig:ig_devout }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_devout
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_eur_moderates_outweigh_unions = no }
+				add = 40
+			}
+		}
+	}
+
+	# Side with the moderate officers (the Group of Nine).
+	option = {
+		name = cwp_eur_por.2.b
+		default_option = yes
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		scope:cwp_eur_ml_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_eur_moderates_outweigh_unions = yes }
+				add = 40
+			}
+		}
+	}
+}
+
+# Paratroopers seize the air bases (25 November 1975): the showdown inside the army.
+cwp_eur_por.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_por.3.t
+	desc = cwp_eur_por.3.d
+	flavor = cwp_eur_por.3.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_eur_hot_summer
+		NOT = { has_variable = cwp_eur_hot_summer_recent }
+		NOT = { has_variable = cwp_eur_por3_done }
+		cwp_eur_ml_led_ig_in_government = yes
+	}
+
+	immediate = {
+		set_variable = cwp_eur_por3_done
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+			save_scope_as = cwp_eur_ml_ig
+		}
+	}
+
+	# The moderates restore order: the Communists leave the cabinet.
+	option = {
+		name = cwp_eur_por.3.a
+		default_option = yes
+		scope:cwp_eur_ml_ig ?= {
+			remove_ruling_interest_group = yes
+		}
+		if = {
+			limit = { exists = scope:cwp_eur_ml_ig }
+			add_radicals = {
+				value = large_radicals
+				interest_group = scope:cwp_eur_ml_ig
+			}
+		}
+		custom_tooltip = cwp_eur_por.3.order_tt
+		hidden_effect = {
+			set_variable = { name = cwp_eur_prec_order months = 60 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_eur_moderates_outweigh_unions = yes }
+				add = 40
+			}
+		}
+	}
+
+	# The left officers hold out.
+	option = {
+		name = cwp_eur_por.3.b
+		if = {
+			limit = { exists = ig:ig_armed_forces }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_armed_forces
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+############################################################
+# Military Conspiracy
+############################################################
+
+# Military intelligence hands the government a list of plotting officers.
+cwp_eur_col.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_col.1.t
+	desc = cwp_eur_col.1.d
+	flavor = cwp_eur_col.1.f
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	duration = 3
+	cooldown = { days = 365 }
+
+	trigger = {
+		cwp_eur_conspirator_active = yes
+	}
+
+	immediate = {
+		var:cwp_eur_conspirator = { save_scope_as = cwp_eur_conspirator_scope }
+	}
+
+	left_icon = scope:cwp_eur_conspirator_scope
+
+	# Arrest them.
+	option = {
+		name = cwp_eur_col.1.a
+		scope:cwp_eur_conspirator_scope = { exile_character_with_role_cleanup = yes }
+		if = {
+			limit = { exists = ig:ig_armed_forces }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_armed_forces
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# Dismiss the report.
+	option = {
+		name = cwp_eur_col.1.b
+		default_option = yes
+		custom_tooltip = cwp_eur_col.1.b_tt
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# Tanks in the capital (21 April 1967). Fired by je_cwp_eur_conspiracy outcome 1 (cwp_eur_junta_effect).
+cwp_eur_col.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_eur_col.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_col.2.d_king
+				trigger = { exists = scope:cwp_eur_king }
+			}
+			triggered_desc = {
+				desc = cwp_eur_col.2.d
+			}
+		}
+	}
+	flavor = cwp_eur_col.2.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		cwp_crown_save_monarch_scope = { NAME = cwp_eur_king }
+	}
+
+	# The King swears in the officers' government.
+	option = {
+		name = cwp_eur_col.2.a
+		default_option = yes
+		trigger = { exists = scope:cwp_eur_king }
+		add_modifier = {
+			name = cwp_eur_royal_assent
+			years = 5
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# The King attempts a counter-coup (13 December 1967).
+	option = {
+		name = cwp_eur_col.2.b
+		trigger = { exists = scope:cwp_eur_king }
+		random_list = {
+			75 = {
+				custom_tooltip = cwp_eur_col.2.counter_failed_tt
+				cwp_crown_depose = yes
+				activate_law = law_type:law_presidential_republic
+			}
+			25 = {
+				custom_tooltip = cwp_eur_col.2.counter_won_tt
+				if = {
+					limit = { has_variable = cwp_eur_prev_franchise }
+					activate_law = var:cwp_eur_prev_franchise
+				}
+				if = {
+					limit = { has_variable = cwp_eur_prev_speech }
+					activate_law = var:cwp_eur_prev_speech
+				}
+				hidden_effect = {
+					cwp_eur_tr_end_regime = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# No crown: the officers rule.
+	option = {
+		name = cwp_eur_col.2.c
+		trigger = { NOT = { exists = scope:cwp_eur_king } }
+		ai_chance = {
+			base = 100
+		}
+	}
+}

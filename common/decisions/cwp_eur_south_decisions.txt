@@ -1,0 +1,66 @@
+﻿# Cold War Project: Aid to Greece and Turkey (the Truman Doctrine, March 1947). Generic: the Western camp leader
+# arms any European ally fighting a communist revolution or facing the Eastern camp leader across a hostile border.
+# Arms rule (docs/agents/je-design-patterns.md): the donor pays dearer military goods plus a 2% weekly expense.
+
+cwp_eur_truman_doctrine_decision = {
+	is_shown = {
+		cwp_cw_is_west_leader = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_truman_recipient_tt
+			any_country = { cwp_eur_truman_recipient = yes }
+		}
+		custom_tooltip = {
+			text = cwp_eur_truman_cooldown_tt
+			NOT = { has_variable = cwp_eur_truman_cooldown }
+		}
+	}
+
+	when_taken = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_truman_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+			set_variable = { name = cwp_eur_truman_cooldown months = 60 }
+			set_global_variable = cwp_eur_truman_doctrine
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = {
+			name = cwp_eur_truman_arms
+			months = 24
+		}
+		every_country = {
+			limit = { cwp_eur_truman_recipient = yes }
+			add_modifier = {
+				name = cwp_eur_truman_aid
+				months = 24
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 30
+		if = {
+			limit = {
+				any_country = { has_journal_entry = je_cwp_eur_greek_civil_war }
+			}
+			add = 30
+		}
+		# Britain's note of February 1947, read from the economy: the old patron of the region cannot pay.
+		if = {
+			limit = {
+				any_country = {
+					cwp_cw_in_west = yes
+					cwp_cw_is_west_leader = no
+					country_rank >= rank_value:great_power
+					net_fixed_income < 0
+				}
+			}
+			add = 20
+		}
+	}
+}

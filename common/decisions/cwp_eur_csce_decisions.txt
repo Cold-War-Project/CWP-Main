@@ -1,0 +1,79 @@
+﻿# Cold War Project: Conference on Security and Co-operation in Europe (je_cwp_eur_csce). Decision.
+# Any European state may propose the conference once detente politics are known (Molotov 1954,
+# the Warsaw Pact's Budapest Appeal 1969, Finland's invitation of May 1969), but it only convenes
+# when the camp leaders are on speaking terms, no war divides the camps, and the German question
+# no longer blocks a frontier settlement (Bonn's treaty with Moscow, or no divided Germany).
+
+cwp_eur_csce_call_decision = {
+	is_shown = {
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+		cwp_eur_tech_detente = yes
+		NOT = { has_global_variable = cwp_io_csce_conf_open }
+		NOT = { has_global_variable = cwp_eur_helsinki }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_csce_detente_tt
+			cwp_eur_detente = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_csce_no_camp_war_tt
+			NOT = {
+				any_country = {
+					cwp_cw_in_east = yes
+					is_at_war = yes
+					OR = {
+						AND = {
+							capital ?= { is_in_geographic_region = geographic_region_europe }
+							any_country = {
+								cwp_cw_in_west = yes
+								has_war_with = prev
+							}
+						}
+						any_country = {
+							cwp_cw_in_west = yes
+							has_war_with = prev
+							capital ?= { is_in_geographic_region = geographic_region_europe }
+						}
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_csce_german_question_tt
+			OR = {
+				has_global_variable = cwp_tg_moscow_treaty
+				NOT = { exists = c:DDR }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_csce_cooldown_tt
+			NOT = { has_global_variable = cwp_io_csce_conf_cooldown }
+		}
+	}
+	when_taken = {
+		add_modifier = { name = cwp_eur_csce_call_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_csce_call_tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_eur_csce_caller value = root }
+			cwp_eur_csce_open_conference = yes
+		}
+	}
+	ai_chance = {
+		value = 10
+		if = {
+			# The Finnish initiative: a neutral offers to host.
+			limit = { is_in_power_bloc = no }
+			add = 25
+		}
+		if = {
+			# The Warsaw Pact's appeals for a European security conference.
+			limit = { cwp_cw_is_east_leader = yes }
+			add = 15
+		}
+		if = {
+			limit = { influence > 50 }
+			add = 10
+		}
+	}
+}
