@@ -1,0 +1,435 @@
+﻿# Cold War Project: area A (cwp_usa_ prefix), scripted buttons. Every button is a lever on game state; none is an outcome gate.
+# Prices, benefits and gates follow the je-costs plan (2026-11-28): money as a timed weekly expense (cwp_cost_s/m/l)
+# on the act's own cost modifier, capacity as a -5%/-10% modifier, a political price as IG approval.
+# Cooldowns are <button>_cd variables; a NOT has_modifier gate replaces the cooldown where both last as long.
+
+### McCarthyism
+cwp_usa_mcc_censure_button = {
+	name = "cwp_usa_mcc_censure_button"
+	desc = "cwp_usa_mcc_censure_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_mccarthyism
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_usa_mcc_censure_cd }
+		}
+		custom_tooltip = {
+			text = cwp_usa_mcc_censure_possible_tt
+			OR = {
+				has_variable = cwp_usa_mcc_hearings_var
+				any_scope_character = {
+					has_variable = cwp_usa_mcc_var
+					popularity < 25
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_mcc_ig_not_powerful_tt
+			var:cwp_usa_mcc_ig ?= { is_powerful = no }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_usa_mcc_censure_cd
+				months = 24
+			}
+		}
+		add_modifier = {
+			name = cwp_usa_authority_cost
+			months = 12
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 12
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_mcc_censure_button_je_tt
+			cwp_usa_mcc_char_modifier = { NAME = cwp_usa_mcc_censured YEARS = 1 }
+			var:cwp_usa_mcc_ig ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					months = 12
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+			add = 10
+		}
+	}
+}
+
+cwp_usa_mcc_embrace_button = {
+	name = "cwp_usa_mcc_embrace_button"
+	desc = "cwp_usa_mcc_embrace_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_mccarthyism
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_mcc_ig_in_government_tt
+			var:cwp_usa_mcc_ig ?= { is_in_government = yes }
+		}
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_usa_mcc_embrace_cd }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_usa_mcc_embrace_cd
+				months = 24
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_mcc_embrace_button_je_tt
+			cwp_rs_move_fear = { FEAR = 5 }
+			cwp_usa_mcc_char_modifier = { NAME = cwp_usa_mcc_rising YEARS = 2 }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_petty_bourgeoisie ?= { is_in_government = yes } }
+			add = 5
+		}
+		if = {
+			limit = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+			multiply = 0.5
+		}
+	}
+}
+
+### Civil rights
+cwp_usa_cr_enforce_button = {
+	name = "cwp_usa_cr_enforce_button"
+	desc = "cwp_usa_cr_enforce_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_civil_rights
+	}
+
+	possible = {
+		has_law_or_variant = law_type:law_independent_judiciary
+		custom_tooltip = {
+			text = cwp_usa_cr_segregation_in_force_tt
+			OR = {
+				has_law_or_variant = law_type:law_racial_segregation
+				has_law_or_variant = law_type:law_national_supremacy
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_cr_not_enforced_tt
+			NOT = { has_variable = cwp_usa_cr_enforced_var }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_usa_authority_cost
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_usa_cr_federal_enforcement
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_usa_cr_enforce_button_je_tt
+			set_variable = cwp_usa_cr_enforced_var
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				OR = {
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+					ig:ig_trade_unions ?= { is_in_government = yes }
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = { ig:ig_landowners ?= { is_in_government = yes } }
+			multiply = 0.5
+		}
+	}
+}
+
+cwp_usa_cr_registrars_button = {
+	name = "cwp_usa_cr_registrars_button"
+	desc = "cwp_usa_cr_registrars_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_civil_rights
+	}
+
+	possible = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		custom_tooltip = {
+			text = cwp_usa_cr_enforced_tt
+			has_variable = cwp_usa_cr_enforced_var
+		}
+		custom_tooltip = {
+			text = cwp_usa_cr_no_registrars_tt
+			NOT = { has_variable = cwp_usa_cr_voting_var }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_usa_bureaucracy_cost
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_usa_cr_registrars
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_usa_cr_registrars_button_je_tt
+			set_variable = cwp_usa_cr_voting_var
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				OR = {
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+					ig:ig_trade_unions ?= { is_in_government = yes }
+				}
+			}
+			add = 10
+		}
+	}
+}
+
+### Great Society
+cwp_usa_gs_poverty_button = {
+	name = "cwp_usa_gs_poverty_button"
+	desc = "cwp_usa_gs_poverty_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_great_society
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_gs_reformers_in_government_tt
+			OR = {
+				ig:ig_trade_unions ?= { is_in_government = yes }
+				ig:ig_intelligentsia ?= { is_in_government = yes }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_gs_no_programme_tt
+			NOT = { has_modifier = cwp_usa_gs_poverty_programme }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_usa_gs_poverty_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = {
+			name = cwp_usa_gs_poverty_programme
+			months = 24
+		}
+		custom_tooltip = cwp_usa_gs_poverty_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		multiply = cwp_ai_money_factor
+	}
+}
+
+### Watergate
+cwp_usa_wg_prosecutor_button = {
+	name = "cwp_usa_wg_prosecutor_button"
+	desc = "cwp_usa_wg_prosecutor_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_watergate
+	}
+
+	possible = {
+		has_law_or_variant = law_type:law_independent_judiciary
+		custom_tooltip = {
+			text = cwp_usa_wg_no_prosecutor_tt
+			NOT = { has_variable = cwp_usa_wg_prosecutor_var }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_usa_bureaucracy_cost
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_usa_wg_inquiry
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_usa_wg_prosecutor_button_je_tt
+			set_variable = cwp_usa_wg_prosecutor_var
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { ig:ig_intelligentsia ?= { is_powerful = yes } }
+			add = 10
+		}
+	}
+}
+
+### Stagflation
+cwp_usa_sf_controls_button = {
+	name = "cwp_usa_sf_controls_button"
+	desc = "cwp_usa_sf_controls_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_stagflation
+	}
+
+	possible = {
+		has_law_or_variant = law_type:law_interventionism
+		custom_tooltip = {
+			text = cwp_usa_sf_unions_not_marginal_tt
+			ig:ig_trade_unions ?= { is_marginal = no }
+		}
+		custom_tooltip = {
+			text = cwp_usa_sf_no_controls_tt
+			NOT = { has_variable = cwp_usa_sf_controls_var }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_usa_authority_cost_big
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_usa_sf_price_freeze
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_usa_sf_controls_button_je_tt
+			set_variable = cwp_usa_sf_controls_var
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_trade_unions ?= { is_in_government = yes } }
+			add = 10
+		}
+	}
+}
+
+### Arms control: one button that always offers the next treaty to the other camp's leader.
+cwp_usa_arms_propose_button = {
+	name = "cwp_usa_arms_propose_button"
+	desc = "cwp_usa_arms_propose_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_usa_arms_control
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_usa_arms_cd }
+		}
+		custom_tooltip = {
+			text = cwp_usa_arms_more_to_negotiate_tt
+			NOT = { has_global_variable = cwp_usa_inf_signed }
+		}
+		custom_tooltip = {
+			text = cwp_usa_arms_no_pending_tt
+			NOT = { has_global_variable = cwp_usa_arms_pending }
+		}
+		custom_tooltip = {
+			text = cwp_usa_arms_rival_exists_tt
+			cwp_usa_rival_exists = yes
+		}
+		custom_tooltip = {
+			text = cwp_usa_arms_rival_not_at_war_tt
+			cwp_usa_rival_not_at_war = yes
+		}
+		cwp_usa_arms_next_ready = yes
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_usa_arms_cd
+				months = 12
+			}
+		}
+		add_modifier = {
+			name = cwp_usa_influence_cost
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_usa_arms_initiative
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_usa_arms_propose_button_je_tt
+			set_global_variable = {
+				name = cwp_usa_arms_proposer
+				value = root
+			}
+			cwp_usa_arms_set_pending = yes
+			cwp_usa_to_rival = { EVENT = cwp_usa.60 }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_usa_rival_relations = { LEVEL = cordial } }
+			add = 10
+		}
+	}
+}

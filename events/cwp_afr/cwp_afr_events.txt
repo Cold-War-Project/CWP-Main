@@ -1,0 +1,456 @@
+﻿namespace = cwp_afr
+
+# Cold War Project: Africa thread (cwp_afr_). Fired by je_cwp_afr_minority_rule (20-24) and
+# je_cwp_afr_proxy_war (40). No event decides an ending; the journal entries end on game state.
+
+### Minority rule
+
+# Shooting at a protest. From the minority-rule JE pulse, once.
+cwp_afr.20 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.20.t
+	desc = cwp_afr.20.d
+	flavor = cwp_afr.20.f
+
+	event_image = {
+		video = "africa_soldiers_breaking_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		NOT = { has_variable = cwp_afr_shooting_fired }
+		OR = {
+			cwp_afr_civil_rights_support_ge = { VALUE = 0.15 }
+			any_scope_state = { turmoil >= 0.2 }
+		}
+	}
+
+	immediate = {
+		set_variable = cwp_afr_shooting_fired
+	}
+
+	# Ban the liberation movements.
+	option = {
+		name = cwp_afr.20.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_afr_liberation_movements_banned
+			months = 24
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		hidden_effect = {
+			set_variable = cwp_afr_liberation_ban
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Appoint a commission of inquiry.
+	option = {
+		name = cwp_afr.20.b
+		add_modifier = {
+			name = cwp_afr_mr_inquiry
+			months = 24
+			is_decaying = yes
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The release of political prisoners. From cwp_afr_mr_release_button.
+cwp_afr.21 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.21.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_afr.21.d_mandela
+				trigger = { exists = scope:cwp_afr_mandela }
+			}
+			triggered_desc = {
+				desc = cwp_afr.21.d
+			}
+		}
+	}
+	flavor = cwp_afr.21.f
+
+	event_image = {
+		video = "africa_public_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	immediate = {
+		random_scope_character = {
+			limit = { has_template = cwp_fig_SAF_nelson_mandela }
+			save_scope_as = cwp_afr_mandela
+		}
+	}
+
+	# Unban all parties.
+	option = {
+		name = cwp_afr.21.a
+		default_option = yes
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Release under conditions.
+	option = {
+		name = cwp_afr.21.b
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Sanctions. From the minority-rule JE pulse, to the Western leader and the independent former colonies.
+# scope:cwp_afr_minority_state is the minority-rule country.
+cwp_afr.22 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.22.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_afr.22.d_african
+				trigger = { cwp_afr_is_free_former_colony = yes }
+			}
+			triggered_desc = {
+				desc = cwp_afr.22.d_west
+			}
+		}
+	}
+	flavor = cwp_afr.22.f
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		exists = scope:cwp_afr_minority_state
+		NOT = {
+			has_diplomatic_pact = {
+				who = scope:cwp_afr_minority_state
+				type = embargo
+				is_initiator = yes
+			}
+		}
+	}
+
+	# Impose an embargo.
+	option = {
+		name = cwp_afr.22.a
+		trigger = {
+			can_create_diplomatic_pact = {
+				target = scope:cwp_afr_minority_state
+				type = embargo
+			}
+		}
+		add_modifier = {
+			name = cwp_afr_embargo_price
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_afr_embargo_prestige
+			months = 24
+		}
+		create_diplomatic_pact = {
+			country = scope:cwp_afr_minority_state
+			type = embargo
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { cwp_afr_is_free_former_colony = yes }
+				add = 5
+			}
+		}
+	}
+
+	# Keep trading with it. A former colony is censured by its neighbors for it.
+	option = {
+		name = cwp_afr.22.b
+		default_option = yes
+		scope:cwp_afr_minority_state = {
+			change_relations = {
+				country = root
+				value = 20
+			}
+		}
+		if = {
+			limit = { cwp_afr_is_free_former_colony = yes }
+			add_modifier = {
+				name = cwp_afr_engagement_censure
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+# A new constitution. From the minority-rule JE's majority-rule outcome.
+cwp_afr.23 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.23.t
+	desc = cwp_afr.23.d
+	flavor = cwp_afr.23.f
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	# A truth and reconciliation commission.
+	option = {
+		name = cwp_afr.23.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_afr_mr_trc
+			years = 5
+			is_decaying = yes
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# A general amnesty.
+	option = {
+		name = cwp_afr.23.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The land question. 60 days after either minority-rule ending.
+cwp_afr.24 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.24.t
+	desc = cwp_afr.24.d
+	flavor = cwp_afr.24.f
+
+	event_image = {
+		video = "africa_city_center"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	# Reconciliation: commercial farms keep their titles.
+	option = {
+		name = cwp_afr.24.a
+		default_option = yes
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Land resettlement.
+	option = {
+		name = cwp_afr.24.b
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_choice_expense
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+### A proxy civil war
+
+# The war widens. From je_cwp_afr_proxy_war immediate.
+cwp_afr.40 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_afr.40.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_afr.40.d_east
+				trigger = { has_variable = cwp_cw_fraternal_target }
+			}
+			triggered_desc = {
+				desc = cwp_afr.40.d_west
+			}
+		}
+	}
+	flavor = cwp_afr.40.f
+
+	event_image = {
+		video = "africa_soldiers_breaking_protest"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	# Turn to the camp that already supports us.
+	option = {
+		name = cwp_afr.40.a
+		default_option = yes
+		if = {
+			limit = { has_variable = cwp_cw_fraternal_target }
+			global_var:cwp_cw_east_leader ?= {
+				change_relations = {
+					country = root
+					value = 20
+				}
+			}
+			global_var:cwp_cw_west_leader ?= {
+				change_relations = {
+					country = root
+					value = -20
+				}
+			}
+		}
+		else = {
+			global_var:cwp_cw_west_leader ?= {
+				change_relations = {
+					country = root
+					value = 20
+				}
+			}
+			global_var:cwp_cw_east_leader ?= {
+				change_relations = {
+					country = root
+					value = -20
+				}
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Seek a government of national unity.
+	option = {
+		name = cwp_afr.40.b
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 2
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}

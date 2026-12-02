@@ -1,0 +1,358 @@
+﻿# Cold War Project: Africa thread (cwp_afr_). Two generic country-context journal entries. No tag, culture or
+# date decides anything: each opens on laws, movements or wars, and each ends on game state.
+#   je_cwp_afr_minority_rule   native bar on a real value (11: embargoes against us) plus pressure with a
+#                              cost (9: the bush war, scaled by free neighbors); ends when the law changes
+#   je_cwp_afr_proxy_war       a civil war the Cold War camps have entered; ends when the civil war is over,
+#                              with consequences by the camp the government ends in
+# Every outcome sets cwp_afr_<je>_done; `possible` requires its absence. Independence of a subject under
+# minority rule is left to liberty desire and decolonization.
+
+### Minority rule
+
+je_cwp_afr_minority_rule = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_afr_minority_rule_done }
+		custom_tooltip = {
+			text = cwp_afr_minority_rule_tt
+			cwp_afr_is_minority_rule = yes
+		}
+	}
+
+	possible = {
+		NOT = { has_variable = cwp_afr_minority_rule_done }
+		custom_tooltip = {
+			text = cwp_afr_minority_rule_tt
+			cwp_afr_is_minority_rule = yes
+		}
+	}
+
+	# Native bar: the countries that have imposed an embargo on us. It measures isolation and never ends the JE.
+	current_value = {
+		value = cwp_afr_embargo_count
+	}
+	goal_add_value = {
+		value = 10
+	}
+	progressbar = yes
+
+	scripted_button = cwp_afr_mr_release_button
+	scripted_button = cwp_afr_mr_negotiations_button
+	scripted_button = cwp_afr_mr_total_strategy_button
+	scripted_button = cwp_afr_mr_call_up_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_afr_minority_rule_status_negotiations
+				trigger = { has_modifier = cwp_afr_mr_negotiations }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_minority_rule_status_bush_war
+				trigger = { has_modifier = cwp_afr_bush_war }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_minority_rule_status_default
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_afr_bush_war_pulse = yes
+			# The outside world is asked to act: once a decade at most, after the regime has banned the opposition.
+			if = {
+				limit = {
+					NOT = { has_global_variable = cwp_afr_sanctions_call_cd }
+					has_variable = cwp_afr_liberation_ban
+					cwp_afr_civil_rights_support_ge = { VALUE = 0.2 }
+				}
+				set_global_variable = {
+					name = cwp_afr_sanctions_call_cd
+					months = 120
+				}
+				save_scope_as = cwp_afr_minority_state
+				global_var:cwp_cw_west_leader ?= {
+					trigger_event = { id = cwp_afr.22 popup = yes }
+				}
+				# At most five independent former colonies, the largest economies first.
+				ordered_country = {
+					limit = {
+						cwp_afr_is_free_former_colony = yes
+						NOT = { cwp_cw_is_west_leader = yes }
+					}
+					order_by = gdp
+					max = 5
+					check_range_bounds = no
+					trigger_event = { id = cwp_afr.22 popup = yes }
+				}
+			}
+		}
+		random_events = {
+			90 = 0
+			10 = cwp_afr.20
+		}
+	}
+
+	# A: majority rule by law.
+	outcome = {
+		header = je_cwp_afr_minority_rule_majority_header
+		effect_header = je_cwp_afr_minority_rule_majority_effect_header
+		conclusion_desc = je_cwp_afr_minority_rule_majority_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_majority_rule_tt
+				cwp_afr_is_majority_rule = yes
+			}
+		}
+		effect = {
+			set_variable = cwp_afr_minority_rule_done
+			remove_modifier = cwp_afr_bush_war
+			trigger_event = { id = cwp_afr.23 popup = yes }
+			trigger_event = { id = cwp_afr.24 days = 60 popup = yes }
+		}
+	}
+
+	# B: the exclusionary law is gone, but nobody votes: minority rule ends without majority rule.
+	outcome = {
+		header = je_cwp_afr_minority_rule_no_vote_header
+		effect_header = je_cwp_afr_minority_rule_no_vote_effect_header
+		conclusion_desc = je_cwp_afr_minority_rule_no_vote_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_no_minority_citizenship_tt
+				NOT = { cwp_afr_has_minority_citizenship = yes }
+			}
+			country_has_voting_franchise = no
+		}
+		effect = {
+			set_variable = cwp_afr_minority_rule_done
+			remove_modifier = cwp_afr_bush_war
+			add_modifier = {
+				name = cwp_afr_mr_new_order
+				months = 24
+			}
+			trigger_event = { id = cwp_afr.24 days = 60 popup = yes }
+		}
+	}
+
+	# The exclusionary law is gone and the movement has faded: the situation no longer applies.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_afr_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_no_minority_citizenship_tt
+				NOT = { cwp_afr_has_minority_citizenship = yes }
+			}
+			custom_tooltip = {
+				text = cwp_afr_movement_faded_tt
+				NOT = { cwp_afr_civil_rights_support_ge = { VALUE = 0.1 } }
+			}
+		}
+		effect = {
+			set_variable = cwp_afr_minority_rule_done
+			remove_modifier = cwp_afr_bush_war
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### A proxy civil war
+
+je_cwp_afr_proxy_war = {
+	group = je_group_crises
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_afr_proxy_war_done }
+		custom_tooltip = {
+			text = cwp_afr_in_civil_war_tt
+			cwp_afr_in_civil_war = yes
+		}
+		custom_tooltip = {
+			text = cwp_afr_camp_intervenes_tt
+			cwp_afr_camp_intervenes = yes
+		}
+	}
+
+	possible = {
+		NOT = { has_variable = cwp_afr_proxy_war_done }
+		custom_tooltip = {
+			text = cwp_afr_in_civil_war_tt
+			cwp_afr_in_civil_war = yes
+		}
+		custom_tooltip = {
+			text = cwp_afr_camp_intervenes_tt
+			cwp_afr_camp_intervenes = yes
+		}
+	}
+
+	immediate = {
+		trigger_event = { id = cwp_afr.40 popup = yes }
+	}
+
+	scripted_button = cwp_afr_pw_offensive_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_afr_proxy_war_status_both
+				trigger = {
+					has_variable = cwp_afr_east_mission
+					has_variable = cwp_afr_insurgent_aid
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_proxy_war_status_mission
+				trigger = { has_variable = cwp_afr_east_mission }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_proxy_war_status_insurgents_aided
+				trigger = { has_variable = cwp_afr_insurgent_aid }
+			}
+			triggered_desc = {
+				desc = je_cwp_afr_proxy_war_status_default
+			}
+		}
+	}
+
+	# The civil war is over and the government stands in the Eastern camp.
+	outcome = {
+		header = je_cwp_afr_proxy_war_east_header
+		effect_header = je_cwp_afr_proxy_war_east_effect_header
+		conclusion_desc = je_cwp_afr_proxy_war_east_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_civil_war_over_tt
+				NOT = { cwp_afr_in_civil_war = yes }
+			}
+			custom_tooltip = {
+				text = cwp_afr_in_eastern_camp_tt
+				cwp_cw_in_east = yes
+			}
+		}
+		effect = {
+			# Timed, so a later civil war can open the entry again.
+			set_variable = {
+				name = cwp_afr_proxy_war_done
+				years = 5
+			}
+			global_var:cwp_cw_east_leader ?= {
+				change_relations = {
+					country = root
+					value = 20
+				}
+			}
+			add_modifier = {
+				name = cwp_afr_pw_peace
+				years = 5
+				is_decaying = yes
+			}
+		}
+	}
+
+	# The civil war is over and the government stands in the Western camp.
+	outcome = {
+		header = je_cwp_afr_proxy_war_west_header
+		effect_header = je_cwp_afr_proxy_war_west_effect_header
+		conclusion_desc = je_cwp_afr_proxy_war_west_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_civil_war_over_tt
+				NOT = { cwp_afr_in_civil_war = yes }
+			}
+			custom_tooltip = {
+				text = cwp_afr_in_western_camp_tt
+				cwp_cw_in_west = yes
+			}
+		}
+		effect = {
+			# Timed, so a later civil war can open the entry again.
+			set_variable = {
+				name = cwp_afr_proxy_war_done
+				years = 5
+			}
+			global_var:cwp_cw_west_leader ?= {
+				change_relations = {
+					country = root
+					value = 20
+				}
+			}
+			add_modifier = {
+				name = cwp_afr_pw_peace
+				years = 5
+				is_decaying = yes
+			}
+		}
+	}
+
+	# The civil war is over and the government belongs to neither camp.
+	outcome = {
+		header = je_cwp_afr_proxy_war_nonaligned_header
+		effect_header = je_cwp_afr_proxy_war_nonaligned_effect_header
+		conclusion_desc = je_cwp_afr_proxy_war_nonaligned_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_civil_war_over_tt
+				NOT = { cwp_afr_in_civil_war = yes }
+			}
+			custom_tooltip = {
+				text = cwp_afr_in_no_camp_tt
+				NOT = { cwp_cw_in_east = yes }
+				NOT = { cwp_cw_in_west = yes }
+			}
+		}
+		effect = {
+			# Timed, so a later civil war can open the entry again.
+			set_variable = {
+				name = cwp_afr_proxy_war_done
+				years = 5
+			}
+			add_modifier = {
+				name = cwp_afr_pw_peace
+				years = 5
+				is_decaying = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_afr_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_became_subject_tt
+				is_subject = yes
+			}
+		}
+		effect = {
+			# Timed, so a later civil war can open the entry again.
+			set_variable = {
+				name = cwp_afr_proxy_war_done
+				years = 5
+			}
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,65 @@
+﻿# Cold War Project: Africa thread (cwp_afr_), shared triggers. Country scope. No tags, cultures or dates:
+# every test reads laws, movements, subject status or wars. Callers wrap these in a custom_tooltip.
+
+# One of the three citizenship laws that exclude part of the population from the nation.
+cwp_afr_has_minority_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_national_supremacy
+		has_law_or_variant = law_type:law_racial_segregation
+		has_law_or_variant = law_type:law_ethnostate
+	}
+}
+
+# The civil rights movement has at least $VALUE$ support (0 to 1).
+cwp_afr_civil_rights_support_ge = {
+	any_political_movement = {
+		is_political_movement_type = movement_cwp_civil_rights
+		political_movement_support >= $VALUE$
+	}
+}
+
+# Minority rule: an exclusionary citizenship law, no universal suffrage, and a civil rights movement so large
+# that the excluded must be the majority. The movement threshold is the proxy for "majority excluded"; it
+# separates this from a country where an excluded minority campaigns inside a voting franchise.
+cwp_afr_is_minority_rule = {
+	cwp_afr_has_minority_citizenship = yes
+	NOT = { has_law = law_type:law_universal_suffrage }
+	cwp_afr_civil_rights_support_ge = { VALUE = 0.25 }
+}
+
+# Majority rule by law: universal suffrage and no exclusionary citizenship law.
+cwp_afr_is_majority_rule = {
+	has_law = law_type:law_universal_suffrage
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# An independent neighbor that excludes no one by law: a base for the liberation movements.
+cwp_afr_is_frontline_state = {
+	is_subject = no
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# A former colony (decolonization's own marker), independent and excluding no one by law.
+cwp_afr_is_free_former_colony = {
+	has_variable = cwp_former_colony
+	is_subject = no
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# A revolution or secession civil war is being fought in this country.
+cwp_afr_in_civil_war = {
+	any_civil_war = {
+		OR = {
+			is_civil_war_type = revolution
+			is_civil_war_type = secession
+		}
+	}
+}
+
+# Outside camps are involved: Western economic aid or Eastern fraternal support (cwp_cold_war_actions.txt).
+cwp_afr_camp_intervenes = {
+	OR = {
+		has_variable = cwp_cw_aid_recipient
+		has_variable = cwp_cw_fraternal_target
+	}
+}

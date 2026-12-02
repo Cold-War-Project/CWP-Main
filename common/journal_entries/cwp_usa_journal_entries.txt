@@ -1,0 +1,939 @@
+﻿# Cold War Project: area A, generic Cold War domestic politics and arms limitation (keys keep the cwp_usa_ prefix).
+# Every entry opens from game state for any country that meets it; tags appear only in loc lookups.
+# Endings read laws, interest groups, characters, legitimacy, movements and the economy; buttons are levers, never gates.
+#   je_cwp_usa_mccarthyism    a demagogue in any country's Red Scare (character-bound, pattern 7): his popularity feeds its fear bar
+#   je_cwp_usa_civil_rights   a civil rights movement against legal segregation in a country with a free vote (competing checklists)
+#   je_cwp_usa_great_society  welfare expansion under a labor or reform government (native bar on living standards plus a checklist)
+#   je_cwp_usa_watergate      an abuse-of-power scandal in a presidential system (pressure with a cost), added by cwp_usa.40
+#   je_cwp_usa_stagflation    inflation with unemployment during an oil shock (pressure with a cost, competing exits)
+#   je_cwp_usa_arms_control   tiered arms-limitation agreements between the nuclear camp leaders (mirrored, consent events)
+# No date gates.
+
+### A demagogue in the Red Scare
+je_cwp_usa_mccarthyism = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		has_journal_entry = je_cwp_red_scare
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_mcc_fear_tt
+			je:je_cwp_red_scare ?= { "scripted_bar_progress(cwp_rs_fear_bar)" >= 35 }
+		}
+		NOT = { has_variable = cwp_usa_mcc_done_var }
+		custom_tooltip = {
+			text = cwp_usa_mcc_candidate_tt
+			cwp_usa_mcc_candidate_exists = yes
+		}
+	}
+
+	immediate = {
+		cwp_usa_mcc_pick = yes
+		trigger_event = { id = cwp_usa.1 popup = yes }
+	}
+
+	scripted_button = cwp_usa_mcc_censure_button
+	scripted_button = cwp_usa_mcc_embrace_button
+
+	on_monthly_pulse = {
+		effect = {
+			# His popularity feeds the Red Scare's fear bar.
+			if = {
+				limit = {
+					any_scope_character = {
+						has_variable = cwp_usa_mcc_var
+						popularity >= 50
+					}
+				}
+				cwp_rs_move_fear = { FEAR = 1 }
+			}
+		}
+		random_events = {
+			100 = 0
+			10 = cwp_usa.2
+			10 = cwp_usa.3
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_mccarthyism_status_hearings
+				trigger = { has_variable = cwp_usa_mcc_hearings_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_mccarthyism_status_investigation
+				trigger = {
+					exists = var:cwp_usa_mcc_char
+					var:cwp_usa_mcc_char ?= { is_character_alive = yes }
+				}
+			}
+			desc = je_cwp_usa_mccarthyism_status_default
+		}
+	}
+
+	# His standing collapses, or his interest group is pushed to the margins.
+	outcome = {
+		header = je_cwp_usa_mccarthyism_discredited_header
+		effect_header = je_cwp_usa_mccarthyism_discredited_effect_header
+		conclusion_desc = je_cwp_usa_mccarthyism_discredited_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_mcc_discredited_tt
+				OR = {
+					any_scope_character = {
+						has_variable = cwp_usa_mcc_var
+						popularity < -10
+					}
+					var:cwp_usa_mcc_ig ?= { is_marginal = yes }
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
+			custom_tooltip = {
+				text = cwp_usa_mcc_discredits_accusers_tt
+				set_variable = cwp_rs_accusers_discredited_var
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			cwp_usa_mcc_char_modifier = { NAME = cwp_usa_mcc_discredited YEARS = 10 }
+		}
+	}
+
+	# He dies, retires or leaves the country.
+	outcome = {
+		header = je_cwp_usa_mccarthyism_gone_header
+		effect_header = je_cwp_usa_mccarthyism_gone_effect_header
+		conclusion_desc = je_cwp_usa_mccarthyism_gone_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_mcc_gone_tt
+				NOT = { any_scope_character = { has_variable = cwp_usa_mcc_var } }
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
+		}
+	}
+
+	# His interest group governs with him at its head, and the repressive measures are in force.
+	outcome = {
+		header = je_cwp_usa_mccarthyism_ascendant_header
+		effect_header = je_cwp_usa_mccarthyism_ascendant_effect_header
+		conclusion_desc = je_cwp_usa_mccarthyism_ascendant_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_mcc_leads_government_ig_tt
+				any_scope_character = {
+					has_variable = cwp_usa_mcc_var
+					is_interest_group_leader = yes
+					interest_group = { is_in_government = yes }
+				}
+			}
+			custom_tooltip = {
+				text = cwp_usa_mcc_measures_tt
+				cwp_rs_measures_in_force >= 3
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_mcc_done_var }
+			add_modifier = {
+				name = cwp_usa_mcc_ascendant
+				years = 5
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 5
+				}
+			}
+		}
+	}
+
+	# The Red Scare is over: this entry no longer applies.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_mccarthyism_gone_desc
+		trigger = {
+			NOT = { has_journal_entry = je_cwp_red_scare }
+		}
+		effect = {
+			set_variable = cwp_usa_mcc_done_var
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### A civil rights movement against legal segregation, in a country with a free vote
+je_cwp_usa_civil_rights = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_usa_cr_done_var }
+		country_has_voting_franchise = yes
+		OR = {
+			has_law_or_variant = law_type:law_racial_segregation
+			has_law_or_variant = law_type:law_national_supremacy
+		}
+	}
+
+	possible = {
+		cwp_rs_is_open_society = yes
+		NOT = { cwp_afr_is_minority_rule = yes }
+		NOT = { has_variable = cwp_usa_cr_done_var }
+		custom_tooltip = {
+			text = cwp_usa_cr_movement_tt
+			any_political_movement = {
+				is_political_movement_type = movement_cwp_civil_rights
+				political_movement_support >= 0.05
+			}
+		}
+	}
+
+	immediate = {
+		cwp_usa_cr_note_leader = yes
+		trigger_event = { id = cwp_usa.10 popup = yes }
+	}
+
+	scripted_button = cwp_usa_cr_enforce_button
+	scripted_button = cwp_usa_cr_registrars_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_usa_cr_note_leader = yes
+		}
+		random_events = {
+			100 = 0
+			10 = cwp_usa.11
+			8 = cwp_usa.12
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_enforced
+				trigger = { has_variable = cwp_usa_cr_enforced_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_civil_rights_status_leader
+				trigger = {
+					exists = var:cwp_usa_cr_leader
+					var:cwp_usa_cr_leader ?= { is_character_alive = yes }
+				}
+			}
+			desc = je_cwp_usa_civil_rights_status_default
+		}
+	}
+
+	# Legal segregation is gone, every adult votes and the courts are independent.
+	outcome = {
+		header = je_cwp_usa_civil_rights_reconstruction_header
+		effect_header = je_cwp_usa_civil_rights_reconstruction_effect_header
+		conclusion_desc = je_cwp_usa_civil_rights_reconstruction_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_cultural_exclusion
+				has_law_or_variant = law_type:law_multicultural
+			}
+			has_law_or_variant = law_type:law_universal_suffrage
+			has_law_or_variant = law_type:law_independent_judiciary
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			add_modifier = {
+				name = cwp_usa_cr_civil_rights_act
+				years = 10
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			ig:ig_landowners ?= {
+				add_modifier = {
+					name = cwp_usa_cr_southern_realignment
+					years = 10
+				}
+			}
+		}
+	}
+
+	# Exclusion hardens into an ethnostate, or segregation is held by governing landowners against a strong movement.
+	outcome = {
+		header = je_cwp_usa_civil_rights_resistance_header
+		effect_header = je_cwp_usa_civil_rights_resistance_effect_header
+		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_ethnostate
+				AND = {
+					OR = {
+						has_law_or_variant = law_type:law_racial_segregation
+						has_law_or_variant = law_type:law_national_supremacy
+					}
+					ig:ig_landowners ?= {
+						is_powerful = yes
+						is_in_government = yes
+					}
+					custom_tooltip = {
+						text = cwp_usa_cr_movement_strong_tt
+						any_political_movement = {
+							is_political_movement_type = movement_cwp_civil_rights
+							political_movement_support >= 0.25
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_cr_done_var }
+			add_modifier = {
+				name = cwp_usa_cr_long_hot_summer
+				years = 5
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 3
+				}
+			}
+		}
+	}
+
+	# The free vote is gone: the minority-rule content covers such countries.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_civil_rights_resistance_desc
+		trigger = {
+			country_has_voting_franchise = no
+		}
+		effect = {
+			set_variable = cwp_usa_cr_done_var
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### Welfare expansion under a labor or reform government
+je_cwp_usa_great_society = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_usa_gs_done_var }
+		has_law_or_variant = law_type:law_universal_suffrage
+		OR = {
+			ig:ig_trade_unions ?= { is_in_government = yes }
+			ig:ig_intelligentsia ?= { is_in_government = yes }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_gs_reformers_in_government_tt
+			OR = {
+				ig:ig_trade_unions ?= { is_in_government = yes }
+				ig:ig_intelligentsia ?= { is_in_government = yes }
+			}
+		}
+		NOT = { has_law_or_variant = law_type:law_laissez_faire }
+		NOT = { has_variable = cwp_usa_gs_done_var }
+		custom_tooltip = {
+			text = cwp_usa_gs_not_built_tt
+			NOT = {
+				AND = {
+					has_law_or_variant = law_type:law_public_health_insurance
+					institution_investment_level = {
+						institution = institution_social_security
+						value >= 3
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		trigger_event = { id = cwp_usa.20 popup = yes }
+	}
+
+	current_value = {
+		value = root.average_sol
+	}
+
+	goal_add_value = {
+		add = 2
+	}
+
+	progressbar = yes
+
+	scripted_button = cwp_usa_gs_poverty_button
+
+	on_monthly_pulse = {
+		random_events = {
+			100 = 0
+			10 = cwp_usa.21
+		}
+	}
+
+	# Living standards rise by the goal, with health insurance for the old and poor and a funded social security system.
+	outcome = {
+		header = je_cwp_usa_great_society_built_header
+		effect_header = je_cwp_usa_great_society_built_effect_header
+		conclusion_desc = je_cwp_usa_great_society_built_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			scope:journal_entry = { is_goal_complete = yes }
+			custom_tooltip = {
+				text = cwp_usa_gs_health_tt
+				OR = {
+					has_law_or_variant = law_type:law_public_health_insurance
+					institution_investment_level = {
+						institution = institution_health_system
+						value >= 4
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_usa_gs_social_security_tt
+				institution_investment_level = {
+					institution = institution_social_security
+					value >= 3
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			add_modifier = {
+				name = cwp_usa_gs_legacy
+				years = 10
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 3
+				}
+			}
+		}
+	}
+
+	# Default, or war debts, end the programme.
+	outcome = {
+		header = je_cwp_usa_great_society_guns_header
+		effect_header = je_cwp_usa_great_society_guns_effect_header
+		conclusion_desc = je_cwp_usa_great_society_guns_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				in_default = yes
+				AND = {
+					is_at_war = yes
+					scaled_debt >= 0.5
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_gs_done_var }
+			add_modifier = {
+				name = cwp_usa_gs_retrenchment
+				years = 3
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_great_society_guns_desc
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_laissez_faire
+				country_has_voting_franchise = no
+			}
+		}
+		effect = {
+			set_variable = cwp_usa_gs_done_var
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### An abuse-of-power scandal: added only by event cwp_usa.40 (option a).
+je_cwp_usa_watergate = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_crises
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		always = no
+	}
+
+	possible = {
+		always = yes
+	}
+
+	immediate = {
+		ruler ?= { set_variable = cwp_usa_wg_president }
+	}
+
+	modifiers_while_active = {
+		cwp_usa_wg_scandal
+	}
+
+	scripted_button = cwp_usa_wg_prosecutor_button
+
+	on_monthly_pulse = {
+		random_events = {
+			100 = 0
+			15 = cwp_usa.41
+			15 = cwp_usa.42
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_privilege
+				trigger = { has_variable = cwp_usa_wg_privilege_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_watergate_status_prosecutor
+				trigger = { has_variable = cwp_usa_wg_prosecutor_var }
+			}
+			desc = je_cwp_usa_watergate_status_default
+		}
+	}
+
+	# The implicated ruler no longer holds office: an election lost, death, or a successor chosen by the system.
+	outcome = {
+		header = je_cwp_usa_watergate_resigned_header
+		effect_header = je_cwp_usa_watergate_resigned_effect_header
+		conclusion_desc = je_cwp_usa_watergate_resigned_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_wg_president_gone_tt
+				NOT = { ruler ?= { has_variable = cwp_usa_wg_president } }
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			add_modifier = {
+				name = cwp_usa_wg_reforms
+				years = 5
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 3
+				}
+			}
+		}
+	}
+
+	# The cover-up holds: two years on, the ruler is still in office and the press has been silenced or marginalized.
+	outcome = {
+		header = je_cwp_usa_watergate_coverup_header
+		effect_header = je_cwp_usa_watergate_coverup_effect_header
+		conclusion_desc = je_cwp_usa_watergate_coverup_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_wg_president_in_office_tt
+				ruler ?= { has_variable = cwp_usa_wg_president }
+			}
+			custom_tooltip = {
+				text = cwp_usa_wg_press_silenced_tt
+				OR = {
+					ig:ig_intelligentsia ?= { is_marginal = yes }
+					has_law_or_variant = law_type:law_censorship
+					has_law_or_variant = law_type:law_outlawed_dissent
+				}
+			}
+			scope:journal_entry = {
+				custom_tooltip = {
+					text = cwp_usa_wg_two_years_tt
+					journal_entry_age >= 730
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			add_modifier = {
+				name = cwp_usa_wg_credibility_gap
+				years = 5
+			}
+		}
+	}
+
+	# The ruler clings to office while legitimacy collapses.
+	outcome = {
+		header = je_cwp_usa_watergate_crisis_header
+		effect_header = je_cwp_usa_watergate_crisis_effect_header
+		conclusion_desc = je_cwp_usa_watergate_crisis_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_wg_president_in_office_tt
+				ruler ?= { has_variable = cwp_usa_wg_president }
+			}
+			government_legitimacy < 25
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_wg_done_var }
+			add_modifier = {
+				name = cwp_usa_wg_constitutional_crisis
+				years = 3
+			}
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### Stagflation during an oil shock
+je_cwp_usa_stagflation = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_law_or_variant = law_type:law_command_economy }
+		OR = {
+			has_journal_entry = je_cwp_energy_crisis
+			cwp_ec_fuel_pricier = { PCT = 0.5 }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_sf_oil_shock_tt
+			OR = {
+				has_journal_entry = je_cwp_energy_crisis
+				cwp_ec_fuel_pricier = { PCT = 0.5 }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_usa_sf_unemployment_tt
+			any_scope_state = {
+				is_incorporated = yes
+				state_unemployment_rate >= 0.1
+				count >= 3
+			}
+		}
+		NOT = { has_law_or_variant = law_type:law_command_economy }
+		NOT = { has_variable = cwp_usa_sf_done_var }
+	}
+
+	modifiers_while_active = {
+		cwp_usa_sf_drag
+	}
+
+	scripted_button = cwp_usa_sf_controls_button
+
+	on_monthly_pulse = {
+		random_events = {
+			100 = 0
+			10 = cwp_usa.50
+			10 = cwp_usa.51
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_stagflation_status_tight_money
+				trigger = { has_variable = cwp_usa_sf_tight_money_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_stagflation_status_controls
+				trigger = { has_variable = cwp_usa_sf_controls_var }
+			}
+			desc = je_cwp_usa_stagflation_status_default
+		}
+	}
+
+	# A: a business-led government deregulates and unemployment recedes.
+	outcome = {
+		header = je_cwp_usa_stagflation_supply_side_header
+		effect_header = je_cwp_usa_stagflation_supply_side_effect_header
+		conclusion_desc = je_cwp_usa_stagflation_supply_side_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			ig:ig_industrialists ?= { is_in_government = yes }
+			OR = {
+				has_law_or_variant = law_type:law_corporate_deregulation
+				has_law_or_variant = law_type:law_laissez_faire
+			}
+			NOT = { has_law_or_variant = law_type:law_graduated_taxation }
+			custom_tooltip = {
+				text = cwp_usa_sf_market_reform_tt
+				any_political_movement = {
+					is_political_movement_type = movement_cwp_market_reform
+					political_movement_support >= 0.10
+				}
+			}
+			custom_tooltip = {
+				text = cwp_usa_sf_unemployment_eased_tt
+				NOT = {
+					any_scope_state = {
+						is_incorporated = yes
+						state_unemployment_rate >= 0.1
+						count >= 3
+					}
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			add_modifier = {
+				name = cwp_usa_sf_supply_side
+				years = 5
+			}
+			ig:ig_industrialists ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 3
+				}
+			}
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 3
+				}
+			}
+		}
+	}
+
+	# B: an incomes policy under a labor-led government, once fuel prices ease.
+	outcome = {
+		header = je_cwp_usa_stagflation_incomes_header
+		effect_header = je_cwp_usa_stagflation_incomes_effect_header
+		conclusion_desc = je_cwp_usa_stagflation_incomes_desc
+		color = "gold_positive"
+		trigger = {
+			ig:ig_trade_unions ?= { is_in_government = yes }
+			OR = {
+				has_law_or_variant = law_type:law_cwp_social_partnership
+				has_law_or_variant = law_type:law_corporatized_unions
+			}
+			custom_tooltip = {
+				text = cwp_usa_sf_fuel_eased_tt
+				NOT = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			add_modifier = {
+				name = cwp_usa_sf_incomes_policy
+				years = 5
+			}
+		}
+	}
+
+	# C: default, or legitimacy collapses during an energy crisis.
+	outcome = {
+		header = je_cwp_usa_stagflation_malaise_header
+		effect_header = je_cwp_usa_stagflation_malaise_effect_header
+		conclusion_desc = je_cwp_usa_stagflation_malaise_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				in_default = yes
+				AND = {
+					government_legitimacy < 30
+					has_journal_entry = je_cwp_energy_crisis
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_sf_done_var }
+			add_modifier = {
+				name = cwp_usa_sf_malaise
+				years = 5
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_stagflation_malaise_desc
+		trigger = {
+			has_law_or_variant = law_type:law_command_economy
+		}
+		effect = {
+			set_variable = cwp_usa_sf_done_var
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+### Arms limitation between the nuclear camp leaders: the same entry for both; agreement levels are global variables.
+je_cwp_usa_arms_control = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		OR = {
+			cwp_cw_is_west_leader = yes
+			cwp_cw_is_east_leader = yes
+		}
+		cwp_is_nuclear_power = yes
+		NOT = { has_variable = cwp_usa_arms_done_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_usa_arms_rival_nuclear_tt
+			cwp_usa_rival_is_nuclear = yes
+		}
+		has_technology_researched = detente_politics
+		custom_tooltip = {
+			text = cwp_usa_arms_relations_poor_tt
+			cwp_usa_rival_relations = { LEVEL = poor }
+		}
+		NOT = { has_variable = cwp_usa_arms_done_var }
+	}
+
+	scripted_button = cwp_usa_arms_propose_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_usa_arms_control_status_salt2
+				trigger = { has_global_variable = cwp_usa_salt2_signed }
+			}
+			triggered_desc = {
+				desc = je_cwp_usa_arms_control_status_salt1
+				trigger = { has_global_variable = cwp_usa_salt1_signed }
+			}
+			desc = je_cwp_usa_arms_control_status_default
+		}
+	}
+
+	outcome = {
+		header = je_cwp_usa_arms_control_detente_header
+		effect_header = je_cwp_usa_arms_control_detente_effect_header
+		conclusion_desc = je_cwp_usa_arms_control_detente_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_arms_rival_friendly_tt
+				cwp_usa_rival_relations = { LEVEL = friendly }
+			}
+			custom_tooltip = {
+				text = cwp_usa_arms_rival_not_at_war_tt
+				cwp_usa_rival_not_at_war = yes
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_arms_done_var }
+			add_modifier = {
+				name = cwp_usa_arms_detente
+				years = 10
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_usa_arms_control_collapse_header
+		effect_header = je_cwp_usa_arms_control_collapse_effect_header
+		conclusion_desc = je_cwp_usa_arms_control_collapse_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_usa_arms_rival_at_war_tt
+				OR = {
+					cwp_usa_rival_not_at_war = no
+					NOT = { cwp_usa_rival_relations = { LEVEL = cold } }
+				}
+			}
+		}
+		effect = {
+			hidden_effect = { set_variable = cwp_usa_arms_done_var }
+			add_modifier = {
+				name = cwp_usa_arms_collapse
+				years = 5
+			}
+		}
+	}
+
+	# No longer a camp leader, a side has lost its bomb, or there is no rival leader.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_usa_arms_control_collapse_desc
+		trigger = {
+			OR = {
+				NOT = {
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+				cwp_is_nuclear_power = no
+				cwp_usa_rival_is_nuclear = no
+				cwp_usa_rival_exists = no
+			}
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
