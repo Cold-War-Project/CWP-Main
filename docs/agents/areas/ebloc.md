@@ -44,6 +44,8 @@ A satellite in crisis that takes the reform course, declares neutrality, holds t
 ## Cross-thread
 
 - Afghanistan is Soviet-side only; Asia and MENA threads own Afghan domestic content.
+- Reads the Western Europe thread's global `cwp_eur_helsinki` (guarded) to lower the bloc-crisis opposition threshold; it logs "used but never set" unless `feat/western-europe` is merged too.
+- The Tito-Stalin split lowers Soviet-Yugoslav relations by 75 (the Europe thread reads YUG-RUS relations); submitting raises them 30 and the Cominform-fold ending 40.
 - Reuses the Cold War group, `cwp_cw_is_communist_state`, the sovietization JE (crisis waits for it to finish) and the Warsaw Pact leave hook (`cwp_io_remove_member`). Does not edit IG ideologies or Germany.
 
 ## Open
