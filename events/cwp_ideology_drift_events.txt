@@ -103,7 +103,7 @@ cwp_ideo.1 = {
 
 	option = { # The common-ownership clause stays
 		name = cwp_ideo.1.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			leader ?= { remove_as_interest_group_leader = yes }
 			add_modifier = { name = cwp_ideo_internal_strife years = 2 }
@@ -181,7 +181,7 @@ cwp_ideo.2 = {
 
 	option = { # The leadership holds
 		name = cwp_ideo.2.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
@@ -248,7 +248,7 @@ cwp_ideo.3 = {
 
 	option = { # Integralism
 		name = cwp_ideo.3.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 2 }
 		}
@@ -304,7 +304,7 @@ cwp_ideo.4 = {
 
 	option = { # The bishops stay with the regime
 		name = cwp_ideo.4.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 5 }
 		}
@@ -371,7 +371,7 @@ cwp_ideo.5 = {
 
 	option = { # Fight the unions
 		name = cwp_ideo.5.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -561,7 +561,7 @@ cwp_ideo.7 = {
 
 	option = { # Keep the officer corps
 		name = cwp_ideo.7.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -693,15 +693,26 @@ cwp_ideo.8 = {
 
 	option = { # Keep the old civil service
 		name = cwp_ideo.8.e
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
 		}
 		ai_chance = {
+			# Simulation state: a powerful old civil service, and no nomenklatura model in the camp's leading state.
 			base = 2
 			modifier = {
-				trigger = { cwp_cw_in_east = no }
-				factor = 3
+				trigger = { ig:ig_bureaucrats ?= { is_powerful = yes } }
+				factor = 2
+			}
+			modifier = {
+				trigger = {
+					NOT = {
+						global_var:cwp_cw_east_leader ?= {
+							ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
+						}
+					}
+				}
+				factor = 2
 			}
 		}
 	}
@@ -816,7 +827,7 @@ cwp_ideo.9 = {
 
 	option = { # Normalization
 		name = cwp_ideo.9.c
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } } # the refusal holds for the lock's term
 		if = {
 			limit = {
 				OR = {
@@ -887,6 +898,7 @@ cwp_ideo.19 = {
 		}
 		if = {
 			limit = { cwp_ideo_bu_holds_regime_pole = yes }
+			set_variable = cwp_ideo_post_party_state_var
 			trigger_event = { id = cwp_ideo.10 popup = yes }
 		}
 		if = {
@@ -920,6 +932,7 @@ cwp_ideo.10 = {
 	# apparatus keeps the state (option b holds for 10 years).
 	trigger = {
 		cwp_is_party_state = no
+		has_variable = cwp_ideo_post_party_state_var # set by .19: a real end of the party-state
 		NOT = { has_variable = cwp_ideo_apparatus_kept_var }
 		cwp_ideo_bu_holds_regime_pole = yes
 	}
@@ -940,6 +953,7 @@ cwp_ideo.10 = {
 		hidden_effect = {
 			remove_variable = cwp_ideo_party_apparatus_var
 			remove_variable = cwp_ideo_bu_socialist_var
+			remove_variable = cwp_ideo_post_party_state_var
 		}
 		ai_chance = { base = 10 }
 	}
@@ -1168,7 +1182,7 @@ cwp_ideo.12 = {
 
 	option = { # Loyalty to Moscow
 		name = cwp_ideo.12.c
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
@@ -1299,6 +1313,7 @@ cwp_ideo.14 = {
 		cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_laissez_faire }
 		hidden_effect = {
 			set_variable = cwp_ideo_monetarist_var
+			set_variable = { name = cwp_ideo_monetarist_recent years = 5 } # the program gets time before .16
 			set_variable = { name = cwp_ideo_ba_took_power_var days = 60 }
 		}
 		cwp_ideo_ba_take_power = yes
@@ -1404,6 +1419,7 @@ cwp_ideo.16 = {
 
 	trigger = {
 		has_variable = cwp_ideo_monetarist_var
+		NOT = { has_variable = cwp_ideo_monetarist_recent }
 		NOT = { has_variable = cwp_ideo_lock_bu_market }
 		ig:ig_bureaucrats ?= {
 			has_ideology = ideology:ideology_laissez_faire
@@ -1431,7 +1447,7 @@ cwp_ideo.16 = {
 
 	option = { # Stay the course
 		name = cwp_ideo.16.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_market years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_market years = 10 } } # the refusal holds for the lock's term
 		add_radicals = {
 			strata = lower
 			value = 0.05
@@ -1518,7 +1534,7 @@ cwp_ideo.17 = {
 
 	option = { # Purge the young officers
 		name = cwp_ideo.17.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			leader ?= { remove_as_interest_group_leader = yes }
 			add_modifier = { name = cwp_ideo_officer_purge years = 5 }
@@ -1532,7 +1548,7 @@ cwp_ideo.17 = {
 
 	option = { # A caretaker junta
 		name = cwp_ideo.17.c
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			if = {
 				limit = { is_in_government = no }
@@ -1595,7 +1611,7 @@ cwp_ideo.18 = {
 
 	option = { # Keep the revolution's course
 		name = cwp_ideo.18.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -1684,7 +1700,7 @@ cwp_ideo.20 = {
 
 	option = { # Concerted action
 		name = cwp_ideo.20.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
 		}
@@ -1818,7 +1834,7 @@ cwp_ideo.21 = {
 
 	option = { # The quietist clergy
 		name = cwp_ideo.21.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
@@ -1964,7 +1980,7 @@ cwp_ideo.23 = {
 
 	option = { # The old guard keeps the movement
 		name = cwp_ideo.23.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
@@ -2040,7 +2056,7 @@ cwp_ideo.24 = {
 
 	option = { # Martial law
 		name = cwp_ideo.24.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 5 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		add_modifier = { name = cwp_martial_law years = 3 }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_union_delegalized years = 5 }
@@ -2136,7 +2152,7 @@ cwp_ideo.25 = {
 
 	option = { # Arm's length
 		name = cwp_ideo.25.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		trigger = {
 			# never leave the government empty
 			any_interest_group = {
@@ -2217,7 +2233,7 @@ cwp_ideo.26 = {
 
 	option = { # The old alliance holds
 		name = cwp_ideo.26.b
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # a refusal holds as long as a shift
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
