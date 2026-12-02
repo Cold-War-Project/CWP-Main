@@ -3,12 +3,13 @@ V=os.path.expanduser('~/forge/vanilla/game')
 def rd(f): return open(f,encoding='utf-8-sig',errors='replace').read()
 mt=set()
 for f in glob.glob(V+'/common/modifier_type_definitions/*.txt')+glob.glob('common/modifier_type_definitions/*.txt'):
-  mt|=set(re.findall(r'^(\w+)\s*=\s*\{',rd(f),re.M))
+  mt|=set(re.findall(r'^(?:[A-Z_]+:)?(\w+)\s*=\s*\{',rd(f),re.M))
 bld=set(re.findall(r'^(building_\w+)\s*=\s*\{',''.join(rd(f) for f in glob.glob('common/buildings/*.txt')),re.M))
 bg=set(re.findall(r'^(bg_\w+)\s*=',''.join(rd(f) for f in glob.glob('common/building_groups/*.txt')),re.M))
 goods=set(re.findall(r'^(\w+)\s*=\s*\{',''.join(rd(f) for f in glob.glob('common/goods/*.txt')),re.M))
 tech=set(re.findall(r'^(\w+)\s*=\s*\{',''.join(rd(f) for f in glob.glob('common/technology/technologies/*.txt')),re.M))
 def valid(k):
+  if k not in mt: return False
   if k.startswith('building_group_'):
     return any(k.startswith('building_group_'+g+'_') for g in bg)
   if k.startswith('goods_output_'):
