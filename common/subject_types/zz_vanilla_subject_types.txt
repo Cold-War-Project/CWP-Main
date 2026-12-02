@@ -27,7 +27,6 @@ REPLACE:subject_type_protectorate = {
 	}
 
 	same_autonomy_subject_type_alternatives = {
-		subject_type_tributary
 		subject_type_dominion
 	}
 
@@ -89,13 +88,12 @@ REPLACE:subject_type_puppet = {
 	}
 
 	same_autonomy_subject_type_alternatives = {
-		subject_type_vassal
 		subject_type_colony
-		subject_type_crown_land
 	}
 
 	valid_overlord_country_types = {
 		recognized
+		unrecognized	# Cold War Project: unrecognized states hold client regimes as puppets, not tributaries or vassals (Jack, 2 Dec 2026)
 		colonial
 		company
 	}
@@ -110,6 +108,8 @@ REPLACE:subject_type_puppet = {
 		great_power
 		major_power
 		minor_power
+		unrecognized_major_power
+		unrecognized_regional_power
 	}
 
 	valid_subject_ranks = {
@@ -152,9 +152,7 @@ REPLACE:subject_type_colony = {
 	}
 
 	same_autonomy_subject_type_alternatives = {
-		subject_type_vassal
 		subject_type_puppet
-		subject_type_crown_land
 	}
 
 	valid_overlord_country_types = {
@@ -190,6 +188,7 @@ REPLACE:subject_type_colony = {
 	}
 }
 
+# Cold War Project: Victorian subject form, not created any more (Jack, 2 Dec 2026; docs/agents/areas/subject-types.md)
 REPLACE:subject_type_personal_union = {
 	allow_change_country_flag = yes
 	use_overlord_map_color = yes
@@ -213,14 +212,12 @@ REPLACE:subject_type_personal_union = {
 	category = same_as_personal_union
 
 	lower_autonomy_subject_type_alternatives = {
-		subject_type_vassal
 		subject_type_crown_land
 	}
 
 	same_autonomy_subject_type_alternatives = {
 		subject_type_dominion
 		subject_type_protectorate
-		subject_type_tributary
 	}
 
 	valid_overlord_country_types = {
@@ -262,6 +259,7 @@ REPLACE:subject_type_personal_union = {
 	}
 }
 
+# Cold War Project: Victorian subject form, not created any more (Jack, 2 Dec 2026; docs/agents/areas/subject-types.md)
 REPLACE:subject_type_crown_land = {
 	allow_change_country_flag = yes
 	use_overlord_map_color = yes
@@ -273,7 +271,8 @@ REPLACE:subject_type_crown_land = {
 	can_have_subjects = no
 	overlord_must_be_higher_rank = yes
 	overlord_must_be_same_country_type = no
-	use_for_release_country = yes
+	use_for_release_country = no
+	can_be_used_in_sway_offers = no
 	gives_prestige_to_overlord = yes
 
 	diplomatic_action = crown_land
@@ -287,7 +286,6 @@ REPLACE:subject_type_crown_land = {
 	}
 
 	same_autonomy_subject_type_alternatives = {
-		subject_type_vassal
 		subject_type_colony
 		subject_type_puppet
 	}
@@ -322,6 +320,7 @@ REPLACE:subject_type_crown_land = {
 	}
 }
 
+# Cold War Project: Victorian subject form, not created any more (Jack, 2 Dec 2026; docs/agents/areas/subject-types.md)
 REPLACE:subject_type_chartered_company = {
 	allow_change_country_flag = yes
 	use_overlord_map_color = yes
@@ -332,7 +331,8 @@ REPLACE:subject_type_chartered_company = {
 	can_have_subjects = yes
 	overlord_must_be_higher_rank = yes
 	overlord_must_be_same_country_type = no
-	use_for_release_country = yes
+	use_for_release_country = no
+	can_be_used_in_sway_offers = no
 	gives_prestige_to_overlord = yes
 
 	diplomatic_action = chartered_company
@@ -380,5 +380,128 @@ REPLACE:subject_type_chartered_company = {
 	# Cannot return a value lower than MIN_SUBJECT_TYPE_VALUE
 	ai_value = {
 		value = 1.25
+	}
+}
+
+# Cold War Project: tributaries and vassals are Victorian (Jack, 2 Dec 2026). The types stay defined so references
+# resolve, but nothing creates them: no war goal, play, treaty or bloc action, not used for released countries or
+# sway offers, and no other subject type converts into them (docs/agents/areas/subject-types.md).
+REPLACE:subject_type_tributary = {
+	allow_change_country_flag = no
+	use_overlord_map_color = no
+	use_overlord_ruler = no
+	annex_on_country_formation = no
+	can_start_own_diplomatic_plays = yes
+	join_overlord_wars = no
+	can_have_subjects = yes
+	overlord_must_be_higher_rank = yes
+	overlord_must_be_same_country_type = no
+	use_for_release_country = no
+	can_be_used_in_sway_offers = no
+	gives_prestige_to_overlord = yes
+	can_offer_to_become_in_sway_offers = no
+
+	diplomatic_action = tributary
+	re_establish_war_goal = make_tributary
+
+    autonomy_level = 2
+    category = same_as_vassal
+
+	lower_autonomy_subject_type_alternatives = {
+		subject_type_vassal
+	}
+
+	same_autonomy_subject_type_alternatives = {
+		subject_type_protectorate
+		subject_type_dominion
+	}
+
+	valid_overlord_country_types = {
+		unrecognized
+	}
+
+	valid_subject_country_types = {
+		unrecognized
+		recognized
+		colonial
+	}
+
+	valid_overlord_ranks = {
+		unrecognized_major_power
+		unrecognized_regional_power
+	}
+
+	valid_subject_ranks = {
+		minor_power
+		insignificant_power
+		unrecognized_regional_power
+		unrecognized_power
+	}
+
+	# Multiplies both subject_value and become_subject_value in AI strategies
+	# Higher value means AI is more interested in having this type of subject but less interested in *being* this type of subject
+	# Cannot return a value lower than MIN_SUBJECT_TYPE_VALUE
+	ai_value = {
+		value = 1
+	}
+}
+
+REPLACE:subject_type_vassal = {
+	allow_change_country_flag = yes
+	use_overlord_map_color = yes
+	use_overlord_ruler = no
+	annex_on_country_formation = yes
+	can_start_own_diplomatic_plays = no
+	join_overlord_wars = yes
+	forced_into_overlord_revolution = yes
+	can_have_subjects = no
+	overlord_must_be_higher_rank = yes
+	overlord_must_be_same_country_type = no
+	use_for_release_country = no
+	can_be_used_in_sway_offers = no
+	gives_prestige_to_overlord = yes
+
+	diplomatic_action = vassal
+	re_establish_war_goal = make_tributary
+
+	autonomy_level = 1
+	category = same_as_vassal
+
+	higher_autonomy_subject_type_alternatives = {
+		subject_type_tributary
+	}
+
+	same_autonomy_subject_type_alternatives = {
+		subject_type_colony
+		subject_type_puppet
+	}
+
+	valid_overlord_country_types = {
+		unrecognized
+	}
+
+	valid_subject_country_types = {
+		unrecognized
+		recognized
+		colonial
+	}
+
+	valid_overlord_ranks = {
+		unrecognized_major_power
+		unrecognized_regional_power
+	}
+
+	valid_subject_ranks = {
+		minor_power
+		insignificant_power
+		unrecognized_regional_power
+		unrecognized_power
+	}
+
+	# Multiplies both subject_value and become_subject_value in AI strategies
+	# Higher value means AI is more interested in having this type of subject but less interested in *being* this type of subject
+	# Cannot return a value lower than MIN_SUBJECT_TYPE_VALUE
+	ai_value = {
+		value = 1.5
 	}
 }
