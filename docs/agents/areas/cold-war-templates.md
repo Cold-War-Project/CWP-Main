@@ -61,6 +61,11 @@ Agreed with the Soviet bloc thread (branch `feat/ebloc-content`, 2 December 2026
 - **Communist schism (`cs`)**: a communist great power paired with another communist country that is outside its power bloc or has a different ruling ideology or leader, so Yugoslavia against the Soviet Union qualifies. The Soviet bloc thread flavors it with `cwp_tmpl_cs_flavor_ebloc`.
 - Landing: `sr` names their JE id, so `feat/asia-generalize` must land with or after `feat/ebloc-content`.
 
+Agreed with the Middle East thread (branch `feat/mena-content`, 2 December 2026):
+
+- **Emergency rule (`er`) does not open while the country has the variable `cwp_mena_confessional_breakdown`** (set by their confessional power-sharing JE during its breakdown phase). In return their breakdown phase does not run while `cwp_tmpl_er_active` is set. A variable on both sides, so neither branch depends on the other's load order.
+- Their cartel, reform-from-above and confessional JEs stay separate; they add flavor to `na`, `ac`, `sr` and `dt` only.
+
 ## Status
 
 Contract fixed 2 December 2026. Template script, the generic text and the Asian flavor (`cwp_asia_tmpl_*`) are being built on `feat/asia-generalize`; this section will list what has landed.
