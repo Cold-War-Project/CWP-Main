@@ -285,3 +285,276 @@ cwp_ideo_baseline_landowners = {
 		}
 	}
 }
+
+#################################################################################################################
+# Phase 2: shared delivery (design 5.0). Counters, "held for" markers and locks.
+# - Counters (yearly, country): cwp_ideo_tu_opposition_years (universal suffrage, unions outside government;
+#   reset when they enter it) and cwp_ideo_sol_falling_years (+1 when average SoL fell since last year, -1 when
+#   it did not, so one good year does not wipe out a long slide).
+# - "Held for N years": cwp_ideo_on_law_held sets cwp_ideo_new_<law> for N years when the law becomes active
+#   after the 1946 setup. "Has the law and not the variable" means held N years; a start law counts as long-held.
+# - Lock: every event-driven shift sets cwp_ideo_lock_<ig> for 10 years. Law-hook reversions ignore it.
+#################################################################################################################
+
+# Country scope, from cwp_ideo_yearly.
+cwp_ideo_yearly_tick = {
+	# Counter: the unions in opposition under universal suffrage (P1-6 Bad Godesberg).
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_universal_suffrage
+			ig:ig_trade_unions ?= { is_in_government = no }
+		}
+		if = {
+			limit = { has_variable = cwp_ideo_tu_opposition_years }
+			change_variable = { name = cwp_ideo_tu_opposition_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_ideo_tu_opposition_years value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ideo_tu_opposition_years }
+		remove_variable = cwp_ideo_tu_opposition_years
+	}
+
+	# Counter: years of falling living standards (P1-4, P1-6).
+	if = {
+		limit = {
+			has_variable = cwp_ideo_last_sol
+			average_sol < var:cwp_ideo_last_sol
+		}
+		if = {
+			limit = { has_variable = cwp_ideo_sol_falling_years }
+			change_variable = { name = cwp_ideo_sol_falling_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_ideo_sol_falling_years value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ideo_sol_falling_years }
+		change_variable = { name = cwp_ideo_sol_falling_years subtract = 1 }
+		if = {
+			limit = { var:cwp_ideo_sol_falling_years <= 0 }
+			remove_variable = cwp_ideo_sol_falling_years
+		}
+	}
+	set_variable = { name = cwp_ideo_last_sol value = average_sol }
+
+	# Communists in government within the last 10 years (P1-7: "out of government for 10 years"), and a short
+	# marker for a left government that a coup could overthrow (the Chile flag).
+	if = {
+		limit = { cwp_communists_in_government = yes }
+		set_variable = { name = cwp_ideo_communists_in_govt_recent years = 10 }
+		set_variable = { name = cwp_ideo_left_govt_var years = 2 }
+	}
+	# A coup or revolution this year overthrew a government with communists in it, and did not bring the
+	# communists to power: Chile, 11 September 1973. Read by P1-7 everywhere for 10 years.
+	if = {
+		limit = {
+			has_variable = cwp_ideo_left_govt_var
+			has_variable = recent_coup_or_revolution_var
+			var:recent_coup_or_revolution_var <= 1
+			cwp_cw_is_communist_state = no
+			cwp_communists_in_government = no
+		}
+		remove_variable = cwp_ideo_left_govt_var
+		set_global_variable = { name = cwp_ideo_left_govt_overthrown years = 10 }
+	}
+
+	# The army outside government within the last 10 years (P1-9 infitah: "in government 10 years").
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = no } }
+		set_variable = { name = cwp_ideo_af_outside_govt_recent years = 10 }
+	}
+
+	# P1-8 reverse: universal suffrage held 3 years lifts the repression of the universities.
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_universal_suffrage
+			NOT = { has_variable = cwp_ideo_new_universal_suffrage }
+			ig:ig_intelligentsia ?= { has_modifier = cwp_ideo_intelligentsia_repressed }
+		}
+		ig:ig_intelligentsia ?= { remove_modifier = cwp_ideo_intelligentsia_repressed }
+	}
+}
+
+# No scope (on_yearly_pulse). Global flags read by P1-7 and P1-10.
+cwp_ideo_yearly_global = {
+	# P1-7: an Eastern camp leader crushed a reforming member (Prague 1968). Read from the Eastern Bloc content
+	# (cwp_ebloc_crushed_var, feat/ebloc-content) when it is present; each crushing is counted once.
+	every_country = {
+		limit = {
+			has_variable = cwp_ebloc_crushed_var
+			NOT = { has_variable = cwp_ideo_crushing_noted_var }
+		}
+		set_variable = { name = cwp_ideo_crushing_noted_var years = 15 }
+		set_global_variable = { name = cwp_ideo_bloc_intervention years = 10 }
+	}
+
+	# P1-10: the Second Vatican Council. Possible from 1959 (John XXIII's announcement): a gate, not a cause.
+	# Convoked once at least half of the Catholic-majority democracies have a Christian-democratic Devout; it
+	# concludes three years later. If Catholic democracy collapses in a run, the council comes late or never.
+	if = {
+		limit = {
+			game_date >= 1959.1.1
+			NOT = { has_global_variable = cwp_ideo_council_convoked }
+			cwp_ideo_catholic_democracies >= 1
+			cwp_ideo_christian_democracies >= cwp_ideo_catholic_democracies_half
+		}
+		set_global_variable = cwp_ideo_council_convoked
+		set_global_variable = { name = cwp_ideo_council_in_session years = 3 }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_ideo_council_convoked
+			NOT = { has_global_variable = cwp_ideo_council_in_session }
+			NOT = { has_global_variable = cwp_ideo_council_concluded }
+		}
+		set_global_variable = cwp_ideo_council_concluded
+	}
+}
+
+#################################################################################################################
+# P1-2, P1-5, P1-9: the army.
+#################################################################################################################
+
+# A party army or the Free Officers: jingoist -> socialist. The caller sets its own revert marker.
+cwp_ideo_army_turns_socialist = {
+	ig:ig_armed_forces ?= {
+		if = {
+			limit = {
+				has_ideology = ideology:ideology_jingoist
+				NOT = { has_ideology = ideology:ideology_socialist }
+			}
+			remove_ideology = ideology_jingoist
+			add_ideology = ideology_socialist
+		}
+	}
+	set_variable = { name = cwp_ideo_lock_af years = 10 }
+}
+
+# The army goes back to jingoism (end of the party-state, infitah). Law-driven: ignores the lock.
+cwp_ideo_army_back_to_jingoist = {
+	ig:ig_armed_forces ?= {
+		if = {
+			limit = {
+				has_ideology = ideology:ideology_socialist
+				NOT = { has_ideology = ideology:ideology_jingoist }
+			}
+			remove_ideology = ideology_socialist
+			add_ideology = ideology_jingoist
+		}
+	}
+}
+
+#################################################################################################################
+# P1-3, P1-4, P1-5, P1-8: the Bureaucratic Apparatus. The Educated Professionals never change here.
+#################################################################################################################
+
+# BU $FROM$ -> $TO$, guarded so that no ideology is lost without its replacement.
+cwp_ideo_bu_swap = {
+	ig:ig_bureaucrats ?= {
+		if = {
+			limit = {
+				has_ideology = ideology:$FROM$
+				NOT = { has_ideology = ideology:$TO$ }
+			}
+			remove_ideology = $FROM$
+			add_ideology = $TO$
+		}
+	}
+}
+
+# P1-3: managerial -> nomenklatura.
+cwp_ideo_nomenklatura_shift = {
+	cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_cwp_party_apparatus }
+	set_variable = cwp_ideo_party_apparatus_var
+	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+}
+
+# P1-4: the reform faction. Managerial, or socialist under cooperative ownership (the Yugoslav 1965
+# self-management reformers: managerial disapproves cooperative ownership).
+cwp_ideo_reform_shift = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
+		cwp_ideo_bu_swap = { FROM = ideology_cwp_party_apparatus TO = ideology_socialist }
+	}
+	else = {
+		cwp_ideo_bu_swap = { FROM = ideology_cwp_party_apparatus TO = ideology_managerial }
+	}
+	remove_variable = cwp_ideo_party_apparatus_var
+	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+}
+
+# Revoke an apparatus amendment if it is in force. $LAWGROUP$ holds its law.
+cwp_ideo_revoke_amendment = {
+	active_law:$LAWGROUP$ ?= {
+		every_scope_amendment = {
+			limit = { type = amendment_type:$AMENDMENT$ }
+			remove_amendment = yes
+		}
+	}
+}
+
+#################################################################################################################
+# P1-5 Post-party-state transition. Called (hidden) from the on_deactivate of law_council_republic and
+# law_single_party_state. The law is still active here, so the transition event fires a day later and checks
+# that the country really left the party-state (single party -> council republic is not an end).
+#################################################################################################################
+
+cwp_ideo_party_state_ending = {
+	if = {
+		limit = { game_date > 1946.1.2 }
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = { name = cwp_ideo_was_communist_party_state_var days = 30 }
+		}
+		trigger_event = { id = cwp_ideo.19 days = 1 }
+	}
+}
+
+# Country scope. A programme fight strengthens the political movement of type $TYPE$, if it exists.
+cwp_ideo_movement_momentum = {
+	random_political_movement = {
+		limit = { is_political_movement_type = $TYPE$ }
+		add_modifier = { name = cwp_ideo_movement_momentum years = 5 }
+	}
+}
+
+#################################################################################################################
+# P1-8 Bureaucratic Authoritarianism: the apparatus takes power (cwp_ideo.14 options a and b).
+# After a coup (cwp_ideo_ba_junta_var) the army and the apparatus rule together, and the army's guardianship
+# becomes part of the constitution: the National Security Council (Brazil's ESG doctrine, 1964).
+#################################################################################################################
+
+cwp_ideo_ba_take_power = {
+	ig:ig_bureaucrats ?= {
+		if = {
+			limit = { is_in_government = no }
+			add_ruling_interest_group = yes
+		}
+		add_modifier = { name = cwp_ideo_bureaucratic_authoritarianism years = 10 }
+	}
+	add_modifier = { name = cwp_ideo_technocratic_cabinet years = 10 }
+	if = {
+		limit = { has_variable = cwp_ideo_ba_junta_var }
+		ig:ig_armed_forces ?= {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+		}
+		if = {
+			limit = {
+				NOT = {
+					active_law:lawgroup_army_model ?= {
+						has_amendment = amendment_type:cwp_amendment_military_guardianship
+					}
+				}
+			}
+			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_military_guardianship LAWGROUP = lawgroup_army_model IG = ig_armed_forces }
+		}
+	}
+	set_variable = { name = cwp_ideo_lock_bu years = 10 }
+}
