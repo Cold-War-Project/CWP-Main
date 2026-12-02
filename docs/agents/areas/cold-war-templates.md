@@ -33,7 +33,11 @@ The strings are chosen by a custom localization selector per template, `cwp_tmpl
    All four are required once you set the switch for that template (a missing key shows raw).
 3. **Several countries in your region?** Make each key's text call a custom localization selector of your own: e.g. `cwp_latam_tmpl_er_reason: "[ROOT.GetCountry.GetCustom('cwp_latam_er_reason')]"` with `cwp_latam_er_reason` defined in your own `common/customizable_localization/cwp_latam_*.txt` (type `country`; for `dt`/`sr` use `[JournalEntry.GetTarget.GetState.GetCustom('...')]` in the reason and `type = state`). End your selector with a fallback entry pointing at the generic key `cwp_tmpl_<code>_generic_<field>`.
 
-Scopes available in the text: in the JE title and reason, `ROOT.GetCountry` is the owner and `JournalEntry.GetTarget` the target; in the opening event, `ROOT` is the owner and the target is saved as `scope:cwp_tmpl_target` (`SCOPE.sState('cwp_tmpl_target')`, `SCOPE.sCountry(...)` or `SCOPE.sCharacter(...)` by template).
+Scopes available in the text: in the JE title and reason, `ROOT.GetCountry` is the owner and `JournalEntry.GetTarget` the target; in the opening event, `ROOT` is the owner and the target is saved as `scope:cwp_tmpl_target` (`SCOPE.sState('cwp_tmpl_target')`, `SCOPE.sCountry(...)` or `SCOPE.sCharacter(...)` by template). Exception: for the **second side of a divided nation** (`dn`, opened for both countries in the same tick) the opening event's `scope:cwp_tmpl_target` is that side itself and the other country is `scope:cwp_tmpl_dn_other`.
+
+The templates also store their target on the owner as a country variable, which region selectors can test (the JE title has no target scope): `cwp_tmpl_dt_state` and `cwp_tmpl_sr_state` (state), `cwp_tmpl_dt_claimant`, `cwp_tmpl_dn_other` and `cwp_tmpl_cs_partner` (country). Test them with `var:<name> ?= { ... }`.
+
+The switch variables for regions that have not written flavor yet are declared in `common/scripted_effects/cwp_tmpl_registry_effects.txt` (an effect that never runs) so the game's variable checker stays quiet; regions need not touch it.
 
 ### Rules for flavor text
 

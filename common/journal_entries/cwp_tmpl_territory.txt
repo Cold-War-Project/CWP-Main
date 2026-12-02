@@ -52,7 +52,7 @@ je_cwp_tmpl_disputed_territory = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dt_target_lost_tt
-				cwp_tmpl_target_state_lost = yes
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region } }
 			}
 		}
 		effect = {
@@ -74,13 +74,18 @@ je_cwp_tmpl_disputed_territory = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dt_target_held_tt
-				scope:target ?= { owner = root }
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dt_claim_gone_tt
 				OR = {
 					NOT = { exists = var:cwp_tmpl_dt_claimant }
-					scope:target ?= { NOT = { has_claim_by = root.var:cwp_tmpl_dt_claimant } }
+					NOT = {
+						any_scope_state = {
+							state_region = root.var:cwp_tmpl_dt_region
+							has_claim_by = root.var:cwp_tmpl_dt_claimant
+						}
+					}
 				}
 			}
 		}
@@ -96,7 +101,6 @@ je_cwp_tmpl_disputed_territory = {
 		effect_header = je_cwp_tmpl_dt_held_effect_header
 		conclusion_desc = je_cwp_tmpl_dt_held_desc
 		color = "gold_positive"
-		flags = { historical }
 		trigger = {
 			custom_tooltip = {
 				text = cwp_tmpl_dt_min_tt
@@ -112,7 +116,7 @@ je_cwp_tmpl_disputed_territory = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dt_target_held_tt
-				scope:target ?= { owner = root }
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
 			}
 		}
 		effect = {
@@ -142,7 +146,7 @@ je_cwp_tmpl_disputed_territory = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dt_target_held_tt
-				scope:target ?= { owner = root }
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
 			}
 		}
 		effect = {
@@ -209,7 +213,6 @@ je_cwp_tmpl_secessionist_region = {
 		effect_header = je_cwp_tmpl_sr_independence_effect_header
 		conclusion_desc = je_cwp_tmpl_sr_independence_desc
 		color = "blue_negative"
-		flags = { historical }
 		trigger = {
 			custom_tooltip = {
 				text = cwp_tmpl_sr_min_tt
@@ -225,7 +228,7 @@ je_cwp_tmpl_secessionist_region = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_sr_target_lost_tt
-				cwp_tmpl_target_state_lost = yes
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region } }
 			}
 		}
 		effect = {
@@ -255,12 +258,15 @@ je_cwp_tmpl_secessionist_region = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_sr_target_held_tt
-				scope:target ?= { owner = root }
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region }
 			}
 		}
 		effect = {
 			add_modifier = { name = cwp_tmpl_sr_crushed months = 60 }
-			scope:target ?= { add_radicals_in_state = { value = 0.10 } }
+			random_scope_state = {
+				limit = { state_region = root.var:cwp_tmpl_sr_region }
+				add_radicals_in_state = { value = 0.10 }
+			}
 			cwp_tmpl_sr_cleanup = yes
 		}
 	}
@@ -282,7 +288,7 @@ je_cwp_tmpl_secessionist_region = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_sr_target_lost_tt
-				cwp_tmpl_target_state_lost = yes
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region } }
 			}
 		}
 		effect = {
@@ -313,14 +319,49 @@ je_cwp_tmpl_secessionist_region = {
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_sr_calm_tt
-				scope:target ?= {
-					owner = root
+				any_scope_state = {
+					state_region = root.var:cwp_tmpl_sr_region
 					turmoil < 0.15
 				}
 			}
 		}
 		effect = {
 			add_modifier = { name = cwp_tmpl_sr_settled months = 60 }
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	# The movement fades: two years on, no rising, no secessionists growing, no strong minority movement.
+	outcome = {
+		header = je_cwp_tmpl_sr_subsided_header
+		effect_header = je_cwp_tmpl_sr_subsided_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_subsided_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_long_tt
+				NOT = { has_variable = cwp_tmpl_sr_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_rising_tt
+				NOT = { has_variable = cwp_tmpl_sr_rising }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_secessionists_tt
+				has_any_secessionists_growing = no
+				has_any_secessionists_broken_out = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_movement_weak_tt
+				NOT = {
+					any_political_movement = {
+						is_political_movement_type = movement_cultural_minority
+						political_movement_support >= 0.05
+					}
+				}
+			}
+		}
+		effect = {
 			cwp_tmpl_sr_cleanup = yes
 		}
 	}
@@ -393,12 +434,12 @@ je_cwp_tmpl_divided_nation = {
 				text = cwp_tmpl_dn_other_gone_tt
 				OR = {
 					NOT = { exists = scope:target }
-					scope:target = { is_subject_of = root }
+					scope:target ?= { is_subject_of = root }
 				}
 			}
 			custom_tooltip = {
 				text = cwp_tmpl_dn_capital_held_tt
-				var:cwp_tmpl_dn_capital ?= { owner = root }
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dn_capital }
 			}
 		}
 		effect = {
@@ -444,7 +485,7 @@ je_cwp_tmpl_divided_nation = {
 					is_subject = yes
 					AND = {
 						NOT = { exists = scope:target }
-						NOT = { var:cwp_tmpl_dn_capital ?= { owner = root } }
+						NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_dn_capital } }
 					}
 				}
 			}
