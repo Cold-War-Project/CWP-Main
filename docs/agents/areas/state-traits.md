@@ -5,6 +5,7 @@ Rebuilt for 1946-2046 on Victoria 3 1.15.3 (branch `feat/state-traits-coldwar`, 
 ## Layout
 
 - `tools/state_traits/spec.json` is the source of truth: every trait (name, icon, file, modifier, `tech_modifiers`, optional `disabling_technologies`) and the full trait list of every land state.
+- Technologies are named in one place: the `gates` table at the top of `spec.json` maps each gate a trait uses to the tech that unlocks it. A tech-tree change that renames or merges techs edits only that table (Jack 2 Dec 2026: the tech, mining and trait branches must fit together).
 - `python3 tools/state_traits/gen.py tools/state_traits/spec.json` writes `common/state_traits/*.txt`, the `traits = { }` line of each state in `map_data/state_regions/`, and the loc (`localization/english/cwp/map/cwp_state_traits_l_english.yml` for new keys, `replace/map/` for renamed vanilla keys). Edit the spec, not the generated files.
 - `python3 tools/state_traits/validate.py` checks that every modifier names a building, group or good the mod has (vanilla modifier types for missing groups, such as `bg_whaling`, load without error and do nothing), every tech and icon exists, every used trait is defined and has loc.
 - Every vanilla trait file is a same-name overwrite, so `zz_vanilla_state_traits.txt` holds no `REPLACE:` entries.

@@ -8,16 +8,21 @@ def wr(f,t):
   open(f,'w',encoding='utf-8-sig',newline='\n').write(t)
 spec=json.load(open(sys.argv[1]))
 T=spec['traits']; A=spec['assign']
+# gates: the one place that names technologies. Traits name a gate; this maps it to the tech that unlocks it.
+G=spec.get('gates',{})
+def gate(x):
+  if x not in G: raise SystemExit(f'gate {x} missing from gates')
+  return G[x]
 FILES=[os.path.basename(f) for f in sorted(glob.glob(V+'/common/state_traits/*.txt'))]
 def fmt_mod(m,ind):
   return ''.join(f"{ind}{k} = {v}\n" for k,v in m.items())
 def block(k,t):
   s=f"{k} = {{\n\ticon = \"gfx/interface/icons/state_trait_icons/{t['icon']}.dds\"\n"
-  if t.get('required_techs_for_colonization'): s+=f"\trequired_techs_for_colonization = {{ {' '.join(t['required_techs_for_colonization'])} }}\n"
-  if t.get('disabling_technologies'): s+=f"\tdisabling_technologies = {{ {' '.join(t['disabling_technologies'])} }}\n"
+  if t.get('required_techs_for_colonization'): s+=f"\trequired_techs_for_colonization = {{ {' '.join(map(gate,t['required_techs_for_colonization']))} }}\n"
+  if t.get('disabling_technologies'): s+=f"\tdisabling_technologies = {{ {' '.join(map(gate,t['disabling_technologies']))} }}\n"
   if t.get("modifier"): s+="\n\tmodifier = {\n"+fmt_mod(t["modifier"],"\t\t")+"\t}\n"
   for tm in t.get('tech_modifiers',[]):
-    s+=f"\n\ttechnology_modifier = {{\n\t\ttechnologies = {{ {' '.join(tm['techs'])} }}\n\t\tmodifier = {{\n"+fmt_mod(tm['modifier'],'\t\t\t')+"\t\t}\n\t}\n"
+    s+=f"\n\ttechnology_modifier = {{\n\t\ttechnologies = {{ {' '.join(map(gate,tm['techs']))} }}\n\t\tmodifier = {{\n"+fmt_mod(tm['modifier'],'\t\t\t')+"\t\t}\n\t}\n"
   return s+"}\n"
 HDR="# Cold War Project: same-name overwrite of the vanilla file. State traits rebuilt for 1946-2046 (docs/agents/areas/state-traits.md).\n"
 byfile={f:[] for f in FILES}
