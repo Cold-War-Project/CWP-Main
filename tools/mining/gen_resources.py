@@ -19,9 +19,11 @@ Model
     F (frontier size) = sum over the state's deposit rows of
         real 2020 share x L2046(family)   (ferroalloy rows also x metal weight)
     T (total)       = max(D, max(CWP2 cap, F) x (1 + g))
-    D (discovered)  = ceil(1.5 x 1946 levels) where the state has mines,
+    D (discovered)  = max(ceil(1.5 x 1946 levels), ceil(0.25 x CWP2 cap)) where the
+                      state has mines or a producing/known deposit row,
                       + known share x the row's part of T for known-but-
                       undeveloped rows (and producing rows with no 1946 mine);
+                      at least the known share of producing rows where mines stand;
                       never below the 1946 levels; 0 for unknown deposits
     discover_chance_mult = undiscovered-weighted mean of the rows' findability
         (blind 0.25, remote 0.5, known 1.0; the cap-sized rest counts as known)
@@ -64,7 +66,7 @@ FAMILIES = {
     "bauxite": ("building_bauxite_mine", 2.0),
     "lead": ("building_lead_mine", 0.3),
     "gold": ("building_gold_mine", 0.3),
-    "ferroalloy": ("building_ferroalloy_mine", 1.5),
+    "ferroalloy": ("building_ferroalloy_mine", 2.5),   # REVIEW-BUILD M3: steel grows 5-7x by 2000
     "lithium": ("building_lithium_mine", 3.0),
 }
 # L2046 = 1946 world levels x real output multiple 1950-2020 / ladder multiple per level.
@@ -77,6 +79,9 @@ LITHIUM_L2046 = 150                 # assumption: no 1946 production to scale fr
 METAL_WEIGHT = {"Ni": 0.30, "Cr": 0.15, "Mn": 0.15, "PGM": 0.13, "Mo": 0.07, "Co": 0.06,
                 "Ti": 0.05, "W": 0.03, "V": 0.03, "Nb": 0.03}
 FINDABILITY = {"blind": 0.25, "remote": 0.5, "known": 1.0}
+# 1946 discovered floor for producing/known states: max(ceil(1.5 x 1946 levels), ceil(CAP_FLOOR x CWP2 cap)),
+# so world start headroom rises from ~0.6 (REVIEW-BUILD M2)
+CAP_FLOOR = 0.25
 
 # oil and gas
 OIL_L2046_MULT = 9.0 / 3.3          # world oil ~9x 1950-2020; rig ladder 55 -> ~180 per level
@@ -270,12 +275,22 @@ def build_model(root):
                 continue
             base = max(C, F) * (1 + g)
             D = math.ceil(1.5 * B - 1e-9) if B else 0
+            # start headroom floor (REVIEW-BUILD M2) for producing/known states only: a 1946 mine or a producing
+            # or known-undeveloped deposit row. A CWP2 cap alone stays frontier (BUILD 8: no cap floor there);
+            # counting those too would put iron at H 2.6 and bauxite at 3.7.
+            known_state = B > 0 or any(r["status_1946"] in ("producing", "known_undeveloped") for r in rs)
+            if known_state and C:
+                D = max(D, math.ceil(CAP_FLOOR * C - 1e-9))
             # row parts of the total
             tparts = [(r, (p / F) * base if F > 0 else 0.0) for r, p in parts]
             for r, tp in tparts:
                 st1946 = r["status_1946"]
                 if st1946 == "known_undeveloped" or (st1946 == "producing" and B == 0):
                     D += round(known(r) * tp / (1 + g))     # known share of the deposit, not of the growth allowance
+            # a producing district's known share is discovered too, not only the 1.5 x 1946 levels around the mines
+            if B > 0:
+                kp = sum(known(r) * tp / (1 + g) for r, tp in tparts if r["status_1946"] == "producing")
+                D = max(D, round(kp))
             D = max(D, int(math.ceil(B)))
             T = max(D, int(round(base)))
             if T == 0 and F > 0:
