@@ -7,6 +7,8 @@ cwp_asia_south_monthly_effect = {
 	if = {
 		limit = { cwp_asia_kashmir_can_open = yes }
 		add_contextless_journal_entry = je_cwp_asia_kashmir
+		# Idempotent: a failed activation must not re-add the entry every month
+		set_global_variable = cwp_asia_kashmir_active
 	}
 	if = {
 		limit = { has_global_variable = cwp_asia_kashmir_active }
@@ -43,6 +45,7 @@ cwp_asia_south_monthly_effect = {
 			limit = {
 				has_journal_entry = je_cwp_asia_east_pakistan
 				NOT = { has_variable = cwp_asia_ep_language_fired }
+				NOT = { has_variable = cwp_asia_ep_bengali }
 			}
 			random = {
 				chance = 4
@@ -124,10 +127,7 @@ cwp_asia_south_yearly_effect = {
 			limit = {
 				has_journal_entry = je_cwp_asia_east_pakistan
 				NOT = { has_variable = cwp_asia_ep_election_fired }
-				OR = {
-					has_law = law_type:law_universal_suffrage
-					has_law = law_type:law_census_voting
-				}
+				has_law = law_type:law_universal_suffrage
 				game_date >= 1965.1.1
 			}
 			random = {
@@ -138,6 +138,20 @@ cwp_asia_south_yearly_effect = {
 		}
 	}
 	c:HND ?= {
+		# The refugee crisis goes on while the army holds the east and India stays out of the war
+		if = {
+			limit = {
+				has_global_variable = cwp_asia_ep_searchlight
+				exists = c:PAK
+				exists = s:STATE_EAST_BENGAL.region_state:PAK
+				NOT = { has_war_with = c:PAK }
+				NOT = { exists = c:BGL }
+			}
+			random = {
+				chance = 50
+				trigger_event = { id = cwp_asia_south.42 popup = yes }
+			}
+		}
 		# The Asian-African Conference (once, while non-alignment is the policy)
 		if = {
 			limit = {
@@ -159,7 +173,7 @@ cwp_asia_south_yearly_effect = {
 				NOT = { has_variable = cwp_asia_na_forward_policy_cd }
 				c:PRC ?= {
 					cwp_cw_is_communist_state = yes
-					relations:c:HND < relations_threshold:neutral
+					relations:prev < relations_threshold:neutral
 				}
 				NOT = { has_war_with = c:PRC }
 			}
@@ -191,6 +205,26 @@ cwp_asia_south_yearly_effect = {
 				trigger_event = { id = cwp_asia_south.60 popup = yes }
 			}
 		}
+	}
+}
+
+# Clean up the Emergency's counters and once-flags when it ends. Scope: India.
+cwp_asia_em_cleanup = {
+	if = {
+		limit = { has_variable = cwp_asia_em_elections_called }
+		remove_variable = cwp_asia_em_elections_called
+	}
+	if = {
+		limit = { has_variable = cwp_asia_em_months }
+		remove_variable = cwp_asia_em_months
+	}
+	if = {
+		limit = { has_variable = cwp_asia_em_sterilization_fired }
+		remove_variable = cwp_asia_em_sterilization_fired
+	}
+	if = {
+		limit = { has_variable = cwp_asia_em_opposition_fired }
+		remove_variable = cwp_asia_em_opposition_fired
 	}
 }
 

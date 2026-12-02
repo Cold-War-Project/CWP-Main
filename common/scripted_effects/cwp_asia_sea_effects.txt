@@ -18,6 +18,69 @@ cwp_asia_sea_monthly_effect = {
 		add_contextless_journal_entry = je_cwp_asia_asean
 	}
 
+	# Guided Democracy: months the entry has been open (the New Order and democracy endings open after ten years
+	# even if the 30 September crisis never comes).
+	c:IDS ?= {
+		if = {
+			limit = { has_journal_entry = je_cwp_asia_guided_democracy }
+			if = {
+				limit = { NOT = { has_variable = cwp_asia_gd_months } }
+				set_variable = { name = cwp_asia_gd_months value = 0 }
+			}
+			change_variable = { name = cwp_asia_gd_months add = 1 }
+		}
+	}
+
+	# Countries that qualify after an entry opened join it (should_be_involved is read only at activation).
+	if = {
+		limit = { has_global_variable = cwp_asia_vn_active }
+		c:DAI ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+		c:VNM ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+		c:USA ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+		c:RUS ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+		c:PRC ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+		c:LAO ?= { je:je_cwp_asia_vietnam_war ?= { add_involved_country = PREV } }
+	}
+	if = {
+		limit = { has_global_variable = cwp_asia_kh_active }
+		c:CAM ?= { je:je_cwp_asia_kampuchea ?= { add_involved_country = PREV } }
+		c:DAI ?= { je:je_cwp_asia_kampuchea ?= { add_involved_country = PREV } }
+		c:PRC ?= { je:je_cwp_asia_kampuchea ?= { add_involved_country = PREV } }
+		c:THA ?= { je:je_cwp_asia_kampuchea ?= { add_involved_country = PREV } }
+	}
+	if = {
+		limit = { has_global_variable = cwp_asia_asean_active }
+		c:IDS ?= { je:je_cwp_asia_asean ?= { add_involved_country = PREV } }
+		c:MYY ?= { je:je_cwp_asia_asean ?= { add_involved_country = PREV } }
+		c:PHI ?= { je:je_cwp_asia_asean ?= { add_involved_country = PREV } }
+		c:SGP ?= { je:je_cwp_asia_asean ?= { add_involved_country = PREV } }
+		c:THA ?= { je:je_cwp_asia_asean ?= { add_involved_country = PREV } }
+	}
+
+	# Year Zero: renewed while the regime keeps the cities empty, for at most four years of the entry.
+	if = {
+		limit = { has_global_variable = cwp_asia_kh_active }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_asia_kh_months } }
+			set_global_variable = { name = cwp_asia_kh_months value = 0 }
+		}
+		change_global_variable = { name = cwp_asia_kh_months add = 1 }
+		c:CAM ?= {
+			if = {
+				limit = {
+					global_var:cwp_asia_kh_months < 48
+					NOT = { has_global_variable = cwp_asia_kh_cities_kept }
+					cwp_cw_is_communist_state = yes
+				}
+				if = {
+					limit = { has_modifier = cwp_asia_year_zero }
+					remove_modifier = cwp_asia_year_zero
+				}
+				add_modifier = { name = cwp_asia_year_zero months = 12 }
+			}
+		}
+	}
+
 	# Vietnam War trackers
 	if = {
 		limit = { has_global_variable = cwp_asia_vn_active }
@@ -209,5 +272,6 @@ cwp_asia_kh_cleanup_effect = {
 		}
 	}
 	remove_global_variable = cwp_asia_kh_active
+	remove_global_variable = cwp_asia_kh_months
 	set_global_variable = cwp_asia_kh_concluded
 }

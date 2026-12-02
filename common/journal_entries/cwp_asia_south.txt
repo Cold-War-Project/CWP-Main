@@ -119,7 +119,8 @@ je_cwp_asia_kashmir = {
 		header = je_cwp_asia_kashmir_pakistan
 		effect_header = je_cwp_asia_kashmir_pakistan_effect_header
 		conclusion_desc = je_cwp_asia_kashmir_pakistan_desc
-		color = "gold_positive"
+		# Colored from the side of India, which holds the state when the conflict opens
+		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
 				text = cwp_asia_kashmir_pakistan_holds_tt
@@ -216,6 +217,10 @@ je_cwp_asia_east_pakistan = {
 				desc = je_cwp_asia_east_pakistan_status_language
 				trigger = { has_variable = cwp_asia_ep_bengali }
 			}
+			triggered_desc = {
+				desc = je_cwp_asia_east_pakistan_status_default
+				trigger = { always = yes }
+			}
 		}
 	}
 
@@ -259,24 +264,24 @@ je_cwp_asia_east_pakistan = {
 		}
 		effect = {
 			c:BGL ?= {
-				add_modifier = { name = cwp_asia_ep_new_nation months = 60 is_decaying = yes }
-			}
-			c:HND ?= {
-				add_modifier = { name = cwp_asia_ep_liberation_prestige months = 60 }
+				if = {
+					limit = { NOT = { has_modifier = cwp_asia_ep_new_nation } }
+					add_modifier = { name = cwp_asia_ep_new_nation months = 60 is_decaying = yes }
+				}
 			}
 		}
 	}
 
-	# East Bengal is lost to a country other than India or Bangladesh
+	# East Bengal is lost (to India at a peace, or to anyone else); Bangladesh may follow by India's decision
 	outcome = {
-		flags = { hidden invalid_outcome }
-		conclusion_desc = je_standard_failure_conclusion_desc
+		header = je_cwp_asia_east_pakistan_lost
+		effect_header = je_cwp_asia_east_pakistan_lost_effect_header
+		conclusion_desc = je_cwp_asia_east_pakistan_lost_desc
+		color = "blue_negative"
 		trigger = {
 			custom_tooltip = {
-				text = cwp_asia_ep_invalid_tt
+				text = cwp_asia_ep_lost_tt
 				NOT = { exists = s:STATE_EAST_BENGAL.region_state:PAK }
-				NOT = { exists = s:STATE_EAST_BENGAL.region_state:HND }
-				NOT = { exists = c:BGL }
 			}
 		}
 	}
@@ -417,18 +422,7 @@ je_cwp_asia_emergency = {
 		}
 		effect = {
 			add_modifier = { name = cwp_asia_em_democracy_restored months = 60 }
-			hidden_effect = {
-				remove_variable = cwp_asia_em_elections_called
-				remove_variable = cwp_asia_em_months
-				if = {
-					limit = { has_variable = cwp_asia_em_sterilization_fired }
-					remove_variable = cwp_asia_em_sterilization_fired
-				}
-				if = {
-					limit = { has_variable = cwp_asia_em_opposition_fired }
-					remove_variable = cwp_asia_em_opposition_fired
-				}
-			}
+			hidden_effect = { cwp_asia_em_cleanup = yes }
 		}
 	}
 
@@ -439,20 +433,17 @@ je_cwp_asia_emergency = {
 		conclusion_desc = je_cwp_asia_emergency_entrenched_desc
 		color = "blue_negative"
 		trigger = {
-			OR = {
-				has_law = law_type:law_autocracy
-				has_law = law_type:law_single_party_state
-				has_law = law_type:law_oligarchy
+			custom_tooltip = {
+				text = cwp_asia_em_no_free_vote_tt
+				OR = {
+					NOT = { has_law = law_type:law_universal_suffrage }
+					has_law = law_type:law_outlawed_dissent
+				}
 			}
 		}
 		effect = {
 			add_modifier = { name = cwp_asia_em_entrenched months = 120 }
-			hidden_effect = {
-				if = {
-					limit = { has_variable = cwp_asia_em_months }
-					remove_variable = cwp_asia_em_months
-				}
-			}
+			hidden_effect = { cwp_asia_em_cleanup = yes }
 		}
 	}
 
