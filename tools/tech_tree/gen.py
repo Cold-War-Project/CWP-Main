@@ -7,7 +7,8 @@ Run from the mod root:
 
 Writes:
     common/technology/technologies/10_production.txt, 20_military.txt, 30_society.txt
-    localization/english/cwp/technology/cwp_technologies_l_english.yml (names and descriptions)
+    localization/english/cwp/technology/cwp_technologies_l_english.yml (names and descriptions), and
+    localization/english/replace/technology/cwp_technologies_l_english.yml for keys vanilla loc also defines
 
 Does not touch 00_engine_compatibility.txt (engine dummies) or any other file in the folder
 (for example a future cwp_mining_technologies.txt): those keys are read only for prerequisite checks.
@@ -29,6 +30,16 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 VANILLA = os.environ.get('VIC3_GAME', os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
 TECH_DIR = os.path.join(ROOT, 'common', 'technology', 'technologies')
 LOC = os.path.join(ROOT, 'localization', 'english', 'cwp', 'technology', 'cwp_technologies_l_english.yml')
+# Keys vanilla's own loc already defines (radio, academia, automobiles...) must go in the replace folder,
+# or the game logs a duplicate localization key.
+LOC_REPLACE = os.path.join(ROOT, 'localization', 'english', 'replace', 'technology', 'cwp_technologies_l_english.yml')
+
+
+def vanilla_loc_keys():
+    keys = set()
+    for f in glob.glob(VANILLA + '/localization/english/**/*.yml', recursive=True):
+        keys |= set(re.findall(r'^\s+([\w.\-]+):', rd(f), re.M))
+    return keys
 FILES = {'production': '10_production.txt', 'military': '20_military.txt', 'society': '30_society.txt'}
 CATS = list(FILES)
 
@@ -170,19 +181,25 @@ def render(rows):
                 out += ['#' * 73, f'# {era.upper().replace("_", " ")}', '#' * 73, '']
             out += block(r)
         files[os.path.join(TECH_DIR, fn)] = '\n'.join(out)
-    loc = ['\ufeffl_english:', '  ' + HEADER, '']
-    for cat in CATS:
-        loc.append(f'  # {cat.capitalize()}')
-        sel = sorted([r for r in rows if r['category'] == cat], key=lambda r: era_n(r['era']))
-        era = None
-        for r in sel:
-            if r['era'] != era:
-                era = r['era']
-                loc.append(f'  # {era}')
-            loc.append(f'  {r["key"]}: "{r["name"]}"')
-            loc.append(f'  {r["key"]}_desc: "{r["description"]}"')
-        loc.append('')
-    files[LOC] = '\n'.join(loc)
+    vk = vanilla_loc_keys()
+    for path, replace in ((LOC, False), (LOC_REPLACE, True)):
+        loc = ['\ufeffl_english:', '  ' + HEADER, ''] + (
+            ['  # Keys that vanilla loc also defines; the replace folder overrides them without a duplicate-key error.', '']
+            if replace else [])
+        for cat in CATS:
+            loc.append(f'  # {cat.capitalize()}')
+            sel = sorted([r for r in rows if r['category'] == cat], key=lambda r: era_n(r['era']))
+            era = None
+            for r in sel:
+                if (r['key'] in vk or r['key'] + '_desc' in vk) != replace:
+                    continue
+                if r['era'] != era:
+                    era = r['era']
+                    loc.append(f'  # {era}')
+                loc.append(f'  {r["key"]}: "{r["name"]}"')
+                loc.append(f'  {r["key"]}_desc: "{r["description"]}"')
+            loc.append('')
+        files[path] = '\n'.join(loc)
     return files
 
 
