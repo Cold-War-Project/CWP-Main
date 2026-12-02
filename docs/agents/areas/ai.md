@@ -140,6 +140,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     good). Open question: whether a project queued earlier in the same month is visible to the next pass; if
     not, up to 4 levels of a type can stack in the most populous state that month.
 
+13. IG law stances (branch `fix/ai-law-stances`, 2026-11-30). The AI scores a law change by how many
+    ideologies of the IGs its political strategy favours (`pro_interest_groups`, +100 each; -25 for
+    `anti_interest_groups`) approve it. Among the IG base ideologies only the armed forces had an army-model
+    stance and nothing opposed racial segregation. Observer germany-20261130135051: 3 of 130 countries changed
+    their army law 1946-60; release runs: the USA kept segregation to 1990 in 3 of 3. Each IG's Cold War base
+    ideology now states a period view on the army model (employers, landowners and small proprietors against
+    a disarmed nation; farmers and unions for a militia; the intelligentsia for a professional army), and the
+    intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
+    force, by +-1 or 2 against a cap of +-5 per IG.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
