@@ -14,6 +14,11 @@ cwp_nuc_start_programme_decision = {
 
 	when_taken = {
 		set_variable = cwp_nuc_programme_var
+		# Start-state fact, not a date: British scientists worked on the Manhattan Project (Quebec Agreement, 1943).
+		if = {
+			limit = { c:GBR ?= this }
+			set_variable = cwp_nuc_wartime_work_var
+		}
 		add_journal_entry = { type = je_cwp_nuclear_programme }
 	}
 
@@ -56,6 +61,28 @@ cwp_nuc_start_programme_decision = {
 				}
 			}
 			add = 20
+		}
+		# A continental giant threatened by a nuclear power outside its bloc builds even under an ally's umbrella:
+		# China decided in January 1955, after American nuclear threats over Korea and the Taiwan Strait, while still
+		# allied to Moscow; India followed China's test. The population floor keeps medium allies (Italy) out.
+		else_if = {
+			limit = {
+				country_rank >= rank_value:great_power
+				is_power_bloc_leader = no
+				total_population >= 200000000
+				any_country = {
+					NOT = { this = root }
+					cwp_is_nuclear_power = yes
+					NOT = { is_in_same_power_bloc = root }
+					relations:root <= relations_threshold:poor
+				}
+			}
+			add = 10
+		}
+		# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954).
+		if = {
+			limit = { is_at_war = yes }
+			multiply = 0.1
 		}
 	}
 }

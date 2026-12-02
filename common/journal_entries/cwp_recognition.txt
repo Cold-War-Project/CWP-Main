@@ -1,0 +1,169 @@
+﻿# Cold War Project: diplomatic recognition of a state that broke away without its former sovereign's consent.
+# Shape: competing checklists (je-design-patterns.md pattern 2) over a real tally (pattern 11), one outcome confirmed
+# with a button (pattern 3). Twist: recognizing the state is an unfriendly act toward its former sovereign
+# (cwp_recognition_extend). Rule set: docs/agents/areas/decolonization.md, "Recognition".
+# Added by cwp_recognition_mark_unrecognized and at game start (cwp_recognition_game_start).
+
+je_cwp_diplomatic_recognition = {
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	immediate = {
+		set_variable = { name = cwp_recognition_count value = 0 }
+		set_variable = { name = cwp_recognition_criteria_months value = 0 }
+	}
+
+	scripted_button = cwp_recognition_establish_relations_button
+
+	current_value = { value = var:cwp_recognition_count }
+	goal_add_value = { value = global_var:cwp_recognition_goal }
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_diplomatic_recognition_status_contested
+				trigger = { cwp_recognition_criterion_peace = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_diplomatic_recognition_status_criteria
+				trigger = { cwp_recognition_criteria_met = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_diplomatic_recognition_status_weak
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			set_variable = {
+				name = cwp_recognition_count
+				value = {
+					value = 0
+					every_in_list = {
+						variable = cwp_recognized_by
+						add = 1
+					}
+				}
+			}
+			if = {
+				limit = { cwp_recognition_criteria_met = yes }
+				change_variable = { name = cwp_recognition_criteria_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_recognition_criteria_months value = 0 }
+			}
+		}
+	}
+
+	# Collective recognition: admission to the United Nations.
+	outcome = {
+		header = cwp_recognition_header_un
+		effect_header = cwp_recognition_effect_header_un
+		color = "gold_positive"
+		conclusion_desc = je_cwp_diplomatic_recognition_un_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_recognition_un_member_tt
+				has_variable = cwp_io_member_un
+			}
+		}
+		effect = {
+			cwp_recognition_grant = yes
+			trigger_event = { id = cwp_recognition.2 popup = yes }
+		}
+	}
+
+	# Recognition by the former sovereign.
+	outcome = {
+		header = cwp_recognition_header_sovereign
+		effect_header = cwp_recognition_effect_header_sovereign
+		color = "gold_positive"
+		conclusion_desc = je_cwp_diplomatic_recognition_sovereign_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_recognition_by_sovereign_tt
+				has_variable = cwp_former_sovereign
+				is_target_in_variable_list = { name = cwp_recognized_by target = var:cwp_former_sovereign }
+			}
+			custom_tooltip = {
+				text = cwp_recognition_criterion_capital_tt
+				cwp_recognition_criterion_capital = yes
+			}
+			custom_tooltip = {
+				text = cwp_recognition_criterion_peace_tt
+				cwp_recognition_criterion_peace = yes
+			}
+		}
+		effect = {
+			cwp_recognition_grant = yes
+			trigger_event = { id = cwp_recognition.2 popup = yes }
+		}
+	}
+
+	# Broad recognition: established once relations are opened (the button).
+	outcome = {
+		header = cwp_recognition_header_broad
+		effect_header = cwp_recognition_effect_header_broad
+		color = "gold_positive"
+		conclusion_desc = je_cwp_diplomatic_recognition_broad_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_recognition_relations_established_tt
+				has_variable = cwp_recognition_relations_established
+			}
+		}
+		effect = {
+			remove_variable = cwp_recognition_relations_established
+			cwp_recognition_grant = yes
+			trigger_event = { id = cwp_recognition.2 popup = yes }
+		}
+	}
+
+	# Reabsorbed by the former sovereign.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		color = "blue_negative"
+		conclusion_desc = je_cwp_diplomatic_recognition_reabsorbed_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_recognition_reabsorbed_tt
+				has_variable = cwp_former_sovereign
+				is_subject_of = var:cwp_former_sovereign
+			}
+		}
+		effect = {
+			set_variable = cwp_sov_recognized
+			remove_variable = cwp_sov_unrecognized
+		}
+	}
+
+	# Recognized another way (a revolution inheriting recognition, a release), or no longer independent.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			OR = {
+				has_variable = cwp_sov_recognized
+				AND = {
+					is_subject = yes
+					OR = {
+						NOT = { has_variable = cwp_former_sovereign }
+						NOT = { is_subject_of = var:cwp_former_sovereign }
+					}
+				}
+			}
+		}
+		effect = {}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

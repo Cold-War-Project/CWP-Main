@@ -395,19 +395,96 @@ cwp_ai_superpower_bloc_update = {
 	}
 }
 
+# Construction backstop for command economies, which have no private queue for the backstop above to
+# read. The 1946 USSR held 10 sector levels and a treasury above its reserve limit, yet the vanilla AI
+# queued no construction sector for 19 months (observer 0345d8eb1, and again with the planner running:
+# 8cf2352f4). When the government queue is long, money sits idle and the budget is sound, a rational
+# planner adds capacity: one level a month in the most populous state, two above 40M people. Sectors it
+# adds lengthen the queue, which holds back the planner's next factory batch until capacity catches up.
+cwp_ai_command_construction_backstop = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_law_or_variant = law_type:law_command_economy
+			in_default = no
+			taking_loans = no
+			scaled_debt < 0.25
+			gdp >= 2000000
+			# idle money: from 0.8 of the reserve limit, where the treasury ramp in wanted_construction_output
+			# starts, and only while the budget runs a surplus (review)
+			scaled_gold_reserves >= 0.8
+			net_total_income > 0
+			has_wasted_construction = no
+			# >= 5 queued levels also keeps the duration test off an empty queue, where it reads false
+			construction_queue_num_queued_government_levels >= 5
+			construction_queue_government_duration >= 26
+			construction_queue_num_queued_government_levels < 60
+			# at most 3 sector levels under way, so it doesn't queue a dozen before the first one helps (review)
+			NOT = {
+				any_scope_building = {
+					count >= 3
+					is_building_type = building_construction_sector
+					is_under_construction = yes
+				}
+			}
+			any_scope_state = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				state_population >= 250000
+				can_construct_building = building_construction_sector
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			start_building_construction = building_construction_sector
+		}
+		if = {
+			limit = {
+				total_population >= 40000000
+				any_scope_state = {
+					count >= 2
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					state_population >= 250000
+					can_construct_building = building_construction_sector
+				}
+				order_by = state_population
+				position = 1
+				check_range_bounds = no
+				start_building_construction = building_construction_sector
+			}
+		}
+	}
+}
+
 # Planned-economy construction. Under a command economy there is no investment pool, so only the
 # government builds industry, and the vanilla AI does not: in observer base 831affc99 the USSR's
 # government queue held no production building in any sample 1950-59 (administration, barracks,
 # airports, 37 power bloc statues), 8 items in 1952 against ~1,000 construction sectors, and its
 # industry shrank from 2,000 to 1,919 levels by 1962. A planner builds what the economy is short of.
-# Each month, for an AI command economy with real construction capacity (50+ sector levels) that
+# Each month, for an AI command economy of some size (GDP 2M and up) that
 # owns its market (a customs-union member would react to the leader's prices), is solvent and has a
 # short queue: walk the key goods (consumer and heavy industry interleaved) and queue one level of the
-# building for each
-# good that is not glutted (no more than 10% under base price) and whose main input is not scarce,
-# at most 8 levels a month, in the
-# most populous incorporated state with spare infrastructure. Electricity is left out (a local good,
-# priced per state). Independent review 2026-11-20 shaped these gates.
+# building for each good that is not glutted (no more than 10% under base price) and whose main input is
+# not scarce, in the most populous incorporated state with spare infrastructure that isn't already
+# building that type. Monthly cap: 2 levels below 50 sector levels, 12 from 50, 30 from 300 and 60 from
+# 800; the larger tiers walk the list 2 or 4 times, since each walk starts at most one level per good. Electronics, computers, consumer
+# electronics and semiconductors are planned too (economy thread: in release run 43ec6372b the USSR had
+# no computer or electronics plant through 1970 against the USA's 145, so it never reached the
+# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is
+# left out (a local good, priced per state). Independent review 2026-11-20 shaped these gates.
 # Monthly from on_monthly_pulse_country (root = country).
 cwp_ai_planned_economy = {
 	if = {
@@ -415,46 +492,138 @@ cwp_ai_planned_economy = {
 			is_ai = yes
 			has_law_or_variant = law_type:law_command_economy
 			market ?= { owner = root }
-			country_has_building_type_levels = {
-				target = bt:building_construction_sector
-				value >= 50
-			}
+			# an economy of some size, not a count of construction sectors: the 1946 USSR has 10 sectors and
+			# queued nothing for its first 19 months (observer probe 0dc6488f3: no pause, war, enactment or
+			# negative influence; its construction went unused every month; the idle months are from observer
+			# 0345d8eb1). From 2M GDP the country_gdp_construction modifier gives the full free construction,
+			# so the queue-duration estimate below never sees a zero speed. The batch size is capped by
+			# capacity (cwp_plan_cap) because that check runs once, before the batch (review).
+			gdp >= 2000000
 			in_default = no
 			taking_loans = no
 			scaled_debt < 0.25
-			# weeks of queued government work, not a level count (statues and sectors filled 20 levels)
-			construction_queue_government_duration < 26
+			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
+			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
+			# gate for 23 months, never this one), so an empty queue counts as short.
+			OR = {
+				construction_queue_num_queued_government_levels < 1
+				construction_queue_government_duration < 52
+			}
 		}
 		set_local_variable = { name = cwp_planned value = 0 }
-		cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain }
-		cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron }
-		cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric }
-		cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools }
-		cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal }
-		cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools }
-		cwp_ai_plan_industry = { GOODS = refined_fuel BUILDING = building_oil_refineries INPUT = oil }
-		cwp_ai_plan_industry = { GOODS = chemicals BUILDING = building_chemical_plants INPUT = sulfur }
-		cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood }
-		cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel }
-		cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood }
-		cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal }
-		cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals }
-		cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite }
+		# levels per month: 12 with real construction capacity, else 2 (a 400-800 point factory is weeks
+		# of work for a country running on the free 10 points a week)
+		set_local_variable = { name = cwp_plan_cap value = 2 }
+		if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 50
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 12 }
+		}
+		# Large planned economies: with ~1,100 sector levels the 1960 USSR had 48 government projects queued,
+		# spent 2.9M a week on construction goods against an 11.4M income (5.8M spending), and let ~5M a
+		# week of surplus decay (0345d8eb1 + this branch, 3v3 to 1960). Monthly levels and projects per
+		# type in progress grow with capacity (cwp_plan_type_cap, read in cwp_ai_plan_industry).
+		set_local_variable = { name = cwp_plan_type_cap value = 5 }
+		if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 800
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 60 }
+			set_local_variable = { name = cwp_plan_type_cap value = 20 }
+		}
+		else_if = {
+			limit = {
+				country_has_building_type_levels = {
+					target = bt:building_construction_sector
+					value >= 300
+				}
+			}
+			set_local_variable = { name = cwp_plan_cap value = 30 }
+			set_local_variable = { name = cwp_plan_type_cap value = 10 }
+		}
+		# one pass queues at most one level per good (one project per state), so large economies make
+		# several passes to reach their monthly cap
+		cwp_ai_plan_all_goods = yes
+		if = {
+			limit = { local_var:cwp_plan_type_cap >= 10 }
+			cwp_ai_plan_all_goods = yes
+		}
+		if = {
+			limit = { local_var:cwp_plan_type_cap >= 20 }
+			cwp_ai_plan_all_goods = yes
+			cwp_ai_plan_all_goods = yes
+		}
 	}
 }
 
+# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
+cwp_ai_plan_all_goods = {
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain }
+	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric }
+	cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools }
+	cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal }
+	cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools }
+	cwp_ai_plan_industry = { GOODS = refined_fuel BUILDING = building_oil_refineries INPUT = oil }
+	cwp_ai_plan_industry = { GOODS = chemicals BUILDING = building_chemical_plants INPUT = sulfur }
+	# glass ahead of the electronics block, which uses it (review)
+	cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal }
+	cwp_ai_plan_industry = { GOODS = electronics BUILDING = building_electronic_components_manufactories INPUT = copper }
+	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood }
+	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics }
+	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics }
+	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics }
+	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood }
+	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals }
+	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite }
+}
+
 # $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue one level of
-# $BUILDING$, while fewer than 8 were queued this month.
+# $BUILDING$, while fewer than cwp_plan_cap levels (2, 12, 30 or 60) were queued this month.
 cwp_ai_plan_industry = {
 	if = {
 		limit = {
-			local_var:cwp_planned < 8
-			# at most 3 projects of a type at a time, so prices can answer before more (review)
-			NOT = {
-				any_scope_building = {
-					count >= 3
-					is_building_type = $BUILDING$
-					is_under_construction = yes
+			local_var:cwp_planned < local_var:cwp_plan_cap
+			# at most cwp_plan_type_cap (5, 10 or 20) projects of a type at a time, so prices can answer
+			# before more (review)
+			OR = {
+				AND = {
+					local_var:cwp_plan_type_cap < 10
+					NOT = {
+						any_scope_building = {
+							count >= 5
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				AND = {
+					local_var:cwp_plan_type_cap = 10
+					NOT = {
+						any_scope_building = {
+							count >= 10
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				AND = {
+					local_var:cwp_plan_type_cap >= 20
+					NOT = {
+						any_scope_building = {
+							count >= 20
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
 				}
 			}
 			market ?= {
@@ -468,6 +637,13 @@ cwp_ai_plan_industry = {
 				is_incorporated = yes
 				infrastructure > infrastructure_usage
 				can_construct_building = $BUILDING$
+				# one project per state, so the per-type cap counts levels, not stacked states (review)
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						is_under_construction = yes
+					}
+				}
 				# not where the existing plant of this type is already half empty
 				NOT = {
 					any_scope_building = {
@@ -482,6 +658,13 @@ cwp_ai_plan_industry = {
 				is_incorporated = yes
 				infrastructure > infrastructure_usage
 				can_construct_building = $BUILDING$
+				# one project per state, so the per-type cap counts levels, not stacked states (review)
+				NOT = {
+					any_scope_building = {
+						is_building_type = $BUILDING$
+						is_under_construction = yes
+					}
+				}
 				# not where the existing plant of this type is already half empty
 				NOT = {
 					any_scope_building = {

@@ -112,3 +112,15 @@ Neither Korean army existed on 1 January 1946. The rebuilt start gives NRK about
 ## Relief in occupied areas (Jack, 2026-11-28, branch `history/start-situation`)
 
 The Emergency Relief decree in devastated states (its authority is the occupier's under a military occupation; start-situation.md). Korea starts with no devastation, so these only act on battle damage: the chapter 1 terms are a dormant safety net (the bar stops at war, and a zone must still be occupied), the chapter 2 terms are the live ones after the war. Balance bar: a zone still under `subject_type_military_occupation` with a devastated state lacking the decree loses 1 a month (`cwp_korea_balance_south_unrelieved` +1, `_north_unrelieved` -1). Tension bar (chapter 2, both sovereign): -0.5 `cwp_tkor_tension_reconstruction` while every devastated Korean state has the decree (and one does), +0.5 `cwp_tkor_tension_unrelieved` while one lacks it.
+
+## Release runs 43ec6372b, all three (2026-11-28)
+
+These runs predate fix/korea-release-run and feat/korea-army-buildup. Two Koreas existed in 5% of samples.
+- Run 1: the South won the war in 1950 and China did not enter. Addressed by fix/korea-release-run.
+- Run 3: no war. Chapter 1 ended in mutual deterrence in 1949. Chapter 2 then reached reunification by agreement in about 1952: a summit was held, tension fell below 30, and both governments pressed the button. KOR was formed from STK.
+- Run 2: the PRC was gone by 1950, and Korea concluded and unified around 1950.
+
+The peaceful checklist was too easy, because `cwp_tkor_north_isolated` fired on any cool spell with Moscow.
+- Isolation now means Moscow at -25 or worse and Beijing below 0 (or gone).
+- The northern AI agrees to reunify only when it is isolated and its government legitimacy is below 30.
+- Tension now fades at -0.25 a month (was -0.5).
