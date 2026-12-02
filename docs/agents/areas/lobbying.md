@@ -4,7 +4,7 @@ Jack's design (2026-12-02). In 1946 every democracy votes under a universal fran
 
 ## Mechanics
 
-- **Base:** every country gets +150% political strength for Business Interests and +50% for Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`) through `INJECT:base_values` in `common/static_modifiers/cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
+- **Base:** every country gets +150% political strength for Business Interests and +50% for Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`) through `INJECT:base_values` in `common/static_modifiers/zzz_cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
 - **Why not Political Strength from Wealth** (Jack's first idea): `state_political_strength_from_wealth_mult` multiplies every pop's political strength alike, and in 1946 votes add almost nothing, so clout shares did not move at all from +0% to +150% (probe run 20261202-1159-...-b99287374). Pop-type multipliers on capitalists and aristocrats barely help either, since they are a small part of Business Interests' base. IG-level multipliers act directly on clout.
 - **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight). Net Business / Landowners bonus:
 
