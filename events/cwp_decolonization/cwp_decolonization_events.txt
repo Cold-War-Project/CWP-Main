@@ -307,3 +307,94 @@ cwp_decolonization.5 = {
 	}
 }
 
+# Eritrea: the end of the British Military Administration. The 1947 peace treaty with Italy left the fate of Italy's
+# colonies to the Four Powers, then to the UN General Assembly (from September 1948); the Assembly federated Eritrea
+# with Ethiopia (resolution 390 (V), 1950). Britain chooses which settlement it backs; if it holds on, the question
+# returns a year later. Fired from cwp_decolonization_monthly_pulse to GBR.
+cwp_decolonization.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_decolonization.6.t
+	desc = cwp_decolonization.6.d
+	flavor = cwp_decolonization.6.f
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		c:ERI ?= { is_subject_of = root }
+	}
+
+	# Federation with Ethiopia, the Assembly's settlement.
+	option = {
+		name = cwp_decolonization.6.a
+		default_option = yes
+		set_global_variable = cwp_eritrea_settled
+		c:ERI ?= {
+			make_independent = yes
+			change_relations = {
+				country = root
+				value = 20
+			}
+		}
+		c:ETH ?= {
+			create_diplomatic_pact = {
+				country = c:ERI
+				type = protectorate
+			}
+			change_relations = {
+				country = root
+				value = 30
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Independence, as the Eritrean independence parties demanded.
+	option = {
+		name = cwp_decolonization.6.b
+		set_global_variable = cwp_eritrea_settled
+		c:ERI ?= {
+			cwp_decolonization_negotiated_independence = { METROPOLE = root }
+		}
+		c:ETH ?= {
+			change_relations = {
+				country = root
+				value = -30
+			}
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+
+	# Keep the military administration for now.
+	option = {
+		name = cwp_decolonization.6.c
+		set_global_variable = {
+			name = cwp_eritrea_question_cd
+			months = 12
+		}
+		c:ETH ?= {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 30
+			}
+		}
+	}
+}
+
