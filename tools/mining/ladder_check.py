@@ -342,6 +342,7 @@ def metrics(db, pms, machine):
         "va_in125": round(vout - 1.25 * vin, 4),
         "va_in150": round(vout - 1.5 * vin, 4),
         "va_machine175": round(vout - vin_m, 4),
+        "machine_value": round(value(inputs, db, lambda g: 1.0 if g in machine else 0.0), 4),
         "main_output": main,
         "main_output_units": round(outputs.get(main, 0.0), 4) if main else 0.0,
         "output_units_per_1000_workers": round(1000 * outputs.get(main, 0.0) / head, 4) if main and head > 0 else None,
@@ -431,7 +432,15 @@ def pm_alone(db, p, machine):
 
 
 def labour_rungs(db, machine):
-    """PMs that cut jobs vs the PM before them in a group while adding machine goods."""
+    """PMs that add machine goods over the PM before them in a group.
+
+    kind "labour-replacing": fewer jobs than the PM before it; "machine bundle": same or more jobs.
+    Break-even is measured against the PM before it. Jack's rule at machine goods x1.75: the rung must
+    not beat the best lower rung that uses less machine goods (the alternative a country short of
+    computers falls back to); `beats_best_lower_at_machine_175` is that test. The older per-rung list
+    (`beats_lower_rungs_at_machine_175`, every lower rung with no machine goods that it beats) is kept
+    for information: a rung built on a better method rung always beats the methods below that one.
+    """
     res = []
     for gk, gd in sorted(db["pmgs"].items()):
         pms = [p for p in gd["pms"] if p in db["pms"]]
@@ -440,31 +449,38 @@ def labour_rungs(db, machine):
             djobs = sum(hi["employment"].values()) - sum(lo["employment"].values())
             dm = {g: hi["inputs"].get(g, 0) - lo["inputs"].get(g, 0) for g in machine}
             dm = {g: v for g, v in dm.items() if v > 0}
-            if djobs >= 0 or not dm:
+            if not dm:
                 continue
             a = pm_alone(db, pms[i], machine)
             b = pm_alone(db, pms[i - 1], machine)
             mval = sum(v * db["goods"][g]["cost"] for g, v in
                        ((g, hi["inputs"].get(g, 0) - lo["inputs"].get(g, 0)) for g in machine))
+            if mval <= 0:
+                continue
             d_out = a["output_value"] - b["output_value"]
             d_nonm = (a["input_value"] - b["input_value"]) - mval
             ratio = (d_out - d_nonm) / mval if mval > 0 else None
-            # Jack's automation rule: with machine goods at 1.75x, must not beat
-            # any lower rung of the same group.
             beats = []
+            best = None
             for j in range(i):
                 lower = pm_alone(db, pms[j], machine)
                 if not any(db["pms"][pms[j]]["inputs"].get(g, 0) > 0 for g in machine):
                     if a["va_machine175"] > lower["va_machine175"] + 1e-9:
                         beats.append(pms[j])
+                if lower["machine_value"] < a["machine_value"] - 1e-9:
+                    if best is None or lower["va_machine175"] > best[1]:
+                        best = (pms[j], lower["va_machine175"])
             res.append({
                 "pmg": gk, "pm": pms[i], "below": pms[i - 1],
+                "kind": "labour-replacing" if djobs < 0 else "machine bundle",
                 "delta_jobs": round(djobs, 2),
                 "delta_machine_units": dm,
                 "delta_output_value": round(d_out, 2),
                 "delta_other_input_value": round(d_nonm, 2),
                 "delta_machine_value": round(mval, 2),
                 "break_even_ratio": round(ratio, 4) if ratio is not None else None,
+                "best_lower_at_machine_175": best[0] if best else None,
+                "beats_best_lower_at_machine_175": bool(best and a["va_machine175"] > best[1] + 1e-9),
                 "beats_lower_rungs_at_machine_175": beats,
             })
     return res
@@ -797,19 +813,25 @@ def report(snap, d=None):
     for k, v in sorted(negpm.items(), key=lambda kv: kv[1]["va_base"]):
         w(f"| {k} | {goods_str(v['inputs'])} | {goods_str(v['outputs'])} | {fmt(v['headcount'])} | {fmt(v['va_base'])} |")
     w("")
-    w("## Labour-replacing rungs")
+    w("## Labour-replacing and machine-bundle rungs")
     w("")
-    w("A PM that has fewer jobs than the PM before it in its group and more machine goods. Break-even = "
-      "machine-goods price multiple / output price multiple at which the rung's extra value equals its "
-      "extra machine cost, with zero wage (other inputs move with output). Jack's rule: about 1.25, and "
-      "at machine x1.75 it must not beat a lower rung that has no machine goods.")
+    w("A PM that adds machine goods over the PM before it in its group: labour-replacing when it also has "
+      "fewer jobs, machine bundle otherwise. Break-even = machine-goods price multiple / output price "
+      "multiple at which the rung's extra value over the PM before it equals its extra machine cost, with "
+      "zero wage (other inputs move with output). Jack's rule: about 1.25, and at machine x1.75 it must "
+      "not beat the best lower rung that uses less machine goods (the fallback of a country short of "
+      "computers): **Rule x1.75** is that test. **Lower rungs beaten** lists, for information, every lower "
+      "rung without machine goods that it beats at x1.75; a rung built on a better method rung always "
+      "beats the methods below that one.")
     w("")
-    w("| PMG | PM (vs below) | dJobs | dMachine | dOut value | dOther inputs | Break-even | Beats at x1.75 |")
-    w("|---|---|---|---|---|---|---|---|")
+    w("| PMG | PM (vs below) | Kind | dJobs | dMachine | dOut value | dOther inputs | Break-even | Rule x1.75 (best lower) | Lower rungs beaten |")
+    w("|---|---|---|---|---|---|---|---|---|---|")
     for r in snap["labour_replacing_rungs"]:
-        w(f"| {r['pmg']} | {r['pm']} (vs {r['below']}) | {fmt(r['delta_jobs'])} | "
+        rule = ("**beats**" if r.get("beats_best_lower_at_machine_175") else "ok") + \
+            f" ({r.get('best_lower_at_machine_175') or '-'})"
+        w(f"| {r['pmg']} | {r['pm']} (vs {r['below']}) | {r.get('kind', '')} | {fmt(r['delta_jobs'])} | "
           f"{goods_str(r['delta_machine_units'])} | {fmt(r['delta_output_value'])} | "
-          f"{fmt(r['delta_other_input_value'])} | {fmt(r['break_even_ratio'], 2)} | "
+          f"{fmt(r['delta_other_input_value'])} | {fmt(r['break_even_ratio'], 2)} | {rule} | "
           f"{', '.join(r['beats_lower_rungs_at_machine_175']) or '-'} |")
     w("")
     w("## 1946 start: world supply / industrial demand")
