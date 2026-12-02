@@ -132,6 +132,14 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
    ~1,130). Above the target the AI treats construction as "nice to have" and cuts it below an income/expense
    ratio of 1.08; watch FRA and JAP for that.
 
+15. Vanilla-level construction PMs (branch `econ/construction-vanilla`, 2026-12-02). The construction PMs now give
+   5/10/15 points per level at vanilla goods costs (~700 a week per point on brick, ~550 on steel framing, against
+   ~2500 before). The budget divisors of `wanted_construction_output` that were sized on the cost of a point
+   (income/2500 cap, income/12500 term and its 1M threshold, income/16000 command ramp, income/10000 when not
+   affordable, GDP/1.5M and GDP/400k caps) are x0.28, so the same share of income and GDP buys ~3.5x the points.
+   The vanilla terms (income/5000, pool/750, population, kickstart, rank) are unchanged. Change 12's "7% of GDP"
+   still holds; its point counts (Italy's cap ~90-150) are now ~3.5x larger.
+
 14. Planner throughput (branch `fix/ai-planner-throughput`, stacked on the GDP cap, 2026-12-01). In the 3v3 to 1960
     the USSR held ~1,100 sector levels but only 48 government projects, spent 2.9M a week on construction goods on
     an 11.4M income (5.8M spending) and let ~5M a week of surplus decay above its reserve limit. The planner now
