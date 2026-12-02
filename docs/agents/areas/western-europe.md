@@ -34,4 +34,4 @@ No scripted progress bars. Native bars: ERP months, CSCE months.
 
 ## Status
 
-Branch `feat/western-europe`; not launched before staging (testing waived).
+Branch `feat/western-europe`; not launched before staging (testing waived by Jack). Independent script and loc reviews done and fixed. Unverified in game: a concluded country JE reopening after its cooldown (contestation, conspiracy, transition), `activate_law = var:` with a saved law type (junta restore), the `map_color` if-block in the Greek JE, the conspirator name data chain.
