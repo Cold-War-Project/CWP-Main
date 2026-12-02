@@ -1,0 +1,33 @@
+﻿# Cold War Project: AI fallback for mission-then-button journal entries.
+# General rule (2026-11-30): when a JE's final step is a scripted button and its conditions are met, an AI country
+# takes the step itself after a period of patience, so no AI journal stalls on a button the AI never weighs high
+# enough. Players still press the button themselves. The caller passes the conditions as a scripted trigger name
+# and runs the step only when this effect reports the patience is spent (variable $NAME$_ai_due).
+#
+# Usage, in the JE's on_monthly_pulse:
+#   cwp_ai_mission_wait = { NAME = cwp_x  READY = cwp_x_step_possible  DAYS = 180 }
+#   if = { limit = { has_variable = cwp_x_ai_due } ... the button's effect ...  remove_variable = cwp_x_ai_due }
+
+cwp_ai_mission_wait = {
+	if = {
+		limit = {
+			is_ai = yes
+			$READY$ = yes
+		}
+		if = {
+			limit = { NOT = { has_variable = $NAME$_ai_waiting } }
+			set_variable = $NAME$_ai_waiting
+			set_variable = { name = $NAME$_ai_patience days = $DAYS$ }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = $NAME$_ai_patience } }
+			set_variable = $NAME$_ai_due
+			remove_variable = $NAME$_ai_waiting
+		}
+	}
+	else = {
+		# conditions lapsed: start counting again next time they are met
+		remove_variable = $NAME$_ai_waiting
+		remove_variable = $NAME$_ai_patience
+	}
+}
