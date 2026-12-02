@@ -1,0 +1,213 @@
+﻿# Cold War Project: effects for the Southeast Asia content (cwp_asia_sea; docs/agents/areas/asia-cold-war.md).
+# cwp_asia_sea_monthly_effect and cwp_asia_sea_yearly_effect are called from common/on_actions/cwp_asia_on_actions.txt
+# with no root scope: everything here runs inside c:TAG ?= { } or contextless effects.
+
+# ---- Monthly: open entries, run trackers ----
+cwp_asia_sea_monthly_effect = {
+	# Open the contextless entries
+	if = {
+		limit = { cwp_asia_vn_can_open = yes }
+		add_contextless_journal_entry = je_cwp_asia_vietnam_war
+	}
+	if = {
+		limit = { cwp_asia_kh_can_open = yes }
+		add_contextless_journal_entry = je_cwp_asia_kampuchea
+	}
+	if = {
+		limit = { cwp_asia_asean_can_open = yes }
+		add_contextless_journal_entry = je_cwp_asia_asean
+	}
+
+	# Vietnam War trackers
+	if = {
+		limit = { has_global_variable = cwp_asia_vn_active }
+		# The all-Vietnam elections: held once both governments have agreed and neither has refused.
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_asia_vn_elections_held }
+				NOT = { has_global_variable = cwp_asia_vn_elections_refused }
+				c:DAI ?= { has_variable = cwp_asia_vn_elections_agreed }
+				c:VNM ?= { has_variable = cwp_asia_vn_elections_agreed }
+				NOT = { cwp_asia_vn_at_war = yes }
+			}
+			set_global_variable = cwp_asia_vn_elections_held
+			# The North wins if it has more voters or the South's own communists are strong.
+			if = {
+				limit = {
+					OR = {
+						c:VNM = { cwp_cw_communist_movement_support = { VALUE = 0.25 } }
+						c:DAI = { total_population > { value = c:VNM.total_population } }
+					}
+				}
+				c:DAI = { trigger_event = { id = cwp_asia_sea.81 days = 1 popup = yes } }
+			}
+			else = {
+				c:VNM = { trigger_event = { id = cwp_asia_sea.81 days = 1 popup = yes } }
+			}
+		}
+		# Months of an American war against the North (feeds the credibility gap in cwp_asia_war_support).
+		c:USA ?= {
+			if = {
+				limit = {
+					has_variable = cwp_asia_vn_committed
+					NOT = { has_variable = cwp_asia_vn_vietnamization }
+					exists = c:DAI
+					has_war_with = c:DAI
+				}
+				if = {
+					limit = { NOT = { has_variable = cwp_asia_vn_war_months } }
+					set_variable = { name = cwp_asia_vn_war_months value = 0 }
+				}
+				change_variable = { name = cwp_asia_vn_war_months add = 1 }
+				if = {
+					limit = {
+						var:cwp_asia_vn_war_months >= 24
+						NOT = { has_variable = cwp_asia_vn_tet_fired }
+					}
+					set_variable = cwp_asia_vn_tet_fired
+					trigger_event = { id = cwp_asia_sea.82 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+
+	# Democratic Kampuchea: China answers a Vietnamese invasion
+	if = {
+		limit = {
+			has_global_variable = cwp_asia_kh_active
+			NOT = { has_global_variable = cwp_asia_kh_prc_answered }
+			exists = c:CAM
+			c:DAI ?= { has_war_with = c:CAM }
+		}
+		set_global_variable = cwp_asia_kh_prc_answered
+		c:PRC ?= { trigger_event = { id = cwp_asia_sea.92 days = 1 popup = yes } }
+	}
+}
+
+# ---- Yearly: occasional events, each with its own trigger ----
+cwp_asia_sea_yearly_effect = {
+	# .70 The 30 September Movement (Indonesia)
+	c:IDS ?= {
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_asia_guided_democracy
+				NOT = { has_variable = cwp_asia_ids_g30s }
+				game_date >= 1960.1.1
+				ig:ig_armed_forces ?= { ig_clout >= 0.15 }
+				cwp_cw_communist_movement_support = { VALUE = 0.10 }
+			}
+			random = {
+				chance = 25
+				trigger_event = { id = cwp_asia_sea.70 days = 1 popup = yes }
+			}
+		}
+	}
+	# .80 The Buddhist crisis (South Vietnam)
+	if = {
+		limit = { has_global_variable = cwp_asia_vn_active }
+		c:VNM ?= {
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_asia_vn_buddhist_fired }
+					legitimacy < 50
+					ig:ig_devout ?= { ig_approval < 0 }
+				}
+				random = {
+					chance = 30
+					set_variable = cwp_asia_vn_buddhist_fired
+					trigger_event = { id = cwp_asia_sea.80 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+	# .91 Border raids from Kampuchea (Vietnam)
+	if = {
+		limit = { has_global_variable = cwp_asia_kh_active }
+		c:DAI ?= {
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_asia_kh_raids }
+					NOT = { has_variable = cwp_asia_kh_raids_fired }
+					c:CAM ?= { relations:prev <= relations_threshold:poor }
+				}
+				random = {
+					chance = 40
+					set_variable = { name = cwp_asia_kh_raids_fired months = 36 }
+					trigger_event = { id = cwp_asia_sea.91 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+	# .100 Assassination at the airport (Philippines)
+	c:PHI ?= {
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_asia_marcos
+				NOT = { has_variable = cwp_asia_ml_airport_fired }
+				legitimacy < 40
+			}
+			random = {
+				chance = 30
+				set_variable = cwp_asia_ml_airport_fired
+				trigger_event = { id = cwp_asia_sea.100 days = 1 popup = yes }
+			}
+		}
+	}
+	# .121 The 13 May incident (Malaysia)
+	c:MYY ?= {
+		if = {
+			limit = {
+				is_subject = no
+				game_date >= 1960.1.1
+				NOT = { has_variable = cwp_asia_myy_may13_fired }
+				any_scope_state = { turmoil >= 0.15 }
+			}
+			random = {
+				chance = 25
+				set_variable = cwp_asia_myy_may13_fired
+				trigger_event = { id = cwp_asia_sea.121 days = 1 popup = yes }
+			}
+		}
+	}
+	# .122 The claim to North Borneo (Philippines)
+	c:PHI ?= {
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_variable = cwp_asia_phi_sabah_fired }
+				exists = s:STATE_NORTH_BORNEO.region_state:MYY
+				c:MYY ?= { is_subject = no }
+			}
+			random = {
+				chance = 20
+				set_variable = cwp_asia_phi_sabah_fired
+				trigger_event = { id = cwp_asia_sea.122 days = 1 popup = yes }
+			}
+		}
+	}
+}
+
+# ---- Endings ----
+# Guided Democracy: whatever the ending, a standing claim to North Borneo comes up for settlement.
+cwp_asia_gd_end_effect = {
+	if = {
+		limit = { cwp_asia_ids_claims_borneo = yes }
+		trigger_event = { id = cwp_asia_sea.72 days = 10 popup = yes }
+	}
+}
+
+cwp_asia_vn_cleanup_effect = {
+	remove_global_variable = cwp_asia_vn_active
+	set_global_variable = cwp_asia_vn_concluded
+}
+
+cwp_asia_kh_cleanup_effect = {
+	c:CAM ?= {
+		if = {
+			limit = { has_modifier = cwp_asia_year_zero }
+			remove_modifier = cwp_asia_year_zero
+		}
+	}
+	remove_global_variable = cwp_asia_kh_active
+	set_global_variable = cwp_asia_kh_concluded
+}

@@ -1,0 +1,95 @@
+﻿# Cold War Project: effects for the East Asian content (cwp_asia_east). Called from cwp_asia_on_actions.txt,
+# which has no root scope: everything here runs inside an existing country's scope.
+
+# ---- Monthly ----
+cwp_asia_east_monthly_effect = {
+	# Sino-Soviet split: opens once the Chinese civil war has ended and both governments are communist
+	if = {
+		limit = { cwp_asia_sss_can_open = yes }
+		add_contextless_journal_entry = je_cwp_asia_sino_soviet_split
+	}
+	if = {
+		limit = { has_global_variable = cwp_asia_sss_active }
+		# Phase 2: the split becomes public when the two governments fall to poor relations
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_asia_sss_split }
+				cwp_asia_sss_relations_poor = yes
+			}
+			set_global_variable = cwp_asia_sss_split
+			set_global_variable = { name = cwp_asia_sss_split_months value = 0 }
+			c:RUS ?= { trigger_event = { id = cwp_asia_east.130 days = 7 popup = yes } }
+		}
+		if = {
+			limit = { has_global_variable = cwp_asia_sss_split }
+			change_global_variable = { name = cwp_asia_sss_split_months add = 1 }
+		}
+	}
+	# Taiwan: remember that Formosa received economic aid (the Cold War aid pact refreshes this marker weekly)
+	c:ROC ?= {
+		if = {
+			limit = {
+				has_variable = cwp_cw_aid_recipient
+				NOT = { has_variable = cwp_asia_roc_was_aided }
+			}
+			set_variable = cwp_asia_roc_was_aided
+		}
+	}
+}
+
+# ---- Yearly: occasional events, each with its own trigger in the event ----
+cwp_asia_east_yearly_effect = {
+	# Okinawa reversion: the United States decides
+	c:USA ?= {
+		if = {
+			limit = {
+				exists = c:JAP
+				exists = s:STATE_RYUKYU_ISLANDS.region_state:USA
+				NOT = { has_variable = cwp_asia_okinawa_refused }
+			}
+			random = {
+				chance = 34
+				trigger_event = { id = cwp_asia_east.4 days = 10 popup = yes }
+			}
+		}
+	}
+	# Taiwan Strait and Taiwanese politics
+	c:ROC ?= {
+		if = {
+			limit = { has_journal_entry = je_cwp_asia_taiwan_miracle }
+			random = {
+				chance = 30
+				trigger_event = { id = cwp_asia_east.20 days = 10 popup = yes }
+			}
+			random = {
+				chance = 25
+				trigger_event = { id = cwp_asia_east.22 days = 20 popup = yes }
+			}
+		}
+	}
+	# Sino-Soviet split, phase 2
+	if = {
+		limit = {
+			has_global_variable = cwp_asia_sss_active
+			has_global_variable = cwp_asia_sss_split
+		}
+		c:RUS ?= {
+			random = {
+				chance = 30
+				trigger_event = { id = cwp_asia_east.131 days = 10 popup = yes }
+			}
+		}
+		c:USA ?= {
+			random = {
+				chance = 25
+				trigger_event = { id = cwp_asia_east.132 days = 20 popup = yes }
+			}
+		}
+	}
+}
+
+# ---- Cleanup ----
+cwp_asia_sss_cleanup = {
+	remove_global_variable = cwp_asia_sss_active
+	set_global_variable = cwp_asia_sss_concluded
+}

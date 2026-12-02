@@ -1,0 +1,232 @@
+﻿# Cold War Project: effects for the South Asia content (docs/agents/areas/asia-cold-war.md).
+# cwp_asia_south_monthly_effect and cwp_asia_south_yearly_effect are called from cwp_asia_on_actions.txt
+# with no root scope: everything runs inside c:TAG ?= { } scopes.
+
+cwp_asia_south_monthly_effect = {
+	# Kashmir conflict: open it, then count the wars between India and Pakistan
+	if = {
+		limit = { cwp_asia_kashmir_can_open = yes }
+		add_contextless_journal_entry = je_cwp_asia_kashmir
+	}
+	if = {
+		limit = { has_global_variable = cwp_asia_kashmir_active }
+		if = {
+			limit = { cwp_asia_kashmir_war_running = yes }
+			set_global_variable = cwp_asia_kashmir_at_war
+		}
+		else_if = {
+			limit = { has_global_variable = cwp_asia_kashmir_at_war }
+			remove_global_variable = cwp_asia_kashmir_at_war
+			if = {
+				limit = { NOT = { has_global_variable = cwp_asia_kashmir_wars } }
+				set_global_variable = { name = cwp_asia_kashmir_wars value = 0 }
+			}
+			change_global_variable = { name = cwp_asia_kashmir_wars add = 1 }
+			# The Soviet Union offers its good offices once (Tashkent)
+			if = {
+				limit = {
+					exists = c:RUS
+					exists = c:HND
+					exists = c:PAK
+					NOT = { has_global_variable = cwp_asia_kashmir_tashkent_offered }
+				}
+				set_global_variable = cwp_asia_kashmir_tashkent_offered
+				c:HND = { trigger_event = { id = cwp_asia_south.32 days = 7 popup = yes } }
+				c:PAK = { trigger_event = { id = cwp_asia_south.32 days = 7 popup = yes } }
+			}
+		}
+	}
+
+	# East Pakistan: the Language Movement (once, while the entry runs)
+	c:PAK ?= {
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_asia_east_pakistan
+				NOT = { has_variable = cwp_asia_ep_language_fired }
+			}
+			random = {
+				chance = 4
+				set_variable = cwp_asia_ep_language_fired
+				trigger_event = { id = cwp_asia_south.40 popup = yes }
+			}
+		}
+	}
+
+	c:HND ?= {
+		# Non-alignment: bound to the ruler who makes the policy (in a republic, the head of government)
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_variable = cwp_asia_na_opened }
+				NOT = { has_global_variable = cwp_india_active }
+				# Under a shared crown the ruler is the British monarch, not the head of government
+				NOT = {
+					AND = {
+						has_law = law_type:law_monarchy
+						has_variable = cwp_shared_crown_var
+					}
+				}
+				NOT = { cwp_cw_is_communist_state = yes }
+				exists = ruler
+			}
+			set_variable = cwp_asia_na_opened
+			ruler = { save_scope_as = cwp_asia_na_leader }
+			add_journal_entry = {
+				type = je_cwp_asia_non_alignment
+				target = scope:cwp_asia_na_leader
+			}
+		}
+		# War on the Himalayan border (any cause; this content starts no war)
+		if = {
+			limit = {
+				exists = c:PRC
+				has_war_with = c:PRC
+				NOT = { has_variable = cwp_asia_na_himalaya_seen }
+			}
+			set_variable = cwp_asia_na_himalaya_seen
+			trigger_event = { id = cwp_asia_south.52 popup = yes }
+		}
+		# The Emergency: months in force, the sterilization drive at six months, the opposition movement
+		if = {
+			limit = { has_journal_entry = je_cwp_asia_emergency }
+			if = {
+				limit = { NOT = { has_variable = cwp_asia_em_months } }
+				set_variable = { name = cwp_asia_em_months value = 0 }
+			}
+			change_variable = { name = cwp_asia_em_months add = 1 }
+			if = {
+				limit = {
+					var:cwp_asia_em_months = 6
+					NOT = { has_variable = cwp_asia_em_sterilization_fired }
+				}
+				set_variable = cwp_asia_em_sterilization_fired
+				trigger_event = { id = cwp_asia_south.61 popup = yes }
+			}
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_asia_em_opposition_fired }
+					radical_fraction = { value >= 0.15 }
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_asia_em_opposition_fired
+					trigger_event = { id = cwp_asia_south.62 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+cwp_asia_south_yearly_effect = {
+	# Pakistan's general election (once)
+	c:PAK ?= {
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_asia_east_pakistan
+				NOT = { has_variable = cwp_asia_ep_election_fired }
+				OR = {
+					has_law = law_type:law_universal_suffrage
+					has_law = law_type:law_census_voting
+				}
+				game_date >= 1965.1.1
+			}
+			random = {
+				chance = 35
+				set_variable = cwp_asia_ep_election_fired
+				trigger_event = { id = cwp_asia_south.41 popup = yes }
+			}
+		}
+	}
+	c:HND ?= {
+		# The Asian-African Conference (once, while non-alignment is the policy)
+		if = {
+			limit = {
+				has_journal_entry = je_cwp_asia_non_alignment
+				NOT = { has_global_variable = cwp_asia_na_bandung_held }
+				c:IDS ?= { is_subject = no }
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 2
+			}
+			random = {
+				chance = 40
+				set_global_variable = cwp_asia_na_bandung_held
+				trigger_event = { id = cwp_asia_south.50 popup = yes }
+			}
+		}
+		# The Himalayan boundary dispute (at most once a decade)
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_asia_na_forward_policy_cd }
+				c:PRC ?= {
+					cwp_cw_is_communist_state = yes
+					relations:c:HND < relations_threshold:neutral
+				}
+				NOT = { has_war_with = c:PRC }
+			}
+			random = {
+				chance = {
+					value = 15
+					if = {
+						limit = { has_global_variable = cwp_asia_sss_split }
+						add = 25
+					}
+				}
+				set_variable = { name = cwp_asia_na_forward_policy_cd years = 10 }
+				trigger_event = { id = cwp_asia_south.51 popup = yes }
+			}
+		}
+		# The courts void the prime minister's election (at most once a decade)
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_journal_entry = je_cwp_asia_emergency }
+				NOT = { has_variable = cwp_asia_em_verdict_cd }
+				has_law = law_type:law_universal_suffrage
+				legitimacy < 40
+				game_date >= 1965.1.1
+			}
+			random = {
+				chance = 30
+				set_variable = { name = cwp_asia_em_verdict_cd years = 10 }
+				trigger_event = { id = cwp_asia_south.60 popup = yes }
+			}
+		}
+	}
+}
+
+# Clean up the Kashmir conflict when it ends. Scope: none.
+cwp_asia_kashmir_cleanup = {
+	remove_global_variable = cwp_asia_kashmir_active
+	set_global_variable = cwp_asia_kashmir_concluded
+	if = {
+		limit = { has_global_variable = cwp_asia_kashmir_at_war }
+		remove_global_variable = cwp_asia_kashmir_at_war
+	}
+}
+
+# The plebiscite: Kashmir's people vote; a Muslim majority joins Pakistan, otherwise Pakistan drops its claim.
+# Scope: none. Called from India's button once Pakistan has withdrawn its tribesmen.
+cwp_asia_kashmir_plebiscite_effect = {
+	set_global_variable = cwp_asia_kashmir_plebiscite_held
+	if = {
+		limit = {
+			exists = c:PAK
+			s:STATE_KASHMIR.region_state:HND ?= {
+				religion_percent_state = {
+					target = rel:sunni
+					value >= 0.5
+				}
+			}
+		}
+		set_global_variable = cwp_asia_kashmir_plebiscite_pakistan
+		s:STATE_KASHMIR.region_state:HND = { set_state_owner = c:PAK }
+	}
+	else = {
+		if = {
+			limit = { exists = c:PAK }
+			s:STATE_KASHMIR = { remove_claim = c:PAK }
+		}
+	}
+	c:HND ?= { trigger_event = { id = cwp_asia_south.33 popup = yes } }
+	c:PAK ?= { trigger_event = { id = cwp_asia_south.33 popup = yes } }
+}
