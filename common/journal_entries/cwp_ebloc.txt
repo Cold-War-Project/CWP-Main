@@ -8,14 +8,14 @@
 # je_cwp_ebloc_bloc_crisis    a communist subject in a reform crisis; its communist overlord answers (cwp_ebloc.11)
 # je_cwp_ebloc_labour_unrest  a communist state whose workers organize against the party
 # je_cwp_ebloc_stagnation     a command economy under an ageing leadership: native bar on the real standard of living
-# je_cwp_ebloc_client_war     a communist power fighting for a communist client in revolt (opened by a decision)
 # je_cwp_ebloc_perestroika    a communist state's reform course: checklist of laws against a putsch
 # je_cwp_ebloc_union_crisis   a communist state under national-movement pressure: treaty, force, or secession
 #
 # Shared templates used instead of our own mechanics (docs/agents/areas/cold-war-templates.md): communist schism,
-# non-aligned leader and secessionist region get Eastern-bloc flavor (common/on_actions/cwp_ebloc_on_actions.txt).
-# TODO: emergency rule (martial law) and Europe's transition to democracy (je_cwp_eur_transition) for communist
-# states, once those templates open for them.
+# non-aligned leader, secessionist region and emergency rule (martial law; labour unrest is its lead-in) get
+# Eastern-bloc flavor (common/on_actions/cwp_ebloc_on_actions.txt), as does Europe's transition to democracy.
+# A communist power aiding a client in a civil war is the USA/Africa thread's proxy-war JE (je_cwp_afr_proxy_war).
+# TODO: hook it with Eastern-bloc flavor once it has a flavor contract (loc cwp_ebloc_proxy_war_* is ready).
 
 ########## Succession ##########
 
@@ -712,131 +712,6 @@ je_cwp_ebloc_stagnation = {
 	}
 
 	weight = 150
-	transferable = no
-	can_revolution_inherit = no
-	should_be_pinned_by_default_uninvolved_or_context = yes
-}
-
-########## A war for a client regime ##########
-
-je_cwp_ebloc_client_war = {
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-	group = je_group_cwp_cold_war
-
-	activation_description = { always = yes }
-
-	# Opened by cwp_ebloc_client_war_decision, which stores the client in cwp_ebloc_client.
-	is_shown_when_inactive = {
-		exists = var:cwp_ebloc_client
-	}
-
-	possible = {
-		exists = var:cwp_ebloc_client
-	}
-
-	immediate = {
-		set_variable = { name = cwp_ebloc_client_months value = 0 }
-		remove_variable = cwp_ebloc_withdrawn_var
-		trigger_event = { id = cwp_ebloc.50 popup = yes }
-	}
-
-	scripted_button = cwp_ebloc_send_contingent_button
-	scripted_button = cwp_ebloc_withdraw_contingent_button
-
-	on_monthly_pulse = {
-		effect = {
-			if = {
-				limit = { has_variable = cwp_ebloc_contingent_var }
-				change_variable = { name = cwp_ebloc_client_months add = 1 }
-				# When the two-year deployment lapses with the war still on, its cost and support run for two more years.
-				if = {
-					limit = { NOT = { has_modifier = cwp_ebloc_contingent } }
-					cwp_ebloc_send_contingent = yes
-				}
-			}
-		}
-		random_events = {
-			100 = 0
-			4 = cwp_ebloc.51
-		}
-	}
-
-	status_desc = {
-		first_valid = {
-			triggered_desc = {
-				desc = je_cwp_ebloc_afghanistan_status_contingent
-				trigger = { has_variable = cwp_ebloc_contingent_var }
-			}
-			triggered_desc = {
-				desc = je_cwp_ebloc_afghanistan_status_advisers
-				trigger = { has_variable = cwp_ebloc_advisers_var }
-			}
-			desc = je_cwp_ebloc_afghanistan_status_none
-		}
-	}
-
-	# The client regime holds and the revolt dies down.
-	outcome = {
-		header = je_cwp_ebloc_afghanistan_victory_header
-		effect_header = je_cwp_ebloc_afghanistan_victory_effect_header
-		conclusion_desc = je_cwp_ebloc_afghanistan_victory_desc
-		color = "gold_positive"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_ebloc_kabul_communist_tt
-				var:cwp_ebloc_client ?= { cwp_cw_is_communist_state = yes }
-			}
-			custom_tooltip = {
-				text = cwp_ebloc_kabul_pacified_tt
-				var:cwp_ebloc_client ?= {
-					radical_fraction = { value < 0.10 }
-					NOT = { any_civil_war = { is_civil_war_type = revolution } }
-				}
-			}
-		}
-		effect = {
-			cwp_ebloc_end_client_war = yes
-			add_modifier = { name = cwp_ebloc_afghan_victory years = 5 }
-		}
-	}
-
-	# We bring the troops home.
-	outcome = {
-		header = je_cwp_ebloc_afghanistan_withdrawal_header
-		effect_header = je_cwp_ebloc_afghanistan_withdrawal_effect_header
-		conclusion_desc = je_cwp_ebloc_afghanistan_withdrawal_desc
-		color = "blue_negative"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_ebloc_contingent_withdrawn_tt
-				has_variable = cwp_ebloc_withdrawn_var
-			}
-		}
-		effect = {
-			cwp_ebloc_end_client_war = yes
-			add_modifier = { name = cwp_ebloc_afghan_withdrawal years = 5 }
-		}
-	}
-
-	# The client regime falls.
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		conclusion_desc = je_cwp_ebloc_afghanistan_lost_desc
-		color = "blue_negative"
-		trigger = {
-			custom_tooltip = {
-				text = cwp_ebloc_kabul_lost_tt
-				NOT = { var:cwp_ebloc_client ?= { cwp_cw_is_communist_state = yes } }
-			}
-		}
-		effect = {
-			cwp_ebloc_end_client_war = yes
-			add_modifier = { name = cwp_ebloc_afghan_withdrawal years = 5 }
-		}
-	}
-
-	weight = 200
 	transferable = no
 	can_revolution_inherit = no
 	should_be_pinned_by_default_uninvolved_or_context = yes
