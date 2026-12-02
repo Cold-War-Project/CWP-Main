@@ -362,6 +362,12 @@ cwp_ideo_yearly_tick = {
 		set_global_variable = { name = cwp_ideo_left_govt_overthrown years = 10 }
 	}
 
+	# Outlawed dissent within the last 2 years: only censorship that replaces it arms the Thaw (P1-4).
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		set_variable = { name = cwp_ideo_had_outlawed_dissent years = 2 }
+	}
+
 	# The army outside government within the last 10 years (P1-9 infitah: "in government 10 years").
 	if = {
 		limit = { ig:ig_armed_forces ?= { is_in_government = no } }
@@ -382,14 +388,24 @@ cwp_ideo_yearly_tick = {
 # No scope (on_yearly_pulse). Global flags read by P1-7 and P1-10.
 cwp_ideo_yearly_global = {
 	# P1-7: an Eastern camp leader crushed a reforming member (Prague 1968). Read from the Eastern Bloc content
-	# (cwp_ebloc_crushed_var, feat/ebloc-content) when it is present; each crushing is counted once.
+	# (cwp_ebloc_crushed_var, feat/ebloc-content) when it is present. That variable has no timer and is cleared
+	# when the next bloc crisis starts, so each crushing is counted once (cwp_ideo_crushing_noted_var, cleared
+	# with it) and leaves a timed copy on the crushed country for P1-3 normalization (cwp_ideo_bloc_crushed_recent).
 	every_country = {
 		limit = {
 			has_variable = cwp_ebloc_crushed_var
 			NOT = { has_variable = cwp_ideo_crushing_noted_var }
 		}
-		set_variable = { name = cwp_ideo_crushing_noted_var years = 15 }
+		set_variable = cwp_ideo_crushing_noted_var
+		set_variable = { name = cwp_ideo_bloc_crushed_recent years = 5 }
 		set_global_variable = { name = cwp_ideo_bloc_intervention years = 10 }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_ideo_crushing_noted_var
+			NOT = { has_variable = cwp_ebloc_crushed_var }
+		}
+		remove_variable = cwp_ideo_crushing_noted_var
 	}
 
 	# P1-10: the Second Vatican Council. Possible from 1959 (John XXIII's announcement): a gate, not a cause.
@@ -452,6 +468,20 @@ cwp_ideo_army_back_to_jingoist = {
 # P1-3, P1-4, P1-5, P1-8: the Bureaucratic Apparatus. The Educated Professionals never change here.
 #################################################################################################################
 
+# Any IG: $FROM$ -> $TO$, guarded so that no ideology is lost without its replacement.
+cwp_ideo_ig_swap = {
+	ig:$IG$ ?= {
+		if = {
+			limit = {
+				has_ideology = ideology:$FROM$
+				NOT = { has_ideology = ideology:$TO$ }
+			}
+			remove_ideology = $FROM$
+			add_ideology = $TO$
+		}
+	}
+}
+
 # BU $FROM$ -> $TO$, guarded so that no ideology is lost without its replacement.
 cwp_ideo_bu_swap = {
 	ig:ig_bureaucrats ?= {
@@ -504,8 +534,13 @@ cwp_ideo_revoke_amendment = {
 #################################################################################################################
 
 cwp_ideo_party_state_ending = {
+	# Both party-state laws can go at once (they are in different law groups): one transition only.
 	if = {
-		limit = { game_date > 1946.1.2 }
+		limit = {
+			game_date > 1946.1.2
+			NOT = { has_variable = cwp_ideo_party_state_ending_var }
+		}
+		set_variable = { name = cwp_ideo_party_state_ending_var days = 3 }
 		if = {
 			limit = { cwp_cw_is_communist_state = yes }
 			set_variable = { name = cwp_ideo_was_communist_party_state_var days = 30 }
@@ -547,6 +582,13 @@ cwp_ideo_ba_take_power = {
 		}
 		if = {
 			limit = {
+				# the amendment's allowed_laws
+				OR = {
+					has_law_or_variant = law_type:law_peasant_levies
+					has_law_or_variant = law_type:law_professional_army
+					has_law_or_variant = law_type:law_national_militia
+					has_law_or_variant = law_type:law_mass_conscription
+				}
 				NOT = {
 					active_law:lawgroup_army_model ?= {
 						has_amendment = amendment_type:cwp_amendment_military_guardianship

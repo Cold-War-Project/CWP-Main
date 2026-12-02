@@ -1,4 +1,4 @@
-﻿﻿namespace = cwp_ideo
+﻿namespace = cwp_ideo
 
 # Cold War Project: interest-group ideology shifts, phase 2 (docs/agents/areas/ig-ideology-shifts.md).
 # Fired by the yearly detector in common/on_actions/cwp_ig_ideology_on_actions.txt, by the end of a party-state
@@ -79,10 +79,7 @@ cwp_ideo.1 = {
 	option = { # As much competition as possible, as much planning as necessary
 		name = cwp_ideo.1.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			remove_ideology = ideology_proletarian
-			add_ideology = ideology_cwp_social_democratic
-		}
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = {
 			base = 10
@@ -111,9 +108,8 @@ cwp_ideo.1 = {
 	option = { # The turn to austerity (government path only)
 		name = cwp_ideo.1.c
 		trigger = { has_variable = cwp_ideo_godesberg_govt_var }
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
 		scope:cwp_ideo_ig = {
-			remove_ideology = ideology_proletarian
-			add_ideology = ideology_cwp_social_democratic
 			add_modifier = { name = cwp_ideo_austerity_turn years = 5 }
 		}
 		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
@@ -166,10 +162,7 @@ cwp_ideo.2 = {
 	option = { # The rank and file takes over
 		name = cwp_ideo.2.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			remove_ideology = ideology_cwp_social_democratic
-			add_ideology = ideology_proletarian
-		}
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_social_democratic TO = ideology_proletarian }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -234,10 +227,7 @@ cwp_ideo.3 = {
 	option = { # Christian democracy
 		name = cwp_ideo.3.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			remove_ideology = ideology_moralist
-			add_ideology = ideology_cwp_religious_social_solidarity
-		}
+		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_moralist TO = ideology_cwp_religious_social_solidarity }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -291,10 +281,7 @@ cwp_ideo.4 = {
 	option = { # Aggiornamento
 		name = cwp_ideo.4.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			remove_ideology = ideology_corporatist
-			add_ideology = ideology_cwp_religious_social_solidarity
-		}
+		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_corporatist TO = ideology_cwp_religious_social_solidarity }
 		add_modifier = { name = cwp_ideo_church_distances years = 10 }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
@@ -443,10 +430,10 @@ cwp_ideo.8 = {
 		}
 		OR = {
 			NOT = { has_variable = cwp_ideo_lock_bu }
-			# Normalization: a reform the camp leader did not sanction, or one the bloc crushed
-			# (cwp_ebloc_crushed_var: Eastern Bloc content, feat/ebloc-content)
+			# Normalization: a reform the camp leader did not sanction, or one the bloc crushed in the last 5 years
+			# (copied from cwp_ebloc_crushed_var, Eastern Bloc content, by cwp_ideo_yearly_global)
 			has_variable = cwp_ideo_reform_unsanctioned_var
-			has_variable = cwp_ebloc_crushed_var
+			has_variable = cwp_ideo_bloc_crushed_recent
 		}
 	}
 
@@ -464,6 +451,10 @@ cwp_ideo.8 = {
 				OR = {
 					has_law_or_variant = law_type:law_politicized_bureaucrats
 					has_law_or_variant = law_type:law_appointed_bureaucrats
+				}
+				# the amendment needs the party's leading role in the constitution
+				active_law:lawgroup_distribution_of_power ?= {
+					has_amendment = amendment_type:cwp_amendment_leading_role_of_the_party
 				}
 				NOT = {
 					active_law:lawgroup_bureaucracy ?= {
@@ -585,6 +576,7 @@ cwp_ideo.9 = {
 			limit = {
 				cwp_cw_in_east = yes
 				cwp_cw_is_east_leader = no
+				cwp_cw_east_camp_has_collapsed = no
 				global_var:cwp_cw_east_leader ?= {
 					ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
 				}
@@ -934,7 +926,10 @@ cwp_ideo.12 = {
 				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
 				add_ideology = ideology_cwp_free_trade_unionism
 			}
-			remove_ideology = ideology_socialist
+			if = {
+				limit = { has_ideology = ideology:ideology_socialist }
+				remove_ideology = ideology_socialist
+			}
 		}
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 8 }
@@ -948,7 +943,10 @@ cwp_ideo.12 = {
 				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
 				add_ideology = ideology_cwp_free_trade_unionism
 			}
-			remove_ideology = ideology_socialist
+			if = {
+				limit = { has_ideology = ideology:ideology_socialist }
+				remove_ideology = ideology_socialist
+			}
 			add_modifier = { name = cwp_ideo_historic_compromise years = 10 }
 		}
 		scope:cwp_ideo_devout ?= {
@@ -1012,7 +1010,10 @@ cwp_ideo.13 = {
 		name = cwp_ideo.13.a
 		default_option = yes
 		scope:cwp_ideo_ig = {
-			add_ideology = ideology_socialist
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_socialist } }
+				add_ideology = ideology_socialist
+			}
 		}
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 6 }
@@ -1075,6 +1076,7 @@ cwp_ideo.14 = {
 		default_option = yes
 		cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_managerial }
 		cwp_ideo_ba_take_power = yes
+		hidden_effect = { set_variable = { name = cwp_ideo_ba_took_power_var days = 60 } }
 		ai_chance = { base = 10 }
 	}
 
@@ -1087,7 +1089,10 @@ cwp_ideo.14 = {
 			}
 		}
 		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_laissez_faire }
-		hidden_effect = { set_variable = cwp_ideo_monetarist_var }
+		hidden_effect = {
+			set_variable = cwp_ideo_monetarist_var
+			set_variable = { name = cwp_ideo_ba_took_power_var days = 60 }
+		}
 		cwp_ideo_ba_take_power = yes
 		ai_chance = {
 			base = 6
@@ -1110,7 +1115,10 @@ cwp_ideo.14 = {
 		hidden_effect = {
 			remove_variable = cwp_ideo_ba_junta_var
 			if = {
-				limit = { ig:ig_intelligentsia ?= { is_marginal = no } }
+				limit = {
+					has_variable = cwp_ideo_ba_took_power_var
+					ig:ig_intelligentsia ?= { is_marginal = no }
+				}
 				trigger_event = { id = cwp_ideo.15 days = 30 popup = yes }
 			}
 		}
@@ -1133,6 +1141,7 @@ cwp_ideo.15 = {
 	duration = 3
 
 	trigger = {
+		has_variable = cwp_ideo_ba_took_power_var
 		ig:ig_intelligentsia ?= { is_marginal = no }
 		cwp_country_is_established_democracy = no
 	}
@@ -1141,7 +1150,7 @@ cwp_ideo.15 = {
 		ig:ig_intelligentsia = { save_scope_as = cwp_ideo_professions }
 	}
 
-	option = { # Intervene the universities
+	option = { # Take over the universities
 		name = cwp_ideo.15.a
 		scope:cwp_ideo_professions = {
 			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
