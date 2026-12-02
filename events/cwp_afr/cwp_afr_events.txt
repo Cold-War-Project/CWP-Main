@@ -384,17 +384,28 @@ cwp_afr.40 = {
 	flavor = cwp_afr.40.f
 
 	event_image = {
-		video = "africa_soldiers_breaking_protest"
+		video = "unspecific_military_parade"
 	}
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
 
-	# Turn to the camp that already supports us.
+	# Exactly one camp backs our government: bind ourselves to it.
 	option = {
 		name = cwp_afr.40.a
-		default_option = yes
+		trigger = {
+			OR = {
+				AND = {
+					cwp_proxy_east_backs_government = yes
+					NOT = { cwp_proxy_west_backs_government = yes }
+				}
+				AND = {
+					cwp_proxy_west_backs_government = yes
+					NOT = { cwp_proxy_east_backs_government = yes }
+				}
+			}
+		}
 		if = {
-			limit = { has_variable = cwp_cw_fraternal_target }
+			limit = { cwp_proxy_east_backs_government = yes }
 			global_var:cwp_cw_east_leader ?= {
 				change_relations = {
 					country = root
@@ -427,9 +438,42 @@ cwp_afr.40 = {
 		}
 	}
 
+	# No single patron (only our enemies are aided, or both camps court us): rely on our own army.
+	option = {
+		name = cwp_afr.40.c
+		trigger = {
+			NOR = {
+				AND = {
+					cwp_proxy_east_backs_government = yes
+					NOT = { cwp_proxy_west_backs_government = yes }
+				}
+				AND = {
+					cwp_proxy_west_backs_government = yes
+					NOT = { cwp_proxy_east_backs_government = yes }
+				}
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
 	# Seek a government of national unity.
 	option = {
 		name = cwp_afr.40.b
+		default_option = yes
 		add_modifier = {
 			name = cwp_choice_rally_effect
 			years = 2

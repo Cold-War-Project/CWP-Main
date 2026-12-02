@@ -1,7 +1,8 @@
-﻿# Cold War Project: the shared proxy war (je_cwp_afr_proxy_war), decisions. Country scope. Either camp can support a
-# government in a civil war that is not in the other camp, or arm the insurgents against a government in the other
-# camp. Targets are any government fighting a civil war (cwp_proxy_is_target), whether or not it has the JE yet: the
-# support itself counts as a camp's intervention and can open the JE. One target is picked at random.
+﻿# Cold War Project: the shared proxy war (je_cwp_afr_proxy_war), decisions. Country scope. Either camp can support an
+# independent government fighting a civil war that is not in the other camp, or arm the insurgents against any such
+# government outside its own camp (the AI prefers governments of the opposite camp). Targets need not have the JE yet:
+# the support itself counts as a camp's intervention and can open it. One target is picked at random. A donor-side
+# cooldown as long as the effect keeps one cost from funding several missions.
 
 # The Eastern camp sends an internationalist mission to a government outside the Western camp.
 cwp_proxy_east_support_government_decision = {
@@ -16,6 +17,11 @@ cwp_proxy_east_support_government_decision = {
 
 	possible = {
 		is_at_war = no
+		# One cost funds one mission: the donor waits until the last one has run its course.
+		custom_tooltip = {
+			text = cwp_proxy_mission_cd_tt
+			NOT = { has_variable = cwp_proxy_mission_cd }
+		}
 	}
 
 	when_taken = {
@@ -34,6 +40,12 @@ cwp_proxy_east_support_government_decision = {
 		add_modifier = {
 			name = cwp_afr_mission_prestige
 			months = 48
+		}
+		hidden_effect = {
+			set_variable = {
+				name = cwp_proxy_mission_cd
+				months = 48
+			}
 		}
 		custom_tooltip = {
 			text = cwp_proxy_east_support_government_decision_je_tt
@@ -69,19 +81,24 @@ cwp_proxy_east_support_government_decision = {
 	}
 }
 
-# The Eastern camp arms the insurgents against a Western-camp government.
+# The Eastern camp arms the insurgents against a government outside its own camp.
 cwp_proxy_east_arm_insurgents_decision = {
 	is_shown = {
 		cwp_cw_in_east = yes
 		any_country = {
 			cwp_proxy_is_target = yes
-			cwp_cw_in_west = yes
+			NOT = { cwp_cw_in_east = yes }
 			NOT = { has_variable = cwp_proxy_rebel_aid_east }
 		}
 	}
 
 	possible = {
 		is_at_war = no
+		# One cost funds one mission: the donor waits until the last one has run its course.
+		custom_tooltip = {
+			text = cwp_proxy_arms_cd_tt
+			NOT = { has_variable = cwp_proxy_arms_cd }
+		}
 	}
 
 	when_taken = {
@@ -101,12 +118,18 @@ cwp_proxy_east_arm_insurgents_decision = {
 			name = cwp_afr_covert_benefit
 			months = 24
 		}
+		hidden_effect = {
+			set_variable = {
+				name = cwp_proxy_arms_cd
+				months = 24
+			}
+		}
 		custom_tooltip = {
 			text = cwp_proxy_east_arm_insurgents_decision_je_tt
 			random_country = {
 				limit = {
 					cwp_proxy_is_target = yes
-					cwp_cw_in_west = yes
+					NOT = { cwp_cw_in_east = yes }
 					NOT = { has_variable = cwp_proxy_rebel_aid_east }
 				}
 				set_variable = {
@@ -129,7 +152,18 @@ cwp_proxy_east_arm_insurgents_decision = {
 		value = 0
 		if = {
 			limit = { cwp_cw_is_east_leader = yes }
-			add = 5
+			add = 2
+			# Higher when the government at war belongs to the opposite camp.
+			if = {
+				limit = {
+					any_country = {
+						cwp_proxy_is_target = yes
+						cwp_cw_in_west = yes
+						NOT = { has_variable = cwp_proxy_rebel_aid_east }
+					}
+				}
+				add = 5
+			}
 		}
 		multiply = cwp_ai_money_factor
 	}
@@ -148,6 +182,11 @@ cwp_proxy_west_support_government_decision = {
 
 	possible = {
 		is_at_war = no
+		# One cost funds one mission: the donor waits until the last one has run its course.
+		custom_tooltip = {
+			text = cwp_proxy_mission_cd_tt
+			NOT = { has_variable = cwp_proxy_mission_cd }
+		}
 	}
 
 	when_taken = {
@@ -166,6 +205,12 @@ cwp_proxy_west_support_government_decision = {
 		add_modifier = {
 			name = cwp_afr_mission_prestige
 			months = 48
+		}
+		hidden_effect = {
+			set_variable = {
+				name = cwp_proxy_mission_cd
+				months = 48
+			}
 		}
 		custom_tooltip = {
 			text = cwp_proxy_west_support_government_decision_je_tt
@@ -201,19 +246,24 @@ cwp_proxy_west_support_government_decision = {
 	}
 }
 
-# The Western camp arms the insurgents against an Eastern-camp government.
+# The Western camp arms the insurgents against a government outside its own camp.
 cwp_proxy_west_arm_insurgents_decision = {
 	is_shown = {
 		cwp_cw_in_west = yes
 		any_country = {
 			cwp_proxy_is_target = yes
-			cwp_cw_in_east = yes
+			NOT = { cwp_cw_in_west = yes }
 			NOT = { has_variable = cwp_proxy_rebel_aid_west }
 		}
 	}
 
 	possible = {
 		is_at_war = no
+		# One cost funds one mission: the donor waits until the last one has run its course.
+		custom_tooltip = {
+			text = cwp_proxy_arms_cd_tt
+			NOT = { has_variable = cwp_proxy_arms_cd }
+		}
 	}
 
 	when_taken = {
@@ -233,12 +283,18 @@ cwp_proxy_west_arm_insurgents_decision = {
 			name = cwp_afr_covert_benefit
 			months = 24
 		}
+		hidden_effect = {
+			set_variable = {
+				name = cwp_proxy_arms_cd
+				months = 24
+			}
+		}
 		custom_tooltip = {
 			text = cwp_proxy_west_arm_insurgents_decision_je_tt
 			random_country = {
 				limit = {
 					cwp_proxy_is_target = yes
-					cwp_cw_in_east = yes
+					NOT = { cwp_cw_in_west = yes }
 					NOT = { has_variable = cwp_proxy_rebel_aid_west }
 				}
 				set_variable = {
@@ -261,7 +317,18 @@ cwp_proxy_west_arm_insurgents_decision = {
 		value = 0
 		if = {
 			limit = { cwp_cw_is_west_leader = yes }
-			add = 5
+			add = 2
+			# Higher when the government at war belongs to the opposite camp.
+			if = {
+				limit = {
+					any_country = {
+						cwp_proxy_is_target = yes
+						cwp_cw_in_east = yes
+						NOT = { has_variable = cwp_proxy_rebel_aid_west }
+					}
+				}
+				add = 5
+			}
 		}
 		multiply = cwp_ai_money_factor
 	}
