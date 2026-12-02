@@ -20,6 +20,8 @@ No tag, state, culture, character or date opens anything, and no effect declares
 
 Cartel buttons: Convene the Exporters (influence), Agree Production Quotas and Declare an Oil Embargo (an output cut via `building_group_bg_oil_rig_throughput_add`; the price change happens in the market, so the consumer-side `je_cwp_energy_crisis` can open by itself). Events: `cwp_mena_cartel.1` invitation, `.2` quota quarrel. Reform events `cwp_mena_reform.1` (landowners resist), `.2` (clergy oppose). Confessional events `cwp_mena_confessional.1` census dispute, `.2` militias, `.3` communal violence.
 
+Breakdown and the shared emergency-rule template are mutually exclusive by variables (agreed with the Asia thread, 2 Dec 2026): the breakdown phase sets `cwp_mena_confessional_breakdown` (cleared on every exit; Asia's emergency rule will not open while it is set), and breakdown cannot start, nor its modifier apply, while `cwp_tmpl_er_active` is set. Neither side names the other's JE. `cwp_tmpl_er_active` is only ever set by `feat/asia-generalize`; without that branch the guard is always false (the game may log it as read but never set).
+
 Ownership boundaries: the confessional JE tracks national power-sharing and reads no state or separatist movement, so it does not overlap the Asia thread's secessionist-region template. Nationalization of foreign holdings and coups belong to the Latin America thread; nothing here nationalizes or dismisses a government.
 
 ## Flavor hooks for the shared templates (`cwp_tmpl_`, Asia thread)
