@@ -1,0 +1,196 @@
+﻿# Cold War Project: buttons for the ds, na and cs templates. Root = the country pressing.
+# Each button: a price, a benefit felt outside the journal entry, a game-state condition and one JE line.
+
+# ---- ds ----
+cwp_tmpl_ds_guidance_button = {
+	name = "cwp_tmpl_ds_guidance_button"
+	desc = "cwp_tmpl_ds_guidance_button_desc"
+
+	possible = {
+		OR = {
+			ig:ig_bureaucrats ?= { is_in_government = yes }
+			has_law = law_type:law_national_champions
+		}
+		NOT = { has_modifier = cwp_tmpl_ds_guidance }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_ds_guidance_price months = 24 }
+		add_modifier = { name = cwp_tmpl_ds_guidance months = 24 }
+		custom_tooltip = cwp_tmpl_ds_guidance_button_je_tt
+	}
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+cwp_tmpl_ds_infrastructure_button = {
+	name = "cwp_tmpl_ds_infrastructure_button"
+	desc = "cwp_tmpl_ds_infrastructure_button_desc"
+
+	possible = {
+		NOT = { has_law = law_type:law_isolationism }
+		is_at_war = no
+		NOT = { has_modifier = cwp_tmpl_ds_infrastructure }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_ds_infrastructure_cost months = 24 multiplier = cwp_cost_l }
+		}
+		custom_tooltip = cwp_cost_l_24m_tt
+		add_modifier = { name = cwp_tmpl_ds_infrastructure months = 24 }
+		custom_tooltip = cwp_tmpl_ds_infrastructure_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# ---- na ----
+cwp_tmpl_na_conference_button = {
+	name = "cwp_tmpl_na_conference_button"
+	desc = "cwp_tmpl_na_conference_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_na_conference_partners_tt
+			any_country = {
+				count >= 2
+				NOT = { this = root }
+				is_subject = no
+				is_in_power_bloc = no
+				cwp_cw_in_east = no
+				cwp_cw_in_west = no
+				relations:root >= relations_threshold:cordial
+			}
+		}
+		NOT = { has_modifier = cwp_tmpl_na_conference }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_na_conference_price months = 12 }
+		add_modifier = { name = cwp_tmpl_na_conference months = 24 }
+		custom_tooltip = cwp_tmpl_na_conference_button_je_tt
+	}
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+cwp_tmpl_na_mediation_button = {
+	name = "cwp_tmpl_na_mediation_button"
+	desc = "cwp_tmpl_na_mediation_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_na_both_leaders_neutral_tt
+			global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:neutral }
+			global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:neutral }
+		}
+		NOT = { has_modifier = cwp_tmpl_na_mediation_price }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_na_mediation_price months = 12 }
+		global_var:cwp_cw_west_leader ?= { change_relations = { country = root value = 10 } }
+		global_var:cwp_cw_east_leader ?= { change_relations = { country = root value = 10 } }
+		custom_tooltip = cwp_tmpl_na_mediation_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# ---- cs ----
+# Stage checkbox: the split is in the open.
+cwp_tmpl_cs_split_open_button = {
+	name = "cwp_tmpl_cs_split_open_button"
+	desc = "cwp_tmpl_cs_split_open_button_desc"
+	autocomplete = yes
+
+	selected = {
+		has_variable = cwp_tmpl_cs_split_open
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_tmpl_cs_split_open }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_cs_relations_hostile_tt
+			var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:hostile }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_tmpl_cs_split_open }
+		add_modifier = { name = cwp_tmpl_cs_split_open months = 60 }
+	}
+}
+
+cwp_tmpl_cs_polemic_button = {
+	name = "cwp_tmpl_cs_polemic_button"
+	desc = "cwp_tmpl_cs_polemic_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_cs_relations_not_above_cordial_tt
+			var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:cordial }
+		}
+		NOT = { has_modifier = cwp_tmpl_cs_polemic }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_cs_polemic_price months = 12 }
+		add_modifier = { name = cwp_tmpl_cs_polemic months = 24 }
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
+		custom_tooltip = cwp_tmpl_cs_polemic_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_tmpl_cs_rift = yes }
+			multiply = 3
+		}
+	}
+}
+
+cwp_tmpl_cs_delegation_button = {
+	name = "cwp_tmpl_cs_delegation_button"
+	desc = "cwp_tmpl_cs_delegation_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_cs_relations_at_least_poor_tt
+			var:cwp_tmpl_cs_partner ?= { relations:root >= relations_threshold:poor }
+		}
+		NOT = { has_modifier = cwp_tmpl_cs_delegation_price }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_cs_delegation_price months = 12 }
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 15 } }
+		custom_tooltip = cwp_tmpl_cs_delegation_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = {
+				var:cwp_tmpl_cs_partner ?= { is_in_same_power_bloc = root }
+			}
+			multiply = 3
+		}
+	}
+}

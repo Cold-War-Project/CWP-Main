@@ -1,0 +1,472 @@
+﻿# Cold War Project: domestic-politics templates (docs/agents/areas/cold-war-templates.md).
+# Opened by rules any fitting country can meet (cwp_tmpl_politics_triggers.txt), never by tag. Every ending is
+# read from game systems: laws, elections, interest-group power, movements, civil wars. Buttons only pay for
+# modifiers that push those systems. Flavor text for the historical cases comes from regional loc.
+
+# ---- Emergency rule (er): pressure with a cost, closed by a mission (lift it) or by entrenchment ----
+je_cwp_tmpl_emergency_rule = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	# Hand-off marker read by the USA/Africa thread's demagogue and scandal JEs; removed in cwp_tmpl_er_cleanup.
+	immediate = {
+		set_variable = cwp_tmpl_er_active
+	}
+
+	scripted_button = cwp_tmpl_er_lift_button
+	scripted_button = cwp_tmpl_er_censor_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_emergency_rule_status_lifted
+				trigger = { has_variable = cwp_tmpl_er_lifted }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_emergency_rule_status_in_force
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_yearly_pulse = {
+		random_events = {
+			75 = 0
+			25 = cwp_tmpl_er.2
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_tmpl_er_e3_seen }
+					NOT = { has_variable = cwp_tmpl_er_lifted }
+					any_interest_group = {
+						count >= 2
+						is_in_government = no
+						ig_approval <= -5
+					}
+				}
+				set_variable = cwp_tmpl_er_e3_seen
+				trigger_event = { id = cwp_tmpl_er.3 popup = yes }
+			}
+		}
+	}
+
+	# Normal politics restored with the same government in office
+	outcome = {
+		header = je_cwp_tmpl_emergency_rule_restored_header
+		effect_header = je_cwp_tmpl_emergency_rule_restored_effect_header
+		conclusion_desc = je_cwp_tmpl_emergency_rule_restored_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_er_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_er_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_lifted_tt
+				has_variable = cwp_tmpl_er_lifted
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_govt_in_tt
+				cwp_tmpl_er_govt_in_government = yes
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_return_tt
+				OR = {
+					has_variable = cwp_tmpl_er_voted
+					AND = {
+						country_has_voting_franchise = no
+						NOT = { has_variable = cwp_tmpl_er_lift_wait }
+						country_turmoil < 0.15
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_er_restored months = 60 }
+			hidden_effect = { cwp_tmpl_er_cleanup = yes }
+		}
+	}
+
+	# Normal politics restored and the voters turn the government out
+	outcome = {
+		header = je_cwp_tmpl_emergency_rule_transfer_header
+		effect_header = je_cwp_tmpl_emergency_rule_transfer_effect_header
+		conclusion_desc = je_cwp_tmpl_emergency_rule_transfer_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_er_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_er_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_lifted_tt
+				has_variable = cwp_tmpl_er_lifted
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_voted_tt
+				has_variable = cwp_tmpl_er_voted
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_govt_out_tt
+				cwp_tmpl_er_govt_in_government = no
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_er_transfer months = 60 }
+			hidden_effect = { cwp_tmpl_er_cleanup = yes }
+		}
+	}
+
+	# The emergency outlasts its purpose and becomes the way the country is governed
+	outcome = {
+		header = je_cwp_tmpl_emergency_rule_entrenched_header
+		effect_header = je_cwp_tmpl_emergency_rule_entrenched_effect_header
+		conclusion_desc = je_cwp_tmpl_emergency_rule_entrenched_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_er_not_lifted_tt
+				NOT = { has_variable = cwp_tmpl_er_lifted }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_three_years_tt
+				NOT = { has_variable = cwp_tmpl_er_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_govt_in_tt
+				cwp_tmpl_er_govt_in_government = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_er_entrenched months = 60 }
+			hidden_effect = { cwp_tmpl_er_cleanup = yes }
+		}
+	}
+
+	# The emergency government falls (a coup, a revolution, a change of coalition)
+	outcome = {
+		header = je_cwp_tmpl_emergency_rule_fallen_header
+		effect_header = je_cwp_tmpl_emergency_rule_fallen_effect_header
+		conclusion_desc = je_cwp_tmpl_emergency_rule_fallen_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_er_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_er_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_govt_out_tt
+				cwp_tmpl_er_govt_in_government = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_er_no_vote_tt
+				NOT = { has_variable = cwp_tmpl_er_voted }
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_tmpl_er_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_tmpl_er_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}
+
+# ---- Dominant-party system (dp): competing checklists (entrenchment, alternation, competition abolished) ----
+je_cwp_tmpl_dominant_party = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_tmpl_dp_pork_button
+	scripted_button = cwp_tmpl_dp_rotation_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_dominant_party_status_terms
+				trigger = { has_variable = cwp_tmpl_dp_terms }
+			}
+		}
+	}
+
+	on_yearly_pulse = {
+		random_events = {
+			90 = 0
+			10 = cwp_tmpl_dp.2
+		}
+	}
+
+	# One party dominates through repeated elections
+	outcome = {
+		header = je_cwp_tmpl_dominant_party_entrenched_header
+		effect_header = je_cwp_tmpl_dominant_party_entrenched_effect_header
+		conclusion_desc = je_cwp_tmpl_dominant_party_entrenched_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dp_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_dp_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dp_six_terms_tt
+				has_variable = cwp_tmpl_dp_terms
+				var:cwp_tmpl_dp_terms >= 6
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dp_still_leads_tt
+				cwp_tmpl_dp_lead_leads = yes
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_pol_franchise_tt
+				country_has_voting_franchise = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dp_entrenched months = 120 }
+			hidden_effect = { cwp_tmpl_dp_cleanup = yes }
+		}
+	}
+
+	# Another group wins an election and leads the government
+	outcome = {
+		header = je_cwp_tmpl_dominant_party_alternation_header
+		effect_header = je_cwp_tmpl_dominant_party_alternation_effect_header
+		conclusion_desc = je_cwp_tmpl_dominant_party_alternation_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dp_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_dp_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dp_voted_tt
+				has_variable = cwp_tmpl_dp_voted
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dp_lost_lead_tt
+				cwp_tmpl_dp_lead_leads = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_pol_franchise_tt
+				country_has_voting_franchise = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dp_alternation months = 60 }
+			hidden_effect = { cwp_tmpl_dp_cleanup = yes }
+		}
+	}
+
+	# Competitive elections end
+	outcome = {
+		header = je_cwp_tmpl_dominant_party_abolished_header
+		effect_header = je_cwp_tmpl_dominant_party_abolished_effect_header
+		conclusion_desc = je_cwp_tmpl_dominant_party_abolished_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dp_no_competition_tt
+				OR = {
+					country_has_voting_franchise = no
+					has_law = law_type:law_single_party_state
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dp_abolished months = 60 }
+			hidden_effect = { cwp_tmpl_dp_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_tmpl_dp_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}
+
+# ---- Army versus the communists (ac): three competing checklists, before any civil war ----
+je_cwp_tmpl_army_vs_communists = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	group = je_group_internal_affairs
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_tmpl_ac_legalize_button
+	scripted_button = cwp_tmpl_ac_militia_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_army_vs_communists_status_army
+				trigger = { ig:ig_armed_forces ?= { is_strongest_ig_in_government = yes } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_army_vs_communists_status_standoff
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	on_yearly_pulse = {
+		random_events = {
+			90 = 0
+			10 = cwp_tmpl_ac.2
+		}
+	}
+
+	# A revolution or secession war breaks out: the standoff has become a war (another JE follows it)
+	outcome = {
+		header = je_cwp_tmpl_army_vs_communists_civil_war_header
+		effect_header = je_cwp_tmpl_army_vs_communists_civil_war_effect_header
+		conclusion_desc = je_cwp_tmpl_army_vs_communists_civil_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_pol_in_civil_war_tt
+				cwp_tmpl_in_civil_war = yes
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_tmpl_ac_cleanup = yes }
+		}
+	}
+
+	# The army leads the government and the communist movement has been broken
+	outcome = {
+		header = je_cwp_tmpl_army_vs_communists_military_header
+		effect_header = je_cwp_tmpl_army_vs_communists_military_effect_header
+		conclusion_desc = je_cwp_tmpl_army_vs_communists_military_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ac_min_passed_tt
+				NOT = { has_variable = cwp_tmpl_ac_min }
+			}
+			ig:ig_armed_forces ?= { is_strongest_ig_in_government = yes }
+			custom_tooltip = {
+				text = cwp_tmpl_ac_communists_broken_tt
+				NOT = { cwp_cw_communist_movement_support = { VALUE = 0.05 } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_ac_military months = 60 }
+			hidden_effect = { cwp_tmpl_ac_cleanup = yes }
+		}
+	}
+
+	# The communists take power
+	outcome = {
+		header = je_cwp_tmpl_army_vs_communists_communist_header
+		effect_header = je_cwp_tmpl_army_vs_communists_communist_effect_header
+		conclusion_desc = je_cwp_tmpl_army_vs_communists_communist_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ac_communist_state_tt
+				cwp_cw_is_communist_state = yes
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_tmpl_ac_cleanup = yes }
+		}
+	}
+
+	# Civilians govern, the army stays in the barracks and the communists lose their following
+	outcome = {
+		header = je_cwp_tmpl_army_vs_communists_civilian_header
+		effect_header = je_cwp_tmpl_army_vs_communists_civilian_effect_header
+		conclusion_desc = je_cwp_tmpl_army_vs_communists_civilian_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ac_two_years_tt
+				NOT = { has_variable = cwp_tmpl_ac_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_pol_franchise_tt
+				country_has_voting_franchise = yes
+			}
+			ig:ig_armed_forces ?= { is_in_government = no }
+			custom_tooltip = {
+				text = cwp_tmpl_ac_communists_weak_tt
+				NOT = { cwp_cw_communist_movement_support = { VALUE = 0.10 } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_ac_civilian months = 60 }
+			hidden_effect = { cwp_tmpl_ac_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_tmpl_ac_cleanup = yes
+		}
+	}
+
+	progressbar = no
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+}

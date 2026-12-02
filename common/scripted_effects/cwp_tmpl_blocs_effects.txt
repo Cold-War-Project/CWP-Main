@@ -1,0 +1,86 @@
+﻿# Cold War Project: openers and cleanups for the developmental state (ds), non-aligned leader (na) and
+# communist schism (cs) templates. Root = the country. docs/agents/areas/cold-war-templates.md
+
+# ---- ds: opened only by cwp_tmpl_ds_adopt_decision ----
+cwp_tmpl_open_ds = {
+	set_variable = { name = cwp_tmpl_ds_base value = gdp }
+	set_variable = { name = cwp_tmpl_ds_min months = 12 }
+	set_variable = { name = cwp_tmpl_ds_stall months = 60 }
+	debug_log = "cwp_tmpl ds opened [ROOT.GetCountry.GetNameNoFormatting]"
+	add_journal_entry = { type = je_cwp_tmpl_developmental_state }
+	trigger_event = { id = cwp_tmpl_ds.1 popup = yes }
+}
+
+cwp_tmpl_ds_cleanup = {
+	remove_variable = cwp_tmpl_ds_base
+	remove_variable = cwp_tmpl_ds_min
+	remove_variable = cwp_tmpl_ds_stall
+	remove_variable = cwp_tmpl_ds_pollution_seen
+	set_variable = { name = cwp_tmpl_ds_done years = 15 }
+}
+
+# ---- na: the yearly pulse offers the choice; option a of cwp_tmpl_na.1 opens the JE ----
+cwp_tmpl_try_open_na = {
+	if = {
+		limit = {
+			cwp_tmpl_na_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_nonaligned_leader N = 6 }
+		}
+		random = {
+			chance = 30
+			trigger_event = { id = cwp_tmpl_na.1 popup = yes }
+		}
+	}
+}
+
+# Called from cwp_tmpl_na.1 option a. The current ruler becomes the JE's target.
+cwp_tmpl_open_na = {
+	ruler = {
+		save_scope_as = cwp_tmpl_target
+		set_variable = cwp_tmpl_na_had
+	}
+	set_variable = { name = cwp_tmpl_na_min months = 12 }
+	debug_log = "cwp_tmpl na opened [ROOT.GetCountry.GetNameNoFormatting]"
+	add_journal_entry = { type = je_cwp_tmpl_nonaligned_leader target = scope:cwp_tmpl_target }
+}
+
+cwp_tmpl_na_cleanup = {
+	remove_variable = cwp_tmpl_na_min
+}
+
+# ---- cs: the yearly pulse looks for a communist great power the country is at odds with ----
+cwp_tmpl_try_open_cs = {
+	if = {
+		limit = {
+			cwp_tmpl_cs_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_communist_schism N = 3 }
+			any_country = { cwp_tmpl_cs_partner = yes }
+		}
+		random = {
+			chance = 10
+			random_country = {
+				limit = { cwp_tmpl_cs_partner = yes }
+				save_scope_as = cwp_tmpl_target
+			}
+			cwp_tmpl_open_cs = yes
+		}
+	}
+}
+
+cwp_tmpl_open_cs = {
+	set_variable = { name = cwp_tmpl_cs_partner value = scope:cwp_tmpl_target }
+	set_variable = { name = cwp_tmpl_cs_min months = 12 }
+	set_variable = { name = cwp_tmpl_cs_long months = 36 }
+	debug_log = "cwp_tmpl cs opened [ROOT.GetCountry.GetNameNoFormatting]"
+	add_journal_entry = { type = je_cwp_tmpl_communist_schism target = scope:cwp_tmpl_target }
+	trigger_event = { id = cwp_tmpl_cs.1 popup = yes }
+}
+
+cwp_tmpl_cs_cleanup = {
+	remove_variable = cwp_tmpl_cs_partner
+	remove_variable = cwp_tmpl_cs_min
+	remove_variable = cwp_tmpl_cs_long
+	remove_variable = cwp_tmpl_cs_split_open
+	remove_variable = cwp_tmpl_cs_overture_seen
+	set_variable = { name = cwp_tmpl_cs_done years = 15 }
+}

@@ -1,0 +1,192 @@
+﻿# Cold War Project: buttons for the territorial Cold War templates (dt, sr, dn). Root = the owner.
+# Each button pays a real price, buys a modifier felt outside the journal entry and changes no result.
+
+# ---- dt: disputed territory ----
+cwp_tmpl_dt_garrison_button = {
+	name = "cwp_tmpl_dt_garrison_button"
+	desc = "cwp_tmpl_dt_garrison_button_desc"
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dt_garrison }
+		custom_tooltip = {
+			text = cwp_tmpl_dt_claimant_hostile_tt
+			var:cwp_tmpl_dt_claimant ?= { relations:root <= relations_threshold:poor }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dt_garrison_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = { name = cwp_tmpl_dt_garrison months = 24 }
+		custom_tooltip = cwp_tmpl_dt_garrison_button_je_tt
+	}
+
+	ai_chance = {
+		value = 25
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_tmpl_dt_talks_button = {
+	name = "cwp_tmpl_dt_talks_button"
+	desc = "cwp_tmpl_dt_talks_button_desc"
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dt_talks_price }
+		custom_tooltip = {
+			text = cwp_tmpl_dt_not_at_war_tt
+			var:cwp_tmpl_dt_claimant ?= { NOT = { has_war_with = root } }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dt_talks_price months = 12 }
+		var:cwp_tmpl_dt_claimant ?= { change_relations = { country = root value = 20 } }
+		custom_tooltip = cwp_tmpl_dt_talks_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dt_holder
+			var:cwp_tmpl_dt_state ?= { save_scope_as = cwp_tmpl_target }
+			var:cwp_tmpl_dt_claimant ?= { trigger_event = { id = cwp_tmpl_dt.2 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { var:cwp_tmpl_dt_claimant ?= { relations:root >= relations_threshold:neutral } }
+			multiply = 2
+		}
+	}
+}
+
+# ---- sr: secessionist region ----
+cwp_tmpl_sr_autonomy_button = {
+	name = "cwp_tmpl_sr_autonomy_button"
+	desc = "cwp_tmpl_sr_autonomy_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_sr_not_granted_tt
+			NOT = { has_variable = cwp_tmpl_sr_autonomy }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_sr_no_war_now_tt
+			has_any_secessionists_broken_out = no
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_sr_some_unrest_tt
+			var:cwp_tmpl_sr_state ?= { turmoil >= 0.05 }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_sr_autonomy_price months = 24 }
+		var:cwp_tmpl_sr_state ?= { add_modifier = { name = cwp_tmpl_sr_home_rule months = 60 } }
+		custom_tooltip = cwp_tmpl_sr_autonomy_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_tmpl_sr_autonomy
+			set_variable = { name = cwp_tmpl_sr_settle months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		if = {
+			limit = { has_law = law_type:law_multicultural }
+			multiply = 2
+		}
+	}
+}
+
+cwp_tmpl_sr_army_button = {
+	name = "cwp_tmpl_sr_army_button"
+	desc = "cwp_tmpl_sr_army_button_desc"
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_sr_army }
+		custom_tooltip = {
+			text = cwp_tmpl_sr_serious_unrest_tt
+			OR = {
+				has_any_secessionists_broken_out = yes
+				var:cwp_tmpl_sr_state ?= { turmoil >= 0.20 }
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_sr_army_price months = 12 }
+		add_modifier = { name = cwp_tmpl_sr_army months = 12 }
+		custom_tooltip = cwp_tmpl_sr_army_button_je_tt
+		hidden_effect = {
+			var:cwp_tmpl_sr_state ?= { add_radicals_in_state = { value = 0.10 } }
+		}
+	}
+
+	ai_chance = {
+		value = 20
+		if = {
+			limit = { ig:ig_armed_forces ?= { is_strongest_ig_in_government = yes } }
+			multiply = 2
+		}
+	}
+}
+
+# ---- dn: divided nation ----
+cwp_tmpl_dn_fortify_button = {
+	name = "cwp_tmpl_dn_fortify_button"
+	desc = "cwp_tmpl_dn_fortify_button_desc"
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dn_fortify }
+		custom_tooltip = {
+			text = cwp_tmpl_dn_hostile_tt
+			var:cwp_tmpl_dn_other ?= { relations:root <= relations_threshold:poor }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dn_fortify_cost months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		add_modifier = { name = cwp_tmpl_dn_fortify months = 36 }
+		custom_tooltip = cwp_tmpl_dn_fortify_button_je_tt
+	}
+
+	ai_chance = {
+		value = 25
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_tmpl_dn_talks_button = {
+	name = "cwp_tmpl_dn_talks_button"
+	desc = "cwp_tmpl_dn_talks_button_desc"
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dn_talks_price }
+		custom_tooltip = {
+			text = cwp_tmpl_dn_neutral_tt
+			var:cwp_tmpl_dn_other ?= {
+				relations:root >= relations_threshold:neutral
+				NOT = { has_war_with = root }
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dn_talks_price months = 12 }
+		add_modifier = { name = cwp_tmpl_dn_talks months = 12 }
+		custom_tooltip = cwp_tmpl_dn_talks_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dn_proposer
+			var:cwp_tmpl_dn_other ?= { trigger_event = { id = cwp_tmpl_dn.2 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}

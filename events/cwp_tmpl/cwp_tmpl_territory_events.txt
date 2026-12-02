@@ -1,0 +1,223 @@
+﻿# Cold War Project: events for the territorial Cold War templates (dt, sr, dn; docs/agents/areas/cold-war-templates.md).
+# The opening events (.1) take their title and description from the flavor selectors, so a region can name its case.
+
+namespace = cwp_tmpl_dt
+namespace = cwp_tmpl_sr
+namespace = cwp_tmpl_dn
+
+# A claim on one of our states becomes a live dispute (opening event; flavored title and description).
+cwp_tmpl_dt.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dt.1.t
+	desc = cwp_tmpl_dt.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_tmpl_dt_claimant
+	}
+
+	immediate = {
+		var:cwp_tmpl_dt_claimant ?= { save_scope_as = cwp_tmpl_claimant }
+		var:cwp_tmpl_dt_state ?= { save_scope_as = cwp_tmpl_target }
+	}
+
+	option = {
+		name = cwp_tmpl_dt.1.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_tmpl_claimant ?= { change_relations = { country = root value = -10 } }
+		ai_chance = { base = 60 }
+	}
+	option = {
+		name = cwp_tmpl_dt.1.b
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_tmpl_claimant ?= { change_relations = { country = root value = 10 } }
+		ai_chance = { base = 40 }
+	}
+}
+
+# The holder of a state we claim offers talks (sent to the claimant).
+cwp_tmpl_dt.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dt.2.t
+	desc = cwp_tmpl_dt.2.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_tmpl_dt_holder
+	}
+
+	option = {
+		name = cwp_tmpl_dt.2.a
+		default_option = yes
+		scope:cwp_tmpl_dt_holder = { change_relations = { country = root value = 20 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = cwp_tmpl_dt.2.b
+		scope:cwp_tmpl_dt_holder = { change_relations = { country = root value = -10 } }
+		ai_chance = { base = 60 }
+	}
+}
+
+# A regional movement organizes for self-rule (opening event; flavored title and description).
+cwp_tmpl_sr.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_sr.1.t
+	desc = cwp_tmpl_sr.1.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_tmpl_sr_state
+	}
+
+	immediate = {
+		var:cwp_tmpl_sr_state ?= { save_scope_as = cwp_tmpl_target }
+	}
+
+	option = {
+		name = cwp_tmpl_sr.1.a
+		default_option = yes
+		every_political_movement = {
+			limit = { is_political_movement_type = movement_cultural_minority }
+			add_modifier = { name = cwp_tmpl_sr_talks months = 24 }
+		}
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_tmpl_sr.1.b
+		every_political_movement = {
+			limit = { is_political_movement_type = movement_cultural_minority }
+			add_modifier = { name = cwp_tmpl_sr_ban months = 24 }
+		}
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = { base = 50 }
+	}
+}
+
+# Refugees cross from a neighbor fighting a secession war (sent to hostile neighbors).
+cwp_tmpl_sr.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_sr.2.t
+	desc = cwp_tmpl_sr.2.d
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_tmpl_sr_owner
+	}
+
+	option = {
+		name = cwp_tmpl_sr.2.a
+		scope:cwp_tmpl_sr_owner = { change_relations = { country = root value = -30 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_sr_shelter_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_tmpl_sr_arms_donor months = 12 }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_tmpl_sr.2.b
+		default_option = yes
+		scope:cwp_tmpl_sr_owner = { change_relations = { country = root value = 10 } }
+		ai_chance = { base = 50 }
+	}
+}
+
+# Two states claim one nation (opening event, sent to each side; flavored title and description).
+cwp_tmpl_dn.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dn.1.t
+	desc = cwp_tmpl_dn.1.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_tmpl_dn_other
+	}
+
+	immediate = {
+		var:cwp_tmpl_dn_other ?= { save_scope_as = cwp_tmpl_dn_other }
+	}
+
+	option = {
+		name = cwp_tmpl_dn.1.a
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_tmpl_dn_other ?= { change_relations = { country = root value = -20 } }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_tmpl_dn.1.b
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		scope:cwp_tmpl_dn_other ?= { change_relations = { country = root value = 10 } }
+		ai_chance = { base = 50 }
+	}
+}
+
+# The other half proposes talks on reunification.
+cwp_tmpl_dn.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dn.2.t
+	desc = cwp_tmpl_dn.2.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_tmpl_dn_proposer
+	}
+
+	option = {
+		name = cwp_tmpl_dn.2.a
+		default_option = yes
+		scope:cwp_tmpl_dn_proposer = { change_relations = { country = root value = 20 } }
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = cwp_tmpl_dn.2.b
+		scope:cwp_tmpl_dn_proposer = { change_relations = { country = root value = -10 } }
+		ai_chance = { base = 60 }
+	}
+}

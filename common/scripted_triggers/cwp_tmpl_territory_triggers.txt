@@ -1,0 +1,120 @@
+﻿# Cold War Project: candidate triggers for the territorial Cold War templates
+# (disputed territory dt, secessionist region sr, divided nation dn; docs/agents/areas/cold-war-templates.md).
+# Opening rules any fitting country or state can meet; no tag checks.
+
+# Not while a bespoke journal entry owns the same ground: the partition of India, the Indonesian and
+# Indochina wars, the Chinese civil war and the Korean question.
+cwp_tmpl_territory_quiet = {
+	NOT = { has_global_variable = cwp_india_active }
+	NOT = { has_global_variable = cwp_indonesia_active }
+	NOT = { has_global_variable = cwp_indochina_active }
+	NOT = { has_global_variable = cwp_ccw_active }
+	NOT = { has_global_variable = cwp_korea_active }
+}
+
+# ---- dt: disputed territory ----
+# State scope; scope:cwp_tmpl_claimant = the country holding the claim.
+cwp_tmpl_dt_candidate = {
+	has_claim_by = scope:cwp_tmpl_claimant
+	NOT = { owner = scope:cwp_tmpl_claimant }
+	NOT = { has_variable = cwp_tmpl_dt_done }
+	owner = {
+		is_subject = no
+		NOT = { has_journal_entry = je_cwp_tmpl_disputed_territory }
+		NOT = { has_variable = cwp_tmpl_dt_owner_done }
+		cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_disputed_territory N = 8 }
+		OR = {
+			is_adjacent_to_country = scope:cwp_tmpl_claimant
+			"relations(scope:cwp_tmpl_claimant)" <= relations_threshold:poor
+		}
+		# A claim between two halves of one nation belongs to the divided-nation template.
+		NOT = {
+			any_primary_culture = { is_primary_culture_of = scope:cwp_tmpl_claimant }
+		}
+	}
+}
+
+# ---- sr: secessionist region ----
+# Country scope (the owner). The union crisis of a federal communist state is the Soviet bloc
+# thread's journal entry (cross-thread boundary).
+cwp_tmpl_sr_candidate = {
+	cwp_tmpl_free = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+	NOT = { has_journal_entry = je_cwp_ebloc_union_crisis }
+	NOT = { has_variable = cwp_tmpl_sr_owner_done }
+	cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_secessionist_region N = 6 }
+	OR = {
+		has_any_secessionists_growing = yes
+		has_any_secessionists_broken_out = yes
+	}
+	any_political_movement = {
+		is_political_movement_type = movement_cultural_minority
+		political_movement_support >= 0.10
+	}
+}
+
+# State scope (a state of the owner); scope:cwp_tmpl_sr_movement = the cultural minority movement.
+# Reads the same homeland and culture-share tests the engine's own secession uses
+# (common/political_movements/02_cultural_movement.txt, movement_cultural_minority).
+cwp_tmpl_sr_state_candidate = {
+	is_capital = no
+	is_incorporated = yes
+	NOT = { has_variable = cwp_tmpl_sr_done }
+	state_region = { is_homeland = scope:cwp_tmpl_sr_movement.culture }
+	culture_percent_state = {
+		target = scope:cwp_tmpl_sr_movement.culture
+		value >= 0.5
+	}
+}
+
+# Journal entry scope: the target state is gone or no longer ours.
+cwp_tmpl_target_state_lost = {
+	OR = {
+		NOT = { exists = scope:target }
+		scope:target = { NOT = { owner = root } }
+	}
+}
+
+# ---- dn: divided nation ----
+# Country scope; scope:cwp_tmpl_target = the other half.
+cwp_tmpl_dn_candidate = {
+	cwp_tmpl_free = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+	NOT = { has_variable = cwp_tmpl_dn_done }
+	scope:cwp_tmpl_target = {
+		NOT = { this = root }
+		is_subject = no
+		NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+		NOT = { has_variable = cwp_tmpl_dn_done }
+	}
+	# scope:cwp_tmpl_dn_culture = a primary culture the two share (saved by the opener). The claim must be
+	# on that culture's homeland, so a claim between neighbors with a shared minority culture does not count.
+	exists = scope:cwp_tmpl_dn_culture
+	scope:cwp_tmpl_dn_culture = { is_primary_culture_of = scope:cwp_tmpl_target }
+	OR = {
+		any_scope_state = {
+			has_claim_by = scope:cwp_tmpl_target
+			state_region = { is_homeland = scope:cwp_tmpl_dn_culture }
+		}
+		scope:cwp_tmpl_target = {
+			any_scope_state = {
+				has_claim_by = root
+				state_region = { is_homeland = scope:cwp_tmpl_dn_culture }
+			}
+		}
+	}
+	# Korea and Germany have their own journal entries (Korea and Germany areas): exclude the Korean and
+	# German halves by their shared primary culture and by the Korea participants' marker.
+	NOT = { has_variable = cwp_korea_participant }
+	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_korea_participant } }
+	NOT = {
+		any_primary_culture = {
+			OR = {
+				this = cu:korean
+				this = cu:north_german
+			}
+		}
+	}
+	NOT = { has_variable = cwp_tmpl_dn_exclude }
+	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_tmpl_dn_exclude } }
+}

@@ -1,0 +1,280 @@
+﻿# Cold War Project: events for the ds, na and cs templates. docs/agents/areas/cold-war-templates.md
+# Opening events (.1) take their title and text from the template's flavor selector.
+namespace = cwp_tmpl_ds
+namespace = cwp_tmpl_na
+namespace = cwp_tmpl_cs
+
+# ---- ds ----
+
+# A national development plan: where the investment goes first
+cwp_tmpl_ds.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_ds.1.t
+	desc = cwp_tmpl_ds.1.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_tmpl_ds.1.a
+		default_option = yes
+		add_modifier = { name = cwp_tmpl_ds_heavy_industry months = 60 }
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_ds.1.b
+		add_modifier = { name = cwp_tmpl_ds_light_industry months = 60 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Pollution in the industrial towns
+cwp_tmpl_ds.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_ds.2.t
+	desc = cwp_tmpl_ds.2.d
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_developmental_state
+	}
+
+	option = {
+		name = cwp_tmpl_ds.2.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_ds_regulation_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession months = 24 } }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_ds.2.b
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ig:ig_devout ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# ---- na ----
+
+# A foreign policy of our own: the leader chooses non-alignment or a patron
+cwp_tmpl_na.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_na.1.t
+	desc = cwp_tmpl_na.1.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_tmpl_na_candidate = yes
+	}
+
+	option = {
+		name = cwp_tmpl_na.1.a
+		default_option = yes
+		custom_tooltip = cwp_tmpl_na.1.a_tt
+		cwp_tmpl_open_na = yes
+		ai_chance = {
+			base = 75
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_na.1.b
+		custom_tooltip = cwp_tmpl_na.1.b_tt
+		hidden_effect = {
+			ruler ?= { set_variable = cwp_tmpl_na_had }
+		}
+		if = {
+			limit = {
+				global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial }
+			}
+			global_var:cwp_cw_west_leader ?= { change_relations = { country = root value = 15 } }
+		}
+		else = {
+			global_var:cwp_cw_east_leader ?= { change_relations = { country = root value = 15 } }
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+}
+
+# An offer of alliance from one of the camp leaders
+cwp_tmpl_na.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_na.2.t
+	desc = cwp_tmpl_na.2.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_nonaligned_leader
+		OR = {
+			has_global_variable = cwp_cw_west_leader
+			has_global_variable = cwp_cw_east_leader
+		}
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				global_var:cwp_cw_west_leader ?= {
+					NOT = { this = root }
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_tmpl_suitor }
+			global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_tmpl_other_camp }
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= { NOT = { this = root } }
+			}
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_tmpl_suitor }
+			global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_tmpl_other_camp }
+		}
+		else = {
+			global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_tmpl_suitor }
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_na.2.a
+		default_option = yes
+		scope:cwp_tmpl_suitor ?= { change_relations = { country = root value = 30 } }
+		scope:cwp_tmpl_other_camp ?= { change_relations = { country = root value = -20 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_na.2.b
+		add_modifier = { name = cwp_tmpl_na_declined_alliance months = 24 }
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# ---- cs ----
+
+# The schism opens: polemics or private quarrel
+cwp_tmpl_cs.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_cs.1.t
+	desc = cwp_tmpl_cs.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	immediate = {
+		var:cwp_tmpl_cs_partner ?= { save_scope_as = cwp_tmpl_target }
+	}
+
+	option = {
+		name = cwp_tmpl_cs.1.a
+		default_option = yes
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
+		add_modifier = { name = cwp_tmpl_cs_own_road months = 24 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_cs.1.b
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 10 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# An overture from the leader of the Western camp
+cwp_tmpl_cs.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_cs.2.t
+	desc = cwp_tmpl_cs.2.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_communist_schism
+		has_global_variable = cwp_cw_west_leader
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_tmpl_west }
+		var:cwp_tmpl_cs_partner ?= { save_scope_as = cwp_tmpl_target }
+	}
+
+	option = {
+		name = cwp_tmpl_cs.2.a
+		default_option = yes
+		scope:cwp_tmpl_west = { change_relations = { country = root value = 30 } }
+		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -10 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_cs.2.b
+		scope:cwp_tmpl_west = { change_relations = { country = root value = -10 } }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
