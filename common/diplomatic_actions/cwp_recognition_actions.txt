@@ -1,0 +1,202 @@
+﻿# Cold War Project: recognition of states (common/journal_entries/cwp_recognition.txt,
+# common/scripted_effects/cwp_recognition_effects.txt). Rule set: docs/agents/areas/decolonization.md, "Recognition".
+
+# A recognized state extends diplomatic recognition to an unrecognized one. Unilateral; spends influence. Until the
+# former sovereign itself recognizes, it takes this as an unfriendly act.
+cwp_extend_recognition = {
+	groups = { general }
+	requires_approval = no
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		cwp_recognition_can_recognize = yes
+	}
+
+	potential = {
+		scope:target_country = {
+			has_journal_entry = je_cwp_diplomatic_recognition
+			NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = root } }
+		}
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		scope:target_country = {
+			custom_tooltip = {
+				text = cwp_recognition_criterion_capital_tt
+				cwp_recognition_criterion_capital = yes
+			}
+		}
+	}
+
+	accept_effect = {
+		add_modifier = { name = cwp_recognition_diplomacy_cost months = 12 }
+		scope:target_country = {
+			cwp_recognition_extend = { RECOGNIZER = root }
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+		propose_score = {
+			value = 0
+			# Patrons recognize clients: the Soviet bloc and the DRV in 1950, the West and its friends.
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_east = yes scope:target_country = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_west = yes scope:target_country = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = 50
+			}
+			# The new states of Asia and Africa and anti-colonial governments back states born of anti-colonial wars.
+			if = {
+				limit = {
+					scope:target_country.var:cwp_former_sovereign ?= { cwp_is_colonial_metropole_tag = yes }
+					OR = {
+						has_variable = cwp_former_colony
+						cwp_has_anticolonial_leaning_government = yes
+					}
+					has_global_variable = cwp_tide_tier
+				}
+				add = {
+					value = global_var:cwp_tide_tier
+					multiply = 10
+				}
+			}
+			if = {
+				limit = { scope:target_country = { cwp_recognition_criteria_met = yes } }
+				add = 20
+			}
+			if = {
+				limit = { scope:target_country.relations:root >= relations_threshold:cordial }
+				add = 10
+			}
+		}
+		will_propose = {
+			# The former sovereign recognizes through its own choices (events, the confirming outcome), not this AI.
+			NOT = { scope:target_country.var:cwp_former_sovereign ?= root }
+			scope:target_country = {
+				cwp_recognition_criterion_peace = yes
+			}
+			# Nobody recognizes a breakaway from its ally or bloc partner.
+			NOT = {
+				scope:target_country.var:cwp_former_sovereign ?= {
+					OR = {
+						any_scope_treaty = {   # alliances are treaty articles since 1.15
+							binds = root
+							any_scope_article = { has_type = alliance }
+						}
+						AND = {
+							is_in_power_bloc = yes
+							power_bloc ?= { any_power_bloc_member = { this = root } }
+						}
+					}
+				}
+			}
+			scope:target_country.relations:root >= relations_threshold:neutral
+		}
+	}
+}
+
+# An unrecognized state asks a recognized one for recognition. The target decides.
+cwp_request_recognition = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		has_journal_entry = je_cwp_diplomatic_recognition
+	}
+
+	potential = {
+		scope:target_country = {
+			cwp_recognition_can_recognize = yes
+		}
+		NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = scope:target_country } }
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		custom_tooltip = {
+			text = cwp_recognition_request_cooldown_tt
+			NOT = { has_variable = cwp_recognition_request_cd }
+		}
+	}
+
+	accept_effect = {
+		set_variable = { name = cwp_recognition_request_cd months = 12 }
+		add_modifier = { name = cwp_recognition_diplomacy_cost months = 12 }
+		cwp_recognition_extend = { RECOGNIZER = scope:target_country }
+	}
+
+	decline_effect = {
+		set_variable = { name = cwp_recognition_request_cd months = 12 }
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+		propose_score = {
+			value = 20
+		}
+		will_propose = {
+			scope:target_country.relations:root >= relations_threshold:cordial
+		}
+		accept_score = {
+			value = -10
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_east = yes scope:actor = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_west = yes scope:actor = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = 50
+			}
+			if = {
+				limit = {
+					scope:actor.var:cwp_former_sovereign ?= { cwp_is_colonial_metropole_tag = yes }
+					OR = {
+						has_variable = cwp_former_colony
+						cwp_has_anticolonial_leaning_government = yes
+					}
+					has_global_variable = cwp_tide_tier
+				}
+				add = {
+					value = global_var:cwp_tide_tier
+					multiply = 10
+				}
+			}
+			if = {
+				limit = { scope:actor = { cwp_recognition_criteria_met = yes } }
+				add = 20
+			}
+			if = {
+				limit = { scope:actor = { cwp_recognition_criterion_peace = no } }
+				add = -100
+			}
+			if = {
+				limit = { scope:actor.var:cwp_former_sovereign ?= root }
+				add = -100
+			}
+			if = {
+				limit = {
+					scope:actor.var:cwp_former_sovereign ?= {
+						any_scope_treaty = {   # alliances are treaty articles since 1.15
+							binds = root
+							any_scope_article = { has_type = alliance }
+						}
+					}
+				}
+				add = -100
+			}
+		}
+	}
+}

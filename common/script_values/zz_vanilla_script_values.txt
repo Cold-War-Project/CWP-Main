@@ -3230,6 +3230,212 @@ REPLACE:battle_victory_score = {
 	multiply = cwp_indochina_battle_victory_factor
 }
 
+# Cold War Project: vanilla 00_infamy_values.txt state_infamy_value (1.15.2) with the "territorial integrity" premium
+# added before the minimum. Re-diff after each game update.
+REPLACE:state_infamy_value = {
+	value = 0
+
+	save_temporary_scope_as = infamy_target_state
+	region = {
+		save_temporary_scope_as = infamy_target_region
+	}
+
+	add = state_infamy_base
+
+	if = {
+		limit = {
+			is_homeland_of_country_cultures = root
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_HOMELAND"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_FACTOR
+		}
+		if = {
+			limit = {
+				root = {
+					modifier:country_homeland_infamy_reduction_bool = yes
+				}
+			}
+			multiply = {
+				desc = "INFAMY_AGGRESSOR_HOMELAND_BONUS"
+				value = 1
+				add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_BONUS_FACTOR
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_culture = {
+				has_homeland = scope:infamy_target_state
+				shares_language_trait_with_any_primary_culture = root
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_SHARED_LANGUAGE"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_SHARED_LANGUAGE_FACTOR
+		}
+		if = {
+			limit = {
+				root = {
+					modifier:country_shared_language_infamy_reduction_bool = yes
+				}
+			}
+			multiply = {
+				desc = "INFAMY_AGGRESSOR_SHARED_LANGUAGE_BONUS"
+				value = 1
+				add = define:NDiplomacy|WAR_GOAL_INFAMY_SHARED_LANGUAGE_BONUS_FACTOR
+			}
+		}
+	}
+
+	if = {
+		limit = {
+			OR = {
+				exists = scope:infamy_assumes_claim
+				AND = {
+					has_claim_by = root
+					NOT = { exists = scope:infamy_ignores_claim }
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_CLAIM"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_CLAIM_FACTOR
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				is_scripted_unification_conquest = { TARGET = scope:infamy_target_state.owner }
+			}
+		}
+		multiply = {
+			desc = "INFAMY_SCRIPTED_UNIFICATION"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_SCRIPTED_UNIFICATION_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				is_land_adjacent_to_state = scope:infamy_target_state
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_ADJACENT"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_ADJACENCY_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= interest_tier_effect_infamy_cost_increase_max_tier
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_high_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= 3
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_medium_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				has_strategic_region_interest_tier = {
+					strategic_region = scope:infamy_target_region
+					value >= interest_tier_effect_infamy_cost_decrease_min_tier
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_decrease_medium_value
+		}
+	}
+
+	multiply = {
+		desc = "country_infamy_generation_against_unrecognized_mult"
+		value = 1
+
+		if = {
+			limit = {
+				root = {
+					NOR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+				owner = {
+					OR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+			}
+			add = root.modifier:country_infamy_generation_against_unrecognized_mult
+		}
+	}
+
+	# Cold War Project: "territorial integrity" (UN Charter, Article 2(4)). Taking land from a state the international
+	# community recognizes costs half as much again; unrecognized breakaway, warlord and rogue states get the rank
+	# discount (country_infamy_generation_against_unrecognized_mult) above instead. Not for an overlord taking from its
+	# own subject, scripted unifications or divided nations (recognition rule, 2026-12-02).
+	if = {
+		limit = {
+			scope:infamy_target_state.owner = {
+				OR = {
+					is_country_type = recognized
+					is_country_type = colonial
+					is_country_type = company
+				}
+				NOT = { is_subject_of = root }
+			}
+			root = {
+				NOT = { is_scripted_unification_conquest = { TARGET = scope:infamy_target_state.owner } }
+				NOT = { cwp_is_divided_nation_pair = { TARGET = scope:infamy_target_state.owner } }
+			}
+		}
+		multiply = {
+			desc = "cwp_infamy_territorial_integrity"
+			value = 1.5
+		}
+	}
+
+	min = {
+		desc = "INFAMY_STATE_MINIMUM_VALUE"
+		value = define:NDiplomacy|WAR_GOAL_INFAMY_MINIMUM
+	}
+}
+
 # ---- generated error-cleanup overrides (Victorian content neutralised / remapped to mod content) ----
 
 # ideology_values.txt (FIX 1 edits)
