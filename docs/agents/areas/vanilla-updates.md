@@ -50,8 +50,16 @@ Build 27028128, installed with `~/forge/admin/steam-update-online.sh` (Steam is 
 | `on_state_owner_change` chains `separatist_arms_caches_remove_on_state_lost` | Ported into `00_code_on_actions.txt` (harmless: nothing in the mod applies the modifier) |
 | `@usa_canton_height = 0.542` in the US flag | Ported into `01_flag_definitions_usa.txt` |
 
+**Live now, a design question for Jack:** the two new treaty articles let AI and players make protectorates and tributaries by treaty from 1946. Tributary is a Victorian, Qing-style status, and `subject_type_tributary` is vanilla's (only the protectorate is tuned by the mod). To restrict or disable them, `REPLACE:` the articles (for example `can_ratify = { always = no }`).
+
+Accepted as is (vanilla files that load unchanged in the mod; no errors expected):
+- `interest_tier_types` gain `neighbor_involvement` and the define `INTEREST_CAPITAL_NEIGHBOR_TARGET_INVOLVEMENT` is gone, so interest involvement in neighbouring regions is computed the new way.
+- `amendment_farmers_cooperatives` also allows `law_peasant_proprietorship` (the mod has that law).
+- New defines `INCORPORATION_TIME_SAME_TRADITION` and the bulk construction-queue sizes; the `in_election_campaign` condition on political lobbies; the USA exclusion in `je_liberalism_1`.
+- `REPLACE:base_values` is the mod's first REPLACE of an engine static modifier: check error.log for a database error on it and the officers' clout early in a run.
+
 Not ported, on purpose:
 - Vanilla content in replace_paths folders: the political-strength rebalance in laws, institutions and ideologies; new per-law subject-type rules on governance principles (and the governance law group no longer forbidding personal unions); trade-center auto-expand and downsizing; country, culture and history tweaks; banana plantations moved in `map_data/state_regions` 01 and 03 (no province changes; the mod's own resource lists stay).
-- Stubbed Victorian files: five event files and the People's Springtime journal entry.
+- Victorian same-name copies: five stubbed event files, and the People's Springtime journal entry (a full copy, unreachable in the mod; its line 543 still uses `springtime_of_the_peoples_timer_dummy_tt`, which 1.15.3 removed from vanilla loc).
 - The ship panel and ship designer GUI entries for Victorian ship types the mod does not have.
-- New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`) and `neighbor_involvement` on interest tiers: available to the mod, nothing to port.
+- New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`): available to the mod, nothing to port.
