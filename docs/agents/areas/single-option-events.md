@@ -2,7 +2,7 @@
 
 Jack's rule (2026-11-18, AGENTS.md): every popup event gives the player a real choice; two bad options are fine. These non-hidden `cwp_` events have exactly one `option`. Generated on branch `loc/prose` from CWP2 @ 34bee2866 by counting top-level `option = {` blocks per event; re-run before relying on it. Not all need fixing: an event that only formalizes something that already happened may keep one option (Jack, 2026-11-18; vanilla: 18% of visible events have one option). Triage each: add a real choice, keep as a formalizing event, or turn it into a notification or JE update.
 
-Total: 112 events in 25 namespaces.
+Total: 109 events in 24 namespaces (the three `cwp_ideo` drift events were retired as hidden stubs on 2026-12-02; see `ig-ideology-shifts.md`).
 
 | Namespace | File | Events | Count |
 |---|---|---|---|
@@ -21,7 +21,6 @@ Total: 112 events in 25 namespaces.
 | `cwp_intl_org_imf` | `events/cwp_intl_orgs/cwp_intl_org_imf_events.txt` | 1, 2, 3, 4 | 4 |
 | `cwp_two_germanies` | `events/cwp_two_germanies_events.txt` | 1, 2, 4, 5 | 4 |
 | `cwp_indonesia` | `events/cwp_decolonization/cwp_indonesia_events.txt` | 1, 10, 11 | 3 |
-| `cwp_ideo` | `events/cwp_ideology_drift_events.txt` | 2, 4, 6 | 3 |
 | `cwp_rs` | `events/cwp_red_scare_events.txt` | 1, 20, 21 | 3 |
 | `cwp_decolonization` | `events/cwp_decolonization/cwp_decolonization_events.txt` | 3, 4 | 2 |
 | `cwp_intl_org_un` | `events/cwp_intl_orgs/cwp_intl_org_un_events.txt` | 1, 2 | 2 |
