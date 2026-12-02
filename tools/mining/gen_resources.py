@@ -29,7 +29,7 @@ Model
 - Oil: `building_oil_platform` blocks for the offshore rows, split out of the
   state's rig block; shale and oil-sands rows add undiscovered amounts to the
   rig or gas-well block at findability 0.1 (oil sands 0.3), blended into the
-  block's discover_chance_mult by undiscovered amount (one block per type per
+  block's discover_chance_mult by undiscovered amount (one block per group per
   region). deplete_chance_mult 2.0 on mature basins, 0.5 on Gulf super-giants.
 
 Usage (mod root):
@@ -486,15 +486,55 @@ def write_map(root, model):
 # check and report
 # --------------------------------------------------------------------------
 
+def building_groups_of(root):
+    """building key -> building_group, from common/buildings."""
+    out = {}
+    for f in glob.glob(os.path.join(root, "common/buildings/*.txt")):
+        t = open(f, encoding="utf-8-sig").read()
+        for m in re.finditer(r"(?m)^(building_\w+) = \{", t):
+            body = t[m.end():L_match(t, t.index("{", m.start()))]
+            g = re.search(r"(?m)^\s*building_group = (\w+)", body)
+            if g:
+                out[m.group(1)] = g.group(1)
+    return out
+
+
+def group_flags(root):
+    """bg key -> {flag: value} with parent_group inheritance, for the resource flags."""
+    t = open(os.path.join(root, "common/building_groups/00_building_groups.txt"), encoding="utf-8-sig").read()
+    raw = {}
+    for m in re.finditer(r"(?m)^(bg_\w+) = \{", t):
+        body = t[m.end():L_match(t, t.index("{", m.start()))]
+        raw[m.group(1)] = dict(re.findall(r"(?m)^\t(parent_group|discoverable_resource|depletable_resource|"
+                                          r"capped_by_resources) = (\w+)", body))
+
+    def resolve(g, seen=()):
+        own = raw.get(g, {})
+        p = own.get("parent_group")
+        base = resolve(p, seen + (g,)) if p and p not in seen else {}
+        return {**base, **own}
+    return {g: resolve(g) for g in raw}
+
+
 def check(root, model, detail, levels, L2046, world_start, problems):
     errs, warns = [], list(problems)
     cur = read_map(root)
-    # 1. one block per type per region, and file vs model agreement
+    # 1. one block per type and per building GROUP per region (the engine keys state resources by group),
+    #    and file vs model agreement
+    b2g = building_groups_of(root)
     for st, s in cur.items():
         types = [b.get("type") for b in s["blocks"]]
         for t in set(types):
             if types.count(t) > 1:
                 errs.append("%s: %d resource blocks of %s" % (st, types.count(t), t))
+        by_group = defaultdict(list)
+        for t in types:
+            by_group[b2g.get(t, "?")].append(t)
+        for g, ts in sorted(by_group.items()):
+            if g == "?":
+                errs.append("%s: resource block type(s) %s have no building group" % (st, ", ".join(ts)))
+            elif len(set(ts)) > 1:
+                errs.append("%s: resource blocks %s share building group %s" % (st, " and ".join(sorted(set(ts))), g))
         for b in s["blocks"]:
             if b.get("type") in METAL_CAPS and b.get("type") in s["caps"]:
                 errs.append("%s: %s is both capped and a block" % (st, b["type"]))
@@ -529,13 +569,17 @@ def check(root, model, detail, levels, L2046, world_start, problems):
         elif got > 1.2 * target:
             warns.append("%s %s: pool/(1+g) %.0f above 120%% of the share target %.0f (CWP2 cap or 1946 mines dominate)"
                          % (d["state"], d["family"], got, target))
-    # 4. groups
-    grp = open(os.path.join(root, "common/building_groups/00_building_groups.txt"), encoding="utf-8-sig").read()
+    # 4. groups (flags resolved through parent_group)
+    flags = group_flags(root)
     for fam in FAMILIES:
         g = "bg_%s_mining" % fam
-        m = re.search(r"(?m)^%s = \{(.*?)^\}" % g, grp, re.S)
-        if not m or "discoverable_resource = yes" not in m.group(1) or "depletable_resource = no" not in m.group(1):
+        f = flags.get(g, {})
+        if f.get("discoverable_resource") != "yes" or f.get("depletable_resource") != "no":
             errs.append("%s: not discoverable_resource = yes / depletable_resource = no" % g)
+    for g in ("bg_oil_rig", "bg_oil_platform", "bg_natural_gas_well"):
+        f = flags.get(g, {})
+        if f.get("discoverable_resource") != "yes" or f.get("depletable_resource") != "yes":
+            errs.append("%s: not discoverable_resource = yes / depletable_resource = yes" % g)
     return errs, warns
 
 
