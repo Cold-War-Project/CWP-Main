@@ -252,20 +252,26 @@ cwp_latam_land.3 = {
 	trigger = {
 		is_at_war = no
 		ig:ig_landowners ?= { is_marginal = no }
-		cwp_latam_golpista_available = yes
 		ig:ig_armed_forces ?= { ig_approval <= -5 }
-		NOT = { has_variable = cwp_latam_coup_under_way }
-		NOT = { has_variable = cwp_latam_coup_cooldown }
+		cwp_coup_is_under_way = no
+		NOT = { has_variable = cwp_coup_cooldown }
+		cwp_coup_has_plotter = yes
 	}
 
 	immediate = {
-		ig:ig_armed_forces.leader = { save_scope_as = cwp_latam_golpista }
+		ordered_scope_character = {
+			limit = { cwp_coup_is_plotter_candidate = yes }
+			order_by = commander_coup_strength
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_latam_land_officer
+		}
 	}
 
 	# Retire the disloyal generals.
 	option = {
 		name = cwp_latam_land.3.a
-		scope:cwp_latam_golpista = { exile_character = yes }
+		scope:cwp_latam_land_officer ?= { exile_character_with_role_cleanup = yes }
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_choice_grievance
@@ -301,7 +307,7 @@ cwp_latam_land.3 = {
 		default_option = yes
 		custom_tooltip = cwp_latam_land_plot_tt
 		hidden_effect = {
-			trigger_event = { id = cwp_latam_coup.1 days = 30 popup = yes }
+			trigger_event = { id = ip4_coup.1 days = 30 popup = yes }
 		}
 		ai_chance = {
 			base = 1

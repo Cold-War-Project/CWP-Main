@@ -1,82 +1,27 @@
-﻿# Cold War Project: cwp_latam_ module. The officers' coup chain (events cwp_latam_coup.1-.6), worldwide; country
-# scope (the country being couped). The takeover itself is vanilla's ip4_coup_victory_effect
-# (common/scripted_effects/00_victoria_ip4_scripted_effects.txt, live in the mod), which reads scope:golpista_ig and
-# scope:golpista_general. See docs/agents/areas/latin-america.md.
+﻿# Cold War Project: cwp_latam_ module. Country scope. The coup chain moved to the worldwide coup system
+# (common/scripted_effects/cwp_coup_effects.txt, docs/agents/areas/coups.md); its old names remain as wrappers below.
+# See docs/agents/areas/latin-america.md.
 
-# Save the scopes vanilla's coup effects read. The plotter is the Armed Forces leader saved by cwp_latam_coup.1.
+# ---- Coup chain: migrated to the worldwide coup system (docs/agents/areas/coups.md). One-cycle wrappers.
+
+# DEPRECATED (coups.md): use cwp_coup_save_scopes
 cwp_latam_coup_save_scopes = {
-	ig:ig_armed_forces ?= { save_scope_as = golpista_ig }
-	if = {
-		limit = { exists = var:cwp_latam_golpista }
-		var:cwp_latam_golpista = { save_scope_as = golpista_general }
-	}
-	else = {
-		ig:ig_armed_forces.leader ?= { save_scope_as = golpista_general }
-	}
+	cwp_coup_save_scopes = yes
 }
 
-# Clear the plot's variables (the cooldown and couped_recently markers are set by the callers).
+# DEPRECATED (coups.md): use cwp_coup_clear_vars
 cwp_latam_coup_clear_vars = {
-	if = {
-		limit = { has_variable = cwp_latam_golpista }
-		remove_variable = cwp_latam_golpista
-	}
-	if = {
-		limit = { has_variable = cwp_latam_coup_sponsor }
-		remove_variable = cwp_latam_coup_sponsor
-	}
-	if = {
-		limit = { has_variable = cwp_latam_coup_under_way }
-		remove_variable = cwp_latam_coup_under_way
-	}
+	cwp_coup_clear_vars = yes
 }
 
-# The officers take power.
+# DEPRECATED (coups.md): use cwp_coup_succeed
 cwp_latam_execute_coup = {
-	cwp_latam_coup_save_scopes = yes
-	ip4_coup_victory_effect = yes
-	set_variable = { name = cwp_latam_couped_recently years = 2 }
-	if = {
-		limit = { has_variable = cwp_latam_nat_prior_coup }
-		remove_variable = cwp_latam_nat_prior_coup
-	}
-	set_variable = { name = cwp_latam_coup_cooldown years = 5 }
-	if = {
-		limit = {
-			has_variable = cwp_latam_coup_sponsor
-			var:cwp_latam_coup_sponsor ?= { is_country_alive = yes }
-		}
-		var:cwp_latam_coup_sponsor = {
-			add_modifier = {
-				name = cwp_latam_covert_success
-				months = 24
-			}
-		}
-	}
-	hidden_effect = {
-		cwp_latam_coup_clear_vars = yes
-		trigger_event = { id = cwp_latam_coup.4 days = 1 popup = yes }
-	}
+	cwp_coup_succeed = yes
 }
 
-# The coup is crushed. The sponsor, if any, is exposed.
+# DEPRECATED (coups.md): use cwp_coup_fail
 cwp_latam_coup_failed = {
-	set_variable = { name = cwp_latam_coup_cooldown years = 3 }
-	if = {
-		limit = {
-			has_variable = cwp_latam_coup_sponsor
-			var:cwp_latam_coup_sponsor ?= { is_country_alive = yes }
-		}
-		var:cwp_latam_coup_sponsor = {
-			set_variable = {
-				name = cwp_latam_coup_exposed_in
-				value = root
-				days = 30
-			}
-			trigger_event = { id = cwp_latam_coup.6 days = 3 popup = yes }
-		}
-	}
-	trigger_event = { id = cwp_latam_coup.5 days = 1 popup = yes }
+	cwp_coup_fail = yes
 }
 
 # ---- Journal entry cleanup (common/journal_entries/cwp_latam_politics.txt). Every ending sets the JE's cooldown.

@@ -1,0 +1,339 @@
+﻿namespace = cwp_coup
+
+# Cold War Project: the worldwide coup system, events after the officers move (ip4_coup.2). The plot itself runs on
+# vanilla's coup pipeline (events/iberia_events/ip4_coup_events.txt, je_ip4_coup). Effects:
+# common/scripted_effects/cwp_coup_effects.txt. Regional titles and descriptions of cwp_coup.1 and .3 come through
+# the selector cwp_coup_flavor. Flow, stable API and the flavor contract: docs/agents/areas/coups.md.
+
+# The new rulers decide how to govern. Fired by cwp_coup_succeed. Flavor 4.
+cwp_coup.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.1.t
+	desc = cwp_coup.1.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		if = {
+			limit = { exists = var:cwp_coup_leader }
+			var:cwp_coup_leader ?= { save_scope_as = cwp_coup_leader }
+		}
+	}
+
+	# Promise an early return to civilian rule.
+	option = {
+		name = cwp_coup.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_coup_caretaker_government
+			months = 36
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_coup_caretaker years = 3 }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# A junta of the three services.
+	option = {
+		name = cwp_coup.1.b
+		trigger = {
+			NOT = { has_law = law_type:law_oligarchy }
+		}
+		activate_law = law_type:law_oligarchy
+		add_modifier = {
+			name = cwp_coup_military_junta
+			months = 60
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# A single strongman.
+	option = {
+		name = cwp_coup.1.c
+		trigger = {
+			NOT = { has_law = law_type:law_autocracy }
+		}
+		activate_law = law_type:law_autocracy
+		if = {
+			limit = {
+				NOT = { has_law = law_type:law_monarchy }
+				exists = scope:cwp_coup_leader
+				scope:cwp_coup_leader = {
+					is_character_alive = yes
+					is_ruler_of_own_country = no
+					owner ?= root
+				}
+			}
+			scope:cwp_coup_leader = { set_character_as_ruler = yes }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	after = {
+		hidden_effect = { cwp_coup_clear_vars = yes }
+	}
+}
+
+# Hidden: vanilla's coup roll (ip4_coup.2 option b in vanilla), the plotter's commander_coup_strength against the
+# country's country_coup_resistance. Seven days after ip4_coup.2 a or b, so their modifiers count.
+cwp_coup.2 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+		if = {
+			limit = {
+				exists = scope:golpista_general
+				scope:golpista_general = {
+					is_character_alive = yes
+					is_in_exile_pool = no
+					owner ?= root
+				}
+			}
+			random_list = {
+				1 = {
+					modifier = {
+						add = {
+							value = scope:golpista_general.commander_coup_strength
+						}
+						min = 0
+					}
+					cwp_coup_succeed = yes
+				}
+				1 = {
+					modifier = {
+						add = {
+							value = root.country_coup_resistance
+						}
+						min = 0
+					}
+					cwp_coup_fail = yes
+				}
+			}
+		}
+		else = {
+			ip4_coup_cleanup_effects = yes
+			cwp_coup_clear_vars = yes
+			revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+		}
+	}
+}
+
+# The coup is crushed: the government decides what to do with the officers. Fired by cwp_coup_fail. Flavor 5.
+cwp_coup.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.3.t
+	desc = cwp_coup.3.d
+
+	event_image = { video = "votp_prison" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+	}
+
+	# Purge the officer corps.
+	option = {
+		name = cwp_coup.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_coup_purged_officers
+			months = 60
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:golpista_general
+				scope:golpista_general = {
+					is_character_alive = yes
+					is_ruler_of_own_country = no
+					is_in_exile_pool = no
+					owner ?= root
+				}
+			}
+			scope:golpista_general = { exile_character_with_role_cleanup = yes }
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Amnesty the officers.
+	option = {
+		name = cwp_coup.3.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 2
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = {
+			ip4_coup_cleanup_effects = yes
+			cwp_coup_clear_vars = yes
+			revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+		}
+	}
+}
+
+# Covert Action Exposed: to the sponsor of a failed or denounced plot. Fired by cwp_coup_expose_sponsor.
+cwp_coup.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.4.t
+	desc = cwp_coup.4.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_coup_exposed_in
+	}
+
+	immediate = {
+		var:cwp_coup_exposed_in = { save_scope_as = cwp_coup_target }
+	}
+
+	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table).
+	option = {
+		name = cwp_coup.4.a
+		default_option = yes
+		if = {
+			limit = {
+				scope:cwp_coup_target = {
+					OR = {
+						country_rank = rank_value:great_power
+						country_rank = rank_value:major_power
+					}
+				}
+			}
+			change_infamy = 15
+		}
+		else_if = {
+			limit = {
+				scope:cwp_coup_target = {
+					OR = {
+						country_rank = rank_value:minor_power
+						country_rank = rank_value:unrecognized_major_power
+					}
+				}
+			}
+			change_infamy = 10
+		}
+		else_if = {
+			limit = {
+				scope:cwp_coup_target = {
+					OR = {
+						country_rank = rank_value:insignificant_power
+						country_rank = rank_value:unrecognized_regional_power
+					}
+				}
+			}
+			change_infamy = 7.5
+		}
+		else = {
+			change_infamy = 5
+		}
+		scope:cwp_coup_target = {
+			change_relations = {
+				country = root
+				value = -30
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Acknowledge the operation and wind it down.
+	option = {
+		name = cwp_coup.4.b
+		add_modifier = {
+			name = cwp_coup_covert_exposed
+			months = 24
+		}
+		scope:cwp_coup_target = {
+			change_relations = {
+				country = root
+				value = -10
+			}
+		}
+		if = {
+			limit = {
+				has_diplomatic_pact = {
+					who = scope:cwp_coup_target
+					type = orchestrate_coup
+				}
+			}
+			scope:cwp_coup_target = { set_variable = orchestrate_coup_aborted }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_coup_exposed_in }
+	}
+}

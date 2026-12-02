@@ -1,449 +1,65 @@
 ﻿namespace = cwp_latam_coup
 
-# Cold War Project: cwp_latam_ module, the officers' coup chain, worldwide (the only coup path in the mod). Ways in
-# (never a date, never a region): the country pulse (common/on_actions/cwp_latam_on_actions.txt), cwp_latam_land.3 c,
-# and the covert action button of je_cwp_latam_intervention, which sets var cwp_latam_coup_sponsor on the target
-# first. Entry points and the regional flavor hook (titles and descriptions of .1, .2, .4, .5 through the selector
-# cwp_latam_coup_flavor) are a stable API: docs/agents/areas/latin-america.md. The roll in .3 is vanilla's
-# (events/iberia_events/ip4_coup_events.txt, ip4_coup.2): the plotter's commander_coup_strength against the country's
-# country_coup_resistance. Effects: common/scripted_effects/cwp_latam_effects.txt.
+# Cold War Project: migrated on 2 December 2026 to the worldwide coup system (ip4_coup.*, cwp_coup.*; see
+# docs/agents/areas/coups.md). cwp_latam_coup.1 stays a live forwarder for one cycle; .2 to .6 are stubs.
+# Migrated: .2 -> ip4_coup.2, .3 -> cwp_coup.2, .4 -> cwp_coup.1, .5 -> cwp_coup.3, .6 -> cwp_coup.4.
+# Removing the ids needs Jack's OK (CLAUDE.md rule 10).
 
-# Rumors in the Barracks: the government learns of the plot and chooses its response.
+# DEPRECATED (coups.md): fire ip4_coup.1 instead. Converts the old sponsor variable and forwards to ip4_coup.1.
 cwp_latam_coup.1 = {
 	type = country_event
-	placement = root
-
-	title = cwp_latam_coup.1.t
-	desc = cwp_latam_coup.1.d
-
-	event_image = { video = "votp_conspiring" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-	duration = 3
+	hidden = yes
+	orphan = yes
 
 	trigger = {
-		cwp_latam_coup_conditions = yes
+		cwp_coup_can_start_plot = yes
 	}
 
 	immediate = {
-		ig:ig_armed_forces.leader = { save_scope_as = cwp_latam_golpista }
-		set_variable = {
-			name = cwp_latam_golpista
-			value = scope:cwp_latam_golpista
-			days = 90
-		}
-	}
-
-	# Bring the officers into the cabinet.
-	option = {
-		name = cwp_latam_coup.1.a
-		trigger = {
-			ig:ig_armed_forces ?= { is_in_government = no }
-		}
-		ig:ig_armed_forces = { add_ruling_interest_group = yes }
-		ig:ig_trade_unions ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
+		if = {
+			limit = { exists = var:cwp_latam_coup_sponsor }
+			set_variable = {
+				name = coup_sponsor
+				value = var:cwp_latam_coup_sponsor
+				days = 180
 			}
+			remove_variable = cwp_latam_coup_sponsor
 		}
-		hidden_effect = {
-			set_variable = { name = cwp_latam_coup_cooldown years = 3 }
-			cwp_latam_coup_clear_vars = yes
-		}
-		ai_chance = {
-			base = 2
-		}
-	}
-
-	# Buy the barracks.
-	option = {
-		name = cwp_latam_coup.1.b
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_latam_military_pay_cost
-				months = 24
-				multiplier = cwp_cost_m
-			}
-		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 5
-			}
-		}
-		hidden_effect = {
-			set_variable = { name = cwp_latam_coup_cooldown years = 2 }
-			cwp_latam_coup_clear_vars = yes
-		}
-		ai_chance = {
-			base = 2
-			modifier = {
-				trigger = { in_default = yes }
-				factor = 0
-			}
-		}
-	}
-
-	# Trust the officers' oath: the plot goes ahead.
-	option = {
-		name = cwp_latam_coup.1.c
-		default_option = yes
-		custom_tooltip = cwp_latam_coup_goes_ahead_tt
-		hidden_effect = {
-			set_variable = { name = cwp_latam_coup_under_way days = 60 }
-			trigger_event = { id = cwp_latam_coup.2 days = 30 popup = yes }
-		}
-		ai_chance = {
-			base = 3
-			modifier = {
-				trigger = {
-					country_has_voting_franchise = yes
-					ig:ig_trade_unions ?= { is_in_government = yes }
-				}
-				add = 2
-			}
-		}
+		trigger_event = { id = ip4_coup.1 popup = yes }
 	}
 }
 
-# The officers move. Fires only if the plotter is still at large and the officers still unhappy.
 cwp_latam_coup.2 = {
 	type = country_event
-	placement = root
-
-	title = cwp_latam_coup.2.t
-	desc = cwp_latam_coup.2.d
-
-	event_image = { video = "unspecific_military_parade" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-	duration = 3
-
-	trigger = {
-		has_variable = cwp_latam_coup_under_way
-		exists = var:cwp_latam_golpista
-		var:cwp_latam_golpista = {
-			is_character_alive = yes
-			is_in_exile_pool = no
-		}
-		# The plotter must still lead the Armed Forces: retiring or exiling him stops the plot.
-		ig:ig_armed_forces ?= {
-			ig_approval <= 0
-			leader ?= { this = root.var:cwp_latam_golpista }
-		}
-	}
-
-	immediate = {
-		var:cwp_latam_golpista = { save_scope_as = cwp_latam_golpista }
-	}
-
-	# Call out the loyal garrisons.
-	option = {
-		name = cwp_latam_coup.2.a
-		default_option = yes
-		add_modifier = {
-			name = cwp_latam_loyal_garrisons
-			months = 6
-		}
-		custom_tooltip = cwp_latam_coup_roll_tt
-		hidden_effect = {
-			trigger_event = { id = cwp_latam_coup.3 days = 7 }
-		}
-		ai_chance = {
-			base = 3
-		}
-	}
-
-	# Arm the workers' militias.
-	option = {
-		name = cwp_latam_coup.2.b
-		trigger = {
-			ig:ig_trade_unions ?= { is_in_government = yes }
-		}
-		add_modifier = {
-			name = cwp_latam_workers_militias
-			months = 12
-		}
-		add_radicals = {
-			value = 0.10
-			interest_group = ig:ig_armed_forces
-		}
-		ig:ig_industrialists ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
-			}
-		}
-		custom_tooltip = cwp_latam_coup_roll_tt
-		hidden_effect = {
-			trigger_event = { id = cwp_latam_coup.3 days = 7 }
-		}
-		ai_chance = {
-			base = 1
-		}
-	}
-
-	# Resign to spare bloodshed.
-	option = {
-		name = cwp_latam_coup.2.c
-		cwp_latam_execute_coup = yes
-		ai_chance = {
-			base = 1
-		}
-	}
+	hidden = yes
+	orphan = yes
+	trigger = { always = no }
 }
 
-# Resolution (hidden): vanilla's coup roll.
 cwp_latam_coup.3 = {
 	type = country_event
 	hidden = yes
-
-	immediate = {
-		cwp_latam_coup_save_scopes = yes
-		if = {
-			limit = {
-				exists = scope:golpista_general
-				scope:golpista_general = {
-					is_character_alive = yes
-					is_in_exile_pool = no
-				}
-				exists = scope:golpista_ig
-				ig:ig_armed_forces ?= { leader ?= { this = scope:golpista_general } }
-			}
-			random_list = {
-				1 = {
-					modifier = {
-						add = {
-							value = scope:golpista_general.commander_coup_strength
-						}
-						min = 0
-					}
-					cwp_latam_execute_coup = yes
-				}
-				1 = {
-					modifier = {
-						add = {
-							value = root.country_coup_resistance
-						}
-						min = 0
-					}
-					cwp_latam_coup_failed = yes
-				}
-			}
-		}
-		else = {
-			cwp_latam_coup_clear_vars = yes
-		}
-	}
+	orphan = yes
+	trigger = { always = no }
 }
 
-# The Armed Forces take power: the new rulers decide how to govern.
 cwp_latam_coup.4 = {
 	type = country_event
-	placement = root
-
-	title = cwp_latam_coup.4.t
-	desc = cwp_latam_coup.4.d
-
-	event_image = { video = "unspecific_military_parade" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-	duration = 3
-
-	# Promise an early return to civilian rule.
-	option = {
-		name = cwp_latam_coup.4.a
-		default_option = yes
-		add_modifier = {
-			name = cwp_latam_caretaker_government
-			months = 36
-		}
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
-			}
-		}
-		ai_chance = {
-			base = 1
-		}
-	}
-
-	# A junta of the three services.
-	option = {
-		name = cwp_latam_coup.4.b
-		trigger = {
-			NOT = { has_law = law_type:law_oligarchy }
-		}
-		activate_law = law_type:law_oligarchy
-		add_modifier = {
-			name = cwp_latam_military_junta
-			months = 60
-		}
-		ig:ig_industrialists ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 5
-			}
-		}
-		ai_chance = {
-			base = 2
-		}
-	}
-
-	# A single strongman.
-	option = {
-		name = cwp_latam_coup.4.c
-		trigger = {
-			NOT = { has_law = law_type:law_autocracy }
-		}
-		activate_law = law_type:law_autocracy
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 5
-			}
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
-			}
-		}
-		ai_chance = {
-			base = 2
-		}
-	}
+	hidden = yes
+	orphan = yes
+	trigger = { always = no }
 }
 
-# The Coup Fails: the government decides what to do with the plotters.
 cwp_latam_coup.5 = {
 	type = country_event
-	placement = root
-
-	title = cwp_latam_coup.5.t
-	desc = cwp_latam_coup.5.d
-
-	event_image = { video = "votp_prison" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-	duration = 3
-
-	# Purge the plotters.
-	option = {
-		name = cwp_latam_coup.5.a
-		default_option = yes
-		add_modifier = {
-			name = cwp_latam_purged_officers
-			months = 60
-		}
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 5
-			}
-		}
-		if = {
-			limit = {
-				exists = var:cwp_latam_golpista
-				var:cwp_latam_golpista = {
-					is_character_alive = yes
-					is_ruler_of_own_country = no
-				}
-			}
-			var:cwp_latam_golpista = { exile_character = yes }
-		}
-		ai_chance = {
-			base = 2
-		}
-	}
-
-	# Amnesty the officers.
-	option = {
-		name = cwp_latam_coup.5.b
-		ig:ig_armed_forces ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 5
-			}
-		}
-		add_modifier = {
-			name = cwp_choice_rally_effect
-			years = 2
-		}
-		ai_chance = {
-			base = 1
-		}
-	}
-
-	after = {
-		hidden_effect = { cwp_latam_coup_clear_vars = yes }
-	}
+	hidden = yes
+	orphan = yes
+	trigger = { always = no }
 }
 
-# Covert Action Exposed: to the sponsor of a failed coup.
 cwp_latam_coup.6 = {
 	type = country_event
-	placement = root
-
-	title = cwp_latam_coup.6.t
-	desc = cwp_latam_coup.6.d
-
-	event_image = { video = "votp_conspiring" }
-	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
-
-	duration = 3
-
-	trigger = {
-		exists = var:cwp_latam_coup_exposed_in
-	}
-
-	immediate = {
-		var:cwp_latam_coup_exposed_in = { save_scope_as = cwp_latam_coup_target }
-	}
-
-	# Deny everything.
-	option = {
-		name = cwp_latam_coup.6.a
-		default_option = yes
-		change_infamy = 5
-		scope:cwp_latam_coup_target = {
-			change_relations = {
-				country = root
-				value = -30
-			}
-		}
-		ai_chance = {
-			base = 2
-		}
-	}
-
-	# Acknowledge the operation and wind it down.
-	option = {
-		name = cwp_latam_coup.6.b
-		add_modifier = {
-			name = cwp_latam_covert_exposed
-			months = 24
-		}
-		scope:cwp_latam_coup_target = {
-			change_relations = {
-				country = root
-				value = -10
-			}
-		}
-		ai_chance = {
-			base = 1
-		}
-	}
-
-	after = {
-		hidden_effect = { remove_variable = cwp_latam_coup_exposed_in }
-	}
+	hidden = yes
+	orphan = yes
+	trigger = { always = no }
 }
