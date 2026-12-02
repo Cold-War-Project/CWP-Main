@@ -47,6 +47,13 @@ Scopes available in the text: in the JE title and reason, `ROOT.GetCountry` is t
 - Edit `cwp_tmpl_*` files, add tag gates to a template, or fire template events.
 - Script outcomes around a template (annexing, creating countries, starting wars, changing laws by effect). If a region needs a different mechanic, ask the template owner.
 
+## Boundaries with other threads' journal entries
+
+Agreed with the USA/Africa thread (branch `feat/content-usa-afr`, 2 December 2026):
+
+- **Army versus the communists (`ac`) is the political standoff before any war.** It ends with the outcome "Overtaken by civil war" as soon as a revolution or secession civil war is fought in the country (`any_civil_war = { is_civil_war_type = revolution }` or `secession`, the same test as their `cwp_afr_in_civil_war`). From there their proxy-war JE (`je_cwp_afr_proxy_war`, which opens on that civil war plus outside camp involvement) takes over. `ac` does not open while such a civil war is under way.
+- **Emergency rule (`er`) does not open while the country has their abuse-of-power scandal JE (`je_cwp_usa_watergate`) or their demagogue JE (`je_cwp_usa_mccarthyism`).** They add the reverse check against `je_cwp_tmpl_emergency_rule`. Because each side names the other's JE ids, the two branches must land in the same build (or the template branch after theirs).
+
 ## Status
 
 Contract fixed 2 December 2026. Template script, the generic text and the Asian flavor (`cwp_asia_tmpl_*`) are being built on `feat/asia-generalize`; this section will list what has landed.
