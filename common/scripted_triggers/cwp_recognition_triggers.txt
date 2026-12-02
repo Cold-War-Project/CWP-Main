@@ -22,3 +22,52 @@ cwp_is_divided_nation_pair = {
 		}
 	}
 }
+
+# Country scope (an unrecognized state). The Montevideo criteria (Montevideo Convention, 1933), as the journal entry
+# shows them; every recognizer's AI reads them too.
+cwp_recognition_criterion_capital = {
+	capital ?= { controller ?= prev }
+}
+
+cwp_recognition_criterion_peace = {
+	OR = {
+		NOT = { has_variable = cwp_former_sovereign }
+		NOT = { has_war_with = var:cwp_former_sovereign }
+	}
+}
+
+cwp_recognition_criterion_government = {
+	government_legitimacy >= 40
+}
+
+cwp_recognition_criteria_met = {
+	cwp_recognition_criterion_capital = yes
+	cwp_recognition_criterion_peace = yes
+	cwp_recognition_criterion_government = yes
+}
+
+# Country scope (an unrecognized state): the criteria have held for a year.
+cwp_recognition_criteria_held = {
+	cwp_recognition_criteria_met = yes
+	has_variable = cwp_recognition_criteria_months
+	var:cwp_recognition_criteria_months >= 12
+}
+
+# Country scope (an unrecognized state): enough of the world recognizes it, including two permanent members of the
+# Security Council.
+cwp_recognition_broad_recognition = {
+	has_variable = cwp_recognition_count
+	has_global_variable = cwp_recognition_goal
+	var:cwp_recognition_count >= global_var:cwp_recognition_goal
+	any_in_list = {
+		variable = cwp_recognized_by
+		count >= 2
+		has_variable = cwp_io_veto_un
+	}
+}
+
+# Country scope (the would-be recognizer). Who can extend recognition at all.
+cwp_recognition_can_recognize = {
+	is_country_type = recognized
+	is_subject = no
+}

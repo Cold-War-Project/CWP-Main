@@ -1,0 +1,104 @@
+﻿# Cold War Project: recognition of states. Rule set: docs/agents/areas/decolonization.md, "Recognition".
+# A country's engine type (recognized/unrecognized) is decided by how it became a state, recorded as the flag pair
+# cwp_sov_recognized / cwp_sov_unrecognized, and kept in sync monthly (cwp_recognition_monthly_pulse).
+
+# Country scope: a state born by consent (negotiated independence, release, the end of an occupation). Silent.
+cwp_recognition_set_recognized = {
+	if = {
+		limit = { has_variable = cwp_sov_unrecognized }
+		remove_variable = cwp_sov_unrecognized
+	}
+	set_variable = cwp_sov_recognized
+	if = {
+		limit = { NOT = { is_country_type = recognized } }
+		set_country_type = recognized
+	}
+}
+
+# Country scope: a state born without its former sovereign's consent (an independence war, a secession, a unilateral
+# declaration). SOVEREIGN is the country it broke from: it gets claims on the new state's territory, so retaking it is
+# justified and legible, and the new state opens the Diplomatic Recognition journal entry.
+cwp_recognition_mark_unrecognized = {
+	if = {
+		limit = { has_variable = cwp_sov_recognized }
+		remove_variable = cwp_sov_recognized
+	}
+	set_variable = cwp_sov_unrecognized
+	set_variable = { name = cwp_former_sovereign value = $SOVEREIGN$ }
+	if = {
+		limit = { NOT = { is_country_type = unrecognized } }
+		set_country_type = unrecognized
+	}
+	if = {
+		limit = { exists = $SOVEREIGN$ }
+		$SOVEREIGN$ = { save_scope_as = cwp_recognition_sovereign }
+		every_scope_state = {
+			state_region = { add_claim = scope:cwp_recognition_sovereign }
+		}
+	}
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_diplomatic_recognition } }
+		add_journal_entry = { type = je_cwp_diplomatic_recognition }
+	}
+}
+
+# Country scope (the unrecognized state): RECOGNIZER extends recognition. Adds it to the tally; until the former
+# sovereign itself recognizes, recognition is an unfriendly act toward it.
+cwp_recognition_extend = {
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = $RECOGNIZER$ } } }
+		add_to_variable_list = { name = cwp_recognized_by target = $RECOGNIZER$ }
+		change_relations = { country = $RECOGNIZER$ value = 20 }
+		if = {
+			limit = {
+				has_variable = cwp_former_sovereign
+				NOT = { var:cwp_former_sovereign = $RECOGNIZER$ }
+				NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = var:cwp_former_sovereign } }
+			}
+			var:cwp_former_sovereign = {
+				change_relations = { country = $RECOGNIZER$ value = -20 }
+			}
+		}
+	}
+}
+
+# Country scope (the unrecognized state): recognition is won. Removes the former sovereign's claims.
+cwp_recognition_grant = {
+	if = {
+		limit = { has_variable = cwp_former_sovereign }
+		var:cwp_former_sovereign = { save_scope_as = cwp_recognition_sovereign }
+		every_scope_state = {
+			state_region = { remove_claim = scope:cwp_recognition_sovereign }
+		}
+	}
+	cwp_recognition_set_recognized = yes
+	add_modifier = { name = cwp_recognition_won years = 5 }
+}
+
+# No scope: game start. Flags every country from its 1946 type, and opens the journal entry for the five de facto
+# states of 1946 (Azerbaijan and Kurdistan in Iran, East Turkestan and Tibet in China, the DRV in Indochina).
+cwp_recognition_game_start = {
+	every_country = {
+		if = {
+			limit = { is_country_type = recognized }
+			set_variable = cwp_sov_recognized
+		}
+		else_if = {
+			limit = { is_country_type = unrecognized }
+			set_variable = cwp_sov_unrecognized
+		}
+	}
+	c:AZR ?= { set_variable = { name = cwp_former_sovereign value = c:PER } }
+	c:KUR ?= { set_variable = { name = cwp_former_sovereign value = c:PER } }
+	c:XIN ?= { set_variable = { name = cwp_former_sovereign value = c:ROC } }
+	c:TIB ?= { set_variable = { name = cwp_former_sovereign value = c:ROC } }
+	c:DAI ?= { set_variable = { name = cwp_former_sovereign value = c:FRA } }
+	every_country = {
+		limit = {
+			has_variable = cwp_sov_unrecognized
+			has_variable = cwp_former_sovereign
+			is_subject = no
+		}
+		add_journal_entry = { type = je_cwp_diplomatic_recognition }
+	}
+}
