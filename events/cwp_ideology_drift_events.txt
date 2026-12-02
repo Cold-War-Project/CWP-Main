@@ -1,38 +1,315 @@
-﻿namespace = cwp_ideo
+﻿﻿namespace = cwp_ideo
 
-# Retired 2026-12-02 (IG ideology shifts phase 1, docs/agents/areas/ig-ideology-shifts.md). The six drift events
-# could never fire: each needed an IG to hold one ideology and not the other, and every 1946 list held both.
-# The ids stay reserved as hidden stubs because phase 2 re-keys them (design 5.0): .1/.2 Bad Godesberg and its
-# reverse, .3/.4 Christian democracy and Vatican II, .5 social partnership, .6 land to the tiller.
+# Cold War Project: interest-group ideology shifts, phase 2 (docs/agents/areas/ig-ideology-shifts.md).
+# Fired by the yearly detector in common/on_actions/cwp_ig_ideology_on_actions.txt, by the end of a party-state
+# (law on_deactivate) and by je_cwp_bureaucratic_authoritarianism. Each shift sits behind a has_ideology check,
+# sets a 10-year lock on its IG (cwp_ideo_lock_<ig>) and leaves no IG below 2 ideologies.
+# The Educated Professionals (ig_intelligentsia) are never converted: regimes only court or repress them.
+#
+# Ids: .1/.2 Bad Godesberg and the Winter of Discontent (P1-6); .3/.4 Christian democracy and the Second Vatican
+# Council (P1-10); .5/.6 reserved for P2-12/P2-13; .7 party army (P1-2); .8 nomenklatura (P1-3); .9 the Thaw
+# (P1-4); .10/.11/.19 the end of the party-state (P1-5); .12/.13 Eurocommunism and communist-led unions (P1-7);
+# .14/.15/.16 Bureaucratic Authoritarianism (P1-8); .17/.18 Free Officers and infitah (P1-9).
+
+#################################################################################################################
+# P1-6 Bad Godesberg (Godesberg, 15 November 1959; the tournant de la rigueur, 1983; Clause IV, 1995)
+#################################################################################################################
 
 cwp_ideo.1 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.1.t
+	desc = cwp_ideo.1.d
+	flavor = cwp_ideo.1.f
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		has_law_or_variant = law_type:law_universal_suffrage
+		cwp_is_party_state = no
+		OR = {
+			has_law_or_variant = law_type:law_right_to_associate
+			has_law_or_variant = law_type:law_cwp_social_partnership
+		}
+		ig:ig_trade_unions ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_proletarian
+			NOR = {
+				has_ideology = ideology:ideology_socialist
+				has_ideology = ideology:ideology_cwp_social_democratic
+			}
+		}
+		OR = {
+			# Opposition path: years out of office in a prosperous country (SPD 1949-59)
+			AND = {
+				has_variable = cwp_ideo_tu_opposition_years
+				var:cwp_ideo_tu_opposition_years >= 8
+				average_sol >= 15
+			}
+			# Government path: a labour government meets a crisis (France 1983)
+			AND = {
+				ig:ig_trade_unions ?= { is_in_government = yes }
+				OR = {
+					has_journal_entry = je_cwp_imf_programme
+					has_journal_entry = je_cwp_energy_crisis
+					AND = {
+						has_variable = cwp_ideo_sol_falling_years
+						var:cwp_ideo_sol_falling_years >= 2
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+		if = {
+			limit = { ig:ig_trade_unions = { is_in_government = yes } }
+			set_variable = { name = cwp_ideo_godesberg_govt_var days = 30 }
+		}
+	}
+
+	option = { # As much competition as possible, as much planning as necessary
+		name = cwp_ideo.1.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			remove_ideology = ideology_proletarian
+			add_ideology = ideology_cwp_social_democratic
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { NOT = { has_variable = cwp_ideo_godesberg_govt_var } }
+				add = 10
+			}
+		}
+	}
+
+	option = { # The common-ownership clause stays
+		name = cwp_ideo.1.b
+		scope:cwp_ideo_ig = {
+			leader ?= { remove_as_interest_group_leader = yes }
+			add_modifier = { name = cwp_ideo_internal_strife years = 2 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_ideo_tu_opposition_years }
+				change_variable = { name = cwp_ideo_tu_opposition_years divide = 2 }
+			}
+		}
+		ai_chance = { base = 5 }
+	}
+
+	option = { # The turn to austerity (government path only)
+		name = cwp_ideo.1.c
+		trigger = { has_variable = cwp_ideo_godesberg_govt_var }
+		scope:cwp_ideo_ig = {
+			remove_ideology = ideology_proletarian
+			add_ideology = ideology_cwp_social_democratic
+			add_modifier = { name = cwp_ideo_austerity_turn years = 5 }
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = { base = 15 }
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_ideo_godesberg_govt_var }
+	}
 }
 
+# P1-6 reverse: the Winter of Discontent (IMF loan 1976, 5% pay limit July 1978, Labour's left turn 1980-83).
 cwp_ideo.2 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.2.t
+	desc = cwp_ideo.2.d
+	flavor = cwp_ideo.2.f
+
+	event_image = { video = "votp_barricade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		ig:ig_trade_unions ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_cwp_social_democratic
+			NOT = { has_ideology = ideology:ideology_proletarian }
+			ig_approval <= -5
+		}
+		OR = {
+			has_journal_entry = je_cwp_imf_programme
+			has_law_or_variant = law_type:law_anti_strike_laws
+		}
+		has_variable = cwp_ideo_sol_falling_years
+		var:cwp_ideo_sol_falling_years >= 3
+		radical_fraction = { value > 0.15 }
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # The rank and file takes over
+		name = cwp_ideo.2.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			remove_ideology = ideology_cwp_social_democratic
+			add_ideology = ideology_proletarian
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The leadership holds
+		name = cwp_ideo.2.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
+		ai_chance = { base = 5 }
+	}
 }
 
+#################################################################################################################
+# P1-10 Christian democracy and the Second Vatican Council
+#################################################################################################################
+
+# A democracy's Devout turn from moral defense to Christian democracy (DC 1943, MRP 1944, CDU 1945); the
+# 1946 democracies start shifted (start rule S6), so this fires for later democracies.
 cwp_ideo.3 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.3.t
+	desc = cwp_ideo.3.d
+	flavor = cwp_ideo.3.f
+
+	event_image = { video = "southamerica_christianity" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_de }
+		has_law_or_variant = law_type:law_universal_suffrage
+		OR = {
+			has_law_or_variant = law_type:law_freedom_of_conscience
+			has_law_or_variant = law_type:law_total_separation
+			has_law_or_variant = law_type:law_people_of_the_book
+		}
+		ig:ig_devout ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_moralist
+			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+		}
+		OR = {
+			ig:ig_devout ?= { is_in_government = yes }
+			any_political_movement = {
+				is_political_movement_type = movement_cwp_christian_democratic
+				political_movement_support >= 0.10
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # Christian democracy
+		name = cwp_ideo.3.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			remove_ideology = ideology_moralist
+			add_ideology = ideology_cwp_religious_social_solidarity
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Integralism
+		name = cwp_ideo.3.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 2 }
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_reactionary }
+		ai_chance = { base = 3 }
+	}
 }
 
+# After the council: a Catholic Church bound to a corporate state takes its distance (Dignitatis humanae,
+# 7 December 1965; the Spanish Church 1971-75).
 cwp_ideo.4 = {
 	type = country_event
-	hidden = yes
-	orphan = yes
-	trigger = { always = no }
+	placement = root
+
+	title = cwp_ideo.4.t
+	desc = cwp_ideo.4.d
+	flavor = cwp_ideo.4.f
+
+	event_image = { video = "southamerica_christianity" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		has_global_variable = cwp_ideo_council_concluded
+		NOT = { has_variable = cwp_ideo_lock_de }
+		country_has_state_religion = rel:catholic
+		ig:ig_devout ?= {
+			has_ideology = ideology:ideology_corporatist
+			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+		}
+		OR = {
+			radical_fraction = { value > 0.15 }
+			has_variable = recent_coup_or_revolution_var
+			has_law_or_variant = law_type:law_right_of_assembly
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # Aggiornamento
+		name = cwp_ideo.4.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			remove_ideology = ideology_corporatist
+			add_ideology = ideology_cwp_religious_social_solidarity
+		}
+		add_modifier = { name = cwp_ideo_church_distances years = 10 }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The bishops stay with the regime
+		name = cwp_ideo.4.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 5 }
+		}
+		ai_chance = { base = 4 }
+	}
 }
 
+# Reserved for phase 3 (P2-12 social partnership, P2-13 land to the tiller).
 cwp_ideo.5 = {
 	type = country_event
 	hidden = yes
@@ -45,4 +322,1064 @@ cwp_ideo.6 = {
 	hidden = yes
 	orphan = yes
 	trigger = { always = no }
+}
+
+#################################################################################################################
+# P1-2 Party army (KPA February 1948; Rokossovsky November 1949; NVA 1956; FAR October 1959)
+#################################################################################################################
+
+cwp_ideo.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.7.t
+	desc = cwp_ideo.7.d
+	flavor = cwp_ideo.7.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_af }
+		cwp_cw_is_communist_state = yes
+		NOT = { has_variable = cwp_ideo_new_council_republic }
+		OR = {
+			has_variable = cwp_sov_settled_var
+			has_variable = recent_coup_or_revolution_var
+			cwp_cw_in_east = yes
+		}
+		ruler ?= { has_socialist_ideology = yes }
+		ig:ig_armed_forces ?= {
+			is_insurrectionary = no
+			has_ideology = ideology:ideology_jingoist
+			NOT = { has_ideology = ideology:ideology_socialist }
+		}
+	}
+
+	immediate = {
+		ig:ig_armed_forces = { save_scope_as = cwp_ideo_ig }
+		ig:ig_bureaucrats ?= { save_scope_as = cwp_ideo_apparatus }
+	}
+
+	option = { # Political officers in every unit
+		name = cwp_ideo.7.a
+		default_option = yes
+		cwp_ideo_army_turns_socialist = yes
+		hidden_effect = { set_variable = cwp_ideo_party_army_var }
+		scope:cwp_ideo_apparatus ?= {
+			add_modifier = { name = cwp_ideo_political_commissars years = 5 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_cw_in_east = yes }
+				factor = 3
+			}
+		}
+	}
+
+	option = { # Keep the officer corps
+		name = cwp_ideo.7.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		scope:cwp_ideo_apparatus ?= {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_powerful = yes } }
+				factor = 3
+			}
+			modifier = {
+				trigger = { cwp_cw_in_east = yes }
+				factor = 0.2
+			}
+		}
+	}
+}
+
+#################################################################################################################
+# P1-3 Nomenklatura (cadre lists 1948-53; Djilas, The New Class, 1957; Voslensky 1980)
+#################################################################################################################
+
+cwp_ideo.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.8.t
+	desc = cwp_ideo.8.d
+	flavor = cwp_ideo.8.f
+
+	event_image = { video = "ip5_soviet_deliberation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		cwp_cw_is_communist_state = yes
+		NOT = { has_journal_entry = je_cwp_peoples_democracy }
+		NOT = { has_variable = cwp_ideo_new_council_republic }
+		OR = {
+			has_law_or_variant = law_type:law_politicized_bureaucrats
+			has_law_or_variant = law_type:law_appointed_bureaucrats
+		}
+		OR = {
+			has_law_or_variant = law_type:law_secret_police
+			has_law_or_variant = law_type:law_domestic_intelligence_agency
+		}
+		NOT = { has_law_or_variant = law_type:law_protected_speech }
+		ig:ig_bureaucrats ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_managerial
+			NOT = { has_ideology = ideology:ideology_cwp_party_apparatus }
+		}
+		OR = {
+			NOT = { has_variable = cwp_ideo_lock_bu }
+			# Normalization: a reform the camp leader did not sanction, or one the bloc crushed
+			# (cwp_ebloc_crushed_var: Eastern Bloc content, feat/ebloc-content)
+			has_variable = cwp_ideo_reform_unsanctioned_var
+			has_variable = cwp_ebloc_crushed_var
+		}
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+		ig:ig_intelligentsia ?= { save_scope_as = cwp_ideo_professions }
+	}
+
+	option = { # The cadre lists
+		name = cwp_ideo.8.a
+		default_option = yes
+		cwp_ideo_nomenklatura_shift = yes
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_politicized_bureaucrats
+					has_law_or_variant = law_type:law_appointed_bureaucrats
+				}
+				NOT = {
+					active_law:lawgroup_bureaucracy ?= {
+						has_amendment = amendment_type:cwp_amendment_nomenklatura
+					}
+				}
+			}
+			cwp_add_start_amendment = { AMENDMENT = cwp_amendment_nomenklatura LAWGROUP = lawgroup_bureaucracy IG = ig_bureaucrats }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Purge the old intelligentsia
+		name = cwp_ideo.8.b
+		cwp_ideo_nomenklatura_shift = yes
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Leave the universities alone
+		name = cwp_ideo.8.c
+		cwp_ideo_nomenklatura_shift = yes
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_ig_courted years = 10 multiplier = 2 }
+		}
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_right_of_assembly }
+				factor = 3
+			}
+		}
+	}
+
+	option = { # Keep the old civil service
+		name = cwp_ideo.8.e
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_cw_in_east = no }
+				factor = 3
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_ideo_reform_unsanctioned_var }
+	}
+}
+
+#################################################################################################################
+# P1-4 The Thaw / reform communism / normalization (Secret Speech 25 February 1956; Kosygin reform September
+# 1965; Prague Spring 1968; perestroika 1986-89). The Eastern Bloc content (feat/ebloc-content) runs the
+# succession, the Secret Speech and the bloc crisis; its signals arm this event when present. This event only
+# decides what the apparatus becomes.
+#################################################################################################################
+
+cwp_ideo.9 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.9.t
+	desc = cwp_ideo.9.d
+	flavor = cwp_ideo.9.f
+
+	event_image = { video = "ep2_intellectual_writer" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_bu }
+		cwp_cw_is_communist_state = yes
+		ig:ig_bureaucrats ?= {
+			has_ideology = ideology:ideology_cwp_party_apparatus
+		}
+		OR = {
+			# The Thaw: censorship replaced outlawed dissent within 3 years
+			AND = {
+				has_law_or_variant = law_type:law_censorship
+				has_variable = cwp_ideo_new_censorship
+			}
+			# Prague Spring, glasnost
+			has_variable = cwp_ideo_new_free_speech
+			# Stagnation and dissent
+			AND = {
+				has_variable = cwp_ideo_sol_falling_years
+				var:cwp_ideo_sol_falling_years >= 3
+				ig:ig_intelligentsia ?= { ig_approval <= -5 }
+			}
+			# Eastern Bloc content signals (feat/ebloc-content): de-Stalinization, the Thaw, a reform course
+			has_variable = cwp_ebloc_destalinized_var
+			has_variable = cwp_ebloc_reform_course_var
+			overlord ?= { has_variable = cwp_ebloc_thaw_var }
+		}
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+		ig:ig_intelligentsia ?= { save_scope_as = cwp_ideo_professions }
+		# A satellite whose camp leader still runs a nomenklatura state (the Brezhnev Doctrine)
+		if = {
+			limit = {
+				cwp_cw_in_east = yes
+				cwp_cw_is_east_leader = no
+				global_var:cwp_cw_east_leader ?= {
+					ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
+				}
+			}
+			set_variable = { name = cwp_ideo_camp_unreformed_var days = 30 }
+		}
+	}
+
+	option = { # Socialism with a human face
+		name = cwp_ideo.9.a
+		default_option = yes
+		cwp_ideo_reform_shift = yes
+		cwp_ideo_revoke_amendment = { AMENDMENT = cwp_amendment_nomenklatura LAWGROUP = lawgroup_bureaucracy }
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_ig_courted years = 10 multiplier = 3 }
+		}
+		if = {
+			limit = { has_variable = cwp_ideo_camp_unreformed_var }
+			custom_tooltip = cwp_ideo_reform_unsanctioned_tt
+			hidden_effect = { set_variable = { name = cwp_ideo_reform_unsanctioned_var years = 5 } }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { ruler ?= { has_ideology = ideology:ideology_cwp_market_socialist } }
+				factor = 2
+			}
+			modifier = {
+				trigger = { has_variable = cwp_ideo_camp_unreformed_var }
+				factor = 0.5
+			}
+		}
+	}
+
+	option = { # Economic reform, political control
+		name = cwp_ideo.9.b
+		cwp_ideo_reform_shift = yes
+		if = {
+			limit = { has_variable = cwp_ideo_camp_unreformed_var }
+			custom_tooltip = cwp_ideo_reform_unsanctioned_tt
+			hidden_effect = { set_variable = { name = cwp_ideo_reform_unsanctioned_var years = 5 } }
+		}
+		ai_chance = { base = 8 }
+	}
+
+	option = { # Normalization
+		name = cwp_ideo.9.c
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_right_of_assembly
+					has_law_or_variant = law_type:law_protected_speech
+				}
+			}
+			activate_law = law_type:law_censorship
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_censorship }
+			activate_law = law_type:law_outlawed_dissent
+		}
+		scope:cwp_ideo_professions ?= {
+			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
+		}
+		add_modifier = { name = cwp_ideo_normalization years = 10 }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { has_variable = cwp_ideo_camp_unreformed_var }
+				factor = 3
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_ideo_camp_unreformed_var }
+	}
+}
+
+#################################################################################################################
+# P1-5 Post-party-state transition (MSZP 7 October 1989; the Bolognina turn 12 November 1989 and the PDS
+# 3 February 1991; nomenklatura privatization; Serbia and Romania kept the apparatus).
+# .19 runs the automatic part a day after the party-state law went; .10 asks about the apparatus, .11 about
+# the unions.
+#################################################################################################################
+
+cwp_ideo.19 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		cwp_is_party_state = no
+	}
+
+	immediate = {
+		# The party army and the Free Officers return to the nation's army
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_ideo_party_army_var
+					has_variable = cwp_ideo_free_officers_var
+				}
+			}
+			cwp_ideo_army_back_to_jingoist = yes
+			remove_variable = cwp_ideo_party_army_var
+			remove_variable = cwp_ideo_free_officers_var
+		}
+		cwp_ideo_revoke_amendment = { AMENDMENT = cwp_amendment_nomenklatura LAWGROUP = lawgroup_bureaucracy }
+		cwp_ideo_revoke_amendment = { AMENDMENT = cwp_amendment_leading_role_of_the_party LAWGROUP = lawgroup_distribution_of_power }
+		# The professions get back the room the apparatus took; they have nothing to undo
+		ig:ig_intelligentsia ?= {
+			if = {
+				limit = { has_modifier = cwp_ideo_intelligentsia_repressed }
+				remove_modifier = cwp_ideo_intelligentsia_repressed
+			}
+		}
+		if = {
+			limit = { ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus } }
+			trigger_event = { id = cwp_ideo.10 popup = yes }
+		}
+		if = {
+			limit = {
+				ig:ig_trade_unions ?= {
+					OR = {
+						has_ideology = ideology:ideology_populist
+						has_ideology = ideology:ideology_socialist
+					}
+				}
+			}
+			trigger_event = { id = cwp_ideo.11 days = 7 popup = yes }
+		}
+	}
+}
+
+cwp_ideo.10 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.10.t
+	desc = cwp_ideo.10.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_is_party_state = no
+		ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # Nomenklatura privatization
+		name = cwp_ideo.10.a
+		default_option = yes
+		cwp_ideo_bu_swap = { FROM = ideology_cwp_party_apparatus TO = ideology_managerial }
+		hidden_effect = { remove_variable = cwp_ideo_party_apparatus_var }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The apparatus keeps the state
+		name = cwp_ideo.10.b
+		add_modifier = { name = cwp_ideo_unreformed_apparatus years = 10 }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_autocracy }
+				factor = 3
+			}
+		}
+	}
+}
+
+cwp_ideo.11 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.11.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ideo.11.d_communist
+				trigger = { has_variable = cwp_ideo_was_communist_party_state_var }
+			}
+			desc = cwp_ideo.11.d
+		}
+	}
+
+	event_image = { video = "asia_union_leader" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_is_party_state = no
+		ig:ig_trade_unions ?= {
+			OR = {
+				has_ideology = ideology:ideology_populist
+				has_ideology = ideology:ideology_socialist
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # A party of the democratic left
+		name = cwp_ideo.11.a
+		trigger = { has_variable = cwp_ideo_was_communist_party_state_var }
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { has_ideology = ideology:ideology_socialist }
+				remove_ideology = ideology_socialist
+			}
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_proletarian
+					NOT = { has_ideology = ideology:ideology_cwp_social_democratic }
+				}
+				remove_ideology = ideology_proletarian
+				add_ideology = ideology_cwp_social_democratic
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_populist }
+				remove_ideology = ideology_populist
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Communist refoundation
+		name = cwp_ideo.11.b
+		trigger = { has_variable = cwp_ideo_was_communist_party_state_var }
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_populist }
+				remove_ideology = ideology_populist
+			}
+		}
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_orthodox_communist }
+		ai_chance = { base = 4 }
+	}
+
+	option = { # The unions leave the ruling party (a non-communist party-state ended)
+		name = cwp_ideo.11.c
+		trigger = { NOT = { has_variable = cwp_ideo_was_communist_party_state_var } }
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			if = {
+				limit = { has_ideology = ideology:ideology_populist }
+				remove_ideology = ideology_populist
+			}
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # The unions stay with the old ruling party
+		name = cwp_ideo.11.e
+		trigger = { NOT = { has_variable = cwp_ideo_was_communist_party_state_var } }
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
+		ai_chance = { base = 4 }
+	}
+}
+
+#################################################################################################################
+# P1-7 Eurocommunism and communist-led unions (CGT/CGIL 1946; the FO 1947-48 and CISL 1950 splits; Prague 1968;
+# the Chilean coup of 11 September 1973 and the historic compromise; Madrid, 2-3 March 1977).
+# The western-europe content (feat/western-europe) runs the communist parties' side (cwp_nl.3, the historic
+# compromise JE outcome); this event decides the unions' ideology and reads its signal when present.
+#################################################################################################################
+
+cwp_ideo.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ideo.12.d_coup
+				trigger = { has_global_variable = cwp_ideo_left_govt_overthrown }
+			}
+			triggered_desc = {
+				desc = cwp_ideo.12.d_intervention
+				trigger = { has_global_variable = cwp_ideo_bloc_intervention }
+			}
+			desc = cwp_ideo.12.d
+		}
+	}
+	flavor = cwp_ideo.12.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		cwp_country_is_established_democracy = yes
+		cwp_cw_in_east = no
+		NOT = { has_variable = cwp_ideo_communists_in_govt_recent }
+		ig:ig_trade_unions ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_socialist
+		}
+		OR = {
+			has_global_variable = cwp_ideo_bloc_intervention
+			has_global_variable = cwp_ideo_left_govt_overthrown
+			ig:ig_trade_unions ?= { leader ?= { has_ideology = ideology:ideology_cwp_neocommunist } }
+			# The communist party's Eurocommunist turn (cwp_nl.3, feat/western-europe)
+			has_variable = cwp_nl_eurocommunism_done
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+		ig:ig_devout ?= { save_scope_as = cwp_ideo_devout }
+	}
+
+	option = { # Eurocommunism
+		name = cwp_ideo.12.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			remove_ideology = ideology_socialist
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = { base = 8 }
+	}
+
+	option = { # The historic compromise
+		name = cwp_ideo.12.b
+		trigger = { has_global_variable = cwp_ideo_left_govt_overthrown }
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				add_ideology = ideology_cwp_free_trade_unionism
+			}
+			remove_ideology = ideology_socialist
+			add_modifier = { name = cwp_ideo_historic_compromise years = 10 }
+		}
+		scope:cwp_ideo_devout ?= {
+			add_modifier = { name = cwp_ideo_historic_compromise years = 10 }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { ig:ig_devout ?= { is_in_government = yes } }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Loyalty to Moscow
+		name = cwp_ideo.12.c
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
+		}
+		ai_chance = { base = 3 }
+	}
+}
+
+# Misery and a strong communist movement give the communists the unions.
+cwp_ideo.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.13.t
+	desc = cwp_ideo.13.d
+	flavor = cwp_ideo.13.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_tu }
+		cwp_is_party_state = no
+		cwp_cw_is_communist_state = no
+		NOT = { has_law_or_variant = law_type:law_cwp_social_partnership }
+		average_sol < 10
+		radical_fraction = { value > 0.2 }
+		cwp_cw_communist_movement_support = { VALUE = 0.15 }
+		ig:ig_trade_unions ?= {
+			is_marginal = no
+			NOT = { has_ideology = ideology:ideology_socialist }
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # The communists take the unions
+		name = cwp_ideo.13.a
+		default_option = yes
+		scope:cwp_ideo_ig = {
+			add_ideology = ideology_socialist
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = { base = 6 }
+	}
+
+	option = { # The split
+		name = cwp_ideo.13.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_union_split years = 10 }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				factor = 2
+			}
+		}
+	}
+}
+
+#################################################################################################################
+# P1-8 Bureaucratic Authoritarianism (O'Donnell, 1973): the completion of je_cwp_bureaucratic_authoritarianism.
+# Franco's cabinet of 25 February 1957 and the Plan de Desarrollo 1964-67; Brazil 1964; Argentina 1966;
+# Chile 1975. The technocrats are the apparatus: it moves and rules. The universities are a separate choice.
+#################################################################################################################
+
+cwp_ideo.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.14.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_ideo.14.d_junta
+				trigger = { has_variable = cwp_ideo_ba_junta_var }
+			}
+			desc = cwp_ideo.14.d
+		}
+	}
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = ig:ig_bureaucrats
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+		ig:ig_armed_forces ?= { save_scope_as = cwp_ideo_army }
+	}
+
+	option = { # Development plan
+		name = cwp_ideo.14.a
+		default_option = yes
+		cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_managerial }
+		cwp_ideo_ba_take_power = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Stabilization plan
+		name = cwp_ideo.14.b
+		trigger = {
+			OR = {
+				has_journal_entry = je_cwp_imf_programme
+				in_default = yes
+			}
+		}
+		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_laissez_faire }
+		hidden_effect = { set_variable = cwp_ideo_monetarist_var }
+		cwp_ideo_ba_take_power = yes
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Keep the economists out of politics
+		name = cwp_ideo.14.c
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
+		}
+		ai_chance = { base = 3 }
+	}
+
+	after = {
+		hidden_effect = {
+			remove_variable = cwp_ideo_ba_junta_var
+			if = {
+				limit = { ig:ig_intelligentsia ?= { is_marginal = no } }
+				trigger_event = { id = cwp_ideo.15 days = 30 popup = yes }
+			}
+		}
+	}
+}
+
+# The universities (Onganía's decree 16.912 and the Night of the Long Batons, 29 July 1966; Spain 1957).
+cwp_ideo.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.15.t
+	desc = cwp_ideo.15.d
+	flavor = cwp_ideo.15.f
+
+	event_image = { video = "ip4_university_lecture" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		ig:ig_intelligentsia ?= { is_marginal = no }
+		cwp_country_is_established_democracy = no
+	}
+
+	immediate = {
+		ig:ig_intelligentsia = { save_scope_as = cwp_ideo_professions }
+	}
+
+	option = { # Intervene the universities
+		name = cwp_ideo.15.a
+		scope:cwp_ideo_professions = {
+			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
+		}
+		add_modifier = { name = cwp_ideo_university_intervention years = 10 }
+		add_radicals = {
+			strata = middle
+			value = 0.05
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { radical_fraction = { value > 0.15 } }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Leave the faculties
+		name = cwp_ideo.15.b
+		default_option = yes
+		scope:cwp_ideo_professions = {
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 }
+		}
+		ai_chance = { base = 6 }
+	}
+}
+
+# The monetarist branch meets its own debt crisis (Chile 1982-83 and the pragmatic turn).
+cwp_ideo.16 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.16.t
+	desc = cwp_ideo.16.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		has_variable = cwp_ideo_monetarist_var
+		NOT = { has_variable = cwp_ideo_lock_bu }
+		ig:ig_bureaucrats ?= {
+			has_ideology = ideology:ideology_laissez_faire
+			NOT = { has_ideology = ideology:ideology_managerial }
+		}
+		OR = {
+			in_default = yes
+			has_journal_entry = je_cwp_imf_programme
+		}
+	}
+
+	immediate = {
+		ig:ig_bureaucrats = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # A pragmatic turn
+		name = cwp_ideo.16.a
+		default_option = yes
+		cwp_ideo_bu_swap = { FROM = ideology_laissez_faire TO = ideology_managerial }
+		hidden_effect = {
+			remove_variable = cwp_ideo_monetarist_var
+			set_variable = { name = cwp_ideo_lock_bu years = 10 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Stay the course
+		name = cwp_ideo.16.b
+		add_radicals = {
+			strata = lower
+			value = 0.05
+		}
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		ai_chance = { base = 4 }
+	}
+}
+
+#################################################################################################################
+# P1-9 Free Officers (Egypt 23 July 1952; Iraq 1958; Libya 1969; Peru 3 October 1968; the MFA 25 April 1974)
+#################################################################################################################
+
+cwp_ideo.17 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.17.t
+	desc = cwp_ideo.17.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		NOT = { has_variable = cwp_ideo_lock_af }
+		cwp_cw_is_communist_state = no
+		cwp_cw_in_west = no
+		OR = {
+			has_law_or_variant = law_type:law_monarchy
+			has_law_or_variant = law_type:law_oligarchy
+		}
+		OR = {
+			has_law_or_variant = law_type:law_tenant_farmers
+			has_law_or_variant = law_type:law_latifundias
+			has_law_or_variant = law_type:law_expanded_latifundias
+		}
+		ig:ig_landowners ?= {
+			is_powerful = yes
+			is_in_government = yes
+		}
+		ig:ig_armed_forces ?= {
+			is_marginal = no
+			has_ideology = ideology:ideology_jingoist
+			NOT = { has_ideology = ideology:ideology_socialist }
+		}
+		OR = {
+			has_variable = recently_lost_war
+			any_scope_war = { war_duration_months >= 72 }
+			ig:ig_armed_forces ?= {
+				leader ?= {
+					OR = {
+						has_ideology = ideology:ideology_cwp_arab_socialist
+						has_ideology = ideology:ideology_cwp_baathist
+						has_ideology = ideology:ideology_cwp_agrarian_reformer
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_armed_forces = { save_scope_as = cwp_ideo_ig }
+	}
+
+	option = { # The Free Officers
+		name = cwp_ideo.17.a
+		default_option = yes
+		cwp_ideo_army_turns_socialist = yes
+		hidden_effect = { set_variable = cwp_ideo_free_officers_var }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = recently_lost_war }
+				factor = 2
+			}
+		}
+	}
+
+	option = { # Purge the young officers
+		name = cwp_ideo.17.b
+		scope:cwp_ideo_ig = {
+			leader ?= { remove_as_interest_group_leader = yes }
+			add_modifier = { name = cwp_ideo_officer_purge years = 5 }
+		}
+		add_radicals = {
+			strata = middle
+			value = 0.05
+		}
+		ai_chance = { base = 5 }
+	}
+
+	option = { # A caretaker junta
+		name = cwp_ideo.17.c
+		scope:cwp_ideo_ig = {
+			if = {
+				limit = { is_in_government = no }
+				add_ruling_interest_group = yes
+			}
+		}
+		add_modifier = { name = cwp_ideo_caretaker_junta years = 5 }
+		ai_chance = { base = 3 }
+	}
+}
+
+# Infitah: an officers' regime opens to the market and the West (Sadat, from 1974).
+cwp_ideo.18 = {
+	type = country_event
+	placement = root
+
+	title = cwp_ideo.18.t
+	desc = cwp_ideo.18.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+	cooldown = { days = 1825 }
+
+	trigger = {
+		has_variable = cwp_ideo_free_officers_var
+		NOT = { has_variable = cwp_ideo_lock_af }
+		NOT = { has_variable = cwp_ideo_af_outside_govt_recent }
+		OR = {
+			has_law_or_variant = law_type:law_interventionism
+			has_law_or_variant = law_type:law_laissez_faire
+		}
+		ig:ig_armed_forces ?= {
+			is_in_government = yes
+			has_ideology = ideology:ideology_socialist
+			NOT = { has_ideology = ideology:ideology_jingoist }
+		}
+		global_var:cwp_cw_west_leader ?= {
+			relations:root >= relations_threshold:cordial
+		}
+	}
+
+	immediate = {
+		ig:ig_armed_forces = { save_scope_as = cwp_ideo_ig }
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_ideo_west_leader }
+	}
+
+	option = { # Infitah
+		name = cwp_ideo.18.a
+		default_option = yes
+		cwp_ideo_army_back_to_jingoist = yes
+		hidden_effect = {
+			remove_variable = cwp_ideo_free_officers_var
+			set_variable = { name = cwp_ideo_lock_af years = 10 }
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Keep the revolution's course
+		name = cwp_ideo.18.b
+		scope:cwp_ideo_ig = {
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
+		}
+		change_relations = { country = scope:cwp_ideo_west_leader value = -20 }
+		ai_chance = { base = 4 }
+	}
 }
