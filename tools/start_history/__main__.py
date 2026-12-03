@@ -35,6 +35,8 @@ Run from the mod root (stdlib only):
             [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv   # S13 final prediction per tag (resize.py)
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
+  python3 -m tools.start_history shares [--base REF] [--table TSV] [--write] [--report OUT.md]
+                                                            # real 1946 hydro, arc-steel and gas shares (shares.py)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
             --armies TSV --navies TSV --bases TSV --names TSV [--base REF] [--write] [--json OUT]
@@ -612,7 +614,15 @@ def main(argv=None):
     for a in ("--base", "--report", "--json"):
         dv.add_argument(a)
     dv.add_argument("--write", action="store_true")
+    sh = sub.add_parser("shares")
+    sh.add_argument("--table", default=None, help="shares_1946.tsv: real 1946 hydro, arc-steel and gas shares")
+    for a in ("--base", "--report"):
+        sh.add_argument(a)
+    sh.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "shares":
+        from . import shares
+        return shares.cmd_shares(args)
     if args.cmd == "companies":
         from . import companies
         return companies.cmd_companies(args)
