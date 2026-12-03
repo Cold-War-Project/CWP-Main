@@ -8,6 +8,12 @@ Checks:
   C. Every building has, in each of its PM groups, a PM available by the building's own era.
   D. No unlocking_technologies block names a tech that does not exist or names the same tech twice.
   E. Every tech either unlocks something (a PM, building, law, unit, ...) or carries a modifier.
+  F. Every PM group used by a building offers at least one PM under every combination of laws (one law per
+     law group that the group's PMs name in unlocking_laws / disallowing_laws). unlocking_laws is an exact
+     match (a law variant does not satisfy its parent, as vanilla lists variants separately). PMs gated on
+     identity, religion, principle or another PM count as unavailable; company-category gates count as met
+     (every company has a category); techs are ignored (C covers them). Groups no PM of which names a law
+     are skipped (that is not a law question).
 Exit code 1 on any failure.
 """
 import glob
@@ -122,6 +128,52 @@ def main():
     for k, d in techs.items():
         if not d['mods'] and k not in named and k not in ('nationalism', 'pan-nationalism'):
             errs.append(f'E {k}: unlocks nothing and has no modifier')
+    # F
+    law_group = {}
+    for k, v in objects('laws').items():
+        g = pdx.get(v, 'group')
+        if g and isinstance(g[0], str):
+            law_group[k] = g[0]
+    group_laws = {}
+    for k, g in law_group.items():
+        group_laws.setdefault(g, []).append(k)
+
+    def law_list(v, key):
+        b = pdx.get(v, key)
+        return pdx.bare(b[0]) if b and isinstance(b[0], list) else []
+    other_gates = ('unlocking_identity', 'unlocking_religions',
+                   'unlocking_production_methods', 'unlocking_principles')
+    used_groups = set()
+    for b, v in blds.items():
+        gl = pdx.get(v, 'production_method_groups')
+        used_groups |= set(pdx.bare(gl[0]) if gl else [])
+    import itertools
+    for g in sorted(used_groups):
+        lst = [p for p in g_list.get(g, []) if p in pms]
+        rules = []
+        lgs = set()
+        for p in lst:
+            v = pms[p]
+            if any(pdx.get(v, k) for k in other_gates):
+                continue
+            un, dis = law_list(v, 'unlocking_laws'), law_list(v, 'disallowing_laws')
+            for l in un + dis:
+                if l not in law_group:
+                    errs.append(f'F {p}: unknown law {l}')
+                else:
+                    lgs.add(law_group[l])
+            rules.append((p, set(un), set(dis)))
+        if not lst or not lgs:
+            continue
+        lgs = sorted(lgs)
+        missing = []
+        for combo in itertools.product(*[group_laws[x] for x in lgs]):
+            cs = set(combo)
+            if not any((not un or un & cs) and not (dis & cs) for _, un, dis in rules):
+                missing.append(combo)
+        if missing:
+            ex = ', '.join('+'.join(c) for c in missing[:6])
+            errs.append(f'F {g}: no PM under {len(missing)} law combination(s): {ex}')
     for e in errs:
         print(e)
     print(f'{len(techs)} techs, {len(pms)} PMs in {len(g_list)} groups, {len(blds)} buildings ({nb} building-groups); '

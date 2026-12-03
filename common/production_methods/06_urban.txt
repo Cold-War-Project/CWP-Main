@@ -236,7 +236,7 @@ pm_utility_scale_solar = {
 pm_solar_battery_storage = {
 	texture = "gfx/interface/icons/production_method_icons/urban/power_plant.dds"
 	unlocking_technologies = {
-		grid_scale_batteries
+		grid_scale_batteries # utility solar with grid-scale battery storage, 2020s
 	}
 	building_modifiers = {
 		workforce_scaled = {
@@ -259,7 +259,7 @@ pm_solar_battery_storage = {
 pm_advanced_solar_storage = {
 	texture = "gfx/interface/icons/production_method_icons/urban/power_plant.dds"
 	unlocking_technologies = {
-		grid_scale_batteries
+		solid_state_batteries # next-generation storage, 2030s
 	}
 	building_modifiers = {
 		workforce_scaled = {
@@ -271,29 +271,6 @@ pm_advanced_solar_storage = {
 			goods_input_lithium_add = 5
 			goods_output_electricity_add = 165
 			# balance: inputs 2930 (glass 10x40 + electronics 10x60 + semiconductors 10x120 + lead 5x40 + copper 7x40 + lithium 5x50); outputs 4950 (electricity 165x30); weekly productivity 2.020
-		}
-		level_scaled = {
-			building_employment_engineers_add = 300
-			building_employment_machinists_add = 700
-		}
-	}
-}
-
-pm_utility_scale_wind = {
-	texture = "gfx/interface/icons/production_method_icons/urban/power_plant.dds"
-	unlocking_technologies = {
-		composite_glassmaking # was civil_nuclear_power (era_2): utility wind power is a 1990s technology
-	}
-	building_modifiers = {
-		workforce_scaled = {
-			goods_input_steel_add = 10
-			goods_input_engines_add = 5
-			goods_input_electronics_add = 5
-			goods_input_lead_add = 5
-			goods_input_copper_add = 5
-			goods_input_rare_earth_elements_add = 5
-			goods_output_electricity_add = 80
-			# balance: inputs 1700 (steel 10x50 + engines 5x60 + electronics 5x60 + lead 5x40 + copper 5x40 + rare_earth_elements 5x40); outputs 2400 (electricity 80x30); weekly productivity 0.700
 		}
 		level_scaled = {
 			building_employment_engineers_add = 300
@@ -715,7 +692,12 @@ pm_tourist_shuttles = {
 		workforce_scaled = {
 			goods_input_transportation_add = 10
 			goods_output_tourism_add = 15
-			# balance: inputs 300 (transportation 10x30); outputs 900 (tourism 15x60); weekly productivity 0.060
+			# balance: inputs 300 (transportation 10x30); outputs 900 (tourism 15x60); value added 600; 660 workers per level (rule P1-2: value added / (1.5 x pm_luxury_resorts value added per worker 0.604, best base it meets as newest rung, to 6), capped at half the base jobs, at least 1.1x the previous rung and a forward rung at plant level; add-on productivity 0.909)
+		}
+		level_scaled = {
+			building_employment_clerks_add = 264
+			building_employment_shopkeepers_add = 198
+			building_employment_laborers_add = 198
 		}
 	}
 }
@@ -729,7 +711,12 @@ pm_integrated_travel_packages = {
 		workforce_scaled = {
 			goods_input_transportation_add = 25
 			goods_output_tourism_add = 40
-			# balance: inputs 750 (transportation 25x30); outputs 2400 (tourism 40x60); weekly productivity 0.165
+			# balance: inputs 750 (transportation 25x30); outputs 2400 (tourism 40x60); value added 1650; 1650 workers per level (rule P1-2: value added / (1.5 x pm_luxury_resorts value added per worker 0.604, best base it meets as newest rung, all eras), capped at half the base jobs, at least 1.1x the previous rung and a forward rung at plant level; add-on productivity 1.000)
+		}
+		level_scaled = {
+			building_employment_clerks_add = 660
+			building_employment_shopkeepers_add = 495
+			building_employment_laborers_add = 495
 		}
 	}
 }
@@ -743,8 +730,9 @@ pm_hotel_casinos = {
 	unlocking_technologies = {
 		package_vacation
 	}
+	# Negative externality, once per building (unscaled): a per-level state multiplier would grow without bound.
 	state_modifiers = {
-		workforce_scaled = {
+		unscaled = {
 			state_turmoil_effects_mult = 0.05
 		}
 	}
@@ -1219,19 +1207,19 @@ pm_internet_servers = {
 	unlocking_technologies = {
 		world_wide_web
 	}
-	state_modifiers = {
-		workforce_scaled = {
-			building_throughput_add = 0.05
-		}
-	}
+	# Raises this building's throughput only (no state modifier: state-wide throughput comes only from
+	# government and administration buildings). Beats pm_digital_switchboard on inputs and jobs alone.
 	building_modifiers = {
 		workforce_scaled = {
 			goods_input_computers_add = 5
 			goods_input_semiconductors_add = 2
-			# balance: inputs 690 (computers 5x90 + semiconductors 2x120); outputs 0 (none); weekly productivity -2.760
+			# balance: inputs 690 (computers 5x90 + semiconductors 2x120); outputs 0 (none); +10% own throughput; net per level at 3G broadband 5401 vs 4910 without the throughput and 4880 for pm_digital_switchboard
 		}
 		level_scaled = {
 			building_employment_engineers_add = 250
+		}
+		unscaled = {
+			building_throughput_add = 0.1
 		}
 	}
 }
@@ -1241,23 +1229,19 @@ pm_satellite_internet_constellations = {
 	unlocking_technologies = {
 		satellite_internet_constellations
 	}
-	state_modifiers = {
-		workforce_scaled = {
-			building_throughput_add = 0.05
-		}
-	}
+	# Raises this building's throughput only (no state modifier, as pm_internet_servers).
 	building_modifiers = {
 		workforce_scaled = {
 			goods_input_computers_add = 5
 			goods_input_semiconductors_add = 2
-			goods_input_missiles_add = 2
-			# balance: inputs 1050 (computers 5x90 + semiconductors 2x120 + missiles 2x180); outputs 0 (none); weekly productivity -4.200
+			goods_input_missiles_add = 1
+			# balance: inputs 870 (computers 5x90 + semiconductors 2x120 + missiles 1x180); outputs 0 (none); +25% own throughput; net per level vs pm_internet_servers (690 in, +10%): 5163 vs 4741 at satellite-based networks, 5913 vs 5401 at 3G broadband, 7288 vs 6611 at 5G, 8663 vs 7809 at 6G (x1.09-1.11); check_ladders value (throughput x copper lines 1800, less inputs) -420 vs -510; 2 missiles would give -600, a backward rung
 		}
 		level_scaled = {
 			building_employment_engineers_add = 250
 		}
 		unscaled = {
-			building_throughput_add = 0.15
+			building_throughput_add = 0.25
 		}
 	}
 }
