@@ -683,3 +683,31 @@ Findings to carry forward:
   decree's own `devastation > 0.2`.
 - Not yet run in game. The per-country table, the China/Indonesia list and the risks are in the start-audit notes
   (`s5-war-damaged.md`, "Devastation"; `gen/devastation.md`).
+
+## Real 1946 shares: hydro, arc steel, gas (`shares.py`, branch `econ/start-shares-1946`)
+
+Economy audit 3 Dec 2026 (P1-11; energy M1/M2/M5, heavy-industry H4/R6, extraction F1). `python3 -m tools.start_history
+shares [--base REF] [--table TSV] [--write] [--report OUT.md]` applies four composition rules from
+`tools/start_history/shares_1946.tsv` (one row per country, `*` = world default; figures approximate, sources in the
+file). Each rule keeps the size of what it touches:
+
+- **Hydro share of electricity** (hydro + combustion) = the country's real share. Electricity is a local good, so swaps
+  stay inside a state at equal electricity: hydro cut in proportion over the country's hydro blocks becomes coal-fired
+  combustion in the same state; combustion becomes hydro only in states with spare hydro capacity on the map.
+- **Gas power**: the table's share of thermal electricity switches whole coal-fired blocks to `pm_natural_gas_plant`
+  (levels x 130/165), gas states first. Only the USA (0.15) has a figure.
+- **Gas wells**: gas = (gas / (coal + crude) energy, real) x the country's coal + crude output; wells in the country's
+  states with discovered gas, in proportion; coal mines lose the same units (at most half), so fossil energy is constant.
+  Needs `mechanized_oil_and_gas_extraction` and `automobiles` (tanker trucks).
+- **Arc steel** at most the world share (6%): whole steelworks blocks drop `pm_early_electric_arc_furnaces`, largest
+  first, and grow by steel per level (73 -> 28), so every block makes the same steel. Never added.
+- Explicit locks (locks.tsv) apply; the blame rule does not (no rule changes a block's, state's or country's output).
+
+Result on CWP2 f34652773: world hydro 0.46 -> 0.31 (USA 0.67 -> 0.30, RUS 0.48 -> 0.12), arc steel 0.49 -> 0.07,
+gas 0 -> 7.1k (USA 131 well levels, RUS 7, CAN 3, MEX 1) and 8.4k gas-fired electricity in the USA; steel unchanged.
+
+**Missing / follow-ups.** The map's hydro caps stop ITA (0.40 of 0.90), SPA, FIN, CHL, HND, SWE, BRZ, MEX and FRA
+short of their real shares (map owner). Steelworks levels 1,257 -> 2,287 (+1.03M jobs; heavy-industry M3: 1,000 jobs
+per 28 steel is about half real labour productivity). Coal demand +10k and iron demand +10k at start: balanced by the
+start-capacity rule on `econ/start-balance`. Per-country arc shares (Italy, Sweden ran far above 6%) and gas use in
+industry are not modelled.
