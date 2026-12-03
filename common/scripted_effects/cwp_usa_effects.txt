@@ -1,0 +1,175 @@
+﻿# Cold War Project: area A (generic Cold War domestic politics and arms limitation, cwp_usa_ prefix), scripted effects. Country scope.
+
+# Demagogue: mark the leader of the first anti-communist interest group that has one (order of
+# cwp_usa_mcc_candidate_exists). The McCarthy figure, when he leads such a group, is preferred for the loc variant.
+cwp_usa_mcc_pick = {
+	if = {
+		limit = {
+			any_scope_character = {
+				has_template = cwp_fig_USA_joseph_mccarthy
+				cwp_usa_mcc_is_eligible_leader = yes
+			}
+		}
+		random_scope_character = {
+			limit = {
+				has_template = cwp_fig_USA_joseph_mccarthy
+				cwp_usa_mcc_is_eligible_leader = yes
+			}
+			save_scope_as = cwp_usa_mcc_target
+		}
+	}
+	else_if = {
+		limit = { ig:ig_petty_bourgeoisie ?= { cwp_usa_mcc_ig_has_demagogue = yes } }
+		ig:ig_petty_bourgeoisie = {
+			leader = { save_scope_as = cwp_usa_mcc_target }
+		}
+	}
+	else_if = {
+		limit = { ig:ig_rural_folk ?= { cwp_usa_mcc_ig_has_demagogue = yes } }
+		ig:ig_rural_folk = {
+			leader = { save_scope_as = cwp_usa_mcc_target }
+		}
+	}
+	else_if = {
+		limit = { ig:ig_devout ?= { cwp_usa_mcc_ig_has_demagogue = yes } }
+		ig:ig_devout = {
+			leader = { save_scope_as = cwp_usa_mcc_target }
+		}
+	}
+	else_if = {
+		limit = { ig:ig_landowners ?= { cwp_usa_mcc_ig_has_demagogue = yes } }
+		ig:ig_landowners = {
+			leader = { save_scope_as = cwp_usa_mcc_target }
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_usa_mcc_target }
+		scope:cwp_usa_mcc_target = { set_variable = cwp_usa_mcc_var }
+		set_variable = {
+			name = cwp_usa_mcc_char
+			value = scope:cwp_usa_mcc_target
+		}
+		set_variable = {
+			name = cwp_usa_mcc_ig
+			value = scope:cwp_usa_mcc_target.interest_group
+		}
+	}
+}
+
+# McCarthyism: a modifier on the marked character, if he is still around.
+cwp_usa_mcc_char_modifier = {
+	random_scope_character = {
+		limit = { has_variable = cwp_usa_mcc_var }
+		add_modifier = {
+			name = $NAME$
+			years = $YEARS$
+		}
+	}
+}
+
+# Civil rights: note the movement's leader for the status line once the historical figure is present.
+cwp_usa_cr_note_leader = {
+	if = {
+		limit = {
+			NOT = { var:cwp_usa_cr_leader ?= { is_character_alive = yes } }
+			any_scope_character = { has_template = cwp_fig_USA_martin_luther_king }
+		}
+		random_scope_character = {
+			limit = { has_template = cwp_fig_USA_martin_luther_king }
+			save_scope_as = cwp_usa_cr_leader_scope
+		}
+		set_variable = {
+			name = cwp_usa_cr_leader
+			value = scope:cwp_usa_cr_leader_scope
+		}
+	}
+}
+
+# Arms limitation: fire EVENT for the leader of the other camp.
+cwp_usa_to_rival = {
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		global_var:cwp_cw_east_leader ?= {
+			trigger_event = { id = $EVENT$ popup = yes }
+		}
+	}
+	else_if = {
+		limit = { cwp_cw_is_east_leader = yes }
+		global_var:cwp_cw_west_leader ?= {
+			trigger_event = { id = $EVENT$ popup = yes }
+		}
+	}
+}
+
+# Arms control: record which treaty is on the table. Only one proposal can be pending; it lapses after 180 days
+# if the other side never receives it (cwp_usa.60 re-checks readiness when it fires).
+cwp_usa_arms_set_pending = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_usa_salt1_signed } }
+		set_global_variable = { name = cwp_usa_arms_pending value = 1 days = 180 }
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_usa_salt2_signed } }
+		set_global_variable = { name = cwp_usa_arms_pending value = 2 days = 180 }
+	}
+	else = {
+		set_global_variable = { name = cwp_usa_arms_pending value = 3 days = 180 }
+	}
+}
+
+# Arms control: sign exactly the pending treaty, then clear it.
+cwp_usa_arms_sign_pending = {
+	if = {
+		limit = {
+			has_global_variable = cwp_usa_arms_pending
+			global_var:cwp_usa_arms_pending = 1
+		}
+		set_global_variable = cwp_usa_salt1_signed
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_usa_arms_pending
+			global_var:cwp_usa_arms_pending = 2
+		}
+		set_global_variable = cwp_usa_salt2_signed
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_usa_arms_pending
+			global_var:cwp_usa_arms_pending = 3
+		}
+		set_global_variable = cwp_usa_inf_signed
+	}
+	remove_global_variable = cwp_usa_arms_pending
+}
+
+# Arms control: the signing option of cwp_usa.60, run by the recipient. scope:cwp_usa_proposer is saved in immediate.
+cwp_usa_arms_sign_option = {
+	custom_tooltip = {
+		text = cwp_usa_arms_sign_je_tt
+		cwp_usa_arms_sign_pending = yes
+	}
+	hidden_effect = {
+		add_modifier = {
+			name = cwp_usa_arms_savings
+			months = 24
+			multiplier = cwp_cost_s
+		}
+	}
+	custom_tooltip = cwp_usa_save_s_24m_tt
+	ig:ig_armed_forces ?= {
+		add_modifier = {
+			name = cwp_choice_grievance
+			years = 2
+		}
+	}
+	change_relations = {
+		country = scope:cwp_usa_proposer
+		value = 20
+	}
+	hidden_effect = {
+		scope:cwp_usa_proposer = {
+			trigger_event = { id = cwp_usa.61 popup = yes }
+		}
+	}
+}

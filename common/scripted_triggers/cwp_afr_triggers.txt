@@ -1,0 +1,99 @@
+﻿# Cold War Project: Africa thread (cwp_afr_), shared triggers. Country scope. No tags, cultures or dates:
+# every test reads laws, movements, subject status or wars. Callers wrap these in a custom_tooltip.
+
+# One of the three citizenship laws that exclude part of the population from the nation.
+cwp_afr_has_minority_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_national_supremacy
+		has_law_or_variant = law_type:law_racial_segregation
+		has_law_or_variant = law_type:law_ethnostate
+	}
+}
+
+# The civil rights movement has at least $VALUE$ support (0 to 1).
+cwp_afr_civil_rights_support_ge = {
+	any_political_movement = {
+		is_political_movement_type = movement_cwp_civil_rights
+		political_movement_support >= $VALUE$
+	}
+}
+
+# Minority rule: an exclusionary citizenship law, no universal suffrage, and a civil rights movement so large
+# that the excluded must be the majority. The movement threshold is the proxy for "majority excluded"; it
+# separates this from a country where an excluded minority campaigns inside a voting franchise.
+cwp_afr_is_minority_rule = {
+	cwp_afr_has_minority_citizenship = yes
+	NOT = { has_law = law_type:law_universal_suffrage }
+	cwp_afr_civil_rights_support_ge = { VALUE = 0.25 }
+}
+
+# Majority rule by law: universal suffrage and no exclusionary citizenship law.
+cwp_afr_is_majority_rule = {
+	has_law = law_type:law_universal_suffrage
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# An independent neighbor that excludes no one by law: a base for the liberation movements.
+cwp_afr_is_frontline_state = {
+	is_subject = no
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# A former colony (decolonization's own marker), independent and excluding no one by law.
+cwp_afr_is_free_former_colony = {
+	has_variable = cwp_former_colony
+	is_subject = no
+	NOT = { cwp_afr_has_minority_citizenship = yes }
+}
+
+# Proxy war (je_cwp_afr_proxy_war, shared, camp-generic): a civil war is being FOUGHT against this country, not merely
+# brewing. A revolutionary or secessionist country that broke away from us (civil_war_origin_country, as vanilla
+# 08_russia_provisional_government.txt) is at war with us. Only the origin government qualifies, not the rebels.
+cwp_proxy_in_civil_war = {
+	is_at_war = yes
+	any_country = {
+		OR = {
+			is_revolutionary = yes
+			is_secessionist = yes
+		}
+		# prev is the country being tested (not root), so the trigger also works inside iterators.
+		civil_war_origin_country ?= prev
+		has_war_with = prev
+	}
+}
+
+# A Cold War camp is involved: Western economic aid or Eastern fraternal support (cwp_cold_war_actions.txt), or
+# support for the government or the insurgents from one of the proxy-war decisions.
+cwp_proxy_camp_intervenes = {
+	OR = {
+		has_variable = cwp_cw_aid_recipient
+		has_variable = cwp_cw_fraternal_target
+		has_variable = cwp_proxy_gov_aid_east
+		has_variable = cwp_proxy_gov_aid_west
+		has_variable = cwp_proxy_rebel_aid_east
+		has_variable = cwp_proxy_rebel_aid_west
+	}
+}
+
+# A government the proxy-war decisions may target: independent, in a fought civil war, not the deciding country.
+cwp_proxy_is_target = {
+	NOT = { this = root }
+	is_subject = no
+	cwp_proxy_in_civil_war = yes
+}
+
+# The Eastern camp backs this government: fraternal support or an Eastern mission.
+cwp_proxy_east_backs_government = {
+	OR = {
+		has_variable = cwp_cw_fraternal_target
+		has_variable = cwp_proxy_gov_aid_east
+	}
+}
+
+# The Western camp backs this government: economic aid or a Western mission.
+cwp_proxy_west_backs_government = {
+	OR = {
+		has_variable = cwp_cw_aid_recipient
+		has_variable = cwp_proxy_gov_aid_west
+	}
+}

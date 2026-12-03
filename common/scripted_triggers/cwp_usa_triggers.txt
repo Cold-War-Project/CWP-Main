@@ -1,0 +1,142 @@
+﻿# Cold War Project: area A (generic Cold War domestic politics and arms limitation, cwp_usa_ prefix), scripted triggers. Country scope.
+
+# Demagogue (je_cwp_usa_mccarthyism): the leader of an anti-communist interest group (Petty Bourgeoisie,
+# Agrarian Communities, Religious Groups, Rural Landowners) who does not head the country.
+cwp_usa_mcc_ig_has_demagogue = {
+	is_marginal = no
+	leader ?= { is_ruler_of_own_country = no }
+}
+
+# Character scope: the leader of one of those four interest groups, meeting cwp_usa_mcc_ig_has_demagogue.
+cwp_usa_mcc_is_eligible_leader = {
+	is_interest_group_leader = yes
+	is_ruler_of_own_country = no
+	interest_group ?= {
+		OR = {
+			is_interest_group_type = ig_petty_bourgeoisie
+			is_interest_group_type = ig_rural_folk
+			is_interest_group_type = ig_devout
+			is_interest_group_type = ig_landowners
+		}
+		is_marginal = no
+	}
+}
+
+cwp_usa_mcc_candidate_exists = {
+	OR = {
+		ig:ig_petty_bourgeoisie ?= { cwp_usa_mcc_ig_has_demagogue = yes }
+		ig:ig_rural_folk ?= { cwp_usa_mcc_ig_has_demagogue = yes }
+		ig:ig_devout ?= { cwp_usa_mcc_ig_has_demagogue = yes }
+		ig:ig_landowners ?= { cwp_usa_mcc_ig_has_demagogue = yes }
+	}
+}
+
+# Abuse-of-power scandal (je_cwp_usa_watergate): a presidential system with a surveillance apparatus, a hostile press
+# and an election under way. Cheapest checks first: this runs from a monthly pulse for every country.
+cwp_usa_wg_conditions = {
+	# The shared emergency-rule template sets cwp_tmpl_er_active on the country while its JE is open.
+	NOT = { has_variable = cwp_tmpl_er_active }
+	has_law_or_variant = law_type:law_presidential_republic
+	in_election_campaign = yes
+	OR = {
+		has_law_or_variant = law_type:law_domestic_intelligence_agency
+		has_law_or_variant = law_type:law_secret_police
+		has_modifier = cwp_rs_loyalty_programme
+	}
+	NOT = { has_variable = cwp_usa_wg_done_var }
+	NOT = { has_journal_entry = je_cwp_usa_watergate }
+	exists = ruler
+	ig:ig_intelligentsia ?= {
+		is_marginal = no
+		ig_approval <= 0
+	}
+	cwp_rs_is_open_society = yes
+}
+
+# Arms limitation: the leader of the other camp, read from the Cold War globals.
+cwp_usa_rival_is_nuclear = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			global_var:cwp_cw_east_leader ?= { cwp_is_nuclear_power = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			global_var:cwp_cw_west_leader ?= { cwp_is_nuclear_power = yes }
+		}
+	}
+}
+
+cwp_usa_rival_exists = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			exists = global_var:cwp_cw_east_leader
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			exists = global_var:cwp_cw_west_leader
+		}
+	}
+}
+
+cwp_usa_rival_not_at_war = {
+	NOT = {
+		OR = {
+			AND = {
+				cwp_cw_is_west_leader = yes
+				global_var:cwp_cw_east_leader ?= { has_war_with = root }
+			}
+			AND = {
+				cwp_cw_is_east_leader = yes
+				global_var:cwp_cw_west_leader ?= { has_war_with = root }
+			}
+		}
+	}
+}
+
+# Relations of the other camp's leader with us, at least LEVEL (a relations_threshold key).
+cwp_usa_rival_relations = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:$LEVEL$ }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:$LEVEL$ }
+		}
+	}
+}
+
+# Both camp leaders have researched TECH.
+cwp_usa_both_have_tech = {
+	global_var:cwp_cw_west_leader ?= { has_technology_researched = $TECH$ }
+	global_var:cwp_cw_east_leader ?= { has_technology_researched = $TECH$ }
+}
+
+# The next arms-limitation treaty can be put to the other side. Only the current stage is shown.
+cwp_usa_arms_next_ready = {
+	trigger_if = {
+		limit = { NOT = { has_global_variable = cwp_usa_salt1_signed } }
+		custom_tooltip = {
+			text = cwp_usa_arms_salt1_ready_tt
+			cwp_usa_rival_relations = { LEVEL = poor }
+		}
+	}
+	trigger_else_if = {
+		limit = { NOT = { has_global_variable = cwp_usa_salt2_signed } }
+		custom_tooltip = {
+			text = cwp_usa_arms_salt2_ready_tt
+			cwp_usa_both_have_tech = { TECH = satellite_communication }
+			cwp_usa_rival_relations = { LEVEL = neutral }
+		}
+	}
+	trigger_else = {
+		custom_tooltip = {
+			text = cwp_usa_arms_inf_ready_tt
+			cwp_usa_both_have_tech = { TECH = tactical_ballistic_weapons }
+			cwp_usa_rival_relations = { LEVEL = neutral }
+		}
+	}
+}

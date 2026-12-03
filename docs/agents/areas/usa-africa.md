@@ -1,0 +1,123 @@
+# Area notes: superpower-era domestic content and minority rule / proxy wars (cwp_usa_, cwp_afr_)
+
+Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from two plans per area and a judge, reviewed twice, then **generalized under Jack's rule of 2 Dec 2026**: "we'd like all outcomes to be decided by the systems within the game, guided or tracked by journal entries... Reject anything that is an attempt to script history." The key prefixes stay `cwp_usa_` and `cwp_afr_` (they name the thread, not who can get the content).
+
+## The rule as applied here (guidance for other threads)
+
+- **Openers read game state any country can meet**: laws, IG power, movements, civil wars, camp membership, techs, economy. No `c:TAG ?= this` gate, no `game_date` gate. Tags and character templates (McCarthy, King, Mandela) appear only as a lookup for flavor text.
+- **Endings read game state**, never a button flag or a scripted bar: laws in force, who governs, whether the civil war is over, whether the ruler is still in office.
+- **Buttons and event options are levers**: costs and modifiers that push the systems (IG approval, popularity, legitimacy, unit offense). No effect sets an outcome directly: no `create_country`, `make_independent`, `annex`, `add_claim` on fixed states, law changes, `resign_and_retire`, or ending wars.
+- **Shared templates are not rebuilt.** Emergency rule, developmental state, dominant party, army versus communists, non-aligned leader, disputed territory, secessionist region, divided nation and communist schism are the `cwp_tmpl_` templates owned by the Asia thread ([cold-war-templates.md](cold-war-templates.md)). Regions add flavor text to them only.
+
+## Current content
+
+### `cwp_usa_` (any qualifying country)
+
+| JE | Opens when | Ends when |
+|---|---|---|
+| `je_cwp_usa_mccarthyism` "The Demagogue of the Red Scare" | the country has `je_cwp_red_scare` with fear >= 35 and an anti-communist IG (Petty Bourgeoisie, Agrarian Communities, Religious Groups, Rural Landowners) has a non-ruler leader | his popularity collapses or his IG is marginal (sets the Red Scare's `cwp_rs_accusers_discredited_var`), he is gone, or his IG governs with three Red Scare measures in force |
+| `je_cwp_usa_civil_rights` "The Civil Rights Movement" | voting franchise, segregation or national supremacy law, civil-rights movement >= 5% | legal equality by law, or massive resistance (ethnostate, or powerful governing landowners against a strong movement) |
+| `je_cwp_usa_great_society` "Welfare Expansion" | universal suffrage, Organized Labor or Educated Professionals in government | SoL target plus public health and social security reached, or retrenchment (default, war debt) |
+| `je_cwp_usa_watergate` "An Abuse-of-Power Scandal" | event `cwp_usa.40`, fired by `cwp_usa_on_actions.txt` for a presidential republic with an intelligence agency, secret police or the loyalty program, a hostile press and an election campaign | the implicated ruler leaves office (elections, death), the press is silenced after two years, or legitimacy collapses |
+| `je_cwp_usa_stagflation` "Stagflation" | not a command economy, the energy crisis or dear fuel, high unemployment in several states | deregulation under Business Interests, an incomes policy under Organized Labor, or a crisis of confidence |
+| `je_cwp_usa_arms_control` "Strategic Arms Limitation" | both camp leaders nuclear, detente tech, relations poor or better | detente when relations with the rival leader are friendly and there is no war; the race resumes on war or hostile relations. Three generic agreement tiers (proposed, answered by the other leader) are levers only |
+
+### `cwp_afr_` (any qualifying country)
+
+| JE | Opens when | Ends when |
+|---|---|---|
+| `je_cwp_afr_minority_rule` "Minority Rule" | exclusionary citizenship law (segregation, national supremacy, ethnostate), no universal suffrage, civil-rights movement >= 25% (proxy for "the excluded are the majority") | majority rule by law, or the law falls without elections. Native bar: countries embargoing us. Bush-war modifier scales with free majority-rule neighbors |
+| `je_cwp_afr_proxy_war` "A Proxy War" (shared, see below) | a civil war being fought against the country while a camp intervenes | the civil war is over; the government's camp at that moment picks the ending. Four decisions let either camp support a government or arm insurgents |
+
+### Template flavor hooks
+
+`common/on_actions/cwp_afr_tmpl_flavor_on_actions.txt` sets `cwp_tmpl_<code>_flavor_afr` for er, dp, ac, na, dt and sr on every former colony (`cwp_former_colony`) whose capital is in `geographic_region_subsaharan_africa` (removed when either stops holding). Text in `localization/english/cwp/africa/cwp_afr_tmpl_l_english.yml`. Variables and loc only, no `cwp_tmpl_` trigger or effect is referenced. Land **after `feat/asia-generalize`**, which reads the switches (without it the variables are set but never read). The `dt`/`sr`/`na` texts use the scopes the contract names (`JournalEntry.GetTarget`, `scope:cwp_tmpl_target`); confirm once the template script exists. No `usa` flavor yet.
+
+## Proxy war: shared entry and flavor contract
+
+`je_cwp_afr_proxy_war` is camp-generic and region-generic: any independent country can get it, and other threads (Asia, Latin America, the Middle East, the Soviet bloc) use it for their own civil wars by adding flavor text only.
+
+**The civil-war test is `cwp_proxy_in_civil_war`** (renamed from `cwp_afr_in_civil_war`). It requires a civil war actually being **fought** against the country: an existing revolutionary or secessionist country that broke away from it and is at war with it. A brewing civil war (a movement close to revolt, an engine civil war not yet declared) does not count. A template that hands off to this entry (the Asia thread's `je_cwp_tmpl_army_vs_communists` tracks the struggle before the shooting) must use the same trigger for "the war has begun".
+
+**Opening** (`is_shown_when_inactive` and `possible`, `common/journal_entries/cwp_afr_journal_entries.txt`): `NOT = { has_variable = cwp_afr_proxy_war_done }` (a 5-year flag set by every ending, so a later civil war can reopen it), `is_subject = no`, `cwp_proxy_in_civil_war = yes` and `cwp_proxy_camp_intervenes = yes` (`common/scripted_triggers/cwp_afr_triggers.txt`):
+
+```
+cwp_proxy_in_civil_war = {
+	is_at_war = yes
+	any_country = {
+		OR = {
+			is_revolutionary = yes
+			is_secessionist = yes
+		}
+		civil_war_origin_country ?= prev      # prev = the country being tested, so it also works inside iterators
+		has_war_with = prev
+	}
+}
+cwp_proxy_camp_intervenes = {
+	OR = {
+		has_variable = cwp_cw_aid_recipient       # Western economic aid (cwp_cold_war_actions.txt)
+		has_variable = cwp_cw_fraternal_target    # Eastern fraternal support
+		has_variable = cwp_proxy_gov_aid_east     # the four proxy-war decisions
+		has_variable = cwp_proxy_gov_aid_west
+		has_variable = cwp_proxy_rebel_aid_east
+		has_variable = cwp_proxy_rebel_aid_west
+	}
+}
+```
+
+Only the government (the civil war's origin country) qualifies; the rebel country does not. `can_revolution_inherit = yes`. "A camp backs the government" means `cwp_proxy_east_backs_government` (`cwp_cw_fraternal_target` or `cwp_proxy_gov_aid_east`) or `cwp_proxy_west_backs_government` (`cwp_cw_aid_recipient` or `cwp_proxy_gov_aid_west`); the status line and the opening event read these.
+
+**Endings** (all read game state): the civil war is over (`NOT = { cwp_proxy_in_civil_war = yes }`) and the government is in the Eastern camp (`cwp_cw_in_east`), the Western camp (`cwp_cw_in_west`) or neither. Hidden invalid: the country becomes a subject.
+
+**Decisions** (`common/decisions/cwp_afr_decisions.txt`). Targets satisfy `cwp_proxy_is_target`: independent (`is_subject = no`), fighting a civil war, not the deciding country. One target is picked at random, and the support itself can open the entry. A donor-side cooldown (`cwp_proxy_mission_cd` 48 months, `cwp_proxy_arms_cd` 24 months, checked in `possible`) keeps one cost from funding several missions. `possible` also needs `is_at_war = no`.
+
+| Decision | Who | Target | On the target | Cost to the donor | Benefit to the donor |
+|---|---|---|---|---|---|
+| `cwp_proxy_east_support_government_decision` | East camp | not in the West camp | `cwp_proxy_gov_aid_east` 48 months, unit offense +10%, +20 relations | 5% of weekly revenue for 48 months, military goods +10% | prestige +10% |
+| `cwp_proxy_west_support_government_decision` | West camp | not in the East camp | `cwp_proxy_gov_aid_west`, as above | as above | as above |
+| `cwp_proxy_east_arm_insurgents_decision` | East camp | not in the East camp | `cwp_proxy_rebel_aid_east` 24 months, legitimacy -5, radicals +10%, -20 relations | 2% of weekly revenue for 24 months, military goods +10% | Defense Establishment approval +1 |
+| `cwp_proxy_west_arm_insurgents_decision` | West camp | not in the West camp | `cwp_proxy_rebel_aid_west`, as above | as above | as above |
+
+AI weights: camp leaders only; arming insurgents weighs more when a government of the opposite camp is at war.
+
+**Flavor contract.** No tag may gate the entry; regions only set a variable and write loc, as in `cold-war-templates.md`.
+
+1. Set the country variable `cwp_proxy_war_flavor_<region>` (regions: `asia`, `eur`, `ebloc`, `mena`, `latam`, `usa`, `afr`) on your countries by a condition-based rule, and remove it when the rule stops holding. Set it only if your loc exists. Until a region sets its variable, the game logs that variable as "read but never set" and its entry never shows: the ebloc branch, which already has `cwp_ebloc_proxy_war_title` and `_reason`, is expected to set `cwp_proxy_war_flavor_ebloc`.
+2. Write `cwp_<region>_proxy_war_title` and `cwp_<region>_proxy_war_reason` (required). `cwp_<region>_proxy_war_open_t` and `_open_d` (the opening event, `cwp_afr.40`) are optional: the selectors list them only for regions that provide them (currently `afr`); ask to be added.
+3. Selectors: `cwp_proxy_war_title`, `cwp_proxy_war_reason`, `cwp_proxy_war_open_t`, `cwp_proxy_war_open_d` (`common/customizable_localization/cwp_proxy_flavor.txt`, type country, regions in the order asia, eur, ebloc, mena, latam, usa, afr, then the fallback). Only regions that hook in are listed (now ebloc and afr in title/reason, afr in open_t/open_d): ask the owner of this file to add yours. Fallback keys: `cwp_proxy_war_generic_title`, `_reason`, `_open_t`, `_open_d` (`localization/english/cwp/cold_war/cwp_proxy_war_l_english.yml`). The JE title and reason keys are `[ROOT.GetCountry.GetCustom('cwp_proxy_war_title')]` and `..._reason`; the event's title and description use `_open_t`/`_open_d`.
+4. Text rules (every region, ebloc included): fit every moment the entry can open, no dates, nothing asserted that may not hold (the entry can open with one camp backing either side, or both). That includes not assuming both camps are involved. Reason in the first person plural, 100 words or fewer; title 39 characters or fewer; open_d 80 words or fewer; dynamic names.
+
+Africa's switch: `common/on_actions/cwp_afr_tmpl_flavor_on_actions.txt` sets `cwp_proxy_war_flavor_afr` on a country with `cwp_former_colony` and a capital in `geographic_region_subsaharan_africa`, and removes it when either fails.
+
+The emergency-rule hand-off for the USA content reads `has_variable = cwp_tmpl_er_active`, a country variable the emergency-rule template is asked to set while its JE is open (not set on this branch yet).
+
+## Cut and why (2 Dec 2026)
+
+| Cut | Why |
+|---|---|
+| Space race | Jack deferred all space content. Kept on local branch `archive/usa-afr-space-race` (cc865856a: JE, three milestone buttons, events `cwp_usa.30-31`) |
+| US tag and date gates on all six USA JEs; McCarthy/King templates as triggers; censure, prosecutor and treaty flags as endings | scripted history; replaced by the general forms above |
+| `resign_and_retire` in the scandal | forced removal of a ruler |
+| SALT/INF names and the outlawed-dissent condition for the third treaty | named historical sequence; glasnost encoded as a gate |
+| Nigeria/Biafra (`create_country` BIA, claims) | named secession; secessionist region is a `cwp_tmpl_` template (`sr` flavor added) |
+| Greater Somalia and the Ogaden (claims on STATE_OROMIA, union by annex) | disputed territory is a template (`dt` flavor) |
+| Congo crisis | tag-gated; army and secession belong to the `ac` and `sr` templates |
+| Ethiopian revolution (Derg), annex Eritrea | tag/date-gated; army versus communists is a template (`ac` flavor); annexation |
+| Rhodesian UDI (`make_independent`), Lancaster House, Namibia release | forced independence; liberty desire and decolonization decide |
+| Mozambique and Nkomati | tag-gated pair; the minority-rule JE's total-strategy lever covers destabilization of neighbors |
+| South African state of emergency button | emergency rule is a template (`er` flavor) |
+| Angola bar and accords button | the bar and a button decided the war; the proxy-war JE now ends on the civil war itself |
+| Cuba and South Africa AI weights on the aid decisions | tags steering history |
+| `cwp_afr_war_support` and its line in `zz_vanilla_script_values.txt` | its only lines were Biafra and the Ogaden |
+
+## Deferred (Jack 2 Dec): space race
+
+Script and loc are kept on local branch `archive/usa-afr-space-race` (cc865856a). Design as built: `je_cwp_usa_space_race`, a race (pattern 10) with milestone buttons (pattern 3), one JE per camp leader at great-power rank with `rocketry`; firsts (satellite, crewed orbit, Moon) in global variables. Buttons cost `cwp_cost_m` for 12/24/48 months, gated on techs (`rocketry`, `transistors`, `satellite_communication`, `third_generation_computers`) and building levels (untuned); benefit prestige, plus a "first" modifier. Events `cwp_usa.30` (a rival's satellite: fund science education or dismiss it) and `.31` (a Moon landing: congratulate, or wind down our program). To revive under the 2 Dec rule: drop its 1955 date gate, keep it open to any great power, and keep the firsts as levers rather than endings. Vanilla's video alias is `unspecific_airplane` (lowercase).
+
+## Open follow-ups
+
+- **Pending: African coup flavor** (coordinator, 2 Dec). Once `feat/cold-war-coups` (230be20d5) has landed on CWP2, read `docs/agents/areas/coups.md` and, in a separate small commit, set `cwp_coup_flavor_afr` by the same condition as our template flavor (former colony with a Sub-Saharan capital, no tags), add the afr block to `common/customizable_localization/cwp_coup_flavor.txt` before the generic fallback (that block only), and write `cwp_afr_coup_1/2/4/5` `_t`/`_d` and the stem `cwp_afr_coup_` (Sonnet loc, fresh review: no scripted history, Wikipedia style, no personified objects, no dates or later outcomes). No USA flavor; no sponsored plots unless a proxy-war decision maps onto them. Not started: that branch had not landed on 2 Dec 2026 (CWP2 297b1edd0).
+
+- Untested: whether movement support ever reaches the minority-rule threshold of 25%, how often the generic welfare, stagflation and scandal JEs open, and whether the demagogue's popularity thresholds are reachable.
+- Map: the Ogaden has no state region of its own (inside STATE_OROMIA, Ethiopia's capital).
+- Decolonization: Eritrea stays a British military occupation forever.
