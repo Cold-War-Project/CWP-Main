@@ -20,15 +20,26 @@ cwp_subsistence_release_below = {	# release while the gap P - (W_low - margin) i
 # step model (cwp_subsistence_ceiling_target).
 cwp_subsistence_step = 0.05
 cwp_subsistence_max_steps = 14		# at most -70% of the land law's income: the famine guard
-# Income ratio of one wealth level (the step model): 1.085, and 1 / 1.085.
+# Income ratio of one wealth level (the step model): 1.085, and 1 / 1.085 (fixed point has 5 decimals).
 cwp_subsistence_level_up = 1.085
-cwp_subsistence_level_down = 0.921659
-# Settle gate: tighten only once P has stopped falling (moved by more than -0.25 levels since the last run), release
-# only once it has stopped rising (less than +0.25). Pop wealth lags income by 2-3 months (startup check, 1946).
+cwp_subsistence_level_down = 0.92166
+# Wealth levels of one step at 0 steps: 0.05 / ln 1.085 (the predicted move of a change, cwp_subs_d).
+cwp_subsistence_levels_per_step = 0.6128
+# Settle gate: after a change, the next waits until P has moved at least half the predicted d and is moving less than
+# 0.25 levels a run in that direction, or until this many runs have passed: 4 in 1946 (monthly), 1 from 1947
+# (half-yearly, longer than the lag). Pop wealth answers a cut after a month or more, then with a lag of 2-3 months
+# (startup checks, 1946).
 cwp_subsistence_settle_levels = 0.25
 cwp_subsistence_settle_below = {
 	value = cwp_subsistence_settle_levels
 	multiply = -1
+}
+cwp_subsistence_settle_timeout = {
+	value = 1
+	if = {
+		limit = { game_date < 1947.1.1 }
+		value = 4
+	}
 }
 # Fewer employed wage-pop workers than this in the country (counted pool of W_low, in thousands of workers): the
 # country takes its market's pool; fewer in the market too: no wage market, no ceiling.

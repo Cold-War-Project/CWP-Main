@@ -94,7 +94,7 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   members have stored theirs; it then has no ceiling until its next run. Fewer than 20 thousand in the whole market
   too, or no subsistence peasants: no ceiling, `cwp_subs_w_low` = 0, the steps release.
 - **Gap** g = P - (W_low - 1), in wealth levels.
-- **Step model** (review F1, fix 2). Pop wealth follows income: one wealth level is about 8.5% of income (the buy
+- **Step model** (review F1, fix 2; `cwp_subsistence_step` is the 0.05 here, review M3). Pop wealth follows income: one wealth level is about 8.5% of income (the buy
   packages). With s steps the income is (1 - 0.05 s) of the land law's, so the target is the fewest steps s' with
   (1 - 0.05 s') <= (1 - 0.05 s) x 1.085^-g:
 
@@ -103,20 +103,26 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   This is the review's formula (steps needed from 0 are (1 - 1.085^-g) / 0.05; from s, the same applied to the
   income left). Script has no power operator: `cwp_subsistence_ceiling_target` multiplies by 1 / 1.085 per whole
   level (a `while` loop) and takes the last fraction f from 1 - 0.08158 f + 0.00333 f^2 (error < 0.0001).
-- **Tighten** while g > 0, to min(s', s + run limit), **only once P has settled** (review F1, fix 1): steps are 0,
-  or P moved by more than -0.25 levels (`cwp_subsistence_settle_levels`) since the last run (`cwp_subs_p_prev`).
-  Wealth lags income by 2-3 months (startup check: 4 steps moved peasant wealth about 1 level in the first month
-  against 2.7 at equilibrium), longer than the monthly 1946 run, so a controller that re-reads a lagging gap every
-  month would wind up to the guard. The gate waits for the last cut to show before cutting again.
-- **Release** while g < -1.5 (`cwp_subsistence_deadband_levels`), to max(s', s - run limit, 0), only once P has
-  stopped rising (moved by less than +0.25 since the last run). The release target is the same s' (ceiling-rounded),
-  so a release never lifts P above the target and the controller cannot hunt across the deadband even near the
-  guard, where one step is more than 1.5 levels (12 -> 13 steps is 1.6 levels). Below 12 steps a step (0.6 to 1.5
-  levels) is inside the deadband anyway (review M1).
-- **Model check** (lagged-wealth simulation, time constant 1.5-4 months, not the game): startup gaps of +8.9, +7.6,
-  +4.8 and +2.0 settle at 10-11, 10, 7-8 and 4-5 steps, the gap ending between 0 and -1.5, never at the guard. The
-  first runs cut 4 steps, the next cuts wait 1-4 months for P to settle. The market rule without the gate went
-  4, 8, 12, 14 by about 1946.5 (review F1).
+- **Tighten** while g > 0, to min(s', s + run limit); **release** while g < -1.5 (`cwp_subsistence_deadband_levels`),
+  to max(s', s - run limit, 0). The release target is the same s' (ceiling-rounded), so a release never lifts P
+  above the target and the controller cannot hunt across the deadband even near the guard, where one step is more
+  than 1.5 levels (12 -> 13 steps is 1.6 levels). Below 12 steps a step (0.6 to 1.5 levels) is inside the deadband
+  anyway (review M1).
+- **Settle gate** (review F1, fix 1). Wealth answers a cut late: in the startup checks, 4 steps moved peasant
+  wealth about 1 level in the first month in some countries (ROC, PRC, Brazil) and not at all in others (Yugoslavia,
+  India, Egypt), against 2.7 levels at equilibrium. A controller that re-reads that lagging gap every month winds up
+  to the guard. So after every change the controller stores P (`cwp_subs_p_cut`) and the move the model predicts,
+  d = -(s' - s) x 0.6128 / (1 - 0.025 (s' + s)) levels (`cwp_subs_d`; the midpoint form of
+  ln((1 - 0.05 s) / (1 - 0.05 s')) / ln 1.085, within 2%), and makes no further change until P has moved at least
+  half of d and is moving less than 0.25 levels a run (`cwp_subsistence_settle_levels`) in that direction: "P has
+  stopped falling" (coordinator) after it has started. A first version that only asked "stopped falling" let
+  Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
+  not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 in 1946, 1 from 1947: half a year is
+  longer than the lag), so a wrong model still converges. `cwp_subs_p_prev` holds P at the last run.
+- **Model check** (lagged-wealth simulation with 0-2 months of delay and a 1.5-3 month lag, not the game):
+  startup gaps of +8.9, +4.8 and +1.1 settle at 11, 7-8 and 2-3 steps by 1948, the gap ending between 0 and -1.5,
+  never at the guard (one slow case touches 13 for a month, then releases to 11). The first runs cut 4 steps; the
+  next cuts wait 1-4 months. The market rule without the gate went 4, 8, 12, 14 by about 1946.5 (review F1).
 - **Rate:** at most 4 steps a month tightening until 1947.1.1 (no country loses more than 20% of subsistence income
   in a month), releasing at once in 1946; from 1947 at most 2 steps a half-year either way. Steps stay in 0..14
   (the famine guard: at most -70% of the land law's income).
@@ -127,10 +133,11 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   pops), not per building; every pop in the world is visited once a month in 1946, twice a year after. A country
   under 20k wage workers also reads its market's countries' two stored variables.
 - **Variables** on the country: `cwp_subs_wn`, `cwp_subs_ww` (its own wage pool), `cwp_subs_w_low` (the W_low used),
-  `cwp_subs_p`, `cwp_subs_p_prev`, `cwp_subs_steps`; `cwp_subs_step` on states. econ_bench reads them. The market
-  rule's `cwp_subs_mkt_step` is removed from a country at its next run (test saves of 7755e8f12/6c393bb2d); its
-  `cwp_subs_w_low`/`cwp_subs_p` are overwritten, and a country's first run on such a save compares its own P with
-  the market's old P (one run of settle gate on a mixed P).
+  `cwp_subs_p`, `cwp_subs_p_prev`, `cwp_subs_steps`, and while a change is unanswered `cwp_subs_p_cut`, `cwp_subs_d`,
+  `cwp_subs_wait`; `cwp_subs_step` on states. econ_bench reads them. The market rule's variables exist only in test
+  saves of this unlanded branch (7755e8f12, 6c393bb2d): `cwp_subs_w_low`/`cwp_subs_p` are overwritten at the next
+  run and a leftover `cwp_subs_mkt_step` is read by nothing, so there is no clean-up (a `remove_variable` of it
+  would itself log "used but never set").
 
 **First measurement, market rule (startup check, 1946.2.1 / 1946.3.1 saves, commit 7755e8f12).** The first runs
 tightened 4 steps a month in the poor markets (China ROC, PRC, Japan, Brazil, Egypt, Indonesia, Spain, Yugoslavia,
