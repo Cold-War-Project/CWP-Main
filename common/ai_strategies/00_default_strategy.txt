@@ -1155,24 +1155,31 @@ ai_strategy_default = {
 		# piled up is never drawn down (economy audit 2026-12-03: US pool 3.1B in 1965, 17.9B or 595 weeks of inflow
 		# in 1990). Above 26 weeks of inflow (the MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS define), the
 		# excess asks for enough construction to spend it in 2 years: 1 point per 750 a week (as above) for 104 weeks.
-		# Only while investors lack the capacity to spend it; command economies have no pool, so it is 0 there.
-		if = {
-			limit = { has_sufficient_construction_capacity_for_investment = no }
-			add = {
-				value = investment_pool
-				subtract = {
-					value = investment_pool_income
-					min = 0
-					multiply = 26
-				}
+		# Gated on the pool itself: the term is linear in the excess and reaches 0 at 26 weeks of inflow, so it
+		# winds down as the pool is spent. Capped at the inflow term above, so the pool-funded target at most
+		# doubles (review: an uncapped US 1965 pool asked ~36k points on top of a ~25k target). Command economies
+		# have no pool, so it is 0 there.
+		add = {
+			value = investment_pool
+			subtract = {
+				value = investment_pool_income
 				min = 0
-				divide = 78000 # 104 weeks x 750 per point
+				multiply = 26
+			}
+			min = 0
+			divide = 78000 # 104 weeks x 750 per point
+			max = {
+				value = investment_pool_income
+				subtract = 7500
+				divide = 750
+				min = 0
 			}
 		}
 
 		# Terms paid from the state budget. CWP AI: they read fixed_income, the recurring revenue (taxes, tariffs,
-		# government dividends), as vanilla 1.15.3 does, not income, which also counts the investment-pool transfer
-		# (econ_bench slot 7; USA 1960 ~8M a week). That money is already counted by the pool terms above.
+		# government dividends), the same basis as cwp_revenue_week, not income, which also counts the investment-pool
+		# transfer (econ_bench slot 7; USA 1960 ~8M a week), money the pool terms above already count. Vanilla 1.15.3
+		# reads fixed_income here per the economy audit 2026-12-03; verify against vanilla 1.15.3.
 		# CWP AI: capped by what the budget can run. The divisors below
 		# that are sized on the cost of a point were set at ~2500/week a point on brick and ~1500 on steel
 		# framing (goods and wages). Since the vanilla-level construction PMs (2026-12-02) a point costs

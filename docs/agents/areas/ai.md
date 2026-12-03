@@ -167,20 +167,30 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - A construction sector level costs vanilla's `construction_cost_construction_sector` (25 points) to build,
       not `construction_cost_very_low` (100).
     - The budget-funded terms of `wanted_construction_output` read `fixed_income` (recurring revenue: taxes,
-      tariffs, government dividends), as vanilla 1.15.3 does and as `cwp_revenue_week` does, instead of `income`,
-      which also counts the investment-pool transfer. The pool terms already count that money.
+      tariffs, government dividends), the same basis as `cwp_revenue_week`, instead of `income`, which also counts
+      the investment-pool transfer. The pool terms already count that money. The audit says vanilla 1.15.3 reads
+      `fixed_income` here; verify against vanilla 1.15.3. Watch: if the audit's 8M-a-week US transfer (1960)
+      holds, the US income/875 cap falls from ~13.9k to ~4.8k points, and pools are too small before ~1955 for
+      the spend-down to make up for it. The first long run must check 1946-55 sector levels (USA, GBR, FRA, JAP).
     - A pool above 26 weeks of inflow (the `MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS` define) adds
-      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point,
-      while `has_sufficient_construction_capacity_for_investment = no`. It sits outside the budget and GDP caps,
-      like the inflow term. None of the caps changed; revisit them after the first long 1.15.3 run.
+      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point.
+      It is gated only by the pool: linear in the excess, 0 at 26 weeks of inflow. It is capped at the inflow term
+      ((inflow - 7,500) / 750), so the pool-funded target at most doubles. It sits outside the budget and GDP
+      caps, like the inflow term. None of the existing caps changed; revisit them after the first long 1.15.3 run.
 
 17. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
-    - Planner (`cwp_ai_planned_economy`): `has_wasted_construction = yes` passes the queue gate, since the
-      duration estimate reads total capacity while each project moves at most its weekly cap. While construction is
-      wasted and `net_total_income > 0`, the monthly and per-type caps double (4/24/60/120 levels a month,
-      10/20/40 projects per type). Passes over the goods list are now a `while` loop: 1 pass per 5 projects of the
-      per-type cap, stopping at the monthly cap or after a pass that queues nothing. The goods and input price
-      checks, one project per state and the solvency gates are unchanged.
+    - Planner (`cwp_ai_planned_economy`): wasted construction with idle money (`scaled_gold_reserves >= 0.8`,
+      `net_total_income > 0`, the command construction backstop's test) passes the queue gate up to 104 weeks of
+      estimated queue (instead of 52), since the duration estimate reads total capacity while each project moves
+      at most its weekly cap. The 104-week bound stops the bypass from staying on for good if the engine counts the
+      unused private share (allocation x0.1) as wasted. While construction is wasted, reserves are at least the
+      reserve limit and the budget runs a surplus, the monthly and per-type caps double (4/24/60/120 levels a
+      month, 10/20/40 projects per type). Passes over the goods list are now a `while` loop: 1 pass per 5 projects
+      of the per-type cap (1/2/4/8; the normal 800+ tier keeps its old 4), stopping at the monthly cap or after a
+      pass that queues nothing. A state that got a level of a type is flagged for 25 days
+      (`cwp_plan_<building>`), so later passes that month skip it even if the queued level is not yet visible
+      to `is_under_construction` (change 14's open question). The goods and input price checks and the solvency
+      gates are unchanged.
     - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
