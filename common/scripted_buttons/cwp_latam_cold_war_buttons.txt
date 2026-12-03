@@ -1,0 +1,224 @@
+﻿# Cold War Project: cwp_latam_ module, buttons of the intervention JE.
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md): influence for diplomatic acts, money as a
+# timed weekly expense (cost-only modifiers in cwp_latam_modifiers.txt, sized by cwp_cost_s/m/l), arms as the
+# donor's military goods cost. Cooldowns are variables on the pressing country (<button>_cd).
+# Withdrawals and stand-downs are free by rule.
+
+### JE7 je_cwp_latam_intervention (country JE; root = a camp leader of either camp; target in var:cwp_latam_int_target)
+
+# Open pressure: notes, votes in international bodies, a recalled ambassador.
+cwp_latam_int_pressure_button = {
+	name = "cwp_latam_int_pressure_button"
+	desc = "cwp_latam_int_pressure_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_int_target
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_int_not_amicable_tt
+			var:cwp_latam_int_target ?= { relations:root < relations_threshold:amicable }
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_not_at_war_tt
+			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_latam_int_pressure_button_cd }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_latam_int_pressure_button_cd
+				months = 12
+			}
+			set_variable = cwp_latam_int_acted
+		}
+		add_modifier = {
+			name = cwp_latam_int_pressure
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_pressure_button_je_tt
+			var:cwp_latam_int_target ?= {
+				add_modifier = {
+					name = cwp_latam_int_isolated
+					months = 12
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# Covert action: money to disaffected officers in the target country.
+cwp_latam_int_covert_button = {
+	name = "cwp_latam_int_covert_button"
+	desc = "cwp_latam_int_covert_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_int_target
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_int_officers_tt
+			var:cwp_latam_int_target ?= { cwp_latam_coup_conditions = yes }
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_not_at_war_tt
+			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_latam_int_covert_button_cd }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_latam_int_covert_button_cd
+				months = 24
+			}
+			set_variable = cwp_latam_int_acted
+			add_modifier = {
+				name = cwp_latam_covert_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_latam_hawks_satisfied
+				months = 12
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_covert_button_je_tt
+			var:cwp_latam_int_target ?= {
+				# The sponsor var expires on its own if the plot never reaches the coup chain's end.
+				set_variable = {
+					name = cwp_latam_coup_sponsor
+					value = root
+					days = 180
+				}
+				trigger_event = { id = cwp_latam_coup.1 days = 30 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = {
+				var:cwp_latam_int_target ?= { cwp_latam_int_in_rival_camp = yes }
+			}
+			add = 5
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Arm the exiles: weapons, camps and boats for opponents of the target government. For the Western leader the target
+# must be communist-led and the exiles are its propertied opponents; for the Eastern leader the target must not be
+# communist-led and the exiles are its workers' and peasants' movements.
+cwp_latam_int_exiles_button = {
+	name = "cwp_latam_int_exiles_button"
+	desc = "cwp_latam_int_exiles_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_int_target
+	}
+
+	possible = {
+		trigger_if = {
+			limit = { cwp_cw_is_west_leader = yes }
+			custom_tooltip = {
+				text = cwp_latam_int_red_target_tt
+				var:cwp_latam_int_target ?= {
+					cwp_cw_is_communist_state = yes
+				}
+			}
+		}
+		trigger_else = {
+			custom_tooltip = {
+				text = cwp_latam_int_nonred_target_tt
+				var:cwp_latam_int_target ?= {
+					NOT = { cwp_cw_is_communist_state = yes }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_not_at_war_tt
+			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_latam_int_exiles_button_cd }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = {
+				name = cwp_latam_int_exiles_button_cd
+				months = 24
+			}
+			set_variable = cwp_latam_int_acted
+			add_modifier = {
+				name = cwp_latam_exile_arms_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = {
+			name = cwp_latam_exile_arms
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_exiles_button_je_tt
+			var:cwp_latam_int_target ?= {
+				if = {
+					limit = { root = { cwp_cw_is_west_leader = yes } }
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_landowners
+					}
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_petty_bourgeoisie
+					}
+				}
+				else = {
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_trade_unions
+					}
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_rural_folk
+					}
+				}
+				add_modifier = {
+					name = cwp_latam_counterrevolution
+					months = 12
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 6
+		multiply = cwp_ai_money_factor
+	}
+}

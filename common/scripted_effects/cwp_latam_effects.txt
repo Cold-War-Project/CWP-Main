@@ -1,0 +1,152 @@
+﻿# Cold War Project: cwp_latam_ module. The officers' coup chain (events cwp_latam_coup.1-.6), worldwide; country
+# scope (the country being couped). The takeover itself is vanilla's ip4_coup_victory_effect
+# (common/scripted_effects/00_victoria_ip4_scripted_effects.txt, live in the mod), which reads scope:golpista_ig and
+# scope:golpista_general. See docs/agents/areas/latin-america.md.
+
+# Save the scopes vanilla's coup effects read. The plotter is the Armed Forces leader saved by cwp_latam_coup.1.
+cwp_latam_coup_save_scopes = {
+	ig:ig_armed_forces ?= { save_scope_as = golpista_ig }
+	if = {
+		limit = { exists = var:cwp_latam_golpista }
+		var:cwp_latam_golpista = { save_scope_as = golpista_general }
+	}
+	else = {
+		ig:ig_armed_forces.leader ?= { save_scope_as = golpista_general }
+	}
+}
+
+# Clear the plot's variables (the cooldown and couped_recently markers are set by the callers).
+cwp_latam_coup_clear_vars = {
+	if = {
+		limit = { has_variable = cwp_latam_golpista }
+		remove_variable = cwp_latam_golpista
+	}
+	if = {
+		limit = { has_variable = cwp_latam_coup_sponsor }
+		remove_variable = cwp_latam_coup_sponsor
+	}
+	if = {
+		limit = { has_variable = cwp_latam_coup_under_way }
+		remove_variable = cwp_latam_coup_under_way
+	}
+}
+
+# The officers take power.
+cwp_latam_execute_coup = {
+	cwp_latam_coup_save_scopes = yes
+	ip4_coup_victory_effect = yes
+	set_variable = { name = cwp_latam_couped_recently years = 2 }
+	if = {
+		limit = { has_variable = cwp_latam_nat_prior_coup }
+		remove_variable = cwp_latam_nat_prior_coup
+	}
+	set_variable = { name = cwp_latam_coup_cooldown years = 5 }
+	if = {
+		limit = {
+			has_variable = cwp_latam_coup_sponsor
+			var:cwp_latam_coup_sponsor ?= { is_country_alive = yes }
+		}
+		var:cwp_latam_coup_sponsor = {
+			add_modifier = {
+				name = cwp_latam_covert_success
+				months = 24
+			}
+		}
+	}
+	hidden_effect = {
+		cwp_latam_coup_clear_vars = yes
+		trigger_event = { id = cwp_latam_coup.4 days = 1 popup = yes }
+	}
+}
+
+# The coup is crushed. The sponsor, if any, is exposed.
+cwp_latam_coup_failed = {
+	set_variable = { name = cwp_latam_coup_cooldown years = 3 }
+	if = {
+		limit = {
+			has_variable = cwp_latam_coup_sponsor
+			var:cwp_latam_coup_sponsor ?= { is_country_alive = yes }
+		}
+		var:cwp_latam_coup_sponsor = {
+			set_variable = {
+				name = cwp_latam_coup_exposed_in
+				value = root
+				days = 30
+			}
+			trigger_event = { id = cwp_latam_coup.6 days = 3 popup = yes }
+		}
+	}
+	trigger_event = { id = cwp_latam_coup.5 days = 1 popup = yes }
+}
+
+# ---- Journal entry cleanup (common/journal_entries/cwp_latam_politics.txt). Every ending sets the JE's cooldown.
+
+cwp_latam_land_cleanup = {
+	set_variable = { name = cwp_latam_land_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_land_months }
+		remove_variable = cwp_latam_land_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_surveyed }
+		remove_variable = cwp_latam_land_surveyed
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_prior_coup }
+		remove_variable = cwp_latam_land_prior_coup
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_survey_begun }
+		remove_variable = cwp_latam_land_survey_begun
+	}
+}
+
+# The leader variable is removed by each outcome except the overthrow, whose event (cwp_latam_pop.5) still reads it.
+cwp_latam_pop_cleanup = {
+	set_variable = { name = cwp_latam_pop_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_pop_prior_coup }
+		remove_variable = cwp_latam_pop_prior_coup
+	}
+}
+
+# Clears the nationalization JE's variables (je_cwp_latam_nationalization, every ending).
+cwp_latam_nat_cleanup = {
+	set_variable = { name = cwp_latam_nat_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_nat_target }
+		remove_variable = cwp_latam_nat_target
+	}
+	if = {
+		limit = { has_variable = cwp_latam_nat_start_ratio }
+		remove_variable = cwp_latam_nat_start_ratio
+	}
+	if = {
+		limit = { has_variable = cwp_latam_expropriated }
+		remove_variable = cwp_latam_expropriated
+	}
+	if = {
+		limit = { has_variable = cwp_latam_nat_prior_coup }
+		remove_variable = cwp_latam_nat_prior_coup
+	}
+}
+
+# Clears the intervention file's variables on the holder (je_cwp_latam_intervention, every ending).
+cwp_latam_int_cleanup = {
+	if = {
+		limit = { has_variable = cwp_latam_int_target }
+		remove_variable = cwp_latam_int_target
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_months }
+		remove_variable = cwp_latam_int_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_rival_months }
+		remove_variable = cwp_latam_int_rival_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_acted }
+		remove_variable = cwp_latam_int_acted
+	}
+}

@@ -1,0 +1,522 @@
+﻿namespace = cwp_latam_land
+namespace = cwp_latam_pop
+
+# Cold War Project: cwp_latam_ module, events of the agrarian reform and populism JEs, open to any country
+# (common/journal_entries/cwp_latam_politics.txt). Every je: read is guarded with has_journal_entry.
+
+# ---- JE1 Agrarian Reform
+
+# The reform bill: whose land does it take? Fired by the JE's immediate.
+cwp_latam_land.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_land.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_latam_land.1.d
+				trigger = { cwp_latam_foreign_stake = { VALUE = 0.05 } }
+			}
+			desc = cwp_latam_land.1.d_domestic
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	# Expropriate idle land, foreign estates included.
+	option = {
+		name = cwp_latam_land.1.a
+		trigger = {
+			cwp_latam_foreign_stake = { VALUE = 0.05 }
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_latam_land_foreign_owners_tt
+		hidden_effect = {
+			set_variable = cwp_latam_expropriated
+			# Any camp leader whose investors lose estates may open an intervention file (cwp_latam_int.1).
+			save_scope_as = cwp_latam_int_target
+			every_country = {
+				limit = {
+					cwp_latam_is_camp_leader = yes
+					cwp_latam_holds_stake = { VALUE = 0.05 }
+				}
+				trigger_event = { id = cwp_latam_int.1 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# No foreign stake: the full reform, domestic estates only.
+	option = {
+		name = cwp_latam_land.1.f
+		trigger = {
+			NOT = { cwp_latam_foreign_stake = { VALUE = 0.05 } }
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Exempt the foreign plantations (only where foreign investors hold a stake).
+	option = {
+		name = cwp_latam_land.1.b
+		default_option = yes
+		trigger = {
+			cwp_latam_foreign_stake = { VALUE = 0.05 }
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_land_half_measure
+			months = 36
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# No foreign stake: exempt the best-run native estates instead.
+	option = {
+		name = cwp_latam_land.1.e
+		default_option = yes
+		trigger = {
+			NOT = { cwp_latam_foreign_stake = { VALUE = 0.05 } }
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_land_half_measure
+			months = 36
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Arm the peasant leagues.
+	option = {
+		name = cwp_latam_land.1.c
+		trigger = {
+			OR = {
+				cwp_cw_communist_movement_support = { VALUE = 0.05 }
+				ig:ig_rural_folk ?= { is_in_government = yes }
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_peasant_leagues
+			months = 60
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		if = {
+			limit = { cwp_latam_enacting_land_reform = yes }
+			add_law_progress = 0.10
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Land invasions: peasants occupy estates in one of our states.
+cwp_latam_land.2 = {
+	type = country_event
+	placement = scope:cwp_latam_land_state
+
+	title = cwp_latam_land.2.t
+	desc = cwp_latam_land.2.d
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		any_scope_state = { is_incorporated = yes }
+	}
+
+	immediate = {
+		random_scope_state = {
+			limit = { is_incorporated = yes }
+			save_scope_as = cwp_latam_land_state
+		}
+	}
+
+	# Evict the squatters.
+	option = {
+		name = cwp_latam_land.2.a
+		default_option = yes
+		scope:cwp_latam_land_state = {
+			add_radicals_in_state = {
+				value = 0.10
+				interest_group = ig:ig_rural_folk
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Legalize the occupations.
+	option = {
+		name = cwp_latam_land.2.b
+		if = {
+			limit = { cwp_latam_enacting_land_reform = yes }
+			add_law_progress = 0.05
+		}
+		ig:ig_rural_folk ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The landowners court the officers.
+cwp_latam_land.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_land.3.t
+	desc = cwp_latam_land.3.d
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		is_at_war = no
+		ig:ig_landowners ?= { is_marginal = no }
+		cwp_latam_golpista_available = yes
+		ig:ig_armed_forces ?= { ig_approval <= -5 }
+		NOT = { has_variable = cwp_latam_coup_under_way }
+		NOT = { has_variable = cwp_latam_coup_cooldown }
+	}
+
+	immediate = {
+		ig:ig_armed_forces.leader = { save_scope_as = cwp_latam_golpista }
+	}
+
+	# Retire the disloyal generals.
+	option = {
+		name = cwp_latam_land.3.a
+		scope:cwp_latam_golpista = { exile_character = yes }
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Slow the reform.
+	option = {
+		name = cwp_latam_land.3.b
+		trigger = {
+			cwp_latam_enacting_land_reform = yes
+		}
+		cancel_enactment = yes
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Trust the constitution.
+	option = {
+		name = cwp_latam_land.3.c
+		default_option = yes
+		custom_tooltip = cwp_latam_land_plot_tt
+		hidden_effect = {
+			trigger_event = { id = cwp_latam_coup.1 days = 30 popup = yes }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ---- JE2 Populism in Power
+
+# A rally for the leader: what kind of movement does he lead? Fired by the JE's immediate.
+cwp_latam_pop.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_pop.1.t
+	desc = cwp_latam_pop.1.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	immediate = {
+		ruler ?= { save_scope_as = cwp_latam_pop_leader }
+	}
+
+	# Govern through the unions.
+	option = {
+		name = cwp_latam_pop.1.a
+		default_option = yes
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Build a broad coalition with the army and the Church.
+	option = {
+		name = cwp_latam_pop.1.b
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The Church breaks with the government.
+cwp_latam_pop.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_pop.2.t
+	desc = cwp_latam_pop.2.d
+
+	event_image = { video = "votp_hostile_court" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	cooldown = { days = long_modifier_time }
+
+	# The break comes from game state, not from the entry's age: the religious interest group is angry with the
+	# government, or a law that loosens the bond between religion and state is before the legislature.
+	trigger = {
+		has_journal_entry = je_cwp_latam_populism
+		ig:ig_devout ?= { is_marginal = no }
+		OR = {
+			ig:ig_devout ?= { ig_approval <= -5 }
+			is_enacting_law = law_type:law_freedom_of_conscience
+			is_enacting_law = law_type:law_total_separation
+			is_enacting_law = law_type:law_state_atheism
+		}
+	}
+
+	immediate = {
+		ig:ig_devout = { save_scope_as = cwp_latam_devout_ig }
+	}
+
+	# Confront the bishops.
+	option = {
+		name = cwp_latam_pop.2.a
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_latam_church_conflict
+			months = 36
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Seek a reconciliation.
+	option = {
+		name = cwp_latam_pop.2.b
+		default_option = yes
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+# The fate of the deposed leader. Fired by the overthrow outcome of je_cwp_latam_populism.
+cwp_latam_pop.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_latam_pop.5.t
+	desc = cwp_latam_pop.5.d
+
+	event_image = { video = "votp_prison" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_latam_pop_leader
+		var:cwp_latam_pop_leader = { is_character_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_latam_pop_leader = { save_scope_as = cwp_latam_pop_leader }
+	}
+
+	# Send him into exile.
+	option = {
+		name = cwp_latam_pop.5.a
+		default_option = yes
+		trigger = {
+			scope:cwp_latam_pop_leader = { is_ruler_of_own_country = no }
+		}
+		scope:cwp_latam_pop_leader = { exile_character = yes }
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Let him stay in opposition.
+	option = {
+		name = cwp_latam_pop.5.b
+		add_modifier = {
+			name = cwp_latam_tolerated_opposition
+			months = 60
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_latam_pop_leader }
+	}
+}

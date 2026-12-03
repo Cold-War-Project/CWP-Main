@@ -112,6 +112,7 @@ What follows the end (a unipolar moment, a multipolar order) is a later JE.
 1. **This branch**: group, core JE, camp caching, bar, map mode, fall/rollback tracking and news, outcomes; the communist-appeal modifier type and its movement hook; economic aid and fraternal support pacts.
 2. Military assistance; revolution causes (the base rate tied to sponsor, war, occupation or very high support instead of 10% support alone), tuned against observer counts.
 3. Theatre JEs, one at a time, each with its own twist.
+   - Latin America (branch `feat/latam-cold-war-content`, lands after `feat/asia-generalize`): no theatre JE. It owns global `cwp_latam_` mechanics open to any country (agrarian reform, labor populism, debt crisis, nationalization, an intervention file for either camp leader, the worldwide officers' coup chain) and adds Latin American flavor to the `cwp_tmpl_` templates; its missile-crisis and revolutionary-government JEs were rejected as scripted history. See [latin-america.md](latin-america.md).
 4. Post-Cold-War JE.
 
 ## Test log

@@ -1,0 +1,172 @@
+﻿# Cold War Project: cwp_latam_ module. Most of it is global (agrarian reform, populism, debt crisis, nationalization,
+# intervention, the officers' coup chain); the Latin America region trigger only picks flavor text.
+# Country scope unless noted. See docs/agents/areas/latin-america.md.
+
+# Any sovereign country that runs its own politics: the global eligibility gate of the cwp_latam_ JEs and coups.
+cwp_latam_is_eligible_country = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+}
+
+# A Latin American or Caribbean country (capital in the vanilla Latin America geographic region). Used only to set
+# the regional flavor switches (cwp_tmpl_*_flavor_latam, cwp_coup_flavor_latam).
+cwp_latam_is_latin_american = {
+	cwp_latam_is_eligible_country = yes
+	capital ?= { is_in_geographic_region = geographic_region_latin_america }
+}
+
+# The Armed Forces lead the government and nobody votes: a strongman or a junta.
+cwp_latam_military_regime = {
+	ig:ig_armed_forces ?= {
+		is_in_government = yes
+		is_strongest_ig_in_government = yes
+	}
+	country_has_voting_franchise = no
+	NOT = { cwp_cw_is_communist_state = yes }
+}
+
+# A law that breaks up or redistributes the estates is in force (has_law_or_variant on the parent covers homesteading).
+cwp_latam_has_land_reform_law = {
+	OR = {
+		has_law_or_variant = law_type:law_peasant_proprietorship
+		has_law_or_variant = law_type:law_collectivized_agriculture
+	}
+}
+
+# Estate land laws are in force (the parent law_tenant_farmers covers both latifundia variants).
+cwp_latam_has_estate_law = {
+	OR = {
+		has_law_or_variant = law_type:law_tenant_farmers
+	}
+}
+
+# A land reform law is before the legislature.
+cwp_latam_enacting_land_reform = {
+	OR = {
+		is_enacting_law = law_type:law_peasant_proprietorship
+		is_enacting_law = law_type:law_homesteading
+		is_enacting_law = law_type:law_collectivized_agriculture
+	}
+}
+
+# A major power owns at least $VALUE$ of our GDP (vanilla value form, 00_victoria_on_actions_effects.txt).
+cwp_latam_foreign_stake = {
+	any_country = {
+		country_rank >= rank_value:major_power
+		NOT = { this = root }
+		root = { "gdp_ownership_ratio(prev)" >= $VALUE$ }
+	}
+}
+
+# Investor scope (a country): it owns at least $VALUE$ of root's GDP.
+cwp_latam_holds_stake = {
+	NOT = { this = root }
+	root = { "gdp_ownership_ratio(prev)" >= $VALUE$ }
+}
+
+# Country scope: a camp leader of the Cold War layer (either camp).
+cwp_latam_is_camp_leader = {
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+}
+
+# The left sits in the government: unions, peasants or the intelligentsia.
+cwp_latam_left_in_government = {
+	OR = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_rural_folk ?= { is_in_government = yes }
+		ig:ig_intelligentsia ?= { is_in_government = yes }
+	}
+}
+
+# ---- Officers' coup chain (stable API, see the area doc). Worldwide since 2 December 2026.
+
+# One switch for player countries: coups reach players and AI alike, as in vanilla. Set to always = no to spare
+# players.
+cwp_latam_coup_player_allowed = {
+	always = yes
+}
+
+# An Armed Forces leader who is not already the ruler and could lead a coup.
+cwp_latam_golpista_available = {
+	ig:ig_armed_forces ?= {
+		is_marginal = no
+		leader ?= {
+			is_ruler_of_own_country = no
+			is_busy = no
+		}
+	}
+}
+
+# Officers are unhappy and able to move. Never date-gated, never region-gated.
+cwp_latam_coup_conditions = {
+	cwp_latam_is_eligible_country = yes
+	OR = {
+		is_player = no
+		cwp_latam_coup_player_allowed = yes
+	}
+	NOT = { cwp_cw_is_communist_state = yes }
+	ig:ig_armed_forces ?= { ig_approval <= -5 }
+	cwp_latam_golpista_available = yes
+	NOT = { has_variable = cwp_latam_coup_cooldown }
+	NOT = { has_variable = cwp_latam_coup_under_way }
+	is_at_war = no
+}
+
+# ---- je_cwp_latam_intervention
+
+# Target scope; root = the camp leader that holds the file. The target threatens that leader's interests, judged from
+# the leader's side: it holds seized foreign property; or, for the Western leader, communists rule or share power;
+# or, for the Eastern leader, it sits in the Western camp, is on cold terms, or is a non-communist country that has
+# had a coup in the last two years (cwp_latam_couped_recently).
+cwp_latam_int_threat = {
+	OR = {
+		has_variable = cwp_latam_expropriated
+		AND = {
+			root = { cwp_cw_is_west_leader = yes }
+			OR = {
+				cwp_cw_is_communist_state = yes
+				AND = {
+					ig:ig_trade_unions ?= { is_strongest_ig_in_government = yes }
+					cwp_cw_communist_movement_support = { VALUE = 0.10 }
+				}
+			}
+		}
+		AND = {
+			root = { cwp_cw_is_east_leader = yes }
+			OR = {
+				cwp_cw_in_west = yes
+				relations:root <= relations_threshold:cold
+				AND = {
+					has_variable = cwp_latam_couped_recently
+					NOT = { cwp_cw_is_communist_state = yes }
+				}
+			}
+		}
+	}
+}
+
+# Target scope; root = the camp leader that holds the file. The target sits in the rival camp.
+cwp_latam_int_in_rival_camp = {
+	OR = {
+		AND = {
+			root = { cwp_cw_is_west_leader = yes }
+			cwp_cw_in_east = yes
+		}
+		AND = {
+			root = { cwp_cw_is_east_leader = yes }
+			cwp_cw_in_west = yes
+		}
+	}
+}
+
+# A communist state, anywhere, subject or not: what the global detector (cwp_latam_on_actions.txt) watches. The
+# detector fires its events only for sovereign countries and at most once in five years per country.
+cwp_latam_red_state = {
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	cwp_cw_is_communist_state = yes
+}

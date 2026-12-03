@@ -1,0 +1,78 @@
+﻿# Cold War Project: cwp_latam_ module, the worldwide nationalization decision. Opens je_cwp_latam_nationalization for
+# any sovereign country where a foreign major power owns a tenth of the economy and the left or nationalists govern.
+
+cwp_latam_expropriate_decision = {
+	is_shown = {
+		# Cheap checks first; the stake test scans every major power.
+		NOT = { has_variable = cwp_latam_nat_cd }
+		NOT = { has_journal_entry = je_cwp_latam_nationalization }
+		cwp_latam_is_eligible_country = yes
+		cwp_latam_foreign_stake = { VALUE = 0.10 }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_nat_nationalist_government_tt
+			OR = {
+				cwp_latam_left_in_government = yes
+				ruler ?= {
+					OR = {
+						has_ideology = ideology:ideology_corporatist_leader
+						has_ideology = ideology:ideology_cwp_gaullist
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_nat_no_dispute_tt
+			NOT = { has_variable = cwp_latam_expropriated }
+		}
+		custom_tooltip = {
+			text = cwp_latam_nat_not_military_tt
+			NOT = { cwp_latam_military_regime = yes }
+		}
+	}
+
+	when_taken = {
+		# The investor: a camp leader (West first, then East) if it holds a tenth of our economy, else another major
+		# power that does.
+		if = {
+			limit = { global_var:cwp_cw_west_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } } }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_latam_nat_target }
+		}
+		else_if = {
+			limit = { global_var:cwp_cw_east_leader ?= { cwp_latam_holds_stake = { VALUE = 0.10 } } }
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_latam_nat_target }
+		}
+		else = {
+			random_country = {
+				limit = {
+					country_rank >= rank_value:major_power
+					NOT = { this = root }
+					root = { "gdp_ownership_ratio(prev)" >= 0.10 }
+				}
+				save_scope_as = cwp_latam_nat_target
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_latam_nat_target }
+			add_journal_entry = {
+				type = je_cwp_latam_nationalization
+				target = scope:cwp_latam_nat_target
+			}
+		}
+		add_modifier = { name = cwp_latam_expropriation_shock months = 12 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				cwp_latam_foreign_stake = { VALUE = 0.20 }
+				ig:ig_trade_unions ?= { is_in_government = yes }
+			}
+			add = 5
+		}
+	}
+}

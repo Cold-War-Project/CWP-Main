@@ -1,0 +1,173 @@
+﻿# Cold War Project: cwp_latam_ module, the intervention file.
+# je_cwp_latam_intervention   Foreign intervention: a camp leader's (either camp) file on one government anywhere
+#                             that it sees as a threat (scope:target). Added only, by cwp_latam_int.1 a. The
+#                             threat is judged from the holder's side (cwp_latam_int_threat). The JE judges only
+#                             whether the threat has passed or the target settled in the rival camp, not how.
+# Nothing here is scheduled by date; there is no forced war (either side can still declare one through diplomacy).
+
+je_cwp_latam_intervention = {
+	group = je_group_cwp_cold_war
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	# Added only (vanilla je_opium_wars shape): no is_shown_when_inactive or possible, so it never opens by itself.
+
+	immediate = {
+		set_variable = { name = cwp_latam_int_target value = scope:target }
+		set_variable = { name = cwp_latam_int_months value = 0 }
+		set_variable = { name = cwp_latam_int_rival_months value = 0 }
+	}
+
+	scripted_button = cwp_latam_int_pressure_button
+	scripted_button = cwp_latam_int_covert_button
+	scripted_button = cwp_latam_int_exiles_button
+
+	on_monthly_pulse = {
+		effect = {
+			# Months in a row in which the target posed no threat (judged from our side).
+			if = {
+				limit = {
+					scope:target ?= { cwp_latam_int_threat = no }
+				}
+				change_variable = { name = cwp_latam_int_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_latam_int_months value = 0 }
+			}
+			# Months in a row the target has sat in the rival camp.
+			if = {
+				limit = {
+					scope:target ?= { cwp_latam_int_in_rival_camp = yes }
+				}
+				change_variable = { name = cwp_latam_int_rival_months add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_latam_int_rival_months value = 0 }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_latam_intervention_status_expropriated
+				trigger = {
+					scope:target ?= { has_variable = cwp_latam_expropriated }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_intervention_status_rival
+				trigger = {
+					scope:target ?= { cwp_latam_int_in_rival_camp = yes }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_intervention_status_communists
+				trigger = {
+					cwp_cw_is_west_leader = yes
+					scope:target ?= {
+						cwp_cw_is_communist_state = yes
+					}
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_intervention_status_left
+				trigger = {
+					scope:target ?= { cwp_latam_int_threat = yes }
+				}
+			}
+			desc = je_cwp_latam_intervention_status_receded
+		}
+	}
+
+	# The threat passes, however it passes: compensation, an election, a coup, a change of heart.
+	outcome = {
+		header = je_cwp_latam_intervention_passed_header
+		effect_header = je_cwp_latam_intervention_passed_effect_header
+		conclusion_desc = je_cwp_latam_intervention_passed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_int_months_tt
+				has_variable = cwp_latam_int_months
+				var:cwp_latam_int_months >= 6
+			}
+			custom_tooltip = {
+				text = cwp_latam_int_not_rival_tt
+				scope:target ?= { cwp_latam_int_in_rival_camp = no }
+			}
+		}
+		effect = {
+			# Standing is earned only if we acted (any of the three buttons); a threat that passed by itself pays nothing.
+			if = {
+				limit = { has_variable = cwp_latam_int_acted }
+				add_modifier = {
+					name = cwp_latam_hemispheric_leadership
+					months = 60
+				}
+			}
+			hidden_effect = { cwp_latam_int_cleanup = yes }
+		}
+	}
+
+	# The target settles into the rival camp.
+	outcome = {
+		header = je_cwp_latam_intervention_lost_header
+		effect_header = je_cwp_latam_intervention_lost_effect_header
+		conclusion_desc = je_cwp_latam_intervention_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_int_rival_year_tt
+				has_variable = cwp_latam_int_rival_months
+				var:cwp_latam_int_rival_months >= 12
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_latam_int_lost_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_latam_int_lost value = scope:target }
+				cwp_latam_int_cleanup = yes
+				trigger_event = { id = cwp_latam_int.11 popup = yes }
+			}
+		}
+	}
+
+	# Silent removal: the target is gone, we no longer lead a camp, or we are the target.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				NOT = { exists = scope:target }
+				NOT = { cwp_latam_is_camp_leader = yes }
+				scope:target ?= root
+			}
+		}
+		effect = {
+			cwp_latam_int_cleanup = yes
+		}
+	}
+
+	# Neutral ending: a threat that neither passes nor turns into the rival camp does not keep the file open forever
+	# (only one file can be open at a time).
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		flags = { timeout }
+		effect = {
+			custom_tooltip = cwp_latam_int_closed_result_tt
+			hidden_effect = { cwp_latam_int_cleanup = yes }
+		}
+	}
+
+	timeout = 3650
+	weight = 200
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,0 +1,146 @@
+﻿# Cold War Project: cwp_latam_ module. Chained into the code on_actions, so no shared file changes.
+# The country pulse can open an officers' plot (cwp_latam_coup.1) in any country that meets cwp_latam_coup_conditions.
+# The global pulse (1) sets the Latin American flavor switches, (2) notices each new communist state anywhere once
+# and sends cwp_latam_int.1 to the Western camp leader and cwp_latam_rx.1 to its neighbors, (3) notices each
+# communist state that stops being one and sends cwp_latam_int.1 to the Eastern camp leader.
+# See docs/agents/areas/latin-america.md.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_latam_monthly_pulse_country }
+}
+
+# Root = country. Worldwide since 2 December 2026 (the only coup path in the mod). Rate: 2 in 100 a month for a
+# country that already meets the conditions (Armed Forces approval -5 or lower, a free general, no cooldown, at
+# peace), about one rumor every four years per such country; roughly half of the rumors reach the roll and the roll
+# is about even, so each qualifying country sees a successful coup about once a decade. With twenty to sixty
+# countries qualifying at a time that is two to six successful coups a year worldwide, the order of the post-1946
+# record. Untested in game: retune from observer counts.
+cwp_latam_monthly_pulse_country = {
+	trigger = {
+		cwp_latam_coup_conditions = yes
+	}
+	random_events = {
+		100 = 0
+		2 = cwp_latam_coup.1
+	}
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_latam_monthly_pulse }
+}
+
+# No root
+cwp_latam_monthly_pulse = {
+	effect = {
+		# Regional flavor switches, set once per Latin American country (read by the cwp_tmpl_ templates on
+		# feat/asia-generalize and by the coup chain's own selector cwp_latam_coup_flavor). The switch for Europe's
+		# transition JE, cwp_tr_flavor_latam, is set only in the commit that adds the entry to Europe's selector.
+		every_country = {
+			limit = {
+				NOT = { has_variable = cwp_latam_flavor_set }
+				cwp_latam_is_latin_american = yes
+			}
+			set_variable = cwp_latam_flavor_set
+			set_variable = cwp_tmpl_ac_flavor_latam
+			set_variable = cwp_tmpl_dp_flavor_latam
+			set_variable = cwp_coup_flavor_latam
+		}
+		# The state-of-siege and import-substitution texts fit only a non-communist government: the emergency-rule
+		# and developmental-state switches follow the regime.
+		every_country = {
+			limit = {
+				has_variable = cwp_latam_flavor_set
+				NOT = { cwp_cw_is_communist_state = yes }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_er_flavor_latam } }
+				set_variable = cwp_tmpl_er_flavor_latam
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_ds_flavor_latam } }
+				set_variable = cwp_tmpl_ds_flavor_latam
+			}
+		}
+		every_country = {
+			limit = {
+				has_variable = cwp_latam_flavor_set
+				cwp_cw_is_communist_state = yes
+			}
+			if = {
+				limit = { has_variable = cwp_tmpl_er_flavor_latam }
+				remove_variable = cwp_tmpl_er_flavor_latam
+			}
+			if = {
+				limit = { has_variable = cwp_tmpl_ds_flavor_latam }
+				remove_variable = cwp_tmpl_ds_flavor_latam
+			}
+		}
+		# First pulse: note the communist states that already exist, silently.
+		if = {
+			limit = { NOT = { has_global_variable = cwp_latam_init } }
+			set_global_variable = cwp_latam_init
+			every_country = {
+				limit = { cwp_latam_red_state = yes }
+				set_variable = cwp_latam_rx_noted
+			}
+		}
+		# A communist state that stops being one: the Eastern camp leader may open a file on it. It can be noticed
+		# again if it turns communist a second time.
+		every_country = {
+			limit = {
+				has_variable = cwp_latam_rx_noted
+				NOT = { cwp_latam_red_state = yes }
+			}
+			remove_variable = cwp_latam_rx_noted
+			if = {
+				limit = {
+					is_subject = no
+					NOT = { has_variable = cwp_latam_rx_cd }
+					global_var:cwp_cw_east_leader ?= { NOT = { this = prev } }
+				}
+				set_variable = { name = cwp_latam_rx_cd years = 5 }
+				save_scope_as = cwp_latam_int_target
+				global_var:cwp_cw_east_leader = {
+					trigger_event = { id = cwp_latam_int.1 days = 3 popup = yes }
+				}
+			}
+		}
+		# A new communist state: the Western camp leader may open a file on it; its neighbors decide how to answer.
+		every_country = {
+			limit = {
+				cwp_latam_red_state = yes
+				NOT = { has_variable = cwp_latam_rx_noted }
+			}
+			set_variable = cwp_latam_rx_noted
+			# A subject's change of regime, or a second flip within five years, is noted without events.
+			if = {
+				limit = {
+					is_subject = no
+					NOT = { has_variable = cwp_latam_rx_cd }
+				}
+				set_variable = { name = cwp_latam_rx_cd years = 5 }
+				save_scope_as = cwp_latam_fallen
+				save_scope_as = cwp_latam_int_target
+				set_global_variable = {
+					name = cwp_latam_last_fallen
+					value = this
+				}
+				global_var:cwp_cw_west_leader ?= {
+					trigger_event = { id = cwp_latam_int.1 days = 3 popup = yes }
+				}
+				# Camp leaders are left out: the Western leader has int.1, the Eastern one is the other side.
+				every_country = {
+					limit = {
+						NOT = { this = scope:cwp_latam_fallen }
+						is_adjacent_to_country = scope:cwp_latam_fallen
+						NOT = { cwp_latam_is_camp_leader = yes }
+						NOT = { cwp_cw_is_communist_state = yes }
+						cwp_cw_communist_movement_support = { VALUE = 0.05 }
+						NOT = { has_variable = cwp_rx_recent }
+					}
+					trigger_event = { id = cwp_latam_rx.1 days = 7 popup = yes }
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,262 @@
+﻿# Cold War Project: cwp_latam_ module, buttons of the agrarian reform and populism JEs (cwp_latam_politics.txt).
+# Country scope; scope:journal_entry available. Costs follow the JE costs rule (docs/agents/je-design-patterns.md):
+# the survey costs bureaucracy (registry modifier), decrees and purges cost authority, and money is a timed weekly
+# expense (cwp_cost_values.txt).
+
+# ---- JE1 Agrarian Reform
+
+# Stage: the estates are surveyed once the land registry has run its full year.
+cwp_latam_land_stage_survey_button = {
+	name = "cwp_latam_land_stage_survey_button"
+	desc = "cwp_latam_land_stage_survey_button_desc"
+	autocomplete = yes
+
+	visible = {
+		OR = {
+			has_variable = cwp_latam_land_survey_begun
+			has_variable = cwp_latam_land_surveyed
+		}
+	}
+
+	selected = {
+		has_variable = cwp_latam_land_surveyed
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_latam_land_surveyed }
+		}
+		custom_tooltip = {
+			text = cwp_latam_land_registry_done_tt
+			has_variable = cwp_latam_land_survey_begun
+			NOT = { has_modifier = cwp_latam_land_registry }
+		}
+	}
+
+	effect = {
+		set_variable = cwp_latam_land_surveyed
+		add_modifier = {
+			name = cwp_latam_land_titles
+			months = 60
+		}
+	}
+}
+
+# Survey the estates: cadastre, title deeds and the census of idle land the reform law needs.
+cwp_latam_land_registry_button = {
+	name = "cwp_latam_land_registry_button"
+	desc = "cwp_latam_land_registry_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_latam_land_surveyed }
+		NOT = { has_variable = cwp_latam_land_survey_begun }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_land_law_or_bill_tt
+			OR = {
+				cwp_latam_has_land_reform_law = yes
+				cwp_latam_enacting_land_reform = yes
+			}
+		}
+		NOT = { has_modifier = cwp_latam_land_registry }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_latam_land_registry
+			months = 12
+		}
+		custom_tooltip = cwp_latam_land_registry_button_je_tt
+		hidden_effect = { set_variable = cwp_latam_land_survey_begun }
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# Pay the foreign owners of expropriated estates in bonds.
+cwp_latam_land_compensate_button = {
+	name = "cwp_latam_land_compensate_button"
+	desc = "cwp_latam_land_compensate_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_expropriated
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_foreign_estates_tt
+			has_variable = cwp_latam_expropriated
+		}
+		in_default = no
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_compensation_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		ig:ig_landowners ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		every_country = {
+			limit = {
+				country_rank >= rank_value:major_power
+				cwp_latam_holds_stake = { VALUE = 0.05 }
+			}
+			change_relations = {
+				country = root
+				value = 30
+			}
+		}
+		custom_tooltip = cwp_latam_land_compensate_button_je_tt
+		hidden_effect = { remove_variable = cwp_latam_expropriated }
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				any_country = {
+					country_rank >= rank_value:major_power
+					cwp_latam_holds_stake = { VALUE = 0.05 }
+					relations:root < relations_threshold:cordial
+				}
+			}
+			add = 10
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# ---- JE2 Populism in Power
+
+# A wage increase by decree, over the heads of the employers.
+cwp_latam_pop_wage_decree_button = {
+	name = "cwp_latam_pop_wage_decree_button"
+	desc = "cwp_latam_pop_wage_decree_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		NOT = { has_modifier = cwp_latam_wage_decree }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_latam_wage_decree
+			months = 12
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 1
+			}
+		}
+		custom_tooltip = cwp_latam_pop_wage_decree_button_je_tt
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = { ig:ig_armed_forces ?= { ig_approval < 0 } }
+			add = 5
+		}
+	}
+}
+
+# A state plan for heavy industry, paid for from the treasury.
+cwp_latam_pop_plan_button = {
+	name = "cwp_latam_pop_plan_button"
+	desc = "cwp_latam_pop_plan_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		OR = {
+			has_law_or_variant = law_type:law_interventionism
+			has_law_or_variant = law_type:law_national_champions
+			has_law_or_variant = law_type:law_command_economy
+		}
+		in_default = no
+		NOT = { has_modifier = cwp_latam_pop_plan }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_plan_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = {
+			name = cwp_latam_pop_plan
+			months = 24
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_latam_pop_plan_button_je_tt
+	}
+
+	ai_chance = {
+		value = 5
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Retire the most ambitious general and promote loyal officers.
+cwp_latam_pop_officers_button = {
+	name = "cwp_latam_pop_officers_button"
+	desc = "cwp_latam_pop_officers_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		ig:ig_armed_forces ?= { ig_approval < 0 }
+		custom_tooltip = {
+			text = cwp_latam_golpista_tt
+			cwp_latam_golpista_available = yes
+		}
+		NOT = { has_modifier = cwp_latam_reshuffle }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_latam_reshuffle
+			months = 12
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ig:ig_armed_forces.leader ?= { exile_character = yes }
+		custom_tooltip = cwp_latam_pop_officers_button_je_tt
+	}
+
+	ai_chance = {
+		value = 4
+	}
+}

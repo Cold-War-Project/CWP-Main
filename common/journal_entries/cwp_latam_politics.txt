@@ -1,0 +1,401 @@
+﻿# Cold War Project: cwp_latam_ module, domestic politics. Two country JEs that open from game state in any
+# sovereign country (cwp_latam_is_eligible_country), never from a date, a tag or a region: agrarian reform and labor
+# populism. They share the officers' coup chain (cwp_latam_coup.*). See docs/agents/areas/latin-america.md.
+
+# JE1. Pattern: competing checklists plus one stage (vanilla je_danubian_federation_observer; 08_tsarpoints_buttons.txt).
+je_cwp_latam_agrarian_reform = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_latam_land_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { cwp_cw_is_communist_state = yes }
+			cwp_latam_has_estate_law = yes
+			cwp_latam_enacting_land_reform = yes
+			NOT = { has_variable = cwp_latam_land_cd }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_land_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { cwp_cw_is_communist_state = yes }
+			cwp_latam_has_estate_law = yes
+			cwp_latam_enacting_land_reform = yes
+			NOT = { has_variable = cwp_latam_land_cd }
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_latam_land_months value = 0 }
+		# A coup that happened before the reform began does not end it.
+		if = {
+			limit = { has_variable = cwp_latam_couped_recently }
+			set_variable = { name = cwp_latam_land_prior_coup years = 2 }
+		}
+		trigger_event = { id = cwp_latam_land.1 popup = yes }
+	}
+
+	scripted_button = cwp_latam_land_stage_survey_button
+	scripted_button = cwp_latam_land_registry_button
+	scripted_button = cwp_latam_land_compensate_button
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { cwp_latam_has_land_reform_law = yes }
+				change_variable = { name = cwp_latam_land_months add = 1 }
+			}
+		}
+		random_events = {
+			100 = 0
+			8 = cwp_latam_land.2
+			6 = cwp_latam_land.3
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_latam_agrarian_reform_status_plot
+				trigger = { has_variable = cwp_latam_coup_under_way }
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_agrarian_reform_status_bill
+				trigger = { cwp_latam_enacting_land_reform = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_agrarian_reform_status_law
+				trigger = { cwp_latam_has_land_reform_law = yes }
+			}
+			desc = je_cwp_latam_agrarian_reform_status_stalled
+		}
+	}
+
+	# The reform is carried out: the law has held for two years, the estates are surveyed and the landowners are weak.
+	outcome = {
+		header = je_cwp_latam_agrarian_reform_done_header
+		effect_header = je_cwp_latam_agrarian_reform_done_effect_header
+		conclusion_desc = je_cwp_latam_agrarian_reform_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_land_law_tt
+				cwp_latam_has_land_reform_law = yes
+			}
+			custom_tooltip = {
+				text = cwp_latam_land_in_force_tt
+				has_variable = cwp_latam_land_months
+				var:cwp_latam_land_months >= 24
+			}
+			custom_tooltip = {
+				text = cwp_latam_land_landowners_weak_tt
+				NOT = { ig:ig_landowners ?= { is_powerful = yes } }
+			}
+			custom_tooltip = {
+				text = cwp_latam_land_surveyed_tt
+				has_variable = cwp_latam_land_surveyed
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_latam_land_to_the_tiller
+				months = 120
+			}
+			ig:ig_rural_folk ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 5
+				}
+			}
+			hidden_effect = { cwp_latam_land_cleanup = yes }
+		}
+	}
+
+	# The government is overthrown before the reform takes hold.
+	outcome = {
+		header = je_cwp_latam_agrarian_reform_coup_header
+		effect_header = je_cwp_latam_agrarian_reform_coup_effect_header
+		conclusion_desc = je_cwp_latam_agrarian_reform_coup_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_couped_tt
+				has_variable = cwp_latam_couped_recently
+				NOT = { has_variable = cwp_latam_land_prior_coup }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_latam_counter_reform
+				months = 60
+			}
+			custom_tooltip = cwp_latam_land_new_rulers_tt
+			hidden_effect = { cwp_latam_land_cleanup = yes }
+		}
+	}
+
+	# The law stands on paper for five years, but the landowners keep their power or the estates are never surveyed.
+	outcome = {
+		header = je_cwp_latam_agrarian_reform_hollow_header
+		effect_header = je_cwp_latam_agrarian_reform_hollow_effect_header
+		conclusion_desc = je_cwp_latam_agrarian_reform_hollow_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_land_five_years_tt
+				has_variable = cwp_latam_land_months
+				var:cwp_latam_land_months >= 60
+			}
+			OR = {
+				custom_tooltip = {
+					text = cwp_latam_land_landowners_powerful_tt
+					ig:ig_landowners ?= { is_powerful = yes }
+				}
+				custom_tooltip = {
+					text = cwp_latam_land_unsurveyed_tt
+					NOT = { has_variable = cwp_latam_land_surveyed }
+				}
+			}
+		}
+		effect = {
+			add_radicals = {
+				value = 0.05
+				interest_group = ig:ig_rural_folk
+			}
+			ig:ig_landowners ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 5
+				}
+			}
+			hidden_effect = { cwp_latam_land_cleanup = yes }
+		}
+	}
+
+	# The bill fails or is withdrawn, and no land reform law is in force.
+	outcome = {
+		header = je_cwp_latam_agrarian_reform_abandoned_header
+		effect_header = je_cwp_latam_agrarian_reform_abandoned_effect_header
+		conclusion_desc = je_cwp_latam_agrarian_reform_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_land_not_enacting_tt
+				NOT = { cwp_latam_enacting_land_reform = yes }
+			}
+			custom_tooltip = {
+				text = cwp_latam_land_no_reform_law_tt
+				NOT = { cwp_latam_has_land_reform_law = yes }
+			}
+		}
+		effect = {
+			add_radicals = {
+				value = 0.10
+				interest_group = ig:ig_rural_folk
+			}
+			hidden_effect = { cwp_latam_land_cleanup = yes }
+		}
+	}
+
+	# A communist government takes over the land question: the entry closes quietly.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		flags = { hidden invalid_outcome }
+		trigger = {
+			cwp_cw_is_communist_state = yes
+		}
+		effect = {
+			cwp_latam_land_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# JE2. Pattern: character-bound (vanilla je_tp_fav_* in 08_tsarpoints.txt). The entry belongs to one leader.
+je_cwp_latam_populism = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_latam_pop_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { cwp_cw_is_communist_state = yes }
+			NOT = { has_variable = cwp_latam_pop_cd }
+			ruler ?= {
+				has_ideology = ideology:ideology_corporatist_leader
+				interest_group ?= { is_interest_group_type = ig_trade_unions }
+			}
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_pop_candidate_tt
+			cwp_latam_is_eligible_country = yes
+			NOT = { cwp_cw_is_communist_state = yes }
+			NOT = { has_variable = cwp_latam_pop_cd }
+			ruler ?= {
+				has_ideology = ideology:ideology_corporatist_leader
+				interest_group ?= { is_interest_group_type = ig_trade_unions }
+			}
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
+	}
+
+	immediate = {
+		ruler = { save_scope_as = cwp_latam_pop_leader }
+		set_variable = { name = cwp_latam_pop_leader value = scope:cwp_latam_pop_leader }
+		if = {
+			limit = { has_variable = cwp_latam_couped_recently }
+			set_variable = { name = cwp_latam_pop_prior_coup years = 2 }
+		}
+		trigger_event = { id = cwp_latam_pop.1 popup = yes }
+	}
+
+	scripted_button = cwp_latam_pop_wage_decree_button
+	scripted_button = cwp_latam_pop_plan_button
+	scripted_button = cwp_latam_pop_officers_button
+
+	on_monthly_pulse = {
+		random_events = {
+			100 = 0
+			4 = cwp_latam_pop.2
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_latam_populism_status_officers
+				trigger = { ig:ig_armed_forces ?= { ig_approval < 0 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_latam_populism_status_leader
+				trigger = {
+					var:cwp_latam_pop_leader ?= {
+						is_character_alive = yes
+						is_ruler_of_own_country = yes
+					}
+				}
+			}
+			desc = je_cwp_latam_populism_status_successors
+		}
+	}
+
+	# The movement outlives its founder: he no longer rules, and the unions still govern under a franchise.
+	outcome = {
+		header = je_cwp_latam_populism_outlives_header
+		effect_header = je_cwp_latam_populism_outlives_effect_header
+		conclusion_desc = je_cwp_latam_populism_outlives_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_pop_leader_gone_tt
+				NOT = {
+					var:cwp_latam_pop_leader ?= {
+						is_character_alive = yes
+						is_ruler_of_own_country = yes
+					}
+				}
+			}
+			ig:ig_trade_unions ?= { is_in_government = yes }
+			custom_tooltip = {
+				text = cwp_latam_franchise_tt
+				country_has_voting_franchise = yes
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_latam_pop_institutionalized
+				months = 120
+			}
+			hidden_effect = {
+				remove_variable = cwp_latam_pop_leader
+				cwp_latam_pop_cleanup = yes
+			}
+		}
+	}
+
+	# The leader is overthrown by the officers. The new government decides his fate (cwp_latam_pop.5).
+	outcome = {
+		header = je_cwp_latam_populism_overthrown_header
+		effect_header = je_cwp_latam_populism_overthrown_effect_header
+		conclusion_desc = je_cwp_latam_populism_overthrown_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_couped_tt
+				has_variable = cwp_latam_couped_recently
+				NOT = { has_variable = cwp_latam_pop_prior_coup }
+			}
+			custom_tooltip = {
+				text = cwp_latam_pop_leader_alive_tt
+				var:cwp_latam_pop_leader ?= { is_character_alive = yes }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_latam_pop_fate_tt
+			hidden_effect = {
+				cwp_latam_pop_cleanup = yes
+				trigger_event = { id = cwp_latam_pop.5 days = 3 popup = yes }
+			}
+		}
+	}
+
+	# The founder is gone and the movement no longer governs by vote (unions out of government, or no franchise): no
+	# visible ending applies, so the entry closes quietly. A coup is left to the overthrow outcome.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_standard_failure_conclusion_desc
+		color = "blue_negative"
+		flags = { hidden invalid_outcome }
+		trigger = {
+			OR = {
+				cwp_cw_is_communist_state = yes
+				AND = {
+					NOT = {
+						var:cwp_latam_pop_leader ?= {
+							is_character_alive = yes
+							is_ruler_of_own_country = yes
+						}
+					}
+					OR = {
+						NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
+						country_has_voting_franchise = no
+					}
+					NOT = { has_variable = cwp_latam_couped_recently }
+				}
+			}
+		}
+		effect = {
+			if = {
+				limit = { has_variable = cwp_latam_pop_leader }
+				remove_variable = cwp_latam_pop_leader
+			}
+			cwp_latam_pop_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

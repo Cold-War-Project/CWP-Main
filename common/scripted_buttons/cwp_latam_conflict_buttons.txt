@@ -1,0 +1,212 @@
+﻿# Cold War Project: cwp_latam_ module, buttons of the debt crisis and nationalization JEs. Country scope; scope:journal_entry is the owning JE.
+# Prices follow the JE costs rule (docs/agents/je-design-patterns.md): money as a timed weekly expense on a cost-only
+# modifier (cwp_latam_modifiers.txt, Builder P) with multiplier cwp_cost_s/m/l plus one cwp_cost_* tooltip;
+# authority for executive acts; a benefit modifier as long as the price; one <button>_je_tt line.
+
+# ---------------------------------------------------------------------------------------------------------------
+# je_cwp_latam_debt_crisis. The orthodox exit is the IMF's own button (je_cwp_imf), not duplicated here.
+
+cwp_latam_debt_austerity_button = {
+	name = "cwp_latam_debt_austerity_button"
+	desc = "cwp_latam_debt_austerity_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_debt_half_ceiling_tt
+			OR = {
+				scaled_debt >= 0.5
+				in_default = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_no_austerity_tt
+			NOT = { ig:ig_trade_unions ?= { has_modifier = cwp_latam_austerity_resented } }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_austerity_savings
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_save_m_24m_tt
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_latam_austerity_resented months = 24 } }
+		custom_tooltip = cwp_latam_debt_austerity_button_je_tt
+	}
+
+	ai_chance = {
+		value = 6
+	}
+}
+
+cwp_latam_debt_shock_button = {
+	name = "cwp_latam_debt_shock_button"
+	desc = "cwp_latam_debt_shock_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_latam_debt_shock_on }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_debt_no_imf_tt
+			NOT = { has_journal_entry = je_cwp_imf_programme }
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_directed_economy_tt
+			OR = {
+				has_law_or_variant = law_type:law_interventionism
+				has_law_or_variant = law_type:law_command_economy
+				has_law_or_variant = law_type:law_national_champions
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_latam_heterodox_shock months = 24 }
+		custom_tooltip = {
+			text = cwp_latam_debt_shock_button_je_tt
+			set_variable = cwp_latam_debt_shock_on
+		}
+	}
+
+	ai_chance = {
+		value = 4
+		if = {
+			limit = { government_legitimacy < 40 }
+			add = 6
+		}
+	}
+}
+
+cwp_latam_debt_moratorium_button = {
+	name = "cwp_latam_debt_moratorium_button"
+	desc = "cwp_latam_debt_moratorium_button_desc"
+
+	visible = {
+		NOT = { has_modifier = cwp_latam_moratorium }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_debt_three_quarters_tt
+			scaled_debt >= 0.75
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_no_imf_tt
+			NOT = { has_journal_entry = je_cwp_imf_programme }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_latam_moratorium months = 120 }
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_moratorium_savings
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_save_m_24m_tt
+		every_country = {
+			limit = {
+				country_rank >= rank_value:major_power
+				cwp_latam_holds_stake = { VALUE = 0.05 }
+			}
+			change_relations = { country = root value = -20 }
+		}
+		custom_tooltip = cwp_latam_debt_moratorium_button_je_tt
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { in_default = yes }
+			add = 10
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# je_cwp_latam_nationalization
+
+cwp_latam_nat_nationalism_button = {
+	name = "cwp_latam_nat_nationalism_button"
+	desc = "cwp_latam_nat_nationalism_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_nat_nationalist_government_tt
+			OR = {
+				cwp_latam_left_in_government = yes
+				ruler ?= {
+					OR = {
+						has_ideology = ideology:ideology_corporatist_leader
+						has_ideology = ideology:ideology_cwp_gaullist
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_nat_no_campaign_tt
+			NOT = { has_modifier = cwp_latam_economic_nationalism }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_latam_economic_nationalism months = 12 }
+		custom_tooltip = cwp_latam_nat_nationalism_button_je_tt
+	}
+
+	ai_chance = {
+		value = 8
+	}
+}
+
+cwp_latam_nat_bonds_button = {
+	name = "cwp_latam_nat_bonds_button"
+	desc = "cwp_latam_nat_bonds_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_latam_nat_unsettled_tt
+			has_variable = cwp_latam_expropriated
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_latam_compensation_cost
+				months = 36
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		var:cwp_latam_nat_target ?= {
+			change_relations = { country = root value = 30 }
+		}
+		custom_tooltip = {
+			text = cwp_latam_nat_bonds_button_je_tt
+			remove_variable = cwp_latam_expropriated
+		}
+	}
+
+	ai_chance = {
+		value = 4
+		if = {
+			limit = { has_modifier = cwp_latam_credit_embargo }
+			add = 6
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
