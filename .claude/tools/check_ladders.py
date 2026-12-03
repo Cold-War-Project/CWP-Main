@@ -29,14 +29,15 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          positive VA, both with goods outputs; add-on increments are too small for a ratio to mean much). Vanilla's steps stay at x1.13-2.0. Documented exceptions below.
   HEAD   some PM combination gives a negative headcount for a pop type (check_headcount.py).
   GOODS  an add-on subtracts more of a good than the building buys or makes in its smallest
-         combination: for each good, the lowest total input (or output) over every combination of
-         the building's groups is below zero (the engine floors it, so the PM's trade is not what
+         combination: for each good, the lowest total input (or output) over every allowed combination
+         of the building's groups is below zero (the engine floors it, so the PM's trade is not what
          its numbers say).
   SWAP   groups that share their opt-out PM (e.g. pm_no_secondary for every farm) are one add-on
          slot; every PM in that slot that gives up a good gives up the same amount of it.
   ICON   a PM or group with no texture, or a PM, group or building texture that exists neither in the
          mod nor in the game's gfx (base game and DLC folders).
-Law, tech and unlocking_production_methods gates are ignored by HEAD and GOODS (conservative).
+Law and tech gates are ignored by HEAD and GOODS (conservative); GOODS respects
+unlocking_production_methods (an add-on tied to one base PM is held to that PM), HEAD does not.
 """
 import glob
 import itertools
@@ -271,6 +272,27 @@ def main():
             if va_a > 0 and va_b > 2 * va_a + 0.5:
                 flag('STEP', b, f"{g}: {a} VA {va_a:g} -> {b} VA {va_b:g} (x{va_b / va_a:.2f})")
 
+    def lowest_goods_total(groups, field, good):
+        """Lowest total of one good over the combinations unlocking_production_methods allows (law and tech gates
+        ignored). Only groups whose PMs touch the good, or gate or are gated by such PMs, are enumerated."""
+        touch = {g for g, ps in groups if any(P[p][field].get(good) for p in ps)}
+        req = {p: set(values(get(pm_raw[p], 'unlocking_production_methods'))) for _, ps in groups for p in ps}
+        grp_of = {p: g for g, ps in groups for p in ps}
+        for g, ps in groups:
+            if g in touch:
+                for p in ps:
+                    touch |= {grp_of[q] for q in req[p] if q in grp_of}
+        sel = [(g, ps) for g, ps in groups if g in touch]
+        best = (0.0, [])
+        for combo in itertools.product(*[ps for _, ps in sel]):
+            chosen = set(combo)
+            if any(req[p] and not (req[p] & chosen) for p in combo):
+                continue
+            tot = sum(P[p][field].get(good, 0.0) for p in combo)
+            if tot < best[0]:
+                best = (tot, list(combo))
+        return best
+
     # HEAD and GOODS: every combination's lowest total per pop type / good, per building
     swap_slots = defaultdict(set)
     for bk, gl in sorted(live_groups.items()):
@@ -280,11 +302,14 @@ def main():
         for kind, field in (('HEAD', 'emp'), ('GOODS', 'inp'), ('GOODS', 'out')):
             keys = sorted({t for _, ps in groups for p in ps for t in P[p][field]})
             for t in keys:
-                total, combo = 0.0, []
-                for _, ps in groups:
-                    p = min(ps, key=lambda x: P[x][field].get(t, 0.0))
-                    total += P[p][field].get(t, 0.0)
-                    combo.append(p)
+                if kind == 'HEAD':   # gates ignored, as check_headcount.py
+                    total, combo = 0.0, []
+                    for _, ps in groups:
+                        p = min(ps, key=lambda x: P[x][field].get(t, 0.0))
+                        total += P[p][field].get(t, 0.0)
+                        combo.append(p)
+                else:
+                    total, combo = lowest_goods_total(groups, field, t)
                 if total < -0.5:
                     what = {'emp': 'jobs', 'inp': 'input', 'out': 'output'}[field]
                     neg = [p for p in combo if P[p][field].get(t, 0) < 0]
