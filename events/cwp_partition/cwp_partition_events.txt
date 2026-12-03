@@ -1,0 +1,389 @@
+﻿namespace = cwp_partition
+
+# Cold War Project: communal partition tracker events. Each event re-derives its scopes from variables in
+# immediate: on the dependency, the culture lists; on the metropole, var:cwp_partition_dependency.
+# Fired by common/scripted_effects/cwp_partition_effects.txt, the mandate's UN button and je_cwp_partition.
+
+# The communal question opens (dependency). Fired by cwp_partition_open.
+cwp_partition.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.1.t
+	desc = cwp_partition.1.d
+	flavor = cwp_partition.1.f
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	immediate = {
+		random_in_list = {
+			variable = cwp_partition_minority
+			save_scope_as = cwp_partition_min
+		}
+		random_in_list = {
+			variable = cwp_partition_majority
+			save_scope_as = cwp_partition_maj
+		}
+	}
+
+	# Govern under emergency regulations.
+	option = {
+		name = cwp_partition.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_partition_emergency_regulations
+			months = 12
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# Seat both communities on an advisory council.
+	option = {
+		name = cwp_partition.1.b
+		add_modifier = {
+			name = cwp_partition_talks
+			months = 12
+		}
+		custom_tooltip = cwp_partition_talks_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_partition_talks_held
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# The mandate opens (metropole). Fired by cwp_partition_try_mandate.
+cwp_partition.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.2.t
+	desc = cwp_partition.2.d
+	flavor = cwp_partition.2.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	immediate = {
+		var:cwp_partition_dependency ?= {
+			save_scope_as = cwp_partition_dep
+			random_in_list = {
+				variable = cwp_partition_minority
+				save_scope_as = cwp_partition_min
+			}
+			random_in_list = {
+				variable = cwp_partition_majority
+				save_scope_as = cwp_partition_maj
+			}
+		}
+	}
+
+	# Keep order under the mandate.
+	option = {
+		name = cwp_partition.2.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_partition_garrison_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		scope:cwp_partition_dep ?= {
+			add_modifier = {
+				name = cwp_partition_garrison
+				months = 12
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Seek a political settlement.
+	option = {
+		name = cwp_partition.2.b
+		add_modifier = {
+			name = cwp_partition_settlement
+			months = 12
+		}
+		scope:cwp_partition_dep ?= {
+			add_modifier = {
+				name = cwp_partition_settlement_sought
+				months = 12
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# Communal violence escalates (metropole). Fired by cwp_partition_maybe_escalate, at most every 24 months.
+cwp_partition.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.3.t
+	desc = cwp_partition.3.d
+	flavor = cwp_partition.3.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_partition_dependency ?= { is_subject_of = root }
+	}
+
+	immediate = {
+		var:cwp_partition_dependency ?= {
+			save_scope_as = cwp_partition_dep
+			random_in_list = {
+				variable = cwp_partition_minority
+				save_scope_as = cwp_partition_min
+			}
+			random_in_list = {
+				variable = cwp_partition_majority
+				save_scope_as = cwp_partition_maj
+			}
+		}
+	}
+
+	# Curfew and searches.
+	option = {
+		name = cwp_partition.3.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_partition_curfew_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		scope:cwp_partition_dep ?= {
+			add_modifier = {
+				name = cwp_partition_curfew
+				months = 6
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# Leave policing to the communities.
+	option = {
+		name = cwp_partition.3.b
+		scope:cwp_partition_dep ?= {
+			add_modifier = {
+				name = cwp_partition_self_defence
+				months = 12
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_min }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_min
+					days = 730
+					multiplier = 5
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+# The UN special committee reports (metropole). Fired 365 days after the UN button. Reads the dependency that was
+# referred (cwp_partition_un_dependency), not the current mandate, so it cannot apply to another dependency.
+cwp_partition.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.4.t
+	desc = cwp_partition.4.d
+	flavor = cwp_partition.4.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	# scope:cwp_partition_un_dep is saved by the UN button and travels with this delayed event, so a later referral of
+	# another dependency cannot redirect this report.
+	trigger = {
+		scope:cwp_partition_un_dep ?= {
+			is_subject_of = root
+			has_variable = cwp_partition_opened
+		}
+	}
+
+	immediate = {
+		scope:cwp_partition_un_dep ?= {
+			save_scope_as = cwp_partition_dep
+			set_variable = cwp_partition_un_reported
+			random_in_list = {
+				variable = cwp_partition_minority
+				save_scope_as = cwp_partition_min
+			}
+			random_in_list = {
+				variable = cwp_partition_majority
+				save_scope_as = cwp_partition_maj
+			}
+		}
+		remove_variable = cwp_partition_un_dependency
+	}
+
+	# Accept the committee's recommendation.
+	option = {
+		name = cwp_partition.4.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_partition_un_good_faith
+			months = 24
+		}
+		scope:cwp_partition_dep ?= {
+			add_modifier = {
+				name = cwp_partition_un_accepted
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Reject the report.
+	option = {
+		name = cwp_partition.4.b
+		add_modifier = {
+			name = cwp_partition_un_rejected
+			months = 12
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+}
+
+# The minority's secession breaks out (dependency). Fired once by cwp_partition_monthly.
+cwp_partition.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.5.t
+	desc = cwp_partition.5.d
+	flavor = cwp_partition.5.f
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	immediate = {
+		random_in_list = {
+			variable = cwp_partition_minority
+			save_scope_as = cwp_partition_min
+		}
+		random_in_list = {
+			variable = cwp_partition_majority
+			save_scope_as = cwp_partition_maj
+		}
+	}
+
+	# Offer the region autonomy.
+	option = {
+		name = cwp_partition.5.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_partition_autonomy
+			months = 12
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# Fight the rising.
+	option = {
+		name = cwp_partition.5.b
+		add_modifier = {
+			name = cwp_partition_crackdown
+			months = 12
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Partition has happened (dependency). Fired by the partition outcome of je_cwp_partition; formalizes an engine
+# result (a won secession, a release or a war), so it has one option.
+cwp_partition.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.6.t
+	desc = cwp_partition.6.d
+	flavor = cwp_partition.6.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_partition_outcome_partition
+	}
+
+	immediate = {
+		random_in_list = {
+			variable = cwp_partition_minority
+			save_scope_as = cwp_partition_min
+		}
+		random_in_list = {
+			variable = cwp_partition_majority
+			save_scope_as = cwp_partition_maj
+		}
+	}
+
+	option = {
+		name = cwp_partition.6.a
+		default_option = yes
+	}
+}
