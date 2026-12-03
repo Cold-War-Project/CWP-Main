@@ -1,9 +1,13 @@
 ﻿namespace = cwp_coup
 
-# Cold War Project: the worldwide coup system, events after the officers move (ip4_coup.2). The plot itself runs on
-# vanilla's coup pipeline (events/iberia_events/ip4_coup_events.txt, je_ip4_coup). Effects:
-# common/scripted_effects/cwp_coup_effects.txt. Regional titles and descriptions of cwp_coup.1 and .3 come through
-# the selector cwp_coup_flavor. Flow, stable API and the flavor contract: docs/agents/areas/coups.md.
+# Cold War Project: the worldwide coup system. The plot runs in je_cwp_coup (common/journal_entries/cwp_coup.txt), two
+# bars racing: the officers' preparations against the evidence. Events: .10 reports of a plot, .11 a foreign-backed
+# plot, .12 uncovered or collapsed, .13 the officers move, .2 the hidden roll, .1 new rulers, .3 crushed, .4 sponsor
+# exposed, .5 promised elections, .6 the patron's price, .14-.17 plot beats, .18 a rival service's warning, .19 an
+# appeal to the patron. The vanilla ids ip4_coup.1/.2/.3/.11 are hidden forwarders (events/iberia_events). Effects:
+# common/scripted_effects/cwp_coup_effects.txt. Regional titles and descriptions of .10, .13, .1 and .3 come through the
+# selector cwp_coup_flavor. No DLC asset or feature is used. Flow, stable API and the flavor contract (v3):
+# docs/agents/areas/coups.md.
 
 # The new rulers decide how to govern. Fired by cwp_coup_succeed. Flavor 4.
 cwp_coup.1 = {
@@ -36,6 +40,8 @@ cwp_coup.1 = {
 		}
 		hidden_effect = {
 			set_variable = { name = cwp_coup_caretaker years = 3 }
+			set_variable = { name = cwp_coup_caretaker_due years = 4 }
+			trigger_event = { id = cwp_coup.5 days = 1095 popup = yes }
 		}
 		ig:ig_armed_forces ?= {
 			add_modifier = {
@@ -112,14 +118,14 @@ cwp_coup.1 = {
 }
 
 # Hidden: vanilla's coup roll (ip4_coup.2 option b in vanilla), the plotter's commander_coup_strength against the
-# country's country_coup_resistance. Seven days after ip4_coup.2 a or b, so their modifiers count.
+# country's country_coup_resistance. Seven days after cwp_coup.13 a or b, so their modifiers count.
 cwp_coup.2 = {
 	type = country_event
 	hidden = yes
 
 	immediate = {
 		cwp_coup_save_scopes = yes
-		# Roll only for the real plotter (golpista_var, or the copy kept by ip4_coup.2), never for the fallback.
+		# Roll only for the real plotter (golpista_var, or the copy kept by cwp_coup.13), never for the fallback.
 		if = {
 			limit = {
 				OR = {
@@ -156,9 +162,7 @@ cwp_coup.2 = {
 		}
 		else = {
 			# The plotter is gone: no coup. The marker closes the JE; the short cooldown holds back a new plot (cwp_coup_on_cooldown).
-			ip4_coup_cleanup_effects = yes
-			cwp_coup_clear_vars = yes
-			set_variable = { name = cwp_coup_resolved days = 30 }
+			cwp_coup_close_plot = yes
 			if = {
 				limit = { NOT = { has_variable = cwp_coup_cooldown } }
 				set_variable = { name = cwp_coup_cooldown years = 1 }
@@ -179,7 +183,7 @@ cwp_coup.3 = {
 	title = cwp_coup.3.t
 	desc = cwp_coup.3.d
 
-	event_image = { video = "votp_prison" }
+	event_image = { video = "middleeast_police_breaking_door" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_military.dds"
 
@@ -240,8 +244,7 @@ cwp_coup.3 = {
 
 	after = {
 		hidden_effect = {
-			ip4_coup_cleanup_effects = yes
-			cwp_coup_clear_vars = yes
+			cwp_coup_close_plot = yes
 			revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
 		}
 	}
@@ -255,7 +258,7 @@ cwp_coup.4 = {
 	title = cwp_coup.4.t
 	desc = cwp_coup.4.d
 
-	event_image = { video = "votp_conspiring" }
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
@@ -269,7 +272,8 @@ cwp_coup.4 = {
 		var:cwp_coup_exposed_in = { save_scope_as = cwp_coup_target }
 	}
 
-	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table; the mod's superpower rank counts as major).
+	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table; the mod's superpower rank counts as major),
+	# half as much again after false assurances to the target (cwp_coup.19 d: cwp_coup_lied).
 	option = {
 		name = cwp_coup.4.a
 		default_option = yes
@@ -279,7 +283,7 @@ cwp_coup.4 = {
 					country_rank >= rank_value:major_power
 				}
 			}
-			change_infamy = 15
+			change_infamy = cwp_coup_infamy_15
 		}
 		else_if = {
 			limit = {
@@ -290,7 +294,7 @@ cwp_coup.4 = {
 					}
 				}
 			}
-			change_infamy = 10
+			change_infamy = cwp_coup_infamy_10
 		}
 		else_if = {
 			limit = {
@@ -301,10 +305,10 @@ cwp_coup.4 = {
 					}
 				}
 			}
-			change_infamy = 7.5
+			change_infamy = cwp_coup_infamy_7
 		}
 		else = {
-			change_infamy = 5
+			change_infamy = cwp_coup_infamy_5
 		}
 		scope:cwp_coup_target = {
 			change_relations = {
@@ -334,13 +338,12 @@ cwp_coup.4 = {
 			limit = {
 				has_diplomatic_pact = {
 					who = scope:cwp_coup_target
-					type = orchestrate_coup
+					type = cwp_coup_covert_backing
 				}
 			}
-			scope:cwp_coup_target = { set_variable = orchestrate_coup_aborted }
 			remove_diplomatic_pact = {
 				country = scope:cwp_coup_target
-				type = orchestrate_coup
+				type = cwp_coup_covert_backing
 			}
 		}
 		ai_chance = {
@@ -349,6 +352,1436 @@ cwp_coup.4 = {
 	}
 
 	after = {
-		hidden_effect = { remove_variable = cwp_coup_exposed_in }
+		hidden_effect = {
+			remove_variable = cwp_coup_exposed_in
+			if = {
+				limit = { has_variable = cwp_coup_lied }
+				remove_variable = cwp_coup_lied
+			}
+		}
+	}
+}
+
+# Reports of a plot reach the government. Fired by the coup pulse (common/on_actions/cwp_coup_on_actions.txt), by the
+# forwarder ip4_coup.1, and by any module that wants to start a plot (it re-checks cwp_coup_can_start_plot). Flavor 1
+# (selector cwp_coup_flavor).
+cwp_coup.10 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = cwp_coup_plot.t
+	desc = cwp_coup_plot.d
+
+	is_popup = yes
+
+	gui_window = event_window_1char_tabloid
+
+	left_icon = scope:golpista_general
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		cwp_coup_can_start_plot = yes
+	}
+
+	cancellation_trigger = {
+		OR = {
+			NOT = { exists = scope:golpista_general }
+			NOT = { exists = scope:golpista_ig }
+			scope:golpista_general ?= {
+				is_character_alive = no
+			}
+			scope:golpista_general ?= {
+				is_in_exile_pool = yes
+			}
+		}
+	}
+
+	immediate = {
+		cwp_coup_begin_plot = yes
+	}
+
+	# Bring the officers into the cabinet.
+	option = {
+		name = cwp_coup_plot.a
+		trigger = {
+			ig:ig_armed_forces ?= { is_in_government = no }
+		}
+		ig:ig_armed_forces ?= { add_ruling_interest_group = yes }
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		cwp_coup_defuse = { YEARS = 3 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Raise military pay.
+	option = {
+		name = cwp_coup_plot.b
+		trigger = {
+			in_default = no
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_coup_military_pay_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		cwp_coup_defuse = { YEARS = 2 }
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Have the security service watch the officers: the plot goes ahead as je_cwp_coup.
+	option = {
+		name = cwp_coup_plot.c
+		default_option = yes
+		add_journal_entry = { type = je_cwp_coup }
+		add_modifier = {
+			name = coup_resisted
+			days = short_modifier_time
+		}
+		custom_tooltip = cwp_coup_plot_goes_ahead_tt
+		show_as_tooltip = {
+			custom_tooltip = if_coup_is_successful_tt
+			ip4_coup_victory_effect = yes
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = {
+					country_has_voting_franchise = yes
+					ig:ig_trade_unions ?= { is_in_government = yes }
+				}
+				add = 2
+			}
+		}
+	}
+
+	after = {
+		if = {
+			limit = { has_variable = coup_event_active }
+			remove_variable = coup_event_active
+		}
+		revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+	}
+}
+
+# A foreign-backed plot. Fired by cwp_coup_open_sponsored_plot (create_coup_event_from_character: Sponsor a Coup, JE7's
+# covert action, through cwp_coup_begin_sponsored_plot), which marks the plotter and the reason first. Generic text only.
+cwp_coup.11 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = cwp_coup_foreign.t
+	desc = cwp_coup_foreign.d
+	flavor = cwp_coup_foreign.f
+
+	is_popup = yes
+
+	gui_window = event_window_1char_tabloid
+
+	left_icon = scope:golpista_general
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		# Fired by create_coup_event_from_character
+	}
+
+
+	immediate = {
+		# The plotter is marked by cwp_coup_open_sponsored_plot; save the scopes again in case a forwarder sat between.
+		cwp_coup_save_scopes = yes
+		set_variable = { name = coup_event_active days = 90 }
+	}
+
+	# Stand firm and watch the officers.
+	option = {
+		name = cwp_coup_foreign.a
+		default_option = yes
+		add_journal_entry = { type = je_cwp_coup }
+		add_modifier = {
+			name = coup_resisted
+			days = short_modifier_time
+		}
+		show_as_tooltip = {
+			custom_tooltip = if_coup_is_successful_tt
+			ip4_coup_victory_effect = yes
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Denounce the foreign power behind the plot: suspicion only, since there is no evidence yet.
+	option = {
+		name = cwp_coup_foreign.b
+		trigger = {
+			exists = var:coup_sponsor
+		}
+		add_journal_entry = { type = je_cwp_coup }
+		cwp_coup_suspect_sponsor = yes
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 2
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		if = {
+			limit = { has_variable = coup_event_active }
+			remove_variable = coup_event_active
+		}
+	}
+}
+
+# The plot is uncovered (evidence bar full, or the ringleaders arrested: cwp_coup_end_uncovered) or collapses (plot bar
+# empty, timeout). Fired by je_cwp_coup, cwp_coup_arrest_succeeds and the forwarder ip4_coup.3. Generic text only.
+cwp_coup.12 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup_fizzle.t_uncovered
+				trigger = { has_variable = cwp_coup_end_uncovered }
+			}
+			desc = cwp_coup_fizzle.t
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup_fizzle.d_uncovered
+				trigger = { has_variable = cwp_coup_end_uncovered }
+			}
+			desc = cwp_coup_fizzle.d
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup_fizzle.f_uncovered
+				trigger = { has_variable = cwp_coup_end_uncovered }
+			}
+			desc = cwp_coup_fizzle.f
+		}
+	}
+
+	event_image = {
+		video = "middleeast_courtroom_upheaval"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		# triggered by je_cwp_coup
+	}
+
+
+	immediate = {
+		random_interest_group = {
+			limit = {
+				has_variable = golpista_ig_var
+			}
+			save_scope_as = golpista_ig
+		}
+		random_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			save_scope_as = golpista_general
+			set_temporary_event_immortality = { DURATION = 3 }
+		}
+		capital = {
+			save_scope_as = capital_scope
+		}
+		ROOT = { save_scope_as = coup_country } # For the notification
+	}
+
+	# Retire the plotters quietly.
+	option = {
+		name = cwp_coup_fizzle.a
+		default_option = yes
+		scope:golpista_ig ?= {
+			add_modifier = {
+				name = failed_coup
+				days = normal_modifier_time
+			}
+		}
+		scope:golpista_general ?= {
+			add_modifier = {
+				name = incompetent_coup_attempt
+				days = very_long_modifier_time
+				# large popularity reduction
+			}
+		}
+		if = {
+			limit = {
+				has_variable = coup_sponsor
+				var:coup_sponsor ?= {
+					is_country_alive = yes
+				}
+				var:coup_sponsor ?= {
+					has_diplomatic_pact = {
+						who = ROOT
+						type = cwp_coup_covert_backing
+					}
+				}
+			}
+			var:coup_sponsor ?= {
+				post_notification = fizzled_orchestrated_coup_in_country
+			}
+			create_diplomatic_catalyst = {
+				type = catalyst_orchestrate_coup_fizzled
+				target = var:coup_sponsor
+			}
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Put the plotters on trial: the officer corps is purged and a foreign hand is made public.
+	option = {
+		name = cwp_coup_fizzle.b
+		scope:golpista_ig ?= {
+			add_modifier = {
+				name = failed_coup
+				days = normal_modifier_time
+			}
+		}
+		scope:golpista_general ?= {
+			add_modifier = {
+				name = incompetent_coup_attempt
+				days = very_long_modifier_time
+			}
+		}
+		add_modifier = {
+			name = cwp_coup_purged_officers
+			months = 24
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		if = {
+			limit = {
+				has_variable = coup_sponsor
+				var:coup_sponsor ?= {
+					is_country_alive = yes
+				}
+				var:coup_sponsor ?= {
+					has_diplomatic_pact = {
+						who = ROOT
+						type = cwp_coup_covert_backing
+					}
+				}
+			}
+			var:coup_sponsor ?= {
+				post_notification = fizzled_orchestrated_coup_in_country
+			}
+			create_diplomatic_catalyst = {
+				type = catalyst_orchestrate_coup_fizzled
+				target = var:coup_sponsor
+			}
+		}
+		# A public trial: proof of the sponsor if the plot was uncovered or the evidence was high, else suspicion.
+		if = {
+			limit = {
+				has_variable = coup_sponsor
+				OR = {
+					has_variable = cwp_coup_end_uncovered
+					has_variable = cwp_coup_evidence_high
+				}
+			}
+			cwp_coup_expose_sponsor = yes
+		}
+		else_if = {
+			limit = { has_variable = coup_sponsor }
+			cwp_coup_suspect_sponsor = yes
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Vanilla's option b: the security services deal with the plotter.
+	option = {
+		name = cwp_coup_fizzle.c
+		highlighted_option = yes
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_secret_police
+				has_law_or_variant = law_type:law_outlawed_dissent
+			}
+		}
+		scope:golpista_ig ?= {
+			add_modifier = {
+				name = modifier_super_failed_coup
+				days = normal_modifier_time
+			}
+		}
+		random_list = {
+			50 = {
+				modifier = {
+					if = {
+						limit = {
+							owner.institution:institution_home_affairs.investment >= 2
+						}
+						add = 25
+					}
+					if = {
+						limit = {
+							owner.institution:institution_home_affairs.investment >= 3
+						}
+						add = 25
+					}
+					if = {
+						limit = {
+							owner.institution:institution_home_affairs.investment >= 4
+						}
+						add = 25
+					}
+					if = {
+						limit = {
+							owner.institution:institution_home_affairs.investment >= 5
+						}
+						add = 25
+					}
+				}
+				revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+				scope:golpista_general ?= {
+					kill_character = yes
+				}
+			}
+			50 = {
+				scope:golpista_general ?= {
+					exile_character_with_role_cleanup = yes
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = coup_sponsor
+				var:coup_sponsor ?= {
+					is_country_alive = yes
+				}
+				var:coup_sponsor ?= {
+					has_diplomatic_pact = {
+						who = ROOT
+						type = cwp_coup_covert_backing
+					}
+				}
+			}
+			var:coup_sponsor ?= {
+				post_notification = fizzled_orchestrated_coup_in_country
+			}
+			create_diplomatic_catalyst = {
+				type = catalyst_orchestrate_coup_fizzled
+				target = var:coup_sponsor
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		cwp_coup_close_plot = yes
+		revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+	}
+}
+
+# The officers move. Fired by cwp_coup_strike_now: je_cwp_coup's strike outcome, a failed arrest, and
+# character_execute_immediate_coup (a plotter the government tried to remove strikes at once). Options a and b defer the
+# outcome to the hidden roll cwp_coup.2 seven days later, so their modifiers count in it. Flavor 2 (selector
+# cwp_coup_flavor).
+cwp_coup.13 = {
+	type = country_event
+	placement = scope:pronunciamento_state
+
+	duration = 3
+
+	title = cwp_coup_rising.t
+	desc = cwp_coup_rising.d
+
+	gui_window = event_window_1char_tabloid
+
+	left_icon = scope:golpista_general
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/2Characters"
+
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	# No cooldown
+
+	trigger = {
+
+	}
+
+
+	immediate = {
+		random_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			save_scope_as = golpista_general
+			set_temporary_event_immortality = { DURATION = 3 }
+			interest_group ?= {
+				save_scope_as = golpista_ig
+			}
+		}
+		scope:golpista_general ?= { # This looks worse than it really is.
+			if = {
+				limit = {
+					exists = commander_military_formation
+				}
+				commander_military_formation ?= {
+					if = {
+						limit = {
+							exists = current_hq
+						}
+						current_hq ?= {  # Case 1 - the commander has a formation and is stationed in an HQ
+							region ?= {
+								if = { # Case 1.1 - the commander has a formation and is stationed in an HQ, and ROOT owns at least one state in this HQ.
+									limit = {
+										any_scope_state = {
+											owner = ROOT
+										}
+									}
+									ip4_coup_get_owned_pronunciamento_state = yes
+								}
+								else = { # Case 1.2 - the commander has a formation and is stationed in an HQ, and ROOT does not own at least one state in this HQ.
+									ip4_coup_get_unowned_pronunciamento_state = yes
+								}
+							}
+						}
+					}
+					else_if = {
+						limit = {
+							exists = front
+						}
+						front ?= {  # Case 2 - the commander has a formation and is on or travelling to a front
+							if = {  # Case 2.1 - the commander has a formation and is on or travelling to a front, and ROOT owns at least one state on this front.
+								limit = {
+									any_scope_state = {
+										owner = ROOT
+									}
+								}
+								ip4_coup_get_owned_pronunciamento_state = yes
+							}
+							else_if = { # Case 2.2 - the commander has a formation and is on or travelling to a front, and any allied country owns at least one state on this front.
+								limit = {
+									any_scope_state = {
+										owner = {
+											is_diplomatic_play_ally_of = ROOT
+										}
+									}
+								}
+								ip4_coup_get_allied_pronunciamento_state = yes
+							}
+							else = {  # Case 2.3 - the commander has a formation and is on or travelling to a front, and no allied country owns at least one state on this front.
+								ordered_scope_state = {
+									order_by = gdp
+									position = 0
+									check_range_bounds = no
+									save_scope_as = pronunciamento_state
+								}
+							}
+						}
+					}
+					else_if = {
+						limit = {
+							exists = home_hq
+						}
+						home_hq ?= {  # Case 3 - the commander has a formation but somehow has neither a front nor a current HQ.
+							region ?= {
+								if = { # Case 3.1 - the commander has a formation but somehow has neither a front nor a current HQ, and ROOT owns at least one state in the home HQ.
+									limit = {
+										any_scope_state = {
+											owner = ROOT
+										}
+									}
+									ip4_coup_get_owned_pronunciamento_state = yes
+								}
+								else = { # Case 3.2 - the commander has a formation but somehow has neither a front nor a current HQ, and ROOT does not own at least one state in the home HQ.
+									ip4_coup_get_unowned_pronunciamento_state = yes
+								}
+							}
+						}
+					}
+					else = {
+						ROOT.capital = { # Case 4 - the commander has no current HQ, front, or home HQ, but does have a formation. This should never happen.
+							save_scope_as = pronunciamento_state
+						}
+					}
+				}
+			}
+			else = {
+				ROOT.capital = { # Case 5 - the commander has no formation but somehow is still valid.
+					save_scope_as = pronunciamento_state
+				}
+			}
+		}
+		scope:golpista_ig ?= {
+			ordered_preferred_law = {
+				limit = {
+					law_is_available = yes
+					law_is_valid_for_ig_petition = yes
+					NOT = {
+						ROOT = {
+							has_law = prev.type
+						}
+					}
+				}
+				position = 0
+				check_range_bounds = no
+				save_scope_as = coup_desired_law
+			}
+		}
+		set_variable = { name = coup_event_active days = 90 }
+		# Cold War coup system: the roll is pending, and the plotter is kept for it in case the journal entry's cleanup
+		# removes golpista_var first.
+		set_variable = { name = cwp_coup_rolling days = 14 }
+		if = {
+			limit = { exists = scope:golpista_general }
+			set_variable = { name = cwp_coup_plotter value = scope:golpista_general days = 30 }
+		}
+	}
+
+	# Call out the loyal garrisons.
+	option = {
+		name = cwp_coup_rising.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_coup_loyal_garrisons
+			months = 6
+		}
+		scope:pronunciamento_state ?= {
+			add_devastation = 25
+		}
+		custom_tooltip = cwp_coup_roll_tt
+		hidden_effect = {
+			trigger_event = { id = cwp_coup.2 days = 7 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	# Arm the workers' militias.
+	option = {
+		name = cwp_coup_rising.b
+		trigger = {
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
+		add_modifier = {
+			name = cwp_coup_workers_militias
+			months = 12
+		}
+		add_radicals = {
+			value = 0.10
+			interest_group = ig:ig_armed_forces
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		custom_tooltip = cwp_coup_roll_tt
+		hidden_effect = {
+			trigger_event = { id = cwp_coup.2 days = 7 }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Step down to spare bloodshed.
+	option = {
+		name = cwp_coup_rising.c
+		trigger = {
+			scope:golpista_general ?= {
+				NOR = {
+					has_variable = commander_doing_coup_on_player_behalf
+					has_modifier = modifier_preempetive_coup
+				}
+			}
+		}
+		cwp_coup_succeed = yes
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	after = {
+		# The roll (cwp_coup.2) revokes the plotter's immortality when it is pending.
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_rolling } }
+			revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
+		}
+	}
+}
+
+# ---- Plot beats: je_cwp_coup's monthly pulse. Generic text only.
+
+# A loyal officer reports on the conspiracy.
+cwp_coup.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.14.t
+	desc = cwp_coup.14.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_coup
+		cwp_coup_plot_live = yes
+	}
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+	}
+
+	# Promote the informant: his report goes into the file, and the officer corps learns who talked.
+	option = {
+		name = cwp_coup.14.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_coup_ev_up_20_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 20 name = cwp_coup_evidence_bar }
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 1
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Keep him in place and let him report every week.
+	option = {
+		name = cwp_coup.14.b
+		custom_tooltip = {
+			text = cwp_coup_ev_up_5_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 5 name = cwp_coup_evidence_bar }
+			}
+		}
+		custom_tooltip = cwp_coup_informant_tt
+		hidden_effect = {
+			set_variable = { name = cwp_coup_informant months = 3 }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Foreign money among the officers.
+cwp_coup.15 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.15.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup.15.d_west
+				trigger = { var:coup_sponsor ?= { cwp_cw_in_west = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_coup.15.d_east
+				trigger = { var:coup_sponsor ?= { cwp_cw_in_east = yes } }
+			}
+			desc = cwp_coup.15.d
+		}
+	}
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_coup
+		cwp_coup_plot_live = yes
+		cwp_coup_is_sponsored = yes
+	}
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+	}
+
+	# Trace the money to its source.
+	option = {
+		name = cwp_coup.15.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_coup_ev_up_10_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 10 name = cwp_coup_evidence_bar }
+			}
+		}
+		cwp_coup_suspect_sponsor = yes
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Quietly warn the foreign embassies.
+	option = {
+		name = cwp_coup.15.b
+		custom_tooltip = {
+			text = cwp_coup_plot_down_10_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = -10 name = cwp_coup_plot_bar }
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Business leaders outside the government are in touch with the officers.
+cwp_coup.16 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.16.t
+	desc = cwp_coup.16.d
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_coup
+		cwp_coup_plot_live = yes
+		cwp_coup_civilian_conspirators = yes
+	}
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+		if = {
+			limit = {
+				ig:ig_industrialists ?= {
+					is_in_government = no
+					ig_approval <= -5
+				}
+			}
+			ig:ig_industrialists = { save_scope_as = cwp_coup_civilian_ig }
+		}
+		else = {
+			ig:ig_landowners ?= { save_scope_as = cwp_coup_civilian_ig }
+		}
+	}
+
+	# Court the business leaders.
+	option = {
+		name = cwp_coup.16.a
+		default_option = yes
+		scope:cwp_coup_civilian_ig ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 1
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 1
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_plot_down_10_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = -10 name = cwp_coup_plot_bar }
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# Denounce them in public.
+	option = {
+		name = cwp_coup.16.b
+		custom_tooltip = {
+			text = cwp_coup_ev_up_10_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 10 name = cwp_coup_evidence_bar }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_plot_up_5_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 5 name = cwp_coup_plot_bar }
+			}
+		}
+		scope:cwp_coup_civilian_ig ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Troop movements near the capital.
+cwp_coup.17 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.17.t
+	desc = cwp_coup.17.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_coup
+		cwp_coup_plot_live = yes
+		any_scope_character = {
+			has_variable = golpista_var
+			has_role_of_type = general
+		}
+	}
+
+	immediate = {
+		cwp_coup_save_scopes = yes
+	}
+
+	# Order the units back to their barracks.
+	option = {
+		name = cwp_coup.17.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_coup_plot_down_10_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = -10 name = cwp_coup_plot_bar }
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# Treat the movements as routine.
+	option = {
+		name = cwp_coup.17.b
+		custom_tooltip = {
+			text = cwp_coup_plot_up_5_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = 5 name = cwp_coup_plot_bar }
+			}
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ---- The superpowers in someone else's coup
+
+# A rival camp's service learns of a foreign-backed plot (je_cwp_coup's monthly effect). To the rival camp leader; the
+# target is passed in the variable cwp_coup_tip_target.
+cwp_coup.18 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.18.t
+	desc = cwp_coup.18.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_coup_tip_target ?= {
+			has_journal_entry = je_cwp_coup
+			cwp_coup_is_sponsored = yes
+		}
+	}
+
+	immediate = {
+		var:cwp_coup_tip_target = {
+			save_scope_as = cwp_coup_tip_country
+			var:coup_sponsor ?= { save_scope_as = cwp_coup_tip_sponsor }
+		}
+	}
+
+	# Warn the government.
+	option = {
+		name = cwp_coup.18.a
+		default_option = yes
+		scope:cwp_coup_tip_country = {
+			custom_tooltip = {
+				text = cwp_coup_18_warning_tt
+				je:je_cwp_coup ?= {
+					add_progress = { value = 25 name = cwp_coup_evidence_bar }
+				}
+			}
+			cwp_coup_suspect_sponsor = yes
+		}
+		change_relations = {
+			country = scope:cwp_coup_tip_country
+			value = 20
+		}
+		scope:cwp_coup_tip_sponsor ?= {
+			change_relations = {
+				country = root
+				value = -20
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_in_west = yes
+							scope:cwp_coup_tip_country = { cwp_cw_in_west = no }
+						}
+						AND = {
+							cwp_cw_in_east = yes
+							scope:cwp_coup_tip_country = { cwp_cw_in_east = no }
+						}
+					}
+				}
+				add = 5
+			}
+		}
+	}
+
+	# Let the plot run its course.
+	option = {
+		name = cwp_coup.18.b
+		custom_tooltip = cwp_coup_18_silence_tt
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_is_west_leader = yes
+							scope:cwp_coup_tip_country = { cwp_coup_left_in_power = yes }
+						}
+						AND = {
+							cwp_cw_is_east_leader = yes
+							scope:cwp_coup_tip_country = { cwp_cw_in_west = yes }
+						}
+					}
+				}
+				add = 5
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_coup_tip_target }
+	}
+}
+
+# A government facing a plot appeals to the leader of its camp (cwp_coup_btn_patron). Two option sets: one for a patron
+# with no part in the plot, one for a patron who is secretly its sponsor.
+cwp_coup.19 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.19.t
+	desc = cwp_coup.19.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_coup_appeal_from ?= { has_journal_entry = je_cwp_coup }
+	}
+
+	immediate = {
+		var:cwp_coup_appeal_from = { save_scope_as = cwp_coup_appellant }
+	}
+
+	# Guarantee the government.
+	option = {
+		name = cwp_coup.19.a
+		trigger = {
+			NOT = { scope:cwp_coup_appellant = { var:coup_sponsor ?= root } }
+		}
+		scope:cwp_coup_appellant = {
+			add_modifier = {
+				name = cwp_coup_patron_guarantee
+				years = 2
+			}
+		}
+		add_modifier = {
+			name = cwp_coup_guarantee_price
+			years = 2
+		}
+		change_relations = {
+			country = scope:cwp_coup_appellant
+			value = 20
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_in_west = yes
+							scope:cwp_coup_appellant = { cwp_cw_in_west = yes }
+						}
+						AND = {
+							cwp_cw_in_east = yes
+							scope:cwp_coup_appellant = { cwp_cw_in_east = yes }
+						}
+					}
+					scope:cwp_coup_appellant.relations:root >= relations_threshold:cordial
+				}
+				add = 5
+			}
+		}
+	}
+
+	# Decline to intervene.
+	option = {
+		name = cwp_coup.19.b
+		default_option = yes
+		trigger = {
+			NOT = { scope:cwp_coup_appellant = { var:coup_sponsor ?= root } }
+		}
+		change_relations = {
+			country = scope:cwp_coup_appellant
+			value = -10
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	# (The sponsor) Call off the operation.
+	option = {
+		name = cwp_coup.19.c
+		trigger = {
+			scope:cwp_coup_appellant = { var:coup_sponsor ?= root }
+		}
+		custom_tooltip = cwp_coup_19_withdraw_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					has_diplomatic_pact = {
+						who = scope:cwp_coup_appellant
+						type = cwp_coup_covert_backing
+					}
+				}
+				remove_diplomatic_pact = {
+					country = scope:cwp_coup_appellant
+					type = cwp_coup_covert_backing
+				}
+			}
+			scope:cwp_coup_appellant = {
+				set_variable = { name = cwp_coup_backing_withdrawn years = 1 }
+			}
+		}
+		change_relations = {
+			country = scope:cwp_coup_appellant
+			value = 10
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+
+	# (The sponsor) Give assurances and let the plot go on.
+	option = {
+		name = cwp_coup.19.e
+		default_option = yes
+		trigger = {
+			scope:cwp_coup_appellant = { var:coup_sponsor ?= root }
+		}
+		scope:cwp_coup_appellant = {
+			add_modifier = {
+				name = cwp_coup_false_assurance
+				months = 6
+			}
+		}
+		custom_tooltip = cwp_coup_19_lie_tt
+		hidden_effect = {
+			set_variable = { name = cwp_coup_lied years = 2 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	after = {
+		hidden_effect = { remove_variable = cwp_coup_appeal_from }
+	}
+}
+
+# ---- After a successful coup
+
+# The promised elections fall due (cwp_coup.1 a, three years on). Shown only while the armed forces still govern and
+# no strongman rules; otherwise the promise lapses with cwp_coup_caretaker_due.
+cwp_coup.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.5.t
+	desc = cwp_coup.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_coup_caretaker_due
+		ig:ig_armed_forces ?= { is_in_government = yes }
+		NOT = { has_law = law_type:law_autocracy }
+	}
+
+	# Hand power back to civilians.
+	option = {
+		name = cwp_coup.5.a
+		default_option = yes
+		if = {
+			limit = {
+				country_has_voting_franchise = yes
+				in_election_campaign = no
+			}
+			call_election = {
+				months = 6
+			}
+		}
+		else_if = {
+			limit = {
+				any_interest_group = {
+					is_in_government = yes
+					NOT = { is_interest_group_type = ig_armed_forces }
+				}
+			}
+			ig:ig_armed_forces = { remove_ruling_interest_group = yes }
+		}
+		add_modifier = {
+			name = cwp_coup_caretaker_handover
+			years = 2
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_coup_trap }
+				remove_variable = cwp_coup_trap
+			}
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 2
+			}
+			modifier = {
+				trigger = { cwp_cw_in_west = yes }
+				add = 2
+			}
+		}
+	}
+
+	# Postpone the elections.
+	option = {
+		name = cwp_coup.5.b
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		add_modifier = {
+			name = cwp_coup_broken_promise
+			years = 5
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { has_law = law_type:law_oligarchy }
+				add = 3
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_coup_caretaker_due }
+				remove_variable = cwp_coup_caretaker_due
+			}
+		}
+	}
+}
+
+# The foreign power that backed the coup presents its price to the new rulers (cwp_coup_succeed, ten days after
+# cwp_coup.1).
+cwp_coup.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_coup.6.t
+	desc = cwp_coup.6.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_coup_sponsor_of_coup ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		var:cwp_coup_sponsor_of_coup = { save_scope_as = cwp_coup_patron }
+	}
+
+	# Honour the bargain.
+	option = {
+		name = cwp_coup.6.a
+		default_option = yes
+		set_owes_obligation_to = {
+			country = scope:cwp_coup_patron
+			setting = yes
+		}
+		change_relations = {
+			country = scope:cwp_coup_patron
+			value = 40
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_coup_client_of value = scope:cwp_coup_patron years = 10 }
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	# Keep the patron at arm's length.
+	option = {
+		name = cwp_coup.6.b
+		change_relations = {
+			country = scope:cwp_coup_patron
+			value = -20
+		}
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 2
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_coup_left_in_power = yes }
+				add = 2
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_coup_sponsor_of_coup }
+				remove_variable = cwp_coup_sponsor_of_coup
+			}
+		}
 	}
 }

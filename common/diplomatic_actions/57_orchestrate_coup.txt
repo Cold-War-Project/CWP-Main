@@ -1,146 +1,30 @@
-﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass). Cold War coup system: a covert lever for both camps, influence pact only, no lobby or money transfer, infamy on exposure (docs/agents/areas/coups.md).
+﻿# Cold War Project: same-name overwrite of the vanilla file. Retired: foreign-backed coups use the DLC-free action
+# cwp_coup_covert_backing (common/diplomatic_actions/cwp_coup_actions.txt). orchestrate_coup stays as a dead key because
+# vanilla lobby appeasement factors and the vanilla victory effects name it. Do not restore vanilla's body on a re-diff;
+# see docs/agents/areas/coups.md.
 orchestrate_coup = {
-	groups= {
+	groups = {
 		general
 	}
 
 	requires_approval = no
 	should_notify_third_parties = no
-	show_effect_in_tooltip = yes
-
-	selectable = {
-		NOT = { is_country_type = decentralized }
-		is_revolutionary = no
-	}
 
 	potential = {
-		has_dlc_feature = ep2_content # Vanilla parity; Jack decides whether to drop it (docs/agents/areas/coups.md)
-		scope:target_country ?= {
-			country_rank < ROOT.country_rank # One step or more below
-			NOT = { cwp_cw_is_communist_state = yes }
-		}
+		always = no
 	}
 
 	possible = {
-		scope:target_country ?= {
-			NOR = {
-				hidden_trigger = { has_variable = coup_event_active }
-				has_journal_entry = je_ip4_coup
-			}
-			country_rank < ROOT.country_rank # One step or more below
-			custom_tooltip = {
-				text = cwp_coup_target_open_tt
-				cwp_coup_can_be_sponsored = yes
-			}
-		}
-		NOT = { has_war_with = scope:target_country }
-		is_revolutionary = no
-		has_diplomatic_relevance = scope:target_country
-	}
-
-	accept_effect = {
-		ROOT = {
-			save_scope_as = coupist_lobby_country
-		}
-		scope:target_country ?= {
-			set_variable = { name = coup_sponsor value = ROOT years = 3 } # Backstop expiry; the coup's cleanup removes it
-			cwp_coup_begin_sponsored_plot = yes
-		}
-		custom_tooltip = cwp_coup_exposure_risk_tt
-		if = {
-			limit = { is_ai = yes }
-			hidden_effect = {
-				set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
-			}
-		}
+		always = no
 	}
 
 	pact = {
 		cost = 100
-
 		is_two_sided_pact = no
-		show_in_outliner = yes
 
-		max_target_involvement = 1000
-		target_involvement_applies_to = source_country
-
-		second_modifier = {
-			country_coup_resistance_mult = -0.25
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				has_diplomatic_relevance = scope:target_country
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
-					text = "DIPLOMATIC_PACT_REQUIREMENT_NOT_DECENTRALIZED"
-					NOT = { is_country_type = decentralized }
-					scope:target_country = {
-						NOT = { is_country_type = decentralized }
-					}
-				}
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
-					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
-					NOT = { has_war_with = scope:target_country }
-				}
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
-					text = "EQUAL_OR_BETTER_RANK_THAN_TARGET"
-					country_rank > scope:target_country.country_rank
-				}
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				in_default = no
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
-					text = "COUP_IS_ONGOING_TT"
-					OR = {
-						NOT = {
-							has_diplomatic_pact = {
-								who = scope:target_country
-								type = orchestrate_coup
-							}
-						}
-						scope:target_country ?= {
-							has_variable = coup_sponsor
-							var:coup_sponsor ?= ROOT
-						}
-					}
-				}
-			}
-		}
-
+		# Never runs (the action cannot be taken). Kept so vanilla's je_ip4_coup_progress_bar, which still loads and reads
+		# orchestrate_coup_aborted, does not log a variable that is read but never set.
 		manual_break_effect = {
-			custom_tooltip = {
-				text = revoke_coup_support_tt
-				scope:target_country ?= {
-					set_variable = orchestrate_coup_aborted
-				}
-			}
-			custom_tooltip = orchestrate_coup_warning_tt
-		}
-
-		auto_break_effect = {
 			scope:target_country ?= {
 				set_variable = orchestrate_coup_aborted
 			}
@@ -148,111 +32,8 @@ orchestrate_coup = {
 	}
 
 	ai = {
-		max_influence_spending_fraction = 0.15
-
-		# Only the Cold War camps sponsor coups; the camp leaders most often.
 		evaluation_chance = {
 			value = 0
-			if = {
-				limit = {
-					OR = {
-						cwp_cw_is_west_leader = yes
-						cwp_cw_is_east_leader = yes
-					}
-				}
-				add = 0.05
-			}
-			else_if = {
-				limit = {
-					OR = {
-						cwp_cw_in_west = yes
-						cwp_cw_in_east = yes
-					}
-					country_rank >= rank_value:major_power
-				}
-				add = 0.02
-			}
-		}
-
-		propose_score = {
-			value = 10
-			if = {
-				limit = {
-					cwp_cw_in_west = yes
-					scope:target_country ?= { cwp_coup_left_in_power = yes }
-				}
-				add = 50
-			}
-			if = {
-				limit = {
-					cwp_cw_in_east = yes
-					OR = {
-						scope:target_country ?= { cwp_cw_in_west = yes }
-						scope:target_country.relations:root <= relations_threshold:cold
-					}
-				}
-				add = 50
-			}
-			if = {
-				limit = {
-					scope:target_country ?= {
-						OR = {
-							has_attitude = {
-								who = ROOT
-								attitude = antagonistic
-							}
-							has_attitude = {
-								who = ROOT
-								attitude = belligerent
-							}
-							has_attitude = {
-								who = ROOT
-								attitude = domineering
-							}
-							has_attitude = {
-								who = ROOT
-								attitude = rebellious
-							}
-						}
-					}
-				}
-				add = 10
-			}
-		}
-
-		will_propose = {
-			NOT = { has_variable = cwp_coup_ai_sponsor_cd }
-			OR = {
-				cwp_cw_in_west = yes
-				cwp_cw_in_east = yes
-			}
-			scope:target_country.relations:root < relations_threshold:cordial
-			infamy <= infamy_threshold:notorious
-			NOT = { # Is not conciliatory towards the target country
-				has_attitude = {
-					who = scope:target_country
-					attitude = conciliatory
-				}
-			}
-			NOT = { # The target country does not already owe us an obligation
-				scope:target_country = {
-					owes_obligation_to = root
-				}
-			}
-			OR = {
-				AND = { # The West against a left-led government
-					cwp_cw_in_west = yes
-					scope:target_country ?= { cwp_coup_left_in_power = yes }
-				}
-				AND = { # The East against a Western-aligned government that is not led by the left
-					cwp_cw_in_east = yes
-					scope:target_country ?= {
-						cwp_cw_in_west = yes
-						cwp_coup_left_in_power = no
-					}
-				}
-				"ai_ideological_opinion(scope:target_country)" <= -50 # Cannot get along politically
-			}
 		}
 	}
 }

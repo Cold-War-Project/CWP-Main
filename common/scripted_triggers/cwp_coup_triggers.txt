@@ -1,4 +1,4 @@
-﻿# Cold War Project: the worldwide coup system (ip4_coup.*, cwp_coup.*). Country scope unless noted.
+﻿# Cold War Project: the worldwide coup system (cwp_coup.*, je_cwp_coup). Country scope unless noted.
 # Stable API: docs/agents/areas/coups.md. Every condition reads game state; nothing is gated by date, tag or region.
 
 # One switch for player countries: coups reach players and AI alike, as in vanilla. Set to always = no to spare
@@ -22,7 +22,7 @@ cwp_coup_country_eligible = {
 # A plot is running: the coup journal entry, an open plot event, or a pending roll.
 cwp_coup_is_under_way = {
 	OR = {
-		has_journal_entry = je_ip4_coup
+		has_journal_entry = je_cwp_coup
 		has_variable = coup_event_active
 		has_variable = cwp_coup_rolling
 	}
@@ -123,7 +123,7 @@ cwp_coup_has_plotter = {
 	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
 }
 
-# A plot can start on its own (the pulse tiers and ip4_coup.1). Cheapest conditions first. A domestic plot needs an
+# A plot can start on its own (the pulse tiers and cwp_coup.10; ip4_coup.1 forwards). Cheapest conditions first. A domestic plot needs an
 # Armed Forces grievance; the pressure score sets the rate. No new plot while the caretaker promise of a past coup runs.
 cwp_coup_can_start_plot = {
 	is_at_war = no
@@ -148,4 +148,32 @@ cwp_coup_can_be_sponsored = {
 	cwp_coup_is_under_way = no
 	NOT = { has_variable = cwp_coup_cooldown }
 	any_scope_character = { cwp_coup_is_sponsored_candidate = yes }
+}
+
+# A foreign power backs the plot (Sponsor a Coup, JE7's covert action).
+cwp_coup_is_sponsored = {
+	var:coup_sponsor ?= { is_country_alive = yes }
+}
+
+# Business leaders outside the government are angry enough to back the officers (plot bar, cwp_coup.16).
+cwp_coup_civilian_conspirators = {
+	OR = {
+		ig:ig_industrialists ?= {
+			is_in_government = no
+			ig_approval <= -5
+		}
+		ig:ig_landowners ?= {
+			is_in_government = no
+			ig_approval <= -5
+		}
+	}
+}
+
+# The plot is still open: no strike, arrest or other ending is pending. The journal entry's visible outcomes and the
+# arrest button need it; its hidden outcome closes the entry silently otherwise, and the pending event cleans up.
+cwp_coup_plot_live = {
+	NOR = {
+		has_variable = cwp_coup_resolved
+		has_variable = cwp_coup_rolling
+	}
 }
