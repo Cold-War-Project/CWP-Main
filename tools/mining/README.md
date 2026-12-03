@@ -41,7 +41,7 @@ python3 -I tools/mining/gen_ladders.py             # write the files and LADDERS
 python3 -I tools/mining/gen_ladders.py --parts mines,process   # only some parts
 ```
 
-`LADDERS.md` is its output: every rung with output, jobs, inputs, unit cost, VA, productivity, the CWP2 rung it is anchored to, and the step test, plus the derivation of every number. The run fails (exit 1) when a rung is dearer per unit than its CWP2 anchor, a method rung pays less than 1.5x its added inputs or carries machine goods, a labour-replacing rung misses break-even 1.25 +- 0.05 or wins at machine goods x1.75, laborers fall below the transport floor, or a processes rung has VA < 0.
+`LADDERS.md` is its output: every rung with output, jobs, inputs, unit cost, VA, productivity, the CWP2 rung it is anchored to, and the step test, plus the derivation of every number. The run fails (exit 1) when a rung is dearer per unit than its CWP2 anchor, a method rung pays less than 1.5x its added inputs or carries machine goods, a labour-replacing rung misses its break-even (1.5) +- 0.05 or wins at machine goods x1.75, laborers fall below the transport floor, or a processes rung has VA < 0.
 ## gen_resources.py (map model)
 
 Rewrites only `capped_resources` entries and `resource = { }` blocks of the mining families in `map_data/state_regions/*.txt` (never `traits`). Starts from `cwp2_resources.csv` (the CWP2 map before the rework; refresh with `--snapshot REF` only if CWP2's own resources change) plus `deposits.csv` and the 1946 history levels, so re-running it is idempotent.
