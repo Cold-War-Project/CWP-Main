@@ -1,0 +1,296 @@
+﻿# Cold War Project: communal partition tracker. Two journal entries, one instance of each per country:
+#   je_cwp_partition (the dependency): competing checklists (pattern 2) plus map colouring (pattern 8). Outcomes
+#     read what the engine did: a won secession, a release or a war (partition), a separatist conflict after
+#     independence (hand-off), or five calm years after independence with talks held (unitary state).
+#   je_cwp_partition_mandate (the metropole): pressure with a cost (pattern 9) plus a mission and a button (3).
+#     While communal violence lasts and no withdrawal is announced, the metropole pays a running security bill;
+#     the way out is a garrison, a UN referral, or withdrawal.
+# Opened by cwp_partition_open / cwp_partition_try_mandate (common/scripted_effects/cwp_partition_effects.txt).
+# No tag, date or state-key checks; nothing is created, released or transferred by script.
+
+je_cwp_partition = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_partition_emergency_button
+	scripted_button = cwp_partition_talks_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_partition_monthly = yes
+		}
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			cwp_partition_yearly_refresh = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_partition_status_rising
+				trigger = { has_any_secessionists_broken_out = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_status_withdrawal
+				trigger = {
+					is_subject = yes
+					has_variable = cwp_partition_withdrawal_announced
+					has_variable = cwp_metropole
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_status_un
+				trigger = {
+					OR = {
+						has_variable = cwp_partition_un_referred
+						has_variable = cwp_partition_un_accepted
+					}
+					is_subject = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_status_violence
+				trigger = {
+					has_variable = cwp_partition_violence
+					has_variable = cwp_partition_flash_state
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_status_independent
+				trigger = { has_variable = cwp_partition_independent }
+			}
+			desc = je_cwp_partition_status_tension
+		}
+	}
+
+	# Homeland regions of the minority that we hold: red where communal violence runs, orange elsewhere.
+	map_color = {
+		if = {
+			limit = {
+				owner ?= { has_variable = cwp_partition_opened }
+				cwp_partition_in_listed_region = yes
+				turmoil >= 0.2
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				owner ?= { has_variable = cwp_partition_opened }
+				cwp_partition_in_listed_region = yes
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# Partition: the engine has produced it (a won cultural secession, a release, or a war).
+	outcome = {
+		header = je_cwp_partition_split_header
+		effect_header = je_cwp_partition_split_effect_header
+		conclusion_desc = je_cwp_partition_split_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_partition_split_tt
+				has_variable = cwp_partition_split
+			}
+		}
+		effect = {
+			cwp_partition_close = yes
+			set_variable = cwp_partition_outcome_partition
+			trigger_event = { id = cwp_partition.6 popup = yes }
+		}
+	}
+
+	# The question passes to the separatist or territorial conflict that opened after independence.
+	outcome = {
+		header = je_cwp_partition_handoff_header
+		effect_header = je_cwp_partition_handoff_effect_header
+		conclusion_desc = je_cwp_partition_handoff_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_partition_independent_tt
+				is_subject = no
+			}
+			custom_tooltip = {
+				text = cwp_partition_handoff_tt
+				OR = {
+					has_variable = cwp_tmpl_sr_opened
+					has_variable = cwp_tmpl_dt_opened
+				}
+			}
+		}
+		effect = {
+			cwp_partition_close = yes
+			set_variable = cwp_partition_outcome_handoff
+		}
+	}
+
+	# A unitary state: independent, five calm years, and talks between the communities held.
+	outcome = {
+		header = je_cwp_partition_unitary_header
+		effect_header = je_cwp_partition_unitary_effect_header
+		conclusion_desc = je_cwp_partition_unitary_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_partition_independent_tt
+				is_subject = no
+			}
+			custom_tooltip = {
+				text = cwp_partition_calm_tt
+				has_variable = cwp_partition_calm_months
+				var:cwp_partition_calm_months >= 60
+			}
+			custom_tooltip = {
+				text = cwp_partition_talks_held_tt
+				has_variable = cwp_partition_talks_held
+			}
+			has_any_secessionists_broken_out = no
+		}
+		effect = {
+			cwp_partition_close = yes
+			set_variable = cwp_partition_outcome_unitary
+			add_modifier = {
+				name = cwp_partition_unitary
+				months = 60
+			}
+		}
+	}
+
+	# The minority fell below a fifth, we became another kind of subject, or a third party took the homeland.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_partition_invalid_desc
+		trigger = {
+			OR = {
+				NOT = { has_variable = cwp_partition_plural }
+				AND = {
+					is_subject = yes
+					NOT = { has_variable = cwp_colony }
+				}
+				AND = {
+					NOT = { has_variable = cwp_partition_split }
+					NOT = {
+						any_scope_state = { cwp_partition_in_listed_region = yes }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_partition_close = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_partition_mandate = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_partition_garrison_button
+	scripted_button = cwp_partition_un_button
+	scripted_button = cwp_partition_withdrawal_button
+
+	# Running security bill, re-priced 12 months at a time while violence lasts and no withdrawal is announced.
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					var:cwp_partition_dependency ?= {
+						is_subject_of = root
+						has_variable = cwp_partition_violence
+						NOT = { has_variable = cwp_partition_withdrawal_announced }
+					}
+				}
+				if = {
+					limit = { NOT = { has_modifier = cwp_partition_security_cost } }
+					add_modifier = {
+						name = cwp_partition_security_cost
+						months = 12
+						multiplier = cwp_cost_s
+					}
+				}
+			}
+			else_if = {
+				limit = { has_modifier = cwp_partition_security_cost }
+				remove_modifier = cwp_partition_security_cost
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_partition_mandate_status_withdrawal
+				trigger = {
+					var:cwp_partition_dependency ?= { has_variable = cwp_partition_withdrawal_announced }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_mandate_status_un
+				trigger = {
+					var:cwp_partition_dependency ?= { has_variable = cwp_partition_un_referred }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_partition_mandate_status_cost
+				trigger = { has_modifier = cwp_partition_security_cost }
+			}
+			desc = je_cwp_partition_mandate_status_quiet
+		}
+	}
+
+	# Our rule has ended: independence, a transfer, or the dependency is gone.
+	outcome = {
+		header = je_cwp_partition_mandate_ended_header
+		effect_header = je_cwp_partition_mandate_ended_effect_header
+		conclusion_desc = je_cwp_partition_mandate_ended_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_partition_mandate_ended_tt
+				NOT = { var:cwp_partition_dependency ?= { is_subject_of = root } }
+			}
+		}
+		effect = {
+			cwp_partition_mandate_close = yes
+		}
+	}
+
+	# The dependency's tracker has closed while we still rule it.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_partition_mandate_invalid_desc
+		trigger = {
+			# The opened flag lives exactly as long as the dependency's JE (set before it is added, cleared by
+			# every outcome), so it is safe on the tick both JEs are added.
+			var:cwp_partition_dependency ?= {
+				NOT = { has_variable = cwp_partition_opened }
+			}
+		}
+		effect = {
+			cwp_partition_mandate_close = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
