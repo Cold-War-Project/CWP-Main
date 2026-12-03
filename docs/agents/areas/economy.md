@@ -1,25 +1,71 @@
-# Economy area notes
+# Economy area: production-method rules
 
-Goods, buildings and production methods. The house rules for writing them are in `.claude/rules/economy.md`; the historical ranges a run is judged against are in `economy-benchmarks.md`; the 1946 building history is in `start-situation.md`.
+These rules cover production methods (PMs) in general, not one ladder. Each one is a consistent rule from the economy audit of 3 Dec 2026 (`/mnt/project-files/reports/econ-audit-2026-12-03/SUMMARY.md`).
 
-## Add-on production methods carry their own workers (rule P1-2, 2026-12-03)
+Writing rules for goods, buildings and production methods are in `.claude/rules/economy.md`; the historical ranges a run is judged against are in `economy-benchmarks.md`; the 1946 building history is in `start-situation.md`.
 
-An add-on is any production method outside a building's first (base) group. An add-on that adds output value must employ its own workers, so that it makes nothing while the building is unstaffed and its output is paid for with wages like the base output.
+## Add-on production methods carry their own workers (P1-2, Dec 2026)
 
-- **Workers per level** = the add-on's value added / (1.5 x the value added per worker of the building's best base PM of the same era). Value added is output value minus input value at base prices. "Same era" is the latest base PM whose unlock techs are in the add-on's era or earlier; of several, the one with the highest value added per worker. The pop-type mix copies that base PM. Totals round to 50, at least 100.
-- **Why 1.5x:** the add-on stays more productive per worker than the base it sits on, also after the era's automation rung cuts base jobs, so the AI (`most_productive` or `most_profitable`) keeps choosing it. It is the same margin as the break-even anchor of the automation rule.
-- **Balance comments** on these PMs state the value added, the worker count and the base PM it was sized from.
-- **Military add-ons** also follow vanilla's conversion pattern: they turn part of the base output or a civilian intermediate (airframes, engines, automobiles, steel) into the military good instead of adding output from nothing. Details and the 1946 sizing are in `military.md`.
+An add-on is any production method outside a building's first (base) group. An add-on that adds output value employs its own workers, so it makes nothing while the building is unstaffed and its output is paid for with wages like the base output.
 
-Applied to: military aircraft and artillery (redesigned, see `military.md`); electronic components' advanced components (replaces the 500-engineer for 500-machinist swap); food packaging (aseptic, barcode); home appliances (electronic, smart); plastics process controls (closed-loop, semiconductor-guided) and additives (all three); pharmaceutical delivery (all four); electric arc furnaces (replaces the 100-for-100 swap); hotel transport (both).
+**Rule.** All values at base goods prices.
+
+- **Window.** A rung of an add-on group is the newest rung from its unlock until the next rung unlocks. It meets every base PM unlocked by one era after the next rung's era (the last rung meets every base PM), each with any automation PM of the building unlocked by then.
+- **Workers per level** = the add-on's value added / (1.5 x the best value added per worker of those base x automation combinations), rounded down to 10, at least 10. The pop-type mix copies that base PM.
+- **Forward rungs.** Each rung's value added per worker is at least 1.1x the previous rung's; if not, its workers are cut to reach it.
+- **Cap.** An add-on employs at most half the jobs of the base PM it was sized against.
+- **Checker:** `python3 .claude/tools/check_addon_rungs.py` (`-v` prints each rung). It checks every PM whose balance comment says "rule P1-2": the add-on beats the best base x automation combination in its window, rungs only go forward, and the add-on never exceeds half of any base PM's jobs. Run it after changing any base, automation or add-on PM of these buildings.
+
+Because each rung beats every base combination in its window, the AI's `most_productive` choice keeps the add-on there. A rung left running long after its window (beside base methods two or more eras newer) can lose that edge.
+
+**Military add-ons** also follow vanilla's conversion pattern: they turn part of the base output or a civilian intermediate into the military good instead of adding output from nothing. Details and the 1946 sizing are in `military.md`.
+
+Applied (branch `econ/military-conversion`): military aircraft and artillery (redesigned); electronic components' advanced components (replaces a 500-engineer for 500-machinist swap); food packaging (aseptic, barcode); home appliances (electronic, smart); plastics process controls (closed-loop, semiconductor-guided) and additives (all three); pharmaceutical delivery (all four); electric arc furnaces (replaces 100-for-100 and 200-for-200 swaps); hotel transport (both). At the 1946 start these add about 160,000 jobs, 112,000 of them at the 746 steelworks levels running early arc furnaces.
+
+**Electric arc furnaces** make steel from electricity and coal with no iron or scrap input. The workers rule pays wages out of that value but does not remove it; giving the furnaces a scrap or iron input is P1-3's job (output needs an input basis), and their 1946 share is P1-11's. Advanced arc furnaces hit the cap (500 jobs on a 1,000-job steelworks).
 
 Not changed, and why:
 
-- **No value added at base prices** (the formula gives 0 workers): canned food, insulated packaging, basic home appliances, computerized polymer controls, solid-state battery propulsion. They make no output from nothing at base prices.
-- **Land-use conversions on farms and ranches** (orchards, potatoes, wool): they remove base output and add another crop, as vanilla's secondary crops do. Their value gain comes from crop base prices, which P1-12 (crop value per arable level) owns.
-- **Refinery process controls and hydrogen processing:** owned by the refinery-yield work (P1-3).
-- **Railway rolling stock:** owned by the infrastructure-rungs work (P1-10).
-- **Automation rungs that cut jobs and add output** (farm mechanization, logging, fishing and ranch packaging, urban public transport): owned by the automation rule (v2).
+- **No value added at base prices** (the formula gives 0 workers): canned food, insulated packaging, basic home appliances, computerized polymer controls, solid-state battery propulsion.
+- **Land-use conversions on farms and ranches** (orchards, potatoes, wool): they remove base output and add another crop, as vanilla's secondary crops do. Their value gain comes from crop base prices (P1-12).
+- **Refinery process controls and hydrogen processing:** refinery yield (P1-3).
+- **Railway rolling stock:** infrastructure rungs (P1-10).
+- **Automation rungs that cut jobs and add output** (farm mechanization, logging, fishing and ranch packaging, urban public transport): the automation rule (v2).
 - **Subsistence buildings:** the engine gives them no wage employment.
 
-Start effect (1946 history, full staffing): about 545,000 more jobs, 336,000 of them at the 746 steelworks levels running early arc furnaces.
+## State modifiers on production methods (P1-4, Dec 2026)
+
+**Rule.** Only monuments give a production method a state-wide throughput modifier. Government and administration PMs raise only their own building's throughput, and so does every other PM that raises output: `building_modifiers` → `unscaled` → `building_throughput_add`. A `workforce_scaled` multiplier in `state_modifiers` counts once per staffed level, so it grows without bound as the building expands. Do not add one to any expandable building.
+
+A PM may still carry `state_modifiers` for its building's own vanilla-style function, or for a negative externality:
+
+| Building | Allowed state modifiers |
+|---|---|
+| Government administration, universities | tax capacity, education access, qualifications |
+| Railways, ports, airports, urban-center public transport | `state_infrastructure_add` |
+| Trade centers | trade capacity, weekly trades, trade quantity; migration pull pending (see below) |
+| Naval bases and fortifications | blockade resistance, naval fortification |
+| Construction sector | `state_construction_mult` (sized in `13_construction.txt`; per level and uncapped, so revisit with P1-6) |
+| Manor houses | aristocrat investment-pool efficiency |
+| Any building | negative externalities: `state_pollution_generation_add` (per level), `state_turmoil_effects_mult` (`unscaled`, once per building) |
+
+Monuments cannot be expanded, so each has one level and a `workforce_scaled` state modifier on one is at most 1×. They keep their state modifiers as in vanilla: building-group throughput (tourism, and the White House's government administration) and Big Ben's +1% throughput. A PM holds only one block per modifier scope. A repeated `state_modifiers` key is not reliably merged.
+
+Applied (branch `econ/state-modifiers`):
+
+| PM | Before | After |
+|---|---|---|
+| `pm_internet_servers` (telecommunications, switching) | +5% throughput to every building in the state per staffed level | +10% own throughput, `unscaled` |
+| `pm_satellite_internet_constellations` | the same state modifier, plus +15% own throughput | +25% own throughput, `unscaled` |
+| `pm_international_airport` | +25% tourism throughput in the state | removed; the PM still beats `pm_regional_airport` on net goods value (3,900 vs 3,100 a level, 5,000 jobs each) |
+| `pm_hotel_casinos` | turmoil effects +5% in the state per staffed level | +5% once per building (`unscaled`) |
+| `pm_trade_center` | two `state_modifiers` blocks | merged into one block, values unchanged |
+| `pm_default_building_interstate_highway_system` | two `state_modifiers` blocks | merged into one block, values unchanged |
+
+Sizing: each switching rung beats the one before it at every base rung where they meet. Internet servers beat digital switchboards on inputs (690 vs 720) and jobs (250 vs 1,500) even before their throughput bonus. Satellite internet nets 5,688 a level against 5,401 for internet servers at 3G broadband, and 7,063 against 6,611 at 5G.
+
+## Trade centers (P2-7, Dec 2026): merge only
+
+`pm_trade_center` had two `state_modifiers` blocks. They are merged and the values are unchanged: trade capacity +10 and weekly trades +1 per staffed level, and migration pull +25% (`unscaled`). Whether trade capacity follows trade demand still needs a run that compares 1946 capacity with traded volume. No capacity number was rebalanced.
+
+The engine may have read only one of the two blocks, so the merge may switch the +25% migration pull on for the first time. Migration pull is not part of the trade function; whether trade centers keep it is Jack's call.
