@@ -24,7 +24,7 @@ def load_runs(outdir: Path) -> dict:
 def _new_tax(cs):
     """True when every country has the current tax definition. Extracts made before the slot-7 fix have
     no investment_pool_transfer field and their tax_take still includes slot 7: unknown, not comparable."""
-    return all("tax_take" in c and "investment_pool_transfer" in c for c in cs)
+    return all("tax_take" in c and "investment_pool_transfer" in c and "unidentified_income" in c for c in cs)
 
 
 def _subsistence(cs):

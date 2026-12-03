@@ -139,13 +139,13 @@ def evaluate(runs: dict) -> dict:
         "sum": statistics.median(c["institution_sum"] for c in cs),
         "authority": statistics.median(c.get("authority") or 0 for c in cs),
         "authority_balance": statistics.median(c.get("authority_balance", c.get("authority_free")) or 0 for c in cs),
-        "pool_transfer_share": _med(c["investment_pool_transfer"] * 52 / c["gdp"] for c in cs if "investment_pool_transfer" in c and c["gdp"]),
+        "pool_transfer_share": _med(c["investment_pool_transfer"] * 52 / c["gdp"] for c in cs if "unidentified_income" in c and c["gdp"]),
         "bur_produced": statistics.median(c.get("bureaucracy_produced") or 0 for c in cs),
         "bur_used": statistics.median(c.get("bureaucracy_used") or 0 for c in cs),
         # Extracts from before the slot-7 fix (no investment_pool_transfer) hold tax_take with the pool
         # transfer inside: unknown, not mixed in. Re-extract those saves.
-        "tax_share": _med(c["tax_take"] * 52 / c["gdp"] for c in cs if "investment_pool_transfer" in c and c["gdp"]),
-        "tax_waste_share": _med((c.get("tax_waste_share") or 0) for c in cs if "investment_pool_transfer" in c),
+        "tax_share": _med(c["tax_take"] * 52 / c["gdp"] for c in cs if "unidentified_income" in c and c["gdp"]),
+        "tax_waste_share": _med((c.get("tax_waste_share") or 0) for c in cs if "unidentified_income" in c),
     } for y, cs in ys_.items()} for t, ys_ in tags.items()}
     return {"years": years, "per_year": per_year, "widening": widening, "investment": inv, "table": table}
 

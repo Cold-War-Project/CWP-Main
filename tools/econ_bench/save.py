@@ -141,12 +141,15 @@ def goods_base() -> dict:
 
 # weekly_income slots that are taxes: 1 income tax, 2 poll tax, 3 an unidentified pop-paid tax (pop
 # weekly_budget[12]), 4 dividends tax (1, 2, 4 match the per-state state_building_budget.incomes exactly;
-# decree-numbers audit, 2026-12). 0, 5, 6 are other kinds, small or zero in most saves.
+# decree-numbers audit, 2026-12). Slots 0, 5 and 6 are unidentified and kept out of tax_take, reported as
+# unidentified_income: slot 5 is large for overlord and colonial powers (GBR 41%, POR 34%, RUS 22%, FRA 20%
+# of the old tax_take in 1960), probably subject or treaty payments.
 # Slot 7 is NOT a tax: it is the investment-pool transfer that funds private construction (it matched
 # the pool outflow in 60 of 60 countries; economy audit 2026-12-03, investment-ai.md M2, M3), so it is
 # reported on its own as investment_pool_transfer. 8 (minting), 9 (tariffs) and 10 (government share
 # dividends) are left out too. Slot meanings other than 1, 2, 3, 4, 7 are inferred, not documented.
-TAX_SLOTS = (0, 1, 2, 3, 4, 5, 6)
+TAX_SLOTS = (1, 2, 3, 4)
+UNIDENTIFIED_SLOTS = (0, 5, 6)
 INVESTMENT_POOL_SLOT = 7
 
 
@@ -190,9 +193,10 @@ def _tax_fields(budget: str) -> dict:
     wi = re.search(r"weekly_income=\{([^}]*)\}", budget)
     vals = [float(x.split("=")[-1]) for x in wi.group(1).split()] if wi else []
     take = sum(v for i, v in enumerate(vals) if i in TAX_SLOTS)
+    unid = sum(v for i, v in enumerate(vals) if i in UNIDENTIFIED_SLOTS)
     pool = vals[INVESTMENT_POOL_SLOT] if len(vals) > INVESTMENT_POOL_SLOT else 0.0
     waste = fnum(budget, "building_tax_waste", 2)
-    return {"tax_take": take, "investment_pool_transfer": pool, "tax_waste": waste,
+    return {"tax_take": take, "investment_pool_transfer": pool, "unidentified_income": unid, "tax_waste": waste,
             "tax_waste_share": waste / (take + waste) if take + waste > 0 else None}
 
 
