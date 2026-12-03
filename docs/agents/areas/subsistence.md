@@ -85,7 +85,15 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
 - **Cost:** one pass over the market's peasant, laborer, machinist and farmer pops a run (market -> countries ->
   states in the market -> pops), not per building.
 - **Variables:** `cwp_subs_w_low`, `cwp_subs_p`, `cwp_subs_mkt_step` on the market owner; `cwp_subs_step` on states.
-  econ_bench reads them.
+  econ_bench reads them (from the country that owns the market: a country that owned a market and joined another
+  keeps stale variables until the new owner's run clears them).
+
+**First measurement (startup check, 1946.2.1 / 1946.3.1 saves, commit 7755e8f12).** The first runs tightened 4
+steps a month in the poor markets (China ROC, PRC, Japan, Brazil, Egypt, Indonesia, Spain, Yugoslavia, Romania,
+Turkey: gap +4 to +10 levels), 2 in the Soviet and French markets, none in the US market (gap -0.1 to -1.4).
+India sits in the British market in 1946: W_low there (17.2) is the whole market's, so India's peasants (P 15.1) are
+not capped until it leaves that market. This is the rule as specified (one ceiling per market), but it means a
+colonial market's peasants are measured against the metropole's wages; decide whether that is wanted.
 
 Not in this branch: `min_raise_to_hire` 0.30 -> 0.10 on the subsistence buildings (Jack's D3: after the first A/B
 shows no swamp with 0.30); the grain cut (D6: goes to P1-12).

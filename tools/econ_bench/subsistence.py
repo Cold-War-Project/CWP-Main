@@ -97,10 +97,12 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
             subs[cid]["land_law"] = law
             subs[cid]["units"] = 4 if law in FOUR_UNIT_LAWS else 3
 
-    # The controller's view: variables on the market owner.
+    # The controller's view: variables on the market owner (market_manager's owner field). A country that owned a
+    # market before joining another can carry stale variables until the new owner's next run: ignore those.
+    owners = {field(b, "owner") for _, b in db_entries(top_section(text, "market_manager"))} - {None}
     script = {}
     for cid, body in db_entries(top_section(text, "country_manager")):
-        if cid in subs:
+        if cid in subs and (cid in owners or not owners):
             v = _vars(body)
             if "cwp_subs_w_low" in v:
                 script[subs[cid]["market"]] = (v.get("cwp_subs_w_low"), v.get("cwp_subs_p"),
