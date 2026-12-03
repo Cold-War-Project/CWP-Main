@@ -5,20 +5,27 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 
 ## The rules
 
-1. **Ceiling.** In every market, subsistence peasants are held at least `cwp_subsistence_margin_levels` (1) wealth
-   level below the market's lowest wage pops: P <= W_low - 1, with P and W_low workforce-weighted mean **wealth**
-   (not money, not SoL; see "The controller"). Where the cap does not bind, the land law's income stands. The
-   controller only cuts; it never raises income. One rule for every market.
+1. **Ceiling.** In every country, subsistence peasants are held at least `cwp_subsistence_margin_levels` (1) wealth
+   level below the country's lowest wage pops: P <= W_low - 1, with P and W_low workforce-weighted mean **wealth**
+   (not money, not SoL; see "The controller"). A country with fewer than 20k counted wage workers takes its
+   market's W_low, so small colonies keep a ceiling. Where the cap does not bind, the land law's income stands. The
+   controller only cuts; it never raises income. One rule for every country (coordinator, 3 Dec: per country,
+   not per market).
 2. **One income PM.** Exactly one PM per subsistence building sets `building_subsistence_output_add`: the land-law
    PM in `pmg_serfdom_building_subsistence_*`. The five `pm_base_building_subsistence_*` PMs carry none. So
    homesteading *replaces* the base income (4 units) instead of adding to it (was 3 + 4 = 7).
 3. **Units by land law:** 4 under homesteading and peasant proprietorship, 3 under every other law (serfdom-type laws
    keep 3, Jack's D2). Check: `python3 -I tools/subsistence/check_income.py`.
-4. **Own produce counts toward SoL.** Peasants in subsistence buildings get +3.5 SoL
-   (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`). This is
-   the radical counter. It is SoL only: hiring compares wages, so it does not hold peasants on the land.
+4. **Own produce counts toward SoL, and more so the deeper the cut.** Peasants in subsistence buildings get
+   +3.5 SoL (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`)
+   plus +0.6 for every ceiling step in their state (the same lines in `cwp_subsistence_ceiling`, applied with the
+   steps as multiplier): 3.5 + 0.6 x steps. 0.6 is the wealth one 5% step costs (ln 0.95 / ln 1.085 = -0.63 levels),
+   so the cut lowers peasant wealth but leaves their SoL about where it was (coordinator, 3 Dec). This is the
+   radical counter. It is SoL only: hiring compares wages, so it does not hold peasants on the land.
 5. **A pop type starts at its income-implied wealth.** Peasants `start_quality_of_life` 5 -> 3, so start SoL is
-   3 + 3.5 = 6.5, on the predicted path: no SoL fall in 1946.
+   3 + 3.5 = 6.5 where the cap does not bind. Where it binds, wealth falls in 1946 (2-3 months behind each cut;
+   7-11 steps, -4 to -7 levels, in the poorest countries) and the per-step SoL offsets most of it. Not measured
+   yet: the observer run to 1947.6 (FIX-pop.md) is the check.
 
 ## Numbers
 
@@ -29,71 +36,107 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 | Serfdom, manorialism, latifundias, expanded latifundias, peasant proprietorship | 3 (base PM; land-law PMG empty) | P0-3's PM: 3 / 3 / 3 / 3 / 4 |
 | Income where the cap binds | land law's | cut until P <= W_low - 1, at most -70% (14 steps of 5%) |
 | Peasant start SoL | 5 | 3 + 3.5 |
+| Own-produce SoL where the cap binds | - | 3.5 + 0.6 x steps (at most 3.5 + 8.4) |
 
 **Derivation of +3.5** (both plans' SoL model: one wealth level is about 8.5% more income, from the buy packages;
 wages target 0.85 of the expected-SoL package, `BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR`): the lowest wage pops sit
-near E + ln(0.85) / ln(1.085) = E - 2.0, and where the cap binds peasants sit 1 to 2 levels below them (margin plus
-deadband), so at E - 3.0 to E - 4.0. +3.5 puts their SoL at E +0.5 to -0.5. If the define, the margin or the
-deadband changes, recompute and change both.
+near E + ln(0.85) / ln(1.085) = E - 2.0, and where the cap binds peasants sit 1 to 2.5 levels below them (margin
+plus deadband), so at E - 3.0 to E - 4.5. +3.5 puts their SoL at E +0.5 to -1.0. If the define, the margin or the
+deadband changes, recompute and change both. The +0.6 a step comes on top: it pays back what the cut takes from
+the peasants' wealth, so their SoL stays near what the land law's income gave them, while the gap to the wage pops
+(what hiring and migration read) still opens.
 
 **Read the radical counter and the ceiling together.** The ceiling reads `wealth`, so the +3.5 SoL does not feed back
 into it; but in the long run peasant radicalism follows SoL = wealth + 3.5, and wealth follows the lowest wage. If
 wages of the lowest pops fall (or rise), peasant SoL moves with them, 1-2 levels + 3.5 apart. Judge the A/B on both:
 the ceiling gap (econ_bench) and peasant SoL / radicals (probe).
 
-Predicted 1946.10-1947.6 (model, not measured): peasant SoL India ~5.5, China ~6.1, Egypt ~6.1, Brazil ~7.0,
-Indonesia ~5.5, each about 0.2 over expected; national radicals within +1 pp. The main political cost is fewer
-loyalists and lower peasant political strength (follows wealth, not SoL): Rural Folk clout falls in poor countries.
-Measured first, decided after (Jack's D4).
+Expected 1946.10-1947.6 (model, not measured): poor countries settle at 7-11 steps (startup per-country gaps +5 to
++9 levels: India, PRC, Indonesia, Yugoslavia, Egypt, Poland, Romania, Mexico), none at the guard; peasant SoL about
+flat (the +0.6 a step); national radicals within +1 pp. The main political cost is fewer loyalists and lower peasant
+political strength (follows wealth, not SoL): Rural Folk clout falls in poor countries. Measured first, decided
+after (Jack's D4): econ_bench `peasant_sol_at_8_steps` and `radicals_share_at_8_steps`.
 
-Measured without the ceiling (CWP2 p0-parity observer save, 1947.3, econ_bench): gap P - (W_low - 1) is +5.7 in
-India, +2.3 ROC, +4.6 PRC, +4.7 Brazil, +6.6 Egypt, +0.7 USSR, -1.9 in the US market (with Japan), -5.0 UK. So the
-ceiling binds in the poor markets (about 4-10 steps at steady state) and not in the rich ones.
+Measured without the ceiling (CWP2 p0-parity observer save, 1947.3, econ_bench, market measure): gap
+P - (W_low - 1) is +5.7 in India, +2.3 ROC, +4.6 PRC, +4.7 Brazil, +6.6 Egypt, +0.7 USSR, -1.9 in the US market
+(with Japan), -5.0 UK. Per country at the 1946.3.1 startup save: India +7.6, PRC +7.8, Indonesia +8.3, Yugoslavia
++8.5, Poland +9.0, West Africa +8.3, Egypt +4.8, Brazil +6.0, ROC +4.2, Russia -0.4, France -0.8, USA -0.9. So the
+ceiling binds in the poor countries (about 7-11 steps at steady state) and not in the rich ones.
 
 ## The controller
 
 Script has no wage trigger: the building trigger `earnings` is annual earnings per employee (productivity), not a
 wage (1.15.3 script_docs), and nothing reads a state's or market's wage. So the controller compares the pops' own
 outcome, **wealth**, which follows income in both groups and has no unit to calibrate. It reads `wealth`, not
-`standard_of_living`, so the +3.5 own-produce SoL does not feed back into it.
+`standard_of_living`, so the own-produce SoL (+3.5, +0.6 a step) does not feed back into it.
 
 | File | What |
 |---|---|
-| `common/on_actions/cwp_subsistence_on_actions.txt` | Chained into `on_monthly_pulse_country` (before 1947.1.1) and `on_half_yearly_pulse_country` (from 1947.1.1); runs for countries that own their market |
-| `common/scripted_effects/cwp_subsistence_effects.txt` | `cwp_subsistence_ceiling_market` (market owner: one pass over the market's pops, the gap, the market's steps), `cwp_subsistence_ceiling_apply` (state: steps and modifier) |
+| `common/on_actions/cwp_subsistence_on_actions.txt` | Chained into `on_monthly_pulse_country` (before 1947.1.1) and `on_half_yearly_pulse_country` (from 1947.1.1); runs for every country |
+| `common/scripted_effects/cwp_subsistence_effects.txt` | `cwp_subsistence_ceiling_country` (one pass over the country's pops, the gap, the steps), `cwp_subsistence_ceiling_target` (the step model), `cwp_subsistence_ceiling_apply` (state: steps and modifier) |
 | `common/scripted_triggers/cwp_subsistence_triggers.txt` | `cwp_subsistence_wage_job_building`, `cwp_subsistence_wage_pop` (W_low), `cwp_subsistence_peasant_pop` (P) |
-| `common/script_values/cwp_subsistence_values.txt` | Margin, deadband, step, guard, minimum wage workforce, run limits, pop weights |
-| `common/static_modifiers/cwp_subsistence_modifiers.txt` | `cwp_subsistence_ceiling`: `building_subsistence_output_mult = -0.05` a step |
+| `common/script_values/cwp_subsistence_values.txt` | Margin, deadband, step, level ratio, settle gate, guard, minimum wage workforce, run limits, pop weights |
+| `common/static_modifiers/cwp_subsistence_modifiers.txt` | `cwp_subsistence_ceiling`, a step: `building_subsistence_output_mult = -0.05`, subsistence peasants' SoL +0.6 |
 
-- **W_low:** workforce-weighted mean wealth of employed laborers, machinists and farmers that are lower strata under
-  their country's social hierarchy (farmers only under the Edo hierarchy), working in a wage job: not subsistence,
-  not government-funded (government, research institutes, public infrastructure and construction, military, WMD),
-  not monuments, canals or owner buildings. All ownership types count, so command economies get a ceiling too.
-  Clerks and slaves are not counted.
-- **P:** the same for peasants working subsistence buildings.
-- **No wage market, no ceiling:** fewer than `cwp_subsistence_min_wage_workforce` (20 thousand) counted wage
-  workers in the market, or no subsistence peasants: W_low and P are stored as 0 and the steps release.
-- **Gap** = P - (W_low - 1). Tighten while gap > 0, release while gap < -1 (one level of deadband): one step per
-  whole level of gap, at least one; one wealth level is about 1.7 steps of income, so it under-corrects and the lag
-  of wealth behind income does not overshoot.
-- **Rate:** at most 4 steps a month tightening until 1947.1.1 (no market loses more than 20% of subsistence income
+- **W_low:** workforce-weighted mean wealth of the country's employed laborers, machinists and farmers that are
+  lower strata under its social hierarchy (farmers only under the Edo hierarchy), working in a wage job: not
+  subsistence, not government-funded (government, research institutes, public infrastructure and construction,
+  military, WMD), not monuments, canals or owner buildings. All ownership types count, so command economies get a
+  ceiling too. Clerks and slaves are not counted.
+- **P:** the same for the country's peasants working subsistence buildings.
+- **Per country, with a market fallback** (coordinator, 3 Dec; review F2). Peasants leave the land for jobs in their
+  own country, and the land law that sets their income is the country's, so the lowest wage that matters is the
+  country's own. One ceiling per market measured colonies and blocs against the metropole: it left India (181M
+  subsisting, own gap +7.6) uncapped inside the British market and cut Russian and French peasants who were already
+  inside the deadband. A country with fewer than `cwp_subsistence_min_wage_workforce` (20 thousand) counted wage
+  workers takes its market's W_low: the sum of the wage pools (`cwp_subs_wn`, `cwp_subs_ww`) every country of the
+  market stored at its own last run, this one included. A country's first run can come before its market's bigger
+  members have stored theirs; it then has no ceiling until its next run. Fewer than 20 thousand in the whole market
+  too, or no subsistence peasants: no ceiling, `cwp_subs_w_low` = 0, the steps release.
+- **Gap** g = P - (W_low - 1), in wealth levels.
+- **Step model** (review F1, fix 2). Pop wealth follows income: one wealth level is about 8.5% of income (the buy
+  packages). With s steps the income is (1 - 0.05 s) of the land law's, so the target is the fewest steps s' with
+  (1 - 0.05 s') <= (1 - 0.05 s) x 1.085^-g:
+
+  s' = ceil((1 - (1 - 0.05 s) x 1.085^-g) / 0.05) = ceil(20 - (20 - s) x 1.085^-g), in 0..14.
+
+  This is the review's formula (steps needed from 0 are (1 - 1.085^-g) / 0.05; from s, the same applied to the
+  income left). Script has no power operator: `cwp_subsistence_ceiling_target` multiplies by 1 / 1.085 per whole
+  level (a `while` loop) and takes the last fraction f from 1 - 0.08158 f + 0.00333 f^2 (error < 0.0001).
+- **Tighten** while g > 0, to min(s', s + run limit), **only once P has settled** (review F1, fix 1): steps are 0,
+  or P moved by more than -0.25 levels (`cwp_subsistence_settle_levels`) since the last run (`cwp_subs_p_prev`).
+  Wealth lags income by 2-3 months (startup check: 4 steps moved peasant wealth about 1 level in the first month
+  against 2.7 at equilibrium), longer than the monthly 1946 run, so a controller that re-reads a lagging gap every
+  month would wind up to the guard. The gate waits for the last cut to show before cutting again.
+- **Release** while g < -1.5 (`cwp_subsistence_deadband_levels`), to max(s', s - run limit, 0), only once P has
+  stopped rising (moved by less than +0.25 since the last run). The release target is the same s' (ceiling-rounded),
+  so a release never lifts P above the target and the controller cannot hunt across the deadband even near the
+  guard, where one step is more than 1.5 levels (12 -> 13 steps is 1.6 levels). Below 12 steps a step (0.6 to 1.5
+  levels) is inside the deadband anyway (review M1).
+- **Model check** (lagged-wealth simulation, time constant 1.5-4 months, not the game): startup gaps of +8.9, +7.6,
+  +4.8 and +2.0 settle at 10-11, 10, 7-8 and 4-5 steps, the gap ending between 0 and -1.5, never at the guard. The
+  first runs cut 4 steps, the next cuts wait 1-4 months for P to settle. The market rule without the gate went
+  4, 8, 12, 14 by about 1946.5 (review F1).
+- **Rate:** at most 4 steps a month tightening until 1947.1.1 (no country loses more than 20% of subsistence income
   in a month), releasing at once in 1946; from 1947 at most 2 steps a half-year either way. Steps stay in 0..14
   (the famine guard: at most -70% of the land law's income).
-- **One ceiling per market:** the steps are the market's (`cwp_subs_mkt_step` on the owner); every state of the
-  market with subsistence buildings gets them (`cwp_subs_step`, the modifier). A state that changes market takes the
-  new market's steps at its next run.
-- **Cost:** one pass over the market's peasant, laborer, machinist and farmer pops a run (market -> countries ->
-  states in the market -> pops), not per building.
-- **Variables:** `cwp_subs_w_low`, `cwp_subs_p`, `cwp_subs_mkt_step` on the market owner; `cwp_subs_step` on states.
-  econ_bench reads them (from the country that owns the market: a country that owned a market and joined another
-  keeps stale variables until the new owner's run clears them).
+- **Apply:** every state of the country with subsistence buildings (or a step left from a former owner) gets the
+  country's steps (`cwp_subs_step`, the modifier); a conquered or released state takes its new owner's steps at the
+  owner's next run.
+- **Cost:** one pass over the country's peasant, laborer, machinist and farmer pops a run (country -> states ->
+  pops), not per building; every pop in the world is visited once a month in 1946, twice a year after. A country
+  under 20k wage workers also reads its market's countries' two stored variables.
+- **Variables** on the country: `cwp_subs_wn`, `cwp_subs_ww` (its own wage pool), `cwp_subs_w_low` (the W_low used),
+  `cwp_subs_p`, `cwp_subs_p_prev`, `cwp_subs_steps`; `cwp_subs_step` on states. econ_bench reads them. The market
+  rule's `cwp_subs_mkt_step` is removed from a country at its next run (test saves of 7755e8f12/6c393bb2d); its
+  `cwp_subs_w_low`/`cwp_subs_p` are overwritten, and a country's first run on such a save compares its own P with
+  the market's old P (one run of settle gate on a mixed P).
 
-**First measurement (startup check, 1946.2.1 / 1946.3.1 saves, commit 7755e8f12).** The first runs tightened 4
-steps a month in the poor markets (China ROC, PRC, Japan, Brazil, Egypt, Indonesia, Spain, Yugoslavia, Romania,
-Turkey: gap +4 to +10 levels), 2 in the Soviet and French markets, none in the US market (gap -0.1 to -1.4).
-India sits in the British market in 1946: W_low there (17.2) is the whole market's, so India's peasants (P 15.1) are
-not capped until it leaves that market. This is the rule as specified (one ceiling per market), but it means a
-colonial market's peasants are measured against the metropole's wages; decide whether that is wanted.
+**First measurement, market rule (startup check, 1946.2.1 / 1946.3.1 saves, commit 7755e8f12).** The first runs
+tightened 4 steps a month in the poor markets (China ROC, PRC, Japan, Brazil, Egypt, Indonesia, Spain, Yugoslavia,
+Romania, Turkey: gap +4 to +10 levels), 2 in the Soviet and French markets, none in the US market. The second run
+added 4 more while the gaps had barely moved (review F1), and India was not capped inside the British market (F2).
+Both are fixed above; the per-country startup numbers of this build are in the econ audit follow-up (FIX-pop.md).
 
 Not in this branch: `min_raise_to_hire` 0.30 -> 0.10 on the subsistence buildings (Jack's D3: after the first A/B
 shows no swamp with 0.30); the grain cut (D6: goes to P1-12).
@@ -102,9 +145,12 @@ shows no swamp with 0.30); the grain cut (D6: goes to P1-12).
 
 `tools/econ_bench/subsistence.py`; metrics in `REPORT.md` under "Subsistence and farm labour" and in
 [economy-benchmarks.md](economy-benchmarks.md): `subsistence_share`, `farm_share` (employment bands),
-`subsistence_ceiling_gap` (P - (W_low - 1) from the save's pops, and its max over markets with >= 100k subsisting,
-famine-guard markets out), `peasants_over_floor`, `subsisting_at_guard`, peasant and wage-pop wealth, Rural Folk
-clout, population, radicals and loyalists. The gap gates use the save's pops only; the controller's own view
+`subsistence_ceiling_gap` (P - (W_low - 1) per country from the save's pops, W_low the market's for a country
+under 20k wage workers, as the script; and its max over countries with >= 100k subsisting, famine-guard countries
+out), `peasants_over_floor`, `subsisting_at_guard`, peasant and wage-pop wealth, Rural Folk clout, population,
+radicals and loyalists. Radical counter: `peasant_sol` (subsistence peasants' SoL, the pops'
+`previous_quality_of_life`), and for countries at >= 8 steps `subsisting_at_8_steps`, `peasant_sol_at_8_steps`
+and `radicals_share_at_8_steps`. The gap gates use the save's pops only; the controller's own view
 (`_script`) is reported apart and is never a gate. `aggregate.compare()` checks the
 subsistence-share ceilings and the two ratio gates.
 
