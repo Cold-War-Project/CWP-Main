@@ -33,7 +33,7 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 ### Research capacity and spread
 
 - **Cap line**, one society tech per era 3-11 (`country_weekly_innovation_max_add`): `big_science` +30 (and +15 flat innovation), `mass_higher_education` +40 (+15), `science_parks` +50 (+10), `university_industry_partnerships` +60, `international_research_collaboration` +70, `research_cyberinfrastructure` +80, `big_data_science` +90, `ai_assisted_research` +100, `autonomous_laboratories` +110. Leaders sit below the cap until about 1970, so flat innovation is only on eras 3-5; later cap techs pair with a university rung. `fault_tolerant_quantum_computers` (era 12) adds `country_weekly_innovation_mult` +0.05.
-- **University rungs** for eras 8-11: `pm_research_grid_computing` (telecom group), `pm_high_performance_research_computing` and `pm_ai_assisted_research` (base group), `pm_autonomous_laboratories` (outsourcing group).
+- **University rungs** for eras 8-12: `pm_research_grid_computing` (telecom group), `pm_high_performance_research_computing` and `pm_ai_assisted_research` (base group), `pm_autonomous_laboratories` (outsourcing group), `pm_quantum_research_computing` (base group, era 12).
 - **Diffusion techs**, +10 `country_tech_spread_add` each: `technical_assistance` (1940s), `standardized_global_exchange` (1960s), `technology_transfer_agreements` (1980s), `open_science` (2010s).
 - **Base spread**: `REPLACE:base_values` spread 25 -> 45 and `REPLACE:country_literacy_rate` spread 75 -> 55 in `common/static_modifiers/zz_vanilla_static_modifiers.txt`: +20 per slot at literacy 0, +2 at literacy 0.9. Spread runs in three slots (one per category) and only delivers techs some country already holds, so laggards converge on the pack but do not pass it. A fixed buff cannot stop the gap growing as costs rise; a spread that rises each decade is the lever if laggards fall too far behind.
 
@@ -45,36 +45,47 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 36 keys merged into survivors (`removed.txt`). Where both had modifiers: `clean_air_measures` keeps -0.1 pollution health and takes the car-factory throughput -0.05 from `catalytic_convertors`; `immunosuppressants` takes +0.01 birth rate from IVF (not +0.05); `international_institutions` gets influence +0.2 (0.15 + 0.15 summed down) and authority +0.1 from `political_internationalism`; `modern_multinational_structure` gets 3 company slots and 1 free charter (with `horizontal_organization`); `universal_barcode_system` carries groceries output +0.25 from `universal_product_code`; the services output -0.25 of `digitized_point_of_sale` was dropped (a nationwide services cut in the 1980s had no basis).
 
-### Techs whose PM family is still to be written
+### Late-tech PMs (layer 1, 2 Dec 2026)
 
-These techs carry an interim modifier (shown) so they never do nothing. Each needs its PMs authored and the interim modifier removed:
+29 PMs give the 2010s-2040s techs real rungs; each is appended to the end of its group, and the interim modifier was removed where the PM replaces it. Spec, numbers and rationale: the late-tech PM audit notes (`latepms/final`). Rules used: each civil base rung adds 10-29% value added per level, value added per worker rises, headcount stays flat or falls, era order holds in every group. `check_headcount.py` finds no new negative total.
 
-| era | tech | PM to create | interim modifier |
+| era | tech | PM (building, group) |
+|---|---|---|
+| 9 | `biologics_manufacturing` | `pm_biologics_manufacturing` (pharmaceuticals, base) |
+| 9 | `cloud_computing` | `pm_cloud_services_skyscraper` (skyscraper, telecom); `pm_government_cloud` (government administration, telecom) |
+| 9 | `additive_manufacturing` | `pm_additive_manufacturing` (tools, base) |
+| 9 | `machine_learning` | `pm_predictive_analytics_administration` (government administration, base) |
+| 9 | `fifth_generation_fighters` | `pm_fifth_generation_fighters` (aircraft, military aircraft) |
+| 9 | `active_protection_systems` | `pm_active_protection_mbt` (tank factory, base) |
+| 10 | `gene_edited_crops` | `pm_gene_edited_crops_<crop>_farm` for wheat, maize, rice, rye, millet (base) |
+| 10 | `synthetic_biology` | `pm_biomanufacturing` (chemical plants, base) |
+| 10 | `ai_accelerators` | `pm_ai_accelerator_servers` (computers, base); `pm_euv_lithography` (semiconductor fabs, base) |
+| 10 | `generative_ai` | `pm_generative_ai_assistants` (skyscraper, base) |
+| 10 | `fifth_generation_networks` | `pm_fifth_generation_networks` (telecommunications, base) |
+| 10 | `satellite_internet_constellations` | `pm_satellite_internet_constellations` (telecommunications, switching group after `pm_internet_servers`) |
+| 10 | `hypersonic_missiles` | `pm_hypersonic_glide_vehicles` (munitions, missiles) |
+| 11 | `angstrom_scale_chips` | `pm_high_na_euv_lithography` (semiconductor fabs, base) |
+| 11 | `sixth_generation_networks` | `pm_sixth_generation_networks` (telecommunications, base) |
+| 11 | `solid_state_batteries` | `pm_solid_state_battery_propulsion` (automobiles, propulsion; not the shipyard propulsion group) |
+| 11 | `small_modular_reactors` | `pm_small_modular_reactors` (nuclear power plant, base) |
+| 11 | `hydrogen_direct_reduction` | `pm_hydrogen_direct_reduction` (steelworks, base) |
+| 11 | `autonomous_vehicles` | `pm_autonomous_vehicles` (automobiles, base); `pm_autonomous_transit_for_urban_center` (urban center, public transport; `ai_value = 30000`) |
+| 11 | `autonomous_ai_agents` | `pm_ai_agent_services` (service sectors, base) |
+| 12 | `fault_tolerant_quantum_computers` | `pm_quantum_research_computing` (university, base; `ai_value = 60000`) |
+| 12 | `sixth_generation_fighters` | `pm_sixth_generation_fighters` (aircraft, military aircraft) |
+
+Interim modifiers kept: `satellite_internet_constellations` infrastructure from population +1 (the rural reach the PM cannot express), `fault_tolerant_quantum_computers` innovation +5%, and the military techs' unit modifiers. `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
+
+### Techs still without their PMs
+
+| era | tech | what is missing | interim modifier |
 |---|---|---|---|
-| 9 | `industrial_internet_of_things` | process-control rung after `pm_advanced_process_control` | (unlocks `pm_automated_terminal`) |
-| 9 | `biologics_manufacturing` | pharmaceutical PM | (unlocks the enzymatic-hydrolysis PMs) |
-| 9 | `cloud_computing` | service/IT PM | service sectors throughput +5% |
-| 9 | `additive_manufacturing` | tooling/industry PM | tool manufactories throughput +5% |
-| 9 | `machine_learning` | service PM | bureaucracy cost per level -0.05 |
-| 10 | `gene_edited_crops` | farm rung after early genetic modification | agriculture throughput +5% |
-| 10 | `synthetic_biology` | chemical/food PM | chemical plants throughput +5% |
-| 10 | `ai_accelerators` | semiconductor/computer rung | computer manufactories throughput +5% |
-| 10 | `reusable_launch_vehicles` | launch PM | aircraft manufactories throughput +5% |
-| 10 | `generative_ai` | service-sector PM | service sectors throughput +5% |
-| 10 | `fifth_generation_networks` | telecom rung | telecommunications throughput +5% |
-| 10 | `satellite_internet_constellations` | telecom PM | infrastructure from population +1 |
-| 11 | `solid_state_batteries` | battery/automobile PM | automobile manufactories throughput +5% |
-| 11 | `angstrom_scale_chips` | semiconductor rung | semiconductor fabs throughput +5% |
-| 11 | `carbon_capture_and_storage` | power/industry PM with lower pollution | pollution health effect -5% |
-| 11 | `small_modular_reactors` | nuclear plant PM | nuclear power plant throughput +5% |
-| 11 | `hydrogen_direct_reduction` | steelworks PM | (unlocks `pm_electrolytic_aluminum_recycling`) |
-| 11 | `autonomous_vehicles` | automobile and transport PMs | transportation output +5% |
-| 11 | `autonomous_ai_agents` | service rung after `pm_digital_service_sectors` | service sectors throughput +5% |
-| 11 | `sixth_generation_networks` | telecom rung | telecommunications throughput +5% |
-| 12 | `fault_tolerant_quantum_computers` | PM to be chosen | innovation +5% |
-| 12 | `general_purpose_robots` | automation rung after autonomous robots | manufacturing throughput +5% |
+| 9 | `industrial_internet_of_things` | layer 2: Industrial IoT automation rung on the 10 heavy-industry ladders (waits for the automation rule branch) | (unlocks `pm_automated_terminal`) |
+| 12 | `general_purpose_robots` | layer 2: general-purpose robot automation rung on the 10 light-industry ladders; remove the interim modifier when it lands | manufacturing throughput +5% |
+| 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
+| 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
 
-Military techs from the 2000s on (and `cruise_missiles`, 1980s) are modifier-only (+0.05 army offense or defense, kill rate or morale loss): the tank, missile, aircraft and training ladders end in the 1990s. They need unit types or PM rungs.
+Military techs left modifier-only (+0.05 army offense or defense, kill rate or morale loss): `cruise_missiles` (1980s), `collaborative_combat_aircraft`, drones, training, small arms after carbines, and the defense and sensor techs. They need unit types or PM rungs.
 
 ### Start (1946)
 
@@ -97,7 +108,7 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 ## Open items
 
 - Tech balance beyond the cap and spread line is untested in observer runs (paused). Watch: whether leaders finish eras on their decade, laggard lag, the 866 start step-downs (trade capacity, mine output, plantation labor), and whether the military +0.05 stack (eras 6-12: +0.30 offense, +0.40 defense at most) is too strong.
-- The PM families in the table above, and late military unit types.
+- Layer 2 of the late-tech PMs (Industrial IoT and general-purpose robot automation rungs), the reusable-launch and carbon-capture questions above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
 - Icons: 80 techs have their own icon; the rest use the placeholder.
