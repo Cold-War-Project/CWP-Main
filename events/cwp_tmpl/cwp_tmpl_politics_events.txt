@@ -1,0 +1,344 @@
+﻿# Cold War Project: events for the domestic-politics templates (er, dp, ac). docs/agents/areas/cold-war-templates.md.
+# The opening events (.1) take their title and description from the flavor selectors (cwp_tmpl_flavor.txt).
+
+namespace = cwp_tmpl_er
+namespace = cwp_tmpl_dp
+namespace = cwp_tmpl_ac
+
+# Emergency rule: the government considers emergency powers (opening; the choice decides whether the JE opens)
+cwp_tmpl_er.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_er.1.t
+	desc = cwp_tmpl_er.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
+	}
+
+	option = {
+		name = cwp_tmpl_er.1.a
+		cwp_tmpl_er_open = yes
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { has_law = law_type:law_presidential_republic }
+				factor = 2
+			}
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+				factor = 2
+			}
+			modifier = {
+				trigger = { ig:ig_intelligentsia ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+				factor = 0.5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_er.1.b
+		default_option = yes
+		add_modifier = { name = cwp_tmpl_er_restraint months = 24 }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		hidden_effect = { set_variable = { name = cwp_tmpl_er_cd years = 10 } }
+		ai_chance = {
+			base = 70
+		}
+	}
+}
+
+# Emergency rule: officials drive a campaign under the emergency powers
+cwp_tmpl_er.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_er.2.t
+	desc = cwp_tmpl_er.2.d
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_emergency_rule
+		NOT = { has_variable = cwp_tmpl_er_lifted }
+	}
+
+	option = {
+		name = cwp_tmpl_er.2.a
+		default_option = yes
+		add_modifier = { name = cwp_tmpl_er_hardline months = 24 }
+		add_radicals = {
+			value = medium_radicals
+			strata = lower
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_er.2.b
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_er_disown_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Emergency rule: the opposition forms a common front
+cwp_tmpl_er.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_er.3.t
+	desc = cwp_tmpl_er.3.d
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_emergency_rule
+	}
+
+	option = {
+		name = cwp_tmpl_er.3.a
+		add_modifier = { name = cwp_choice_rally_effect years = 2 }
+		custom_tooltip = cwp_tmpl_er.3.a_tt
+		hidden_effect = { set_variable = cwp_tmpl_er_talks }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_er.3.b
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		if = {
+			limit = { exists = ig:ig_intelligentsia }
+			add_radicals = {
+				value = small_radicals
+				interest_group = ig:ig_intelligentsia
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# Dominant party: one group has led the government through three elections (opening)
+cwp_tmpl_dp.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dp.1.t
+	desc = cwp_tmpl_dp.1.d
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { has_variable = cwp_tmpl_dp_lead }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_tmpl_dp_lead }
+			save_scope_as = cwp_tmpl_lead
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_dp.1.a
+		default_option = yes
+		scope:cwp_tmpl_lead = { add_modifier = { name = cwp_tmpl_dp_machine months = 60 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dp_machine_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_dp.1.b
+		add_modifier = { name = cwp_tmpl_dp_consensus months = 60 }
+		scope:cwp_tmpl_lead = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Dominant party: a corruption scandal in the governing party
+cwp_tmpl_dp.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dp.2.t
+	desc = cwp_tmpl_dp.2.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_dominant_party
+		any_interest_group = { has_variable = cwp_tmpl_dp_lead }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { has_variable = cwp_tmpl_dp_lead }
+			save_scope_as = cwp_tmpl_lead
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_dp.2.a
+		scope:cwp_tmpl_lead = { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		add_modifier = { name = cwp_tmpl_dp_purge months = 24 }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_dp.2.b
+		default_option = yes
+		add_modifier = { name = cwp_tmpl_dp_closed_ranks months = 24 }
+		scope:cwp_tmpl_lead = { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# Army versus the communists: the standoff (opening; the JE is already open, the choice sets its first levers)
+cwp_tmpl_ac.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_ac.1.t
+	desc = cwp_tmpl_ac.1.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_tmpl_ac.1.a
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { ig:ig_trade_unions ?= { is_in_government = yes } }
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_ac.1.b
+		default_option = yes
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ig:ig_intelligentsia ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes } }
+				add = 40
+			}
+		}
+	}
+}
+
+# Army versus the communists: an attempted putsch
+cwp_tmpl_ac.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_ac.2.t
+	desc = cwp_tmpl_ac.2.d
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_tmpl_army_vs_communists
+		OR = {
+			ig:ig_armed_forces ?= { ig_approval <= -5 }
+			any_political_movement = {
+				cwp_cw_is_communist_movement = yes
+				political_movement_radicalism >= 0.5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_ac.2.a
+		default_option = yes
+		custom_tooltip = cwp_tmpl_ac.2.a_tt
+		hidden_effect = { cwp_tmpl_ac_communist_movements_modifier = { MOD = cwp_tmpl_ac_crackdown MONTHS = 36 } }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_tmpl_ac_army_ascendant months = 36 } }
+		add_radicals = {
+			value = medium_radicals
+			strata = lower
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+				add = 50
+			}
+		}
+	}
+
+	option = {
+		name = cwp_tmpl_ac.2.b
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 3 } }
+		custom_tooltip = cwp_tmpl_ac.2.b_tt
+		hidden_effect = { cwp_tmpl_ac_communist_movements_modifier = { MOD = cwp_tmpl_ac_shielded MONTHS = 24 } }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { ig:ig_trade_unions ?= { is_in_government = yes } }
+				add = 30
+			}
+		}
+	}
+}
+

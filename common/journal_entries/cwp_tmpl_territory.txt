@@ -1,0 +1,503 @@
+﻿# Cold War Project: territorial Cold War templates (docs/agents/areas/cold-war-templates.md).
+# Opened by cwp_tmpl_try_open_dt/sr/dn (common/scripted_effects/cwp_tmpl_territory_effects.txt) for any
+# country that meets the rules; no tag checks. The journal entries track what wars, peace deals and
+# movements decide: no effect here changes an owner, a claim or a law.
+
+# ---- dt: disputed territory (target = the claimed state, owner = the holder) ----
+je_cwp_tmpl_disputed_territory = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_tmpl_dt_garrison_button
+	scripted_button = cwp_tmpl_dt_talks_button
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { var:cwp_tmpl_dt_claimant ?= { has_war_with = root } }
+				set_variable = cwp_tmpl_dt_war_fought
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_disputed_territory_status_war
+				trigger = { var:cwp_tmpl_dt_claimant ?= { has_war_with = root } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_disputed_territory_status_fought
+				trigger = { has_variable = cwp_tmpl_dt_war_fought }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_disputed_territory_status_claimed
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Lost: a war, a peace deal, a treaty or a secession took it.
+	outcome = {
+		header = je_cwp_tmpl_dt_lost_header
+		effect_header = je_cwp_tmpl_dt_lost_effect_header
+		conclusion_desc = je_cwp_tmpl_dt_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dt_min_tt
+				NOT = { has_variable = cwp_tmpl_dt_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_target_lost_tt
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dt_lost months = 60 }
+			cwp_tmpl_dt_cleanup = yes
+		}
+	}
+
+	# Claim dropped: the claimant is gone, or a peace deal revoked the claim.
+	outcome = {
+		header = je_cwp_tmpl_dt_dropped_header
+		effect_header = je_cwp_tmpl_dt_dropped_effect_header
+		conclusion_desc = je_cwp_tmpl_dt_dropped_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dt_min_tt
+				NOT = { has_variable = cwp_tmpl_dt_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_target_held_tt
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_claim_gone_tt
+				OR = {
+					NOT = { exists = var:cwp_tmpl_dt_claimant }
+					NOT = {
+						any_scope_state = {
+							state_region = root.var:cwp_tmpl_dt_region
+							has_claim_by = root.var:cwp_tmpl_dt_claimant
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dt_dropped months = 60 }
+			cwp_tmpl_dt_cleanup = yes
+		}
+	}
+
+	# Held after a war: the claimant fought for it and failed. A live dispute can open again later.
+	outcome = {
+		header = je_cwp_tmpl_dt_held_header
+		effect_header = je_cwp_tmpl_dt_held_effect_header
+		conclusion_desc = je_cwp_tmpl_dt_held_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dt_min_tt
+				NOT = { has_variable = cwp_tmpl_dt_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_war_fought_tt
+				has_variable = cwp_tmpl_dt_war_fought
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_no_war_tt
+				var:cwp_tmpl_dt_claimant ?= { NOT = { has_war_with = root } }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_target_held_tt
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dt_held months = 60 }
+			cwp_tmpl_dt_cleanup = yes
+		}
+	}
+
+	# Status quo accepted: years without war and good relations.
+	outcome = {
+		header = je_cwp_tmpl_dt_accepted_header
+		effect_header = je_cwp_tmpl_dt_accepted_effect_header
+		conclusion_desc = je_cwp_tmpl_dt_accepted_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dt_long_tt
+				NOT = { has_variable = cwp_tmpl_dt_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_never_fought_tt
+				NOT = { has_variable = cwp_tmpl_dt_war_fought }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_cordial_tt
+				var:cwp_tmpl_dt_claimant ?= { relations:root >= relations_threshold:cordial }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dt_target_held_tt
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dt_region }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dt_accepted months = 60 }
+			cwp_tmpl_dt_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_territory_is_subject_tt
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_tmpl_dt_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- sr: secessionist region (target = the state where the movement is strongest) ----
+je_cwp_tmpl_secessionist_region = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_tmpl_sr_autonomy_button
+	scripted_button = cwp_tmpl_sr_army_button
+
+	modifiers_while_active = {
+		cwp_tmpl_sr_unrest
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_secessionist_region_status_war
+				trigger = { has_any_secessionists_broken_out = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_secessionist_region_status_autonomy
+				trigger = { has_variable = cwp_tmpl_sr_autonomy }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_secessionist_region_status_unrest
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Independence: the region rose and the secession war ended with the state out of our hands.
+	outcome = {
+		header = je_cwp_tmpl_sr_independence_header
+		effect_header = je_cwp_tmpl_sr_independence_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_independence_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_min_tt
+				NOT = { has_variable = cwp_tmpl_sr_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_rose_tt
+				has_variable = cwp_tmpl_sr_rising
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_war_over_tt
+				has_any_secessionists_broken_out = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_target_lost_tt
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_sr_lost months = 60 }
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	# Secession crushed: the region rose and the war ended with the state still ours.
+	outcome = {
+		header = je_cwp_tmpl_sr_crushed_header
+		effect_header = je_cwp_tmpl_sr_crushed_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_crushed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_min_tt
+				NOT = { has_variable = cwp_tmpl_sr_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_rose_tt
+				has_variable = cwp_tmpl_sr_rising
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_war_over_tt
+				has_any_secessionists_broken_out = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_target_held_tt
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_sr_crushed months = 60 }
+			random_scope_state = {
+				limit = { state_region = root.var:cwp_tmpl_sr_region }
+				add_radicals_in_state = { value = 0.10 }
+			}
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	# Lost to another country without a rising: a war or treaty took the state.
+	outcome = {
+		header = je_cwp_tmpl_sr_lost_header
+		effect_header = je_cwp_tmpl_sr_lost_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_lost_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_min_tt
+				NOT = { has_variable = cwp_tmpl_sr_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_rising_tt
+				NOT = { has_variable = cwp_tmpl_sr_rising }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_target_lost_tt
+				NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_sr_region } }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_sr_lost months = 60 }
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	# Autonomy settlement: home rule granted, a year passed, the region calmed without rising.
+	outcome = {
+		header = je_cwp_tmpl_sr_settled_header
+		effect_header = je_cwp_tmpl_sr_settled_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_settled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_autonomy_granted_tt
+				has_variable = cwp_tmpl_sr_autonomy
+				NOT = { has_variable = cwp_tmpl_sr_settle }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_rising_tt
+				NOT = { has_variable = cwp_tmpl_sr_rising }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_war_over_tt
+				has_any_secessionists_broken_out = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_calm_tt
+				any_scope_state = {
+					state_region = root.var:cwp_tmpl_sr_region
+					turmoil < 0.15
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_sr_settled months = 60 }
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	# The movement fades: two years on, no rising, no secessionists growing, no strong minority movement.
+	outcome = {
+		header = je_cwp_tmpl_sr_subsided_header
+		effect_header = je_cwp_tmpl_sr_subsided_effect_header
+		conclusion_desc = je_cwp_tmpl_sr_subsided_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_sr_long_tt
+				NOT = { has_variable = cwp_tmpl_sr_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_rising_tt
+				NOT = { has_variable = cwp_tmpl_sr_rising }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_no_secessionists_tt
+				has_any_secessionists_growing = no
+				has_any_secessionists_broken_out = no
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_sr_movement_weak_tt
+				NOT = {
+					any_political_movement = {
+						is_political_movement_type = movement_cultural_minority
+						political_movement_support >= 0.05
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_territory_is_subject_tt
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_tmpl_sr_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- dn: divided nation (target = the other half; one JE per side) ----
+je_cwp_tmpl_divided_nation = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_tmpl_dn_fortify_button
+	scripted_button = cwp_tmpl_dn_talks_button
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { scope:target ?= { has_war_with = root } }
+				set_variable = cwp_tmpl_dn_war
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_divided_nation_status_war
+				trigger = { scope:target ?= { has_war_with = root } }
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_divided_nation_status_divided
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	# Reunification: the other state is gone or our subject, and we hold its capital.
+	outcome = {
+		header = je_cwp_tmpl_dn_reunified_header
+		effect_header = je_cwp_tmpl_dn_reunified_effect_header
+		conclusion_desc = je_cwp_tmpl_dn_reunified_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dn_min_tt
+				NOT = { has_variable = cwp_tmpl_dn_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dn_other_gone_tt
+				OR = {
+					NOT = { exists = scope:target }
+					scope:target ?= { is_subject_of = root }
+				}
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dn_capital_held_tt
+				cwp_tmpl_holds_region = { REGION = cwp_tmpl_dn_capital }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dn_reunified months = 120 }
+			cwp_tmpl_dn_cleanup = yes
+		}
+	}
+
+	# Two states: years without war, and relations good enough that both live with the division.
+	outcome = {
+		header = je_cwp_tmpl_dn_two_states_header
+		effect_header = je_cwp_tmpl_dn_two_states_effect_header
+		conclusion_desc = je_cwp_tmpl_dn_two_states_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dn_long_tt
+				NOT = { has_variable = cwp_tmpl_dn_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dn_no_war_tt
+				NOT = { has_variable = cwp_tmpl_dn_war }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_dn_cordial_tt
+				scope:target ?= { relations:root >= relations_threshold:cordial }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_dn_two_states months = 60 }
+			cwp_tmpl_dn_cleanup = yes
+		}
+	}
+
+	# Absorbed, or the other state is gone without us holding its capital.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dn_invalid_tt
+				OR = {
+					is_subject = yes
+					AND = {
+						NOT = { exists = scope:target }
+						NOT = { cwp_tmpl_holds_region = { REGION = cwp_tmpl_dn_capital } }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_tmpl_dn_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

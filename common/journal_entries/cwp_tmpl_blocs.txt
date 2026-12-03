@@ -1,0 +1,378 @@
+﻿# Cold War Project: Cold War templates ds (developmental state), na (non-aligned leader) and cs (communist schism).
+# Open from rules any fitting country meets; every ending is read from game systems (GDP, laws, power blocs,
+# treaties, relations, who rules). docs/agents/areas/cold-war-templates.md
+
+# ---- ds: a national development plan. Native bar on GDP growth since adoption (vanilla 00_belle_epoque.txt) ----
+je_cwp_tmpl_developmental_state = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+	possible = { always = yes }
+
+	scripted_button = cwp_tmpl_ds_guidance_button
+	scripted_button = cwp_tmpl_ds_infrastructure_button
+
+	on_monthly_pulse = {
+		effect = {
+			# Industrial pollution once output has grown by two fifths
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_tmpl_ds_pollution_seen }
+					cwp_tmpl_ds_ratio >= 1.4
+				}
+				set_variable = cwp_tmpl_ds_pollution_seen
+				trigger_event = { id = cwp_tmpl_ds.2 days = 15 popup = yes }
+			}
+		}
+	}
+
+	current_value = {
+		value = cwp_tmpl_ds_growth
+	}
+
+	goal_add_value = {
+		add = 75
+	}
+
+	progressbar = yes
+
+	outcome = {
+		header = je_cwp_tmpl_ds_met_header
+		effect_header = je_cwp_tmpl_ds_met_effect_header
+		conclusion_desc = je_cwp_tmpl_ds_met_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ds_min_tt
+				NOT = { has_variable = cwp_tmpl_ds_min }
+			}
+			scope:journal_entry = {
+				is_goal_complete = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_ds_miracle months = 120 }
+			ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession months = 60 } }
+			cwp_tmpl_ds_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_ds_abandoned_header
+		effect_header = je_cwp_tmpl_ds_abandoned_effect_header
+		conclusion_desc = je_cwp_tmpl_ds_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ds_min_tt
+				NOT = { has_variable = cwp_tmpl_ds_min }
+			}
+			OR = {
+				has_law = law_type:law_laissez_faire
+				custom_tooltip = {
+					text = cwp_tmpl_ds_stalled_tt
+					NOT = { has_variable = cwp_tmpl_ds_stall }
+					cwp_tmpl_ds_ratio < 1
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_ds_abandoned months = 24 }
+			cwp_tmpl_ds_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_ds_wrecked_header
+		effect_header = je_cwp_tmpl_ds_wrecked_effect_header
+		conclusion_desc = je_cwp_tmpl_ds_wrecked_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_ds_min_tt
+				NOT = { has_variable = cwp_tmpl_ds_min }
+			}
+			OR = {
+				in_default = yes
+				custom_tooltip = {
+					text = cwp_tmpl_ds_shrunk_tt
+					cwp_tmpl_ds_ratio < 0.85
+				}
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_ds_abandoned months = 60 }
+			ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance months = 24 } }
+			cwp_tmpl_ds_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_tmpl_ds_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- na: a leader's policy of non-alignment, judged when that leader leaves office (vanilla je_tp_fav_*) ----
+je_cwp_tmpl_nonaligned_leader = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+	possible = { always = yes }
+
+	scripted_button = cwp_tmpl_na_conference_button
+	scripted_button = cwp_tmpl_na_mediation_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_tmpl_nonaligned_leader_status_in_office
+				trigger = {
+					scope:target ?= { is_ruler_of_own_country = yes }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_tmpl_nonaligned_leader_status_gone
+			}
+		}
+	}
+
+	on_yearly_pulse = {
+		random_events = {
+			100 = 0
+			10 = cwp_tmpl_na.2
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_na_legacy_header
+		effect_header = je_cwp_tmpl_na_legacy_effect_header
+		conclusion_desc = je_cwp_tmpl_na_legacy_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_na_min_tt
+				NOT = { has_variable = cwp_tmpl_na_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_na_leader_gone_tt
+				cwp_tmpl_leader_gone = yes
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_na_outside_camps_tt
+				cwp_tmpl_na_outside_camps = yes
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_na_legacy months = 120 }
+			cwp_tmpl_na_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_na_aligned_header
+		effect_header = je_cwp_tmpl_na_aligned_effect_header
+		conclusion_desc = je_cwp_tmpl_na_aligned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_na_min_tt
+				NOT = { has_variable = cwp_tmpl_na_min }
+			}
+			OR = {
+				is_in_power_bloc = yes
+				AND = {
+					custom_tooltip = {
+						text = cwp_tmpl_na_leader_gone_tt
+						cwp_tmpl_leader_gone = yes
+					}
+					custom_tooltip = {
+						text = cwp_tmpl_na_not_outside_camps_tt
+						NOT = { cwp_tmpl_na_outside_camps = yes }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_tmpl_na_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			is_subject = yes
+		}
+		effect = {
+			cwp_tmpl_na_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# ---- cs: a communist state at odds with a communist great power. Competing checklists on real relations ----
+# The relations drop comes only from this JE's own pulse and buttons while it runs (cross-thread boundary).
+je_cwp_tmpl_communist_schism = {
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { always = no }
+	possible = { always = yes }
+
+	scripted_button = cwp_tmpl_cs_split_open_button
+	scripted_button = cwp_tmpl_cs_polemic_button
+	scripted_button = cwp_tmpl_cs_delegation_button
+
+	on_yearly_pulse = {
+		effect = {
+			# Relations erode only while our government keeps up the public polemics it chose to start
+			# (cwp_tmpl_cs_polemic_button); otherwise they move through the governments' acts and the game's own drift.
+			if = {
+				limit = {
+					cwp_tmpl_cs_rift = yes
+					has_modifier = cwp_tmpl_cs_polemic
+				}
+				var:cwp_tmpl_cs_partner ?= {
+					change_relations = { country = root value = -5 }
+				}
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			# An overture from the leader of the Western camp, once the split is in the open
+			if = {
+				limit = {
+					has_variable = cwp_tmpl_cs_split_open
+					NOT = { has_variable = cwp_tmpl_cs_overture_seen }
+					global_var:cwp_cw_west_leader ?= {
+						NOT = { this = root }
+						relations:root >= relations_threshold:neutral
+					}
+				}
+				set_variable = cwp_tmpl_cs_overture_seen
+				trigger_event = { id = cwp_tmpl_cs.2 days = 30 popup = yes }
+			}
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_cs_split_header
+		effect_header = je_cwp_tmpl_cs_split_effect_header
+		conclusion_desc = je_cwp_tmpl_cs_split_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_cs_long_tt
+				NOT = { has_variable = cwp_tmpl_cs_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_cs_relations_cold_tt
+				var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:cold }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_cs_other_bloc_tt
+				var:cwp_tmpl_cs_partner ?= { NOT = { is_in_same_power_bloc = root } }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_cs_not_bound_tt
+				NOT = { cwp_tmpl_cs_bound = yes }
+			}
+		}
+		effect = {
+			add_modifier = { name = cwp_tmpl_cs_independent_line months = 120 }
+			cwp_tmpl_cs_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_cs_reconciled_header
+		effect_header = je_cwp_tmpl_cs_reconciled_effect_header
+		conclusion_desc = je_cwp_tmpl_cs_reconciled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_cs_long_tt
+				NOT = { has_variable = cwp_tmpl_cs_long }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_cs_relations_cordial_tt
+				var:cwp_tmpl_cs_partner ?= { relations:root >= relations_threshold:cordial }
+			}
+		}
+		effect = {
+			var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 20 } }
+			cwp_tmpl_cs_cleanup = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_tmpl_cs_fallen_header
+		effect_header = je_cwp_tmpl_cs_fallen_effect_header
+		conclusion_desc = je_cwp_tmpl_cs_fallen_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_cs_min_tt
+				NOT = { has_variable = cwp_tmpl_cs_min }
+			}
+			custom_tooltip = {
+				text = cwp_tmpl_cs_not_communist_tt
+				cwp_cw_is_communist_state = no
+			}
+		}
+		effect = {
+			cwp_tmpl_cs_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				NOT = { has_variable = cwp_tmpl_cs_partner }
+				NOT = {
+					var:cwp_tmpl_cs_partner ?= {
+						cwp_cw_is_communist_state = yes
+						country_rank >= rank_value:great_power
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_tmpl_cs_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

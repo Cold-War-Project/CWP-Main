@@ -1,0 +1,203 @@
+﻿# Cold War Project: buttons for the domestic-politics templates (er, dp, ac). Root = the owner.
+# Costs per docs/agents/je-design-patterns.md: authority/bureaucracy as their own modifiers, money as a
+# timed weekly expense. Benefits are modifiers felt outside the journal entry.
+
+# ---- Emergency rule ----
+# Free: a withdrawal (it ends the emergency powers).
+cwp_tmpl_er_lift_button = {
+	name = "cwp_tmpl_er_lift_button"
+	desc = "cwp_tmpl_er_lift_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_tmpl_er_lifted }
+	}
+
+	possible = {
+		country_turmoil < 0.10
+		custom_tooltip = {
+			text = cwp_tmpl_pol_no_civil_war_tt
+			cwp_tmpl_in_civil_war = no
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { has_modifier = cwp_tmpl_er_emergency }
+			remove_modifier = cwp_tmpl_er_emergency
+		}
+		add_modifier = { name = cwp_tmpl_er_lifted_mod months = 24 }
+		custom_tooltip = cwp_tmpl_er_lift_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_tmpl_er_lifted
+			set_variable = { name = cwp_tmpl_er_lift_wait months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { government_legitimacy >= 60 }
+			add = 20
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_er_talks }
+			multiply = 3
+		}
+		if = {
+			limit = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+			multiply = 0
+		}
+	}
+}
+
+cwp_tmpl_er_censor_button = {
+	name = "cwp_tmpl_er_censor_button"
+	desc = "cwp_tmpl_er_censor_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_tmpl_er_lifted }
+	}
+
+	possible = {
+		NOT = { has_law = law_type:law_protected_speech }
+		country_turmoil >= 0.05
+		custom_tooltip = {
+			text = cwp_tmpl_er_censor_ready_tt
+			NOT = { has_modifier = cwp_tmpl_er_censor_price }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_er_censor_price months = 24 }
+		every_political_movement = {
+			limit = { political_movement_radicalism >= 0.3 }
+			add_modifier = { name = cwp_tmpl_er_censored months = 24 }
+		}
+		custom_tooltip = cwp_tmpl_er_censor_button_je_tt
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
+# ---- Dominant-party system ----
+cwp_tmpl_dp_pork_button = {
+	name = "cwp_tmpl_dp_pork_button"
+	desc = "cwp_tmpl_dp_pork_button_desc"
+
+	possible = {
+		in_election_campaign = yes
+		custom_tooltip = {
+			text = cwp_tmpl_dp_pork_ready_tt
+			NOT = { has_modifier = cwp_tmpl_dp_pork }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dp_pork_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = { name = cwp_tmpl_dp_pork months = 24 }
+		custom_tooltip = cwp_tmpl_dp_pork_button_je_tt
+	}
+
+	ai_chance = {
+		value = 30
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_tmpl_dp_rotation_button = {
+	name = "cwp_tmpl_dp_rotation_button"
+	desc = "cwp_tmpl_dp_rotation_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_dp_lead_restless_tt
+			any_interest_group = {
+				has_variable = cwp_tmpl_dp_lead
+				ig_approval < 5
+			}
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dp_rotation_ready_tt
+			NOT = { has_modifier = cwp_tmpl_dp_rotation_price }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dp_rotation_price months = 24 }
+		add_modifier = { name = cwp_tmpl_dp_rotation months = 24 }
+		custom_tooltip = cwp_tmpl_dp_rotation_button_je_tt
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
+# ---- Army versus the communists ----
+cwp_tmpl_ac_legalize_button = {
+	name = "cwp_tmpl_ac_legalize_button"
+	desc = "cwp_tmpl_ac_legalize_button_desc"
+
+	possible = {
+		OR = {
+			has_law = law_type:law_right_to_associate
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_ac_legalize_ready_tt
+			NOT = { has_modifier = cwp_tmpl_ac_legal_price }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_ac_legal_price months = 24 }
+		add_modifier = { name = cwp_tmpl_ac_legal_unions months = 24 }
+		custom_tooltip = cwp_tmpl_ac_legalize_button_je_tt
+		hidden_effect = {
+			cwp_tmpl_ac_communist_movements_modifier = { MOD = cwp_tmpl_ac_legal MONTHS = 24 }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { ig:ig_trade_unions ?= { is_in_government = yes } }
+			multiply = 3
+		}
+	}
+}
+
+cwp_tmpl_ac_militia_button = {
+	name = "cwp_tmpl_ac_militia_button"
+	desc = "cwp_tmpl_ac_militia_button_desc"
+
+	possible = {
+		ig:ig_armed_forces ?= { is_in_government = yes }
+		custom_tooltip = {
+			text = cwp_tmpl_ac_militia_ready_tt
+			NOT = { has_modifier = cwp_tmpl_ac_militia }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_ac_militia_cost months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		add_modifier = { name = cwp_tmpl_ac_militia months = 12 }
+		custom_tooltip = cwp_tmpl_ac_militia_button_je_tt
+		hidden_effect = {
+			cwp_tmpl_ac_communist_movements_modifier = { MOD = cwp_tmpl_ac_proscribed MONTHS = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 20
+		multiply = cwp_ai_money_factor
+	}
+}

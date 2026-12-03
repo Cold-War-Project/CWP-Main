@@ -1,0 +1,140 @@
+﻿# Cold War Project: candidate triggers for the developmental state (ds), non-aligned leader (na) and
+# communist schism (cs) templates. docs/agents/areas/cold-war-templates.md. Root = the country.
+
+# ---- ds: a country whose government can run a national development plan ----
+cwp_tmpl_ds_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_ds_min }
+	cwp_tmpl_free = yes
+	is_at_war = no
+	in_default = no
+	NOT = { has_law = law_type:law_laissez_faire }
+	OR = {
+		ig:ig_industrialists ?= { is_in_government = yes }
+		ig:ig_bureaucrats ?= { is_in_government = yes }
+		has_law = law_type:law_command_economy
+		has_law = law_type:law_cooperative_ownership
+		has_law = law_type:law_interventionism
+	}
+	NOT = { has_journal_entry = je_cwp_tmpl_developmental_state }
+	NOT = { has_variable = cwp_tmpl_ds_done }
+}
+
+# ---- na: a major power outside both camps and every power bloc, under a leader who has not chosen yet ----
+cwp_tmpl_na_outside_camps = {
+	is_in_power_bloc = no
+	cwp_cw_in_east = no
+	cwp_cw_in_west = no
+	NOT = {
+		global_var:cwp_cw_west_leader ?= {
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+					}
+				}
+			}
+		}
+	}
+	NOT = {
+		global_var:cwp_cw_east_leader ?= {
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_tmpl_na_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_na_min }
+	is_subject = no
+	country_rank >= rank_value:major_power
+	exists = ruler
+	ruler = { NOT = { has_variable = cwp_tmpl_na_had } }
+	cwp_tmpl_na_outside_camps = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_nonaligned_leader }
+}
+
+# ---- cs: a communist state at odds with a communist great power ----
+# Root = the smaller communist state.
+cwp_tmpl_cs_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_cs_min }
+	cwp_tmpl_free = yes
+	cwp_cw_is_communist_state = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_communist_schism }
+	NOT = { has_variable = cwp_tmpl_cs_done }
+}
+
+# The two rulers follow different communist doctrines (Marxist-Leninist against Maoist).
+# Country scope = one side; $OTHER$ = the other side.
+cwp_tmpl_cs_doctrine_differs = {
+	OR = {
+		AND = {
+			ruler ?= { has_ideology = ideology:ideology_cwp_maoist }
+			$OTHER$ = { ruler ?= { has_ideology = ideology:ideology_cwp_marxist_leninist } }
+		}
+		AND = {
+			ruler ?= { has_ideology = ideology:ideology_cwp_marxist_leninist }
+			$OTHER$ = { ruler ?= { has_ideology = ideology:ideology_cwp_maoist } }
+		}
+	}
+}
+
+# Scope = a candidate partner (the communist great power); root = the smaller communist state.
+cwp_tmpl_cs_partner = {
+	NOT = { this = root }
+	cwp_cw_is_communist_state = yes
+	country_rank >= rank_value:great_power
+	NOT = { root = { is_subject_of = prev } }
+	NOT = {
+		any_scope_treaty = {
+			binds = root
+			any_scope_article = {
+				OR = {
+					has_type = defensive_pact
+					has_type = alliance
+				}
+			}
+		}
+	}
+	OR = {
+		NOT = { is_in_same_power_bloc = root }
+		cwp_tmpl_cs_doctrine_differs = { OTHER = root }
+	}
+}
+
+# Root = the JE owner: the rift that drives the schism still exists with the stored partner.
+cwp_tmpl_cs_rift = {
+	var:cwp_tmpl_cs_partner ?= {
+		OR = {
+			NOT = { is_in_same_power_bloc = root }
+			cwp_tmpl_cs_doctrine_differs = { OTHER = root }
+		}
+	}
+}
+
+# Root = the JE owner: bound to the stored partner by alliance or defensive pact (read from the partner's
+# side, the tested pattern of cwp_tkor_us_treaty).
+cwp_tmpl_cs_bound = {
+	var:cwp_tmpl_cs_partner ?= {
+		any_scope_treaty = {
+			binds = root
+			any_scope_article = {
+				OR = {
+					has_type = defensive_pact
+					has_type = alliance
+				}
+			}
+		}
+	}
+}

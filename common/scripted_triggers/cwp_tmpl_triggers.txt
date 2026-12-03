@@ -1,0 +1,55 @@
+﻿# Cold War Project: helpers shared by the Cold War templates (docs/agents/areas/cold-war-templates.md).
+# Each template's candidate trigger lives in cwp_tmpl_<group>_triggers.txt.
+
+# AI countries are capped at $N$ concurrent journal entries of type $JE$; players never are.
+cwp_tmpl_ai_cap = {
+	OR = {
+		is_player = yes
+		NOT = { any_country = { count >= $N$ has_journal_entry = $JE$ } }
+	}
+}
+
+# Independent and not a decentralized/minor polity.
+cwp_tmpl_free = {
+	is_subject = no
+	country_rank >= rank_value:minor_power
+}
+
+# Country $A$ has a treaty binding $B$ with an alliance or defensive pact (pattern of cwp_tkor_us_treaty).
+# Guard both with exists or ?= before calling.
+cwp_tmpl_bound_to = {
+	$A$ = {
+		any_scope_treaty = {
+			binds = $B$
+			any_scope_article = {
+				OR = {
+					has_type = defensive_pact
+					has_type = alliance
+				}
+			}
+		}
+	}
+}
+
+# A revolution or secession has broken out and is being fought: a revolutionary or secessionist country
+# that split from this one is at war with it. Same body as the USA/Africa thread's cwp_proxy_in_civil_war
+# (boundaries section of the templates doc).
+cwp_tmpl_in_civil_war = {
+	is_at_war = yes
+	any_country = {
+		OR = {
+			is_revolutionary = yes
+			is_secessionist = yes
+		}
+		civil_war_origin_country ?= prev
+		has_war_with = prev
+	}
+}
+
+# Journal entry scope: the character the entry was opened for (scope:target) no longer rules.
+cwp_tmpl_leader_gone = {
+	OR = {
+		NOT = { exists = scope:target }
+		scope:target = { is_ruler_of_own_country = no }
+	}
+}

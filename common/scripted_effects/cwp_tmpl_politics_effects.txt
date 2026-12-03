@@ -1,0 +1,158 @@
+﻿# Cold War Project: openers, hooks and cleanups for the domestic-politics templates (er, dp, ac).
+# Country scope throughout. Called from common/on_actions/cwp_tmpl_on_actions.txt.
+
+# ---- Emergency rule (er) ----
+# Yearly: a government under strain may consider an emergency. The opening event is the decision.
+cwp_tmpl_try_open_er = {
+	if = {
+		limit = {
+			cwp_tmpl_er_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_emergency_rule N = 5 }
+		}
+		random = {
+			chance = 8
+			set_variable = { name = cwp_tmpl_er_pending days = 60 }
+			trigger_event = { id = cwp_tmpl_er.1 popup = yes }
+		}
+	}
+}
+
+# Option a of cwp_tmpl_er.1: the emergency is proclaimed.
+cwp_tmpl_er_open = {
+	random_interest_group = {
+		limit = { is_in_government = yes is_strongest_ig_in_government = yes }
+		set_variable = cwp_tmpl_er_govt
+	}
+	set_variable = { name = cwp_tmpl_er_min months = 12 }
+	set_variable = { name = cwp_tmpl_er_long months = 36 }
+	add_modifier = { name = cwp_tmpl_er_emergency months = 600 }
+	add_journal_entry = { type = je_cwp_tmpl_emergency_rule }
+	debug_log = "cwp_tmpl er opened [THIS.GetCountry.GetNameNoFormatting]"
+}
+
+cwp_tmpl_er_cleanup = {
+	remove_variable = cwp_tmpl_er_active
+	every_interest_group = {
+		limit = { has_variable = cwp_tmpl_er_govt }
+		remove_variable = cwp_tmpl_er_govt
+	}
+	if = {
+		limit = { has_modifier = cwp_tmpl_er_emergency }
+		remove_modifier = cwp_tmpl_er_emergency
+	}
+	remove_variable = cwp_tmpl_er_min
+	remove_variable = cwp_tmpl_er_long
+	remove_variable = cwp_tmpl_er_lifted
+	remove_variable = cwp_tmpl_er_lift_wait
+	remove_variable = cwp_tmpl_er_voted
+	remove_variable = cwp_tmpl_er_talks
+	remove_variable = cwp_tmpl_er_e3_seen
+	set_variable = { name = cwp_tmpl_er_done years = 15 }
+}
+
+# ---- Dominant-party system (dp) ----
+cwp_tmpl_try_open_dp = {
+	if = {
+		limit = {
+			cwp_tmpl_dp_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_dominant_party N = 6 }
+		}
+		set_variable = { name = cwp_tmpl_dp_min months = 12 }
+		add_journal_entry = { type = je_cwp_tmpl_dominant_party }
+		debug_log = "cwp_tmpl dp opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_tmpl_dp.1 popup = yes }
+	}
+}
+
+cwp_tmpl_dp_cleanup = {
+	every_interest_group = {
+		limit = { has_variable = cwp_tmpl_dp_lead }
+		remove_variable = cwp_tmpl_dp_lead
+	}
+	remove_variable = cwp_tmpl_dp_terms
+	remove_variable = cwp_tmpl_dp_min
+	remove_variable = cwp_tmpl_dp_lost_vote
+	set_variable = { name = cwp_tmpl_dp_done years = 15 }
+}
+
+# ---- Election hook (er and dp) ----
+# Root = country whose election campaign has just ended (on_election_campaign_end).
+cwp_tmpl_election_end_effect = {
+	# Emergency rule: an election held after the emergency was lifted
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_tmpl_emergency_rule
+			has_variable = cwp_tmpl_er_lifted
+		}
+		set_variable = cwp_tmpl_er_voted
+	}
+	# Dominant party: count the elections the same group comes out of leading the government
+	if = {
+		limit = { any_interest_group = { is_in_government = yes is_strongest_ig_in_government = yes } }
+		random_interest_group = {
+			limit = { is_in_government = yes is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_tmpl_lead
+		}
+		if = {
+			limit = {
+				scope:cwp_tmpl_lead = { has_variable = cwp_tmpl_dp_lead }
+				has_variable = cwp_tmpl_dp_terms
+			}
+			change_variable = { name = cwp_tmpl_dp_terms add = 1 }
+		}
+		# A new leading group: start counting again, unless a dominant-party entry is open
+		# (its marker must stay on the old dominant group so the entry can see it lose)
+		else_if = {
+			limit = { NOT = { has_journal_entry = je_cwp_tmpl_dominant_party } }
+			every_interest_group = {
+				limit = { has_variable = cwp_tmpl_dp_lead }
+				remove_variable = cwp_tmpl_dp_lead
+			}
+			scope:cwp_tmpl_lead = { set_variable = cwp_tmpl_dp_lead }
+			set_variable = { name = cwp_tmpl_dp_terms value = 1 }
+		}
+	}
+	# Dominant party: the dominant group came out of this election without the lead in government
+	if = {
+		limit = {
+			has_journal_entry = je_cwp_tmpl_dominant_party
+			cwp_tmpl_dp_lead_leads = no
+		}
+		set_variable = cwp_tmpl_dp_lost_vote
+	}
+	cwp_tmpl_try_open_dp = yes
+}
+
+# ---- Army versus the communists (ac) ----
+cwp_tmpl_try_open_ac = {
+	if = {
+		limit = {
+			cwp_tmpl_ac_candidate = yes
+			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_army_vs_communists N = 6 }
+		}
+		random = {
+			chance = 20
+			set_variable = { name = cwp_tmpl_ac_min months = 12 }
+			set_variable = { name = cwp_tmpl_ac_long months = 24 }
+			set_variable = { name = cwp_tmpl_ac_decade years = 10 }
+			add_journal_entry = { type = je_cwp_tmpl_army_vs_communists }
+			debug_log = "cwp_tmpl ac opened [THIS.GetCountry.GetNameNoFormatting]"
+			trigger_event = { id = cwp_tmpl_ac.1 popup = yes }
+		}
+	}
+}
+
+cwp_tmpl_ac_cleanup = {
+	remove_variable = cwp_tmpl_ac_min
+	remove_variable = cwp_tmpl_ac_long
+	remove_variable = cwp_tmpl_ac_decade
+	set_variable = { name = cwp_tmpl_ac_done years = 15 }
+}
+
+# Applies a modifier to every communist movement in the country. $MOD$ = static modifier, $MONTHS$ = duration.
+cwp_tmpl_ac_communist_movements_modifier = {
+	every_political_movement = {
+		limit = { cwp_cw_is_communist_movement = yes }
+		add_modifier = { name = $MOD$ months = $MONTHS$ }
+	}
+}

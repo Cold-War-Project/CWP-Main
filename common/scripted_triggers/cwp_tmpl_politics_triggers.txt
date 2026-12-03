@@ -1,0 +1,90 @@
+﻿# Cold War Project: triggers for the domestic-politics templates: emergency rule (er), dominant-party
+# system (dp), army versus the communists (ac). docs/agents/areas/cold-war-templates.md.
+# No tag checks: every candidate is a rule any fitting country can meet.
+
+# ---- Cross-thread boundaries (the only place sibling JE ids are named) ----
+# Emergency rule does not open while the country has the USA/Africa thread's abuse-of-power scandal
+# or demagogue journal entry (agreed 2 December 2026; they add the reverse check).
+cwp_tmpl_boundary_block_er = {
+	OR = {
+		has_journal_entry = je_cwp_usa_watergate
+		has_journal_entry = je_cwp_usa_mccarthyism
+		# MENA: confessional power-sharing in breakdown (cwp_mena_ thread sets it; they skip breakdown while cwp_tmpl_er_active).
+		has_variable = cwp_mena_confessional_breakdown
+	}
+}
+
+# ---- Emergency rule (er) ----
+# Any government type, communist included: low legitimacy plus high turmoil or a strong movement or insurgency.
+cwp_tmpl_er_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_er_min }
+	cwp_tmpl_free = yes
+	exists = ruler
+	cwp_tmpl_boundary_block_er = no
+	NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
+	NOT = { has_variable = cwp_tmpl_er_done }
+	NOT = { has_variable = cwp_tmpl_er_cd }
+	NOT = { has_variable = cwp_tmpl_er_pending }
+	government_legitimacy < 40
+	any_interest_group = { is_in_government = yes is_strongest_ig_in_government = yes }
+	OR = {
+		country_turmoil >= 0.15
+		has_any_secessionists_growing = yes
+		any_political_movement = {
+			political_movement_support >= 0.20
+			political_movement_radicalism >= 0.5
+		}
+		cwp_tmpl_in_civil_war = yes
+		AND = {
+			cwp_cw_is_communist_state = no
+			cwp_cw_communist_movement_support = { VALUE = 0.15 }
+		}
+	}
+}
+
+# The group that led the government when the emergency was proclaimed is still in government.
+cwp_tmpl_er_govt_in_government = {
+	any_interest_group = {
+		has_variable = cwp_tmpl_er_govt
+		is_in_government = yes
+	}
+}
+
+# ---- Dominant-party system (dp) ----
+# The same group has led the government after three elections in a row.
+cwp_tmpl_dp_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_dp_min }
+	cwp_tmpl_free = yes
+	country_has_voting_franchise = yes
+	NOT = { has_law = law_type:law_single_party_state }
+	cwp_cw_is_communist_state = no
+	has_variable = cwp_tmpl_dp_terms
+	var:cwp_tmpl_dp_terms >= 3
+	NOT = { has_journal_entry = je_cwp_tmpl_dominant_party }
+	NOT = { has_variable = cwp_tmpl_dp_done }
+}
+
+# The dominant group still leads the government.
+cwp_tmpl_dp_lead_leads = {
+	any_interest_group = {
+		has_variable = cwp_tmpl_dp_lead
+		is_in_government = yes is_strongest_ig_in_government = yes
+	}
+}
+
+# ---- Army versus the communists (ac) ----
+# The political standoff before any war: a powerful army and a strong communist movement, no civil war yet
+# (a civil war hands over to the USA/Africa thread's proxy-war journal entry).
+cwp_tmpl_ac_candidate = {
+	# Not while an opening is pending: the JE can take a tick to activate (staging found double adds).
+	NOT = { has_variable = cwp_tmpl_ac_min }
+	cwp_tmpl_free = yes
+	cwp_cw_is_communist_state = no
+	cwp_tmpl_in_civil_war = no
+	ig:ig_armed_forces ?= { is_powerful = yes }
+	cwp_cw_communist_movement_support = { VALUE = 0.12 }
+	NOT = { has_journal_entry = je_cwp_tmpl_army_vs_communists }
+	NOT = { has_variable = cwp_tmpl_ac_done }
+}
