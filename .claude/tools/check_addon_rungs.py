@@ -4,20 +4,21 @@
     python3 .claude/tools/check_addon_rungs.py -v     # also print each rung's numbers
 
 A PM is checked when its balance comment says "rule P1-2" (the add-ons sized by that rule). At base goods
-prices, each such rung must:
+prices, with a "plant" being one PM from each of the building's groups:
 
-1. raise the building's value added per worker on every base PM it meets while it is the newest rung of
-   its group, with every automation PM unlocked by then: its own value added per worker is above the best
-   base x automation combination unlocked by one era after the next rung's era (the last rung meets every
-   base PM);
-2. be a forward rung: its value added per worker is at least that of the previous P1-2 rung in its group
-   (rungs ordered by unlock era);
-3. employ at most half the jobs of every base PM it can run beside.
+1. Beats the base: while the rung is the newest of its group (every PM unlocked by one era after the next
+   rung's era; the last rung meets every PM), its value added per worker is above that of every plant
+   without it (base PM x one PM of each other group, the rung's own group left out). Adding it therefore
+   raises the plant's value added per worker.
+2. Forward rung: its value added per worker is at least 1.1x the previous P1-2 rung's in its group (rungs
+   ordered by unlock era), and on every plant in its window the plant's total value added per worker is
+   higher with this rung than with the previous one.
+3. Cap: it employs at most half the jobs of every base PM of the building.
 
-Eras come from the unlocking technologies (`era = era_N`). Automation PMs are PMs in the building's other
-groups that cut jobs and make nothing. Law and PM gates are ignored.
+Eras come from the unlocking technologies (`era = era_N`). Law and PM gates are ignored.
 """
 import glob
+import itertools
 import os
 import re
 import sys
@@ -25,6 +26,7 @@ import sys
 MOD = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TOK = re.compile(r'"[^"]*"|[{}]|[<>!?]?=|[^\s{}=<>!?"#]+|#[^\n]*')
 MARK = 'rule P1-2'
+STEP = 1.1
 
 
 def parse(text):
@@ -120,6 +122,30 @@ def main():
                         out = True
         return emp, va, out
 
+    def plants(gl, own, maxera):
+        """(value added, jobs, PMs) for every plant: a base PM and one PM of each other group, own group left out."""
+        choices = []
+        for k, og in enumerate(gl):
+            if og == own:
+                continue
+            opts = [x for _, x in get(groups[og], 'production_methods') if era(x) <= maxera]
+            if not opts:
+                if k == 0:
+                    return []
+                opts = [None]
+            choices.append(opts)
+        out = []
+        for combo in itertools.product(*choices):
+            va = emp = 0.0
+            for pm in combo:
+                if pm:
+                    e, v, _ = io(pm)
+                    va += v
+                    emp += e
+            if emp > 0:
+                out.append((va, emp, combo))
+        return out
+
     findings = 0
     for bk, b in buildings.items():
         gl = [x for _, x in (get(b, 'production_method_groups') or [])]
@@ -131,44 +157,37 @@ def main():
             if not rungs:
                 continue
             rungs.sort(key=era)
-            autos = [(0.0, 0.0, None)]
-            for og in gl[1:]:
-                if og == g:
-                    continue
-                for pm in (x for _, x in get(groups[og], 'production_methods')):
-                    e, v, o = io(pm)
-                    if e < 0 and not o:
-                        autos.append((e, v, pm))
             prev = None
             for i, pm in enumerate(rungs):
                 emp, va, _ = io(pm)
                 own = va / emp if emp > 0 else float('-inf')
                 last = era(rungs[i + 1]) + 1 if i + 1 < len(rungs) else 99
-                best = (float('-inf'), None, None)
                 for bpm in base:
-                    if era(bpm) > last:
-                        continue
-                    bemp, bva, _ = io(bpm)
+                    bemp = io(bpm)[0]
                     if emp > 0.5 * bemp:
                         print(f'{bk} {pm}: {emp:.0f} jobs, over half of base {bpm} ({bemp:.0f})')
                         findings += 1
-                    for aemp, ava, apm in autos:
-                        if apm and era(apm) > last:
-                            continue
-                        w = bemp + aemp
-                        if w > 0 and (bva + ava) / w > best[0]:
-                            best = ((bva + ava) / w, bpm, apm)
-                if own <= best[0]:
-                    print(f'{bk} {pm}: add-on value added per worker {own:.3f} does not beat {best[1]} + {best[2]} '
-                          f'({best[0]:.3f}), which it meets as newest rung (eras up to {last})')
+                ps = plants(gl, g, last)
+                best = max(ps, key=lambda p: p[0] / p[1]) if ps else (0, 1, ())
+                if own <= best[0] / best[1]:
+                    print(f'{bk} {pm}: add-on value added per worker {own:.3f} does not beat the plant '
+                          f'{" + ".join(x for x in best[2] if x)} ({best[0] / best[1]:.3f}), which it meets as newest rung (eras up to {last})')
                     findings += 1
-                if prev and own < prev[1]:
-                    print(f'{bk} {pm}: backward rung ({own:.3f} per worker after {prev[0]} at {prev[1]:.3f})')
-                    findings += 1
+                if prev:
+                    pemp, pva = prev[1], prev[2]
+                    if own < STEP * pva / pemp:
+                        print(f'{bk} {pm}: {own:.3f} per worker, under {STEP}x the previous rung {prev[0]} ({pva / pemp:.3f})')
+                        findings += 1
+                    for pv, pw, combo in ps:
+                        if (pv + va) / (pw + emp) <= (pv + pva) / (pw + pemp):
+                            print(f'{bk} {pm}: backward at plant level against {prev[0]} on '
+                                  f'{" + ".join(x for x in combo if x)} ({(pv + va) / (pw + emp):.4f} vs {(pv + pva) / (pw + pemp):.4f})')
+                            findings += 1
+                            break
                 if verbose:
-                    print(f'  {bk} {g} {pm}: era {era(pm)}, {emp:.0f} jobs, {own:.3f} per worker vs best base '
-                          f'{best[0]:.3f} ({best[1]} + {best[2]})')
-                prev = (pm, own)
+                    print(f'  {bk} {g} {pm}: era {era(pm)}, {emp:.0f} jobs, {own:.3f} per worker vs best plant '
+                          f'{best[0] / best[1]:.3f} ({" + ".join(x for x in best[2] if x)})')
+                prev = (pm, emp, va)
     print(f'check_addon_rungs: {len(marked)} P1-2 rungs checked, {findings} finding(s).')
     return 1 if findings else 0
 
