@@ -37,7 +37,8 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
-  python3 -m tools.start_history balance --save SAVE --save-rev REV [--base REF] [--band 0.9,1.1] [--write] [--report OUT.md]
+  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
+                                       [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
@@ -629,6 +630,8 @@ def main(argv=None):
     bl.add_argument("--measure", help="read this save only: producer prices and implied supply/demand")
     bl.add_argument("--band", default="0.9,1.1")
     bl.add_argument("--goods", help="limit the rule to these goods (comma-separated)")
+    bl.add_argument("--clamp-rev", help="the history the 0.5-2x clamp is measured from (fixed across reruns, e.g. "
+                    "the CWP2 commit before shares and balance); default --save-rev")
     for a in ("--base", "--report", "--json"):
         bl.add_argument(a)
     bl.add_argument("--write", action="store_true")

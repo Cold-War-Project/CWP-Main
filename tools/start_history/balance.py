@@ -1,7 +1,7 @@
 """Start-capacity rule: every traded industrial good's 1946 world supply covers its demand (P1-9 / P1-10b,
 econ audit 3 Dec 2026).
 
-  python3 -m tools.start_history balance --save SAVE --save-rev REV [--base REF] [--band 0.9,1.1]
+  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
          [--goods g1,g2] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]     # read a save only
 
@@ -22,7 +22,9 @@ months in, so prices already include the AI's first construction), made from com
    New output = save output x static supply (tree) / static supply (REV); new building demand likewise from
    building input, so PM changes (construction tools, arc furnaces, gas) carry into demand.
 3. Rule: a good whose new supply/demand falls outside the band gets ONE world factor that moves it to the
-   nearest edge of the band (the smallest change that meets the rule; clamped so the producers' levels stay within 0.5-2x of REV's, also across reruns) on the levels of every block whose main output (by base value) is that good. Inputs of
+   nearest edge of the band (the smallest change that meets the rule; clamped so the good's supply stays within 0.5-2x of --clamp-rev's: a fixed
+   reference such as the CWP2 commit before shares and balance, so a rerun on a newer save cannot re-open the range; a
+   good with no supply there, like gas before the shares rule, is clamped against --base) on the levels of every block whose main output (by base value) is that good. Inputs of
    the rescaled producers feed back (steel takes iron and coal), so the factors are solved together by
    fixed-point iteration. Levels move per country by largest remainder; capped resource buildings stop at
    the map cap; explicit locks (locks.tsv) apply.
@@ -166,7 +168,7 @@ class Model:
 
 # ---------------------------------------------------------------- rule
 
-def solve(save, m0, m1, scope, band, root, base, log):
+def solve(save, m0, m1, scope, band, root, base, log, mc=None):
     """Factors per good and new levels per row id (tree model m1)."""
     S0, D0 = m0.flows()
     locks = L.load_locks()
@@ -181,7 +183,7 @@ def solve(save, m0, m1, scope, band, root, base, log):
                 prod[g].append((bf, r))
     # P: non-building demand from the save, constant through the iteration
     pop = {}
-    for g in scope:
+    for g in sorted(scope):
         q = save["out"].get(g, 0)
         if g not in save["price"] or q <= 0:
             continue
@@ -193,10 +195,11 @@ def solve(save, m0, m1, scope, band, root, base, log):
             continue
         pop[g] = max(0.0, d - i)
     factor = {g: 1.0 for g in pop}
-    # supply already moved since REV by an earlier run of this rule (other rules, e.g. shares, keep supply): the
-    # clamp is on the total, so a rerun against the same save cannot compound it
+    # supply already moved since the clamp reference (mc: --clamp-rev's history with the tree's recipes; default the
+    # save's commit): the clamp is on the total, so reruns cannot compound it
     S1_pre, _ = m1.flows()
-    moved_before = {g: (S1_pre[g] / S0[g]) if S0[g] else 1.0 for g in pop}
+    Sc, _ = (mc or m0).flows()
+    moved_before = {g: (S1_pre[g] / Sc[g]) if Sc[g] else 1.0 for g in pop}
     levels = {}
     caps = GD.Caps(root)
     market = save.get("market", {})
@@ -210,6 +213,7 @@ def solve(save, m0, m1, scope, band, root, base, log):
     # goods whose producers draw on a map capacity: rescaled even at factor 1 when a block is over its cap
     over0 = {k for k, _, _ in caps.violations(m1.files)}
     unplaced = {}
+    moves = {}      # good -> {owner: levels moved in (+) or out (-) by the excess spread across borders}
 
     def apply():
         lv = {}
@@ -222,6 +226,7 @@ def solve(save, m0, m1, scope, band, root, base, log):
                 continue
             # 1. the world factor per country, largest remainder (as before)
             want = {}
+            want0 = {}
             by_tag = collections.defaultdict(list)
             for bf, r in free:
                 by_tag[r.owner].append((bf, r))
@@ -230,6 +235,7 @@ def solve(save, m0, m1, scope, band, root, base, log):
                 new = _largest_remainder([r.levels * f for _, r in rs], int(round(tot * f)))
                 for (bf, r), n in zip(rs, new):
                     want[r.id] = max(1, n)
+                    want0[r.id] = (r.owner, max(1, n))
             # 2. no block above its state's map capacity (the owner's share of a split region; arable land is
             #    shared with the state's farms): the excess is collected per market
             excess = collections.Counter()
@@ -271,6 +277,10 @@ def solve(save, m0, m1, scope, band, root, base, log):
             if left:
                 left = spread(capped, left)
             unplaced[g] = left
+            mv = collections.Counter()
+            for i, (own, n) in want0.items():
+                mv[own] += lv[i] - n
+            moves[g] = {o: d for o, d in sorted(mv.items()) if d}
         return lv
 
     rows_out, first = {}, None
@@ -312,6 +322,10 @@ def solve(save, m0, m1, scope, band, root, base, log):
     for g, n in sorted(unplaced.items()):
         if n:
             log.append(f"{g}: {n} levels found no spare map capacity in the world; its supply stays below the factor")
+    for g, mv in sorted(moves.items()):
+        if mv:
+            log.append(f"{g}: levels moved by the map-capacity spread (owner: levels vs its own world factor): "
+                       + ", ".join(f"{o} {d:+d}" for o, d in mv.items()))
     return factor, levels, rows_out, pop, prod, first
 
 
@@ -408,6 +422,7 @@ def cmd_balance(args):
     files0 = P.parse_all_at(root, args.save_rev)
     files1 = P.parse_all_at(root, args.base) if args.base else P.parse_all(root)
     m0, m1 = Model(root, files0), Model(root, files1)
+    mc = Model(root, P.parse_all_at(root, args.clamp_rev)) if args.clamp_rev else None
     if True:
         # the save's PM recipes (e.g. construction before tools): read them from the save's commit
         import io
@@ -421,7 +436,7 @@ def cmd_balance(args):
             tarfile.open(fileobj=io.BytesIO(data)).extractall(td)
             m0 = Model(td, files0)
     log = []
-    factor, levels, rows_out, pop, prod, first = solve(save, m0, m1, scope, band, root, args.base, log)
+    factor, levels, rows_out, pop, prod, first = solve(save, m0, m1, scope, band, root, args.base, log, mc)
     txt = report(save, scope, factor, rows_out, pop, prod, levels, goods,
                  "start_history balance: 1946 start capacity by one world factor per good", first, m1)
     txt += "\n" + "\n".join(f"- {x}" for x in log) + "\n"
