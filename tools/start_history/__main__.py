@@ -37,6 +37,11 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
+  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
+                                       [--write] [--report OUT.md]
+  python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
+                                                            # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
             --armies TSV --navies TSV --bases TSV --names TSV [--base REF] [--write] [--json OUT]
@@ -619,7 +624,25 @@ def main(argv=None):
     for a in ("--base", "--report"):
         sh.add_argument(a)
     sh.add_argument("--write", action="store_true")
+    bl = sub.add_parser("balance")
+    bl.add_argument("--save", help="debug-mode 1946 new-game save (plain text)")
+    bl.add_argument("--save-rev", help="the commit whose history and recipes the save was made from")
+    bl.add_argument("--measure", help="read this save only: producer prices and implied supply/demand")
+    bl.add_argument("--band", default="0.9,1.1")
+    bl.add_argument("--goods", help="limit the rule to these goods (comma-separated)")
+    bl.add_argument("--clamp-rev", help="the history the 0.5-2x clamp is measured from (fixed across reruns, e.g. "
+                    "the CWP2 commit before shares and balance); default --save-rev")
+    for a in ("--base", "--report", "--json"):
+        bl.add_argument(a)
+    bl.add_argument("--write", action="store_true")
+    sub.add_parser("caps")
     args = ap.parse_args(argv)
+    if args.cmd == "caps":
+        from . import balance
+        return 1 if balance.cap_check(args.root) else 0
+    if args.cmd == "balance":
+        from . import balance
+        return balance.cmd_balance(args)
     if args.cmd == "shares":
         from . import shares
         return shares.cmd_shares(args)

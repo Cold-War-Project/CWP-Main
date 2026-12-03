@@ -725,3 +725,69 @@ but no `automobiles` (tanker trucks). No citable electric-steel figure was found
 (world default; Switzerland and Norway were probably mostly electric), nor a hydro figure for the US zone or Chile
 (approximate rows). Gas use in industry is not modelled. Rerun: `shares --base <commit before the rule> --write` on a tree whose buildings
 history is that commit's, then `balance`.
+
+## Start capacity: one world factor per good (`balance.py`, branch `econ/start-balance`)
+
+Jack (3 Dec 2026): "The market should be in relative balance at the start of the game." Economy audit P1-9 / P1-10b.
+
+- **Construction uses tools** (`common/production_methods/13_construction.txt`): brick 10, steel framing 20,
+  prefabrication 35 tools a level, vanilla 1.15.3's share of construction input value per rung (iron frame 11%,
+  steel frame 15%, arc welded 18%); the other inputs are scaled down so a level costs the same. Tools keep a demand
+  base that grows with construction when automation-v2's bundles shrink (heavy-industry R1).
+- **`python3 -m tools.start_history balance --save SAVE --save-rev REV --clamp-rev f34652773 --base REF [--band 0.9,1.1] [--write] [--report OUT.md]`**
+  (SAVE: a debug-mode save early in a new game made from commit REV; the load checks' 1946.10.1 autosave, whose
+  prices already include the AI's first construction). Demand at base per good = max(producer-price
+  implied demand, building orders), the producer price being sales / output over single-output buildings
+  (review-2) and the implied demand/supply r = 1 + (p - 1) / 0.75 (vanilla PRICE_RANGE, BUY_SELL_DIFF_AT_MAX_FACTOR 2).
+  The static model (every history block x its PM recipes) carries the changes since REV. Every traded industrial
+  good (plus wood) outside the band gets one world factor on the levels of the blocks whose main output it is,
+  to the nearest band edge, solved together (producers' inputs feed back); largest remainder per country, map
+  caps (below), explicit locks. The 0.5-2x clamp is on the good's supply against `--clamp-rev`, a fixed
+  reference (CWP2 f34652773, the history before shares and balance), so reruns on newer saves cannot re-open the
+  range (bauxite cannot fall below 62 of CWP2's 124 levels); a good with no supply there (gas) is clamped against
+  `--base`. Rerunning with the same arguments gives the same history and a byte-identical report. The report lists
+  per owner the levels the map-capacity spread moves across borders (iron: LUX -7, BOZ -6 to BEL, CAN, CZH, ITA,
+  SWE, USA and others; ferroalloys: SAF +10 from CAN -5 and others; oil: GBR -3, ITA -2 to CAN, IRQ, ROM, VNZ...). Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
+  professional services and goods with no 1946 consumer (computers, semiconductors, uranium, rare earths, lithium)
+  are measured only. `balance --measure SAVE` prints the producer-price table of any save.
+- **Map capacity** (`gamedata.Caps`). No block ends above its state's capacity: the region's `capped_resources`
+  or discovered `resource` amount for that building, or its `arable_land` for buildings whose group uses rural land
+  (logging camps share it with farms, ranches and plantations; subsistence excluded). A split region gives each
+  owner its province share, rounded: this reproduces the game's "can only support N" lines for split states
+  (Luxembourg 2 of Wallonia's 15 iron, Spanish Inner Morocco 1 of 9, North Rhine 4 of 6); the game allowed more in
+  Brunswick and Westphalia (resource discovery), so the rule is conservative there. Blocks over capacity (new or
+  from the history) are clamped, to 0 (deleted) where the share is 0; the excess goes to the same building's other
+  free blocks with spare capacity, same market first (market from the save's countries), then the world, in
+  proportion to spare capacity; whatever finds none is logged and that good stays short. `python3 -m tools.start_history
+  caps` checks the whole history (also run after `balance --write`): an error on any building type the rule scales,
+  a warning otherwise. `balance --base REF --write` regenerates every buildings file from REF's history.
+- **Run** on the CWP2 1946.10 load check (save efbedfe64 = f34652773), regenerated from start-shares 389036d79, and from 419ffd363 after the CWP2 4ef80e186 refresh
+  (same levels and report; the Palestine split's blocks are CWP2's) (shares rule with per-country arc steel, construction tools), clamp pinned to f34652773: steel x1.31 (steelworks 2,231 ->
+  2,909 levels; CWP2 had 1,257), iron x1.33, oil x1.28, ferroalloys x2.0, cement x0.70, electronics x0.66,
+  lead x0.70, aluminum x0.73, bauxite x0.50, copper x0.85, glass x0.93, wood x0.94, plastics x0.96. **Predicted**
+  world supply/demand after (static model): every scaled good in 0.9-1.1 except bauxite 1.20 and ferroalloys 0.75,
+  both at the 0.5-2x clamp, not short of map capacity (nothing unplaced). **This band is a static prediction, checked
+  once in game, and the game does not hold it**: the 1946.10.1 save of the previous build (29366f47d, same rule)
+  measured, on the rule's own measure (demand = max of price-implied demand and building orders), bauxite 1.49,
+  natural gas 1.30, aluminum 1.29, electronics 1.20, lead 1.17, wood 1.15, copper 1.12, plastics, chemicals and
+  refined fuel 1.10, cement 0.89, explosives 0.89, sulfur 0.87, oil 0.86 (in band: steel 0.95, iron 0.96, coal 1.10,
+  tools 1.05, engines 1.05, glass 1.00; ferroalloys 0.82, 0.96 predicted after the per-country arc steel). The rule
+  aims at the band edge, so any slip of the static model (AI construction, demand that follows supply) lands
+  outside it. These are known imbalances, accepted as "relative balance" and revisited after the long run. Tools went 1.27 -> 0.99 from construction alone. `caps`: 0
+  errors; warnings for CWP2's own over-arable plantations/ranch (French West Indies 12 of 8, Bahrain's Abu Dhabi
+  1 of 0), which the game does not log. The oil rig lines of the first long load check (Texas 26 vs 20, Colorado 9
+  vs 6) are mid-game depletion (`EMPLOYMENT_RESOURCE_DEPLETE_CHANCE`), not start caps: Texas is 26 = its
+  discovered amount on CWP2 too. Report: the econ audit's followup/start-balance notes (outside this repo).
+- **Missing.** Ferroalloys stay at 0.75 predicted (2x clamp; demand doubled by steel's base recipe at 1 per level) and
+  bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
+  world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
+  excess goes only to existing blocks (no new blocks in states without one). The rule moves jobs: iron +1.3M, steel +0.7M, wood -1.3M, electronics -0.6M
+  (extraction F10 / heavy-industry M3 job densities). Staple, luxury and military goods are not balanced here:
+  their gluts (grain 0.53, meat, sugar, fruit) are pop-needs and recipe questions (P1-1, P1-12). Natural gas has
+  no save measure yet. Natural gas
+  measured 1.30 in the previous build's save (no gas in the save the rule ran on); the next iteration would cut wells
+  x0.84 by the same rule. **Next iteration (after the 3 Dec testing waiver):** a fresh 1946 save of this tree, then
+  `balance --save <it> --save-rev <its commit> --clamp-rev f34652773 --base <start-shares tip> --write` (419ffd363 since the
+  CWP2 4ef80e186 refresh) and `caps`; a dry run on
+  the previous build's save moves 221 blocks (gas x0.84, bauxite x0.88, aluminum x0.85, electronics x0.92, lead x0.92,
+  wood x0.95, oil x1.05, sulfur x1.04). Rerun also when econ/recipe-value-shares (stacked here) changes recipes.
