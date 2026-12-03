@@ -18,7 +18,8 @@ the mod's files are read; the game's gfx is read for icons).
 Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
   SAME   two PMs of one group unlock on the same tech set with the same law and PM gates, so one is
          never the better pick when it appears (one rung per tech per group). Fuel or feedstock
-         alternatives (each PM's largest input by value is a different good) are left to the market.
+         alternatives (output value within 25%, and goods the other PM does not buy are at least a
+         quarter of each one's inputs by value) are left to the market; BACK skips them too.
   BACK   a later rung (file order, same or later era) earns less VA than an earlier rung while
          employing as many or more: no later rung earns less at base prices than the one it replaces.
          Only rungs whose worth is in goods are judged (a goods output, or throughput on a goods
@@ -87,7 +88,8 @@ def pm_data(v):
     d = dict(inp=defaultdict(float), out=defaultdict(float), emp=defaultdict(float), thr=0.0,
              tech=tuple(sorted(values(get(v, 'unlocking_technologies')))),
              laws=(tuple(sorted(values(get(v, 'unlocking_laws')))), tuple(sorted(values(get(v, 'disallowing_laws'))))),
-             upm=tuple(sorted(values(get(v, 'unlocking_production_methods')) + values(get(v, 'disallowing_production_methods')))),
+             upm=tuple(sorted(values(get(v, 'unlocking_production_methods')) + values(get(v, 'disallowing_production_methods'))
+                           + values(get(v, 'unlocking_principles')))),
              texture=(get(v, 'texture') or '').strip('"'))
     for sect, body in (get(v, 'building_modifiers') or []):
         if not isinstance(body, list):
@@ -157,6 +159,19 @@ def main():
         inp = {g: q * price.get(g, 0) for g, q in P[p]['inp'].items() if q > 0}
         return max(inp, key=inp.get) if inp else None
 
+    def alternatives(a, b):
+        """Fuel or feedstock alternatives: about the same output value (within 25%) from inputs that differ: goods
+        the other PM does not buy are at least a quarter of each PM's inputs by value."""
+        def own_share(x, y):
+            inp = {g: q * price.get(g, 0) for g, q in P[x]['inp'].items() if q > 0}
+            tot = sum(inp.values())
+            return sum(v for g, v in inp.items() if P[y]['inp'].get(g, 0) <= 0) / tot if tot else 0
+        def out_value(x):
+            return sum(q * price.get(g, 0) for g, q in P[x]['out'].items())
+        oa, ob = out_value(a), out_value(b)
+        return (oa > 0 and ob > 0 and max(oa, ob) <= 1.25 * min(oa, ob)
+                and own_share(a, b) >= 0.25 and own_share(b, a) >= 0.25)
+
     findings = []
 
     def flag(check, pm, msg):
@@ -196,6 +211,7 @@ def main():
         refs = [va_ref.get(b, 0) for b in users[g]]
         return gva(p) + P[p]['thr'] * (min(refs) if refs else 0)
 
+    unlocks_other = {q for v in pm_raw.values() for q in values(get(v, 'unlocking_production_methods'))}
     icon_seen = set()
     for g in sorted(users):
         pms = G[g]['pms']
@@ -218,8 +234,11 @@ def main():
             if P[p]['tech']:
                 by_gate[(P[p]['tech'], P[p]['laws'], P[p]['upm'])].append(p)
         for (tech, _, _), ps in by_gate.items():
+            # a PM that unlocks another PM of the building is picked for that, not only for its own value
+            if any(p in unlocks_other for p in ps):
+                continue
             # fuel or feedstock alternatives (each PM's largest input by value differs) are the market's choice
-            if len({main_input(p) for p in ps}) == len(ps) and None not in {main_input(p) for p in ps}:
+            if len(ps) > 1 and all(alternatives(a, b) for a, b in itertools.combinations(ps, 2)):
                 continue
             if len(ps) > 1:
                 flag('SAME', ps[-1], f"{g}: {' / '.join(f'{p} (VA {value(p, g):g}, jobs {P[p][chr(106)+"obs"]:g})' for p in ps)} all unlock on {'+'.join(tech)}")
@@ -232,7 +251,7 @@ def main():
             for q in pms[:i]:
                 if P[q]['laws'] != P[p]['laws'] or P[q]['upm'] != P[p]['upm'] or era(q) > era(p):
                     continue
-                if main_input(p) and main_input(q) and main_input(p) != main_input(q) and P[q]['tech']:
+                if P[q]['tech'] and alternatives(p, q):
                     continue   # a fuel or feedstock alternative, not a replacement
                 if value(p, g) < value(q, g) - 0.5 and P[p]['jobs'] >= P[q]['jobs'] - 0.5:
                     if worst is None or value(q, g) > value(worst, g):
