@@ -117,4 +117,5 @@ Owners: decolonization, Germany, Korea, China, minor content (constitutional tra
 | `je_cwp_ending_the_occupation` | 1 bar, no buttons | Yes: it sums conditions | **Condition checklist** (1): constitution, stable government, an ally |
 | `je_cwp_atomic_monopoly`, `je_interstate_highway_system`, the UN JEs | none or a vote tally | — | Already distinct; keep |
 | `je_cwp_red_scare` (this thread) | was 2 bars | Purge bar was a button currency | Done: one fear bar; the purges are the four measures in force; witch hunt is a condition-list failure; early ending if the accusers are censured |
+| `je_cwp_civil_nuclear_programme` (civil nuclear) | none | — | Competing checklists (2): indigenous development against technology transfer through a consent pact in the diplomacy panel; [areas/civil-nuclear.md](areas/civil-nuclear.md) |
 | `je_cwp_energy_crisis` (this thread) | was 1 bar | Anger bar was a proxy for price | Done: no bar; condition-list outcomes, a mission (build clean power and refining, then declare independence), riots as a condition list |

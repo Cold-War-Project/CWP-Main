@@ -1,0 +1,176 @@
+﻿# Cold War Project: civil nuclear programs. See docs/agents/areas/civil-nuclear.md.
+# Pattern: competing checklists (je-design-patterns.md, 2; vanilla 05_danubian_federation.txt). The twist: one route
+# needs another country's consent, given through the cwp_nuclear_cooperation pact in the diplomacy panel.
+# Opened by cwp_civnuc_establish_commission_decision or cwp_civnuc.20 option b. Either route sets
+# cwp_civnuc_established_var, which building_nuclear_power_plant needs (possible). No bar, no date.
+
+je_cwp_civil_nuclear_programme = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	# A standing cost (2% of weekly revenue), re-sized every year while the program runs.
+	immediate = {
+		add_modifier = {
+			name = cwp_civnuc_programme_cost
+			multiplier = cwp_cost_s
+		}
+	}
+
+	modifiers_while_active = {
+		cwp_civnuc_research_reactors
+	}
+
+	scripted_button = cwp_civnuc_abandon_button
+
+	on_yearly_pulse = {
+		effect = {
+			remove_modifier = cwp_civnuc_programme_cost
+			add_modifier = {
+				name = cwp_civnuc_programme_cost
+				multiplier = cwp_cost_s
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_civil_nuclear_programme_status_pending
+				trigger = { has_variable = cwp_civnuc_terms_pending }
+			}
+			triggered_desc = {
+				desc = je_cwp_civil_nuclear_programme_status_transfer
+				trigger = {
+					has_variable = cwp_civnuc_fuel_supplied
+					exists = var:cwp_civnuc_partner
+				}
+			}
+			desc = je_cwp_civil_nuclear_programme_status_indigenous
+		}
+	}
+
+	# Indigenous development: our own technology, engineers, uranium and years of work.
+	outcome = {
+		header = je_cwp_civil_nuclear_programme_indigenous_header
+		effect_header = je_cwp_civil_nuclear_programme_indigenous_effect_header
+		conclusion_desc = je_cwp_civil_nuclear_programme_indigenous_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_civnuc_has_tech_tt
+				has_technology_researched = civil_nuclear_power
+			}
+			custom_tooltip = {
+				text = cwp_civnuc_university_2_tt
+				any_scope_building = {
+					is_building_type = building_university
+					level >= 2
+				}
+			}
+			custom_tooltip = {
+				text = cwp_civnuc_uranium_tt
+				cwp_civnuc_has_uranium = yes
+			}
+			custom_tooltip = {
+				text = cwp_civnuc_experience_tt
+				OR = {
+					scope:journal_entry = { journal_entry_age >= 1825 }
+					cwp_is_nuclear_power = yes
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_civnuc_established_tt
+			hidden_effect = {
+				set_variable = cwp_civnuc_established_var
+				set_variable = cwp_civnuc_indigenous_var
+				remove_variable = cwp_civnuc_terms_pending
+				remove_modifier = cwp_civnuc_programme_cost
+				trigger_event = { id = cwp_civnuc.10 popup = yes }
+			}
+		}
+	}
+
+	# Technology transfer: a supplier's reactors and fuel under an agreement for cooperation.
+	outcome = {
+		header = je_cwp_civil_nuclear_programme_transfer_header
+		effect_header = je_cwp_civil_nuclear_programme_transfer_effect_header
+		conclusion_desc = je_cwp_civil_nuclear_programme_transfer_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_civnuc_agreement_tt
+				has_variable = cwp_civnuc_fuel_supplied
+			}
+			custom_tooltip = {
+				text = cwp_civnuc_terms_settled_tt
+				NOT = { has_variable = cwp_civnuc_terms_pending }
+				NOT = { has_variable = cwp_civnuc_terms_refused }
+				NOT = { has_variable = cwp_civnuc_supply_cut }
+			}
+			custom_tooltip = {
+				text = cwp_civnuc_university_1_tt
+				any_scope_building = {
+					is_building_type = building_university
+					level >= 1
+				}
+			}
+		}
+		effect = {
+			# Only the first rung of the reactor ladder; later rungs come by research.
+			if = {
+				limit = { NOT = { has_technology_researched = civil_nuclear_power } }
+				add_technology_researched = civil_nuclear_power
+			}
+			custom_tooltip = cwp_civnuc_established_tt
+			hidden_effect = {
+				set_variable = cwp_civnuc_established_var
+				set_variable = cwp_civnuc_supplied_var
+				remove_modifier = cwp_civnuc_programme_cost
+				cwp_civnuc_check_dual_use = yes
+			}
+		}
+	}
+
+	# The commission is wound up (cwp_civnuc_abandon_button).
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_civil_nuclear_programme_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_civnuc_abandoned_tt
+				has_variable = cwp_civnuc_abandon_var
+			}
+		}
+		effect = {
+			remove_modifier = cwp_civnuc_programme_cost
+			hidden_effect = {
+				remove_variable = cwp_civnuc_abandon_var
+				set_variable = { name = cwp_civnuc_abandoned_cd years = 5 }
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_civil_nuclear_programme_abandoned_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_civnuc_invalid_tt
+				cwp_civnuc_programme_invalid = yes
+			}
+		}
+		effect = {
+			remove_modifier = cwp_civnuc_programme_cost
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
