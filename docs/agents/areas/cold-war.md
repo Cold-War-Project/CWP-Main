@@ -79,7 +79,7 @@ Each Cold War influence on a revolution is a line in the movement's support tool
 | `cwp_cw_economic_aid` (Economic Aid) | Western-camp major power or above, to a non-communist country that accepts | Income transfer weighted to the lower strata (raises their standard of living, which already lowers support through `movement_support_below_expected_sol`), communist appeal -25%, relations. AI: the camp leader proposes to countries with a strong communist movement or a revolution under way, if it can afford it. |
 | `cwp_cw_fraternal_support` (Fraternal Support) | Communist-camp major power or above, to a non-communist country with a communist movement | Hostile, no approval. Communist appeal +50% in the target while it runs, costs influence and relations with the target. AI: the camp leader picks targets with movement support above 15% and an unstable government. |
 | Military assistance (slice 2) | Western camp | Suppression and army bonuses against revolutionaries, at the price of authority or radicals at home. |
-| Orchestrate coup (vanilla) | anyone | Covert regime change, unchanged. |
+| Orchestrate coup (vanilla) | anyone | Covert lever for both camps, influence pact, exposure on failure: see [coups.md](coups.md). |
 
 When neither side acts, a revolution follows domestic conditions alone; when the US neglects aid or the USSR outspends it, revolutions cluster where the sponsors are, and the map shows the pacts behind them.
 
@@ -112,7 +112,7 @@ What follows the end (a unipolar moment, a multipolar order) is a later JE.
 1. **This branch**: group, core JE, camp caching, bar, map mode, fall/rollback tracking and news, outcomes; the communist-appeal modifier type and its movement hook; economic aid and fraternal support pacts.
 2. Military assistance; revolution causes (the base rate tied to sponsor, war, occupation or very high support instead of 10% support alone), tuned against observer counts.
 3. Theatre JEs, one at a time, each with its own twist.
-   - Latin America (branch `feat/latam-cold-war-content`, lands after `feat/asia-generalize`): no theatre JE. It owns global `cwp_latam_` mechanics open to any country (agrarian reform, labor populism, debt crisis, nationalization, an intervention file for either camp leader, the worldwide officers' coup chain) and adds Latin American flavor to the `cwp_tmpl_` templates; its missile-crisis and revolutionary-government JEs were rejected as scripted history. See [latin-america.md](latin-america.md).
+   - Latin America (branch `feat/latam-cold-war-content`, lands after `feat/asia-generalize`): no theatre JE. It owns global `cwp_latam_` mechanics open to any country (agrarian reform, labor populism, debt crisis, nationalization, an intervention file for either camp leader, regional coup flavor; the coup system is in [coups.md](coups.md)) and adds Latin American flavor to the `cwp_tmpl_` templates; its missile-crisis and revolutionary-government JEs were rejected as scripted history. See [latin-america.md](latin-america.md).
 4. Post-Cold-War JE.
 
 ## Test log

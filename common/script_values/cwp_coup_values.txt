@@ -1,0 +1,70 @@
+﻿# Cold War Project: the worldwide coup system (ip4_coup.*, cwp_coup.*). Country scope unless noted.
+# See docs/agents/areas/coups.md. Every term reads game state; nothing is gated by date, tag or region.
+
+# Plotter strength (commander_coup_strength) needed against the government's country_coup_resistance before a plot
+# can start on its own (vanilla ip4_coup.1 uses 0.9).
+cwp_coup_strength_ratio = 0.9
+
+# The same for a plot backed by a foreign sponsor: foreign money makes weaker officers usable.
+cwp_coup_sponsored_ratio = 0.75
+
+# The officers' grievance. The pulse tiers in cwp_coup_on_actions.txt compare it with literal thresholds (3 and 6).
+cwp_coup_pressure = {
+	value = 0
+	# The Armed Forces are unhappy with the government.
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
+		add = 2
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_approval <= -10 } }
+		add = 1
+	}
+	# The Armed Forces are already in open opposition.
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_insurrectionary = yes } }
+		add = 2
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_powerful = yes } }
+		add = 1
+	}
+	# A government without authority.
+	if = {
+		limit = { government_legitimacy < 40 }
+		add = 1
+	}
+	if = {
+		limit = { government_legitimacy < 20 }
+		add = 1
+	}
+	# Economic crisis.
+	if = {
+		limit = { in_default = yes }
+		add = 2
+	}
+	else_if = {
+		limit = { scaled_debt >= 0.75 }
+		add = 1
+	}
+	# Defeat in war (vanilla variable, set on capitulation for five years).
+	if = {
+		limit = { has_variable = recently_lost_war }
+		add = 2
+	}
+	# The left governs.
+	if = {
+		limit = { cwp_coup_left_in_power = yes }
+		add = 2
+	}
+	# The army opposes the bill before the legislature (vanilla coup reason 1).
+	if = {
+		limit = { cwp_coup_army_opposes_bill = yes }
+		add = 1
+	}
+	# A foreign power backs the officers.
+	if = {
+		limit = { has_variable = coup_sponsor }
+		add = 2
+	}
+}

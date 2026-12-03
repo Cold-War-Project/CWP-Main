@@ -1,4 +1,4 @@
-﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass). Coup effects revived for the Cold War coup system (monthly_cached_units_share, coup_event_active cleanup), see docs/agents/areas/coups.md.
 ip4_coup_get_owned_pronunciamento_state = {
 	if = {
 		limit = {
@@ -638,7 +638,7 @@ ip4_coup_victory_technical_effects = {
 			}
 			var:coup_sponsor ?= {
 				has_diplomatic_pact = {
-					who = ROOT.owner
+					who = ROOT
 					type = orchestrate_coup
 				}
 			}
@@ -895,8 +895,9 @@ ip4_coup_cleanup_effects = {
 	set_variable = { name = coup_cooldown_var days = normal_modifier_time }
 	if = {
 		limit = {
-			always = no
+			has_variable = coup_event_active
 		}
+		remove_variable = coup_event_active
 	}
 	every_political_lobby = {
 		limit = {
@@ -989,23 +990,44 @@ ip4_coup_cleanup_effects = {
 }
 
 create_coup_from_character = { # Takes scope golpista_character
-	if = { # Ignores the cooldown
-		limit = {
-			has_variable = coup_cooldown_var
+	# Cold War Project: no second plot while one is pending (callers: cwp_eur_tr.3, Portugal decisions). See docs/agents/areas/coups.md.
+	if = {
+		limit = { cwp_coup_is_under_way = no }
+		if = { # Ignores the cooldown
+			limit = {
+				has_variable = coup_cooldown_var
+			}
+			remove_variable = coup_cooldown_var
 		}
-		remove_variable = coup_cooldown_var
+		if = { # Cold War coup system: a new plot, not yet resolved
+			limit = { has_variable = cwp_coup_resolved }
+			remove_variable = cwp_coup_resolved
+		}
+		$CHARACTER$ = {
+			set_variable = golpista_var
+			save_scope_as = golpista_general
+			interest_group ?= {
+				set_variable = golpista_ig_var
+				save_scope_as = golpista_ig
+			}
+			set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
+			set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
+			character_get_and_save_coup_reason = yes
+			owner = {
+				add_journal_entry = { type = je_ip4_coup }
+			}
+		}
 	}
-	$CHARACTER$ = {
-		set_variable = golpista_var
-		save_scope_as = golpista_general
-		interest_group ?= {
-			set_variable = golpista_ig_var
-			save_scope_as = golpista_ig
-		}
-		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
-		character_get_and_save_coup_reason = yes
-		owner = {
-			add_journal_entry = { type = je_ip4_coup }
+	else = { # The plot is refused: clear the caller's markers (Portugal's dynastic coup decision sets both)
+		$CHARACTER$ = {
+			if = {
+				limit = { has_variable = commander_doing_coup_on_player_behalf }
+				remove_variable = commander_doing_coup_on_player_behalf
+			}
+			if = {
+				limit = { has_modifier = modifier_dynastic_coup }
+				remove_modifier = modifier_dynastic_coup
+			}
 		}
 	}
 }
@@ -1017,6 +1039,10 @@ create_coup_event_from_character = { # Takes scope golpista_character
 		}
 		remove_variable = coup_cooldown_var
 	}
+	if = { # Cold War coup system: a new plot, not yet resolved
+		limit = { has_variable = cwp_coup_resolved }
+		remove_variable = cwp_coup_resolved
+	}
 	$CHARACTER$ = {
 		set_variable = golpista_var
 		save_scope_as = golpista_general
@@ -1024,6 +1050,7 @@ create_coup_event_from_character = { # Takes scope golpista_character
 			set_variable = golpista_ig_var
 			save_scope_as = golpista_ig
 		}
+		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 		owner = {

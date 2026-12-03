@@ -1,0 +1,151 @@
+﻿# Cold War Project: the worldwide coup system (ip4_coup.*, cwp_coup.*). Country scope unless noted.
+# Stable API: docs/agents/areas/coups.md. Every condition reads game state; nothing is gated by date, tag or region.
+
+# One switch for player countries: coups reach players and AI alike, as in vanilla. Set to always = no to spare
+# players.
+cwp_coup_player_allowed = {
+	always = yes
+}
+
+# A sovereign country that runs its own politics and is not a communist state (communist states are excluded by rule).
+cwp_coup_country_eligible = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	NOT = { cwp_cw_is_communist_state = yes }
+	OR = {
+		is_player = no
+		cwp_coup_player_allowed = yes
+	}
+}
+
+# A plot is running: the coup journal entry, an open plot event, or a pending roll.
+cwp_coup_is_under_way = {
+	OR = {
+		has_journal_entry = je_ip4_coup
+		has_variable = coup_event_active
+		has_variable = cwp_coup_rolling
+	}
+}
+
+# A recent plot or coup still holds the officers back (the mod's cooldown and vanilla's two).
+cwp_coup_on_cooldown = {
+	OR = {
+		has_variable = cwp_coup_cooldown
+		has_variable = coup_cooldown_var
+		has_variable = coup_immunity
+	}
+}
+
+# The left governs: strong unions in government, a union ruler, a large communist movement, or a leftist economy law.
+cwp_coup_left_in_power = {
+	OR = {
+		ig:ig_trade_unions ?= {
+			is_in_government = yes
+			is_powerful = yes
+		}
+		ruler ?= {
+			interest_group ?= { is_interest_group_type = ig_trade_unions }
+		}
+		cwp_cw_communist_movement_support = { VALUE = 0.25 }
+		has_radical_leftist_economy = yes
+	}
+}
+
+# The Armed Forces oppose the bill before the legislature (vanilla coup reason 1).
+cwp_coup_army_opposes_bill = {
+	exists = currently_enacting_law
+	ig:ig_armed_forces ?= {
+		law_enactment_stance = {
+			law = owner.currently_enacting_law.type
+			value < neutral
+		}
+	}
+}
+
+# Character scope (owner = the country): a general, an admiral or the Armed Forces leader who is disloyal and strong
+# enough to move against the government on his own.
+cwp_coup_is_plotter_candidate = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_busy = no
+	is_ruler_of_own_country = no
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+		AND = {
+			is_interest_group_leader = yes
+			interest_group ?= {
+				is_interest_group_type = ig_armed_forces
+				is_marginal = no
+			}
+		}
+	}
+	OR = {
+		loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
+		interest_group ?= { ig_approval <= -5 }
+	}
+	commander_coup_strength >= {
+		value = owner.country_coup_resistance
+		multiply = cwp_coup_strength_ratio
+	}
+}
+
+# Character scope: the same for a plot backed by a foreign sponsor; less disaffection and less strength are enough.
+cwp_coup_is_sponsored_candidate = {
+	is_character_alive = yes
+	is_in_exile_pool = no
+	is_busy = no
+	is_ruler_of_own_country = no
+	OR = {
+		has_role_of_type = general
+		has_role_of_type = admiral
+		AND = {
+			is_interest_group_leader = yes
+			interest_group ?= {
+				is_interest_group_type = ig_armed_forces
+				is_marginal = no
+			}
+		}
+	}
+	OR = {
+		loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+		interest_group ?= { ig_approval < 0 }
+	}
+	commander_coup_strength >= {
+		value = owner.country_coup_resistance
+		multiply = cwp_coup_sponsored_ratio
+	}
+}
+
+# A disloyal officer able to lead a coup exists.
+cwp_coup_has_plotter = {
+	any_scope_character = { cwp_coup_is_plotter_candidate = yes }
+}
+
+# A plot can start on its own (the pulse tiers and ip4_coup.1). Cheapest conditions first. A domestic plot needs an
+# Armed Forces grievance; the pressure score sets the rate. No new plot while the caretaker promise of a past coup runs.
+cwp_coup_can_start_plot = {
+	is_at_war = no
+	NOT = { has_variable = cwp_coup_caretaker }
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	cwp_coup_on_cooldown = no
+	has_free_government_reform = no
+	ig:ig_armed_forces ?= {
+		OR = {
+			ig_approval <= -5
+			is_insurrectionary = yes
+		}
+	}
+	cwp_coup_pressure >= 3
+	cwp_coup_has_plotter = yes
+}
+
+# Target scope: a foreign power can back a plot here (Orchestrate Coup, JE7's covert action).
+cwp_coup_can_be_sponsored = {
+	cwp_coup_country_eligible = yes
+	cwp_coup_is_under_way = no
+	NOT = { has_variable = cwp_coup_cooldown }
+	any_scope_character = { cwp_coup_is_sponsored_candidate = yes }
+}

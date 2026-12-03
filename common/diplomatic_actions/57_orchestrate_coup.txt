@@ -1,4 +1,4 @@
-﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass). Cold War coup system: a covert lever for both camps, influence pact only, no lobby or money transfer, infamy on exposure (docs/agents/areas/coups.md).
 orchestrate_coup = {
 	groups= {
 		general
@@ -14,60 +14,23 @@ orchestrate_coup = {
 	}
 
 	potential = {
-		has_dlc_feature = ep2_content
+		has_dlc_feature = ep2_content # Vanilla parity; Jack decides whether to drop it (docs/agents/areas/coups.md)
 		scope:target_country ?= {
 			country_rank < ROOT.country_rank # One step or more below
+			NOT = { cwp_cw_is_communist_state = yes }
 		}
 	}
 
 	possible = {
 		scope:target_country ?= {
 			NOR = {
-				hidden_trigger = { always = no }
+				hidden_trigger = { has_variable = coup_event_active }
 				has_journal_entry = je_ip4_coup
 			}
 			country_rank < ROOT.country_rank # One step or more below
-			any_political_lobby = {
-				OR = {
-					is_political_lobby_type = lobby_pro_country
-					is_political_lobby_type = lobby_pro_overlord
-				}
-				custom_tooltip = {
-					text = lobby_is_friendly_tt
-					target = ROOT
-				}
-				save_temporary_scope_as = relevant_lobby
-			}
-			any_scope_character = {
-				OR = {
-					has_role_of_type = general
-					has_role_of_type = admiral
-				}
-				hidden_trigger = {
-					has_variable = monthly_cached_commander_coup_strength
-				}
-				custom_tooltip = {
-					text = ig_in_pro_country_lobby_tt
-					interest_group ?= {
-						is_member_of_any_lobby = yes
-						any_political_lobby = {
-							scope:relevant_lobby ?= this
-						}
-					}
-				}
-				is_busy = no
-				loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
-				trigger_if = {
-					limit = {
-						has_variable = monthly_cached_commander_coup_strength
-					}
-					custom_tooltip = {
-						text = coup_strength_greater_than_coup_resistance_tt
-						var:monthly_cached_commander_coup_strength >= {
-							value = scope:target_country.country_coup_resistance
-						}
-					}
-				}
+			custom_tooltip = {
+				text = cwp_coup_target_open_tt
+				cwp_coup_can_be_sponsored = yes
 			}
 		}
 		NOT = { has_war_with = scope:target_country }
@@ -76,127 +39,19 @@ orchestrate_coup = {
 	}
 
 	accept_effect = {
-		add_lobby_appeasement_from_diplomacy_unidirectional = {
-			FIRST = root
-			SECOND = scope:target_country
-			PRO_AMOUNT = -4
-			ANTI_AMOUNT = 4
-			FACTOR = appeasement_orchestrate_coup_started
-		}
 		ROOT = {
 			save_scope_as = coupist_lobby_country
 		}
 		scope:target_country ?= {
-			set_variable = { name = coup_sponsor value = ROOT }
-			random_political_lobby = {
-				limit = {
-					OR = {
-						is_political_lobby_type = lobby_pro_country
-						is_political_lobby_type = lobby_pro_overlord
-					}
-					custom_tooltip = {
-						text = lobby_is_friendly_tt
-						target = ROOT
-					}
-				}
-				save_scope_as = relevant_lobby
-			}
-			ordered_scope_character = {
-				limit = {
-					OR = {
-						has_role_of_type = general
-						has_role_of_type = admiral
-					}
-					hidden_trigger = {
-						has_variable = monthly_cached_commander_coup_strength
-					}
-					custom_tooltip = {
-						text = ig_in_pro_country_lobby_tt
-						interest_group ?= {
-							is_member_of_any_lobby = yes
-							any_political_lobby = {
-								scope:relevant_lobby ?= this
-							}
-						}
-					}
-					is_busy = no
-					loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
-					trigger_if = {
-						limit = {
-							has_variable = monthly_cached_commander_coup_strength
-						}
-						custom_tooltip = {
-							text = coup_strength_greater_than_coup_resistance_tt
-							var:monthly_cached_commander_coup_strength >= {
-								value = scope:target_country.country_coup_resistance
-							}
-						}
-					}
-				}
-				order_by = popularity
-				position = 0
-				save_scope_as = orchestrated_coupist
-			}
-			if = {
-				limit = {
-					exists = scope:orchestrated_coupist
-				}
-				custom_tooltip = {
-					text = begin_coup_tt
-				}
-				if = {
-					limit = {
-						exists = scope:orchestrated_coupist
-					}
-					create_coup_event_from_character = {
-						CHARACTER = scope:orchestrated_coupist
-					}
-				}
-			}
-			else = {
-				custom_tooltip = begin_coup_scopeless_tt
-			}
+			set_variable = { name = coup_sponsor value = ROOT years = 3 } # Backstop expiry; the coup's cleanup removes it
+			cwp_coup_begin_sponsored_plot = yes
 		}
+		custom_tooltip = cwp_coup_exposure_risk_tt
 		if = {
-			limit = {
-				scope:target_country = {
-					OR = {
-						country_rank = rank_value:great_power
-						country_rank = rank_value:major_power
-					}
-				}
+			limit = { is_ai = yes }
+			hidden_effect = {
+				set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
 			}
-			change_infamy = 15
-		}
-		else_if = {
-			limit = {
-				scope:target_country = {
-					OR = {
-						country_rank = rank_value:minor_power
-						country_rank = rank_value:unrecognized_major_power
-					}
-				}
-			}
-			change_infamy = 10
-		}
-		else_if = {
-			limit = {
-				scope:target_country = {
-					OR = {
-						country_rank = rank_value:insignificant_power
-						country_rank = rank_value:unrecognized_regional_power
-					}
-				}
-			}
-			change_infamy = 7.5
-		}
-		else_if = {
-			limit = {
-				scope:target_country = {
-					country_rank = rank_value:unrecognized_power
-				}
-			}
-			change_infamy = 5
 		}
 	}
 
@@ -209,74 +64,8 @@ orchestrate_coup = {
 		max_target_involvement = 1000
 		target_involvement_applies_to = source_country
 
-		income_transfer = 0.25
-		max_paying_country_income_to_transfer = 0.15
-		second_country_gets_income_transfer = yes
-		income_transfer_based_on_second_country = yes
-		income_transfer_to_pops = {
-			allow_non_fully_accepted = no
-			upper_strata_pops = {
-				value = 0.5
-				if = {
-					limit = {
-						OR = {
-							has_law_or_variant = law_type:law_autocracy
-							has_law_or_variant = law_type:law_oligarchy
-						}
-					}
-					add = 0.5
-				}
-				else_if = {
-					limit = {
-						OR = {
-							has_law_or_variant = law_type:law_wealth_voting
-							has_law_or_variant = law_type:law_landed_voting
-						}
-					}
-					add = 0.25
-				}
-				else_if = {
-					limit = {
-						has_law_or_variant = law_type:law_anarchy
-					}
-					subtract = 0.25
-				}
-
-				max = 1
-				min = 0
-			}
-			middle_strata_pops = {
-				value = 0.25
-
-				if = {
-					limit = {
-						OR = {
-							has_law_or_variant = law_type:law_census_voting
-							has_law_or_variant = law_type:law_universal_suffrage
-						}
-					}
-					add = 0.25
-				}
-
-				max = 1
-				min = 0
-			}
-			lower_strata_pops = {
-				value = 0.0
-
-				if = {
-					limit = {
-						OR = {
-							has_law_or_variant = law_type:law_universal_suffrage
-							has_law_or_variant = law_type:law_anarchy
-						}
-					}
-					add = 0.25
-				}
-
-				max = 1
-				min = 0
-			}
+		second_modifier = {
+			country_coup_resistance_mult = -0.25
 		}
 
 		requirement_to_maintain = {
@@ -324,23 +113,6 @@ orchestrate_coup = {
 		requirement_to_maintain = {
 			trigger = {
 				custom_tooltip = {
-					text = "HAS_PRO_LOBBY"
-					scope:target_country ?= {
-						any_political_lobby = {
-							OR = {
-								is_political_lobby_type = lobby_pro_country
-								is_political_lobby_type = lobby_pro_overlord
-							}
-							target = ROOT
-						}
-					}
-				}
-			}
-		}
-
-		requirement_to_maintain = {
-			trigger = {
-				custom_tooltip = {
 					text = "COUP_IS_ONGOING_TT"
 					OR = {
 						NOT = {
@@ -359,13 +131,6 @@ orchestrate_coup = {
 		}
 
 		manual_break_effect = {
-			add_lobby_appeasement_from_diplomacy_unidirectional = {
-				FIRST = root
-				SECOND = scope:target_country
-				PRO_AMOUNT = 4
-				ANTI_AMOUNT = -4
-				FACTOR = appeasement_orchestrate_coup_ended
-			}
 			custom_tooltip = {
 				text = revoke_coup_support_tt
 				scope:target_country ?= {
@@ -376,13 +141,6 @@ orchestrate_coup = {
 		}
 
 		auto_break_effect = {
-			add_lobby_appeasement_from_diplomacy_unidirectional = {
-				FIRST = root
-				SECOND = scope:target_country
-				PRO_AMOUNT = 4
-				ANTI_AMOUNT = -4
-				FACTOR = appeasement_orchestrate_coup_ended
-			}
 			scope:target_country ?= {
 				set_variable = orchestrate_coup_aborted
 			}
@@ -390,19 +148,51 @@ orchestrate_coup = {
 	}
 
 	ai = {
+		max_influence_spending_fraction = 0.15
+
+		# Only the Cold War camps sponsor coups; the camp leaders most often.
 		evaluation_chance = {
 			value = 0
-
 			if = {
 				limit = {
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+				add = 0.05
+			}
+			else_if = {
+				limit = {
+					OR = {
+						cwp_cw_in_west = yes
+						cwp_cw_in_east = yes
+					}
 					country_rank >= rank_value:major_power
 				}
-				add = 0.1
+				add = 0.02
 			}
 		}
 
 		propose_score = {
 			value = 10
+			if = {
+				limit = {
+					cwp_cw_in_west = yes
+					scope:target_country ?= { cwp_coup_left_in_power = yes }
+				}
+				add = 50
+			}
+			if = {
+				limit = {
+					cwp_cw_in_east = yes
+					OR = {
+						scope:target_country ?= { cwp_cw_in_west = yes }
+						scope:target_country.relations:root <= relations_threshold:cold
+					}
+				}
+				add = 50
+			}
 			if = {
 				limit = {
 					scope:target_country ?= {
@@ -428,28 +218,14 @@ orchestrate_coup = {
 				}
 				add = 10
 			}
-			if = {
-				limit = {
-					OR = {
-						AND = {
-							has_radical_leftist_government = no
-							scope:target_country = {
-								has_radical_leftist_government = yes
-							}
-						}
-						AND = {
-							has_radical_leftist_economy = no
-							scope:target_country = {
-								has_radical_leftist_economy = yes
-							}
-						}
-					}
-				}
-				add = 100
-			}
 		}
 
 		will_propose = {
+			NOT = { has_variable = cwp_coup_ai_sponsor_cd }
+			OR = {
+				cwp_cw_in_west = yes
+				cwp_cw_in_east = yes
+			}
 			scope:target_country.relations:root < relations_threshold:cordial
 			infamy <= infamy_threshold:notorious
 			NOT = { # Is not conciliatory towards the target country
@@ -463,52 +239,19 @@ orchestrate_coup = {
 					owes_obligation_to = root
 				}
 			}
-			# We want to have at least five times their income, and at least 50k income in general
-			AND = {
-				income >= 50000
-				net_fixed_income >= {
-					value = scope:target_country.fixed_income
-					multiply = 5
-				}
-			}
 			OR = {
+				AND = { # The West against a left-led government
+					cwp_cw_in_west = yes
+					scope:target_country ?= { cwp_coup_left_in_power = yes }
+				}
+				AND = { # The East against a Western-aligned government that is not led by the left
+					cwp_cw_in_east = yes
+					scope:target_country ?= {
+						cwp_cw_in_west = yes
+						cwp_coup_left_in_power = no
+					}
+				}
 				"ai_ideological_opinion(scope:target_country)" <= -50 # Cannot get along politically
-				AND = { # Has a communist government
-					has_radical_leftist_government = no
-					scope:target_country = {
-						has_radical_leftist_government = yes
-					}
-				}
-				AND = { # Has a leftist economy law
-					has_radical_leftist_economy = no
-					scope:target_country = {
-						has_radical_leftist_economy = yes
-					}
-				}
-				scope:target_country ?= { # If the target country has a poor attitude
-					OR = {
-						has_attitude = {
-							who = ROOT
-							attitude = antagonistic
-						}
-						has_attitude = {
-							who = ROOT
-							attitude = belligerent
-						}
-						has_attitude = {
-							who = ROOT
-							attitude = domineering
-						}
-						has_attitude = {
-							who = ROOT
-							attitude = rebellious
-						}
-						has_attitude = {
-							who = ROOT
-							attitude = cautious
-						}
-					}
-				}
 			}
 		}
 	}
