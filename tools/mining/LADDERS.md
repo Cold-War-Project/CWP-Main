@@ -234,34 +234,35 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 ## Oil rig, gas well, oil platform
 
 - JUDGE 2.4.2 (oil rig, gas well, oil platform) with REVIEW M5/m6/m11. Jobs fall from 10,000 (oil, platform) and 5,000 (gas, audit fixes) to 1,500-4,000.
-- Inputs per unit are the JUDGE ratios (value of inputs / value of main output); goods mixes are CWP2's per building, scaled. Computers come out of the method rungs (geosteering, tension leg, integrated deepwater) for the same reason as the mines: only the labour-replacing rungs carry machine goods.
-- pm_rotary_drilling keeps CWP2 inputs and output (only jobs change, 1946 intact apart from the job cut JUDGE asks for).
+- Inputs per level follow the JUDGE ratios (value of inputs / value of main output) at the pre-P1-3 crude output; goods mixes are CWP2's per building, scaled. Since crude_output_scale (below) the written ratios are JUDGE / 2.5 on purpose: crude is a large good and the extra value is oil rent, so inputs are not scaled with it (scaling them would add ~2,050 engines and ~4,100 tools a week in 1946; engines cannot take that). Computers come out of the method rungs (geosteering, tension leg, integrated deepwater) for the same reason as the mines: only the labour-replacing rungs carry machine goods.
+- pm_rotary_drilling keeps CWP2 inputs (only jobs change, 1946 intact apart from the job cut JUDGE asks for); its output 55 is written x crude_output_scale (137.5).
 - Labour-replacing rungs (pm_automated_drilling, pm_subsea_production_systems) = the rung below plus a machine bundle worth 1/1.5 of the added output: break-even 1.5, lose at 1.75.
 - Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).
 - pm_natural_gas_fracking is the shale rung (REVIEW m6), on shale_gas_fracturing in the 2046 tree. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
 - Laborers never fall below 1,000, the most a land pipeline or a shuttle tanker now removes.
 - Gas ladder order (agreed with the tech tree thread, 3 Dec 2026): pm_dense_natural_gas_pumping on long_distance_pipelines (era 3, set on this branch), pm_seismic_gas_field_development on three_dimensional_seismic (era 6), pm_natural_gas_fracking on shale_gas_fracturing (era 8), pad drilling (era 9).
+- crude_output_scale 2.5 (econ/refinery-yield, audit rule P1-3): refineries make 1.00-1.25 fuel per crude instead of 2-11, so every crude output listed here is written x2.5 (pm_rotary_drilling 55 -> 137.5), which keeps 1946 world crude supply level with the new refinery demand at full staffing (static check 1.04). Inputs and jobs per level stay as listed. The labour-replacing rungs' machine bundles scale with the added crude, so break-even stays 1.5. Cross-check: the US ratio in docs/agents/areas/start-situation.md (2.5 Mt a rig level, 0.4 Mt of runs a refinery level) gives 2.2.
 - Pipelines and shuttle tankers remove a quarter of what they did (-500/-800/-1,000 laborers), because wells now employ 1,500-4,000 instead of 5,000-10,000. Their inputs keep the same extra cost per laborer removed over the plain rung (tanker trucks: 500 of automobiles; tanker barges: clippers 5): pipelines 0.11 (was 0.12), high-density 0.24 (0.24), long-distance 0.15 (0.15), shuttle 0.075 (0.075), dynamic positioning 0.075 (0.075).
 
 | PMG | PM | out | jobs (L/M/E) | inputs | ratio | VA | step |
 |---|---|---|---|---|---|---|---|
-| pmg_base_conventional_oil_well | `pm_rotary_drilling` | oil 55 | 4000 (2600/1200/200) | tools 10, engines 5 | 0.318 | 1,500 |  |
-| pmg_base_conventional_oil_well | `pm_waterflooding_recovery` | oil 85 | 3500 (2100/1150/250) | tools 10.5, engines 7, electricity 3.5 | 0.278 | 2,455 | 4.9x vs pm_rotary_drilling |
-| pmg_base_conventional_oil_well | `pm_enhanced_oil_recovery` | oil 115 | 3000 (1750/1000/250) | tools 12.5, engines 9.5, electricity 6 | 0.272 | 3,350 | 3.9x vs pm_waterflooding_recovery |
-| pmg_base_conventional_oil_well | `pm_seismic_field_development` | oil 140 | 2600 (1450/850/300) | tools 13.5, engines 11, electricity 8.5 | 0.260 | 4,145 | 4.9x vs pm_enhanced_oil_recovery |
-| pmg_base_conventional_oil_well | `pm_geosteering_precision_recovery` | oil 165 | 2200 (1150/750/300) | tools 15.5, engines 13, electricity 10 | 0.258 | 4,900 | 4.1x vs pm_seismic_field_development |
-| pmg_base_conventional_oil_well | `pm_automated_drilling` | oil 175 | 1700 (1000/350/350) | tools 15.5, engines 13, electricity 10, computers 1.7, electronics 1.9 | 0.281 | 5,033 | break-even 1.50 vs pm_geosteering_precision_recovery |
-| pmg_base_conventional_oil_well | `pm_pad_drilling` | oil 195 | 1500 (1000/250/250) | tools 20.5, engines 17.5, electricity 13 | 0.290 | 5,540 | 2.1x vs pm_geosteering_precision_recovery |
+| pmg_base_conventional_oil_well | `pm_rotary_drilling` | oil 137.5 | 4000 (2600/1200/200) | tools 10, engines 5 | 0.127 | 4,800 |  |
+| pmg_base_conventional_oil_well | `pm_waterflooding_recovery` | oil 212.5 | 3500 (2100/1150/250) | tools 10.5, engines 7, electricity 3.5 | 0.111 | 7,555 | 12.2x vs pm_rotary_drilling |
+| pmg_base_conventional_oil_well | `pm_enhanced_oil_recovery` | oil 287.5 | 3000 (1750/1000/250) | tools 12.5, engines 9.5, electricity 6 | 0.109 | 10,250 | 9.8x vs pm_waterflooding_recovery |
+| pmg_base_conventional_oil_well | `pm_seismic_field_development` | oil 350 | 2600 (1450/850/300) | tools 13.5, engines 11, electricity 8.5 | 0.104 | 12,545 | 12.2x vs pm_enhanced_oil_recovery |
+| pmg_base_conventional_oil_well | `pm_geosteering_precision_recovery` | oil 412.5 | 2200 (1150/750/300) | tools 15.5, engines 13, electricity 10 | 0.103 | 14,800 | 10.2x vs pm_seismic_field_development |
+| pmg_base_conventional_oil_well | `pm_automated_drilling` | oil 437.5 | 1700 (1000/350/350) | tools 15.5, engines 13, electricity 10, computers 4.25, electronics 4.75 | 0.135 | 15,132 | break-even 1.50 vs pm_geosteering_precision_recovery |
+| pmg_base_conventional_oil_well | `pm_pad_drilling` | oil 487.5 | 1500 (1000/250/250) | tools 20.5, engines 17.5, electricity 13 | 0.116 | 17,240 | 5.4x vs pm_geosteering_precision_recovery |
 | pmg_base_conventional_gas_well | `pm_natural_gas_pumps` | natural_gas 50 | 3000 (2150/650/200) | tools 7, engines 4 | 0.260 | 1,480 |  |
 | pmg_base_conventional_gas_well | `pm_dense_natural_gas_pumping` | natural_gas 85 | 2600 (1700/650/250) | tools 9, engines 6.5, electricity 4.5 | 0.260 | 2,515 | 3.8x vs pm_natural_gas_pumps |
 | pmg_base_conventional_gas_well | `pm_seismic_gas_field_development` | natural_gas 120 | 2200 (1350/550/300) | tools 12.5, engines 9.5, electricity 6 | 0.260 | 3,550 | 3.8x vs pm_dense_natural_gas_pumping |
 | pmg_base_conventional_gas_well | `pm_natural_gas_fracking` | natural_gas 160, sulfur 2 | 1900 (1150/450/300) | tools 19, engines 13, electricity 6.5 | 0.267 | 4,765 | 3.5x vs pm_seismic_gas_field_development |
 | pmg_base_conventional_gas_well | `pm_pad_drilling_gas` | natural_gas 185, sulfur 2 | 1500 (1000/250/250) | tools 22, engines 15, electricity 7.5 | 0.267 | 5,495 | 3.7x vs pm_natural_gas_fracking |
-| pmg_base_conventional_oil_platform | `pm_fixed_steel_platforms` | oil 70 | 3000 (1800/1000/200) | tools 6.5, engines 6.5, steel 13 | 0.464 | 1,500 |  |
-| pmg_base_conventional_oil_platform | `pm_floating_semi_submersibles` | oil 120 | 2700 (1500/950/250) | tools 11, engines 5.5, steel 22 | 0.390 | 2,930 | 3.5x vs pm_fixed_steel_platforms |
-| pmg_base_conventional_oil_platform | `pm_tension_leg_platforms` | oil 185 | 2400 (1300/800/300) | tools 17, engines 11, steel 28 | 0.370 | 4,660 | 3.0x vs pm_floating_semi_submersibles |
-| pmg_base_conventional_oil_platform | `pm_integrated_deepwater_systems` | oil 205 | 2400 (1300/800/300) | tools 18.5, engines 14, steel 32.5 | 0.391 | 4,995 | 1.7x vs pm_tension_leg_platforms |
-| pmg_base_conventional_oil_platform | `pm_subsea_production_systems` | oil 220 | 1800 (1000/450/350) | tools 18.5, engines 14, steel 32.5, computers 1.65, electronics 4.2 | 0.410 | 5,194 | break-even 1.50 vs pm_integrated_deepwater_systems |
+| pmg_base_conventional_oil_platform | `pm_fixed_steel_platforms` | oil 175 | 3000 (1800/1000/200) | tools 6.5, engines 6.5, steel 13 | 0.186 | 5,700 |  |
+| pmg_base_conventional_oil_platform | `pm_floating_semi_submersibles` | oil 300 | 2700 (1500/950/250) | tools 11, engines 5.5, steel 22 | 0.156 | 10,130 | 8.8x vs pm_fixed_steel_platforms |
+| pmg_base_conventional_oil_platform | `pm_tension_leg_platforms` | oil 462.5 | 2400 (1300/800/300) | tools 17, engines 11, steel 28 | 0.148 | 15,760 | 7.5x vs pm_floating_semi_submersibles |
+| pmg_base_conventional_oil_platform | `pm_integrated_deepwater_systems` | oil 512.5 | 2400 (1300/800/300) | tools 18.5, engines 14, steel 32.5 | 0.156 | 17,295 | 4.3x vs pm_tension_leg_platforms |
+| pmg_base_conventional_oil_platform | `pm_subsea_production_systems` | oil 550 | 1800 (1000/450/350) | tools 18.5, engines 14, steel 32.5, computers 4.12, electronics 10.5 | 0.191 | 17,794 | break-even 1.50 vs pm_integrated_deepwater_systems |
 
 | Transport PM | inputs | laborers |
 |---|---|---|

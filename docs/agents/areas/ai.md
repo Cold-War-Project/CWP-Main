@@ -162,7 +162,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
-16. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
+16. Authority austerity (branch `fix/ai-authority`, 2026-12-03). The economy audit found the USSR at -1,190 free
+    authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
+    `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
+    below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
+    values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
+    never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
+    first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
+    `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
+
+17. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
     Jack). Three rules, untested in game:
     - A construction sector level costs vanilla's `construction_cost_construction_sector` (25 points) to build,
       not `construction_cost_very_low` (100).
@@ -178,7 +187,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       ((inflow - 7,500) / 750), so the pool-funded target at most doubles. It sits outside the budget and GDP
       caps, like the inflow term. None of the existing caps changed; revisit them after the first long 1.15.3 run.
 
-17. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
+18. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
     - Planner (`cwp_ai_planned_economy`): wasted construction with idle money (`scaled_gold_reserves >= 0.8`,
       `net_total_income > 0`, the command construction backstop's test) passes the queue gate up to 104 weeks of
       estimated queue (instead of 52), since the duration estimate reads total capacity while each project moves

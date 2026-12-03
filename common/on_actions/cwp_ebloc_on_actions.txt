@@ -82,6 +82,11 @@ cwp_ebloc_yearly_pulse_country = {
 				limit = { NOT = { has_variable = cwp_tmpl_er_flavor_ebloc } }
 				set_variable = cwp_tmpl_er_flavor_ebloc
 			}
+			# Worldwide coup system (docs/agents/areas/coups.md, flavor contract v2).
+			if = {
+				limit = { NOT = { has_variable = cwp_coup_flavor_ebloc } }
+				set_variable = cwp_coup_flavor_ebloc
+			}
 			# USA/Africa thread's proxy war (je_cwp_afr_proxy_war; docs/agents/areas/usa-africa.md, flavor contract).
 			if = {
 				limit = { NOT = { has_variable = cwp_proxy_war_flavor_ebloc } }
@@ -95,6 +100,7 @@ cwp_ebloc_yearly_pulse_country = {
 			remove_variable = cwp_tmpl_sr_flavor_ebloc
 			remove_variable = cwp_tmpl_er_flavor_ebloc
 			remove_variable = cwp_proxy_war_flavor_ebloc
+			remove_variable = cwp_coup_flavor_ebloc
 		}
 		# A formerly communist state in Europe or in a Soviet-style bloc whose communist regime has fallen: Eastern-bloc
 		# flavor for the Western Europe thread's transition to democracy (je_cwp_eur_transition, which opens for any
@@ -111,5 +117,37 @@ cwp_ebloc_yearly_pulse_country = {
 			}
 			set_variable = cwp_tr_flavor_ebloc
 		}
+	}
+}
+
+# A coup during a communist reform course (je_cwp_ebloc_perestroika): record the coup system's result.
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_ebloc_on_coup_succeeded }
+}
+
+cwp_coup_on_failed = {
+	on_actions = { cwp_ebloc_on_coup_failed }
+}
+
+cwp_ebloc_on_coup_succeeded = {
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+		has_variable = cwp_ebloc_putsch_var
+	}
+	effect = {
+		set_variable = cwp_ebloc_putsch_won_var
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+	}
+}
+
+cwp_ebloc_on_coup_failed = {
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+		has_variable = cwp_ebloc_putsch_var
+	}
+	effect = {
+		set_variable = cwp_ebloc_putsch_failed_var
+		add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
 	}
 }
