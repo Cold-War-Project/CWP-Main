@@ -80,6 +80,18 @@ cwp_nuclear_cooperation = {
 				}
 			}
 		}
+		# Closing the journal entry (abandoned or invalid) before reactors arrive ends the agreement and its upkeep.
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_civnuc_programme_active_tt
+					OR = {
+						has_journal_entry = je_cwp_civil_nuclear_programme
+						has_variable = cwp_civnuc_supplied_var
+					}
+				}
+			}
+		}
 		requirement_to_maintain = {
 			trigger = {
 				custom_tooltip = {
@@ -91,7 +103,8 @@ cwp_nuclear_cooperation = {
 		}
 	}
 
-	# In this block root is the AI country and scope:target the other side, whoever proposed.
+	# Vanilla scopes: root proposes (the recipient) in will_propose, propose_score and will_break, with
+	# scope:target_country the supplier; in accept_score root is the supplier and scope:actor the recipient.
 	ai = {
 		evaluation_chance = {
 			value = 0.1
@@ -103,25 +116,25 @@ cwp_nuclear_cooperation = {
 		propose_score = {
 			value = 0
 			if = {
-				limit = { overlord ?= scope:target }
+				limit = { overlord ?= scope:target_country }
 				add = 40
 			}
 			if = {
 				limit = {
 					is_power_bloc_leader = no
-					power_bloc ?= { power_bloc_leader ?= scope:target }
+					power_bloc ?= { power_bloc_leader ?= scope:target_country }
 				}
 				add = 30
 			}
 			add = {
-				value = scope:target.relations:root
+				value = scope:target_country.relations:root
 				divide = 5
 			}
 			if = {
 				limit = {
 					OR = {
-						AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
-						AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+						AND = { cwp_cw_in_west = yes scope:target_country = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:target_country = { cwp_cw_in_west = yes } }
 					}
 				}
 				add = -50
@@ -133,42 +146,42 @@ cwp_nuclear_cooperation = {
 			if = {
 				limit = {
 					OR = {
-						is_in_same_power_bloc = scope:target
-						scope:target = { is_subject_of = root }
+						is_in_same_power_bloc = scope:actor
+						scope:actor = { is_subject_of = root }
 					}
 				}
 				add = 20
 			}
 			if = {
-				limit = { scope:target.relations:root >= relations_threshold:friendly }
+				limit = { scope:actor.relations:root >= relations_threshold:friendly }
 				add = 10
 			}
 			if = {
 				limit = {
 					OR = {
-						AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
-						AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+						AND = { cwp_cw_in_west = yes scope:actor = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:actor = { cwp_cw_in_west = yes } }
 					}
 				}
 				add = -100
 			}
 			if = {
-				limit = { scope:target.relations:root < relations_threshold:neutral }
+				limit = { scope:actor.relations:root < relations_threshold:neutral }
 				add = -50
 			}
 			if = {
 				limit = {
-					scope:target = { has_variable = cwp_nuc_programme_var }
-					NOT = { is_in_same_power_bloc = scope:target }
+					scope:actor = { has_variable = cwp_nuc_programme_var }
+					NOT = { is_in_same_power_bloc = scope:actor }
 				}
 				add = -40
 			}
 		}
 		will_break = {
 			OR = {
-				scope:target.relations:root <= relations_threshold:cold
-				AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
-				AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+				scope:target_country.relations:root <= relations_threshold:cold
+				AND = { cwp_cw_in_west = yes scope:target_country = { cwp_cw_in_east = yes } }
+				AND = { cwp_cw_in_east = yes scope:target_country = { cwp_cw_in_west = yes } }
 			}
 		}
 	}

@@ -70,8 +70,17 @@ cwp_civnuc.1 = {
 		custom_tooltip = cwp_civnuc.1.b_tt
 		hidden_effect = {
 			scope:cwp_civnuc_recipient = {
+				if = {
+					limit = { has_variable = cwp_civnuc_safeguards_var }
+					remove_variable = cwp_civnuc_safeguards_var
+				}
 				set_variable = cwp_civnuc_unsafeguarded_var
 				remove_variable = cwp_civnuc_terms_pending
+				# A request after the journal entry has closed: outcome B has already run the dual-use rule.
+				if = {
+					limit = { NOT = { has_journal_entry = je_cwp_civil_nuclear_programme } }
+					cwp_civnuc_check_dual_use = yes
+				}
 			}
 		}
 		ai_chance = {
@@ -195,7 +204,13 @@ cwp_civnuc.10 = {
 		add_modifier = { name = cwp_civnuc_safeguards_prestige years = 10 }
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
 		custom_tooltip = cwp_civnuc_safeguards_tt
-		hidden_effect = { set_variable = cwp_civnuc_safeguards_var }
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_unsafeguarded_var }
+				remove_variable = cwp_civnuc_unsafeguarded_var
+			}
+			set_variable = cwp_civnuc_safeguards_var
+		}
 		ai_chance = {
 			base = 20
 		}
@@ -206,6 +221,10 @@ cwp_civnuc.10 = {
 		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
 		custom_tooltip = cwp_civnuc_unsafeguarded_tt
 		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_safeguards_var }
+				remove_variable = cwp_civnuc_safeguards_var
+			}
 			set_variable = cwp_civnuc_unsafeguarded_var
 			cwp_civnuc_check_dual_use = yes
 		}
@@ -223,7 +242,13 @@ cwp_civnuc.10 = {
 	option = { # A nuclear power: the civil reactors join the military program
 		name = cwp_civnuc.10.b_nuclear
 		trigger = { cwp_is_nuclear_power = yes }
-		hidden_effect = { set_variable = cwp_civnuc_unsafeguarded_var }
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_civnuc_safeguards_var }
+				remove_variable = cwp_civnuc_safeguards_var
+			}
+			set_variable = cwp_civnuc_unsafeguarded_var
+		}
 		ai_chance = {
 			base = 1
 		}
@@ -411,6 +436,24 @@ cwp_civnuc.22 = {
 					}
 				}
 				add = 10
+			}
+		}
+	}
+	option = { # Condemn the program: always available, so the event keeps a real choice when no embargo is possible
+		name = cwp_civnuc.22.c
+		change_relations = { country = scope:cwp_civnuc_country value = -30 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					NOT = {
+						can_create_diplomatic_pact = {
+							target = scope:cwp_civnuc_country
+							type = embargo
+						}
+					}
+				}
+				add = 5
 			}
 		}
 	}
