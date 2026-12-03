@@ -1,65 +1,102 @@
 ﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
 #
-# Rule: in every market, subsistence peasants are held at least cwp_subsistence_margin_levels (1) wealth levels below
-# the market's lowest wage pops. W_low = workforce-weighted mean wealth of employed lowest-strata wage pops
-# (cwp_subsistence_wage_pop), P = the same for subsistence peasants (cwp_subsistence_peasant_pop). Tighten while
-# P > W_low - margin, release while P < W_low - margin - deadband. The modifier only cuts income; where it does not
-# bind, the land law's income stands. One rule for every market; it reads only the simulation (pop wealth), no tags
-# or dates other than the 1947.1.1 switch from monthly settling to the half-yearly rate limit.
+# Rule: in every country, subsistence peasants are held at least cwp_subsistence_margin_levels (1) wealth level below
+# the country's lowest wage pops. W_low = workforce-weighted mean wealth of the country's employed lowest-strata wage
+# pops (cwp_subsistence_wage_pop), P = the same for its subsistence peasants (cwp_subsistence_peasant_pop). A country
+# with fewer than cwp_subsistence_min_wage_workforce counted wage workers takes its market's W_low (the pools every
+# country of the market stored at its last run), so small colonies keep a ceiling. The modifier only cuts income;
+# where it does not bind, the land law's income stands. One rule for every country; it reads only the simulation
+# (pop wealth), no tags or dates other than the 1947.1.1 switch from monthly settling to the half-yearly rate.
+#
+# Steps: the gap g = P - (W_low - margin). Pop wealth follows income with a lag of a few months, and one wealth level
+# is about 8.5% of income (the buy packages), so the target is sized from that model: the fewest steps s' with
+# (1 - 0.05 s') <= (1 - 0.05 s) x 1.085^-g, i.e. s' = ceil(20 - (20 - s) x 1.085^-g). Tighten while g > 0, but only
+# once P has stopped falling from the last cut (settle gate: P > P_prev - cwp_subsistence_settle_levels); release
+# while g < -deadband (1.5 levels), to the same target, once P has stopped rising. The ceiling rounding means a
+# release never lifts P over the target, so the controller does not hunt across the deadband.
 #
 # Runner: common/on_actions/cwp_subsistence_on_actions.txt (monthly before 1947.1.1, then half-yearly), root = the
-# market owner. Each pop of the market is visited once a run.
+# country. Each pop of the country is visited once a run.
 #
-# Stored on the market owner: cwp_subs_w_low and cwp_subs_p (wealth levels; both 0 = no wage market, no ceiling),
-# cwp_subs_mkt_step (the market's steps). On each state with subsistence buildings: cwp_subs_step (= the market's
-# steps while it is in that market). econ_bench reads them from the save.
+# Stored on the country: cwp_subs_wn, cwp_subs_ww (its own counted wage pool: thousands of workers, and wealth x
+# that, for its market's fallback), cwp_subs_w_low (the W_low used: own or the market's; 0 = no wage market, no
+# ceiling), cwp_subs_p (P; 0 = no subsistence peasants), cwp_subs_p_prev (P at the previous run), cwp_subs_steps.
+# On each state with subsistence buildings: cwp_subs_step (= the owner's steps). econ_bench reads them from the save.
 
-# Country scope: the market owner.
-cwp_subsistence_ceiling_market = {
-	save_scope_as = cwp_subs_owner
-	market = { save_scope_as = cwp_subs_market }
+# Country scope.
+cwp_subsistence_ceiling_country = {
+	# Saves from the market rule: the market's steps lived on the market owner.
+	if = {
+		limit = { has_variable = cwp_subs_mkt_step }
+		remove_variable = cwp_subs_mkt_step
+	}
 	set_local_variable = { name = cwp_subs_wn value = 0 }
 	set_local_variable = { name = cwp_subs_ww value = 0 }
 	set_local_variable = { name = cwp_subs_pn value = 0 }
 	set_local_variable = { name = cwp_subs_pw value = 0 }
-	scope:cwp_subs_market = {
-		every_scope_country = {
-			# A country that owned a market before joining this one keeps that market's variables: clear them.
-			if = {
-				limit = {
-					NOT = { this = scope:cwp_subs_owner }
-					has_variable = cwp_subs_w_low
+	every_scope_state = {
+		every_scope_pop = {
+			limit = {
+				OR = {
+					is_pop_type = peasants
+					is_pop_type = laborers
+					is_pop_type = machinists
+					is_pop_type = farmers
 				}
-				remove_variable = cwp_subs_w_low
-				remove_variable = cwp_subs_p
-				remove_variable = cwp_subs_mkt_step
 			}
-			every_scope_state = {
-				limit = { market = scope:cwp_subs_market }
-				every_scope_pop = {
-					limit = {
-						OR = {
-							is_pop_type = peasants
-							is_pop_type = laborers
-							is_pop_type = machinists
-							is_pop_type = farmers
-						}
-					}
-					if = {
-						limit = { cwp_subsistence_peasant_pop = yes }
-						change_local_variable = { name = cwp_subs_pn add = cwp_subsistence_pop_weight }
-						change_local_variable = { name = cwp_subs_pw add = cwp_subsistence_pop_wealth_weighted }
-					}
-					else_if = {
-						limit = { cwp_subsistence_wage_pop = yes }
-						change_local_variable = { name = cwp_subs_wn add = cwp_subsistence_pop_weight }
-						change_local_variable = { name = cwp_subs_ww add = cwp_subsistence_pop_wealth_weighted }
-					}
-				}
+			if = {
+				limit = { cwp_subsistence_peasant_pop = yes }
+				change_local_variable = { name = cwp_subs_pn add = cwp_subsistence_pop_weight }
+				change_local_variable = { name = cwp_subs_pw add = cwp_subsistence_pop_wealth_weighted }
+			}
+			else_if = {
+				limit = { cwp_subsistence_wage_pop = yes }
+				change_local_variable = { name = cwp_subs_wn add = cwp_subsistence_pop_weight }
+				change_local_variable = { name = cwp_subs_ww add = cwp_subsistence_pop_wealth_weighted }
 			}
 		}
 	}
-	# Gap in wealth levels: > 0 means peasants sit closer to the lowest wage than the margin allows.
+	# The country's own wage pool, for the fallback of small countries in its market.
+	set_variable = { name = cwp_subs_wn value = local_var:cwp_subs_wn }
+	set_variable = { name = cwp_subs_ww value = local_var:cwp_subs_ww }
+	# Too few wage workers of its own: the market's pool (every country of the market, this one included).
+	if = {
+		limit = {
+			local_var:cwp_subs_wn < cwp_subsistence_min_wage_workforce
+			local_var:cwp_subs_pn > 0
+		}
+		set_local_variable = { name = cwp_subs_wn value = 0 }
+		set_local_variable = { name = cwp_subs_ww value = 0 }
+		market = {
+			every_scope_country = {
+				limit = { has_variable = cwp_subs_wn }
+				change_local_variable = { name = cwp_subs_wn add = var:cwp_subs_wn }
+				change_local_variable = { name = cwp_subs_ww add = var:cwp_subs_ww }
+			}
+		}
+	}
+	# P, and P at the previous run (settle gate; 0 = no previous P).
+	set_variable = { name = cwp_subs_p_prev value = 0 }
+	if = {
+		limit = { has_variable = cwp_subs_p }
+		set_variable = { name = cwp_subs_p_prev value = var:cwp_subs_p }
+	}
+	set_variable = { name = cwp_subs_p value = 0 }
+	if = {
+		limit = { local_var:cwp_subs_pn > 0 }
+		set_variable = {
+			name = cwp_subs_p
+			value = {
+				value = local_var:cwp_subs_pw
+				divide = local_var:cwp_subs_pn
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_subs_steps } }
+		set_variable = { name = cwp_subs_steps value = 0 }
+	}
+	set_local_variable = { name = cwp_subs_s value = var:cwp_subs_steps }
 	if = {
 		limit = {
 			local_var:cwp_subs_wn >= cwp_subsistence_min_wage_workforce
@@ -72,13 +109,7 @@ cwp_subsistence_ceiling_market = {
 				divide = local_var:cwp_subs_wn
 			}
 		}
-		set_variable = {
-			name = cwp_subs_p
-			value = {
-				value = local_var:cwp_subs_pw
-				divide = local_var:cwp_subs_pn
-			}
-		}
+		# Gap in wealth levels: > 0 means peasants sit closer to the lowest wage than the margin allows.
 		set_local_variable = {
 			name = cwp_subs_gap
 			value = {
@@ -87,68 +118,134 @@ cwp_subsistence_ceiling_market = {
 				add = cwp_subsistence_margin_levels
 			}
 		}
+		# How far P moved since the last run (0 when there was no previous P: the gates are open).
+		set_local_variable = { name = cwp_subs_dp value = 0 }
+		if = {
+			limit = { var:cwp_subs_p_prev > 0 }
+			set_local_variable = {
+				name = cwp_subs_dp
+				value = {
+					value = var:cwp_subs_p
+					subtract = var:cwp_subs_p_prev
+				}
+			}
+		}
+		cwp_subsistence_ceiling_target = yes
+		if = {
+			limit = {
+				local_var:cwp_subs_gap > 0
+				local_var:cwp_subs_target > local_var:cwp_subs_s
+				OR = {
+					local_var:cwp_subs_s = 0
+					local_var:cwp_subs_dp > cwp_subsistence_settle_below
+				}
+			}
+			set_variable = {
+				name = cwp_subs_steps
+				value = {
+					value = local_var:cwp_subs_s
+					add = cwp_subsistence_tighten_limit
+					max = local_var:cwp_subs_target
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				local_var:cwp_subs_gap < cwp_subsistence_release_below
+				local_var:cwp_subs_target < local_var:cwp_subs_s
+				local_var:cwp_subs_dp < cwp_subsistence_settle_levels
+			}
+			set_variable = {
+				name = cwp_subs_steps
+				value = {
+					value = local_var:cwp_subs_s
+					subtract = cwp_subsistence_release_limit
+					min = local_var:cwp_subs_target
+					min = 0
+				}
+			}
+		}
 	}
 	else = {
 		# No wage market (or no subsistence peasants): no ceiling; release at the release limit.
 		set_variable = { name = cwp_subs_w_low value = 0 }
-		set_variable = { name = cwp_subs_p value = 0 }
-		set_local_variable = { name = cwp_subs_gap value = -100 }
-	}
-	if = {
-		limit = { NOT = { has_variable = cwp_subs_mkt_step } }
-		set_variable = { name = cwp_subs_mkt_step value = 0 }
-	}
-	# One step per whole wealth level of gap (at least one), within the run limits and 0..max_steps. One level is
-	# about 1.7 steps of income, so this under-corrects and the lag of pop wealth behind income cannot overshoot.
-	if = {
-		limit = { local_var:cwp_subs_gap > 0 }
 		set_variable = {
-			name = cwp_subs_mkt_step
+			name = cwp_subs_steps
 			value = {
-				value = local_var:cwp_subs_gap
-				ceiling = yes
-				max = cwp_subsistence_tighten_limit
-				add = var:cwp_subs_mkt_step
-				max = cwp_subsistence_max_steps
-			}
-		}
-	}
-	else_if = {
-		limit = {
-			local_var:cwp_subs_gap < cwp_subsistence_release_below
-		}
-		set_variable = {
-			name = cwp_subs_mkt_step
-			value = {
-				value = local_var:cwp_subs_gap
-				multiply = -1
-				subtract = cwp_subsistence_deadband_levels
-				ceiling = yes
-				max = cwp_subsistence_release_limit
-				multiply = -1
-				add = var:cwp_subs_mkt_step
+				value = local_var:cwp_subs_s
+				subtract = cwp_subsistence_release_limit
 				min = 0
 			}
 		}
 	}
-	set_local_variable = { name = cwp_subs_new_step value = var:cwp_subs_mkt_step }
-	scope:cwp_subs_market = {
-		every_scope_country = {
-			every_scope_state = {
-				limit = {
-					market = scope:cwp_subs_market
-					OR = {
-						has_variable = cwp_subs_step
-						any_scope_building = { is_subsistence_building = yes }
-					}
-				}
-				cwp_subsistence_ceiling_apply = yes
+	set_local_variable = { name = cwp_subs_new_step value = var:cwp_subs_steps }
+	every_scope_state = {
+		limit = {
+			OR = {
+				has_variable = cwp_subs_step
+				any_scope_building = { is_subsistence_building = yes }
 			}
+		}
+		cwp_subsistence_ceiling_apply = yes
+	}
+}
+
+# Any scope, inside cwp_subsistence_ceiling_country: local_var:cwp_subs_target = the steps the income model asks
+# for, ceil(20 - (20 - s) x 1.085^-g) in 0..max_steps, with s = local_var:cwp_subs_s and g = local_var:cwp_subs_gap.
+# 1.085^-g: whole levels by repeated multiplication, the remaining |f| < 1 by 1 - 0.08158 f + 0.00333 f^2 (error
+# below 0.0001 on that interval).
+cwp_subsistence_ceiling_target = {
+	set_local_variable = { name = cwp_subs_r value = 1 }
+	set_local_variable = { name = cwp_subs_g value = local_var:cwp_subs_gap }
+	while = {
+		limit = { local_var:cwp_subs_g >= 1 }
+		change_local_variable = { name = cwp_subs_r multiply = cwp_subsistence_level_down }
+		change_local_variable = { name = cwp_subs_g subtract = 1 }
+	}
+	while = {
+		limit = { local_var:cwp_subs_g <= -1 }
+		change_local_variable = { name = cwp_subs_r multiply = cwp_subsistence_level_up }
+		change_local_variable = { name = cwp_subs_g add = 1 }
+	}
+	set_local_variable = {
+		name = cwp_subs_f
+		value = {
+			value = 1
+			subtract = {
+				value = local_var:cwp_subs_g
+				multiply = 0.08158
+			}
+			add = {
+				value = local_var:cwp_subs_g
+				multiply = local_var:cwp_subs_g
+				multiply = 0.00333
+			}
+		}
+	}
+	change_local_variable = { name = cwp_subs_r multiply = local_var:cwp_subs_f }
+	# s' = (1 - (1 - step x s) x r) / step; the 0.001 keeps fixed-point noise from adding a step.
+	set_local_variable = {
+		name = cwp_subs_target
+		value = {
+			value = 1
+			subtract = {
+				value = 1
+				subtract = {
+					value = cwp_subsistence_step
+					multiply = local_var:cwp_subs_s
+				}
+				multiply = local_var:cwp_subs_r
+			}
+			divide = cwp_subsistence_step
+			subtract = 0.001
+			ceiling = yes
+			max = cwp_subsistence_max_steps
+			min = 0
 		}
 	}
 }
 
-# State scope: set the state's steps to the market's (local_var:cwp_subs_new_step) and the modifier to match.
+# State scope: set the state's steps to the owner's (local_var:cwp_subs_new_step) and the modifier to match.
 # Only touches the modifier when the steps change.
 cwp_subsistence_ceiling_apply = {
 	if = {

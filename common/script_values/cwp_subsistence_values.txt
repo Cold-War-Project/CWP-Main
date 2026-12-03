@@ -1,28 +1,42 @@
 ﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
 #
-# The controller compares pop wealth, not money: W_low = workforce-weighted mean wealth of the market's employed
-# lowest-strata wage pops, P = the same for its subsistence peasants. Both are wealth levels, so the rule has no
-# unit to calibrate. It reads `wealth`, not standard_of_living, so the +3.5 own-produce SoL in base_values does not
-# feed back into it.
+# The controller compares pop wealth, not money: W_low = workforce-weighted mean wealth of the country's employed
+# lowest-strata wage pops (the market's, when the country has too few), P = the same for its subsistence peasants.
+# Both are wealth levels, so the rule has no unit to calibrate. It reads `wealth`, not standard_of_living, so the
+# own-produce SoL (base_values and the per-step SoL of cwp_subsistence_ceiling) does not feed back into it.
 
-# Peasants are held at least this many wealth levels below W_low: tighten one step while P > W_low - margin,
-# release while P < W_low - margin - 1 (one level of deadband). One wealth level is about 8.5% of income (the buy
-# packages), so 1 level is about the old 0.9 x wage margin.
+# Peasants are held at least this many wealth levels below W_low: tighten while P > W_low - margin, release while
+# P < W_low - margin - deadband. One wealth level is about 8.5% of income (the buy packages), so 1 level is about the
+# old 0.9 x wage margin. The deadband (1.5) is wider than one step anywhere below 12 steps (a step is 0.6 levels at
+# 0 steps, 1.6 at 12); above that the target rounding (cwp_subsistence_ceiling_target) keeps releases from
+# overshooting.
 cwp_subsistence_margin_levels = 1
-cwp_subsistence_deadband_levels = 1
+cwp_subsistence_deadband_levels = 1.5
 cwp_subsistence_release_below = {	# release while the gap P - (W_low - margin) is below this
 	value = cwp_subsistence_deadband_levels
 	multiply = -1
 }
-cwp_subsistence_step = 0.05			# income cut per modifier step (cwp_subsistence_ceiling)
+# Income cut per step; the modifier cwp_subsistence_ceiling hardcodes the same -0.05 (keep them equal). Used by the
+# step model (cwp_subsistence_ceiling_target).
+cwp_subsistence_step = 0.05
 cwp_subsistence_max_steps = 14		# at most -70% of the land law's income: the famine guard
-# Fewer employed wage-pop workers than this in the market (counted pool of W_low, in thousands of workers):
-# no wage market, no ceiling.
+# Income ratio of one wealth level (the step model): 1.085, and 1 / 1.085.
+cwp_subsistence_level_up = 1.085
+cwp_subsistence_level_down = 0.921659
+# Settle gate: tighten only once P has stopped falling (moved by more than -0.25 levels since the last run), release
+# only once it has stopped rising (less than +0.25). Pop wealth lags income by 2-3 months (startup check, 1946).
+cwp_subsistence_settle_levels = 0.25
+cwp_subsistence_settle_below = {
+	value = cwp_subsistence_settle_levels
+	multiply = -1
+}
+# Fewer employed wage-pop workers than this in the country (counted pool of W_low, in thousands of workers): the
+# country takes its market's pool; fewer in the market too: no wage market, no ceiling.
 cwp_subsistence_min_wage_workforce = 20
 
-# Steps a run may add (tighten) or remove (release). A run moves one step per whole wealth level of gap (at least
-# one), never more than these. 1946 runs monthly: tighten at most 4 steps (20% of income) a month, release at once.
-# From 1947.1.1 runs are half-yearly: 2 steps either way.
+# Steps a run may add (tighten) or remove (release), at most; the step model sets the target within them. 1946 runs
+# monthly: tighten at most 4 steps (20% of income) a month, release at once. From 1947.1.1 runs are half-yearly:
+# 2 steps either way.
 cwp_subsistence_tighten_limit = {
 	value = 2
 	if = {
@@ -38,7 +52,7 @@ cwp_subsistence_release_limit = {
 	}
 }
 
-# Pop scope: weight of a pop in the market averages, in thousands of workers (keeps wealth x weight sums small).
+# Pop scope: weight of a pop in the averages, in thousands of workers (keeps wealth x weight sums small).
 cwp_subsistence_pop_weight = {
 	value = workforce
 	divide = 1000
