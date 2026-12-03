@@ -91,12 +91,21 @@ Two techs were added for the reactor ladder: `light_water_reactors` (1960s, afte
 
 Rules: each rung adds 10-29% value added per level, headcount stays flat or falls, uranium is 8-14% of output value. A level costs `construction_cost_monument` (2,500, about three combustion plants) and burns no coal, oil or gas, so it pays where fossil fuel is dear or wages are high and loses to coal where both are cheap. The SMR rung kept its key, tech and jobs; its uranium went from 5 to 16 and its output from 240 to 260 so the last rung does not cut uranium demand by two thirds. The placement rule itself is in [energy-crisis.md](energy-crisis.md), "Power plants: where they can be built". Untested in game: the numbers are from base prices, and the 2,500 cost waits for a long run before any tuning.
 
+### Late-tech automation rungs (layer 2)
+
+20 automation rungs, each appended to the end of its building's automation ladder, with numbers from the landed automation rule (econ audit automation notes, `gen/apply_rule.py`, kept outside the repo; `gen/add_late_rungs.py` adds the skeletons): break-even 1.5, level a = 1 + 0.5 x (era - 1), job cuts to the every-combination floors, no `ai_value`, no goods outputs.
+
+| era | tech | PM (ladders) | a, throughput | bundle mix by value |
+|---|---|---|---|---|
+| 9 | `industrial_internet_of_things` | `pm_industrial_internet_of_things[_for_<building>]` after advanced process control on the 10 heavy-industry ladders: pharmaceuticals, aircraft, automobiles, cement, consumer electronics, explosives, motor, oil refineries, synthetics, tanks | 5, +0.50 | tools 15, electricity 30, electronics 10, telecommunications 5, computers 40 |
+| 12 | `general_purpose_robots` | `pm_general_purpose_robots[_for_<building>]` after autonomous robotic automation on the 10 light-industry ladders: computers, biofuel, chemicals, electronic components, furniture, glass, munitions, paper, small arms, tools | 6.5, +0.65 | tools 10, electricity 30, electronics 15, computers 35, rare earths 10 |
+
+`general_purpose_robots`' interim manufacturing throughput +5% is removed. `industrial_internet_of_things` also still unlocks `pm_automated_terminal`.
+
 ### Techs still without their PMs
 
 | era | tech | what is missing | interim modifier |
 |---|---|---|---|
-| 9 | `industrial_internet_of_things` | layer 2: Industrial IoT automation rung on the 10 heavy-industry ladders (waits for the automation rule branch) | (unlocks `pm_automated_terminal`) |
-| 12 | `general_purpose_robots` | layer 2: general-purpose robot automation rung on the 10 light-industry ladders; remove the interim modifier when it lands | manufacturing throughput +5% |
 | 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
 | 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
 
@@ -156,7 +165,7 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 ## Open items
 
 - Tech balance beyond the cap and spread line is untested in observer runs (paused). Watch: whether leaders finish eras on their decade, laggard lag, the 866 start step-downs (trade capacity, mine output, plantation labor), and whether the military +0.05 stack (eras 6-12: +0.30 offense, +0.40 defense at most) is too strong.
-- Layer 2 of the late-tech PMs (Industrial IoT and general-purpose robot automation rungs), the reusable-launch and carbon-capture questions above, and late military unit types.
+- The reusable-launch and carbon-capture questions above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
 - Icons: 80 techs have their own icon; the rest use the placeholder.
