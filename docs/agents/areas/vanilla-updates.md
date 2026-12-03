@@ -79,4 +79,5 @@ Not ported, on purpose:
   The flag inherits to child groups. Vanilla's `law_traditionalism` / `law_guild_system`
   `building_self_investment_chance_add` is not ported.
 - Subsistence land-law PMs: every land law has a PM in `pmg_serfdom_*` (vanilla coverage), converted to CWP scale
-  (subsistence output vanilla - 4, grain x2.5, farmer share halved). Homesteading's +4 is unchanged (audit H2).
+  (grain x2.5, farmer share halved). With the subsistence ceiling (`subsistence.md`) the land-law PM carries the
+  whole subsistence income, absolute: serfdom/corvee 3, peasant proprietorship and homesteading 4, every other law 3.
