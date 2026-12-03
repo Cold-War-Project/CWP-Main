@@ -28,7 +28,8 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          building); input-only rungs (construction, bureaucracy, innovation, trade, propulsion fuels)
          are not.
   STEP   VA more than doubles between consecutive gated rungs of a building's base (first) group (both
-         positive VA, both with goods outputs; add-on increments are too small for a ratio to mean much). Most vanilla steps stay at x1.13-2.0 (a few reach x5.6). Documented exceptions below.
+         positive VA, both with goods outputs; add-on increments are too small for a ratio to mean much;
+         a scoring_override fallback such as pm_anchorage is not a rung). Most vanilla steps stay at x1.13-2.0 (a few reach x5.6). Documented exceptions below.
   HEAD   some PM combination gives a negative headcount for a pop type (check_headcount.py).
   GOODS  an add-on subtracts more of a good than the building buys or makes in its smallest
          combination: for each good, the lowest total input (or output) over every allowed combination
@@ -109,7 +110,8 @@ def pm_data(v):
              laws=(tuple(sorted(values(get(v, 'unlocking_laws')))), tuple(sorted(values(get(v, 'disallowing_laws'))))),
              upm=tuple(sorted(values(get(v, 'unlocking_production_methods')) + values(get(v, 'disallowing_production_methods'))
                            + values(get(v, 'unlocking_principles')))),
-             texture=(get(v, 'texture') or '').strip('"'))
+             texture=(get(v, 'texture') or '').strip('"'),
+             fallback=bool(get(v, 'scoring_override')))
     for sect, body in (get(v, 'building_modifiers') or []):
         if not isinstance(body, list):
             continue
@@ -304,7 +306,8 @@ def main():
         # rung steps of the production ladder: the first group of every building that uses it
         if not all(live_groups[b] and live_groups[b][0] == g for b in users[g]):
             continue
-        prod = [p for p in pms if P[p]['out'] and not P[p]['thr']]
+        # a scoring_override PM (pm_anchorage's low_pop_method) is a fallback beside the ladder, not a rung on it
+        prod = [p for p in pms if P[p]['out'] and not P[p]['thr'] and not P[p]['fallback']]
         for a, b in zip(prod, prod[1:]):
             if not P[b]['tech'] or P[a]['laws'] != P[b]['laws'] or P[a]['upm'] != P[b]['upm']:
                 continue
