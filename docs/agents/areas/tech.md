@@ -85,7 +85,7 @@ Interim modifiers kept: `satellite_internet_constellations` infrastructure from 
 | 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
 | 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
 
-Military techs left modifier-only (+0.05 army offense or defense, kill rate or morale loss): `cruise_missiles` (1980s), `collaborative_combat_aircraft`, drones, training, small arms after carbines, and the defense and sensor techs. They need unit types or PM rungs.
+Military techs from the 2000s on now unlock unit types, mobilization options or ship-mod tiers (see "Late military unlocks" below); only `sixth_generation_fighters` keeps a +0.05 placeholder until `pm_sixth_generation_fighters` (branch `feat/late-tech-pms`) lands.
 
 ### Start (1946)
 
@@ -93,7 +93,7 @@ Military tier 1 grants `aerial_napalm` instead of `assault_rifle` and `main_batt
 
 ### Late military unlocks (tech-gates proposal, Dec 2026)
 
-Branch `feat/tgb-military`. Every 2000s-2040s military tech now unlocks a unit type or a mobilization option, and the +0.05 `unit_*` placeholder was removed from 16 of them in `tree.csv`. `sixth_generation_fighters` keeps its placeholder until `pm_sixth_generation_fighters` (branch `feat/late-tech-pms`) lands; `fifth_generation_fighters` relies on that branch's `pm_fifth_generation_fighters`, so `check.py` reports it as "unlocks nothing" until the two branches meet. `cruise_missiles` keeps its placeholder (its ship types come from the naval gates branch).
+Branch `feat/tgb-military`. Every 2000s-2040s military tech now unlocks a unit type or a mobilization option, and the +0.05 `unit_*` placeholder was removed from 16 of them (and from `cruise_missiles`) in `tree.csv`. `sixth_generation_fighters` keeps its placeholder until `pm_sixth_generation_fighters` (branch `feat/late-tech-pms`) lands; `fifth_generation_fighters` unlocks carrier air wing tier 6 ship mods here and `pm_fifth_generation_fighters` on that branch. `cruise_missiles` lost its placeholder too: it unlocks the modern cruiser, destroyer and frigate and the tier 5 weapons ship mods.
 
 | tech | unlock |
 |---|---|

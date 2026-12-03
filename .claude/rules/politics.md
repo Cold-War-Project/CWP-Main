@@ -121,14 +121,14 @@ No ideology, and no movement that serves one, is gated on `game_date`: a politic
 | `ideology_cwp_islamic_democrat` | 1949.12.1 | `academia` (1) | Western-educated Muslim intellectuals; Masyumi founded 1945 (holder in IDS) |
 | `ideology_cwp_monarchic_modernizer` | 1963.1.26 | `management_cybernetics` (4) | State-led modernization through planning agencies and technocrats |
 | `ideology_cwp_neocommunist` | 1975.1.1 | `detente_politics` (4) | Détente loosened bloc discipline, letting western communist parties distance themselves from Moscow |
-| `ideology_cwp_market_socialist` | 1978.12.18 | `technology_transfer_agreements` (6) | Joint ventures and export-processing zones are the instruments of market socialist reform |
+| `ideology_cwp_market_socialist` | 1978.12.18 | `management_cybernetics` (4) | The planning-reform debates of the 1960s (Liberman, the Kosygin reform, Hungary's New Economic Mechanism) that let socialist economists argue for prices and markets; Yugoslav self-management predates it but runs as its own system |
 | `ideology_cwp_maoist` (non-Han) | 1960.1.1 | `mass_higher_education` (4) | Maoism abroad was carried by student and university movements |
 | `ideology_cwp_arab_socialist` | 1952.1.1 | `technical_assistance` (2) | Development planning with foreign aid and advisers |
 | `ideology_cwp_african_socialist` | 1961.1.1 | `technical_assistance` (2) | Cooperative development planning with foreign aid and advisers |
 | `movement_cwp_peasant_revolutionary` | 1949.1.1 (Han), 1960.1.1 (others) | `technical_assistance` (2) for Han, `mass_higher_education` (4) for others | Same as the Maoist ideology; the Han gate keeps the movement from forming in 1946, while the Chinese Civil War content runs |
 | `movement_cwp_market_reform` | 1975.1.1 | `floated_exchange_rates` (5) | Stagflation and the end of fixed exchange rates opened market reform |
 
-`game_date >= 1946.1.1` lines were always true and were removed. Green leaders have their own party, `green_party` (`common/parties/green_party.txt`, `unlocking_technologies = { clean_air_measures }`); one party type serves every country, with country names in its `name` block, as the other parties do.
+`game_date >= 1946.1.1` lines were always true and were removed. Green leaders have their own party, `green_party` (`common/parties/green_party.txt`, `unlocking_technologies = { clean_air_measures }`); one party type serves every country, with country names in its `name` block, as the other parties do. `ideology_cwp_green` was taken out of `cwp_social_democrat_party_character` (`common/scripted_triggers/cwp_cold_war_party_triggers.txt`), so green-led IGs no longer count as social-democrat-led in the join weights of the seven parties that read that trigger; in the USA, where `green_party` is not valid, green-led IGs therefore lose their pull toward the Democrats.
 
 ## Parties, movements, lobbies
 
