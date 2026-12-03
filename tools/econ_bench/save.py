@@ -176,6 +176,7 @@ def extract_capacity(text: str, countries: dict) -> None:
         c = countries[cid]
         c["authority"] = fnum(sv, "authority", 2)
         c["authority_free"] = fnum(sv, "authority_balance", 2)
+        c["authority_balance"] = c["authority_free"]
         c["bureaucracy_produced"] = fnum(sv, "bureaucracy_income", 2)
         c["bureaucracy_used"] = fnum(sv, "bureaucracy_expenses", 2)
         c["population_incorporated_share"] = (fnum(sv, "population_incorporated", 2) / fnum(sv, "population_total", 2)
@@ -274,6 +275,9 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
             c["famine_states"] = c.get("famine_states", 0) + 1
 
     for c in countries.values():
+        # Share of the workforce that subsists (works in subsistence buildings, paid no wage).
+        wf = c.get("unemployed", 0.0) + c.get("subsisting", 0.0) + c.get("salaried", 0.0)
+        c["subsistence_share"] = c.get("subsisting", 0.0) / wf if wf > 0 else None
         sp = c.pop("_state_pop", 0.0)
         if sp > 0:
             c["population"] = sp

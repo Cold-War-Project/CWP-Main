@@ -129,6 +129,8 @@ def evaluate(runs: dict) -> dict:
     table = {t: {y: {
         "sum": statistics.median(c["institution_sum"] for c in cs),
         "authority": statistics.median(c.get("authority") or 0 for c in cs),
+        "authority_balance": statistics.median(c.get("authority_balance") or 0 for c in cs),
+        "pool_transfer_share": statistics.median((c.get("investment_pool_transfer", 0) * 52 / c["gdp"]) if c["gdp"] else 0 for c in cs),
         "bur_produced": statistics.median(c.get("bureaucracy_produced") or 0 for c in cs),
         "bur_used": statistics.median(c.get("bureaucracy_used") or 0 for c in cs),
         "tax_share": statistics.median((c.get("tax_take", 0) * 52 / c["gdp"]) if c["gdp"] else 0 for c in cs),
@@ -156,12 +158,12 @@ def markdown(ev: dict) -> list[str]:
     md += ["", "AI investment between samples (levels raised / cut, all countries):", ""]
     for rn, d in ev["investment"].items():
         md.append(f"- {rn}: " + "; ".join(f"{y} +{v['raised']:.0f}/-{v['cut']:.0f}" for y, v in d.items()))
-    md += ["", "| country | year | levels | authority | bureaucracy made / used | taxes % GDP | tax lost to capacity |",
-           "|---|---|---|---|---|---|---|"]
+    md += ["", "| country | year | levels | authority | authority balance | bureaucracy made / used | taxes % GDP | investment-pool transfer % GDP | tax lost to capacity |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for t, ys_ in ev["table"].items():
         for y, v in ys_.items():
             if y in (ys[0], ys[-1]) or y % 10 == 0:
-                md.append(f"| {t} | {y} | {v['sum']:.0f} | {v['authority']:.0f} | {v['bur_produced']:.0f} / {v['bur_used']:.0f} | "
-                          f"{v['tax_share'] * 100:.0f}% | {v['tax_waste_share'] * 100:.0f}% |")
+                md.append(f"| {t} | {y} | {v['sum']:.0f} | {v['authority']:.0f} | {v['authority_balance']:.0f} | {v['bur_produced']:.0f} / {v['bur_used']:.0f} | "
+                          f"{v['tax_share'] * 100:.0f}% | {v['pool_transfer_share'] * 100:.1f}% | {v['tax_waste_share'] * 100:.0f}% |")
     md.append("")
     return md
