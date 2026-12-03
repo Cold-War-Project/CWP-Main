@@ -14,7 +14,7 @@ era_3 = {
 	technology_cost = 10000
 }
 ```
-The mod defines `era_1` .. `era_12` (era_1 = pre-1940 ... era_12 = post-2040, costs 5000 to 35000; the 1946 start is era_2), but technologies exist only in era_1 to era_5 so far: the tree beyond 1980 is unbuilt. Era cost drives research time, tech-progress rewards in events (each era's comment gives the bonus value, about a third of its cost) and AI pacing. The vanilla `.md` mentions `start_date`/`end_date`/`icon`; vanilla's own file only sets `technology_cost`, so check the mod's file before adding other keys.
+The mod defines `era_1` .. `era_12`, one per decade (era_1 = before 1940, era_2 = the 1940s and the 1946 start ... era_12 = the 2040s; costs 5000 to 65000), and technologies exist in era_1 to era_12. The tree is generated: edit `tools/tech_tree/tree.csv` and run `python3 tools/tech_tree/gen.py` (it writes `10_production.txt`, `20_military.txt`, `30_society.txt` and the tech loc), then `python3 tools/tech_tree/check.py` and `python3 tools/tech_tree/start.py`. Design and open items: `docs/agents/areas/tech.md`. Era cost drives research time, tech-progress rewards in events (each era's comment gives the bonus value, about a third of its cost) and AI pacing. The vanilla `.md` mentions `start_date`/`end_date`/`icon`; vanilla's own file only sets `technology_cost`, so check the mod's file before adding other keys.
 
 ## Technologies (`common/technology/technologies/*.txt`)
 
@@ -36,7 +36,7 @@ cwp_example_tech = {
 - Prerequisites should be in the same or an earlier era and must not form a cycle. Keep the tree connected: a tech with no `unlocking_technologies` is researchable from the start (10 roots now, e.g. `industrial_revolution`, `radio`, `academia`).
 - `technologies/00_engine_compatibility.txt` keeps `nationalism` and `pan-nationalism` as hardcoded engine keys (`can_research = no`, `ai_weight = { value = 0 }`); do not remove or rename them.
 - The tech panel layout derives from era + category + prerequisites; there are no manual coordinates.
-- Loc: `<key>` and `<key>_desc`. Icons: `gfx/interface/icons/invention_icons/`; 64 techs have their own icon (`grep -c "texture = .*invention_placeholder" common/technology/technologies/*.txt` counts the rest, which use `invention_placeholder.dds`). Unused icons in that folder were drawn for an older tree and may suit techs still on the placeholder.
+- Loc: `<key>` and `<key>_desc`. Icons: `gfx/interface/icons/invention_icons/`; about 80 techs have their own icon (`grep -c "texture = .*invention_placeholder" common/technology/technologies/*.txt` counts the rest, which use `invention_placeholder.dds`). Unused icons in that folder were drawn for an older tree and may suit techs still on the placeholder.
 - Starting technology comes from `history/countries`: `effect_starting_production_technologies_tier_N`, `..._society_...`, `..._military_...` (N = 1..5, `common/scripted_effects/00_starting_inventions.txt`), plus `add_technology_researched = x` where needed. A new era_1/era_2 tech normally needs adding to the matching tier effects.
-- Tech spread and innovation caps are defines (`NTechnology`) plus `country_weekly_innovation_*` and `country_tech_spread_*` modifiers.
+- Tech spread and innovation caps are defines (`NTechnology`) plus `country_weekly_innovation_*` and `country_tech_spread_*` modifiers; the base values come from the `base_values` and `country_literacy_rate` static modifiers, which CWP overrides in `common/static_modifiers/zz_vanilla_static_modifiers.txt` (spread 45 base, 55 from literacy).
 - AI: `ai_weight` is a script value in country scope; vanilla uses about 1 as baseline and 3 for key techs, with conditional bumps.
