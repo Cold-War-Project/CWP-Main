@@ -28,7 +28,7 @@ cwp_tmpl_try_open_dt = {
 					limit = { cwp_tmpl_dt_candidate = yes }
 					order_by = gdp
 					save_scope_as = cwp_tmpl_target
-					owner = { cwp_tmpl_dt_open_effect = yes }
+					owner = { cwp_tmpl_dt_open = yes }
 				}
 			}
 		}
@@ -36,19 +36,31 @@ cwp_tmpl_try_open_dt = {
 }
 
 # Root = the owner of scope:cwp_tmpl_target; scope:cwp_tmpl_claimant = the claimant.
-cwp_tmpl_dt_open_effect = {
-	set_variable = { name = cwp_tmpl_dt_claimant value = scope:cwp_tmpl_claimant }
-	set_variable = { name = cwp_tmpl_dt_state value = scope:cwp_tmpl_target }
-	set_variable = { name = cwp_tmpl_dt_region value = scope:cwp_tmpl_target.state_region }
-	set_variable = { name = cwp_tmpl_dt_min months = 12 }
-	set_variable = { name = cwp_tmpl_dt_long months = 60 }
-	add_journal_entry = { type = je_cwp_tmpl_disputed_territory target = scope:cwp_tmpl_target }
-	trigger_event = { id = cwp_tmpl_dt.1 popup = yes }
-	debug_log = "cwp_tmpl dt opened [THIS.GetCountry.GetNameNoFormatting]"
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_dt_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_disputed_territory }
+			NOT = { has_variable = cwp_tmpl_dt_opened }
+		}
+		set_variable = cwp_tmpl_dt_opened
+		set_variable = { name = cwp_tmpl_dt_claimant value = scope:cwp_tmpl_claimant }
+		set_variable = { name = cwp_tmpl_dt_state value = scope:cwp_tmpl_target }
+		set_variable = { name = cwp_tmpl_dt_region value = scope:cwp_tmpl_target.state_region }
+		set_variable = { name = cwp_tmpl_dt_min months = 12 }
+		set_variable = { name = cwp_tmpl_dt_long months = 60 }
+		add_journal_entry = { type = je_cwp_tmpl_disputed_territory target = scope:cwp_tmpl_target }
+		trigger_event = { id = cwp_tmpl_dt.1 popup = yes }
+		debug_log = "cwp_tmpl dt opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
 }
 
 # Journal entry outcome scope (root = owner, scope:target = the state).
 cwp_tmpl_dt_cleanup = {
+	remove_variable = cwp_tmpl_dt_opened
 	scope:target ?= { set_variable = { name = cwp_tmpl_dt_done years = 10 } }
 	remove_variable = cwp_tmpl_dt_claimant
 	remove_variable = cwp_tmpl_dt_state
@@ -70,7 +82,7 @@ cwp_tmpl_try_open_sr = {
 				limit = {
 					is_political_movement_type = movement_cultural_minority
 					political_movement_support >= 0.10
-					root = { NOT = { has_variable = cwp_tmpl_sr_open } }
+					root = { NOT = { has_variable = cwp_tmpl_sr_opened } }
 				}
 				save_scope_as = cwp_tmpl_sr_movement
 				root = {
@@ -78,7 +90,7 @@ cwp_tmpl_try_open_sr = {
 						limit = { cwp_tmpl_sr_state_candidate = yes }
 						order_by = state_population
 						save_scope_as = cwp_tmpl_target
-						root = { cwp_tmpl_sr_open_effect = yes }
+						root = { cwp_tmpl_sr_open = yes }
 					}
 				}
 			}
@@ -87,20 +99,30 @@ cwp_tmpl_try_open_sr = {
 }
 
 # Root = owner; scope:cwp_tmpl_target = the state.
-cwp_tmpl_sr_open_effect = {
-	set_variable = cwp_tmpl_sr_open
-	set_variable = { name = cwp_tmpl_sr_state value = scope:cwp_tmpl_target }
-	set_variable = { name = cwp_tmpl_sr_region value = scope:cwp_tmpl_target.state_region }
-	set_variable = { name = cwp_tmpl_sr_long months = 24 }
-	set_variable = { name = cwp_tmpl_sr_min months = 12 }
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_sr_open = {
 	if = {
-		limit = { has_any_secessionists_broken_out = yes }
-		set_variable = cwp_tmpl_sr_rising
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+			NOT = { has_variable = cwp_tmpl_sr_opened }
+		}
+		set_variable = cwp_tmpl_sr_opened
+		set_variable = { name = cwp_tmpl_sr_state value = scope:cwp_tmpl_target }
+		set_variable = { name = cwp_tmpl_sr_region value = scope:cwp_tmpl_target.state_region }
+		set_variable = { name = cwp_tmpl_sr_long months = 24 }
+		set_variable = { name = cwp_tmpl_sr_min months = 12 }
+		if = {
+			limit = { has_any_secessionists_broken_out = yes }
+			set_variable = cwp_tmpl_sr_rising
+		}
+		scope:cwp_tmpl_target = { set_variable = cwp_tmpl_sr_target }
+		add_journal_entry = { type = je_cwp_tmpl_secessionist_region target = scope:cwp_tmpl_target }
+		trigger_event = { id = cwp_tmpl_sr.1 popup = yes }
+		debug_log = "cwp_tmpl sr opened [THIS.GetCountry.GetNameNoFormatting]"
 	}
-	scope:cwp_tmpl_target = { set_variable = cwp_tmpl_sr_target }
-	add_journal_entry = { type = je_cwp_tmpl_secessionist_region target = scope:cwp_tmpl_target }
-	trigger_event = { id = cwp_tmpl_sr.1 popup = yes }
-	debug_log = "cwp_tmpl sr opened [THIS.GetCountry.GetNameNoFormatting]"
 }
 
 # on_secession_start (root = the country facing the secession). Records the rising for the JE and
@@ -139,7 +161,7 @@ cwp_tmpl_sr_cleanup = {
 		limit = { has_variable = cwp_tmpl_sr_target }
 		remove_variable = cwp_tmpl_sr_target
 	}
-	remove_variable = cwp_tmpl_sr_open
+	remove_variable = cwp_tmpl_sr_opened
 	remove_variable = cwp_tmpl_sr_state
 	remove_variable = cwp_tmpl_sr_region
 	remove_variable = cwp_tmpl_sr_long
@@ -178,7 +200,7 @@ cwp_tmpl_try_open_dn = {
 						root = {
 							if = {
 								limit = { cwp_tmpl_dn_candidate = yes }
-								cwp_tmpl_dn_open_effect = yes
+								cwp_tmpl_dn_open = yes
 							}
 						}
 					}
@@ -189,14 +211,31 @@ cwp_tmpl_try_open_dn = {
 }
 
 # Root = side A; scope:cwp_tmpl_target = side B.
-cwp_tmpl_dn_open_effect = {
-	save_scope_as = cwp_tmpl_dn_side_a
-	cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_target }
-	scope:cwp_tmpl_target = { cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_dn_side_a } }
-	debug_log = "cwp_tmpl dn opened [THIS.GetCountry.GetNameNoFormatting]"
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+# Opens both halves at once; refuses unless neither half has the JE or a pending opening.
+cwp_tmpl_dn_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+			NOT = { has_variable = cwp_tmpl_dn_opened }
+			scope:cwp_tmpl_target = {
+				NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+				NOT = { has_variable = cwp_tmpl_dn_opened }
+			}
+		}
+		save_scope_as = cwp_tmpl_dn_side_a
+		cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_target }
+		scope:cwp_tmpl_target = { cwp_tmpl_dn_open_side = { OTHER = scope:cwp_tmpl_dn_side_a } }
+		debug_log = "cwp_tmpl dn opened [THIS.GetCountry.GetNameNoFormatting]"
+	}
 }
 
+# Only called from cwp_tmpl_dn_open, which has checked both halves.
 cwp_tmpl_dn_open_side = {
+	set_variable = cwp_tmpl_dn_opened
 	set_variable = { name = cwp_tmpl_dn_other value = $OTHER$ }
 	# Read the capital directly (both sides run in one tick, so a shared saved scope name would collide).
 	if = {
@@ -211,6 +250,7 @@ cwp_tmpl_dn_open_side = {
 
 # Journal entry outcome scope (root = this side).
 cwp_tmpl_dn_cleanup = {
+	remove_variable = cwp_tmpl_dn_opened
 	remove_variable = cwp_tmpl_dn_other
 	remove_variable = cwp_tmpl_dn_capital
 	remove_variable = cwp_tmpl_dn_min
