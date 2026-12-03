@@ -36,6 +36,18 @@ The goods inputs and outputs of consumer (non-extraction) production methods tha
    - transonic military jets, battle and assault rifles, bulk carriers.
    Power tools get ferroalloys from the cordless (NiCd) rung, not from `pm_power_tools`: 815 start levels would have pushed demand to about 98 mine levels.
 
+## Construction re-sized after the vanilla construction rescale
+
+`econ/construction-vanilla` (merged before mining) moved the three construction PMs to vanilla 1.15.3 construction points and goods per point: inputs per level went from 2,100/4,080/5,000 to 3,600/5,390/7,880, and 1946 construction goods demand rose by about 46%. It also rewrote the AI comment, so the spec's text edit to that comment ("steel framing 1360" to "1353") was dropped. The recipe was re-based on the new values:
+
+| PM | Before the rescale | Now | VA at base |
+|---|---|---|---|
+| `pm_brick_wood_construction` | lead 1, iron 25 -> 24 | lead 1, iron 43 -> 42 | 0.0% |
+| `pm_steel_framed_construction` | lead 2, steel 40 -> 38 | lead 2, steel 53 -> 51 | +0.4% |
+| `pm_prefabricated_construction` | copper 3, lead 2, steel 30 -> 26 | copper 5, lead 3, steel 47 -> 41 | -0.3% |
+
+The two 1946 rungs keep their absolute lead (1 and 2), so the mined share of their inputs falls and 1946 lead demand stays at 8,347 (ratio 1.26, as before the merge) instead of rising with the goods volume. Prefabrication is a post-1946 rung (rule 4), so its copper and lead grow roughly with its goods (2.5% and 1.5% of input value, against 2.4% and 1.6% before).
+
 ## Deviations from JUDGE 2.2, and why
 
 | JUDGE | Built | Why |
@@ -88,7 +100,7 @@ The full per-combination table is below ("VA per level over every PM combination
 
 Non-extraction buildings with at least one PM that takes the good as a positive input. Floor: 7 (bauxite excepted).
 
-| Good | vanilla 1.15.3 | origin/CWP2 (e53d80e34) | before recipes | now | Floor |
+| Good | vanilla 1.15.3 | origin/CWP2 (f2afb2733) | before recipes | now | Floor |
 |---|---|---|---|---|---|
 | iron | 11 | 9 | 9 | 9 | ok |
 | copper | 15 | 8 | 8 | 14 | ok |
@@ -148,9 +160,9 @@ Non-extraction buildings with at least one PM that takes the good as a positive 
 | automobile_manufactories | pm_electric_propulsion | 600 -> 790 | 0 -> 0 | -600 -> -790 | -31.7% **>5%** |
 | munitions_plants | pm_polymer_coatings | 2,050 -> 2,050 | 3,250 -> 3,250 | 1,200 -> 1,200 | +0.0% |
 | munitions_plants | pm_depleted_uranium_projectiles | 2,500 -> 2,500 | 10,000 -> 10,000 | 7,500 -> 7,500 | +0.0% |
-| construction_sector | pm_brick_wood_construction | 2,100 -> 2,100 | 0 -> 0 | -2,100 -> -2,100 | +0.0% |
-| construction_sector | pm_steel_framed_construction | 4,080 -> 4,060 | 0 -> 0 | -4,080 -> -4,060 | +0.5% |
-| construction_sector | pm_prefabricated_construction | 5,000 -> 5,000 | 0 -> 0 | -5,000 -> -5,000 | +0.0% |
+| construction_sector | pm_brick_wood_construction | 3,600 -> 3,600 | 0 -> 0 | -3,600 -> -3,600 | +0.0% |
+| construction_sector | pm_steel_framed_construction | 5,390 -> 5,370 | 0 -> 0 | -5,390 -> -5,370 | +0.4% |
+| construction_sector | pm_prefabricated_construction | 7,880 -> 7,900 | 0 -> 0 | -7,880 -> -7,900 | -0.3% |
 | motor_industry | pm_transverse_engines_motors | 1,350 -> 1,430 | 5,400 -> 5,400 | 4,050 -> 3,970 | -2.0% |
 | motor_industry | pm_variable_valve_engines | 2,000 -> 2,080 | 7,500 -> 7,500 | 5,500 -> 5,420 | -1.5% |
 | railway | pm_high_speed_rail | 1,350 -> 1,390 | 2,850 -> 2,850 | 1,500 -> 1,460 | -2.7% |
@@ -202,7 +214,7 @@ Exceptions (combinations containing these PMs are counted in the last column onl
 | cement_plants | 20 | -12 (pm_wet_process_kilns + pm_advanced_process_control_for_cement_plants) | -0.9% (pm_wet_process_kilns + pm_no_automation) | 0 / 0 |
 | chemical_plants | 30 | -25 (pm_bulk_petrochemical_production + pm_autonomous_robotic_automation_for_chemical_plants) | +0.0% () | 0 / 0 |
 | computer_manufactories | 36 | -62 (pm_high_performance_workstations + pm_autonomous_robotic_automation) | -0.2% (pm_high_performance_workstations + pm_autonomous_robotic_automation) | 0 / 0 |
-| construction_sector | 3 | 20 (pm_steel_framed_construction) | +0.5% (pm_steel_framed_construction) | 0 / 0 |
+| construction_sector | 3 | 20 (pm_steel_framed_construction) | +0.4% (pm_steel_framed_construction) | 0 / 0 |
 | consumer_electronics_manufactories | 20 | -228 (pm_smartphones + pm_advanced_process_control_for_consumer_electronics_manufactories) | -2.1% (pm_smartphones + pm_advanced_process_control_for_consumer_electronics_manufactories) | 0 / 0 |
 | electronic_components_manufactories | 120 | 0 () | +0.0% () | 0 / 0 |
 | food_industry | 100 | 0 () | +0.0% () | 0 / 0 |
@@ -293,24 +305,24 @@ Industrial demand only (pop needs not modelled), full staffing. Projections keep
 
 | Good | 1946 supply | 1946 demand before -> after | ratio before -> after | 1970 demand before -> after | 2000 demand before -> after |
 |---|---|---|---|---|---|
-| iron | 38,740 | 51,198 -> 50,007 | 0.76 -> 0.77 | 33,739 -> 28,610 | 35,292 -> 31,275 |
-| copper | 14,885 | 15,900 -> 15,900 | 0.94 -> 0.94 | 21,509 -> 22,307 | 27,582 -> 35,042 |
-| lead | 11,460 | 6,226 -> 8,443 | 1.84 -> 1.36 | 21,082 -> 9,694 | 27,830 -> 9,943 |
-| sulfur | 17,415 | 16,660 -> 17,556 | 1.05 -> 0.99 | 26,025 -> 37,560 | 29,889 -> 45,191 |
-| ferroalloys | 0 | 0 -> 1,670 | - -> 0.00 | 0 -> 8,348 | 0 -> 10,630 |
+| iron | 37,139 | 57,462 -> 56,271 | 0.65 -> 0.66 | 33,739 -> 28,610 | 35,292 -> 31,275 |
+| copper | 13,312 | 15,900 -> 15,900 | 0.84 -> 0.84 | 21,509 -> 22,958 | 27,582 -> 36,410 |
+| lead | 10,494 | 5,985 -> 8,347 | 1.75 -> 1.26 | 21,334 -> 10,131 | 27,830 -> 10,627 |
+| sulfur | 15,372 | 16,660 -> 17,556 | 0.92 -> 0.88 | 26,025 -> 37,560 | 29,889 -> 45,191 |
+| ferroalloys | 1,437 | 0 -> 1,421 | - -> 1.01 | 0 -> 8,348 | 0 -> 10,630 |
 | rare_earth_elements | 0 | 0 -> 0 | - -> - | 3,390 -> 2,709 | 10,750 -> 8,670 |
 | lithium | 0 | 0 -> 0 | - -> - | 0 -> 0 | 0 -> 3,627 |
-| bauxite | 5,425 | 2,745 -> 2,745 | 1.98 -> 1.98 | 3,985 -> 1,860 | 5,225 -> 125 |
-| coal | 82,264 | 108,610 -> 107,353 | 0.76 -> 0.77 | 17,909 -> 25,897 | 15,211 -> 13,985 |
-| steel | 68,788 | 79,791 -> 78,542 | 0.86 -> 0.88 | 135,472 -> 131,186 | 144,045 -> 137,203 |
-| chemicals | 51,549 | 47,748 -> 47,748 | 1.08 -> 1.08 | 114,200 -> 110,562 | 192,260 -> 189,881 |
+| bauxite | 5,294 | 2,745 -> 2,745 | 1.93 -> 1.93 | 3,985 -> 1,860 | 5,225 -> 125 |
+| coal | 86,956 | 108,610 -> 107,353 | 0.80 -> 0.81 | 17,909 -> 25,897 | 15,211 -> 13,985 |
+| steel | 68,788 | 81,568 -> 80,568 | 0.84 -> 0.85 | 141,758 -> 136,801 | 152,544 -> 144,335 |
+| chemicals | 51,549 | 47,516 -> 47,516 | 1.08 -> 1.08 | 113,430 -> 109,792 | 191,806 -> 189,427 |
 | natural_gas | 0 | 0 -> 0 | - -> - | 15,099 -> 15,099 | 17,038 -> 17,038 |
-| plastics | 9,100 | 3,999 -> 4,095 | 2.28 -> 2.22 | 37,977 -> 38,084 | 65,069 -> 65,069 |
-| refined_fuel | 34,757 | 27,949 -> 27,949 | 1.24 -> 1.24 | 48,921 -> 49,341 | 114,896 -> 116,156 |
-| electricity | 251,530 | 136,138 -> 136,138 | 1.85 -> 1.85 | 284,838 -> 283,580 | 398,519 -> 414,133 |
+| plastics | 9,100 | 3,360 -> 3,360 | 2.71 -> 2.71 | 36,425 -> 36,633 | 64,805 -> 64,805 |
+| refined_fuel | 34,620 | 27,781 -> 27,781 | 1.25 -> 1.25 | 49,089 -> 49,509 | 114,896 -> 116,156 |
+| electricity | 251,530 | 128,885 -> 128,885 | 1.95 -> 1.95 | 270,148 -> 268,890 | 379,349 -> 394,963 |
 
 By-product supply from non-extraction buildings, 1970, if optional groups also move up (e.g. refinery hydrogen processing on every 1946 refinery level): sulfur 7,004.
 By-product supply from non-extraction buildings, 2000, if optional groups also move up (e.g. refinery hydrogen processing on every 1946 refinery level): sulfur 9,154.
 
-Ferroalloys: 1946 demand 1,670 = 70 mine levels at the mechanized rung (24 per level, `pm_mechanized_extraction_ferroalloy`).
+Ferroalloys: 1946 demand 1,421 = 59 mine levels at the mechanized rung (24 per level, `pm_mechanized_extraction_ferroalloy`).
 - 2 create_building inside if/else blocks counted as if true
