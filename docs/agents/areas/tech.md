@@ -74,7 +74,7 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 | 12 | `fault_tolerant_quantum_computers` | `pm_quantum_research_computing` (university, base; `ai_value = 60000`) |
 | 12 | `sixth_generation_fighters` | `pm_sixth_generation_fighters` (aircraft, military aircraft) |
 
-Interim modifiers kept: `satellite_internet_constellations` infrastructure from population +1 (the rural reach the PM cannot express), `fault_tolerant_quantum_computers` innovation +5%, and the military techs' unit modifiers. `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
+Interim modifiers kept: `satellite_internet_constellations` infrastructure from population +1 (the rural reach the PM cannot express), `fault_tolerant_quantum_computers` innovation +5%. The military techs' unit placeholders went with the tech-gates build ("Late military unlocks"). `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
 
 ### Techs still without their PMs
 
@@ -85,11 +85,37 @@ Interim modifiers kept: `satellite_internet_constellations` infrastructure from 
 | 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
 | 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
 
-Military techs left modifier-only (+0.05 army offense or defense, kill rate or morale loss): `cruise_missiles` (1980s), `collaborative_combat_aircraft`, drones, training, small arms after carbines, and the defense and sensor techs. They need unit types or PM rungs.
+Military techs from the 2000s on now unlock unit types, mobilization options, ship-mod tiers or PMs (see "Late military unlocks" below); none keeps a +0.05 placeholder.
 
 ### Start (1946)
 
 Military tier 1 grants `aerial_napalm` instead of `assault_rifle` and `main_battle_tanks` (both 1950s). 866 history PM slots that the tree gates later were stepped down (trade centers to `pm_regular_trading`, shuttleless looms, battle and assault rifles, ANFO blasting, HYV seeds, polyester, robotic textiles and a few others). Some countries still hold a 1950s tech at start because a start building uses its PMs (`gantry_cranes`, `mechanized_forestry`, `undersea_galvanic_cables`, `modern_food_packaging`, `synthetic_food_additives`, `intensive_fertilizer` for PRG, `elevated_track` for FRA). `tools/start_history/rules.py` `MAX_LEVEL_TECHS` still matches the construction-sector modifiers of the tree.
+
+### Late military unlocks (tech-gates proposal, Dec 2026)
+
+Branch `feat/tgb-military`. Every 2000s-2040s military tech now unlocks a unit type or a mobilization option, and the +0.05 `unit_*` placeholder was removed from 16 of them (and from `cruise_missiles`) in `tree.csv`. `sixth_generation_fighters` lost its placeholder once `pm_sixth_generation_fighters` landed; `fifth_generation_fighters` unlocks carrier air wing tier 6 ship mods and `pm_fifth_generation_fighters`. `cruise_missiles` lost its placeholder too: it unlocks the modern cruiser, destroyer and frigate and the tier 5 weapons ship mods.
+
+| tech | unlock |
+|---|---|
+| `main_battle_tanks` (3) | unit `mbt_brigade` (armor, 65) |
+| `depleted_uranium_rounds` (6) | unit `heavy_armored_brigade` (armor, 80) |
+| `mine_resistant_vehicles` (8) | option `protected_mobility` |
+| `network_centric_warfare` (8) | unit `networked_brigade` (frontline, 70) |
+| `armed_drones` (8) | option `armed_drone_support` |
+| `ballistic_missile_defense` (8) | option `theater_missile_defense` |
+| `active_protection_systems` (9) | unit `networked_armored_brigade` (armor, 95) |
+| `cyber_warfare` (9) | option `cyber_electronic_warfare` |
+| `loitering_munitions` (9) | option `loitering_munitions` |
+| `space_based_sensor_networks` (10) | option `space_isr` |
+| `counter_drone_systems` (10) | option `counter_drone_screen` |
+| `hypersonic_missiles` (10) | unit `long_range_strike_battery` (fire support, 125) |
+| `collaborative_combat_aircraft` (11) | unit `crewed_uncrewed_wing` (aviation, 120) |
+| `ai_battle_management` (11) | option `ai_battle_management` |
+| `directed_energy_weapons` (11) | option `directed_energy_air_defense` |
+| `autonomous_swarms` (12) | option `drone_swarms` (needs Combat Drones active) |
+| `glide_phase_interception` (12) | option `layered_missile_defense` (needs Theater Missile Defense active) |
+
+Unit power is offense plus defense. `tactical_bombers` went from 40 to 50 (38/12) so it no longer sits below the 1940s fighters. Rebased onto CWP2 after `feat/late-tech-pms` landed (tree.csv merged row by row).
 
 ## Checking tech references
 

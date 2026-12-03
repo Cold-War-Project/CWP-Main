@@ -297,8 +297,15 @@ REPLACE:amendment_factory_councils = {
 		building_group_bg_arts_allowed_collectivization_add = 0.1
 	}
 
+	# Cold War Project (IG ideology shifts P1-1b): workers' councils only where the law itself could be enacted
+	# or the regime is communist (Yugoslavia 1950, Hungary's councils of 1956), not in any democracy whose
+	# unions sponsor it. The unions' shift is the law's (ideology_communist is a character ideology here).
 	possible = {
-		always = yes
+		OR = {
+			cwp_cw_is_communist_state = yes
+			is_revolutionary = yes
+			has_law_or_variant = law_type:law_cooperative_ownership
+		}
 	}
 
 	would_sponsor = {
@@ -306,14 +313,15 @@ REPLACE:amendment_factory_councils = {
 	}
 
 	on_activate = {
-		ig:ig_trade_unions ?= {
-			remove_ideology = ideology_populist
-			add_ideology = ideology_communist
-			add_ideology = ideology_socialist
-		}
+		cwp_ideo_councils_shift = yes
 	}
 
 	on_deactivate = {
+		# Not when the amendment gives way to the full law, which keeps the shift.
+		if = {
+			limit = { NOT = { has_law = law_type:law_factory_councils } }
+			cwp_ideo_councils_revert = yes
+		}
 		every_political_movement = {
 			limit = {
 				law_stance = {

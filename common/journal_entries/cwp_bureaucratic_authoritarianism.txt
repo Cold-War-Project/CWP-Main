@@ -1,0 +1,153 @@
+﻿# Cold War Project: Bureaucratic Authoritarianism (O'Donnell, 1973). IG ideology shifts P1-8, replacing vanilla's
+# "The New Machine" (law_technocracy stays disabled). docs/agents/areas/ig-ideology-shifts.md.
+# Pattern: condition checklist (vanilla je_zaibatsu, 07_zaibatsu.txt), no bar. A dictatorship in an economic
+# crisis, or a new junta, can hand the state to its technocrats: the Bureaucratic Apparatus moves and rules
+# (cwp_ideo.14). The universities are a separate choice (cwp_ideo.15). Democratization ends it.
+
+je_cwp_bureaucratic_authoritarianism = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		has_technology_researched = macroeconomics
+		cwp_country_is_established_democracy = no
+		cwp_cw_is_communist_state = no
+		exists = ig:ig_bureaucrats
+		NOT = { has_variable = cwp_ideo_ba_done_var }
+		NOT = { has_variable = cwp_ideo_ba_cooldown_var }
+	}
+
+	possible = {
+		OR = {
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_crisis_tt
+				OR = {
+					scaled_debt >= 0.3
+					in_default = yes
+					has_journal_entry = je_cwp_imf_programme
+				}
+			}
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_junta_tt
+				has_variable = recent_coup_or_revolution_var
+				ig:ig_armed_forces ?= { is_in_government = yes }
+			}
+			# P2-12c: the regime has called in the Chicago Boys (cwp_ideo.20)
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_chicago_tt
+				has_variable = cwp_ideo_chicago_boys_var
+			}
+		}
+	}
+
+	immediate = {
+		# The coup path: the army and the apparatus will rule together ("national security and development")
+		if = {
+			limit = {
+				has_variable = recent_coup_or_revolution_var
+				ig:ig_armed_forces ?= { is_in_government = yes }
+			}
+			set_variable = cwp_ideo_ba_junta_var
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_bureaucratic_authoritarianism_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_civil_service_tt
+				OR = {
+					has_law_or_variant = law_type:law_appointed_bureaucrats
+					has_law_or_variant = law_type:law_politicized_bureaucrats
+				}
+			}
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_planning_tt
+				OR = {
+					has_law_or_variant = law_type:law_interventionism
+					has_law_or_variant = law_type:law_national_champions
+				}
+			}
+			has_law_or_variant = law_type:law_public_schools
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_apparatus_tt
+				ig:ig_bureaucrats ?= { is_marginal = no }
+			}
+			custom_tooltip = {
+				text = je_cwp_bureaucratic_authoritarianism_order_tt
+				NOT = { any_political_movement = { is_insurrectionary = yes } }
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_bureaucratic_authoritarianism_done_tt
+			hidden_effect = {
+				set_variable = cwp_ideo_ba_done_var
+				# A coup while the JE ran also counts as the junta path
+				if = {
+					limit = {
+						has_variable = recent_coup_or_revolution_var
+						ig:ig_armed_forces ?= { is_in_government = yes }
+					}
+					set_variable = cwp_ideo_ba_junta_var
+				}
+				trigger_event = { id = cwp_ideo.14 popup = yes }
+			}
+		}
+	}
+
+	# Democratization closes the road. Not a defeat for the country, so a neutral colour.
+	outcome = {
+		header = je_cwp_bureaucratic_authoritarianism_democracy_header
+		effect_header = je_cwp_bureaucratic_authoritarianism_democracy_effect_header
+		conclusion_desc = je_cwp_bureaucratic_authoritarianism_democracy_desc
+		color = "white_outcome" # neutral: neither the goal nor a failure
+		trigger = {
+			has_law_or_variant = law_type:law_universal_suffrage
+		}
+		effect = {
+			hidden_effect = {
+				remove_variable = cwp_ideo_ba_junta_var
+				# re-added by cwp_ideo_yearly_tick if the democracy later falls and a crisis or junta follows
+				set_variable = cwp_ideo_ba_timed_out_var
+			}
+		}
+	}
+
+	# The regime became a communist state: this question no longer applies.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_bureaucratic_authoritarianism_communist_desc
+		trigger = {
+			cwp_cw_is_communist_state = yes
+		}
+		effect = {
+			remove_variable = cwp_ideo_ba_junta_var
+		}
+	}
+
+	# Ten years without the technocrats in power: the moment has passed; it may open again in a crisis 10 years on
+	# (re-added by cwp_ideo_yearly_tick, which repeats is_shown_when_inactive and possible).
+	timeout = 3650
+	outcome = {
+		flags = { timeout }
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_bureaucratic_authoritarianism_timeout_desc
+		effect = {
+			hidden_effect = {
+				remove_variable = cwp_ideo_ba_junta_var
+				set_variable = { name = cwp_ideo_ba_cooldown_var years = 10 }
+				# a concluded JE may not activate again by itself: cwp_ideo_yearly_tick re-adds it after the cooldown
+				set_variable = cwp_ideo_ba_timed_out_var
+			}
+		}
+	}
+
+	weight = 50
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

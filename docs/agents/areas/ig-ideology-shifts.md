@@ -1,0 +1,164 @@
+# IG ideology shifts 1946-2046
+
+How interest-group (IG) ideologies change over the campaign. Design: the judged proposal rev. 4 (2026-12-02, kept outside the repo in the Forge design notes, `ig-ideology-shifts/04-judged-proposal.md`). Jack accepted every recommendation except decision 12 (the professions prefer suffrage to technocracy). His rules for this area:
+
+- No forced outcomes: shifts come from laws, start laws and (phase 2) conditional events with real choices.
+- The Educated Professionals (`ig_intelligentsia`) stay a free-minded intellectual class. No start rule or regime event changes their ideologies; regimes may only repress them. Regime-servant shifts land on the Bureaucratic Apparatus (`ig_bureaucrats`).
+- Player-visible names use established literature terms; American spelling.
+
+## Phase 1 (built, branch `feat/ig-ideology-shifts`; not yet run in game)
+
+| Item | Where | Keys |
+|---|---|---|
+| Three new IG ideologies (not in any start list; added by rules and hooks) | `common/ideologies/cwp_interest_group_ideologies.txt`, loc `localization/english/cwp/cwp_interest_group_ideologies_l_english.yml` | `ideology_cwp_social_democratic` (unions after Bad Godesberg), `ideology_cwp_political_islam` (Devout; Islamized apparatus), `ideology_cwp_party_apparatus` ("Nomenklatura") |
+| Decision 12 | same file | `ideology_cwp_professional_managerial`: universal suffrage strongly approve, technocracy approve; renamed from "Technocratic" to "Professional-Managerial" (Ehrenreich, 1977) |
+| P1-1a End of monarchy (bug fix) | `zz_vanilla_journal_entries.txt` (`je_abolish_monarchy`), `zz_vanilla_scripted_effects.txt` (`transition_off_of_monarchy_effects`), `common/on_actions/cwp_ig_ideology_on_actions.txt` | No longer strips `liberal`. `cwp_ideo_on_law_activated` (chained `on_law_activated`, after the 1946 setup): a presidential, parliamentary or council republic or corporate state runs `cwp_ideo_monarchy_fell` (landowners paternalistic -> republican_paternalistic); `law_monarchy` runs `cwp_ideo_monarchy_restored` (exact reverse) |
+| P1-1b Workers' self-management (bug fix) | `common/laws/00_labour_associations.txt` (`law_factory_councils` on_activate/on_deactivate), `zz_vanilla_amendments.txt` (`amendment_factory_councils`) | `cwp_ideo_councils_shift` (unions +socialist; party-states also -free unionism; sets `cwp_ideo_councils_var` only if it added socialist), `cwp_ideo_councils_revert` (established democracy only: +free unionism, -socialist). Amendment `possible`: communist state, revolutionary, or cooperative ownership; no longer adds the character ideology `ideology_communist` |
+| P1-0 Start baseline, rules S1-S8 with S4b | `common/scripted_effects/cwp_ig_ideology_effects.txt`, called from `common/history/global/cwp_ig_ideologies_1946.txt` | `cwp_ideo_apply_baseline` = `cwp_ideo_baseline_<ig>` for trade_unions, armed_forces, bureaucrats, devout, industrialists, landowners. Global var `cwp_ideo_baseline_done_var` is set after the 1946 pass; from then on each IG's `on_enable` runs its own part (countries created in game). S3 revert markers: `cwp_ideo_party_army_var`, `cwp_ideo_party_apparatus_var` |
+| Decision 11: apparatus leaders (additive) | `common/interest_groups/cwp_bureaucrats.txt`; leader triggers in the ideology files | `ideology_cwp_marxist_leninist`, `_neocommunist`, `_market_socialist`, `ideology_modernizer_leader`, `ideology_positivist`, `ideology_cwp_kemalist`, `_baathist` now admit `ig_bureaucrats`; Kemalist and Ba'athist only in a party-state (`cwp_is_party_state`); the three communist currents (Marxist-Leninist, neocommunist, market socialist) only under communist-state laws (`cwp_ideo_has_communist_state_laws`: council republic, or single party with a command or cooperative economy; it ignores the ruler, which would be circular). A democracy's or a non-communist one-party state's apparatus never gets a communist leader, which would make `cwp_communists_in_government` true and could make the country a communist state through its ruler |
+| Dead drift events retired | `events/cwp_ideology_drift_events.txt` (hidden stubs), `common/on_actions/cwp_ideology_drift_on_actions.txt` deleted | Ids `cwp_ideo.1-4` reused in phase 2, `.5` (P2-12) and `.6` (P2-13) in phase 3. `cwp_ideo_internal_strife` modifier kept |
+
+Start-rule results (1946 starting lists: business plutocratic, laissez_faire, organized_employers; Devout pious, moralist, social teaching; landowners paternalistic, commercial, patriarchal; apparatus managerial, state_paternalism, statist):
+
+| Rule | Condition | Change |
+|---|---|---|
+| S1 | council republic or command economy | unions -free unionism, +populist, +socialist (moved here from the unions' on_enable) |
+| S2 | not S1, `cwp_communists_in_government` | unions +socialist |
+| S3 | council republic and command economy | army jingoist -> socialist; apparatus managerial -> party_apparatus |
+| S4 | corporate state and state religion | Devout social teaching -> corporatist |
+| S4b | corporate state | apparatus managerial -> corporatist |
+| S5 | no `law_monarchy` or variant (colonial administration stays under a crown; the doc's `country_has_monarchy_law` tests the exact law), not `cwp_cw_is_communist_state` | landowners paternalistic -> republican_paternalistic |
+| S6 | Devout, not S4 | universal suffrage: -moralist (2 left); otherwise social teaching -> patriarchal |
+| S7 | no `law_cwp_social_partnership` | business organized_employers -> individualist |
+| S8 | landowners | commercialized agriculture: drop the paternalistic pole (2 left); otherwise commercial -> hierarchic |
+
+Two IGs at 2 ideologies (democratic Devout, commercial landowners) is decision 10. No rule takes an IG below 2.
+
+## Choices made in implementation
+
+- P1-1a hooks `on_law_activated` instead of each law's `on_activate`: `law_monarchy` carries two `on_activate` blocks (vanilla does too) and the hook also catches revolutions and regime changes. The swap is state-based (paternalistic present, a republic law becomes active) rather than reading a "monarchy was held" marker; after S5 every non-communist republic already holds republican_paternalistic, so the swap only acts on a real end of monarchy, or on a former communist state becoming a parliamentary or presidential republic (then also right). Like S5 it skips a country that is a communist state after the change. `law_theocracy` is not in the list (as in the doc): Iran 1979 leaves the landowners paternalistic. Phase 3 left this as is: the design's P2-11 adds no landowner rule. The optional "crowned republic" restoration choice is not built.
+- The amendment's `on_deactivate` skips the reversal while `law_factory_councils` itself is active.
+
+## Unverified (needs the load check and an observer run)
+
+- That global history runs after characters and amendments, so S2's `cwp_communists_in_government` (reads IG leaders) sees the 1946 leaders.
+- That IG `on_enable` for a country created in game runs after its laws are set (otherwise S7 or S8 may read a lawless country).
+- That `on_law_activated` does not fire on 1946 history laws after `game_date > 1946.1.2` (the hook is gated on that).
+- IG ideology changes move party membership in nearly every country: party `join_weight` blocks read the changed ideologies (paternalistic: agrarian, conservative, free trade, fascist, military parties and `zz_vanilla_political_lobbies.txt`; individualist: conservative, free trade, liberal, social democrats; moralist: conservative; patriarchal and corporatist: military, conservative, fascist, religious parties and `00_ideological_movements.txt`; socialist and populist: radical). Watch party shares in the observer run.
+- `REPLACE:je_social_revolution` (older code) removes `ideology_socialist` from every IG on failure, which would undo S1-S3 and the councils shift (no IG drops below 2). The design drops that effect; not yet changed.
+
+## Phase 2 (built, same branch; not yet run in game)
+
+Events `cwp_ideo.N` in `events/cwp_ideology_drift_events.txt` (loc `localization/english/cwp/government/cwp_ideology_drift_l_english.yml`), helpers in `common/scripted_effects/cwp_ig_ideology_effects.txt`, detector in `common/on_actions/cwp_ig_ideology_on_actions.txt`, IG-scoped modifiers in `common/static_modifiers/cwp_ideology_drift_modifiers.txt`.
+
+| Item | Events | IG: shift | Options |
+|---|---|---|---|
+| P1-2 Party army | `.7` | AF jingoist -> socialist (marker `cwp_ideo_party_army_var`) | political officers (BU "Political Commissars") / keep the officer corps |
+| P1-3 Nomenklatura | `.8` | BU managerial -> party_apparatus (`cwp_ideo_party_apparatus_var`) | cadre lists (+`cwp_amendment_nomenklatura`, only when the leading-role amendment is in force) / purge the old intelligentsia / leave the universities alone / keep the old civil service |
+| P1-4 Thaw | `.9` | BU party_apparatus -> managerial (socialist under cooperative ownership) | socialism with a human face (revokes the nomenklatura amendment) / economic reform, political control / normalization (tightens free speech, repression, legitimacy) |
+| P1-5 End of the party-state | hidden `.19`, then `.10` (BU), `.11` (TU) | automatic: army back to jingoist, nomenklatura and leading-role amendments revoked, IN repression lifted; BU privatization or kept; TU democratic left / refoundation (former communist state) or leave / stay with the old party | |
+| P1-6 Bad Godesberg / Winter of Discontent | `.1` / `.2` | TU proletarian <-> social_democratic | Godesberg / Clause IV stays / turn to austerity (government path); rank and file / leadership holds |
+| P1-7 Eurocommunism / communist-led unions | `.12` / `.13` | TU -socialist (+free unionism) / +socialist | Eurocommunism / historic compromise (Chile flag only) / loyalty to the socialist camp; communists take the unions / the split |
+| P1-8 Bureaucratic Authoritarianism | JE `je_cwp_bureaucratic_authoritarianism` (`common/journal_entries/cwp_bureaucratic_authoritarianism.txt`), `.14`, `.15`, `.16` | BU corporatist -> managerial (development) or managerial -> laissez_faire (stabilization; later debt crisis offers the pragmatic turn back) | universities: take over (IN repression) / leave the faculties |
+| P1-9 Free Officers / infitah | `.17` / `.18` | AF jingoist <-> socialist (`cwp_ideo_free_officers_var`) | Free Officers / purge / caretaker junta; infitah / keep the course |
+| P1-10 Christian democracy / Vatican II | `.3` / `.4`; reverse in `cwp_ideo_on_law_held` | DE moralist -> solidarity; corporatist -> solidarity after the council; theocracy or state atheism: solidarity -> moralist | Christian democracy / integralism; aggiornamento / bishops stay |
+
+JE pattern: condition checklist (vanilla `je_zaibatsu`), no bar. Shown to non-democratic, non-communist countries with `macroeconomics`; activates on a debt crisis (`scaled_debt >= 0.3`, default, IMF programme) or a new junta (`recent_coup_or_revolution_var` + army in government). Completion (civil service, interventionism or national champions, public schools, BU not marginal, no movement in revolt) fires `.14`; universal suffrage ends it (neutral colour); timeout 10 years with a 10-year cooldown, after which the yearly tick re-adds the JE when its own shown and possible conditions hold (`cwp_ideo_ba_timed_out_var`; a concluded JE may not re-activate by itself, unverified). Junta path: the army joins the government and `cwp_amendment_military_guardianship` is added when the army law allows it.
+
+Shared delivery (design 5.0):
+- Yearly detector `cwp_ideo_yearly` (chained on `on_yearly_pulse_country`): `cwp_ideo_yearly_tick` first, then one `random_events` roll per item (35 for P1-2/P1-3/P1-9, 50 for P1-4, 20 for the rest). Every popup also has a 5-year cooldown.
+- Counters: `cwp_ideo_tu_opposition_years` (reset when the unions enter government), `cwp_ideo_sol_falling_years` (+1 on a falling year, -1 otherwise; the doc did not say how a rise counts).
+- Timed markers: `cwp_ideo_new_council_republic` (3 y), `cwp_ideo_new_universal_suffrage` (3 y), `cwp_ideo_new_censorship` (3 y, only when it replaced outlawed dissent, read through `cwp_ideo_had_outlawed_dissent`), `cwp_ideo_new_free_speech` (3 y), `cwp_ideo_communists_in_govt_recent` (10 y), `cwp_ideo_af_outside_govt_recent` (10 y).
+- Locks: `cwp_ideo_lock_tu/_af/_de/_ind` (10 y), set by every event shift **and by every refusal option** (a refusal holds for the lock's term). The apparatus has per-axis locks: `cwp_ideo_lock_bu_party` (5 y) on the nomenklatura/Thaw axis (`.8`, `.9`; the refusals `.8` e 10 y, `.9` c 5 y), so a satellite's Thaw can follow its cadre lists within the decade; `cwp_ideo_lock_bu_market` (10 y) only on `.16` b. The takeover (`.14`) and the Islamization (`.22`) set no apparatus lock: `.16` is `.14`'s own reverse (it waits 5 years after the stabilization plan, `cwp_ideo_monetarist_recent`), `.22`'s reverse is law-driven. Law-hook reversions ignore all locks. P1-3 ignores the party-axis lock after an unsanctioned satellite reform (`cwp_ideo_reform_unsanctioned_var`, 5 y) or a bloc crushing (`cwp_ideo_bloc_crushed_recent`, 5 y).
+- Global flags (`cwp_ideo_on_yearly_global`, on `on_yearly_pulse`): `cwp_ideo_bloc_intervention` (10 y), `cwp_ideo_council_convoked` / `_in_session` (3 y) / `_concluded`. `cwp_ideo_left_govt_overthrown` (10 y) is set by the country tick when a coup removes a government that had communists in it within 2 years.
+- P1-5 hook: `cwp_ideo_party_state_ending` in the `on_deactivate` of `law_council_republic` and `law_single_party_state`; `.19` fires a day later and checks the country really left the party-state.
+
+### Choices and deviations
+
+- The tick and the events of one yearly pulse may run in either order, so counters can lag a year; the Chile check (`var:recent_coup_or_revolution_var <= 1`) allows for the vanilla yearly increment.
+- P1-5 TU option (a) also swaps proletarian -> social democratic (the doc adds it next to proletarian, leaving both poles). The non-communist branch (c) has a second option so the event is a choice.
+- P1-6 (c) gives the unions approval -5, not the doc's -10, for 5 years.
+- P1-6 (b) removes the unions' leader (the doc's "leader replaced"); the engine picks the successor.
+- P1-4 satellite rule: a reform while the camp leader's apparatus still holds party_apparatus (and the camp has not collapsed) sets `cwp_ideo_reform_unsanctioned_var`, which lets P1-3 normalize it within 5 years, instead of blocking the reform outright.
+- P1-4 under cooperative ownership leaves BU `socialist` and sets `cwp_ideo_bu_socialist_var`; at the end of the party-state `.10` treats that pole like the nomenklatura (`cwp_ideo_bu_holds_regime_pole`).
+- `.10` option b ("the apparatus keeps the state") holds 10 years (`cwp_ideo_apparatus_kept_var`); then the yearly detector re-offers `.10` (roll 20) while the apparatus still holds its regime pole. `.10` needs `cwp_ideo_post_party_state_var`, set by `.19` on a real end of the party-state, so it never fires in a state that is communist through its ruler alone.
+- Corporate state at runtime: `cwp_ideo_on_law_activated` applies S4b/S4 when `law_corporate_state` activates (`cwp_ideo_corporate_state_began`: BU managerial -> corporatist; under a state church the Devout social teaching, else patriarchal, -> corporatist) and reverses them when any other governance law activates (`cwp_ideo_corporate_state_ended`: BU -> managerial; Devout -> social teaching under universal suffrage, else patriarchal). Portugal 1974 and Spain 1977 no longer keep a Movimiento apparatus.
+- `.14` b (stabilization plan) also moves a corporatist apparatus to laissez_faire (Spain 1959), so `.16` can follow.
+- P1-1a: colonial administration restores paternalism like `law_monarchy`, and every other non-communist form of government (theocracy and chiefdom included) removes it, as S5 does.
+- The Bureaucratic Authoritarianism JE is also re-added after its democratization outcome, once the country is no longer a democracy and a crisis or junta follows.
+- Muslim democrats (`.23`) can turn back to political Islam through `.21` after their 10-year lock if a shock or mass radicalism follows: legible, both ways locked; for Jack to judge.
+- `.7` AI weights read simulation state (the camp leader's army holding the socialist pole, an orthodox ruler, a powerful apparatus; against: a powerful army, the army in government), not camp membership.
+- `.3` (Christian democracy) needs a state religion of Christian heritage (`cwp_ideo_is_christian_state`).
+- P1-8: `cwp_amendment_military_guardianship` already has `possible = { always = yes }`, so "becomes enactable" is delivered as a grant in the junta branch. "The universities" follows only options (a)/(b) of `.14`.
+- P1-9 "colonial war 6+ years" is any war of 72+ months (`any_scope_war`); there is no colonial-war marker.
+- P1-10 council flag: 1959 is a date gate on possibility only (decision 14); the flag's only reader is `.4`, which needs unrest and a choice. Its conditions can fail: half of the Catholic-majority democracies with a Christian-democratic Devout (true from the start through S6, fails only if Catholic democracy collapses), and at least one Catholic state with corporatist Devout (the problem the council answered and `.4`'s audience). In a run where Iberia's corporate states hold, the council is convoked on 1959.1.1.
+- `.11` has a `default_option` on one option of each mutually exclusive branch.
+
+### Overlap with queued branches
+
+- `feat/ebloc-content` (succession, Secret Speech, bloc crisis, normalization) changes no IG ideology. P1-4 reads its signals as extra triggers: `cwp_ebloc_destalinized_var`, `cwp_ebloc_reform_course_var`, overlord `cwp_ebloc_thaw_var`; `cwp_ideo_yearly_global` copies `cwp_ebloc_crushed_var` into `cwp_ideo_bloc_crushed_recent` and the global `cwp_ideo_bloc_intervention`. None of its events are re-created. Its `cwp_ebloc.12` "Normalization" and its decision coexist with `.9` option (c) and P1-3's re-fire.
+- `feat/western-europe` has no Bad Godesberg, Christian democracy or Vatican II content. P1-7 reads its Eurocommunist turn (`cwp_nl_eurocommunism_done`, set by `cwp_nl.3`); its historic-compromise JE outcome (`cwp_nl_national_solidarity`) is a party-level twin of `.12` option (b). No coup-against-the-left signal exists there, so the Chile flag comes from this branch's tick.
+- Until those branches land, the variable checker will report the `cwp_ebloc_*` and `cwp_nl_*` reads as used but never set.
+
+### Unverified (phase 2)
+
+- Whether `add_amendment` (via `cwp_add_start_amendment`) honours the amendment's `possible`.
+- Whether a law's `on_deactivate` fires when a revolution or regime change replaces it.
+- Order of the `effect` and chained `random_events` inside one on_action; two `default_option`s in `.11`.
+- Whether the SoL thresholds (15 for Godesberg, below 10 for P1-7 add) are reachable on the mod's SoL scale.
+- Every new GUI string (JE conditions, headers, event options) needs the in-game screenshot check.
+
+## Phase 3 (built, same branch; not yet run in game)
+
+Same files as phase 2, plus `cwp_ideo_has_landed_estates` in `common/scripted_triggers/cwp_ig_ideology_triggers.txt`. Rolls are 20 each (`cwp_ideo_yearly_political_islam`, `_social_partnership`, `_solidarity`, `_party_unions`); every popup has a 5-year cooldown except the law-fired `.6` and `.22`.
+
+| Item | Events | IG: shift | Options |
+|---|---|---|---|
+| P2-11 Islamic revival | `.21` (yearly) | DE moralist -> `cwp_political_islam` (`cwp_ideo_devout_to_political_islam`) | Islamic revival / quietist clergy (no shift) / Islamization from above (autocracy + army in government; +momentum for `movement_religious_majority`) |
+| P2-11 the apparatus under theocracy | law hook, then `.22` (30 days) | `law_theocracy` in a Muslim state (`country_is_islamic`, vanilla trigger: state religion sunni, shiite or ibadi): DE to political Islam at once; BU managerial -> political Islam by choice (`cwp_ideo_islamized_apparatus_var`) | Islamize the ministries / and close the universities (IN repression only) / keep the technocrats. Repealing theocracy returns BU to managerial (`cwp_ideo_theocracy_ended`) |
+| P2-11 Muslim democracy | `.23` (yearly) | DE political Islam -> solidarity | Muslim democracy / old leadership keeps the movement |
+| P2-12 social partnership | `.5` (yearly) | IND individualist -> organized_employers (lock `cwp_ideo_lock_ind`) | social partnership / fight the unions |
+| P2-12 neoliberal turn | `.20` (yearly) | IND organized_employers -> individualist | there is no alternative / concerted action (halves `cwp_ideo_sol_falling_years`) / Chicago Boys (autocracy; arms P1-8 for 5 years through `cwp_ideo_chicago_boys_var`: a third activation path of the JE and option `.14` b) |
+| P2-13 land to the tiller | law hook, then `.6` | LO paternalistic (or republican) -> commercial; shares option also drops hierarchic | shares in state enterprises (IND clout) / land bonds (LO approval -10) / expropriation (no shift). Reverse, law-driven: tenancy, latifundia, manorialism or serfdom re-enacted after a compensated reform (`cwp_ideo_land_reform_var`) gives hierarchic + paternalism back and drops commercial |
+| P2-14 independent unions | `.24` (yearly) | TU -populist, -socialist, +free unionism (`cwp_ideo_unions_independent`) | sign the agreement / martial law (`cwp_martial_law` on the country 3 y; `cwp_ideo_martial_law_regime` on BU and AF, `cwp_ideo_union_delegalized` on TU; counters kept) / register under the leading role (only with `cwp_amendment_leading_role_of_the_party`; TU enters government) |
+| P2-15 party auxiliaries | `.25` / `.26` (yearly) | TU free unionism <-> populist (`cwp_ideo_party_unions_var`) | sector of the party / arm's length (TU leaves government; hidden if no other IG governs) / merge by law (single party: activates `law_corporatized_unions`); reverse: break with the party / old alliance holds |
+
+New markers: `cwp_ideo_had_landed_estates` (2 y; set at any enactment start and by the yearly tick while a landed-estate law is held, cleared when the reform fires or commercial or collective farming replaces it), `cwp_ideo_new_peasant_proprietorship` (5 y, the White Revolution shock), `cwp_ideo_new_corporatized_unions` and `cwp_ideo_new_right_to_associate` (5 y), `cwp_ideo_de_outside_govt_recent` and `cwp_ideo_tu_outside_govt_recent` (5 y, yearly tick). The land-reform hook is `cwp_ideo_on_law_enactment_started` (chained on `on_law_enactment_started`) plus branches in `cwp_ideo_on_law_held`; the theocracy-repeal check runs before that file's else_if chain.
+
+### Choices and deviations (phase 3)
+
+- **Lobbying.** The design's lobbying branch (`law_unregulated_lobbying` x1.5, `law_corporatized_lobbying` blocks `.20`) is not built: those laws exist only on `feat/lobbying-regulation`, and a `law_type:` reference to a missing law cannot be guarded. Add it to `.20`'s trigger and option a's `ai_chance` once that branch lands.
+- P2-11 "the Devout take political Islam" swaps from moralist, else from solidarity, and adds outright only if they hold neither, so the IG never drops below its count. The `.21` trigger itself keeps the design's moralist requirement. The design's sunni/shiite test is the vanilla `country_is_islamic` (adds ibadi).
+- P2-11 option c's "pressure toward state religion" is momentum for `movement_religious_majority`.
+- P1-10 `.3` (Christian democracy) now skips Muslim states, which take the P2-11 path.
+- P2-13 also counts `law_manorialism` as landlord tenure. Its reverse restores the S8 estate list (paternalistic, patriarchal, hierarchic) rather than only "+paternalistic, -commercial", so the shares option's dropped hierarchic pole comes back too.
+- P2-14 removes populist and socialist only while the unions keep egalitarian and a labor pole (no IG below 2).
+- P2-15's democratic path needs corporatized unions held 5 years **and** the unions in government for 5 years (the design's ahistorical clause); the party-state and corporate-state paths need only the unions in government. `.26` reads universal suffrage through the existing 3-year marker and the right to associate through a new 5-year one.
+- `cwp_martial_law` keeps the design's name rather than the area's `cwp_ideo_` prefix.
+- Rolls of the form `20 = a 20 = b 80 = 0` with mutually exclusive events: one review reads the modding guide as dropping invalid events before the pick (20%), another expected about 17%. Check in the observer run.
+- "There is no alternative" (1980) is an option label on `.20`, gated by `floated_exchange_rates`; the Chicago Boys option needs autocracy, interventionism and powerful unions as the design says, so juntas that crushed the unions rarely see it. Both are for Jack to judge.
+
+### Unverified (phase 3)
+
+- That the new law is already active when `on_law_activated` fires (the theocracy-repeal check relies on it), and that `on_law_enactment_started` runs while the old land law is still active.
+- `country_has_state_religion` under state atheism (a Muslim-majority atheist state may not count as Islamic).
+- Whether `remove_ruling_interest_group` behaves when other IGs govern (guarded) and whether `activate_law` on corporatized unions bypasses its `can_enact`.
+- Whether the yearly tick runs before the rolls (the 5-year "in government" markers may lag a year).
+- History not checked against sources: Sun Yat-sen's "Land to the tiller" (marked attributed), Iran's purge of the ministries (the design lists it as unsourced).
+- Every new event window needs the in-game screenshot check.
+
+### Branch review (07 build, 08 loc, 09 history rule; 2026-12-02)
+
+Applied: everything listed above, all loc findings except D4, D7, D10 and the `.2.f` cut (below), and the history-rule fixes (`.7` weights, refusal locks, Vatican II condition).
+
+Not applied, with reasons:
+- 07 #4: `cwp_ebloc_*` and `cwp_nl_*` reads are set only on `feat/ebloc-content` and `feat/western-europe`. Kept; **queue note: land this branch after those two** (otherwise the variable checker logs "used but never set").
+- 07 #6: S2 at the 1946 start reads ruling IGs from `history/governments`; whether `history/global` runs after it is a **load-order item to check in game** (FRA and ITA unions should hold socialist at 1946.1.1). FIN gets no S2 in the data (its TU leader is a democratic socialist); CZH depends on the start government.
+- 07 #3 (P2-14 in a communist state: free unions with no normalization path; a party army under a communist ruler without a party-state law has no `.19`): low impact, left for Jack.
+- 07 #9: `.17` admits colonial administration as a monarchy (intended, as S5); `.11`'s two `default_option`s sit on mutually exclusive options; `REPLACE:je_social_revolution` still strips `ideology_socialist` on failure. The chain is unreachable today; whoever revives the communism JEs must drop that effect.
+- 09 #4 (make `.19`'s automatic army reversion a choice): optional in the review; kept automatic as the design's law-driven P1-5.
+- 08 D4 (Bad Godesberg, Winter of Discontent as titles for any country): kept as named analogues (loc-style "Alternate history"). D7 (JE condition names the Bureaucratic Apparatus): the name is static in this mod. D10 (`.6.f` repeats the title): kept, the slogan is the source of the title. `.2.f` (Shakespeare cut before "made glorious summer"): kept in its popular usage.
+
+## Later
+
+Pop-weight changes (decision 13) belong to the IG-attraction work. P3 items stay parked.

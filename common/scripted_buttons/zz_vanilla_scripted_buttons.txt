@@ -2139,3 +2139,325 @@ REPLACE:button_refuse_law_imposition = {
 	}
 }
 
+# Vanilla common/scripted_buttons/05_struggle_for_the_highveld_buttons.txt: the engine-dummy techs nationalism / pan-nationalism count as researched everywhere
+REPLACE:highveld_offer_boer_confederation_button = {
+	name = highveld_offer_boer_confederation_button
+	desc = highveld_offer_boer_confederation_button_desc
+
+	visible = {
+		country_has_primary_culture = cu:boer
+		any_country = {
+			capital ?= {
+				OR = {
+					state_region = s:STATE_NORTHERN_CAPE
+					state_region = s:STATE_CAPE_COLONY
+					state_region = s:STATE_EASTERN_CAPE
+					state_region = s:STATE_VRYSTAAT
+					state_region = s:STATE_TRANSVAAL
+					state_region = s:STATE_ZULULAND
+				}
+			}
+			is_adjacent_to_country = ROOT
+			country_has_primary_culture = cu:boer
+		}
+	}
+
+	possible = {
+		is_at_war = no
+		always = yes
+
+		custom_tooltip = {
+			text = highveld_offer_boer_confederation_tt
+
+			any_country = {
+				capital ?= {
+					OR = {
+						state_region = s:STATE_NORTHERN_CAPE
+						state_region = s:STATE_CAPE_COLONY
+						state_region = s:STATE_EASTERN_CAPE
+						state_region = s:STATE_VRYSTAAT
+						state_region = s:STATE_TRANSVAAL
+						state_region = s:STATE_ZULULAND
+					}
+				}
+				is_at_war = no
+				is_player = no
+				is_adjacent_to_country = ROOT
+				country_has_primary_culture = cu:boer
+				this.gdp < ROOT.gdp
+				relations:ROOT >= relations_threshold:amicable
+				OR = {
+					is_subject = no
+					is_subject_of = ROOT
+					AND = {
+						ROOT = { is_subject = yes }
+						is_subject_of = ROOT.top_overlord
+					}
+				}
+			}
+		}
+	}
+
+	selected = {
+	}
+
+	effect = {
+		ordered_country = {
+			limit = {
+				capital ?= {
+					OR = {
+						state_region = s:STATE_NORTHERN_CAPE
+						state_region = s:STATE_CAPE_COLONY
+						state_region = s:STATE_EASTERN_CAPE
+						state_region = s:STATE_VRYSTAAT
+						state_region = s:STATE_TRANSVAAL
+						state_region = s:STATE_ZULULAND
+					}
+				}
+				is_at_war = no
+				is_player = no
+				is_adjacent_to_country = ROOT
+				country_has_primary_culture = cu:boer
+				this.gdp < ROOT.gdp
+				relations:ROOT >= relations_threshold:amicable
+				OR = {
+					is_subject = no
+					is_subject_of = ROOT
+					AND = {
+						ROOT = { is_subject = yes }
+						is_subject_of = ROOT.top_overlord
+					}
+				}
+			}
+			order_by = gdp
+			save_temporary_scope_as = boer_state_to_annex
+		}
+		if = {
+			limit = { exists = scope:boer_state_to_annex }
+			annex = scope:boer_state_to_annex
+		}
+		else = {
+			custom_tooltip = highveld_offer_boer_confederation_effect_tt
+		}
+	}
+
+	ai_chance = {
+		value = 1
+
+		# South Africa is less gung-ho for confederation
+		if = {
+			limit = {
+				any_primary_culture = {
+					NOT = { cu:boer = this }
+				}
+			}
+			subtract = 1
+		}
+
+		if = {
+			limit = {
+				ruler = {
+					OR = {
+						has_trait = cautious
+						has_trait = inept
+						has_trait = tactful
+						has_trait = reserved
+						has_ideology = ideology:ideology_traditionalist
+					}
+				}
+			}
+			subtract = 1
+		}
+
+		if = {
+			limit = {
+				always = yes
+			}
+			add = 5
+		}
+	}
+}
+
+# Vanilla common/scripted_buttons/06_canada_australia_buttons.txt: the engine-dummy techs nationalism / pan-nationalism count as researched everywhere
+REPLACE:je_canada_unite_can_button = {
+	name = "je_canada_unite_can_button"
+	desc = "je_canada_unite_can_button_desc"
+
+	visible = {
+		always = yes
+	}
+
+	possible = {
+		is_at_war = no
+		always = yes
+		NOT = { has_modifier = canada_test_modifier }
+		trigger_if = {
+			limit = {
+				capital = {
+					is_in_geographic_region = geographic_region_greater_canada
+				}
+			}
+			top_overlord ?= {
+				relations:root >= relations_threshold:amicable
+			}
+			custom_tooltip = {
+				text = unite_canada_je_can_tt
+				any_neighbouring_state = {
+					owner = {
+						is_ai = yes
+						relations:root >= relations_threshold:amicable
+						capital = {
+							is_in_geographic_region = geographic_region_greater_canada
+						}
+						is_subject = yes
+						NOT = { THIS = ROOT }
+						top_overlord = {
+							THIS = root.top_overlord
+						}
+						this.gdp < root.gdp
+					}
+				}
+			}
+		}
+		trigger_else = {
+			custom_tooltip = {
+				text = gbr_can_relations_tt
+				any_subject_or_below = {
+					capital = {
+						is_in_geographic_region = geographic_region_greater_canada
+					}
+					is_ai = yes
+					relations:root >= relations_threshold:amicable
+					count >= 2
+				}
+			}
+		}
+	}
+
+	cooldown = { days = short_modifier_time }
+
+	effect = {
+		custom_tooltip = unite_canada_tt
+		if = {
+			limit = {
+				capital = {
+					is_in_geographic_region = geographic_region_greater_canada
+				}
+			}
+			hidden_effect = {
+				trigger_event = { id = can_aus.1 popup = yes }
+			}
+		}
+		else = {
+			hidden_effect = {
+				trigger_event = { id = can_aus.2 popup = yes }
+			}
+		}
+		add_modifier = {
+			name = canada_test_modifier
+			days = short_modifier_time
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = {
+				always = yes
+			}
+			add = 100
+		}
+	}
+}
+
+# Vanilla common/scripted_buttons/06_canada_australia_buttons.txt: the engine-dummy techs nationalism / pan-nationalism count as researched everywhere
+REPLACE:je_australia_unite_aus_button = {
+	name = "je_australia_unite_aus_button"
+	desc = "je_australia_unite_aus_button_desc"
+
+	visible = {
+		always = yes
+	}
+
+	possible = {
+		is_at_war = no
+		always = yes
+		NOT = { has_modifier = australia_test_modifier }
+		trigger_if = {
+			limit = {
+				capital = {
+					is_in_geographic_region = geographic_region_australasia
+				}
+			}
+			top_overlord ?= {
+				relations:root >= relations_threshold:amicable
+			}
+			custom_tooltip = {
+				text = unite_australia_je_aus_tt
+				any_neighbouring_state = {
+					owner = {
+						is_ai = yes
+						relations:root >= relations_threshold:amicable
+						capital = {
+							is_in_geographic_region = geographic_region_australasia
+						}
+						is_subject = yes
+						NOT = { THIS = ROOT }
+						top_overlord = {
+							THIS = root.top_overlord
+						}
+						this.gdp < root.gdp
+					}
+				}
+			}
+		}
+		trigger_else = {
+			custom_tooltip = {
+				text = gbr_aus_relations_tt
+				any_subject_or_below = {
+					capital = {
+						is_in_geographic_region = geographic_region_australasia
+					}
+					is_ai = yes
+					relations:root >= relations_threshold:amicable
+					count >= 2
+				}
+			}
+		}
+	}
+
+	cooldown = { days = short_modifier_time }
+
+	effect = {
+		custom_tooltip = unite_australia_tt
+		if = {
+			limit = {
+				capital = {
+					is_in_geographic_region = geographic_region_australasia
+				}
+			}
+			hidden_effect = {
+				trigger_event = { id = can_aus.3 popup = yes }
+			}
+		}
+		else = {
+			hidden_effect = {
+				trigger_event = { id = can_aus.4 popup = yes }
+			}
+		}
+		add_modifier = {
+			name = australia_test_modifier
+			days = short_modifier_time
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = {
+				always = yes
+			}
+			add = 100
+		}
+	}
+}
