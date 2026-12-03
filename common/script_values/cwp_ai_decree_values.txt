@@ -434,6 +434,14 @@ cwp_ai_decree_weight_greener_grass_campaign = {
 		add = 25
 	}
 
+	# Vanilla doubles the weight in unincorporated states unless the country has law_colonial_resettlement.
+	# The mod has no such law, so the doubling applies to every unincorporated state.
+	if = {
+		limit = { is_incorporated = no }
+		multiply = 2
+	}
+
+	# Vanilla: no campaign into a state that already has 10% unemployment.
 	if = {
 		limit = { state_unemployment_rate >= 0.1 }
 		multiply = 0
@@ -457,7 +465,21 @@ cwp_ai_decree_weight_promote_national_values = {
 			}
 		}
 
+		# Vanilla's settler-state term: a country outside Europe whose primary culture has European heritage
+		# (chartered companies excepted). Vanilla's c:BIC / c:DEI tag exclusions are left out.
 		if = {
+			limit = {
+				scope:country = {
+					is_not_in_geographic_region = geographic_region_europe
+					any_primary_culture = {
+						has_discrimination_trait_group = heritage_group_european
+					}
+					NOT = { has_government_type = gov_chartered_company }
+				}
+			}
+			add = 300
+		}
+		else_if = {
 			limit = {
 				scope:country = {
 					OR = {
@@ -635,17 +657,24 @@ cwp_ai_decree_weight_promote_national_values = {
 cwp_ai_decree_weight_promote_social_mobility = {
 	value = 0
 
+	# Vanilla 1.15.3: illiteracy x the state's share of the population (x20, clamped to 0..2), so the weight
+	# goes to populous states rather than to every state alike.
 	if = {
-		limit = { literacy_rate < 0.25 }
-		add = 75
-	}
-	if = {
-		limit = { literacy_rate < 0.5 }
-		add = 75
-	}
-	if = {
-		limit = { literacy_rate < 0.75 }
-		add = 50
+		limit = {
+			scope:country.total_population > 0
+		}
+		add = {
+			value = 1
+			subtract = literacy_rate
+			multiply = 100
+		}
+		multiply = {
+			value = state_population
+			divide = scope:country.total_population
+			multiply = 20
+			min = 0
+			max = 2
+		}
 	}
 	if = {
 		limit = {
@@ -668,6 +697,18 @@ cwp_ai_decree_weight_promote_social_mobility = {
 			}
 		}
 		multiply = 1.5
+	}
+	if = {
+		limit = {
+			is_incorporated = no
+		}
+		multiply = 0.25
+	}
+	if = {
+		limit = {
+			is_capital = yes
+		}
+		multiply = 2
 	}
 
 	# Content overrides
