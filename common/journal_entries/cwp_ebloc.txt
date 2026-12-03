@@ -8,7 +8,7 @@
 # je_cwp_ebloc_bloc_crisis    a communist subject in a reform crisis; its communist overlord answers (cwp_ebloc.11)
 # je_cwp_ebloc_labour_unrest  a communist state whose workers organize against the party
 # je_cwp_ebloc_stagnation     a command economy under an ageing leadership: native bar on the real standard of living
-# je_cwp_ebloc_perestroika    a communist state's reform course: checklist of laws against a putsch
+# je_cwp_ebloc_perestroika    a communist state's reform course: checklist of laws against a hardline coup
 # je_cwp_ebloc_union_crisis   a communist state under national-movement pressure: treaty, force, or secession
 #
 # Shared templates used instead of our own mechanics (docs/agents/areas/cold-war-templates.md): communist schism,
@@ -768,8 +768,24 @@ je_cwp_ebloc_perestroika = {
 						has_law = law_type:law_universal_suffrage
 					}
 				}
-				set_variable = cwp_ebloc_putsch_var
-				trigger_event = { id = cwp_ebloc.62 popup = yes }
+				# Hardliners plot against the reform course. The worldwide coup system decides it (docs/agents/areas/coups.md):
+				# its own plotter rule picks the officer, its bar and roll decide the result, and our hooks
+				# (cwp_ebloc_on_coup_succeeded / _failed) record it for this entry.
+				if = {
+					limit = {
+						cwp_coup_is_under_way = no
+						cwp_coup_on_cooldown = no
+						any_scope_character = { cwp_coup_is_plotter_candidate = yes }
+					}
+					set_variable = { name = cwp_ebloc_putsch_var years = 5 }
+					ordered_scope_character = {
+						limit = { cwp_coup_is_plotter_candidate = yes }
+						order_by = commander_coup_strength
+						max = 1
+						save_scope_as = cwp_ebloc_putsch_leader
+					}
+					create_coup_from_character = { CHARACTER = scope:cwp_ebloc_putsch_leader }
+				}
 			}
 		}
 		random_events = {
@@ -821,7 +837,7 @@ je_cwp_ebloc_perestroika = {
 		}
 	}
 
-	# The hardliners take power.
+	# A coup during the reform course succeeds (the coup system's outcome, recorded by cwp_ebloc_on_coup_succeeded).
 	outcome = {
 		header = je_cwp_ebloc_perestroika_putsch_header
 		effect_header = je_cwp_ebloc_perestroika_putsch_effect_header
@@ -838,7 +854,7 @@ je_cwp_ebloc_perestroika = {
 		}
 	}
 
-	# The reformers defeat the putsch.
+	# A coup during the reform course is crushed (cwp_ebloc_on_coup_failed).
 	outcome = {
 		header = je_cwp_ebloc_perestroika_putsch_failed_header
 		effect_header = je_cwp_ebloc_perestroika_putsch_failed_effect_header
