@@ -795,10 +795,14 @@ def main(argv=None):
     writes[PMG_MISC] = (data, raw, changed)
     mine_names = {k: v for k, v in names.items() if k not in fuel_rows}
     fuel_names = {k: v for k, v in names.items() if k in fuel_rows}
-    data, raw = patch_loc(ctx, LOC_MINES, mine_names, renames)
-    writes[LOC_MINES] = (data, raw, [])
-    data, raw = patch_loc(ctx, LOC_MISC, fuel_names, spec["fuel"]["renames"] if "fuel" in parts else {})
-    writes[LOC_MISC] = (data, raw, [])
+    # a loc file's generated block holds the names of one part only: rewrite it only when that part is
+    # written, or --parts would drop the other part's names
+    if "mines" in parts:
+        data, raw = patch_loc(ctx, LOC_MINES, mine_names, renames)
+        writes[LOC_MINES] = (data, raw, [])
+    if "fuel" in parts:
+        data, raw = patch_loc(ctx, LOC_MISC, fuel_names, spec["fuel"]["renames"])
+        writes[LOC_MISC] = (data, raw, [])
     # tech pairs: keep existing rows, add missing
     pp = root / PAIRS
     lines = pp.read_text(encoding="utf-8").splitlines()

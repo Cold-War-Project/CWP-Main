@@ -234,8 +234,8 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 ## Oil rig, gas well, oil platform
 
 - JUDGE 2.4.2 (oil rig, gas well, oil platform) with REVIEW M5/m6/m11. Jobs fall from 10,000 (oil, platform) and 5,000 (gas, audit fixes) to 1,500-4,000.
-- Inputs per unit are the JUDGE ratios (value of inputs / value of main output); goods mixes are CWP2's per building, scaled. Computers come out of the method rungs (geosteering, tension leg, integrated deepwater) for the same reason as the mines: only the labour-replacing rungs carry machine goods.
-- pm_rotary_drilling keeps CWP2 inputs and output (only jobs change, 1946 intact apart from the job cut JUDGE asks for).
+- Inputs per level follow the JUDGE ratios (value of inputs / value of main output) at the pre-P1-3 crude output; goods mixes are CWP2's per building, scaled. Since crude_output_scale (below) the written ratios are JUDGE / 2.5 on purpose: crude is a large good and the extra value is oil rent, so inputs are not scaled with it (scaling them would add ~2,050 engines and ~4,100 tools a week in 1946; engines cannot take that). Computers come out of the method rungs (geosteering, tension leg, integrated deepwater) for the same reason as the mines: only the labour-replacing rungs carry machine goods.
+- pm_rotary_drilling keeps CWP2 inputs (only jobs change, 1946 intact apart from the job cut JUDGE asks for); its output 55 is written x crude_output_scale (137.5).
 - Labour-replacing rungs (pm_automated_drilling, pm_subsea_production_systems) = the rung below plus a machine bundle worth 1/1.5 of the added output: break-even 1.5, lose at 1.75.
 - Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).
 - pm_natural_gas_fracking is the shale rung (REVIEW m6), on shale_gas_fracturing in the 2046 tree. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
