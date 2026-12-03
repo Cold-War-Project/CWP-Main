@@ -38,6 +38,8 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          slot; every PM in that slot that gives up a good gives up the same amount of it.
   ICON   a PM or group with no texture, or a PM, group or building texture that exists neither in the
          mod nor in the game's gfx (base game and DLC folders).
+  REF    a PM's unlocking_technologies names a tech that does not exist (the other checks would count it
+         as era 0, a 1946 rung, and could miss a SAME or BACK finding).
 Law and tech gates are ignored by HEAD and GOODS (conservative); GOODS respects
 unlocking_production_methods (an add-on tied to one base PM is held to that PM), HEAD does not.
 """
@@ -82,16 +84,10 @@ EXCEPTIONS = {
 }
 
 
-def load(root, folder, fallback=None):
-    """Top-level blocks of common/<folder>; fallback (vanilla) files the mod does not shadow come first."""
+def load(root, folder):
+    """Top-level blocks of common/<folder> (the folders are replace_paths, so only root's files count)."""
     res, files = {}, {}
-    paths = []
-    own = {os.path.basename(f) for f in glob.glob(os.path.join(root, 'common', folder, '*.txt'))}
-    if fallback:
-        paths += [f for f in sorted(glob.glob(os.path.join(fallback, 'common', folder, '*.txt')))
-                  if os.path.basename(f) not in own]
-    paths += sorted(glob.glob(os.path.join(root, 'common', folder, '*.txt')))
-    for f in paths:
+    for f in sorted(glob.glob(os.path.join(root, 'common', folder, '*.txt'))):
         with open(f, encoding='utf-8-sig', errors='replace') as fh:
             for k, v in parse(fh.read()):
                 if k and isinstance(v, list):
@@ -158,15 +154,15 @@ def main():
     args = sys.argv[1:]
     verbose = '-v' in args
     show_all = '--all' in args
-    root, fallback = MOD, None
+    root = MOD
     game = next((g for g in GAME_CANDIDATES if os.path.isdir(g)), None)
     if '--vanilla' in args:
         i = args.index('--vanilla')
         if i + 1 >= len(args):
             sys.exit('--vanilla needs the game directory')
         root = args[i + 1]
-    pm_raw, pm_file = load(root, 'production_methods', fallback)
-    pmg_raw, _ = load(root, 'production_method_groups', fallback)
+    pm_raw, pm_file = load(root, 'production_methods')
+    pmg_raw, _ = load(root, 'production_method_groups')
     bld_raw, _ = load(root, 'buildings')
     goods_raw, _ = load(root, 'goods')
     price = {k: num(get(v, 'cost')) or 0.0 for k, v in goods_raw.items()}
@@ -251,6 +247,9 @@ def main():
         for p in pms:
             if p not in icon_seen:
                 icon_seen.add(p)
+                for t in P[p]['tech']:
+                    if t not in era_of_tech:
+                        flag('REF', p, f"{p} ({pm_file[p]}): unknown tech {t} (counted as era 0 by the other checks)")
                 if not texture_exists(P[p]['texture'], gfx_roots):
                     flag('ICON', p, f"{p} ({pm_file[p]}): missing texture {P[p]['texture'] or '(none)'}")
         if verbose:
@@ -263,9 +262,9 @@ def main():
             if P[p]['tech']:
                 by_gate[(P[p]['tech'], P[p]['laws'], P[p]['upm'])].append(p)
         for (tech, _, _), ps in by_gate.items():
-            # a PM that another PM names in unlocking_production_methods is picked for that, not only for its own value
-            if any(p in unlocks_other for p in ps):
-                continue
+            # a PM that another PM names in unlocking_production_methods is picked for that, not only for its own
+            # value: leave it out, but still compare the rest of the bucket
+            ps = [p for p in ps if p not in unlocks_other]
             # fuel or feedstock alternatives (each PM's largest input by value differs) are the market's choice
             if len(ps) > 1 and all(alternatives(a, b) for a, b in itertools.combinations(ps, 2)):
                 continue
@@ -382,7 +381,7 @@ def main():
     counts = defaultdict(int)
     for f in findings:
         counts[f.split()[0]] += 1
-    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON'))
+    summary = ', '.join(f"{k} {counts[k]}" for k in ('SAME', 'BACK', 'STEP', 'HEAD', 'GOODS', 'SWAP', 'ICON', 'REF'))
     print(f"check_ladders: {len(findings)} finding(s) ({summary}); {len(users)} live groups, "
           f"{len(EXCEPTIONS)} documented exceptions")
     return 1 if findings else 0
