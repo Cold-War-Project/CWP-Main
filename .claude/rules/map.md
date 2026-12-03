@@ -1,4 +1,4 @@
-﻿---
+---
 paths:
   - "map_data/**"
   - "common/strategic_regions/**"
