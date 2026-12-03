@@ -93,7 +93,7 @@ Rules: each rung adds 10-29% value added per level, headcount stays flat or fall
 
 ### Late-tech automation rungs (layer 2)
 
-20 automation rungs, each appended to the end of its building's automation ladder, with numbers from the landed automation rule (econ audit automation notes, `gen/apply_rule.py`, kept outside the repo; `gen/add_late_rungs.py` adds the skeletons): break-even 1.5, level a = 1 + 0.5 x (era - 1), job cuts to the every-combination floors, no `ai_value`, no goods outputs.
+20 automation rungs, each appended to the end of its building's automation ladder, with numbers from the landed automation rule (generator `gen/apply_rule.py` in the econ-audit automation notes on Forge, outside the repo; `gen/add_late_rungs.py` adds the skeletons): break-even 1.5, level a = 1 + 0.5 x (era - 1), job cuts to the every-combination floors, no `ai_value`, no goods outputs.
 
 | era | tech | PM (ladders) | a, throughput | bundle mix by value |
 |---|---|---|---|---|
