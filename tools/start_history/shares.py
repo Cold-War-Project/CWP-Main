@@ -18,16 +18,18 @@ composition of a country's supply, never its size:
    discovered gas, in proportion to the undeveloped amount, and the country's coal mines lose the same
    number of units (at most half its coal), so the country's fossil energy supply is unchanged: the gas
    replaces coal in the converted plants and in heating.
-4. Electric-arc steel. A country's arc-furnace steel is at most the table's share of its steel (world
-   default ~6%). Whole steelworks blocks drop pm_early_electric_arc_furnaces, largest first, and their
+4. Electric-arc steel. A country's arc-furnace steel is brought down to about the table's share of its steel
+   (world default ~6%): whole blocks keep arc furnaces, largest first, while that stays nearest the share (so a
+   country with one big block can keep up to twice the share); the others drop pm_early_electric_arc_furnaces and their
    levels rise by the ratio of steel per level (73 -> 28 on the 1946 recipe), so each block, and so each
    state and country, makes the same steel. Arc furnaces are only removed, never added.
 
 Blocks under an explicit lock (locks.tsv: CCW, Indonesia, theatre armies...) are never changed and count in
 the country totals as they are. The blame rule does not apply: every change keeps the block's output (rule 4),
 the state's electricity (1, 2) or the country's fuel energy (3), so no slice's sizing is undone.
-Changes are tagged `# start_history <TAG> shares: ...`; the command reads the history at --base (default: the
-working tree) and is rerunnable from the same base.
+Changes are tagged `# start_history <TAG> shares: ...`. The command reads the history at --base (required: the
+commit before this rule) and writes the working tree, so a rerun from the same base gives the same result; run
+`balance` after it.
 """
 from __future__ import annotations
 
@@ -182,11 +184,19 @@ def rule_hydro(w, tag, share, log):
         cand = [b for b in cand if not (w.at.get((b.state, tag, COMB)) and w.at[(b.state, tag, COMB)].locked)]
         euh = sum(w.out(b, "electricity") * b.levels for b in cand)
         if euh <= 0:
+            log.append(f"{tag}: hydro share {eh / (eh + ec):.2f} above {share:.2f}, no hydro block can give way")
             return
         k = min(1.0, -delta / euh)
         avg = euh / sum(b.levels for b in cand)
         n = int(round(min(-delta, euh) / avg))
-        cut = _largest_remainder([b.levels * k for b in cand], n)
+        # largest remainder; among equal remainders the cut falls where the map's hydro potential is smallest
+        xs = [b.levels * k for b in cand]
+        fl = [int(x) for x in xs]
+        order = sorted(range(len(cand)), key=lambda i: (-(round(xs[i] - fl[i], 6)),
+                                                        GD.state_cap(w.regions, cand[i].state, HYDRO) or 0))
+        for i in order[:max(0, n - sum(fl))]:
+            fl[i] += 1
+        cut = fl
         for b, c in zip(cand, cut):
             c = min(c, b.levels)
             if c <= 0:
@@ -223,7 +233,8 @@ def rule_hydro(w, tag, share, log):
             conv.append((cb, hb, spare, hout, min(w.out(cb, "electricity") * cb.levels, spare * hout)))
         tot = sum(c[4] for c in conv)
         if tot <= 0:
-            log.append(f"{tag}: hydro share {eh / (eh + ec):.2f} below {share:.2f}, no spare hydro capacity next to combustion")
+            log.append(f"{tag}: hydro share {eh / (eh + ec):.2f} below {share:.2f}: no state has both combustion and spare "
+                       f"hydro capacity (the swap stays inside a state; electricity is local)")
             return
         f = min(1.0, delta / tot)
         for cb, hb, spare, hout, el in conv:
@@ -237,11 +248,13 @@ def rule_hydro(w, tag, share, log):
                 if hb is None:
                     continue
             hb.levels += add
+            cap_used[cb.state] += add
             cb.levels -= rem
             hb.notes.append(f"hydro to {share:.2f} of power: +{add} in place of {rem} combustion")
             cb.notes.append(f"hydro to {share:.2f} of power: -{rem}")
         if delta > tot * 1.05:
-            log.append(f"{tag}: hydro capped by the map, reached {(eh + tot) / (eh + ec):.2f} of {share:.2f}")
+            log.append(f"{tag}: hydro reached {(eh + tot) / (eh + ec):.2f} of {share:.2f}: spare hydro capacity in states "
+                       f"with combustion runs out (the swap stays inside a state)")
 
 
 def rule_gas_power(w, tag, share, log):
@@ -331,11 +344,15 @@ def rule_gas_wells(w, tag, ratio, log):
     cut = min(gas_units, 0.5 * cu)
     k = cut / cu
     n = int(round(sum(b.levels for b in coal) * k))
+    done = 0.0
     for b, c in zip(coal, _largest_remainder([b.levels * k for b in coal], n)):
         c = min(c, b.levels - 1) if b.levels > 1 else 0
         if c > 0:
             b.levels -= c
+            done += c * w.out(b, "coal")
             b.notes.append(f"coal gives way to 1946 gas: -{c}")
+    if done < 0.8 * cut:
+        log.append(f"{tag}: coal cut {done:.0f} of {cut:.0f} (one-level mines are kept)")
     if cut < gas_units:
         log.append(f"{tag}: coal cut capped at half the coal ({cut:.0f} of {gas_units:.0f})")
 
@@ -393,6 +410,9 @@ def _spec(b):
 
 def cmd_shares(args):
     rows, get = load_table(args.table or TABLE)
+    if not args.base:
+        raise SystemExit("shares: --base REF is required (the history before this rule; the rules add gas and "
+                         "swap power on top of what is there, so a rerun must start from the same base)")
     w = World(args.root, args.base)
     tags = sorted({b.owner for b in w.blocks})
     before = measures(w, tags)
