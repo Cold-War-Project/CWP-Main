@@ -3,17 +3,26 @@
 # keeps a movement from forming or rising through its creation_trigger and revolution possible block; this uses the
 # latter, keyed to the war's state rather than a date, so the movement returns once the war is over.
 
-# Scope: country. The country is fighting a civil war that is not yet resolved:
-# - an engine civil war (vanilla is_in_civil_war: an enemy with the same country definition);
-# - any revolution play (dp_revolution) this country is part of, which is how separate-tag civil wars such as the
-#   1946 PRC-ROC war are opened (common/history/diplomatic_plays/chinese_civil_war.txt);
-# - the Chinese Civil War JE still running for a belligerent (it outlasts the play through armistice and stalemate).
+# Scope: country. The country is fighting a civil war that is not yet resolved. Root-independent (callers include
+# revolution.possible, where root is the movement), so the country is saved and compared by scope:
+# - an engine civil war (as vanilla is_in_civil_war: an enemy in a play with the same country definition);
+# - a revolution play this country is part of: vanilla dp_revolution, or dp_cwp_chinese_civil_war, the play type the
+#   1946 PRC-ROC war opens with (common/history/diplomatic_plays/chinese_civil_war.txt);
+# - the Chinese Civil War JE still running for a belligerent (it outlasts the play; released when the JE concludes,
+#   whatever its outcome).
 cwp_in_unresolved_civil_war = {
+	save_temporary_scope_as = cwp_civwar_country
 	OR = {
-		is_in_civil_war = yes
+		any_enemy_in_diplo_play = {
+			NOT = { this = scope:cwp_civwar_country }
+			country_definition = scope:cwp_civwar_country.country_definition
+		}
 		any_diplomatic_play = {
-			is_diplomatic_play_type = dp_revolution
-			any_scope_play_involved = { this = root }
+			OR = {
+				is_diplomatic_play_type = dp_revolution
+				is_diplomatic_play_type = dp_cwp_chinese_civil_war
+			}
+			any_scope_play_involved = { this = scope:cwp_civwar_country }
 		}
 		AND = {
 			has_global_variable = cwp_ccw_active
