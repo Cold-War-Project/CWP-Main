@@ -107,12 +107,17 @@ See [subsistence.md](subsistence.md). Per entity and for the world:
   workforce, against agriculture's share of **employment** (`FARM_SHARE`; Bairoch, ILO/FAO as compiled by planner A,
   not yet source-checked, so widened 20%). Output shares are lower (Japan 1950: ~48% of employment, ~24% of output).
   Gate: inside the band for >= 7 of the entities by 1970.
-- `subsistence_ceiling_ratio` = income per subsistence worker (150 x units x (1 - 0.05 x the state's step)) / the
-  market's bottom-decile wage, measured from the save's building wages when the wage field is known
-  (`WAGE_FIELDS` in `subsistence.py`, to confirm in a 1.15.3 debug save); the controller's own
-  `cwp_subs_w_low` (reported as `_script`, never a gate: <= 1 by construction). Gate: max <= 1.00 over markets
-  with >= 100k subsisting, from 1947, on the save measure only.
-- `peasants_over_floor` = share of subsisting workers in markets over the ceiling. Gate <= 5%.
+- `subsistence_ceiling_gap` = P - (W_low - 1) in wealth levels per market, from the save's pops: P = workforce-
+  weighted wealth of peasants in subsistence buildings, W_low = the same for employed laborers and machinists in
+  wage jobs (the script's rule; the save has no strata, so Edo-hierarchy farmers are left out). > 0: peasants sit
+  closer to the lowest wage than the rule allows. The controller's own `cwp_subs_w_low` / `cwp_subs_p` give
+  `_script` (never a gate). Gate: max <= 1.0 over markets with >= 100k subsisting, from 1947, markets at the 14-step
+  famine guard left out (`SUBSISTENCE_CEILING_GAP_MAX`). Baseline without the ceiling (p0-parity, 1947.3): world
+  +2.5, India +5.7, China (ROC) +2.3, PRC +4.6, Egypt +6.6, USSR +0.7, USA/Japan market -1.9, UK -5.0.
+- `peasants_over_floor` = share of subsisting workers in markets more than 1 level over the target (not at the
+  guard). Gate <= 5%. `subsisting_at_guard` = share at the famine guard (reported, no gate).
+- `peasant_wealth`, `wage_pop_wealth`: the two sides of the gap, subsisting-weighted. Read peasant wealth together
+  with the +3.5 own-produce SoL: the ceiling acts on wealth, radicalism follows SoL.
 - The gates are checked in `aggregate.compare()` (`subsistence_gates`) and appear under "Off the historical range".
 - Side effects for the A/B (judge's D4, review S4): population, radicals and loyalists, Rural Folk clout, peasant
   wealth; with the probe build also peasant starvation share, peasant SoL bands, SoL gap and migration pull.

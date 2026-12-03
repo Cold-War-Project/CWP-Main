@@ -175,8 +175,10 @@ SUBSISTENCE_SHARE_MAX = {
     "Japan": {1966: 0.25}, "USSR": {1966: 0.31}, "USA": {1966: 0.06}, "India": {1966: 0.72},
 }
 
-# Ceiling compliance (P1-1): income per subsistence worker / bottom-decile wage. Gate: max <= 1.00 over markets with
-# >= 100k subsisting workers from 1946.7 (5% tolerance for controller lag is in the rule's 0.9 margin);
-# peasants_over_floor (subsisting workforce in markets over the ceiling) <= 5%.
-SUBSISTENCE_CEILING_RATIO_MAX = 1.00
+# Ceiling compliance (P1-1): gap = P - (W_low - margin), in wealth levels (P: subsistence peasants' wealth, W_low:
+# employed lowest-strata wage pops' wealth, both workforce-weighted per market; > 0 means over the target). Gate: max
+# <= 1.0 over markets with >= 100k subsisting workers from 1947, markets at the 14-step famine guard left out (one
+# level for the rule's deadband and the lag of wealth behind income); peasants_over_floor (subsisting workforce in
+# markets more than 1 level over the target) <= 5%.
+SUBSISTENCE_CEILING_GAP_MAX = 1.0
 PEASANTS_OVER_FLOOR_MAX = 0.05
