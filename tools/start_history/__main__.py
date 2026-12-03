@@ -35,7 +35,7 @@ Run from the mod root (stdlib only):
             [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv   # S13 final prediction per tag (resize.py)
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
-  python3 -m tools.start_history shares [--base REF] [--table TSV] [--write] [--report OUT.md]
+  python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
   python3 -m tools.start_history balance --save SAVE --save-rev REV [--base REF] [--band 0.9,1.1] [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
