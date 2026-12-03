@@ -34,4 +34,5 @@ On the split map with the history thread's Angola fix: **Palestine only** (Jews 
 
 - **Fervor:** the engine forms a cultural-minority movement only at fervor 10, and the mod started every culture at 5. Jack chose (3 Dec 2026) to set 1946 start fervor per culture from history; the history thread owns that. The tracker's escalation events keep their fervor push either way and write nothing about start fervor.
 - ISR's releasable has `ai_will_do = { always = no }`, so an AI government never releases Israel.
+- The map mode paints the listed homeland regions of every open case, not only the viewer's own (a world map of partition questions). Up to four homeland regions are tracked per case (`cwp_partition_region_1..4`); a fifth is not listed, and a lost region stays listed.
 - Unverified until a launch: `radical_fraction` with a culture scope, `map_color` on a country JE, whether `on_yearly_pulse_country` fires for subjects.
