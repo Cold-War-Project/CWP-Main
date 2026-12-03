@@ -176,9 +176,9 @@ SUBSISTENCE_SHARE_MAX = {
 }
 
 # Ceiling compliance (P1-1): gap = P - (W_low - margin), in wealth levels (P: subsistence peasants' wealth, W_low:
-# employed lowest-strata wage pops' wealth, both workforce-weighted per market; > 0 means over the target). Gate: max
-# <= 1.0 over markets with >= 100k subsisting workers from 1947, markets at the 14-step famine guard left out (one
-# level for the rule's deadband and the lag of wealth behind income); peasants_over_floor (subsisting workforce in
-# markets more than 1 level over the target) <= 5%.
+# employed lowest-strata wage pops' wealth, both workforce-weighted per country, W_low the market's for a country
+# with < 20k counted wage workers; > 0 means over the target). Gate: max <= 1.0 over countries with >= 100k
+# subsisting workers from 1947, countries at the 14-step famine guard left out (one level for the lag of wealth
+# behind income); peasants_over_floor (subsisting workforce in countries more than 1 level over the target) <= 5%.
 SUBSISTENCE_CEILING_GAP_MAX = 1.0
 PEASANTS_OVER_FLOOR_MAX = 0.05

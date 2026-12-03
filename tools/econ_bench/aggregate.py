@@ -140,7 +140,8 @@ METRICS = ["gdp", "population", "gdppc", "sol", "debt_ratio", "military_share",
            "institution_sum", "authority", "bureaucracy_produced", "bureaucracy_used", "tax_share", "tax_waste_share",
            "subsistence_share", "farm_share", "subsistence_ceiling_gap", "subsistence_ceiling_gap_max",
            "peasants_over_floor", "subsisting_at_guard", "peasant_wealth", "wage_pop_wealth",
-           "subsistence_ceiling_gap_script", "rural_folk_clout",
+           "subsistence_ceiling_gap_script", "rural_folk_clout", "peasant_sol", "subsisting_at_8_steps",
+           "peasant_sol_at_8_steps", "radicals_share_at_8_steps",
            "peasant_starving_share", "peasant_sol_lt5_share", "peasant_sol_ge10_share", "sol_gap", "migration_pull"]
 
 
@@ -163,7 +164,8 @@ def aggregate(series: dict) -> dict:
         rs = [r[y] for r in series.values() if y in r]
         agg["world_subsistence"][y] = {m: s for m in ("subsistence_share", "farm_share", "subsistence_ceiling_gap",
                                                        "subsistence_ceiling_gap_max", "peasants_over_floor",
-                                                       "subsisting_at_guard")
+                                                       "subsisting_at_guard", "subsisting_at_8_steps",
+                                                       "peasant_sol_at_8_steps", "radicals_share_at_8_steps")
                                        if (s := summary([(r.get("world_subsistence") or {}).get(m) for r in rs]))}
         s = summary([r["usa_world_share"] for r in rs])
         if s:
@@ -206,7 +208,7 @@ def compare(agg: dict) -> list[dict]:
 def subsistence_gates(agg: dict) -> list[dict]:
     """Ceiling gates (P1-1, docs/agents/areas/subsistence.md) as comparison rows: subsistence share at or under its
     ceiling, max ceiling gap <= GAP_MAX wealth levels and peasants over the floor <= 5% (from 1947, save measure,
-    markets at the famine guard left out)."""
+    countries at the famine guard left out)."""
     rows = []
 
     def row(metric, title, entity, y, s, hi):
@@ -226,10 +228,10 @@ def subsistence_gates(agg: dict) -> list[dict]:
         if y < 1947:
             continue
         if ws.get("subsistence_ceiling_gap_max") is not None:
-            row("subsistence_ceiling_gap_max", "Max subsistence ceiling gap, wealth levels (markets >= 100k subsisting)",
+            row("subsistence_ceiling_gap_max", "Max subsistence ceiling gap, wealth levels (countries >= 100k subsisting)",
                 "World", y, ws["subsistence_ceiling_gap_max"], B.SUBSISTENCE_CEILING_GAP_MAX)
         if ws.get("peasants_over_floor") is not None:
-            row("peasants_over_floor", "Subsisting workforce in markets over the ceiling", "World", y,
+            row("peasants_over_floor", "Subsisting workforce in countries over the ceiling", "World", y,
                 ws["peasants_over_floor"], B.PEASANTS_OVER_FLOOR_MAX)
     return rows
 

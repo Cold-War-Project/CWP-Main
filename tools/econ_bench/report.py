@@ -196,13 +196,15 @@ def build(outdir: Path) -> Path:
     md += ["## Subsistence and farm labour (median of runs)", "",
            "Subsistence share = subsisting / workforce; farm share = (subsisting + farm, ranch and plantation employees) / "
            "workforce, historical employment range in brackets (widened 20%, not yet source-checked). Ceiling gap = "
-           "P - (W_low - 1) in wealth levels: subsistence peasants' wealth against the market's employed laborers and "
-           "machinists (gate: max <= "
-           f"{B.SUBSISTENCE_CEILING_GAP_MAX:.1f} where >= 100k subsist, famine-guard markets out); over floor = "
-           "subsisting workforce in markets more than 1 level over the target "
+           "P - (W_low - 1) in wealth levels: a country's subsistence peasants' wealth against its employed laborers and "
+           "machinists (the market's when it has < 20k of them; gate: max <= "
+           f"{B.SUBSISTENCE_CEILING_GAP_MAX:.1f} where >= 100k subsist, famine-guard countries out); over floor = "
+           "subsisting workforce in countries more than 1 level over the target "
            f"(gate <= {B.PEASANTS_OVER_FLOOR_MAX * 100:.0f}%); at guard = subsisting workforce at the 14-step famine "
            "guard. Gates use the save's pops; `_script` is the controller's own view (not a gate). Read peasant wealth "
-           "with the +3.5 own-produce SoL: the ceiling sets wealth, radicalism follows SoL. Starvation, SoL bands, SoL "
+           "with the own-produce SoL (+3.5, +0.6 a ceiling step): the ceiling sets wealth, radicalism follows SoL; "
+           "`_at_8_steps` = countries at >= 8 steps (share of subsisting there, their peasant SoL and radicals "
+           "share). Starvation, SoL bands, SoL "
            "gap and migration pull need the A/B probe (tools/subsistence/probe).", "",
            "| entity | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
 
@@ -212,7 +214,8 @@ def build(outdir: Path) -> Path:
 
     ws = agg.get("world_subsistence", {})
     for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_gap_max", False),
-                   ("peasants_over_floor", True), ("subsisting_at_guard", True)):
+                   ("peasants_over_floor", True), ("subsisting_at_guard", True), ("subsisting_at_8_steps", True),
+                   ("peasant_sol_at_8_steps", False), ("radicals_share_at_8_steps", True)):
         row = [_cell({y: ws.get(y, {}).get(m) for y in sy if ws.get(y, {}).get(m)}, y,
                      B.band(B.FARM_SHARE_WORLD, None, y) if m == "farm_share" else None, pct) for y in sy]
         md.append(f"| World | {m} | " + " | ".join(row) + " |")
@@ -220,7 +223,9 @@ def build(outdir: Path) -> Path:
         for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_gap", False),
                        ("peasants_over_floor", True), ("subsisting_at_guard", True),
                        ("subsistence_ceiling_gap_script", False), ("peasant_wealth", False), ("wage_pop_wealth", False), ("population", False), ("rural_folk_clout", True),
-                       ("radicals_share", True), ("loyalists_share", True), ("peasant_starving_share", True),
+                       ("radicals_share", True), ("loyalists_share", True), ("peasant_sol", False),
+                       ("subsisting_at_8_steps", True), ("peasant_sol_at_8_steps", False),
+                       ("radicals_share_at_8_steps", True), ("peasant_starving_share", True),
                        ("peasant_sol_lt5_share", True), ("sol_gap", False), ("migration_pull", False)):
             ser = agg["entities"][e].get(m, {})
             if not ser:

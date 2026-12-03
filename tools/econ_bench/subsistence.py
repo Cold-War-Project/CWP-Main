@@ -6,17 +6,22 @@ Called by save.extract; adds per country:
         "market": market key (the country's `market` field; the country's own id if the save has none),
         "land_law": active land-reform law, "units": its subsistence income units (4 homesteading / peasant
         proprietorship, else 3),
-        "w_low_script", "p_script", "mkt_step_script": the controller's own view (market owner variables
-        cwp_subs_w_low, cwp_subs_p, cwp_subs_mkt_step), copied to every member of the market,
+        "w_low_script", "p_script", "steps_script": the controller's own view (the country's variables
+        cwp_subs_w_low, cwp_subs_p, cwp_subs_steps),
         "step_mean": subsisting-workforce-weighted mean of the states' cwp_subs_step,
+        "steps": the country's steps (steps_script; step_mean on saves without it),
         "subsisting": subsisting workforce, "farm_employees": employees of non-subsistence farms, ranches and
         plantations, "workforce": subsisting + salaried + unemployed,
-        "w_low_save": the market's W_low measured from the save's pops (workforce-weighted wealth of employed
-        laborers and machinists in wage jobs), "p_save": the same for its subsistence peasants,
+        "w_low_save": the country's W_low measured from the save's pops (workforce-weighted wealth of employed
+        laborers and machinists in wage jobs in its own states; the whole market's when the country has fewer than
+        MIN_WAGE_WORKFORCE of them, as the script), "w_low_fallback": True when the market's was used,
+        "p_save": the same for the country's subsistence peasants,
         "ceiling_gap": P - (W_low - margin) in wealth levels from the save (> 0: peasants closer to the lowest wage
         than the rule allows), "ceiling_gap_script": the same from the controller's variables,
-        "at_guard": the market sits at the 14-step famine guard (the rule cannot cut further),
+        "at_guard": the country sits at the 14-step famine guard (the rule cannot cut further),
         "peasant_wealth": the country's subsistence peasants' workforce-weighted wealth,
+        "peasant_sol": their workforce-weighted standard of living (the pops' previous_quality_of_life),
+        "radicals_share": radicals / population (all pops of the country's states),
     }
 
 The rule is the script's (cwp_subsistence_wage_pop / cwp_subsistence_peasant_pop). The save does not record a pop's
@@ -36,15 +41,16 @@ MOD_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 MARGIN = 1.0            # cwp_subsistence_margin_levels (common/script_values/cwp_subsistence_values.txt)
 MAX_STEPS = 14          # cwp_subsistence_max_steps
-MIN_WAGE_WORKFORCE = 20000  # cwp_subsistence_min_wage_workforce (x 1000 workers)
+MIN_WAGE_WORKFORCE = 20000  # cwp_subsistence_min_wage_workforce (x 1000 workers); per country, else the market's
+HIGH_STEPS = 8          # "deep cut" countries for the radical-counter metrics (peasant SoL, radicals share)
 FOUR_UNIT_LAWS = {"law_homesteading", "law_peasant_proprietorship"}
 WAGE_POP_TYPES = {"laborers", "machinists"}
 # Groups that are not wage jobs (with their child groups): as cwp_subsistence_wage_job_building.
 EXCLUDED_GROUPS = {"bg_government", "bg_research_institutes", "bg_public_infrastructure", "bg_construction",
                    "bg_military", "bg_wmd", "bg_monuments", "bg_monuments_hidden", "bg_canals", "bg_owner_buildings"}
 FARM_GROUPS = {"bg_agriculture", "bg_ranching", "bg_plantations"}
-# Wealth levels above the target (P - (W_low - margin) = 0) the gates tolerate: the rule's one-level deadband
-# plus the lag of pop wealth behind income.
+# Wealth levels above the target (P - (W_low - margin) = 0) the gates tolerate: the lag of pop wealth behind income
+# (the controller tightens only after P settles; the deadband is below the target).
 GAP_TOLERANCE = 1.0
 
 _VAR = re.compile(r"flag=(cwp_subs_\w+)\s*data=\{\s*type=value\s*identity=(-?\d+)")
@@ -86,7 +92,9 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
     subs = {cid: {"market": country_market.get(cid) or f"c{cid}", "land_law": None, "units": 3,
                   "subsisting": c.get("subsisting", 0.0), "farm_employees": 0.0,
                   "workforce": c.get("subsisting", 0.0) + c.get("salaried", 0.0) + c.get("unemployed", 0.0),
-                  "_step_w": 0.0, "_pw": 0.0, "_pn": 0.0, "rural_folk_clout": None}
+                  "_step_w": 0.0, "_pw": 0.0, "_pn": 0.0, "_ww": 0.0, "_wn": 0.0, "_sw": 0.0, "_sn": 0.0,
+                  "rural_folk_clout": None,
+                  "radicals_share": (c.get("radicals", 0.0) / c["population"]) if c.get("population") else None}
             for cid, c in countries.items()}
 
     for _, b in db_entries(top_section(text, "laws")):
@@ -97,16 +105,13 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
             subs[cid]["land_law"] = law
             subs[cid]["units"] = 4 if law in FOUR_UNIT_LAWS else 3
 
-    # The controller's view: variables on the market owner (market_manager's owner field). A country that owned a
-    # market before joining another can carry stale variables until the new owner's next run: ignore those.
-    owners = {field(b, "owner") for _, b in db_entries(top_section(text, "market_manager"))} - {None}
+    # The controller's view: the country's own variables (per-country rule).
     script = {}
     for cid, body in db_entries(top_section(text, "country_manager")):
-        if cid in subs and (cid in owners or not owners):
+        if cid in subs:
             v = _vars(body)
             if "cwp_subs_w_low" in v:
-                script[subs[cid]["market"]] = (v.get("cwp_subs_w_low"), v.get("cwp_subs_p"),
-                                               v.get("cwp_subs_mkt_step", 0.0))
+                script[cid] = (v.get("cwp_subs_w_low"), v.get("cwp_subs_p"), v.get("cwp_subs_steps"))
 
     # States: the controller's step, weighted by subsisting workforce.
     for sid, body in db_entries(top_section(text, "states")):
@@ -133,8 +138,8 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         if not g & EXCLUDED_GROUPS:
             kind[bid] = "wage"
 
-    # Pops: W_low and P per market (workforce-weighted wealth), P per country.
-    mk = {}  # market -> [ww, wn, pw, pn]
+    # Pops: W_low and P per country (workforce-weighted wealth), the wage pool per market for the fallback.
+    mk = {}  # market -> [ww, wn]
     for _, body in db_entries(top_section(text, "pops")):
         ptype = field(body, "type")
         if ptype not in WAGE_POP_TYPES and ptype != "peasants":
@@ -145,17 +150,21 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         cid = state_owner.get(field(body, "location"))
         if k is None or wf <= 0 or wealth is None or cid not in subs:
             continue
-        acc = mk.setdefault(subs[cid]["market"], [0.0, 0.0, 0.0, 0.0])
+        s = subs[cid]
         if ptype == "peasants" and k == "subsistence":
-            acc[2] += float(wealth) * wf
-            acc[3] += wf
-            subs[cid]["_pw"] += float(wealth) * wf
-            subs[cid]["_pn"] += wf
+            s["_pw"] += float(wealth) * wf
+            s["_pn"] += wf
+            sol = field(body, "previous_quality_of_life")
+            if sol is not None:
+                s["_sw"] += float(sol) * wf
+                s["_sn"] += wf
         elif ptype in WAGE_POP_TYPES and k == "wage":
+            acc = mk.setdefault(s["market"], [0.0, 0.0])
             acc[0] += float(wealth) * wf
             acc[1] += wf
-    market_vals = {m: (a[0] / a[1] if a[1] >= MIN_WAGE_WORKFORCE else None, a[2] / a[3] if a[3] else None)
-                   for m, a in mk.items()}
+            s["_ww"] += float(wealth) * wf
+            s["_wn"] += wf
+    market_w_low = {m: a[0] / a[1] for m, a in mk.items() if a[1] >= MIN_WAGE_WORKFORCE}
 
     # Rural Folk clout (the agrarian IG), field as geo.py reads it.
     for _, body in db_entries(top_section(text, "interest_groups")):
@@ -165,11 +174,15 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
 
     for cid, s in subs.items():
         sw, pw, pn = s.pop("_step_w"), s.pop("_pw"), s.pop("_pn")
+        ww, wn, solw, soln = s.pop("_ww"), s.pop("_wn"), s.pop("_sw"), s.pop("_sn")
         s["step_mean"] = sw / s["subsisting"] if s["subsisting"] else 0.0
-        s["w_low_save"], s["p_save"] = market_vals.get(s["market"], (None, None))
-        sc = script.get(s["market"], (None, None, None))
-        s["w_low_script"], s["p_script"], s["mkt_step_script"] = sc
-        s["at_guard"] = s["step_mean"] >= MAX_STEPS - 0.5
+        s["w_low_fallback"] = wn < MIN_WAGE_WORKFORCE
+        s["w_low_save"] = ww / wn if not s["w_low_fallback"] else market_w_low.get(s["market"])
+        s["p_save"] = pw / pn if pn else None
+        sc = script.get(cid, (None, None, None))
+        s["w_low_script"], s["p_script"], s["steps_script"] = sc
+        s["steps"] = s["steps_script"] if s["steps_script"] is not None else s["step_mean"]
+        s["at_guard"] = s["steps"] >= MAX_STEPS - 0.5
         # Gate: save measure only. The script's own gap is kept apart (ceiling_gap_script), never a gate.
         s["ceiling_gap"] = _gap(s["p_save"], s["w_low_save"])
         s["ceiling_gap_script"] = _gap(s["p_script"], s["w_low_script"])
@@ -178,8 +191,9 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
                   "cwp_stat_sol_gap", "cwp_stat_migration_pull"):
             s[k.replace("cwp_stat_", "")] = sv.get(k)
         s["peasant_wealth"] = pw / pn if pn else None
+        s["peasant_sol"] = solw / soln if soln else None
         countries[cid]["subs"] = s
-    return {"subs_markets_with_w_low": sum(1 for w, _ in market_vals.values() if w),
+    return {"subs_markets_with_w_low": len(market_w_low),
             "subs_country_market_field": any(country_market.values())}
 
 
@@ -194,8 +208,8 @@ def _law_group(law: str):
 
 
 def entity_metrics(cs: list) -> dict:
-    """subsistence_share, farm_share, ceiling gap (max, subsisting-weighted) and peasants_over_floor for the
-    countries that make up an entity (or the world)."""
+    """subsistence_share, farm_share, ceiling gap (max, subsisting-weighted), peasants_over_floor and the radical
+    counter at >= HIGH_STEPS steps for the countries that make up an entity (or the world)."""
     xs = [c["subs"] for c in cs if c.get("subs")]
     wf = sum(s["workforce"] for s in xs)
     sub = sum(s["subsisting"] for s in xs)
@@ -209,6 +223,7 @@ def entity_metrics(cs: list) -> dict:
     scr = [s for s in xs if s.get("ceiling_gap_script") is not None and s["subsisting"] > 0]
     pw = [(s["peasant_wealth"], s["subsisting"]) for s in xs if s["peasant_wealth"] is not None and s["subsisting"]]
     pop = {id(s): c.get("population", 0.0) for c, s in ((c, c["subs"]) for c in cs if c.get("subs"))}
+    deep = [s for s in xs if s.get("steps", 0) >= HIGH_STEPS]
 
     def wmean(key, weight):
         v = [(s[key], weight(s)) for s in xs if s.get(key) is not None and weight(s) > 0]
@@ -222,6 +237,16 @@ def entity_metrics(cs: list) -> dict:
         "subsisting_at_guard": guard / sub if sub else None,
         "peasant_wealth": sum(w * n for w, n in pw) / sum(n for _, n in pw) if pw else None,
         "wage_pop_wealth": wmean("w_low_save", lambda s: s["subsisting"]),
+        "peasant_sol": wmean("peasant_sol", lambda s: s["subsisting"]),
+        # Radical counter (+0.6 SoL a step): countries at >= HIGH_STEPS steps. Share of subsisting workforce there,
+        # their peasants' SoL (subsisting-weighted) and radicals share (population-weighted).
+        "subsisting_at_8_steps": sum(s["subsisting"] for s in deep) / sub if sub else None,
+        "peasant_sol_at_8_steps": (sum(s["peasant_sol"] * s["subsisting"] for s in deep if s.get("peasant_sol") is not None)
+                                   / sum(s["subsisting"] for s in deep if s.get("peasant_sol") is not None)
+                                   if any(s.get("peasant_sol") is not None and s["subsisting"] for s in deep) else None),
+        "radicals_share_at_8_steps": (sum(s["radicals_share"] * pop[id(s)] for s in deep if s.get("radicals_share") is not None)
+                                      / sum(pop[id(s)] for s in deep if s.get("radicals_share") is not None)
+                                      if any(s.get("radicals_share") is not None and pop[id(s)] for s in deep) else None),
         # Not a gate: the controller's own view.
         "subsistence_ceiling_gap_script": (sum(s["ceiling_gap_script"] * s["subsisting"] for s in scr)
                                            / sum(s["subsisting"] for s in scr)) if scr else None,
