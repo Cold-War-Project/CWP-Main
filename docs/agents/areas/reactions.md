@@ -29,6 +29,7 @@ The camp of each country comes from the Cold War layer's monthly cache (`cwp_cw_
 | | | Their metropoles | `cwp_rx.31` | Constitutional advance (those colonies -0.05/week, army and landowners -) or hold firm (colonies +0.1/week, intelligentsia -) |
 | The Berlin blockade | `cwp_gq_blockade` (Germany) | Western-camp European states other than the occupying powers, communists at 3%+ | `cwp_rx.40` | Contribute to the airlift (one-year expense, appeal -10%, Western leader +10) or urge a settlement (appeal -5%, Western leader -10, army -) |
 | NATO is founded | `cwp_nato_founded` (intl orgs) | NATO members with communists at 5%+ | `cwp_rx.50` | Police against the dock strikes (appeal -10%, unions -3, radicals) or negotiate (appeal +5%, army -, Western leader -10) |
+| Reactors without safeguards | `cwp_civnuc_check_dual_use` (civil nuclear, its own effect, not the monthly detector) | Rivalry-pact holders and hostile adjacent countries (recent cap applies); the other camp's leader (exempt) | `cwp_civnuc.20` | Press for safeguards (influence -10% for a year; may end in an embargo), start our own program, or take no action (legitimacy -3 if hostile). See [civil-nuclear.md](civil-nuclear.md) |
 
 `cwp_nuc.2` (minor content's "another power has the bomb" notice, no choice) overlaps `cwp_rx.1` and `.3`; it is proposed to the minor-content thread for retirement once this lands.
 

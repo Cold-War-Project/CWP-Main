@@ -1,0 +1,175 @@
+﻿# Cold War Project: civil nuclear programs. See docs/agents/areas/civil-nuclear.md.
+# An agreement for cooperation: a country with a civil program (root, the first country) asks a reactor supplier
+# (scope:target_country) for reactors, fuel and training. Modelled on cwp_request_recognition (approval, accept and
+# decline effects) and cwp_cw_economic_aid (pact, weekly marker, requirements). The pact's weekly marker is what
+# je_cwp_civil_nuclear_programme's transfer outcome and the yearly fuel check read. Events end the pact by setting
+# variables its requirements read; no script removes it directly.
+
+cwp_nuclear_cooperation = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		cwp_civnuc_may_request_cooperation = yes
+	}
+
+	potential = {
+		scope:target_country = {
+			cwp_civnuc_is_supplier = yes
+		}
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		custom_tooltip = {
+			text = cwp_civnuc_request_cd_tt
+			NOT = { has_variable = cwp_civnuc_request_cd }
+		}
+	}
+
+	accept_effect = {
+		set_variable = { name = cwp_civnuc_terms_pending days = 180 }
+		save_scope_as = cwp_civnuc_recipient
+		scope:target_country = {
+			save_scope_as = cwp_civnuc_supplier
+			trigger_event = { id = cwp_civnuc.1 days = 1 popup = yes }
+		}
+	}
+
+	decline_effect = {
+		set_variable = { name = cwp_civnuc_request_cd months = 12 }
+	}
+
+	pact = {
+		cost = 25
+		maintenance_paid_by = first_country
+		is_two_sided_pact = no
+		show_in_outliner = yes
+
+		# The supplier's engineers and fuel deliveries.
+		first_modifier = {
+			building_nuclear_power_plant_throughput_add = 0.10
+		}
+
+		# Reactor exports.
+		second_modifier = {
+			country_prestige_add = 5
+		}
+
+		# Marker on the recipient: fuel is arriving, and from whom.
+		weekly_effect = {
+			set_variable = { name = cwp_civnuc_fuel_supplied days = 14 }
+			set_variable = { name = cwp_civnuc_partner value = scope:target_country }
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
+					NOT = { has_war_with = scope:target_country }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_civnuc_supplier_tt
+					scope:target_country = { cwp_civnuc_is_supplier = yes }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_civnuc_terms_ok_tt
+					NOT = { has_variable = cwp_civnuc_terms_refused }
+					NOT = { has_variable = cwp_civnuc_supply_cut }
+				}
+			}
+		}
+	}
+
+	# In this block root is the AI country and scope:target the other side, whoever proposed.
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+		will_propose = {
+			cwp_civnuc_may_request_cooperation = yes
+		}
+		# Recipient's view: a patron first, a friend next, never the other camp.
+		propose_score = {
+			value = 0
+			if = {
+				limit = { overlord ?= scope:target }
+				add = 40
+			}
+			if = {
+				limit = {
+					is_power_bloc_leader = no
+					power_bloc ?= { power_bloc_leader ?= scope:target }
+				}
+				add = 30
+			}
+			add = {
+				value = scope:target.relations:root
+				divide = 5
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = -50
+			}
+		}
+		# Supplier's view: its own bloc and subjects, friends, never the other camp or a bomb-builder outside the bloc.
+		accept_score = {
+			value = 10
+			if = {
+				limit = {
+					OR = {
+						is_in_same_power_bloc = scope:target
+						scope:target = { is_subject_of = root }
+					}
+				}
+				add = 20
+			}
+			if = {
+				limit = { scope:target.relations:root >= relations_threshold:friendly }
+				add = 10
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = -100
+			}
+			if = {
+				limit = { scope:target.relations:root < relations_threshold:neutral }
+				add = -50
+			}
+			if = {
+				limit = {
+					scope:target = { has_variable = cwp_nuc_programme_var }
+					NOT = { is_in_same_power_bloc = scope:target }
+				}
+				add = -40
+			}
+		}
+		will_break = {
+			OR = {
+				scope:target.relations:root <= relations_threshold:cold
+				AND = { cwp_cw_in_west = yes scope:target = { cwp_cw_in_east = yes } }
+				AND = { cwp_cw_in_east = yes scope:target = { cwp_cw_in_west = yes } }
+			}
+		}
+	}
+}

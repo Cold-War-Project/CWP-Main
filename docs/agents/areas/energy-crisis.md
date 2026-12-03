@@ -21,6 +21,7 @@ Every power building is placeable by rule, never by a per-state list of its own:
 
 - **Combustion and nuclear plants** (`bg_combustion_power`, `bg_nuclear_power`): `always_possible = yes`. Any state can hold one once its owner has the building's technology (`mass_electrification`, `civil_nuclear_power`). Fuel comes through the market, so a country without coal, gas or uranium pays the market price or runs short. Nuclear has no uranium-access gate on purpose: the uranium mines only grow when uranium is dear, so a gate on supply would never open.
 - **Hydro, solar and wind** (`bg_renewable_power`): `capped_by_resources = yes`, placed where the state region lists the resource.
+- **Nuclear needs a civil program** (Dec 2026): the plant's `possible` also requires the owner's `cwp_civnuc_established_var`, set by `je_cwp_civil_nuclear_programme` ([civil-nuclear.md](civil-nuclear.md)). The mission's nuclear step therefore goes through that JE first.
 - **Who builds:** government and private investors both, for every power plant; the economic system law decides. No power plant is government-only.
 - A new power building group must set one of the two rules itself, because the shared parent `bg_power` is empty and gives it neither.
 
