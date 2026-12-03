@@ -730,13 +730,15 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   steel frame 15%, arc welded 18%); the other inputs are scaled down so a level costs the same. Tools keep a demand
   base that grows with construction when automation-v2's bundles shrink (heavy-industry R1).
 - **`python3 -m tools.start_history balance --save SAVE --save-rev REV [--band 0.9,1.1] [--write] [--report OUT.md]`**
-  (SAVE: a debug-mode 1946 new-game save made from commit REV). Demand at base per good = max(producer-price
+  (SAVE: a debug-mode save early in a new game made from commit REV; the load checks' 1946.10.1 autosave, whose
+  prices already include the AI's first construction). Demand at base per good = max(producer-price
   implied demand, building orders), the producer price being sales / output over single-output buildings
   (review-2) and the implied demand/supply r = 1 + (p - 1) / 0.75 (vanilla PRICE_RANGE, BUY_SELL_DIFF_AT_MAX_FACTOR 2).
   The static model (every history block x its PM recipes) carries the changes since REV. Every traded industrial
   good (plus wood) outside the band gets one world factor on the levels of the blocks whose main output it is,
   to the nearest band edge, solved together (producers' inputs feed back); largest remainder per country, map
-  caps, explicit locks. Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
+  caps (headroom shared within a run), explicit locks. The 0.5-2x clamp is on the good's supply against REV, so a
+  rerun against the same save does not compound it (a rerun moves 9 blocks by rounding). Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
   professional services and goods with no 1946 consumer (computers, semiconductors, uranium, rare earths, lithium)
   are measured only. `balance --measure SAVE` prints the producer-price table of any save.
 - **Run** on the CWP2 1946.10 load check (efbedfe64 = f34652773) with the shares rule and construction tools in

@@ -5,7 +5,8 @@ econ audit 3 Dec 2026).
          [--goods g1,g2] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]     # read a save only
 
-SAVE is a debug-mode 1946 new-game save (plain text) whose history is REV (a commit). The rule:
+SAVE is a debug-mode save from early in a new 1946 game (plain text; the load checks' 1946.10.1 autosave, nine
+months in, so prices already include the AI's first construction), made from commit REV. The rule:
 
 1. Demand at base price, from the save. The producer price p of a good is building sales / output over the
    buildings that make only that good (econ_bench's proxy; review-2: this, not the world-hub price, is what
@@ -21,7 +22,7 @@ SAVE is a debug-mode 1946 new-game save (plain text) whose history is REV (a com
    New output = save output x static supply (tree) / static supply (REV); new building demand likewise from
    building input, so PM changes (construction tools, arc furnaces, gas) carry into demand.
 3. Rule: a good whose new supply/demand falls outside the band gets ONE world factor that moves it to the
-   nearest edge of the band (the smallest change that meets the rule; clamped to 0.5-2) on the levels of every block whose main output (by base value) is that good. Inputs of
+   nearest edge of the band (the smallest change that meets the rule; clamped so the producers' levels stay within 0.5-2x of REV's, also across reruns) on the levels of every block whose main output (by base value) is that good. Inputs of
    the rescaled producers feed back (steel takes iron and coal), so the factors are solved together by
    fixed-point iteration. Levels move per country by largest remainder; capped resource buildings stop at
    the map cap; explicit locks (locks.tsv) apply.
@@ -188,6 +189,10 @@ def solve(save, m0, m1, scope, band, root, base, log):
             continue
         pop[g] = max(0.0, d - i)
     factor = {g: 1.0 for g in pop}
+    # supply already moved since REV by an earlier run of this rule (other rules, e.g. shares, keep supply): the
+    # clamp is on the total, so a rerun against the same save cannot compound it
+    S1_pre, _ = m1.flows()
+    moved_before = {g: (S1_pre[g] / S0[g]) if S0[g] else 1.0 for g in pop}
     levels = {}
     cap_used = collections.Counter()
     for bf in m1.files:
@@ -203,6 +208,7 @@ def solve(save, m0, m1, scope, band, root, base, log):
 
     def apply():
         lv = {}
+        used = collections.Counter(cap_used)
         for g, rows in prod.items():
             f = factor.get(g, 1.0)
             if abs(f - 1) < 1e-9:
@@ -219,8 +225,9 @@ def solve(save, m0, m1, scope, band, root, base, log):
                     n = max(1, n)
                     cap = GD.state_cap(regions, r.state, r.building)
                     if cap is not None and n > r.levels:
-                        room = cap - cap_used[(r.state, r.building)]
+                        room = cap - used[(r.state, r.building)]
                         n = r.levels + max(0, min(n - r.levels, room))
+                    used[(r.state, r.building)] += n - r.levels
                     lv[r.id] = n
         return lv
 
@@ -244,10 +251,11 @@ def solve(save, m0, m1, scope, band, root, base, log):
                 continue
             # to the nearest edge of the band, not to 1.0: the smallest move that meets the rule
             edge = band[1] if ratio > band[1] else band[0] if ratio < band[0] else ratio
-            nf = min(CLAMP[1], max(CLAMP[0], cur * edge / ratio)) if qn > 0 else cur
+            lo, hi = CLAMP[0] / moved_before.get(g, 1.0), CLAMP[1] / moved_before.get(g, 1.0)
+            nf = min(hi, max(lo, cur * edge / ratio)) if qn > 0 else cur
             if abs(nf - 1) < 1e-9:
                 continue
-            if nf not in CLAMP:
+            if nf not in (lo, hi):
                 moved = max(moved, abs(nf - cur) / cur)
             factor[g] = nf
         rows_out = new
@@ -326,11 +334,15 @@ def cmd_balance(args):
     m0, m1 = Model(root, files0), Model(root, files1)
     if True:
         # the save's PM recipes (e.g. construction before tools): read them from the save's commit
+        import io
         import subprocess
+        import tarfile
         import tempfile
         with tempfile.TemporaryDirectory() as td:
-            subprocess.run(f"git -C {root} archive {args.save_rev} common/production_methods common/production_method_groups "
-                           f"common/buildings common/goods | tar -x -C {td}", shell=True, check=True)
+            data = subprocess.run(["git", "-C", root, "archive", args.save_rev, "common/production_methods",
+                                   "common/production_method_groups", "common/buildings", "common/goods"],
+                                  capture_output=True, check=True).stdout
+            tarfile.open(fileobj=io.BytesIO(data)).extractall(td)
             m0 = Model(td, files0)
     log = []
     factor, levels, rows_out, pop, prod, first = solve(save, m0, m1, scope, band, root, args.base, log)
