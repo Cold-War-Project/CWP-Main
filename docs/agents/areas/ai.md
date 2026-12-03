@@ -162,7 +162,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
-16. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
+16. Authority austerity (branch `fix/ai-authority`, 2026-12-03). The economy audit found the USSR at -1,190 free
+    authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
+    `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
+    below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
+    values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
+    never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
+    first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
+    `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
+
+17. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
     `followup/p0-parity/`).
     - No per-country terms in economic AI. The airport's +1,000 `ai_value` for the USA is gone. The administrative
       strategies (`ai_strategies/01_admin_strategies.txt`) gate on rules from `scripted_triggers/cwp_ai_triggers.txt`:
@@ -188,6 +197,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       They are unproven.
     - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
       (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
+    - Affordability gate (settled when merging CWP2 9c0cf53b3). Before, only the authority factor's x0 at
+      authority <= 0 applied to the weights; fix/ai-authority's `cwp_ai_cannot_afford_new_decree` was defined but
+      unused, so the AI could enact a decree costing more than its remaining free authority, go negative, and have
+      the austerity pulse withdraw a decree the next month (churn). Now every decree's `ai_weight` except emergency
+      relief ends with `multiply = 0` when that trigger is true (free authority below that decree's cost in that
+      state, decree not already there). The two gates do not double-count: the trigger is a hard zero per decree,
+      the factor's x0.5/x0.25 tiers are a soft relative scale, and the factor's x0 tier is subsumed by the trigger
+      for new decrees (cost > 0). Emergency relief is exempt, as in the austerity pulse (never withdrawn), and
+      keeps the factor alone, whose occupier variant handles occupation relief. The pulse acts on decrees already
+      enacted; the weights act on new ones.
     - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
       CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
       authority factor); nothing in CWP can enable them.

@@ -146,7 +146,6 @@ cwp_china_war_support = {
 #   (AI_CAPITULATE_COMPLETELY_DEFEATED, 00_ai.txt), which decided several runs regardless of war support. Keyed on the
 #   owner's occupation, not on the tag (fresh review 2026-11-22), so it protects whichever side is being overrun; the war
 #   is then decided by war support and capitulation.
-# - People's war: a won battle takes a quarter of the usual ground, a tenth under the American-brokered ceasefire.
 cwp_china_battle_victory_factor = {
 	value = 1
 	if = {
@@ -177,6 +176,35 @@ cwp_china_battle_victory_factor = {
 		multiply = {
 			value = 0
 			desc = "cwp_ccw_occupation_last_half"
+		}
+	}
+}
+
+# Scope: state. Who holds the country around a state the Red Army hands over: +1 for each neighboring state the PRC
+# controls, -1 for each the ROC controls, plus the balance of the war / 100 as a tie-break (|balance| <= 50).
+cwp_ccw_handover_lean = {
+	value = 0
+	every_neighbouring_state = {
+		limit = {
+			exists = controller
+			exists = c:PRC
+			controller = c:PRC
+		}
+		add = 1
+	}
+	every_neighbouring_state = {
+		limit = {
+			exists = controller
+			exists = c:ROC
+			controller = c:ROC
+		}
+		subtract = 1
+	}
+	if = {
+		limit = { has_global_variable = cwp_ccw_balance }
+		add = {
+			value = global_var:cwp_ccw_balance
+			divide = 100
 		}
 	}
 }

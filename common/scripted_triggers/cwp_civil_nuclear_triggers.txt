@@ -1,0 +1,131 @@
+﻿# Cold War Project: civil nuclear programs (je_cwp_civil_nuclear_programme). See docs/agents/areas/civil-nuclear.md.
+# A country builds nuclear power plants only once it has an established civil program. The weapons layer reads
+# none of these yet; the hooks at the end are for it.
+
+# Country scope. The building gate on building_nuclear_power_plant (possible, through owner).
+cwp_civnuc_can_build_reactors = {
+	custom_tooltip = {
+		text = cwp_civnuc_can_build_reactors_tt
+		has_variable = cwp_civnuc_established_var
+	}
+}
+
+# Country scope. A reactor supplier: designs and fuels its own reactors, runs at least one plant, and conducts its
+# own foreign policy (independent, or a dominion).
+cwp_civnuc_is_supplier = {
+	has_variable = cwp_civnuc_indigenous_var
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 1
+	}
+	OR = {
+		is_subject = no
+		is_subject_type = subject_type_dominion
+	}
+}
+
+# Country scope. A source of uranium: our own or a subject's mine (the weapons layer's trigger, read only), or
+# uranium on sale in our market.
+cwp_civnuc_has_uranium = {
+	OR = {
+		cwp_nuc_has_uranium = yes
+		market ?= {
+			mg:uranium ?= { market_goods_sell_orders > 0 }
+		}
+	}
+}
+
+# Country scope. Who may open a program: the decision's is_shown, shared with cwp_civnuc.20 option b.
+cwp_civnuc_can_open_programme = {
+	NOT = { has_variable = cwp_civnuc_established_var }
+	NOT = { has_journal_entry = je_cwp_civil_nuclear_programme }
+	NOT = { has_variable = cwp_civnuc_abandoned_cd }
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	NOR = {
+		is_subject_type = subject_type_military_occupation
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+	}
+}
+
+# Country scope. The decision's possible, shared with cwp_civnuc.20 option b.
+cwp_civnuc_programme_within_reach = {
+	custom_tooltip = {
+		text = cwp_civnuc_within_reach_tt
+		OR = {
+			has_technology_researched = civil_nuclear_power
+			any_country = { cwp_civnuc_is_supplier = yes }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_civnuc_university_any_tt
+		any_scope_building = {
+			is_building_type = building_university
+			level >= 1
+		}
+	}
+	is_at_war = no
+}
+
+# Country scope. The program is invalid: a decentralized country or an occupation regime.
+cwp_civnuc_programme_invalid = {
+	OR = {
+		is_country_type = decentralized
+		is_subject_type = subject_type_military_occupation
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+	}
+}
+
+# Country scope. A recipient that may ask a supplier for cooperation: a program under way, or reactors bought
+# abroad whose supply has lapsed.
+cwp_civnuc_may_request_cooperation = {
+	NOT = { has_variable = cwp_civnuc_fuel_supplied }
+	NOT = { has_variable = cwp_civnuc_terms_pending }
+	OR = {
+		has_journal_entry = je_cwp_civil_nuclear_programme
+		AND = {
+			has_variable = cwp_civnuc_supplied_var
+			NOT = { has_variable = cwp_civnuc_indigenous_var }
+		}
+	}
+}
+
+# Country scope. cwp_civnuc.40: a supplied country now designs and fuels its own reactors.
+cwp_civnuc_own_design_ready = {
+	has_variable = cwp_civnuc_supplied_var
+	NOT = { has_variable = cwp_civnuc_indigenous_var }
+	has_technology_researched = light_water_reactors
+	any_scope_building = {
+		is_building_type = building_nuclear_power_plant
+		level >= 3
+	}
+	any_scope_building = {
+		is_building_type = building_university
+		level >= 3
+	}
+}
+
+### Hooks for the weapons layer (read by nothing yet).
+
+# Country scope. An established civil program.
+cwp_civnuc_has_programme = {
+	has_variable = cwp_civnuc_established_var
+}
+
+# Country scope. The civil program is under safeguards.
+cwp_civnuc_is_safeguarded = {
+	has_variable = cwp_civnuc_safeguards_var
+}
+
+# Country scope. Latent capability: an established program without safeguards, with its own reactor design or a
+# source of uranium.
+cwp_civnuc_latent_capability = {
+	has_variable = cwp_civnuc_established_var
+	NOT = { has_variable = cwp_civnuc_safeguards_var }
+	OR = {
+		has_variable = cwp_civnuc_indigenous_var
+		cwp_civnuc_has_uranium = yes
+	}
+}

@@ -10,7 +10,7 @@ Started as nominal Soviet and Eastern Bloc content (Jack, 2 Dec 2026: "some nomi
 |---|---|
 | `common/journal_entries/cwp_ebloc.txt` | six journal entries (group `je_group_cwp_cold_war`) |
 | `common/scripted_buttons/cwp_ebloc_buttons.txt` | five buttons |
-| `events/cwp_ebloc_events.txt` | 19 events, each with two or three options |
+| `events/cwp_ebloc_events.txt` | 18 events, each with two or three options |
 | `common/decisions/cwp_ebloc_decisions.txt` | three decisions |
 | `common/customizable_localization/cwp_eur_south_custom_loc.txt` | Europe's file: our two `text` entries in its transition selectors (coordinated shared edit) |
 | `common/on_actions/cwp_ebloc_on_actions.txt` | yearly: leader and growth tracking for communist states, template flavor switches |
@@ -26,7 +26,7 @@ Started as nominal Soviet and Eastern Bloc content (Jack, 2 Dec 2026: "some nomi
 | `je_cwp_ebloc_bloc_crisis` | any communist subject of a communist overlord | radicals reach 15% and an opposition movement 20%. The movement threshold drops to 15% after the overlord denounced the cult, or after a Helsinki Final Act | it is no longer a subject (the game's independence mechanics); the overlord's troops crush it; order is restored after holding the line; the overlord accepts its reforms; or goulash communism |
 | `je_cwp_ebloc_labour_unrest` | any communist state | radicals 10%, unions 10% clout, an opposition movement 15% | an accord with a registered free union; the strikes end without concessions; the overlord crushes it; or it is no longer a subject |
 | `je_cwp_ebloc_stagnation` | any communist command economy | living standards have not risen for three years running (yearly tracking) | living standards rise by 2 (native bar on `average_sol`), or fall below the start for two years with debt or low legitimacy |
-| `je_cwp_ebloc_perestroika` | any communist state | a reformer rules, stagnation ended in decay, or stagnation is over and the ruler is under 60 | renewal (laws on speech, religion, ownership and universal suffrage, with legitimacy 50), or a putsch that succeeds or fails on army and apparatus clout |
+| `je_cwp_ebloc_perestroika` | any communist state | a reformer rules, stagnation ended in decay, or stagnation is over and the ruler is under 60 | renewal (laws on speech, religion, ownership and universal suffrage, with legitimacy 50), or a hardline coup that the worldwide coup system decides (see below) |
 | `je_cwp_ebloc_union_crisis` | any communist state | legitimacy under 40, radicals 20%, national movements 20%, and debt, a failed putsch or decay | a national movement rises in a war of secession (the game's secession decides the rest), a new federal treaty, or the state is held by force |
 
 General triggers:
@@ -35,7 +35,6 @@ General triggers:
 - `cwp_ebloc_reformer_ruler`
 - `cwp_ebloc_hardline_ruler`
 - `cwp_ebloc_intervention_prevails`
-- `cwp_ebloc_putsch_prevails`
 
 ## How an overlord answers a subject's crisis
 
@@ -69,6 +68,7 @@ Educated Professionals (`ig_intelligentsia`) appear only as pressure from below.
 - **Asia's `cwp_tmpl_` templates** (`docs/agents/areas/cold-war-templates.md` on `feat/asia-generalize`): communist states with a capital in Europe get `cwp_tmpl_<cs|na|sr|er>_flavor_ebloc` (communist schism, non-aligned leader, secessionist region, emergency rule), set yearly and removed if the state stops being communist. Loc: `cwp_ebloc_tmpl_<code>_<title|reason|open_t|open_d>`. These replace our own Tito-Stalin split, non-aligned conference, republic release and martial law; `je_cwp_ebloc_labour_unrest` is the lead-in to emergency rule. The schism template does its own relations drop. Asia keeps `sr` closed while `je_cwp_ebloc_union_crisis` is active.
 - **Europe's transition to democracy** (`je_cwp_eur_transition`, opens for any post-communist state; `docs/agents/areas/western-europe.md`, "Hook"): a formerly communist state with a European capital or bloc history (`cwp_ebloc_was_bloc_var`) whose regime has fallen gets `cwp_tr_flavor_ebloc`. Our entries in Europe's selectors read it; loc `cwp_ebloc_tr_title`, `cwp_ebloc_tr_reason`. This branch sits on top of `feat/western-europe` and must land after it.
 - **USA/Africa's proxy war** (`je_cwp_afr_proxy_war` on `feat/content-usa-afr`; contract in `docs/agents/areas/usa-africa.md`, "Proxy war: shared entry and flavor contract"): a government at war with its own rebels while a camp intervenes. It replaces our client-war entry. Communist states with a European capital get `cwp_proxy_war_flavor_ebloc` in the same yearly block; loc `cwp_ebloc_proxy_war_title`/`_reason` (the open event uses their generic fallback). Their selector (`cwp_proxy_flavor.txt`) is theirs; we do not edit it.
+- **Worldwide coup system** (`docs/agents/areas/coups.md`, flavor contract v2): communist states with a European capital get `cwp_coup_flavor_ebloc` in the same yearly block, and our block in `cwp_coup_flavor.txt` reads it; loc `cwp_ebloc_coup_` plus `_1/_2/_4/_5` `_t/_d`. Communist states are excluded from domestic and sponsored plots by the coup system's own rule, so the text shows only for plots started directly, such as the reform-course coup below, and then only `_2`, `_4` and `_5` (`ip4_coup.1` re-checks the plot gate, so `_1` never shows for a communist state; the contract still requires the key). **Reform-course coup:** when the government's legitimacy is under 40, the army or the apparatus disapproves and reform laws are in force, `je_cwp_ebloc_perestroika` starts a plot through `create_coup_from_character`, led by the strongest officer who meets the coup system's own `cwp_coup_is_plotter_candidate`. If none qualifies, nothing happens. The coup system's bar and roll decide the result. Our hooks on `cwp_coup_on_succeeded` / `cwp_coup_on_failed` record it for the entry. They accept any coup while the plot marker `cwp_ebloc_putsch_var` is set, which in practice is ours. A plot that ends without a coup (abandoned or aborted, no hook) clears the marker on the entry's next monthly pulse. This replaces event .62, which decided the putsch by a clout check.
 
 ## Cut in the generalization pass
 
