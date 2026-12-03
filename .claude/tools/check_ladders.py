@@ -18,7 +18,8 @@ the mod's files are read; the game's gfx is read for icons).
 
 Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
   SAME   two PMs of one group unlock on the same tech set with the same law and PM gates, so one is
-         never the better pick when it appears (one rung per tech per group). Fuel or feedstock
+         never the better pick when it appears (one rung per tech per group). Also flagged: two rungs of
+         the same era where one's tech set contains the other's (they open together). Fuel or feedstock
          alternatives (output value within 25%, and goods the other PM does not buy are at least a
          quarter of each one's inputs by value) are left to the market; BACK skips them too.
   BACK   a later rung (file order, same or later era) earns less VA than an earlier rung while
@@ -27,7 +28,7 @@ Checks (the rules of the 3 Dec 2026 economy audit, P0-4 and P0-5):
          building); input-only rungs (construction, bureaucracy, innovation, trade, propulsion fuels)
          are not.
   STEP   VA more than doubles between consecutive gated rungs of a building's base (first) group (both
-         positive VA, both with goods outputs; add-on increments are too small for a ratio to mean much). Vanilla's steps stay at x1.13-2.0. Documented exceptions below.
+         positive VA, both with goods outputs; add-on increments are too small for a ratio to mean much). Most vanilla steps stay at x1.13-2.0 (a few reach x5.6). Documented exceptions below.
   HEAD   some PM combination gives a negative headcount for a pop type (check_headcount.py).
   GOODS  an add-on subtracts more of a good than the building buys or makes in its smallest
          combination: for each good, the lowest total input (or output) over every allowed combination
@@ -160,7 +161,10 @@ def main():
     root, fallback = MOD, None
     game = next((g for g in GAME_CANDIDATES if os.path.isdir(g)), None)
     if '--vanilla' in args:
-        root = args[args.index('--vanilla') + 1]
+        i = args.index('--vanilla')
+        if i + 1 >= len(args):
+            sys.exit('--vanilla needs the game directory')
+        root = args[i + 1]
     pm_raw, pm_file = load(root, 'production_methods', fallback)
     pmg_raw, _ = load(root, 'production_method_groups', fallback)
     bld_raw, _ = load(root, 'buildings')
@@ -259,14 +263,27 @@ def main():
             if P[p]['tech']:
                 by_gate[(P[p]['tech'], P[p]['laws'], P[p]['upm'])].append(p)
         for (tech, _, _), ps in by_gate.items():
-            # a PM that unlocks another PM of the building is picked for that, not only for its own value
+            # a PM that another PM names in unlocking_production_methods is picked for that, not only for its own value
             if any(p in unlocks_other for p in ps):
                 continue
             # fuel or feedstock alternatives (each PM's largest input by value differs) are the market's choice
             if len(ps) > 1 and all(alternatives(a, b) for a, b in itertools.combinations(ps, 2)):
                 continue
             if len(ps) > 1:
-                flag('SAME', ps[-1], f"{g}: {' / '.join(f'{p} (VA {value(p, g):g}, jobs {P[p][chr(106)+"obs"]:g})' for p in ps)} all unlock on {'+'.join(tech)}")
+                desc = ' / '.join('%s (VA %g, jobs %g)' % (p, value(p, g), P[p]['jobs']) for p in ps)
+                flag('SAME', ps[-1], f"{g}: {desc} all unlock on {'+'.join(tech)}")
+        # SAME, nested gates: a rung whose techs include all of another's at the same era opens with it
+        gated = [p for p in pms if P[p]['tech']]
+        for a, b in itertools.combinations(gated, 2):
+            ta, tb = set(P[a]['tech']), set(P[b]['tech'])
+            if ta == tb or not (ta < tb or tb < ta) or era(a) != era(b):
+                continue
+            if P[a]['laws'] != P[b]['laws'] or P[a]['upm'] != P[b]['upm'] or alternatives(a, b):
+                continue
+            if a in unlocks_other or b in unlocks_other:
+                continue
+            flag('SAME', b, "%s: %s (%s) and %s (%s) unlock in the same era, one gate inside the other"
+                 % (g, a, '+'.join(P[a]['tech']), b, '+'.join(P[b]['tech'])))
         # BACK: compare with earlier rungs (file order) of the same law and PM gates, at the same or an earlier era
         for i, p in enumerate(pms):
             # only rungs whose worth is in goods: an output, or throughput on a goods building
