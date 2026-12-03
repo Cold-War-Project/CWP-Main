@@ -104,6 +104,32 @@ Per-IG modifier types (`interest_group_<ig>_pol_str_mult`, `_approval_add`) come
 - Character ideology: add `character_ideology = yes`, plus `interest_group_leader_trigger`/`_weight`, `non_interest_group_leader_trigger`/`_weight`, optional `country_trigger`, `priority`, `show_in_list = no`.
 - Only law keys and group keys that exist in the mod may appear. After changing laws, grep `common/ideologies` for the old key.
 
+## Ideology tech gates (Jack, 2026-12-02)
+
+No ideology, and no movement that serves one, is gated on `game_date`: a political current becomes available when the country researches a tech that plausibly lets it form as an organized movement (Jack: "move all date gated ideologies to tech as well"). Put `has_technology_researched = <tech>` in the block the date sat in (`country_trigger` for character ideologies, `creation_trigger` for movements), pick a society tech timed near the current's historical emergence, never one country's event. A 1946 character who holds an ideology keeps it whatever the country has researched (the `country_trigger` only steers new leaders), but prefer a tech every start holder has.
+
+| Ideology / movement | Old gate | Tech (era) | Why |
+|---|---|---|---|
+| `ideology_cwp_civil_rights_reformer` | 1955.1.1 | `terrestrial_broadcasting` (1) | National radio and television carry protest campaigns to a national audience. Start holder A. Philip Randolph (USA) has it |
+| `ideology_cwp_liberation_theologist` | 1971.1.1 | `mass_higher_education` (4) | Grew from seminary and university-trained clergy and the literacy movements of the 1960s |
+| `ideology_cwp_green` | 1980.1.1 | `clean_air_measures` (4) | Green politics grew out of the pollution and anti-nuclear fights; first green parties 1972 |
+| `ideology_cwp_libertarian` | 1962.1.1 | `floated_exchange_rates` (5) | The organized libertarian movement (Libertarian Party 1971) rose with the monetarist critique of Bretton Woods |
+| `ideology_cwp_dissident_democrat` | 1977.1.1 | `detente_politics` (4) | Helsinki-process human-rights commitments gave dissident groups their platform |
+| `ideology_cwp_agrarian_reformer` | 1951.1.1 | `economic_science` (1) | Smallholder land-reform parties predate 1946; start holders in POL, YUG, GUA. A formal gate every country has |
+| `ideology_cwp_baathist` | 1947.4.7 | `academia` (1) | Founded by university-educated teachers; active in 1946 (start holder in SYR). A formal gate every country has |
+| `ideology_cwp_pan_africanist` | 1957.3.6 | `academia` (1) | Led by graduates of Western universities; the 1945 Manchester congress predates the start (holder in GLC) |
+| `ideology_cwp_islamic_democrat` | 1949.12.1 | `academia` (1) | Western-educated Muslim intellectuals; Masyumi founded 1945 (holder in IDS) |
+| `ideology_cwp_monarchic_modernizer` | 1963.1.26 | `management_cybernetics` (4) | State-led modernization through planning agencies and technocrats |
+| `ideology_cwp_neocommunist` | 1975.1.1 | `detente_politics` (4) | Détente loosened bloc discipline, letting western communist parties distance themselves from Moscow |
+| `ideology_cwp_market_socialist` | 1978.12.18 | `technology_transfer_agreements` (6) | Joint ventures and export-processing zones are the instruments of market socialist reform |
+| `ideology_cwp_maoist` (non-Han) | 1960.1.1 | `mass_higher_education` (4) | Maoism abroad was carried by student and university movements |
+| `ideology_cwp_arab_socialist` | 1952.1.1 | `technical_assistance` (2) | Development planning with foreign aid and advisers |
+| `ideology_cwp_african_socialist` | 1961.1.1 | `technical_assistance` (2) | Cooperative development planning with foreign aid and advisers |
+| `movement_cwp_peasant_revolutionary` | 1949.1.1 (Han), 1960.1.1 (others) | `technical_assistance` (2) for Han, `mass_higher_education` (4) for others | Same as the Maoist ideology; the Han gate keeps the movement from forming in 1946, while the Chinese Civil War content runs |
+| `movement_cwp_market_reform` | 1975.1.1 | `floated_exchange_rates` (5) | Stagflation and the end of fixed exchange rates opened market reform |
+
+`game_date >= 1946.1.1` lines were always true and were removed. Green leaders have their own party, `green_party` (`common/parties/green_party.txt`, `unlocking_technologies = { clean_air_measures }`); one party type serves every country, with country names in its `name` block, as the other parties do.
+
 ## Parties, movements, lobbies
 
 - `parties`: `{ color = { }  name = { first_valid = { triggered_desc = { desc = key trigger = { } } desc = fallback } }  icon = { }  unlocking_technologies = { }  valid_for_country = { }  available_for_interest_group = { }  join_weight = { } }`. Party names are the place for country flavour.
