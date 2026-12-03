@@ -1,21 +1,28 @@
 ﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
-# The wage-ladder thresholds cwp_subsistence_t_0..48 are generated into cwp_subsistence_ladder_values.txt.
+#
+# The controller compares pop wealth, not money: W_low = workforce-weighted mean wealth of the market's employed
+# lowest-strata wage pops, P = the same for its subsistence peasants. Both are wealth levels, so the rule has no
+# unit to calibrate. It reads `wealth`, not standard_of_living, so the +3.5 own-produce SoL in base_values does not
+# feed back into it.
 
-# Subsistence income a year per worker for one unit of building_subsistence_output_add, in the units of the
-# building trigger `earnings`. Audit measurement (1946.10 debug save); confirm in step 0. All thresholds scale with it.
-cwp_subsistence_unit_value = 150
-
-# Income is held at or below this share of the market's bottom-decile wage. With the 0.85 wage define
-# (BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR) bound peasants sit ln(0.85 x 0.9) / ln(1.085) = 3.3 wealth levels
-# below expected SoL; the +3.5 own-produce SoL in base_values offsets that. Change both together.
-cwp_subsistence_margin = 0.9
+# Peasants are held at least this many wealth levels below W_low: tighten one step while P > W_low - margin,
+# release while P < W_low - margin - 1 (one level of deadband). One wealth level is about 8.5% of income (the buy
+# packages), so 1 level is about the old 0.9 x wage margin.
+cwp_subsistence_margin_levels = 1
+cwp_subsistence_deadband_levels = 1
+cwp_subsistence_release_below = {	# release while the gap P - (W_low - margin) is below this
+	value = cwp_subsistence_deadband_levels
+	multiply = -1
+}
 cwp_subsistence_step = 0.05			# income cut per modifier step (cwp_subsistence_ceiling)
-cwp_subsistence_max_steps = 14		# at most -70% (450 -> 135): the famine guard
-cwp_subsistence_min_levels = 10		# fewer counted wage-job levels in the market: no wage market, no ceiling
-cwp_subsistence_decile = 0.10		# the bottom decile stands for "the lowest-paid wage job"
+cwp_subsistence_max_steps = 14		# at most -70% of the land law's income: the famine guard
+# Fewer employed wage-pop workers than this in the market (counted pool of W_low, in thousands of workers):
+# no wage market, no ceiling.
+cwp_subsistence_min_wage_workforce = 20
 
-# Steps a run may add (tighten) or remove (release). 1946 runs monthly: tighten at most 4 steps (20% of income) a
-# month, release at once. From 1947.1.1 runs are half-yearly: 2 steps either way.
+# Steps a run may add (tighten) or remove (release). A run moves one step per whole wealth level of gap (at least
+# one), never more than these. 1946 runs monthly: tighten at most 4 steps (20% of income) a month, release at once.
+# From 1947.1.1 runs are half-yearly: 2 steps either way.
 cwp_subsistence_tighten_limit = {
 	value = 2
 	if = {
@@ -31,51 +38,14 @@ cwp_subsistence_release_limit = {
 	}
 }
 
-# State scope: units of subsistence income under the owner's land law (the land-law PM in pmg_serfdom_*).
-# Keep in step with common/production_methods/12_subsistence.txt and P0-3's PMs: 4 under homesteading and
-# peasant proprietorship, 3 under every other law.
-cwp_subsistence_base_units = {
-	value = 3
-	if = {
-		limit = {
-			owner = {
-				OR = {
-					has_law = law_type:law_homesteading
-					has_law = law_type:law_peasant_proprietorship
-				}
-			}
-		}
-		value = 4
-	}
+# Pop scope: weight of a pop in the market averages, in thousands of workers (keeps wealth x weight sums small).
+cwp_subsistence_pop_weight = {
+	value = workforce
+	divide = 1000
 }
 
-# State scope: subsistence income per worker before the ceiling (450 or 600 at 150 a unit).
-cwp_subsistence_base_income = {
-	value = cwp_subsistence_base_units
-	multiply = cwp_subsistence_unit_value
-}
-
-# State scope: steps s that bring income under the cap, s = clamp(ceil((1 - cap / base) / step), 0, max), with
-# cap = margin x W_low and W_low the market owner's cwp_subs_w_low (0 = no ceiling in this market). Evaluated only
-# inside cwp_subsistence_ceiling_apply, after cwp_subsistence_ceiling_market has set cwp_subs_w_low on the owner.
-# The 0.001 keeps an exact whole number (float noise) from rounding up a step.
-cwp_subsistence_target_steps = {
-	value = 0
-	market = {
-		owner = {
-			add = var:cwp_subs_w_low
-		}
-	}
-	if = {
-		limit = { market = { owner = { var:cwp_subs_w_low > 0 } } }
-		multiply = cwp_subsistence_margin
-		divide = cwp_subsistence_base_income
-		multiply = -1
-		add = 1
-		divide = cwp_subsistence_step
-		subtract = 0.001
-		ceiling = yes
-		min = 0
-		max = cwp_subsistence_max_steps
-	}
+# Pop scope: wealth x weight.
+cwp_subsistence_pop_wealth_weighted = {
+	value = wealth
+	multiply = cwp_subsistence_pop_weight
 }

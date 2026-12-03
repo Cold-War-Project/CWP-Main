@@ -2,8 +2,8 @@
 """Subsistence income rule check (P1-1, docs/agents/areas/subsistence.md).
 
 For every subsistence building and every land-reform law, exactly one PM the building can run sets
-building_subsistence_output_add, its value is >= 0, and it equals the units the ceiling script assumes
-(cwp_subsistence_base_units: 4 under homesteading and peasant proprietorship, 3 otherwise). PMs in groups
+building_subsistence_output_add, its value is >= 0, and it equals the units the rule sets
+(4 under homesteading and peasant proprietorship, 3 otherwise). PMs in groups
 other than the land-law group (pmg_serfdom_*) must not set it.
 
 A PM is available under a law when its unlocking_laws is empty or names the law, and its disallowing_laws
@@ -65,7 +65,7 @@ def main():
             if len(land) != 1:
                 errors.append(f"{bt} / {law}: {len(land)} land-law PMs set the income {land}")
             elif land[0][2] < 0 or land[0][2] != want:
-                errors.append(f"{bt} / {law}: {land[0][1]} sets {land[0][2]}, ceiling script assumes {want}")
+                errors.append(f"{bt} / {law}: {land[0][1]} sets {land[0][2]}, the rule sets {want}")
     for e in errors:
         print(e)
     print(f"{len(errors)} violation(s)")
