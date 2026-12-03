@@ -34,6 +34,8 @@ import sys
 N = 49            # thresholds T_0..T_48
 TOP = 700 / 150   # T_0 in subsistence units (700 at 150 a unit): above 600 / 0.9, the highest base income's cap
 RATIO = 0.95      # one threshold step = one modifier step (5%)
+DECIMALS = 3      # the engine misreads script-value literals with more decimals ("Badly read script value");
+                  # vanilla 1.15.3 script_values use at most 4, and 3 reads reliably
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 VALUES = os.path.join(ROOT, "common", "script_values", "cwp_subsistence_ladder_values.txt")
@@ -47,13 +49,15 @@ def tname(k: int) -> str:
 
 def values() -> str:
     out = [HEADER,
-           "# Wage-ladder thresholds T_k = cwp_subsistence_unit_value x %.6f x %.2f^k (k = 0..%d), a year per employee,"
+           "# Wage-ladder thresholds T_k = cwp_subsistence_unit_value x %.3f x %.2f^k (k = 0..%d), a year per employee,"
            % (TOP, RATIO, N - 1),
            "# in the units of the building trigger `earnings`. At unit value 150: %.1f down to %.1f." %
-           (150 * TOP, 150 * TOP * RATIO ** (N - 1)), ""]
+           (150 * TOP, 150 * TOP * RATIO ** (N - 1)),
+           "# Each factor is rounded to %d decimals, the most the engine reads reliably (under 0.1%% off)." % DECIMALS,
+           ""]
     for k in range(N):
-        f = TOP * RATIO ** k
-        out.append(f"{tname(k)} = {{ value = cwp_subsistence_unit_value multiply = {f:.6f} }}\t# {150 * f:.1f} at 150")
+        f = round(TOP * RATIO ** k, DECIMALS)
+        out.append(f"{tname(k)} = {{ value = cwp_subsistence_unit_value multiply = {f:.{DECIMALS}f} }}\t# {150 * f:.1f} at 150")
     return "\n".join(out) + "\n"
 
 

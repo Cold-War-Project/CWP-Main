@@ -58,7 +58,8 @@ Script cannot read a wage as a number, only compare one (`earnings >= x`). Files
   so command economies get a ceiling too. Weight = level (script cannot read employee counts).
 - **W_low:** level-weighted 10th percentile, taken as the upper edge of the 5%-wide bucket that holds it (at most 5%
   above the true decile). Thresholds 700 down to ~60 a year at `cwp_subsistence_unit_value = 150`; all scale with
-  that one value. Decile at or above 700: no ceiling. Fewer than 10 counted levels: no ceiling. Only the states of
+  that one value. The generator rounds each threshold factor to 3 decimals (the engine logs "Badly read script
+  value" for 6), which moves no threshold by more than 0.1%. Decile at or above 700: no ceiling. Fewer than 10 counted levels: no ceiling. Only the states of
   the market itself are counted and capped (`market = scope:cwp_subs_market` on both state loops).
 - **Fail-safe:** a decile below the lowest threshold (under 0.4 of the lowest subsistence income) is read as a
   units or data error, not a wage: that market's steps stay unchanged and `error.log` gets a line. No path applies a
