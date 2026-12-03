@@ -54,6 +54,11 @@ on a newer CWP2 instead of rebasing its output.
   Java enclaves). `floor` rows are kept as they are for now (growing them is not implemented). A slice
   that re-sizes something another commit sized adds an override and says so. Note that a re-run on the tool's own
   output needs an override for the slice's commit; slices regenerate from current CWP2 instead of rebasing.
+  **Locks carve-out (steel recipe, 3 Dec 2026):** an output-preserving recipe carry may touch a locked block, and
+  nothing else may. When a building's recipe changes for every block in the game, a locked block keeps its owner's
+  sizing in output, not in levels: `shares.py` rule 4 migrates locked steelworks blocks at equal steel (levels
+  max(1, round(old steel / new steel per level)), route kept), tags them `shares: recipe carry (locked block, output
+  kept)` and lists each one in its report. The lock's owner is told and may resize its own blocks afterwards.
 - `model.py`: `GDP_pred = GDP_save + sum(d_levels x VA_per_level x 52) / r_tag`, VA per level per country and
   building from `tools/econ_bench/save.py` on a 1946.10 observer save, a type new to a country at the world median
   times the country's price index. Government, military and construction buildings have **no direct GDP effect**:
@@ -701,11 +706,20 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
 - **Gas wells**: gas = (gas / (coal + crude) energy, real) x the country's coal + crude output; wells in the country's
   states with discovered gas, in proportion; coal mines lose the same units (at most half), so fossil energy is constant.
   Needs `mechanized_oil_and_gas_extraction` and `automobiles` (tanker trucks).
-- **Arc steel** brought down to about the country's electric-furnace share where a sourced 1946-50 figure exists (USA
-  0.04, GBR 0.04, CAN 0.17, SWE 0.33, ITA 0.40, JAP 0.68 in FY1946, SPA 0.08), else the world share (6%): whole blocks keep arc furnaces largest first while that
-  stays nearest the share; the rest drop `pm_early_electric_arc_furnaces` and grow by steel per level (73 -> 28), so
-  every block makes the same steel. Never added.
-- Explicit locks (locks.tsv) apply; the blame rule does not (no rule changes a block's, state's or country's output).
+- **Steel recipe carry (rule 4, rewritten on `econ/steel-recipe`).** Arc furnaces are a base PM since the steel
+  recipe (`economy-ladders.md`), so the rule is a route migration over every `building_steelworks` block at `--base`,
+  locked included. Old steel = levels x per-level steel under the `--base` recipes (PMs and groups read with `git
+  archive`: 28, or 73 with the old arc add-on); new steel per level is read from the tree (64). Route: blocks that ran
+  `pm_early_electric_arc_furnaces` at base are the candidates; per country they stay electric, largest first, while
+  that stays nearest the table's electric-furnace share (sourced 1946-50 figures: USA 0.04, GBR 0.04, CAN 0.17, SWE
+  0.33, ITA 0.40, JAP 0.68 in FY1946, SPA 0.08; else the world share, 6%). Electric blocks get base PM
+  `pm_early_electric_arc_furnaces`, the rest `pm_early_steelmaking`; arc is never added. Levels: per owner,
+  round(sum of old steel / new steel per level) over its unlocked blocks by largest remainder, at least 1 a block;
+  a locked block keeps its route and gets max(1, round(old / new)) on its own (the locks carve-out above). Every
+  block drops `pm_no_electric_steelmaking`. The report lists levels, jobs and steel per country before and after,
+  every locked block, every block the 1-level floor lifts above 1.5x its old steel, and countries below the table's
+  arc share.
+- Explicit locks (locks.tsv) apply, except rule 4's recipe carry (the carve-out above); the blame rule does not (no rule changes a block's, state's or country's output).
 
 Result on CWP2 f34652773: world hydro 0.46 -> 0.31 (USA 0.67 -> 0.30, RUS 0.48 -> 0.12), arc steel 0.49 -> 0.09,
 gas 0 -> 7.1k (USA 131 well levels, RUS 7, CAN 3, MEX 1) and 8.4k gas-fired electricity in the USA; steel unchanged.

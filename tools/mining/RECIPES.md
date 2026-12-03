@@ -5,6 +5,7 @@ The goods inputs and outputs of consumer (non-extraction) production methods tha
 - **Spec:** `tools/mining/recipes.json`, one entry per PM: building, file, and `"side:good": [from, to]` per level, with the reason.
 - **Generator:** `python3 -I tools/mining/gen_recipes.py` patches the values in place and rewrites each changed PM's `# balance:` comment. It is re-runnable: a value already at `to` is skipped, a value that is neither `from` nor `to` stops the run (a rebase touched the line). `--check` only reports. It never touches `unlocking_technologies`, employment, extraction buildings or the oil and gas PMs.
 - **Report:** `python3 -I tools/mining/recipes_report.py --md tools/mining/RECIPES.md` regenerates everything below the marker. "Before" is the working tree with every spec value set back to `from`, so the comparison isolates these changes.
+- **Steelworks superseded.** Branch `econ/steel-recipe` replaced the whole steel recipe (64 steel per 1,000 jobs; the arc furnaces moved from the deleted add-on group `pmg_steelworks_electric_arc` into `pmg_base_steelworks` with an iron input; `pm_oxygen_concentrators_steelmaking` was merged into bottom-blown converters by `econ/p0-ladders`). Its steelworks entries were removed from `recipes.json`; the steelworks rows below are the mining rework's record, not the current recipe. See `docs/agents/areas/economy-ladders.md`.
 - **ladder_check:** `python3 -I tools/mining/ladder_check.py --baseline <audit-fixes snapshot> --threshold 0.05` (the option takes a fraction: 0.05 is 5%).
 
 ## Sizing rules used
