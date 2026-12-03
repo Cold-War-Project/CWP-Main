@@ -177,13 +177,11 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       grass at 0 in states over 10% unemployment and the devastation term on emergency relief. Each weight is a
       script value `cwp_ai_decree_weight_<decree>` (`script_values/cwp_ai_decree_values.txt`) times
       `cwp_ai_decree_authority_factor` (x0.5 under 25% unused authority, x0.25 under 10%, 0 at or below zero).
-    - Decree shedding (`scripted_effects/cwp_ai_decree_effects.txt`, hooked in `cwp_ai_monthly` and a new
-      `on_monthly_pulse_state` hook): after 6 straight months of negative free authority an AI country removes its
-      lowest-value decree (its own AI weight in its state, rated monthly with the state as root) once a month until
-      free authority is back at zero. Vanilla script never removes decrees.
+    - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
+      (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
     - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
       CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
-      authority factor) and are not shed; nothing in CWP can enable them.
+      authority factor); nothing in CWP can enable them.
 
 ## Workshop AI mods
 
