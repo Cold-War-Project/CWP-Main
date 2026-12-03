@@ -1,0 +1,394 @@
+﻿# Cold War Project: Western European integration buttons (je_cwp_eur_erp, je_cwp_eur_communities).
+# Button root = the country pressing it; the AI presses them through ai_chance (script-value style).
+# Prices follow the JE costs rule (docs/agents/je-design-patterns.md). Votes, signatures and withdrawals
+# are free by rule. A late condition needs about 25 to be acted on reliably (cwp_austria_saar_buttons.txt).
+
+########## European Recovery Program: stages ##########
+
+# Stage: reconstruction under way. Members that were heavily war-damaged while the programme ran.
+cwp_eur_erp_recovery_begun_button = {
+	name = "cwp_eur_erp_recovery_begun_button"
+	desc = "cwp_eur_erp_recovery_begun_button_desc"
+	autocomplete = yes
+
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oeec }
+			cwp_war_damage_seen = yes
+		}
+		trigger_else = { always = no }
+	}
+
+	selected = {
+		has_variable = cwp_eur_erp_stage_recovery_begun
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_eur_erp_stage_recovery_begun }
+		}
+		custom_tooltip = {
+			text = cwp_eur_erp_recovery_begun_tt
+			cwp_recovery_begun = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_eur_erp_stage_recovery_begun
+		add_modifier = { name = cwp_eur_erp_stage_reward years = 5 }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# Stage: reconstruction complete.
+cwp_eur_erp_recovery_complete_button = {
+	name = "cwp_eur_erp_recovery_complete_button"
+	desc = "cwp_eur_erp_recovery_complete_button_desc"
+	autocomplete = yes
+
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oeec }
+			cwp_war_damage_seen = yes
+		}
+		trigger_else = { always = no }
+	}
+
+	selected = {
+		has_variable = cwp_eur_erp_stage_recovery_complete
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_eur_erp_stage_recovery_complete }
+		}
+		custom_tooltip = {
+			text = cwp_eur_erp_recovery_complete_tt
+			cwp_recovery_complete = yes
+		}
+	}
+
+	effect = {
+		set_variable = cwp_eur_erp_stage_recovery_complete
+		add_modifier = { name = cwp_eur_erp_stage_reward years = 5 }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+########## European Recovery Program: the Paris conference ##########
+
+cwp_eur_erp_sign_button = {
+	name = "cwp_eur_erp_sign_button"
+	desc = "cwp_eur_erp_sign_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = erp_conf }
+			cwp_eur_erp_is_donor = no
+			cwp_cw_is_east_leader = no
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = erp_conf VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = erp_conf PROP = erp_conf }
+		}
+	}
+	effect = {
+		cwp_io_cast_vote = { PROP = erp_conf VOTE = yes }
+		custom_tooltip = cwp_eur_erp_sign_button_je_tt
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_cw_in_west = yes }
+			add = 50
+		}
+		if = {
+			limit = {
+				OR = {
+					any_scope_state = { devastation >= 0.3 }
+					cwp_cw_communist_movement_support = { VALUE = 0.10 }
+					in_default = yes
+				}
+			}
+			add = 30
+		}
+		if = {
+			# Neutrals outside the blocs (Sweden, Switzerland, Ireland, Austria) took part.
+			limit = { is_in_power_bloc = no }
+			add = 50
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_eur_erp_walkout
+				cwp_io_in_eastern_camp = yes
+			}
+			add = -100
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_isolationism }
+			add = -40
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_council_republic }
+			multiply = 0
+		}
+		min = 0
+	}
+}
+
+cwp_eur_erp_decline_button = {
+	name = "cwp_eur_erp_decline_button"
+	desc = "cwp_eur_erp_decline_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = erp_conf }
+			cwp_eur_erp_is_donor = no
+			cwp_cw_is_east_leader = no
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = erp_conf VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = erp_conf PROP = erp_conf }
+		}
+	}
+	effect = {
+		cwp_io_cast_vote = { PROP = erp_conf VOTE = no }
+	}
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_cw_in_west = yes }
+			value = 0
+		}
+		if = {
+			limit = { cwp_io_in_eastern_camp = yes }
+			add = 40
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_isolationism }
+			add = 30
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_council_republic }
+			add = 100
+		}
+	}
+}
+
+# The Eastern camp leader leaves the conference and calls on its friends to follow (Molotov, July 1947).
+cwp_eur_erp_walkout_button = {
+	name = "cwp_eur_erp_walkout_button"
+	desc = "cwp_eur_erp_walkout_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = erp_conf }
+			cwp_cw_is_east_leader = yes
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_erp_walkout_possible_tt
+			has_global_variable = cwp_io_erp_conf_open
+			NOT = { has_global_variable = cwp_eur_erp_walkout }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_eur_erp_walkout_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_eur_erp_walkout
+			cwp_io_cast_vote = { PROP = erp_conf VOTE = no }
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_erp_conf
+					NOT = { this = root }
+					NOT = { var:cwp_io_vote_erp_conf ?= flag:no }
+					OR = {
+						is_in_same_power_bloc = root
+						cwp_eur_ml_led_ig_in_government = yes
+					}
+				}
+				trigger_event = { id = cwp_eur_erp.2 popup = yes }
+			}
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_io_member_erp_conf
+					NOT = { this = root }
+					OR = {
+						is_in_same_power_bloc = root
+						cwp_eur_ml_led_ig_in_government = yes
+					}
+				}
+			}
+			add = 90
+		}
+	}
+}
+
+########## European Recovery Program: the programme ##########
+
+# A member invests the local-currency counterpart of the aid in coal, steel and power.
+cwp_eur_erp_counterpart_button = {
+	name = "cwp_eur_erp_counterpart_button"
+	desc = "cwp_eur_erp_counterpart_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = oeec }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_erp_counterpart_needs_aid_tt
+			has_modifier = cwp_eur_erp_aid
+		}
+		in_default = no
+	}
+	effect = {
+		add_modifier = { name = cwp_eur_counterpart_admin months = 24 }
+		add_modifier = { name = cwp_eur_counterpart_funds months = 24 }
+	}
+	cooldown = { months = 24 }
+	ai_chance = {
+		value = 25
+		if = {
+			limit = { any_scope_state = { devastation >= 0.3 } }
+			add = 10
+		}
+	}
+}
+
+# The donor stops the appropriations (free: a withdrawal removes the running cost).
+cwp_eur_erp_end_button = {
+	name = "cwp_eur_erp_end_button"
+	desc = "cwp_eur_erp_end_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_eur_erp_is_donor = yes
+			global_var:cwp_eur_erp_stage ?= 2
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_erp_end_possible_tt
+			NOT = { has_global_variable = cwp_eur_erp_ended }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_eur_erp_end_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_eur_erp_ended
+			cwp_eur_erp_remove_cost = yes
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { net_fixed_income < 0 }
+			add = 25
+		}
+		if = {
+			limit = { in_default = yes }
+			add = 100
+		}
+	}
+}
+
+########## European Communities ##########
+
+# Any member: put the Treaties of Rome (the common market, Euratom) to the members' parliaments.
+cwp_eur_treaties_of_rome_button = {
+	name = "cwp_eur_treaties_of_rome_button"
+	desc = "cwp_eur_treaties_of_rome_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = ec }
+			global_var:cwp_eur_ec_stage ?= 1
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_rome_not_open_tt
+			NOT = { has_global_variable = cwp_eur_rome_open }
+			NOT = { has_global_variable = cwp_eur_rome_rejected }
+		}
+		custom_tooltip = {
+			text = cwp_eur_rome_cond_years_tt
+			global_var:cwp_eur_ec_stage_months >= 36
+		}
+		custom_tooltip = {
+			text = cwp_eur_rome_cond_members_tt
+			global_var:cwp_io_ec_members >= 4
+		}
+		custom_tooltip = {
+			text = cwp_eur_rome_cond_trade_tt
+			NOT = {
+				any_country = {
+					has_variable = cwp_io_member_ec
+					NOT = { has_law_or_variant = law_type:law_free_trade }
+					NOT = { has_law_or_variant = law_type:law_protectionism }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_rome_cond_peace_tt
+			NOT = {
+				any_country = { cwp_eur_ec_member_at_war_with_member = yes }
+			}
+		}
+	}
+	effect = {
+		add_modifier = { name = cwp_eur_rome_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_treaties_of_rome_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_eur_rome_open
+			set_global_variable = { name = cwp_eur_rome_months value = 0 }
+			every_country = {
+				limit = { has_variable = cwp_io_member_ec }
+				trigger_event = { id = cwp_eur_int.2 popup = yes }
+			}
+		}
+	}
+	ai_chance = {
+		value = 25
+		if = {
+			limit = { ig:ig_industrialists ?= { is_in_government = yes } }
+			add = 25
+		}
+	}
+}

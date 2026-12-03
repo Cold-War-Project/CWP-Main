@@ -1,0 +1,83 @@
+﻿# Cold War Project: the counterculture and the rise of the New Left (cwp_nl_).
+# Effects for common/journal_entries/cwp_new_left.txt. Country scope throughout.
+
+# Count elections held while the protests last (without on_actions).
+cwp_nl_track_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_nl_in_campaign }
+		}
+		set_variable = cwp_nl_in_campaign
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_nl_in_campaign
+		}
+		remove_variable = cwp_nl_in_campaign
+		change_variable = { name = cwp_nl_elections add = 1 }
+	}
+}
+
+# On activation: remember what the protesters lack and who governs, so outcomes need real change.
+cwp_nl_record_start = {
+	set_variable = { name = cwp_nl_elections value = 0 }
+	if = {
+		limit = { NOT = { has_law = law_type:law_worker_protections } }
+		set_variable = cwp_nl_lacked_worker_protections
+	}
+	if = {
+		limit = {
+			NOT = { has_law = law_type:law_women_in_the_workplace }
+			NOT = { has_law = law_type:law_womens_suffrage }
+		}
+		set_variable = cwp_nl_lacked_women_workplace
+	}
+	if = {
+		limit = { NOT = { has_law = law_type:law_womens_suffrage } }
+		set_variable = cwp_nl_lacked_womens_suffrage
+	}
+	ordered_interest_group = {
+		limit = { is_in_government = yes }
+		order_by = ig_clout
+		set_variable = cwp_nl_government_ig
+	}
+	every_interest_group = {
+		limit = { cwp_nl_ig_is_new_left_led = yes }
+		set_variable = cwp_nl_new_left_at_start
+	}
+}
+
+# Phase 2: the protests harden into armed struggle.
+cwp_nl_enter_armed_struggle = {
+	set_variable = cwp_nl_armed_phase
+	set_variable = { name = cwp_nl_armed_months value = 0 }
+	add_modifier = { name = cwp_nl_armed_struggle }
+}
+
+# Any ending. A new protest wave cannot open for 15 years.
+cwp_nl_cleanup = {
+	set_variable = { name = cwp_nl_cd years = 15 }
+	remove_modifier = cwp_nl_armed_struggle
+	remove_variable = cwp_nl_armed_phase
+	remove_variable = cwp_nl_armed_months
+	remove_variable = cwp_nl_in_campaign
+	remove_variable = cwp_nl_elections
+	remove_variable = cwp_nl_strike_done
+	remove_variable = cwp_nl_anti_war_done
+	remove_variable = cwp_nl_movements_done
+	remove_variable = cwp_nl_compromise_talks
+	remove_variable = cwp_nl_kidnapping_done
+	remove_variable = cwp_nl_lacked_worker_protections
+	remove_variable = cwp_nl_lacked_women_workplace
+	remove_variable = cwp_nl_lacked_womens_suffrage
+	every_interest_group = {
+		limit = { has_variable = cwp_nl_government_ig }
+		remove_variable = cwp_nl_government_ig
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_nl_new_left_at_start }
+		remove_variable = cwp_nl_new_left_at_start
+	}
+}

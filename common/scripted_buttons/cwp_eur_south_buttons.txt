@@ -1,0 +1,228 @@
+﻿# Cold War Project: buttons for the south part of Western and Southern Europe (cwp_eur_).
+# Journal entries: common/journal_entries/cwp_eur_south.txt. Country scope.
+# Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+############################################################
+# Transition to Democracy
+############################################################
+
+# The Law for Political Reform: the regime's own legislature votes for universal suffrage.
+cwp_eur_political_reform_button = {
+	name = "cwp_eur_political_reform_button"
+	desc = "cwp_eur_political_reform_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_eur_reform_launched }
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_head_of_state_tt
+			cwp_eur_tr_head_of_state_open = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_cabinet_not_fascist_tt
+			cwp_eur_tr_cabinet_not_fascist = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_army_tolerates_tt
+			ig:ig_armed_forces ?= { ig_approval > -10 }
+		}
+		enacting_any_law = no
+		custom_tooltip = {
+			text = cwp_eur_universal_suffrage_available_tt
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:law_universal_suffrage
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_reform_admin
+			months = 12
+		}
+		start_enactment = law_type:law_universal_suffrage
+		add_enactment_modifier = { name = cwp_eur_political_reform }
+		custom_tooltip = cwp_eur_political_reform_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_eur_reform_launched
+			set_variable = { name = cwp_eur_reform_young months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 25
+		if = {
+			limit = {
+				OR = {
+					exists = var:cwp_monarch_var
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+				}
+			}
+			add = 35
+		}
+	}
+}
+
+# After a military regime collapses (model: Greece 1974): recall the exiled statesman to lead a government of national unity.
+cwp_eur_recall_statesman_button = {
+	name = "cwp_eur_recall_statesman_button"
+	desc = "cwp_eur_recall_statesman_button_desc"
+
+	visible = {
+		OR = {
+			has_variable = cwp_eur_junta
+			cwp_eur_military_regime = yes
+		}
+		NOT = { has_variable = cwp_eur_reform_launched }
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_junta_discredited_tt
+			legitimacy < 30
+		}
+		enacting_any_law = no
+		custom_tooltip = {
+			text = cwp_eur_universal_suffrage_available_tt
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:law_universal_suffrage
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_recall_authority
+			months = 24
+		}
+		add_modifier = {
+			name = cwp_eur_recall_statesman
+			months = 24
+		}
+		start_enactment = law_type:law_universal_suffrage
+		custom_tooltip = cwp_eur_recall_statesman_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_eur_reform_launched
+			set_variable = { name = cwp_eur_reform_young months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+############################################################
+# Revolutionary process (model: Portugal's PREC)
+############################################################
+
+# Elections to a Constituent Assembly (25 April 1975).
+cwp_eur_constituent_elections_button = {
+	name = "cwp_eur_constituent_elections_button"
+	desc = "cwp_eur_constituent_elections_button_desc"
+
+	visible = {
+		NOT = { has_law = law_type:law_universal_suffrage }
+	}
+
+	possible = {
+		enacting_any_law = no
+		custom_tooltip = {
+			text = cwp_eur_universal_suffrage_available_tt
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:law_universal_suffrage
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_constituent_admin
+			months = 12
+		}
+		start_enactment = law_type:law_universal_suffrage
+		add_enactment_modifier = { name = cwp_eur_constituent }
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 40
+		if = {
+			limit = { cwp_eur_moderates_outweigh_unions = yes }
+			add = 20
+		}
+	}
+}
+
+# Nationalize the banks (March 1975). Only a Communist-led labour movement in the cabinet pushes it.
+cwp_eur_nationalize_banks_button = {
+	name = "cwp_eur_nationalize_banks_button"
+	desc = "cwp_eur_nationalize_banks_button_desc"
+
+	visible = {
+		NOT = { has_law = law_type:law_command_economy }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_prec_unions_ml_in_government_tt
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+		}
+		enacting_any_law = no
+		custom_tooltip = {
+			text = cwp_eur_command_economy_available_tt
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:law_command_economy
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_nationalize_admin
+			months = 12
+		}
+		start_enactment = law_type:law_command_economy
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 24
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 24
+			}
+		}
+		if = {
+			limit = { exists = ig:ig_industrialists }
+			add_radicals = {
+				value = medium_radicals
+				interest_group = ig:ig_industrialists
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_trade_unions ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+			add = 35
+		}
+	}
+}

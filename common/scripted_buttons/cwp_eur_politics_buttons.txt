@@ -1,0 +1,154 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
+# Journal entries: common/journal_entries/cwp_eur_politics.txt. Prices, benefits and conditions follow the
+# JE costs rule (docs/agents/je-design-patterns.md). Buttons whose condition arrives late carry ai_chance ~25+.
+
+############ je_cwp_eur_cold_war_election ############
+
+# The centre mobilizes its associations (Catholic Action, veterans, employers) against the Communists
+cwp_eur_cwe_centre_campaign_button = {
+	name = "cwp_eur_cwe_centre_campaign_button"
+	desc = "cwp_eur_cwe_centre_campaign_button_desc"
+
+	visible = {
+		NOT = { has_modifier = cwp_eur_cwe_centre_campaign }
+	}
+
+	possible = {
+		in_election_campaign = yes
+		custom_tooltip = {
+			text = cwp_eur_cwe_centre_in_government_tt
+			any_interest_group = {
+				has_variable = cwp_eur_cwe_centre_ig
+				is_in_government = yes
+				ig_approval >= 0
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_cwe_centre_campaign
+			months = 12
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_centre_ig }
+			add_modifier = {
+				name = cwp_eur_cwe_mobilized
+				months = 12
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = {
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_centre_ig
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+			add = 40
+		}
+	}
+}
+
+# Socialists and Communists run on one list
+cwp_eur_cwe_popular_front_button = {
+	name = "cwp_eur_cwe_popular_front_button"
+	desc = "cwp_eur_cwe_popular_front_button_desc"
+
+	visible = {
+		NOT = { has_modifier = cwp_eur_cwe_front_campaign }
+	}
+
+	possible = {
+		in_election_campaign = yes
+		custom_tooltip = {
+			text = cwp_eur_cwe_left_strong_tt
+			any_interest_group = {
+				has_variable = cwp_eur_cwe_left_ig
+				is_in_government = yes
+				is_marginal = no
+				cwp_eur_ig_is_ml_led = yes
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_eur_cwe_front_campaign
+			months = 12
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_left_ig }
+			add_modifier = {
+				name = cwp_eur_cwe_mobilized
+				months = 12
+			}
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				months = 12
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 20
+		if = {
+			limit = {
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_left_ig
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+			add = 30
+		}
+	}
+}
+
+############ je_cwp_eur_government_instability ############
+
+# Indicative planning: modernization of the basic sectors (France's Commissariat general du Plan)
+cwp_eur_national_plan_button = {
+	name = "cwp_eur_national_plan_button"
+	desc = "cwp_eur_national_plan_button_desc"
+
+	visible = {
+		NOT = { has_modifier = cwp_eur_national_plan }
+	}
+
+	possible = {
+		has_law = law_type:law_interventionism
+		ig:ig_bureaucrats ?= { is_marginal = no }
+	}
+
+	cooldown = { months = 120 }
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_national_plan_cost
+				months = 48
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_48m_tt
+		add_modifier = {
+			name = cwp_eur_national_plan
+			months = 48
+		}
+	}
+
+	ai_chance = {
+		value = 30
+	}
+}

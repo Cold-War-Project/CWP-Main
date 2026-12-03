@@ -1,0 +1,338 @@
+﻿# Cold War Project: Western European integration, on the international organization template.
+# Design: docs/agents/areas/western-europe.md. Template: docs/agents/areas/intl-orgs.md.
+#
+# je_cwp_eur_erp          the European Recovery Program: a Paris conference (sign or decline within six
+#                         months), then a four-year programme whose monthly tranche depends on who sits in
+#                         each member's cabinet. Opened by cwp_eur_erp_offer_decision (the West's camp leader).
+# je_cwp_eur_communities  the European Communities: coal and steel, then the common market if every
+#                         parliament ratifies the Treaties of Rome; enlargement by unanimity and referendum.
+#                         Opened by cwp_eur_schuman_decision once enough governments accept the plan.
+#
+# Nothing here happens by date: a government must make the offer, enough governments must sign, and every
+# stage after that reads cabinets, laws, devastation and votes.
+
+########## European Recovery Program ##########
+
+je_cwp_eur_erp = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_global_international_situations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { has_global_variable = cwp_eur_erp_open }
+	possible = { has_global_variable = cwp_eur_erp_open }
+	can_deactivate = yes
+
+	should_be_involved = {
+		OR = {
+			cwp_io_is_member = { ORG = erp_conf }
+			cwp_io_is_member = { ORG = oeec }
+			cwp_eur_erp_is_donor = yes
+		}
+	}
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+	}
+
+	# Stages first (the highlight), then the conference, then the programme.
+	scripted_button = cwp_eur_erp_recovery_begun_button
+	scripted_button = cwp_eur_erp_recovery_complete_button
+	scripted_button = cwp_eur_erp_sign_button
+	scripted_button = cwp_eur_erp_decline_button
+	scripted_button = cwp_eur_erp_walkout_button
+	scripted_button = cwp_eur_erp_counterpart_button
+	scripted_button = cwp_eur_erp_end_button
+
+	# The whole programme: six months of conference, then four years of appropriations.
+	current_value = { value = global_var:cwp_eur_erp_months }
+	goal_add_value = { value = 54 }
+	progressbar = yes
+
+	immediate = {
+		cwp_io_sync_involved = { ORG = erp_conf JE = je_cwp_eur_erp }
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			change_global_variable = { name = cwp_eur_erp_months add = 1 }
+			if = {
+				limit = { global_var:cwp_eur_erp_stage = 1 }
+				cwp_io_sync_involved = { ORG = erp_conf JE = je_cwp_eur_erp }
+				cwp_io_tally_votes = { ORG = erp_conf PROP = erp_conf VETO = cwp_io_no_veto_check }
+				if = {
+					limit = { global_var:cwp_eur_erp_months >= 6 }
+					if = {
+						limit = { cwp_eur_erp_conf_succeeds = yes }
+						cwp_eur_erp_begin_programme = yes
+					}
+					else = {
+						# No joint programme: the conference breaks up and can be called again later.
+						cwp_eur_erp_fail_conference = yes
+					}
+				}
+			}
+			else = {
+				cwp_eur_erp_sync_programme = yes
+				cwp_io_count_members = { ORG = oeec }
+				# The appropriations cover four years; no tranche once they have run out.
+				if = {
+					limit = { global_var:cwp_eur_erp_months < 54 }
+					cwp_eur_erp_pay_tranches = yes
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_erp_status_walkout
+				trigger = {
+					global_var:cwp_eur_erp_stage ?= 1
+					has_global_variable = cwp_eur_erp_walkout
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_erp_status_conference
+				trigger = { global_var:cwp_eur_erp_stage ?= 1 }
+			}
+			desc = je_cwp_eur_erp_status_programme
+		}
+	}
+
+	# Historical: four years of aid, no member still in ruins, none gone Communist.
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_erp_recovered_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_erp_four_years_tt
+				exists = global_var:cwp_eur_erp_months
+				global_var:cwp_eur_erp_months >= 54
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_programme_running_tt
+				global_var:cwp_eur_erp_stage ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_recovered_tt
+				NOT = {
+					any_country = {
+						has_variable = cwp_io_member_oeec
+						any_scope_state = { devastation >= 0.5 }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_no_communist_member_tt
+				NOT = {
+					any_country = {
+						has_variable = cwp_io_member_oeec
+						cwp_cw_is_communist_state = yes
+					}
+				}
+			}
+		}
+		effect = {
+			every_country = {
+				limit = { has_variable = cwp_io_member_oeec }
+				add_modifier = { name = cwp_eur_productivity years = 10 is_decaying = yes }
+			}
+			global_var:cwp_eur_erp_donor ?= {
+				add_modifier = { name = cwp_eur_erp_donor_prestige years = 10 }
+			}
+			hidden_effect = {
+				set_global_variable = cwp_eur_erp_recovered
+				cwp_eur_erp_conclude = yes
+			}
+		}
+	}
+
+	# The four years have run out, but a member is still in ruins or has gone Communist: a partial recovery.
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_eur_erp_expired_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_erp_four_years_tt
+				exists = global_var:cwp_eur_erp_months
+				global_var:cwp_eur_erp_months >= 54
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_programme_running_tt
+				global_var:cwp_eur_erp_stage ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_expired_tt
+				any_country = {
+					has_variable = cwp_io_member_oeec
+					OR = {
+						any_scope_state = { devastation >= 0.5 }
+						cwp_cw_is_communist_state = yes
+					}
+				}
+			}
+		}
+		effect = {
+			every_country = {
+				limit = { has_variable = cwp_io_member_oeec }
+				add_modifier = { name = cwp_eur_productivity years = 5 is_decaying = yes }
+			}
+			hidden_effect = {
+				cwp_eur_erp_conclude = yes
+			}
+		}
+	}
+
+	# The donor stops paying: Congress cuts the appropriations, the donor defaults, turns isolationist,
+	# or no longer leads the West.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_eur_erp_ended_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_erp_programme_running_tt
+				global_var:cwp_eur_erp_stage ?= 2
+			}
+			custom_tooltip = {
+				text = cwp_eur_erp_donor_stops_tt
+				OR = {
+					has_global_variable = cwp_eur_erp_ended
+					NOT = { exists = global_var:cwp_eur_erp_donor }
+					global_var:cwp_eur_erp_donor ?= {
+						OR = {
+							in_default = yes
+							has_law_or_variant = law_type:law_isolationism
+							cwp_cw_is_west_leader = no
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_eur_erp_ended_effect_tt
+			hidden_effect = { cwp_eur_erp_conclude = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_erp_invalid_tt
+				global_var:cwp_eur_erp_stage ?= 2
+				exists = global_var:cwp_io_oeec_members
+				global_var:cwp_io_oeec_members < 2
+			}
+		}
+		effect = {
+			cwp_eur_erp_conclude = yes
+		}
+	}
+
+	weight = 70
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+########## European Communities ##########
+
+je_cwp_eur_communities = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_cwp_international_organizations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { has_global_variable = cwp_eur_ec_founded }
+	possible = { has_global_variable = cwp_eur_ec_founded }
+
+	should_be_involved = {
+		cwp_io_is_member = { ORG = ec }
+	}
+	should_show_when_not_involved = {
+		cwp_eur_is_west_european = yes
+	}
+
+	scripted_button = cwp_eur_treaties_of_rome_button
+
+	immediate = {
+		# Unanimity: one member's no blocks an accession. The Council presidency rotated among the members.
+		cwp_io_setup_org = { ORG = ec THRESHOLD = 100 ROTATING_PRESIDENCY = 1 }
+		set_global_variable = { name = cwp_eur_ec_stage value = 1 }
+		set_global_variable = { name = cwp_eur_ec_stage_months value = 0 }
+		cwp_io_sync_involved = { ORG = ec JE = je_cwp_eur_communities }
+		cwp_io_count_members = { ORG = ec }
+		cwp_io_rotate_presidency = { ORG = ec }
+		cwp_eur_ec_apply_benefits = yes
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_io_count_members = { ORG = ec }
+			cwp_io_sync_involved = { ORG = ec JE = je_cwp_eur_communities }
+			change_global_variable = { name = cwp_eur_ec_stage_months add = 1 }
+			cwp_eur_ec_settle_rome = yes
+			cwp_eur_ec_apply_benefits = yes
+			cwp_eur_ec_admissions = yes
+		}
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			cwp_io_rotate_presidency = { ORG = ec }
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_admission
+				trigger = {
+					has_global_variable = cwp_io_ec_admission_open
+					exists = global_var:cwp_eur_ec_applicant
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_ratification
+				trigger = { has_global_variable = cwp_eur_rome_open }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_eec
+				trigger = { global_var:cwp_eur_ec_stage ?= 2 }
+			}
+			desc = je_cwp_eur_communities_status_ecsc
+		}
+	}
+
+	# The organization runs indefinitely, like NATO; it ends only if it has fewer than two members.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_communities_invalid_tt
+				exists = global_var:cwp_io_ec_members
+				global_var:cwp_io_ec_members < 2
+			}
+		}
+		effect = {
+			every_country = {
+				limit = { has_variable = cwp_io_member_ec }
+				cwp_io_remove_member = { ORG = ec }
+			}
+			remove_global_variable = cwp_eur_ec_founded
+		}
+	}
+
+	weight = 55
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

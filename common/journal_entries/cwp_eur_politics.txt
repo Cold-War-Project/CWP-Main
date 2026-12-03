@@ -1,0 +1,422 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_). Design: docs/agents/areas/western-europe.md.
+# je_cwp_eur_cold_war_election: a democracy split between a mass Communist party and an anti-Communist centre;
+#   the engine's own election decides (competing checklists), and both camp leaders can intervene.
+# je_cwp_eur_government_instability: a parliamentary republic of weak many-party cabinets; the fall of governments
+#   is counted, and the end comes through the law system (a presidential constitution can fail to pass).
+# The late-1960s protest wave is je_cwp_new_left (common/journal_entries/cwp_new_left.txt).
+# No tag and no date decides anything here.
+
+je_cwp_eur_cold_war_election = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_eur_cwe_cd }
+		cwp_eur_is_west_european = yes
+		has_law = law_type:law_universal_suffrage
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_cwe_possible_tt
+			cwp_eur_cwe_can_open = yes
+		}
+	}
+
+	immediate = {
+		cwp_eur_cwe_record_start = yes
+	}
+
+	scripted_button = cwp_eur_cwe_centre_campaign_button
+	scripted_button = cwp_eur_cwe_popular_front_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_cwe_track_elections = yes
+			# The socialists split once the reformists and the Communists are led apart
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_cwe_split_done }
+					cwp_eur_cwe_left_divided = yes
+				}
+				set_variable = cwp_eur_cwe_split_done
+				trigger_event = { id = cwp_eur_cwe.1 days = 1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_cold_war_election_status_campaign
+				trigger = { in_election_campaign = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_cold_war_election_status_opposition
+				trigger = { cwp_eur_ml_led_ig_in_government = no }
+			}
+			desc = je_cwp_eur_cold_war_election_status_coalition
+		}
+	}
+
+	# Centrism: the centre governs without the Communists
+	outcome = {
+		header = je_cwp_eur_cold_war_election_centrism_header
+		effect_header = je_cwp_eur_cold_war_election_centrism_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_centrism_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_cwe_election_held_tt
+				var:cwp_eur_cwe_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_centre_leads_tt
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_centre_ig
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_communists_out_tt
+				cwp_eur_ml_led_ig_in_government = no
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_cwe_centrism
+				years = 10
+				is_decaying = yes
+			}
+			custom_tooltip = je_cwp_eur_cold_war_election_centrism_result_tt
+			hidden_effect = {
+				set_variable = cwp_eur_left_excluded
+				set_variable = { name = cwp_eur_left_excluded_recent years = 15 }
+			}
+			cwp_eur_cwe_cleanup = yes
+		}
+	}
+
+	# The Communist-led left leads the government
+	outcome = {
+		header = je_cwp_eur_cold_war_election_front_header
+		effect_header = je_cwp_eur_cold_war_election_front_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_front_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_cwe_election_held_tt
+				var:cwp_eur_cwe_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_ml_leads_tt
+				cwp_eur_ml_led_ig_leads_government = yes
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_centre_out_tt
+				NOT = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_centre_ig
+						is_in_government = yes
+					}
+				}
+			}
+		}
+		effect = {
+			global_var:cwp_cw_west_leader ?= {
+				if = {
+					limit = { NOT = { this = root } }
+					change_relations = { country = root value = -30 }
+				}
+			}
+			custom_tooltip = je_cwp_eur_cold_war_election_front_result_tt
+			hidden_effect = {
+				set_variable = cwp_eur_popular_front
+				global_var:cwp_cw_west_leader ?= {
+					if = {
+						limit = { NOT = { this = root } }
+						root = { set_variable = { name = cwp_eur_cwe_front_target days = 60 } }
+						trigger_event = { id = cwp_eur_cwe.4 days = 1 popup = yes }
+					}
+				}
+			}
+			cwp_eur_cwe_cleanup = yes
+		}
+	}
+
+	# A second election and the grand coalition still stands
+	outcome = {
+		header = je_cwp_eur_cold_war_election_unity_header
+		effect_header = je_cwp_eur_cold_war_election_unity_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_unity_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_cwe_two_elections_tt
+				var:cwp_eur_cwe_elections >= 2
+			}
+			custom_tooltip = {
+				text = cwp_eur_cwe_both_govern_tt
+				any_interest_group = {
+					has_variable = cwp_eur_cwe_centre_ig
+					is_in_government = yes
+				}
+				cwp_eur_ml_led_ig_in_government = yes
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_cwe_cleanup = yes
+		}
+	}
+
+	# Three elections without a decisive cabinet: the question passes into ordinary politics
+	outcome = {
+		header = je_cwp_eur_cold_war_election_stalemate_header
+		effect_header = je_cwp_eur_cold_war_election_stalemate_effect_header
+		conclusion_desc = je_cwp_eur_cold_war_election_stalemate_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_cwe_three_elections_tt
+				var:cwp_eur_cwe_elections >= 3
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_cold_war_election_stalemate_result_tt
+			cwp_eur_cwe_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_cwe_invalid_tt
+				OR = {
+					country_has_voting_franchise = no
+					cwp_cw_is_communist_state = yes
+				}
+			}
+		}
+		effect = {
+			cwp_eur_cwe_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_eur_government_instability = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_eur_gi_cd }
+		has_law = law_type:law_parliamentary_republic
+		cwp_io_in_eastern_camp = no
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_gi_possible_tt
+			cwp_eur_gi_can_open = yes
+		}
+	}
+
+	immediate = {
+		set_variable = { name = cwp_eur_gi_falls value = 0 }
+		set_variable = { name = cwp_eur_gi_calm_elections value = 0 }
+	}
+
+	scripted_button = cwp_eur_national_plan_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_gi_track_elections = yes
+			# A government falls: low legitimacy, or the anti-system parties (Communist- or Gaullist-led)
+			# together strong in opposition
+			if = {
+				limit = { NOT = { has_variable = cwp_eur_gi_crisis_cd } }
+				set_local_variable = {
+					name = cwp_eur_gi_opposition_clout
+					value = {
+						value = 0
+						every_interest_group = {
+							limit = {
+								is_in_government = no
+								OR = {
+									cwp_eur_ig_is_ml_led = yes
+									cwp_eur_ig_is_gaullist_led = yes
+								}
+							}
+							add = ig_clout
+						}
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							legitimacy < 40
+							local_var:cwp_eur_gi_opposition_clout >= 0.35
+						}
+					}
+					change_variable = { name = cwp_eur_gi_falls add = 1 }
+					set_variable = { name = cwp_eur_gi_calm_elections value = 0 }
+					set_variable = { name = cwp_eur_gi_crisis_cd months = 9 }
+					trigger_event = { id = cwp_eur_gi.1 days = 1 popup = yes }
+				}
+			}
+			# Full powers: the army hostile, a war lost or unpopular or a strong man waiting, and the
+			# parliamentary system worn out
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_eur_gi_full_powers_cd }
+					enacting_any_law = no
+					cwp_eur_gi_regime_crisis = yes
+				}
+				set_variable = { name = cwp_eur_gi_full_powers_cd years = 2 }
+				trigger_event = { id = cwp_eur_gi.2 days = 1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_government_instability_status_enacting
+				trigger = { is_enacting_law = law_type:law_presidential_republic }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_government_instability_status_falls
+				trigger = { var:cwp_eur_gi_falls >= 1 }
+			}
+			desc = je_cwp_eur_government_instability_status_stable
+		}
+	}
+
+	# A presidential constitution replaces the parliamentary regime
+	outcome = {
+		header = je_cwp_eur_government_instability_presidential_header
+		effect_header = je_cwp_eur_government_instability_presidential_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_presidential_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_presidential_republic
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_presidential_regime
+				years = 10
+				is_decaying = yes
+			}
+			cwp_eur_gi_cleanup = yes
+		}
+	}
+
+	# The parliamentary republic reformed from within
+	outcome = {
+		header = je_cwp_eur_government_instability_reformed_header
+		effect_header = je_cwp_eur_government_instability_reformed_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_reformed_desc
+		color = "gold_positive"
+		trigger = {
+			has_law = law_type:law_parliamentary_republic
+			custom_tooltip = {
+				text = cwp_eur_gi_amendment_repealed_tt
+				cwp_eur_gi_has_assembly_government = no
+			}
+			custom_tooltip = {
+				text = cwp_eur_gi_stable_majority_tt
+				cwp_eur_gi_stable_majority = yes
+			}
+			legitimacy >= 50
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_gi_reformed
+				years = 5
+				is_decaying = yes
+			}
+			cwp_eur_gi_cleanup = yes
+		}
+	}
+
+	# The coalition holds: two elections without a fall of government
+	outcome = {
+		header = je_cwp_eur_government_instability_holds_header
+		effect_header = je_cwp_eur_government_instability_holds_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_holds_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gi_calm_elections_tt
+				var:cwp_eur_gi_calm_elections >= 2
+			}
+			legitimacy >= 50
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_government_instability_holds_result_tt
+			cwp_eur_gi_cleanup = yes
+		}
+	}
+
+	# The Communists lead the government
+	outcome = {
+		header = je_cwp_eur_government_instability_front_header
+		effect_header = je_cwp_eur_government_instability_front_effect_header
+		conclusion_desc = je_cwp_eur_government_instability_front_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gi_ml_leads_tt
+				cwp_eur_ml_led_ig_leads_government = yes
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_government_instability_front_result_tt
+			cwp_eur_gi_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_gi_invalid_tt
+				OR = {
+					country_has_voting_franchise = no
+					cwp_cw_is_communist_state = yes
+					NOR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_eur_gi_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

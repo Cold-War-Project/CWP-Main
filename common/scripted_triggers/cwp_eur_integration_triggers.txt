@@ -1,0 +1,101 @@
+﻿# Cold War Project: Western European integration (je_cwp_eur_erp, je_cwp_eur_communities). Triggers.
+# Journal entries: common/journal_entries/cwp_eur_integration.txt. Shared cwp_eur_ triggers: cwp_eur_triggers.txt.
+
+# Country scope: a European government the European Recovery Program can reach: independent, outside the
+# Eastern camp, and in need (a war-ravaged state, a strong Communist movement, or a state in default).
+cwp_eur_erp_needy = {
+	is_subject = no
+	cwp_eur_is_west_european = yes
+	OR = {
+		any_scope_state = { devastation >= 0.3 }
+		cwp_cw_communist_movement_support = { VALUE = 0.10 }
+		in_default = yes
+	}
+}
+
+# Country scope: the country paying for the programme.
+cwp_eur_erp_is_donor = {
+	global_var:cwp_eur_erp_donor ?= this
+}
+
+# Country scope: a European signatory of the Paris conference (the donor's own signature does not count).
+cwp_eur_erp_european_signer = {
+	var:cwp_io_vote_erp_conf ?= flag:yes
+	capital ?= { is_in_geographic_region = geographic_region_europe }
+	cwp_eur_erp_is_donor = no
+}
+
+# No scope: the Paris conference produces a joint programme. Shown as a checklist in the journal entry.
+cwp_eur_erp_conf_succeeds = {
+	custom_tooltip = {
+		text = cwp_eur_erp_cond_signers_tt
+		any_country = {
+			count >= 4
+			cwp_eur_erp_european_signer = yes
+		}
+	}
+	custom_tooltip = {
+		text = cwp_eur_erp_cond_major_tt
+		any_country = {
+			cwp_eur_erp_european_signer = yes
+			country_rank >= rank_value:major_power
+		}
+	}
+}
+
+# Country scope: Washington's conditions for the tranche: no Communists in the cabinet, no command economy,
+# and aid not suspended by the donor (cwp_eur_cwe.4, a Popular Front election victory).
+cwp_eur_erp_conditions_met = {
+	NOT = { has_variable = cwp_eur_erp_suspended }
+	cwp_eur_ml_led_ig_in_government = no
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+}
+
+# Country scope: the western zones and the Federal Republic are already paid from the same appropriation by
+# the German question's button (cwp_gq_marshall_aid), so they draw no second tranche.
+cwp_eur_erp_paid_through_germany = {
+	cwp_gq_is_west_german = yes
+	has_modifier = cwp_gq_marshall_aid
+}
+
+# Country scope: a country the Schuman plan can be offered to: a coal or steel producer outside the Eastern
+# camp, independent or the subject of a Western-camp overlord (an occupied state under an occupation statute).
+cwp_eur_schuman_invitee = {
+	cwp_eur_is_west_european = yes
+	OR = {
+		is_subject = no
+		overlord ?= { cwp_cw_in_west = yes }
+	}
+	any_scope_building = {
+		OR = {
+			is_building_type = building_coal_mine
+			is_building_type = building_steelworks
+		}
+	}
+}
+
+# Country scope (root = the sponsor): at least three other coal and steel producers could be invited.
+cwp_eur_schuman_has_partners = {
+	any_country = {
+		count >= 3
+		NOT = { this = root }
+		cwp_eur_schuman_invitee = yes
+	}
+}
+
+# Country scope: an EC member at war with another member.
+cwp_eur_ec_member_at_war_with_member = {
+	has_variable = cwp_io_member_ec
+	any_country = {
+		has_variable = cwp_io_member_ec
+		has_war_with = PREV
+	}
+}
+
+# Country scope: a European country the Communities' democratic condition admits (the Birkelbach report, 1962).
+cwp_eur_ec_democratic = {
+	country_has_voting_franchise = yes
+	NOT = { has_law_or_variant = law_type:law_autocracy }
+	NOT = { has_law_or_variant = law_type:law_single_party_state }
+	NOT = { has_law_or_variant = law_type:law_corporate_state }
+}

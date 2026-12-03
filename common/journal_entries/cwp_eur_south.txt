@@ -1,0 +1,398 @@
+﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_): the Transition to Democracy (a global
+# template other threads hook into: docs/agents/areas/western-europe.md, "Hook") and the revolutionary process
+# that follows an army takeover of a dictatorship (Portugal's PREC is the model).
+# Design: docs/agents/areas/western-europe.md. Buttons: common/scripted_buttons/cwp_eur_south_buttons.txt.
+# Events: events/cwp_europe/cwp_eur_south_events.txt.
+
+############################################################
+# Transition to Democracy. Pattern: mission, then a button (vanilla 08_tsarpoints.txt reform pool,
+# 06_spain_provisional_government.txt), with a failure list. Twist: "de la ley a la ley", the regime's own
+# law-making votes the regime out. Generic and tag-free: a dictatorship whose founders are gone, or a military regime
+# that lost a war or its legitimacy (cwp_eur_tr_eligible says who; see the area doc's "Hook").
+############################################################
+je_cwp_eur_transition = {
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		OR = {
+			cwp_eur_tr_regime_law = yes
+			cwp_tr_post_communist = yes
+		}
+		cwp_eur_tr_eligible = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_tr_regime_tt
+			OR = {
+				cwp_eur_tr_regime_law = yes
+				cwp_tr_post_communist = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_not_prec_tt
+			cwp_eur_prec_opening = no
+			NOT = { has_journal_entry = je_cwp_eur_prec }
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_opening_tt
+			cwp_eur_tr_opening = yes
+		}
+		NOT = { has_law = law_type:law_universal_suffrage }
+		NOT = { has_modifier = cwp_eur_bunker }
+		cwp_cw_is_communist_state = no
+	}
+
+	scripted_button = cwp_eur_political_reform_button
+	scripted_button = cwp_eur_recall_statesman_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_reform
+				trigger = { has_variable = cwp_eur_reform_launched }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_junta
+				trigger = {
+					OR = {
+						has_variable = cwp_eur_junta
+						cwp_eur_military_regime = yes
+					}
+				}
+			}
+			desc = je_cwp_eur_transition_status_regime
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_tr_count_elections = yes
+			# A reform that failed in the legislature (and was not stopped by the army) can be tried again.
+			if = {
+				limit = {
+					has_variable = cwp_eur_reform_launched
+					NOT = { has_variable = cwp_eur_reform_young }
+					NOT = { has_law = law_type:law_universal_suffrage }
+					NOT = { is_enacting_law = law_type:law_universal_suffrage }
+					cwp_eur_army_hostile = no
+				}
+				remove_variable = cwp_eur_reform_launched
+			}
+		}
+		events = {
+			cwp_eur_tr.1
+			cwp_eur_tr.2
+			cwp_eur_tr.3
+		}
+	}
+
+	# Democratic consolidation (Linz and Stepan): free elections held under a parliamentary constitution.
+	outcome = {
+		header = je_cwp_eur_transition_consolidation_header
+		effect_header = je_cwp_eur_transition_consolidation_effect_header
+		conclusion_desc = je_cwp_eur_transition_consolidation_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_tr_parliamentary_tt
+				OR = {
+					has_law = law_type:law_parliamentary_republic
+					AND = {
+						has_law = law_type:law_monarchy
+						cwp_crown_amendment = yes
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_tr_elections_tt
+				has_variable = cwp_eur_tr_elections
+				var:cwp_eur_tr_elections >= 1
+			}
+			NOT = { has_law = law_type:law_secret_police }
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_transition_consensus
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_tr_end_regime = yes
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	# El bunker: a year after the reform was launched the regime's hard core still blocks it. (An officers' coup is
+	# fought out in the vanilla coup JE, je_ip4_coup, started by cwp_eur_tr.3.)
+	outcome = {
+		header = je_cwp_eur_transition_bunker_header
+		effect_header = je_cwp_eur_transition_bunker_effect_header
+		conclusion_desc = je_cwp_eur_transition_bunker_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_tr_bunker_tt
+				has_variable = cwp_eur_reform_launched
+				NOT = { has_variable = cwp_eur_reform_young }
+				NOT = { has_law = law_type:law_universal_suffrage }
+				NOT = { is_enacting_law = law_type:law_universal_suffrage }
+				cwp_eur_army_hostile = yes
+				NOT = { has_variable = cwp_eur_coup_failed }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_bunker
+				years = 5
+			}
+			hidden_effect = {
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	# Ruptura democratica: the opposition won universal suffrage without the regime's reform.
+	outcome = {
+		header = je_cwp_eur_transition_rupture_header
+		effect_header = je_cwp_eur_transition_rupture_effect_header
+		conclusion_desc = je_cwp_eur_transition_rupture_desc
+		color = "gold_positive"
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_tr_no_reform_tt
+				NOT = { has_variable = cwp_eur_reform_launched }
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_eur_transition_rupture_tt
+			hidden_effect = {
+				cwp_eur_tr_end_regime = yes
+				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				has_law = law_type:law_council_republic
+				cwp_cw_is_communist_state = yes
+				has_journal_entry = je_cwp_eur_prec
+			}
+		}
+		effect = {
+			cwp_eur_tr_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+############################################################
+# The revolutionary process (model: Portugal's Processo Revolucionario Em Curso). Pattern: competing checklists
+# (vanilla 05_danubian_federation.txt). Twist: a race between three real cabinet compositions; no bar.
+# Opens when the army has overthrown a dictatorship and leads its government (cwp_eur_prec_opening): the coup the
+# Portuguese Africa JE produces (cwp_portugal_carnation) is one such case, a generic army takeover the other.
+############################################################
+je_cwp_eur_prec = {
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_eur_tr_regime_law = yes
+		cwp_eur_is_west_european = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_prec_opening_tt
+			cwp_eur_prec_opening = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_regime_tt
+			cwp_eur_tr_regime_law = yes
+		}
+	}
+
+	# The officers choose their civilian partners (cwp_eur_por.1); free assembly goes through the law system.
+	immediate = {
+		trigger_event = { id = cwp_eur_por.1 popup = yes }
+	}
+
+	scripted_button = cwp_eur_constituent_elections_button
+	scripted_button = cwp_eur_nationalize_banks_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_prec_status_left
+				trigger = { cwp_eur_ml_led_ig_leads_government = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_eur_prec_status_officers
+				trigger = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+			}
+			desc = je_cwp_eur_prec_status_moderates
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_eur_prec_count_elections = yes
+		}
+		events = {
+			cwp_eur_por.2
+			cwp_eur_por.3
+		}
+	}
+
+	# A constitutional democracy: an elected assembly, the officers back in barracks, the Communists outvoted.
+	outcome = {
+		header = je_cwp_eur_prec_democracy_header
+		effect_header = je_cwp_eur_prec_democracy_effect_header
+		conclusion_desc = je_cwp_eur_prec_democracy_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			has_law = law_type:law_universal_suffrage
+			custom_tooltip = {
+				text = cwp_eur_prec_elections_tt
+				has_variable = cwp_eur_prec_elections
+				var:cwp_eur_prec_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_officers_not_leading_tt
+				NOT = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_left_not_leading_tt
+				cwp_eur_ml_led_ig_leads_government = no
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_prec_constitution
+				years = 5
+			}
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
+	# A people's democracy: the soviets or a Communist-led command economy. The Cold War layer counts the fall.
+	outcome = {
+		header = je_cwp_eur_prec_peoples_header
+		effect_header = je_cwp_eur_prec_peoples_effect_header
+		conclusion_desc = je_cwp_eur_prec_peoples_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_peoples_tt
+				OR = {
+					has_law = law_type:law_council_republic
+					AND = {
+						has_law = law_type:law_command_economy
+						cwp_eur_ml_led_ig_leads_government = yes
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_eur_prec_no_order_tt
+				NOT = { has_variable = cwp_eur_prec_order }
+			}
+		}
+		effect = {
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
+	# Counter-revolution: the dictatorship's laws are still in force and a right-wing general leads the army.
+	outcome = {
+		header = je_cwp_eur_prec_counter_header
+		effect_header = je_cwp_eur_prec_counter_effect_header
+		conclusion_desc = je_cwp_eur_prec_counter_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_eighteen_months_tt
+				scope:journal_entry = { journal_entry_age >= 540 }
+			}
+			has_law = law_type:law_autocracy
+			custom_tooltip = {
+				text = cwp_eur_prec_right_general_tt
+				ig:ig_armed_forces ?= {
+					leader ?= {
+						OR = {
+							has_ideology = ideology:ideology_integralist
+							has_ideology = ideology:ideology_fascist
+							has_ideology = ideology:ideology_royalist
+							has_ideology = ideology:ideology_traditionalist
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_eur_junta_rule
+				years = 10
+				is_decaying = yes
+			}
+			custom_tooltip = je_cwp_eur_prec_counter_tt
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = {
+				set_variable = cwp_eur_junta
+				cwp_eur_prec_cleanup = yes
+			}
+		}
+	}
+
+	# Stalemate: four years on, no side has won; the provisional order becomes the country's ordinary politics.
+	outcome = {
+		header = je_cwp_eur_prec_stalemate_header
+		effect_header = je_cwp_eur_prec_stalemate_effect_header
+		conclusion_desc = je_cwp_eur_prec_stalemate_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_prec_four_years_tt
+				scope:journal_entry = { journal_entry_age >= 1460 }
+			}
+		}
+		effect = {
+			remove_modifier = cwp_portugal_carnation
+			hidden_effect = { cwp_eur_prec_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			cwp_eur_is_west_european = no
+		}
+		effect = {
+			cwp_eur_prec_cleanup = yes
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

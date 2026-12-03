@@ -1,0 +1,685 @@
+﻿# Cold War Project: Western European integration events (je_cwp_eur_erp, je_cwp_eur_communities).
+# Fired by cwp_eur_erp_offer_decision, the ERP buttons and pulse, cwp_eur_schuman_decision, the Treaties of
+# Rome button and the Communities' admission pulse (common/scripted_effects/cwp_eur_integration_effects.txt).
+namespace = cwp_eur_erp
+namespace = cwp_eur_int
+
+########## European Recovery Program ##########
+
+# Donor: the offer is made; whom to invite? (decision cwp_eur_erp_offer_decision)
+cwp_eur_erp.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_eur_erp.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_erp.1.d
+				trigger = { exists = scope:cwp_eur_east }
+			}
+			desc = cwp_eur_erp.1.d_generic
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_erp.1.f
+				trigger = { c:USA ?= this }
+			}
+			desc = cwp_eur_erp.1.f_generic
+		}
+	}
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_global_variable = cwp_eur_erp_open }
+	}
+
+	immediate = {
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_east }
+	}
+
+	# Invite every European government, the Eastern camp leader included.
+	option = {
+		name = cwp_eur_erp.1.a
+		trigger = { exists = scope:cwp_eur_east }
+		default_option = yes
+		custom_tooltip = cwp_eur_erp.1.a.tt
+		hidden_effect = {
+			cwp_eur_erp_open_conference = yes
+			cwp_eur_erp_invite_east = yes
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Fallback when no Eastern camp leader exists: invite every European government.
+	option = {
+		name = cwp_eur_erp.1.c
+		trigger = { NOT = { exists = scope:cwp_eur_east } }
+		custom_tooltip = cwp_eur_erp.1.a.tt
+		hidden_effect = {
+			cwp_eur_erp_open_conference = yes
+			cwp_eur_erp_invite_east = yes
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Invite only the governments of the West.
+	option = {
+		name = cwp_eur_erp.1.b
+		custom_tooltip = cwp_eur_erp.1.b.tt
+		hidden_effect = {
+			cwp_eur_erp_open_conference = yes
+		}
+		if = {
+			limit = { exists = scope:cwp_eur_east }
+			change_relations = { country = scope:cwp_eur_east value = -15 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# An invitee in the Eastern camp's orbit, after the Eastern leader walked out (cwp_eur_erp_walkout_button).
+cwp_eur_erp.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_erp.2.t
+	desc = cwp_eur_erp.2.d
+	flavor = cwp_eur_erp.2.f
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_io_erp_conf_open
+		has_variable = cwp_io_member_erp_conf
+	}
+
+	immediate = {
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_eur_east }
+		global_var:cwp_eur_erp_donor ?= { save_scope_as = cwp_eur_donor }
+	}
+
+	# Withdraw our acceptance.
+	option = {
+		name = cwp_eur_erp.2.a
+		default_option = yes
+		cwp_io_cast_vote = { PROP = erp_conf VOTE = no }
+		custom_tooltip = cwp_eur_erp.2.a.tt
+		if = {
+			limit = { exists = scope:cwp_eur_east }
+			change_relations = { country = scope:cwp_eur_east value = 10 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_council_republic
+						AND = {
+							exists = scope:cwp_eur_east
+							is_in_same_power_bloc = scope:cwp_eur_east
+						}
+					}
+				}
+				add = 65
+			}
+		}
+	}
+
+	# Attend the conference.
+	option = {
+		name = cwp_eur_erp.2.b
+		cwp_io_cast_vote = { PROP = erp_conf VOTE = yes }
+		custom_tooltip = cwp_eur_erp.2.b.tt
+		if = {
+			limit = { exists = scope:cwp_eur_east }
+			change_relations = { country = scope:cwp_eur_east value = -30 }
+		}
+		every_interest_group = {
+			limit = { cwp_eur_ig_is_ml_led = yes }
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = {
+					OR = {
+						has_law_or_variant = law_type:law_council_republic
+						AND = {
+							exists = scope:cwp_eur_east
+							is_in_same_power_bloc = scope:cwp_eur_east
+						}
+					}
+				}
+				add = -55
+			}
+		}
+	}
+}
+
+# A member with Communists in the cabinet: no tranche until they leave (pulse, cwp_eur_erp_pay_tranches).
+cwp_eur_erp.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "asia_politician_parliament_motion"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	title = cwp_eur_erp.3.t
+	desc = cwp_eur_erp.3.d
+	flavor = cwp_eur_erp.3.f
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_eur_erp_open
+		cwp_eur_ml_led_ig_in_government = yes
+	}
+
+	immediate = {
+		global_var:cwp_eur_erp_donor ?= { save_scope_as = cwp_eur_donor }
+		ordered_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+			order_by = ig_clout
+			save_scope_as = cwp_eur_communist_ig
+		}
+	}
+
+	# Form a government without the Communists.
+	option = {
+		name = cwp_eur_erp.3.a
+		default_option = yes
+		cwp_eur_dismiss_communists = yes
+		custom_tooltip = cwp_eur_erp.3.a.tt
+		ai_chance = {
+			# The tranche matters more to a ruined or bankrupt country, and to strong Catholic and business parties.
+			base = 20
+			modifier = {
+				trigger = { any_scope_state = { devastation >= 0.3 } }
+				add = 30
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { ig:ig_devout ?= { is_in_government = yes ig_clout >= 0.2 } }
+				add = 25
+			}
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes ig_clout >= 0.15 } }
+				add = 15
+			}
+		}
+	}
+
+	# Keep the coalition.
+	option = {
+		name = cwp_eur_erp.3.b
+		custom_tooltip = cwp_eur_erp.3.b.tt
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		if = {
+			limit = { exists = scope:cwp_eur_donor }
+			change_relations = { country = scope:cwp_eur_donor value = -10 }
+		}
+		ai_chance = {
+			# A strong Communist party, or a government too weak to break its coalition, keeps them in.
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_eur_communist_ig ?= { is_powerful = yes } }
+				add = 40
+			}
+			modifier = {
+				trigger = { scope:cwp_eur_communist_ig ?= { ig_clout >= 0.25 } }
+				add = 20
+			}
+			modifier = {
+				trigger = { legitimacy < 50 }
+				add = 20
+			}
+		}
+	}
+}
+
+# Each new OEEC member: trade inside the organization (cwp_eur_erp_begin_programme).
+cwp_eur_erp.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_eur_erp.4.t
+	desc = cwp_eur_erp.4.d
+	flavor = cwp_eur_erp.4.f
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_io_member_oeec
+	}
+
+	immediate = {
+		global_var:cwp_eur_erp_donor ?= { save_scope_as = cwp_eur_donor }
+	}
+
+	# Liberalize trade with the other members.
+	option = {
+		name = cwp_eur_erp.4.a
+		default_option = yes
+		if = {
+			limit = {
+				enacting_any_law = no
+				NOT = { has_law_or_variant = law_type:law_free_trade }
+				any_law = {
+					this.type = law_type:law_free_trade
+					law_is_available = yes
+				}
+			}
+			start_enactment = law_type:law_free_trade
+		}
+		else = {
+			add_modifier = { name = cwp_eur_oeec_liberalization years = 5 }
+		}
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 30
+			}
+		}
+	}
+
+	# Keep our import quotas.
+	option = {
+		name = cwp_eur_erp.4.b
+		if = {
+			limit = { exists = scope:cwp_eur_donor }
+			change_relations = { country = scope:cwp_eur_donor value = -10 }
+		}
+		ig:ig_landowners ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+########## European Communities ##########
+
+# Hidden, sponsor: six months after the Schuman proposal, is there a community?
+cwp_eur_int.0 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				any_country = {
+					count >= 3
+					has_variable = cwp_io_member_ec
+					NOT = { this = root }
+				}
+				any_country = {
+					has_variable = cwp_io_member_ec
+					NOT = { this = root }
+					country_rank >= rank_value:major_power
+				}
+			}
+			cwp_io_add_member = { ORG = ec }
+			set_global_variable = cwp_eur_ec_founded
+		}
+		else = {
+			every_country = {
+				limit = { has_variable = cwp_io_member_ec }
+				cwp_io_remove_member = { ORG = ec }
+			}
+			set_variable = { name = cwp_eur_schuman_cooldown years = 2 }
+		}
+		if = {
+			limit = { has_global_variable = cwp_eur_schuman_pending }
+			remove_global_variable = cwp_eur_schuman_pending
+		}
+	}
+}
+
+# Each invitee: pool coal and steel under a High Authority? (cwp_eur_schuman_decision)
+cwp_eur_int.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	title = cwp_eur_int.1.t
+	desc = cwp_eur_int.1.d
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_int.1.f
+				trigger = {
+					exists = scope:cwp_eur_sponsor
+					scope:cwp_eur_sponsor = { c:FRA ?= this }
+				}
+			}
+			desc = cwp_eur_int.1.f_generic
+		}
+	}
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_eur_schuman_pending
+		NOT = { has_global_variable = cwp_eur_ec_founded }
+	}
+
+	immediate = {
+		global_var:cwp_eur_schuman_sponsor ?= { save_scope_as = cwp_eur_sponsor }
+	}
+
+	# Pool our coal and steel.
+	option = {
+		name = cwp_eur_int.1.a
+		default_option = yes
+		cwp_io_add_member = { ORG = ec }
+		custom_tooltip = cwp_eur_int.1.a.tt
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_io_is_member = { ORG = oeec } }
+				add = 50
+			}
+			modifier = {
+				# Limited sovereignty: integration is the way back to equality (an occupied or subject state).
+				trigger = { is_subject = yes }
+				add = 20
+			}
+		}
+	}
+
+	# Keep national control of coal and steel.
+	option = {
+		name = cwp_eur_int.1.b
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 30
+			modifier = {
+				# A power that leads its own bloc keeps its industry national (Britain, 1950).
+				trigger = {
+					is_subject = no
+					OR = {
+						is_power_bloc_leader = yes
+						country_rank >= rank_value:great_power
+					}
+				}
+				add = 50
+			}
+			modifier = {
+				# The sponsor still holds the Saar in its economic union without an agreed statute.
+				trigger = {
+					exists = scope:cwp_eur_sponsor
+					scope:cwp_eur_sponsor = {
+						has_modifier = cwp_saar_economic_union
+						NOT = { has_variable = cwp_saar_agreed }
+					}
+				}
+				add = 15
+			}
+		}
+	}
+}
+
+# Each member: ratify the Treaties of Rome? (cwp_eur_treaties_of_rome_button)
+cwp_eur_int.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "asia_politician_parliament_motion"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_int.2.t
+	desc = cwp_eur_int.2.d
+	flavor = cwp_eur_int.2.f
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_eur_rome_open
+		has_variable = cwp_io_member_ec
+	}
+
+	# Ratify the treaties.
+	option = {
+		name = cwp_eur_int.2.a
+		default_option = yes
+		custom_tooltip = cwp_eur_int.2.a.tt
+		ai_chance = {
+			base = 90
+			modifier = {
+				trigger = { ig:ig_industrialists ?= { is_in_government = yes } }
+				add = 10
+			}
+		}
+	}
+
+	# Our parliament rejects them.
+	option = {
+		name = cwp_eur_int.2.b
+		custom_tooltip = cwp_eur_int.2.b.tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_eur_rome_rejected years = 2 }
+		}
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			# Rejection is rare unless Communists sit in the cabinet or angry farmers are powerful.
+			base = 5
+			modifier = {
+				trigger = { cwp_eur_ml_led_ig_in_government = yes }
+				add = 60
+			}
+			modifier = {
+				trigger = {
+					ig:ig_rural_folk ?= {
+						is_powerful = yes
+						ig_approval < 0
+					}
+				}
+				add = 40
+			}
+		}
+	}
+}
+
+# Applicant, admitted by the members: the accession referendum (cwp_io_settle_admission, EVENT_YES).
+cwp_eur_int.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "southamerica_election"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	title = cwp_eur_int.3.t
+	desc = cwp_eur_int.3.d
+	flavor = cwp_eur_int.3.f
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_io_member_ec
+	}
+
+	# Join the Communities.
+	option = {
+		name = cwp_eur_int.3.a
+		default_option = yes
+		custom_tooltip = cwp_eur_int.3.a.tt
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Our voters say no.
+	option = {
+		name = cwp_eur_int.3.b
+		custom_tooltip = cwp_eur_int.3.b.tt
+		hidden_effect = {
+			cwp_io_remove_member = { ORG = ec }
+			set_variable = { name = cwp_io_rejected_ec years = 3 }
+		}
+		ig:ig_rural_folk ?= { add_modifier = { name = cwp_choice_concession years = 2 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				# Farmers and fishermen against the common policies (Norway, 1972).
+				trigger = {
+					OR = {
+						ig:ig_rural_folk ?= {
+							is_powerful = yes
+							ig_approval < 0
+						}
+						ig:ig_landowners ?= {
+							is_powerful = yes
+							ig_approval < 0
+						}
+					}
+				}
+				add = 50
+			}
+		}
+	}
+}
+
+# Each member: an application is before the Council (cwp_eur_ec_admissions).
+cwp_eur_int.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_int.4.t
+	desc = cwp_eur_int.4.d
+	flavor = cwp_eur_int.4.f
+
+	duration = 3
+
+	trigger = {
+		exists = global_var:cwp_eur_ec_applicant
+		cwp_io_can_vote = { ORG = ec PROP = ec_admission }
+	}
+
+	immediate = {
+		global_var:cwp_eur_ec_applicant ?= { save_scope_as = cwp_eur_applicant }
+	}
+
+	# Support the application.
+	option = {
+		name = cwp_eur_int.4.a
+		default_option = yes
+		cwp_io_cast_vote = { PROP = ec_admission VOTE = yes }
+		custom_tooltip = cwp_eur_int.4.a.tt
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Veto it.
+	option = {
+		name = cwp_eur_int.4.b
+		cwp_io_cast_vote = { PROP = ec_admission VOTE = no }
+		custom_tooltip = cwp_eur_int.4.b.tt
+		if = {
+			limit = { exists = scope:cwp_eur_applicant }
+			change_relations = { country = scope:cwp_eur_applicant value = -20 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				# The Gaullist objection to an American "Trojan horse" (1963, 1967).
+				trigger = {
+					exists = scope:cwp_eur_applicant
+					ruler ?= { has_ideology = ideology:ideology_cwp_gaullist }
+					OR = {
+						scope:cwp_eur_applicant = { is_power_bloc_leader = yes }
+						global_var:cwp_cw_west_leader ?= {
+							NOT = { this = scope:cwp_eur_applicant }
+							"relations(scope:cwp_eur_applicant)" >= 50
+						}
+					}
+				}
+				add = 80
+			}
+			modifier = {
+				trigger = {
+					exists = scope:cwp_eur_applicant
+					scope:cwp_eur_applicant = { relations:root < relations_threshold:neutral }
+				}
+				add = 40
+			}
+		}
+	}
+}
+
+# Applicant: the members turned the application down (cwp_io_settle_admission, EVENT_NO). Formalizes the vote.
+cwp_eur_int.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_int.5.t
+	desc = cwp_eur_int.5.d
+	flavor = cwp_eur_int.5.f
+
+	duration = 3
+
+	option = {
+		name = cwp_eur_int.5.a
+		default_option = yes
+		custom_tooltip = cwp_eur_int.5.a.tt
+	}
+}

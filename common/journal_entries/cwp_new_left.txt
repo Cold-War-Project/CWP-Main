@@ -1,0 +1,413 @@
+﻿# Cold War Project: the counterculture and the rise of the New Left (cwp_nl_). Design: docs/agents/areas/new-left.md.
+# je_cwp_new_left: the protest wave of a rich democracy (students, the anti-war movement, strikes, the new social
+# movements). Pattern 9, pressure with a cost, then a second phase: the government chooses which real lever ends
+# the wave (a reform law, the ballot, absorbing the New Left into an interest group, or the police); if none works
+# and the left keeps agitating, it hardens into armed struggle. Nothing here reads the date.
+
+je_cwp_new_left = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_internal_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		NOT = { has_variable = cwp_nl_cd }
+		cwp_eur_tech_mass_culture = yes
+		cwp_nl_is_developed = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nl_possible_tt
+			cwp_nl_can_open = yes
+		}
+	}
+
+	immediate = {
+		cwp_nl_record_start = yes
+		trigger_event = { id = cwp_nl.1 days = 3 popup = yes }
+	}
+
+	modifiers_while_active = {
+		cwp_nl_protest_wave
+	}
+
+	# Phase 1: the protest wave
+	scripted_button = cwp_nl_dissolve_button
+	scripted_button = cwp_nl_riot_police_button
+	scripted_button = cwp_nl_social_pact_button
+	# Phase 2: armed struggle
+	scripted_button = cwp_nl_emergency_powers_button
+	scripted_button = cwp_nl_compromise_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_nl_track_elections = yes
+			if = {
+				limit = { has_variable = cwp_nl_armed_phase }
+				change_variable = { name = cwp_nl_armed_months add = 1 }
+			}
+			# The protests harden into armed struggle when the left movement is still agitating after 18 months
+			else_if = {
+				limit = {
+					scope:journal_entry.journal_entry_age >= 540
+					cwp_nl_left_movement_agitating = yes
+				}
+				cwp_nl_enter_armed_struggle = yes
+			}
+			# A general strike
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_nl_armed_phase }
+					NOT = { has_variable = cwp_nl_strike_done }
+				}
+				random = {
+					chance = 25
+					set_variable = cwp_nl_strike_done
+					trigger_event = { id = cwp_nl.2 days = 1 popup = yes }
+				}
+			}
+			# The anti-war movement: only while the country fights an unpopular war
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_nl_anti_war_done }
+					cwp_nl_unpopular_war = yes
+				}
+				random = {
+					chance = 20
+					set_variable = cwp_nl_anti_war_done
+					trigger_event = { id = cwp_nl.5 days = 1 popup = yes }
+				}
+			}
+			# The new social movements
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_nl_armed_phase }
+					NOT = { has_variable = cwp_nl_movements_done }
+					scope:journal_entry.journal_entry_age >= 180
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_nl_movements_done
+					trigger_event = { id = cwp_nl.6 days = 1 popup = yes }
+				}
+			}
+			# Eurocommunism: after a shock in the Eastern camp, or where the Communists have been out of office
+			# for 15 years (cwp_eur_left_excluded, set by je_cwp_eur_cold_war_election)
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_nl_eurocommunism_done }
+					cwp_nl_has_ml_left_party = yes
+					OR = {
+						cwp_nl_eastern_camp_shock = yes
+						AND = {
+							has_variable = cwp_eur_left_excluded
+							NOT = { has_variable = cwp_eur_left_excluded_recent }
+						}
+					}
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_nl_eurocommunism_done
+					trigger_event = { id = cwp_nl.3 days = 1 popup = yes }
+				}
+			}
+			# A statesman kidnapped while talks with the Communists are open
+			if = {
+				limit = {
+					has_variable = cwp_nl_armed_phase
+					has_variable = cwp_nl_compromise_talks
+					NOT = { has_variable = cwp_nl_kidnapping_done }
+					var:cwp_nl_armed_months >= 12
+					any_interest_group = {
+						is_in_government = yes
+						exists = leader
+					}
+				}
+				random = {
+					chance = 15
+					set_variable = cwp_nl_kidnapping_done
+					trigger_event = { id = cwp_nl.4 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_new_left_status_armed_ITA
+				trigger = {
+					has_variable = cwp_nl_armed_phase
+					c:ITA ?= this
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_new_left_status_armed
+				trigger = { has_variable = cwp_nl_armed_phase }
+			}
+			triggered_desc = {
+				desc = je_cwp_new_left_status_war
+				trigger = { cwp_nl_unpopular_war = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_new_left_status_campaign
+				trigger = { in_election_campaign = yes }
+			}
+			desc = je_cwp_new_left_status_protest
+		}
+	}
+
+	# Phase 1: a reform the protesters wanted becomes law
+	outcome = {
+		header = je_cwp_new_left_reform_header
+		effect_header = je_cwp_new_left_reform_effect_header
+		conclusion_desc = je_cwp_new_left_reform_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_not_armed_tt
+				NOT = { has_variable = cwp_nl_armed_phase }
+			}
+			custom_tooltip = {
+				text = cwp_nl_reform_won_tt
+				cwp_nl_reform_won = yes
+			}
+			custom_tooltip = {
+				text = cwp_nl_left_not_angry_tt
+				NOT = { ig:ig_trade_unions ?= { ig_approval <= -5 } }
+				NOT = { ig:ig_intelligentsia ?= { ig_approval <= -5 } }
+			}
+		}
+		effect = {
+			ig:ig_trade_unions ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			ig:ig_intelligentsia ?= {
+				add_modifier = {
+					name = cwp_choice_concession
+					years = 2
+				}
+			}
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 1: the electorate returns the government
+	outcome = {
+		header = je_cwp_new_left_order_header
+		effect_header = je_cwp_new_left_order_effect_header
+		conclusion_desc = je_cwp_new_left_order_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_not_armed_tt
+				NOT = { has_variable = cwp_nl_armed_phase }
+			}
+			custom_tooltip = {
+				text = cwp_nl_election_held_tt
+				var:cwp_nl_elections >= 1
+			}
+			custom_tooltip = {
+				text = cwp_nl_government_returned_tt
+				any_interest_group = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					has_variable = cwp_nl_government_ig
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_nl_party_of_order
+				years = 5
+				is_decaying = yes
+			}
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 1: the New Left is absorbed into the established parties
+	outcome = {
+		header = je_cwp_new_left_absorbed_header
+		effect_header = je_cwp_new_left_absorbed_effect_header
+		conclusion_desc = je_cwp_new_left_absorbed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_not_armed_tt
+				NOT = { has_variable = cwp_nl_armed_phase }
+			}
+			custom_tooltip = {
+				text = cwp_nl_new_left_in_government_tt
+				any_interest_group = {
+					is_in_government = yes
+					cwp_nl_ig_is_new_left_led = yes
+					NOT = { has_variable = cwp_nl_new_left_at_start }
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_nl_new_politics
+				years = 5
+				is_decaying = yes
+			}
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 2: the Communists brought into the governing majority
+	outcome = {
+		header = je_cwp_new_left_compromise_header
+		effect_header = je_cwp_new_left_compromise_effect_header
+		conclusion_desc = je_cwp_new_left_compromise_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_armed_tt
+				has_variable = cwp_nl_armed_phase
+			}
+			custom_tooltip = {
+				text = cwp_nl_talks_open_tt
+				has_variable = cwp_nl_compromise_talks
+			}
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				custom_tooltip = {
+					text = cwp_nl_unions_not_ml_tt
+					cwp_eur_ig_is_ml_led = no
+				}
+			}
+			custom_tooltip = {
+				text = cwp_nl_centre_right_in_government_tt
+				any_interest_group = {
+					is_in_government = yes
+					cwp_nl_ig_is_centre_right = yes
+				}
+			}
+			custom_tooltip = {
+				text = cwp_nl_no_firmness_tt
+				NOT = { has_variable = cwp_nl_firmness }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_nl_national_solidarity
+				years = 10
+			}
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 2: the armed groups are defeated
+	outcome = {
+		header = je_cwp_new_left_defeat_header
+		effect_header = je_cwp_new_left_defeat_effect_header
+		conclusion_desc = je_cwp_new_left_defeat_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_armed_24_tt
+				has_variable = cwp_nl_armed_phase
+				var:cwp_nl_armed_months >= 24
+			}
+			custom_tooltip = {
+				text = cwp_nl_no_agitation_tt
+				cwp_nl_left_movement_agitating = no
+			}
+			custom_tooltip = {
+				text = cwp_nl_no_junta_tt
+				NOT = { has_variable = cwp_eur_junta }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_choice_rally_effect
+				years = 5
+				is_decaying = yes
+			}
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 1: the wave subsides on its own
+	outcome = {
+		header = je_cwp_new_left_subsides_header
+		effect_header = je_cwp_new_left_subsides_effect_header
+		conclusion_desc = je_cwp_new_left_subsides_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_not_armed_tt
+				NOT = { has_variable = cwp_nl_armed_phase }
+			}
+			custom_tooltip = {
+				text = cwp_nl_three_years_tt
+				scope:journal_entry.journal_entry_age >= 1095
+			}
+			custom_tooltip = {
+				text = cwp_nl_no_agitation_tt
+				cwp_nl_left_movement_agitating = no
+			}
+			custom_tooltip = {
+				text = cwp_nl_left_not_angry_tt
+				NOT = { ig:ig_trade_unions ?= { ig_approval <= -5 } }
+				NOT = { ig:ig_intelligentsia ?= { ig_approval <= -5 } }
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_new_left_subsides_result_tt
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Phase 2: after six years the armed struggle becomes a chronic police problem rather than a crisis; the
+	# entry closes without a winner (a lapse, like vanilla's timeouts: it decides nothing)
+	outcome = {
+		header = je_cwp_new_left_lapse_header
+		effect_header = je_cwp_new_left_lapse_effect_header
+		conclusion_desc = je_cwp_new_left_lapse_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_armed_72_tt
+				has_variable = cwp_nl_armed_phase
+				var:cwp_nl_armed_months >= 72
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_new_left_lapse_result_tt
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	# Revolution (the Cold War layer handles it), or the democratic order is gone
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nl_invalid_tt
+				OR = {
+					cwp_cw_communist_revolution_under_way = yes
+					cwp_cw_is_communist_state = yes
+					country_has_voting_franchise = no
+				}
+			}
+		}
+		effect = {
+			cwp_nl_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

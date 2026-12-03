@@ -1,0 +1,230 @@
+﻿# Cold War Project: the counterculture and the rise of the New Left (cwp_nl_).
+# Journal entry: common/journal_entries/cwp_new_left.txt. Prices, benefits and conditions follow the JE costs
+# rule (docs/agents/je-design-patterns.md).
+
+############ Phase 1: the protest wave ############
+
+# Dissolve parliament and let the voters answer the street (France, June 1968)
+cwp_nl_dissolve_button = {
+	name = "cwp_nl_dissolve_button"
+	desc = "cwp_nl_dissolve_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nl_armed_phase }
+	}
+
+	possible = {
+		in_election_campaign = no
+		country_has_voting_franchise = yes
+	}
+
+	cooldown = { months = 24 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_nl_dissolution
+			months = 6
+		}
+		add_modifier = {
+			name = cwp_nl_appeal_to_voters
+			months = 6
+		}
+		call_election = {
+			months = 2
+		}
+	}
+
+	ai_chance = {
+		value = 30
+	}
+}
+
+# Riot police onto the campuses and the squares
+cwp_nl_riot_police_button = {
+	name = "cwp_nl_riot_police_button"
+	desc = "cwp_nl_riot_police_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nl_armed_phase }
+		NOT = { has_modifier = cwp_nl_riot_police }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nl_riot_police_law_tt
+			cwp_nl_has_riot_police = yes
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_nl_police_order
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_nl_riot_police
+			months = 12
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 30
+	}
+}
+
+# Tripartite talks: government, employers and unions (the Grenelle agreements, Italy's 1970 Workers' Statute)
+cwp_nl_social_pact_button = {
+	name = "cwp_nl_social_pact_button"
+	desc = "cwp_nl_social_pact_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nl_armed_phase }
+	}
+
+	possible = {
+		NOT = { has_law = law_type:law_worker_protections }
+		enacting_any_law = no
+		custom_tooltip = {
+			text = cwp_nl_worker_protections_available_tt
+			any_law = {
+				this.type = law_type:law_worker_protections
+				law_is_available = yes
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_nl_social_talks
+			months = 12
+		}
+		start_enactment = law_type:law_worker_protections
+		add_enactment_modifier = {
+			name = cwp_nl_social_accord
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 40
+	}
+}
+
+############ Phase 2: armed struggle ############
+
+# Special police powers against the armed groups (Italy's Legge Reale, West Germany's anti-terror laws)
+cwp_nl_emergency_powers_button = {
+	name = "cwp_nl_emergency_powers_button"
+	desc = "cwp_nl_emergency_powers_button_desc"
+
+	visible = {
+		has_variable = cwp_nl_armed_phase
+		NOT = { has_modifier = cwp_nl_special_police }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nl_riot_police_law_tt
+			cwp_nl_has_riot_police = yes
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_nl_emergency_powers
+			months = 24
+		}
+		add_modifier = {
+			name = cwp_nl_special_police
+			months = 24
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 40
+	}
+}
+
+# Talks with the Communist opposition (the historic compromise). Only where a mass Communist party exists.
+cwp_nl_compromise_button = {
+	name = "cwp_nl_compromise_button"
+	desc = "cwp_nl_compromise_button_desc"
+
+	visible = {
+		has_variable = cwp_nl_armed_phase
+		NOT = { has_modifier = cwp_nl_unions_consulted }
+		cwp_nl_has_communist_party = yes
+	}
+
+	possible = {
+		ig:ig_trade_unions ?= {
+			leader ?= {
+				OR = {
+					has_ideology = ideology:ideology_cwp_neocommunist
+					has_ideology = ideology:ideology_cwp_democratic_socialist
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_nl_centre_right_in_government_tt
+			any_interest_group = {
+				is_in_government = yes
+				cwp_nl_ig_is_centre_right = yes
+			}
+		}
+	}
+
+	cooldown = { months = 12 }
+
+	effect = {
+		add_modifier = {
+			name = cwp_nl_compromise_talks
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_nl_unions_consulted
+			months = 12
+		}
+		custom_tooltip = cwp_nl_compromise_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_nl_compromise_talks
+		}
+	}
+
+	ai_chance = {
+		value = 30
+		if = {
+			limit = {
+				any_interest_group = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					cwp_nl_ig_is_centre_right = yes
+				}
+			}
+			add = 30
+		}
+	}
+}

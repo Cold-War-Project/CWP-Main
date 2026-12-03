@@ -1,0 +1,174 @@
+﻿# Cold War Project: Western European integration decisions (je_cwp_eur_erp, je_cwp_eur_communities).
+
+# The West's camp leader offers Europe a joint recovery programme (Marshall's Harvard speech, June 1947).
+# Possible once at least three European governments outside the Eastern camp are in need and the Eastern
+# camp's leader is no longer on cordial terms with the donor.
+cwp_eur_erp_offer_decision = {
+	is_shown = {
+		cwp_cw_is_west_leader = yes
+		NOT = { has_global_variable = cwp_eur_erp_open }
+		NOT = { has_global_variable = cwp_eur_erp_concluded }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_erp_offer_need_tt
+			any_country = {
+				count >= 3
+				cwp_eur_erp_needy = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_erp_offer_tension_tt
+			global_var:cwp_cw_east_leader ?= {
+				NOT = { this = root }
+				relations:root < relations_threshold:cordial
+			}
+		}
+		in_default = no
+		custom_tooltip = {
+			text = cwp_eur_erp_offer_not_pending_tt
+			NOT = { has_global_variable = cwp_eur_erp_pending }
+			NOT = { has_global_variable = cwp_eur_erp_cooldown }
+		}
+	}
+	when_taken = {
+		add_modifier = { name = cwp_eur_erp_offer_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_erp_offer_decision_tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_eur_erp_pending days = 60 }
+			trigger_event = { id = cwp_eur_erp.1 popup = yes }
+		}
+	}
+	ai_chance = {
+		value = 10
+		every_country = {
+			limit = { cwp_eur_erp_needy = yes }
+			add = 5
+		}
+		add = -15
+		if = {
+			limit = { net_fixed_income < 0 }
+			multiply = 0
+		}
+		min = 0
+	}
+}
+
+# A European major power proposes to pool coal and steel under a High Authority (the Schuman Declaration,
+# 9 May 1950). Its possible block is the checklist; the plan is founded only if at least three invitees,
+# one of them a major or great power, accept within six months (cwp_eur_int.0).
+cwp_eur_schuman_decision = {
+	is_shown = {
+		cwp_eur_is_west_european = yes
+		country_rank >= rank_value:major_power
+		NOT = { has_global_variable = cwp_eur_ec_founded }
+		NOT = { has_variable = cwp_eur_schuman_cooldown }
+		OR = {
+			cwp_io_is_member = { ORG = oeec }
+			AND = {
+				NOT = { has_global_variable = cwp_eur_erp_begun }
+				cwp_eur_tech_international_institutions = yes
+			}
+		}
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_schuman_partner_tt
+			cwp_eur_schuman_has_partners = yes
+		}
+		custom_tooltip = {
+			text = cwp_eur_schuman_industrialists_tt
+			NOT = {
+				ig:ig_industrialists ?= {
+					is_in_government = yes
+					ig_approval < 0
+				}
+			}
+		}
+		NOT = { has_law_or_variant = law_type:law_isolationism }
+		custom_tooltip = {
+			text = cwp_eur_schuman_not_pending_tt
+			NOT = { has_global_variable = cwp_eur_schuman_pending }
+		}
+	}
+	when_taken = {
+		add_modifier = { name = cwp_eur_schuman_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_schuman_decision_tt
+		hidden_effect = {
+			cwp_eur_schuman_invite = yes
+		}
+	}
+	ai_chance = {
+		value = 25
+		if = {
+			limit = { cwp_cw_in_west = yes }
+			add = 25
+		}
+		if = {
+			# A recovered Europe looks for the next step.
+			limit = { has_global_variable = cwp_eur_erp_recovered }
+			add = 10
+		}
+	}
+}
+
+# A European democracy applies to join the Communities. The democratic condition (the Birkelbach report,
+# 1962) is how the Southern transitions pay off.
+cwp_eur_ec_apply_decision = {
+	is_shown = {
+		has_global_variable = cwp_eur_ec_founded
+		cwp_eur_is_west_european = yes
+		is_subject = no
+		NOT = { cwp_io_is_member = { ORG = ec } }
+		NOT = { has_variable = cwp_io_applicant_ec }
+		NOT = { has_variable = cwp_io_rejected_ec }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_ec_democratic_tt
+			cwp_eur_ec_democratic = yes
+		}
+	}
+	when_taken = {
+		add_modifier = { name = cwp_eur_ec_apply_diplomacy months = 12 }
+		custom_tooltip = cwp_eur_ec_apply_decision_tt
+		hidden_effect = {
+			cwp_io_apply = { ORG = ec }
+		}
+	}
+	ai_chance = {
+		value = 10
+		if = {
+			# Close to the members: cordial with at least three of them.
+			limit = {
+				any_country = {
+					count >= 3
+					has_variable = cwp_io_member_ec
+					relations:root >= relations_threshold:cordial
+				}
+			}
+			add = 20
+		}
+		if = {
+			# No longer at the head of its own bloc or empire (Britain after the empire).
+			limit = {
+				is_power_bloc_leader = no
+				NOT = { any_subject_or_below = { is_subject = yes } }
+			}
+			add = 20
+		}
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_protectionism
+				is_in_power_bloc = no
+			}
+			add = -30
+		}
+		if = {
+			# The common market's growth drew the outsiders in (Britain applied in 1961).
+			limit = { has_global_variable = cwp_eur_eec_founded }
+			add = 10
+		}
+		min = 0
+	}
+}
