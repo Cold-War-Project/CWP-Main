@@ -119,7 +119,7 @@ pm_a = {
 - A PM key must be unique. A PM listed in a group must exist; a PM in no group is dead weight.
 - Exactly one PM per group is active per building. An "off" option is a real PM with no modifiers (vanilla names them `pm_no_*` / `pm_disabled_*`).
 - Balance convention used in this mod's files: a comment after the modifiers states input value, output value and per-worker productivity (`# balance: inputs 350 ...`). Keep those comments truthful when changing numbers (value = amount x goods `cost`).
-- Employment per level normally totals 5000 in the base PMG; automation PMGs subtract with negative `building_employment_*_add`. Never let a pop type's total go negative for any PM combination.
+- Employment per level normally totals 5000 in the base PMG; automation PMGs subtract with negative `building_employment_*_add`. Never let a pop type's total go negative for any PM combination: `python3 .claude/tools/check_headcount.py` checks every combination of every building's groups and must report none (run it after any employment change).
 - `history/buildings` names PMs in `activate_production_methods`; renaming a PM means updating history too.
 - Vanilla `common/game_rules/00_game_rules.txt` loads unchanged (the mod has none) and its `disable_pm_*` / `force_pm_*` flags name monument and power-bloc PMs. Keep those PM keys when editing monuments; two (`pm_default_building_hagia_sophia`, `pm_default_building_saint_basils_cathedral`) are already missing.
 
