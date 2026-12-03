@@ -162,6 +162,27 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
+16. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
+    `followup/p0-parity/`).
+    - No per-country terms in economic AI. The airport's +1,000 `ai_value` for the USA is gone. The administrative
+      strategies (`ai_strategies/01_admin_strategies.txt`) gate on rules from `scripted_triggers/cwp_ai_triggers.txt`:
+      `cwp_ai_is_bloc_leading_superpower` (superpower rank + power-bloc leader: USA, USSR at the start) gets the
+      supply-chain strategy, other superpowers the hegemony one; `cwp_ai_is_industrialized_east_asian` (East Asia,
+      literacy >= 65%: Japan at the start) takes the European reconstruction/export path; the petroleum bonus goes to
+      Middle Eastern countries already running oil wells (NEJ, IRQ, KUW, PER, EGY at the start), the agricultural
+      bonus to American/Oceanian countries with 10+ incorporated states (BRZ, MEX, ARG, CAN). The history thread
+      owns per-country strategy content; these are now rules it can tune, not tags.
+    - Decrees. AI weights are vanilla 1.15.3's (greener grass 10/15/25, encourage-industry and enlistment 5/10/15,
+      with vanilla's top-5-state ranking bonus), minus terms tied to 1836 journal entries/tags; CWP keeps greener
+      grass at 0 in states over 10% unemployment and the devastation term on emergency relief. Each weight is a
+      script value `cwp_ai_decree_weight_<decree>` (`script_values/cwp_ai_decree_values.txt`) times
+      `cwp_ai_decree_authority_factor` (x0.5 under 25% unused authority, x0.25 under 10%, 0 at or below zero).
+    - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
+      (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
+    - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
+      CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
+      authority factor); nothing in CWP can enable them.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
