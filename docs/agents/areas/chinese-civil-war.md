@@ -41,20 +41,24 @@ One contextless JE in `je_group_global_international_situations`, involving `PRC
 | Who | Button | Gate | Effect |
 |---|---|---|---|
 | RUS | Strip Manchurian industry | RUS holds a Manchurian state | Japanese-built industry shipped west as reparations: RUS construction bonus 5 y, Manchurian states lose throughput 10 y |
-| RUS | Withdraw from Manchuria | RUS holds a Manchurian state | Event with three choices: honour the 1945 treaty (cities to ROC, countryside to PRC, Kwantung Army arsenals to the PRC: the historical choice), all to the PRC, all to the ROC |
+| RUS | Withdraw from Manchuria | RUS holds a Manchurian state | Each state passes to the Chinese side that controls more of its neighboring states (`cwp_ccw_handover_lean`; tie-break the bar, at exactly zero the ROC). The event chooses only what happens to the captured Japanese arms: left to the PRC (Kwantung arsenals) or shipped home (US relations up) |
 | RUS | Send material aid | PRC at war with ROC, no aid running | `cwp_ccw_soviet_aid` on PRC 24 months, influence cost on RUS; renewable |
 | RUS | Counsel restraint at the Yangtze | Decisive phase, bar >= 20 | PRC more willing to accept an armistice; PRC-RUS relations fall |
-| USA | Mediate (Marshall Mission) | People's war phase, once | Ceasefire (`cwp_ccw_ceasefire`: occupation and combat width down further) and a US arms embargo on the ROC; no US aid while it holds. It holds until one side breaks it |
-| PRC, ROC | Break the ceasefire | Ceasefire in force | Ends it and the embargo; AI weight rises with its lead on the bar |
+| USA | Mediate (Marshall Mission) | People's war phase, once | An offer (cwp_ccw.12) to both Chinas. The ceasefire (`cwp_ccw_ceasefire`: occupation and combat width down further) starts only when both accept (cwp_ccw.18); a refusing ROC gets a 12-month US arms embargo. It holds until one side breaks it. AI: the side behind on the bar leans to accept |
+| PRC, ROC | Break the ceasefire | Ceasefire in force | Ends it; AI weight rises with its lead on the bar |
 | USA | China aid | No embargo, no aid running | `cwp_ccw_us_aid` on ROC 24 months, influence cost on USA; renewable |
 | USA | Patrol the Taiwan Strait | ROC has retreated to Taiwan | PRC naval invasions -75% while the patrol holds |
 | PRC | Land reform in the liberated areas | Once | Bar factor, conscription bonus |
 | PRC | Strategic offensive | People's war phase, bar >= 25 | Ends the phase |
 | ROC | General offensive | People's war phase, bar <= -25 | Ends the phase |
 | ROC | Currency reform | Hyperinflation, not in default, debt below half the ceiling | Removes it. Checked monthly: the reform collapses (event, hyperinflation back) as soon as the ROC defaults, its debt passes half the ceiling or the bar reaches +25 |
-| ROC | Retreat to Taiwan | Bar >= 25 or the capital is occupied, ROC holds Formosa | Capital to Formosa, relocation modifier on Formosa; from then on the strait question can come up |
+| ROC | Retreat Offshore | Bar >= 40, the capital occupied, two campaigns lost, or war support < 30 with bar >= 10; ROC owns and holds a coastal state off the mainland (`cwp_ccw_is_offshore_refuge`) | Relocation modifier on the most populous such state and the capital moves there (on this map only Formosa qualifies; `set_capital` takes a region key); from then on the strait question can come up |
 | PRC, ROC | Propose an armistice | ROC still holds mainland; own war support below 25 or two years of deadlock; bar within +/-40; own capital not occupied; once a year | The other side decides in an event; AI weighs its own war support, deadlock, the bar and foreign counsel |
 | RUS | (automatic) | RUS holds Manchuria | `cwp_ccw_manchurian_garrison` (influence -20) while it does; the withdrawal AI weight rises once the industry has been stripped |
+
+Settlement (armistice or the strait line, `cwp_ccw_front_line_settlement`): both sides consent in an event; every state passes to its controller, and each side claims the other's states that are homelands of its own cultures (`is_homeland_of_country_cultures`), which is what lets the divided-nation template (`dn`) take over afterwards. It stays a scripted status-quo peace because the play has `allow_negotiated_peace = no` (an engine peace would undo the slow-war tuning).
+
+**No-scripted-history review (2026-12-03, branch `feat/ccw-no-script`).** A fresh reviewer classified 36 items: 30 pass. One failed: the Manchuria handover sent named states to named sides by option (now decided by control of the neighboring states). Four were partly scripted: the settlement's blanket claims (now culture homelands), the Marshall ceasefire imposed on both sides (now needs both to accept), the retreat target (now read from the map), and the armistice (consensual and follows control; kept, see above). Note: the people's-war war-support floor means no capitulation is possible until one side presses the strategic offensive at bar ±25. That button is the gate on the war's timing. Open overlap for the template owner: `cwp_tmpl_ac_candidate` uses `cwp_tmpl_in_civil_war`, which does not see the PRC-ROC war (not an engine revolution), so `ac` can open for the ROC mid-war; `cwp_in_unresolved_civil_war = no` there would close it.
 
 ## Endings
 
