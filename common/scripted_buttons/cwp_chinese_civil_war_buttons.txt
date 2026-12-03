@@ -155,8 +155,7 @@ cwp_ccw_great_retreat_button = {
 
 	possible = {
 		cwp_ccw_war_running = yes
-		has_state_in_state_region = STATE_FORMOSA
-		cwp_ccw_roc_holds_formosa = yes
+		cwp_ccw_has_offshore_refuge = yes
 		OR = {
 			custom_tooltip = {
 				text = cwp_ccw_two_campaigns_lost_tt
@@ -187,13 +186,22 @@ cwp_ccw_great_retreat_button = {
 			}
 		}
 		custom_tooltip = cwp_cost_m_12m_tt
-		set_capital = STATE_FORMOSA
-		s:STATE_FORMOSA.region_state:ROC ?= {
+		# The refuge is read from the map: the most populous coastal state off the mainland that we own and hold. On this
+		# map Formosa is the only such state China holds (Hainan is part of Guangdong; Ryukyu is too small), and set_capital takes only a
+		# state-region key, so the capital move names it; any other refuge still gets the relocation.
+		ordered_scope_state = {
+			order_by = state_population
+			limit = { cwp_ccw_is_offshore_refuge = yes }
+			save_scope_as = cwp_ccw_refuge
 			add_modifier = {
 				name = cwp_ccw_relocation
 				years = 10
 				is_decaying = yes
 			}
+		}
+		if = {
+			limit = { scope:cwp_ccw_refuge ?= { state_region = s:STATE_FORMOSA } }
+			set_capital = STATE_FORMOSA
 		}
 		hidden_effect = {
 			set_variable = cwp_ccw_great_retreat
@@ -693,12 +701,6 @@ cwp_ccw_break_ceasefire_button = {
 				limit = { has_modifier = cwp_ccw_ceasefire }
 				remove_modifier = cwp_ccw_ceasefire
 			}
-			c:ROC ?= {
-				if = {
-					limit = { has_modifier = cwp_ccw_us_arms_embargo }
-					remove_modifier = cwp_ccw_us_arms_embargo
-				}
-			}
 			c:PRC ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
 			c:ROC ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
 			c:USA ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
@@ -871,14 +873,10 @@ cwp_ccw_marshall_mission_button = {
 	effect = {
 		add_modifier = { name = cwp_ccw_marshall_mission months = 12 }
 		custom_tooltip = cwp_ccw_marshall_mission_button_je_tt
+		# An offer, not an order: the ceasefire starts only if both Chinas accept it (cwp_ccw.12)
 		hidden_effect = {
 			set_global_variable = cwp_ccw_marshall_done
-			set_global_variable = cwp_ccw_ceasefire
-			c:PRC = { add_modifier = { name = cwp_ccw_ceasefire } }
-			c:ROC = {
-				add_modifier = { name = cwp_ccw_ceasefire }
-				add_modifier = { name = cwp_ccw_us_arms_embargo }
-			}
+			set_global_variable = { name = cwp_ccw_marshall_yes value = 0 }
 			c:PRC = { trigger_event = { id = cwp_ccw.12 popup = yes } }
 			c:ROC = { trigger_event = { id = cwp_ccw.12 popup = yes } }
 		}

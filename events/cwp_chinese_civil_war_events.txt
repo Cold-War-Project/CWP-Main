@@ -91,18 +91,23 @@ cwp_ccw.2 = {
 
 	duration = 3
 
+	# Each state goes to the side that holds the country around it (cwp_ccw_manchuria_handover); the choice is what
+	# happens to the captured Japanese arms.
 	option = {
 		name = cwp_ccw.2.a
 		default_option = yes
-		cwp_ccw_manchuria_handover = {
-			TREATY = yes
-			ALL_TO_ROC = no
-		}
+		custom_tooltip = cwp_ccw_handover_by_control_tt
+		cwp_ccw_manchuria_handover = yes
 		if = {
-			limit = { NOT = { has_global_variable = cwp_ccw_kwantung_given } }
+			limit = {
+				NOT = { has_global_variable = cwp_ccw_kwantung_given }
+				exists = c:PRC
+			}
 			set_global_variable = cwp_ccw_kwantung_given
-			c:PRC ?= { add_modifier = { name = cwp_ccw_kwantung_arsenals years = 5 is_decaying = yes } }
+			c:PRC = { add_modifier = { name = cwp_ccw_kwantung_arsenals years = 5 is_decaying = yes } }
 		}
+		c:ROC ?= { change_relations = { country = root value = -20 } }
+		c:USA ?= { change_relations = { country = root value = -10 } }
 		hidden_effect = {
 			c:PRC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
 			c:ROC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
@@ -114,36 +119,16 @@ cwp_ccw.2 = {
 
 	option = {
 		name = cwp_ccw.2.b
-		cwp_ccw_manchuria_handover = {
-			TREATY = no
-			ALL_TO_ROC = no
-		}
-		c:PRC ?= { change_relations = { country = root value = 30 } }
-		c:USA ?= { change_relations = { country = root value = -20 } }
-		c:ROC ?= { change_relations = { country = root value = -30 } }
+		custom_tooltip = cwp_ccw_handover_by_control_tt
+		cwp_ccw_manchuria_handover = yes
+		c:USA ?= { change_relations = { country = root value = 10 } }
+		c:PRC ?= { change_relations = { country = root value = -15 } }
 		hidden_effect = {
 			c:PRC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
 			c:ROC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
 		}
 		ai_chance = {
-			base = 20
-		}
-	}
-
-	option = {
-		name = cwp_ccw.2.c
-		cwp_ccw_manchuria_handover = {
-			TREATY = no
-			ALL_TO_ROC = yes
-		}
-		c:ROC ?= { change_relations = { country = root value = 30 } }
-		c:PRC ?= { change_relations = { country = root value = -30 } }
-		hidden_effect = {
-			c:PRC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
-			c:ROC ?= { trigger_event = { id = cwp_ccw.3 popup = yes } }
-		}
-		ai_chance = {
-			base = 10
+			base = 40
 		}
 	}
 
@@ -529,7 +514,8 @@ cwp_ccw.11 = {
 
 }
 
-# Notification: the Marshall Mission's ceasefire
+# The Marshall Mission offers a ceasefire (PRC and ROC each answer). The ceasefire starts when the second side accepts;
+# if the government refuses, the United States stops its arms deliveries.
 cwp_ccw.12 = {
 	type = country_event
 	placement = ROOT
@@ -547,24 +533,80 @@ cwp_ccw.12 = {
 	option = {
 		name = cwp_ccw.12.a
 		default_option = yes
-	}
-	option = {
-		name = cwp_ccw.12.b_roc
-		trigger = { c:ROC ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = -2 name = cwp_ccw_balance_bar } } }
-		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = -10 } }
+		custom_tooltip = cwp_ccw_marshall_accept_tt
+		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = 10 } }
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_ccw_marshall_yes }
+				change_global_variable = { name = cwp_ccw_marshall_yes add = 1 }
+			}
+			if = {
+				limit = {
+					has_global_variable = cwp_ccw_marshall_yes
+					global_var:cwp_ccw_marshall_yes >= 2
+					cwp_ccw_war_running = yes
+				}
+				set_global_variable = cwp_ccw_ceasefire
+				c:PRC = { add_modifier = { name = cwp_ccw_ceasefire } }
+				c:ROC = { add_modifier = { name = cwp_ccw_ceasefire } }
+				c:PRC = { trigger_event = { id = cwp_ccw.18 popup = yes } }
+				c:ROC = { trigger_event = { id = cwp_ccw.18 popup = yes } }
+			}
+		}
 		ai_chance = {
-			base = 1
+			base = 60
+			# the side that is losing wants the pause
+			modifier = {
+				trigger = {
+					OR = {
+						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance < 0 }
+						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance > 0 }
+					}
+				}
+				add = 40
+			}
 		}
 	}
 	option = {
-		name = cwp_ccw.12.b_prc
-		trigger = { c:PRC ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = 2 name = cwp_ccw_balance_bar } } }
-		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = -10 } }
-		ai_chance = {
-			base = 1
+		name = cwp_ccw.12.b
+		custom_tooltip = cwp_ccw_marshall_refuse_tt
+		if = { limit = { exists = c:USA NOT = { c:USA = ROOT } } change_relations = { country = c:USA value = -20 } }
+		if = {
+			limit = { c:ROC ?= ROOT }
+			add_modifier = { name = cwp_ccw_us_arms_embargo months = 12 }
 		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					OR = {
+						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance > 0 }
+						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance < 0 }
+					}
+				}
+				add = 40
+			}
+		}
+	}
+}
+
+# Notification: both sides accepted the Marshall Mission's ceasefire
+cwp_ccw.18 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_ccw.18.t
+	desc = cwp_ccw.18.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_ccw.18.a
+		default_option = yes
 	}
 }
 
