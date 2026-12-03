@@ -87,9 +87,9 @@ Two techs were added for the reactor ladder: `light_water_reactors` (1960s, afte
 | 3 | `civil_nuclear_power` | `pm_first_generation_reactors` | 20 | 185 | 3,400 | 5,000 |
 | 4 | `light_water_reactors` | `pm_light_water_reactors` | 20 | 210 | 4,150 | 5,000 |
 | 7 | `advanced_light_water_reactors` | `pm_advanced_light_water_reactors` | 15 | 240 | 4,950 | 4,500 |
-| 11 | `small_modular_reactors` | `pm_small_modular_reactors` | 15 | 260 | 5,550 | 4,000 |
+| 11 | `small_modular_reactors` | `pm_small_modular_reactors` | 16 | 260 | 5,510 | 4,000 |
 
-Rules: each rung adds 10-29% value added per level, headcount stays flat or falls, uranium is 8-14% of output value. A level costs `construction_cost_monument` (2,500, about three combustion plants) and burns no coal, oil or gas, so it pays where fossil fuel is dear or wages are high and loses to coal where both are cheap. The SMR rung kept its key, tech and jobs; its uranium went from 5 to 15 and its output from 240 to 260 so the last rung does not cut uranium demand by two thirds. Untested in game: the numbers are from base prices.
+Rules: each rung adds 10-29% value added per level, headcount stays flat or falls, uranium is 8-14% of output value. A level costs `construction_cost_monument` (2,500, about three combustion plants) and burns no coal, oil or gas, so it pays where fossil fuel is dear or wages are high and loses to coal where both are cheap. The SMR rung kept its key, tech and jobs; its uranium went from 5 to 16 and its output from 240 to 260 so the last rung does not cut uranium demand by two thirds. The placement rule itself is in [energy-crisis.md](energy-crisis.md), "Power plants: where they can be built". Untested in game: the numbers are from base prices, and the 2,500 cost waits for a long run before any tuning.
 
 ### Techs still without their PMs
 
