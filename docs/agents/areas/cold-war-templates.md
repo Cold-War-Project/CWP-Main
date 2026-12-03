@@ -51,6 +51,8 @@ The switch variables for regions that have not written flavor yet are declared i
 - Edit `cwp_tmpl_*` files, add tag gates to a template, or fire template events.
 - Script outcomes around a template (annexing, creating countries, starting wars, changing laws by effect). If a region needs a different mechanic, ask the template owner.
 
+**One opener per template (fix 3 December 2026).** Each template's JE is added only by `cwp_tmpl_<code>_open` (in its group's effects file), which refuses if the country already has the JE or the flag `cwp_tmpl_<code>_opened`; it sets the flag first, and the JE's cleanup (run by every outcome) clears it. Candidates also refuse while the flag is set, and the developmental-state decision repeats the candidate in `possible`, since the AI takes decisions on `possible`. A yearly self-heal (`cwp_tmpl_heal_open_flags`) clears a flag whose JE vanished without an outcome. Staging had shown the same JE added twice in one game year by the AI retaking the decision and by a choice event answered twice, because a JE added this tick is not yet visible to `has_journal_entry`.
+
 ## Boundaries with other threads' journal entries
 
 Agreed with the USA/Africa thread (branch `feat/content-usa-afr`, 2 December 2026):

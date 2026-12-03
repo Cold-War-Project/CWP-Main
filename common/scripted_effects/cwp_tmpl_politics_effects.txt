@@ -18,19 +18,31 @@ cwp_tmpl_try_open_er = {
 }
 
 # Option a of cwp_tmpl_er.1: the emergency is proclaimed.
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
 cwp_tmpl_er_open = {
-	random_interest_group = {
-		limit = { is_in_government = yes is_strongest_ig_in_government = yes }
-		set_variable = cwp_tmpl_er_govt
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_emergency_rule }
+			NOT = { has_variable = cwp_tmpl_er_opened }
+		}
+		set_variable = cwp_tmpl_er_opened
+		random_interest_group = {
+			limit = { is_in_government = yes is_strongest_ig_in_government = yes }
+			set_variable = cwp_tmpl_er_govt
+		}
+		set_variable = { name = cwp_tmpl_er_min months = 12 }
+		set_variable = { name = cwp_tmpl_er_long months = 36 }
+		add_modifier = { name = cwp_tmpl_er_emergency months = 600 }
+		add_journal_entry = { type = je_cwp_tmpl_emergency_rule }
+		debug_log = "cwp_tmpl er opened [THIS.GetCountry.GetNameNoFormatting]"
 	}
-	set_variable = { name = cwp_tmpl_er_min months = 12 }
-	set_variable = { name = cwp_tmpl_er_long months = 36 }
-	add_modifier = { name = cwp_tmpl_er_emergency months = 600 }
-	add_journal_entry = { type = je_cwp_tmpl_emergency_rule }
-	debug_log = "cwp_tmpl er opened [THIS.GetCountry.GetNameNoFormatting]"
 }
 
 cwp_tmpl_er_cleanup = {
+	remove_variable = cwp_tmpl_er_opened
 	remove_variable = cwp_tmpl_er_active
 	every_interest_group = {
 		limit = { has_variable = cwp_tmpl_er_govt }
@@ -57,6 +69,21 @@ cwp_tmpl_try_open_dp = {
 			cwp_tmpl_dp_candidate = yes
 			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_dominant_party N = 6 }
 		}
+		cwp_tmpl_dp_open = yes
+	}
+}
+
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_dp_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_dominant_party }
+			NOT = { has_variable = cwp_tmpl_dp_opened }
+		}
+		set_variable = cwp_tmpl_dp_opened
 		set_variable = { name = cwp_tmpl_dp_min months = 12 }
 		add_journal_entry = { type = je_cwp_tmpl_dominant_party }
 		debug_log = "cwp_tmpl dp opened [THIS.GetCountry.GetNameNoFormatting]"
@@ -65,6 +92,7 @@ cwp_tmpl_try_open_dp = {
 }
 
 cwp_tmpl_dp_cleanup = {
+	remove_variable = cwp_tmpl_dp_opened
 	every_interest_group = {
 		limit = { has_variable = cwp_tmpl_dp_lead }
 		remove_variable = cwp_tmpl_dp_lead
@@ -132,17 +160,33 @@ cwp_tmpl_try_open_ac = {
 		}
 		random = {
 			chance = 20
-			set_variable = { name = cwp_tmpl_ac_min months = 12 }
-			set_variable = { name = cwp_tmpl_ac_long months = 24 }
-			set_variable = { name = cwp_tmpl_ac_decade years = 10 }
-			add_journal_entry = { type = je_cwp_tmpl_army_vs_communists }
-			debug_log = "cwp_tmpl ac opened [THIS.GetCountry.GetNameNoFormatting]"
-			trigger_event = { id = cwp_tmpl_ac.1 popup = yes }
+			cwp_tmpl_ac_open = yes
 		}
 	}
 }
 
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_ac_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_army_vs_communists }
+			NOT = { has_variable = cwp_tmpl_ac_opened }
+		}
+		set_variable = cwp_tmpl_ac_opened
+		set_variable = { name = cwp_tmpl_ac_min months = 12 }
+		set_variable = { name = cwp_tmpl_ac_long months = 24 }
+		set_variable = { name = cwp_tmpl_ac_decade years = 10 }
+		add_journal_entry = { type = je_cwp_tmpl_army_vs_communists }
+		debug_log = "cwp_tmpl ac opened [THIS.GetCountry.GetNameNoFormatting]"
+		trigger_event = { id = cwp_tmpl_ac.1 popup = yes }
+	}
+}
+
 cwp_tmpl_ac_cleanup = {
+	remove_variable = cwp_tmpl_ac_opened
 	remove_variable = cwp_tmpl_ac_min
 	remove_variable = cwp_tmpl_ac_long
 	remove_variable = cwp_tmpl_ac_decade

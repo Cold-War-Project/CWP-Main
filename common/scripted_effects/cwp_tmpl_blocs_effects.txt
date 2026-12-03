@@ -1,17 +1,29 @@
 ﻿# Cold War Project: openers and cleanups for the developmental state (ds), non-aligned leader (na) and
 # communist schism (cs) templates. Root = the country. docs/agents/areas/cold-war-templates.md
 
-# ---- ds: opened only by cwp_tmpl_ds_adopt_decision ----
-cwp_tmpl_open_ds = {
-	set_variable = { name = cwp_tmpl_ds_base value = gdp }
-	set_variable = { name = cwp_tmpl_ds_min months = 12 }
-	set_variable = { name = cwp_tmpl_ds_stall months = 60 }
-	debug_log = "cwp_tmpl ds opened [THIS.GetCountry.GetNameNoFormatting]"
-	add_journal_entry = { type = je_cwp_tmpl_developmental_state }
-	trigger_event = { id = cwp_tmpl_ds.1 popup = yes }
+# ---- ds: opened only by cwp_tmpl_ds_adopt_decision (through cwp_tmpl_ds_open) ----
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_ds_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_developmental_state }
+			NOT = { has_variable = cwp_tmpl_ds_opened }
+		}
+		set_variable = cwp_tmpl_ds_opened
+		set_variable = { name = cwp_tmpl_ds_base value = gdp }
+		set_variable = { name = cwp_tmpl_ds_min months = 12 }
+		set_variable = { name = cwp_tmpl_ds_stall months = 60 }
+		debug_log = "cwp_tmpl ds opened [THIS.GetCountry.GetNameNoFormatting]"
+		add_journal_entry = { type = je_cwp_tmpl_developmental_state }
+		trigger_event = { id = cwp_tmpl_ds.1 popup = yes }
+	}
 }
 
 cwp_tmpl_ds_cleanup = {
+	remove_variable = cwp_tmpl_ds_opened
 	remove_variable = cwp_tmpl_ds_base
 	remove_variable = cwp_tmpl_ds_min
 	remove_variable = cwp_tmpl_ds_stall
@@ -34,17 +46,29 @@ cwp_tmpl_try_open_na = {
 }
 
 # Called from cwp_tmpl_na.1 option a. The current ruler becomes the JE's target.
-cwp_tmpl_open_na = {
-	ruler = {
-		save_scope_as = cwp_tmpl_target
-		set_variable = cwp_tmpl_na_had
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_na_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_nonaligned_leader }
+			NOT = { has_variable = cwp_tmpl_na_opened }
+		}
+		set_variable = cwp_tmpl_na_opened
+		ruler = {
+			save_scope_as = cwp_tmpl_target
+			set_variable = cwp_tmpl_na_had
+		}
+		set_variable = { name = cwp_tmpl_na_min months = 12 }
+		debug_log = "cwp_tmpl na opened [THIS.GetCountry.GetNameNoFormatting]"
+		add_journal_entry = { type = je_cwp_tmpl_nonaligned_leader target = scope:cwp_tmpl_target }
 	}
-	set_variable = { name = cwp_tmpl_na_min months = 12 }
-	debug_log = "cwp_tmpl na opened [THIS.GetCountry.GetNameNoFormatting]"
-	add_journal_entry = { type = je_cwp_tmpl_nonaligned_leader target = scope:cwp_tmpl_target }
 }
 
 cwp_tmpl_na_cleanup = {
+	remove_variable = cwp_tmpl_na_opened
 	remove_variable = cwp_tmpl_na_min
 }
 
@@ -62,21 +86,33 @@ cwp_tmpl_try_open_cs = {
 				limit = { cwp_tmpl_cs_partner = yes }
 				save_scope_as = cwp_tmpl_target
 			}
-			cwp_tmpl_open_cs = yes
+			cwp_tmpl_cs_open = yes
 		}
 	}
 }
 
-cwp_tmpl_open_cs = {
-	set_variable = { name = cwp_tmpl_cs_partner value = scope:cwp_tmpl_target }
-	set_variable = { name = cwp_tmpl_cs_min months = 12 }
-	set_variable = { name = cwp_tmpl_cs_long months = 36 }
-	debug_log = "cwp_tmpl cs opened [THIS.GetCountry.GetNameNoFormatting]"
-	add_journal_entry = { type = je_cwp_tmpl_communist_schism target = scope:cwp_tmpl_target }
-	trigger_event = { id = cwp_tmpl_cs.1 popup = yes }
+# The only place this template's JE is added. Guarded by the JE itself and by a flag set first and cleared
+# only by the JE's cleanup (every outcome), because a JE added this tick is not yet visible to
+# has_journal_entry and two paths (an AI decision retaken, a choice event answered twice, two
+# iterations of one pulse) could otherwise add it twice.
+cwp_tmpl_cs_open = {
+	if = {
+		limit = {
+			NOT = { has_journal_entry = je_cwp_tmpl_communist_schism }
+			NOT = { has_variable = cwp_tmpl_cs_opened }
+		}
+		set_variable = cwp_tmpl_cs_opened
+		set_variable = { name = cwp_tmpl_cs_partner value = scope:cwp_tmpl_target }
+		set_variable = { name = cwp_tmpl_cs_min months = 12 }
+		set_variable = { name = cwp_tmpl_cs_long months = 36 }
+		debug_log = "cwp_tmpl cs opened [THIS.GetCountry.GetNameNoFormatting]"
+		add_journal_entry = { type = je_cwp_tmpl_communist_schism target = scope:cwp_tmpl_target }
+		trigger_event = { id = cwp_tmpl_cs.1 popup = yes }
+	}
 }
 
 cwp_tmpl_cs_cleanup = {
+	remove_variable = cwp_tmpl_cs_opened
 	remove_variable = cwp_tmpl_cs_partner
 	remove_variable = cwp_tmpl_cs_min
 	remove_variable = cwp_tmpl_cs_long
