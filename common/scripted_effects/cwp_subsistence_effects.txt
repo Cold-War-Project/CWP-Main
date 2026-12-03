@@ -8,16 +8,22 @@
 # Runner: common/on_actions/cwp_subsistence_on_actions.txt (monthly before 1947.1.1, then half-yearly), root = the
 # market owner. The ladder (buckets, thresholds, decile scan) is generated: cwp_subsistence_ladder_effects.txt.
 #
+# Fail-safe: a market whose bottom decile lies below the whole ladder is a units or data error; its steps stay as
+# they are and error.log gets a line (cwp_subsistence_check_ladder).
+#
 # Stored: country variable cwp_subs_w_low on the market owner (W_low, 0 = no ceiling); state variable
 # cwp_subs_step (current modifier steps). econ_bench reads both from the save.
 
 # Country scope: the market owner.
 cwp_subsistence_ceiling_market = {
 	save_scope_as = cwp_subs_owner
+	market = { save_scope_as = cwp_subs_market }
 	cwp_subsistence_reset_buckets = yes
-	market = {
+	set_local_variable = { name = cwp_subs_bad value = 0 }
+	scope:cwp_subs_market = {
 		every_scope_country = {
 			every_scope_state = {
+				limit = { market = scope:cwp_subs_market }
 				every_scope_building = {
 					limit = { cwp_subsistence_counted_building = yes }
 					change_local_variable = { name = cwp_subs_n add = level }
@@ -26,7 +32,6 @@ cwp_subsistence_ceiling_market = {
 			}
 		}
 	}
-	set_variable = { name = cwp_subs_w_low value = 0 }
 	if = {
 		limit = { local_var:cwp_subs_n >= cwp_subsistence_min_levels }
 		set_local_variable = {
@@ -36,65 +41,81 @@ cwp_subsistence_ceiling_market = {
 				multiply = cwp_subsistence_decile
 			}
 		}
-		cwp_subsistence_find_decile = yes
-		set_variable = { name = cwp_subs_w_low value = local_var:cwp_subs_w }
+		cwp_subsistence_check_ladder = yes
+		if = {
+			limit = { local_var:cwp_subs_bad = 0 }
+			cwp_subsistence_find_decile = yes
+			set_variable = { name = cwp_subs_w_low value = local_var:cwp_subs_w }
+		}
+		else = {
+			# Fail-safe: the bottom decile is below the whole ladder (under 0.4 of the lowest subsistence income).
+			# That is a units or data error, not a wage: change nothing in this market.
+			error_log = "cwp_subsistence_ceiling: a market's bottom-decile earnings lie below the wage ladder; steps left unchanged. Check the units of the earnings trigger against cwp_subsistence_unit_value."
+		}
 	}
-	market = {
-		every_scope_country = {
-			every_scope_state = {
-				limit = {
-					OR = {
-						has_variable = cwp_subs_step
-						any_scope_building = { is_subsistence_building = yes }
+	else = {
+		set_variable = { name = cwp_subs_w_low value = 0 }
+	}
+	if = {
+		limit = {
+			local_var:cwp_subs_bad = 0
+			has_variable = cwp_subs_w_low
+		}
+		scope:cwp_subs_market = {
+			every_scope_country = {
+				every_scope_state = {
+					limit = {
+						market = scope:cwp_subs_market
+						OR = {
+							has_variable = cwp_subs_step
+							any_scope_building = { is_subsistence_building = yes }
+						}
 					}
+					cwp_subsistence_ceiling_apply = yes
 				}
-				cwp_subsistence_ceiling_apply = yes
 			}
 		}
 	}
 }
 
-# State scope. Moves the state's step toward the target: in one go before 1947.1.1, so the cap is in place before
-# peasant wealth drifts; after that at most cwp_subsistence_rate_limit steps a run, and not at all when the target
-# is within one step (deadband against noise in the wage ladder).
+# State scope. Moves the state's step toward the target. Tightening (target above the current step) always moves,
+# at most cwp_subsistence_tighten_limit steps a run (4 a month in 1946, so no market loses more than 20% of
+# subsistence income in one month; 2 a half-year after), so income never settles above the cap. Releasing moves
+# only when the target is more than one step below (deadband against noise in the wage ladder), at most
+# cwp_subsistence_release_limit steps a run.
 cwp_subsistence_ceiling_apply = {
 	if = {
 		limit = { NOT = { has_variable = cwp_subs_step } }
 		set_variable = { name = cwp_subs_step value = 0 }
 	}
-	set_local_variable = { name = cwp_subs_target value = cwp_subsistence_target_steps }
-	if = {
-		limit = { game_date < 1947.1.1 }
-		set_variable = { name = cwp_subs_step value = local_var:cwp_subs_target }
+	set_local_variable = {
+		name = cwp_subs_diff
+		value = {
+			value = cwp_subsistence_target_steps
+			subtract = var:cwp_subs_step
+		}
 	}
-	else = {
-		set_local_variable = {
-			name = cwp_subs_diff
-			value = {
-				value = local_var:cwp_subs_target
-				subtract = var:cwp_subs_step
+	if = {
+		limit = { local_var:cwp_subs_diff >= 1 }
+		change_variable = {
+			name = cwp_subs_step
+			add = {
+				value = local_var:cwp_subs_diff
+				max = cwp_subsistence_tighten_limit
 			}
 		}
-		if = {
-			limit = { local_var:cwp_subs_diff > 1 }
-			change_variable = {
-				name = cwp_subs_step
-				add = {
-					value = local_var:cwp_subs_diff
-					max = cwp_subsistence_rate_limit
-				}
-			}
+	}
+	else_if = {
+		limit = {
+			local_var:cwp_subs_diff < -1
 		}
-		else_if = {
-			limit = { local_var:cwp_subs_diff < -1 }
-			change_variable = {
-				name = cwp_subs_step
-				add = {
-					value = local_var:cwp_subs_diff
-					min = {
-						value = cwp_subsistence_rate_limit
-						multiply = -1
-					}
+		change_variable = {
+			name = cwp_subs_step
+			add = {
+				value = local_var:cwp_subs_diff
+				min = {
+					value = cwp_subsistence_release_limit
+					multiply = -1
 				}
 			}
 		}

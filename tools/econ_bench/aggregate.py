@@ -139,7 +139,8 @@ METRICS = ["gdp", "population", "gdppc", "sol", "debt_ratio", "military_share",
            "gdp_vs_usa", "gdppc_vs_usa", "growth_since_1950", "primary_share", "secondary_share", "tertiary_share", "investment_pool_share", "famine_deaths", "unemployment", "radicals_share", "loyalists_share", "ppp_gdp", "ppp_vs_usa", "ppppc_vs_usa", "gdp_ex_subsistence",
            "institution_sum", "authority", "bureaucracy_produced", "bureaucracy_used", "tax_share", "tax_waste_share",
            "subsistence_share", "farm_share", "subsistence_ceiling_ratio", "subsistence_ceiling_ratio_max",
-           "peasants_over_floor", "peasant_wealth"]
+           "peasants_over_floor", "peasant_wealth", "subsistence_ceiling_ratio_script", "rural_folk_clout",
+           "peasant_starving_share", "peasant_sol_lt5_share", "peasant_sol_ge10_share", "sol_gap", "migration_pull"]
 
 
 def aggregate(series: dict) -> dict:
@@ -187,6 +188,7 @@ def compare(agg: dict) -> list[dict]:
                 rows.append({"metric": key, "title": title, "entity": e, "year": y, "median": med,
                              "p25": s["p25"], "p75": s["p75"], "n": s["n"], "low": bd[0], "high": bd[1],
                              "verdict": verdict, "factor": off})
+    rows += subsistence_gates(agg)
     for y, s in agg["usa_world_share"].items():
         bd = B.band(B.USA_WORLD_SHARE, None, y)
         if bd:
@@ -196,6 +198,37 @@ def compare(agg: dict) -> list[dict]:
                          "year": y, "median": med, "p25": s["p25"], "p75": s["p75"], "n": s["n"],
                          "low": bd[0], "high": bd[1], "verdict": verdict,
                          "factor": med / bd[0] if verdict == "low" else (med / bd[1] if verdict == "high" else 1.0)})
+    return rows
+
+
+def subsistence_gates(agg: dict) -> list[dict]:
+    """Ceiling gates (P1-1, docs/agents/areas/subsistence.md) as comparison rows: subsistence share at or under its
+    ceiling, max ceiling ratio <= 1.00 and peasants over the floor <= 5% (from 1947; both need the save's wage field,
+    so they stay silent until it is confirmed)."""
+    rows = []
+
+    def row(metric, title, entity, y, s, hi):
+        med = s["median"]
+        ok = med <= hi
+        rows.append({"metric": metric, "title": title, "entity": entity, "year": y, "median": med, "p25": s["p25"],
+                     "p75": s["p75"], "n": s["n"], "low": 0.0, "high": hi, "verdict": "ok" if ok else "high",
+                     "factor": 1.0 if ok else (med / hi if hi else float("inf"))})
+
+    for e, caps in B.SUBSISTENCE_SHARE_MAX.items():
+        ser = agg["world_subsistence"] if e == "World" else {y: v for y, v in agg["entities"].get(e, {}).get("subsistence_share", {}).items()}
+        for y, hi in caps.items():
+            s = ser.get(y, {}).get("subsistence_share") if e == "World" else ser.get(y)
+            if s:
+                row("subsistence_share", "Subsistence share of the workforce (ceiling)", e, y, s, hi)
+    for y, ws in agg["world_subsistence"].items():
+        if y < 1947:
+            continue
+        if ws.get("subsistence_ceiling_ratio_max") is not None:
+            row("subsistence_ceiling_ratio_max", "Max subsistence ceiling ratio (markets >= 100k subsisting)", "World", y,
+                ws["subsistence_ceiling_ratio_max"], B.SUBSISTENCE_CEILING_RATIO_MAX)
+        if ws.get("peasants_over_floor") is not None:
+            row("peasants_over_floor", "Subsisting workforce in markets over the ceiling", "World", y,
+                ws["peasants_over_floor"], B.PEASANTS_OVER_FLOOR_MAX)
     return rows
 
 

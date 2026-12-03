@@ -109,9 +109,13 @@ See [subsistence.md](subsistence.md). Per entity and for the world:
   Gate: inside the band for >= 7 of the entities by 1970.
 - `subsistence_ceiling_ratio` = income per subsistence worker (150 x units x (1 - 0.05 x the state's step)) / the
   market's bottom-decile wage, measured from the save's building wages when the wage field is known
-  (`WAGE_FIELDS` in `subsistence.py`, to confirm in a 1.15.3 debug save), else from the controller's own
-  `cwp_subs_w_low`. Gate: max <= 1.00 over markets with >= 100k subsisting, from 1946.7.
+  (`WAGE_FIELDS` in `subsistence.py`, to confirm in a 1.15.3 debug save); the controller's own
+  `cwp_subs_w_low` (reported as `_script`, never a gate: <= 1 by construction). Gate: max <= 1.00 over markets
+  with >= 100k subsisting, from 1947, on the save measure only.
 - `peasants_over_floor` = share of subsisting workers in markets over the ceiling. Gate <= 5%.
+- The gates are checked in `aggregate.compare()` (`subsistence_gates`) and appear under "Off the historical range".
+- Side effects for the A/B (judge's D4, review S4): population, radicals and loyalists, Rural Folk clout, peasant
+  wealth; with the probe build also peasant starvation share, peasant SoL bands, SoL gap and migration pull.
 
 ## Sources
 

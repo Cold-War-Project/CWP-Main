@@ -1,0 +1,87 @@
+# A/B PROBE ONLY (subsistence ceiling, P1-1). Not part of the mod: tools/ is not loaded by the game. For a probe build,
+# copy this file into common/on_actions/ of the test worktree (with a BOM), run, and do not commit it there.
+# Records, yearly per country, values econ_bench reads as stat_vars (cwp_stat_*), for the side effects of the
+# ceiling and the +3.5 own-produce SoL: peasant starvation, peasant SoL bands, the SoL gap, migration pull.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_subs_probe_yearly }
+}
+
+cwp_subs_probe_yearly = {
+	effect = {
+		set_local_variable = {
+			name = cwp_subs_probe_p
+			value = {
+				value = 0
+				every_scope_state = {
+					every_scope_pop = {
+						limit = { is_pop_type = peasants }
+						add = total_size
+					}
+				}
+			}
+		}
+		if = {
+			limit = { local_var:cwp_subs_probe_p > 0 }
+			set_variable = {
+				name = cwp_stat_peasant_starving
+				value = {
+					value = 0
+					every_scope_state = {
+						every_scope_pop = {
+							limit = {
+								is_pop_type = peasants
+								is_in_starvation = yes
+							}
+							add = total_size
+						}
+					}
+					divide = local_var:cwp_subs_probe_p
+				}
+			}
+			set_variable = {
+				name = cwp_stat_peasant_sol_lt5
+				value = {
+					value = 0
+					every_scope_state = {
+						every_scope_pop = {
+							limit = {
+								is_pop_type = peasants
+								standard_of_living < 5
+							}
+							add = total_size
+						}
+					}
+					divide = local_var:cwp_subs_probe_p
+				}
+			}
+			set_variable = {
+				name = cwp_stat_peasant_sol_ge10
+				value = {
+					value = 0
+					every_scope_state = {
+						every_scope_pop = {
+							limit = {
+								is_pop_type = peasants
+								standard_of_living >= 10
+							}
+							add = total_size
+						}
+					}
+					divide = local_var:cwp_subs_probe_p
+				}
+			}
+		}
+		set_variable = {
+			name = cwp_stat_sol_gap
+			value = {
+				value = average_sol
+				subtract = average_expected_sol
+			}
+		}
+		set_variable = {
+			name = cwp_stat_migration_pull
+			value = migration_pull
+		}
+	}
+}

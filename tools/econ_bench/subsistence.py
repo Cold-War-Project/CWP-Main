@@ -117,7 +117,7 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
     subs = {cid: {"market": country_market.get(cid) or f"c{cid}", "land_law": None, "units": 3,
                   "w_low_script": None, "subsisting": c.get("subsisting", 0.0), "farm_employees": 0.0,
                   "workforce": c.get("subsisting", 0.0) + c.get("salaried", 0.0) + c.get("unemployed", 0.0),
-                  "_step_w": 0.0, "_pw": 0.0, "_pn": 0.0}
+                  "_step_w": 0.0, "_pw": 0.0, "_pn": 0.0, "_inc_w": 0.0, "_inc_n": 0.0, "rural_folk_clout": None}
             for cid, c in countries.items()}
 
     for _, b in db_entries(top_section(text, "laws")):
@@ -155,10 +155,15 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         subsistence = bt.startswith("building_subsistence")
         if not subsistence and g & FARM_GROUPS:
             subs[cid]["farm_employees"] += emp
+        if subsistence and lv >= 1:
+            w, _ = _wage(body)
+            if w is not None and w > 0 and emp > 0:
+                subs[cid]["_inc_w"] += w * emp
+                subs[cid]["_inc_n"] += emp
         if subsistence or g & EXCLUDED_GROUPS or lv < 1:
             continue
-        staffing = fnum(body, "staffing")
-        if lv and staffing / lv < 0.5 and emp <= 0:   # staffing/levels > 0.5 is save.py's "staffed" test
+        # The script counts occupancy >= 0.5; the save's equivalent is save.py's "staffed" test, staffing / levels.
+        if fnum(body, "staffing") / lv < 0.5:
             continue
         w, name = _wage(body)
         if w is None or w <= 0:
@@ -166,6 +171,12 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         wage_field = wage_field or name
         ladder.setdefault(subs[cid]["market"], []).append((w, lv))
     w_low = {m: _decile(p) for m, p in ladder.items()}
+
+    # Rural Folk clout (the agrarian IG), field as geo.py reads it.
+    for _, body in db_entries(top_section(text, "interest_groups")):
+        cid = field(body, "country")
+        if cid in subs and field(body, "definition") == "ig_rural_folk" and field(body, "dead") != "yes":
+            subs[cid]["rural_folk_clout"] = fnum(body, "clout")
 
     # Peasant wealth (pops section). Field names as tools/arable/alloc_reference.py reads them.
     for _, body in db_entries(top_section(text, "pops")):
@@ -187,12 +198,21 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
     for cid, s in subs.items():
         sw, pw, pn = s.pop("_step_w"), s.pop("_pw"), s.pop("_pn")
         s["step_mean"] = sw / s["subsisting"] if s["subsisting"] else 0.0
-        s["income"] = UNIT_VALUE * s["units"] * (1 - STEP * s["step_mean"])
+        iw, inn = s.pop("_inc_w"), s.pop("_inc_n")
+        # Income per subsistence worker: read from the save when the wage field also covers subsistence buildings,
+        # else the model (unit value x units x (1 - 0.05 step)), which rests on spec assumption 1.
+        s["income_save"] = iw / inn if inn else None
+        s["income"] = s["income_save"] or UNIT_VALUE * s["units"] * (1 - STEP * s["step_mean"])
         s["w_low_save"] = w_low.get(s["market"])
         s["w_low_market_script"] = market_w_script.get(s["market"])
-        ref = s["w_low_save"] or s["w_low_market_script"]
-        s["ceiling_ratio"] = s["income"] / ref if ref else None
-        s["ceiling_ratio_source"] = "save" if s["w_low_save"] else ("script" if ref else None)
+        # Gate ratio: save-measured W_low only. The script's own W_low gives a ratio <= 1 by construction, so it is
+        # kept apart (ceiling_ratio_script) and never used for a gate.
+        s["ceiling_ratio"] = s["income"] / s["w_low_save"] if s["w_low_save"] else None
+        s["ceiling_ratio_script"] = (s["income"] / s["w_low_market_script"]) if s["w_low_market_script"] else None
+        sv = countries[cid].get("stat_vars") or {}
+        for k in ("cwp_stat_peasant_starving", "cwp_stat_peasant_sol_lt5", "cwp_stat_peasant_sol_ge10",
+                  "cwp_stat_sol_gap", "cwp_stat_migration_pull"):
+            s[k.replace("cwp_stat_", "")] = sv.get(k)
         s["peasant_wealth"] = pw / pn if pn else None
         countries[cid]["subs"] = s
     return {"subs_wage_field": wage_field, "subs_markets_with_w_low": sum(1 for v in w_low.values() if v),
@@ -221,6 +241,12 @@ def entity_metrics(cs: list) -> dict:
     over = sum(s["subsisting"] for s in rated if s["ceiling_ratio"] > 1.0)
     big = [s["ceiling_ratio"] for s in rated if s["subsisting"] >= 100000]
     pw = [(s["peasant_wealth"], s["subsisting"]) for s in xs if s["peasant_wealth"] is not None and s["subsisting"]]
+    scr = [s for s in xs if s.get("ceiling_ratio_script") is not None and s["subsisting"] > 0]
+    pop = {id(s): c.get("population", 0.0) for c, s in ((c, c["subs"]) for c in cs if c.get("subs"))}
+
+    def wmean(key, weight):
+        v = [(s[key], weight(s)) for s in xs if s.get(key) is not None and weight(s) > 0]
+        return sum(a * b for a, b in v) / sum(b for _, b in v) if v else None
     return {
         "subsistence_share": sub / wf if wf else None,
         "farm_share": (sub + farm) / wf if wf else None,
@@ -228,4 +254,15 @@ def entity_metrics(cs: list) -> dict:
         "subsistence_ceiling_ratio_max": max(big) if big else None,
         "peasants_over_floor": over / rsub if rsub else None,
         "peasant_wealth": sum(w * n for w, n in pw) / sum(n for _, n in pw) if pw else None,
+        # Not a gate: the controller's own view (<= 1 by construction).
+        "subsistence_ceiling_ratio_script": (sum(s["ceiling_ratio_script"] * s["subsisting"] for s in scr)
+                                             / sum(s["subsisting"] for s in scr)) if scr else None,
+        # A/B side effects (spec D4, review S4). Clout: population-weighted. Probe values (cwp_stat_*, only with
+        # tools/subsistence/probe/cwp_subs_probe_on_actions.txt in the build): subsisting- or population-weighted.
+        "rural_folk_clout": wmean("rural_folk_clout", lambda s: pop.get(id(s), 0.0)),
+        "peasant_starving_share": wmean("peasant_starving", lambda s: s["subsisting"]),
+        "peasant_sol_lt5_share": wmean("peasant_sol_lt5", lambda s: s["subsisting"]),
+        "peasant_sol_ge10_share": wmean("peasant_sol_ge10", lambda s: s["subsisting"]),
+        "sol_gap": wmean("sol_gap", lambda s: pop.get(id(s), 0.0)),
+        "migration_pull": wmean("migration_pull", lambda s: pop.get(id(s), 0.0)),
     }
