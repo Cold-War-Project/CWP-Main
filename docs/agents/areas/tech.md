@@ -47,7 +47,7 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 
 ### Late-tech PMs (layer 1, 2 Dec 2026)
 
-29 PMs give the 2010s-2040s techs real rungs; each is appended to the end of its group, and the interim modifier was removed where the PM replaces it. Spec, numbers and rationale: the late-tech PM audit notes (`latepms/final`). Rules used: each civil base rung adds 10-29% value added per level, value added per worker rises, headcount stays flat or falls, era order holds in every group. `check_headcount.py` finds no new negative total.
+29 PMs give the 2010s-2040s techs real rungs; each is appended to the end of its group, and the interim modifier was removed where the PM replaces it. Spec, numbers and rationale are in the late-tech PM audit notes (`latepms/final` in the tech-tree audit notes on Forge, outside the repo). Rules used: each civil base rung adds 10-29% value added per level, value added per worker rises, headcount stays flat or falls, era order holds in every group. The every-combination headcount check (`.claude/tools/check_headcount.py` on the econ automation-rule branches, not yet on this one) finds no new negative total.
 
 | era | tech | PM (building, group) |
 |---|---|---|
