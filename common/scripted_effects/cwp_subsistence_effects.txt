@@ -1,0 +1,116 @@
+﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
+#
+# Rule: in every state, subsistence income per worker <= cwp_subsistence_margin (0.9) x the bottom-decile wage
+# (W_low) of the market's wage jobs. Where the cap does not bind, the land law's income stands; the modifier only
+# cuts. One rule for every market; it reads only the simulation (wages, land laws), no tags or dates other than the
+# 1947.1.1 switch from monthly settling to the half-yearly rate limit.
+#
+# Runner: common/on_actions/cwp_subsistence_on_actions.txt (monthly before 1947.1.1, then half-yearly), root = the
+# market owner. The ladder (buckets, thresholds, decile scan) is generated: cwp_subsistence_ladder_effects.txt.
+#
+# Stored: country variable cwp_subs_w_low on the market owner (W_low, 0 = no ceiling); state variable
+# cwp_subs_step (current modifier steps). econ_bench reads both from the save.
+
+# Country scope: the market owner.
+cwp_subsistence_ceiling_market = {
+	save_scope_as = cwp_subs_owner
+	cwp_subsistence_reset_buckets = yes
+	market = {
+		every_scope_country = {
+			every_scope_state = {
+				every_scope_building = {
+					limit = { cwp_subsistence_counted_building = yes }
+					change_local_variable = { name = cwp_subs_n add = level }
+					cwp_subsistence_bucket = yes
+				}
+			}
+		}
+	}
+	set_variable = { name = cwp_subs_w_low value = 0 }
+	if = {
+		limit = { local_var:cwp_subs_n >= cwp_subsistence_min_levels }
+		set_local_variable = {
+			name = cwp_subs_decile
+			value = {
+				value = local_var:cwp_subs_n
+				multiply = cwp_subsistence_decile
+			}
+		}
+		cwp_subsistence_find_decile = yes
+		set_variable = { name = cwp_subs_w_low value = local_var:cwp_subs_w }
+	}
+	market = {
+		every_scope_country = {
+			every_scope_state = {
+				limit = {
+					OR = {
+						has_variable = cwp_subs_step
+						any_scope_building = { is_subsistence_building = yes }
+					}
+				}
+				cwp_subsistence_ceiling_apply = yes
+			}
+		}
+	}
+}
+
+# State scope. Moves the state's step toward the target: in one go before 1947.1.1, so the cap is in place before
+# peasant wealth drifts; after that at most cwp_subsistence_rate_limit steps a run, and not at all when the target
+# is within one step (deadband against noise in the wage ladder).
+cwp_subsistence_ceiling_apply = {
+	if = {
+		limit = { NOT = { has_variable = cwp_subs_step } }
+		set_variable = { name = cwp_subs_step value = 0 }
+	}
+	set_local_variable = { name = cwp_subs_target value = cwp_subsistence_target_steps }
+	if = {
+		limit = { game_date < 1947.1.1 }
+		set_variable = { name = cwp_subs_step value = local_var:cwp_subs_target }
+	}
+	else = {
+		set_local_variable = {
+			name = cwp_subs_diff
+			value = {
+				value = local_var:cwp_subs_target
+				subtract = var:cwp_subs_step
+			}
+		}
+		if = {
+			limit = { local_var:cwp_subs_diff > 1 }
+			change_variable = {
+				name = cwp_subs_step
+				add = {
+					value = local_var:cwp_subs_diff
+					max = cwp_subsistence_rate_limit
+				}
+			}
+		}
+		else_if = {
+			limit = { local_var:cwp_subs_diff < -1 }
+			change_variable = {
+				name = cwp_subs_step
+				add = {
+					value = local_var:cwp_subs_diff
+					min = {
+						value = cwp_subsistence_rate_limit
+						multiply = -1
+					}
+				}
+			}
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_subsistence_ceiling }
+		remove_modifier = cwp_subsistence_ceiling
+	}
+	if = {
+		limit = { var:cwp_subs_step > 0 }
+		add_modifier = {
+			name = cwp_subsistence_ceiling
+			multiplier = var:cwp_subs_step
+		}
+	}
+	else = {
+		remove_variable = cwp_subs_step
+	}
+}
