@@ -162,6 +162,29 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
+16. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
+    Jack). Three rules, untested in game:
+    - A construction sector level costs vanilla's `construction_cost_construction_sector` (25 points) to build,
+      not `construction_cost_very_low` (100).
+    - The budget-funded terms of `wanted_construction_output` read `fixed_income` (recurring revenue: taxes,
+      tariffs, government dividends), as vanilla 1.15.3 does and as `cwp_revenue_week` does, instead of `income`,
+      which also counts the investment-pool transfer. The pool terms already count that money.
+    - A pool above 26 weeks of inflow (the `MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS` define) adds
+      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point,
+      while `has_sufficient_construction_capacity_for_investment = no`. It sits outside the budget and GDP caps,
+      like the inflow term. None of the caps changed; revisit them after the first long 1.15.3 run.
+
+17. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
+    - Planner (`cwp_ai_planned_economy`): `has_wasted_construction = yes` passes the queue gate, since the
+      duration estimate reads total capacity while each project moves at most its weekly cap. While construction is
+      wasted and `net_total_income > 0`, the monthly and per-type caps double (4/24/60/120 levels a month,
+      10/20/40 projects per type). Passes over the goods list are now a `while` loop: 1 pass per 5 projects of the
+      per-type cap, stopping at the monthly cap or after a pass that queues nothing. The goods and input price
+      checks, one project per state and the solvency gates are unchanged.
+    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
+      a planner concentrates on priority projects. It applies to players under the law too.
+    - The construction target for cash-rich countries is unchanged.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes

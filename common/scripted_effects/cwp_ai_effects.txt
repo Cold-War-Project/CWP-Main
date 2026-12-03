@@ -505,9 +505,13 @@ cwp_ai_planned_economy = {
 			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
 			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
 			# gate for 23 months, never this one), so an empty queue counts as short.
+			# Construction going unused also counts as a short queue: the duration estimate reads total capacity,
+			# but each project progresses at most country_max_weekly_construction_progress a week, so a queue
+			# "52 weeks long" can still leave most points idle (economy audit 2026-12-03, P1-5).
 			OR = {
 				construction_queue_num_queued_government_levels < 1
 				construction_queue_government_duration < 52
+				has_wasted_construction = yes
 			}
 		}
 		set_local_variable = { name = cwp_planned value = 0 }
@@ -548,17 +552,35 @@ cwp_ai_planned_economy = {
 			set_local_variable = { name = cwp_plan_cap value = 30 }
 			set_local_variable = { name = cwp_plan_type_cap value = 10 }
 		}
-		# one pass queues at most one level per good (one project per state), so large economies make
-		# several passes to reach their monthly cap
-		cwp_ai_plan_all_goods = yes
+		# Idle capacity (economy audit 2026-12-03, P1-5): the USSR ran income/expense 1.07-2.99 every year from 1948,
+		# held 2-4x its reserve limit and let 70-97% of the excess decay while its points went unused. While
+		# construction is wasted and the budget runs a surplus, the planner doubles both caps (4/24/60/120 levels a
+		# month, 10/20/40 projects per type) until the points are used. Fewer goods glutted or states free for a
+		# type still stop it, as do the solvency gates above.
 		if = {
-			limit = { local_var:cwp_plan_type_cap >= 10 }
-			cwp_ai_plan_all_goods = yes
+			limit = {
+				has_wasted_construction = yes
+				net_total_income > 0
+			}
+			change_local_variable = { name = cwp_plan_cap multiply = 2 }
+			change_local_variable = { name = cwp_plan_type_cap multiply = 2 }
 		}
-		if = {
-			limit = { local_var:cwp_plan_type_cap >= 20 }
+		# One pass queues at most one level per good (one project per state), so large economies make several
+		# passes to reach their monthly cap: 1 pass per 5 projects of the per-type cap (1, 2, 4 or 8), stopping
+		# early at the monthly cap or after a pass that queues nothing.
+		set_local_variable = { name = cwp_plan_passes value = 0 }
+		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
+		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
+		set_local_variable = { name = cwp_plan_last value = -1 }
+		while = {
+			limit = {
+				local_var:cwp_planned < local_var:cwp_plan_cap
+				local_var:cwp_planned > local_var:cwp_plan_last
+				local_var:cwp_plan_passes < local_var:cwp_plan_max_passes
+			}
+			set_local_variable = { name = cwp_plan_last value = local_var:cwp_planned }
 			cwp_ai_plan_all_goods = yes
-			cwp_ai_plan_all_goods = yes
+			change_local_variable = { name = cwp_plan_passes add = 1 }
 		}
 	}
 }
@@ -587,12 +609,13 @@ cwp_ai_plan_all_goods = {
 }
 
 # $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue one level of
-# $BUILDING$, while fewer than cwp_plan_cap levels (2, 12, 30 or 60) were queued this month.
+# $BUILDING$, while fewer than cwp_plan_cap levels (2, 12, 30 or 60; doubled while construction is wasted)
+# were queued this month.
 cwp_ai_plan_industry = {
 	if = {
 		limit = {
 			local_var:cwp_planned < local_var:cwp_plan_cap
-			# at most cwp_plan_type_cap (5, 10 or 20) projects of a type at a time, so prices can answer
+			# at most cwp_plan_type_cap (5, 10, 20 or 40) projects of a type at a time, so prices can answer
 			# before more (review)
 			OR = {
 				AND = {
@@ -616,10 +639,21 @@ cwp_ai_plan_industry = {
 					}
 				}
 				AND = {
-					local_var:cwp_plan_type_cap >= 20
+					local_var:cwp_plan_type_cap = 20
 					NOT = {
 						any_scope_building = {
 							count >= 20
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+				}
+				# while construction is wasted (cwp_ai_planned_economy doubles the caps)
+				AND = {
+					local_var:cwp_plan_type_cap >= 40
+					NOT = {
+						any_scope_building = {
+							count >= 40
 							is_building_type = $BUILDING$
 							is_under_construction = yes
 						}
