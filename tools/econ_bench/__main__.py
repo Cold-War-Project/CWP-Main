@@ -71,7 +71,7 @@ def main(argv=None):
         rd = out / (a.name or f"run-{src.parent.name}")
         rd.mkdir(parents=True, exist_ok=True)
         years = set()
-        for f in sorted(src.glob("*.v3"), key=lambda p: p.stat().st_mtime):
+        for f in sorted(src.glob("*.v3*"), key=lambda p: p.stat().st_mtime):
             d = extract(str(f), pm_tags=PM_TAGS)
             if d["year"] in years:
                 continue
