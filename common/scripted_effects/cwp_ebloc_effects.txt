@@ -1,0 +1,40 @@
+﻿# Cold War Project: communist states and their blocs. Country scope unless stated. General: no tags or dates.
+
+# A subject asks its overlord to decide on its crisis (cwp_ebloc.11). Subjects queue in a list on the overlord.
+cwp_ebloc_ask_overlord = {
+	overlord ?= {
+		add_to_variable_list = { name = cwp_ebloc_crisis_targets target = root }
+		trigger_event = { id = cwp_ebloc.11 popup = yes }
+	}
+}
+
+# The succession question is settled or has lapsed: it can return after a later change of leader.
+cwp_ebloc_end_succession = {
+	set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+	remove_variable = cwp_ebloc_leader_left_var
+	remove_variable = cwp_ebloc_new_leadership_var
+	remove_variable = cwp_ebloc_secret_speech_var
+	remove_variable = cwp_ebloc_anti_party_var
+}
+
+# A subject leaves the Warsaw Pact (the intl-orgs hook) if it is a member.
+cwp_ebloc_leave_warsaw_pact = {
+	if = {
+		limit = { cwp_io_is_member = { ORG = wp } }
+		cwp_io_remove_member = { ORG = wp }
+		je:je_cwp_wp ?= { remove_involved_country = ROOT }
+	}
+}
+
+# A subject brought back under control rejoins the Warsaw Pact if it had left and its overlord is a member.
+cwp_ebloc_rejoin_warsaw_pact = {
+	if = {
+		limit = {
+			has_global_variable = cwp_wp_founded
+			NOT = { cwp_io_is_member = { ORG = wp } }
+			overlord ?= { cwp_io_is_member = { ORG = wp } }
+		}
+		cwp_io_add_member = { ORG = wp }
+		je:je_cwp_wp ?= { add_involved_country = ROOT }
+	}
+}

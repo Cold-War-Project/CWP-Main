@@ -1,0 +1,84 @@
+﻿# Cold War Project: communist states and their blocs (design: docs/agents/areas/ebloc.md).
+# Everything here is general: no tag, date or named person decides anything (Jack, 2 Dec 2026).
+
+# Country scope: a communist subject of a communist overlord.
+cwp_ebloc_is_satellite = {
+	is_subject = yes
+	cwp_cw_is_communist_state = yes
+	overlord ?= { cwp_cw_is_communist_state = yes }
+}
+
+# Country scope: a communist state with at least one communist subject.
+cwp_ebloc_is_communist_overlord = {
+	cwp_cw_is_communist_state = yes
+	any_subject_or_below = { cwp_ebloc_is_satellite = yes }
+}
+
+# Country scope: the ruler is a reformer: a reform ideology, or a ruler from the intelligentsia or the unions
+# (pressure from below that has reached power). Marxist-Leninist is the default ideology of communist leaders,
+# so it marks neither camp.
+cwp_ebloc_reformer_ruler = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_reformer
+			has_ideology = ideology:ideology_cwp_market_socialist
+			has_ideology = ideology:ideology_cwp_democratic_socialist
+			has_ideology = ideology:ideology_social_democrat
+			interest_group ?= { is_interest_group_type = ig_intelligentsia }
+			interest_group ?= { is_interest_group_type = ig_trade_unions }
+		}
+	}
+}
+
+# Country scope: the ruler is a hardliner: an orthodox vanguardist, a leader from the army, or a leadership that
+# backed the marshals in its succession (cwp_ebloc.1).
+cwp_ebloc_hardline_ruler = {
+	OR = {
+		has_variable = cwp_ebloc_hard_line_var
+		ruler ?= {
+			OR = {
+				has_ideology = ideology:ideology_vanguardist
+				interest_group ?= { is_interest_group_type = ig_armed_forces }
+			}
+		}
+	}
+}
+
+# Country scope: an opposition movement (reformist, democratic, religious or anti-communist) has at least $VALUE$ support.
+cwp_ebloc_opposition_movement = {
+	any_political_movement = {
+		OR = {
+			is_political_movement_type = movement_anti_communist
+			is_political_movement_type = movement_cwp_democratic_socialist
+			is_political_movement_type = movement_cwp_market_reform
+			is_political_movement_type = movement_cwp_christian_democratic
+			is_political_movement_type = movement_cwp_national_populist
+		}
+		political_movement_support >= $VALUE$
+	}
+}
+
+# Country scope: a national (cultural minority) movement has at least $VALUE$ support.
+cwp_ebloc_separatist_movement = {
+	any_political_movement = {
+		is_political_movement_type = movement_cultural_minority
+		political_movement_support >= $VALUE$
+	}
+}
+
+# Country scope (an overlord): a military intervention in a subject succeeds.
+# The army approves, the regime is not in a legitimacy crisis, and it is not at war elsewhere.
+cwp_ebloc_intervention_prevails = {
+	government_legitimacy >= 30
+	is_at_war = no
+	ig:ig_armed_forces ?= { ig_approval >= 0 }
+}
+
+# Country scope: the army or the party apparatus (the nomenklatura) is strong enough to carry a coup.
+cwp_ebloc_putsch_prevails = {
+	OR = {
+		ig:ig_armed_forces ?= { ig_clout >= 0.20 }
+		ig:ig_bureaucrats ?= { ig_clout >= 0.25 }
+	}
+	government_legitimacy < 40
+}

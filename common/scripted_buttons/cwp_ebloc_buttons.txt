@@ -1,0 +1,197 @@
+﻿# Cold War Project: the Soviet Union and the Eastern Bloc. Country scope; scope:journal_entry is the JE.
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md): administration costs bureaucracy,
+# political capital authority, pressure on another state influence, a decision whose cost was political prestige,
+# money a timed weekly expense (cwp_cost_values.txt). Each benefit sits in the same modifier as the price.
+
+# Succession: denounce the cult of personality before the party congress.
+cwp_ebloc_secret_speech_button = {
+	name = "cwp_ebloc_secret_speech_button"
+	desc = "cwp_ebloc_secret_speech_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_ebloc_secret_speech_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_new_leaders_tt
+			has_variable = cwp_ebloc_new_leadership_var
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_not_hardline_ruler_tt
+			cwp_ebloc_hardline_ruler = no
+		}
+		# The speech comes from inside the party apparatus, not from below.
+		ig:ig_bureaucrats ?= { is_in_government = yes }
+	}
+
+	effect = {
+		set_variable = cwp_ebloc_secret_speech_var
+		add_modifier = { name = cwp_ebloc_secret_speech years = 2 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 2 } }
+		custom_tooltip = cwp_ebloc_secret_speech_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_ebloc_thaw_var
+			every_subject_or_below = {
+				limit = { cwp_ebloc_is_satellite = yes }
+				trigger_event = { id = cwp_ebloc.3 days = 14 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_ebloc_reform_line_var
+					cwp_ebloc_reformer_ruler = yes
+				}
+			}
+			add = 20
+		}
+	}
+}
+
+# Crisis in a satellite: leave the Warsaw Pact and declare neutrality.
+cwp_ebloc_declare_neutrality_button = {
+	name = "cwp_ebloc_declare_neutrality_button"
+	desc = "cwp_ebloc_declare_neutrality_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_ebloc_neutrality_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_reform_course_tt
+			has_variable = cwp_ebloc_reform_course_var
+		}
+		custom_tooltip = {
+			text = cwp_ebloc_opposition_30_tt
+			cwp_ebloc_opposition_movement = { VALUE = 0.30 }
+		}
+		is_subject = yes
+	}
+
+	effect = {
+		set_variable = cwp_ebloc_neutrality_var
+		add_modifier = { name = cwp_ebloc_neutrality_declared years = 2 }
+		cwp_ebloc_leave_warsaw_pact = yes
+		add_liberty_desire = 25
+		custom_tooltip = cwp_ebloc_declare_neutrality_button_je_tt
+		hidden_effect = {
+			set_variable = { name = cwp_ebloc_overlord_asked_var years = 5 }
+			cwp_ebloc_ask_overlord = yes
+		}
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = { cwp_ebloc_opposition_movement = { VALUE = 0.45 } }
+			add = 10
+		}
+	}
+}
+
+
+
+# Stagnation: profit and sales as targets for the enterprises.
+cwp_ebloc_kosygin_reform_button = {
+	name = "cwp_ebloc_kosygin_reform_button"
+	desc = "cwp_ebloc_kosygin_reform_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		has_law = law_type:law_command_economy
+		NOT = { has_modifier = cwp_ebloc_kosygin_reform }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_ebloc_kosygin_reform years = 3 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 3 } }
+		custom_tooltip = cwp_ebloc_kosygin_reform_button_je_tt
+	}
+
+	cooldown = { months = 60 }
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+
+
+# Perestroika: Uskoreniye, investment in machine-building to speed up growth.
+cwp_ebloc_acceleration_button = {
+	name = "cwp_ebloc_acceleration_button"
+	desc = "cwp_ebloc_acceleration_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		OR = {
+			has_law = law_type:law_command_economy
+			has_law = law_type:law_cooperative_ownership
+		}
+		NOT = { has_modifier = cwp_ebloc_acceleration }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_ebloc_acceleration_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = { name = cwp_ebloc_acceleration years = 2 }
+		custom_tooltip = cwp_ebloc_acceleration_button_je_tt
+	}
+
+	cooldown = { months = 60 }
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# Perestroika: let the satellites choose their own way.
+cwp_ebloc_sinatra_doctrine_button = {
+	name = "cwp_ebloc_sinatra_doctrine_button"
+	desc = "cwp_ebloc_sinatra_doctrine_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_ebloc_sinatra_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_satellite_unrest_tt
+			any_subject_or_below = {
+				cwp_ebloc_is_satellite = yes
+				cwp_ebloc_opposition_movement = { VALUE = 0.20 }
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_ebloc_sinatra_var
+		add_modifier = { name = cwp_ebloc_sinatra_doctrine years = 5 }
+		# The leader of the rival camp welcomes it.
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = root value = 30 }
+		}
+		custom_tooltip = cwp_ebloc_sinatra_doctrine_button_je_tt
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				cwp_ebloc_reformer_ruler = yes
+				government_legitimacy < 50
+			}
+			add = 10
+		}
+	}
+}

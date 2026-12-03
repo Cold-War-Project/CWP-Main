@@ -1,0 +1,95 @@
+﻿# Cold War Project: communist states and their blocs (design: docs/agents/areas/ebloc.md). General: no tags or dates.
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md).
+
+# A subject whose crisis was put down by its overlord's troops restores party rule on its own terms.
+cwp_ebloc_normalization_decision = {
+	is_shown = {
+		has_variable = cwp_ebloc_crushed_var
+		has_modifier = cwp_ebloc_soviet_occupation
+	}
+
+	possible = {
+		OR = {
+			has_law = law_type:law_censorship
+			has_law = law_type:law_outlawed_dissent
+		}
+		OR = {
+			has_law = law_type:law_single_party_state
+			has_law = law_type:law_council_republic
+		}
+	}
+
+	when_taken = {
+		remove_modifier = cwp_ebloc_soviet_occupation
+		add_modifier = { name = cwp_ebloc_normalization years = 2 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 2 } }
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+# A communist overlord coordinates its subjects' plans with its own.
+cwp_ebloc_comecon_decision = {
+	is_shown = {
+		cwp_ebloc_is_communist_overlord = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ebloc_two_satellites_tt
+			any_subject_or_below = {
+				count >= 2
+				cwp_ebloc_is_satellite = yes
+			}
+		}
+		NOT = { has_modifier = cwp_ebloc_comecon }
+	}
+
+	when_taken = {
+		add_modifier = { name = cwp_ebloc_comecon years = 5 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+		every_subject_or_below = {
+			limit = { cwp_ebloc_is_satellite = yes }
+			add_liberty_desire = -10
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# A communist subject that wants more room charts its own foreign policy; the game's subject mechanics decide the rest.
+cwp_ebloc_independent_course_decision = {
+	is_shown = {
+		cwp_ebloc_is_satellite = yes
+		NOT = { has_variable = cwp_ebloc_independent_course_var }
+	}
+
+	possible = {
+		liberty_desire >= 40
+		NOT = { has_journal_entry = je_cwp_ebloc_bloc_crisis }
+		custom_tooltip = {
+			text = cwp_ebloc_not_reformer_tt
+			cwp_ebloc_reformer_ruler = no
+		}
+	}
+
+	when_taken = {
+		set_variable = cwp_ebloc_independent_course_var
+		add_modifier = { name = cwp_ebloc_independent_course years = 2 }
+		add_liberty_desire = 25
+		hidden_effect = {
+			overlord ?= {
+				add_to_variable_list = { name = cwp_ebloc_independent_targets target = root }
+				trigger_event = { id = cwp_ebloc.71 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}

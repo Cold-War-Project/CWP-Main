@@ -1,0 +1,115 @@
+﻿# Cold War Project: communist states and their blocs (docs/agents/areas/ebloc.md). Yearly, cheap condition first.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_ebloc_yearly_pulse_country }
+}
+
+cwp_ebloc_yearly_pulse_country = {
+	effect = {
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = cwp_ebloc_was_communist_var
+			if = {
+				limit = {
+					OR = {
+						cwp_ebloc_is_satellite = yes
+						cwp_ebloc_is_communist_overlord = yes
+					}
+				}
+				set_variable = cwp_ebloc_was_bloc_var
+			}
+			# Growth tracking for a command economy: years in a row in which living standards have not risen.
+			if = {
+				limit = { has_law = law_type:law_command_economy }
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_sol_last_year
+						average_sol <= var:cwp_ebloc_sol_last_year
+					}
+					change_variable = { name = cwp_ebloc_flat_years add = 1 }
+				}
+				else = {
+					set_variable = { name = cwp_ebloc_flat_years value = 0 }
+				}
+				set_variable = { name = cwp_ebloc_sol_last_year value = average_sol }
+			}
+			# Leader tracking: a ruler who held office five years or more has gone, which opens the succession JE.
+			if = {
+				limit = {
+					exists = ruler
+					exists = var:cwp_ebloc_tracked_ruler
+					ruler = { NOT = { this = root.var:cwp_ebloc_tracked_ruler } }
+				}
+				if = {
+					limit = { var:cwp_ebloc_ruler_years >= 5 }
+					set_variable = { name = cwp_ebloc_leader_left_var years = 3 }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else_if = {
+				limit = {
+					exists = ruler
+					NOT = { exists = var:cwp_ebloc_tracked_ruler }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_ebloc_ruler_years add = 1 }
+			}
+		}
+		# Eastern-bloc flavor for the shared Cold War templates (docs/agents/areas/cold-war-templates.md): communist
+		# states in Europe read our text for the communist schism, non-aligned leader, secessionist region and emergency rule.
+		if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				capital ?= { is_in_geographic_region = geographic_region_europe }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_cs_flavor_ebloc } }
+				set_variable = cwp_tmpl_cs_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_na_flavor_ebloc } }
+				set_variable = cwp_tmpl_na_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_sr_flavor_ebloc } }
+				set_variable = cwp_tmpl_sr_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_er_flavor_ebloc } }
+				set_variable = cwp_tmpl_er_flavor_ebloc
+			}
+			# USA/Africa thread's proxy war (je_cwp_afr_proxy_war; docs/agents/areas/usa-africa.md, flavor contract).
+			if = {
+				limit = { NOT = { has_variable = cwp_proxy_war_flavor_ebloc } }
+				set_variable = cwp_proxy_war_flavor_ebloc
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_tmpl_cs_flavor_ebloc }
+			remove_variable = cwp_tmpl_cs_flavor_ebloc
+			remove_variable = cwp_tmpl_na_flavor_ebloc
+			remove_variable = cwp_tmpl_sr_flavor_ebloc
+			remove_variable = cwp_tmpl_er_flavor_ebloc
+			remove_variable = cwp_proxy_war_flavor_ebloc
+		}
+		# A formerly communist state in Europe or in a Soviet-style bloc whose communist regime has fallen: Eastern-bloc
+		# flavor for the Western Europe thread's transition to democracy (je_cwp_eur_transition, which opens for any
+		# post-communist state; contract in docs/agents/areas/western-europe.md).
+		if = {
+			limit = {
+				has_variable = cwp_ebloc_was_communist_var
+				cwp_cw_is_communist_state = no
+				OR = {
+					capital ?= { is_in_geographic_region = geographic_region_europe }
+					has_variable = cwp_ebloc_was_bloc_var
+				}
+				NOT = { has_variable = cwp_tr_flavor_ebloc }
+			}
+			set_variable = cwp_tr_flavor_ebloc
+		}
+	}
+}
