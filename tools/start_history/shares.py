@@ -9,13 +9,14 @@ composition of a country's supply, never its size:
    Electricity is a local good, so the swap is made inside each state at equal electricity: hydro levels
    removed in a state become coal-fired combustion levels in the same state (the owner's combustion block
    grows, or a new one is created), and combustion levels become hydro only in states with spare hydro
-   capacity on the map. Cuts are spread over the country's hydro blocks in proportion to their levels.
+   capacity on the map (the owner's own capacity: a split state region gets the owner's share by provinces,
+   as the game caps it). Cuts are spread over the country's hydro blocks in proportion to their levels.
 2. Gas power. The table's share of the country's thermal electricity moves from coal-fired to gas-fired
    plants: whole coal-fired blocks switch to pm_natural_gas_plant at equal electricity (levels x 130/165),
    states with discovered gas first.
 3. Gas wells. Marketed gas = the table's gas/(coal + crude) energy ratio x the country's coal + crude output
    (the game's fuel units are energy-equivalent in the power plants). Wells go to the country's states with
-   discovered gas, in proportion to the undeveloped amount, and the country's coal mines lose the same
+   discovered gas, in proportion to the undeveloped amount (the owner's share of a split region), and the country's coal mines lose the same
    number of units (at most half its coal), so the country's fossil energy supply is unchanged: the gas
    replaces coal in the converted plants and in heating.
 4. Electric-arc steel. A country's arc-furnace steel is brought down to about the table's share of its steel
@@ -111,6 +112,7 @@ class World:
         self.pms, self.groups, self.blds = GD.production_methods(root)
         self.regions = GD.state_regions(root)
         self.techs = GD.country_techs(root)
+        self.shares = GD.state_shares(root)
         locks = L.load_locks()
         blame = L.Blame(root, base)
         self.blocks = []
@@ -153,6 +155,23 @@ class World:
         f = self.out if kind == "out" else self.inp
         return sum(f(b, good) * b.levels for b in self.by[(owner, building)])
 
+    def cap(self, state, owner, building):
+        """The owner's map capacity for `building` in a state: a split state region gets the owner's share of the
+        region's amount by provinces, rounded to the nearest level, as the game does ("can only support N")."""
+        total = GD.state_cap(self.regions, state, building)
+        if total is None:
+            return None
+        share = self.shares.get((state, owner))
+        return total if share is None else int(total * share + 0.5)
+
+    def used(self, building):
+        """Counter {(state, owner): levels} of `building` over every block."""
+        used = collections.Counter()
+        for b in self.blocks:
+            if b.building == building:
+                used[(b.state, b.owner)] += b.levels
+        return used
+
     def new_block(self, state, owner, building, pms, own=None):
         """A new block for (state, owner), or None when the pair has no region_state block or is locked."""
         if (state, owner) not in self.containers or self.container_locked(state, owner):
@@ -193,7 +212,7 @@ def rule_hydro(w, tag, share, log):
         xs = [b.levels * k for b in cand]
         fl = [int(x) for x in xs]
         order = sorted(range(len(cand)), key=lambda i: (-(round(xs[i] - fl[i], 6)),
-                                                        GD.state_cap(w.regions, cand[i].state, HYDRO) or 0))
+                                                        w.cap(cand[i].state, tag, HYDRO) or 0))
         for i in order[:max(0, n - sum(fl))]:
             fl[i] += 1
         cut = fl
@@ -214,18 +233,15 @@ def rule_hydro(w, tag, share, log):
             b.notes.append(f"hydro to {share:.2f} of power: -{c}")
             cb.notes.append(f"hydro to {share:.2f} of power: +{add} in place of {c} hydro")
     elif delta > 0:
-        cap_used = collections.Counter()
-        for b in w.blocks:
-            if b.building == HYDRO:
-                cap_used[b.state] += b.levels
+        cap_used = w.used(HYDRO)
         default_pm = collections.Counter(p for b in hyd for p in b.pms for _ in range(b.levels)).most_common(1)
         default_pm = default_pm[0][0] if default_pm else "pm_hydroelectric_dam"
         conv = []
         for cb in comb:
             if cb.locked or cb.levels <= 0:
                 continue
-            cap = GD.state_cap(w.regions, cb.state, HYDRO) or 0
-            spare = cap - cap_used[cb.state]
+            cap = w.cap(cb.state, tag, HYDRO) or 0
+            spare = cap - cap_used[(cb.state, tag)]
             hb = w.at.get((cb.state, tag, HYDRO))
             if spare <= 0 or (hb is not None and hb.locked):
                 continue
@@ -248,7 +264,7 @@ def rule_hydro(w, tag, share, log):
                 if hb is None:
                     continue
             hb.levels += add
-            cap_used[cb.state] += add
+            cap_used[(cb.state, tag)] += add
             cb.levels -= rem
             hb.notes.append(f"hydro to {share:.2f} of power: +{add} in place of {rem} combustion")
             cb.notes.append(f"hydro to {share:.2f} of power: -{rem}")
@@ -296,12 +312,9 @@ def rule_gas_wells(w, tag, ratio, log):
     want = int(round(ratio * pool / per))
     if want <= 0:
         return
-    used = collections.Counter()
-    for b in w.blocks:
-        if b.building == GAS:
-            used[b.state] += b.levels
+    used = w.used(GAS)
     states = sorted({b.state for b in w.blocks if b.owner == tag} | {s for (s, o) in w.containers if o == tag})
-    spare = {s: w.regions.get(s, {}).get("resource", {}).get(GAS, 0) - used[s] for s in states}
+    spare = {s: (w.cap(s, tag, GAS) or 0) - used[(s, tag)] for s in states}
     spare = {s: v for s, v in spare.items() if v > 0 and not w.container_locked(s, tag)}
     if not spare:
         log.append(f"{tag}: gas {want} levels wanted, no discovered gas in its states")
