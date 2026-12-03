@@ -101,6 +101,12 @@ def field(body: str, name: str, tabs: int = 1, default=None):
     return m.group(1) if m else default
 
 
+def signed_identity(v: str) -> float:
+    """A script variable's fixed-point value in the save: written as unsigned 64-bit (negatives as 2^64 - x)."""
+    i = int(v)
+    return (i - (1 << 64) if i >= 1 << 63 else i) / 100000
+
+
 def fnum(body: str, name: str, tabs: int = 1, default=0.0) -> float:
     v = field(body, name, tabs)
     try:
@@ -222,7 +228,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
             "construction": cons,
             "government": field(body, "government"),
             # Recorder variables from a probe on_action (cwp_stat_sol, cwp_stat_exp_sol, ...), if the build has one.
-            "stat_vars": {k: int(v) / 100000 for k, v in re.findall(
+            "stat_vars": {k: signed_identity(v) for k, v in re.findall(
                 r"flag=(cwp_stat_\w+)\s*data=\{\s*type=value\s*identity=(-?\d+)", sub_block(body, "variables"))},
             "buildings": {},
             **_tax_fields(budget),

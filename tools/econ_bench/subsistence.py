@@ -35,7 +35,7 @@ import os
 import re
 from functools import lru_cache
 
-from .save import db_entries, field, fnum, sub_block, top_section
+from .save import db_entries, field, fnum, signed_identity, sub_block, top_section
 
 MOD_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -79,7 +79,7 @@ def building_groups(mod_root: str = MOD_ROOT) -> dict:
 
 
 def _vars(body: str) -> dict:
-    return {k: int(v) / 100000 for k, v in _VAR.findall(sub_block(body, "variables"))}
+    return {k: signed_identity(v) for k, v in _VAR.findall(sub_block(body, "variables"))}
 
 
 def _gap(p, w_low):

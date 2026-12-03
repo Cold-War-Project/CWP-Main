@@ -90,8 +90,9 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   subsisting, own gap +7.6) uncapped inside the British market and cut Russian and French peasants who were already
   inside the deadband. A country with fewer than `cwp_subsistence_min_wage_workforce` (20 thousand) counted wage
   workers takes its market's W_low: the sum of the wage pools (`cwp_subs_wn`, `cwp_subs_ww`) every country of the
-  market stored at its own last run, this one included. A country's first run can come before its market's bigger
-  members have stored theirs; it then has no ceiling until its next run. Fewer than 20 thousand in the whole market
+  market stored at its own last run, this one included. The sum is taken only once the market owner has stored its
+  pool: a country whose first run comes before its owner's has no ceiling until its next run (first fix-pop check:
+  Zanzibar ran before Britain, read a partial-market W_low of 9.1 instead of 16.1 and was cut 4 steps). Fewer than 20 thousand in the whole market
   too, or no subsistence peasants: no ceiling, `cwp_subs_w_low` = 0, the steps release.
 - **Gap** g = P - (W_low - 1), in wealth levels.
 - **Step model** (review F1, fix 2; `cwp_subsistence_step` is the 0.05 here, review M3). Pop wealth follows income: one wealth level is about 8.5% of income (the buy
