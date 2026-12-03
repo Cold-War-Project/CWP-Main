@@ -7,7 +7,8 @@ REPLACE:decree_emergency_relief = {
 	}
 
 	modifier = {
-		state_tax_collection_mult = -0.5
+		# Cold War Project: -25% instead of vanilla -50%, the top step of the decrees' tax menu (docs/agents/areas/decrees.md)
+		state_tax_collection_mult = -0.25
 		state_infrastructure_mult = 0.1
 		state_market_access_price_impact = 0.05
 		state_food_security_add = 0.05
@@ -57,13 +58,15 @@ REPLACE:decree_encourage_agricultural_industry = {
 		NOR = {
 			has_decree = decree_encourage_manufacturing_industry
 			has_decree = decree_encourage_resource_industry
+			has_decree = decree_cwp_special_economic_zone
+			has_decree = decree_cwp_defense_production
 		}
 	}
 
+	# Cold War Project: bg_ranching is a child of bg_agriculture here, so the vanilla ranching line counted twice.
 	modifier = {
 		building_group_bg_agriculture_throughput_add = 0.2
 		building_group_bg_plantations_throughput_add = 0.2
-		building_group_bg_ranching_throughput_add = 0.2
 	}
 
 	cost = 100
@@ -89,6 +92,8 @@ REPLACE:decree_encourage_manufacturing_industry = {
 		NOR = {
 			has_decree = decree_encourage_agricultural_industry
 			has_decree = decree_encourage_resource_industry
+			has_decree = decree_cwp_special_economic_zone
+			has_decree = decree_cwp_defense_production
 		}
 	}
 
@@ -120,6 +125,8 @@ REPLACE:decree_encourage_resource_industry = {
 		NOR = {
 			has_decree = decree_encourage_manufacturing_industry
 			has_decree = decree_encourage_agricultural_industry
+			has_decree = decree_cwp_special_economic_zone
+			has_decree = decree_cwp_defense_production
 		}
 	}
 
@@ -146,7 +153,7 @@ REPLACE:decree_enlistment_efforts = {
 	
 	modifier = {
 		state_conscription_rate_add = 0.05
-		building_training_rate_mult = 0.25
+		building_training_rate_mult = 0.2
 	}
 
 	unlocking_technologies = {
@@ -165,22 +172,22 @@ REPLACE:decree_enlistment_efforts = {
 	}
 }
 
+# Cold War Project: retired (Jack, 3 Dec 2026): colonial missionary conversion has no place in the 1946-2046 decree set.
+# law_frontier_colonization is an empty stub; law_colonial_administration (a governance principle here) no longer
+# unlocks it. Kept as a hidden stub like the disabled tsarpoints twins (docs/agents/areas/decrees.md).
 REPLACE:decree_establish_missions = {
 	texture = "gfx/interface/icons/decree/decree_establish_missions.dds"
 
 	unlocking_laws = {
 		law_frontier_colonization
-		law_colonial_administration
 	}
 
 	country_trigger = {
-		NOR = {
-			country_has_state_religion = rel:atheist
-			country_has_state_religion = rel:animist
-		}
+		always = no
 	}
 
 	state_trigger = {
+		always = no
 		is_incorporated = no
 		religion_percent_state = {
 			target = owner.religion
@@ -218,8 +225,17 @@ REPLACE:decree_establish_missions = {
 REPLACE:decree_greener_grass_campaign = {
 	texture = "gfx/interface/icons/decree/decree_greener_grass_campaign.dds"
 	
+	# Cold War Project: Land Settlement Scheme. Settles free farmland (arable units: docs/agents/areas/arable-land.md);
+	# Public Housing covers migration to cities.
 	state_trigger = {
 		is_isolated_from_market = no
+		OR = {
+			free_arable_land >= 20
+			AND = {
+				has_decree = decree_greener_grass_campaign
+				free_arable_land >= 5
+			}
+		}
 	}
 
 	modifier = {
@@ -294,11 +310,13 @@ REPLACE:decree_promote_social_mobility = {
 				}
 			}
 		}
+		# Cold War Project: Literacy Campaign, ends at 75% literacy.
+		literacy_rate < 0.75
 	}
 
 	modifier = {
 		state_education_access_add = 0.25
-		state_pop_qualifications_mult = 0.25
+		state_pop_qualifications_mult = 0.15
 	}
 
 	cost = 100
@@ -345,12 +363,21 @@ REPLACE:decree_violent_suppression = {
 		industrial_warfare
 	}
 
+	# Cold War Project: State of Emergency. Barred under protected speech (vanilla barred it under guaranteed
+	# liberties, which the mod does not have); excludes Hearts and Minds in the same state.
 	country_trigger = {
-		NOT = { has_law_or_variant = law_type:law_national_guard }
+		NOT = { has_law_or_variant = law_type:law_protected_speech }
 	}
-	
+
 	state_trigger = {
-		turmoil >= 0.25
+		NOT = { has_decree = decree_cwp_hearts_and_minds }
+		OR = {
+			turmoil >= 0.25
+			AND = {
+				has_decree = decree_violent_suppression
+				turmoil >= 0.1
+			}
+		}
 	}
 	
 	modifier = {
