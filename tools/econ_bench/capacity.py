@@ -44,6 +44,15 @@ TAGS = ("USA", "GBR", "FRA", "SWE", "RUS", "JAP", "ITA", "CZH", "ARG", "BRZ", "M
         "IDS", "PHI", "ETH", "SOK")
 
 
+def _med(xs):
+    xs = list(xs)
+    return statistics.median(xs) if xs else None
+
+
+def _pct(v, nd=0):
+    return "n/a" if v is None else f"{v * 100:.{nd}f}%"
+
+
 def _ranks(xs):
     order = sorted(range(len(xs)), key=lambda i: xs[i])
     r = [0.0] * len(xs)
@@ -129,12 +138,14 @@ def evaluate(runs: dict) -> dict:
     table = {t: {y: {
         "sum": statistics.median(c["institution_sum"] for c in cs),
         "authority": statistics.median(c.get("authority") or 0 for c in cs),
-        "authority_balance": statistics.median(c.get("authority_balance") or 0 for c in cs),
-        "pool_transfer_share": statistics.median((c.get("investment_pool_transfer", 0) * 52 / c["gdp"]) if c["gdp"] else 0 for c in cs),
+        "authority_balance": statistics.median(c.get("authority_balance", c.get("authority_free")) or 0 for c in cs),
+        "pool_transfer_share": _med(c["investment_pool_transfer"] * 52 / c["gdp"] for c in cs if "investment_pool_transfer" in c and c["gdp"]),
         "bur_produced": statistics.median(c.get("bureaucracy_produced") or 0 for c in cs),
         "bur_used": statistics.median(c.get("bureaucracy_used") or 0 for c in cs),
-        "tax_share": statistics.median((c.get("tax_take", 0) * 52 / c["gdp"]) if c["gdp"] else 0 for c in cs),
-        "tax_waste_share": statistics.median(c.get("tax_waste_share") or 0 for c in cs),
+        # Extracts from before the slot-7 fix (no investment_pool_transfer) hold tax_take with the pool
+        # transfer inside: unknown, not mixed in. Re-extract those saves.
+        "tax_share": _med(c["tax_take"] * 52 / c["gdp"] for c in cs if "investment_pool_transfer" in c and c["gdp"]),
+        "tax_waste_share": _med((c.get("tax_waste_share") or 0) for c in cs if "investment_pool_transfer" in c),
     } for y, cs in ys_.items()} for t, ys_ in tags.items()}
     return {"years": years, "per_year": per_year, "widening": widening, "investment": inv, "table": table}
 
@@ -164,6 +175,6 @@ def markdown(ev: dict) -> list[str]:
         for y, v in ys_.items():
             if y in (ys[0], ys[-1]) or y % 10 == 0:
                 md.append(f"| {t} | {y} | {v['sum']:.0f} | {v['authority']:.0f} | {v['authority_balance']:.0f} | {v['bur_produced']:.0f} / {v['bur_used']:.0f} | "
-                          f"{v['tax_share'] * 100:.0f}% | {v['pool_transfer_share'] * 100:.1f}% | {v['tax_waste_share'] * 100:.0f}% |")
+                          f"{_pct(v['tax_share'])} | {_pct(v['pool_transfer_share'], 1)} | {_pct(v['tax_waste_share'])} |")
     md.append("")
     return md

@@ -21,6 +21,12 @@ def load_runs(outdir: Path) -> dict:
     return runs
 
 
+def _new_tax(cs):
+    """True when every country has the current tax definition. Extracts made before the slot-7 fix have
+    no investment_pool_transfer field and their tax_take still includes slot 7: unknown, not comparable."""
+    return all("tax_take" in c and "investment_pool_transfer" in c for c in cs)
+
+
 def _subsistence(cs):
     """Share of the workforce (employed, subsisting, unemployed) that subsists, over the countries."""
     sub = sum(c.get("subsisting", 0.0) for c in cs)
@@ -84,11 +90,11 @@ def entity_view(countries: dict, entity: str):
         "authority": sum(c["authority"] for c in cs) if all("authority" in c for c in cs) else None,
         "bureaucracy_produced": sum(c.get("bureaucracy_produced", 0) for c in cs) if any("bureaucracy_produced" in c for c in cs) else None,
         "bureaucracy_used": sum(c.get("bureaucracy_used", 0) for c in cs) if any("bureaucracy_used" in c for c in cs) else None,
-        "authority_balance": sum(c["authority_balance"] for c in cs) if all("authority_balance" in c for c in cs) else None,
+        "authority_balance": sum(c.get("authority_balance", c.get("authority_free", 0)) for c in cs) if all(("authority_balance" in c or "authority_free" in c) for c in cs) else None,
         "subsistence_share": _subsistence(cs),
         "investment_pool_transfer_share": (sum(c["investment_pool_transfer"] for c in cs) * 52 / gdp) if gdp and all("investment_pool_transfer" in c for c in cs) else None,
-        "tax_share": (sum(c["tax_take"] for c in cs) * 52 / gdp) if gdp and all("tax_take" in c for c in cs) else None,
-        "tax_waste_share": (lambda w, t: w / (w + t) if w + t > 0 else None)(sum(c.get("tax_waste", 0) for c in cs), sum(c.get("tax_take", 0) for c in cs)) if all("tax_take" in c for c in cs) else None,
+        "tax_share": (sum(c["tax_take"] for c in cs) * 52 / gdp) if gdp and _new_tax(cs) else None,
+        "tax_waste_share": (lambda w, t: w / (w + t) if w + t > 0 else None)(sum(c.get("tax_waste", 0) for c in cs), sum(c.get("tax_take", 0) for c in cs)) if _new_tax(cs) else None,
         "buildings": bld, "production_methods": pms,
         "primary_share": sec.get("primary"), "secondary_share": sec.get("secondary"),
         "tertiary_share": sec.get("tertiary"), "va_shares": sec.get("by_building", {}),

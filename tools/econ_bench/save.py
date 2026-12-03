@@ -28,7 +28,10 @@ class SaveError(Exception):
 def read_text(path: str) -> str:
     raw = open(path, "rb").read()
     if path.endswith(".zst"):
-        from compression import zstd  # Python 3.14+
+        try:
+            from compression import zstd  # Python 3.14+
+        except ImportError:
+            raise SaveError(f"{path}: reading .zst saves needs Python 3.14 (compression.zstd); decompress first")
         raw = zstd.decompress(raw)
     if not raw.startswith(b"SAV"):
         raise SaveError(f"{path}: not a Victoria 3 save")
@@ -140,7 +143,7 @@ def goods_base() -> dict:
 # weekly_budget[12]), 4 dividends tax (1, 2, 4 match the per-state state_building_budget.incomes exactly;
 # decree-numbers audit, 2026-12). 0, 5, 6 are other kinds, small or zero in most saves.
 # Slot 7 is NOT a tax: it is the investment-pool transfer that funds private construction (it matched
-# the pool outflow in 60 of 60 countries; economy audit 2026-12-03, investment-ai.md M6), so it is
+# the pool outflow in 60 of 60 countries; economy audit 2026-12-03, investment-ai.md M2, M3), so it is
 # reported on its own as investment_pool_transfer. 8 (minting), 9 (tariffs) and 10 (government share
 # dividends) are left out too. Slot meanings other than 1, 2, 3, 4, 7 are inferred, not documented.
 TAX_SLOTS = (0, 1, 2, 3, 4, 5, 6)
