@@ -447,8 +447,9 @@ def cmd_balance(args):
                 changes[bf.name][r.id] = (node, r.owner, spec)
                 n += 1
     for bf in files1:
-        if bf.name in changes:
-            data = E.emit_file(bf, changes[bf.name], {})
+        # with --base, every file is regenerated from REF's history (files the rule leaves alone included)
+        if bf.name in changes or args.base:
+            data = E.emit_file(bf, changes.get(bf.name, {}), {})
             if args.write:
                 open(bf.path, "wb").write(data)
     if args.report:
