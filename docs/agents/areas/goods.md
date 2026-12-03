@@ -16,11 +16,13 @@ The 1946 history has 36 levels of `building_computer_manufactories` on `pm_mecha
 | `pm_digital_word_processors` | 6 | 10 |
 | `pm_modern_workstations` | 7 | 20 |
 
-Start industrial demand for computers is 0 before, about 2,470 after (2,391 history levels of the first rung), so start supply over demand is about 1.3 before ship construction. The input is under 3% of the rung's output value. Government administration was not used: a shortage of a government building's input cuts bureaucracy, and the Soviet and Chinese administrations alone hold 1,090 levels of `pm_filing_systems`, which would leave most of the world short. Banks were not used because the deposits branch is reworking `pmg_banking_services`.
+Start balance, all at base throughput and full staffing: supply 3,300 computers a week (80 per level, conveyor and powered lines +0.15 and +0.10), demand 2,393 (every history skyscraper level is on the first rung), ratio 1.38 before ship construction. With economy of scale both rise, to about 3,780 and 2,720 (ratio about 1.39). Computers are 2.5% of the first rung's output value but 17% of its input value (90 of 540). The input-shortage penalty follows the missing share of inputs, so an office market cut off from imports loses up to about 17% of its output. 52% of start office levels (1,249 of 2,393) are outside the USA and Britain and must import, the USSR's 500 above all. Watch in the first runs: the computers price and the skyscraper input-shortage flag in the USSR, France and Switzerland in 1946-50, and whether the USSR imports at all. If those offices run short, the consistent fallback is a first-rung input of 0.5 for everyone, not a per-country patch.
+
+Government administration was not used: a shortage of a government building's input cuts bureaucracy, and the Soviet and Chinese administrations alone hold 1,090 levels of `pm_filing_systems`, which would leave most of the world short. Banks were not used because the deposits branch is reworking `pmg_banking_services`.
 
 ## Uranium
 
-Uranium mines stand in the 1946 history (USA, USSR, Belgian Congo; about 6 levels). The first consumers are the 1950s ones: the civil nuclear plant (`civil_nuclear_power`, era 3, 15-20 uranium per level on branch econ/civil-nuclear) and nuclear attack submarines (era 3). The real 1940s consumer is the weapons programmes, and nuclear weapons mechanics are on hold (Jack), so no 1940s consumer is added. The gap is one decade and the mining pulse only expands uranium mines when uranium is dear.
+Uranium mines stand in the 1946 history (USA, USSR, Belgian Congo; about 6 levels). The first consumers are the 1950s ones: the civil nuclear plant (`pm_nuclear_plant`, era 3; the 15-20 uranium per level holds only once econ/civil-nuclear lands, CWP2 has 5 and no placeable plant) and nuclear attack submarines (era 3). The real 1940s consumer is the weapons programmes, and nuclear weapons mechanics are on hold (Jack), so no 1940s consumer is added. The gap is one decade and the mining pulse only expands uranium mines when uranium is dear.
 
 ## Known gaps (scan of 3 Dec 2026)
 
@@ -29,4 +31,4 @@ Scan: every `goods_output_*_add` on a PM attached to a building, against PM inpu
 - `rare_earth_elements`: mines buildable from the start (`industrial_revolution`), first consumer era 4 (`pm_planar_integrated_circuits`, catalysts). No 1946 mines; with no demand the price sits at the floor and nobody builds. Not fixed.
 - `lithium`: same pattern, first consumer era 4 (`pm_anxiolytic_drugs`, a pharmaceutical PM). No 1946 mines. Not fixed.
 - `gold` and `deposits`: `tradeable = no`, `fixed_price = yes`, no consumer by design (vanilla's gold pattern; deposits belong to the deposits branch).
-- `pharmaceuticals`: deferred by Jack.
+- `pharmaceuticals`: era-1 and era-2 gap (mobilization options and a field-hospital ship mod only); the era-3 `pm_crop_sanitation_*` plantation PMs are the first PM consumers. Deferred by Jack.
