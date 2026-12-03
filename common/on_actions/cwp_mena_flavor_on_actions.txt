@@ -1,0 +1,78 @@
+﻿# Cold War Project: switches for the Middle East and North Africa flavor of the shared Cold War templates
+# (contract: docs/agents/areas/cold-war-templates.md, owned by the Asia thread). This file only sets and removes
+# country variables; it references no cwp_tmpl_ trigger, effect, event or journal entry, so it is harmless when
+# the templates are absent. Chained into the code on_actions, so no shared file changes.
+#   cwp_tmpl_na_flavor_mena, cwp_tmpl_ac_flavor_mena: independent countries with their capital in the region.
+#   cwp_tmpl_sr_flavor_mena, cwp_tmpl_dt_flavor_mena: countries with their capital in the region (subjects too).
+#   Gated by capital, not by any owned state, so a country centered elsewhere keeps its own region's flavor;
+#   the state selectors still fall back to generic text for a target outside the region.
+# The region is vanilla geographic_region_middle_east (Near East, Arabia, Greater Persia) plus
+# geographic_region_north_africa_egypt (North Africa and the Egyptian states).
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_mena_flavor_monthly }
+}
+
+cwp_mena_flavor_monthly = {
+	effect = {
+		# Capital in the region and independent: non-aligned leader and army versus communists.
+		if = {
+			limit = {
+				is_subject = no
+				capital ?= {
+					OR = {
+						is_in_geographic_region = geographic_region_middle_east
+						is_in_geographic_region = geographic_region_north_africa_egypt
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_na_flavor_mena } }
+				set_variable = cwp_tmpl_na_flavor_mena
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_ac_flavor_mena } }
+				set_variable = cwp_tmpl_ac_flavor_mena
+			}
+		}
+		else = {
+			if = {
+				limit = { has_variable = cwp_tmpl_na_flavor_mena }
+				remove_variable = cwp_tmpl_na_flavor_mena
+			}
+			if = {
+				limit = { has_variable = cwp_tmpl_ac_flavor_mena }
+				remove_variable = cwp_tmpl_ac_flavor_mena
+			}
+		}
+		# Capital in the region: secessionist region and disputed territory (the selectors pick by target state).
+		if = {
+			limit = {
+				capital ?= {
+					OR = {
+						is_in_geographic_region = geographic_region_middle_east
+						is_in_geographic_region = geographic_region_north_africa_egypt
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_sr_flavor_mena } }
+				set_variable = cwp_tmpl_sr_flavor_mena
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_dt_flavor_mena } }
+				set_variable = cwp_tmpl_dt_flavor_mena
+			}
+		}
+		else = {
+			if = {
+				limit = { has_variable = cwp_tmpl_sr_flavor_mena }
+				remove_variable = cwp_tmpl_sr_flavor_mena
+			}
+			if = {
+				limit = { has_variable = cwp_tmpl_dt_flavor_mena }
+				remove_variable = cwp_tmpl_dt_flavor_mena
+			}
+		}
+	}
+}

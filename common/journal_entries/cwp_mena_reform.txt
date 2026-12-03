@@ -1,0 +1,167 @@
+﻿# Cold War Project: reform from above. A country journal entry opened by cwp_mena_reform_proclaim_decision.
+# Pattern: condition checklist (three autocomplete stages that mirror laws and literacy), then a mission button
+# (the referendum), then a 60-month test that pauses while any interest group is insurrectionary.
+# Outcomes read the game: the test completes, the monarchy falls through the game's own revolution or law change,
+# or the program stalls with the landowners in government (or the crown gives it up).
+
+je_cwp_mena_reform = {
+	group = je_group_internal_affairs
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	immediate = {
+		set_variable = {
+			name = cwp_mena_reform_months
+			value = 0
+		}
+		set_variable = {
+			name = cwp_mena_reform_stalled_months
+			value = 0
+		}
+	}
+
+	scripted_button = cwp_mena_reform_stage_land_button
+	scripted_button = cwp_mena_reform_stage_suffrage_button
+	scripted_button = cwp_mena_reform_stage_literacy_button
+	scripted_button = cwp_mena_reform_referendum_button
+	scripted_button = cwp_mena_reform_abandon_button
+
+	# The test after the referendum.
+	current_value = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_mena_reform_months }
+			add = var:cwp_mena_reform_months
+		}
+	}
+	goal_add_value = {
+		value = 60
+	}
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_mena_reform_status_paused
+				trigger = {
+					has_variable = cwp_mena_reform_referendum_var
+					cwp_mena_reform_ig_insurrectionary = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_mena_reform_status_test
+				trigger = { has_variable = cwp_mena_reform_referendum_var }
+			}
+			triggered_desc = {
+				desc = je_cwp_mena_reform_status_reforms
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = { has_variable = cwp_mena_reform_referendum_var }
+				if = {
+					limit = { NOT = { cwp_mena_reform_ig_insurrectionary = yes } }
+					change_variable = {
+						name = cwp_mena_reform_months
+						add = 1
+					}
+				}
+			}
+			# Before the referendum, months without a new stage count as a stalled program.
+			else = {
+				change_variable = {
+					name = cwp_mena_reform_stalled_months
+					add = 1
+				}
+			}
+		}
+		random_events = {
+			100 = 0
+			10 = cwp_mena_reform.1
+			10 = cwp_mena_reform.2
+		}
+	}
+
+	# Gold: the reforms survive five years after the referendum.
+	outcome = {
+		header = je_cwp_mena_reform_consolidation_header
+		effect_header = je_cwp_mena_reform_consolidation_effect_header
+		conclusion_desc = je_cwp_mena_reform_consolidation_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_mena_reform_60_tt
+				has_variable = cwp_mena_reform_months
+				var:cwp_mena_reform_months >= 60
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_mena_reform_consolidated
+				years = 10
+			}
+			hidden_effect = { cwp_mena_reform_cleanup = yes }
+		}
+	}
+
+	# The monarchy falls, however it fell: a revolution, a civil war or a change of law.
+	outcome = {
+		header = je_cwp_mena_reform_revolution_header
+		effect_header = je_cwp_mena_reform_revolution_effect_header
+		conclusion_desc = je_cwp_mena_reform_revolution_desc
+		color = "blue_negative"
+		trigger = {
+			NOT = { has_law = law_type:law_monarchy }
+		}
+		effect = {
+			hidden_effect = { cwp_mena_reform_cleanup = yes }
+		}
+	}
+
+	# The program stalls with the landowners in government, or the crown gives it up.
+	outcome = {
+		header = je_cwp_mena_reform_abandoned_header
+		effect_header = je_cwp_mena_reform_abandoned_effect_header
+		conclusion_desc = je_cwp_mena_reform_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_mena_reform_abandon_pressed_tt
+					has_variable = cwp_mena_reform_abandon_var
+				}
+				AND = {
+					ig:ig_landowners ?= { is_in_government = yes }
+					custom_tooltip = {
+						text = cwp_mena_reform_stalled_tt
+						has_variable = cwp_mena_reform_stalled_months
+						var:cwp_mena_reform_stalled_months >= 48
+					}
+				}
+				custom_tooltip = {
+					text = cwp_mena_reform_stalled_long_tt
+					has_variable = cwp_mena_reform_stalled_months
+					var:cwp_mena_reform_stalled_months >= 120
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_mena_reform_abandoned
+				years = 3
+			}
+			hidden_effect = { cwp_mena_reform_cleanup = yes }
+		}
+	}
+
+	weight = 100
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

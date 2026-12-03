@@ -1,0 +1,180 @@
+﻿# Cold War Project: the producers' cartel. Country scope; scope:journal_entry = je_cwp_mena_cartel.
+# Cooldowns are per-country variables (<button>_cd), since the entry is shared by every exporter.
+# Costs follow docs/agents/je-design-patterns.md: the conference is diplomacy (influence); the quotas and the
+# embargo are paid in the member's own lost oil output, which is the act itself.
+
+# Any major exporter, the first to act once four exist: convene the exporters and found the cartel.
+cwp_mena_cartel_conference_button = {
+	name = "cwp_mena_cartel_conference_button"
+	desc = "cwp_mena_cartel_conference_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_not_founded_tt
+			NOT = { has_global_variable = cwp_mena_cartel_founded }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_is_exporter_tt
+			cwp_mena_cartel_exporter = yes
+		}
+		custom_tooltip = {
+			text = cwp_mena_cartel_four_exporters_tt
+			any_country = {
+				count >= 4
+				cwp_mena_cartel_exporter = yes
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_global_variable = cwp_mena_cartel_founded
+			set_global_variable = {
+				name = cwp_mena_cartel_new
+				years = 2
+			}
+			set_global_variable = {
+				name = cwp_mena_cartel_founder
+				value = root
+			}
+			set_variable = cwp_mena_cartel_member_var
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					cwp_mena_cartel_exporter = yes
+				}
+				set_variable = {
+					name = cwp_mena_cartel_invited_var
+					years = 5
+				}
+				trigger_event = { id = cwp_mena_cartel.1 popup = yes }
+			}
+		}
+		add_modifier = {
+			name = cwp_mena_cartel_conference_influence
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_mena_cartel_host
+			months = 12
+		}
+		custom_tooltip = cwp_mena_cartel_conference_button_je_tt
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { country_rank >= rank_value:great_power }
+			multiply = 0.2
+		}
+	}
+}
+
+# A member: agree to a production quota and cut its own output for a year.
+cwp_mena_cartel_quotas_button = {
+	name = "cwp_mena_cartel_quotas_button"
+	desc = "cwp_mena_cartel_quotas_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_founded_tt
+			has_global_variable = cwp_mena_cartel_founded
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_member_tt
+			cwp_mena_cartel_member = yes
+		}
+		custom_tooltip = {
+			text = cwp_mena_cartel_is_exporter_tt
+			cwp_mena_cartel_exporter = yes
+		}
+		NOT = { has_modifier = cwp_mena_cartel_quota }
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_mena_cartel_quotas_button_cd }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_mena_cartel_quota
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_mena_cartel_quota_standing
+			months = 12
+		}
+		custom_tooltip = cwp_mena_cartel_quotas_button_je_tt
+		hidden_effect = {
+			set_variable = {
+				name = cwp_mena_cartel_quotas_button_cd
+				months = 12
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		# Quotas appeal most when oil is cheap.
+		if = {
+			limit = {
+				NOT = { cwp_mena_cartel_oil_pricier = { PCT = 0 } }
+			}
+			add = 10
+		}
+	}
+}
+
+# A member at war: cut output deeply. The price rise reaches every buyer through the market.
+cwp_mena_cartel_embargo_button = {
+	name = "cwp_mena_cartel_embargo_button"
+	desc = "cwp_mena_cartel_embargo_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_founded_tt
+			has_global_variable = cwp_mena_cartel_founded
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_cartel_member_tt
+			cwp_mena_cartel_member = yes
+		}
+		is_at_war = yes
+		NOT = { has_modifier = cwp_mena_cartel_embargo }
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_mena_cartel_embargo_button_cd }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_mena_cartel_embargo
+			months = 6
+		}
+		add_modifier = {
+			name = cwp_mena_cartel_embargo_prestige
+			months = 6
+		}
+		custom_tooltip = cwp_mena_cartel_embargo_button_je_tt
+		hidden_effect = {
+			set_variable = {
+				name = cwp_mena_cartel_embargo_button_cd
+				months = 12
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
