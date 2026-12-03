@@ -711,3 +711,32 @@ short of their real shares (map owner). Steelworks levels 1,257 -> 2,287 (+1.03M
 per 28 steel is about half real labour productivity). Coal demand +10k and iron demand +10k at start: balanced by the
 start-capacity rule on `econ/start-balance`. Per-country arc shares (Italy, Sweden ran far above 6%) and gas use in
 industry are not modelled.
+
+## Start capacity: one world factor per good (`balance.py`, branch `econ/start-balance`)
+
+Jack (3 Dec 2026): "The market should be in relative balance at the start of the game." Economy audit P1-9 / P1-10b.
+
+- **Construction uses tools** (`common/production_methods/13_construction.txt`): brick 10, steel framing 20,
+  prefabrication 35 tools a level, vanilla 1.15.3's share of construction input value per rung (iron frame 11%,
+  steel frame 15%, arc welded 18%); the other inputs are scaled down so a level costs the same. Tools keep a demand
+  base that grows with construction when automation-v2's bundles shrink (heavy-industry R1).
+- **`python3 -m tools.start_history balance --save SAVE --save-rev REV [--band 0.9,1.1] [--write] [--report OUT.md]`**
+  (SAVE: a debug-mode 1946 new-game save made from commit REV). Demand at base per good = max(producer-price
+  implied demand, building orders), the producer price being sales / output over single-output buildings
+  (review-2) and the implied demand/supply r = 1 + (p - 1) / 0.75 (vanilla PRICE_RANGE, BUY_SELL_DIFF_AT_MAX_FACTOR 2).
+  The static model (every history block x its PM recipes) carries the changes since REV. Every traded industrial
+  good (plus wood) outside the band gets one world factor on the levels of the blocks whose main output it is,
+  to the nearest band edge, solved together (producers' inputs feed back); largest remainder per country, map
+  caps, explicit locks. Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
+  professional services and goods with no 1946 consumer (computers, semiconductors, uranium, rare earths, lithium)
+  are measured only. `balance --measure SAVE` prints the producer-price table of any save.
+- **Run** on the CWP2 1946.10 load check (efbedfe64 = f34652773) with the shares rule and construction tools in
+  the tree: steel x1.31, iron x1.36, oil x1.50, ferroalloys x2.0, cement x0.70, electronics x0.67, lead x0.70,
+  aluminum x0.73, bauxite x0.50, copper x0.84, glass x0.93, wood x0.94, plastics x0.96. Tools went 1.27 -> 0.99
+  from construction alone. Report: the econ audit's followup/start-balance folder on Forge.
+- **Missing.** Ferroalloys stay at 0.64 (map caps 128 levels; demand doubled by steel's base recipe at 1 per
+  level): map or recipe call. The rule moves jobs: iron +1.3M, steel +0.7M, wood -1.3M, electronics -0.6M
+  (extraction F10 / heavy-industry M3 job densities). Staple, luxury and military goods are not balanced here:
+  their gluts (grain 0.53, meat, sugar, fruit) are pop-needs and recipe questions (P1-1, P1-12). Natural gas has
+  no save measure yet. Rerun the rule when econ/recipe-value-shares (stacked here) changes recipes: measure a
+  new load check, then `balance --save <it> --save-rev <its commit> --write`.
