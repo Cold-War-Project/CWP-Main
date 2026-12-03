@@ -162,6 +162,14 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
+15. Authority austerity (branch `fix/ai-authority`, 2026-12-03). The economy audit found the USSR at -1,190 free
+    authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
+    `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
+    below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
+    values, enlistment, the three industry decrees, roads, suppression); emergency relief is never withdrawn.
+    The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` is for the decree `ai_weight`s
+    (owned by the economy audit's weight fix), so the AI doesn't start a decree it cannot pay for.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
