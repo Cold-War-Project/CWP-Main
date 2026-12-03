@@ -97,6 +97,22 @@ Counts over time:
 
 How the tool reads it: regime comes from the government type (communist, pluralist, autocratic, occupied). A subject is any puppet, dominion, protectorate, colony or occupation pact. Nuclear status is any country variable named `*nuclear*` (`cwp_nuclear_power_var` from the nuclear content). Bloc membership comes from the bloc join and leave dates; the save does not say which bloc a member belongs to, only who leads each bloc.
 
+## Subsistence and farm labour (P1-1)
+
+See [subsistence.md](subsistence.md). Per entity and for the world:
+
+- `subsistence_share` = subsisting / (subsisting + salaried + unemployed). Gate: world 69% (1946, CWP2) to <= 60% by
+  1966 and <= 48% by 1990, falling every decade (`SUBSISTENCE_SHARE_MAX`).
+- `farm_share` = (subsisting + employees of non-subsistence agriculture, ranching and plantation buildings) /
+  workforce, against agriculture's share of **employment** (`FARM_SHARE`; Bairoch, ILO/FAO as compiled by planner A,
+  not yet source-checked, so widened 20%). Output shares are lower (Japan 1950: ~48% of employment, ~24% of output).
+  Gate: inside the band for >= 7 of the entities by 1970.
+- `subsistence_ceiling_ratio` = income per subsistence worker (150 x units x (1 - 0.05 x the state's step)) / the
+  market's bottom-decile wage, measured from the save's building wages when the wage field is known
+  (`WAGE_FIELDS` in `subsistence.py`, to confirm in a 1.15.3 debug save), else from the controller's own
+  `cwp_subs_w_low`. Gate: max <= 1.00 over markets with >= 100k subsisting, from 1946.7.
+- `peasants_over_floor` = share of subsisting workers in markets over the ceiling. Gate <= 5%.
+
 ## Sources
 
 - Angus Maddison, *Contours of the World Economy, 1-2030 AD* (2007) and the Maddison historical statistics: GDP and GDP per capita in 1990 international dollars, anchor years 1950, 1973 and 1989 (via the Wikipedia tables "List of regions by past GDP (PPP)" and "... per capita"). Values for 1955, 1960, 1970 and 1980 are interpolated from the same series and are less certain.
