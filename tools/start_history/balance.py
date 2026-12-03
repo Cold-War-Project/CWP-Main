@@ -101,8 +101,13 @@ def read_save(path, goods):
             sales[pos[0][0]] += s
             sq[pos[0][0]] += pos[0][1]
     price = {g: sales[g] / sq[g] / cost[g] for g in sq if sq[g] > 0}
+    market = {}
+    for _, b in db_entries(top_section(text, "country_manager")):
+        tag, mk = field(b, "definition"), field(b, "market")
+        if tag and mk is not None:
+            market[tag] = mk
     return {"date": date, "out": dict(out), "inp": dict(inp), "price": price, "single_qty": dict(sq),
-            "inp_by": {g: dict(c) for g, c in inb.items()}}
+            "inp_by": {g: dict(c) for g, c in inb.items()}, "market": market}
 
 
 def implied_ratio(p):
@@ -166,7 +171,6 @@ def solve(save, m0, m1, scope, band, root, base, log):
     S0, D0 = m0.flows()
     locks = L.load_locks()
     blame = L.Blame(root, base)
-    regions = GD.state_regions(root)
     prod = collections.defaultdict(list)       # good -> [(bf, row)]
     for bf in m1.files:
         for r in bf.rows:
@@ -194,11 +198,8 @@ def solve(save, m0, m1, scope, band, root, base, log):
     S1_pre, _ = m1.flows()
     moved_before = {g: (S1_pre[g] / S0[g]) if S0[g] else 1.0 for g in pop}
     levels = {}
-    cap_used = collections.Counter()
-    for bf in m1.files:
-        for r in bf.rows:
-            if r.building and r.state:
-                cap_used[(r.state, r.building)] += r.levels
+    caps = GD.Caps(root)
+    market = save.get("market", {})
     locked_cache = {}
 
     def is_locked(bf, r):
@@ -206,29 +207,70 @@ def solve(save, m0, m1, scope, band, root, base, log):
             locked_cache[r.id] = (not r.canonical) or _locked(bf, r, blame, locks)
         return locked_cache[r.id]
 
+    # goods whose producers draw on a map capacity: rescaled even at factor 1 when a block is over its cap
+    over0 = {k for k, _, _ in caps.violations(m1.files)}
+    unplaced = {}
+
     def apply():
         lv = {}
-        used = collections.Counter(cap_used)
+        used = caps.usage(m1.files)
         for g, rows in prod.items():
             f = factor.get(g, 1.0)
-            if abs(f - 1) < 1e-9:
+            free = [(bf, r) for bf, r in rows if not is_locked(bf, r)]
+            capped = [(bf, r) for bf, r in free if caps.key(r.state, r.owner, r.building) is not None]
+            if abs(f - 1) < 1e-9 and not any(caps.key(r.state, r.owner, r.building) in over0 for _, r in capped):
                 continue
+            # 1. the world factor per country, largest remainder (as before)
+            want = {}
             by_tag = collections.defaultdict(list)
-            for bf, r in rows:
-                if not is_locked(bf, r):
-                    by_tag[r.owner].append((bf, r))
+            for bf, r in free:
+                by_tag[r.owner].append((bf, r))
             for tag, rs in by_tag.items():
                 tot = sum(r.levels for _, r in rs)
-                want = int(round(tot * f))
-                new = _largest_remainder([r.levels * f for _, r in rs], want)
+                new = _largest_remainder([r.levels * f for _, r in rs], int(round(tot * f)))
                 for (bf, r), n in zip(rs, new):
-                    n = max(1, n)
-                    cap = GD.state_cap(regions, r.state, r.building)
-                    if cap is not None and n > r.levels:
-                        room = cap - used[(r.state, r.building)]
-                        n = r.levels + max(0, min(n - r.levels, room))
-                    used[(r.state, r.building)] += n - r.levels
-                    lv[r.id] = n
+                    want[r.id] = max(1, n)
+            # 2. no block above its state's map capacity (the owner's share of a split region; arable land is
+            #    shared with the state's farms): the excess is collected per market
+            excess = collections.Counter()
+            for bf, r in free:
+                n = want[r.id]
+                k = caps.key(r.state, r.owner, r.building)
+                if k is not None:
+                    room = caps.cap(k) - (used[k] - r.levels)
+                    if n > room:
+                        excess[market.get(r.owner, r.owner)] += n - max(0, room)
+                        n = max(0, room)
+                    used[k] += n - r.levels
+                lv[r.id] = n
+            # 3. the excess goes to the same good's other capped blocks with spare capacity, same market first,
+            #    then the world, in proportion to their spare capacity
+            def spread(cands, amount):
+                spare = {}
+                for _, r in cands:
+                    k = caps.key(r.state, r.owner, r.building)
+                    sp = caps.cap(k) - used[k]
+                    if sp > 0 and lv[r.id] > 0:
+                        spare[r.id] = (r, k, sp)
+                tot = sum(sp for _, _, sp in spare.values())
+                if tot <= 0 or amount <= 0:
+                    return amount
+                give = min(amount, tot)
+                ids = list(spare)
+                alloc = _largest_remainder([give * spare[i][2] / tot for i in ids], give)
+                for i, a in zip(ids, alloc):
+                    r, k, sp = spare[i]
+                    a = min(a, caps.cap(k) - used[k])
+                    lv[i] += a
+                    used[k] += a
+                    give -= a
+                return amount - (min(amount, tot) - give)
+            left = 0
+            for mk, e in sorted(excess.items(), key=lambda kv: str(kv[0])):
+                left += spread([(bf, r) for bf, r in capped if market.get(r.owner, r.owner) == mk], e)
+            if left:
+                left = spread(capped, left)
+            unplaced[g] = left
         return lv
 
     rows_out, first = {}, None
@@ -267,7 +309,41 @@ def solve(save, m0, m1, scope, band, root, base, log):
         log.append("balance: iteration did not settle in 30 rounds")
     levels = apply()
     S1, D1 = m1.flows(levels)
+    for g, n in sorted(unplaced.items()):
+        if n:
+            log.append(f"{g}: {n} levels found no spare map capacity in the world; its supply stays below the factor")
     return factor, levels, rows_out, pop, prod, first
+
+
+def cap_check(root, files=None, out=print):
+    """Static check: no state's buildings above its map capacity (gamedata.Caps). A violation on a building type this
+    rule rescales (the main producer of an in-scope good; arable land holding logging camps) is an error; others
+    (farms and plantations in CWP2's history, outside this rule) are listed as warnings. Returns the error count."""
+    files = files if files is not None else P.parse_all(root)
+    caps = GD.Caps(root)
+    m = Model(root, files)
+    scope = {g["good"] for g in goods_table(root) if in_scope(g)}
+    ruled, where = set(), collections.defaultdict(set)
+    for bf in files:
+        for r in bf.rows:
+            if not r.building or r.levels <= 0:
+                continue
+            k = caps.key(r.state, r.owner, r.building)
+            if k is not None:
+                where[k].add(r.building)
+            if m.main_good(r.building, r.pms) in scope:
+                ruled.add(r.building)
+    bad = 0
+    viol = caps.violations(files)
+    for k, n, c in viol:
+        err = bool(where[k] & ruled)
+        bad += err
+        out(f"{'ERROR' if err else 'warning'}: {k[0]} ({k[1]}) {k[2]}: {n} levels, map capacity {c}"
+            f" [{', '.join(sorted(where[k]))}]")
+    n_keys = len(caps.usage(files))
+    out(f"caps: {n_keys} capped state/owner/resource pairs checked, {len(viol)} over capacity, {bad} on buildings "
+        f"this rule scales")
+    return bad
 
 
 def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title, first=None, m1=None):
@@ -355,9 +431,10 @@ def cmd_balance(args):
         for r in bf.rows:
             if r.id in levels and levels[r.id] != r.levels:
                 g = m1.main_good(r.building, r.pms)
-                node = E.scale_ownership(r, levels[r.id])
+                node = E.scale_ownership(r, levels[r.id]) if levels[r.id] > 0 else None
                 prior = (r.tagged or "").strip()
-                spec = f"balance: 1946 {g} supply x{factor[g]:.2f} (world start capacity rule)"
+                spec = (f"balance: 1946 {g} supply x{factor.get(g, 1.0):.2f} (world start capacity rule; "
+                        "no state above its map capacity)")
                 if prior.startswith(P.TAG_COMMENT):
                     prior = prior[len(P.TAG_COMMENT):].strip()
                     if prior.startswith(r.owner + " "):
@@ -380,4 +457,6 @@ def cmd_balance(args):
         json.dump({"factor": factor, "rows": rows_out, "pop": pop}, open(args.json, "w"), indent=1)
     print(txt)
     print(f"{n} blocks rescaled{'' if args.write else ' (dry run)'}")
+    if args.write:
+        return 1 if cap_check(root) else 0
     return 0
