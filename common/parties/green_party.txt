@@ -1,0 +1,154 @@
+﻿# Green parties: ecological politics, from the first green parties of the 1970s.
+# Unlocked by clean_air_measures, the same tech that lets characters take ideology_cwp_green.
+# Membership follows green leaders: an IG joins only while its leader holds ideology_cwp_green.
+# No party exists at start and nothing creates one by script.
+
+green_party = {
+	color = { 76 175 80 }
+	name = {
+		first_valid = {
+			# Long-run names (cwp); see localization/english/cwp/cwp_green_party_l_english.yml
+			triggered_desc = {
+				desc = party_cwp_ger_green
+				trigger = { exists = c:GER THIS = c:GER }
+			}
+			triggered_desc = {
+				desc = party_cwp_fra_green
+				trigger = { exists = c:FRA THIS = c:FRA }
+			}
+			triggered_desc = {
+				desc = party_cwp_aus_green
+				trigger = { exists = c:AUS THIS = c:AUS }
+			}
+			triggered_desc = {
+				desc = party_cwp_ita_green
+				trigger = { exists = c:ITA THIS = c:ITA }
+			}
+			triggered_desc = {
+				desc = party_cwp_fin_green
+				trigger = { exists = c:FIN THIS = c:FIN }
+			}
+			triggered_desc = {
+				desc = party_cwp_nzl_green
+				trigger = { exists = c:NZL THIS = c:NZL }
+			}
+			triggered_desc = {
+				desc = party_cwp_green
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	icon = {
+		default = "/gfx/interface/icons/political_parties/agrarians.dds" # placeholder until a green party icon is drawn
+	}
+
+	unlocking_technologies = {
+		clean_air_measures
+	}
+
+	# THIS IS RUN ONLY ONCE AT GAME START
+	valid_for_country = {
+		NOT = { c:USA ?= this } # USA: two-party system (Democrats / Republicans)
+	}
+
+	available_for_interest_group = {
+		owner = {
+			country_has_voting_franchise = yes
+			any_interest_group = {
+				is_marginal = no
+				leader ?= { has_ideology = ideology:ideology_cwp_green }
+			}
+		}
+		leader ?= { has_ideology = ideology:ideology_cwp_green }
+	}
+
+	# Root - IG considering joining
+	# scope:number - the number of IGs that would join this party before the root IG
+	join_weight = {
+		value = {
+			value = -5
+			desc = "base_value"
+		}
+
+		if = { # greens like green politics
+			limit = { leader ?= { has_ideology = ideology:ideology_cwp_green } }
+			add = {
+				value = 8
+				desc = "from_cwp_green_leader"
+			}
+		}
+
+		if = { # powerful greens lead their own party rather than join a larger one
+			limit = {
+				is_powerful = yes
+				leader ?= { has_ideology = ideology:ideology_cwp_green }
+			}
+			add = {
+				value = 8
+				desc = "from_cwp_green_leader_powerful"
+			}
+		}
+
+		if = { # pollution and nuclear power drew teachers, students and professionals first
+			limit = {
+				is_interest_group_type = ig_intelligentsia
+				leader ?= { has_ideology = ideology:ideology_cwp_green }
+			}
+			add = {
+				value = 3
+				desc = "from_cwp_green_intelligentsia"
+			}
+		}
+
+		if = { # weak greens fall in line behind a strong social democratic party
+			limit = {
+				is_powerful = no
+				leader ?= { has_ideology = ideology:ideology_cwp_green }
+				owner = {
+					any_interest_group = {
+						is_powerful = yes
+						leader ?= { cwp_social_democrat_party_character = yes }
+					}
+				}
+			}
+			add = {
+				value = -3
+				desc = "from_cwp_strong_social_democrats"
+			}
+		}
+
+		if = {
+			limit = {
+				scope:number = 1
+				is_powerful = no
+				is_marginal = no
+			}
+			multiply = {
+				value = 2
+				desc = "from_influential_supporting_member"
+			}
+		}
+		else_if = {
+			limit = { scope:number = 2 }
+			multiply = {
+				value = 0.5
+				desc = "from_two_prior_members"
+			}
+		}
+		else_if = {
+			limit = { scope:number = 3 }
+			multiply = {
+				value = 0.05
+				desc = "from_three_prior_members"
+			}
+		}
+		else_if = {
+			limit = { scope:number > 3 }
+			multiply = {
+				value = 0.0
+				desc = "from_more_than_three_prior_members"
+			}
+		}
+	}
+}
