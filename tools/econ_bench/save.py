@@ -9,6 +9,7 @@ Per country (every country that owns a state):
     money, debt (budget principal), credit (debt ceiling), in_default, last_bankruptcy,
     weekly_income, weekly_expenses, military_spend (weekly goods + wages of military buildings),
     construction (weekly construction-sector goods), buildings {type: {levels, sales, inputs, wages_paid?}},
+    subs (subsistence ceiling metrics, see subsistence.py),
     production_methods {building type: {pm: levels}} (only for the countries named in `pm_tags`
     and the top GDPs, to keep the JSON small).
 
@@ -186,12 +187,13 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
     text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
 
-    countries, tag_of = {}, {}
+    countries, tag_of, country_market = {}, {}, {}
     for cid, body in db_entries(top_section(text, "country_manager")):
         tag = field(body, "definition")
         if not tag:
             continue
         tag_of[cid] = tag
+        country_market[cid] = field(body, "market")  # field name not confirmed in a 1.15.3 save (subsistence.py)
         pop = sum(fnum(body, k, 2) for k in ("population_lower_strata", "population_middle_strata",
                                              "population_upper_strata"))
         budget = sub_block(body, "budget")
@@ -340,6 +342,10 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                 for pm in pms.group(1).replace('"', "").split():
                     d[pm] = d.get(pm, 0) + lv
 
+    # Subsistence ceiling metrics (P1-1): subsistence/farm shares, wage ladder, controller variables.
+    from .subsistence import extract_subsistence
+    subs_notes = extract_subsistence(text, countries, state_owner, country_market)
+
     out = {}
     for cid, c in countries.items():
         tag = c["tag"]
@@ -361,7 +367,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
               "real_shortage_median": sorted(real_vals)[len(real_vals) // 2] if real_vals else None,
               "unstaffed": unstaffed_n,
               "short_at_half": sum(1 for x in real_vals if abs(x - 0.5) < 1e-6),
-              "states_over_infrastructure": over_infra, "states": states_n,
+              "states_over_infrastructure": over_infra, "states": states_n, **subs_notes,
               "short_by_type": {
                   bt: {"n": v["n"], "median_shortage": sorted(v["short"])[len(v["short"]) // 2],
                        "inputs": {(names[int(g)][0] if int(g) < len(names) else g): round(q, 2)

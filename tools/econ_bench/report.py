@@ -191,6 +191,36 @@ def build(outdir: Path) -> Path:
                 md.append(f"- **{e}**: " + ", ".join(f"{b.replace('building_', '')} {v * 100:.0f}%" for b, v in top))
         md.append("")
 
+    # Subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md)
+    sy = sorted({years[0], *dec, last})
+    md += ["## Subsistence and farm labour (median of runs)", "",
+           "Subsistence share = subsisting / workforce; farm share = (subsisting + farm, ranch and plantation employees) / "
+           "workforce, historical employment range in brackets (widened 20%, not yet source-checked). Ceiling ratio = "
+           "subsistence income per worker / the market's bottom-decile wage (gate: max <= "
+           f"{B.SUBSISTENCE_CEILING_RATIO_MAX:.2f} where >= 100k subsist); over floor = subsisting workforce in markets "
+           f"over the ceiling (gate <= {B.PEASANTS_OVER_FLOOR_MAX * 100:.0f}%).", "",
+           "| entity | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
+
+    def _cell(series_, y, band=None, pct=True):
+        v = series_.get(y)
+        return (fmt(v["median"], pct) if v else "-") + (f" ({band[0] * 100:.0f}-{band[1] * 100:.0f})" if band else "")
+
+    ws = agg.get("world_subsistence", {})
+    for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_ratio_max", False),
+                   ("peasants_over_floor", True)):
+        row = [_cell({y: ws.get(y, {}).get(m) for y in sy if ws.get(y, {}).get(m)}, y,
+                     B.band(B.FARM_SHARE_WORLD, None, y) if m == "farm_share" else None, pct) for y in sy]
+        md.append(f"| World | {m} | " + " | ".join(row) + " |")
+    for e in B.ENTITIES:
+        for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_ratio", False),
+                       ("peasants_over_floor", True), ("peasant_wealth", False)):
+            ser = agg["entities"][e].get(m, {})
+            if not ser:
+                continue
+            row = [_cell(ser, y, B.band(B.FARM_SHARE, e, y) if m == "farm_share" else None, pct) for y in sy]
+            md.append(f"| {e} | {m} | " + " | ".join(row) + " |")
+    md.append("")
+
     md += ["## Fiscal state of the great powers (median debt / credit limit)", "",
            "| entity | " + " | ".join(str(y) for y in years) + " |", "|---|" + "---|" * len(years)]
     for e in B.GREAT_POWERS:

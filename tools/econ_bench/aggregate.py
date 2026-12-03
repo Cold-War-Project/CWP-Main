@@ -75,10 +75,16 @@ def entity_view(countries: dict, entity: str):
         "bureaucracy_used": sum(c.get("bureaucracy_used", 0) for c in cs) if any("bureaucracy_used" in c for c in cs) else None,
         "tax_share": (sum(c["tax_take"] for c in cs) * 52 / gdp) if gdp and all("tax_take" in c for c in cs) else None,
         "tax_waste_share": (lambda w, t: w / (w + t) if w + t > 0 else None)(sum(c.get("tax_waste", 0) for c in cs), sum(c.get("tax_take", 0) for c in cs)) if all("tax_take" in c for c in cs) else None,
+        **_subs_metrics(cs),
         "buildings": bld, "production_methods": pms,
         "primary_share": sec.get("primary"), "secondary_share": sec.get("secondary"),
         "tertiary_share": sec.get("tertiary"), "va_shares": sec.get("by_building", {}),
     }
+
+
+def _subs_metrics(cs: list) -> dict:
+    from .subsistence import entity_metrics
+    return entity_metrics(cs)
 
 
 def per_run_series(runs: dict) -> dict:
@@ -105,6 +111,7 @@ def per_run_series(runs: dict) -> dict:
             ranking = [e for e, _ in sorted(ents.items(), key=lambda kv: -kv[1]["gdp"])]
             defaults = sorted(c["tag"] for c in cs.values() if c["in_default"])
             out[rn][year] = {"entities": ents, "world_gdp": world,
+                             "world_subsistence": _subs_metrics(list(cs.values())),
                              "usa_world_share": usa["gdp"] / world if usa and world else None,
                              "ranking": ranking, "defaults": defaults,
                              "date": years[year]["date"]}
@@ -130,12 +137,14 @@ def summary(vals):
 
 METRICS = ["gdp", "population", "gdppc", "sol", "debt_ratio", "military_share",
            "gdp_vs_usa", "gdppc_vs_usa", "growth_since_1950", "primary_share", "secondary_share", "tertiary_share", "investment_pool_share", "famine_deaths", "unemployment", "radicals_share", "loyalists_share", "ppp_gdp", "ppp_vs_usa", "ppppc_vs_usa", "gdp_ex_subsistence",
-           "institution_sum", "authority", "bureaucracy_produced", "bureaucracy_used", "tax_share", "tax_waste_share"]
+           "institution_sum", "authority", "bureaucracy_produced", "bureaucracy_used", "tax_share", "tax_waste_share",
+           "subsistence_share", "farm_share", "subsistence_ceiling_ratio", "subsistence_ceiling_ratio_max",
+           "peasants_over_floor", "peasant_wealth"]
 
 
 def aggregate(series: dict) -> dict:
     years = sorted({y for r in series.values() for y in r})
-    agg = {"years": years, "entities": {}, "usa_world_share": {}, "defaults": {}, "rank_checks": {}}
+    agg = {"years": years, "entities": {}, "usa_world_share": {}, "defaults": {}, "rank_checks": {}, "world_subsistence": {}}
     for e in B.ENTITIES:
         agg["entities"][e] = {m: {} for m in METRICS}
         agg["entities"][e]["in_default_share"] = {}
@@ -150,6 +159,9 @@ def aggregate(series: dict) -> dict:
                 agg["entities"][e]["in_default_share"][y] = sum(v["in_default"] for v in views) / len(views)
     for y in years:
         rs = [r[y] for r in series.values() if y in r]
+        agg["world_subsistence"][y] = {m: s for m in ("subsistence_share", "farm_share", "subsistence_ceiling_ratio",
+                                                       "subsistence_ceiling_ratio_max", "peasants_over_floor")
+                                       if (s := summary([(r.get("world_subsistence") or {}).get(m) for r in rs]))}
         s = summary([r["usa_world_share"] for r in rs])
         if s:
             agg["usa_world_share"][y] = s
