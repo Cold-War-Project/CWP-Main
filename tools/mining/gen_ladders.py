@@ -122,12 +122,13 @@ def build_mine(ctx, name, fam, gold=False):
     margin = rp["anchor_margin"]
     be = t["r7_break_even"]
     bundle_v = (ov["r7"] - ov["r6"]) / be
+    cap_bundle_v = (ov["r7"] - ov["r6"]) / t["r6_cap_break_even"]
 
     if gold:
         ratio = {r: R1 for r in ("r2", "r3", "r4", "r5", "r6")}
         cap = {r: None for r in RUNGS}
     else:
-        r6_fit = (anchor["r7"] * margin * ov["r7"] - bundle_v) / ov["r6"]
+        r6_fit = (anchor["r7"] * margin * ov["r7"] - cap_bundle_v) / ov["r6"]
         R6 = min(R1 * rp["r6_cap_vs_r1"], r6_fit)
         ratio = {}
         for i, r in enumerate(("r2", "r3", "r4", "r5", "r6"), start=1):
@@ -550,7 +551,7 @@ def check_fuel(ctx, rows, errors):
                 b = met[order.index(row["base"])]
                 other = (a["iv"] - a["mv"]) - (b["iv"] - b["mv"])
                 info["break_even"] = (a["ov"] - b["ov"] - other) / (a["mv"] - b["mv"])
-                if abs(info["break_even"] - 1.25) > 0.05:
+                if abs(info["break_even"] - ctx.spec["fuel"]["break_even"]) > 0.05:
                     errors.append(f"{k}: break-even {info['break_even']:.3f}")
                 best = max(m["va"] - 0.75 * m["mv"] for m in met[:i])
                 if a["va"] - 0.75 * a["mv"] > best:
@@ -600,7 +601,7 @@ def report(ctx, mines, procs, fuel_rows, fuel_res, mine_checks, errors):
       "**prod** output per worker as a multiple of r1; **vs CWP2** the CWP2 rung the anchor compares with (r2 bucket "
       "wheel, r3-r4 borehole, r5-r8 deep vein) as out / in-per-unit; **step** the comparison with the rung below "
       "(method rungs: added output value / added input value, must be >= 1.5; r7: break-even machine/output price "
-      "ratio at zero wage, 1.25 by Jack's rule, against r6; r8 is built on r6).")
+      "ratio at zero wage, " + f"{ctx.spec['mine_template']['r7_break_even']:g}" + " by Jack's rule, against r6; r8 is built on r6).")
     w("")
     w("## How the numbers are derived")
     w("")
@@ -618,7 +619,7 @@ def report(ctx, mines, procs, fuel_rows, fuel_res, mine_checks, errors):
     for r in RUNGS:
         s = t["rungs"][r]
         mix = goods_short(s.get("mix", {})) if "mix" in s else (
-            "r6 + computers/electronics worth (added output)/1.25" if r == "r7" else "r6 with engines x1/3, electricity x2.25")
+            "r6 + computers/electronics worth (added output)/" + f"{t['r7_break_even']:g}" if r == "r7" else "r6 with engines x1/3, electricity x2.25")
         tech = {"r2": "bucket_wheel_excavators", "r3": "tunnel_boring", "r4": "family (below)",
                 "r5": "deep_subterranean_mining"}.get(r, t["new_techs"].get(r, ""))
         w(f"| {r} | {s['out']} | {s['jobs']} | {'/'.join(str(v) for v in s['lme'])} | {mix} | {tech} |")
@@ -696,7 +697,7 @@ def report(ctx, mines, procs, fuel_rows, fuel_res, mine_checks, errors):
     w("")
     w("## Checks")
     w("")
-    w("- " + ("all passed: anchors, method-rung pay >= 1.5x, break-even 1.25 +- 0.05, no win at machine x1.75, "
+    w("- " + ("all passed: anchors, method-rung pay >= 1.5x, break-even per spec +- 0.05, no win at machine x1.75, "
               "laborer floors, VA >= 0 in the processes group" if not errors else f"{len(errors)} failures:"))
     for e in errors:
         w(f"  - {e}")
