@@ -27,7 +27,11 @@ cwp_partition_emergency_button = {
 		}
 		custom_tooltip = cwp_partition_emergency_button_je_tt
 		hidden_effect = {
-			set_variable = { name = cwp_partition_escalation_cd months = 12 }
+			# Never shortens a running cooldown.
+			if = {
+				limit = { NOT = { has_variable = cwp_partition_escalation_cd } }
+				set_variable = { name = cwp_partition_escalation_cd months = 12 }
+			}
 		}
 	}
 
@@ -46,9 +50,15 @@ cwp_partition_talks_button = {
 	visible = { always = yes }
 
 	possible = {
-		custom_tooltip = {
-			text = cwp_partition_organised_tt
-			has_variable = cwp_partition_minority_organised
+		OR = {
+			custom_tooltip = {
+				text = cwp_partition_organised_tt
+				has_variable = cwp_partition_minority_organised
+			}
+			custom_tooltip = {
+				text = cwp_partition_violence_tt
+				has_variable = cwp_partition_violence
+			}
 		}
 		NOT = { has_modifier = cwp_partition_talks }
 	}
@@ -155,9 +165,15 @@ cwp_partition_un_button = {
 			months = 24
 		}
 		custom_tooltip = cwp_partition_un_button_je_tt
+		custom_tooltip = cwp_partition_un_button_withdrawal_tt
 		hidden_effect = {
 			var:cwp_partition_dependency ?= {
 				set_variable = cwp_partition_un_referred
+				save_scope_as = cwp_partition_un_dep
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_un_dep }
+				set_variable = { name = cwp_partition_un_dependency value = scope:cwp_partition_un_dep }
 			}
 			trigger_event = { id = cwp_partition.4 days = 365 popup = yes }
 		}
@@ -190,9 +206,20 @@ cwp_partition_withdrawal_button = {
 			text = cwp_partition_garrison_block_tt
 			NOT = { has_modifier = cwp_partition_garrison_cost }
 		}
-		custom_tooltip = {
-			text = cwp_partition_withdrawal_ready_tt
-			cwp_partition_withdrawal_ready = yes
+		OR = {
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_un_tt
+				var:cwp_partition_dependency ?= { has_variable = cwp_partition_un_referred }
+			}
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_liberty_tt
+				var:cwp_partition_dependency ?= { liberty_desire >= 40 }
+			}
+			custom_tooltip = {
+				text = cwp_partition_withdrawal_tide_tt
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 2
+			}
 		}
 	}
 

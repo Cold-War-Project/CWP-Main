@@ -41,16 +41,13 @@ je_cwp_partition = {
 				trigger = {
 					is_subject = yes
 					has_variable = cwp_partition_withdrawal_announced
-					has_variable = cwp_metropole
 				}
 			}
 			triggered_desc = {
 				desc = je_cwp_partition_status_un
 				trigger = {
-					OR = {
-						has_variable = cwp_partition_un_referred
-						has_variable = cwp_partition_un_accepted
-					}
+					has_variable = cwp_partition_un_referred
+					NOT = { has_variable = cwp_partition_un_reported }
 					is_subject = yes
 				}
 			}
@@ -97,7 +94,10 @@ je_cwp_partition = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_partition_split_tt
-				has_variable = cwp_partition_split
+				OR = {
+					has_variable = cwp_partition_split
+					cwp_partition_split_now = yes
+				}
 			}
 		}
 		effect = {
@@ -119,13 +119,11 @@ je_cwp_partition = {
 			}
 			custom_tooltip = {
 				text = cwp_partition_handoff_tt
-				OR = {
-					has_variable = cwp_tmpl_sr_opened
-					has_variable = cwp_tmpl_dt_opened
-				}
+				cwp_partition_template_case_ours = yes
 			}
 		}
 		effect = {
+			custom_tooltip = je_cwp_partition_handoff_result_tt
 			cwp_partition_close = yes
 			set_variable = cwp_partition_outcome_handoff
 		}
@@ -147,9 +145,16 @@ je_cwp_partition = {
 				has_variable = cwp_partition_calm_months
 				var:cwp_partition_calm_months >= 60
 			}
-			custom_tooltip = {
-				text = cwp_partition_talks_held_tt
-				has_variable = cwp_partition_talks_held
+			OR = {
+				custom_tooltip = {
+					text = cwp_partition_talks_held_tt
+					has_variable = cwp_partition_talks_held
+				}
+				custom_tooltip = {
+					text = cwp_partition_long_calm_tt
+					has_variable = cwp_partition_calm_months
+					var:cwp_partition_calm_months >= 120
+				}
 			}
 			has_any_secessionists_broken_out = no
 		}
@@ -163,7 +168,8 @@ je_cwp_partition = {
 		}
 	}
 
-	# The minority fell below a fifth, we became another kind of subject, or a third party took the homeland.
+	# The minority fell below a fifth, we became another kind of subject, or a third party holds the whole listed
+	# homeland (cwp_partition_homeland_lost, monthly; never set during a secession war or after a partition).
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_partition_invalid_desc
@@ -174,12 +180,7 @@ je_cwp_partition = {
 					is_subject = yes
 					NOT = { has_variable = cwp_colony }
 				}
-				AND = {
-					NOT = { has_variable = cwp_partition_split }
-					NOT = {
-						any_scope_state = { cwp_partition_in_listed_region = yes }
-					}
-				}
+				has_variable = cwp_partition_homeland_lost
 			}
 		}
 		effect = {
@@ -244,7 +245,10 @@ je_cwp_partition_mandate = {
 			triggered_desc = {
 				desc = je_cwp_partition_mandate_status_un
 				trigger = {
-					var:cwp_partition_dependency ?= { has_variable = cwp_partition_un_referred }
+					var:cwp_partition_dependency ?= {
+						has_variable = cwp_partition_un_referred
+						NOT = { has_variable = cwp_partition_un_reported }
+					}
 				}
 			}
 			triggered_desc = {

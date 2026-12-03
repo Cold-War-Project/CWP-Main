@@ -14,16 +14,18 @@
 #   cwp_partition_flash_state           state, monthly: the worst state, for loc
 #   cwp_partition_minority_organised    flag, monthly: the minority's cultural movement has 5% support
 #   cwp_partition_split                 flag, monthly: partition has happened
+#   cwp_partition_homeland_lost         flag, monthly: a third party holds the whole listed homeland
+#   cwp_partition_un_reported           flag: the UN special committee has reported (cwp_partition.4)
 #   cwp_partition_independent           flag: D is no longer a subject
 #   cwp_partition_withdrawal_announced  flag: set by the metropole's withdrawal button
 #   cwp_partition_un_referred           flag: set by the metropole's UN button
-#   cwp_partition_un_accepted           flag: set by cwp_partition.4 a
 #   cwp_partition_talks_held            flag, permanent: talks button or cwp_partition.1 b
 #   cwp_partition_calm_months           value: consecutive calm months after independence
 #   cwp_partition_escalation_cd         timed flag: no escalation event while set
 #   cwp_partition_rising_seen           flag: cwp_partition.5 shown
 #   cwp_partition_outcome_partition / _unitary / _handoff   flags, permanent: for other threads
-# Variables on the metropole (M): cwp_partition_dependency (country), cwp_partition_mandate_opened (flag).
+# Variables on the metropole (M): cwp_partition_dependency (country), cwp_partition_mandate_opened (flag),
+#   cwp_partition_un_dependency (country: the dependency referred to the UN, read by cwp_partition.4).
 # Read only (owned elsewhere): cwp_colony, cwp_metropole (decolonization), cwp_io_member_un (intl orgs),
 # global cwp_tide_tier (decolonization), cwp_tmpl_sr_opened / cwp_tmpl_dt_opened (templates).
 
@@ -34,13 +36,13 @@ cwp_partition_open = {
 			NOT = { has_variable = cwp_partition_opened }
 			NOT = { has_journal_entry = je_cwp_partition }
 		}
-		set_variable = cwp_partition_opened
 		random_scope_culture = {
 			limit = { cwp_partition_is_minority = yes }
 			save_scope_as = cwp_partition_min
 		}
 		if = {
 			limit = { exists = scope:cwp_partition_min }
+			set_variable = cwp_partition_opened
 			clear_variable_list = cwp_partition_minority
 			add_to_variable_list = { name = cwp_partition_minority target = scope:cwp_partition_min }
 			random_scope_culture = {
@@ -66,13 +68,17 @@ cwp_partition_open = {
 }
 
 # Root = D; needs scope:cwp_partition_min. Lists the minority's non-capital homeland regions D owns in the first
-# free slot of four. Regions are kept until cleanup (a region scope survives a change of owner).
+# free slot of four. Regions are kept until cleanup (a region scope survives a change of owner). A region that is
+# already split (a country of the minority holds part of it) is not listed, so listing never counts as partition.
 cwp_partition_refresh_regions = {
 	every_scope_state = {
 		limit = {
 			is_capital = no
 			state_region = { is_homeland = scope:cwp_partition_min }
 			NOT = { cwp_partition_in_listed_region = yes }
+			NOT = {
+				state_region = { cwp_partition_region_split = yes }
+			}
 		}
 		save_scope_as = cwp_partition_hs
 		root = {
@@ -195,6 +201,15 @@ cwp_partition_monthly = {
 			limit = { cwp_partition_has_split = yes }
 			set_variable = cwp_partition_split
 		}
+		# Homeland lost to a third party (read by the invalid outcome). Not during a secession war or after a
+		# partition: a rebel state at war with us, or a state of the minority, keeps the case open.
+		if = {
+			limit = { cwp_partition_homeland_lost = yes }
+			set_variable = cwp_partition_homeland_lost
+		}
+		else = {
+			remove_variable = cwp_partition_homeland_lost
+		}
 		# Independence and the calm counter
 		if = {
 			limit = {
@@ -213,6 +228,7 @@ cwp_partition_monthly = {
 		if = {
 			limit = {
 				has_any_secessionists_broken_out = yes
+				has_variable = cwp_partition_minority_organised
 				NOT = { has_variable = cwp_partition_rising_seen }
 			}
 			set_variable = cwp_partition_rising_seen
@@ -278,6 +294,7 @@ cwp_partition_close = {
 	remove_variable = cwp_partition_rising_seen
 	remove_variable = cwp_partition_plural
 	remove_variable = cwp_partition_split
+	remove_variable = cwp_partition_homeland_lost
 	set_variable = cwp_partition_done
 }
 

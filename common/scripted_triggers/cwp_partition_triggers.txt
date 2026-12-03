@@ -134,14 +134,68 @@ cwp_partition_minority_movement = {
 	}
 }
 
-# Country scope (the metropole): conditions under which a withdrawal can be announced.
-cwp_partition_withdrawal_ready = {
+# State scope: its state region is one of root's listed homeland regions (root = the dependency).
+cwp_partition_state_in_root_regions = {
+	save_temporary_scope_as = cwp_partition_rt
+	root = {
+		OR = {
+			var:cwp_partition_region_1 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_2 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_3 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_4 ?= scope:cwp_partition_rt.state_region
+		}
+	}
+}
+
+# State region scope; root = the dependency, needs scope:cwp_partition_min. A state here is held by a country at
+# war with the dependency (a rebel secessionist state during the war) or by a country of the minority.
+cwp_partition_region_contested = {
+	any_scope_state = {
+		owner ?= {
+			NOT = { this = root }
+			OR = {
+				has_war_with = root
+				country_has_primary_culture = scope:cwp_partition_min
+			}
+		}
+	}
+}
+
+# Country scope (the dependency); needs scope:cwp_partition_min. A third party has taken the whole homeland:
+# no partition, no listed-region state left to us, and none held by a country at war with us or of the minority.
+cwp_partition_homeland_lost = {
+	NOT = { cwp_partition_has_split = yes }
+	NOT = {
+		any_scope_state = { cwp_partition_in_listed_region = yes }
+	}
+	NOT = { var:cwp_partition_region_1 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_2 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_3 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_4 ?= { cwp_partition_region_contested = yes } }
+}
+
+# Country scope (the dependency); needs no saved scope. Partition evaluated directly, for the outcome trigger,
+# so the partition outcome wins at the peace deal before the monthly pulse has set cwp_partition_split.
+cwp_partition_split_now = {
+	any_in_list = {
+		variable = cwp_partition_minority
+		save_temporary_scope_as = cwp_partition_min
+		root = { cwp_partition_has_split = yes }
+	}
+}
+
+# Country scope (the dependency): a separatist or disputed-territory template case has opened about one of our
+# listed homeland regions. Reads only the templates' documented variables (cwp_tmpl_sr_state, cwp_tmpl_dt_state,
+# docs/agents/areas/cold-war-templates.md) and their opened flags; no cwp_tmpl_ trigger or effect is used.
+cwp_partition_template_case_ours = {
 	OR = {
-		var:cwp_partition_dependency ?= { has_variable = cwp_partition_un_referred }
-		var:cwp_partition_dependency ?= { liberty_desire >= 40 }
 		AND = {
-			has_global_variable = cwp_tide_tier
-			global_var:cwp_tide_tier >= 2
+			has_variable = cwp_tmpl_sr_opened
+			var:cwp_tmpl_sr_state ?= { cwp_partition_state_in_root_regions = yes }
+		}
+		AND = {
+			has_variable = cwp_tmpl_dt_opened
+			var:cwp_tmpl_dt_state ?= { cwp_partition_state_in_root_regions = yes }
 		}
 	}
 }

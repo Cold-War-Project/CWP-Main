@@ -218,7 +218,8 @@ cwp_partition.3 = {
 	}
 }
 
-# The UN special committee reports (metropole). Fired 365 days after the UN button.
+# The UN special committee reports (metropole). Fired 365 days after the UN button. Reads the dependency that was
+# referred (cwp_partition_un_dependency), not the current mandate, so it cannot apply to another dependency.
 cwp_partition.4 = {
 	type = country_event
 	placement = root
@@ -234,13 +235,16 @@ cwp_partition.4 = {
 	duration = 3
 
 	trigger = {
-		has_journal_entry = je_cwp_partition_mandate
-		var:cwp_partition_dependency ?= { is_subject_of = root }
+		var:cwp_partition_un_dependency ?= {
+			is_subject_of = root
+			has_variable = cwp_partition_opened
+		}
 	}
 
 	immediate = {
-		var:cwp_partition_dependency ?= {
+		var:cwp_partition_un_dependency ?= {
 			save_scope_as = cwp_partition_dep
+			set_variable = cwp_partition_un_reported
 			random_in_list = {
 				variable = cwp_partition_minority
 				save_scope_as = cwp_partition_min
@@ -250,6 +254,7 @@ cwp_partition.4 = {
 				save_scope_as = cwp_partition_maj
 			}
 		}
+		remove_variable = cwp_partition_un_dependency
 	}
 
 	# Accept the committee's recommendation.
@@ -264,9 +269,6 @@ cwp_partition.4 = {
 			add_modifier = {
 				name = cwp_partition_un_accepted
 				months = 24
-			}
-			hidden_effect = {
-				set_variable = cwp_partition_un_accepted
 			}
 		}
 		ai_chance = {
