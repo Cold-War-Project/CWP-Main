@@ -2,7 +2,7 @@
 
 Written by `tools/mining/gen_ferro_start.py` together with the history blocks (re-run it after a rebase; it replaces its own blocks and this file). Levels are sized to the 1946 world output of the metals the `ferroalloys` good covers, weighted by rough value: nickel about 30%, chromium and manganese about 15% each, platinum-group metals about 13%, molybdenum 7%, cobalt 6%, titanium 5%, tungsten and vanadium 3% each. The start is trimmed so that 1946 ferroalloy supply meets the steel and alloy demand of the recipes builder (supply / demand 1.00; BUILD item 4, Rule 2).
 
-Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with bulk explosives and rail haulage; the others (production tiers 3-5) get manual extraction, because a PM whose technology the owner lacks is invalid in history.
+Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with conventional blasting and rail haulage (bulk explosives need `tunnel_boring`, a 1950s tech in the 2046 tree, as for every other 1946 mine); the others (production tiers 3-5) get manual extraction, because a PM whose technology the owner lacks is invalid in history.
 
 | State | Owner | Levels | Extraction PM | Ownership | Metals | Deposit |
 |---|---|---|---|---|---|---|

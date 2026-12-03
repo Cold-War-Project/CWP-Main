@@ -10,9 +10,10 @@ below into common/history/buildings/*.txt, in place and idempotently:
   stood in for nickel is converted (its ownership is kept);
 - ownership follows the state: a mine already in the region_state block, else
   a building there owned by a financial district, else government ownership;
-- production methods: mechanized extraction with bulk explosives and rail
-  haulage where the owner starts with `industrial_shaft_mining` (production
-  tiers 1-2), otherwise manual extraction.
+- production methods: mechanized extraction with conventional blasting and
+  rail haulage where the owner starts with `industrial_shaft_mining`
+  (production tiers 1-2), otherwise manual extraction. Bulk explosives need
+  `tunnel_boring` (1950s) in the 2046 tech tree, which no owner has in 1946.
 
 Standard library only. Usage (from the mod root):
 
@@ -69,7 +70,7 @@ START = [
 ]
 
 BUILDING = "building_ferroalloy_mine"
-PM_MECH = ["pm_mechanized_extraction_ferroalloy", "pm_bulk_explosives_ferroalloy", "pm_bulk_rail_transportation_mines"]
+PM_MECH = ["pm_mechanized_extraction_ferroalloy", "pm_conventional_blasting_ferroalloy", "pm_bulk_rail_transportation_mines"]
 PM_MANUAL = ["pm_manual_resource_extraction_ferroalloy", "pm_standard_process", "pm_manual_transportation_mines"]
 SHAFT_TIERS = {"1", "2"}  # effect_starting_production_technologies_tier_N that grant industrial_shaft_mining
 
@@ -242,8 +243,9 @@ def start_md(report):
          "platinum-group metals about 13%, molybdenum 7%, cobalt 6%, titanium 5%, tungsten and vanadium 3% each. The "
          "start is trimmed so that 1946 ferroalloy supply meets the steel and alloy demand of the recipes builder "
          "(supply / demand 1.00; BUILD item 4, Rule 2).", "",
-         "Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with bulk "
-         "explosives and rail haulage; the others (production tiers 3-5) get manual extraction, because a PM whose "
+         "Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with "
+         "conventional blasting and rail haulage (bulk explosives need `tunnel_boring`, a 1950s tech in the 2046 "
+         "tree, as for every other 1946 mine); the others (production tiers 3-5) get manual extraction, because a PM whose "
          "technology the owner lacks is invalid in history.", "",
          "| State | Owner | Levels | Extraction PM | Ownership | Metals | Deposit |",
          "|---|---|---|---|---|---|---|"]

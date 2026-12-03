@@ -238,9 +238,9 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 - pm_rotary_drilling keeps CWP2 inputs and output (only jobs change, 1946 intact apart from the job cut JUDGE asks for).
 - Labour-replacing rungs (pm_automated_drilling, pm_subsea_production_systems) = the rung below plus a machine bundle worth 1/1.25 of the added output: break-even 1.25, lose at 1.75.
 - Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).
-- pm_natural_gas_fracking is the shale rung (REVIEW m6); it waits on the tech-tree thread to re-point it to shale_gas_fracturing. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
+- pm_natural_gas_fracking is the shale rung (REVIEW m6), on shale_gas_fracturing in the 2046 tree. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
 - Laborers never fall below 1,000, the most a land pipeline or a shuttle tanker now removes.
-- On CWP2's current tech tree (before the decade-era re-point) hydraulic_fracking is era 2, so the shale rung pm_natural_gas_fracking (160 gas, 1,900 jobs) is researchable from 1946 and makes pm_dense_natural_gas_pumping (era 3) and pm_seismic_gas_field_development (era 6) dead rungs; the shale discovery roll also opens in era 4. The numbers are meant for the decade-era tree; this branch lands behind it.
+- The 2046 tree puts pm_dense_natural_gas_pumping and pm_natural_gas_fracking on shale_gas_fracturing (era 8). pm_seismic_gas_field_development sits between them, so it is gated on shale_gas_fracturing too (three_dimensional_seismic, era 6, would unlock it before the rung below it): the three gas rungs open together in the 2000s and only fracking is worth building until pad drilling. Moving pm_dense_natural_gas_pumping back to a 1950s-70s tech is the tech tree's call.
 - Pipelines and shuttle tankers remove a quarter of what they did (-500/-800/-1,000 laborers), because wells now employ 1,500-4,000 instead of 5,000-10,000. Their inputs keep the same extra cost per laborer removed over the plain rung (tanker trucks: 500 of automobiles; tanker barges: clippers 5): pipelines 0.11 (was 0.12), high-density 0.24 (0.24), long-distance 0.15 (0.15), shuttle 0.075 (0.075), dynamic positioning 0.075 (0.075).
 
 | PMG | PM | out | jobs (L/M/E) | inputs | ratio | VA | step |

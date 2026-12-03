@@ -20,8 +20,7 @@ Model (no date gates, no PM names):
   cwp_mining.1 for the owner.
 - Technology rolls (on_acquired_technology, once per country): solvent extraction (copper, gold, uranium, rare
   earth pools), high-pressure acid leaching (laterite ferroalloy states), direct lithium extraction (brine
-  states), horizontal fracturing (shale states: hydraulic_fracking + geosteering_precision_recovery; TODO switch
-  to shale_gas_fracturing when the tech tree adds it). Each qualifying owned state gets one 25% discovery roll.
+  states), horizontal fracturing (shale states: shale_gas_fracturing). Each qualifying owned state gets one 25% discovery roll.
 
 Usage: python3 -I tools/mining/gen_pulse.py [--root .] [--check]
   --check regenerates in memory and diffs against the files (idempotence); exit 1 if any is stale.
@@ -55,7 +54,7 @@ FAMILIES = [
     ("sulfur", "building_sulfur_mine", "sulfur", "capped", COMMON + ["longwall_mining"]),
     ("oil_rig", "building_oil_rig", "oil", "pool", OIL),
     ("natural_gas", "building_natural_gas_well", "natural_gas", "pool", ["long_distance_pipelines", "hydraulic_fracking", "three_dimensional_seismic", "geosteering_precision_recovery", "pad_drilling"]),
-    ("oil_platform", "building_oil_platform", "oil", "pool", ["offshore_extraction", "semi_submersible_platforms", "deep_sea_extraction", "three_dimensional_seismic", "geosteering_precision_recovery", "autonomous_haulage_systems"]),
+    ("oil_platform", "building_oil_platform", "oil", "pool", ["offshore_extraction", "semi_submersible_platforms", "three_dimensional_seismic", "geosteering_precision_recovery", "autonomous_haulage_systems"]),
 ]
 EVENT_FAMILIES = {"iron", "copper", "bauxite", "lead", "gold", "ferroalloy", "lithium"}
 ROLLS = [
@@ -64,8 +63,8 @@ ROLLS = [
      [("copper", None), ("gold", None), ("uranium", None), ("rare_earth_elements", None)]),
     ("cwp_mining_roll_hpal", ["high_pressure_acid_leaching"], [("ferroalloy", "cwp_mining_laterite_state")]),
     ("cwp_mining_roll_dle", ["direct_lithium_extraction"], [("lithium", "cwp_mining_brine_state")]),
-    # TODO: use shale_gas_fracturing once the tech tree adds it (JUDGE 2.4.4); horizontal wells need both of these meanwhile
-    ("cwp_mining_roll_shale", ["hydraulic_fracking", "geosteering_precision_recovery"],
+    # JUDGE 2.4.4: the shale roll opens with shale_gas_fracturing (2000s in the 2046 tree)
+    ("cwp_mining_roll_shale", ["shale_gas_fracturing"],
      [("oil_rig", "cwp_mining_shale_oil_state"), ("natural_gas", "cwp_mining_shale_gas_state")]),
 ]
 STEP = 0.05
