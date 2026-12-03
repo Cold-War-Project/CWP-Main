@@ -240,7 +240,7 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 - Pad drilling (oil and gas) is built on geosteering / shale, never on automated drilling: no machine goods (REVIEW M5).
 - pm_natural_gas_fracking is the shale rung (REVIEW m6), on shale_gas_fracturing in the 2046 tree. pm_integrated_deepwater_systems stays in the platform ladder after tension leg.
 - Laborers never fall below 1,000, the most a land pipeline or a shuttle tanker now removes.
-- The 2046 tree puts pm_dense_natural_gas_pumping and pm_natural_gas_fracking on shale_gas_fracturing (era 8). pm_seismic_gas_field_development sits between them, so it is gated on shale_gas_fracturing too (three_dimensional_seismic, era 6, would unlock it before the rung below it): the three gas rungs open together in the 2000s and only fracking is worth building until pad drilling. Moving pm_dense_natural_gas_pumping back to a 1950s-70s tech is the tech tree's call.
+- Gas ladder order (agreed with the tech tree thread, 3 Dec 2026): pm_dense_natural_gas_pumping on long_distance_pipelines (era 3, set on this branch), pm_seismic_gas_field_development on three_dimensional_seismic (era 6), pm_natural_gas_fracking on shale_gas_fracturing (era 8), pad drilling (era 9).
 - Pipelines and shuttle tankers remove a quarter of what they did (-500/-800/-1,000 laborers), because wells now employ 1,500-4,000 instead of 5,000-10,000. Their inputs keep the same extra cost per laborer removed over the plain rung (tanker trucks: 500 of automobiles; tanker barges: clippers 5): pipelines 0.11 (was 0.12), high-density 0.24 (0.24), long-distance 0.15 (0.15), shuttle 0.075 (0.075), dynamic positioning 0.075 (0.075).
 
 | PMG | PM | out | jobs (L/M/E) | inputs | ratio | VA | step |
