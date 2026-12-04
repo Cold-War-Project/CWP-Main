@@ -742,14 +742,18 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
 Result on CWP2 f34652773: world hydro 0.46 -> 0.31 (USA 0.67 -> 0.30, RUS 0.48 -> 0.12), arc steel 0.49 -> 0.09,
 gas 0 -> 7.1k (USA 131 well levels, RUS 7, CAN 3, MEX 1) and 8.4k gas-fired electricity in the USA; steel unchanged.
 
-**Steel recipe run (`econ/steel-recipe`, shares from d5278c5e7, then balance).** Rule 4 is now the recipe carry.
-Shares stage: steelworks 1,257 -> 1,091 levels (USA 543 -> 587, GBR 120 -> 83, RUS 127 -> 96), 1.37M -> 1.09M jobs,
-steel 68.8k -> 69.8k (the 1-level floor lifts 26 blocks above 1.5x their old steel), arc share 0.49 -> 0.08 (89
-arc levels), steelworks electricity 37.3k -> 2.0k, coal 18.8k -> 20.5k, iron 12.6k -> 25.1k (the arc rungs now buy
-iron). Locked blocks carried at equal output: ROC Dzungaria, Yunnan, Chongqing, Guangdong, Suzhou 1/2/2/2/1 -> 1
-each (steel 224 -> 320), RUS Shengjing 6 -> 3 (168 -> 192), NET Celebes 2 -> 1, Central Java and East Borneo 1 -> 1
-(the Java/Indonesia locks). After balance (steel x1.17): 1,280 levels and 1.28M jobs (USA 690, GBR 98, RUS 112;
-CWP2 1,257 / 543, start-balance 2,909 / 1,631). The old rule's numbers below are history.
+**Steel recipe run (`econ/steel-recipe`, regenerated 4 Dec on CWP2 9c0cf53b3).** Rule 4 is the recipe carry with
+base-level weights, rule 5 the company floor. Base B0 = `git merge-tree d5278c5e7 4ef80e186` (p0-ladders' history
+step-downs plus CWP2's pre-shares history with the Palestine split, old steel recipes), history checked out from B0,
+then `shares --base B0 --write`. Shares stage: steelworks 1,257 -> 1,093 levels (USA 543 -> 587, GBR 120 -> 83, RUS
+127 -> 96; Chelyabinsk 16, Yorkshire 29, New York 29), 1.37M -> 1.09M jobs, arc share 0.49 -> 0.07, steelworks
+electricity 37.3k -> 1.7k; the 1-level floor lifts 16 blocks (4 of them locked); company floor BRZ Rio de Janeiro
+1 -> 3. Locked blocks as before (ROC 1/2/2/2/1 -> 1 each, RUS Shengjing 6 -> 3, NET Celebes 2 -> 1, Central Java
+and East Borneo 1 -> 1). Rule 3 now gives 8.65k gas (CWP2's shares: 7.1k) because CWP2's refinery yield rule
+(ead1b6fc5, crude output x2.5) landed after CWP2's own shares run: the rule's coal + crude basis is no longer in
+energy-equivalent units, an open question for the shares/oil owners, not steel's. After balance (steel x1.21):
+1,312 levels and 1.31M jobs (USA 709, GBR 100, RUS 115; Chelyabinsk 19, Yorkshire 35, New York 35; BRZ 6). The old
+rule's numbers below are history.
 
 **Missing / follow-ups.** The swap stays inside a state, so a country falls short where its spare hydro capacity
 lies in states without combustion: ITA 0.40 of 0.90, SPA 0.12/0.80, SWE 0.52/0.90, BRZ 0.61/0.80, MEX 0.29/0.65,
@@ -819,13 +823,14 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   1 of 0), which the game does not log. The oil rig lines of the first long load check (Texas 26 vs 20, Colorado 9
   vs 6) are mid-game depletion (`EMPLOYMENT_RESOURCE_DEPLETE_CHANCE`), not start caps: Texas is 26 = its
   discovered amount on CWP2 too. Report: the econ audit's followup/start-balance notes (outside this repo).
-- **Steel recipe rerun** (`econ/steel-recipe`, base 75e2b151f, same save and clamp): steel x1.17 (1,091 -> 1,280),
-  iron x1.20 (793 -> 945 levels, +0.74M jobs), ferroalloys x1.92 (54 -> 105, the 2x clamp), coal x0.90 (1,575 ->
-  1,422), oil x1.28, wood x0.91, aluminum x0.65, bauxite x0.50 (clamp), cement x0.65, copper x0.84, electronics x0.65,
-  glass x0.93, lead x0.70, plastics x0.96, explosives x0.98. Predicted static supply/demand after: steel 0.90, iron
-  0.90, coal 1.10, every scaled good in 0.9-1.1 except ferroalloys 0.78 and bauxite 1.31 (clamps).
-  **Known imbalance, kept by decision (3 Dec): ferroalloys** stay short at the 2x clamp; the steel recipe raises
-  steelworks ferroalloys demand (2,944 a week at the start against 1,257 on CWP2). The clamp is not lifted.
+- **Steel recipe rerun** (`econ/steel-recipe`, 4 Dec, base ffda21d15, clamp f34652773). The save is an existing
+  1946.10.1 save of staging build 66fcad248 (CWP2 9c0cf53b3 plus local/history-angola-cultures), `--save-rev
+  66fcad248`, not a run of the branch (Jack cancelled the econ probes on 3 Dec): balance measures relative to that
+  build and carries the branch's changes by the static model. Steel x1.21 (1,093 -> 1,312), iron x1.19 (791 -> 935,
+  +0.70M jobs), ferroalloys x1.80 (52 -> 96, inside the clamp), coal x0.85 (1,552 -> 1,339), natural gas x0.71,
+  aluminum x0.57, electronics x0.57, lead x0.60, bauxite x0.50 (clamp), cement x0.85, copper x0.83. Predicted static
+  supply/demand after: steel 0.90, iron 0.91, coal 1.10, ferroalloys 0.90; every scaled good in 0.9-1.1 except
+  bauxite 1.86 (clamp). Ferroalloys keep the 2x clamp by decision (3 Dec) but no longer hit it.
 - **Missing.** Ferroalloys stay at 0.75 predicted (2x clamp; demand doubled by steel's base recipe at 1 per level) and
   bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
   world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
