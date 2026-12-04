@@ -17,15 +17,28 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 3. **Units by land law:** 4 under homesteading and peasant proprietorship, 3 under every other law (serfdom-type laws
    keep 3, Jack's D2). Check: `python3 -I tools/subsistence/check_income.py`.
 4. **Own produce counts toward SoL, and more so the deeper the cut.** Peasants in subsistence buildings get
-   +3.5 SoL (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`)
-   plus +0.6 for every ceiling step in their state (the same lines in `cwp_subsistence_ceiling`, applied with the
-   steps as multiplier): 3.5 + 0.6 x steps. 0.6 is the wealth one 5% step costs (ln 0.95 / ln 1.085 = -0.63 levels),
-   so the cut lowers peasant wealth but leaves their SoL about where it was (coordinator, 3 Dec). This is the
-   radical counter. It is SoL only: hiring compares wages, so it does not hold peasants on the land.
+   +3 SoL (`building_group_bg_subsistence_{agriculture,ranching}_peasants_standard_of_living_add` in `base_values`)
+   plus the wealth levels their state's ceiling steps cost them at equilibrium, as a whole-level table
+   (`cwp_subsistence_sol_levels`, stored on the state as `cwp_subs_sol` and applied as the multiplier of
+   `cwp_subsistence_own_produce`, +1 SoL a unit):
+
+   | steps | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | levels, round(-ln(1 - 0.05 s) / ln 1.085) | 1 | 1 | 2 | 3 | 4 | 4 | 5 | 6 | 7 | 8 | 10 | 11 | 13 | 15 |
+
+   So own-produce SoL is 3 + table(steps), and at equilibrium the cut lowers peasant wealth but leaves their SoL
+   within half a level of where the land law's income put it, if the 8.5%-a-level model holds (coordinator, 3 Dec,
+   second round). This is the radical counter. Everything is a whole number because the engine drops the fraction
+   of a pop's SoL: in the fix-pop saves SoL - wealth was exactly floor(3.5 + 0.6 x steps), so the earlier base 3.5
+   acted as 3 and the linear +0.6 a step gave +2 at 4 steps and fell 2.5-2.8 levels short at 10-11 (review of
+   fix-pop, F1). A step costs 0.63 levels at 0 steps but 1.9 at 13 -> 14, hence a table, not a slope. **First
+   lever:** if the observer run shows peasant radicals rising in the deep-cut countries, raise the base 3 -> 4. It
+   is SoL only: hiring compares wages, so it does not hold peasants on the land.
 5. **A pop type starts at its income-implied wealth.** Peasants `start_quality_of_life` 5 -> 3, so start SoL is
-   3 + 3.5 = 6.5 where the cap does not bind. Where it binds, wealth falls in 1946 (2-3 months behind each cut;
-   7-11 steps, -4 to -7 levels, in the poorest countries) and the per-step SoL offsets most of it. Not measured
-   yet: the observer run to 1947.6 (FIX-pop.md) is the check.
+   3 + 3 = 6 where the cap does not bind. Where it binds, wealth falls in 1946 (2-3 months behind each cut;
+   7-11 steps, -4 to -10 levels, in the poorest countries) while the table's SoL arrives with the step: peasant SoL
+   first rises by the table value, then falls back toward the no-ceiling level as wealth answers. Not measured
+   yet: the observer run to 1949 (FIX-pop.md) is the check.
 
 ## Numbers
 
@@ -35,25 +48,27 @@ Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow
 | Homesteading | 3 + 4 = 7 | 4 |
 | Serfdom, manorialism, latifundias, expanded latifundias, peasant proprietorship | 3 (base PM; land-law PMG empty) | P0-3's PM: 3 / 3 / 3 / 3 / 4 |
 | Income where the cap binds | land law's | cut until P <= W_low - 1, at most -70% (14 steps of 5%) |
-| Peasant start SoL | 5 | 3 + 3.5 |
-| Own-produce SoL where the cap binds | - | 3.5 + 0.6 x steps (at most 3.5 + 8.4) |
+| Peasant start SoL | 5 | 3 + 3 |
+| Own-produce SoL where the cap binds | - | 3 + table(steps) (4 steps: 3 + 3, 10: 3 + 8, 14: 3 + 15) |
 
-**Derivation of +3.5** (both plans' SoL model: one wealth level is about 8.5% more income, from the buy packages;
+**Derivation of the base +3** (both plans' SoL model: one wealth level is about 8.5% more income, from the buy packages;
 wages target 0.85 of the expected-SoL package, `BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR`): the lowest wage pops sit
 near E + ln(0.85) / ln(1.085) = E - 2.0, and where the cap binds peasants sit 1 to 2.5 levels below them (margin
-plus deadband), so at E - 3.0 to E - 4.5. +3.5 puts their SoL at E +0.5 to -1.0. If the define, the margin or the
-deadband changes, recompute and change both. The +0.6 a step comes on top: it pays back what the cut takes from
-the peasants' wealth, so their SoL stays near what the land law's income gave them, while the gap to the wage pops
-(what hiring and migration read) still opens.
+plus deadband), so at E - 3.0 to E - 4.5. +3 puts their SoL at E 0 to -1.5 (3 is the effective value of the old
+3.5). If the define, the margin or the deadband changes, recompute and change both. The table comes on top: by the
+step model it pays back, to within half a level, the wealth the cut takes, so peasant SoL stays near what the land
+law's income gave them while the gap to the wage pops (what hiring and migration read) still opens. If the real
+response of wealth to a cut is stronger or weaker than 8.5% a level, the payback is off by the same factor.
 
-**Read the radical counter and the ceiling together.** The ceiling reads `wealth`, so the +3.5 SoL does not feed back
-into it; but in the long run peasant radicalism follows SoL = wealth + 3.5, and wealth follows the lowest wage. If
-wages of the lowest pops fall (or rise), peasant SoL moves with them, 1-2 levels + 3.5 apart. Judge the A/B on both:
+**Read the radical counter and the ceiling together.** The ceiling reads `wealth`, so the own-produce SoL does not feed back
+into it; but in the long run peasant radicalism follows SoL = wealth + 3 + table(steps), and wealth follows the
+lowest wage. If wages of the lowest pops fall (or rise), peasant SoL moves with them, 1-2 levels + 3 apart. Judge the A/B on both:
 the ceiling gap (econ_bench) and peasant SoL / radicals (probe).
 
 Expected 1946.10-1947.6 (model, not measured): poor countries settle at 7-11 steps (startup per-country gaps +5 to
-+9 levels: India, PRC, Indonesia, Yugoslavia, Egypt, Poland, Romania, Mexico), none at the guard; peasant SoL about
-flat (the +0.6 a step); national radicals within +1 pp. The main political cost is fewer loyalists and lower peasant
++9 levels: India, PRC, Indonesia, Yugoslavia, Egypt, Poland, Romania, Mexico), none at the guard; peasant SoL
+within about half a level of the no-ceiling path at equilibrium (the table), after a rise in the months a cut
+leads the wealth; national radicals within +1 pp. The main political cost is fewer loyalists and lower peasant
 political strength (follows wealth, not SoL): Rural Folk clout falls in poor countries. Measured first, decided
 after (Jack's D4): econ_bench `peasant_sol_at_8_steps` and `radicals_share_at_8_steps`.
 
@@ -68,15 +83,16 @@ ceiling binds in the poor countries (about 7-11 steps at steady state) and not i
 Script has no wage trigger: the building trigger `earnings` is annual earnings per employee (productivity), not a
 wage (1.15.3 script_docs), and nothing reads a state's or market's wage. So the controller compares the pops' own
 outcome, **wealth**, which follows income in both groups and has no unit to calibrate. It reads `wealth`, not
-`standard_of_living`, so the own-produce SoL (+3.5, +0.6 a step) does not feed back into it.
+`standard_of_living`, so the own-produce SoL (3 + table(steps)) does not feed back into it.
 
 | File | What |
 |---|---|
 | `common/on_actions/cwp_subsistence_on_actions.txt` | Chained into `on_monthly_pulse_country` (before 1947.1.1) and `on_half_yearly_pulse_country` (from 1947.1.1); runs for every country |
 | `common/scripted_effects/cwp_subsistence_effects.txt` | `cwp_subsistence_ceiling_country` (one pass over the country's pops, the gap, the steps), `cwp_subsistence_ceiling_target` (the step model), `cwp_subsistence_ceiling_apply` (state: steps and modifier) |
 | `common/scripted_triggers/cwp_subsistence_triggers.txt` | `cwp_subsistence_wage_job_building`, `cwp_subsistence_wage_pop` (W_low), `cwp_subsistence_peasant_pop` (P) |
-| `common/script_values/cwp_subsistence_values.txt` | Margin, deadband, step, level ratio, settle gate, guard, minimum wage workforce, run limits, pop weights |
-| `common/static_modifiers/cwp_subsistence_modifiers.txt` | `cwp_subsistence_ceiling`, a step: `building_subsistence_output_mult = -0.05`, subsistence peasants' SoL +0.6 |
+| `common/script_values/cwp_subsistence_values.txt` | Margin, deadband, step, level ratio, settle gate, guard, minimum wage workforce, run limits, pop weights, the SoL table (`cwp_subsistence_sol_levels`) |
+| `common/static_modifiers/cwp_subsistence_modifiers.txt` | `cwp_subsistence_ceiling`, a step: `building_subsistence_output_mult = -0.05`; `cwp_subsistence_own_produce`, a table level: subsistence peasants' SoL +1 |
+| `common/static_modifiers/zz_vanilla_static_modifiers.txt` (`base_values`) | Own-produce SoL base +3 for both subsistence building groups |
 
 - **W_low:** workforce-weighted mean wealth of the country's employed laborers, machinists and farmers that are
   lower strata under its social hierarchy (farmers only under the Edo hierarchy), working in a wage job: not
@@ -99,19 +115,25 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   packages). With s steps the income is (1 - 0.05 s) of the land law's, so the target is the fewest steps s' with
   (1 - 0.05 s') <= (1 - 0.05 s) x 1.085^-g:
 
-  s' = ceil((1 - (1 - 0.05 s) x 1.085^-g) / 0.05) = ceil(20 - (20 - s) x 1.085^-g), in 0..14.
+  s* = (1 - (1 - 0.05 s) x 1.085^-g) / 0.05 = 20 - (20 - s) x 1.085^-g, s' = ceil(s* - 0.25), in 0..14.
+
+  Rounded up unless s* is within a quarter step of the step below (coordinator, review of fix-pop M1): India's
+  startup s* = 10.07 gives 10, not 11, a whole 5% of income for 0.07 of a step. So the controller rests at most a
+  quarter step on the loose side of the model's target (about 0.2-0.4 levels of gap, inside econ_bench's 1-level
+  tolerance) and at most three quarters on the tight side.
 
   This is the review's formula (steps needed from 0 are (1 - 1.085^-g) / 0.05; from s, the same applied to the
   income left). Script has no power operator: `cwp_subsistence_ceiling_target` multiplies by 1 / 1.085 per whole
   level (a `while` loop) and takes the last fraction f from 1 - 0.08158 f + 0.00333 f^2 (error < 0.0001).
 - **Tighten** while g > 0, to min(s', s + run limit); **release** while g < -1.5 (`cwp_subsistence_deadband_levels`),
-  to max(s', s - run limit, 0). The release target is the same s' (ceiling-rounded), so a release never lifts P
-  above the target and the controller cannot hunt across the deadband even near the guard, where one step is more
-  than 1.5 levels (12 -> 13 steps is 1.6 levels). Below 12 steps a step (0.6 to 1.5 levels) is inside the deadband
-  anyway (review M1).
+  to max(s', s - run limit, 0). The release target is the same s', so if the step model holds a release lifts P
+  at most a quarter step over the target and the controller does not hunt across the deadband. Below 12 steps a
+  step (0.6 to 1.3 levels) is inside the 1.5-level deadband anyway. At 12 steps and more one step is 1.4-1.9
+  levels, at or over the deadband, so if the real response is stronger than the model's the controller can cycle
+  by one step there (review of fix-pop, M2). The expected settle points are below 12.
 - **Settle gate** (review F1, fix 1). Wealth answers a cut late: in the startup checks, 4 steps moved peasant
-  wealth about 1 level in the first month in some countries (ROC, PRC, Brazil) and not at all in others (Yugoslavia,
-  India, Egypt), against 2.7 levels at equilibrium. A controller that re-reads that lagging gap every month winds up
+  wealth about 1 level in the first month in some countries (ROC, PRC, Brazil), about a quarter level in Egypt and
+  not at all in others (India, Yugoslavia, Indonesia), against 2.7 levels at equilibrium. A controller that re-reads that lagging gap every month winds up
   to the guard. So after every change the controller stores P (`cwp_subs_p_cut`) and the move the model predicts,
   d = -(s' - s) x 0.6128 / (1 - 0.025 (s' + s)) levels (`cwp_subs_d`; the midpoint form of
   ln((1 - 0.05 s) / (1 - 0.05 s')) / ln 1.085, within 2%), and makes no further change until P has moved at least
@@ -120,6 +142,10 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   Yugoslavia, India and Egypt go 4 -> 8 in the second month on an unmoved P (startup check of 73c478056). If P does
   not answer, the gate opens after `cwp_subsistence_settle_timeout` runs (4 in 1946, 1 from 1947: half a year is
   longer than the lag), so a wrong model still converges. `cwp_subs_p_prev` holds P at the last run.
+  Only moves in the same direction as the pending change wait (review of fix-pop, F2): a release while a cut is
+  unanswered (or a cut while a release is) goes through at once, because the pending change can only widen that
+  gap. Zanzibar sat at a gap of -3.1 with 4 steps waiting on its cut, and India's W_low rose about a level a month
+  in early 1946. The release then becomes the pending change.
 - **Model check** (lagged-wealth simulation with 0-2 months of delay and a 1.5-3 month lag, not the game):
   startup gaps of +8.9, +4.8 and +1.1 settle at 11, 7-8 and 2-3 steps by 1948, the gap ending between 0 and -1.5,
   never at the guard (one slow case touches 13 for a month, then releases to 11). The first runs cut 4 steps; the
@@ -128,14 +154,15 @@ outcome, **wealth**, which follows income in both groups and has no unit to cali
   in a month), releasing at once in 1946; from 1947 at most 2 steps a half-year either way. Steps stay in 0..14
   (the famine guard: at most -70% of the land law's income).
 - **Apply:** every state of the country with subsistence buildings (or a step left from a former owner) gets the
-  country's steps (`cwp_subs_step`, the modifier); a conquered or released state takes its new owner's steps at the
+  country's steps (`cwp_subs_step`, `cwp_subsistence_ceiling` x steps) and their SoL table value (`cwp_subs_sol`,
+  `cwp_subsistence_own_produce` x value); a conquered or released state takes its new owner's steps at the
   owner's next run.
 - **Cost:** one pass over the country's peasant, laborer, machinist and farmer pops a run (country -> states ->
   pops), not per building; every pop in the world is visited once a month in 1946, twice a year after. A country
   under 20k wage workers also reads its market's countries' two stored variables.
 - **Variables** on the country: `cwp_subs_wn`, `cwp_subs_ww` (its own wage pool), `cwp_subs_w_low` (the W_low used),
   `cwp_subs_p`, `cwp_subs_p_prev`, `cwp_subs_steps`, and while a change is unanswered `cwp_subs_p_cut`, `cwp_subs_d`,
-  `cwp_subs_wait`; `cwp_subs_step` on states. econ_bench reads them. The market rule's variables exist only in test
+  `cwp_subs_wait`; `cwp_subs_step` and `cwp_subs_sol` (the table value) on states. econ_bench reads them. The market rule's variables exist only in test
   saves of this unlanded branch (7755e8f12, 6c393bb2d): `cwp_subs_w_low`/`cwp_subs_p` are overwritten at the next
   run and a leftover `cwp_subs_mkt_step` is read by nothing, so there is no clean-up (a `remove_variable` of it
   would itself log "used but never set").
