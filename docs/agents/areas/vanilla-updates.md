@@ -67,3 +67,18 @@ Not ported, on purpose:
 - Victorian same-name copies: five stubbed event files, and the People's Springtime journal entry (a full copy, unreachable in the mod; its line 543 still uses `springtime_of_the_peoples_timer_dummy_tt`, which 1.15.3 removed from vanilla loc).
 - The ship panel and ship designer GUI entries for Victorian ship types the mod does not have.
 - New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`): available to the mod, nothing to port.
+
+## Economy parity with 1.15.3 (branch `econ/p0-parity`, 3 Dec 2026)
+
+- `common/pop_types/*` are the 1.15.3 files plus three documented CWP deviations (no `political_agitation` x1.5 and
+  `labor_movement` x0.75 engagement gates: 1840s techs absent from the CWP tree; no `law_warrior_caste` officer
+  qualification). This restored `pays_land_tax` on peasants and farmers, `ignores_employment_proportionality` on
+  officers and soldiers, laborer `unemployment_wealth = 10`, machinist engagement 0.25, the factory-councils and
+  proprietorship/homesteading engagement multipliers. Open: whether to count political agitation as researched
+  everywhere (x1.5 lower-strata engagement), as the nationalism rule in `.claude/rules/technology.md` would.
+- `self_investment_chance_modifier` is on the CWP roots matching vanilla's flagged groups (manufacturing, agriculture,
+  plantations, extraction, power, infrastructure) and on `bg_fossil_fuels` (vanilla's oil sits under extraction).
+  The flag inherits to child groups. Vanilla's `law_traditionalism` / `law_guild_system`
+  `building_self_investment_chance_add` is not ported.
+- Subsistence land-law PMs: every land law has a PM in `pmg_serfdom_*` (vanilla coverage), converted to CWP scale
+  (subsistence output vanilla - 4, grain x2.5, farmer share halved). Homesteading's +4 is unchanged (audit H2).

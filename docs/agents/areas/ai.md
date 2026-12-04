@@ -169,7 +169,47 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
     never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
     first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
-    `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
+    `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
+
+17. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
+    `followup/p0-parity/`).
+    - No per-country terms in economic AI. The airport's +1,000 `ai_value` for the USA is gone. The administrative
+      strategies (`ai_strategies/01_admin_strategies.txt`) gate on rules from `scripted_triggers/cwp_ai_triggers.txt`:
+      `cwp_ai_is_bloc_leading_superpower` (superpower rank + power-bloc leader: USA, USSR at the start) gets the
+      supply-chain strategy, other superpowers the hegemony one; `cwp_ai_is_industrialized_east_asian` (East Asia,
+      literacy >= 65%, not a command economy: Japan at the start) takes the European reconstruction/export path; the petroleum bonus goes to
+      Middle Eastern countries already running oil wells (NEJ, IRQ, KUW, PER, EGY at the start), the agricultural
+      bonus to American/Oceanian countries with 10+ incorporated states (BRZ, MEX, ARG, CAN). The history thread
+      owns per-country strategy content; these are now rules it can tune, not tags.
+    - Decrees. AI weights are vanilla 1.15.3's (greener grass 10/15/25, encourage-industry and enlistment 5/10/15,
+      with vanilla's top-5-state ranking bonus; promote social mobility by illiteracy x population share, x2 capital,
+      x0.25 unincorporated), minus terms tied to 1836 journal entries/tags. Two vanilla terms are kept without their
+      tag/law part: greener grass x2 in unincorporated states (vanilla exempts `law_colonial_resettlement`, which the
+      mod lacks) and promote national values' +300 for settler states (European-heritage primary culture, outside
+      Europe, not a chartered company; vanilla's c:BIC/c:DEI exclusions dropped). Greener grass x0 in states over 10%
+      unemployment is vanilla's own term. CWP adds the devastation/occupation term on emergency relief. Each weight
+      is a script value `cwp_ai_decree_weight_<decree>` (`script_values/cwp_ai_decree_values.txt`) times
+      `cwp_ai_decree_authority_factor` (x0.5 under 25% unused authority, x0.25 under 10%, 0 at or below zero);
+      emergency relief under a military occupation uses the occupier's factor
+      (`cwp_ai_decree_relief_authority_factor`), since the occupier pays. Only the x0 at authority <= 0 is known to
+      change behaviour. The x0.5/x0.25 tiers scale every decree and state of a country alike, and no define or doc
+      shows an absolute threshold for decree `ai_weight`; if the engine picks by relative weight they do nothing.
+      They are unproven.
+    - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
+      (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
+    - Affordability gate (settled when merging CWP2 9c0cf53b3). Before, only the authority factor's x0 at
+      authority <= 0 applied to the weights; fix/ai-authority's `cwp_ai_cannot_afford_new_decree` was defined but
+      unused, so the AI could enact a decree costing more than its remaining free authority, go negative, and have
+      the austerity pulse withdraw a decree the next month (churn). Now every decree's `ai_weight` except emergency
+      relief ends with `multiply = 0` when that trigger is true (free authority below that decree's cost in that
+      state, decree not already there). The two gates do not double-count: the trigger is a hard zero per decree,
+      the factor's x0.5/x0.25 tiers are a soft relative scale, and the factor's x0 tier is subsumed by the trigger
+      for new decrees (cost > 0). Emergency relief is exempt, as in the austerity pulse (never withdrawn), and
+      keeps the factor alone, whose occupier variant handles occupation relief. The pulse acts on decrees already
+      enacted; the weights act on new ones.
+    - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
+      CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
+      authority factor); nothing in CWP can enable them.
 
 ## Workshop AI mods
 
