@@ -171,6 +171,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
     `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
 
+20. Garrison subsidy (branch `feat/garrison-subsidy`, design approved by Jack 2026-12-04). A directed treaty article
+    `cwp_garrison_subsidy` (overlord to its own non-dominion subject) with vanilla-style AI weights: subjects
+    always accept; overlords accept when the subject's army takes 20%+ of its expenses, refuse when in default or
+    at half their credit limit, and dislike it for disloyal (liberty desire > 50) or overarmed (50%+) subjects.
+    `cwp_garrison_subsidy_update` (monthly, every country) moves half the subject's `military_expenses` from the
+    subject's expenses to the overlord's with two modifiers; the payment pauses while the overlord is in default
+    or at 75% of its credit limit. Start: Britain with Transjordan (Arab Legion), Sudan (Sudan Defence Force) and
+    Aden (Aden Protectorate Levies) in `common/history/treaties/cwp_garrison_subsidies.txt`. The army floor
+    exemption for subsidised subjects is the military thread's (asked).
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes

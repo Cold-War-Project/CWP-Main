@@ -1,0 +1,146 @@
+﻿# Cold War Project: garrison subsidy (docs/agents/areas/ai.md; design approved by Jack 2026-12-04).
+# An overlord pays half of its subject's army upkeep: cwp_garrison_subsidy_update moves the money each month
+# with two expense modifiers (money is conserved). The payment pauses in any month the overlord is in default
+# or past three quarters of its credit limit and resumes when it recovers. Modelled on military_assistance.
+cwp_garrison_subsidy = {
+	kind = directed
+	cost = 25
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 50
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/military_assistance_treaties.dds"
+
+	flags = {
+		show_in_lens
+		can_be_renegotiated
+		giftable
+		friendly
+	}
+
+	maintenance_paid_by = source_country
+	usage_limit = once_per_treaty
+
+	visible = {
+	}
+
+	# root = the paying overlord
+	possible = {
+		in_default = no
+		scope:other_country = {
+			is_subject = yes
+			overlord ?= root
+			NOR = {
+				is_subject_type = subject_type_dominion
+				is_subject_type = subject_type_personal_union
+			}
+		}
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			scope:target_country = {
+				is_subject = yes
+				overlord ?= scope:source_country
+				NOT = { is_subject_type = subject_type_dominion }
+			}
+		}
+	}
+
+	can_ratify = {
+		scope:source_country = {
+			is_revolutionary = no
+		}
+	}
+
+	on_entry_into_force = {}
+	on_withdrawal = {}
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			military
+		}
+
+		article_ai_usage = {
+			request
+			offer
+		}
+
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = { any_direct_subject = { NOT = { is_subject_type = subject_type_dominion } } }
+				add = 0.1
+			}
+			if = {
+				limit = { is_subject = yes }
+				add = 0.1
+			}
+		}
+
+		proposal_weight = {
+			value = 1
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The subject: always glad of the money.
+			if = {
+				limit = { scope:target_country ?= this }
+				add = {
+					desc = "CWP_GARRISON_SUBSIDY_ACCEPT_RECIPIENT"
+					value = 50
+				}
+			}
+
+			# The overlord pays when it can, when the army matters to the subject's budget, and when the subject
+			# is loyal; a subject inflating its army past twice what it can carry alone is not funded.
+			if = {
+				limit = { scope:source_country ?= this }
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -20
+				}
+				if = {
+					limit = { scope:target_country = { military_expenses_share >= 0.2 } }
+					add = {
+						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_ARMY_BURDEN"
+						value = 30
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							in_default = yes
+							scaled_debt >= 0.5
+						}
+					}
+					add = {
+						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_CANNOT_AFFORD"
+						value = -1000
+					}
+				}
+				if = {
+					limit = { scope:target_country = { liberty_desire > 50 } }
+					add = {
+						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_DISLOYAL"
+						value = -40
+					}
+				}
+				if = {
+					limit = { scope:target_country = { military_expenses_share >= 0.5 } }
+					add = {
+						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_OVERARMED"
+						value = -40
+					}
+				}
+			}
+		}
+	}
+}
