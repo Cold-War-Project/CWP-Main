@@ -223,16 +223,38 @@ def company_floor(files, want, blame, locks, root="."):
     return {rid: n for rid, n in new.items() if n != orig[rid]}, report, gave
 
 
-def cmd_companies(args):
-    files = P.parse_all_at(args.root, args.base) if args.base else P.parse_all(args.root)
-    blame = L.Blame(args.root, args.base)
-    locks = L.load_locks()
-    want = {}
-    for r in load_set(args.set or SET_FILE):
-        want.setdefault((r["tag"], r["state"], r["building"]), []).append((r["company"], int(r["levels"])))
-    resized, floor_report, gave = company_floor(files, want, blame, locks, args.root)
+MIN_START_LEVELS = 5   # vanilla NEconomy COMPANY_MINIMUM_LEVELS_PER_HQ: every vanilla start company holds at least 5
+
+
+def uncarve(row, company: str):
+    """Copy of the row's tree with `company`'s entry handed back to the block's largest other owner (for a start
+    firm that is dropped). Returns None when the row has no such entry, and "whole" when the company holds the
+    whole block and there is no owner to hand it to (the caller reports it)."""
+    nd = copy.deepcopy(row.node)
+    own = _get(nd, "add_ownership")
+    if own is None:
+        return None
+    entries = [c for c in _children(own) if c.kind == "block" and _get(c, "levels") is not None]
+    mine = [e for e in entries if e.key == "company" and _get(e, "type") is not None and _get(e, "type").value == company]
+    others = [e for e in entries if e not in mine and e.key != "company"]
+    if not mine:
+        return None
+    if not others:
+        return "whole"
+    back = sum(int(_get(e, "levels").value) for e in mine)
+    for e in mine:
+        own.value.remove(e)
+    big = max(others, key=lambda e: int(_get(e, "levels").value))
+    _get(big, "levels").value = str(int(_get(big, "levels").value) + back)
+    return nd
+
+
+def _plan(files, want, blame, locks, root):
+    """One pass: the company floor, then the carve of every claimed block. Returns (changes, done, floor report,
+    {company: reason} for firms whose claims cannot be met)."""
+    resized, floor_report, gave = company_floor(files, want, blame, locks, root)
     unmet = {k for k, _, _, left in floor_report if left > 0}
-    changes, done, seen, bad = {}, [], set(), 0
+    changes, done, seen, fails = {}, [], set(), {}
     for bf in files:
         for r in bf.rows:
             k = (r.owner, r.state, r.building)
@@ -248,38 +270,84 @@ def cmd_companies(args):
             # that protects other slices' sizing does not apply.
             ok, mode, lk = _locked(bf, r, blame, locks)
             if not ok:
-                print(f"  locked: {k} ({lk})")
-                bad += 1
+                for c, _ in want[k]:
+                    fails[c] = f"{k[1]} {k[2]} is locked ({lk})"
                 continue
             if k in unmet:
-                print(f"  company floor not met for {k}: see the floor report; block left unchanged")
-                bad += 1
+                for c, _ in want[k]:
+                    fails[c] = f"{k[1]} {k[2]}: the country cannot reach the claim (company floor)"
                 continue
             node = E.scale_ownership(r, resized[r.id]) if r.id in resized else r.node
-            tmp = r
+            tmp, entries = r, []
             try:
                 for company, n in want[k]:
                     tmp = copy.copy(tmp)
                     tmp.node = node
                     node = carve(tmp, company, r.owner, n)
-                    done.append((k, company, n, resized.get(r.id, r.levels)))
+                    entries.append((k, company, n, resized.get(r.id, r.levels)))
             except ValueError as e:
-                # e.g. other companies already hold part of the block: report the claim, leave the block as it is
-                print(f"  claim not met for {k}: {e}; block left unchanged")
-                bad += 1
+                for c, _ in want[k]:
+                    fails[c] = f"{k[1]} {k[2]}: {e}"
                 continue
+            done += entries
             names = "+".join(c for c, _ in want[k])
-            spec = _spec(r, f"companies: start company {names}")
-            changes.setdefault(bf.name, {})[r.id] = (node, r.owner, spec)
+            changes.setdefault(bf.name, {})[r.id] = (node, r.owner, _spec(r, f"companies: start company {names}"))
+    for k in want:
+        if k not in seen:
+            for c, _ in want[k]:
+                fails[c] = f"no {k[2]} block of {k[0]} in {k[1]}"
+    return changes, done, floor_report, fails
+
+
+def cmd_companies(args):
+    """Start companies, in this order for every start firm (coordinator, 4 Dec 2026): the grant is what the
+    claimed blocks hold, up to the table's levels; a block short of its claim is lifted by the company floor
+    from the same country's other states (national totals kept); a firm whose claims cannot be met, or whose
+    claims total less than MIN_START_LEVELS, is dropped and logged rather than started weak."""
+    files = P.parse_all_at(args.root, args.base) if args.base else P.parse_all(args.root)
+    blame = L.Blame(args.root, args.base)
+    locks = L.load_locks()
+    rows = load_set(args.set or SET_FILE)
+    dropped = {}
+    total = {}
+    for r in rows:
+        total[r["company"]] = total.get(r["company"], 0) + int(r["levels"])
+    for c, n in total.items():
+        if n < MIN_START_LEVELS:
+            dropped[c] = f"claims total {n} levels, below the {MIN_START_LEVELS}-level minimum"
+    for _ in range(len(total) + 1):   # each pass drops at least one firm or stops
+        want = {}
+        for r in rows:
+            if r["company"] not in dropped:
+                want.setdefault((r["tag"], r["state"], r["building"]), []).append((r["company"], int(r["levels"])))
+        changes, done, floor_report, fails = _plan(files, want, blame, locks, args.root)
+        if not fails:
+            break
+        dropped.update(fails)
+    bad = 0
+    # a dropped firm's entries from an earlier write go back to their blocks' other owners
+    for bf in files:
+        for r in bf.rows:
+            node = changes.get(bf.name, {}).get(r.id, (r.node, None, None))[0]
+            for c in dropped:
+                tmp = copy.copy(r)
+                tmp.node = node
+                un = uncarve(tmp, c)
+                if un == "whole":
+                    print(f"  WARNING: dropped {c} still holds the whole {r.building} block of {r.owner} in {r.state} "
+                          f"from an earlier write; regenerate the buildings history from its slice, then rerun")
+                    bad += 1
+                elif un is not None:
+                    node = un
+                    changes.setdefault(bf.name, {})[r.id] = (node, r.owner, _spec(r, f"companies: {c} dropped, levels returned"))
     lifted = [x for x in floor_report if x[1] > 0]
     print(f"company floor: {len(lifted)} claimed blocks lifted, {sum(x[1] for x in floor_report)} levels moved within their countries")
     for k, moved, moves, left in floor_report:
-        src = ", ".join(f"{s} {n}" for s, n in moves) or "-"
-        print(f"  floor {k[0]} {k[1]} {k[2]}: +{moved} from {src}" + (f"; SHORT by {left} (country lacks unlocked levels or the state's map capacity)" if left > 0 else ""))
-    for k in want:
-        if k not in seen:
-            print(f"  no existing block for {k}: nothing to move")
-            bad += 1
+        if moved:
+            print(f"  floor {k[0]} {k[1]} {k[2]}: +{moved} from " + ", ".join(f"{s} {n}" for s, n in moves))
+    print(f"start firms dropped: {len(dropped)}")
+    for c, why in sorted(dropped.items()):
+        print(f"  dropped {c}: {why}")
     for bf in files:
         if bf.name in changes:
             data = E.emit_file(bf, changes[bf.name], {})
@@ -287,13 +355,12 @@ def cmd_companies(args):
                 open(bf.path, "wb").write(data)
     for k, c, n, lv in done:
         print(f"  {k[0]} {k[1]} {k[2]}: {n} of {lv} levels to {c}")
-    start = load_set(START_FILE) if os.path.exists(START_FILE) else []
+    start = [r for r in (load_set(START_FILE) if os.path.exists(START_FILE) else []) if r["company"] not in dropped]
     named = {r["company"] for r in start}
-    for k, rows in want.items():
-        for c, _ in rows:
-            if c not in named:
-                print(f"  {c} owns levels but has no row in companies_start.tsv")
-                bad += 1
+    for c in total:
+        if c not in named and c not in dropped:
+            print(f"  {c} owns levels but has no row in companies_start.tsv")
+            bad += 1
     if args.write:
         write_countries(args.root, start)
     print(f"{len(done)} company entries, {len(start)} start companies{'' if args.write else ' (dry run)'}")
