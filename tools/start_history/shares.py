@@ -27,8 +27,15 @@ composition of a country's supply, never its size:
    electric, largest first, while that stays nearest the table's electric-furnace share of the country's steel
    (world default ~6%, so a country with one big block can keep up to twice the share). Electric blocks get the
    base PM pm_early_electric_arc_furnaces, all others pm_early_steelmaking; arc steel is never added. Levels:
-   per owner, round(sum of old steel / new steel per level) over its unlocked blocks, by largest remainder, at
-   least 1 a block. Every block drops pm_no_electric_steelmaking (the old add-on group's opt-out).
+   the owner's total is round(sum of old steel / new steel per level) over its unlocked blocks; it is spread over
+   those blocks by largest remainder weighted by their --base levels (the slices' sourced state shares, not the
+   old output, which the legacy arc add-on inflated), at least 1 a block. Every block drops
+   pm_no_electric_steelmaking (the old add-on group's opt-out).
+5. Company floor (steelworks only). The company types whose `possible` holds cwp_company_scale = { BUILDING =
+   building_steelworks } need N levels of it across the country, N read from the cwp_company_scale trigger
+   (common/scripted_triggers/cwp_company_triggers.txt). An owner holding such a company's HQ state
+   (cwp_company_hq_state; split regions included) whose steelworks total after rule 4 is 1 to N-1 has its block in
+   the HQ state, else its largest unlocked block, raised to reach N. No block is created; balance keeps the floor.
 
 Blocks under an explicit lock (locks.tsv: CCW, Indonesia, theatre armies...) are never changed by rules 1-3
 and count in the country totals as they are. The one carve-out: an output-preserving recipe carry may touch a
@@ -38,8 +45,8 @@ tagged `shares: recipe carry (locked block, output kept)` and listed in the repo
 apply: every change keeps the block's output (rule 4), the state's electricity (1, 2) or the country's fuel
 energy (3), so no slice's sizing is undone.
 Changes are tagged `# start_history <TAG> shares: ...`. The command reads the history at --base (required: the
-commit before this rule) and writes the working tree, so a rerun from the same base gives the same result; run
-`balance` after it.
+commit before this rule) and writes every history file it parsed to the working tree, changed or not, so the tree
+is a function of --base alone and a rerun from the same base gives the same result; run `balance` after it.
 """
 from __future__ import annotations
 
@@ -47,6 +54,7 @@ import collections
 import copy
 import io
 import os
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -448,9 +456,13 @@ def rule_steel_carry(w, tag, share, log, carry):
         if per[id(b)] <= 0:
             raise SystemExit(f"shares: {tag} {b.state} steelworks makes no steel on the tree's recipe ({b.pms})")
     # levels: locked blocks one by one, unlocked blocks per owner by largest remainder (at least 1 a block)
+    # the owner's total keeps its old steel; it is spread over the blocks by their --base levels (the slices'
+    # sourced state shares), not by their old output, which the legacy arc add-on inflated 2.6x on some blocks
     unl = [b for b in steel if not b.locked]
-    q = [old[id(b)] / per[id(b)] for b in unl]
-    for b, n in zip(unl, _largest_remainder(q, int(round(sum(q))))):
+    total = int(round(sum(old[id(b)] / per[id(b)] for b in unl)))
+    lv0 = sum(b.levels0 for b in unl)
+    q = [total * b.levels0 / lv0 for b in unl] if lv0 else []
+    for b, n in zip(unl, _largest_remainder(q, total)):
         b.levels = max(1, n)
         b.notes.append("steel recipe carry")
     for b in steel:
@@ -459,6 +471,109 @@ def rule_steel_carry(w, tag, share, log, carry):
             b.notes.append("recipe carry (locked block, output kept)")
     for b in steel:
         carry.append((tag, b, b.levels0, old[id(b)], b.levels * per[id(b)], was_eaf[id(b)], id(b) in electric))
+
+
+COMPANY_TYPES = os.path.join("common", "company_types")
+COMPANY_TRIGGERS = os.path.join("common", "scripted_triggers", "cwp_company_triggers.txt")
+
+
+def _strip_comments(txt):
+    return "\n".join(line.split("#", 1)[0] for line in txt.splitlines())
+
+
+def _block_after(txt, pos):
+    """The text inside the braces that open at or after `pos` (balanced), and the offset past the close."""
+    i = txt.index("{", pos) + 1
+    start, depth = i, 1
+    while depth:
+        depth += (txt[i] == "{") - (txt[i] == "}")
+        i += 1
+    return txt[start:i - 1], i
+
+
+def company_scale_floor(root):
+    """N in the cwp_company_scale scripted trigger (`value >= N`): the country-total levels a scale-gated
+    company needs (vanilla's COMPANY_MINIMUM_LEVELS_PER_HQ). Read from the tree, never hard-coded."""
+    txt = _strip_comments(open(os.path.join(root, COMPANY_TRIGGERS), encoding="utf-8-sig").read())
+    m = re.search(r"^cwp_company_scale\s*=\s*\{", txt, re.M)
+    if not m:
+        raise SystemExit(f"shares: no cwp_company_scale trigger in {COMPANY_TRIGGERS}")
+    body, _ = _block_after(txt, m.start())
+    v = re.search(r"value\s*>=\s*(\d+)", body)
+    if not v:
+        raise SystemExit("shares: cwp_company_scale has no `value >= N`")
+    return int(v.group(1))
+
+
+def company_scale_gates(root):
+    """[(company type, building, [HQ states])] for every company type whose `possible` block holds
+    cwp_company_scale = { BUILDING = X } (HQ states from cwp_company_hq_state = { STATE = S })."""
+    out = []
+    d = os.path.join(root, COMPANY_TYPES)
+    for name in sorted(os.listdir(d)):
+        if not name.endswith(".txt"):
+            continue
+        txt = _strip_comments(open(os.path.join(d, name), encoding="utf-8-sig").read())
+        for m in re.finditer(r"^(\w+)\s*=\s*\{", txt, re.M):
+            body, _ = _block_after(txt, m.start())
+            pm = re.search(r"\bpossible\s*=\s*\{", body)
+            if not pm:
+                continue
+            poss, _ = _block_after(body, pm.start())
+            hq = re.findall(r"cwp_company_hq_state\s*=\s*\{\s*STATE\s*=\s*(\w+)", poss)
+            for bld in re.findall(r"cwp_company_scale\s*=\s*\{\s*BUILDING\s*=\s*(\w+)", poss):
+                out.append((m.group(1), bld, hq))
+    return out
+
+
+def company_floor_owners(root, files, building):
+    """{owner: [(company, HQ state)]}: the countries that hold a region_state block in the HQ state of a company
+    gated on `building` by cwp_company_scale (split regions included)."""
+    owners = collections.defaultdict(list)
+    states = collections.defaultdict(set)
+    for bf in files:
+        for c in bf.containers:
+            if c.owner:
+                states[c.state].add(c.owner)
+    for comp, bld, hqs in company_scale_gates(root):
+        if bld != building:
+            continue
+        for st in hqs:
+            for o in sorted(states.get(st, ())):
+                owners[o].append((comp, st))
+    return owners
+
+
+def floor_target(blocks, hq_states):
+    """The block a company floor raises: the owner's unlocked block in a company HQ state, else its largest
+    unlocked block (ties by state name); None when every block is locked. `blocks` carry .state/.levels/.locked."""
+    free = [b for b in blocks if not b.locked and b.levels > 0]
+    hq = sorted([b for b in free if b.state in hq_states], key=lambda b: (-b.levels, b.state))
+    if hq:
+        return hq[0]
+    return min(free, key=lambda b: (-b.levels, b.state)) if free else None
+
+
+def rule_company_floor(w, root, log, lifts, building=STEEL):
+    """Rule 5 (company floor, steelworks only): an owner whose country total of `building` after rule 4 is between
+    1 and N-1, where N is cwp_company_scale's floor and the owner holds the HQ state of a company gated on it, has
+    its HQ-state block (else its largest block) raised to reach N. No block is ever created."""
+    n = company_scale_floor(root)
+    for owner, comps in sorted(company_floor_owners(root, w.files, building).items()):
+        blocks = [b for b in w.by[(owner, building)] if b.levels > 0]
+        tot = sum(b.levels for b in blocks)
+        if not 1 <= tot <= n - 1:
+            continue
+        names = sorted({c for c, _ in comps})
+        b = floor_target(blocks, {s for _, s in comps})
+        if b is None:
+            log.append(f"{owner}: {building} {tot} < company floor {n} ({', '.join(names)}), every block locked; not lifted")
+            continue
+        lv = b.levels
+        b.levels += n - tot
+        b.notes.append(f"company floor ({', '.join(names)}: country total {n})")
+        lifts.append((owner, b.state, lv, b.levels, tot, n, names))
+        log.append(f"{owner}: company floor for {', '.join(names)}: {b.state} {lv} -> {b.levels} ({building} {tot} -> {n})")
 
 
 def measures(w, tags, base=False):
@@ -516,6 +631,8 @@ def cmd_shares(args):
     carry = []
     for tag in tags:
         rule_steel_carry(w, tag, get(tag, "eaf"), log, carry)
+    lifts = []
+    rule_company_floor(w, args.root, log, lifts)
     after = measures(w, tags)
 
     changes, inserts = collections.defaultdict(dict), collections.defaultdict(lambda: collections.defaultdict(list))
@@ -540,12 +657,13 @@ def cmd_shares(args):
             _, ci = w.containers[(b.state, b.owner)]
             inserts[b.bf.name][ci].append((node, b.owner, _spec(b)))
             nnew += 1
+    # every file parsed at --base is written, changed or not, so the tree is a function of --base alone (a file
+    # left over from an earlier run cannot survive)
     for bf in w.files:
-        if bf.name in changes or bf.name in inserts:
-            data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
-            if args.write:
-                open(bf.path, "wb").write(data)
-    report = render(before, after, log, nchg, nnew, carry_report(carry, before, after, get))
+        data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
+        if args.write:
+            open(bf.path, "wb").write(data)
+    report = render(before, after, log, nchg, nnew, carry_report(carry, before, after, get, lifts))
     if args.report:
         open(args.report, "w", encoding="utf-8").write(report)
     print(report)
@@ -553,7 +671,7 @@ def cmd_shares(args):
     return 0
 
 
-def carry_report(carry, before, after, get):
+def carry_report(carry, before, after, get, lifts=()):
     """Rule 4's section: per-country steelworks before/after, locked blocks, floor lifts, arc shares below the table."""
     out = ["## Steel recipe carry (rule 4)", "",
            "| tag | levels | jobs | steel | arc share (table) |", "|---|---|---|---|---|"]
@@ -580,6 +698,9 @@ def carry_report(carry, before, after, get):
     out += [f"- {t} {b.state}: {lv0} -> {b.levels} levels, steel {s0:.0f} -> {s1:.0f}"
             f"{' (locked)' if b.locked else ''}" for t, b, lv0, s0, s1, e0, e1 in sorted(lifted, key=lambda c: (c[0], c[1].state))]
     out += ["", "**Countries below the table's arc share** (blocks are whole): " + (", ".join(below) or "none") + "."]
+    out += ["", f"**Company floor (rule 5, steelworks)** ({len(lifts)}):", ""]
+    out += [f"- {o} {st}: {a} -> {b} levels (country {t} -> {n}; {', '.join(c)})"
+            for o, st, a, b, t, n, c in lifts] or ["- none"]
     return out
 
 

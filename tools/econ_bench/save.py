@@ -10,7 +10,7 @@ Per country (every country that owns a state):
     weekly_income, weekly_expenses, military_spend (weekly goods + wages of military buildings),
     construction (weekly construction-sector goods), buildings {type: {levels, sales, inputs, wages_paid?}},
     production_methods {building type: {pm: levels}} (only for the countries named in `pm_tags`
-    and the top GDPs, to keep the JSON small).
+    and the top GDPs, to keep the JSON small; building_steelworks for every country, for the steel-route gate).
 
 Money values are the game's own units (weekly flows, stock values at the save date).
 """
@@ -354,7 +354,8 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
             if ob > 0:
                 b["out_base"] = b.get("out_base", 0.0) + ob
                 b["in_base"] = b.get("in_base", 0.0) + ib
-        if cid in want_pm:
+        # steelworks PMs for every country: the steel-route gate (steel_route.py) needs the world arc share
+        if cid in want_pm or btype == "building_steelworks":
             pms = re.search(r"^\tproduction_methods=\{([^}]*)\}", body, re.M)
             if pms:
                 d = countries[cid].setdefault("production_methods", {}).setdefault(btype, {})

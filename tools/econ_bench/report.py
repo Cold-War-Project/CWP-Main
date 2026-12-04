@@ -146,6 +146,11 @@ def build(outdir: Path) -> Path:
         md += [f"| {i + 1} | {m.get('status')} | {m.get('last_year')} | {m.get('wall_minutes')} | {m.get('sha')} |" for i, m in enumerate(metas)]
         md.append("")
 
+    # Steel-route gate (arc share of steelworks levels by 1947.1)
+    from . import steel_route as SR
+    samples = [(rn, d) for rn, ys in runs.items() for _, d in sorted(ys.items())]
+    md += SR.section(samples, SR.electric_pms())[0]
+
     # Headline checks
     md += ["## Headline checks", ""]
     for y in years:
