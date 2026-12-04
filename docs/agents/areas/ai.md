@@ -274,6 +274,12 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     `common/history/treaties/cwp_garrison_subsidies.txt`. The military thread exempts subsidised subjects from the
     army floor (`fix/floor-garrison-exempt`, stacked on this).
 
+21. Soviet living standards (branch `fix/ai-soviet-consumer`, Jack approved 2026-12-04). A planned economy whose treasury
+    sits at 1.5x its reserve limit or more (the excess decays) first runs a consumer-goods pass (groceries,
+    clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% under base, against
+    10% for the other goods. 1960 3v3: the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22.
+    Taxes and wages are left to the vanilla AI.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
