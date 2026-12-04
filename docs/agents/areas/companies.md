@@ -87,6 +87,19 @@ Tool: `python3 -m tools.start_history companies [--write]` reads `tools/start_hi
 
 Applied by the start-situation thread as pinned generator rows (417ef04d8), national totals unchanged: JAP car plants Chugoku 6->2, Tokai 1->5 (Toyota, Aichi); FRA steel Franche-Comte 5->0, Burgundy 0->5 (Schneider, Le Creusot); SWE car plants Norrland 1->0, Gotaland 0->1 (Volvo). Switzerland needed none: Basel is West Switzerland's mine hub on this map.
 
+## Labour density (4 Dec 2026)
+
+The labour-density rule (economy thread, docs/agents/areas/labour-density.md) divides 1946 levels by a factor f per building (`tools/labour_density/factors.tsv`; refineries 5.18, steel, chemicals and aluminium 2.5, cars 0.55). Companies follow two facts measured in game (probes 4 Dec 2026):
+
+- **5 raw levels.** `COMPANY_MINIMUM_LEVELS_PER_HQ` counts raw building levels, and the engine silently removes a start company below it (Standard Oil at 2 and Shell at 1 refinery level never existed; GM at 5 did). No error line is logged.
+- **Employed levels are raw.** The prosperity term counts raw levels weighted by how full they are, not jobs, and no modifier scales it, so capital-heavy firms hold fewer levels and a smaller level term.
+
+Rules:
+
+- **Start floor:** every start firm claims at least 5 raw levels and at least round(5 / f) raw of its main building (5 output-equivalent levels). A shortfall goes on its largest claim row; the company floor fills it from the same country or the firm is dropped. `companies.tsv` stays in raw levels (the labour-density tool rescales it); the raise is applied when the companies tool runs. On the labour-density start: 8 claims raised (Standard Oil, US Steel, Magnitogorsk, Unilever, Anglo-Iranian, Tata, Pemex, Shell), 0 blocks lifted, 2 firms dropped (Pemex: Mexico has under 5 raw refinery levels; Tata: India has under 5 raw steel levels). 15 start firms remain.
+- **Founding thresholds:** every company type's scale gate, AI construction target and generic per-building level check use N(b) = max(5, round(5 / f(b))) raw levels (cars 9, motors 7, shipyards and combustion plants 9, tanks and nuclear plants 10, computers 11, consumer electronics 12; buildings with f >= 1 stay at 5). Not below 5, because founding needs 5 raw levels. `cwp_company_scale` takes `LEVELS`; the labour-density checker reads its output-equivalent floor from `MIN_START_LEVELS` when the gate is parameterised. Script: the companies thread's thresholds generator (rerunnable).
+- Open with Jack: the prosperity cure (multiplier 10 so the level term caps at the 5-level minimum, or accept, or second buildings) and whether to lower `COMPANY_MINIMUM_LEVELS_PER_HQ` (would keep Pemex and Tata, and refinery-type firms foundable at fewer than 26 output-equivalent levels).
+
 ## Decisions taken in the build (not in the plan)
 
 - Integrated oil firms (Standard Oil, Shell, AGIP, Pemex, YPF, AIOC, CFP) list oil_refineries first: the scale gate counts the main building, and most of these countries refine far more than they drill.
