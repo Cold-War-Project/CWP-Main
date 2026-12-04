@@ -184,7 +184,7 @@ def company_floor(files, want, blame, locks, root="."):
         ck = caps.key(r.state, r.owner, r.building)
         if ck is not None:
             short = min(short, max(0, caps.cap(ck) - used[ck]))
-        moves = []
+        moves, taken = [], []
         donors = sorted(((dbf, d) for dbf, d in rows_by[(r.owner, r.building)] if d.state != r.state),
                         key=lambda x: -new.get(x[1].id, x[1].levels))
         for dbf, d in donors:
@@ -200,14 +200,22 @@ def company_floor(files, want, blame, locks, root="."):
             take = min(spare, short)
             new[d.id] = new.get(d.id, d.levels) - take
             moves.append((d.state, take))
+            taken.append((d.id, take))
             short -= take
         moved = sum(n for _, n in moves)
+        if short > 0:
+            # not met within the country: move nothing (the donors get their levels back) and report the shortfall
+            for rid, n in taken:
+                new[rid] += n
+            report.append((k, 0, [], need[k] - have))
+            continue
         if moved:
             new[r.id] = have + moved
             if ck is not None:
                 used[ck] += moved
-        report.append((k, moved, moves, need[k] - (have + moved)))
-    return new, report
+        report.append((k, moved, moves, 0))
+    orig = {r.id: r.levels for bf in files for r in bf.rows}
+    return {rid: n for rid, n in new.items() if n != orig[rid]}, report
 
 
 def cmd_companies(args):
