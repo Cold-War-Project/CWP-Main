@@ -862,11 +862,12 @@ The factor-intensity rule (`labour-density.md`) resizes a level of each free-sta
   company entry; a country keeps at least one level of an industry it had;
 - locked blocks are carried on their own at max(1, round(levels / f)) under the locks carve-out above (an
   output-preserving recipe carry), the ROC, PRC, RUS Manchurian, NET and other locked rows included;
-- company entries become max(1, round(levels / f)) and `companies.tsv` follows them; the company floor (rule 5) is
-  kept for every rescaled building: an owner that had at least N and would fall below it is lifted to N on its
-  HQ-state block (steel: BRZ, HND, LUX, CZH, SPA; chemicals: FOZ, SWI; refineries: ARG, MEX);
-- steelworks: 1,312 -> 546 levels (x2.5 output a level; 2,500 jobs a level): world steel supply +4% from the
-  floors, the presence minimum and the locked blocks.
+- company entries become max(1, round(levels / f)) and `companies.tsv` follows them; no levels are added for a
+  company (no floor lifts: company levels belong to the companies step). The `cwp_company_scale` floor is measured on
+  output-equivalent levels, national levels x f (`tools/labour_density/factors.tsv`): every firm that cleared it
+  before the resize still clears it (`labour-density.md`);
+- steelworks: 1,315 -> 536 levels (x2.5 output a level; 2,500 jobs a level): world steel supply +1.9% from the
+  presence minimum and the locked blocks.
 
 Rerun: take the pre-rule history, PMs and `companies.tsv` from the base and run `apply --base <it> --write`
 (`labour-density.md`). `balance` was not rerun: its next pass needs a 1946.10 save of the branch.

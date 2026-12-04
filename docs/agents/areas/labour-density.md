@@ -68,13 +68,25 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
   - locked blocks (`locks.tsv`) are carried on their own at max(1, round(levels / f)), the output-preserving recipe carry
     that start-situation.md's locks carve-out allows (105 blocks; a 1-level locked block stays 1, so its output is x f:
     the lock owners, the China, Indonesia and Manchuria threads, should be told);
-  - company entries get max(1, round(levels / f)); `companies.tsv` follows the rescaled entries (Standard Oil,
-    Anglo-Persian, PEMEX, Nederlandse Petroleum 5 -> 1; GM, GAZ, Renault, Fiat 5 -> 9; Magnitogorsk, Unilever 5 -> 2);
-  - the company floor: an owner whose total of a building was at least the `cwp_company_scale` N (5) and would fall
-    below it, and that holds a gated company's HQ state, is lifted to N on its HQ-state block (else its largest).
+  - company entries get max(1, round(levels / f)) (capped by the block's new size); `companies.tsv` follows the
+    rescaled entries (Standard Oil, Anglo-Persian, PEMEX, Nederlandse Petroleum 5 -> 1; GM, GAZ, Renault, Fiat
+    5 -> 9; Unilever 5 -> 3; US Steel 5 -> 3 (history grant 8); Magnitogorsk 5 -> 2; Tata 5 -> 1 (history grant 2
+    on the steel-recipe start));
+  - **no company-floor lifts** (coordinator, 4 Dec): no levels are added or kept for a company; company levels belong
+    to the companies step (`tools/start_history companies`).
+  - **the company floor counts output-equivalent levels** (coordinator, 4 Dec): a firm gated by `cwp_company_scale`
+    (N = 5) on a rescaled building clears the floor when its HQ owner's national levels x f >= N, i.e. its
+    pre-resize, vanilla-equivalent levels. A firm that cleared it before the resize still clears it (Standard Oil
+    120 x 5.18 = 622, PEMEX 4 x 5.18 = 21). `apply` reports every gated firm's verdict (keeps / below) and adds
+    nothing; the companies thread is asked to adopt the same measure in its own floor rule. The in-game trigger
+    still counts raw levels (`country_has_building_type_levels`): that is the companies thread's to change.
+  - `--write` also writes **`tools/labour_density/factors.tsv`** (generated, committed): one row per building in
+    scope, `building`, `class`, `kind`, `f` (4 decimals). It is the single source of f: the floor test above reads
+    it, and the companies tool reads it for its levels x f floor.
 - Generated outputs are regenerated, never hand-merged. After merging a branch that changes PMs or history
-  (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods`, `common/history/buildings`
-  and `tools/start_history/companies.tsv`, commit that as the new base, then `apply --base <it> --write`, the
+  (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods` (keep
+  `14_labour_intensity.txt`, the addon's output), `common/history/buildings` and `tools/start_history/companies.tsv`,
+  commit that as the new base (last: the merge of steel-recipe 349208c60, 9d4f81148), then `apply --base <it> --write`, the
   automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4 oil-refinery rungs at apply's
   version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` and `check --base <it>`. The script level
   thresholds below use the f of this run: recheck them when an f changes.
@@ -88,8 +100,8 @@ existence test is kept: shipyards 5 -> 9 (`06_vernacular_buttons.txt`, 3), food 
 beverages 5 -> 3 (`cwp_regional_prestige_goods.txt`, 2), nuclear plants 3 -> 6 (`cwp_civil_nuclear_triggers.txt`). Not
 rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed f; `06_vernacular_buttons.txt`,
 `06_economic_regeneration.txt`), the company types' `possible` and `ai_construction_targets` 5-level values and
-`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they measure construction
-work, and a level's construction cost did not change).
+`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they pace construction
+spending, and a level's construction cost did not change; revisit them in the construction-tier step).
 
 ## Part 2: labor-intensive methods (the wage channel)
 
@@ -125,12 +137,18 @@ to 1991 after landing (no A/B runs: Jack cancelled the econ measure runs on 3 De
 
 ## Start effect (static model, history x recipes)
 
-World jobs 351.4M -> 343.8M (-2.2%; in scope -4.0%: L +0.8M, M -7.5M, K -1.0M; the judge expected about +0.4%),
-value added +0.4%. USA -3.7%, GBR -4.3%, RUS -2.5%, JAP -1.5%, FRA -1.7%, ITA -3.0%. Outside the +-5% jobs check: AOZ
--6.8% (motor and aircraft) and five small countries (NAM, SIL, ADE, OMA +5-7%, EOT +10.6%: the presence minimum). World supply per good: in +-2% except steel +4.0%, refined fuel +4.7%, pharmaceuticals +4.8%,
-liquor +4.5%, aluminium +2.8% (the presence minimum, locked blocks and company floors on lumpy levels: ARG refineries
-x2.6 output, BRZ steel x2.1, HND x1.8, FOZ chemicals, LUX and SPA steel x1.6); building demand for oil +4.4%, sugar
-+4.7%, ferroalloys +3.9%, bauxite +4.0%, plastics +3.5%, iron +2.1%.
+Against the pre-rule tree (steel-recipe 349208c60's history and PMs): world jobs 351.3M -> 343.7M (-2.2%; in scope
+-4.0%: L +0.8M, M -7.5M, K -1.0M; the judge expected about +0.4%), value added +0.35%. USA -3.8%, GBR -4.3%, RUS -2.5%,
+JAP -1.4%, FRA -1.7%, ITA -3.0%; VA per major within +-0.1% (ROC +3.8%, PRC +4.1%: the presence minimum). Outside the
++-5% jobs check: AOZ -6.8% (motor and aircraft) and five small countries (NAM, SIL, ADE, OMA +5-7%, EOT +10.6%: the
+presence minimum). World supply per good in +-2% except refined fuel +3.6%, pharmaceuticals +4.8%, liquor +4.5%,
+aluminium +2.8%; building demand for oil +3.5%, sugar +4.7%, bauxite +4.0%, plastics +3.5% (the presence minimum and
+locked blocks on lumpy high-f levels). Steel is +1.9% now that no floor lifts remain.
+
+**Tolerance (coordinator, 4 Dec):** these are accepted as lumpiness: world goods within +-5% and the small-country job
+swings, because `balance` reruns on the next regeneration. Per major country, goods do leave +-5% where a country
+holds a few levels of a high-f building (e.g. FRA aluminium -17%, liquor +27%; JAP plastics -19%; ITA ammunition
++47%); the list is in the build notes (`pass2/start-summary.md`).
 
 ## Not in scope
 
@@ -146,8 +164,13 @@ paper and explosives to K (Jack's decision 4: later).
 - Construction cost per level is unchanged until the construction-tier step: a K level (steel x2.5 output) is
   cheaper per unit of output to build, an M level (motor, aircraft) dearer. Economies of scale count levels, so f > 1
   buildings get less of it per unit of output.
-- The +-2% goods and +-5% jobs checks fail where listed above; `balance` (start-situation.md) was not rerun (it needs
-  a 1946.10 save of the branch, and no runs were allowed).
+- `check`'s +-2% goods and +-5% jobs tests fail on the 14 items listed above (accepted as lumpiness, see Start
+  effect); `balance` (start-situation.md) was not rerun (it needs a 1946.10 save of the branch, and no runs were
+  allowed).
+- Company firms under the floor on levels x f are all pre-existing (below it before the resize too): Daimler-Benz FOZ,
+  Volvo, Votorantim, Sony, ASEA, Brown Boveri, Siemens & Halske (AOZ, DDR), Bayer (BEL, FOZ); HQ owners with none
+  of the building: Hindustan Aircraft, Siemens POL, Bayer BOZ, Intel, FN Herstal LUX, Tata POR. CSN (BRZ steel 4 ->
+  2 levels, x 2.5 = 5) clears it. Companies thread.
 - **One t a class blurs the exit order** (review R2): a building's add-on breaks even at t x its own VA a level /
   extra laborers, and VA a level is not 1,500 everywhere: steelworks (3,870 a level, calibrated) breaks even near
   3.2 x W0, above the L buildings (food 2.3, tools 1.4, consumer electronics 2.8 x W0), cement 1.7, glass and paper
