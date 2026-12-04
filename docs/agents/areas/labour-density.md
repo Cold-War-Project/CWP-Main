@@ -62,12 +62,14 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
 - `apply` reads every PM, group, building and history file **at `--base`** (git archive) and writes the tree, so it is
   rerunnable: `--base` is the commit before the rule's generated output. It rewrites PMs (jobs x r, goods x f, the
   skill mix; a `# labour density:` note on each PM) and the history through `tools/start_history` (parse/emit):
-  - per owner and building the total is max(1, round(levels / f)); each block gets round(levels / f), half up, and the
-    owner's residual goes to its largest block; a block whose share rounds to 0 is removed (its output is in the
-    residual) unless it holds a company entry; a country never loses an industry it had (at least 1 level);
+  - per owner and building the total is max(1, round(levels / f)) (output conserved), spread by largest remainder:
+    each block gets floor(levels / f) and the levels left go to the largest fractional parts; a block left at 0 is
+    removed (275 blocks) unless it holds a company entry; a country never loses an industry it had (at least 1 level);
   - locked blocks (`locks.tsv`) are carried on their own at max(1, round(levels / f)), the output-preserving recipe carry
-    that start-situation.md's locks carve-out allows;
-  - company entries get max(1, round(levels / f)); `companies.tsv` follows the rescaled entries;
+    that start-situation.md's locks carve-out allows (105 blocks; a 1-level locked block stays 1, so its output is x f:
+    the lock owners, the China, Indonesia and Manchuria threads, should be told);
+  - company entries get max(1, round(levels / f)); `companies.tsv` follows the rescaled entries (Standard Oil,
+    Anglo-Persian, PEMEX, Nederlandse Petroleum 5 -> 1; GM, GAZ, Renault, Fiat 5 -> 9; Magnitogorsk, Unilever 5 -> 2);
   - the company floor: an owner whose total of a building was at least the `cwp_company_scale` N (5) and would fall
     below it, and that holds a gated company's HQ state, is lifted to N on its HQ-state block (else its largest).
 - Generated outputs are regenerated, never hand-merged. After merging a branch that changes PMs or history
@@ -84,8 +86,9 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
 existence test is kept: shipyards 5 -> 9 (`06_vernacular_buttons.txt`, 3), food industry 3 -> 2 (same file), munitions
 3 -> 2 (`zz_vanilla_scripted_buttons.txt`), oil refineries 3 -> 1 (`cwp_energy_crisis_buttons.txt`, 2, and its tooltip),
 beverages 5 -> 3 (`cwp_regional_prestige_goods.txt`, 2), nuclear plants 3 -> 6 (`cwp_civil_nuclear_triggers.txt`). Not
-rescaled: `bg_heavy_industry` group tests (mixed f), the company types' and `cwp_company_scale`'s 5-level gates (vanilla's
-company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they measure construction
+rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed f; `06_vernacular_buttons.txt`,
+`06_economic_regeneration.txt`), the company types' `possible` and `ai_construction_targets` 5-level values and
+`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they measure construction
 work, and a level's construction cost did not change).
 
 ## Part 2: labor-intensive methods (the wage channel)
@@ -122,11 +125,12 @@ to 1991 after landing (no A/B runs: Jack cancelled the econ measure runs on 3 De
 
 ## Start effect (static model, history x recipes)
 
-World jobs 351.4M -> 343.7M (-2.2%; in scope -4.0%: L +0.8M, M -7.5M, K -1.0M), value added +0.4%. USA -3.7%, GBR
--4.3%, RUS -2.5%, JAP -1.5%, FRA -1.7%, ITA -3.0%, AOZ -6.8% (the one large country outside the +-5% jobs check:
-motor and aircraft). World supply per good: in +-2% except steel +4.0%, refined fuel +4.7%, pharmaceuticals +4.8%,
-liquor +4.5%, aluminium +2.8%, ammunition -3.5% (the presence floor, locked blocks and company floors on lumpy K levels);
-building demand for oil +4.6%, sugar +4.7%, ferroalloys +3.9%, bauxite +3.3%, meat +2.4%, plastics +2.3%, iron +2.2%.
+World jobs 351.4M -> 343.8M (-2.2%; in scope -4.0%: L +0.8M, M -7.5M, K -1.0M; the judge expected about +0.4%),
+value added +0.4%. USA -3.7%, GBR -4.3%, RUS -2.5%, JAP -1.5%, FRA -1.7%, ITA -3.0%. Outside the +-5% jobs check: AOZ
+-6.8% (motor and aircraft) and five small countries (NAM, SIL, ADE, OMA +5-7%, EOT +10.6%: the presence minimum). World supply per good: in +-2% except steel +4.0%, refined fuel +4.7%, pharmaceuticals +4.8%,
+liquor +4.5%, aluminium +2.8% (the presence minimum, locked blocks and company floors on lumpy levels: ARG refineries
+x2.6 output, BRZ steel x2.1, HND x1.8, FOZ chemicals, LUX and SPA steel x1.6); building demand for oil +4.4%, sugar
++4.7%, ferroalloys +3.9%, bauxite +4.0%, plastics +3.5%, iron +2.1%.
 
 ## Not in scope
 
@@ -144,4 +148,13 @@ paper and explosives to K (Jack's decision 4: later).
   buildings get less of it per unit of output.
 - The +-2% goods and +-5% jobs checks fail where listed above; `balance` (start-situation.md) was not rerun (it needs
   a 1946.10 save of the branch, and no runs were allowed).
+- **One t a class blurs the exit order** (review R2): a building's add-on breaks even at t x its own VA a level /
+  extra laborers, and VA a level is not 1,500 everywhere: steelworks (3,870 a level, calibrated) breaks even near
+  3.2 x W0, above the L buildings (food 2.3, tools 1.4, consumer electronics 2.8 x W0), cement 1.7, glass and paper
+  2.0, motor 1.1, oil refineries 0.86 x W0 (almost never adopted). The spec's fallback is a per-building t (B's form,
+  one PM a building); decide on the CWP2 runs' adoption table.
+- Pollution follows levels: a country's pollution from a rescaled building is x 1/f (state_modifiers are per level
+  and were not scaled): combustion x1.75, steel / 2.5, refineries / 5.18. The steel PMs' `# balance:` note that
+  pollution per unit of steel is unchanged no longer holds.
+- Oil refineries now have 5 PM groups (vanilla's most is 4): the building panel needs a GUI screenshot check.
 - The probe result, the turning points and the adoption pattern are the CWP2 runs' to measure (econ_bench).
