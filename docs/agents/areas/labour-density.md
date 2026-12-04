@@ -57,6 +57,7 @@ python3 -m tools.labour_density plan [--base REF]
 python3 -m tools.labour_density apply --base REF [--write] [--report OUT.md]           # part 1
 python3 -m tools.labour_density addon --w0 W0 [--write]                                 # part 2
 python3 -m tools.labour_density check [--base REF] [--report OUT.md]                    # static checks
+python3 -m tools.labour_density planner [--write]                                       # AI planner caps in output units
 ```
 
 - `apply` reads every PM, group, building and history file **at `--base`** (git archive) and writes the tree, so it is
@@ -117,8 +118,20 @@ rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed 
 `06_economic_regeneration.txt`; also `common/ideologies/character_ideology_luddite.txt` (`bg_heavy_industry` level >= 5),
 `zz_vanilla_scripted_effects.txt` (about lines 406-424) and `00_victoria_scripted_effects.txt` (about lines 842 and 858:
 `bg_heavy_industry` and `bg_munitions_plants` level >= 5); the decree `bg_manufacturing count` tests count buildings, not levels, and are unaffected), the company types' `possible` and `ai_construction_targets` 5-level values and
-`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they pace construction
-spending, and a level's construction cost did not change; revisit them in the construction-tier step).
+`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread).
+
+**AI planner caps** (`cwp_ai_effects.txt`, the command-economy planner) are converted to output units (coordinator, 4 Dec,
+judge F3; this reverses the earlier "not rescaled"), so each cap buys the output it bought before the resize. No cap is
+per building: the monthly cap (`cwp_plan_cap`, 2/12/30/60, doubled while construction is wasted) is shared by every
+planned good, and the per-type cap (5/10/20/40 projects in progress) and the one level a good per pass are the same for
+every building. Rule: the shared monthly cap keeps its numbers but counts a queued level of a building as its f (exact
+output weighting by what was queued, not an average f over the list); the per-type cap and the levels a pass become
+per-building arguments, old / f rounded half up, at least 1 (consumer electronics f 0.4: 13/25/50/100 and 3 a pass;
+computers f 0.46: 11/22/43/87 and 2; oil refineries f 5.18: 1/2/4/8). Mines and f = 1 buildings keep 5/10/20/40.
+The passes a month (1/2/4/8) are unchanged. `python3 -m tools.labour_density planner [--write]` generates the
+arguments of the calls in `cwp_ai_plan_all_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
+the file is stale; `apply --write` runs it). The cost-per-level question (a level's construction cost did not change)
+stays open with the construction-tier step.
 
 ## Part 2: labor-intensive methods (the wage channel)
 

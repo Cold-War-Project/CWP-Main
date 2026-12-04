@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import collections
 import copy
+import argparse
 import math
 import os
 import re
@@ -777,6 +778,8 @@ def run(args):
     ftext = factors_text(pl)
     if args.write:
         open(R.FACTORS, "w", encoding="utf-8").write(ftext)
+        from . import planner   # the AI planner's caps follow f (output units)
+        planner.run(argparse.Namespace(root=root, write=True))
     stats, nblk, grants, res, files, dropped, floor = rescale_history(root, args.base, pl, args.write, log)
     rescale_companies(root, args.base, grants, dropped, args.write, log)
     start = write_start_countries(root, args.base, dropped, args.write)
