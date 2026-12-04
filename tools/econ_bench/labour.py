@@ -16,7 +16,7 @@ Per sample (each run's saves, or one save):
     Lewis turning point by class; the rule predicts K first, then M, then L).
 Saves from builds without the add-on read 0 adoption; jobs and VA by class still apply.
 
-Part-2 gates (the wage channel; labour-density.md "econ_bench gates"), by laborer-wage quartile across countries
+Part-2 gates (the wage channel; labour-density.md "Part-2 gates"), by laborer-wage quartile across countries
 (each country's staff-weighted salary_rate / 10,000 over its in-scope buildings, calibrate's W0 measure), adoption
 pooled over the quartile's countries (add-on levels / levels of the buildings with the group), each run's samples
 ordered by parsed date (never by file name):
@@ -46,6 +46,14 @@ def classes():
     return {b: (x["class"], x["addon"] == "yes") for b, x in load_classes().items()}
 
 
+def _cuts(vals):
+    """The three quartile cuts of the sorted `vals`: the largest value of each of the first three quarters, so with
+    `_quartile` (v > cut) the quarters hold n//4 or n//4+1 countries each (8 countries: 2/2/2/2)."""
+    if not vals:
+        return [0, 0, 0]
+    return [vals[max(len(vals) * k // 4 - 1, 0)] for k in (1, 2, 3)]
+
+
 def _quartile(v, cuts):
     return sum(v > c for c in cuts)
 
@@ -59,7 +67,7 @@ def sample_metrics(s, cls):
     by_wage = collections.defaultdict(lambda: collections.Counter())   # (class, wage quartile) -> {addon, levels}
     gpc = {t: c.get("gdp_per_capita") or 0.0 for t, c in s["countries"].items() if c.get("gdp")}
     vals = sorted(gpc.values())
-    cuts = [vals[len(vals) * k // 4] for k in (1, 2, 3)] if vals else [0, 0, 0]
+    cuts = _cuts(vals)
     med = statistics.median(vals) if vals else 0
     for tag, c in s["countries"].items():
         q = _quartile(gpc.get(tag, 0.0), cuts)
@@ -97,7 +105,7 @@ def sample_metrics(s, cls):
         if jobs > 0:
             wage[tag] = sal / jobs / 1e4
     wv = sorted(wage.values())
-    wcuts = [wv[len(wv) * k // 4] for k in (1, 2, 3)] if wv else [0, 0, 0]
+    wcuts = _cuts(wv)
     for tag, w in wage.items():
         q = _quartile(w, wcuts)
         for b, x in (s["countries"][tag].get("buildings") or {}).items():

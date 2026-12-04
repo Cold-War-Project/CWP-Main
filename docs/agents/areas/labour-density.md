@@ -96,7 +96,7 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
   `common/history/countries/zz_cwp_1946_start_companies.txt`,
   commit that as the new base (last: the merge of steel-recipe c0f7cfbca after CWP2 c7d9a43ed, 54d0190f4), then
   `apply --base <it> --write`, the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
-  oil-refinery rungs at apply's version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` (commit), then
+  oil-refinery rungs at apply's version, as `econ/steel-recipe` did) (`regen.sh` in the build notes runs `apply_rule.py` from `~/forge/notes/econ-audit/automation/gen/`, outside the repo: the committed PMs can only be regenerated with that out-of-tree generator, and each run rewrites its `rule_out.json`), `addon --w0 0.0179 --write` (commit), then
   `python3 -m tools.start_history companies --write` (commit), then `balance` (start-situation.md) with `--base`
   the companies commit (commit), and `check --base <the new base>`. The script level thresholds below use the f of
   this run: recheck them when an f changes.
@@ -114,7 +114,9 @@ existence test is kept: shipyards 5 -> 9 (`06_vernacular_buttons.txt`, 3), food 
 3 -> 2 (`zz_vanilla_scripted_buttons.txt`), oil refineries 3 -> 1 (`cwp_energy_crisis_buttons.txt`, 2, and its tooltip),
 beverages 5 -> 3 (`cwp_regional_prestige_goods.txt`, 2), nuclear plants 3 -> 6 (`cwp_civil_nuclear_triggers.txt`). Not
 rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed f; `06_vernacular_buttons.txt`,
-`06_economic_regeneration.txt`), the company types' `possible` and `ai_construction_targets` 5-level values and
+`06_economic_regeneration.txt`; also `common/ideologies/character_ideology_luddite.txt` (`bg_heavy_industry` level >= 5),
+`zz_vanilla_scripted_effects.txt` (about lines 406-424) and `00_victoria_scripted_effects.txt` (about lines 842 and 858:
+`bg_heavy_industry` and `bg_munitions_plants` level >= 5); the decree `bg_manufacturing count` tests count buildings, not levels, and are unaffected), the company types' `possible` and `ai_construction_targets` 5-level values and
 `cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they pace construction
 spending, and a level's construction cost did not change; revisit them in the construction-tier step).
 
@@ -187,7 +189,7 @@ chemicals and electronics x0.98, lead and tools x0.99; 30 blocks. Predicted worl
 goods 0.90-1.10 except bauxite 1.65 (clamp). The `check` against the pre-rule tree then fails on 16 rows: the 14
 above minus aluminium, plus bauxite, ferroalloys and oil supply (balance's own world factors). Per major country, goods do leave +-5% where a country
 holds a few levels of a high-f building (e.g. FRA aluminium -17%, liquor +27%; JAP plastics -19%; ITA ammunition
-+47%); the list is in the build notes (`pass2/start-summary.md`).
++47%); the list is in the build notes (`pass4/start-summary.md`, 187 rows; pass 2's is superseded).
 
 ## Not in scope
 
