@@ -195,6 +195,12 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
 
+17. DRAFT for Jack (branch `draft/ai-soviet-consumer`, 2026-12-04, not queued). A planned economy whose treasury
+    sits at 1.5x its reserve limit or more (the excess decays) first runs a consumer-goods pass (groceries,
+    clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% under base, against
+    10% for the other goods. 1960 3v3: the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22.
+    Taxes and wages are left to the vanilla AI.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
