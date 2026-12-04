@@ -123,7 +123,8 @@ python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 194
   equal steel, so the AI picks the route by price (the arc wins below about 0.93x coal's electricity price; the
   1946 start has a local power glut). The real 1946 arc share was about 6%, 10% by 1960. `REPORT.md` and `arcgate`
   give the arc share of steelworks levels per country and world for every sample, and **flag** a world share above
-  20% at the first sample on or after 1947.1.1. "Arc" is read from the recipes: a steelworks base-group PM with no
+  20% at the first sample on or after 1947.1.1 (samples are ordered by their parsed date, as in `aggregate.load_runs`,
+  never by file name). "Arc" is read from the recipes: a steelworks base-group PM with no
   coal input. Steelworks PMs are extracted for every country (other buildings only for the big economies), so
   extracts made before this change give only a partial world. **Remedy when it fires:** raise the early arc's
   electricity input (`pm_early_electric_arc_furnaces`); each +1 a level is about -30 value added a level
