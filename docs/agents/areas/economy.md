@@ -63,7 +63,7 @@ Applied (branch `econ/state-modifiers`):
 | `pm_trade_center` | two `state_modifiers` blocks | merged into one block, values unchanged |
 | `pm_default_building_interstate_highway_system` | two `state_modifiers` blocks | merged into one block, values unchanged |
 
-Sizing: each switching rung beats the one before it at every base rung where they meet. Internet servers beat digital switchboards on inputs (690 vs 720) and jobs (250 vs 1,500) even before their throughput bonus. Satellite internet nets 5,688 a level against 5,401 for internet servers at 3G broadband, and 7,063 against 6,611 at 5G.
+Sizing: each switching rung beats the one before it at every base rung where they meet. Internet servers beat digital switchboards on inputs (690 vs 720) and jobs (250 vs 1,500) even before their throughput bonus. Satellite internet (1 missile in, after the merge with `econ/p0-ladders`) nets 5,913 a level against 5,401 for internet servers at 3G broadband, and 7,288 against 6,611 at 5G. With 2 missiles it would still beat servers at those base rungs, but `check_ladders.py` (throughput valued on the cheapest base PM, copper lines) would score it below servers (-600 vs -510), a backward rung; with 1 it scores -420.
 
 ## Trade centers (P2-7, Dec 2026): merge only
 

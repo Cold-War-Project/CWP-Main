@@ -36,13 +36,12 @@ Every PM's `# balance:` comment states its break-even wage under this test.
 | | diesel-electric + improved | 1,500 | 90 | 0.277 | 0.158 | 282 |
 | | high-speed + advanced | 1,200 | 110 | 0.358 | 0.161 | 452 |
 | | maglev + modern | 1,000 | 130 | 0.526 | 0.203 | 772 |
-| Airport | cargo | 5,000 | 60 | 0.158 | 0.096 | 220 |
-| | regional | 5,000 | 90 | 0.163 | 0.097 | 310 |
+| Airport | regional | 5,000 | 90 | 0.163 | 0.097 | 310 |
 | | international | 5,000 | 120 | 0.176 | 0.106 | 480 |
 
 ## Known gaps
 
-- Cargo and regional airports share `civilian_airlines`, so with `most_profitable` selection the cargo airport is a dead rung (audit item "same tech, one rung dead"). Its gate is not changed here.
+- `pm_cargo_airport` shared `civilian_airlines` with the regional airport, a dead rung; `econ/p0-ladders` removed it (merged into the regional airport, the default). Regional and international airports still meet the bar (0.163, 0.176) and each beats the last at wage 0.12 (310, 480).
 - High-speed rail cuts jobs and adds electronics, and the automated terminal adds computers: `ladder_check.py` lists both as machine rungs that beat the rung below at machine goods x1.75. This rule does not change that.
 - With inputs at 1.25x base the order slips in two places: high-speed + advanced (break-even 0.151) falls below diesel + improved (0.168), and intermodal (0.104) below early container (0.112). The rule checks order at base input prices only.
 - `building_airport`'s `ai_value` still has a `c:USA` term (audit P0-6, handled on its own branch).

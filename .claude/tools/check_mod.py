@@ -8,11 +8,15 @@ Checks
   2. Balanced braces per script file (comments and strings ignored)
   3. Localization files: header line, entry syntax, duplicate keys outside 'replace' folders
   4. Duplicate top-level keys inside one database folder (entries with a database keyword are skipped)
+  5. PM ladders (check_ladders.py: same-tech rungs, backward rungs, step size, negative headcount and goods
+     totals, add-on swaps, icons) when the targets include production methods, their groups, buildings,
+     goods or technology, or the whole mod
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
 import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 
@@ -144,8 +148,15 @@ def main():
                         seen[k] = f"{r}:{line}"
     for f in findings:
         print(f)
-    print(f"\n{n_files} files checked, {len(findings)} finding(s)")
-    sys.exit(1 if findings else 0)
+    print(f"\n{n_files} files checked, {len(findings)} finding(s)", flush=True)
+    ladder_rc = 0
+    econ = ('common/production_methods', 'common/production_method_groups', 'common/buildings', 'common/goods',
+            'common/technology')
+    if not sys.argv[1:] or any(rel(t) == '.' or rel(t).startswith(econ) or econ[0].startswith(rel(t) + '/')
+                               for t in targets):
+        ladder_rc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                 'check_ladders.py')]).returncode
+    sys.exit(1 if findings or ladder_rc else 0)
 
 
 if __name__ == '__main__':
