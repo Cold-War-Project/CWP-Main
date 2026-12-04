@@ -16,7 +16,7 @@ The good has a floating price, base 25, and is not traded, so funding is nationa
 2. **Urban centers are the only supplier.** They make 2 / 4 / 6 / 12 deposits a level on the four `pmg_amenities` methods.
 3. **The urban center rule:** every goods amount and every job number on the urban center's three method groups (amenities, public transport, urban churches) is 0.08 of the earlier design: 480 jobs a level on the amenity method, plus 16 on the church method. Value added a worker at base price is unchanged (104 to 538 a 1,000 workers). The one exception: the state modifiers of the transport methods (infrastructure 20 / 30 / 35, pollution) keep their values, because they describe the city and railway calibration relies on them.
 4. **Every `pmg_banking_services` method buys deposits:** 30 / 45 / 55 / 70 / 85 a level. Deposits are 30% of a bank's output value on the first rung, falling to 18%. Bank outputs and jobs did not change.
-5. **The funding rule (start history).** In every market, 1946 bank levels are sized so that deposit supply is 0.9 to 1.1 times bank demand, by the smallest whole-level change (`python3 -m tools.start_history funding`). A market holds the banks its cities fund. Where that leaves financial services short (India, China and Brazil in the first estimate), the shortage is a pop-needs question, not a reason to add banks.
+5. **The funding rule (start history).** In every market, 1946 bank levels are sized so that deposit supply is 0.9 to 1.1 times bank demand (`python3 -m tools.start_history funding`). Levels are added or removed one at a time, in order of urban-center supply share, until the market is inside the band or as near as whole levels allow. Only if that ends outside the band does a local search (up to three one-level moves, level count the same or one off) look for a placement inside it. The result is not guaranteed to be the fewest possible levels. A market holds the banks its cities fund. Where that leaves financial services short (India, China and Brazil in the first estimate), the shortage is a pop-needs question, not a reason to add banks.
 6. **Professional services stay an input of owner buildings (5 a level) for now.** They are the main buyer of skyscraper output: in the 1946.6.1 save their buy orders were 134,000 a week against 110,000 made. The economy thread moves that demand to industry later with its production-method generator; do not remove the input before that lands.
 
 Why 0.08: one number links supply and intake. It is fixed by the owner's figure (about 38M jobs freed), by the proposal's 30% deposit share of bank output, and by banks staying in profit at base prices.
@@ -46,6 +46,19 @@ Save `1946.6.1` of observer batch `20261204-1243-1204124351-batch-059d` (build e
 - **The tertiary share** in `econ_bench` falls; the service-transition target is re-based.
 - **Supply grows with the capital stock**, not with banks: urban center levels come from state urbanization (100 a level; building groups carry it, banks 20). Five bank levels add one urban center level, so banks cannot fund themselves. New amenity methods at eras 3 and 7 raise supply by 50% and 100%; revisit after the first run to 1991.
 - **AI.** Empty government-owned banks of AI countries now close after two years (`cwp_ai_empty_building_cleanup`). **To check:** that the AI and the investment pool build banks where funding is cheap.
+- **Bank methods on day one.** The pass counts a bank block that names no method at 30 deposits a level (the first method). In the 1946.6.1 save some such blocks in Italy ran the post-war method, so markets sized near 0.9 can drop out of the band when the AI upgrades. **To check on the first save of the load check:** which method these blocks run on day one.
+- **Market membership on day one.** Table rows are set back to their start owners, but markets are taken from the 1946.6.1 save. **To check on the first save:** market membership against the table.
+- **Funding on day one.** **To check on the first save:** rerun `funding --measure` on it, and rerun the pass if any market with a bank is outside 0.75 to 1.33.
+
+## Known results of the rule
+
+These follow from where urban centers stand at start. They are for the start-balance refit and the owner to judge, not to patch by hand.
+
+- No bank at start in Lebanon, Luxembourg, Panama, Paraguay, five Central American countries (Costa Rica, El Salvador, Guatemala, Honduras, Nicaragua) and Haiti.
+- Switzerland goes from 17 bank levels to 4, India from 26 to 9, Czechoslovakia from 34 to 10, Italy from 9 to 21.
+- The USA goes from 127 to 211: Michigan 16, a new 9-level block in Texas, New York 19.
+- ROC and PRC bank levels are locked, so China starts with dear funding (supply/demand 0.61 and 0.76).
+- The generic banking company needs a 5-level bank in one state. At start it is no longer available to CLM, ECU, EGY, HND, HUN, IRQ, LUX, PER, SWI and VNZ, and becomes available to BEL, ITA, NET and SPA.
 
 Acceptance table and the ordered list of unverified engine points: `float-judged.md` in the project's deposits reports; the measures are produced by `python3 -m tools.econ_bench funding` (`economy-benchmarks.md`).
 
@@ -59,7 +72,7 @@ The currency branch reads the deposits price per market against base (cheap at 2
 
 ## Tools and regeneration
 
-- `tools/start_history/funding.py`: the funding rule. It needs urban center levels by market, which are not in history; `funding --measure SAVE --save-rev REV` writes `tools/start_history/funding_uc_1946.tsv` from a save. The committed table is measured from the 1946.6.1 save of e18cf82a5, one row per state, attributed to the owners at the 1946.1.1 start. It is refreshed from each calibration save. The pass refuses `--write` on a table marked provisional. Details, the spec rows it fixes and its limits: `start-situation.md`. Tests: `.claude/tools/tests/test_start_history_funding.py` and `test_econ_bench_funding.py`.
+- `tools/start_history/funding.py`: the funding rule. It needs urban center levels by market, which are not in history; `funding --measure SAVE --save-rev REV` writes `tools/start_history/funding_uc_1946.tsv` from a save. The committed table is measured from the 1946.6.1 save of e18cf82a5, one row per state, attributed to the owners at the 1946.1.1 start. It is refreshed from each calibration save. The pass refuses `--write` on a table marked provisional. Details, the spec rows it fixes and its limits: `start-situation.md`. Tests: `.claude/tools/tests/test_start_history_funding.py` and `test_econ_bench_funding.py`. Observer saves are compressed to `.zst` after a run, and `--measure` needs a decompressed copy: `zstd -dc` it to a scratch folder and never touch the run folder.
 - `tools/start_history/balance.py` leaves untraded goods out of the start-capacity rule.
 - `tools/start_history/model.py` calibrates value added per level from a save. Use a save made after this change.
 - `tools/labour_density` rewrites whole production method files from a base (`apply --base ... --write`). The base must contain this change, or the bank inputs and urban center numbers in `06_urban.txt` and the owner methods in `11_private_infrastructure.txt` silently revert.

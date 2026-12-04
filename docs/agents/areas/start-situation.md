@@ -866,20 +866,22 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   block that names no banking method counts at the group's first method (traditional financial services, 30 a
   level). That is the engine's default for a building created without a method, and what `balance` assumes; it is
   on the list of unverified engine points in [deposits.md](deposits.md). Amounts are read from `06_urban.txt`.
-- **The pass moves the smallest number of levels.** A market inside the band is not touched at all. A market
-  outside it changes by the smallest whole number of levels that brings it inside (closest to 1.0 where none fits;
-  a single level stays only at 0.75 or more). Each level of that change goes to the country furthest below its
+- **Placement follows urban-center supply.** A market inside the band is not touched at all. In a market outside
+  it, levels are added or removed one at a time, in order of urban-center supply share, until the market is inside
+  the band or as near as whole levels allow (a single level stays only at 0.75 or more). The result is not
+  guaranteed to be the fewest possible levels: banks go where the cities are. Each level of that change goes to the country furthest below its
   share of the market's levels by urban-center supply (for a cut: taken from the one furthest above), and inside
   the country to the state furthest from its share by state supply; ties go to the larger current count, then the
   name. Levels that are not part of the change stay where they are, a block is removed only when it reaches 0 (the
   plain comment lines directly above it go with it), and a new block is made only when the state that should gain
   has none. The report's market table shows the blocks moved.
-- **Band search.** When that level-by-level placement still ends outside the band, the pass searches placements
-  up to three one-level moves away whose level count is the same or one off. Blocks on different methods have
+- **Band search.** Only when that level-by-level placement still ends outside the band does a local search look
+  for a placement inside it: up to three one-level moves away, level count the same or one off. It is a repair,
+  not a global optimum. Blocks on different methods have
   different demand per level, so moving a level from a post-war block to a traditional one can land inside the band
   where no count of the first placement does. A gain goes only to a state with urban-center supply; locks and the
-  rules for new blocks hold. Of the placements inside the band it takes the one with the fewest levels changed
-  against the history, then the ratio closest to 1.0, then the state names. The report lists these markets. Only
+  rules for new blocks hold. Of the placements it finds inside the band it takes the one with the fewest levels
+  changed against the history, then the ratio closest to 1.0, then the state names. The report lists these markets. Only
   when no placement fits does the report say "no whole number fits the band". The result is a fixed point: a
   rerun changes nothing.
 - **New blocks.** The state's supply must fund 0.75 of a level at one reference method per country: the method

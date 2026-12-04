@@ -5,8 +5,9 @@
          [--bank-throughput 1.03] [--base REF] [--force] [--write] [--report OUT.md]
 
 `deposits` is bank funding: urban centers (auto-placed by the game, not in the history) sell it, banks
-(building_banks, in the history) buy it, it is not traded between markets and its price floats. The pass moves the
-smallest number of bank levels that puts every market inside the band:
+(building_banks, in the history) buy it, it is not traded between markets and its price floats. The pass moves bank
+levels by urban-center supply share until every market is inside the band, or as near as whole levels allow (not
+guaranteed to be the fewest possible levels):
 
 1. Supply per table row = urban-center levels by pmg_amenities method (the table) x the method's deposits output
    (read from common/production_methods) x the row's throughput at full staffing. The throughput is measured:
@@ -17,7 +18,7 @@ smallest number of bank levels that puts every market inside the band:
    input x 1.03. A block that names no banking method counts at the group's first method: the engine's default for
    a building created without one, and what balance.py's model assumes (unverified in game; deposits.md).
 3. A market (the table's market column) whose supply/demand is inside the band is not touched. Outside it, the
-   market's bank levels change one level at a time until the ratio is inside: the smallest whole-level change. When
+   market's bank levels change one level at a time, in order of supply share (step 4), until the ratio is inside. When
    that placement (step 4) still ends outside the band, a search (Market.refit) tries the placements up to three
    one-level moves away with the same level count or one off: blocks on different methods take different deposits
    a level, so a level moved between them can land inside. Gains go only to states with urban-center supply; locks
@@ -355,7 +356,7 @@ def _is_new(key):
 
 
 class Market:
-    """One market's bank blocks and the rule that moves the fewest levels.
+    """One market's bank blocks and the rule that moves its levels by supply share until the market is in the band.
 
     countries: {tag: {"supply": deposits a week, "by_levels": True when the country has no state-level supply,
     "states": {state: {"supply": deposits a week, "blocks": [(key, levels, intake a level, locked)],
