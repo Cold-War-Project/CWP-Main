@@ -577,6 +577,21 @@ cwp_ai_planned_economy = {
 			change_local_variable = { name = cwp_plan_cap multiply = 2 }
 			change_local_variable = { name = cwp_plan_type_cap multiply = 2 }
 		}
+		# glut tolerance: a good counts as glutted below 10% under base price
+		set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		# Living standards (Jack approved 2026-12-04): a planner sitting on idle money (1.5x its reserve limit, which decays above the
+		# limit) builds consumer goods first and accepts prices up to 30% under base for them. In the 1960 3v3
+		# the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22. It shares the monthly cap
+		# with the passes below, so it redirects the idle-capacity spending to consumer goods, not adds to it.
+		if = {
+			limit = {
+				scaled_gold_reserves >= 1.5
+				net_total_income > 0
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			cwp_ai_plan_consumer_goods = yes
+			set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		}
 		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
 		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
 		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
@@ -595,6 +610,16 @@ cwp_ai_planned_economy = {
 			change_local_variable = { name = cwp_plan_passes add = 1 }
 		}
 	}
+}
+
+# Consumer goods for living standards: one pass, called while money idles and the budget runs a
+# surplus. Furniture and automobiles are planned only here; the others are also in cwp_ai_plan_all_goods.
+cwp_ai_plan_consumer_goods = {
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = furniture BUILDING = building_furniture_manufactories INPUT = wood OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
+	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines OUT = 0.55 PASS = 2 T5 = 9 T10 = 18 T20 = 36 T40 = 73 }
 }
 
 # One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
@@ -684,7 +709,7 @@ cwp_ai_plan_industry = {
 				# Not glutted (a plan grows output wherever the market still pays at least ~base price;
 				# observer 8e7224176: at "25% above base" the USSR planner fired once in ten years while
 				# its market sat at or below base and 424M lay idle) and its main input not scarce.
-				NOT = { mg:$GOODS$ ?= { market_goods_cheaper > 0.1 } }
+				NOT = { mg:$GOODS$ ?= { market_goods_cheaper > local_var:cwp_plan_glut } }
 				NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } }
 			}
 			any_scope_state = {

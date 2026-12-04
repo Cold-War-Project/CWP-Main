@@ -78,14 +78,27 @@ Day-1 ranks read in game: superpower USA; great powers RUS, GBR, FRA, HND; major
 | RUS | Magnitogorsk (Chelyabinsk), GAZ (Nizhny Novgorod) |
 | GBR | Unilever (Home Counties), Anglo-Iranian (Wales, Llandarcy) |
 | FRA | Renault (Ile-de-France), Saint-Gobain (Poitou 4, Normandy 1) |
-| HND | Tata (Bihar, Jamshedpur), Bombay Dyeing (Bombay) |
-| ITA, BRZ, ROC, CAN, MEX, NET | Fiat (Piedmont), Vale (Minas Gerais), Shenxin (Suzhou; carved by the CCW thread under its lock), Canadian Pacific (Quebec), Pemex (Veracruz), Royal Dutch Shell (Curacao) |
+| HND | Tata (Bihar, Jamshedpur; dropped on labour density), Bombay Dyeing (Bombay) |
+| ITA, BRZ, ROC, CAN, MEX, NET | Fiat (Piedmont), Vale (Minas Gerais), Shenxin (Suzhou; carved by the CCW thread under its lock), Canadian Pacific (Quebec), Pemex (Veracruz; dropped on labour density), Royal Dutch Shell (Curacao) |
 
 Tool: `python3 -m tools.start_history companies [--write]` reads `tools/start_history/companies.tsv` (levels per block) and `companies_start.tsv` (HQ, founding date) and writes the ownership entries plus `common/history/countries/zz_cwp_1946_start_companies.txt`. It is rerunnable and must run after any other slice that rewrites these blocks (`balance`, the steel recipe). A company may take a whole block, as vanilla's start companies do. **Company floor** (3 Dec 2026, one rule for every start company): before carving, a claimed block that a later slice shrank below its claim is topped up from the same country's other blocks of that building, largest spare first, so national totals and GDP stay the same. A donor keeps at least one level (and its own claim, if it is a claimed block); locked rows, including the grow-only `floor` mode, never give levels; the target never exceeds its state's map capacity. A start firm whose claims cannot be met within the country (or whose claims total less than 5 levels, vanilla's COMPANY_MINIMUM_LEVELS_PER_HQ, which every vanilla start company meets) is dropped and logged rather than started weak; its levels from an earlier write go back to their blocks' other owners. Industry is never invented. The run prints the claimed blocks lifted, the levels moved and the firms dropped. A suggested 'grant = block levels - 1' rule was not adopted: nothing in the engine needs a non-company level in a block (vanilla's start blocks are wholly company-owned), and it would leave firms below 5 levels. Explicit locks in `locks.tsv` are respected.
 
 ## 1946 industry moves
 
 Applied by the start-situation thread as pinned generator rows (417ef04d8), national totals unchanged: JAP car plants Chugoku 6->2, Tokai 1->5 (Toyota, Aichi); FRA steel Franche-Comte 5->0, Burgundy 0->5 (Schneider, Le Creusot); SWE car plants Norrland 1->0, Gotaland 0->1 (Volvo). Switzerland needed none: Basel is West Switzerland's mine hub on this map.
+
+## Labour density (4 Dec 2026)
+
+The labour-density rule (economy thread, docs/agents/areas/labour-density.md) divides 1946 levels by a factor f per building (`tools/labour_density/factors.tsv`; refineries 5.18, steel, chemicals and aluminium 2.5, cars 0.55). Companies follow two facts measured in game (probes 4 Dec 2026):
+
+- **5 raw levels.** `COMPANY_MINIMUM_LEVELS_PER_HQ` counts raw building levels, and the engine silently removes a start company below it (Standard Oil at 2 and Shell at 1 refinery level never existed; GM at 5 did). No error line is logged.
+- **Employed levels are raw.** The prosperity term counts raw levels weighted by how full they are, not jobs, and no modifier scales it, so capital-heavy firms hold fewer levels and a smaller level term.
+
+Rules:
+
+- **Start floor:** every start firm claims at least 5 raw levels, and at least round(5 / f) raw levels of its main (largest claim's) building, about 5 output-equivalent levels. A shortfall goes on its largest claim row; the company floor fills it from the same country or the firm is dropped. The labour-density tool applies its own 5-raw floor when it rescales (`company_floor` in `tools/labour_density/apply.py`, economy thread); the companies tool runs after it and adds the round(5 / f) part, which only binds where f < 1. On the labour-density start (0ee157037, steel recipe included): 0 blocks lifted, 0 levels moved, 2 firms dropped (Pemex: Mexico has 4 raw refinery levels; Tata: India has 3 raw steel levels), 15 start firms remain.
+- **Founding thresholds:** every company type's scale gate, AI construction target and generic per-building level check use N(b) = max(5, round(5 / f(b))) raw levels: cars, shipyards, combustion plants and pharmaceuticals 9, motors 7, tanks and nuclear plants 10, computers 11, consumer electronics 12, plastics 6; buildings with f >= 1 or not in the factors file stay at 5. Not below 5, because founding needs 5 raw levels. `cwp_company_scale` takes `LEVELS`. The values are generated from `factors.tsv` by `python3 -m tools.start_history.company_thresholds` (rerun it when the factors change).
+- Open with Jack: the prosperity cure (multiplier 10 so the level term caps at the 5-level minimum, or accept, or second buildings) and whether to lower `COMPANY_MINIMUM_LEVELS_PER_HQ` (would keep Pemex and Tata, and refinery-type firms foundable at fewer than 26 output-equivalent levels).
 
 ## Decisions taken in the build (not in the plan)
 

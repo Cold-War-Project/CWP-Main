@@ -9,8 +9,11 @@ converted to output units:
   T5..T40    the per-type cap of 5/10/20/40 projects in progress, per building: old / f, rounded half up, at least 1
   PASS       levels a pass (one before the resize): 1 / f, rounded half up, at least 1
 Buildings not in factors.tsv keep f = 1 only if listed in OUT_OF_SCOPE (mines); any other is an error, as is a call
-line the pattern does not read. Only the call lines in cwp_ai_plan_all_goods are rewritten, each from its
-GOODS/BUILDING/INPUT, so a rerun writes the same text. Without --write, prints the table and exits 1 if the
+line the pattern does not read. Only the call lines in BLOCKS (cwp_ai_plan_all_goods and the living-standards
+pass cwp_ai_plan_consumer_goods) are rewritten, each from its GOODS/BUILDING/INPUT, so a rerun writes the same
+text; every block must have at least one call. The consumer-goods pass shares cwp_plan_cap and cwp_plan_type_cap
+with the main passes, so its calls get the same per-building caps (furniture and automobiles are planned only
+there and take their f from factors.tsv like the rest). Without --write, prints the table and exits 1 if the
 file is stale.
 """
 from __future__ import annotations
@@ -20,6 +23,7 @@ import re
 
 FILE = os.path.join("common", "scripted_effects", "cwp_ai_effects.txt")
 TYPE_CAPS = (5, 10, 20, 40)
+BLOCKS = ("cwp_ai_plan_all_goods", "cwp_ai_plan_consumer_goods")   # effects whose call lines are generated
 OUT_OF_SCOPE = {"building_coal_mine", "building_iron_mine"}   # planned, not resized by the rule: f = 1
 CALL = re.compile(r"^(\s*)cwp_ai_plan_industry = \{ GOODS = (\S+) BUILDING = (\S+) INPUT = (\S+)(?: [^}]*)?\}[ \t]*$")
 
@@ -39,27 +43,31 @@ def fmt(x):
 
 def rewrite(text, factors):
     """(new text, [(building, f, caps)]) for the file's text."""
-    out, rows, inside = [], [], False
+    out, rows, inside = [], [], None
+    seen = {b: 0 for b in BLOCKS}
     for ln in text.split("\n"):
-        if ln.startswith("cwp_ai_plan_all_goods = {"):
-            inside = True
+        head = next((b for b in BLOCKS if ln.startswith(f"{b} = {{")), None)
+        if head:
+            inside = head
         elif inside and ln.startswith("}"):
-            inside = False
+            inside = None
         m = CALL.match(ln) if inside else None
         if inside and not m and "cwp_ai_plan_industry" in ln:
-            raise SystemExit(f"planner: unrecognised call in cwp_ai_plan_all_goods: {ln.strip()}")
+            raise SystemExit(f"planner: unrecognised call in {inside}: {ln.strip()}")
         if m:
             ind, goods, b, inp = m.groups()
             if b not in factors and b not in OUT_OF_SCOPE:
                 raise SystemExit(f"planner: {b} is not in factors.tsv nor OUT_OF_SCOPE")
             f = factors.get(b, 1.0)
             c = caps(f)
-            rows.append((b, f, c))
+            rows.append((inside, b, f, c))
+            seen[inside] += 1
             ln = (f"{ind}cwp_ai_plan_industry = {{ GOODS = {goods} BUILDING = {b} INPUT = {inp} "
                   + " ".join(f"{k} = {fmt(v)}" for k, v in c.items()) + " }")
         out.append(ln)
-    if not rows:
-        raise SystemExit(f"planner: no cwp_ai_plan_industry calls found in {FILE}")
+    missing = [b for b, n in seen.items() if not n]
+    if missing:
+        raise SystemExit(f"planner: no cwp_ai_plan_industry calls found in {', '.join(missing)} ({FILE})")
     return "\n".join(out), rows
 
 
@@ -70,10 +78,10 @@ def run(args):
     bom = raw.startswith(b"\xef\xbb\xbf")
     text = raw.decode("utf-8-sig")
     new, rows = rewrite(text, load_factors())
-    print("| building | f | monthly cap counts a level as | levels a pass | per-type cap 5/10/20/40 -> |")
-    print("|---|---:|---:|---:|---|")
-    for b, f, c in rows:
-        print(f"| {b.replace('building_', '')} | {f:g} | {fmt(c['OUT'])} | {c['PASS']} | "
+    print("| effect | building | f | monthly cap counts a level as | levels a pass | per-type cap 5/10/20/40 -> |")
+    print("|---|---|---:|---:|---:|---|")
+    for blk, b, f, c in rows:
+        print(f"| {blk.replace('cwp_ai_plan_', '')} | {b.replace('building_', '')} | {f:g} | {fmt(c['OUT'])} | {c['PASS']} | "
               + "/".join(str(c[f'T{t}']) for t in TYPE_CAPS) + " |")
     stale = new != text
     if args.write and stale:
