@@ -31,8 +31,31 @@ months in, so prices already include the AI's first construction), made from com
 
 Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
 price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
-uranium, rare earths, lithium) and fixed-price goods. Staple, luxury and military goods are measured and
-reported only: their imbalance is a pop-needs / recipe question (P1-1, P1-2, P1-12), not start capacity.
+uranium, rare earths, lithium) and fixed-price goods; plus the staples (start-balance-staples, 4 Dec 2026): the
+traded staple-category goods (grain, groceries, fabric, clothes, furniture, paper; not merchant marine, which the
+port rules size) and the main goods of the farms, ranches and plantations (meat, fruit, sugar, coffee, tea,
+tobacco, wine). Military goods and the other luxuries are measured only.
+
+Staples were left out at first because two things the static model did not carry decide their balance:
+
+- **Subsistence output.** Subsistence buildings are not in the history (the engine fills a state's arable land
+  not used by farms with them) but sell into the market: in the 1946 saves they make ~80% of the world's grain
+  and a third of its fabric. The save's output of a good is therefore split: the commercial part moves with the
+  static model (history blocks x recipes), the subsistence part stays, plus displacement: a commercial level the
+  rule removes frees its workers (levels x jobs x the save's staffing of that building in that country), who go
+  to the state's subsistence farms and make their output per worker (the save's, per state and owner); a level
+  added takes them back. A state without a subsistence building absorbs nobody.
+- **Substitution within pop needs.** Pops split a need (basic food: grain, meat, fruit, groceries, sugar) over
+  its goods by weight x market sell-order share, clamped to the entry's min/max_supply_share (vanilla
+  00_pop_needs.txt's header): demand follows supply, so a per-good factor that ignored it would overshoot.
+  The non-building demand of a good moves with its share of every need it is in: P_new = P_save x M(new) / M(save),
+  M = sum over needs of (the need's size in the save's pops: workforce + 0.5 x dependents, times the buy
+  package of the pop's wealth) x the good's share at the supplies' base values. World level (the saves give one
+  price per good); per-market and per-state substitution supply are not modelled.
+
+With these terms a staple is balanced by the same rule (one world factor, nearest band edge, 0.5-2x clamp,
+largest remainder, map caps, locks); the pop-needs exclusion (buildings under half of demand) applies only to
+the goods outside this set.
 """
 from __future__ import annotations
 
@@ -55,6 +78,9 @@ SERVICES = {"professional_services"}
 MIN_BUILDING_SHARE = 0.5
 EXTRA = {"wood"}
 CLAMP = (0.5, 2.0)
+# staples: shipping capacity is sized by the port rules, not here
+STAPLE_EXCLUDE = {"merchant_marine"}
+DEPENDENT_CONSUMPTION_RATIO = 0.5      # vanilla define (unchanged in the mod): dependents' share of a pop's needs
 
 
 def goods_table(root):
@@ -68,14 +94,87 @@ def goods_table(root):
     return out
 
 
-def in_scope(g):
-    return ((g["category"] == "industrial" or g["good"] in EXTRA) and not g["local"] and not g["fixed"]
-            and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
+def in_scope(g, staples=frozenset()):
+    return ((g["category"] == "industrial" or g["good"] in EXTRA or g["good"] in staples) and not g["local"]
+            and not g["fixed"] and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
+
+
+def staple_goods(root, goods, files=None):
+    """The staples in scope: traded staple-category goods (not STAPLE_EXCLUDE) plus the main goods of the history's
+    rural buildings (farms, ranches, plantations; gamedata.Caps.rural, subsistence excluded)."""
+    files = files if files is not None else P.parse_all(root)
+    out = {g["good"] for g in goods if g["category"] == "staple" and not g["local"] and not g["fixed"]
+           and g["good"] not in STAPLE_EXCLUDE}
+    rural = GD.Caps(root).rural
+    m = Model(root, files)
+    for bf in files:
+        for r in bf.rows:
+            if r.building in rural and r.levels > 0:
+                g = m.main_good(r.building, r.pms)
+                if g:
+                    out.add(g)
+    return out - STAPLE_EXCLUDE
+
+
+def scope_goods(root, goods, files=None):
+    st = staple_goods(root, goods, files)
+    return {g["good"] for g in goods if in_scope(g, st)}, st
+
+
+# ---------------------------------------------------------------- pop needs (substitution)
+
+def pop_needs(root):
+    """{need: [(good, weight, max_supply_share, min_supply_share)]} (defaults 1, 1, 0 as a single-good need)."""
+    s = open(os.path.join(root, "common/pop_needs/00_pop_needs.txt"), encoding="utf-8-sig").read()
+    s = re.sub(r"#[^\n]*", "", s)
+    out = {}
+    for m in re.finditer(r"^(\w+) = \{(.*?)^\}", s, re.M | re.S):
+        ents = []
+        for e in re.finditer(r"entry = \{(.*?)\}", m.group(2), re.S):
+            b = e.group(1)
+            num = lambda k, d: float(re.search(k + r" = ([\d.]+)", b).group(1)) if re.search(k + r" = ([\d.]+)", b) else d
+            ents.append((re.search(r"goods = (\w+)", b).group(1), num("weight", 1.0), num("max_supply_share", 1.0),
+                         num("min_supply_share", 0.0)))
+        out[m.group(1)] = ents
+    return out
+
+
+def buy_packages(root):
+    """{wealth level: {need: amount}}."""
+    s = open(os.path.join(root, "common/buy_packages/00_buy_packages.txt"), encoding="utf-8-sig").read()
+    s = re.sub(r"#[^\n]*", "", s)
+    out = {}
+    for m in re.finditer(r"^wealth_(\d+) = \{(.*?)^\}", s, re.M | re.S):
+        out[int(m.group(1))] = {k: float(v) for k, v in re.findall(r"(popneed_\w+) = ([\d.]+)", m.group(2))}
+    return out
+
+
+def need_index(needs, mass, value):
+    """{good: sum over needs of mass[need] x the good's share of the need}, shares by weight x clamped sell share
+    (value: {good: supply at base value})."""
+    M = collections.Counter()
+    for n, ents in needs.items():
+        if not mass.get(n):
+            continue
+        tot = sum(value.get(g, 0.0) for g, *_ in ents)
+        eff = {}
+        for g, w, mx, mn in ents:
+            sh = value.get(g, 0.0) / tot if tot > 0 else 0.0
+            eff[g] = w * min(mx, max(mn, sh))
+        z = sum(eff.values())
+        if z <= 0:
+            continue
+        for g, e in eff.items():
+            M[g] += mass[n] * e / z
+    return M
 
 
 # ---------------------------------------------------------------- save
 
-def read_save(path, goods):
+def read_save(path, goods, root=None):
+    """Producer prices, outputs and inputs per good from a save. With root (the mod, for building groups, pop needs
+    and buy packages): also the subsistence buildings' output (total, and per worker by (state, owner)), employees
+    and throughput by (owner, building), and the size of each pop need in the save's pops."""
     from tools.econ_bench.save import read_text, top_section, db_entries, field, fnum, sub_block
     text = read_text(path)
     G = [g["good"] for g in goods]
@@ -83,6 +182,19 @@ def read_save(path, goods):
     out, inp = collections.Counter(), collections.Counter()
     sales, sq = collections.Counter(), collections.Counter()
     inb = collections.defaultdict(collections.Counter)
+    out_subs = collections.Counter()
+    subs_state = collections.defaultdict(lambda: [0.0, collections.Counter()])   # (state, owner) -> [employees, out]
+    emp = collections.Counter()           # "owner|building" -> employees
+    tp = collections.defaultdict(lambda: [0.0, 0.0])   # "owner|building" -> [sum levels x throughput, sum levels]
+    bi = GD.building_info(root) if root else {}
+    tag_of, region_of = {}, {}
+    if root:
+        for cid, b in db_entries(top_section(text, "country_manager")):
+            t = field(b, "definition")
+            if t:
+                tag_of[cid] = t.strip('"')
+        for sid, b in db_entries(top_section(text, "states")):
+            region_of[sid] = ((field(b, "region") or "").strip('"'), tag_of.get(field(b, "country")))
     date = None
     m = re.search(r"^\s*game_date=([\d.]+)", text[:5000], re.M)
     if m:
@@ -91,6 +203,7 @@ def read_save(path, goods):
         bt = field(b, "building")
         if not bt:
             continue
+        bt = bt.strip('"')
         outs = [(G[int(g)], float(v)) for g, v in re.findall(r"(\d+)=\{\s*value=([\d.eE+-]+)", sub_block(b, "output_goods"))]
         for g, v in re.findall(r"(\d+)=\{\s*value=([\d.eE+-]+)", sub_block(b, "input_goods")):
             inp[G[int(g)]] += float(v)
@@ -102,14 +215,46 @@ def read_save(path, goods):
         if len(pos) == 1 and s > 0:
             sales[pos[0][0]] += s
             sq[pos[0][0]] += pos[0][1]
+        if root:
+            st, tag = region_of.get(field(b, "state", default=""), (None, None))
+            e, lv = fnum(b, "previous_staffing"), fnum(b, "levels")
+            if tag:
+                emp[f"{tag}|{bt}"] += e
+                x = tp[f"{tag}|{bt}"]
+                x[0] += lv * fnum(b, "throughput", default=1.0)
+                x[1] += lv
+            if bi.get(bt, {}).get("subsistence"):
+                for g, v in outs:
+                    out_subs[g] += v
+                if tag:
+                    y = subs_state[f"{st}|{tag}"]
+                    y[0] += e
+                    for g, v in outs:
+                        y[1][g] += v
     price = {g: sales[g] / sq[g] / cost[g] for g in sq if sq[g] > 0}
     market = {}
     for _, b in db_entries(top_section(text, "country_manager")):
         tag, mk = field(b, "definition"), field(b, "market")
         if tag and mk is not None:
             market[tag] = mk
-    return {"date": date, "out": dict(out), "inp": dict(inp), "price": price, "single_qty": dict(sq),
-            "inp_by": {g: dict(c) for g, c in inb.items()}, "market": market}
+    res = {"date": date, "out": dict(out), "inp": dict(inp), "price": price, "single_qty": dict(sq),
+           "inp_by": {g: dict(c) for g, c in inb.items()}, "market": market}
+    if root:
+        pkg = buy_packages(root)
+        mass = collections.Counter()
+        for _, b in db_entries(top_section(text, "pops")):
+            w = field(b, "wealth")
+            if w is None:
+                continue
+            n = fnum(b, "workforce") + DEPENDENT_CONSUMPTION_RATIO * fnum(b, "dependents")
+            for need, a in pkg.get(int(float(w)), {}).items():
+                mass[need] += n * a
+        res.update({"out_subs": dict(out_subs), "employees": dict(emp),
+                    "throughput": {k: v[0] / v[1] for k, v in tp.items() if v[1] > 0},
+                    "subs_per_worker": {k: {g: v / y[0] for g, v in y[1].items()} for k, y in subs_state.items()
+                                        if y[0] > 0},
+                    "need_mass": dict(mass)})
+    return res
 
 
 def implied_ratio(p):
@@ -195,8 +340,15 @@ def clamp_level_units(root, rev, files):
 
 # ---------------------------------------------------------------- rule
 
-def solve(save, m0, m1, scope, band, root, base, log, mc=None):
-    """Factors per good and new levels per row id (tree model m1)."""
+def row_jobs(m, r):
+    """Jobs a level of a history row under its production methods (static recipes of model m)."""
+    return sum(m.pms[p]["jobs"] for p in m.eff(r.building, r.pms) if p in m.pms)
+
+
+def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset(), ruled=None):
+    """Factors per good and new levels per row id (tree model m1). ruled: the goods that get a factor (--goods;
+    default every good in scope); the other goods in scope are predicted at factor 1."""
+    ruled = scope if ruled is None else ruled
     S0, D0 = m0.flows()
     locks = L.load_locks()
     blame = L.Blame(root, base)
@@ -206,7 +358,7 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
             if not r.building or r.levels <= 0 or not r.owner:
                 continue
             g = m1.main_good(r.building, r.pms)
-            if g in scope:
+            if g in ruled:
                 prod[g].append((bf, r))
     # P: non-building demand from the save, constant through the iteration
     pop = {}
@@ -217,11 +369,11 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
         d = implied_ratio(save["price"][g]) * q
         i = save["inp"].get(g, 0)
         # building orders can exceed the price-implied total where inputs are short; then pops count as 0
-        if i < MIN_BUILDING_SHARE * max(d, i):
+        if g not in staples and i < MIN_BUILDING_SHARE * max(d, i):
             log.append(f"{g}: buildings take {i / max(d, i):.0%} of demand; a pop-needs good, measured only")
             continue
         pop[g] = max(0.0, d - i)
-    factor = {g: 1.0 for g in pop}
+    factor = {g: 1.0 for g in pop if g in ruled}
     # supply already moved since the clamp reference (mc: --clamp-rev's history with the tree's recipes, in the tree's
     # level units (clamp_level_units); default the
     # save's commit): the clamp is on the total, so reruns cannot compound it
@@ -311,29 +463,88 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
             moves[g] = {o: d for o, d in sorted(mv.items()) if d}
         return lv
 
+    # staples' model terms (module docstring): subsistence output and displacement, substitution within pop needs
+    subs_out = save.get("out_subs", {})
+    spw = save.get("subs_per_worker", {})
+    mass = save.get("need_mass", {})
+    needs = pop_needs(root) if mass else {}
+    cost = m1.cost
+    static_jobs = collections.Counter()
+    for bf in m0.files:
+        for r in bf.rows:
+            if r.building and r.owner and r.levels > 0:
+                static_jobs[f"{r.owner}|{r.building}"] += r.levels * row_jobs(m0, r)
+    staff = {k: min(1.0, save.get("employees", {}).get(k, 0.0) / v) for k, v in static_jobs.items() if v > 0}
+
+    def displaced(lv):
+        """Subsistence output gained (+) or lost (-) per good when the rule removes (adds) commercial levels."""
+        d = collections.Counter()
+        for rows in prod.values():
+            for _, r in rows:
+                dl = lv.get(r.id, r.levels) - r.levels
+                per = spw.get(f"{r.state}|{r.owner}") if dl else None
+                if not per:
+                    continue
+                w = -dl * row_jobs(m1, r) * staff.get(f"{r.owner}|{r.building}", 1.0)
+                for g2, v in per.items():
+                    d[g2] += w * v
+        return d
+
+    value0 = {g: v * cost.get(g, 0.0) for g, v in save["out"].items()}
+    M0 = need_index(needs, mass, value0)
+    terms = {}
+
+    def predict(lv, S1, D1):
+        ds = displaced(lv)
+        q = {}
+        for g in pop:
+            q0 = save["out"][g]
+            qs = subs_out.get(g, 0.0)
+            qc = q0 - qs
+            q[g] = max(0.0, (qc * (S1[g] / S0[g]) if S0[g] > 0 else S1[g]) + qs + ds.get(g, 0.0))
+        value = dict(value0)
+        for g, v in ds.items():
+            value[g] = value.get(g, 0.0) + v * cost.get(g, 0.0)
+        for g, v in q.items():
+            value[g] = v * cost.get(g, 0.0)
+        M1 = need_index(needs, mass, value)
+        out = {}
+        for g in pop:
+            q0 = save["out"][g]
+            i0 = save["inp"].get(g, 0)
+            dn_b = i0 * (D1[g] / D0[g]) if D0[g] > 0 else D1[g] * (q0 / S0[g] if S0[g] else 1)
+            sub = M1[g] / M0[g] if M0.get(g, 0) > 0 else 1.0
+            out[g] = (q[g], pop[g] * sub + dn_b, dn_b)
+            terms[g] = {"subsistence": subs_out.get(g, 0.0), "displaced": ds.get(g, 0.0), "substitution": sub}
+        return out
+
     rows_out, first = {}, None
     for it in range(30):
         levels = apply()
         S1, D1 = m1.flows(levels)
-        new = {}
-        for g in pop:
-            q0 = save["out"][g]
-            qn = q0 * (S1[g] / S0[g]) if S0[g] > 0 else S1[g]
-            i0 = save["inp"].get(g, 0)
-            dn_b = i0 * (D1[g] / D0[g]) if D0[g] > 0 else D1[g] * (q0 / S0[g] if S0[g] else 1)
-            dn = pop[g] + dn_b
-            new[g] = (qn, dn, dn_b)
+        new = predict(levels, S1, D1)
         moved = 0.0
         for g, (qn, dn, _) in new.items():
+            if g not in factor:
+                continue
             ratio = qn / dn if dn > 0 else float("inf")
             cur = factor[g]
             if band[0] <= ratio <= band[1] and abs(cur - 1) < 1e-9:
                 continue
-            # to the nearest edge of the band, not to 1.0: the smallest move that meets the rule
-            edge = band[1] if ratio > band[1] else band[0] if ratio < band[0] else ratio
             lo, hi = CLAMP[0] / moved_before.get(g, 1.0), CLAMP[1] / moved_before.get(g, 1.0)
-            nf = min(hi, max(lo, cur * edge / ratio)) if qn > 0 else cur
-            if abs(nf - 1) < 1e-9:
+            if band[0] <= ratio <= band[1]:
+                # inside the band with a factor: other goods' factors moved it there (producers' inputs,
+                # substitution between pop-needs goods), so relax toward 1 as far as the band allows
+                nf = min(1.0, cur * band[1] / ratio) if cur < 1 else max(1.0, cur * band[0] / ratio)
+            else:
+                # to the nearest edge of the band, not to 1.0: the smallest move that meets the rule
+                edge = band[1] if ratio > band[1] else band[0]
+                nf = cur * edge / ratio if qn > 0 else cur
+            if it >= 10:
+                # whole levels per country make small producers' ratios jump; damp so the iteration settles
+                nf = math.sqrt(nf * cur)
+            nf = min(hi, max(lo, nf))
+            if abs(nf - cur) < 1e-12:
                 continue
             if nf not in (lo, hi):
                 moved = max(moved, abs(nf - cur) / cur)
@@ -354,7 +565,8 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
         if mv:
             log.append(f"{g}: levels moved by the map-capacity spread (owner: levels vs its own world factor): "
                        + ", ".join(f"{o} {d:+d}" for o, d in mv.items()))
-    return factor, levels, rows_out, pop, prod, first
+    rows_out = predict(levels, S1, D1)
+    return factor, levels, rows_out, pop, prod, first, terms
 
 
 def cap_check(root, files=None, out=print):
@@ -364,7 +576,7 @@ def cap_check(root, files=None, out=print):
     files = files if files is not None else P.parse_all(root)
     caps = GD.Caps(root)
     m = Model(root, files)
-    scope = {g["good"] for g in goods_table(root) if in_scope(g)}
+    scope, _ = scope_goods(root, goods_table(root), files)
     ruled, where = set(), collections.defaultdict(set)
     for bf in files:
         for r in bf.rows:
@@ -388,7 +600,7 @@ def cap_check(root, files=None, out=print):
     return bad
 
 
-def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title, first=None, m1=None):
+def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title, first=None, m1=None, terms=None):
     out = [f"# {title}", "", f"Save: {save.get('date')}. Producer price = sales / output over single-output buildings, "
            "r = implied demand/supply at base (vanilla price rule). 'tree' = the save's supply/demand moved by the "
            "history and recipe changes since the save's commit, before this rule.", "",
@@ -417,6 +629,17 @@ def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title,
                        f"{qn / dn if dn else 0:.2f} | {lb} | {la} | {jobs / 1000:+.0f}k |")
         else:
             out.append(f"| {gg} ({g['category']}, measured only) | {p:.2f} | {1 / r:.2f} | - | - | - | - | - | - |")
+    if terms:
+        out += ["", "Model terms after the rule: subsistence output in the save (not in the history; stays), its change "
+                "from displacement (workers the rule frees or takes), and the substitution factor on the good's "
+                "non-building demand (its share of the pop needs it is in, after / in the save).", "",
+                "| good | save output | subsistence output | displaced subsistence | substitution | non-building demand (save) |",
+                "|---|---|---|---|---|---|"]
+        for g in goods:
+            t = terms.get(g["good"])
+            if t:
+                out.append(f"| {g['good']} | {save['out'].get(g['good'], 0):.0f} | {t['subsistence']:.0f} | "
+                           f"{t['displaced']:+.0f} | {t['substitution']:.3f} | {pop.get(g['good'], 0):.0f} |")
     return "\n".join(out) + "\n"
 
 
@@ -425,6 +648,7 @@ def cmd_balance(args):
     goods = goods_table(root)
     if args.measure:
         save = read_save(args.measure, goods)
+        sc, _ = scope_goods(root, goods)
         lines = [f"# Producer prices, {args.measure}", "", f"date {save['date']}", "",
                  "| good | category | producer price | demand/supply at base (r) | supply/demand | building output | building input |",
                  "|---|---|---|---|---|---|---|"]
@@ -433,7 +657,7 @@ def cmd_balance(args):
             if p is None:
                 continue
             r = implied_ratio(p)
-            lines.append(f"| {g['good']} | {g['category']}{' (in scope)' if in_scope(g) else ''} | {p:.2f} | {r:.2f} | {1 / r:.2f} | "
+            lines.append(f"| {g['good']} | {g['category']}{' (in scope)' if g['good'] in sc else ''} | {p:.2f} | {r:.2f} | {1 / r:.2f} | "
                          f"{save['out'].get(g['good'], 0):.0f} | {save['inp'].get(g['good'], 0):.0f} |")
         txt = "\n".join(lines) + "\n"
         if args.report:
@@ -443,12 +667,11 @@ def cmd_balance(args):
         print(txt)
         return 0
     band = tuple(float(x) for x in args.band.split(","))
-    scope = {g["good"] for g in goods if in_scope(g)}
-    if args.goods:
-        scope &= set(args.goods.split(","))
-    save = read_save(args.save, goods)
     files0 = P.parse_all_at(root, args.save_rev)
     files1 = P.parse_all_at(root, args.base) if args.base else P.parse_all(root)
+    scope, staples = scope_goods(root, goods, files1)
+    ruled = scope & set(args.goods.split(",")) if args.goods else scope
+    save = read_save(args.save, goods, root)
     m0, m1 = Model(root, files0), Model(root, files1)
     mc = Model(root, P.parse_all_at(root, args.clamp_rev)) if args.clamp_rev else None
     if mc:
@@ -466,9 +689,10 @@ def cmd_balance(args):
             tarfile.open(fileobj=io.BytesIO(data)).extractall(td)
             m0 = Model(td, files0)
     log = []
-    factor, levels, rows_out, pop, prod, first = solve(save, m0, m1, scope, band, root, args.base, log, mc)
+    factor, levels, rows_out, pop, prod, first, terms = solve(save, m0, m1, scope, band, root, args.base, log, mc,
+                                                              staples, ruled)
     txt = report(save, scope, factor, rows_out, pop, prod, levels, goods,
-                 "start_history balance: 1946 start capacity by one world factor per good", first, m1)
+                 "start_history balance: 1946 start capacity by one world factor per good", first, m1, terms)
     txt += "\n" + "\n".join(f"- {x}" for x in log) + "\n"
     changes = collections.defaultdict(dict)
     n = 0
@@ -499,7 +723,8 @@ def cmd_balance(args):
     if args.report:
         open(args.report, "w", encoding="utf-8").write(txt)
     if args.json:
-        json.dump({"factor": factor, "rows": rows_out, "pop": pop}, open(args.json, "w"), indent=1)
+        json.dump({"factor": factor, "rows": rows_out, "pop": pop, "terms": terms,
+                   "price_save": save["price"]}, open(args.json, "w"), indent=1, sort_keys=True)
     print(txt)
     print(f"{n} blocks rescaled{'' if args.write else ' (dry run)'}")
     if args.write:
