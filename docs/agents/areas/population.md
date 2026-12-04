@@ -1,0 +1,122 @@
+# Population curve (long-term economy, lever 1)
+
+Branch `econ/population-curve`. Spec: the judged long-term economy plan (JUDGED-2, lever 1, plan A's form), with the
+decisions D1 (no technology-gated slowdown) and D2 (room strength 25, batch arm 20) taken on Jack's behalf on
+4 Dec 2026. Goal: the West grows like it did (US about 150M in 1950 and 250M in 1990, before immigration) while the
+poor world stays within a few percent of vanilla, with no date, no technology gate and no per-country rule. The
+branch only changes birth and death rates; productivity is a separate design.
+
+## The rules
+
+1. **Birth and death curve** (`common/defines/cwp_defines.txt`, `NPops`). The stable point moves from SoL 25 to 50,
+   so richer pops have fewer children at every step up to SoL 50 instead of hitting the floor at 25. Vanilla
+   computes the slopes from its own `@` variables at load, and a mod key overrides only that key, so all 16 growth
+   keys are restated (6 of them equal vanilla and are kept so the curve is pinned as a whole). The slopes come from
+   vanilla's own formulas, so each segment joins the next:
+
+   | Key | Vanilla | Here |
+   |---|---|---|
+   | `POP_GROWTH_EQUILIBRIUM_SOL` | 5 | 5 |
+   | `POP_GROWTH_TRANSITION_SOL` | 10 | 10 |
+   | `POP_GROWTH_MAX_SOL` | 15 | **12** |
+   | `POP_GROWTH_STABLE_SOL` | 25 | **50** |
+   | `POP_GROWTH_MAX_BIRTHRATE` | 0.0045 | 0.0045 |
+   | `POP_GROWTH_MIN_BIRTHRATE` | 0.0006 | **0.0010** |
+   | `POP_GROWTH_MAX_MORTALITY` | 0.0055 | 0.0055 |
+   | `POP_GROWTH_MIN_MORTALITY` | 0.00045 | **0.00075** |
+   | mortality at MAX_SOL (not a key) | 0.35 x birth = 0.00112 | **0.00216** |
+   | `POP_GROWTH_BIRTHRATE_PRETRANSITION_SLOPE` | 0 | 0 |
+   | `POP_GROWTH_BIRTHRATE_TRANSITION_SLOPE` = (MIN_B - MAX_B) / (STABLE - TRANSITION) | -0.000260 | **-0.0000875** |
+   | `POP_GROWTH_BIRTHRATE_TRANSITION_INTERCEPT` = MIN_B - slope x STABLE | 0.0071 | **0.005375** |
+   | `POP_GROWTH_MORTALITY_STARVING_SLOPE` = (MAX_B - MAX_M) / EQ | -0.0002 | -0.0002 |
+   | `POP_GROWTH_MORTALITY_EQUILIBRIUM_TO_GROWTH_MAX_SLOPE` = (m_MAX - MAX_B) / (MAX - EQ) | -0.000338 | **-0.00033428571** |
+   | `POP_GROWTH_MORTALITY_EQUILIBRIUM_TO_GROWTH_MAX_INTERCEPT` = MAX_B - slope x EQ | 0.00619 | **0.0061714286** |
+   | `POP_GROWTH_MORTALITY_GROWTH_MAX_TO_STABLE_SLOPE` = (MIN_M - m_MAX) / (STABLE - MAX) | -0.000067 | **-0.000037105263** |
+   | `POP_GROWTH_MORTALITY_GROWTH_MAX_TO_STABLE_INTERCEPT` = MIN_M - slope x STABLE | 0.002125 | **0.0026052632** |
+
+   The curve, before modifiers (per 1,000 a year; net in % a year):
+
+   | SoL | 0 | 5 | 8 | 10 | 12 | 15 | 20 | 24 | 30 | 36 | 40 | 45 | 50+ |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | births | 54 | 54 | 54 | 54 | 51.9 | 48.7 | 43.5 | 39.3 | 33.0 | 26.7 | 22.5 | 17.2 | 12.0 |
+   | deaths | 66 | 54 | 42 | 33.9 | 25.9 | 24.6 | 22.4 | 20.6 | 17.9 | 15.2 | 13.5 | 11.2 | 9.0 |
+   | net, here | -1.2 | 0 | 1.20 | 2.01 | 2.60 | 2.42 | 2.11 | 1.87 | 1.51 | 1.15 | 0.90 | 0.60 | 0.30 |
+   | net, vanilla | -1.2 | 0 | 1.22 | 2.03 | 2.22 | 2.50 | 1.34 | 0.41 | 0.18 | 0.18 | 0.18 | 0.18 | 0.18 |
+
+2. **Land Availability** (`cwp_demog_land_room`, +1% births a unit). The settler "room to grow" premium: the baby
+   boom was strongest in land-rich settler societies (US, Canada, Australia, New Zealand), and it faded as the land
+   filled. Multiplier = round(K x clamp((R - 40) / 40, 0, 1) x clamp((S - 20) / 6, 0, 1)), where
+   - R = arable land per million inhabitants (`arable_land_country` / (`total_population` / 1e6));
+   - S = the country's `average_sol`, so the premium phases in over SoL 20-26 (poor countries with land get none);
+   - K = `cwp_demog_room_strength` (`common/script_values/cwp_population_values.txt`), **25**. It is the one knob
+     the batch varies (arm 20; iterate +-5 on US 1990).
+
+   So up to +25% births at R >= 80, nothing at R <= 40. US: R 98 at 150M gives +25%, R 72 at 205M +20%, R 59 at
+   250M +12%, R 45 at 330M +3%: "the frontier closes" by the state of the game.
+3. **Urban Density** (`cwp_demog_urban_density`, -1% births a unit). Multiplier = round(10 x U / (U + A)), U = the
+   country's urban-centre levels (sum of state `total_urbanization` / 100, `state_urbanization_per_level_add` = 100
+   in `base_values`), A = its arable land. At most -10%, kept small so Japan is not pushed further down.
+4. **Literacy** (`REPLACE:literacy_penalty` in `zz_vanilla_static_modifiers.txt`): `state_birth_rate_mult`
+   -0.1 -> **-0.2**. The engine applies it per pop, scaled by the pop's literacy. Female schooling is the
+   best-documented driver of the fertility transition; here it times the transition in the developing world.
+5. **No technology terms.** The rights-of-women law terms stay (player choices).
+
+## How it is applied
+
+- Both terms are **country** static modifiers (`common/static_modifiers/cwp_population_modifiers.txt`) carrying
+  the state-mask key `state_birth_rate_mult`. A `state_` value on a country reaches every state, which the
+  vanilla and mod rights-of-women laws already rely on. Country rather than per-state: R and r are country ratios
+  by design (a per-state land term penalises the populous crowded states, which is why plan B missed the US fit),
+  and a country modifier follows a state to its new owner at once.
+- `cwp_demog_update` (`common/scripted_effects/cwp_population_effects.txt`) recomputes both values, stores them as
+  country variables `cwp_demog_room` and `cwp_demog_urban` (read by econ_bench), and reapplies the modifiers. It
+  runs from `on_yearly_pulse_country` and for every country in `on_game_started`
+  (`common/on_actions/cwp_population_on_actions.txt`, chained, no shared file edited).
+- Loc: `localization/english/cwp/economy/cwp_population_l_english.yml`.
+
+## Expected outcome (judge simulation, no migration, no age structure)
+
+`scratch-judge/py/judgesim.py` rerun against the branch's actual define file, script value and literacy value
+(`~/forge/reports/econ-audit-2026-12-03/followup/long-term-economy/population/sim/`):
+
+| US, M | 1950 | 1960 | 1970 | 1980 | 1990 |
+|---|---|---|---|---|---|
+| history | 152.3 | 180.7 | 205.1 | 227.2 | 249.6 |
+| vanilla | 145 | 148 | 149 | 151 | 152 |
+| K 25, US literacy 0.95 | 151 | 178 | 202 | 222 | 242 |
+| K 25, US literacy 0.59 | 152 | 184 | 212 | 237 | 261 |
+| K 20, literacy 0.95 / 0.59 (1990) | | | | | 232 / 251 |
+
+India 1990 862M (vanilla 897), PRC 1,270M (vanilla 1,257), both within 4% of vanilla.
+
+## Targets (batch: 4 runs to 1991 per arm, control vs K 25 vs K 20; medians, "holds" = 3 of 4)
+
+| Measure | Pass | Fail |
+|---|---|---|
+| US population 1950 | 146-158M | outside 140-165M |
+| US population 1990 | 235-262M | < 228M or > 270M |
+| US decade growth | 1980-90 below 1950-60 | rising |
+| India and PRC population 1990 | within +-5% of control | outside +-8% |
+| Nigeria (SOK) and Indonesia (IDS) 1980 | within +-5% of control | outside +-8% |
+| GBR and JAP decade growth | <= US's in every decade from 1960 | above US's in 2 or more decades |
+| `famine_deaths` 1946-91 | <= 1.25 x control | > 1.5 x control |
+| US GDP 1991 | >= +8% vs control | < +3% with US workforce up >= 15% (stop, diagnose) |
+
+**Iterate knob (one iteration):** US 1990 under 235M: K 25 -> 30. Over 262M: K -> 20. India or PRC out of band:
+`MAX_BIRTHRATE` 0.0045 -> 0.0042 with the MAX_SOL mortality re-derived (slopes recomputed by the formulas above).
+A second miss holds the branch for Jack. India/PRC out of band or famine over 1.5 x control reverts the arm.
+
+## Risks and open checks
+
+- Food: +60-90M Americans to feed by 1990 (`famine_deaths`, grain price).
+- Western Europe overshoots before migration (GBR about +8M, FRA about +8M by 1990); the urban term is the only check.
+- 2000-2046 tail for the PRC and India if SoL stalls at 15-20 (net 2.1-2.4% a year there). Decide in the first 2046
+  batch.
+- SoL dilution: more people, lower SoL, more births in the 18-50 band.
+- Whether `STABLE_SOL` is read outside pop growth (unproven; load check and first batch).
+- Literacy reading (0.59 vs 0.95 for the US) is worth about +-10M US in 1990; K is the knob.
+- Not yet proven in game: `arable_land_country` and `total_urbanization` read as values (both documented as
+  comparison triggers; vanilla reads `total_urbanization` this way in `country_total_urbanization`), and `average_sol`
+  being set at `on_game_started` (if it is 0 then, the land term is 0 until each country's first yearly pulse).
+- Missing: GUI screenshot of the state birth-rate tooltip with both modifiers (Jack's screenshot rule), and the
+  econ_bench metrics `demog_room` / `demog_urban` (P0, `tools/econ-bench-longterm`).
