@@ -144,6 +144,22 @@ class Data:
         return self.combo_jobs(self.effective(b, []))
 
 
+GAME_DATA = ("common/production_methods", "common/production_method_groups", "common/buildings",
+             "common/building_groups", "common/goods", "common/pop_types")
+
+
+def extract_at(root, ref, paths=GAME_DATA):
+    """A TemporaryDirectory holding `paths` as they are at git `ref` (git archive). LD_TMP picks its parent folder."""
+    import io
+    import subprocess
+    import tarfile
+    import tempfile
+    blob = subprocess.run(["git", "-C", root, "archive", ref, *paths], capture_output=True, check=True).stdout
+    td = tempfile.TemporaryDirectory(dir=os.environ.get("LD_TMP"))
+    tarfile.open(fileobj=io.BytesIO(blob)).extractall(td.name, filter="data")
+    return td
+
+
 def history(root=".", ref=None):
     """[(owner, state, building, levels, pms, row, bf)] for every create_building block."""
     files = P.parse_all_at(root, ref) if ref else P.parse_all(root)
