@@ -20,8 +20,9 @@ Per building of classes.tsv (rules.py has the constants):
 A PM used by buildings with different (r, f) is reported and left alone (the run fails until it is split); a PM used
 only by in-scope buildings with the same (r, f), or by one, is rewritten once.
 
-History: per owner and building, the target total is round(sum of levels / f); each block gets max(1, round(levels / f))
-and the owner's residual goes to its largest block (never below 1). Locked blocks (locks.tsv) are carried on their own
+History: per owner and building, the target total is max(1, round(sum of levels / f)) (output per country conserved);
+each block gets round(levels / f), half up, and the owner's residual goes to its largest block. A block whose share
+rounds to 0 is removed (its output is in the residual), unless it holds a company entry (then at least 1). Locked blocks (locks.tsv) are carried on their own
 at max(1, round(levels / f)), as the steel recipe carve-out allows an output-preserving recipe carry
 (start-situation.md). Company grants inside a block are scaled with the block (emit.scale_ownership). The company
 floor (cwp_company_scale, N levels) holds: an owner whose total was N or more and would fall below N, and holds a
@@ -339,6 +340,10 @@ def scale_block(row, total, f):
     return nd
 
 
+def has_company(row):
+    return any(o["kind"] == "company" for o in row.ownership)
+
+
 def rescale_history(root, base, pl, write, log):
     files = P.parse_all_at(root, base) if base else P.parse_all(root)
     locks = LK.load_locks()
@@ -370,17 +375,22 @@ def rescale_history(root, base, pl, write, log):
                     new[id(r)] = max(1, int(round(r.levels / f)))
                     log.append(f"{owner} {r.state} {b}: locked block carried at equal output {r.levels} -> {new[id(r)]}")
         if free:
-            target = max(len(free), int(round(sum(r.levels for _, r, _ in free) / f)))
+            # the owner's total is conserved in output; a block whose share rounds to 0 goes (its output moves to
+            # the owner's largest block), except a block with a company entry; the owner keeps at least 1 level
+            target = max(1, int(math.floor(sum(r.levels for _, r, _ in free) / f + 0.5)))
+            mins = {id(r): (1 if has_company(r) else 0) for _, r, _ in free}
             for bf, r, _ in free:
-                new[id(r)] = max(1, int(round(r.levels / f)))
-            resid = target - sum(new[id(r)] for _, r, _ in free)
+                new[id(r)] = max(mins[id(r)], int(math.floor(r.levels / f + 0.5)))
             order = sorted(free, key=lambda x: (-x[1].levels, x[1].state))
+            if sum(new.get(id(r), 0) for _, r, _ in free) == 0:
+                new[id(order[0][1])] = 1
+            resid = target - sum(new[id(r)] for _, r, _ in free)
             if resid > 0:
                 new[id(order[0][1])] += resid
             i = 0
             while resid < 0 and i < len(order):
                 rr = order[i][1]
-                take = min(-resid, new[id(rr)] - 1)
+                take = min(-resid, new[id(rr)] - max(mins[id(rr)], 1 if i == 0 else 0))
                 new[id(rr)] -= take
                 resid += take
                 i += 1
@@ -406,6 +416,11 @@ def rescale_history(root, base, pl, write, log):
         for bf, r, lk in blocks:
             n = new[id(r)]
             if n == r.levels or not r.canonical:
+                continue
+            if n == 0:
+                changes[bf.name][r.id] = (None, r.owner, "")
+                log.append(f"{owner} {r.state} {b}: block removed ({r.levels} levels / {pl[b]['f']:.4g} rounds to 0; "
+                           f"its output carried to the owner's largest block)")
                 continue
             node = scale_block(r, n, pl[b]["f"])
             prior = (r.tagged or "").strip()
