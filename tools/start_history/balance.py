@@ -166,6 +166,33 @@ class Model:
         return S, D
 
 
+def clamp_level_units(root, rev, files):
+    """{row.id: levels} of --clamp-rev's history in the tree's level units, or None. The clamp model reads REV's
+    history with the tree's recipes, which is right for a unit change paired on both sides (crude x2.5 with its
+    demand) but not for one paired with the history: labour density (tools/labour_density/factors.tsv, generated)
+    multiplies a building's goods a level by f and divides its 1946 levels by f, so a REV before that rule is
+    counted at levels / f (output-equivalent), not as a supply move of x f."""
+    rel = os.path.join("tools", "labour_density", "factors.tsv")
+    path = os.path.join(root, rel)
+    if not os.path.exists(path):
+        return None
+    import subprocess
+    if subprocess.run(["git", "-C", root, "cat-file", "-e", f"{rev}:{rel}"], capture_output=True).returncode == 0:
+        return None   # REV already carries the rule
+    f = {}
+    head = None
+    for ln in open(path, encoding="utf-8"):
+        if not ln.strip() or ln.startswith("#"):
+            continue
+        cols = ln.rstrip("\n").split("\t")
+        if head is None:
+            head = cols
+            continue
+        r = dict(zip(head, cols))
+        f[r["building"]] = float(r["f"])
+    return {r.id: r.levels / f[r.building] for bf in files for r in bf.rows if r.building in f}
+
+
 # ---------------------------------------------------------------- rule
 
 def solve(save, m0, m1, scope, band, root, base, log, mc=None):
@@ -195,10 +222,11 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
             continue
         pop[g] = max(0.0, d - i)
     factor = {g: 1.0 for g in pop}
-    # supply already moved since the clamp reference (mc: --clamp-rev's history with the tree's recipes; default the
+    # supply already moved since the clamp reference (mc: --clamp-rev's history with the tree's recipes, in the tree's
+    # level units (clamp_level_units); default the
     # save's commit): the clamp is on the total, so reruns cannot compound it
     S1_pre, _ = m1.flows()
-    Sc, _ = (mc or m0).flows()
+    Sc, _ = (mc or m0).flows(getattr(mc, "unit_levels", None) if mc else None)
     moved_before = {g: (S1_pre[g] / Sc[g]) if Sc[g] else 1.0 for g in pop}
     levels = {}
     caps = GD.Caps(root)
@@ -423,6 +451,8 @@ def cmd_balance(args):
     files1 = P.parse_all_at(root, args.base) if args.base else P.parse_all(root)
     m0, m1 = Model(root, files0), Model(root, files1)
     mc = Model(root, P.parse_all_at(root, args.clamp_rev)) if args.clamp_rev else None
+    if mc:
+        mc.unit_levels = clamp_level_units(root, args.clamp_rev, mc.files)
     if True:
         # the save's PM recipes (e.g. construction before tools): read them from the save's commit
         import io
