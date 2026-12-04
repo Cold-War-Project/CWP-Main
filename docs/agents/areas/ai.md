@@ -172,14 +172,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
 
 20. Garrison subsidy (branch `feat/garrison-subsidy`, design approved by Jack 2026-12-04). A directed treaty article
-    `cwp_garrison_subsidy` (overlord to its own non-dominion subject) with vanilla-style AI weights: subjects
-    always accept; overlords accept when the subject's army takes 20%+ of its expenses, refuse when in default or
-    at half their credit limit, and dislike it for disloyal (liberty desire > 50) or overarmed (50%+) subjects.
-    `cwp_garrison_subsidy_update` (monthly, every country) moves half the subject's `military_expenses` from the
-    subject's expenses to the overlord's with two modifiers; the payment pauses while the overlord is in default
-    or at 75% of its credit limit. Start: Britain with Transjordan (Arab Legion), Sudan (Sudan Defence Force) and
-    Aden (Aden Protectorate Levies) in `common/history/treaties/cwp_garrison_subsidies.txt`. The army floor
-    exemption for subsidised subjects is the military thread's (asked).
+    `cwp_garrison_subsidy` (overlord to its own subject, not dominions or personal unions; one per subject) with
+    vanilla-style AI weights: subjects get +50; overlords lean in when the subject's military upkeep is 20%+ of its
+    income, refuse when in default or at half their credit limit, and are cooler on disloyal (liberty desire > 50)
+    or overarmed (50%+) subjects. `cwp_garrison_subsidy_update` (monthly, every country) marks subsidised subjects
+    (`cwp_garrison_subsidy_var`, read by `cwp_has_garrison_subsidy`), pays each 4.33 weeks of half its
+    `military_expenses` (army and navy) into its treasury, and charges its overlord the same as a weekly expense
+    modifier; the payment pauses while the overlord is in default or at 75% of its credit limit. Start: Britain with
+    Transjordan (Arab Legion), Sudan (Sudan Defence Force) and Aden (Aden Protectorate Levies) in
+    `common/history/treaties/cwp_garrison_subsidies.txt`. The military thread exempts subsidised subjects from the
+    army floor (`fix/floor-garrison-exempt`, stacked on this).
 
 ## Workshop AI mods
 

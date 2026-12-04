@@ -1,6 +1,6 @@
-﻿# Cold War Project: garrison subsidy (docs/agents/areas/ai.md; design approved by Jack 2026-12-04).
-# An overlord pays half of its subject's army upkeep: cwp_garrison_subsidy_update moves the money each month
-# with two expense modifiers (money is conserved). The payment pauses in any month the overlord is in default
+﻿# Cold War Project: garrison subsidy (docs/agents/areas/ai.md; design approved by Jack 2026-12-03/04).
+# An overlord pays half of its subject's military upkeep: cwp_garrison_subsidy_update pays the subject monthly and
+# charges the overlord a weekly expense of the same size. The payment pauses in any month the overlord is in default
 # or past three quarters of its credit limit and resumes when it recovers. Modelled on military_assistance.
 cwp_garrison_subsidy = {
 	kind = directed
@@ -42,7 +42,10 @@ cwp_garrison_subsidy = {
 			scope:target_country = {
 				is_subject = yes
 				overlord ?= scope:source_country
-				NOT = { is_subject_type = subject_type_dominion }
+				NOR = {
+					is_subject_type = subject_type_dominion
+					is_subject_type = subject_type_personal_union
+				}
 			}
 		}
 	}
@@ -50,6 +53,29 @@ cwp_garrison_subsidy = {
 	can_ratify = {
 		scope:source_country = {
 			is_revolutionary = no
+		}
+		# one subsidy per subject (vanilla military_assistance's duplicate guard)
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = {
+									is_renegotiation = no
+								}
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_garrison_subsidy
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
 		}
 	}
 
@@ -74,7 +100,14 @@ cwp_garrison_subsidy = {
 		evaluation_chance = {
 			value = 0
 			if = {
-				limit = { any_direct_subject = { NOT = { is_subject_type = subject_type_dominion } } }
+				limit = {
+					any_direct_subject = {
+						NOR = {
+							is_subject_type = subject_type_dominion
+							is_subject_type = subject_type_personal_union
+						}
+					}
+				}
 				add = 0.1
 			}
 			if = {
@@ -108,7 +141,7 @@ cwp_garrison_subsidy = {
 					value = -20
 				}
 				if = {
-					limit = { scope:target_country = { military_expenses_share >= 0.2 } }
+					limit = { scope:target_country = { cwp_garrison_subsidy_burden >= 0.2 } }
 					add = {
 						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_ARMY_BURDEN"
 						value = 30
@@ -134,7 +167,7 @@ cwp_garrison_subsidy = {
 					}
 				}
 				if = {
-					limit = { scope:target_country = { military_expenses_share >= 0.5 } }
+					limit = { scope:target_country = { cwp_garrison_subsidy_burden >= 0.5 } }
 					add = {
 						desc = "CWP_GARRISON_SUBSIDY_ACCEPT_OVERARMED"
 						value = -40
