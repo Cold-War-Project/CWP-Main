@@ -33,7 +33,14 @@ def electric_pms(root="."):
 
 
 def _date(d):
-    return tuple(int(x) for x in d.split(".")[:3])
+    """(y, m, d) from a sample date, "1947.3.1" or "1947-03-01": samples are ordered by this, never by file name
+    (an unpadded "1947-10-1" sorts before "1947-3-1" as text)."""
+    return tuple(int(x) for x in d.replace("-", ".").split(".")[:3])
+
+
+def sample_date(sample, path=None):
+    """A sample's parsed date: its own `date` field, else its file name's stem."""
+    return _date(sample["date"] if sample.get("date") else Path(path).stem)
 
 
 def shares(sample, electric):
@@ -56,8 +63,8 @@ def load(src: Path):
         return [("save", extract(str(src)))]
     out = []
     for rd in sorted(p for p in src.glob("run-*") if p.is_dir()):
-        for f in sorted(rd.glob("[0-9]*.json")):
-            out.append((rd.name, json.loads(f.read_text())))
+        got = [(f, json.loads(f.read_text())) for f in rd.glob("[0-9]*.json")]
+        out += [(rd.name, d) for f, d in sorted(got, key=lambda fd: sample_date(fd[1], fd[0]))]
     return out
 
 
@@ -69,7 +76,11 @@ def section(samples, electric, limit=LIMIT, by=BY):
           "| run | date | world arc share | levels | countries above the limit (>= 5 levels) |", "|---|---|---|---|---|"]
     flags = 0
     gated = {}
-    for run, s in samples:
+    order = {}
+    for run, _ in samples:
+        order.setdefault(run, len(order))
+    # by run, then by parsed date, whatever order the caller passed: the gate reads each run's first sample on/after BY
+    for run, s in sorted(samples, key=lambda rs: (order[rs[0]], _date(rs[1]["date"]))):
         per, (a, t) = shares(s, electric)
         if t <= 0:
             continue
