@@ -729,15 +729,12 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
   below the table's arc share. Specs converted to the recipe use the owner's carry factor (unlocked carry total /
   base levels: RUS 121 -> 93, NRK 4 -> 3), not a flat 28/64, because the base history ran the arc add-on on blocks
   the specs list as open hearth.
-- **Company floor (rule 5, steelworks only).** A company type whose `possible` holds `cwp_company_scale = {
-  BUILDING = building_steelworks }` needs N steelworks levels across its country, N read from the
-  `cwp_company_scale` trigger (`common/scripted_triggers/cwp_company_triggers.txt`, never hard-coded; 5, vanilla's
-  COMPANY_MINIMUM_LEVELS_PER_HQ). An owner holding the company's HQ state (`cwp_company_hq_state`, split regions
-  included) whose total after rule 4 is 1 to N-1 has its block in the HQ state, else its largest unlocked block,
-  raised to N; no block is created, and `balance` never scales a floored country below N. Today it lifts only BRZ
-  (CSN, Rio de Janeiro 1 -> 3, Brazil 3 -> 5; real 1946 output ~0.34 Mt, ~3.3 levels at 64). The same rule outside
-  steelworks (Votorantim, Siemens & Halske, ASEA, Brown Boveri, Volvo, Sony, Daimler-Benz, Bayer, Kaiping) is a
-  follow-up for the coordinator.
+- **No company floor in shares (rule 5 removed, 4 Dec).** An earlier build raised a country's steelworks to the
+  `cwp_company_scale` floor (5) where a scale-gated company had its HQ (only BRZ, CSN). The coordinator left company
+  levels to the companies step (`companies.py`, companies thread): a company's grant comes from the levels that exist;
+  levels of the same type move in from the country's other states, keeping national totals; a country that cannot
+  reach the floor loses the company, which is logged. Neither `shares` nor `balance` creates or keeps levels for a
+  company. BRZ (about 4 steelworks levels) will likely lose CSN by that rule.
 - `shares` writes every history file it parsed at `--base`, changed or not, so the tree is a function of `--base`
   alone: a file left over from an earlier run (start-balance's 06_central_america on the first steel build) cannot
   survive and take balance twice.
@@ -747,7 +744,7 @@ Result on CWP2 f34652773: world hydro 0.46 -> 0.31 (USA 0.67 -> 0.30, RUS 0.48 -
 gas 0 -> 7.1k (USA 131 well levels, RUS 7, CAN 3, MEX 1) and 8.4k gas-fired electricity in the USA; steel unchanged.
 
 **Steel recipe run (`econ/steel-recipe`, regenerated 4 Dec on CWP2 9c0cf53b3).** Rule 4 is the recipe carry with
-base-level weights, rule 5 the company floor. Base B0 = `git merge-tree d5278c5e7 4ef80e186` (p0-ladders' history
+base-level weights; this run still had rule 5, the company floor, removed since (see above; regeneration pass 2). Base B0 = `git merge-tree d5278c5e7 4ef80e186` (p0-ladders' history
 step-downs plus CWP2's pre-shares history with the Palestine split, old steel recipes), history checked out from B0,
 then `shares --base B0 --write`. Shares stage: steelworks 1,257 -> 1,093 levels (USA 543 -> 587, GBR 120 -> 83, RUS
 127 -> 96; Chelyabinsk 16, Yorkshire 29, New York 29), 1.37M -> 1.09M jobs, arc share 0.49 -> 0.07, steelworks

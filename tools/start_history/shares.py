@@ -32,11 +32,10 @@ composition of a country's supply, never its size:
    those blocks by largest remainder weighted by their --base levels (the slices' sourced state shares, not the
    old output, which the legacy arc add-on inflated), at least 1 a block. Every block drops
    pm_no_electric_steelmaking (the old add-on group's opt-out).
-5. Company floor (steelworks only). The company types whose `possible` holds cwp_company_scale = { BUILDING =
-   building_steelworks } need N levels of it across the country, N read from the cwp_company_scale trigger
-   (common/scripted_triggers/cwp_company_triggers.txt). An owner holding such a company's HQ state
-   (cwp_company_hq_state; split regions included) whose steelworks total after rule 4 is 1 to N-1 has its block in
-   the HQ state, else its largest unlocked block, raised to reach N. No block is created; balance keeps the floor.
+
+Company levels are not a shares rule: a company type's start grant and its building floor
+(cwp_company_scale) belong to the companies step (tools/start_history/companies.py), which works from the levels
+the slices and these rules leave.
 
 Blocks under an explicit lock (locks.tsv: CCW, Indonesia, theatre armies...) are never changed by rules 1-3
 and count in the country totals as they are. The one carve-out: an output-preserving recipe carry may touch a
@@ -56,7 +55,6 @@ import copy
 import io
 import json
 import os
-import re
 import subprocess
 import tarfile
 import tempfile
@@ -492,109 +490,6 @@ def rule_steel_carry(w, tag, share, log, carry):
                       id(b) in floored))
 
 
-COMPANY_TYPES = os.path.join("common", "company_types")
-COMPANY_TRIGGERS = os.path.join("common", "scripted_triggers", "cwp_company_triggers.txt")
-
-
-def _strip_comments(txt):
-    return "\n".join(line.split("#", 1)[0] for line in txt.splitlines())
-
-
-def _block_after(txt, pos):
-    """The text inside the braces that open at or after `pos` (balanced), and the offset past the close."""
-    i = txt.index("{", pos) + 1
-    start, depth = i, 1
-    while depth:
-        depth += (txt[i] == "{") - (txt[i] == "}")
-        i += 1
-    return txt[start:i - 1], i
-
-
-def company_scale_floor(root):
-    """N in the cwp_company_scale scripted trigger (`value >= N`): the country-total levels a scale-gated
-    company needs (vanilla's COMPANY_MINIMUM_LEVELS_PER_HQ). Read from the tree, never hard-coded."""
-    txt = _strip_comments(open(os.path.join(root, COMPANY_TRIGGERS), encoding="utf-8-sig").read())
-    m = re.search(r"^cwp_company_scale\s*=\s*\{", txt, re.M)
-    if not m:
-        raise SystemExit(f"shares: no cwp_company_scale trigger in {COMPANY_TRIGGERS}")
-    body, _ = _block_after(txt, m.start())
-    v = re.search(r"value\s*>=\s*(\d+)", body)
-    if not v:
-        raise SystemExit("shares: cwp_company_scale has no `value >= N`")
-    return int(v.group(1))
-
-
-def company_scale_gates(root):
-    """[(company type, building, [HQ states])] for every company type whose `possible` block holds
-    cwp_company_scale = { BUILDING = X } (HQ states from cwp_company_hq_state = { STATE = S })."""
-    out = []
-    d = os.path.join(root, COMPANY_TYPES)
-    for name in sorted(os.listdir(d)):
-        if not name.endswith(".txt"):
-            continue
-        txt = _strip_comments(open(os.path.join(d, name), encoding="utf-8-sig").read())
-        for m in re.finditer(r"^(\w+)\s*=\s*\{", txt, re.M):
-            body, _ = _block_after(txt, m.start())
-            pm = re.search(r"\bpossible\s*=\s*\{", body)
-            if not pm:
-                continue
-            poss, _ = _block_after(body, pm.start())
-            hq = re.findall(r"cwp_company_hq_state\s*=\s*\{\s*STATE\s*=\s*(\w+)", poss)
-            for bld in re.findall(r"cwp_company_scale\s*=\s*\{\s*BUILDING\s*=\s*(\w+)", poss):
-                out.append((m.group(1), bld, hq))
-    return out
-
-
-def company_floor_owners(root, files, building):
-    """{owner: [(company, HQ state)]}: the countries that hold a region_state block in the HQ state of a company
-    gated on `building` by cwp_company_scale (split regions included)."""
-    owners = collections.defaultdict(list)
-    states = collections.defaultdict(set)
-    for bf in files:
-        for c in bf.containers:
-            if c.owner:
-                states[c.state].add(c.owner)
-    for comp, bld, hqs in company_scale_gates(root):
-        if bld != building:
-            continue
-        for st in hqs:
-            for o in sorted(states.get(st, ())):
-                owners[o].append((comp, st))
-    return owners
-
-
-def floor_target(blocks, hq_states):
-    """The block a company floor raises: the owner's unlocked block in a company HQ state, else its largest
-    unlocked block (ties by state name); None when every block is locked. `blocks` carry .state/.levels/.locked."""
-    free = [b for b in blocks if not b.locked and b.levels > 0]
-    hq = sorted([b for b in free if b.state in hq_states], key=lambda b: (-b.levels, b.state))
-    if hq:
-        return hq[0]
-    return min(free, key=lambda b: (-b.levels, b.state)) if free else None
-
-
-def rule_company_floor(w, root, log, lifts, building=STEEL):
-    """Rule 5 (company floor, steelworks only): an owner whose country total of `building` after rule 4 is between
-    1 and N-1, where N is cwp_company_scale's floor and the owner holds the HQ state of a company gated on it, has
-    its HQ-state block (else its largest block) raised to reach N. No block is ever created."""
-    n = company_scale_floor(root)
-    for owner, comps in sorted(company_floor_owners(root, w.files, building).items()):
-        blocks = [b for b in w.by[(owner, building)] if b.levels > 0]
-        tot = sum(b.levels for b in blocks)
-        if not 1 <= tot <= n - 1:
-            continue
-        names = sorted({c for c, _ in comps})
-        b = floor_target(blocks, {s for _, s in comps})
-        if b is None:
-            log.append(f"{owner}: {building} {tot} < company floor {n} ({', '.join(names)}), every block locked; not lifted")
-            continue
-        lv = b.levels
-        b.levels += n - tot
-        b.notes.append(f"company floor ({', '.join(names)}: country total {n})")
-        lifts.append((owner, b.state, lv, b.levels, tot, n, names))
-        log.append(f"{owner}: company floor for {', '.join(names)}: {b.state} {lv} -> {b.levels} ({building} {tot} -> {n})")
-
-
 def measures(w, tags, base=False):
     """Per-country measures; base=True reads the blocks' recipes at --base (the 'before' column)."""
     rec = w._rec(base)[0]
@@ -650,8 +545,6 @@ def cmd_shares(args):
     carry = []
     for tag in tags:
         rule_steel_carry(w, tag, get(tag, "eaf"), log, carry)
-    lifts = []
-    rule_company_floor(w, args.root, log, lifts)
     after = measures(w, tags)
 
     changes, inserts = collections.defaultdict(dict), collections.defaultdict(lambda: collections.defaultdict(list))
@@ -682,7 +575,7 @@ def cmd_shares(args):
         data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
         if args.write:
             open(bf.path, "wb").write(data)
-    report = render(before, after, log, nchg, nnew, carry_report(carry, before, after, get, lifts))
+    report = render(before, after, log, nchg, nnew, carry_report(carry, before, after, get))
     if args.report:
         open(args.report, "w", encoding="utf-8").write(report)
     print(report)
@@ -690,7 +583,7 @@ def cmd_shares(args):
     return 0
 
 
-def carry_report(carry, before, after, get, lifts=()):
+def carry_report(carry, before, after, get):
     """Rule 4's section: per-country steelworks before/after, locked blocks, floor lifts, arc shares below the table."""
     out = ["## Steel recipe carry (rule 4)", "",
            "| tag | levels | jobs | steel | arc share (table) |", "|---|---|---|---|---|"]
@@ -720,9 +613,6 @@ def carry_report(carry, before, after, get, lifts=()):
     out += ["", f"Blocks above 1.5x their old steel (the floor, the 64 a level rounding, or the base-level weights moving "
             f"steel off old arc add-on blocks): {len(rel)}."]
     out += ["", "**Countries below the table's arc share** (blocks are whole): " + (", ".join(below) or "none") + "."]
-    out += ["", f"**Company floor (rule 5, steelworks)** ({len(lifts)}):", ""]
-    out += [f"- {o} {st}: {a} -> {b} levels (country {t} -> {n}; {', '.join(c)})"
-            for o, st, a, b, t, n, c in lifts] or ["- none"]
     return out
 
 
