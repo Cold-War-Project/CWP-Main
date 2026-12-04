@@ -224,6 +224,38 @@ def company_floor(files, want, blame, locks, root="."):
 
 
 MIN_START_LEVELS = 5   # vanilla NEconomy COMPANY_MINIMUM_LEVELS_PER_HQ: every vanilla start company holds at least 5
+# The engine counts that minimum in raw building levels and silently removes a start company below it (probe
+# 4 Dec 2026: Standard Oil at 2 and Shell at 1 refinery levels never existed; GM at 5 did).
+FACTORS_FILE = os.path.join("tools", "labour_density", "factors.tsv")
+
+
+def load_factors(root="."):
+    """f per building from the labour-density factors (economy thread; read, never copied): 1946 levels were
+    divided by f, so levels x f are output-equivalent (pre-resize) levels. Buildings not listed have f = 1."""
+    path = os.path.join(root, FACTORS_FILE)
+    out = {}
+    if os.path.exists(path):
+        for r in load_set(path):
+            out[r["building"]] = float(r["f"])
+    return out
+
+
+def raise_claims(rows, root="."):
+    """The start floor for every start firm, in raw levels: a firm's claims total at least MIN_START_LEVELS raw
+    levels (the engine's minimum) and at least MIN_START_LEVELS output-equivalent levels of its main (largest)
+    claim's building, round(MIN_START_LEVELS / f) raw. A shortfall is added to the firm's largest claim row; the
+    company floor then fills that block from the same country, or the firm is dropped."""
+    f = load_factors(root)
+    by = {}
+    for r in rows:
+        by.setdefault(r["company"], []).append(r)
+    for c, rs in by.items():
+        main = max(rs, key=lambda r: int(r["levels"]))
+        need = max(MIN_START_LEVELS, int(round(MIN_START_LEVELS / f.get(main["building"], 1.0))))
+        have = sum(int(r["levels"]) for r in rs)
+        if have < need:
+            print(f"  start floor: {c} claims {have} raw levels, raised to {need} on {main['state']} {main['building']}")
+            main["levels"] = str(int(main["levels"]) + need - have)
 
 
 def uncarve(row, company: str):
@@ -311,6 +343,7 @@ def cmd_companies(args):
     blame = L.Blame(args.root, args.base)
     locks = L.load_locks()
     rows = load_set(args.set or SET_FILE)
+    raise_claims(rows, args.root)
     dropped = {}
     total = {}
     for r in rows:
