@@ -467,6 +467,9 @@ def rescale_history(root, base, pl, write, log):
                 p2 = p2.split(f"; {TAG_SPEC}: ")[0]
                 if p2 and not p2.startswith(TAG_SPEC):
                     spec = f"{p2}; {spec}"
+            gone = sorted(c for c in comps if c in dropped)
+            if gone:
+                spec += f", company floor: {'+'.join(gone)} dropped (under {R.COMPANY_MIN_LEVELS} raw levels)"
             changes[bf.name][r.id] = (node, r.owner, spec)
             own = E._get(node, "add_ownership")
             for c in (own.value if own is not None else []):
