@@ -205,3 +205,12 @@ expected SoL) and migration pull, read by econ_bench as `cwp_stat_*`.
   `cwp_subsistence_wage_job_building` (judge's D7), so the ceiling does not chase kolkhoz wealth down.
 - **P0-1 (land tax):** peasant income in poor markets falls 30-60%; re-run its revenue estimate on this build.
 - **P1-12 (crop prices):** tune after this rule; higher grain prices raise wages and the cap follows.
+
+## Peasant radicals are not in the save
+
+A Victoria 3 1.15.3 plain-text save stores, per pop, `loyalists_and_radicals` (the two counts summed, no split),
+`political_strength`, `political_movement_support` and `interest_group_support_data`. Radicals and loyalists are
+separate only in the `pop_statistics` of states and countries, so econ_bench cannot compute a peasant radicals share
+(checked on a 1958 observer save). Proxy: `REPORT.md` has a "Radicals proxy" table for HND, PRC, YUG and IDS with the
+country `radicals_share` next to the subsistence peasants' `peasant_sol` and `sol_over_wealth`. A peasant share needs
+a probe on_action recording per-state peasant radicals (cwp_stat_ variables), not a save change.

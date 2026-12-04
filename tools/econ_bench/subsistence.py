@@ -29,6 +29,11 @@ Called by save.extract; adds per country:
 The rule is the script's (cwp_subsistence_wage_pop / cwp_subsistence_peasant_pop). The save does not record a pop's
 strata, so the save measure leaves out farmers (lower strata only under the Edo hierarchy, where the script counts
 them).
+
+Peasant radicals are NOT available: a 1.15.3 save's pop record keeps only `loyalists_and_radicals` (loyalists plus
+radicals summed, no split), `political_strength`, `political_movement_support` and `interest_group_support_data`.
+Radicals and loyalists exist only as state/country pop_statistics totals. So there is no peasant_radicals_share; the
+report shows the country radicals_share beside peasant_sol and sol_over_wealth as the proxy.
 """
 from __future__ import annotations
 

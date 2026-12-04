@@ -13,6 +13,9 @@ from . import geo_report as GR
 W, H, PAD_L, PAD_R, PAD_T, PAD_B = 300, 190, 44, 12, 26, 26
 
 
+PROXY_TAGS = ("HND", "PRC", "YUG", "IDS")
+
+
 def fmt(v, pct=False):
     if v is None:
         return "-"
@@ -233,6 +236,28 @@ def build(outdir: Path) -> Path:
                 continue
             row = [_cell(ser, y, B.band(B.FARM_SHARE, e, y) if m == "farm_share" else None, pct) for y in sy]
             md.append(f"| {e} | {m} | " + " | ".join(row) + " |")
+    md.append("")
+
+    # Per-country radicals proxy for the four long-run countries. The save keeps no per-pop radicals count (only
+    # loyalists_and_radicals, the two summed), so peasant radicals cannot be read; show the country radicals share next
+    # to the subsistence peasants' SoL and sol_over_wealth (docs/agents/areas/subsistence.md).
+    md += ["### Radicals proxy, HND / PRC / YUG / IDS (median of runs)", "",
+           "The save stores no per-pop radicals count, so there is no peasant radicals share. radicals_share = radicals / "
+           "population over the whole country; peasant_sol and sol_over_wealth are the subsistence peasants' (the proxy: "
+           "radicalism follows SoL).", "",
+           "| country | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
+    for tag in PROXY_TAGS:
+        for m, pct in (("radicals_share", True), ("peasant_sol", False), ("sol_over_wealth", False)):
+            row = []
+            for y in sy:
+                vals = []
+                for yrs in runs.values():
+                    for k, c in (yrs.get(y, {}).get("countries") or {}).items():
+                        v = (c.get("subs") or {}).get(m)
+                        if (k == tag or k.startswith(tag + "~")) and v is not None:
+                            vals.append(v)
+                row.append(fmt(A.q(sorted(vals), 0.5), pct) if vals else "-")
+            md.append(f"| {tag} | {m} | " + " | ".join(row) + " |")
     md.append("")
 
     md += ["## Fiscal state of the great powers (median debt / credit limit)", "",
