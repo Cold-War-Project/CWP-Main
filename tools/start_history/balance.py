@@ -29,12 +29,11 @@ months in, so prices already include the AI's first construction), made from com
    fixed-point iteration. Levels move per country by largest remainder; capped resource buildings stop at
    the map cap; explicit locks (locks.tsv) apply.
 
-Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
-price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
-uranium, rare earths, lithium) and fixed-price goods; plus the staples (start-balance-staples, 4 Dec 2026): the
-traded staple-category goods (grain, groceries, fabric, clothes, furniture, paper; not merchant marine, which the
-port rules size) and the main goods of the farms, ranches and plantations (meat, fruit, sugar, coffee, tea,
-tobacco, wine). Military goods and the other luxuries are measured only.
+4. Staples (start-balance-staples, 4 Dec 2026; scope_goods below): the traded staple-category goods (grain,
+   groceries, fabric, clothes, furniture, paper; not merchant marine, which the port rules size) and the main goods
+   of the farms, ranches and plantations (meat, fruit, sugar, coffee, tea, tobacco, wine) are in scope too, so the
+   "measured and reported only" in the scope paragraph below no longer covers them; military goods and the other
+   luxuries stay measured only.
 
 Staples were left out at first because two things the static model did not carry decide their balance:
 
@@ -56,6 +55,11 @@ Staples were left out at first because two things the static model did not carry
 With these terms a staple is balanced by the same rule (one world factor, nearest band edge, 0.5-2x clamp,
 largest remainder, map caps, locks); the pop-needs exclusion (buildings under half of demand) applies only to
 the goods outside this set.
+
+Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
+price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
+uranium, rare earths, lithium) and fixed-price goods. Staple, luxury and military goods are measured and
+reported only: their imbalance is a pop-needs / recipe question (P1-1, P1-2, P1-12), not start capacity.
 """
 from __future__ import annotations
 
@@ -94,9 +98,9 @@ def goods_table(root):
     return out
 
 
-def in_scope(g, staples=frozenset()):
-    return ((g["category"] == "industrial" or g["good"] in EXTRA or g["good"] in staples) and not g["local"]
-            and not g["fixed"] and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
+def in_scope(g):
+    return ((g["category"] == "industrial" or g["good"] in EXTRA) and not g["local"] and not g["fixed"]
+            and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
 
 
 def staple_goods(root, goods, files=None):
@@ -104,7 +108,7 @@ def staple_goods(root, goods, files=None):
     rural buildings (farms, ranches, plantations; gamedata.Caps.rural, subsistence excluded)."""
     files = files if files is not None else P.parse_all(root)
     out = {g["good"] for g in goods if g["category"] == "staple" and not g["local"] and not g["fixed"]
-           and g["good"] not in STAPLE_EXCLUDE}
+           and g.get("tradeable", True) and g["good"] not in STAPLE_EXCLUDE}
     rural = GD.Caps(root).rural
     m = Model(root, files)
     for bf in files:
@@ -117,8 +121,12 @@ def staple_goods(root, goods, files=None):
 
 
 def scope_goods(root, goods, files=None):
+    """(goods in scope, staples): in_scope's goods plus the staples; an untraded good is never a staple."""
     st = staple_goods(root, goods, files)
-    return {g["good"] for g in goods if in_scope(g, st)}, st
+    tradeable = {g["good"] for g in goods if g.get("tradeable", True) and not g["local"] and not g["fixed"]
+                 and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES}
+    st &= tradeable
+    return {g["good"] for g in goods if in_scope(g)} | st, st
 
 
 # ---------------------------------------------------------------- pop needs (substitution)
