@@ -186,6 +186,27 @@ The early flag is the cheap check that the add-on does not spread to high-wage c
 alone, keeping part 1); the 1950 gate is the judged spec's test of the wage channel. Neither is evaluated when a run
 has no sample on or after its date.
 
+## Planner-cap trade-off check (command economies)
+
+The planner caps are converted to output units (see the AI section above), which shrinks how many levels the
+planner may queue. For command economies (`law_command_economy`: USSR, PRC, other bloc states) that is the trade-off
+to watch: the government queue is the planner's own construction (the budget pays it, `construction_goods`), so a
+smaller cap should show as fewer queued projects and fewer points a week going to government projects, not
+necessarily less total construction. `python3 -m tools.econ_bench construction <out dir | save>` and a REPORT.md
+section (`tools/econ_bench/construction.py`) give, per country and sample (RUS and PRC always, every command economy
+besides):
+
+- gov projects (distinct state and building type in `government_queue`), gov levels (queued elements, each one level;
+  in brackets how many are active), gov points a week (sum of `construction_speed` of the active government
+  elements), total points a week (both queues), gov share and gov left (`construction_left` still to spend).
+
+Read it as: with the cap change, compare RUS and PRC gov projects, levels and points a week against the control arm
+at the same dates (1960, 1970, 1980); a fall in gov points that is not matched by a rise in total points is the
+cost of the cap. Caveat: the save does not store construction points (capacity or used). "Points" is the snapshot
+sum of active elements' speeds, the capital-growth audit's estimate (scratch-a, DATA-A.md section 3), so it only
+counts what was being built when the save was written. Saves made before this change have no queue data; re-ingest
+them (`ingest` re-extracts).
+
 ## Start effect (static model, history x recipes)
 
 Against the pre-rule tree (steel-recipe c0f7cfbca's history and PMs, after the second `balance`): world jobs

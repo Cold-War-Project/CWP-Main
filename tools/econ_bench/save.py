@@ -253,6 +253,8 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
         }
 
     extract_capacity(text, countries)
+    from .construction import extract_construction  # planner (government queue) construction, construction.py
+    extract_construction(text, countries)
 
     for entry in re.findall(r"\{([^{}]*)\}", top_section(text, "country_rankings")):
         rk, cid = re.search(r"\brank=(\w+)", entry), re.search(r"\bcountry=(\d+)", entry)
