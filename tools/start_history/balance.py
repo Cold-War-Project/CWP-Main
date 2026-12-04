@@ -484,9 +484,8 @@ def cmd_balance(args):
                     prior = prior[len(P.TAG_COMMENT):].strip()
                     if prior.startswith(r.owner + " "):
                         prior = prior[len(r.owner) + 1:]
-                    prior = prior.split("; balance: ")[0]
-                    if prior.startswith("balance: "):
-                        prior = ""
+                    # a balance note already in --base's history stays: --base was balanced before (e.g. a
+                    # regeneration of a later rule on balanced history), so this factor compounds on it
                     if prior:
                         spec = f"{prior}; {spec}"
                 changes[bf.name][r.id] = (node, r.owner, spec)
