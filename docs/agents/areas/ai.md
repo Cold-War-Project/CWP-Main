@@ -33,7 +33,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 | F7 | Democracies barely legislate. | 1946-1990 law changes: GBR 0, GER 1, CAN 1, JAP 2, USA 4 (and the USA's are censorship, combination acts, national guard); median country 7. Release runs 43ec6372b: GER same 23 laws 1950-90 in 2 of 3, USA segregation to 1990 in 3 of 3, IG approval +5 to -5..-20, radicals track it (r = -0.85). | `fix/ai-law-reform`: change_law_chance 2.5 -> 10 for the democratic agendas, 5 for conservative and reformist communist, +25 with an enactment JE or law commitment |
 | F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40); per 150k, max 100 on `fix/ai-construction-workforce-cap` |
 | F9 | Microstates build construction sectors they can't pay for: the target's flat floor of 10 exceeds their free construction (2 + 8 x GDP/2M). | 1bf5b419c 1958: 31 in default, nearly all microstates with 2-6 construction levels; their armies cost 2-6.5x income (military thread). | Fix 7 |
-| F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | Not started |
+| F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | `fix/ai-gov-pms` (Jack approved 2026-12-04): `ai_value` tiers 1000/2000/3000/6000/10000 (15000 for predictive analytics; unscripted PMs default to 1000, and railways also weigh profit) on railway power and rolling stock, administration base and telecom, university telecom |
 
 ## Changes
 
@@ -162,7 +162,58 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
-16. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
+16. Authority austerity (branch `fix/ai-authority`, 2026-12-03). The economy audit found the USSR at -1,190 free
+    authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
+    `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
+    below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
+    values, the three industry decrees, enlistment unless at war, roads, suppression; feat/decrees adds Clean Air,
+    Public Housing and Science City after greener grass, Special Economic Zone and Defense Production (kept in
+    wartime) before enlistment, Hearts and Minds and Reconstruction before suppression). Emergency relief is
+    never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
+    first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
+    `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
+
+17. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
+    `followup/p0-parity/`).
+    - No per-country terms in economic AI. The airport's +1,000 `ai_value` for the USA is gone. The administrative
+      strategies (`ai_strategies/01_admin_strategies.txt`) gate on rules from `scripted_triggers/cwp_ai_triggers.txt`:
+      `cwp_ai_is_bloc_leading_superpower` (superpower rank + power-bloc leader: USA, USSR at the start) gets the
+      supply-chain strategy, other superpowers the hegemony one; `cwp_ai_is_industrialized_east_asian` (East Asia,
+      literacy >= 65%, not a command economy: Japan at the start) takes the European reconstruction/export path; the petroleum bonus goes to
+      Middle Eastern countries already running oil wells (NEJ, IRQ, KUW, PER, EGY at the start), the agricultural
+      bonus to American/Oceanian countries with 10+ incorporated states (BRZ, MEX, ARG, CAN). The history thread
+      owns per-country strategy content; these are now rules it can tune, not tags.
+    - Decrees. AI weights are vanilla 1.15.3's (greener grass 10/15/25, encourage-industry and enlistment 5/10/15,
+      with vanilla's top-5-state ranking bonus; promote social mobility by illiteracy x population share, x2 capital,
+      x0.25 unincorporated), minus terms tied to 1836 journal entries/tags. Two vanilla terms are kept without their
+      tag/law part: greener grass x2 in unincorporated states (vanilla exempts `law_colonial_resettlement`, which the
+      mod lacks) and promote national values' +300 for settler states (European-heritage primary culture, outside
+      Europe, not a chartered company; vanilla's c:BIC/c:DEI exclusions dropped). Greener grass x0 in states over 10%
+      unemployment is vanilla's own term. CWP adds the devastation/occupation term on emergency relief. Each weight
+      is a script value `cwp_ai_decree_weight_<decree>` (`script_values/cwp_ai_decree_values.txt`) times
+      `cwp_ai_decree_authority_factor` (x0.5 under 25% unused authority, x0.25 under 10%, 0 at or below zero);
+      emergency relief under a military occupation uses the occupier's factor
+      (`cwp_ai_decree_relief_authority_factor`), since the occupier pays. Only the x0 at authority <= 0 is known to
+      change behaviour. The x0.5/x0.25 tiers scale every decree and state of a country alike, and no define or doc
+      shows an absolute threshold for decree `ai_weight`; if the engine picks by relative weight they do nothing.
+      They are unproven.
+    - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
+      (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
+    - Affordability gate (settled when merging CWP2 9c0cf53b3). Before, only the authority factor's x0 at
+      authority <= 0 applied to the weights; fix/ai-authority's `cwp_ai_cannot_afford_new_decree` was defined but
+      unused, so the AI could enact a decree costing more than its remaining free authority, go negative, and have
+      the austerity pulse withdraw a decree the next month (churn). Now every decree's `ai_weight` except emergency
+      relief ends with `multiply = 0` when that trigger is true (free authority below that decree's cost in that
+      state, decree not already there). The two gates do not double-count: the trigger is a hard zero per decree,
+      the factor's x0.5/x0.25 tiers are a soft relative scale, and the factor's x0 tier is subsumed by the trigger
+      for new decrees (cost > 0). Emergency relief is exempt, as in the austerity pulse (never withdrawn), and
+      keeps the factor alone, whose occupier variant handles occupation relief. The pulse acts on decrees already
+      enacted; the weights act on new ones.
+    - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
+      CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
+      authority factor); nothing in CWP can enable them.
+
+18. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
     Jack). Three rules, untested in game:
     - A construction sector level costs vanilla's `construction_cost_construction_sector` (25 points) to build,
       not `construction_cost_very_low` (100).
@@ -178,7 +229,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       ((inflow - 7,500) / 750), so the pool-funded target at most doubles. It sits outside the budget and GDP
       caps, like the inflow term. None of the existing caps changed; revisit them after the first long 1.15.3 run.
 
-17. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
+19. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
     - Planner (`cwp_ai_planned_economy`): wasted construction with idle money (`scaled_gold_reserves >= 0.8`,
       `net_total_income > 0`, the command construction backstop's test) passes the queue gate up to 104 weeks of
       estimated queue (instead of 52), since the duration estimate reads total capacity while each project moves
@@ -195,7 +246,35 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
 
-17. Soviet living standards (branch `fix/ai-soviet-consumer`, Jack approved 2026-12-04). A planned economy whose treasury
+18. IG stances on the remaining law groups (branch `fix/ai-law-stances-all`, Jack approved 2026-12-04). Extends item 13's rule to 15 more law
+    groups (taxation, welfare, health, education, labour rights, children, women, free speech, policing, economic
+    system, church and state, migration, internal security, labour associations; trade policy left out since class
+    views split by country). 46 stance blocks on the seven class base ideologies, each with a one-line note of its
+    period evidence; stances that would make a rollback the AI's pick were avoided where the literature allowed.
+
+19. Arms and heavy industry in subjects (branch `fix/ai-subject-industry`, Jack 2026-12-04: a weight, not a block).
+    Production buildings' `ai_value` (state scope; vanilla default 1000) is multiplied by
+    `cwp_ai_subject_arms_factor` on tank, small arms and munitions plants (0.1 in colonial states, 0.5 in
+    protectorates, puppets, vassals and tributaries) and `cwp_ai_subject_heavy_factor` on steel, motors, chemicals,
+    aluminium, explosives, aircraft (mostly civil airliners) and shipyards (cargo ships) (0.4 / 0.8). A colonial
+    state (`cwp_ai_state_is_colonial`) uses the decolonization content's `cwp_qualifies_as_colony`, since the 1946
+    colonies are mostly puppet pacts, plus unincorporated states of colonial metropoles. Dominions, personal
+    unions and occupations are untouched. Not confirmed: whether private and foreign investors read `ai_value`,
+    and whether it scales their score or is a base the profit terms add to.
+
+20. Garrison subsidy (branch `feat/garrison-subsidy`, design approved by Jack 2026-12-04). A directed treaty article
+    `cwp_garrison_subsidy` (overlord to its own subject, not dominions or personal unions; one per subject) with
+    vanilla-style AI weights: subjects get +50; overlords lean in when the subject's military upkeep is 20%+ of its
+    income, refuse when in default or at half their credit limit, and are cooler on disloyal (liberty desire > 50)
+    or overarmed (50%+) subjects. `cwp_garrison_subsidy_update` (monthly, every country) marks subsidised subjects
+    (`cwp_garrison_subsidy_var`, read by `cwp_has_garrison_subsidy`), pays each 4.33 weeks of half its
+    `military_expenses` (army and navy) into its treasury, and charges its overlord the same as a weekly expense
+    modifier; the payment pauses while the overlord is in default or at 75% of its credit limit. Start: Britain with
+    Transjordan (Arab Legion), Sudan (Sudan Defence Force) and Aden (Aden Protectorate Levies) in
+    `common/history/treaties/cwp_garrison_subsidies.txt`. The military thread exempts subsidised subjects from the
+    army floor (`fix/floor-garrison-exempt`, stacked on this).
+
+21. Soviet living standards (branch `fix/ai-soviet-consumer`, Jack approved 2026-12-04). A planned economy whose treasury
     sits at 1.5x its reserve limit or more (the excess decays) first runs a consumer-goods pass (groceries,
     clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% under base, against
     10% for the other goods. 1960 3v3: the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22.

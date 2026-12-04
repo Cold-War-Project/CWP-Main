@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """1946 start consistency: is every building and PM placed by common/history/buildings available to its owner
 at start (tier effects in 00_starting_inventions.txt plus add_technology_researched grants in history/countries)?
 
@@ -7,13 +7,18 @@ Run from the mod root:
     python3 tools/tech_tree/start.py --stepdown   # also print, for each PM conflict, the highest earlier rung
                                                   # of the same group the owner has (CSV: file,line,owner,building,old,new)
     python3 tools/tech_tree/start.py --write      # apply those step-downs to the history files in place
+                                                  # (and keep each stepped slot's bureaucracy, see restore())
+    python3 tools/tech_tree/start.py --restore REV  # re-apply that bureaucracy rule to slots whose PMs differ from
+                                                  # git revision REV (for step-downs written before the rule)
     python3 tools/tech_tree/start.py --unused     # list granted techs that are later than era_2 and that no
                                                   # start building or PM of that owner needs
 """
 import collections
 import glob
+import math
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -96,6 +101,65 @@ def slots():
     return out
 
 
+def bureaucracy(pm):
+    """Country bureaucracy a PM adds per fully staffed level (country_modifiers workforce_scaled)."""
+    tot = 0.0
+    for cm in pdx.get(pm or [], 'country_modifiers'):
+        for ws in pdx.get(cm, 'workforce_scaled'):
+            for x in pdx.get(ws, 'country_bureaucracy_add'):
+                tot += float(x)
+    return tot
+
+
+def restore(L, ln, old, hv, ctx, base=None):
+    """Rule: a step-down never lowers a slot's start bureaucracy.
+
+    L is the file's line list (edited in place), ln the 1-based line of the slot's activate_production_methods, old
+    the slot's PMs before the step-down, hv the owner's techs, base the file's lines before the step-down (default L).
+    First raise every bureaucracy-producing PM of the slot to the highest rung of its group the owner has (so it stays
+    era-valid at start). If the slot still makes less per level than before, set each ownership's levels to
+    ceil(levels before x old / new), never below the current levels, so re-running changes nothing.
+    Returns (old per level, new per level, levels before, levels after), or None if nothing changed."""
+    pms, groups, bgroups, need = ctx
+    base = base or L
+
+    def per_level(names):
+        return sum(bureaucracy(pms.get(p)) for p in names)
+    start = ln - 1
+    while 'create_building' not in L[start]:
+        start -= 1
+    orig = L[start:ln]
+    line = L[ln - 1]
+    b_old = per_level(old)
+    if per_level(re.findall(r'"(pm_\w+)"', line)) >= b_old:
+        return None
+    for p in re.findall(r'"(pm_\w+)"', line):
+        lst = next((g for g in groups.values() if p in g), None)
+        if not lst or not bureaucracy(pms.get(p)):
+            continue
+        best = p
+        for q in lst[lst.index(p) + 1:]:
+            if all(x in hv for x in need.get(q, [])) and bureaucracy(pms.get(q)) > bureaucracy(pms.get(best)):
+                best = q
+        line = line.replace(f'"{p}"', f'"{best}"', 1)
+    L[ln - 1] = line
+    b_new = per_level(re.findall(r'"(pm_\w+)"', line))
+    lv_old = lv_new = 0
+    for i in range(start, ln - 1):
+        m = re.search(r'levels\s*=\s*(\d+)', L[i])
+        if not m:
+            continue
+        n = int(m.group(1))
+        mb = re.search(r'levels\s*=\s*(\d+)', base[i])
+        n0 = int(mb.group(1)) if mb else n
+        k = max(n, n0 if b_new >= b_old else math.ceil(n0 * b_old / b_new))
+        lv_old += n0
+        lv_new += k
+        L[i] = L[i][:m.start(1)] + str(k) + L[i][m.end(1):]
+    if L[start:ln] == orig:
+        return None
+    return b_old, b_new, lv_old, lv_new
+
 def main():
     techs = load_techs()
     eff = tier_effects()
@@ -131,10 +195,15 @@ def main():
                 errs.append(f'TIER {e}: grants {x} (era {techs[x]["era"]})')
     conflicts = collections.Counter()
     steps = []
+    restored = []
+    ctx = (pms, groups, bgroups, need)
+    owner_at = {}
     used = collections.defaultdict(set)
     for owner, state, bl, pml, f, lines in slots():
         if owner not in H:
             continue
+        for ln in set(lines.values()):
+            owner_at[(f, ln)] = owner
         hv = H[owner]
         for it in [bl] + pml:
             used[owner] |= set(need.get(it, []))
@@ -170,11 +239,47 @@ def main():
             p = os.path.join(ROOT, f)
             raw = open(p, encoding='utf-8-sig', newline='').read()
             L = raw.split('\n')
+            before = {}
             for ln, old, new in lst:
                 assert f'"{old}"' in L[ln - 1], (f, ln, old)
+                before.setdefault(ln, re.findall(r'"(pm_\w+)"', L[ln - 1]))
                 L[ln - 1] = L[ln - 1].replace(f'"{old}"', f'"{new}"', 1)
+            for ln, old in before.items():
+                r = restore(L, ln, old, H[owner_at[(f, ln)]], ctx)
+                if r:
+                    restored.append((f, ln, owner_at[(f, ln)]) + r)
             open(p, 'w', encoding='utf-8-sig', newline='').write('\n'.join(L))
         print(f'stepped down {sum(len(v) for v in byf.values())} slots in {len(byf)} files', file=sys.stderr)
+    if '--restore' in sys.argv:
+        rev = sys.argv[sys.argv.index('--restore') + 1]
+        for f in sorted({k[0] for k in owner_at}):
+            try:
+                base = subprocess.run(['git', '-C', ROOT, 'show', f'{rev}:{f}'], capture_output=True, check=True,
+                                      text=True, encoding='utf-8-sig').stdout.split('\n')
+            except subprocess.CalledProcessError:
+                continue
+            p = os.path.join(ROOT, f)
+            raw = open(p, encoding='utf-8-sig', newline='').read()
+            L = raw.split('\n')
+            if len(L) != len(base):
+                print(f'RESTORE skip {f}: line count differs from {rev}', file=sys.stderr)
+                continue
+            hit = False
+            for i, (a, b) in enumerate(zip(base, L)):
+                if a != b and 'activate_production_methods' in a and (f, i + 1) in owner_at:
+                    r = restore(L, i + 1, re.findall(r'"(pm_\w+)"', a), H[owner_at[(f, i + 1)]], ctx, base)
+                    if r:
+                        restored.append((f, i + 1, owner_at[(f, i + 1)]) + r)
+                        hit = True
+            if hit:
+                open(p, 'w', encoding='utf-8-sig', newline='').write('\n'.join(L))
+    if restored:
+        print('file,line,owner,bureaucracy_per_level_old,bureaucracy_per_level_new,levels_old,levels_new')
+        for r in restored:
+            print(','.join(str(x) for x in r))
+        print(f'kept bureaucracy in {len(restored)} slots: levels {sum(r[5] for r in restored)} -> '
+              f'{sum(r[6] for r in restored)}, bureaucracy {sum(r[3] * r[5] for r in restored):.0f} before step-down, '
+              f'{sum(r[4] * r[6] for r in restored):.0f} after', file=sys.stderr)
     if '--unused' in sys.argv:
         for t in sorted(C):
             for g in C[t]['grants']:

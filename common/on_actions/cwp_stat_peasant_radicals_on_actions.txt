@@ -1,0 +1,68 @@
+﻿# Cold War Project: peasant radicals recorder (docs/agents/areas/subsistence.md, "Peasant radicals are not in the save").
+# Gameplay-inert stats probe: yearly, per country, it only writes country variables with the cwp_stat_ prefix, which
+# econ_bench reads from the save. No modifiers, no effects on pops. Chained into the code on_action.
+# One pass over the country's pops a year (the subsistence runner already does the same pass twice a year).
+# Weight: total_size (pop_radical_fraction is radicals / total size). Counts in thousands, shares x 1000.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_stat_peasant_radicals_yearly }
+}
+
+cwp_stat_peasant_radicals_yearly = {
+	effect = {
+		set_local_variable = { name = cwp_stat_pn value = 0 }
+		set_local_variable = { name = cwp_stat_pr value = 0 }
+		set_local_variable = { name = cwp_stat_sn value = 0 }
+		set_local_variable = { name = cwp_stat_sr value = 0 }
+		every_scope_state = {
+			every_scope_pop = {
+				limit = { is_pop_type = peasants }
+				change_local_variable = {
+					name = cwp_stat_pn
+					add = { value = total_size divide = 1000 }
+				}
+				change_local_variable = {
+					name = cwp_stat_pr
+					add = { value = total_size divide = 1000 multiply = pop_radical_fraction }
+				}
+				if = {
+					limit = { cwp_subsistence_peasant_pop = yes }
+					change_local_variable = {
+						name = cwp_stat_sn
+						add = { value = total_size divide = 1000 }
+					}
+					change_local_variable = {
+						name = cwp_stat_sr
+						add = { value = total_size divide = 1000 multiply = pop_radical_fraction }
+					}
+				}
+			}
+		}
+		# All peasants: thousands, and radicals per 1000 peasants.
+		set_variable = { name = cwp_stat_peasants_k value = local_var:cwp_stat_pn }
+		set_variable = { name = cwp_stat_peasant_radicals_k value = local_var:cwp_stat_pr }
+		if = {
+			limit = { local_var:cwp_stat_pn > 0 }
+			set_variable = {
+				name = cwp_stat_peasant_radicals_permille
+				value = { value = local_var:cwp_stat_pr multiply = 1000 divide = local_var:cwp_stat_pn }
+			}
+		}
+		else = {
+			remove_variable = cwp_stat_peasant_radicals_permille
+		}
+		# Peasants working in subsistence buildings (cwp_subsistence_peasant_pop).
+		set_variable = { name = cwp_stat_subs_peasants_k value = local_var:cwp_stat_sn }
+		set_variable = { name = cwp_stat_subs_peasant_radicals_k value = local_var:cwp_stat_sr }
+		if = {
+			limit = { local_var:cwp_stat_sn > 0 }
+			set_variable = {
+				name = cwp_stat_subs_peasant_radicals_permille
+				value = { value = local_var:cwp_stat_sr multiply = 1000 divide = local_var:cwp_stat_sn }
+			}
+		}
+		else = {
+			remove_variable = cwp_stat_subs_peasant_radicals_permille
+		}
+	}
+}

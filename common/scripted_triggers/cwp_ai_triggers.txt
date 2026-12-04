@@ -11,3 +11,49 @@ cwp_ai_target_leads_my_bloc = {
 		is_in_same_power_bloc = root
 	}
 }
+
+# Administrative strategy archetypes (common/ai_strategies/01_admin_strategies.txt). Rules, not tags:
+# a superpower that leads a power bloc builds the full domestic supply chain (USA, USSR at the start).
+cwp_ai_is_bloc_leading_superpower = {
+	country_rank = rank_value:superpower
+	is_power_bloc_leader = yes
+}
+
+# An East Asian country with a literate, industrial workforce follows the European reconstruction ->
+# high-value export path instead of the developing-Asia strategies (Japan at the start; later any
+# East Asian country that reaches the same literacy). A command economy keeps the planned-economy path.
+cwp_ai_is_industrialized_east_asian = {
+	country_is_in_east_asia = yes
+	literacy_rate >= 0.65
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+}
+
+# State scope (a decree's ai_weight): true when the owner can't pay for a decree it doesn't already have.
+# Gates every decree ai_weight except emergency relief (common/decrees/zz_vanilla_decrees.txt) with
+# `if = { limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_x } } multiply = 0 }`, so the AI doesn't
+# start a decree it has no free authority for.
+# cwp_ai_authority_austerity (scripted effects) withdraws decrees once free authority is below zero.
+cwp_ai_cannot_afford_new_decree = {
+	NOT = { has_decree = $DECREE$ }
+	owner = { authority < prev.decree_cost:$DECREE$ }
+}
+
+# State scope: a colonial state for investment purposes. Either the owner is a colony as the decolonization
+# content defines it (cwp_qualifies_as_colony: the 1946 colonies are mostly puppet pacts, e.g. the Belgian
+# Congo), or a colonial subject type, or the state is an unincorporated state of a colonial metropole.
+cwp_ai_state_is_colonial = {
+	OR = {
+		owner ?= {
+			OR = {
+				cwp_qualifies_as_colony = yes
+				is_subject_type = subject_type_colony
+				is_subject_type = subject_type_chartered_company
+				is_subject_type = subject_type_crown_land
+			}
+		}
+		AND = {
+			is_incorporated = no
+			owner ?= { cwp_is_colonial_metropole_tag = yes }
+		}
+	}
+}

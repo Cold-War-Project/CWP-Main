@@ -227,6 +227,80 @@ def prune_locked():
         log(f"pruned {len(removed)} idle arm worktrees: {' '.join(removed)}")
 
 
+MERGED_PRUNE_EVERY_H = 6     # Jack 2026-12-03: prune merged worktrees automatically
+MERGED_IDLE_H = 24           # a tree untouched this long: a thread's fresh tree (no commits yet) is never taken
+LAST_MERGED_PRUNE = 0
+KEEP_TREES = {"integration", "integration-alt", "land"}
+
+
+def prune_merged():
+    """Remove thread worktrees whose work is already on CWP2 (Jack, 2026-12-03): clean (no changes, no
+    untracked files), HEAD an ancestor of origin/CWP2, idle for MERGED_IDLE_H (index and HEAD untouched),
+    and no process working in it. Each removal is logged to jobs/worktree-prune.log. runs-* arm trees are
+    left to prune_locked(), which knows which ones open steps need."""
+    global LAST_MERGED_PRUNE
+    if time.time() - LAST_MERGED_PRUNE < MERGED_PRUNE_EVERY_H * 3600:
+        return
+    LAST_MERGED_PRUNE = time.time()
+    repo = HOME / "forge" / "CWP-Main"
+    t0 = time.time()
+    if sh(f"git -C {repo} fetch -q origin CWP2", timeout=120)[0] != 0:
+        return
+    cwds = set()
+    for d in Path("/proc").iterdir():
+        try:
+            cwds.add(os.readlink(d / "cwd"))
+        except OSError:
+            pass
+    removed = []
+    for w in sorted((HOME / "forge" / "worktrees").iterdir()):
+        if not w.is_dir() or w.name in KEEP_TREES or w.name.startswith("runs-"):
+            continue
+        if any(c == str(w) or c.startswith(str(w) + "/") for c in cwds):
+            continue
+        if time.time() - t0 > 120:   # keep a tick short; the rest waits for the next pass
+            break
+        rc, gd = sh(f"git -C {shlex.quote(str(w))} rev-parse --absolute-git-dir", timeout=60)
+        if rc != 0:
+            continue
+        gd = Path(gd.strip())
+        try:
+            touched = max((gd / f).stat().st_mtime for f in ("HEAD", "index") if (gd / f).exists())
+        except (ValueError, OSError):
+            continue
+        if time.time() - touched < MERGED_IDLE_H * 3600:
+            continue
+        # --ignored too: `worktree remove` deletes gitignored files (local notes, scratch output) without asking
+        rc, st = sh(f"GIT_OPTIONAL_LOCKS=0 git -C {shlex.quote(str(w))} status --porcelain --untracked-files=all --ignored", timeout=120)
+        if rc != 0 or st.strip():
+            continue
+        rc, head = sh(f"git -C {shlex.quote(str(w))} rev-parse HEAD", timeout=60)
+        if rc != 0 or sh(f"git -C {repo} merge-base --is-ancestor {head.strip()} origin/CWP2", timeout=60)[0] != 0:
+            continue
+        if sh(f"git -C {repo} worktree remove {shlex.quote(str(w))}", timeout=300)[0] == 0:   # refuses dirty trees
+            removed.append(w.name)
+            with open(HOME / "forge" / "jobs" / "worktree-prune.log", "a") as f:
+                f.write(f"{time.strftime('%F %T')} removed merged clean worktree {w.name} @ {head.strip()[:9]} (dispatcher)\n")
+    if removed:
+        log(f"pruned {len(removed)} merged worktrees: {' '.join(removed)}")
+
+
+LAST_TMP_MOVE = 0
+
+
+def tmp_overflow():
+    """Hourly (Jack, 2026-12-04): /tmp is a 7.5 GB tmpfs with a per-user quota that Claude sessions' scratchpads fill
+    (EDQUOT breaks every Bash call). Move scratchpad files over 20 MB untouched for 2 h to /mnt/storage, each copied,
+    verified and replaced by a symlink (~/forge/admin/move-tmp-overflow.sh)."""
+    global LAST_TMP_MOVE
+    if time.time() - LAST_TMP_MOVE < 3600:
+        return
+    LAST_TMP_MOVE = time.time()
+    script = HOME / "forge" / "admin" / "move-tmp-overflow.sh"
+    if script.exists():
+        sh(f"MIN_AGE_MIN=120 nice -n 19 ionice -c3 bash {script}", timeout=1800)
+
+
 BATCH_SEEN = RUNS / "serve-batches.txt"
 
 
@@ -337,6 +411,8 @@ def starved(st):
 def tick():
     catalogue()
     age_cap()
+    prune_merged()
+    tmp_overflow()
     if shutil.disk_usage(HOME / "forge").free / 1e9 < PRUNE_BELOW_GB:
         prune()
     free = shutil.disk_usage(HOME / "forge").free / 1e9

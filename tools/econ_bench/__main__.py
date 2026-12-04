@@ -26,6 +26,14 @@ from .save import extract
 PM_TAGS = ["USA", "RUS", "GBR", "FRA", "GER", "JAP", "PRC", "ROC", "HND", "ITA"]
 
 
+def _save_order(p: Path):
+    """Game-date order from the file name (Y.M.D.v3[.zst]); mtime is wrong for compressed folders."""
+    try:
+        return (0,) + tuple(int(x) for x in p.name.split(".v3")[0].split("."))
+    except ValueError:
+        return (1, p.stat().st_mtime)
+
+
 def default_out(worktree: Path) -> Path:
     sha = subprocess.run(["git", "-C", str(worktree), "rev-parse", "--short", "HEAD"],
                          capture_output=True, text=True).stdout.strip() or "nogit"
@@ -71,7 +79,7 @@ def main(argv=None):
         rd = out / (a.name or f"run-{src.parent.name}")
         rd.mkdir(parents=True, exist_ok=True)
         years = set()
-        for f in sorted(src.glob("*.v3"), key=lambda p: p.stat().st_mtime):
+        for f in sorted(src.glob("*.v3*"), key=_save_order):
             d = extract(str(f), pm_tags=PM_TAGS)
             if d["year"] in years:
                 continue

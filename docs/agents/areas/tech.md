@@ -4,17 +4,17 @@ Area: `common/technology` (eras, technologies), tech localization and icons, and
 
 ## The 1946-2046 tree (Jack, 2 Dec 2026: "build it, ship it")
 
-Twelve decade eras and 269 researchable techs (plus the engine dummies `nationalism` and `pan-nationalism` in `00_engine_compatibility.txt`). Design, dating evidence and the merge and re-point tables are in the tech-tree audit notes (v2); this section is what the repo holds.
+Twelve decade eras and 271 researchable techs (plus the engine dummies `nationalism` and `pan-nationalism` in `00_engine_compatibility.txt`). Design, dating evidence and the merge and re-point tables are in the tech-tree audit notes (v2); this section is what the repo holds.
 
 | era | decade | cost | techs (prod / mil / soc) |
 |---|---|---|---|
 | 1 | before 1940 | 5,000 | 42 (23 / 2 / 17) |
 | 2 | 1940s, the 1946 start | 7,500 | 32 (10 / 12 / 10) |
 | 3 | 1950s | 10,000 | 32 (14 / 7 / 11) |
-| 4 | 1960s | 12,000 | 27 (13 / 5 / 9) |
+| 4 | 1960s | 12,000 | 28 (14 / 5 / 9) |
 | 5 | 1970s | 15,000 | 24 (12 / 4 / 8) |
 | 6 | 1980s | 18,500 | 21 (10 / 4 / 7) |
-| 7 | 1990s | 22,000 | 19 (7 / 5 / 7) |
+| 7 | 1990s | 22,000 | 20 (8 / 5 / 7) |
 | 8 | 2000s | 25,000 | 18 (7 / 4 / 7) |
 | 9 | 2010s | 27,500 | 18 (7 / 4 / 7) |
 | 10 | 2020s | 34,000 | 16 (6 / 4 / 6) |
@@ -26,8 +26,8 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 ### Generator and checks
 
 - `tools/tech_tree/tree.csv` is the source of truth: era, category, key, prereqs, texture, modifiers (`type = value; ...`), ai_weight, name, description and `pm_to_create` (a note, not read by the game). Edit it, then run `python3 tools/tech_tree/gen.py`; it validates prereqs, eras, textures and modifier types and writes `10_production.txt`, `20_military.txt`, `30_society.txt` and `localization/english/cwp/technology/cwp_technologies_l_english.yml`. `--check` fails when a generated file is stale. Other files in the folder (engine dummies, a future `cwp_mining_technologies.txt`) are left alone and read only for prereqs.
-- `python3 tools/tech_tree/check.py`: no live reference to a removed key (`removed.txt` lists the 36 merged keys and their survivors), PM rung eras never decrease within a group, every building has a PM in each group at its own era, no unknown or duplicate unlock tech, and no tech that does nothing.
-- `python3 tools/tech_tree/start.py`: every building and PM in `common/history/buildings` is available to its owner at start (tier effects plus grants). `--stepdown` lists, and `--write` applies, a step-down to the highest earlier rung the owner has. The only accepted conflicts are the 7 pharmaceutical buildings in CUB, MEX, POR (3), SPA and TUR that lacked `chemical_synthesis` before this tree.
+- `python3 tools/tech_tree/check.py`: no live reference to a removed key (`removed.txt` lists the 36 merged keys and their survivors), PM rung eras never decrease within a group, every building has a PM in each group at its own era, no unknown or duplicate unlock tech, and no tech that does nothing. Check F (econ/p0-parity): every PM group a building uses offers a PM under every combination of the laws its PMs name (`unlocking_laws` exact match; company-category gates count as met; identity/religion/principle/PM gates as unmet).
+- `python3 tools/tech_tree/start.py`: every building and PM in `common/history/buildings` is available to its owner at start (tier effects plus grants). `--stepdown` lists, and `--write` applies, a step-down to the highest earlier rung the owner has; a step-down never lowers a slot's start bureaucracy (the slot's bureaucracy PM goes to the owner's highest rung, then levels rise by the lost share; `--restore <rev>` re-applies this to step-downs already written, see [economy-ladders.md](economy-ladders.md)). The only accepted conflicts are the 7 pharmaceutical buildings in CUB, MEX, POR (3), SPA and TUR that lacked `chemical_synthesis` before this tree.
 - Run `python3 -I .claude/tools/tech_refs.py` as well.
 
 ### Research capacity and spread
@@ -75,6 +75,21 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 | 12 | `sixth_generation_fighters` | `pm_sixth_generation_fighters` (aircraft, military aircraft) |
 
 Interim modifiers kept: `satellite_internet_constellations` infrastructure from population +1 (the rural reach the PM cannot express), `fault_tolerant_quantum_computers` innovation +5%. The military techs' unit placeholders went with the tech-gates build ("Late military unlocks"). `pm_autonomous_transit_for_urban_center` and `pm_quantum_research_computing` carry an `ai_value` above the rest of their group's ladder, or the AI stays on the older rung.
+
+### Civil nuclear power (Dec 2026)
+
+Branch `econ/civil-nuclear`. `bg_nuclear_power` had no `always_possible` and no state listed it, so no plant could be placed. The group now copies `bg_combustion_power` (`always_possible = yes`), and the plant drops its government-only block: who builds it follows the economic system law, as for every other power plant. Fuel comes through the market; there is no uranium-access gate, because the mines only grow once reactors buy.
+
+Two techs were added for the reactor ladder: `light_water_reactors` (1960s, after `civil_nuclear_power`) and `advanced_light_water_reactors` (1990s, after `computerized_heavy_industrial_processes`).
+
+| era | tech | PM | uranium | electricity | value added | jobs |
+|---|---|---|---|---|---|---|
+| 3 | `civil_nuclear_power` | `pm_first_generation_reactors` | 20 | 185 | 3,400 | 5,000 |
+| 4 | `light_water_reactors` | `pm_light_water_reactors` | 20 | 210 | 4,150 | 5,000 |
+| 7 | `advanced_light_water_reactors` | `pm_advanced_light_water_reactors` | 15 | 240 | 4,950 | 4,500 |
+| 11 | `small_modular_reactors` | `pm_small_modular_reactors` | 16 | 260 | 5,510 | 4,000 |
+
+Rules: each rung adds 10-29% value added per level, headcount stays flat or falls, uranium is 8-14% of output value. A level costs `construction_cost_monument` (2,500, about three combustion plants) and burns no coal, oil or gas, so it pays where fossil fuel is dear or wages are high and loses to coal where both are cheap. The SMR rung kept its key, tech and jobs; its uranium went from 5 to 16 and its output from 240 to 260 so the last rung does not cut uranium demand by two thirds. The placement rule itself is in [energy-crisis.md](energy-crisis.md), "Power plants: where they can be built". Untested in game: the numbers are from base prices, and the 2,500 cost waits for a long run before any tuning.
 
 ### Techs still without their PMs
 

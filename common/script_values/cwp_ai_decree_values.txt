@@ -1,0 +1,827 @@
+﻿# Cold War Project: AI decree weights (docs/agents/areas/ai.md, "Decrees").
+# State scope with scope:country = the owner, as in a decree's ai_weight. Each decree's ai_weight is
+# value = cwp_ai_decree_weight_<decree> x scope:country.cwp_ai_decree_authority_factor; the weights are
+# vanilla 1.15.3's (minus terms tied to 1836 journal entries and tags). Withdrawing decrees at negative authority
+# is fix/ai-authority's austerity pulse (cwp_ai_authority_austerity), not this file.
+
+# Country scope: decree weights shrink as free authority runs out. relative_authority is the unused share
+# of produced authority; at or below zero the AI enacts no new decree. The hard affordability gate is per decree:
+# every decree but emergency relief also multiplies by 0 when cwp_ai_cannot_afford_new_decree (free authority
+# below that decree's cost in that state), which covers the zero tier here; relief keeps only this factor.
+cwp_ai_decree_authority_factor = {
+	value = 1
+	if = {
+		limit = { relative_authority < 0.25 }
+		value = 0.5
+	}
+	if = {
+		limit = { relative_authority < 0.1 }
+		value = 0.25
+	}
+	if = {
+		limit = { authority <= 0 }
+		value = 0
+	}
+}
+
+# Country scope: emergency relief under a military occupation is paid by the occupier
+# (cwp_occupation_relief_update), so its free authority sets the factor.
+cwp_ai_decree_relief_authority_factor = {
+	value = cwp_ai_decree_authority_factor
+	if = {
+		limit = {
+			is_subject_type = subject_type_military_occupation
+			exists = overlord
+		}
+		value = overlord.cwp_ai_decree_authority_factor
+	}
+}
+
+cwp_ai_decree_weight_emergency_relief = {
+	value = 0
+
+	if = {
+		limit = { average_sol < average_expected_sol }
+		add = 100
+	}
+
+	# Cold War Project: war-devastated states, above all under a military occupation whose occupier has the
+	# authority to carry the decree (cwp_occupation_relief_update moves its cost to the occupier).
+	if = {
+		limit = { devastation > 0.2 }
+		add = 150
+		if = {
+			limit = {
+				scope:country = {
+					is_subject_type = subject_type_military_occupation
+					overlord = { authority >= 50 }
+				}
+			}
+			add = 150
+		}
+	}
+
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_nationalist_agenda
+					has_strategy = ai_strategy_reactionary_agenda
+				}
+			}
+		}
+		multiply = 0.5
+	}
+}
+
+cwp_ai_decree_weight_encourage_agricultural_industry = {
+	value = 0
+
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_agriculture
+					is_building_group = bg_ranching
+					is_building_group = bg_plantations
+				}
+			}
+		}
+		add = 5
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_agriculture
+					is_building_group = bg_ranching
+					is_building_group = bg_plantations
+				}
+				count >= 3
+			}
+		}
+		add = 10
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_agriculture
+					is_building_group = bg_ranching
+					is_building_group = bg_plantations
+				}
+				count >= 5
+			}
+		}
+		add = 15
+	}
+	
+	# vanilla: the top 5 states of the AI's monthly ranking (ai_assemble_decree_state_maps) get +100 to +20
+	if = {
+		limit = {
+			scope:country ?= {
+				has_variable_map = agricultural_states_map
+				is_key_in_variable_map = {
+					name = agricultural_states_map
+					target = root
+				}
+			}
+		}
+		add = {
+			value = 5
+			subtract = "scope:country.variable_map(agricultural_states_map|root)"
+			multiply = 20
+		}
+	}
+
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_plantation_economy
+					has_strategy = ai_strategy_agricultural_expansion
+				}
+			}
+		}
+		multiply = 1.5
+	}
+}
+
+cwp_ai_decree_weight_encourage_manufacturing_industry = {
+	value = 0
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_group = bg_manufacturing
+			}
+		}
+		add = 5
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_group = bg_manufacturing
+				count >= 3
+			}
+		}
+		add = 10
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_group = bg_manufacturing
+				count >= 5
+			}
+		}
+		add = 15
+	}
+	
+	# vanilla: the top 5 states of the AI's monthly ranking (ai_assemble_decree_state_maps) get +100 to +20
+	if = {
+		limit = {
+			scope:country ?= {
+				has_variable_map = industrial_states_map
+				is_key_in_variable_map = {
+					name = industrial_states_map
+					target = root
+				}
+			}
+		}
+		add = {
+			value = 5
+			subtract = "scope:country.variable_map(industrial_states_map|root)"
+			multiply = 20
+		}
+	}
+
+	if = {
+		limit = { scope:country = { has_strategy = ai_strategy_industrial_expansion } }
+		multiply = 1.5
+	}
+}
+
+cwp_ai_decree_weight_encourage_resource_industry = {
+	value = 0
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_mining
+					is_building_group = bg_logging
+					is_building_group = bg_fishing
+					is_building_group = bg_fossil_fuels
+				}
+			}
+		}
+		add = 5
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_mining
+					is_building_group = bg_logging
+					is_building_group = bg_fishing
+					is_building_group = bg_fossil_fuels
+				}
+				count >= 3
+			}
+		}
+		add = 10
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				OR = {
+					is_building_group = bg_mining
+					is_building_group = bg_logging
+					is_building_group = bg_fishing
+					is_building_group = bg_fossil_fuels
+				}
+				count >= 5
+			}
+		}
+		add = 15
+	}
+
+	# vanilla: the top 5 states of the AI's monthly ranking (ai_assemble_decree_state_maps) get +100 to +20
+	if = {
+		limit = {
+			scope:country ?= {
+				has_variable_map = resource_states_map
+				is_key_in_variable_map = {
+					name = resource_states_map
+					target = root
+				}
+			}
+		}
+		add = {
+			value = 5
+			subtract = "scope:country.variable_map(resource_states_map|root)"
+			multiply = 20
+		}
+	}
+
+	if = {
+		limit = { scope:country = { has_strategy = ai_strategy_resource_expansion } }
+		multiply = 1.5
+	}
+}
+
+cwp_ai_decree_weight_enlistment_efforts = {
+	value = 0
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_barrack
+				count >= 5
+			}
+		}
+		add = 5
+	}
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_barrack
+				count >= 10
+			}
+		}
+		add = 10
+	}
+	if = {
+		limit = {
+			any_scope_building = {
+				is_building_type = building_barrack
+				count >= 25
+			}
+		}
+		add = 15
+	}
+
+	# vanilla: the top 5 states of the AI's monthly ranking (ai_assemble_decree_state_maps) get +100 to +20
+	if = {
+		limit = {
+			scope:country ?= {
+				has_variable_map = army_states_map
+				is_key_in_variable_map = {
+					name = army_states_map
+					target = root
+				}
+			}
+		}
+		add = {
+			value = 5
+			subtract = "scope:country.variable_map(army_states_map|root)"
+			multiply = 20
+		}
+	}
+}
+
+cwp_ai_decree_weight_establish_missions = {
+	value = 0
+
+	if = {
+		limit = {
+			OR = {
+				NOT = { scope:country = { has_law_or_variant = law_type:law_total_separation } }
+				AND = {
+					scope:country = { is_not_in_geographic_region = geographic_region_africa }
+					is_in_geographic_region = geographic_region_africa
+				}
+				scope:country = { country_is_colonial_or_company = yes }
+			}
+			religion_percent_state = {
+				target = scope:country.religion
+				value <= 0.9
+			}
+		}
+
+		if = {
+			limit = { scope:country = { has_strategy = ai_strategy_conservative_agenda } }
+			add = 50
+		}
+		else_if = {
+			limit = { scope:country = { has_strategy = ai_strategy_reactionary_agenda } }
+			add = 100
+		}
+
+		if = {
+			limit = { scope:country = { has_law_or_variant = law_type:law_state_religion } }
+			add = 50
+		}
+
+		if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.1
+				}
+			}
+			multiply = 5.0
+		}
+		else_if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.3
+				}
+			}
+			multiply = 3.0
+		}
+		else_if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.5
+				}
+			}
+			multiply = 2.0
+		}
+	}
+
+	if = {
+		limit = { state_population > 300000 }
+		multiply = 2.0
+	}
+
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_freedom_of_conscience
+				}
+			}
+		}
+		multiply = 0.5
+	}
+	else_if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_law = law_type:law_multicultural
+					has_law = law_type:law_total_separation
+				}
+			}
+		}
+		multiply = 0.1
+	}
+}
+
+cwp_ai_decree_weight_greener_grass_campaign = {
+	value = 0
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_subsistence_building = yes
+				occupancy < 0.75
+			}
+		}
+		add = 10
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_subsistence_building = yes
+				occupancy < 0.5
+			}
+		}
+		add = 15
+	}
+
+	if = {
+		limit = {
+			any_scope_building = {
+				is_subsistence_building = yes
+				occupancy < 0.25
+			}
+		}
+		add = 25
+	}
+
+	# Vanilla doubles the weight in unincorporated states unless the country has law_colonial_resettlement.
+	# The mod has no such law, so the doubling applies to every unincorporated state.
+	if = {
+		limit = { is_incorporated = no }
+		multiply = 2
+	}
+
+	# Vanilla: no campaign into a state that already has 10% unemployment.
+	if = {
+		limit = { state_unemployment_rate >= 0.1 }
+		multiply = 0
+	}
+}
+
+cwp_ai_decree_weight_promote_national_values = {
+	value = 0
+
+	if = {
+		limit = {
+			scope:country = {
+				NOR = {
+					has_law_or_variant = law_type:law_multicultural
+					has_law_or_variant = law_type:law_subjecthood
+				}
+			}
+			primary_cultures_percent_state = {
+				target_country = owner
+				value <= 0.9
+			}
+		}
+
+		# Vanilla's settler-state term: a country outside Europe whose primary culture has European heritage
+		# (chartered companies excepted). Vanilla's c:BIC / c:DEI tag exclusions are left out.
+		if = {
+			limit = {
+				scope:country = {
+					is_not_in_geographic_region = geographic_region_europe
+					any_primary_culture = {
+						has_discrimination_trait_group = heritage_group_european
+					}
+					NOT = { has_government_type = gov_chartered_company }
+				}
+			}
+			add = 300
+		}
+		else_if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_reactionary_agenda
+						has_strategy = ai_strategy_conservative_agenda
+					}
+				}
+			}
+			add = 100
+		}
+		else_if = {
+			limit = { scope:country = { has_strategy = ai_strategy_nationalist_agenda } }
+			add = 200
+		}
+
+
+		if = {
+			limit = {
+				primary_cultures_percent_state = {
+					target_country = owner
+					value <= 0.1
+				}
+			}
+			multiply = 5.0
+		}
+		else_if = {
+			limit = {
+				primary_cultures_percent_state = {
+					target_country = owner
+					value <= 0.3
+				}
+			}
+			multiply = 3.0
+		}
+		else_if = {
+			limit = {
+				primary_cultures_percent_state = {
+					target_country = owner
+					value <= 0.5
+				}
+			}
+			multiply = 2.0
+		}
+
+		if = {
+			limit = { is_homeland_of_country_cultures = scope:country }
+			multiply = 5.0
+		}
+	}
+
+	if = {
+		limit = {
+			OR = {
+				NOT = { scope:country = { has_law_or_variant = law_type:law_total_separation } }
+				AND = {
+					scope:country = { is_not_in_geographic_region = geographic_region_africa }
+					is_in_geographic_region = geographic_region_africa
+				}
+			}
+			religion_percent_state = {
+				target = scope:country.religion
+				value <= 0.9
+			}
+		}
+
+		if = {
+			limit = { scope:country = { has_strategy = ai_strategy_conservative_agenda } }
+			add = 50
+		}
+		else_if = {
+			limit = { scope:country = { has_strategy = ai_strategy_reactionary_agenda } }
+			add = 100
+		}
+
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_law_or_variant = law_type:law_state_religion
+						has_law_or_variant = law_type:law_state_atheism
+					}
+				}
+			}
+			add = 50
+		}
+
+		if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.1
+				}
+			}
+			multiply = 5.0
+		}
+		else_if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.3
+				}
+			}
+			multiply = 3.0
+		}
+		else_if = {
+			limit = {
+				religion_percent_state = {
+					target = scope:country.religion
+					value <= 0.5
+				}
+			}
+			multiply = 2.0
+		}
+	}
+
+	if = {
+		limit = { state_population < 100000 }
+		multiply = 0
+	}
+	else_if = {
+		limit = { state_population > 300000 }
+		multiply = 2.0
+	}
+	else_if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_freedom_of_conscience
+				}
+			}
+		}
+		multiply = 0.5
+	}
+	else_if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_law = law_type:law_multicultural
+					has_law = law_type:law_total_separation
+				}
+			}
+		}
+		multiply = 0.1
+	}
+
+	if = {
+		limit = {
+			primary_cultures_percent_state = {
+				target_country = owner
+				value > 0.9
+			}
+			religion_percent_state = {
+				target = scope:country.religion
+				value > 0.9
+			}
+		}
+		multiply = 0
+	}
+	else_if = {
+		limit = {
+			primary_cultures_percent_state = {
+				target_country = owner
+				value > 0.5
+			}
+			religion_percent_state = {
+				target = scope:country.religion
+				value > 0.5
+			}
+		}
+		multiply = 0.5
+	}
+}
+
+cwp_ai_decree_weight_promote_social_mobility = {
+	value = 0
+
+	# Vanilla 1.15.3: illiteracy x the state's share of the population (x20, clamped to 0..2), so the weight
+	# goes to populous states rather than to every state alike.
+	if = {
+		limit = {
+			scope:country.total_population > 0
+		}
+		add = {
+			value = 1
+			subtract = literacy_rate
+			multiply = 100
+		}
+		multiply = {
+			value = state_population
+			divide = scope:country.total_population
+			multiply = 20
+			min = 0
+			max = 2
+		}
+	}
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_reactionary_agenda
+					has_strategy = ai_strategy_conservative_agenda
+				}
+			}
+		}
+		multiply = 0.5
+	}
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_progressive_agenda
+					has_strategy = ai_strategy_egalitarian_agenda
+				}
+			}
+		}
+		multiply = 1.5
+	}
+	if = {
+		limit = {
+			is_incorporated = no
+		}
+		multiply = 0.25
+	}
+	if = {
+		limit = {
+			is_capital = yes
+		}
+		multiply = 2
+	}
+
+	# Content overrides
+}
+
+cwp_ai_decree_weight_road_maintenance = {
+	value = 25
+
+	if = {
+		limit = {
+			OR = {
+				relative_infrastructure < 1
+				AND = {
+					has_decree = decree_road_maintenance
+					relative_infrastructure < 1.25
+				}
+			}
+		}
+		add = 100
+	}
+
+	if = {
+		limit = {
+			OR = {
+				relative_infrastructure < 0.5
+				AND = {
+					has_decree = decree_road_maintenance
+					relative_infrastructure < 0.75
+				}
+			}
+		}
+		add = 100
+	}
+
+	if = {
+		limit = {
+			OR = {
+				relative_infrastructure < 0.25
+				AND = {
+					has_decree = decree_road_maintenance
+					relative_infrastructure < 0.5
+				}
+			}
+		}
+		add = 100
+	}
+
+	if = {
+		limit = {
+			OR = {
+				relative_infrastructure >= 1.25
+				AND = {
+					has_decree = decree_road_maintenance
+					relative_infrastructure >= 1.5
+				}
+			}
+		}
+		multiply = 0
+	}
+
+	# Place instances where content should ignore weights here
+}
+
+cwp_ai_decree_weight_violent_suppression = {
+	value = 100
+
+	if = {
+		limit = { turmoil >= 0.5 }
+		add = 100
+	}
+	if = {
+		limit = { turmoil >= 0.75 }
+		add = 100
+	}
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_egalitarian_agenda
+					has_strategy = ai_strategy_progressive_agenda
+					has_strategy = ai_strategy_human_rights_agenda
+				}
+			}
+		}
+		multiply = 0.5
+	}
+	# Cold War Project: State of Emergency is the security state's tool (decrees.md).
+	if = {
+		limit = {
+			scope:country = {
+				OR = {
+					has_strategy = ai_strategy_juntaist_agenda
+					has_strategy = ai_strategy_security_agenda
+					has_strategy = ai_strategy_autocratic_agenda
+					has_strategy = ai_strategy_hardline_communist
+				}
+			}
+		}
+		multiply = 1.5
+	}
+}

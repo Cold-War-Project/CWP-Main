@@ -36,6 +36,8 @@ A local git repo (not part of CWP-Main) holding the text files of the installed 
 
 **Regime-change thresholds:** retuned per law group on Jack's call of 22 Nov 2026, with four progressiveness changes; see [regime-change.md](regime-change.md).
 
+**Palestine split overwrites (3 Dec 2026, [palestine-map.md](palestine-map.md)):** re-diff `common/strategic_regions/west_south_asia_strategic_regions.txt`, `common/geographic_regions/06_old_strategic_regions.txt` and `gfx/map/map_object_data/generated_map_object_locators_{city,farm,mine,wood}.txt` against each new vanilla version (the only changes: `STATE_COASTAL_PLAIN` in two region lists, and the hub locator entries for ids 406 and 2011).
+
 **Coup overwrites (2 Dec 2026, [coups.md](coups.md)):** the coup system edits these same-name copies, so re-diff them against each new vanilla version: `events/iberia_events/ip4_coup_events.txt` (rewritten, all five ids kept), `common/journal_entries/01_coup.txt`, `common/diplomatic_actions/57_orchestrate_coup.txt`, `common/scripted_effects/00_victoria_ip4_scripted_effects.txt`, `common/scripted_effects/00_victoria_ep2_scripted_effects.txt` (`character_get_and_save_coup_reason`), `common/customizable_localization/victoria_ip4_custom_loc.txt` (`get_coup_je_text`), and the `REPLACE` blocks `ip4_coup_victory_effect_interaction_display` / `ip4_coup_victory_government_effects` in `zz_vanilla_scripted_effects.txt`. Vanilla's `coup_monthly_events` is no longer called from `on_monthly_pulse_country` in `00_code_on_actions.txt`.
 
 Not ported, on purpose: the `favorite_can_be_appointed_alert` rewording (`is_character_interaction_available = appoint_favorite`; the mod's 1.15.1 form still works), changes to Victorian content the mod has stubbed or replaced (tsarpoints decrees and `tsarpoints_update_subject_decrees`, the communism and populism journal entries and their bars, which 1.15.2 moved off `calculate_communism_progress`/`calculate_populism_progress`; the mod keeps those effects in its own copy, Russian decisions and buttons, decree variants, favourite interactions, the "white" journal-entry map colours, the autocracy and Congress Poland one-liners). The six overwritten Victorian event files stay hidden stubs. If one of those systems is re-enabled, port its 1.15.2 version first.
@@ -65,3 +67,19 @@ Not ported, on purpose:
 - Victorian same-name copies: five stubbed event files, and the People's Springtime journal entry (a full copy, unreachable in the mod; its line 543 still uses `springtime_of_the_peoples_timer_dummy_tt`, which 1.15.3 removed from vanilla loc).
 - The ship panel and ship designer GUI entries for Victorian ship types the mod does not have.
 - New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`): available to the mod, nothing to port.
+
+## Economy parity with 1.15.3 (branch `econ/p0-parity`, 3 Dec 2026)
+
+- `common/pop_types/*` are the 1.15.3 files plus three documented CWP deviations (no `political_agitation` x1.5 and
+  `labor_movement` x0.75 engagement gates: 1840s techs absent from the CWP tree; no `law_warrior_caste` officer
+  qualification). This restored `pays_land_tax` on peasants and farmers, `ignores_employment_proportionality` on
+  officers and soldiers, laborer `unemployment_wealth = 10`, machinist engagement 0.25, the factory-councils and
+  proprietorship/homesteading engagement multipliers. Open: whether to count political agitation as researched
+  everywhere (x1.5 lower-strata engagement), as the nationalism rule in `.claude/rules/technology.md` would.
+- `self_investment_chance_modifier` is on the CWP roots matching vanilla's flagged groups (manufacturing, agriculture,
+  plantations, extraction, power, infrastructure) and on `bg_fossil_fuels` (vanilla's oil sits under extraction).
+  The flag inherits to child groups. Vanilla's `law_traditionalism` / `law_guild_system`
+  `building_self_investment_chance_add` is not ported.
+- Subsistence land-law PMs: every land law has a PM in `pmg_serfdom_*` (vanilla coverage), converted to CWP scale
+  (grain x2.5, farmer share halved). With the subsistence ceiling (`subsistence.md`) the land-law PM carries the
+  whole subsistence income, absolute: serfdom/corvee 3, peasant proprietorship and homesteading 4, every other law 3.

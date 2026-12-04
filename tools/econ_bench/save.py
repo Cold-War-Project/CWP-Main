@@ -9,6 +9,7 @@ Per country (every country that owns a state):
     money, debt (budget principal), credit (debt ceiling), in_default, last_bankruptcy,
     weekly_income, weekly_expenses, military_spend (weekly goods + wages of military buildings),
     construction (weekly construction-sector goods), buildings {type: {levels, sales, inputs, wages_paid?}},
+    subs (subsistence ceiling metrics, see subsistence.py),
     production_methods {building type: {pm: levels}} (only for the countries named in `pm_tags`
     and the top GDPs, to keep the JSON small).
 
@@ -27,6 +28,12 @@ class SaveError(Exception):
 
 def read_text(path: str) -> str:
     raw = open(path, "rb").read()
+    if path.endswith(".zst"):
+        try:
+            from compression import zstd  # Python 3.14+
+        except ImportError:
+            raise SaveError(f"{path}: reading .zst saves needs Python 3.14 (compression.zstd); decompress first")
+        raw = zstd.decompress(raw)
     if not raw.startswith(b"SAV"):
         raise SaveError(f"{path}: not a Victoria 3 save")
     text = raw[raw.index(b"\n") + 1:].decode("utf-8", errors="replace")
@@ -100,6 +107,12 @@ def field(body: str, name: str, tabs: int = 1, default=None):
     return m.group(1) if m else default
 
 
+def signed_identity(v: str) -> float:
+    """A script variable's fixed-point value in the save: written as unsigned 64-bit (negatives as 2^64 - x)."""
+    i = int(v)
+    return (i - (1 << 64) if i >= 1 << 63 else i) / 100000
+
+
 def fnum(body: str, name: str, tabs: int = 1, default=0.0) -> float:
     v = field(body, name, tabs)
     try:
@@ -133,11 +146,18 @@ def goods_base() -> dict:
     return {i: c for i, (_, c) in enumerate(goods_list())}
 
 
-# weekly_income slots that are taxes (1.15.1, read off a 1951 USA save against
-# country_building_budget.incomes: 1 = income tax, 4 = dividends tax, 7 = consumption tax; 0, 2, 3, 5, 6
-# are the other tax kinds, zero in that save). 8 (minting), 9 (tariffs) and 10 (government share
-# dividends) are left out. The slot meanings other than 1, 4, 7, 9, 10 are inferred, not documented.
-TAX_SLOTS = (0, 1, 2, 3, 4, 5, 6, 7)
+# weekly_income slots that are taxes: 1 income tax, 2 poll tax, 3 an unidentified pop-paid tax (pop
+# weekly_budget[12]), 4 dividends tax (1, 2, 4 match the per-state state_building_budget.incomes exactly;
+# decree-numbers audit, 2026-12). Slots 0, 5 and 6 are unidentified and kept out of tax_take, reported as
+# unidentified_income: slot 5 is large for overlord and colonial powers (GBR 41%, POR 34%, RUS 22%, FRA 20%
+# of the old tax_take in 1960), probably subject or treaty payments.
+# Slot 7 is NOT a tax: it is the investment-pool transfer that funds private construction (it matched
+# the pool outflow in 60 of 60 countries; economy audit 2026-12-03, investment-ai.md M2, M3), so it is
+# reported on its own as investment_pool_transfer. 8 (minting), 9 (tariffs) and 10 (government share
+# dividends) are left out too. Slot meanings other than 1, 2, 3, 4, 7 are inferred, not documented.
+TAX_SLOTS = (1, 2, 3, 4)
+UNIDENTIFIED_SLOTS = (0, 5, 6)
+INVESTMENT_POOL_SLOT = 7
 
 
 def extract_capacity(text: str, countries: dict) -> None:
@@ -153,20 +173,23 @@ def extract_capacity(text: str, countries: dict) -> None:
             c = countries[cid]
             c.setdefault("institutions", {})[key.replace("institution_", "")] = lv
             c["institution_sum"] = c.get("institution_sum", 0.0) + lv
-    # The AI's spending_variables carry authority and bureaucracy. Country ids there are typed
-    # (0x2000000 + the country_manager id).
+    # The AI's spending_variables carry authority and bureaucracy. The country id there is the plain
+    # country_manager id. Ids at or above 16777216 are real countries (dynamic and split-off ones,
+    # e.g. PAK or LAO), so the id must never be masked: `& 0xFFFFFF` turned 16777526 into 310 and
+    # attached that country's authority to the wrong one (or dropped it).
     ai = top_section(text, "ai")
     for m in re.finditer(r"spending_variables=\{", ai):
         sv = ai[m.end():match_brace(ai, m.end() - 1) - 1]
         cid = field(sv, "country", 2)
         if cid is None:
             continue
-        cid = str(int(cid) & 0xFFFFFF)
+        cid = str(int(cid))
         if cid not in countries:
             continue
         c = countries[cid]
         c["authority"] = fnum(sv, "authority", 2)
         c["authority_free"] = fnum(sv, "authority_balance", 2)
+        c["authority_balance"] = c["authority_free"]
         c["bureaucracy_produced"] = fnum(sv, "bureaucracy_income", 2)
         c["bureaucracy_used"] = fnum(sv, "bureaucracy_expenses", 2)
         c["population_incorporated_share"] = (fnum(sv, "population_incorporated", 2) / fnum(sv, "population_total", 2)
@@ -177,8 +200,10 @@ def _tax_fields(budget: str) -> dict:
     wi = re.search(r"weekly_income=\{([^}]*)\}", budget)
     vals = [float(x.split("=")[-1]) for x in wi.group(1).split()] if wi else []
     take = sum(v for i, v in enumerate(vals) if i in TAX_SLOTS)
+    unid = sum(v for i, v in enumerate(vals) if i in UNIDENTIFIED_SLOTS)
+    pool = vals[INVESTMENT_POOL_SLOT] if len(vals) > INVESTMENT_POOL_SLOT else 0.0
     waste = fnum(budget, "building_tax_waste", 2)
-    return {"tax_take": take, "tax_waste": waste,
+    return {"tax_take": take, "investment_pool_transfer": pool, "unidentified_income": unid, "tax_waste": waste,
             "tax_waste_share": waste / (take + waste) if take + waste > 0 else None}
 
 
@@ -186,12 +211,13 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
     text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
 
-    countries, tag_of = {}, {}
+    countries, tag_of, country_market = {}, {}, {}
     for cid, body in db_entries(top_section(text, "country_manager")):
         tag = field(body, "definition")
         if not tag:
             continue
         tag_of[cid] = tag
+        country_market[cid] = field(body, "market")  # field name not confirmed in a 1.15.3 save (subsistence.py)
         pop = sum(fnum(body, k, 2) for k in ("population_lower_strata", "population_middle_strata",
                                              "population_upper_strata"))
         budget = sub_block(body, "budget")
@@ -220,7 +246,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
             "construction": cons,
             "government": field(body, "government"),
             # Recorder variables from a probe on_action (cwp_stat_sol, cwp_stat_exp_sol, ...), if the build has one.
-            "stat_vars": {k: int(v) / 100000 for k, v in re.findall(
+            "stat_vars": {k: signed_identity(v) for k, v in re.findall(
                 r"flag=(cwp_stat_\w+)\s*data=\{\s*type=value\s*identity=(-?\d+)", sub_block(body, "variables"))},
             "buildings": {},
             **_tax_fields(budget),
@@ -264,6 +290,9 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
             c["famine_states"] = c.get("famine_states", 0) + 1
 
     for c in countries.values():
+        # Share of the workforce that subsists (works in subsistence buildings, paid no wage).
+        wf = c.get("unemployed", 0.0) + c.get("subsisting", 0.0) + c.get("salaried", 0.0)
+        c["subsistence_share"] = c.get("subsisting", 0.0) / wf if wf > 0 else None
         sp = c.pop("_state_pop", 0.0)
         if sp > 0:
             c["population"] = sp
@@ -340,6 +369,10 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                 for pm in pms.group(1).replace('"', "").split():
                     d[pm] = d.get(pm, 0) + lv
 
+    # Subsistence ceiling metrics (P1-1): subsistence/farm shares, wage ladder, controller variables.
+    from .subsistence import extract_subsistence
+    subs_notes = extract_subsistence(text, countries, state_owner, country_market)
+
     out = {}
     for cid, c in countries.items():
         tag = c["tag"]
@@ -361,7 +394,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
               "real_shortage_median": sorted(real_vals)[len(real_vals) // 2] if real_vals else None,
               "unstaffed": unstaffed_n,
               "short_at_half": sum(1 for x in real_vals if abs(x - 0.5) < 1e-6),
-              "states_over_infrastructure": over_infra, "states": states_n,
+              "states_over_infrastructure": over_infra, "states": states_n, **subs_notes,
               "short_by_type": {
                   bt: {"n": v["n"], "median_shortage": sorted(v["short"])[len(v["short"]) // 2],
                        "inputs": {(names[int(g)][0] if int(g) < len(names) else g): round(q, 2)

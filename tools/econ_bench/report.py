@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import statistics
 from pathlib import Path
 
 from . import aggregate as A
@@ -11,6 +12,9 @@ from . import geo_benchmarks as GB
 from . import geo_report as GR
 
 W, H, PAD_L, PAD_R, PAD_T, PAD_B = 300, 190, 44, 12, 26, 26
+
+
+PROXY_TAGS = ("HND", "PRC", "YUG", "IDS")
 
 
 def fmt(v, pct=False):
@@ -88,6 +92,42 @@ td,th{padding:3px 8px;border-bottom:1px solid var(--grid);text-align:right} td:f
 
 def GB_band(table, year):
     return B.band(table, None, year)
+
+
+def _subsistence_section(agg, series, runs, years, last):
+    """Share of the workforce in subsistence buildings: world and entities vs the approximate reference
+    ceiling, then the highest countries in the last sampled year."""
+    have = [y for y in years if any(y in agg["entities"][e]["subsistence_share"] for e in B.GREAT_POWERS)]
+    if not have:
+        return []
+    dec = [y for y in have if y % 10 == 0 or y in (have[0], have[-1])]
+    md = ["## Subsistence share of the workforce", "",
+          f"Workers in subsistence buildings over the workforce (employed, subsisting, unemployed). Reference in brackets: "
+          f"{B.SUBSISTENCE_REFERENCE_NOTE}. Subsistence should sit at or under it. Median of runs.", "",
+          "| entity | " + " | ".join(str(y) for y in dec) + " |", "|---|" + "---|" * len(dec)]
+    wrow = []
+    for y in dec:
+        vals = [r[y]["world_subsistence_share"] for r in series.values() if y in r and r[y].get("world_subsistence_share") is not None]
+        bd = B.band(B.SUBSISTENCE_CEILING_WORLD, None, y)
+        wrow.append((f"{statistics.median(vals) * 100:.0f}%" if vals else "-") + (f" ({bd[0] * 100:.0f}-{bd[1] * 100:.0f})" if bd else ""))
+    md.append("| world | " + " | ".join(wrow) + " |")
+    for e, tab in B.SUBSISTENCE_CEILING.items():
+        row = []
+        for y in dec:
+            v = agg["entities"].get(e, {}).get("subsistence_share", {}).get(y)
+            bd = B.band(B.SUBSISTENCE_CEILING, e, y)
+            row.append((f"{v['median'] * 100:.0f}%" if v else "-") + (f" ({bd[0] * 100:.0f}-{bd[1] * 100:.0f})" if bd else ""))
+        md.append(f"| {e} | " + " | ".join(row) + " |")
+    per = {}
+    for r in runs.values():
+        for t, c in r.get(last, {}).get("countries", {}).items():
+            if c.get("subsistence_share") is not None and c["population"] >= 1_000_000 and "~" not in t:
+                per.setdefault(t, []).append(c["subsistence_share"])
+    top = sorted(((statistics.median(v), t) for t, v in per.items()), reverse=True)[:12]
+    if top:
+        md += ["", f"Highest subsistence share in {last} (countries of 1M+ people, median of runs): "
+               + ", ".join(f"{t} {s * 100:.0f}%" for s, t in top), ""]
+    return md + [""]
 
 
 def build(outdir: Path) -> Path:
@@ -191,6 +231,77 @@ def build(outdir: Path) -> Path:
                 md.append(f"- **{e}**: " + ", ".join(f"{b.replace('building_', '')} {v * 100:.0f}%" for b, v in top))
         md.append("")
 
+    # Subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md)
+    sy = sorted({years[0], *dec, last})
+    md += ["## Subsistence and farm labour (median of runs)", "",
+           "Subsistence share = subsisting / workforce; farm share = (subsisting + farm, ranch and plantation employees) / "
+           "workforce, historical employment range in brackets (widened 20%, not yet source-checked). Ceiling gap = "
+           "P - (W_low - 1) in wealth levels: a country's subsistence peasants' wealth against its employed laborers and "
+           "machinists (the market's when it has < 20k of them; gate: max <= "
+           f"{B.SUBSISTENCE_CEILING_GAP_MAX:.1f} where >= 100k subsist, famine-guard countries out); over floor = "
+           "subsisting workforce in countries more than 1 level over the target "
+           f"(gate <= {B.PEASANTS_OVER_FLOOR_MAX * 100:.0f}%); at guard = subsisting workforce at the 14-step famine "
+           "guard. Gates use the save's pops; `_script` is the controller's own view (not a gate). Read peasant wealth "
+           "with the own-produce SoL (3 + the whole wealth levels the country's ceiling steps cost, 1-15): the ceiling "
+           "sets wealth, radicalism follows SoL; "
+           "`_at_8_steps` = countries at >= 8 steps (share of subsisting there, their peasant SoL and radicals "
+           "share). Starvation, SoL bands, SoL "
+           "gap and migration pull need the A/B probe (tools/subsistence/probe).", "",
+           "| entity | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
+
+    def _cell(series_, y, band=None, pct=True):
+        v = series_.get(y)
+        return (fmt(v["median"], pct) if v else "-") + (f" ({band[0] * 100:.0f}-{band[1] * 100:.0f})" if band else "")
+
+    ws = agg.get("world_subsistence", {})
+    for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_gap_max", False),
+                   ("peasants_over_floor", True), ("subsisting_at_guard", True), ("subsisting_at_8_steps", True),
+                   ("peasant_sol_at_8_steps", False), ("radicals_share_at_8_steps", True)):
+        row = [_cell({y: ws.get(y, {}).get(m) for y in sy if ws.get(y, {}).get(m)}, y,
+                     B.band(B.FARM_SHARE_WORLD, None, y) if m == "farm_share" else None, pct) for y in sy]
+        md.append(f"| World | {m} | " + " | ".join(row) + " |")
+    for e in B.ENTITIES:
+        for m, pct in (("subsistence_share", True), ("farm_share", True), ("subsistence_ceiling_gap", False),
+                       ("peasants_over_floor", True), ("subsisting_at_guard", True),
+                       ("subsistence_ceiling_gap_script", False), ("peasant_wealth", False), ("wage_pop_wealth", False), ("population", False), ("rural_folk_clout", True),
+                       ("radicals_share", True), ("loyalists_share", True), ("peasant_sol", False),
+                       ("subsisting_at_8_steps", True), ("peasant_sol_at_8_steps", False),
+                       ("radicals_share_at_8_steps", True), ("peasant_starving_share", True),
+                       ("peasant_sol_lt5_share", True), ("sol_gap", False), ("migration_pull", False)):
+            ser = agg["entities"][e].get(m, {})
+            if not ser:
+                continue
+            row = [_cell(ser, y, B.band(B.FARM_SHARE, e, y) if m == "farm_share" else None, pct) for y in sy]
+            md.append(f"| {e} | {m} | " + " | ".join(row) + " |")
+    md.append("")
+
+    # Per-country peasant radicals for the four long-run countries, from the recorder's cwp_stat_ variables (the save
+    # itself keeps no per-pop radicals count); the proxy rows (country radicals share, subsistence peasants' SoL and
+    # sol_over_wealth) stay beside them (docs/agents/areas/subsistence.md).
+    md += ["### Peasant radicals and proxy, HND / PRC / YUG / IDS (median of runs)", "",
+           "peasant_radicals_share = radicals / peasants (all peasant pops), subs_peasant_radicals_share = the same for "
+           "peasants in subsistence buildings: from the yearly recorder (cwp_stat_peasant_radicals_permille, builds from "
+           "econ/subsistence-ceiling 2026-12-03); n/a on saves without it. Proxy (the save stores no per-pop radicals "
+           "count): radicals_share = radicals / population over the whole country; peasant_sol and sol_over_wealth are "
+           "the subsistence peasants' (radicalism follows SoL).", "",
+           "| country | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
+    for tag in PROXY_TAGS:
+        for m, pct in (("peasant_radicals_share", True), ("subs_peasant_radicals_share", True),
+                       ("radicals_share", True), ("peasant_sol", False), ("sol_over_wealth", False)):
+            row = []
+            for y in sy:
+                vals = []
+                for yrs in runs.values():
+                    for k, c in (yrs.get(y, {}).get("countries") or {}).items():
+                        v = (c.get("subs") or {}).get(m)
+                        if (k == tag or k.startswith(tag + "~")) and v is not None:
+                            vals.append(v)
+                row.append(fmt(A.q(sorted(vals), 0.5), pct) if vals
+                           else "n/a" if m.endswith("peasant_radicals_share") else "-")
+            md.append(f"| {tag} | {m} | " + " | ".join(row) + " |")
+    md.append("")
+
+    md += _subsistence_section(agg, series, runs, years, last)
     md += ["## Fiscal state of the great powers (median debt / credit limit)", "",
            "| entity | " + " | ".join(str(y) for y in years) + " |", "|---|" + "---|" * len(years)]
     for e in B.GREAT_POWERS:

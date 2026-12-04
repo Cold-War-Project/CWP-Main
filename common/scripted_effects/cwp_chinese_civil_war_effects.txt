@@ -109,7 +109,8 @@ cwp_ccw_end_peoples_war = {
 }
 
 # Scope: none. Ends the war along the front line: every state owned by one China and controlled by the other passes whole to
-# its controller (Soviet-held Manchuria and third countries are untouched), both claim the rest of China, 60-month truce.
+# its controller (Soviet-held Manchuria and third countries are untouched); each side claims the other's states that are
+# homelands of its own cultures; 60-month truce.
 cwp_ccw_front_line_settlement = {
 	every_state = {
 		limit = {
@@ -142,17 +143,26 @@ cwp_ccw_front_line_settlement = {
 		}
 		end_play = yes
 	}
-	c:ROC ?= {
-		every_scope_state = {
-			limit = { cwp_ccw_is_mainland_state = yes }
-			state_region = { add_claim = c:PRC }
+	# Neither side renounces the rest of China: each claims the other's states that are homelands of its own cultures
+	# (the same culture rule the divided-nation template reads), not a fixed list.
+	if = {
+		limit = {
+			exists = c:PRC
+			exists = c:ROC
 		}
-	}
-	c:PRC ?= {
-		every_scope_state = {
-			state_region = { add_claim = c:ROC }
+		c:ROC = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = c:PRC }
+				state_region = { add_claim = c:PRC }
+			}
 		}
-		create_bidirectional_truce = { country = c:ROC months = 60 }
+		c:PRC = {
+			every_scope_state = {
+				limit = { is_homeland_of_country_cultures = c:ROC }
+				state_region = { add_claim = c:ROC }
+			}
+			create_bidirectional_truce = { country = c:ROC months = 60 }
+		}
 	}
 	every_country = {
 		limit = { cwp_ccw_is_belligerent = yes }
@@ -221,6 +231,7 @@ cwp_ccw_cleanup = {
 		remove_modifier = cwp_ccw_manchurian_garrison
 	}
 	remove_global_variable = cwp_ccw_ceasefire
+	remove_global_variable = cwp_ccw_marshall_yes
 	every_country = {
 		limit = { has_modifier = cwp_ccw_offensive_momentum }
 		remove_modifier = cwp_ccw_offensive_momentum
@@ -232,8 +243,10 @@ cwp_ccw_cleanup = {
 	# The strait patrol and its cost outlive a standoff only as long as the patrol was set for.
 }
 
-# Scope: none. The Red Army leaves Manchuria. TREATY = yes: the cities (Shengjing, Southern Manchuria) to the government,
-# the rest to the PRC. ALL_TO_ROC = yes: everything to the government. Both no: everything to the PRC.
+# Scope: none. The Red Army leaves Manchuria. Each state it holds passes to the Chinese side whose forces hold the
+# surrounding country (cwp_ccw_handover_lean: neighboring states controlled by the PRC minus those controlled by the
+# ROC, with the balance of the war as a tie-break; at exactly zero the recognized government). The states are sorted
+# first and moved after, so one transfer does not change the count for the next.
 cwp_ccw_manchuria_handover = {
 	if = {
 		limit = { exists = c:RUS }
@@ -242,25 +255,26 @@ cwp_ccw_manchuria_handover = {
 				limit = { cwp_ccw_is_manchurian_state = yes }
 				if = {
 					limit = {
-						exists = c:ROC
+						exists = c:PRC
 						OR = {
-							always = $ALL_TO_ROC$
-							AND = {
-								always = $TREATY$
-								OR = {
-									state_region = s:STATE_SHENGJING
-									state_region = s:STATE_SOUTHERN_MANCHURIA
-								}
-							}
-							NOT = { exists = c:PRC }
+							NOT = { exists = c:ROC }
+							cwp_ccw_handover_lean > 0
 						}
 					}
-					set_state_owner = c:ROC
+					add_to_temporary_list = cwp_ccw_to_prc
 				}
 				else_if = {
-					limit = { exists = c:PRC }
-					set_state_owner = c:PRC
+					limit = { exists = c:ROC }
+					add_to_temporary_list = cwp_ccw_to_roc
 				}
+			}
+			every_in_list = {
+				list = cwp_ccw_to_prc
+				set_state_owner = c:PRC
+			}
+			every_in_list = {
+				list = cwp_ccw_to_roc
+				set_state_owner = c:ROC
 			}
 		}
 	}
