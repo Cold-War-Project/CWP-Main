@@ -260,6 +260,18 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     unions and occupations are untouched. Not confirmed: whether private and foreign investors read `ai_value`,
     and whether it scales their score or is a base the profit terms add to.
 
+20. Garrison subsidy (branch `feat/garrison-subsidy`, design approved by Jack 2026-12-04). A directed treaty article
+    `cwp_garrison_subsidy` (overlord to its own subject, not dominions or personal unions; one per subject) with
+    vanilla-style AI weights: subjects get +50; overlords lean in when the subject's military upkeep is 20%+ of its
+    income, refuse when in default or at half their credit limit, and are cooler on disloyal (liberty desire > 50)
+    or overarmed (50%+) subjects. `cwp_garrison_subsidy_update` (monthly, every country) marks subsidised subjects
+    (`cwp_garrison_subsidy_var`, read by `cwp_has_garrison_subsidy`), pays each 4.33 weeks of half its
+    `military_expenses` (army and navy) into its treasury, and charges its overlord the same as a weekly expense
+    modifier; the payment pauses while the overlord is in default or at 75% of its credit limit. Start: Britain with
+    Transjordan (Arab Legion), Sudan (Sudan Defence Force) and Aden (Aden Protectorate Levies) in
+    `common/history/treaties/cwp_garrison_subsidies.txt`. The military thread exempts subsidised subjects from the
+    army floor (`fix/floor-garrison-exempt`, stacked on this).
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
