@@ -1,0 +1,72 @@
+﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md). Country scope.
+
+# Strength of the land-availability premium: the birth-rate bonus in percent at full effect. Batch arms change only
+# this line (spec 25; arm 20).
+cwp_demog_room_strength = 25
+
+# R: arable land per million inhabitants.
+cwp_demog_arable_per_million = {
+	value = 0
+	if = {
+		limit = { total_population > 0 }
+		value = arable_land_country
+		divide = {
+			value = total_population
+			divide = 1000000
+			min = 0.001
+		}
+	}
+}
+
+# 0 at R <= 40, 1 at R >= 80.
+cwp_demog_room_land_factor = {
+	value = cwp_demog_arable_per_million
+	subtract = 40
+	divide = 40
+	min = 0
+	max = 1
+}
+
+# 0 at average SoL <= 20, 1 at >= 26: the premium is a rich-country effect.
+cwp_demog_room_sol_factor = {
+	value = average_sol
+	subtract = 20
+	divide = 6
+	min = 0
+	max = 1
+}
+
+# Multiplier of cwp_demog_land_room, whole percent: round(K x land factor x SoL factor).
+cwp_demog_room_value = {
+	value = cwp_demog_room_strength
+	multiply = cwp_demog_room_land_factor
+	multiply = cwp_demog_room_sol_factor
+	round = yes
+	min = 0
+}
+
+# U: urban-centre levels (total urbanization / 100, state_urbanization_per_level_add in base_values).
+cwp_demog_urban_levels = {
+	value = 0
+	every_scope_state = {
+		add = total_urbanization
+	}
+	divide = 100
+}
+
+# Multiplier of cwp_demog_urban_density, whole percent: round(10 x U / (U + A)), A = arable land.
+cwp_demog_urban_value = {
+	value = 0
+	if = {
+		limit = { cwp_demog_urban_levels > 0 }
+		value = cwp_demog_urban_levels
+		divide = {
+			value = cwp_demog_urban_levels
+			add = arable_land_country
+		}
+		multiply = 10
+		round = yes
+		min = 0
+		max = 10
+	}
+}
