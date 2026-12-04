@@ -30,10 +30,13 @@ The rule is the script's (cwp_subsistence_wage_pop / cwp_subsistence_peasant_pop
 strata, so the save measure leaves out farmers (lower strata only under the Edo hierarchy, where the script counts
 them).
 
-Peasant radicals are NOT available: a 1.15.3 save's pop record keeps only `loyalists_and_radicals` (loyalists plus
-radicals summed, no split), `political_strength`, `political_movement_support` and `interest_group_support_data`.
-Radicals and loyalists exist only as state/country pop_statistics totals. So there is no peasant_radicals_share; the
-report shows the country radicals_share beside peasant_sol and sol_over_wealth as the proxy.
+Peasant radicals are not in the save itself: a 1.15.3 save's pop record keeps only `loyalists_and_radicals` (loyalists
+plus radicals summed, no split), `political_strength`, `political_movement_support` and `interest_group_support_data`.
+Radicals and loyalists exist only as state/country pop_statistics totals. A yearly recorder on_action
+(common/on_actions/cwp_stat_peasant_radicals_on_actions.txt, introduced on econ/subsistence-ceiling 2026-12-03) writes
+country variables, read here as "peasant_radicals_share" (radicals / total size over all peasant pops) and
+"subs_peasant_radicals_share" (peasants in subsistence buildings only); None (report: n/a) on saves of builds before it.
+The report keeps the proxy columns (country radicals_share, peasant_sol, sol_over_wealth) beside them.
 """
 from __future__ import annotations
 
@@ -201,6 +204,11 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
         for k in ("cwp_stat_peasant_starving", "cwp_stat_peasant_sol_lt5", "cwp_stat_peasant_sol_ge10",
                   "cwp_stat_sol_gap", "cwp_stat_migration_pull"):
             s[k.replace("cwp_stat_", "")] = sv.get(k)
+        # Peasant radicals recorder (common/on_actions/cwp_stat_peasant_radicals_on_actions.txt, from econ/subsistence-
+        # ceiling 2026-12-03): radicals per 1000 peasants -> share. None (n/a) on saves of builds without it.
+        for k, name in (("cwp_stat_peasant_radicals_permille", "peasant_radicals_share"),
+                        ("cwp_stat_subs_peasant_radicals_permille", "subs_peasant_radicals_share")):
+            s[name] = sv[k] / 1000 if sv.get(k) is not None else None
         s["peasant_wealth"] = pw / pn if pn else None
         s["peasant_sol"] = solw / soln if soln else None
         s["sol_over_wealth"] = (s["peasant_sol"] - s["peasant_wealth"]

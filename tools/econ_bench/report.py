@@ -238,16 +238,19 @@ def build(outdir: Path) -> Path:
             md.append(f"| {e} | {m} | " + " | ".join(row) + " |")
     md.append("")
 
-    # Per-country radicals proxy for the four long-run countries. The save keeps no per-pop radicals count (only
-    # loyalists_and_radicals, the two summed), so peasant radicals cannot be read; show the country radicals share next
-    # to the subsistence peasants' SoL and sol_over_wealth (docs/agents/areas/subsistence.md).
-    md += ["### Radicals proxy, HND / PRC / YUG / IDS (median of runs)", "",
-           "The save stores no per-pop radicals count, so there is no peasant radicals share. radicals_share = radicals / "
-           "population over the whole country; peasant_sol and sol_over_wealth are the subsistence peasants' (the proxy: "
-           "radicalism follows SoL).", "",
+    # Per-country peasant radicals for the four long-run countries, from the recorder's cwp_stat_ variables (the save
+    # itself keeps no per-pop radicals count); the proxy rows (country radicals share, subsistence peasants' SoL and
+    # sol_over_wealth) stay beside them (docs/agents/areas/subsistence.md).
+    md += ["### Peasant radicals and proxy, HND / PRC / YUG / IDS (median of runs)", "",
+           "peasant_radicals_share = radicals / peasants (all peasant pops), subs_peasant_radicals_share = the same for "
+           "peasants in subsistence buildings: from the yearly recorder (cwp_stat_peasant_radicals_permille, builds from "
+           "econ/subsistence-ceiling 2026-12-03); n/a on saves without it. Proxy (the save stores no per-pop radicals "
+           "count): radicals_share = radicals / population over the whole country; peasant_sol and sol_over_wealth are "
+           "the subsistence peasants' (radicalism follows SoL).", "",
            "| country | metric | " + " | ".join(str(y) for y in sy) + " |", "|---|---|" + "---|" * len(sy)]
     for tag in PROXY_TAGS:
-        for m, pct in (("radicals_share", True), ("peasant_sol", False), ("sol_over_wealth", False)):
+        for m, pct in (("peasant_radicals_share", True), ("subs_peasant_radicals_share", True),
+                       ("radicals_share", True), ("peasant_sol", False), ("sol_over_wealth", False)):
             row = []
             for y in sy:
                 vals = []
@@ -256,7 +259,8 @@ def build(outdir: Path) -> Path:
                         v = (c.get("subs") or {}).get(m)
                         if (k == tag or k.startswith(tag + "~")) and v is not None:
                             vals.append(v)
-                row.append(fmt(A.q(sorted(vals), 0.5), pct) if vals else "-")
+                row.append(fmt(A.q(sorted(vals), 0.5), pct) if vals
+                           else "n/a" if m.endswith("peasant_radicals_share") else "-")
             md.append(f"| {tag} | {m} | " + " | ".join(row) + " |")
     md.append("")
 

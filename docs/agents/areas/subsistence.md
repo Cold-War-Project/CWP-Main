@@ -211,6 +211,24 @@ expected SoL) and migration pull, read by econ_bench as `cwp_stat_*`.
 A Victoria 3 1.15.3 plain-text save stores, per pop, `loyalists_and_radicals` (the two counts summed, no split),
 `political_strength`, `political_movement_support` and `interest_group_support_data`. Radicals and loyalists are
 separate only in the `pop_statistics` of states and countries, so econ_bench cannot compute a peasant radicals share
-(checked on a 1958 observer save). Proxy: `REPORT.md` has a "Radicals proxy" table for HND, PRC, YUG and IDS with the
-country `radicals_share` next to the subsistence peasants' `peasant_sol` and `sol_over_wealth`. A peasant share needs
-a probe on_action recording per-state peasant radicals (cwp_stat_ variables), not a save change.
+(checked on a 1958 observer save).
+
+Recorder (introduced on econ/subsistence-ceiling, 2026-12-03): `common/on_actions/cwp_stat_peasant_radicals_on_actions.txt`,
+chained into `on_yearly_pulse_country`, gameplay-inert (it only writes country variables with the `cwp_stat_` prefix; no
+modifiers, nothing on pops). Every country, once a year, one pass over its peasant pops, weighted by `total_size`
+(`pop_radical_fraction` is radicals / total size):
+
+| variable | meaning |
+|---|---|
+| `cwp_stat_peasants_k`, `cwp_stat_peasant_radicals_k` | peasants and peasant radicals, thousands |
+| `cwp_stat_peasant_radicals_permille` | radicals per 1000 peasants (unset with no peasants) |
+| `cwp_stat_subs_peasants_k`, `cwp_stat_subs_peasant_radicals_k`, `cwp_stat_subs_peasant_radicals_permille` | the same for peasants in subsistence buildings (`cwp_subsistence_peasant_pop`) |
+
+Cost: about 12,000 pops in a 1958 save, 3,200 of them peasants; one yearly pass is half of what the ceiling runner
+(`cwp_subsistence_ceiling_country`, half-yearly over the same pops) already does. The start save has no values; each
+country has them after its first yearly pulse.
+
+econ_bench reads them as `peasant_radicals_share` and `subs_peasant_radicals_share` (permille / 1000); saves of builds
+without the recorder give None (n/a in the report). `REPORT.md` has a "Peasant radicals and proxy" table for HND, PRC,
+YUG and IDS: the two recorder shares, then the proxy rows kept from before, the country `radicals_share` next to the
+subsistence peasants' `peasant_sol` and `sol_over_wealth`.
