@@ -13,8 +13,8 @@ Italians 2.7M, Mexicans 2.5M). JUDGED-2's figure of about 20% probably counted o
 The South Atlantic Islands, a small colony state, received 5.5M migrants. Three causes:
 
 - **Acceptance.** Brazilians and the British share `heritage_group_european`. Under `law_multicultural` with
-  citizenship level 5, a Brazilian pop in GBR has about 85 acceptance (U; 15 of the 85 comes from citizenship level 5). In the segregated US it has about 60 (U; that
-  comes from total separation at level 5).
+  citizenship level 5, a Brazilian pop in GBR has about 85 acceptance (U; 15 of the 85 comes from total separation of church and state at level 5).
+  In the segregated US it has about 60 (U; 15 of that also comes from total separation at level 5).
 - **The gate.** A pop below the target's `country_migration_restrictiveness_add` cannot migrate internationally. Border
   control gives a base 2 plus 10 a level under `law_migration_controls`. Two readings, both U:
   (a) 2 + 10 × level: 42 for the US (level 4), 52 for GBR, Canada and Australia (level 5);
