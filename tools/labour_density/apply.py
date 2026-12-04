@@ -173,9 +173,9 @@ def conflicts(data, pl):
 
 # ---------------------------------------------------------------- PM rewrite
 def fmt(x):
-    """Goods and jobs after scaling: 2 decimals, 3 below 10, 4 below 1 (small add-on amounts keep their ratios to
+    """Goods and jobs after scaling: 2 decimals, 4 below 10 (small add-on amounts keep their ratios to
     0.1%; the engine keeps 5 decimals, as the saves show)."""
-    nd = 4 if abs(x) < 1 else 3 if abs(x) < 10 else 2
+    nd = 4 if abs(x) < 10 else 2
     x = round(x, nd)
     if abs(x - round(x)) < 1e-9:
         return str(int(round(x)))
