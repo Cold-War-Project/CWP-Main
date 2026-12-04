@@ -41,13 +41,12 @@ import json
 import math
 import os
 import re
-import types
 
 from . import parse as P
 from . import emit as E
 from . import locks as L
 from . import gamedata as GD
-from .shares import _locked, _largest_remainder, STEEL, company_scale_floor, company_floor_owners, floor_target
+from .shares import _locked, _largest_remainder
 
 PRICE_RANGE = 0.75
 NO_CONSUMER = {"computers", "semiconductors", "uranium", "rare_earth_elements", "lithium"}
@@ -213,21 +212,8 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
 
     # goods whose producers draw on a map capacity: rescaled even at factor 1 when a block is over its cap
     over0 = {k for k, _, _ in caps.violations(m1.files)}
-    # the company floor (shares rule 5, steelworks): a country at or above cwp_company_scale's N before balance, holding
-    # a scale-gated company's HQ state, is not scaled below N (its HQ block, else its largest free block, keeps it)
-    floor_n = company_scale_floor(root)
-    floor_own = company_floor_owners(root, m1.files, STEEL)
-    steel_tot = collections.Counter()
-    steel_locked = collections.Counter()
-    for bf in m1.files:
-        for r in bf.rows:
-            if r.building == STEEL and r.owner and r.levels > 0:
-                steel_tot[r.owner] += r.levels
-                if is_locked(bf, r):
-                    steel_locked[r.owner] += r.levels
     unplaced = {}
     moves = {}      # good -> {owner: levels moved in (+) or out (-) by the excess spread across borders}
-    floor_kept = {}  # owner -> (state, levels added) by the company floor
 
     def apply():
         lv = {}
@@ -250,16 +236,6 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
                 for (bf, r), n in zip(rs, new):
                     want[r.id] = max(1, n)
                     want0[r.id] = (r.owner, max(1, n))
-                if tag in floor_own and rs and rs[0][1].building == STEEL and steel_tot[tag] >= floor_n:
-                    short = floor_n - steel_locked[tag] - sum(want[r.id] for _, r in rs)
-                    if short > 0:
-                        hq = {st for _, st in floor_own[tag]}
-                        t = floor_target([types.SimpleNamespace(state=r.state, levels=want[r.id], locked=False, id=r.id)
-                                          for _, r in rs], hq)
-                        if t is not None:
-                            want[t.id] += short
-                            want0[t.id] = (tag, want[t.id])
-                            floor_kept[tag] = (t.state, short)
             # 2. no block above its state's map capacity (the owner's share of a split region; arable land is
             #    shared with the state's farms): the excess is collected per market
             excess = collections.Counter()
@@ -346,8 +322,6 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None):
     for g, n in sorted(unplaced.items()):
         if n:
             log.append(f"{g}: {n} levels found no spare map capacity in the world; its supply stays below the factor")
-    for o, (st, k) in sorted(floor_kept.items()):
-        log.append(f"steel: company floor kept for {o}: {st} +{k} (country total stays at {floor_n})")
     for g, mv in sorted(moves.items()):
         if mv:
             log.append(f"{g}: levels moved by the map-capacity spread (owner: levels vs its own world factor): "
