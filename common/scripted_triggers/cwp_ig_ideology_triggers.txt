@@ -17,12 +17,45 @@ cwp_ideo_has_landed_estates = {
 	}
 }
 
-# Country scope. The laws of a communist state, read without the ruler (cwp_cw_is_communist_state also reads the
-# ruler's ideology, which would be circular for leader triggers): a council republic, or a single-party state with
-# a command or cooperative economy. Gates the communist currents among the apparatus's leaders (decision 11).
-cwp_ideo_has_communist_state_laws = {
+# Country scope. The ruler holds a communist current (the rulers' list of cwp_country_has_communist_leadership,
+# plus the reform currents neocommunism and market socialism). Ba'athist, Kemalist and other national-socialist
+# rulers do not count.
+cwp_ideo_has_communist_ruler = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_cwp_maoist
+			has_ideology = ideology:ideology_cwp_neocommunist
+			has_ideology = ideology:ideology_cwp_market_socialist
+		}
+	}
+}
+
+# Country scope. A communist party-state: a council republic, or a single-party state under a communist ruler.
+# It never requires the command economy, which the party army and the nomenklatura push for (otherwise a
+# communist state that has not yet planned could never get them). A Ba'athist or Kemalist one-party state does not
+# count unless its ruler is communist. Gates the party army and the nomenklatura (start rule S3 and the IG
+# on_enable pass) and, through cwp_ideo_has_communist_state_laws, the apparatus's communist leaders.
+cwp_ideo_is_communist_party_state = {
 	OR = {
 		has_law_or_variant = law_type:law_council_republic
+		AND = {
+			has_law_or_variant = law_type:law_single_party_state
+			cwp_ideo_has_communist_ruler = yes
+		}
+	}
+}
+
+# Country scope. Gates the communist currents among the apparatus's leaders (decision 11): a communist party-state,
+# or a single-party state that has already planned or collectivized (kept so that a planned party-state whose ruler
+# has just died can still choose a communist apparatus leader). A democracy's or a non-communist one-party state's
+# apparatus never gets a communist leader, which would make cwp_communists_in_government true and could make the
+# country a communist state through its ruler.
+cwp_ideo_has_communist_state_laws = {
+	OR = {
+		cwp_ideo_is_communist_party_state = yes
 		AND = {
 			has_law_or_variant = law_type:law_single_party_state
 			OR = {
