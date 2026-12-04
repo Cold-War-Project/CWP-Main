@@ -1,0 +1,62 @@
+# Deposits and banks
+
+Owner decisions (Jack, 4 Dec 2026): the currency panel waits, but deposits and banks change now to match the currency design; deposits get a floating price now and urban centers shrink to the jobs that deposit sales pay for, and the economy calibration starts over from this change.
+
+Design sources: the economy audit's deposits proposal (stage 0 without its removal of the professional services input, then stage 1), section 6A.6 of the currency spec (it lives with the currency branch `design/currency-exchange`), and the judged plan of 4 Dec 2026.
+
+## What deposits are
+
+`deposits` is **bank funding**: balances that households and businesses place with banks, which banks turn into `financial_services`. It is not money. The engine already has money (pop wealth, building cash reserves, the treasury, the investment pool).
+
+The good has a floating price, base 25, and is not traded, so funding is national (or shared inside a customs union). A market with many cities and few banks has cheap funding; a market whose banks outgrow its cities has dear funding.
+
+## Rules
+
+1. **Owner buildings make no goods.** Financial districts and company headquarters produce no deposits. Their income is the dividends of the buildings they own, as in vanilla.
+2. **Urban centers are the only supplier.** They make 2 / 4 / 6 / 12 deposits a level on the four `pmg_amenities` methods.
+3. **The urban center rule:** every goods amount and every job number on the urban center's three method groups (amenities, public transport, urban churches) is 0.08 of the earlier design: 480 jobs a level on the amenity method, plus 16 on the church method. Value added a worker at base price is unchanged (104 to 538 a 1,000 workers). The one exception: the state modifiers of the transport methods (infrastructure 20 / 30 / 35, pollution) keep their values, because they describe the city and railway calibration relies on them.
+4. **Every `pmg_banking_services` method buys deposits:** 30 / 45 / 55 / 70 / 85 a level. Deposits are 30% of a bank's output value on the first rung, falling to 18%. Bank outputs and jobs did not change.
+5. **The funding rule (start history).** In every market, 1946 bank levels are sized so that deposit supply is 0.9 to 1.1 times bank demand, by the smallest whole-level change (`python3 -m tools.start_history funding`). A market holds the banks its cities fund. Where that leaves financial services short (India, China and Brazil in the first estimate), the shortage is a pop-needs question, not a reason to add banks.
+6. **Professional services stay an input of owner buildings (5 a level) for now.** They are the main buyer of skyscraper output: in the 1946.6.1 save their buy orders were 134,000 a week against 110,000 made. The economy thread moves that demand to industry later with its production-method generator; do not remove the input before that lands.
+
+Why 0.08: one number links supply and intake. It is fixed by the owner's figure (about 38M jobs freed), by the proposal's 30% deposit share of bank output, and by banks staying in profit at base prices.
+
+## 1946 figures behind the rules
+
+Save `1946.6.1` of observer batch `20261204-1243-1204124351-batch-059d` (build e18cf82a5, before this change), read without a game launch. Full tables on Forge: `~/forge/reports/deposits-bank-funding/save-counts.md`. Market prices in that report are implied from sales and quantities; the save stores no order books.
+
+| World, weekly | Before | After (computed) |
+|---|---|---|
+| Urban center levels | 7,653 (3,347 open-air markets, 4,306 arcades) | same |
+| Urban center jobs | 46.0M places, 42.4M filled | 3.7M places |
+| Deposits made | 1,009,000 (urban centers 342,000, financial districts 635,000, company headquarters 31,000) | about 27,400 to 29,800 |
+| Deposits bought by banks | 10,400 (749 levels) | about 28,000 before the funding rule |
+| Deposits as a share of all building sales | 20.2%, at a fixed price | under 1% |
+| Urban center transportation output | about 30,000 (railways about 135,600, airports 15,000, static) | about 2,400 |
+
+## Expected effects, and what the first runs must show
+
+- **Building sales fall** by about 16.7M a week from rule 1 and about 8.3M from rule 3, a fifth of the world total, all of it sales that had no buyer. Measured GDP falls with it. Benchmarks that compare GDP with history are re-based on this change.
+- **About 39M employed places go**, about 8.4M of them in the USA and 3.2M in the UK. Pops are placed when a new game starts, so nobody is dismissed in play. In poor countries urban center wages were the lowest in the mod (0.016 to 0.024 a worker a week) and peasants start 4 to 8 wealth levels above the lowest wage pops, so the move to subsistence does not lower their standard of living. The risk is in rich, land-poor countries, where the freed workers show as unemployment until the start-balance refit (S5 to S10) gives them real buildings. This change does not land without that refit.
+- **Financial district profit** falls from about 26.9M to about 11M a week. A district now only costs: 450 a level a week for professional services at base price, paid from dividends. **To check:** financial district staffing, and whether districts with negative cash flow keep buying professional services.
+- **Bank profit roughly halves** before wages adjust (deposits cost rises from about 260,000 a week in the save to about 694,000). **To check:** bank profit a level and the share of bank levels at a loss (target under 15%).
+- **Transportation** is a local good. Urban centers made about a sixth of world supply. **To check:** state transportation prices against control, and the urban-center share of supply by state.
+- **The reference wage of the subsistence ceiling (W_low)** counts urban center jobs. **To check:** peasant wealth against W_low per major market.
+- **Class mix:** about a third of the freed places were clerks and an eighth shopkeepers; clergy places in urban centers fall from about 730,000 to 59,000. Interest-group clout is reported in the first run.
+- **The tertiary share** in `econ_bench` falls; the service-transition target is re-based.
+- **Supply grows with the capital stock**, not with banks: urban center levels come from state urbanization (100 a level; building groups carry it, banks 20). Five bank levels add one urban center level, so banks cannot fund themselves. New amenity methods at eras 3 and 7 raise supply by 50% and 100%; revisit after the first run to 1991.
+- **AI.** Empty government-owned banks of AI countries now close after two years (`cwp_ai_empty_building_cleanup`). **To check:** that the AI and the investment pool build banks where funding is cheap.
+
+Acceptance table and the ordered list of unverified engine points: `float-judged.md` in the project's deposits reports; the measures are produced by `python3 -m tools.econ_bench funding` (`economy-benchmarks.md`).
+
+## The currency link
+
+The currency branch reads the deposits price per market against base (cheap at 25% or more below, dear at 25% above, very dear at 50% above) and only where a bank exists. It switches its funding term on from its own start-up effect (`cwp_fx_funding_live`, which exists only on that branch) once this change has landed and the first-month measure shows every market with a bank inside 0.75 to 1.25. This change sets no flag of its own.
+
+## Tools and regeneration
+
+- `tools/start_history/funding.py`: the funding rule. It needs urban center levels by market, which are not in history; `funding --measure SAVE --save-rev REV` writes `tools/start_history/funding_uc_1946.tsv` from a save, and the table is refreshed from each calibration save. The committed table is **provisional** (20 countries, from the report of the 1946.6.1 save) until `--measure` has read a real save, which it has not yet done; the pass refuses `--write` on a provisional table. Details, the spec rows it fixes and its limits: `start-situation.md`.
+- `tools/start_history/balance.py` leaves untraded goods out of the start-capacity rule.
+- `tools/start_history/model.py` calibrates value added per level from a save. Use a save made after this change.
+- `tools/labour_density` rewrites whole production method files from a base (`apply --base ... --write`). The base must contain this change, or the bank inputs and urban center numbers in `06_urban.txt` and the owner methods in `11_private_infrastructure.txt` silently revert.
+- The four urban center transport methods sit in the "GENERATED CUSTOM AUTOMATION" block of `06_urban.txt`. No generator in the repo writes that block; they are edited by hand. The automation rule generator named in `labour-density.md` (`apply_rule.py`) lives outside the repo: **to check with its owner** that a rerun does not rewrite these four methods, and rerun the x0.08 if it does.

@@ -158,6 +158,10 @@ def build(outdir: Path) -> Path:
     from . import labour as LB
     md += LB.section(samples)
 
+    # Funding: deposits supply and demand, implied price, staffing, bank profit (funding.py)
+    from . import funding as FD
+    md += FD.section(samples)
+
     # Headline checks
     md += ["## Headline checks", ""]
     for y in years:

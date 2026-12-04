@@ -9,6 +9,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench summary <out dir> <findings.md>         # one-page HTML + PNG for sharing
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
   python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
+  python3 -m tools.econ_bench funding <out dir | save.v3> [--markets 20]        # deposits: urban centers and banks
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
 REPORT.md, report.html and aggregate.json; `summary` adds SUMMARY.html and SUMMARY.png.
@@ -73,7 +74,14 @@ def main(argv=None):
     lb = sub.add_parser("labour", help="jobs and VA a worker by factor-intensity class, labor-intensive add-on adoption")
     lb.add_argument("src")
     lb.add_argument("--tags")
+    fd = sub.add_parser("funding", help="deposits supply and demand, implied price, staffing and bank profit; exit 1 when a gate fails")
+    fd.add_argument("src")
+    fd.add_argument("--markets", type=int, default=20)
     a = ap.parse_args(argv)
+
+    if a.cmd == "funding":
+        from . import funding
+        sys.exit(funding.main(a.src, a.markets))
 
     if a.cmd == "labour":
         from . import labour
