@@ -1,8 +1,8 @@
 # Population curve (long-term economy, lever 1)
 
-Branch `econ/population-curve`. Spec: the judged long-term economy plan (JUDGED-2, lever 1, plan A's form), with the
-decisions D1 (no technology-gated slowdown) and D2 (room strength 25, batch arm 20) taken on Jack's behalf on
-4 Dec 2026. Goal: the West grows like it did (US about 150M in 1950 and 250M in 1990, before immigration) while the
+Branch `econ/population-curve` (JUDGED-2 and DECISIONS call it `econ/demography`; same lever). Spec: the judged
+long-term economy plan (JUDGED-2, lever 1, plan A's form), with Jack's D1 (no technology-gated slowdown, 4 Dec 2026)
+and D2 (room strength 25, batch arm 20), a default taken on his behalf. Goal: the West grows like it did (US about 150M in 1950 and 250M in 1990, before immigration) while the
 poor world stays within a few percent of vanilla, with no date, no technology gate and no per-country rule. The
 branch only changes birth and death rates; productivity is a separate design.
 
@@ -55,23 +55,28 @@ branch only changes birth and death rates; productivity is a separate design.
    250M +12%, R 45 at 330M +3%: "the frontier closes" by the state of the game.
 3. **Urban Density** (`cwp_demog_urban_density`, -1% births a unit). Multiplier = round(10 x U / (U + A)), U = the
    country's urban-centre levels (sum of state `total_urbanization` / 100, `state_urbanization_per_level_add` = 100
-   in `base_values`), A = its arable land. At most -10%, kept small so Japan is not pushed further down.
+   in `base_values`; two society techs cut urbanization a level by 10% each, so after both U reads about 20% below
+   the true level count), A = its arable land. At most -10%, kept small so Japan is not pushed further down.
+   Land-rich countries read 0 (the US needs about 780 levels against 14,800 arable for -1%); it bites in Britain,
+   Japan and the Low Countries, so a 0 in the bench is expected there, not a script failure.
 4. **Literacy** (`REPLACE:literacy_penalty` in `zz_vanilla_static_modifiers.txt`): `state_birth_rate_mult`
    -0.1 -> **-0.2**. The engine applies it per pop, scaled by the pop's literacy. Female schooling is the
    best-documented driver of the fertility transition; here it times the transition in the developing world.
-5. **No technology terms.** The rights-of-women law terms stay (player choices).
+5. **No new technology terms.** The rights-of-women law terms stay (player choices), as does the existing +1% of
+   the `immunosuppressants` technology.
 
 ## How it is applied
 
 - Both terms are **country** static modifiers (`common/static_modifiers/cwp_population_modifiers.txt`) carrying
   the state-mask key `state_birth_rate_mult`. A `state_` value on a country reaches every state, which the
-  vanilla and mod rights-of-women laws already rely on. Country rather than per-state: R and r are country ratios
-  by design (a per-state land term penalises the populous crowded states, which is why plan B missed the US fit),
+  vanilla and mod rights-of-women laws already rely on. Country rather than per-state: the terms are country ratios
+  by design (R and U/(U + A); a per-state land term penalises the populous crowded states, which is why plan B missed the US fit),
   and a country modifier follows a state to its new owner at once.
 - `cwp_demog_update` (`common/scripted_effects/cwp_population_effects.txt`) recomputes both values, stores them as
   country variables `cwp_demog_room` and `cwp_demog_urban` (read by econ_bench), and reapplies the modifiers. It
-  runs from `on_yearly_pulse_country` and for every country in `on_game_started`
-  (`common/on_actions/cwp_population_on_actions.txt`, chained, no shared file edited).
+  runs from `on_yearly_pulse_country`, for every country in `on_game_started`, and monthly until 1946.4.1
+  (`on_game_started` fires in the lobby, possibly before pop SoL exists; all in
+  `common/on_actions/cwp_population_on_actions.txt`, chained, no shared file edited).
 - Loc: `localization/english/cwp/economy/cwp_population_l_english.yml`.
 
 ## Expected outcome (judge simulation, no migration, no age structure)
@@ -115,8 +120,9 @@ A second miss holds the branch for Jack. India/PRC out of band or famine over 1.
 - SoL dilution: more people, lower SoL, more births in the 18-50 band.
 - Whether `STABLE_SOL` is read outside pop growth (unproven; load check and first batch).
 - Literacy reading (0.59 vs 0.95 for the US) is worth about +-10M US in 1990; K is the knob.
-- Not yet proven in game: `arable_land_country` and `total_urbanization` read as values (both documented as
-  comparison triggers; vanilla reads `total_urbanization` this way in `country_total_urbanization`), and `average_sol`
-  being set at `on_game_started` (if it is 0 then, the land term is 0 until each country's first yearly pulse).
+- Not yet proven in game: `arable_land_country` read as a value (a documented comparison trigger; vanilla reads
+  `total_urbanization` and `free_arable_land` this way, never this one); whether the long-decimal slope defines are
+  read at full precision (if truncated to 5 decimals the curve would not join at SoL 50: check a pop's growth
+  tooltip at known SoL in the first staging run); `var:cwp_demog_room` for USA/CAN/AST in the first months.
 - Missing: GUI screenshot of the state birth-rate tooltip with both modifiers (Jack's screenshot rule), and the
   econ_bench metrics `demog_room` / `demog_urban` (P0, `tools/econ-bench-longterm`).
