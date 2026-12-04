@@ -250,6 +250,46 @@ class StateMode(unittest.TestCase):
         p = solve(cs)                            # -5: A's share of 5 is 4.5, B's 0.5; A gives 4, and on the tie
         self.assertEqual((p["levels1"], p["free"]), (5, {"a": 4, "b": 1}))      # (0.5 over each) the larger count
 
+    def test_band_search_moves_levels_to_another_method(self):
+        # C3: 61 a week against one post-war (46) and one traditional (31) level: 0.79. Cutting either level crosses
+        # the band (1.33, 1.97); two traditional levels fit (0.98). The search finds them, a rerun moves nothing.
+        cs = {"X": country({"A": (36.6, [("a", 1, 46)], None), "B": (24.4, [("b", 1, 31)], None)})}
+        p = solve(cs)
+        self.assertEqual((p["free"], p["fits"], p["refitted"]), ({"a": 0, "b": 2}, True, True))
+        self.assertAlmostEqual(p["ratio1"], 61 / 62)
+        again = solve({"X": country({"A": (36.6, [], None), "B": (24.4, [("b", 2, 31)], None)})})
+        self.assertEqual((again["free"], again["refitted"]), ({"b": 2}, False))
+
+    def test_band_search_prefers_fewest_levels_then_ratio_then_state(self):
+        cs = {"X": country({"A": (36.6, [("a", 1, 46)], None), "B": (24.4, [("b", 1, 31)], None)})}
+        m = F.Market(cs)
+        m.lv = {"a": 1, "b": 1}
+        self.assertTrue(m.refit(BAND))
+        self.assertEqual(m.lv, {"a": 0, "b": 2})       # 2 levels changed; no 1-level change fits
+        # a gain needs urban-center supply in the state: B without cities cannot take the level
+        cs = {"X": country({"A": (61, [("a", 1, 46)], None), "B": (0, [("b", 1, 31)], None)})}
+        p = solve(cs)
+        self.assertFalse(p["refitted"])
+        self.assertFalse(p["fits"])
+
+    def test_band_search_finds_nothing_and_says_so(self):
+        cs = {"X": country({"A": (70, [("a", 1, 46)], None)})}        # 1 level 1.52, 2 levels 0.76
+        p = solve(cs)
+        self.assertEqual((p["fits"], p["refitted"]), (False, False))
+        m = F.Market({"X": country({"A": (70, [("a", 1, 46)], None)})})
+        self.assertFalse(m.refit(BAND))
+
+    def test_band_search_respects_locks_and_new_blocks(self):
+        # the traditional level sits in a locked block: the search may not add to it; a state with no block may
+        # get its new one only when it has supply and permission
+        cs = {"X": country({"A": (36.6, [("a", 1, 46)], None), "B": (24.4, [("b", 1, 31, True)], None)})}
+        p = solve(cs)
+        self.assertEqual(p["levels"]["b"], 1)
+        cs = {"X": country({"A": (36.6, [("a", 1, 46)], None), "B": (24.4, [], (31, True))})}
+        p = solve(cs)
+        self.assertTrue(p["fits"])
+        self.assertEqual(p["levels"][("new", "X", "B")] * 31 + p["levels"]["a"] * 46, 62)
+
     def test_new_block_needs_the_states_supply_and_permission(self):
         # A funds a level but may not hold a block (new_ok False): the growth stays on the existing block
         cs = {"X": country({"A": (1900, [], (100, False)), "B": (100, [("b", 10, 100)], None)})}
@@ -298,7 +338,10 @@ class StateMode(unittest.TestCase):
         self.assertEqual((p["free"], p["fits"], p["capped"]), ({"a": 2, "c": 0}, True, False))
         m = F.Market(cs())
         one = m.solve(BAND, ref_intake=100, rounds=1)
-        self.assertEqual((one["levels"], one["fits"], one["capped"]), ({"a": 2, "c": 1}, False, True))
+        # one round crosses the band (a 2, c 1: 0.78); the band search then takes C's level, the same fixed point
+        self.assertEqual((one["levels"], one["fits"], one["capped"], one["refitted"]),
+                         ({"a": 2, "c": 0}, True, True, True))
+        self.assertFalse(p["refitted"])
 
     def test_result_is_a_fixed_point_with_mixed_methods(self):
         """N1: whatever the supply, running the rule on its own result moves nothing (blocks of three intakes, a
@@ -350,7 +393,7 @@ class Table(unittest.TestCase):
                                         "#market\tstate\ttag\t"))
         got, meta = self.load(text)
         self.assertEqual(meta, {"provisional": False, "rev": "abc1234", "urbanization": {"AAA": 1234.0, "BBB": 20.0},
-                                "market_source": "state field; owners from market_manager"})
+                                "market_source": "state field; owners from market_manager", "start_owner": []})
         self.assertEqual([(r["tag"], r["state"]) for r in got], [("AAA", None), ("BBB", "STATE_B")])
         b = got[1]
         self.assertEqual((b["uc"][OPEN], b["uc"][ARCADE], b["uc_deposits"], b["uc_nominal"], b["uc_staffing"]),
@@ -363,7 +406,8 @@ class Table(unittest.TestCase):
 
     def test_provisional_marker_and_missing_record(self):
         _, meta = self.load(F.table_text(self.rows(), UC_PMS, BANK_PMS, ["PROVISIONAL. typed in"]))
-        self.assertEqual(meta, {"provisional": True, "rev": None, "urbanization": {}, "market_source": None})
+        self.assertEqual(meta, {"provisional": True, "rev": None, "urbanization": {}, "market_source": None,
+                                "start_owner": []})
 
     def test_supply(self):
         r = self.rows()[0]
@@ -413,14 +457,13 @@ class Methods(unittest.TestCase):
         self.assertTrue(all(v > 0 for v in UC_OUT.values()))
         self.assertTrue(all(v > 0 for v in BANK_IN.values()))
 
-    def test_default_method(self):
+    def test_best_method(self):
         pms = {"a": {"techs": []}, "b": {"techs": ["t1"]}, "c": {"techs": ["t2"]}}
         g = ["a", "b", "c"]
-        self.assertEqual(F.default_method(g, pms, set(), "tech"), "a")
-        self.assertEqual(F.default_method(g, pms, {"t1"}, "tech"), "b")
-        self.assertEqual(F.default_method(g, pms, {"t1", "t2"}, "tech"), "c")
-        self.assertEqual(F.default_method(g, pms, {"t1", "t2"}, "first"), "a")
-        self.assertEqual(F.default_method(g, pms, None, "tech"), "a")
+        self.assertEqual(F.best_method(g, pms, set()), "a")
+        self.assertEqual(F.best_method(g, pms, {"t1"}), "b")
+        self.assertEqual(F.best_method(g, pms, {"t1", "t2"}), "c")
+        self.assertEqual(F.best_method(g, pms, None), "a")
 
     def test_spec_tag(self):
         self.assertEqual(F.spec_tag("HND", "STATE_PUNJAB"), "PAK")
@@ -534,6 +577,56 @@ class Measure(unittest.TestCase):
         self.assertEqual(rows[("DDD", "STATE_D1")]["market"], "DDD")      # no market field: its own
         self.assertTrue(any("no owner country" in k and v == 5 for k, v in notes.items()))
         self.assertTrue(any("without a" in k and v == 3 for k, v in notes.items()))
+
+    def test_rows_go_to_the_owner_at_start(self):
+        # C1: a state whose save owner does not own its region at start goes to the region's start owner, in that
+        # owner's market; of several start owners the one with the most provinces (ties by tag); a save owner that
+        # owns part of the region at start keeps its row
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "s.v3")
+            open(p, "w", encoding="utf-8").write(save_text())
+            sv = F.read_save(p, GOODS)
+        start = {"STATE_C1": {"BBB": 3}, "STATE_D1": {"CCC": 2, "AAA": 2}, "STATE_B1": {"AAA": 5, "BBB": 1},
+                 "STATE_A1": {"AAA": 9}}
+        stats = {}
+        rows, notes = F.measure_rows(sv["buildings"], sv["state_country"], sv["country_tag"], sv["country_market"],
+                                     sv["market_owner"], UC_PMS, BANK_PMS, sv["state_market"], sv["state_region"],
+                                     REV_OUT, stats, start)
+        got = {(r["tag"], r["state"]): r for r in rows}
+        self.assertEqual(set(got), {("AAA", "STATE_A1"), ("AAA", "STATE_A2"), ("BBB", "STATE_B1"),
+                                    ("BBB", "STATE_C1"), ("AAA", "STATE_D1")})
+        self.assertEqual(got[("BBB", "STATE_C1")]["market"], "BBB")     # BBB's market, not CCC's (AAA's)
+        self.assertEqual(got[("BBB", "STATE_C1")]["bank"][TRAD], 1)
+        self.assertEqual(got[("AAA", "STATE_D1")]["market"], "AAA")     # DDD had none of its own: AAA's
+        self.assertEqual(got[("BBB", "STATE_B1")]["market"], "BBB")     # BBB owns part of B1 at start: kept
+        self.assertEqual(stats["reattributed"], {("CCC", "STATE_C1", "BBB"): {"uc": 0, "bank": 1},
+                                                 ("DDD", "STATE_D1", "AAA"): {"uc": 1, "bank": 0}})
+        self.assertEqual(F.bank_levels(sv["buildings"], sv["state_country"], sv["country_tag"],
+                                       sv["state_region"], start), {"AAA": 3, "BBB": 1})
+        self.assertEqual(F.bank_levels(sv["buildings"], sv["state_country"], sv["country_tag"]),
+                         {"AAA": 3, "CCC": 1})
+        # rows that end on the same tag and state are summed
+        start["STATE_A2"] = {"CCC": 1}
+        rows, _ = F.measure_rows(sv["buildings"], sv["state_country"], sv["country_tag"], sv["country_market"],
+                                 sv["market_owner"], UC_PMS, BANK_PMS, sv["state_market"], sv["state_region"],
+                                 REV_OUT, {}, start)
+        self.assertEqual([(r["tag"], r["uc"][ARCADE]) for r in rows if r["state"] == "STATE_A2"], [("CCC", 4)])
+
+    def test_start_tag(self):
+        own = {"STATE_X": {"AAA": 3, "BBB": 5}, "STATE_Y": {"AAA": 2, "BBB": 2}}
+        self.assertEqual(F.start_tag("AAA", "STATE_X", own), "AAA")     # owns part of it at start
+        self.assertEqual(F.start_tag("CCC", "STATE_X", own), "BBB")     # most provinces
+        self.assertEqual(F.start_tag("CCC", "STATE_Y", own), "AAA")     # tie: by tag
+        self.assertEqual(F.start_tag("CCC", "STATE_Z", own), "CCC")     # no start data: kept
+        self.assertEqual(F.start_tag("CCC", None, own), "CCC")
+
+    def test_start_owners_of_the_tree(self):
+        from tools.start_history import gamedata
+        own = gamedata.start_provinces(REPO)
+        for st in ("STATE_PUNJAB", "STATE_SINDH", "STATE_EAST_BENGAL", "STATE_PASHTUNISTAN"):
+            self.assertEqual(list(own[st]), ["HND"])                    # PAK is released during play
+        self.assertEqual(F.start_tag("PAK", "STATE_PUNJAB", own), "HND")
+        self.assertIn("LUX", own["STATE_WALLONIA"])                     # a split state: both owners
 
     def test_market_owner_missing(self):
         sv, rows, _ = self.read(owners=False)
@@ -907,12 +1000,12 @@ class OnHistory(unittest.TestCase):
         self.assertIn("1 rows measured, 2 clamped, 2 at the default", txt)
 
     def test_block_without_method(self):
+        # C2: a block that names no banking method runs the group's first, whatever the owner's technology
         text = history([("STATE_A", "USA", bank(2, None, state="STATE_A"))])
-        tech = self.plan(text, [row("USA", "USA", 0)])
-        first = self.plan(text, [row("USA", "USA", 0)], how="first")
-        best = F.default_method(BANK_PMS, PMS, tech.techs["USA"])
-        self.assertAlmostEqual(tech.markets["USA"]["demand0"], 2 * BANK_IN[best] * F.T_BANKS)
-        self.assertAlmostEqual(first.markets["USA"]["demand0"], 2 * BANK_IN[BANK_PMS[0]] * F.T_BANKS)
+        plan = self.plan(text, [row("USA", "USA", 0)])
+        self.assertNotEqual(F.best_method(BANK_PMS, PMS, plan.techs["USA"]), BANK_PMS[0])
+        self.assertAlmostEqual(plan.markets["USA"]["demand0"], 2 * BANK_IN[BANK_PMS[0]] * F.T_BANKS)
+        self.assertEqual(plan.rows[0][2], BANK_PMS[0])
 
     def test_country_mode_cut_removes_blocks_and_their_comment_lines(self):
         text = history([("STATE_A", "USA", other(3, "USA", above="\t\t\t# canneries\n")
@@ -973,7 +1066,7 @@ class OnHistory(unittest.TestCase):
         text = history([("STATE_A", "USA", other(3, "USA")), ("STATE_B", "USA", other(8, "USA"))])
         table = [row("USA", "USA", int(5 * PER))]
         plan = self.plan(text, table)
-        best = F.default_method(BANK_PMS, PMS, plan.techs["USA"])
+        best = F.best_method(BANK_PMS, PMS, plan.techs["USA"])
         key = ("new", "USA", "STATE_B")                                # the state with the most levels
         self.assertEqual(list(plan.new_levels), [key])
         self.assertEqual(plan.new[key][2], best)
@@ -1000,7 +1093,7 @@ class OnHistory(unittest.TestCase):
         self.assertEqual(plan.new_method("USA"), TRAD)                 # what the save says most of its banks run
         self.assertEqual(plan.new[("new", "USA", "STATE_A")][2], TRAD)
         plan = self.plan(text, [row("USA", "USA", int(5 * PER))])
-        self.assertEqual(plan.new_method("USA"), F.default_method(BANK_PMS, PMS, plan.techs["USA"]))
+        self.assertEqual(plan.new_method("USA"), F.best_method(BANK_PMS, PMS, plan.techs["USA"]))
 
     # ---- state mode
     STATES = [("STATE_A", "USA", other(9, "USA")),
@@ -1190,7 +1283,7 @@ class Specs(unittest.TestCase):
         self.assertIn("\tgeo:finance\t", F.spec_text(geo, 72, self.DIST, keep=True)[0])
         self.assertNotIn("geo:finance", F.spec_text(geo, 55, self.DIST)[0])
         zero, _ = F.spec_text(text, 0, {})
-        self.assertIn("building_banks\t0\tscale\t-\tstrip\tbanks; funding rule\tGBR.md 3\n", zero)
+        self.assertIn("building_banks\t0\t-\t-\tstrip\tbanks; funding rule\tGBR.md 3\n", zero)   # C4: no distribution
         self.assertEqual(self.parsed(zero)[0]["class"], "strip")
         crlf, _ = F.spec_text(self.ROW.replace("\n", "\r\n"), 5, {"STATE_X": 5})
         self.assertTrue(crlf.endswith("GBR.md 3\r\n"))
@@ -1333,9 +1426,10 @@ class Command(unittest.TestCase):
         self.assertEqual(arg.split("|")[12].strip(), "0")              # inside the band: no block moved
 
 
-# market: (bank levels before, after, supply/demand after) -- provisional table, country mode, defaults
-PINNED = {"USA": (127, 211, "1.10"), "GBR": (83, 98, "1.10"), "RUS": (52, 67, "1.09"), "FRA": (17, 23, "1.09"),
-          "ARG": (17, 17, "1.09"), "ITA": (9, 17, "1.03"), "NET": (6, 7, "3.27"), "AOZ": (3, 6, "1.93"),
+# market: (bank levels before, after, supply/demand after) -- provisional table, country mode, defaults; blocks
+# that name no banking method count at the group's first method (C2)
+PINNED = {"USA": (127, 221, "1.09"), "GBR": (83, 99, "1.09"), "RUS": (52, 67, "1.09"), "FRA": (17, 26, "1.07"),
+          "ARG": (17, 17, "1.09"), "ITA": (9, 18, "1.30"), "NET": (6, 7, "3.27"), "AOZ": (3, 6, "1.93"),
           "MEX": (16, 11, "0.91"), "SPA": (8, 12, "1.06"), "BEL": (2, 4, "2.09"), "BRZ": (12, 8, "0.98"),
           "ROC": (14, 14, "0.62"), "HND": (26, 6, "1.03")}
 
@@ -1394,7 +1488,7 @@ class Write(unittest.TestCase):
     def run_funding(self, write=True):
         import argparse
         args = argparse.Namespace(root=self.root, measure=None, table=self.table, band="0.9,1.1",
-                                  uc_throughput=F.T_UC, bank_throughput=F.T_BANKS, default_method="tech",
+                                  uc_throughput=F.T_UC, bank_throughput=F.T_BANKS,
                                   save_rev=None, assume_own_market=False, force=False, base=None, report=None,
                                   write=write)
         buf = io.StringIO()

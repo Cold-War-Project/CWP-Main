@@ -645,9 +645,6 @@ def main(argv=None):
     fu.add_argument("--band", default="0.9,1.1")
     fu.add_argument("--uc-throughput", type=float, default=1.245, help="urban-center throughput at full staffing")
     fu.add_argument("--bank-throughput", type=float, default=1.03)
-    fu.add_argument("--default-method", choices=("tech", "first"), default="tech",
-                    help="banking method of a block that names none: the best the owner has the technology for, "
-                    "or the group's first")
     fu.add_argument("--save-rev", help="with --measure: the commit the save was made from (its recipes and history)")
     fu.add_argument("--assume-own-market", action="store_true",
                     help="with --measure: when the save gives no market membership, write every country as its own market")

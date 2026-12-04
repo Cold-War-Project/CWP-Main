@@ -862,8 +862,10 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   history) x the method's deposits x the row's measured throughput at full staffing (save output / (nominal at the
   save's recipes x staffing), clamped to 0.8-2.0). A row with staffing under 0.5, or without the figures, takes the
   default 1.245; the report lists every clamped row with its raw throughput and what the clamp does to supply, and
-  every row at the default. Demand = the history's bank levels x the banking method's deposits x 1.03. Amounts are
-  read from `06_urban.txt`.
+  every row at the default. Demand = the history's bank levels x the banking method's deposits x 1.03. A bank
+  block that names no banking method counts at the group's first method (traditional financial services, 30 a
+  level). That is the engine's default for a building created without a method, and what `balance` assumes; it is
+  on the list of unverified engine points in [deposits.md](deposits.md). Amounts are read from `06_urban.txt`.
 - **The pass moves the smallest number of levels.** A market inside the band is not touched at all. A market
   outside it changes by the smallest whole number of levels that brings it inside (closest to 1.0 where none fits;
   a single level stays only at 0.75 or more). Each level of that change goes to the country furthest below its
@@ -872,6 +874,14 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   name. Levels that are not part of the change stay where they are, a block is removed only when it reaches 0 (the
   plain comment lines directly above it go with it), and a new block is made only when the state that should gain
   has none. The report's market table shows the blocks moved.
+- **Band search.** When that level-by-level placement still ends outside the band, the pass searches placements
+  up to three one-level moves away whose level count is the same or one off. Blocks on different methods have
+  different demand per level, so moving a level from a post-war block to a traditional one can land inside the band
+  where no count of the first placement does. A gain goes only to a state with urban-center supply; locks and the
+  rules for new blocks hold. Of the placements inside the band it takes the one with the fewest levels changed
+  against the history, then the ratio closest to 1.0, then the state names. The report lists these markets. Only
+  when no placement fits does the report say "no whole number fits the band". The result is a fixed point: a
+  rerun changes nothing.
 - **New blocks.** The state's supply must fund 0.75 of a level at one reference method per country: the method
   the table says most of the country's banks run, else the best its technology allows. That is also the new
   block's method, and it does not depend on the history, so a rerun reads the same. The owner needs
@@ -895,15 +905,17 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   total, the distribution that results in the explicit form `STATE_X:n STATE_Y:m` (the row's own distribution
   stays where funding moved none of that spec's blocks, except `-`, which the refits would read as a state name,
   and an explicit one whose levels would not add up to the new total),
-  and "; funding rule" after the hand-written reason (`strip` and 0 where no bank is left). So a later S5-S10
+  and "; funding rule" after the hand-written reason (`strip`, 0 and the empty distribution `-` where no bank is
+  left). So a later S5-S10
   refit neither rescales banks by its k nor moves them back. HND's blocks in the PAK states go to `specs/PAK.tsv`
   (the virtual tag of `asia.py`). A spec without the row gets one; a country without a spec file (ROC, PRC) is
   reported. Every row is read back with `war_damaged.load_spec`, and every file is rendered, before the first one
   is written. The refits only touch buildings their spec lists, and they keep blocks the blame rule locks, so a
   bank block funding wrote also stays unless the refit is given an override for the funding commit.
 - **Guards.** `--write` is refused while the table carries the `PROVISIONAL` marker, and every report from such a
-  table says so in its header. The committed table is provisional: 20 countries typed from the 1946.6.1 save
-  counts, the verdict's market groupings, no per-state rows. A measured table records its save's commit and each
+  table says so in its header. The committed table is measured from the 1946.6.1 save of e18cf82a5 (observer batch
+  `20261204-1243-1204124351-batch-059d`): one row per state, attributed to the owners at start. It is refreshed
+  from each calibration save. A measured table records its save's commit and each
   country's static urbanization there (history levels x group urbanization, **`building_banks` left out**, because
   this pass moves them and its own output must not make its table stale); the pass refuses to run when the tree is
   more than 10% away (`--force` overrides and is reported).
@@ -917,11 +929,22 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   more than 15% from the history at REV (a wrong revision or a late save; `--force` overrides, any difference is
   printed with both totals and the save's date). Urban centers on a method unknown at REV are left out, levels
   and output. A save without region names gives country rows, said loudly: `--write` refuses such a table. The table's `#market-source` line says where market membership came from; `--measure` prints it with
-  "N countries in M markets" and every report repeats it. **It has never read a real save**: the state's `region`
-  name, the market owner (`market_manager` / `markets`, `owner`) and the `staffing` field are assumptions; without
-  region names it falls back to country rows, without market owners to `m<id>` market labels.
-- Tests: `python3 .claude/tools/tests/test_start_history_funding.py` (synthetic save and history; a `--write` run
-  end to end on a small synthetic repository; one test pins the provisional table's per-market result).
+  "N countries in M markets" and every report repeats it. It reads the state's `region` name, the market owner
+  (`market_manager`, `owner`) and the `staffing` field. These were confirmed on the 1946.6.1 save: its urban-center
+  levels (7,653) and deposits output (342,366 a week) match an independent count. Without region names it falls
+  back to country rows, without market owners to `m<id>` market labels.
+- **Start owners.** The table describes the world at the 1946.1.1 start, not at the save's date. A state row
+  whose save owner does not own the region at start (a country released, or a state transferred, during play)
+  goes to the region's start owner from `common/history/states`; of several, the one with the most provinces
+  there. A save owner that owns part of the region at start keeps its row. The row takes the start owner's market
+  as the save reports it, and rows that end on the same tag and state are summed. `--measure` prints every such
+  row, the table keeps them as `# start owner:` lines and the report lists them. The bank comparison with the
+  history counts the save's banks by start owner too. On the 1946.6.1 save this gives Pakistan's states back to
+  HND and the Manchurian states to RUS.
+- Tests: `python3 .claude/tools/tests/test_start_history_funding.py` and
+  `python3 .claude/tools/tests/test_econ_bench_funding.py` (synthetic save and history; a `--write` run end to end
+  on a small synthetic repository; one test pins a provisional table's per-market result and skips on a measured
+  table).
 
 ## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
 

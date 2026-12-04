@@ -2,7 +2,7 @@
 
   python3 -m tools.start_history funding --measure SAVE --save-rev REV [--assume-own-market] [--table PATH]
   python3 -m tools.start_history funding [--table PATH] [--band 0.9,1.1] [--uc-throughput 1.245]
-         [--bank-throughput 1.03] [--default-method tech|first] [--base REF] [--force] [--write] [--report OUT.md]
+         [--bank-throughput 1.03] [--base REF] [--force] [--write] [--report OUT.md]
 
 `deposits` is bank funding: urban centers (auto-placed by the game, not in the history) sell it, banks
 (building_banks, in the history) buy it, it is not traded between markets and its price floats. The pass moves the
@@ -14,12 +14,17 @@ smallest number of bank levels that puts every market inside the band:
    clamped to 0.8-2.0. A row without those figures, or with staffing under 0.5 (output there says little about
    full staffing), takes --uc-throughput (1.245, the world mean). The report lists every clamped and default row.
 2. Demand = the history's bank levels, by owner and active pmg_banking_services method, x the method's deposits
-   input x 1.03. A block that names no banking method counts at the best method its owner has the technology for
-   (--default-method tech; `first` takes the group's first method, as balance.py's model does).
+   input x 1.03. A block that names no banking method counts at the group's first method: the engine's default for
+   a building created without one, and what balance.py's model assumes (unverified in game; deposits.md).
 3. A market (the table's market column) whose supply/demand is inside the band is not touched. Outside it, the
-   market's bank levels change one level at a time until the ratio is inside: the smallest whole-level change. Where
-   no whole number fits, the count whose ratio is closest to 1.0 stands and the market is listed. A market left with
-   a single level keeps it only if that level gives supply/demand of 0.75 or more; otherwise it has none.
+   market's bank levels change one level at a time until the ratio is inside: the smallest whole-level change. When
+   that placement (step 4) still ends outside the band, a search (Market.refit) tries the placements up to three
+   one-level moves away with the same level count or one off: blocks on different methods take different deposits
+   a level, so a level moved between them can land inside. Gains go only to states with urban-center supply; locks
+   and the new-block rules hold. Of those inside the band it takes the fewest levels changed against the history,
+   then the ratio closest to 1.0, then the state names. Only where nothing fits does the count whose ratio is
+   closest to 1.0 stand, and the market is listed. A market left with a single level keeps it only if that level
+   gives supply/demand of 0.75 or more; otherwise it has none.
 4. Where each level of the change goes. A level is added in the country furthest below its share of the market's
    levels (the share is the country's part of the market's urban-center supply; locked levels count), and inside
    the country in the state furthest below its share of the country's levels by the states' urban-center supply.
@@ -55,11 +60,15 @@ war_damaged.load_spec before the first one is written. --write is refused while 
 Without --write nothing changes. Rerunning on written history changes nothing.
 
 --measure reads a debug-mode (plain text) save with tools/econ_bench/save.py's readers and writes the table: one row
-per state and owner that has urban centers or banks. It refuses a save it cannot trust: no market membership, or
+per state and owner that has urban centers or banks. The table describes the 1946.1.1 start: a state whose save owner
+does not own the region at start (common/history/states) goes to the region's start owner, the one with the most
+provinces there when several share it, in that owner's market (start_tag); the measure prints these rows and the
+table keeps them as `# start owner:` comment lines. It refuses a save it cannot trust: no market membership, or
 more than 5% of the urban-center levels without one (--assume-own-market overrides); no deposits output; more than a
 third of the rows without a usable throughput, or of the measured rows outside the clamp; bank levels more than 15%
-(owners' absolute differences over the history's total) from the history at --save-rev (--force overrides). It was written from the save structure balance.py reads and
-has NOT been run on a real save (see the notes in read_save).
+(owners' absolute differences over the history's total, the save counted by start owner) from the history at
+--save-rev (--force overrides). It was first run on the 1946.6.1 save of e18cf82a5 (4 Dec 2026): region names,
+market owners (market_manager) and staffing read as read_save expects.
 """
 from __future__ import annotations
 
@@ -100,6 +109,8 @@ TAG = "funding:"
 SLICE = "FUND"
 REASON = "funding rule"
 ROUNDS = 20           # repeats of the rule on its own result (it stops at the first that moves nothing)
+SEARCH_DEPTH = 3      # one-level moves the band search combines after the level-by-level placement
+SEARCH_COMBOS = 200000    # the search takes fewer moves where the market has many blocks
 NO_MARKET_SHARE = 0.05    # --measure refuses when more of the urban-center levels have no readable market
 BANK_DIFF = 0.15      # --measure refuses when the save's bank levels are further from the history at --save-rev
 
@@ -146,10 +157,10 @@ def resolve_rev(root, rev):
     return r.stdout.strip()
 
 
-def default_method(group_pms, pms, techs, how="tech"):
-    """The banking method of a block that names none: the last method of the group whose unlocking technologies the
-    owner has (`tech`), or the group's first (`first`)."""
-    if how == "first" or techs is None:
+def best_method(group_pms, pms, techs):
+    """The method a new bank block gets when the table names none for its country: the last method of the group
+    whose unlocking technologies the owner has (the group's first without a country history)."""
+    if techs is None:
         return group_pms[0]
     ok = [p for p in group_pms if set(pms.get(p, {}).get("techs", [])) <= techs]
     return ok[-1] if ok else group_pms[0]
@@ -183,9 +194,9 @@ def load_table(path=TABLE):
     uc_nominal, uc_staffing, bank: {method: levels}, bank_deposits}]; columns are found by the header: every `pm_*`
     column before `uc_deposits` is an urban-center method, every one after it a bank method. meta: {provisional,
     rev, urbanization: {tag: value}, market_source} from the comment lines (`#save-rev`, `#urbanization`,
-    `#market-source`, the word PROVISIONAL)."""
+    `#market-source`, `# start owner:` lines (the rows --measure gave to the owner at start), the word PROVISIONAL)."""
     rows, head = [], None
-    meta = {"provisional": False, "rev": None, "urbanization": {}, "market_source": None}
+    meta = {"provisional": False, "rev": None, "urbanization": {}, "market_source": None, "start_owner": []}
     for n, line in enumerate(open(path, encoding="utf-8"), 1):
         if not line.strip():
             continue
@@ -198,6 +209,8 @@ def load_table(path=TABLE):
                 for kv in line.split()[1:]:
                     t, _, v = kv.partition("=")
                     meta["urbanization"][t] = float(v)
+            elif line.startswith("# start owner: "):
+                meta["start_owner"].append(line.rstrip("\n")[len("# start owner: "):])
             elif PROVISIONAL in line:
                 meta["provisional"] = True
             continue
@@ -355,6 +368,13 @@ class Market:
         self.S = sum(c["supply"] for c in countries.values())
         self.lv, self.lv0, self.intake, self.locked, self.dead = {}, {}, {}, set(), set()
         self.fallback = set()       # countries whose move went by current levels: no supply in the states that could take it
+        self.where = {}             # key -> (tag, state)
+        for t, c in countries.items():
+            for st, d in c["states"].items():
+                for k, _, _, _ in d["blocks"]:
+                    self.where[k] = (t, st)
+                if d.get("new"):
+                    self.where[d["new"][0]] = (t, st)
         for c in countries.values():
             for d in c["states"].values():
                 for k, n, i, lk in d["blocks"]:
@@ -475,6 +495,89 @@ class Market:
             self.single = True
         return self.lv != start, stuck and best is cands[-1]
 
+    def _ops(self):
+        """[(key, +1 | -1)]: the one-level moves the band search may combine. Only blocks of countries with
+        state-level supply; never a locked block; a cut only where a level is left; a gain only in a state with
+        urban-center supply (as the level-by-level placement gives them), on an existing block (one the history
+        has, even if the rule cut it to 0) or on the new block the state may get."""
+        ops = []
+        for k in sorted(self.lv, key=str):
+            t, st = self.where[k]
+            if self.cs[t]["by_levels"] or k in self.locked:
+                continue
+            if self.lv[k] > 0:
+                ops.append((k, -1))
+            if self.cs[t]["states"][st]["supply"] > 0 and (not _is_new(k) or self._new_ok(k)):
+                ops.append((k, 1))
+        return ops
+
+    def _new_ok(self, k):
+        t, st = self.where[k]
+        d = self.cs[t]["states"][st]
+        return bool(d.get("new") and d.get("new_ok") and d["new"][0] == k)
+
+    def refit(self, band, max_combos=SEARCH_COMBOS):
+        """When the level-by-level placement ends outside the band: search the placements within up to SEARCH_DEPTH
+        one-level moves of it (fewer where the market has many blocks, so that at most max_combos are tried) whose
+        level count is the same or one off. Moves combine blocks on different methods, whose demand per level
+        differs. Of the placements inside the band take the one with the fewest levels changed against the history,
+        then supply/demand closest to 1.0, then the state names of the blocks it moves (sorted). Locks are kept, a
+        state gets a new block only where it may hold one and has no other block left, and a market never ends with
+        no bank while it has supply. Returns True and sets self.lv when one is found."""
+        import itertools
+        ops = self._ops()
+        if not ops:
+            return False
+        depth = SEARCH_DEPTH
+        while depth > 1 and math.comb(len(ops) + depth - 1, depth) > max_combos:
+            depth -= 1
+        base, d0, n0 = dict(self.lv), self.demand(), self.total()
+        changed0 = sum(abs(base[k] - self.lv0[k]) for k in base)
+        best = None
+        for size in range(1, depth + 1):
+            for combo in itertools.combinations_with_replacement(ops, size):
+                delta = collections.Counter()
+                for k, sg in combo:
+                    delta[k] += sg
+                if any((k, -sg) in combo for k, sg in combo):
+                    continue            # a cut and a gain on one block cancel: a smaller combination has it
+                if abs(sum(delta.values())) > 1:
+                    continue
+                lv = {k: base[k] + delta.get(k, 0) for k in delta}
+                if any(v < 0 for v in lv.values()):
+                    continue
+                n = n0 + sum(delta.values())
+                if n <= 0 and self.S > 0:
+                    continue
+                d = d0 + sum(v * self.intake[k] for k, v in delta.items())
+                r = ratio(self.S, d)
+                if r is None or not in_band(r, band):
+                    continue
+                changed = changed0 + sum(abs(v - self.lv0[k]) - abs(base[k] - self.lv0[k]) for k, v in lv.items())
+                if best is not None and changed > best[0][0]:
+                    continue
+                full = dict(base)
+                full.update(lv)
+                if not self._placement_ok(full):
+                    continue
+                names = tuple(sorted(self.where[k][1] for k in delta if delta[k]))
+                key = (changed, abs(r - 1), names)
+                if best is None or key < best[0]:
+                    best = (key, full)
+        if best is None:
+            return False
+        self.lv = best[1]
+        return True
+
+    def _placement_ok(self, lv):
+        """A new block only in a state whose other blocks are all at 0."""
+        for k, n in lv.items():
+            if _is_new(k) and n > 0:
+                t, st = self.where[k]
+                if any(lv[x] > 0 for x, _, _, _ in self.cs[t]["states"][st]["blocks"]):
+                    return False
+        return True
+
     def solve(self, band=(0.9, 1.1), n_max=None, ref_intake=0.0, rounds=ROUNDS):
         """Apply the rule; self.lv holds the result. The pass is repeated from its own result until it moves nothing
         (each repeat is strictly closer to 1.0), so the result is a fixed point: a rerun on the written history
@@ -493,6 +596,9 @@ class Market:
             self.dead |= {k for k, n in self.lv.items() if n == 0 and self.lv0[k] > 0}
         else:
             self.capped = True      # still moving in the last round: the result may not be a fixed point
+        self.refitted = False
+        if not in_band(self.ratio(), band) and not self.single and not stuck and self.S > 0:
+            self.refitted = self.refit(band)
         d, n, r = self.demand(), self.total(), self.ratio()
         unplaced = 0
         if stuck and not self.single and not in_band(r, band):
@@ -503,7 +609,7 @@ class Market:
                 unplaced = -min(n, int(math.ceil((d - self.S / band[0]) / per - 1e-9)))
         return {"levels": dict(self.lv), "supply": self.S, "demand1": d, "ratio1": r, "levels1": n,
                 "fits": in_band(r, band), "unplaced": unplaced, "single_dropped": self.single,
-                "capped": self.capped}
+                "capped": self.capped, "refitted": self.refitted}
 
 
 # ---------------------------------------------------------------- save (--measure)
@@ -526,8 +632,19 @@ def parse_building(body, deposits_index, field, fnum, sub_block):
             "out": good("output_goods"), "inp": good("input_goods")}
 
 
+def start_tag(tag, region, start_owner):
+    """The tag a save row belongs to at the 1946.1.1 start. The save's owner keeps it when it owns the state region
+    (or part of it) at start. Otherwise (a country released, or a state transferred, during play) the region's start
+    owner takes it, and of several the one holding the most provinces there (ties by tag). Without start data for the
+    region the save's owner keeps it."""
+    owners = (start_owner or {}).get(region) if region else None
+    if not owners or tag in owners:
+        return tag
+    return min(owners, key=lambda t: (-owners[t], t))
+
+
 def measure_rows(buildings, state_country, country_tag, country_market, market_owner, uc_pms, bank_pms,
-                 state_market=None, state_region=None, rev_out=None, stats=None):
+                 state_market=None, state_region=None, rev_out=None, stats=None, start_owner=None):
     """Table rows from the save's pieces, one per state region and owner. buildings: parse_building dicts;
     state_country: {state id: country id}; country_tag: {country id: tag}; country_market: {country id: market id or
     None}; market_owner: {market id: country id}; state_market: {state id: market id} where the save puts the market
@@ -537,21 +654,40 @@ def measure_rows(buildings, state_country, country_tag, country_market, market_o
     state nor country a market. If any state has no region name, every row is a country row (state `-`): the rule
     then runs in country mode. A country in two markets keeps the market of its first building and is noted.
     Urban-center levels whose amenity method is not a method of the tree, or (with rev_out) not one of the save's
-    build, are left out whole: levels, output and nominal. stats (a dict, filled when given): "uc" urban-center
-    levels counted, "no_market_uc" those of them with no market on state or country, "no_market_tags" their owners.
-    Returns (rows, notes)."""
+    build, are left out whole: levels, output and nominal. start_owner ({STATE_X: {tag: provinces}} at the 1946.1.1
+    start, gamedata.start_provinces) re-attributes a state row whose save owner does not own the region at start to
+    the region's start owner (start_tag), in the start owner's market as the save reports it; rows that end on the
+    same tag and state are summed. stats (a dict, filled when given): "uc" urban-center levels counted, "no_market_uc"
+    those of them with no market on state or country, "no_market_tags" their owners, "reattributed" {(save tag,
+    state, start tag): {"uc": levels, "bank": levels}}. Returns (rows, notes)."""
     rows, notes = {}, collections.Counter()
     todo = [b for b in buildings if b is not None and b["type"] in (UC, BANKS)]
     by_state = bool(state_region) and all((state_region or {}).get(b["state"]) for b in todo
                                           if country_tag.get(state_country.get(b["state"])))
     tag_market = {}
+    cid_of = {}             # tag -> country id, for the market of a start owner (the first id with a market wins)
+    for cid, t in sorted(country_tag.items(), key=lambda kv: (country_market.get(kv[0]) is None, str(kv[0]))):
+        cid_of.setdefault(t, cid)
     for b in todo:
         cid = state_country.get(b["state"])
         tag = country_tag.get(cid)
         if tag is None:
             notes[f"{b['type']} levels in a state with no owner country"] += b["levels"]
             continue
+        region = (state_region or {}).get(b["state"]) if by_state else None
+        new = start_tag(tag, region, start_owner)
         mk = (state_market or {}).get(b["state"]) or country_market.get(cid)
+        if new != tag:
+            if stats is not None:
+                ra = stats.setdefault("reattributed", {}).setdefault((tag, region, new), {"uc": 0, "bank": 0})
+                ra["uc" if b["type"] == UC else "bank"] += b["levels"]
+            if new in cid_of:
+                cid = cid_of[new]
+                mk = country_market.get(cid)
+            else:
+                notes[f"{new} (start owner of {region}, taking {tag}'s rows) is not in the save: counted in "
+                      f"{tag}'s market"] += b["levels"]
+            tag = new
         market = tag if mk is None else (country_tag.get(market_owner.get(mk)) or f"m{mk}")
         if stats is not None and b["type"] == UC:
             stats["uc"] = stats.get("uc", 0) + b["levels"]
@@ -605,9 +741,9 @@ def read_save(path, goods):
     """The pieces measure_rows needs, read as balance.read_save and econ_bench.save.extract read them:
     building_manager entries (building, state, levels, staffing, production_methods, output_goods, input_goods by
     goods index; `goods` is the goods table of the save's build), states (country; market and region if the save
-    has them there), country_manager (definition, market). NOT confirmed on a real save: the state's region name is
-    expected as `region="STATE_X"` on the states entry (without it the table is per country); the market owner is
-    looked for in a top-level `market_manager` or `markets` database with an `owner` field (as
+    has them there), country_manager (definition, market). Confirmed on the 1946.6.1 save of e18cf82a5: the state's region name
+    is `region="STATE_X"` on the states entry (without it the table is per country); the market owner is
+    read from the top-level `market_manager` database's `owner` field (a `markets` database is also tried, as
     tools/econ_bench/funding.py does), and without it the market column is `m<market id>`, which still groups the
     countries of one market correctly. "market_source" says where market membership came from: `state field`,
     `country field` or `none`."""
@@ -671,14 +807,16 @@ def measure_check(rows, default=T_UC):
     return None
 
 
-def bank_levels(buildings, state_country, country_tag):
-    """{tag: bank levels} of a save's building entries."""
+def bank_levels(buildings, state_country, country_tag, state_region=None, start_owner=None):
+    """{tag: bank levels} of a save's building entries, by the owner at start (start_tag) when state_region and
+    start_owner are given, so that a state released or transferred during play does not read as a history
+    difference."""
     out = collections.Counter()
     for b in buildings:
         if b is not None and b["type"] == BANKS:
             tag = country_tag.get(state_country.get(b["state"]))
             if tag:
-                out[tag] += b["levels"]
+                out[start_tag(tag, (state_region or {}).get(b["state"]), start_owner)] += b["levels"]
     return dict(out)
 
 
@@ -723,9 +861,10 @@ def cmd_measure(args):
     else:
         source += (f"; owners from {sv['owner_source']}" if sv["owner_source"] else "; owners not found (m<id> labels)")
     stats = {}
+    start_owner = GD.start_provinces(args.root)     # the table describes the world at the 1946.1.1 start
     rows, notes = measure_rows(sv["buildings"], sv["state_country"], sv["country_tag"], sv["country_market"],
                                sv["market_owner"], list(uc_out), list(bank_in), sv["state_market"],
-                               sv["state_region"], rev_out, stats)
+                               sv["state_region"], rev_out, stats, start_owner)
     if not rows:
         raise SystemExit("funding --measure: no urban centers or banks found; the save's structure is not the one "
                          "this reader expects (see read_save)")
@@ -745,7 +884,9 @@ def cmd_measure(args):
         source += f"; {txt}"
         warn.append(txt)
     # the save's banks against the history at the revision
-    st, ht, off, diff = bank_difference(bank_levels(sv["buildings"], sv["state_country"], sv["country_tag"]),
+    by_state = all(r["state"] for r in rows)
+    st, ht, off, diff = bank_difference(bank_levels(sv["buildings"], sv["state_country"], sv["country_tag"],
+                                                    sv["state_region"] if by_state else None, start_owner),
                                         _history_banks(hist_rev))
     bank_txt = f"bank levels: save {st:g}, history at {rev[:9]} {ht:g}"
     if diff:
@@ -770,6 +911,9 @@ def cmd_measure(args):
                "weekly bank deposits input (not used by the rule).",
                "#urbanization = static urbanization per country at the save's commit (history levels x group "
                "urbanization, building_banks left out); `funding` refuses when the tree is more than 10% away."]
+    reatt = [f"{a} {s} -> {b} (urban-center levels {v['uc']:g}, bank levels {v['bank']:g})"
+             for (a, s, b), v in sorted(stats.get("reattributed", {}).items())]
+    comment += [f"start owner: {x}" for x in reatt]
     comment += [f"note: {k}: {v:g}" for k, v in sorted(notes.items())]
     comment += [f"WARNING: {w}" for w in warn]
     path = args.table or TABLE
@@ -786,6 +930,10 @@ def cmd_measure(args):
           f"at the recipes of {rev[:9]} (not corrected for staffing)")
     print(f"save date {sv['date']}; {bank_txt}")
     print(f"market source: {source}")
+    if reatt:
+        print(f"rows attributed to the owner at the 1946.1.1 start ({len(reatt)}; save owner -> start owner):")
+        for x in reatt:
+            print(f"  {x}")
     for k, v in sorted(notes.items()):
         print(f"note: {k}: {v:g}")
     for w in warn:
@@ -824,7 +972,7 @@ def _banned(root):
 class Plan:
     """The rule applied to parsed history files; nothing is written here."""
 
-    def __init__(self, root, files, table, band, t_uc=T_UC, t_banks=T_BANKS, how="tech", blame_rev=None,
+    def __init__(self, root, files, table, band, t_uc=T_UC, t_banks=T_BANKS, blame_rev=None,
                  locks=None, blame=None):
         self.root, self.files, self.band = root, files, band
         self.pms, self.groups, self.uc_out, self.bank_in = recipes(root)
@@ -832,7 +980,7 @@ class Plan:
         self.techs = GD.country_techs(root)
         self.need = set(GD.building_info(root).get(BANKS, {}).get("techs", []))
         self.banned = _banned(root)
-        self.t_uc, self.t_banks, self.how = t_uc, t_banks, how
+        self.t_uc, self.t_banks = t_uc, t_banks
         self.locks = L.load_locks() if locks is None else locks
         self.blame = blame or L.Blame(root, blame_rev)
         self.log = []
@@ -877,8 +1025,9 @@ class Plan:
             for r in bf.rows:
                 if r.building != BANKS or not r.owner or r.levels <= 0:
                     continue
-                pm = next((p for p in r.pms if p in self.group), None) or default_method(
-                    self.group, self.pms, self.techs.get(r.owner), how)
+                # a block that names no banking method runs the group's first: the engine's default for a building
+                # created without one, and what balance.py assumes (unverified in game: docs/agents/areas/deposits.md)
+                pm = next((p for p in r.pms if p in self.group), None) or self.group[0]
                 locked = (not r.canonical) or _locked(bf, r, self.blame, self.locks)
                 self.rows.append((bf, r, pm, self.bank_in[pm] * t_banks, locked))
         self.by_tag = collections.defaultdict(list)
@@ -905,7 +1054,7 @@ class Plan:
         named = self.table_banks.get(tag)
         if named:
             return min(named, key=lambda p: (-named[p], self.group.index(p)))
-        return default_method(self.group, self.pms, self.techs.get(tag), "tech")
+        return best_method(self.group, self.pms, self.techs.get(tag))
 
     def _may_hold(self, tag, state=None):
         """(True, None) when `tag` may get a new bank block (in `state`), else (False, why)."""
@@ -1191,7 +1340,7 @@ def distribution_text(dist):
 
 def spec_text(text, total, dist=None, keep=False):
     """(text with the building_banks row set, 'set' | 'added' | 'none'). The row gets the total, class `fixed`
-    (`strip` and 0 where the total is 0), "; funding rule" after its reason (the bare "funding rule" where it had
+    (`strip`, 0 and the empty distribution `-` where the total is 0), "; funding rule" after its reason (the bare "funding rule" where it had
     none) and the distribution `STATE_X:n ...` of `dist` ({state: levels}: the levels funding left). With
     keep=True (funding moved none of the spec's blocks) a distribution the row already has stays, unless it is
     an explicit one whose levels do not add up to the total; a row whose distribution is `-` always gets the
@@ -1207,7 +1356,9 @@ def spec_text(text, total, dist=None, keep=False):
             continue
         hit = True
         p[1], p[4] = str(total), ("fixed" if total > 0 else "strip")
-        if total > 0 and d and not (keep and p[2].strip() not in ("", "-") and _sums_to(p[2], total)):
+        if total <= 0:
+            p[2] = "-"          # strip: no levels left, so no distribution (the refits give a strip row no weights)
+        elif d and not (keep and p[2].strip() not in ("", "-") and _sums_to(p[2], total)):
             p[2] = d
         if p[5].strip() in ("", "-"):
             p[5] = REASON
@@ -1282,7 +1433,8 @@ def overrides_text(rows, text):
 
 # ---------------------------------------------------------------- report
 
-def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisional=False, notes=(), nrem=0):
+def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisional=False, notes=(), nrem=0,
+           start_rows=()):
     def price(d, s):
         p = implied_price(d, s)
         return "-" if p is None else f"{p:.2f}"
@@ -1339,6 +1491,8 @@ def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisi
     for mk in order:
         p = plan.markets[mk]
         note = list(p["notes"])
+        if p.get("refitted"):
+            note.append("placed by the band search")
         if not p["fits"] and not p["single_dropped"]:
             note.append("no whole number fits the band" if not p["unplaced"] else "outside the band")
         if p["unplaced"]:
@@ -1368,6 +1522,9 @@ def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisi
                    [f"{mk}: {plan.markets[mk]['levels1']} levels, supply/demand {_r(plan.markets[mk]['ratio1'])}"
                     for mk in order if not plan.markets[mk]["fits"] and not plan.markets[mk]["unplaced"]
                     and not plan.markets[mk]["single_dropped"] and not plan.markets[mk]["notes"]])
+    out += section("Markets placed by the band search (level by level by supply share ended outside the band)",
+                   [f"{mk}: {plan.markets[mk]['levels1']} levels, supply/demand {_r(plan.markets[mk]['ratio1'])}"
+                    for mk in order if plan.markets[mk].get("refitted")])
     out += section("Levels that could not be placed (locked blocks, the doubling cap, or no block to hold them)",
                    [f"{mk}: {plan.markets[mk]['unplaced']:+d} levels; supply/demand stays "
                     f"{_r(plan.markets[mk]['ratio1'])} (locked levels: {locked_txt(mk)})"
@@ -1390,6 +1547,8 @@ def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisi
     out += section("Changes not placed (no state data): placed above by current levels as a dry estimate only, "
                    "--write is refused",
                    [f"{t}: {b} -> {a} bank levels" for t, b, a in sorted(plan.no_state_data)])
+    out += section("Table rows attributed to the owner at the 1946.1.1 start (save owner -> start owner)",
+                   list(start_rows))
     out += section("Rows whose measured throughput is clamped", plan.clamped)
     out += section("Rows at the default throughput", plan.defaulted)
     unt = plan.untouched()
@@ -1440,8 +1599,7 @@ def cmd_funding(args, spec_dir=None, overrides_path=None):
     else:
         notes.append("WARNING: the table records no save commit and no static urbanization; the staleness check "
                      "did not run")
-    plan = Plan(root, files, table, band, args.uc_throughput, args.bank_throughput, args.default_method,
-                blame_rev=args.base)
+    plan = Plan(root, files, table, band, args.uc_throughput, args.bank_throughput, blame_rev=args.base)
     if args.write and plan.mode == "country":
         raise SystemExit(f"funding: {os.path.basename(path)} has rows per country (no state data): levels placed by "
                          "current levels are not repeatable, --write is refused. Measure a per-state table.")
@@ -1475,7 +1633,8 @@ def cmd_funding(args, spec_dir=None, overrides_path=None):
             with open(ov_path, "w", encoding="utf-8", newline="") as f:
                 f.write(ov_text)
         plan.log.append(f"overrides.tsv: {len(ov_added)} rows appended")
-    txt = render(plan, path, overrides, spec_notes, nchg, nnew, args.write, meta["provisional"], notes, nrem)
+    txt = render(plan, path, overrides, spec_notes, nchg, nnew, args.write, meta["provisional"], notes, nrem,
+                 meta["start_owner"])
     if args.report:
         with open(args.report, "w", encoding="utf-8", newline="\n") as f:
             f.write(txt)

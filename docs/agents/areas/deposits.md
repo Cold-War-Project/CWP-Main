@@ -49,13 +49,17 @@ Save `1946.6.1` of observer batch `20261204-1243-1204124351-batch-059d` (build e
 
 Acceptance table and the ordered list of unverified engine points: `float-judged.md` in the project's deposits reports; the measures are produced by `python3 -m tools.econ_bench funding` (`economy-benchmarks.md`).
 
+Unverified engine points the funding rule depends on, to check on the first save of the load check:
+
+- **Unnamed bank blocks start on the first method.** A bank block in the history that names no `pmg_banking_services` method is counted at `pm_traditional_financial_services` (30 deposits a level). Compare the save's bank methods on day one against this.
+
 ## The currency link
 
 The currency branch reads the deposits price per market against base (cheap at 25% or more below, dear at 25% above, very dear at 50% above) and only where a bank exists. It switches its funding term on from its own start-up effect (`cwp_fx_funding_live`, which exists only on that branch) once this change has landed and the first-month measure shows every market with a bank inside 0.75 to 1.25. This change sets no flag of its own.
 
 ## Tools and regeneration
 
-- `tools/start_history/funding.py`: the funding rule. It needs urban center levels by market, which are not in history; `funding --measure SAVE --save-rev REV` writes `tools/start_history/funding_uc_1946.tsv` from a save, and the table is refreshed from each calibration save. The committed table is **provisional** (20 countries, from the report of the 1946.6.1 save) until `--measure` has read a real save, which it has not yet done; the pass refuses `--write` on a provisional table. Details, the spec rows it fixes and its limits: `start-situation.md`.
+- `tools/start_history/funding.py`: the funding rule. It needs urban center levels by market, which are not in history; `funding --measure SAVE --save-rev REV` writes `tools/start_history/funding_uc_1946.tsv` from a save. The committed table is measured from the 1946.6.1 save of e18cf82a5, one row per state, attributed to the owners at the 1946.1.1 start. It is refreshed from each calibration save. The pass refuses `--write` on a table marked provisional. Details, the spec rows it fixes and its limits: `start-situation.md`. Tests: `.claude/tools/tests/test_start_history_funding.py` and `test_econ_bench_funding.py`.
 - `tools/start_history/balance.py` leaves untraded goods out of the start-capacity rule.
 - `tools/start_history/model.py` calibrates value added per level from a save. Use a save made after this change.
 - `tools/labour_density` rewrites whole production method files from a base (`apply --base ... --write`). The base must contain this change, or the bank inputs and urban center numbers in `06_urban.txt` and the owner methods in `11_private_infrastructure.txt` silently revert.
