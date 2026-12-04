@@ -462,15 +462,22 @@ def rule_steel_carry(w, tag, share, log, carry):
     total = int(round(sum(old[id(b)] / per[id(b)] for b in unl)))
     lv0 = sum(b.levels0 for b in unl)
     q = [total * b.levels0 / lv0 for b in unl] if lv0 else []
+    floored = set()
     for b, n in zip(unl, _largest_remainder(q, total)):
+        if n < 1:
+            floored.add(id(b))
         b.levels = max(1, n)
         b.notes.append("steel recipe carry")
     for b in steel:
         if b.locked:
-            b.levels = max(1, int(round(old[id(b)] / per[id(b)])))
+            n = int(round(old[id(b)] / per[id(b)]))
+            if n < 1:
+                floored.add(id(b))
+            b.levels = max(1, n)
             b.notes.append("recipe carry (locked block, output kept)")
     for b in steel:
-        carry.append((tag, b, b.levels0, old[id(b)], b.levels * per[id(b)], was_eaf[id(b)], id(b) in electric))
+        carry.append((tag, b, b.levels0, old[id(b)], b.levels * per[id(b)], was_eaf[id(b)], id(b) in electric,
+                      id(b) in floored))
 
 
 COMPANY_TYPES = os.path.join("common", "company_types")
@@ -689,14 +696,17 @@ def carry_report(carry, before, after, get, lifts=()):
             below.append(f"{t} {sh:.2f} of {tb:.2f}")
     out += ["", "**Locked blocks** (recipe carry, route kept, levels max(1, round(old / new))):", "",
             "| tag | state | levels | steel | route |", "|---|---|---|---|---|"]
-    for t, b, lv0, s0, s1, e0, e1 in sorted(carry, key=lambda c: (c[0], c[1].state)):
+    for t, b, lv0, s0, s1, e0, e1, fl in sorted(carry, key=lambda c: (c[0], c[1].state)):
         if b.locked:
             out.append(f"| {t} | {b.state} | {lv0} -> {b.levels} | {s0:.0f} -> {s1:.0f} ({s1 / s0 - 1:+.0%}) | "
                        f"{'arc' if e1 else 'open hearth'} |")
-    lifted = [c for c in carry if c[4] > 1.5 * c[3]]
-    out += ["", f"**Blocks the 1-level floor lifts above 1.5x their old steel** ({len(lifted)}):", ""]
+    lifted = [c for c in carry if c[7]]
+    out += ["", f"**Blocks the 1-level floor lifts** (their share of the owner's total rounds to 0; {len(lifted)}):", ""]
     out += [f"- {t} {b.state}: {lv0} -> {b.levels} levels, steel {s0:.0f} -> {s1:.0f}"
-            f"{' (locked)' if b.locked else ''}" for t, b, lv0, s0, s1, e0, e1 in sorted(lifted, key=lambda c: (c[0], c[1].state))]
+            f"{' (locked)' if b.locked else ''}" for t, b, lv0, s0, s1, e0, e1, fl in sorted(lifted, key=lambda c: (c[0], c[1].state))]
+    rel = [c for c in carry if c[4] > 1.5 * c[3]]
+    out += ["", f"Blocks above 1.5x their old steel (the floor, the 64 a level rounding, or the base-level weights moving "
+            f"steel off old arc add-on blocks): {len(rel)}."]
     out += ["", "**Countries below the table's arc share** (blocks are whole): " + (", ".join(below) or "none") + "."]
     out += ["", f"**Company floor (rule 5, steelworks)** ({len(lifts)}):", ""]
     out += [f"- {o} {st}: {a} -> {b} levels (country {t} -> {n}; {', '.join(c)})"

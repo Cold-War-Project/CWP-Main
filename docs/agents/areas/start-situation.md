@@ -713,12 +713,30 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
   `pm_early_electric_arc_furnaces` at base are the candidates; per country they stay electric, largest first, while
   that stays nearest the table's electric-furnace share (sourced 1946-50 figures: USA 0.04, GBR 0.04, CAN 0.17, SWE
   0.33, ITA 0.40, JAP 0.68 in FY1946, SPA 0.08; else the world share, 6%). Electric blocks get base PM
-  `pm_early_electric_arc_furnaces`, the rest `pm_early_steelmaking`; arc is never added. Levels: per owner,
-  round(sum of old steel / new steel per level) over its unlocked blocks by largest remainder, at least 1 a block;
-  a locked block keeps its route and gets max(1, round(old / new)) on its own (the locks carve-out above). Every
-  block drops `pm_no_electric_steelmaking`. The report lists levels, jobs and steel per country before and after,
-  every locked block, every block the 1-level floor lifts above 1.5x its old steel, and countries below the table's
-  arc share.
+  `pm_early_electric_arc_furnaces`, the rest `pm_early_steelmaking`; arc is never added. Levels: the owner's total
+  is round(sum of old steel / new steel per level) over its unlocked blocks, spread over those blocks by largest
+  remainder weighted by their `--base` **levels** (the slices' sourced state shares), at least 1 a block. Not by their
+  old steel: the legacy arc add-on (bulk history, kept through S1-S13) gave some blocks 2.6x the steel a level of
+  their neighbours, and weighting by it overturned the sourced shares (RUS Chelyabinsk/Magnitogorsk 9 against
+  Taurida 15; GBR Yorkshire 18 against Wales 29). This clarifies JUDGE §3.5's "per owner, largest remainder" (review
+  F1, 3 Dec). A locked block keeps its route and gets max(1, round(old / new)) on its own (the locks carve-out
+  above). Every block drops `pm_no_electric_steelmaking`. The report lists levels, jobs and steel per country
+  before and after, every locked block, every block the 1-level floor lifts (its share rounds to 0), and countries
+  below the table's arc share. Specs converted to the recipe use the owner's carry factor (unlocked carry total /
+  base levels: RUS 121 -> 93, NRK 4 -> 3), not a flat 28/64, because the base history ran the arc add-on on blocks
+  the specs list as open hearth.
+- **Company floor (rule 5, steelworks only).** A company type whose `possible` holds `cwp_company_scale = {
+  BUILDING = building_steelworks }` needs N steelworks levels across its country, N read from the
+  `cwp_company_scale` trigger (`common/scripted_triggers/cwp_company_triggers.txt`, never hard-coded; 5, vanilla's
+  COMPANY_MINIMUM_LEVELS_PER_HQ). An owner holding the company's HQ state (`cwp_company_hq_state`, split regions
+  included) whose total after rule 4 is 1 to N-1 has its block in the HQ state, else its largest unlocked block,
+  raised to N; no block is created, and `balance` never scales a floored country below N. Today it lifts only BRZ
+  (CSN, Rio de Janeiro 1 -> 3, Brazil 3 -> 5; real 1946 output ~0.34 Mt, ~3.3 levels at 64). The same rule outside
+  steelworks (Votorantim, Siemens & Halske, ASEA, Brown Boveri, Volvo, Sony, Daimler-Benz, Bayer, Kaiping) is a
+  follow-up for the coordinator.
+- `shares` writes every history file it parsed at `--base`, changed or not, so the tree is a function of `--base`
+  alone: a file left over from an earlier run (start-balance's 06_central_america on the first steel build) cannot
+  survive and take balance twice.
 - Explicit locks (locks.tsv) apply, except rule 4's recipe carry (the carve-out above); the blame rule does not (no rule changes a block's, state's or country's output).
 
 Result on CWP2 f34652773: world hydro 0.46 -> 0.31 (USA 0.67 -> 0.30, RUS 0.48 -> 0.12), arc steel 0.49 -> 0.09,
