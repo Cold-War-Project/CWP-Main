@@ -15,6 +15,17 @@ Per sample (each run's saves, or one save):
     point: the first sample at which a country's adoption of a class falls below 50% after being 50% or more (the
     Lewis turning point by class; the rule predicts K first, then M, then L).
 Saves from builds without the add-on read 0 adoption; jobs and VA by class still apply.
+
+Part-2 gates (the wage channel; labour-density.md "econ_bench gates"), by laborer-wage quartile across countries
+(each country's staff-weighted salary_rate / 10,000 over its in-scope buildings, calibrate's W0 measure), adoption
+pooled over the quartile's countries (add-on levels / levels of the buildings with the group), each run's samples
+ordered by parsed date (never by file name):
+  - early flag, first sample on or after 1947.1.1: L adoption in the top wage quartile above 25% -> "part 2 failed:
+    revert after the batch";
+  - 1950 gate, first sample on or after 1950.1.1: FAIL if L adoption in the bottom wage half is under 70%, or L
+    adoption in the top quartile is above 10%, or K adoption is not below L in some quartile (K must be strictly
+    below L wherever L is adopted, and 0 where L is 0).
+`labour` exits 1 when a run is flagged or fails.
 """
 from __future__ import annotations
 
@@ -23,6 +34,9 @@ import statistics
 from pathlib import Path
 
 from .sectors import building_sectors
+
+EARLY_BY, EARLY_TOP_MAX = (1947, 1, 1), 0.25
+GATE_BY, GATE_BOTTOM_MIN, GATE_TOP_MAX = (1950, 1, 1), 0.70, 0.10
 
 TAGS = ["USA", "GBR", "FRA", "JAP", "RUS", "ITA", "BRZ", "HND", "MEX", "STK", "ROC", "PRC", "TUR", "EGY", "IDS", "PAK"]
 
@@ -42,6 +56,7 @@ def sample_metrics(s, cls):
     va = collections.defaultdict(lambda: collections.Counter())      # (class, half) -> {va, jobs}
     adopt = collections.defaultdict(lambda: collections.Counter())   # (class, quartile) -> {addon, levels}
     per = {}
+    by_wage = collections.defaultdict(lambda: collections.Counter())   # (class, wage quartile) -> {addon, levels}
     gpc = {t: c.get("gdp_per_capita") or 0.0 for t, c in s["countries"].items() if c.get("gdp")}
     vals = sorted(gpc.values())
     cuts = [vals[len(vals) * k // 4] for k in (1, 2, 3)] if vals else [0, 0, 0]
@@ -71,7 +86,105 @@ def sample_metrics(s, cls):
                 pc[k]["jobs"] += j
         per[tag] = {k: (v["addon"] / v["levels"] if v["levels"] else None,
                         v["sal"] / v["jobs"] / 1e4 if v["jobs"] else None) for k, v in pc.items()}
-    return dict(jobs_sector=jobs_sector, jobs_class=jobs_class, va=va, adopt=adopt, per=per)
+    # laborer wage per country: staff-weighted salary_rate / 10,000 over its in-scope buildings (calibrate's measure)
+    wage = {}
+    for tag, c in s["countries"].items():
+        sal = jobs = 0.0
+        for b, x in (c.get("buildings") or {}).items():
+            if b in cls and x.get("jobs", 0.0) > 0:
+                sal += x.get("salary_staff", 0.0)
+                jobs += x["jobs"]
+        if jobs > 0:
+            wage[tag] = sal / jobs / 1e4
+    wv = sorted(wage.values())
+    wcuts = [wv[len(wv) * k // 4] for k in (1, 2, 3)] if wv else [0, 0, 0]
+    for tag, w in wage.items():
+        q = _quartile(w, wcuts)
+        for b, x in (s["countries"][tag].get("buildings") or {}).items():
+            k, has = cls.get(b, ("other", False))
+            if has and x.get("jobs", 0.0) > 0:
+                by_wage[(k, q)]["addon"] += x.get("labour_addon_levels", 0.0)
+                by_wage[(k, q)]["levels"] += x.get("levels", 0.0)
+    return dict(jobs_sector=jobs_sector, jobs_class=jobs_class, va=va, adopt=adopt, per=per, by_wage=by_wage,
+                wage_cuts=wcuts)
+
+
+def _share(c):
+    return c["addon"] / c["levels"] if c["levels"] else None
+
+
+def wage_adoption(m, k, qs):
+    """Pooled adoption of class k over the laborer-wage quartiles qs (0 = lowest), or None without levels."""
+    tot = collections.Counter()
+    for q in qs:
+        tot.update(m["by_wage"].get((k, q), collections.Counter()))
+    return _share(tot)
+
+
+def gates(samples, cls=None):
+    """Markdown lines and the number of runs flagged (early) or failed (1950), each run's samples by parsed date."""
+    from .steel_route import _date
+    cls = cls or classes()
+    pct = lambda v: f"{v:.0%}" if v is not None else "-"
+    md = ["### Part-2 gates: add-on adoption by laborer-wage quartile", "",
+          f"Early flag: L adoption in the top wage quartile above {EARLY_TOP_MAX:.0%} at the first sample on or after "
+          f"{'.'.join(map(str, EARLY_BY))} means part 2 failed (revert after the batch). 1950 gate (first sample on or "
+          f"after {'.'.join(map(str, GATE_BY))}): FAIL if L adoption in the bottom wage half is under "
+          f"{GATE_BOTTOM_MIN:.0%}, L in the top quartile above {GATE_TOP_MAX:.0%}, or K not below L in a quartile.", "",
+          "| run | date | wage cuts Q1/Q2/Q3 | L by wage quartile Q1..Q4 | M | K | L bottom half |", "|---|---|---|---|---|---|---|"]
+    runs = collections.defaultdict(list)
+    for run, s in samples:
+        runs[run].append(s)
+    bad = 0
+    verdicts = []
+    for run, ss in runs.items():
+        ss = sorted(ss, key=lambda s: _date(s["date"]))
+        early = gate = None
+        for s in ss:
+            d = _date(s["date"])
+            m = sample_metrics(s, cls)
+            row = {k: [wage_adoption(m, k, [q]) for q in range(4)] for k in "LMK"}
+            md.append(f"| {run} | {s['date']} | {' / '.join(f'{c:.4f}' for c in m['wage_cuts'])} | "
+                      f"{' '.join(pct(v) for v in row['L'])} | {' '.join(pct(v) for v in row['M'])} | "
+                      f"{' '.join(pct(v) for v in row['K'])} | {pct(wage_adoption(m, 'L', [0, 1]))} |")
+            if early is None and d >= EARLY_BY:
+                early = (s["date"], row)
+            if gate is None and d >= GATE_BY:
+                gate = (s["date"], row, wage_adoption(m, "L", [0, 1]))
+        if early is None:
+            verdicts.append(f"- {run}: no sample on or after {'.'.join(map(str, EARLY_BY))}: the early flag is not evaluated.")
+        else:
+            top = early[1]["L"][3]
+            if top is not None and top > EARLY_TOP_MAX:
+                bad += 1
+                verdicts.append(f"- **FLAG {run}: L adoption {top:.0%} in the top wage quartile at {early[0]} (> "
+                                f"{EARLY_TOP_MAX:.0%}): part 2 failed: revert after the batch.**")
+            else:
+                verdicts.append(f"- {run}: early flag clear at {early[0]} (top-quartile L adoption {pct(top)}).")
+        if gate is None:
+            verdicts.append(f"- {run}: no sample on or after {'.'.join(map(str, GATE_BY))}: the 1950 gate is not evaluated.")
+            continue
+        date, row, bottom = gate
+        why = []
+        if bottom is None or bottom < GATE_BOTTOM_MIN:
+            why.append(f"L adoption in the bottom wage half {pct(bottom)} < {GATE_BOTTOM_MIN:.0%}")
+        top = row["L"][3]
+        if top is not None and top > GATE_TOP_MAX:
+            why.append(f"L adoption in the top quartile {top:.0%} > {GATE_TOP_MAX:.0%}")
+        for q in range(4):
+            lq, kq = row["L"][q], row["K"][q]
+            if lq is None or kq is None:
+                continue
+            if kq > lq or (kq == lq and lq > 0):
+                why.append(f"K {kq:.0%} not below L {lq:.0%} in Q{q + 1}")
+        if why:
+            bad += 1
+            verdicts.append(f"- **FAIL {run} (1950 gate, {date}): " + "; ".join(why) + ".**")
+        else:
+            verdicts.append(f"- {run}: 1950 gate PASS at {date} (L bottom half {pct(bottom)}, top quartile {pct(top)}, "
+                            "K below L in every quartile).")
+    md += [""] + verdicts + [""]
+    return md, bad
 
 
 def load(src: Path):
@@ -79,7 +192,9 @@ def load(src: Path):
     return L(src)
 
 
-def section(samples, tags=TAGS):
+def section(samples, tags=TAGS, flags=None):
+    """Markdown lines; `flags` (a list) receives the number of runs the part-2 gates flag or fail."""
+    from .steel_route import _date
     cls = classes()
     md = ["## Labour density: jobs, value added a worker and the labor-intensive add-on", ""]
     md += ["| run | date | jobs M primary / secondary / tertiary | jobs M L / M / K / other | "
@@ -105,7 +220,7 @@ def section(samples, tags=TAGS):
                "(first sample with adoption under 50% after 50% or more):", "",
            "| run | country | L | M | K | turning point L / M / K |", "|---|---|---|---|---|---|"]
     for run, ms in by_run.items():
-        ms.sort(key=lambda dm: tuple(int(x) for x in dm[0].split(".")[:3]))
+        ms.sort(key=lambda dm: _date(dm[0]))
         last = ms[-1][1]["per"]
         for tag in tags:
             if tag not in last:
@@ -129,9 +244,13 @@ def section(samples, tags=TAGS):
                 tp.append(when)
             md.append(f"| {run} | {tag} | {' | '.join(cells)} | {' / '.join(tp)} |")
     md.append("")
-    return md
+    g, bad = gates(samples, cls)
+    if flags is not None:
+        flags.append(bad)
+    return md + g
 
 
 def main(src, tags=None):
-    print("\n".join(section(load(Path(src).expanduser()), tags or TAGS)))
-    return 0
+    flags = []
+    print("\n".join(section(load(Path(src).expanduser()), tags or TAGS, flags)))
+    return 1 if sum(flags) else 0
