@@ -298,6 +298,44 @@ def _locked(bf, r, blame, locks):
     return False
 
 
+def scale_block(row, total, f):
+    """The block's tree at `total` levels: company entries at max(1, round(levels / f)) (the same carry as the block),
+    the other owners sharing the rest in proportion (emit.scale_ownership's rounding: at least one each while the
+    rest allows). With no company entry this is emit.scale_ownership."""
+    nd = copy.deepcopy(row.node)
+    own = E._get(nd, "add_ownership")
+    ents = [c for c in (own.value if own is not None else []) if c.kind == "block" and E._get(c, "levels") is not None]
+    comps = [c for c in ents if c.key == "company"]
+    if not comps:
+        return E.scale_ownership(row, total)
+    others = [c for c in ents if c.key != "company"]
+    want = [max(1, int(round(int(E._get(c, "levels").value) / f))) for c in comps]
+    room = total - (1 if others else 0)
+    while sum(want) > room and max(want) > 1:
+        want[want.index(max(want))] -= 1
+    for c, w in zip(comps, want):
+        E._get(c, "levels").value = str(w)
+    rest = total - sum(want)
+    if others:
+        cur = [int(E._get(c, "levels").value) for c in others]
+        s = sum(cur)
+        k = len(others)
+        if rest >= k:
+            raw = [(rest - k) * x / s for x in cur]
+            new = [1 + int(x) for x in raw]
+            for i in sorted(range(k), key=lambda i: -(raw[i] - int(raw[i])))[:rest - sum(new)]:
+                new[i] += 1
+        else:
+            keep = sorted(range(k), key=lambda i: -cur[i])[:rest]
+            new = [1 if i in keep else 0 for i in range(k)]
+        for c, x in zip(others, new):
+            if x == 0:
+                own.value.remove(c)
+            else:
+                E._get(c, "levels").value = str(x)
+    return nd
+
+
 def rescale_history(root, base, pl, write, log):
     files = P.parse_all_at(root, base) if base else P.parse_all(root)
     locks = LK.load_locks()
@@ -366,7 +404,7 @@ def rescale_history(root, base, pl, write, log):
             n = new[id(r)]
             if n == r.levels or not r.canonical:
                 continue
-            node = E.scale_ownership(r, n)
+            node = scale_block(r, n, pl[b]["f"])
             prior = (r.tagged or "").strip()
             spec = f"{TAG_SPEC}: levels / {pl[b]['f']:.4g} ({r.levels} -> {n})"
             if prior.startswith(P.TAG_COMMENT):
