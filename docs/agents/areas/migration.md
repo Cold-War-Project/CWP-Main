@@ -122,4 +122,4 @@ Mexicans to the US. Its behaviour is U. To test it:
 - The gate pattern (multicultural open, segregation closed) is set by the citizenship laws' acceptance weights. Plan B
   §5.2.3 proposes a flat multicultural bonus and border control at 8 a level. Revisit only on batch evidence.
 - `pm_trade_center` carries +25% migration pull (`economy.md`), which scales with the new SoL term.
-- The demography branch (lever 1) also adds an `NPops` block to `cwp_defines.txt`. Merge the two into one block.
+- Branch `econ/population-curve` also adds an `NPops` block to `cwp_defines.txt` (population growth keys). When both land, keep one `NPops` block holding both key sets (no key overlaps). Vanilla itself ships two `NPops` blocks in `00_defines.txt` (lines 1425 and 1799), so the engine merges repeated blocks, but one block is the safe form.
