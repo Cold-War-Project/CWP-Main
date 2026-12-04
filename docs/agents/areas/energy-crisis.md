@@ -14,3 +14,15 @@ Audit item 12 (generic situations for every country), slice 2. Built 2026-11-18;
 - Event options guard any `je:` access with `has_journal_entry` (an AI can resolve an event after the JE concluded).
 
 - **Display (playtest 2026-11-18):** every treasury effect sits inside a `custom_tooltip` that states the share of GDP (`cwp_ec_cost_2pct_tt` and friends), and the script values are rounded; Fuel Price Controls carries a visible effect (legitimacy +3); `goods_input_refined_fuel_mult` has loc; JE status and condition text cut to one short line each.
+
+## Power plants: where they can be built (Dec 2026, audit rule P1-7)
+
+Every power building is placeable by rule, never by a per-state list of its own:
+
+- **Combustion and nuclear plants** (`bg_combustion_power`, `bg_nuclear_power`): `always_possible = yes`. Any state can hold one once its owner has the building's technology (`mass_electrification`, `civil_nuclear_power`). Fuel comes through the market, so a country without coal, gas or uranium pays the market price or runs short. Nuclear has no uranium-access gate on purpose: the uranium mines only grow when uranium is dear, so a gate on supply would never open.
+- **Hydro, solar and wind** (`bg_renewable_power`): `capped_by_resources = yes`, placed where the state region lists the resource.
+- **Nuclear needs a civil program** (Dec 2026): the plant's `possible` also requires the owner's `cwp_civnuc_established_var`, set by `je_cwp_civil_nuclear_programme` ([civil-nuclear.md](civil-nuclear.md)). The mission's nuclear step therefore goes through that JE first.
+- **Who builds:** government and private investors both, for every power plant; the economic system law decides. No power plant is government-only.
+- A new power building group must set one of the two rules itself, because the shared parent `bg_power` is empty and gives it neither.
+
+This is what makes the mission's nuclear step reachable: before it, no nuclear plant could be placed at all. A nuclear level costs `construction_cost_monument` (2,500) against 800 for a combustion or hydro level, so one reactor level is about the same outlay as the three hydro levels the mission accepts instead. The reactor ladder and its numbers are in [tech.md](tech.md), "Civil nuclear power".

@@ -784,8 +784,8 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   proportion to spare capacity; whatever finds none is logged and that good stays short. `python3 -m tools.start_history
   caps` checks the whole history (also run after `balance --write`): an error on any building type the rule scales,
   a warning otherwise. `balance --base REF --write` regenerates every buildings file from REF's history.
-- **Run** on the CWP2 1946.10 load check (save efbedfe64 = f34652773), regenerated from start-shares 389036d79 (shares
-  rule with per-country arc steel, construction tools), clamp pinned to f34652773: steel x1.31 (steelworks 2,231 ->
+- **Run** on the CWP2 1946.10 load check (save efbedfe64 = f34652773), regenerated from start-shares 389036d79, and from 419ffd363 after the CWP2 4ef80e186 refresh
+  (same levels and report; the Palestine split's blocks are CWP2's) (shares rule with per-country arc steel, construction tools), clamp pinned to f34652773: steel x1.31 (steelworks 2,231 ->
   2,909 levels; CWP2 had 1,257), iron x1.33, oil x1.28, ferroalloys x2.0, cement x0.70, electronics x0.66,
   lead x0.70, aluminum x0.73, bauxite x0.50, copper x0.85, glass x0.93, wood x0.94, plastics x0.96. **Predicted**
   world supply/demand after (static model): every scaled good in 0.9-1.1 except bauxite 1.20 and ferroalloys 0.75,
@@ -817,6 +817,7 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   no save measure yet. Natural gas
   measured 1.30 in the previous build's save (no gas in the save the rule ran on); the next iteration would cut wells
   x0.84 by the same rule. **Next iteration (after the 3 Dec testing waiver):** a fresh 1946 save of this tree, then
-  `balance --save <it> --save-rev <its commit> --clamp-rev f34652773 --base 389036d79 --write` and `caps`; a dry run on
+  `balance --save <it> --save-rev <its commit> --clamp-rev f34652773 --base <start-shares tip> --write` (419ffd363 since the
+  CWP2 4ef80e186 refresh) and `caps`; a dry run on
   the previous build's save moves 221 blocks (gas x0.84, bauxite x0.88, aluminum x0.85, electronics x0.92, lead x0.92,
   wood x0.95, oil x1.05, sulfur x1.04). Rerun also when econ/recipe-value-shares (stacked here) changes recipes.

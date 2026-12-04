@@ -1,0 +1,50 @@
+﻿# Cold War Project: owner-dependent names for the two Palestine states (Jack, 3 Dec 2026: "localize the state names
+# depending on who controls it ... to avoid semantic arguments"). Same mechanism as vanilla's dynamic state names
+# (00_dynamic_state_names_*.txt: set_state_name / reset_state_name, keyed on the owner's primary culture, never a tag).
+# State scope. Called from common/on_actions/cwp_palestine_state_names_on_actions.txt.
+#   STATE_COASTAL_PLAIN: "Coastal Palestine" under an independent Arab owner; otherwise the default name.
+#   STATE_PALESTINE: "Judea and Samaria" under an Israeli (israelite) owner; "West Bank" under an independent Arab owner
+#   governing from elsewhere; otherwise the default "Palestine" (the Mandate, a Palestinian state, any other owner).
+cwp_palestine_assign_state_names = {
+	if = {
+		limit = { has_game_rule = no_dynamic_naming }
+		reset_state_name = yes
+	}
+	else_if = {
+		limit = { state_region = s:STATE_COASTAL_PLAIN }
+		if = {
+			limit = {
+				owner ?= {
+					is_subject = no
+					country_has_primary_culture = cu:arab
+				}
+			}
+			set_state_name = STATE_COASTAL_PLAIN_arab
+		}
+		else = {
+			reset_state_name = yes
+		}
+	}
+	else_if = {
+		limit = { state_region = s:STATE_PALESTINE }
+		if = {
+			limit = {
+				owner ?= { country_has_primary_culture = cu:israelite }
+			}
+			set_state_name = STATE_PALESTINE_israelite
+		}
+		else_if = {
+			limit = {
+				owner ?= {
+					is_subject = no
+					country_has_primary_culture = cu:arab
+					capital ?= { NOT = { state_region = s:STATE_PALESTINE } }
+				}
+			}
+			set_state_name = STATE_PALESTINE_west_bank
+		}
+		else = {
+			reset_state_name = yes
+		}
+	}
+}
