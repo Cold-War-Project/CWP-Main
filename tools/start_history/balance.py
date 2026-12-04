@@ -195,12 +195,14 @@ def read_save(path, goods, root=None):
     emp = collections.Counter()           # "owner|building" -> employees
     tp = collections.defaultdict(lambda: [0.0, 0.0])   # "owner|building" -> [sum levels x throughput, sum levels]
     bi = GD.building_info(root) if root else {}
-    tag_of, region_of = {}, {}
+    tag_of, region_of, mk_of = {}, {}, {}
+    per_market = collections.defaultdict(lambda: [0.0, 0.0, 0.0])   # (market, good) -> [output, single sales, qty]
     if root:
         for cid, b in db_entries(top_section(text, "country_manager")):
             t = field(b, "definition")
             if t:
                 tag_of[cid] = t.strip('"')
+                mk_of[tag_of[cid]] = field(b, "market")
         for sid, b in db_entries(top_section(text, "states")):
             region_of[sid] = ((field(b, "region") or "").strip('"'), tag_of.get(field(b, "country")))
     date = None
@@ -225,6 +227,7 @@ def read_save(path, goods, root=None):
             sq[pos[0][0]] += pos[0][1]
         if root:
             st, tag = region_of.get(field(b, "state", default=""), (None, None))
+            mk_out_sales(per_market, mk_of.get(tag, tag), outs, s)
             e, lv = fnum(b, "previous_staffing"), fnum(b, "levels")
             if tag:
                 emp[f"{tag}|{bt}"] += e
@@ -257,12 +260,37 @@ def read_save(path, goods, root=None):
             n = fnum(b, "workforce") + DEPENDENT_CONSUMPTION_RATIO * fnum(b, "dependents")
             for need, a in pkg.get(int(float(w)), {}).items():
                 mass[need] += n * a
+        res["demand_base"] = market_demand(per_market, price, cost)
         res.update({"out_subs": dict(out_subs), "employees": dict(emp),
                     "throughput": {k: v[0] / v[1] for k, v in tp.items() if v[1] > 0},
+                    "save_levels": {k: v[1] for k, v in tp.items()},
                     "subs_per_worker": {k: {g: v / y[0] for g, v in y[1].items()} for k, y in subs_state.items()
                                         if y[0] > 0},
                     "need_mass": dict(mass)})
     return res
+
+
+def mk_out_sales(per_market, mk, outs, sales):
+    """Per market: every building's output, and sales / quantity of the single-output ones (the market's price)."""
+    pos = [(g, v) for g, v in outs if v > 0]
+    for g, v in pos:
+        per_market[(mk, g)][0] += v
+    if len(pos) == 1 and sales > 0:
+        per_market[(mk, pos[0][0])][1] += sales
+        per_market[(mk, pos[0][0])][2] += pos[0][1]
+
+
+def market_demand(per_market, world_price, cost):
+    """{good: demand at base} summed over markets: each market's output x the demand/supply its own producer price
+    implies (the world price where the market has no single-output sale). Markets differ: in the 1946.9 save the
+    big grain markets sat at the -75% floor (USA, FRA, HND 0.25-0.27) while the world quantity-weighted price read
+    0.47, so the world price alone understates a glut. A market at the floor implies 2.0, a lower bound."""
+    D = collections.Counter()
+    for (mk, g), (q, sl, sq) in per_market.items():
+        p = sl / sq / cost[g] if sq > 0 else world_price.get(g)
+        if p is not None and q > 0:
+            D[g] += q * implied_ratio(p)
+    return dict(D)
 
 
 def implied_ratio(p):
@@ -374,7 +402,7 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         q = save["out"].get(g, 0)
         if g not in save["price"] or q <= 0:
             continue
-        d = implied_ratio(save["price"][g]) * q
+        d = save["demand_base"][g] if g in save.get("demand_base", {}) else implied_ratio(save["price"][g]) * q
         i = save["inp"].get(g, 0)
         # building orders can exceed the price-implied total where inputs are short; then pops count as 0
         if g not in staples and i < MIN_BUILDING_SHARE * max(d, i):
@@ -477,12 +505,20 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
     mass = save.get("need_mass", {})
     needs = pop_needs(root) if mass else {}
     cost = m1.cost
-    static_jobs = collections.Counter()
+    # staffing of a building in a country: the save's employees / (the save's levels x the history's jobs a level)
+    static_jobs, static_lv = collections.Counter(), collections.Counter()
     for bf in m0.files:
         for r in bf.rows:
             if r.building and r.owner and r.levels > 0:
                 static_jobs[f"{r.owner}|{r.building}"] += r.levels * row_jobs(m0, r)
-    staff = {k: min(1.0, save.get("employees", {}).get(k, 0.0) / v) for k, v in static_jobs.items() if v > 0}
+                static_lv[f"{r.owner}|{r.building}"] += r.levels
+    save_lv = save.get("save_levels", {})
+    staff = {}
+    for k, v in static_jobs.items():
+        jl = v / static_lv[k]
+        n = save_lv.get(k, static_lv[k]) * jl
+        if n > 0:
+            staff[k] = min(1.0, save.get("employees", {}).get(k, 0.0) / n)
 
     def displaced(lv):
         """Subsistence output gained (+) or lost (-) per good when the rule removes (adds) commercial levels."""
@@ -527,7 +563,7 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         return out
 
     rows_out, first = {}, None
-    for it in range(30):
+    for it in range(60):
         levels = apply()
         S1, D1 = m1.flows(levels)
         new = predict(levels, S1, D1)
@@ -548,14 +584,15 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                 # to the nearest edge of the band, not to 1.0: the smallest move that meets the rule
                 edge = band[1] if ratio > band[1] else band[0]
                 nf = cur * edge / ratio if qn > 0 else cur
-            if it >= 10:
-                # whole levels per country make small producers' ratios jump; damp so the iteration settles
-                nf = math.sqrt(nf * cur)
             nf = min(hi, max(lo, nf))
             if abs(nf - cur) < 1e-12:
                 continue
             if nf not in (lo, hi):
+                # settled is judged on the full step, so a damped step cannot stop a good outside the band
                 moved = max(moved, abs(nf - cur) / cur)
+            if it >= 10:
+                # whole levels per country make small producers' ratios jump; damp so the iteration settles
+                nf = math.sqrt(nf * cur)
             factor[g] = nf
         rows_out = new
         if first is None:
@@ -563,7 +600,7 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         if moved < 0.005:
             break
     else:
-        log.append("balance: iteration did not settle in 30 rounds")
+        log.append("balance: iteration did not settle in 60 rounds")
     levels = apply()
     S1, D1 = m1.flows(levels)
     for g, n in sorted(unplaced.items()):
@@ -633,7 +670,8 @@ def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title,
                     if dl:
                         jobs += dl * sum(m1.pms[x]["jobs"] for x in m1.eff(r_.building, r_.pms) if x in m1.pms)
             q0, i0 = save["out"].get(gg, 0), save["inp"].get(gg, 0)
-            out.append(f"| {gg} | {p:.2f} | {q0 / max(r * q0, i0):.2f} | {q1 / d1 if d1 else 0:.2f} | {factor.get(gg, 1):.2f} | "
+            dq = save.get("demand_base", {}).get(gg, r * q0)
+            out.append(f"| {gg} | {p:.2f} | {q0 / max(dq, i0):.2f} | {q1 / d1 if d1 else 0:.2f} | {factor.get(gg, 1):.2f} | "
                        f"{qn / dn if dn else 0:.2f} | {lb} | {la} | {jobs / 1000:+.0f}k |")
         else:
             out.append(f"| {gg} ({g['category']}, measured only) | {p:.2f} | {1 / r:.2f} | - | - | - | - | - | - |")
