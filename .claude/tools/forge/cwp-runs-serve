@@ -285,6 +285,22 @@ def prune_merged():
         log(f"pruned {len(removed)} merged worktrees: {' '.join(removed)}")
 
 
+LAST_TMP_MOVE = 0
+
+
+def tmp_overflow():
+    """Hourly (Jack, 2026-12-04): /tmp is a 7.5 GB tmpfs with a per-user quota that Claude sessions' scratchpads fill
+    (EDQUOT breaks every Bash call). Move scratchpad files over 20 MB untouched for 2 h to /mnt/storage, each copied,
+    verified and replaced by a symlink (~/forge/admin/move-tmp-overflow.sh)."""
+    global LAST_TMP_MOVE
+    if time.time() - LAST_TMP_MOVE < 3600:
+        return
+    LAST_TMP_MOVE = time.time()
+    script = HOME / "forge" / "admin" / "move-tmp-overflow.sh"
+    if script.exists():
+        sh(f"MIN_AGE_MIN=120 nice -n 19 ionice -c3 bash {script}", timeout=1800)
+
+
 BATCH_SEEN = RUNS / "serve-batches.txt"
 
 
@@ -396,6 +412,7 @@ def tick():
     catalogue()
     age_cap()
     prune_merged()
+    tmp_overflow()
     if shutil.disk_usage(HOME / "forge").free / 1e9 < PRUNE_BELOW_GB:
         prune()
     free = shutil.disk_usage(HOME / "forge").free / 1e9
