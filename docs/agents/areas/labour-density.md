@@ -68,24 +68,32 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
   - locked blocks (`locks.tsv`) are carried on their own at max(1, round(levels / f)), the output-preserving recipe carry
     that start-situation.md's locks carve-out allows (105 blocks; a 1-level locked block stays 1, so its output is x f:
     the lock owners, the China, Indonesia and Manchuria threads, should be told);
-  - company entries get max(1, round(levels / f)) (capped by the block's new size); `companies.tsv` follows the
-    rescaled entries (Standard Oil, Anglo-Persian, PEMEX, Nederlandse Petroleum 5 -> 1; GM, GAZ, Renault, Fiat
-    5 -> 9; Unilever 5 -> 3; US Steel 5 -> 3 (history grant 8); Magnitogorsk 5 -> 2; Tata 5 -> 1 (history grant 2
-    on the steel-recipe start));
-  - **no company-floor lifts** (coordinator, 4 Dec): no levels are added or kept for a company; company levels belong
-    to the companies step (`tools/start_history companies`).
-  - **the company floor counts output-equivalent levels** (coordinator, 4 Dec): a firm gated by `cwp_company_scale`
-    (N = 5) on a rescaled building clears the floor when its HQ owner's national levels x f >= N, i.e. its
-    pre-resize, vanilla-equivalent levels. A firm that cleared it before the resize still clears it (Standard Oil
-    120 x 5.18 = 622, PEMEX 4 x 5.18 = 21). `apply` reports every gated firm's verdict (keeps / below) and adds
-    nothing; the companies thread is asked to adopt the same measure in its own floor rule. The in-game trigger
-    still counts raw levels (`country_has_building_type_levels`): that is the companies thread's to change.
+  - company entries get max(1, round(levels / f)) (Standard Oil, Anglo-Persian, PEMEX, Nederlandse Petroleum 5 -> 1;
+    GM, GAZ, Renault, Fiat 5 -> 9; Unilever 5 -> 3; US Steel 5 -> 3; Magnitogorsk 5 -> 2; Tata 5 -> 1), then the
+    company floor below; `companies.tsv` follows the grants;
+  - **company floor on RAW levels** (companies thread's correction, 4 Dec: a console probe shows the engine enforces
+    `COMPANY_MINIMUM_LEVELS_PER_HQ = 5` on raw levels and silently never creates a start firm with fewer). The same
+    mechanism as the companies rule (`tools/start_history/companies.py` `company_floor`, branch
+    `fix/companies-start-claims`): a firm whose grants in its owner country total under 5 gets the difference on its
+    entry in its HQ state, or else on its largest entry (the firm's block); a block short of its company grants is
+    topped up by **moving** levels of the same building in from the owner's other states (largest spare first; a
+    donor keeps one level and its own grants; locked and hand-formatted blocks neither give nor take), so national
+    totals are unchanged. Levels are never created. A firm whose country has fewer than 5 raw levels of the
+    building, or whose block cannot be topped up, is **dropped and logged**: its entry goes back to the block's other
+    owners, its `companies.tsv` rows keep their claim (the companies tool drops a firm whose claim its country cannot
+    meet), and `common/history/countries/zz_cwp_1946_start_companies.txt` is rewritten without it. On the
+    steel-recipe base (9d4f81148): Standard Oil, Anglo-Persian, Nederlandse Petroleum, US Steel, Magnitogorsk and
+    Unilever are raised to 5 inside their own blocks (0 levels moved: every block already held 5 or more); **PEMEX**
+    (MEX 4 refinery levels in total) and **Tata** (HND 3 steel levels) are dropped. Block sizes, jobs and VA are
+    unchanged by the floor (it only re-splits ownership here). The earlier levels x f measure is dropped.
+  - the company founding thresholds (company types' `possible`, `ai_construction_targets`) and `cwp_company_scale`'s
+    gate stay at 5 raw levels (companies thread).
   - `--write` also writes **`tools/labour_density/factors.tsv`** (generated, committed): one row per building in
-    scope, `building`, `class`, `kind`, `f` (4 decimals). It is the single source of f: the floor test above reads
-    it, and the companies tool reads it for its levels x f floor.
+    scope, `building`, `class`, `kind`, `f` (4 decimals), so the companies tool can count.
 - Generated outputs are regenerated, never hand-merged. After merging a branch that changes PMs or history
   (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods` (keep
-  `14_labour_intensity.txt`, the addon's output), `common/history/buildings` and `tools/start_history/companies.tsv`,
+  `14_labour_intensity.txt`, the addon's output), `common/history/buildings`, `tools/start_history/companies.tsv` and
+  `common/history/countries/zz_cwp_1946_start_companies.txt`,
   commit that as the new base (last: the merge of steel-recipe 349208c60, 9d4f81148), then `apply --base <it> --write`, the
   automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4 oil-refinery rungs at apply's
   version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` and `check --base <it>`. The script level
@@ -167,10 +175,8 @@ paper and explosives to K (Jack's decision 4: later).
 - `check`'s +-2% goods and +-5% jobs tests fail on the 14 items listed above (accepted as lumpiness, see Start
   effect); `balance` (start-situation.md) was not rerun (it needs a 1946.10 save of the branch, and no runs were
   allowed).
-- Company firms under the floor on levels x f are all pre-existing (below it before the resize too): Daimler-Benz FOZ,
-  Volvo, Votorantim, Sony, ASEA, Brown Boveri, Siemens & Halske (AOZ, DDR), Bayer (BEL, FOZ); HQ owners with none
-  of the building: Hindustan Aircraft, Siemens POL, Bayer BOZ, Intel, FN Herstal LUX, Tata POR. CSN (BRZ steel 4 ->
-  2 levels, x 2.5 = 5) clears it. Companies thread.
+- Start firms dropped by the raw company floor: PEMEX and Tata (their countries hold 4 and 3 raw levels after the
+  rescale). Firms gated by `cwp_company_scale` at founding are not checked here (companies thread).
 - **One t a class blurs the exit order** (review R2): a building's add-on breaks even at t x its own VA a level /
   extra laborers, and VA a level is not 1,500 everywhere: steelworks (3,870 a level, calibrated) breaks even near
   3.2 x W0, above the L buildings (food 2.3, tools 1.4, consumer electronics 2.8 x W0), cement 1.7, glass and paper
