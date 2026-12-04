@@ -142,6 +142,9 @@ def tie_shared(data, pl):
 
 
 ADDON_PREFIX = "pmg_labour_intensity_"
+# automation rungs whose goods stay apply's (goods x f): regen.sh puts them back after apply_rule.py (the refinery owner's bundle)
+KEEP_APPLY_GOODS = {"pm_pneumatic_hydraulic_control_for_oil_refineries", "pm_centralized_analog_control_for_oil_refineries",
+                    "pm_distributed_control_systems_for_oil_refineries", "pm_advanced_process_control_for_oil_refineries"}
 
 
 def auto_pms(data, b):
@@ -214,6 +217,38 @@ def skill_mix(emp, jobs, tier):
 LINE = re.compile(r"^(\s*)(goods_(?:input|output)_\w+_add|building_employment_(\w+)_add)(\s*=\s*)(-?[\d.]+)(.*)$")
 
 
+def _drop_firms_from_note(note, dropped):
+    """`note` without the dropped firms in its "companies: start company a+b" segment (the whole segment when none is
+    left), so the note follows the companies outcome: a firm the company floor drops is no longer a start company."""
+    segs = []
+    for seg in note.split("; "):
+        pre = "companies: start company "
+        if seg.startswith(pre):
+            kept = [c for c in seg[len(pre):].split("+") if c not in dropped]
+            if not kept:
+                continue
+            seg = pre + "+".join(kept)
+        segs.append(seg)
+    return "; ".join(segs)
+
+
+def scale_balance_note(text, f):
+    """A PM's `# balance:` note (per level, before the rule) with its goods numbers at the new size: inputs and
+    outputs totals, each good's quantity, value added and weekly productivity all x f. Used where jobs and goods
+    scale together (r == f), so the per-1,000-jobs rates in the note stay true; other notes keep the pre-rule numbers."""
+    def good(t):
+        return f"{t.group(1)} {fmt(float(t.group(2)) * f)}x{t.group(3)}"
+
+    def side(m):
+        body = re.sub(r"([a-z_]+) (-?[\d.]+)x(\d+)", good, m.group("b"))
+        return f"{m.group(1)} {fmt(float(m.group('n')) * f)} ({body})"
+
+    text = re.sub(r"\b(inputs|outputs) (?P<n>[\d.]+) \((?P<b>[^)]*)\)", side, text)
+    text = re.sub(r"\b(value added|VA) ([\d.]+)", lambda m: f"{m.group(1)} {fmt(float(m.group(2)) * f)}", text)
+    text = re.sub(r"weekly productivity (-?[\d.]+)", lambda m: "weekly productivity " + f"{float(m.group(1)) * f:.3f}", text)
+    return text
+
+
 def rewrite_pm_lines(lines, s, e, r, f, mix, note):
     """Scale goods by f and jobs by r inside lines[s..e] (one PM block); mix replaces the employment lines."""
     out = lines[:s]
@@ -256,6 +291,10 @@ def rewrite_pm_lines(lines, s, e, r, f, mix, note):
                     emp_done = True
                 continue
             new.append(f"{ind}{key}{eq}{emp_int.get(idx, fmt(x * r))}{rest}{nl}".encode())
+            continue
+        if abs(r - f) < 1e-9 and abs(f - 1) > 1e-9 and re.match(r"^\s*# balance: inputs ", body):
+            new.append((re.match(r"^\s*# balance: ", body).group(0) + scale_balance_note(body.split("# balance: ", 1)[1], f)
+                        ).encode() + nl.encode())
             continue
         new.append(ln)
     # the note goes on the line after the PM's opening line
@@ -302,8 +341,10 @@ def rewrite_pms(root, data, pl, src):
                 if p == first_base and x["skill"] != "-":
                     jobs = sum(d["emp"].values()) * x["r"]
                     mix = skill_mix(d["emp"], jobs, x["skill"])
+                goods = (f"goods set by the automation rule (apply_rule.py), not x{x['f']:.4g}" if g.startswith("pmg_automation") and p not in KEEP_APPLY_GOODS
+                         else f"goods x{x['f']:.4g}")
                 note = (f"labour density: class {x['cls']} {x['kind']}, jobs x{x['r']:.4g} ({x['jdef']:g} -> {x['jnew']:g}), "
-                        f"goods x{x['f']:.4g} (1946 VA {x['v']:.0f} -> {x['v_new']:.0f} a 1,000 workers)"
+                        f"{goods} (1946 VA {x['v']:.0f} -> {x['v_new']:.0f} a 1,000 workers)"
                         + (f", skill {x['skill']}" if mix else ""))
                 todo[p] = (x["r"], x["f"], mix, note)
     files = collections.defaultdict(list)
@@ -333,18 +374,13 @@ def _locked(bf, r, blame, locks):
 
 
 def heir_entry(row, blocks, levels):
-    """The owner entry that takes a block a dropped firm held whole (no other owner to hand it back to): the same rule
-    as start_history cleanup's owner_entries: the form of the owner's first other block of this building owned by a
-    building (its type, in this block's state) or by the country, else the owner's financial district in this state."""
-    for _, r, _ in blocks:
-        for o in r.ownership:
-            if o["kind"] == "building":
-                return _owner_node("building", {"type": o["fields"]["type"], "country": f'"c:{row.owner}"',
-                                                "levels": str(levels), "region": f'"{row.state}"'})
-            if o["kind"] == "country":
-                return _owner_node("country", {"country": f'"c:{row.owner}"', "levels": str(levels)})
-    return _owner_node("building", {"type": '"building_financial_district"', "country": f'"c:{row.owner}"',
-                                    "levels": str(levels), "region": f'"{row.state}"'})
+    """The owner entry that takes a block a dropped firm held whole (no other owner to hand it back to): start_history
+    cleanup's owner_form (the rule of its owner_entries): the form of the owner's first other block of this building whose
+    first entry is a building or country ownership, else country ownership for a command economy, else the owner's
+    financial district in this state."""
+    from tools.start_history.cleanup import owner_form
+    kind, fields = owner_form(row.owner, row.state, levels, (r.ownership for _, r, _ in blocks))[0]
+    return _owner_node(kind, fields)
 
 
 def _owner_node(kind, fields):
@@ -489,6 +525,7 @@ def rescale_history(root, base, pl, write, log):
                 if p2.startswith(r.owner + " "):
                     p2 = p2[len(r.owner) + 1:]
                 p2 = p2.split(f"; {TAG_SPEC}: ")[0]
+                p2 = _drop_firms_from_note(p2, dropped)
                 if p2 and not p2.startswith(TAG_SPEC):
                     spec = f"{p2}; {spec}"
             gone = sorted(c for c in comps if c in dropped)
