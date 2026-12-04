@@ -166,7 +166,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
     `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
     below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
-    values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
+    values, the three industry decrees, enlistment unless at war, roads, suppression; feat/decrees adds Clean Air,
+    Public Housing and Science City after greener grass, Special Economic Zone and Defense Production (kept in
+    wartime) before enlistment, Hearts and Minds and Reconstruction before suppression). Emergency relief is
     never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
     first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
     `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
