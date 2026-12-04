@@ -42,16 +42,6 @@ python3 -I tools/mining/gen_ladders.py --parts mines,process   # only some parts
 ```
 
 `LADDERS.md` is its output: every rung with output, jobs, inputs, unit cost, VA, productivity, the CWP2 rung it is anchored to, and the step test, plus the derivation of every number. The run fails (exit 1) when a rung is dearer per unit than its CWP2 anchor, a method rung pays less than 1.5x its added inputs or carries machine goods, a labour-replacing rung misses its break-even (1.5) +- 0.05 or wins at machine goods x1.75, laborers fall below the transport floor, or a processes rung has VA < 0.
-## gen_crude_inputs.py
-
-Writes every crude input outside the refineries (`goods_input_oil_add` in production methods, ship types and ship modifications) as old-unit value x `fuel.crude_output_scale` from `ladders.json`, and rewrites the balance comment of each PM it changes. Refineries (every PM of a building with a crude-to-`refined_fuel` method) and crude producers are excluded. Each line keeps its old-unit value in a `# crude N xS (gen_crude_inputs)` marker, so reruns are idempotent and a new scale rescales from the old units. Run it after `gen_ladders.py` and `gen_recipes.py`. Rule and table: `docs/agents/areas/oil.md`.
-
-```
-python3 -I tools/mining/gen_crude_inputs.py            # apply
-python3 -I tools/mining/gen_crude_inputs.py --check    # exit 1 if anything would change
-python3 -I tools/mining/gen_crude_inputs.py --list     # every covered line, old units and value
-```
-
 ## gen_resources.py (map model)
 
 Rewrites only `capped_resources` entries and `resource = { }` blocks of the mining families in `map_data/state_regions/*.txt` (never `traits`). Starts from `cwp2_resources.csv` (the CWP2 map before the rework; refresh with `--snapshot REF` only if CWP2's own resources change) plus `deposits.csv` and the 1946 history levels, so re-running it is idempotent.
