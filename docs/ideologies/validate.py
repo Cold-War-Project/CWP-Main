@@ -355,15 +355,10 @@ def main() -> None:
     expected_monarchists = {key for key, body in packs["character"].items() if scalar(child(body, "lawgroup_governance_principles"), "law_monarchy") == "strongly_approve"}
     require({key for key in monarchy_members if key.startswith("ideology_cwp_")} == expected_monarchists, "Focused monarchist family/policy mismatch")
 
-    # Law AI accepts explicit approvers and two documented inherited-policy cases.
+    # Law AI accepts explicit approvers (Maoist now states its own command-economy stance).
     for law, group in (("law_command_economy", "lawgroup_economic_system"), ("law_corporatized_unions", "lawgroup_labour_associations")):
         actual = {p.value.removeprefix("ideology:") for p in walk(child(laws[law][-1][1], "ai_will_do")) if p.key == "has_ideology" and isinstance(p.value, str) and p.value.startswith("ideology:ideology_cwp_")}
         expected = {key for key, body in packs["character"].items() if scalar(child(body, group), law) in {"approve", "strongly_approve"}}
-        if law == "law_command_economy":
-            inherited_policy = {"ideology_cwp_maoist"}
-            for key in inherited_policy:
-                require(scalar(child(packs["character"][key], group), law) is None, f"Inherited-policy AI entry now has its own stance: {key}/{law}")
-            expected.update(inherited_policy)
         require(actual == expected, f"Law AI/focused character policy mismatch: {law}: {actual ^ expected}")
 
     focus = json.loads((ROOT / "docs/ideologies/core_policy_focus.json").read_text(encoding="utf-8-sig"))
