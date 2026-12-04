@@ -172,11 +172,14 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
 
 19. Arms and heavy industry in subjects (branch `fix/ai-subject-industry`, Jack 2026-12-04: a weight, not a block).
-    Production buildings' `ai_value` (state scope, read by government and private investors alike; vanilla
-    default 1000) is multiplied by `cwp_ai_subject_arms_factor` on tank, small arms, munitions, aircraft and
-    shipyards (0.1 in colonies, chartered companies and crown lands; 0.5 in other subjects except dominions and
-    personal unions) and `cwp_ai_subject_heavy_factor` on steel, motors, chemicals, aluminium and explosives
-    (0.4 / 0.8). The start audit found tank factories queued by investors in the Belgian Congo.
+    Production buildings' `ai_value` (state scope; vanilla default 1000) is multiplied by
+    `cwp_ai_subject_arms_factor` on tank, small arms and munitions plants (0.1 in colonial states, 0.5 in
+    protectorates, puppets, vassals and tributaries) and `cwp_ai_subject_heavy_factor` on steel, motors, chemicals,
+    aluminium, explosives, aircraft (mostly civil airliners) and shipyards (cargo ships) (0.4 / 0.8). A colonial
+    state (`cwp_ai_state_is_colonial`) uses the decolonization content's `cwp_qualifies_as_colony`, since the 1946
+    colonies are mostly puppet pacts, plus unincorporated states of colonial metropoles. Dominions, personal
+    unions and occupations are untouched. Not confirmed: whether private and foreign investors read `ai_value`,
+    and whether it scales their score or is a base the profit terms add to.
 
 ## Workshop AI mods
 
