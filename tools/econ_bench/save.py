@@ -207,8 +207,12 @@ def _tax_fields(budget: str) -> dict:
             "tax_waste_share": waste / (take + waste) if take + waste > 0 else None}
 
 
-def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
-    text = read_text(path)
+def extract(path: str, pm_tags=(), pm_top: int = 15, text: str | None = None, light: bool = False) -> dict:
+    """`text` lets a caller that already read the save (longterm.py) skip a second read. `light` skips the
+    building pass, the subsistence-ceiling metrics and the geopolitics block (about 8x faster; per-country buildings and `subs` are
+    empty), for annual population-style series."""
+    if text is None:
+        text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
 
     countries, tag_of, country_market = {}, {}, {}
@@ -229,6 +233,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
         gdp = channel_last(body, "gdp") or 0.0
         countries[cid] = {
             "tag": tag,
+            "cid": cid,
             "population": pop,
             "gdp": gdp,
             "gdp_per_capita": gdp / pop if pop else None,
@@ -312,7 +317,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
     shortage_vals, real_vals = [], []
     by_type = {}
     unstaffed_n = 0
-    for _, body in db_entries(top_section(text, "building_manager")):
+    for _, body in (() if light else db_entries(top_section(text, "building_manager"))):
         btype = field(body, "building")
         sh_v = field(body, "input_goods_shortage")
         if sh_v is not None:  # the field is only written for buildings that buy inputs
@@ -383,7 +388,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
 
     # Subsistence ceiling metrics (P1-1): subsistence/farm shares, wage ladder, controller variables.
     from .subsistence import extract_subsistence
-    subs_notes = extract_subsistence(text, countries, state_owner, country_market)
+    subs_notes = {} if light else extract_subsistence(text, countries, state_owner, country_market)
 
     out = {}
     for cid, c in countries.items():
@@ -418,4 +423,4 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                          for g in price_num}}
     from .geo import extract_geo
     return {"save": path.rsplit("/", 1)[-1], "date": date, "year": int(date.split(".")[0]), "countries": out, "market": market,
-            "geo": extract_geo(text, tag_of, owned)}
+            "geo": {} if light else extract_geo(text, tag_of, owned)}
