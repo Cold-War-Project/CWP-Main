@@ -6,7 +6,9 @@ listed production methods IN PLACE, then rewrites each changed PM's
 "# balance:" comment from the new numbers. Re-runnable: every change names the
 value it expects to find ("from") and the value it writes ("to"); a value that
 already equals "to" is left alone, a value that is neither stops the run so a
-rebase that touched the same line is noticed instead of overwritten.
+rebase that touched the same line is noticed instead of overwritten. A crude input (input:oil)
+outside the refineries counts as done at "to" x crude_output_scale: gen_crude_inputs.py runs after
+this tool and rescales it (refinery yield rule P1-3).
 
 Only `goods_input_*_add` / `goods_output_*_add` lines inside a PM's
 building_modifiers workforce_scaled block are touched. unlocking_technologies,
@@ -27,6 +29,7 @@ import ladder_check as L  # noqa: E402
 
 GOODS_LINE = re.compile(r"^(\s*)goods_(input|output)_([a-z_]+?)_add\s*=\s*(-?[\d.]+)(.*)$")
 EMP_LINE = re.compile(r"^\s*building_employment_[a-z_]+_add\s*=\s*(-?[\d.]+)")
+CRUDE = None  # (crude_output_scale, refinery PMs) once main() runs; see gen_crude_inputs.py
 BAL_LINE = re.compile(r"^(\s*)# balance: inputs [^;]*; (outputs [^;]*|[^;]*construction point[^;]*)(;.*)?$")
 
 
@@ -103,6 +106,8 @@ def apply_pm(lines, ch, costs, problems, dry):
         curv = cur[1] if cur else 0.0
         if abs(curv - to) < 1e-9:
             continue
+        if key == "input:oil" and CRUDE and pm not in CRUDE[1] and abs(curv - CRUDE[0] * to) < 1e-6:
+            continue  # already in crude units x crude_output_scale (gen_crude_inputs.py runs after this tool)
         if abs(curv - frm) > 1e-9:
             problems.append("%s: %s is %s, expected %s (from) or %s (to); rebase changed it?"
                             % (pm, key, fnum(curv), fnum(frm), fnum(to)))
@@ -195,6 +200,9 @@ def main(argv=None):
     spec = json.load(open(args.spec, encoding="utf-8"))
     db = L.load_db(args.root)
     costs = {g: d["cost"] for g, d in db["goods"].items()}
+    global CRUDE
+    import gen_crude_inputs as C
+    CRUDE = (float(C.scale_of(args.root)), set(C.excluded_pms(db)))
     problems = []
     # every PM must exist, in the file named, and be used by the building named
     users = {}

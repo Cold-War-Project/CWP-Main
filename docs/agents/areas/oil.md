@@ -16,7 +16,24 @@ Rules for the crude-to-fuel chain: oil rigs and platforms (`bg_oil_rig`, `bg_oil
 
 Why 2.5: with the new recipes the 1946 refineries need ~30k crude a week instead of ~9.6k. At 2.5 the 1946 crude supply at full staffing is 37.5k against 36.1k industrial demand (1.04; was 15.0k / 15.4k = 0.97). Cross-check: the US ratio in [start-situation.md](start-situation.md) (2.5 Mt of crude a rig level, 0.4 Mt of runs a refinery level) gives 2.2.
 
-Other crude users (`pm_crude_oil_fired_plant` 30, chemical plants 5-12, `pm_canal_improved` 10) keep their recipes.
+**Crude inputs outside the refineries** (branch `econ/refinery-shares-fix`). The crude output scale changes the unit: one unit of `oil` is now 1/2.5 of the old unit. Every crude input outside the refineries is therefore written as old value x `crude_output_scale`, so physical crude per unit of output (energy for a plant, feedstock for a chemical plant) is unchanged. The refineries are excluded, because their crude-to-fuel ratio is the yield rule above. `tools/mining/gen_crude_inputs.py` applies the rule. It finds the lines by rule, with no hand list: every `goods_input_oil_add` in `common/production_methods`, `common/ship_types` and `common/ship_modifications`. It excludes every PM of a building that has a crude-to-`refined_fuel` method and every crude producer. Values are rounded half up to 3 decimals. Each scaled line carries its old-unit value in a marker (`# crude 30 x2.5 (gen_crude_inputs)`), so the tool is idempotent and a new scale rescales from the old units. Run it after `gen_ladders.py` and `gen_recipes.py`, and never scale these lines by hand. `gen_recipes.py` treats a non-refinery `input:oil` at `to` x scale as already applied.
+
+| PM | crude per level, old -> new | VA per level at base prices |
+|---|---|---|
+| `pm_crude_oil_fired_plant` (power plant) | 30 -> 75 | 1,450 -> **-350** |
+| `pm_inorganic_synthesis` (chemical plants, default) | 5 -> 12.5 | 550 -> 250 |
+| `pm_bulk_petrochemical_production` | 5 -> 12.5 | 680 -> 380 |
+| `pm_advanced_catalytic_synthesis` | 7 -> 17.5 | 950 -> 530 |
+| `pm_integrated_specialty_production` | 12 -> 30 | 1,250 -> 530 |
+| `pm_biomanufacturing` | 10 -> 25 | 1,600 -> 1,000 |
+| `pm_canal_improved` (no output) | 10 -> 25 | -1,500 -> -2,100 |
+| ship types: `materiel_goods` (upkeep), 27 hulls | 0.675-3.1 -> 1.688-7.75 | - |
+| ship modifications: `construction_goods` and `materiel_goods` | 475 lines, each x2.5 | - |
+
+- **Crude-fired power plant runs at a loss at base prices.** Electricity 125 x 30 = 3,750 against inputs 4,100. Before the yield rule a unit of crude carried 2.5x the energy at the same base price of 40, so the old VA of 1,450 rested on the old, cheaper energy unit. The refined-fuel plant (`pm_oil_fired_plant`) keeps VA 1,650. About 60 history rows use the crude plant. Whether its engines or copper should come down (or its electricity output go up), or the plant should stay a loss-maker that pays only when crude is cheap, is a decision for the power owner. This branch does not change it.
+- **Chemical plants:** default VA falls from 550 to 250. The chemical-plant automation rungs (VA_ref 510 -> 250) were regenerated with `apply_rule.py` in a separate commit (generator output, halved bundles).
+- **1946 static crude balance** (`ladder_check.py`, industrial demand at full staffing, current CWP2 history): supply 47,988 against demand 36,238 -> 45,142, so the ratio goes from 1.32 to 1.06. Ships are not in that model. The 1946 fleets' hull upkeep (694 ships, without modifications) rises from ~590 to ~1,480 crude a week.
+- **Shares rule 3 is unaffected:** it reads crude outputs. Shares from B0 give the same buildings tree before and after.
 
 ## Effects to know
 
@@ -34,5 +51,5 @@ Other crude users (`pm_crude_oil_fired_plant` 30, chemical plants 5-12, `pm_cana
 
 ## Checks
 
-- `python3 -I tools/mining/ladder_check.py` (start balance: oil, refined_fuel, steel), `python3 -I tools/mining/gen_ladders.py --check` and `python3 -I tools/mining/gen_recipes.py --check` (`recipes.json` holds the hydrogen-unit values set here).
+- `python3 -I tools/mining/ladder_check.py` (start balance: oil, refined_fuel, steel), `python3 -I tools/mining/gen_ladders.py --check`, `python3 -I tools/mining/gen_crude_inputs.py --check` (exit 1 if a crude input is not at old x scale) and `python3 -I tools/mining/gen_recipes.py --check` (`recipes.json` holds the hydrogen-unit values set here).
 - Fuel per crude of every refinery combination: from `ladder_check.py --all-combos`, `outputs.refined_fuel / inputs.oil` over `buildings.building_oil_refineries.combos`; must be 1.00-1.40.
