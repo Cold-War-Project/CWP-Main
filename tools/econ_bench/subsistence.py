@@ -21,6 +21,8 @@ Called by save.extract; adds per country:
         "at_guard": the country sits at the 14-step famine guard (the rule cannot cut further),
         "peasant_wealth": the country's subsistence peasants' workforce-weighted wealth,
         "peasant_sol": their workforce-weighted standard of living (the pops' previous_quality_of_life),
+        "sol_over_wealth": peasant_sol - peasant_wealth (measured own-produce SoL plus any other SoL modifiers),
+        "own_produce_sol": the model's own-produce SoL at the country's steps, OWN_PRODUCE_BASE + SOL_LEVELS[steps],
         "radicals_share": radicals / population (all pops of the country's states),
     }
 
@@ -42,6 +44,10 @@ MOD_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MARGIN = 1.0            # cwp_subsistence_margin_levels (common/script_values/cwp_subsistence_values.txt)
 MAX_STEPS = 14          # cwp_subsistence_max_steps
 MIN_WAGE_WORKFORCE = 20000  # cwp_subsistence_min_wage_workforce (x 1000 workers); per country, else the market's
+# Radical counter: base_values' whole-level own-produce SoL, plus cwp_subsistence_sol_levels (the wealth levels s steps
+# cost at equilibrium, round(-ln(1 - 0.05 s) / ln 1.085)) via cwp_subsistence_own_produce.
+OWN_PRODUCE_BASE = 3
+SOL_LEVELS = (0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 8, 10, 11, 13, 15)
 HIGH_STEPS = 8          # "deep cut" countries for the radical-counter metrics (peasant SoL, radicals share)
 FOUR_UNIT_LAWS = {"law_homesteading", "law_peasant_proprietorship"}
 WAGE_POP_TYPES = {"laborers", "machinists"}
@@ -192,6 +198,9 @@ def extract_subsistence(text: str, countries: dict, state_owner: dict, country_m
             s[k.replace("cwp_stat_", "")] = sv.get(k)
         s["peasant_wealth"] = pw / pn if pn else None
         s["peasant_sol"] = solw / soln if soln else None
+        s["sol_over_wealth"] = (s["peasant_sol"] - s["peasant_wealth"]
+                                if s["peasant_sol"] is not None and s["peasant_wealth"] is not None else None)
+        s["own_produce_sol"] = OWN_PRODUCE_BASE + SOL_LEVELS[max(0, min(MAX_STEPS, int(round(s["steps"] or 0))))]
         countries[cid]["subs"] = s
     return {"subs_markets_with_w_low": len(market_w_low),
             "subs_country_market_field": any(country_market.values())}
@@ -238,8 +247,8 @@ def entity_metrics(cs: list) -> dict:
         "peasant_wealth": sum(w * n for w, n in pw) / sum(n for _, n in pw) if pw else None,
         "wage_pop_wealth": wmean("w_low_save", lambda s: s["subsisting"]),
         "peasant_sol": wmean("peasant_sol", lambda s: s["subsisting"]),
-        # Radical counter (+0.6 SoL a step): countries at >= HIGH_STEPS steps. Share of subsisting workforce there,
-        # their peasants' SoL (subsisting-weighted) and radicals share (population-weighted).
+        # Radical counter (own-produce SoL 3 + SOL_LEVELS[steps]): countries at >= HIGH_STEPS steps. Share of
+        # subsisting workforce there, their peasants' SoL (subsisting-weighted) and radicals share (population-weighted).
         "subsisting_at_8_steps": sum(s["subsisting"] for s in deep) / sub if sub else None,
         "peasant_sol_at_8_steps": (sum(s["peasant_sol"] * s["subsisting"] for s in deep if s.get("peasant_sol") is not None)
                                    / sum(s["subsisting"] for s in deep if s.get("peasant_sol") is not None)

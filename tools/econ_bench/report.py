@@ -202,7 +202,8 @@ def build(outdir: Path) -> Path:
            "subsisting workforce in countries more than 1 level over the target "
            f"(gate <= {B.PEASANTS_OVER_FLOOR_MAX * 100:.0f}%); at guard = subsisting workforce at the 14-step famine "
            "guard. Gates use the save's pops; `_script` is the controller's own view (not a gate). Read peasant wealth "
-           "with the own-produce SoL (+3.5, +0.6 a ceiling step): the ceiling sets wealth, radicalism follows SoL; "
+           "with the own-produce SoL (3 + the whole wealth levels the country's ceiling steps cost, 1-15): the ceiling "
+           "sets wealth, radicalism follows SoL; "
            "`_at_8_steps` = countries at >= 8 steps (share of subsisting there, their peasant SoL and radicals "
            "share). Starvation, SoL bands, SoL "
            "gap and migration pull need the A/B probe (tools/subsistence/probe).", "",
