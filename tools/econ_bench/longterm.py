@@ -44,7 +44,22 @@ LABORERS, PEASANTS = PROFESSIONS.index("laborers"), PROFESSIONS.index("peasants"
 # heritage_british also holds australian and kiwi, so the heritage group is the wrong test.
 BRITISH_ISLES = {"english", "scottish", "welsh", "irish"}
 DEFAULT_FULL_YEARS = [1950, 1953, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990]
-SCHEMA = 2      # bump when a full sample gains fields; older cached full samples are re-read
+SCHEMA = 3      # bump when a full sample gains fields; older cached full samples are re-read
+# Rungs the era >= 3 adoption metric leaves out (econ/automation-wage, docs/agents/areas/automation.md and
+# breakeven-per-rung.md). They do not pay at a wage, so counting them reads PRC and India adoption high:
+#  - the refinery owner's rungs: every PM of building_oil_refineries (4 kept rungs, all at zero wage);
+#  - extraction (mining/oil) buildings: the mining ladders pay at zero wage (break-even 1.5, tools/mining);
+#  - the 6 rungs the rule v3 caps (no extra jobs over the rung below, so no wage term).
+EXCLUDED_AUTOMATION_BUILDINGS = {"building_oil_refineries"}
+EXCLUDED_AUTOMATION_ROOTS = {"bg_extraction", "bg_fossil_fuels"}
+CAPPED_RUNGS = {
+    "pm_advanced_process_control_for_aircraft_manufactories",
+    "pm_advanced_process_control_for_consumer_electronics_manufactories",
+    "pm_programmable_robotic_automation_industry_for_paper_manufactories",
+    "pm_autonomous_robotic_automation_for_paper_manufactories",
+    "pm_autonomous_robotic_automation_for_tool_manufactories",
+    "pm_autonomous_robotic_automation",  # computer_manufactories
+}
 MAX_GAP_DAYS = 160  # a year's sample is the save nearest 1 January, at most this far from it (saves are 5-10 months apart)
 FIRST_YEAR_GAP_DAYS = 300  # 1946: the first save is 1946.10
 
@@ -90,7 +105,9 @@ def ladders(mod_root: str) -> dict:
         for i, p in enumerate(pms):
             pm_pos.setdefault(p, []).append((g, i, len(pms), pm_era.get(p, 0), gated))
     b_pmgs = {k: _list(b, "production_method_groups") for k, b in _defs(root, "common/buildings/*.txt", "building_").items()}
-    return {"pm_pos": pm_pos, "b_pmgs": b_pmgs, "groups": groups, "pm_era": pm_era}
+    roots = building_roots(str(root))
+    no_era3 = {b for b in b_pmgs if b in EXCLUDED_AUTOMATION_BUILDINGS or roots.get(b) in EXCLUDED_AUTOMATION_ROOTS}
+    return {"pm_pos": pm_pos, "b_pmgs": b_pmgs, "groups": groups, "pm_era": pm_era, "no_era3_buildings": no_era3}
 
 
 def automation_stats(pms: dict, lad: dict) -> dict:
@@ -98,13 +115,14 @@ def automation_stats(pms: dict, lad: dict) -> dict:
 
     automation PMGs are the groups whose name contains "automation" (rung 0 = pm_no_automation).
       auto_levels   levels in tech-gated automation groups; auto_on: of those, levels above rung 0
-      elig3         levels of the groups that have at least one era >= 3 rung (the "eligible" levels)
+      elig3         levels of the groups that have at least one era >= 3 rung (the "eligible" levels), leaving out the
+                    rungs of EXCLUDED_AUTOMATION_* and CAPPED_RUNGS (zero-wage or capped: they pay at no wage)
       era3          of those, levels running an era >= 3 PM
       rung_sum      sum of levels x rung/(n-1) over auto_levels (mean automation rung score = rung_sum / auto_levels)
       all_levels, all_rung_sum   the same over every tech-gated group with 2+ PMs (DATA-B's all-PMG ladder score)
     """
     r = dict.fromkeys(("auto_levels", "auto_on", "elig3", "era3", "rung_sum", "all_levels", "all_rung_sum"), 0.0)
-    g3 = {g for g, pm in lad["groups"].items() if any(lad["pm_era"].get(p, 0) >= 3 for p in pm)}
+    g3 = {g for g, pm in lad["groups"].items() if any(lad["pm_era"].get(p, 0) >= 3 and p not in CAPPED_RUNGS for p in pm)}
     for bt, d in pms.items():
         for pm, lv in d.items():
             for g, i, n, e, gated in lad["pm_pos"].get(pm, ()):
@@ -117,7 +135,7 @@ def automation_stats(pms: dict, lad: dict) -> dict:
                     r["auto_levels"] += lv
                     r["auto_on"] += lv if i > 0 else 0
                     r["rung_sum"] += lv * score
-                    if g in g3:
+                    if g in g3 and bt not in lad["no_era3_buildings"] and pm not in CAPPED_RUNGS:
                         r["elig3"] += lv
                         r["era3"] += lv if e >= 3 else 0
     return r

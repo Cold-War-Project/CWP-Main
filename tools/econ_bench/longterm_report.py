@@ -625,6 +625,8 @@ def sec_automation(rep):
     rep.md("A rung is in an automation PM group (`pmg_automation_*`, rung 0 = no automation). A PM's era is the era of the earliest "
            "technology that unlocks it (`era_3` = the 1950s). **Era >= 3 adoption** = levels running an era >= 3 automation PM / levels of the "
            "buildings whose automation group has such a rung (the 'eligible' levels, whether or not the country has the technology). "
+           "The era >= 3 measure leaves out rungs that pay at zero wage: the oil-refinery group (4 kept rungs), extraction (mining and oil) buildings, "
+           "and the 6 capped v3 rungs (`longterm.CAPPED_RUNGS`); counting them read PRC and India adoption high. "
            "**Adoption** = levels above rung 0 / tech-gated automation levels. **Mean rung score** = level-weighted rung/(n-1) over the same "
            "groups (the DATA-B 6.1 metric; run 1's US value is 0.44). Employment shares count `previous_staffing` of wage buildings in the "
            "primary, secondary and tertiary building groups (subsistence farms, government, military and construction left out).\n")
@@ -846,6 +848,7 @@ NOT_MEASURABLE = """\
 - **Unstaffed share by region.** The save counts unstaffed buildings only in total (`market.unstaffed`), so the South Asia and Africa 1946-50 target is read for the world at the 1950 sample.
 - **Tertiary employment.** The sector map has no government, military or construction group, so those jobs are outside the three shares; the game's tertiary value added also runs low by design (`sectors.py`).
 - **'Eligible' automation levels** include buildings in countries that lack the technology, so era >= 3 adoption in a poor country is a share of what the country could have, not of what it could run today.
+- **Era >= 3 exclusions.** The era >= 3 numerator and denominator drop the oil-refinery rungs, extraction buildings and the 6 capped v3 rungs (zero-wage or no wage term, see `longterm.py` `EXCLUDED_AUTOMATION_*`, `CAPPED_RUNGS`). `adopt` and the rung score still count every rung. Reports made before this change (SCHEMA 2) read higher for PRC and India.
 - **Literacy** is the country channel; the pop-level `num_literate` over people is stored in `pops.lit` for the focus countries (JUDGED-2 notes the two readings differ, 0.59 against 0.95).
 - **Real wages, hours, consumption.** Not stored.
 """
