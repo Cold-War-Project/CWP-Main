@@ -844,3 +844,23 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   CWP2 4ef80e186 refresh) and `caps`; a dry run on
   the previous build's save moves 221 blocks (gas x0.84, bauxite x0.88, aluminum x0.85, electronics x0.92, lead x0.92,
   wood x0.95, oil x1.05, sulfur x1.04). Rerun also when econ/recipe-value-shares (stacked here) changes recipes.
+
+## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
+
+The factor-intensity rule (`labour-density.md`) resizes a level of each free-standing building on the recipe side
+(goods x f) and divides its 1946 levels by f through `parse`/`emit`, so output per country is conserved:
+
+- per owner and building the total is max(1, round(levels / f)); each block gets round(levels / f), half up; the
+  owner's residual goes to its largest block; a block under half a new level is removed (238 blocks), unless it holds
+  a company entry; a country keeps at least one level of an industry it had;
+- locked blocks are carried on their own at max(1, round(levels / f)) under the locks carve-out above (an
+  output-preserving recipe carry), the ROC, PRC, RUS Manchurian, NET and other locked rows included;
+- company entries become max(1, round(levels / f)) and `companies.tsv` follows them; the company floor (rule 5) is
+  kept for every rescaled building: an owner that had at least N and would fall below it is lifted to N on its
+  HQ-state block (steel: BRZ, HND, LUX, CZH, SPA; chemicals: FOZ, SWI; refineries: ARG, MEX);
+- steelworks: 1,312 -> 552 levels (x2.5 output a level; 2,500 jobs a level): world steel supply +4% from the
+  floors, the presence minimum and the locked blocks.
+
+Rerun: take the pre-rule history, PMs and `companies.tsv` from the base and run `apply --base <it> --write`
+(`labour-density.md`). `balance` was not rerun: its next pass needs a 1946.10 save of the branch.
+

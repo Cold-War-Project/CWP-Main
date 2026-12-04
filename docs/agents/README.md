@@ -23,6 +23,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/vanilla-updates.md` | Following Paradox patches: the `~/forge/vanilla` snapshot repo, the porting procedure, and what each patch (1.15.2, 1.15.3) needed |
 | `areas/ig-ideology-shifts.md` | Interest-group ideology shifts: the 1946 start baseline, law-hook shifts, new IG ideologies, phase plan |
 | `areas/economy-ladders.md` | PM ladder rules and `check_ladders.py`: same-tech rungs, backward rungs, add-on give-ups, decade gates; what the P0 fixes changed and what is still open |
+| `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods add-on, script thresholds, econ_bench metrics |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |

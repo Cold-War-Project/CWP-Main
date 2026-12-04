@@ -1,0 +1,147 @@
+# Labour density: the factor-intensity rule
+
+Area: jobs per level and value added per worker of every market building that makes goods or services, and the
+"labor-intensive methods" add-on. Source: the 3 Dec 2026 economy audit (problem 8, P1-14, P2-1, open question 2), the
+judged merge of proposals A and B, approved by Jack exactly as written on 4 Dec 2026 (audit notes on Forge, outside the
+repo: `followup/labour-density/labour-density-judged.md`). Branch `econ/labour-density`.
+
+## The rule
+
+Every in-scope building has a **factor-intensity class** and a **skill tier** (`tools/labour_density/classes.tsv`):
+
+| class | jobs a level | VA a 1,000 workers a week, target (band x0.7-1.4) | buildings |
+|---|---:|---|---|
+| L | 10,000 | 150 (105-210) | textiles, food, furniture, tools, beverages, electronic components, consumer electronics, services, hotels; resource-bound: logging, fishing |
+| M | 5,000 (vanilla) | 300 (210-420) | motor, automobiles, shipyards, tanks, aircraft (S2), computers (S2), small arms, munitions, explosives, glass, paper |
+| K | 2,500 | 600 (420-840) | steel, chemicals (S2), refineries, aluminium, cement, synthetics, plastics (S2), pharmaceuticals (S2, academics), fabs (S2), combustion, nuclear, solar, wind; resource-bound: hydro |
+
+1. **Free-standing buildings** get the class headcount: every PM of the building has its `building_employment_*_add` x r,
+   r = class headcount / default headcount (each group's first PM). Their goods on every PM are x f, f = r x v'/v, where
+   v is the 1946 VA a 1,000 workers (levels-weighted over the history blocks, their PMs, automation off) and v' is v
+   moved to the nearest band edge (unchanged inside the band). Each 1946 history block's levels are / f, so output per
+   country is conserved and VA a worker lands in band.
+2. **Resource-bound buildings** keep their level size; only their headcount moves into band (steps of 500): hydro
+   3,000 -> 3,500. Logging and fishing are in band at 10,000. Farms, ranches, plantations, mines, oil and gas are not in
+   the table (see "Not in scope").
+3. **Calibrated rows keep their productivity per worker**: steelworks (64 steel a 1,000 jobs, US 1946,
+   `economy-ladders.md`) goes 1,000 -> 2,500 jobs with its recipe x2.5 and history / 2.5. Its VA a worker (about 1,550)
+   stays above the K band by that rule.
+4. **Buildings tied by a shared goods PM take one f** (the propulsion PMs of automobiles and shipyards: both 0.55).
+5. **Skill tier** sets the first base PM's profession mix at its headcount: S0 laborers 90% and the rest the PM's own
+   other types in proportion; S1 laborers 65%, machinists 30%, engineers 5%; S2 35/50/15; S2a as S2 with academics for
+   engineers. Later method rungs keep their own mix (they shift the mix at constant headcount); automation rungs cut
+   headcount. Services and hotels keep their shopkeeper and clerk mix (tier `-`).
+6. **Wage channel** (part 2, below): each in-scope industry building (and logging, fishing) has its class's
+   `pmg_labour_intensity_<l|m|k>` group.
+7. **Construction tier by class** (L medium, M high, K very_high) is a later, separate step (Jack's decision 7).
+
+Numbers per building (r, f, VA before and after) are in `python3 -m tools.labour_density plan`.
+
+| building | jobs | f | | building | jobs | f |
+|---|---|---:|---|---|---|---:|
+| food, furniture | 5,000 -> 10,000 | 2 | | motor | 10,000 -> 5,000 | 0.72 |
+| tools | 5,000 -> 10,000 | 2.25 | | automobiles, shipyards | 10,000 -> 5,000 | 0.55 |
+| beverages | 10,000 | 1.91 | | aircraft | 10,000 -> 5,000 | 1.42 |
+| electronic components | 5,000 -> 10,000 | 1.68 | | munitions | 5,500 -> 5,000 | 1.47 |
+| consumer electronics | 10,000 | 0.4 | | steel, aluminium, chemicals | 1,000 -> 2,500 | 2.5 |
+| textiles, services, hotels | 10,000 | 1 | | refineries | 1,000 -> 2,500 | 5.18 |
+| glass, paper | 5,000 | 1 | | cement | 1,000 -> 2,500 | 1.07 |
+| explosives / small arms | 5,000 | 1.12 / 1.15 | | combustion | 5,000 -> 2,500 | 0.57 |
+| computers / tanks | 10,000 -> 5,000 | 0.46 / 0.5 | | synthetics / plastics / pharma | -> 2,500 | 5.25 / 0.81 / 0.53 |
+
+## The tool: `tools/labour_density`
+
+```
+python3 -m tools.labour_density calibrate SAVE [SAVE ...] --rev REV [--report OUT.md]   # step 0(a)
+python3 -m tools.labour_density plan [--base REF]
+python3 -m tools.labour_density apply --base REF [--write] [--report OUT.md]           # part 1
+python3 -m tools.labour_density addon --w0 W0 [--write]                                 # part 2
+python3 -m tools.labour_density check [--base REF] [--report OUT.md]                    # static checks
+```
+
+- `apply` reads every PM, group, building and history file **at `--base`** (git archive) and writes the tree, so it is
+  rerunnable: `--base` is the commit before the rule's generated output. It rewrites PMs (jobs x r, goods x f, the
+  skill mix; a `# labour density:` note on each PM) and the history through `tools/start_history` (parse/emit):
+  - per owner and building the total is max(1, round(levels / f)); each block gets round(levels / f), half up, and the
+    owner's residual goes to its largest block; a block whose share rounds to 0 is removed (its output is in the
+    residual) unless it holds a company entry; a country never loses an industry it had (at least 1 level);
+  - locked blocks (`locks.tsv`) are carried on their own at max(1, round(levels / f)), the output-preserving recipe carry
+    that start-situation.md's locks carve-out allows;
+  - company entries get max(1, round(levels / f)); `companies.tsv` follows the rescaled entries;
+  - the company floor: an owner whose total of a building was at least the `cwp_company_scale` N (5) and would fall
+    below it, and that holds a gated company's HQ state, is lifted to N on its HQ-state block (else its largest).
+- Generated outputs are regenerated, never hand-merged. After merging a branch that changes PMs or history
+  (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods`, `common/history/buildings`
+  and `tools/start_history/companies.tsv`, commit that as the new base, then `apply --base <it> --write`, the
+  automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4 oil-refinery rungs at apply's
+  version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` and `check --base <it>`. The script level
+  thresholds below use the f of this run: recheck them when an f changes.
+- `check` runs the judged spec's static tests: class headcount on the default PMs, VA a worker in band (on the
+  --base weights), the add-on groups (`ai_selection = most_profitable`, t <= 0.5 lambda), world supply and building
+  demand per good within +-2% of --base and jobs per country within +-5% (static model, `balance.Model`).
+
+**Script level thresholds** on rescaled buildings were divided by f (same output), rounded, at least 1; a `level >= 1`
+existence test is kept: shipyards 5 -> 9 (`06_vernacular_buttons.txt`, 3), food industry 3 -> 2 (same file), munitions
+3 -> 2 (`zz_vanilla_scripted_buttons.txt`), oil refineries 3 -> 1 (`cwp_energy_crisis_buttons.txt`, 2, and its tooltip),
+beverages 5 -> 3 (`cwp_regional_prestige_goods.txt`, 2), nuclear plants 3 -> 6 (`cwp_civil_nuclear_triggers.txt`). Not
+rescaled: `bg_heavy_industry` group tests (mixed f), the company types' and `cwp_company_scale`'s 5-level gates (vanilla's
+company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they measure construction
+work, and a level's construction cost did not change).
+
+## Part 2: labor-intensive methods (the wage channel)
+
+`addon --w0 W0` writes `common/production_method_groups/14_labour_intensity.txt`,
+`common/production_methods/14_labour_intensity.txt` and `localization/english/cwp/production_methods/cwp_labour_intensity_l_english.yml`
+and appends the class group to each in-scope building's groups. Three groups share the empty default
+`pm_standard_staffing` ("Standard Staffing", the history default); each has one `pm_labour_intensive_methods_<class>`
+("Labor-Intensive Methods"): +lambda x class headcount laborers and `building_throughput_add` t, no goods, no tech or
+law gate, `ai_selection = most_profitable`. t = dN x w* / 1,500 with w* = mult x W0:
+
+| class | lambda | extra laborers | w* | t | cap 0.5 lambda |
+|---|---:|---:|---:|---:|---:|
+| L | 0.5 | 5,000 | 2.0 x W0 = 0.0358 | 0.119 | 0.25 |
+| M | 0.4 | 2,000 | 1.6 x W0 = 0.0286 | 0.038 | 0.20 |
+| K | 0.3 | 750 | 1.25 x W0 = 0.0224 | 0.011 | 0.15 |
+
+W0 = 0.0179 (salary_rate 179), measured (step 0(a), `calibrate`) on the 1946.10.1 save of build 30d24f7a2: the median
+over the 69 below-median GDP-per-head countries of each country's staff-weighted laborer wage. A worker's weekly wage
+is salary_rate / 10,000 x the pop type's wage weight (checked against the budget's construction wages). At 1946.10:
+ω (wage bill / VA at base prices) L 0.15 poor / 0.29 rich, M 0.12 / 0.17, K 0.05 / 0.09; poor-country L VA a worker
+0.157 against the highest poor-country laborer wage 0.043 (the ladder does not invert). Laborer wages at 1946.10:
+USA 0.049, GBR 0.088, JAP 0.038, BRZ 0.032, HND 0.013, EGY 0.017.
+
+Engine probe (step 0(b)): see "Status".
+
+## econ_bench
+
+`python3 -m tools.econ_bench labour <out dir | save>` and a REPORT.md section (`tools/econ_bench/labour.py`): jobs by
+sector and class, VA a 1,000 workers by class (poor and rich half), add-on adoption by class and GDP-per-head
+quartile, adoption and laborer wage per class for the major countries, and the turning point (first sample with
+adoption under 50% after 50% or more; the rule predicts K first, then M, then L). Evidence comes from the CWP2 runs
+to 1991 after landing (no A/B runs: Jack cancelled the econ measure runs on 3 Dec).
+
+## Start effect (static model, history x recipes)
+
+World jobs 351.4M -> 343.7M (-2.2%; in scope -4.0%: L +0.8M, M -7.5M, K -1.0M), value added +0.4%. USA -3.7%, GBR
+-4.3%, RUS -2.5%, JAP -1.5%, FRA -1.7%, ITA -3.0%, AOZ -6.8% (the one large country outside the +-5% jobs check:
+motor and aircraft). World supply per good: in +-2% except steel +4.0%, refined fuel +4.7%, pharmaceuticals +4.8%,
+liquor +4.5%, aluminium +2.8%, ammunition -3.5% (the presence floor, locked blocks and company floors on lumpy K levels);
+building demand for oil +4.6%, sugar +4.7%, ferroalloys +3.9%, bauxite +3.3%, meat +2.4%, plastics +2.3%, iron +2.2%.
+
+## Not in scope
+
+The construction sector (1,000, Jack 2 Dec), government, universities, military, monuments, HQs, trade centres,
+infrastructure (P1-10), subsistence (P1-1), finance/media/telecom/skyscrapers (wait for the deposits decision, P1-3),
+plantations (after P1-12), oil and gas (after P1-3), farms and ranches (agriculture threads; the add-on stays off
+farms, where it would stack with collective-farm hoarding), mines (their own ladder; lead reads 121 and uranium 439 a
+1,000 workers at default PMs, outside the M band: mining owner), biofuel (negative-VA recipe, fixed separately),
+paper and explosives to K (Jack's decision 4: later).
+
+## Status and open
+
+- Construction cost per level is unchanged until the construction-tier step: a K level (steel x2.5 output) is
+  cheaper per unit of output to build, an M level (motor, aircraft) dearer. Economies of scale count levels, so f > 1
+  buildings get less of it per unit of output.
+- The +-2% goods and +-5% jobs checks fail where listed above; `balance` (start-situation.md) was not rerun (it needs
+  a 1946.10 save of the branch, and no runs were allowed).
+- The probe result, the turning points and the adoption pattern are the CWP2 runs' to measure (econ_bench).
