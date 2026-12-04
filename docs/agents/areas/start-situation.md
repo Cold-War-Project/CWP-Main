@@ -870,5 +870,12 @@ The factor-intensity rule (`labour-density.md`) resizes a level of each free-sta
   presence minimum and the locked blocks.
 
 Rerun: take the pre-rule history, PMs and `companies.tsv` from the base and run `apply --base <it> --write`
-(`labour-density.md`). `balance` was not rerun: its next pass needs a 1946.10 save of the branch.
+(`labour-density.md`), then `companies --write` and `balance`. **Balance and level units:** the clamp model reads
+`--clamp-rev`'s history with the tree's recipes (right for a unit change paired on both sides, such as crude x2.5
+with its demand); a level resize paired with the history (labour density: goods x f, levels / f) is counted at
+`--clamp-rev`'s levels / f (`clamp_level_units`, from the generated `tools/labour_density/factors.tsv`; skipped when
+that file is absent or `--clamp-rev` already has it). A balance note already in `--base`'s history is kept and the
+new factor appended (the factors compound). Rerun on the steel-recipe c0f7cfbca base (save 66fcad248 1946.10.1,
+clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97, chemicals and
+electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 

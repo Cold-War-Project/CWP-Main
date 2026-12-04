@@ -94,10 +94,17 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
   (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods` (keep
   `14_labour_intensity.txt`, the addon's output), `common/history/buildings`, `tools/start_history/companies.tsv` and
   `common/history/countries/zz_cwp_1946_start_companies.txt`,
-  commit that as the new base (last: the merge of steel-recipe 349208c60, 9d4f81148), then `apply --base <it> --write`, the
-  automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4 oil-refinery rungs at apply's
-  version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` and `check --base <it>`. The script level
-  thresholds below use the f of this run: recheck them when an f changes.
+  commit that as the new base (last: the merge of steel-recipe c0f7cfbca after CWP2 c7d9a43ed, 54d0190f4), then
+  `apply --base <it> --write`, the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
+  oil-refinery rungs at apply's version, as `econ/steel-recipe` did), `addon --w0 0.0179 --write` (commit), then
+  `python3 -m tools.start_history companies --write` (commit), then `balance` (start-situation.md) with `--base`
+  the companies commit (commit), and `check --base <the new base>`. The script level thresholds below use the f of
+  this run: recheck them when an f changes.
+- A dropped firm that held its block whole (the companies tool gives a firm the whole block when its claim equals
+  the block, e.g. Tata's 5 Bihar steel levels on the steel-recipe base) leaves no owner to hand the levels back to:
+  the block goes to the owner's usual owner form, the start_history cleanup rule (`owner_entries`): the form of the
+  owner's other blocks of that building (building-owned in this state, or country-owned), else the owner's
+  financial district in the state. Bihar steel goes back to the HND financial district, as before the companies tool.
 - `check` runs the judged spec's static tests: class headcount on the default PMs, VA a worker in band (on the
   --base weights), the add-on groups (`ai_selection = most_profitable`, t <= 0.5 lambda), world supply and building
   demand per good within +-2% of --base and jobs per country within +-5% (static model, `balance.Model`).
@@ -159,8 +166,9 @@ has no sample on or after its date.
 
 ## Start effect (static model, history x recipes)
 
-Against the pre-rule tree (steel-recipe 349208c60's history and PMs): world jobs 351.3M -> 343.7M (-2.2%; in scope
--4.0%: L +0.8M, M -7.5M, K -1.0M; the judge expected about +0.4%), value added +0.35%. USA -3.8%, GBR -4.3%, RUS -2.5%,
+Against the pre-rule tree (steel-recipe c0f7cfbca's history and PMs, after the second `balance`): world jobs
+351.3M -> 343.7M (-2.2%; in scope -4.0%: L +0.8M, M -7.5M, K -1.0M; the judge expected about +0.4%), value added
++0.38%. USA -3.8%, GBR -4.3%, RUS -2.5%,
 JAP -1.4%, FRA -1.7%, ITA -3.0%; VA per major within +-0.1% (ROC +3.8%, PRC +4.1%: the presence minimum). Outside the
 +-5% jobs check: AOZ -6.8% (motor and aircraft) and five small countries (NAM, SIL, ADE, OMA +5-7%, EOT +10.6%: the
 presence minimum). World supply per good in +-2% except refined fuel +3.6%, pharmaceuticals +4.8%, liquor +4.5%,
@@ -168,7 +176,16 @@ aluminium +2.8%; building demand for oil +3.5%, sugar +4.7%, bauxite +4.0%, plas
 locked blocks on lumpy high-f levels). Steel is +1.9% now that no floor lifts remain.
 
 **Tolerance (coordinator, 4 Dec):** these are accepted as lumpiness: world goods within +-5% and the small-country job
-swings, because `balance` reruns on the next regeneration. Per major country, goods do leave +-5% where a country
+swings, because `balance` reruns on the next regeneration.
+
+**Balance rerun (4 Dec, on c0f7cfbca's base):** `balance --save <66fcad248's 1946.10.1 save> --save-rev 66fcad248
+--clamp-rev f34652773 --base <companies commit> --write`, idempotent. Its clamp reads `--clamp-rev`'s history in the
+tree's level units (levels / f from `factors.tsv`; without that, f34652773's pre-rule levels at the rescaled recipes
+read as x f supply and the 0.5x clamp forced aluminium x2.08, chemicals x1.36, electronics x1.41 and tools x1.16
+into gluts). Result: oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97,
+chemicals and electronics x0.98, lead and tools x0.99; 30 blocks. Predicted world supply/demand of the scaled
+goods 0.90-1.10 except bauxite 1.65 (clamp). The `check` against the pre-rule tree then fails on 16 rows: the 14
+above minus aluminium, plus bauxite, ferroalloys and oil supply (balance's own world factors). Per major country, goods do leave +-5% where a country
 holds a few levels of a high-f building (e.g. FRA aluminium -17%, liquor +27%; JAP plastics -19%; ITA ammunition
 +47%); the list is in the build notes (`pass2/start-summary.md`).
 
@@ -186,9 +203,13 @@ paper and explosives to K (Jack's decision 4: later).
 - Construction cost per level is unchanged until the construction-tier step: a K level (steel x2.5 output) is
   cheaper per unit of output to build, an M level (motor, aircraft) dearer. Economies of scale count levels, so f > 1
   buildings get less of it per unit of output.
-- `check`'s +-2% goods and +-5% jobs tests fail on the 14 items listed above (accepted as lumpiness, see Start
-  effect); `balance` (start-situation.md) was not rerun (it needs a 1946.10 save of the branch, and no runs were
-  allowed).
+- `check`'s +-2% goods and +-5% jobs tests fail on the items listed above (accepted as lumpiness, see Start
+  effect). `balance` was rerun on an existing 1946.10 save of a CWP2-era build (66fcad248), not a save of this
+  branch: the next iteration needs a 1946.10 save of the branch.
+- The engine probe (does the AI's PM score respond to wages?) is unanswered: r2's `ai_evaluate_production_method`
+  returned "Invalid state" for every state region key (probably no played country: the command looks up a state).
+  A combined load check and probe r3 (tag switch, state-id and building-id forms) is prepared in the build notes,
+  not run. The part-2 gates (econ_bench) are the decision rule after the batch.
 - Start firms dropped by the raw company floor: PEMEX and Tata (their countries hold 4 and 3 raw levels after the
   rescale). Firms gated by `cwp_company_scale` at founding are not checked here (companies thread).
 - **One t a class blurs the exit order** (review R2): a building's add-on breaks even at t x its own VA a level /
