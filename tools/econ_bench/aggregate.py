@@ -93,14 +93,19 @@ def entity_view(countries: dict, entity: str):
         "bureaucracy_produced": sum(c.get("bureaucracy_produced", 0) for c in cs) if any("bureaucracy_produced" in c for c in cs) else None,
         "bureaucracy_used": sum(c.get("bureaucracy_used", 0) for c in cs) if any("bureaucracy_used" in c for c in cs) else None,
         "authority_balance": sum(c.get("authority_balance", c.get("authority_free", 0)) for c in cs) if all(("authority_balance" in c or "authority_free" in c) for c in cs) else None,
-        "subsistence_share": _subsistence(cs),
         "investment_pool_transfer_share": (sum(c["investment_pool_transfer"] for c in cs) * 52 / gdp) if gdp and all("investment_pool_transfer" in c for c in cs) else None,
         "tax_share": (sum(c["tax_take"] for c in cs) * 52 / gdp) if gdp and _new_tax(cs) else None,
         "tax_waste_share": (lambda w, t: w / (w + t) if w + t > 0 else None)(sum(c.get("tax_waste", 0) for c in cs), sum(c.get("tax_take", 0) for c in cs)) if _new_tax(cs) else None,
+        **_subs_metrics(cs),
         "buildings": bld, "production_methods": pms,
         "primary_share": sec.get("primary"), "secondary_share": sec.get("secondary"),
         "tertiary_share": sec.get("tertiary"), "va_shares": sec.get("by_building", {}),
     }
+
+
+def _subs_metrics(cs: list) -> dict:
+    from .subsistence import entity_metrics
+    return entity_metrics(cs)
 
 
 def per_run_series(runs: dict) -> dict:
@@ -127,6 +132,7 @@ def per_run_series(runs: dict) -> dict:
             ranking = [e for e, _ in sorted(ents.items(), key=lambda kv: -kv[1]["gdp"])]
             defaults = sorted(c["tag"] for c in cs.values() if c["in_default"])
             out[rn][year] = {"entities": ents, "world_gdp": world,
+                             "world_subsistence": _subs_metrics(list(cs.values())),
                              "usa_world_share": usa["gdp"] / world if usa and world else None,
                              "ranking": ranking, "defaults": defaults,
                              "world_subsistence_share": world_subsistence(cs),
@@ -154,12 +160,17 @@ def summary(vals):
 METRICS = ["gdp", "population", "gdppc", "sol", "debt_ratio", "military_share",
            "gdp_vs_usa", "gdppc_vs_usa", "growth_since_1950", "primary_share", "secondary_share", "tertiary_share", "investment_pool_share", "famine_deaths", "unemployment", "radicals_share", "loyalists_share", "ppp_gdp", "ppp_vs_usa", "ppppc_vs_usa", "gdp_ex_subsistence",
            "institution_sum", "authority", "bureaucracy_produced", "bureaucracy_used", "tax_share", "tax_waste_share",
-           "authority_balance", "subsistence_share", "investment_pool_transfer_share"]
+           "subsistence_share", "farm_share", "subsistence_ceiling_gap", "subsistence_ceiling_gap_max",
+           "peasants_over_floor", "subsisting_at_guard", "peasant_wealth", "wage_pop_wealth",
+           "subsistence_ceiling_gap_script", "rural_folk_clout", "peasant_sol", "subsisting_at_8_steps",
+           "peasant_sol_at_8_steps", "radicals_share_at_8_steps",
+           "peasant_starving_share", "peasant_sol_lt5_share", "peasant_sol_ge10_share", "sol_gap", "migration_pull",
+           "authority_balance", "investment_pool_transfer_share"]
 
 
 def aggregate(series: dict) -> dict:
     years = sorted({y for r in series.values() for y in r})
-    agg = {"years": years, "entities": {}, "usa_world_share": {}, "defaults": {}, "rank_checks": {}}
+    agg = {"years": years, "entities": {}, "usa_world_share": {}, "defaults": {}, "rank_checks": {}, "world_subsistence": {}}
     for e in B.ENTITIES:
         agg["entities"][e] = {m: {} for m in METRICS}
         agg["entities"][e]["in_default_share"] = {}
@@ -174,6 +185,11 @@ def aggregate(series: dict) -> dict:
                 agg["entities"][e]["in_default_share"][y] = sum(v["in_default"] for v in views) / len(views)
     for y in years:
         rs = [r[y] for r in series.values() if y in r]
+        agg["world_subsistence"][y] = {m: s for m in ("subsistence_share", "farm_share", "subsistence_ceiling_gap",
+                                                       "subsistence_ceiling_gap_max", "peasants_over_floor",
+                                                       "subsisting_at_guard", "subsisting_at_8_steps",
+                                                       "peasant_sol_at_8_steps", "radicals_share_at_8_steps")
+                                       if (s := summary([(r.get("world_subsistence") or {}).get(m) for r in rs]))}
         s = summary([r["usa_world_share"] for r in rs])
         if s:
             agg["usa_world_share"][y] = s
@@ -199,6 +215,7 @@ def compare(agg: dict) -> list[dict]:
                 rows.append({"metric": key, "title": title, "entity": e, "year": y, "median": med,
                              "p25": s["p25"], "p75": s["p75"], "n": s["n"], "low": bd[0], "high": bd[1],
                              "verdict": verdict, "factor": off})
+    rows += subsistence_gates(agg)
     for y, s in agg["usa_world_share"].items():
         bd = B.band(B.USA_WORLD_SHARE, None, y)
         if bd:
@@ -208,6 +225,37 @@ def compare(agg: dict) -> list[dict]:
                          "year": y, "median": med, "p25": s["p25"], "p75": s["p75"], "n": s["n"],
                          "low": bd[0], "high": bd[1], "verdict": verdict,
                          "factor": med / bd[0] if verdict == "low" else (med / bd[1] if verdict == "high" else 1.0)})
+    return rows
+
+
+def subsistence_gates(agg: dict) -> list[dict]:
+    """Ceiling gates (P1-1, docs/agents/areas/subsistence.md) as comparison rows: subsistence share at or under its
+    ceiling, max ceiling gap <= GAP_MAX wealth levels and peasants over the floor <= 5% (from 1947, save measure,
+    countries at the famine guard left out)."""
+    rows = []
+
+    def row(metric, title, entity, y, s, hi):
+        med = s["median"]
+        ok = med <= hi
+        rows.append({"metric": metric, "title": title, "entity": entity, "year": y, "median": med, "p25": s["p25"],
+                     "p75": s["p75"], "n": s["n"], "low": 0.0, "high": hi, "verdict": "ok" if ok else "high",
+                     "factor": 1.0 if ok else (med / hi if hi else float("inf"))})
+
+    for e, caps in B.SUBSISTENCE_SHARE_MAX.items():
+        ser = agg["world_subsistence"] if e == "World" else {y: v for y, v in agg["entities"].get(e, {}).get("subsistence_share", {}).items()}
+        for y, hi in caps.items():
+            s = ser.get(y, {}).get("subsistence_share") if e == "World" else ser.get(y)
+            if s:
+                row("subsistence_share", "Subsistence share of the workforce (ceiling)", e, y, s, hi)
+    for y, ws in agg["world_subsistence"].items():
+        if y < 1947:
+            continue
+        if ws.get("subsistence_ceiling_gap_max") is not None:
+            row("subsistence_ceiling_gap_max", "Max subsistence ceiling gap, wealth levels (countries >= 100k subsisting)",
+                "World", y, ws["subsistence_ceiling_gap_max"], B.SUBSISTENCE_CEILING_GAP_MAX)
+        if ws.get("peasants_over_floor") is not None:
+            row("peasants_over_floor", "Subsisting workforce in countries over the ceiling", "World", y,
+                ws["peasants_over_floor"], B.PEASANTS_OVER_FLOOR_MAX)
     return rows
 
 

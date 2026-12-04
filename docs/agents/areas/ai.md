@@ -33,7 +33,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 | F7 | Democracies barely legislate. | 1946-1990 law changes: GBR 0, GER 1, CAN 1, JAP 2, USA 4 (and the USA's are censorship, combination acts, national guard); median country 7. Release runs 43ec6372b: GER same 23 laws 1950-90 in 2 of 3, USA segregation to 1990 in 3 of 3, IG approval +5 to -5..-20, radicals track it (r = -0.85). | `fix/ai-law-reform`: change_law_chance 2.5 -> 10 for the democratic agendas, 5 for conservative and reformist communist, +25 with an enactment JE or law commitment |
 | F8 | Construction capacity hits a flat per-state level cap (tech: 15, 30 by ~1960, 40 later), so big economies can't add construction however much capital waits. | 16ccecae3 staging run 1960: every US state's construction sector at 30 levels; UK investment pool 0.99B vs GDP 0.48B. F1's brick share follows engineer shortages in rural states, not cost. | Fix 5: +1 level per 400k people (max 40); per 150k, max 100 on `fix/ai-construction-workforce-cap` |
 | F9 | Microstates build construction sectors they can't pay for: the target's flat floor of 10 exceeds their free construction (2 + 8 x GDP/2M). | 1bf5b419c 1958: 31 in default, nearly all microstates with 2-6 construction levels; their armies cost 2-6.5x income (military thread). | Fix 7 |
-| F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | Not started |
+| F6 | Government building PMs lag (admin on filing systems, universities on modern disciplines, railways on steam into the 1980s). | USA 1980: 523 of 1176 railway levels on steam trains. | `fix/ai-gov-pms` (Jack approved 2026-12-04): `ai_value` tiers 1000/2000/3000/6000/10000 (15000 for predictive analytics; unscripted PMs default to 1000, and railways also weigh profit) on railway power and rolling stock, administration base and telecom, university telecom |
 
 ## Changes
 
@@ -166,7 +166,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
     `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
     below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
-    values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
+    values, the three industry decrees, enlistment unless at war, roads, suppression; feat/decrees adds Clean Air,
+    Public Housing and Science City after greener grass, Special Economic Zone and Defense Production (kept in
+    wartime) before enlistment, Hearts and Minds and Reconstruction before suppression). Emergency relief is
     never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
     first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
     `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
@@ -243,6 +245,34 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
+
+18. IG stances on the remaining law groups (branch `fix/ai-law-stances-all`, Jack approved 2026-12-04). Extends item 13's rule to 15 more law
+    groups (taxation, welfare, health, education, labour rights, children, women, free speech, policing, economic
+    system, church and state, migration, internal security, labour associations; trade policy left out since class
+    views split by country). 46 stance blocks on the seven class base ideologies, each with a one-line note of its
+    period evidence; stances that would make a rollback the AI's pick were avoided where the literature allowed.
+
+19. Arms and heavy industry in subjects (branch `fix/ai-subject-industry`, Jack 2026-12-04: a weight, not a block).
+    Production buildings' `ai_value` (state scope; vanilla default 1000) is multiplied by
+    `cwp_ai_subject_arms_factor` on tank, small arms and munitions plants (0.1 in colonial states, 0.5 in
+    protectorates, puppets, vassals and tributaries) and `cwp_ai_subject_heavy_factor` on steel, motors, chemicals,
+    aluminium, explosives, aircraft (mostly civil airliners) and shipyards (cargo ships) (0.4 / 0.8). A colonial
+    state (`cwp_ai_state_is_colonial`) uses the decolonization content's `cwp_qualifies_as_colony`, since the 1946
+    colonies are mostly puppet pacts, plus unincorporated states of colonial metropoles. Dominions, personal
+    unions and occupations are untouched. Not confirmed: whether private and foreign investors read `ai_value`,
+    and whether it scales their score or is a base the profit terms add to.
+
+20. Garrison subsidy (branch `feat/garrison-subsidy`, design approved by Jack 2026-12-04). A directed treaty article
+    `cwp_garrison_subsidy` (overlord to its own subject, not dominions or personal unions; one per subject) with
+    vanilla-style AI weights: subjects get +50; overlords lean in when the subject's military upkeep is 20%+ of its
+    income, refuse when in default or at half their credit limit, and are cooler on disloyal (liberty desire > 50)
+    or overarmed (50%+) subjects. `cwp_garrison_subsidy_update` (monthly, every country) marks subsidised subjects
+    (`cwp_garrison_subsidy_var`, read by `cwp_has_garrison_subsidy`), pays each 4.33 weeks of half its
+    `military_expenses` (army and navy) into its treasury, and charges its overlord the same as a weekly expense
+    modifier; the payment pauses while the overlord is in default or at 75% of its credit limit. Start: Britain with
+    Transjordan (Arab Legion), Sudan (Sudan Defence Force) and Aden (Aden Protectorate Levies) in
+    `common/history/treaties/cwp_garrison_subsidies.txt`. The military thread exempts subsidised subjects from the
+    army floor (`fix/floor-garrison-exempt`, stacked on this).
 
 ## Workshop AI mods
 

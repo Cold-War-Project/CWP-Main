@@ -138,6 +138,51 @@ TABLES["secondary_share"] = ("Manufacturing and utilities share of value added",
 TABLES["ppp_vs_usa"] = ("PPP-style GDP (base prices) relative to the USA", GDP_VS_USA)
 TABLES["ppppc_vs_usa"] = ("PPP-style GDP per capita relative to the USA", GDPPC_VS_USA)
 
+# Agriculture's share of employment (subsistence plus farm, ranch and plantation employees, over the workforce),
+# subsistence income ceiling P1-1 (docs/agents/areas/subsistence.md). Central ranges from Bairoch and ILO/FAO
+# series as compiled by planner A (2026-12-03); NOT yet source-checked, so they are widened by FARM_SHARE_WIDEN
+# (relative) before use. Employment shares, not output shares: Japan's 1950 farm employment was ~48%, its farm
+# share of output ~24% (the audit's "Japan ~24%, USSR ~31%" are output shares).
+FARM_SHARE_RAW = {
+    "USA":          {1950: (0.10, 0.14), 1970: (0.04, 0.06), 1990: (0.02, 0.04)},
+    "UK":           {1950: (0.04, 0.06), 1970: (0.03, 0.04), 1990: (0.02, 0.03)},
+    "France":       {1950: (0.26, 0.34), 1970: (0.11, 0.15), 1990: (0.05, 0.07)},
+    "West Germany": {1950: (0.20, 0.27), 1970: (0.07, 0.10), 1990: (0.03, 0.05)},
+    "Italy":        {1950: (0.38, 0.46), 1970: (0.16, 0.22), 1990: (0.08, 0.10)},
+    "Japan":        {1950: (0.43, 0.52), 1970: (0.16, 0.22), 1990: (0.06, 0.09)},
+    "USSR":         {1950: (0.42, 0.52), 1970: (0.23, 0.30), 1990: (0.17, 0.21)},
+    "China":        {1950: (0.78, 0.86), 1970: (0.75, 0.82), 1990: (0.55, 0.62)},
+    "India":        {1950: (0.68, 0.75), 1970: (0.68, 0.74), 1990: (0.62, 0.68)},
+    "Brazil":       {1950: (0.55, 0.63), 1970: (0.40, 0.48), 1990: (0.20, 0.27)},
+}
+FARM_SHARE_WORLD_RAW = {1950: (0.60, 0.68), 1970: (0.52, 0.60), 1990: (0.44, 0.50)}
+FARM_SHARE_WIDEN = 0.20
+
+
+def _widen(bands: dict, f: float = FARM_SHARE_WIDEN) -> dict:
+    return {y: (lo * (1 - f), min(1.0, hi * (1 + f))) for y, (lo, hi) in bands.items()}
+
+
+FARM_SHARE = {e: _widen(b) for e, b in FARM_SHARE_RAW.items()}
+FARM_SHARE_WORLD = _widen(FARM_SHARE_WORLD_RAW)
+TABLES["farm_share"] = ("Agriculture's share of employment (subsistence + farms)", FARM_SHARE)
+
+# Subsistence share of the workforce: subsisting / (subsisting + salaried + unemployed). Ceilings, not bands: the
+# rule only needs it to fall (world 69% in 1946 under CWP2; real farm employment is an upper bound, since
+# commercial farms also employ). Long-run gate: world <= 0.60 by 1966, falling every decade.
+SUBSISTENCE_SHARE_MAX = {
+    "World": {1946: 0.72, 1966: 0.60, 1990: 0.48},
+    "Japan": {1966: 0.25}, "USSR": {1966: 0.31}, "USA": {1966: 0.06}, "India": {1966: 0.72},
+}
+
+# Ceiling compliance (P1-1): gap = P - (W_low - margin), in wealth levels (P: subsistence peasants' wealth, W_low:
+# employed lowest-strata wage pops' wealth, both workforce-weighted per country, W_low the market's for a country
+# with < 20k counted wage workers; > 0 means over the target). Gate: max <= 1.0 over countries with >= 100k
+# subsisting workers from 1947, countries at the 14-step famine guard left out (one level for the lag of wealth
+# behind income); peasants_over_floor (subsisting workforce in countries more than 1 level over the target) <= 5%.
+SUBSISTENCE_CEILING_GAP_MAX = 1.0
+PEASANTS_OVER_FLOOR_MAX = 0.05
+
 # Subsistence share of the workforce: the game's subsistence buildings (peasants who farm for their own
 # table and earn no wage) against the real world. History has no series for "subsistence workers", so
 # the reference is the share of the labour force employed in agriculture, which is a CEILING: part of
