@@ -236,7 +236,7 @@ def uncarve(row, company: str):
         return None
     entries = [c for c in _children(own) if c.kind == "block" and _get(c, "levels") is not None]
     mine = [e for e in entries if e.key == "company" and _get(e, "type") is not None and _get(e, "type").value == company]
-    others = [e for e in entries if e not in mine and e.key != "company"]
+    others = [e for e in entries if e not in mine]   # any remaining owner, another company included
     if not mine:
         return None
     if not others:
@@ -300,10 +300,13 @@ def _plan(files, want, blame, locks, root):
 
 
 def cmd_companies(args):
-    """Start companies, in this order for every start firm (coordinator, 4 Dec 2026): the grant is what the
-    claimed blocks hold, up to the table's levels; a block short of its claim is lifted by the company floor
-    from the same country's other states (national totals kept); a firm whose claims cannot be met, or whose
-    claims total less than MIN_START_LEVELS, is dropped and logged rather than started weak."""
+    """Start companies, in this order for every start firm (coordinator, 4 Dec 2026): a firm gets its full claim
+    from the table or nothing. A claimed block short of its claim is first lifted by the company floor from the
+    same country's other states (national totals kept); a firm whose claims still cannot be met, or whose claims
+    total less than MIN_START_LEVELS, is dropped and logged rather than started weak. Firms are dropped one per
+    pass and the rest re-planned. The return code stays 0 when firms are dropped (each drop is logged), so the
+    staging regeneration keeps running; it is non-zero for a missing companies_start.tsv row or a whole-block
+    leftover of a dropped firm."""
     files = P.parse_all_at(args.root, args.base) if args.base else P.parse_all(args.root)
     blame = L.Blame(args.root, args.base)
     locks = L.load_locks()
@@ -315,7 +318,26 @@ def cmd_companies(args):
     for c, n in total.items():
         if n < MIN_START_LEVELS:
             dropped[c] = f"claims total {n} levels, below the {MIN_START_LEVELS}-level minimum"
-    for _ in range(len(total) + 1):   # each pass drops at least one firm or stops
+    bad, stripped = 0, {}
+
+    def strip(firms):
+        """Hand a dropped firm's entries from an earlier write back to their blocks' other owners, in memory,
+        before planning, so firms sharing those blocks are planned against the blocks as they will be."""
+        nonlocal bad
+        for bf in files:
+            for r in bf.rows:
+                for c in firms:
+                    un = uncarve(r, c)
+                    if isinstance(un, str) and un == "whole":
+                        print(f"  WARNING: dropped {c} still holds the whole {r.building} block of {r.owner} in {r.state} "
+                              f"from an earlier write; regenerate the buildings history from its slice, then rerun")
+                        bad += 1
+                    elif un is not None:
+                        r.node = un
+                        stripped.setdefault((bf.name, r.id), []).append(c)
+
+    strip(dropped)
+    for _ in range(len(total) + 1):   # each pass drops exactly one firm or stops
         want = {}
         for r in rows:
             if r["company"] not in dropped:
@@ -323,23 +345,16 @@ def cmd_companies(args):
         changes, done, floor_report, fails = _plan(files, want, blame, locks, args.root)
         if not fails:
             break
-        dropped.update(fails)
-    bad = 0
-    # a dropped firm's entries from an earlier write go back to their blocks' other owners
+        # drop one firm (the first by key, for a reproducible result), then re-plan: its blocks and donors are
+        # freed, so a firm that failed only because of it may pass now
+        c = sorted(fails)[0]
+        dropped[c] = fails[c]
+        strip([c])
     for bf in files:
         for r in bf.rows:
-            node = changes.get(bf.name, {}).get(r.id, (r.node, None, None))[0]
-            for c in dropped:
-                tmp = copy.copy(r)
-                tmp.node = node
-                un = uncarve(tmp, c)
-                if un == "whole":
-                    print(f"  WARNING: dropped {c} still holds the whole {r.building} block of {r.owner} in {r.state} "
-                          f"from an earlier write; regenerate the buildings history from its slice, then rerun")
-                    bad += 1
-                elif un is not None:
-                    node = un
-                    changes.setdefault(bf.name, {})[r.id] = (node, r.owner, _spec(r, f"companies: {c} dropped, levels returned"))
+            firms = stripped.get((bf.name, r.id))
+            if firms and r.id not in changes.get(bf.name, {}):
+                changes.setdefault(bf.name, {})[r.id] = (r.node, r.owner, _spec(r, f"companies: {'+'.join(firms)} dropped, levels returned"))
     lifted = [x for x in floor_report if x[1] > 0]
     print(f"company floor: {len(lifted)} claimed blocks lifted, {sum(x[1] for x in floor_report)} levels moved within their countries")
     for k, moved, moves, left in floor_report:
