@@ -173,10 +173,12 @@ def conflicts(data, pl):
 
 # ---------------------------------------------------------------- PM rewrite
 def fmt(x):
-    x = round(x, 2)
+    """Goods and jobs after scaling: 2 decimals, 3 below 10 (small add-on amounts keep their ratios)."""
+    nd = 3 if abs(x) < 10 else 2
+    x = round(x, nd)
     if abs(x - round(x)) < 1e-9:
         return str(int(round(x)))
-    return f"{x:.2f}".rstrip("0").rstrip(".")
+    return f"{x:.{nd}f}".rstrip("0").rstrip(".")
 
 
 def skill_mix(emp, jobs, tier):
