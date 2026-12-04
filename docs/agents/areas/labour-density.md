@@ -120,8 +120,9 @@ rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed 
 `bg_heavy_industry` and `bg_munitions_plants` level >= 5); the decree `bg_manufacturing count` tests count buildings, not levels, and are unaffected), the company types' `possible` and `ai_construction_targets` 5-level values and
 `cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread).
 
-**AI planner caps** (`cwp_ai_effects.txt`, the command-economy planner) are converted to output units (coordinator, 4 Dec,
-judge F3; this reverses the earlier "not rescaled"), so each cap buys the output it bought before the resize. No cap is
+**AI planner caps** (`cwp_ai_effects.txt`, the command-economy planner) are
+converted to output units (coordinator, 4 Dec, judge F3). This reverses the earlier "not rescaled": each cap buys the
+output it bought before the resize. No cap is
 per building: the monthly cap (`cwp_plan_cap`, 2/12/30/60, doubled while construction is wasted) is shared by every
 planned good, and the per-type cap (5/10/20/40 projects in progress) and the one level a good per pass are the same for
 every building. Rule: the shared monthly cap keeps its numbers but counts a queued level of a building as its f (exact
@@ -131,7 +132,13 @@ computers f 0.46: 11/22/43/87 and 2; oil refineries f 5.18: 1/2/4/8). Mines and 
 The passes a month (1/2/4/8) are unchanged. `python3 -m tools.labour_density planner [--write]` generates the
 arguments of the calls in `cwp_ai_plan_all_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
 the file is stale; `apply --write` runs it). The cost-per-level question (a level's construction cost did not change)
-stays open with the construction-tier step.
+stays open with the construction-tier step. Known effects (review): the monthly cap keeps total output, not each
+good's share: a level of an f > 1 good uses f units, so in a cap-12 month the front of the list (food, steel, clothes,
+coal, cement, iron, oil: 13.75 units) can use it all where 12 goods used to get a level each, and fewer levels a month
+use fewer construction points (watch change 19's wasted construction in the next run). At least one level is always
+allowed, so the last level can overshoot the cap by up to f (oil alone at cap 2: 5.18). With more than one level a
+pass, the per-type count may not yet see a level queued earlier in the call (change 14's visibility question), so the
+per-type cap can be passed by up to PASS - 1. A per-good output credit would fix the share; not done.
 
 ## Part 2: labor-intensive methods (the wage channel)
 

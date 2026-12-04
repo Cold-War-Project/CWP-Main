@@ -36,9 +36,9 @@ Every rewritten block is tagged `# start_history <TAG> labour density: levels / 
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import copy
-import argparse
 import math
 import os
 import re

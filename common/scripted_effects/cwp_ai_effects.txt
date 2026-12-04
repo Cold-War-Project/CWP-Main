@@ -577,9 +577,9 @@ cwp_ai_planned_economy = {
 			change_local_variable = { name = cwp_plan_cap multiply = 2 }
 			change_local_variable = { name = cwp_plan_type_cap multiply = 2 }
 		}
-		# One pass queues at most one level per good (one project per state), so large economies make several
-		# passes to reach their monthly cap: 1 pass per 5 projects of the per-type cap (1, 2, 4 or 8), stopping
-		# early at the monthly cap or after a pass that queues nothing.
+		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
+		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
+		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
 		set_local_variable = { name = cwp_plan_passes value = 0 }
 		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
 		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
@@ -622,7 +622,8 @@ cwp_ai_plan_all_goods = {
 
 # $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue up to $PASS$ levels of
 # $BUILDING$ (one a state), while fewer than cwp_plan_cap output units (2, 12, 30 or 60; doubled while
-# construction is wasted) were queued this month. The caps are counted in output units, not levels (coordinator,
+# construction is wasted) were queued this month (the last level may overshoot the cap by up to f, as at least one
+# level is always allowed). The caps are counted in output units, not levels (coordinator,
 # 4 Dec, judge F3): a level of $BUILDING$ counts $OUT$ (its labour-density factor f: a level now makes f x the
 # output of a pre-resize level), and the per-type caps $T5$/$T10$/$T20$/$T40$ and $PASS$ are the old 5/10/20/40
 # projects and 1 level a pass divided by f, rounded, at least 1. cwp_ai_plan_all_goods passes them; it is
@@ -633,8 +634,9 @@ cwp_ai_plan_industry = {
 		limit = {
 			local_var:cwp_plan_n < $PASS$
 			local_var:cwp_planned < local_var:cwp_plan_cap
-			# at most cwp_plan_type_cap (5, 10, 20 or 40 output units) projects of a type at a time, so prices can
-			# answer before more (review)
+			# at most $T5$/$T10$/$T20$/$T40$ projects of a type at a time (about 5, 10, 20 or 40 pre-resize levels of
+			# output, by cwp_plan_type_cap), so prices can answer before more (review). With $PASS$ above 1 a level
+			# queued earlier in this call may not be counted yet, so the cap can be passed by up to $PASS$ - 1.
 			OR = {
 				AND = {
 					local_var:cwp_plan_type_cap < 10

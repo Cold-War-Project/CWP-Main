@@ -8,8 +8,9 @@ converted to output units:
   OUT        the monthly cap (cwp_plan_cap, shared by every good) counts a level of the building as f
   T5..T40    the per-type cap of 5/10/20/40 projects in progress, per building: old / f, rounded half up, at least 1
   PASS       levels a pass (one before the resize): 1 / f, rounded half up, at least 1
-Buildings not in factors.tsv (mines) keep f = 1. Only the call lines in cwp_ai_plan_all_goods are rewritten, each
-from its GOODS/BUILDING/INPUT, so a rerun writes the same text. Without --write, prints the table and exits 1 if the
+Buildings not in factors.tsv keep f = 1 only if listed in OUT_OF_SCOPE (mines); any other is an error, as is a call
+line the pattern does not read. Only the call lines in cwp_ai_plan_all_goods are rewritten, each from its
+GOODS/BUILDING/INPUT, so a rerun writes the same text. Without --write, prints the table and exits 1 if the
 file is stale.
 """
 from __future__ import annotations
@@ -17,10 +18,9 @@ from __future__ import annotations
 import os
 import re
 
-from . import rules as R
-
 FILE = os.path.join("common", "scripted_effects", "cwp_ai_effects.txt")
 TYPE_CAPS = (5, 10, 20, 40)
+OUT_OF_SCOPE = {"building_coal_mine", "building_iron_mine"}   # planned, not resized by the rule: f = 1
 CALL = re.compile(r"^(\s*)cwp_ai_plan_industry = \{ GOODS = (\S+) BUILDING = (\S+) INPUT = (\S+)(?: [^}]*)?\}[ \t]*$")
 
 
@@ -46,8 +46,12 @@ def rewrite(text, factors):
         elif inside and ln.startswith("}"):
             inside = False
         m = CALL.match(ln) if inside else None
+        if inside and not m and "cwp_ai_plan_industry" in ln:
+            raise SystemExit(f"planner: unrecognised call in cwp_ai_plan_all_goods: {ln.strip()}")
         if m:
             ind, goods, b, inp = m.groups()
+            if b not in factors and b not in OUT_OF_SCOPE:
+                raise SystemExit(f"planner: {b} is not in factors.tsv nor OUT_OF_SCOPE")
             f = factors.get(b, 1.0)
             c = caps(f)
             rows.append((b, f, c))
