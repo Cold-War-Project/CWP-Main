@@ -67,10 +67,11 @@ je_cwp_eur_erp = {
 			change_global_variable = { name = cwp_eur_erp_months add = 1 }
 			if = {
 				limit = { global_var:cwp_eur_erp_stage = 1 }
+				change_global_variable = { name = cwp_io_erp_conf_months add = 1 }
 				cwp_io_sync_involved = { ORG = erp_conf JE = je_cwp_eur_erp }
 				cwp_io_tally_votes = { ORG = erp_conf PROP = erp_conf VETO = cwp_io_no_veto_check }
 				if = {
-					limit = { global_var:cwp_eur_erp_months >= 6 }
+					limit = { global_var:cwp_io_erp_conf_months >= 6 }
 					if = {
 						limit = { cwp_eur_erp_conf_succeeds = yes }
 						cwp_eur_erp_begin_programme = yes
@@ -297,7 +298,10 @@ je_cwp_eur_communities = {
 		set_global_variable = { name = cwp_eur_ec_stage_months value = 0 }
 		cwp_io_sync_involved = { ORG = ec JE = je_cwp_eur_communities }
 		cwp_io_count_members = { ORG = ec }
-		cwp_io_rotate_presidency = { ORG = ec }
+		if = {
+			limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
+			cwp_io_rotate_presidency = { ORG = ec }
+		}
 		cwp_eur_ec_apply_benefits = yes
 	}
 
@@ -314,7 +318,10 @@ je_cwp_eur_communities = {
 
 	on_yearly_pulse = {
 		effect = {
-			cwp_io_rotate_presidency = { ORG = ec }
+			if = {
+				limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
+				cwp_io_rotate_presidency = { ORG = ec }
+			}
 		}
 	}
 
@@ -331,11 +338,19 @@ je_cwp_eur_communities = {
 				desc = je_cwp_eur_communities_status_ratification
 				trigger = { has_global_variable = cwp_eur_rome_open }
 			}
+			# The Council presidency (cwp_io_ec_president, set by cwp_io_rotate_presidency) is named in the status.
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_eec
-				trigger = { global_var:cwp_eur_ec_stage ?= 2 }
+				trigger = {
+					global_var:cwp_eur_ec_stage ?= 2
+					has_global_variable = cwp_io_ec_president
+				}
 			}
-			desc = je_cwp_eur_communities_status_ecsc
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_ecsc
+				trigger = { has_global_variable = cwp_io_ec_president }
+			}
+			desc = je_cwp_eur_communities_status_members
 		}
 	}
 
