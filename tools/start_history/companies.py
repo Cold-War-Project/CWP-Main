@@ -159,7 +159,7 @@ def company_floor(files, want, blame, locks, root="."):
     A donor keeps at least one level, and a donor that is itself a claimed block keeps its own floor. Blocks
     under an explicit lock (any mode, including the grow-only `floor` mode) never give levels, and the target
     never grows past its state's map capacity. Anything that cannot be met is reported, never invented.
-    Returns ({row.id: new total levels}, [(key, moved, [(state, levels)], shortfall)])."""
+    Returns ({row.id: new total levels}, [(key, moved, [(state, levels)], shortfall)], {donor row.id: [target states]})."""
     from . import gamedata as GD
     caps = GD.Caps(root)
     used = caps.usage(files)
@@ -172,50 +172,55 @@ def company_floor(files, want, blame, locks, root="."):
             first.setdefault(k, (bf, r))
             rows_by.setdefault((r.owner, r.building), []).append((bf, r))
     need = {k: sum(n for _, n in v) for k, v in want.items()}
-    new, report = {}, []
+    new, report, gave = {}, [], {}
     for k in sorted(want):
         if k not in first:
             continue
         bf, r = first[k]
+        ok, mode, _ = _locked(bf, r, blame, locks)
+        if not ok:   # a locked claimed block changes no levels; the carve reports it
+            continue
         have = new.get(r.id, r.levels)
-        short = need[k] - have
-        if short <= 0:
+        missing = need[k] - have
+        if missing <= 0:
             continue
         ck = caps.key(r.state, r.owner, r.building)
-        if ck is not None:
-            short = min(short, max(0, caps.cap(ck) - used[ck]))
+        room = missing if ck is None else max(0, caps.cap(ck) - used[ck])
+        short = min(missing, room)
+        def spare(d):
+            return new.get(d.id, d.levels) - need.get((d.owner, d.state, d.building), 1)
         moves, taken = [], []
         donors = sorted(((dbf, d) for dbf, d in rows_by[(r.owner, r.building)] if d.state != r.state),
-                        key=lambda x: -new.get(x[1].id, x[1].levels))
+                        key=lambda x: -spare(x[1]))
         for dbf, d in donors:
             if short <= 0:
                 break
             ok, mode, _ = _locked(dbf, d, blame, locks)
             if not ok or mode == "floor":
                 continue
-            keep = need.get((d.owner, d.state, d.building), 1)
-            spare = new.get(d.id, d.levels) - keep
-            if spare <= 0:
+            take = min(spare(d), short)
+            if take <= 0:
                 continue
-            take = min(spare, short)
             new[d.id] = new.get(d.id, d.levels) - take
             moves.append((d.state, take))
             taken.append((d.id, take))
             short -= take
         moved = sum(n for _, n in moves)
-        if short > 0:
-            # not met within the country: move nothing (the donors get their levels back) and report the shortfall
+        if moved < missing:
+            # not met within the country (no unlocked spare, or the state's map capacity): move nothing,
+            # the donors get their levels back, and the claim is reported
             for rid, n in taken:
                 new[rid] += n
-            report.append((k, 0, [], need[k] - have))
+            report.append((k, 0, [], missing))
             continue
-        if moved:
-            new[r.id] = have + moved
-            if ck is not None:
-                used[ck] += moved
+        new[r.id] = have + moved
+        if ck is not None:
+            used[ck] += moved
+        for rid, n in taken:
+            gave.setdefault(rid, []).append(r.state)
         report.append((k, moved, moves, 0))
     orig = {r.id: r.levels for bf in files for r in bf.rows}
-    return {rid: n for rid, n in new.items() if n != orig[rid]}, report
+    return {rid: n for rid, n in new.items() if n != orig[rid]}, report, gave
 
 
 def cmd_companies(args):
@@ -225,7 +230,7 @@ def cmd_companies(args):
     want = {}
     for r in load_set(args.set or SET_FILE):
         want.setdefault((r["tag"], r["state"], r["building"]), []).append((r["company"], int(r["levels"])))
-    resized, floor_report = company_floor(files, want, blame, locks, args.root)
+    resized, floor_report, gave = company_floor(files, want, blame, locks, args.root)
     unmet = {k for k, _, _, left in floor_report if left > 0}
     changes, done, seen, bad = {}, [], set(), 0
     for bf in files:
@@ -233,7 +238,7 @@ def cmd_companies(args):
             k = (r.owner, r.state, r.building)
             if k not in want or k in seen:
                 if r.id in resized:   # a donor block of the company floor
-                    moved_to = [kk[1] for kk, m, mv, _ in floor_report if any(s == r.state for s, _ in mv)]
+                    moved_to = gave.get(r.id, [])
                     changes.setdefault(bf.name, {})[r.id] = (
                         E.scale_ownership(r, resized[r.id]), r.owner,
                         _spec(r, f"companies: company floor moved {r.levels - resized[r.id]} to {', '.join(moved_to)}"))
