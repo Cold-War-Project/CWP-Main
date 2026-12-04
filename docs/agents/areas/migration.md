@@ -8,15 +8,20 @@ Pure defines: `NPops` in `common/defines/cwp_defines.txt`, which restates only t
 ## Why
 
 Run 1 (CWP2 9fb6f038c, one observer run to 1980) gave Britain 21 mass migrations and the US 5. GBR went from 53.5M (1946)
-to 87.8M (1980), and 30.5% of it was outside the four British Isles cultures (Brazilians 10.0M, Italians 2.7M, Mexicans 2.5M).
-The South Atlantic Islands grew to 5.5M people. Three causes:
+to 87.8M (1980), and the foreign share was 30.5% when counting every culture outside the British Isles (Brazilians 10.0M,
+Italians 2.7M, Mexicans 2.5M). JUDGED-2's figure of about 20% probably counted only 4 immigrant groups (DECISIONS D11).
+The South Atlantic Islands, a small colony state, received 5.5M migrants. Three causes:
 
 - **Acceptance.** Brazilians and the British share `heritage_group_european`. Under `law_multicultural` with
-  citizenship level 5, a Brazilian pop in GBR has about 85 acceptance. In the segregated US it has about 60.
+  citizenship level 5, a Brazilian pop in GBR has about 85 acceptance (U; 15 of the 85 comes from citizenship level 5). In the segregated US it has about 60 (U; that
+  comes from total separation at level 5).
 - **The gate.** A pop below the target's `country_migration_restrictiveness_add` cannot migrate internationally. Border
-  control gives 2 plus 10 a level under `law_migration_controls`: 42 for the US (level 4), 52 for GBR, Canada and
-  Australia (level 5). `MIN_REQUIRED_ACCEPTANCE_FOR_MIGRATION` (30) sits below that, so it never binds for these
-  countries.
+  control gives a base 2 plus 10 a level under `law_migration_controls`. Two readings, both U:
+  (a) 2 + 10 × level: 42 for the US (level 4), 52 for GBR, Canada and Australia (level 5);
+  (b) (2 + 10) × level, if the institution's own modifier applies per investment level as `companies.md` and
+  `institutions.md` ("Border Control ... +2 base effect per level") record: 48 for the US, 60 for GBR, Canada and
+  Australia. Reading (b) breaks the run-1 explanation below. The run-1 saves can settle which is right.
+  `MIN_REQUIRED_ACCEPTANCE_FOR_MIGRATION` (30) sits below either, so it never binds for these countries.
 - **Random state picks and ×5 caps.** With vanilla's 0.5 random factor, 8 of GBR's 21 episodes went into the islands
   and Bermuda. With vanilla's ×5 immigration cap, one episode (BRZ to Lancashire, 1972) moved about 4.6M people within a
   year.
@@ -27,7 +32,7 @@ The South Atlantic Islands grew to 5.5M people. Three causes:
 |---|---:|---:|---|
 | `MIGRATION_MAX_PER_STATE_MASS_IMMIGRATION_MULT` | 5.0 | 1.5 | weekly cap of a mass-migration target state (its neighbours get 0.5 of it); episodes of millions into one region |
 | `MIGRATION_MAX_PER_STATE_MASS_EMIGRATION_MULT` | 3.0 | 1.5 | the origin side, matched to the immigration side |
-| `MAX_ACCEPTANCE_RATIO_MULT_MIGRATION` | 5 | 2 | at most ×2 more migration from an acceptance gap; multicultural GBR no longer draws a ×5 share |
+| `MAX_ACCEPTANCE_RATIO_MULT_MIGRATION` | 5 | 2 | at most ×2 more migration from an acceptance gap; the ×5 cap bound for multicultural GBR only under one reading (see below) |
 | `MASS_MIGRATION_TARGET_COUNTRY_RANDOM_FACTOR` | 0.5 | 0.2 | the target country follows attraction more than chance |
 | `MASS_MIGRATION_TARGET_STATE_RANDOM_FACTOR` | 0.5 | 0.1 | migrants go to the most attractive states, not islands picked at random |
 | `MIGRATION_PULL_FROM_LIVING_STANDARD` | 2 | 3 | pull per point of the state's average SoL: migration follows living standards (Jack, 4 Dec 2026) |
@@ -53,25 +58,29 @@ are marked V (verified in the defines, the save or the script) or U (a plausible
 
 - **Who may go (V):** a pop with acceptance below max(30, target restrictiveness) in the target is excluded.
 - **New-community penalty (U):** `CULTURAL_COMMUNITY_ACCEPTANCE_DELTA_ON_SPAWN` −0.3 gives a new community −30
-  acceptance, which decays 0.25 a month. If prospective targets are scored with that delta, it explains run 1 exactly:
+  acceptance, which decays 0.25 a month. If prospective targets are scored with that delta, it is consistent with run 1 under reading (a) of the gate, but not (b):
   - the segregated US was closed to Latin Americans (60 − 30 < 42) and got no episodes before 1971;
   - multicultural GBR was open (85 − 30 ≥ 52);
-  - Canada was open only through Quebec (franco-Canadian catholics, 84 − 30 ≥ 52);
+  - Canada (country-wide acceptance and gate; the model has nothing specific to Quebec) was open to groups with 84 − 30 ≥ 52,
+    such as franco-Canadian catholics;
   - Afro-Caribbean pops could not reach GBR (55 − 30 < 52), the reverse of real postwar Britain.
 - **Attraction (V, from the define comments):** a state's pull is 2 (now 3) × average SoL, plus the vacancy term
   (capped at 30, now 15), minus the unemployment term. Market migration uses it directly. Mass migration uses it after
   the gate.
-- **Volume (V):** the weekly limit of a target state is (500 + 5 × infrastructure) × the immigration multiplier, and each
+- **Volume (U, one reading of the define comments):** the weekly limit of a target state is (500 + 5 × infrastructure) × the immigration multiplier, and each
   neighbouring target state gets 0.5 of it. An origin state's limit is min(500 + 5 × infrastructure, 0.5% of
-  population) × the emigration multiplier. An episode lasts 12 months, with a 48-month cooldown per culture and origin.
+  population) × the emigration multiplier. An episode lasts 12 months, with a 48-month cooldown per culture and origin. The unemployment fraction defines
+  (`MIGRATION_MAX_PER_STATE_UNEMPLOYMENT_ORIGIN_FRACTION` and `_TARGET_FRACTION`, both 0.05) adjust the limits, and
+  `MIGRATION_MAX_EMIGRATION_AS_POPULATION_FRACTION` (0.005) may clamp the limit further on small target states. None of
+  these is modelled above.
 
 ## Expected effect (1965 situation of run 1)
 
 The calculation is on Forge in the audit notes (`followup/long-term-economy/migration/scratch/expected.py`, which reads
 the run-1 1965.2.1 save). Results:
 
-- **Islands: fixed.** With the state random factor at 0.1, a state under 1M people (Bermuda 91 pull, the South
-  Atlantic Islands 90) is never the pick over the core (Home Counties 114, Lancashire 112). This holds under every
+- **Islands: fixed in the model.** With the state random factor at 0.1, a state under 1M people (Bermuda 91 pull, the South
+  Atlantic Islands 90) is never the pick over the core (Home Counties 114, Lancashire 112). In the model this holds under every
   reading of the random factor and of the job term (vanilla: 1-11% of picks).
 - **GBR against the US before 1971: unchanged.** The gate decides it, and the gate is not in this lever. Latin American
   and Polish exoduses can reach GBR (and Quebec) but not the segregated US.
@@ -82,8 +91,8 @@ the run-1 1965.2.1 save). Results:
   BRZ 1972 episode goes from 4.6M to about 2.5-3.0M, not to the 0.2-0.5M plan B expected. Episodes into the Home
   Counties (infrastructure about 10,600) can still reach 4M a year.
 - **Rough 1990 projection:** GBR's foreign-culture gain falls to about 0.4-0.65× of run 1, so the share likely lands
-  around 15-25% (run 1 ended in 1980; colonies that leave by 1990 take their own cultures with them). That misses the ≤ 10% pass line and may cross the 15% fail line. The US gain from episodes rises only
-  a little. **The batch decides.** If the GBR share misses, iterate on volume: the immigration multiplier 1.5 → 0.75, or
+  around 15-25% (run 1 ended in 1980; colonies that leave by 1990 take their own cultures with them). That misses the
+  ≤ 10% pass line and may cross the 15% fail line. The US gain from episodes rises only a little. **The batch decides.** If the GBR share misses, iterate on volume: the immigration multiplier 1.5 → 0.75, or
   `MASS_MIGRATION_NEIGHBORING_TARGET_STATE_LIMIT_FRACTION` 0.5 → 0.25. The citizenship-law acceptance weights belong to
   the politics thread.
 
@@ -97,6 +106,7 @@ Targets, read with `python3 -m tools.econ_bench longterm`, section 5 (branch `to
 | Largest single episode | ≤ 1M | |
 | Episodes into states under 1M | 0 | ≥ 3 |
 | Brazil 1980 | ≥ control | |
+| US population 1990 (with lever 1) | ≤ 270M | |
 
 Risks:
 - Refugee-like flows (partition 1947, Palestine, Korea) also go through this engine path, so they get smaller. Check
@@ -107,13 +117,17 @@ Risks:
 
 `power_bloc_allow_wider_migration_area_bool` ("Allows Migration … between members of a Power Bloc that don't share a
 Market", modifiers.log) is the only channel that lets ordinary SoL-driven migration cross markets: Italians to Germany,
-Mexicans to the US. Its behaviour is U. To test it:
+Mexicans to the US. Its behaviour is U. Vanilla already grants it in `principle_freedom_of_movement_3`, inside that
+principle's `power_bloc_modifier` (vanilla `common/power_bloc_principles/00_power_bloc_principles.txt`, about lines
+1293-1307). The mod does not replace that, so it is already live for any bloc that reaches Freedom of Movement tier 3.
+The arm therefore makes Freedom of Movement reachable earlier, or is a no-op. To test it:
 
-1. Pick a principle that Western blocs hold in run 1. Check `common/power_bloc_principles` and the run-1 saves for which
-   principles NATO-side blocs actually take.
-2. Add `power_bloc_allow_wider_migration_area_bool = yes` to that principle's `modifier` block at one tier only. Use a
-   same-name override in the mod's principle file, since the folder has no `replace_paths` entry. Add the loc the
-   tooltip needs, and take a GUI screenshot of the principle tooltip (Jack's screenshot rule).
+1. Check the run-1 saves for which blocs hold Freedom of Movement and at which tier, and whether any reach tier 3.
+2. To make it reachable earlier, add `power_bloc_allow_wider_migration_area_bool = yes` to the `power_bloc_modifier`
+   block (not `modifier`) of `principle_freedom_of_movement_1` or `_2`. Override through `REPLACE:` in
+   `common/power_bloc_principles/zz_vanilla_power_bloc_principles.txt`. Add the loc the tooltip needs, and take a GUI
+   screenshot of the principle tooltip (Jack's screenshot rule). If every relevant bloc already reaches tier 3, the arm
+   changes nothing and is dropped.
 3. Run it as arm 5b next to 5a in the same batch (4 runs to 1991).
 4. It lands only if net flows go toward higher SoL, and no member's foreign-culture share exceeds 15% (DECISIONS D7).
 
