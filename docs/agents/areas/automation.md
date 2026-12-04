@@ -6,27 +6,28 @@ Goal: automation is a choice that pays where labour is dear. Rich, labour-scarce
 
 ## The rule
 
-Rungs are generated, never edited by hand: `apply_rule.py` in the automation-rule generator (economy audit notes on Forge, outside the repo), with `CWP_ROOT=<worktree>`. It reads which rule the worktree has from the rungs' balance comments (`--rule v2|v3` overrides), is idempotent, and leaves the four oil-refinery rungs (`pm_pneumatic_hydraulic_control_for_oil_refineries` and the three after it) as the file has them (the refinery owner's bundle). Labour density's regeneration runs it after its own apply step, so its rungs come out of the same rule.
+Rungs are generated, never edited by hand: `apply_rule.py` in the automation-rule generator (economy audit notes on Forge, outside the repo), with `CWP_ROOT=<worktree>`. It reads which rule the worktree has from the rungs' balance comments (`--rule v2|v3` overrides; pass `--rule v3` when regenerating from a base older than this branch: labour density's regeneration script checks out its own base first, so it needs `--rule v3` added once this branch lands), is idempotent, and leaves the four oil-refinery rungs (`pm_pneumatic_hydraulic_control_for_oil_refineries` and the three after it) as the file has them (the refinery owner's bundle). Labour density's regeneration runs it after its own apply step, so its rungs come out of the same rule.
 
 Each rung has a level `a = 1 + 0.5 x (era - 1)` (at least the previous rung's a + 0.5). With T0 = 1.5 the reference base throughput and VA in goods `cost` units:
 
 | Rungs | Throughput s | Job cut J | Machine bundle C (base prices) | Breaks even |
 |---|---|---|---|---|
 | Era 1-2 (v2, approved 3 Dec) | 0.10a | 0.10a x base headcount, to the floors | s x VA_ref / (1.5 x (T0 + s)) | at zero wage, when machine goods cost 1.5x the output's price ratio |
-| Era 3+ (v3, this branch) | 0.04a | 0.125a x base headcount, to the floors | (s x VA0 + saved wages at w*) / (T0 + s) | at a wage of w* = 4 / 5 / 6 x W0 for eras 3 / 4 / 5+ |
+| Era 3+ (v3, this branch) | previous rung's s + 0.04 a level | 0.125a x base headcount (at least the previous rung's), to the floors | ((T0 + s_prev) C_prev + (s - s_prev) x VA0 + extra jobs' wages at w*) / (T0 + s) | the move up from the previous rung at a wage of w* = 4 / 5 / 6 x W0 for eras 3 / 4 / 5+ |
 
+- **Priced against the rung below.** The PM AI compares a rung with the one the building runs, not with no automation, and in most ladders the first v3 rung follows a v2 era-2 rung that pays at zero wage. Each v3 rung is therefore priced on the move up from the rung before it (or from no automation if it is the first): below w* the building stays where it is, above w* it moves up. Throughput never falls up the ladder, so vanilla's `PRODUCTION_METHOD_STICKINESS_DOWNGRADE` (a PM producing less goods value) does not apply.
 - W0 = 0.0179 a worker a week, labour density's 1946 world median wage. Saved wages count laborers at wage weight 1 and machinists at 1.5; laborers go first, never engineers, clerks or academics.
-- VA0 is the most valuable base PM unlocked by the rung's era. The cheapest base PM (v2's VA_ref) let the throughput term outweigh the wage term: on the base combinations available in each rung's era, 46% of them paid at the PRC's wage of 1.6 W0, against 10% with VA0.
-- Output per worker at T0 1.5 stays near v2's (1.73x / 2.21x / 3.0x at a = 2 / 3 / 5, v2 1.71x / 2.11x / 2.67x), so the rule moves the adoption decision without raising productivity. Throughput and productivity bonuses belong to the TFP thread.
-- A rung that cuts no more jobs than the rung before it (both at the floors) has no wage term left; its bundle is the previous rung's plus its extra throughput at v2's break-even, so no later rung earns less (`check_ladders.py` BACK). There are 7 such rungs; they break even at 1.7-4.2 W0 at VA0 (one, computer manufactories' autonomous robotics, pays at any wage on its era-9 base).
+- VA0 is the most valuable base PM unlocked by the rung's era. With the cheapest base PM (v2's VA_ref) the throughput term outweighed the wage term on most base combinations of the rung's era.
+- Output per worker at T0 1.5 (ignoring floors) is 1.48x / 1.82x / 3.2x at a = 2 / 3 / 5 against v2's 1.42x / 1.71x / 2.67x: the rungs cut more jobs and add less throughput. Throughput and productivity bonuses belong to the TFP thread.
+- A rung that cuts no more jobs than the rung before it (both at the floors) has no wage term left; its bundle is the previous rung's plus its extra throughput at v2's break-even, so no later rung earns less (`check_ladders.py` BACK). There are 6 such rungs (aircraft and consumer electronics advanced process control, paper programmable and autonomous robotics, tool and computer autonomous robotics).
 
-Break-even at T0 1.5, base prices, VA0 (generator report): era 3: 4 rungs at 4.00 W0; era 4: 1 at 5.00; era 5: 25 at 5.99-6.01; era 6: 20 at 5.99-6.01; era 9: 7 at 6.00. The break-even scales with the building's throughput: at T0 2.0 it is 1.4-4x w* (median 1.9x), at T0 1.0 lower than w* (median 0.13x). On every base combination of the rung's era (T0 1.5) the share of cases that pay is 11% at 1.6 W0 (PRC 1955-80), 19% at 4.6 W0 (USSR 1955), 26% at 5.7 W0 (USSR 1965), 43% at 7.4 W0 (US 1955) and 74% at 12.8 W0 (US 1965).
+Generator report (T0 1.5, base prices, VA0; per-rung table in the long-term economy reports, `automation/breakeven-per-rung.md`): era 3: 5 rungs at 3.99-4.01 W0; era 4: 1 at 5.04; era 5: 25 at 5.98-6.02; era 6: 20 at 5.97-6.19; era 9: 7 at 5.99-6.01. The break-even scales with the building's throughput, because machine inputs scale with it and jobs do not: at T0 2.0 it is 1.3-3.5x w* (median 1.8x), at T0 1.25 median 0.6x, at T0 1.0 median 0.2x. Over every base combination of the rung's era (T0 1.5) the share of moves up that pay is 7% at 1.6 W0 (PRC 1955-80), 14% at 4.6 W0 (USSR 1955), 21% at 5.7 W0 (USSR 1965), 40% at 7.4 W0 (US 1955) and 75% at 12.8 W0 (US 1965). Low-throughput buildings in low-wage countries are therefore the main way the PRC target can fail.
 
 ## The AI around it
 
 - **Investor workforce gate** (`cwp_ai.txt`): `PRODUCTION_BUILDING_NO_AVAILABLE_WORKFORCE_FACTOR` 0.25 -> 0.5 and `PRODUCTION_BUILDING_STATE_NO_AVAILABLE_WORKFORCE_FACTOR` 0.05 -> 0.2 (vanilla `00_ai.txt`, NAI). Where no workers are free the investor still builds at half weight, so new automated levels can outbid old ones for workers.
 - **Idle-pool gate**: the pool-funded term of `wanted_construction_output` (pool above 26 weeks of inflow) applies only under `has_wasted_construction = no`, so an idle pool no longer buys construction sectors that sit idle.
-- **Research**: `cwp_labour_scarce` (`cwp_ai_triggers.txt`: peasant pops under 5% of the population and `cwp_unemployment_share` under 2%) triples `cwp_ai_tech_weight_labour_saving` (`cwp_ai_values.txt`), the `ai_weight` of the 16 production technologies that unlock automation rungs (set in `tools/tech_tree/tree.csv`). `cwp_unemployment_share` weights `state_unemployment_rate` by state population; whether the engine rate is against workforce or population is not documented, so the 2% line may be looser than intended.
+- **Research**: `cwp_labour_scarce` (`cwp_ai_triggers.txt`: peasant pops under 5% of the population and `cwp_unemployment_share` under 2%) triples `cwp_ai_tech_weight_labour_saving` (`cwp_ai_values.txt`), the `ai_weight` of the 16 production technologies that unlock automation rungs (set in `tools/tech_tree/tree.csv`). `cwp_unemployment_share` weights `state_unemployment_rate` by state population. The engine rate's base is undocumented; vanilla's `mon_unemployment_estimate` doubles it because it reads well below the real rate (per population rather than workforce), so the 2% line is `cwp_unemployment_share < 0.01`.
 
 ## Targets (batch to 1991 against the P1+P2 control)
 
@@ -45,7 +46,7 @@ Break-even at T0 1.5, base prices, VA0 (generator report): era 3: 4 rungs at 4.0
 
 One iteration per missed target, then hold the branch (long-term economy stop rule):
 - US adoption short: `PRODUCTION_METHOD_EMPLOYMENT_CHANGE_NO_AVAILABLE_LABOR_MULT` 3 -> 6 (the scarce-labour PM score multiplier). **Fallback only: documented here, not built.**
-- PRC over: w* + 1 x W0 (`WSTAR` in the generator), or v3 throughput to 0 (`V3_S`), which makes the break-even exact on every base combination (0% of cases pay at 1.6 W0, 100% from 7.4 W0) at the cost of the rungs' throughput.
+- PRC over: w* + 1 x W0 (`WSTAR` in the generator), or a lower reference throughput T0 for v3 (low-throughput buildings automate early), or less v3 throughput (`V3_S`), which narrows the spread over base combinations at the cost of the rungs' throughput.
 - Tertiary share short: the services arm below, then services weight +10 points at wealth >= 40.
 - If US wages stay flat after 1965 (wages follow expected SoL at `BUILDING_WAGES_EXPECTED_SOL_TARGET_FACTOR` 0.85) and adoption stalls at full employment: `BUILDING_WAGES_AVERAGE_PRODUCTIVITY_FACTOR` 0.5 -> 1.0, a TFP-thread lever.
 
@@ -55,6 +56,7 @@ Branch `econ/service-demand`, one commit on top of `econ/automation-wage`: a val
 
 ## Open
 
-- The four oil-refinery rungs and the mining rungs (`tools/mining`, break-even 1.5) are not on v3.
-- `cwp_labour_scarce` reads `state_unemployment_rate`, whose base is undocumented (see above).
+- The four oil-refinery rungs (two of them era 5-6) and the mining rungs (`tools/mining`, break-even 1.5) are not on v3: they pay at zero wage, so the era >= 3 adoption metric must leave them out (or their owners move them to v3), or PRC and India adoption reads high.
+- `cwp_labour_scarce` reads `state_unemployment_rate`, whose base is inferred from vanilla's comment, not measured.
+- The mix follows the rung level (`ceil(a)`), so the 1950s continuous-flow rungs (food, beverages, a = 2.5) already buy computers and electronics.
 - econ_bench needs `automation_adoption_era3plus` and the rung score before the batch (long-term economy P0 metrics).
