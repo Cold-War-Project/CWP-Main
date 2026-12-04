@@ -285,7 +285,10 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     sits at 1.5x its reserve limit or more (the excess decays) first runs a consumer-goods pass (groceries,
     clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% under base, against
     10% for the other goods. 1960 3v3: the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22.
-    Taxes and wages are left to the vanilla AI.
+    Taxes and wages are left to the vanilla AI. The pass shares the month's caps with the main passes and is
+    capped in output units like them (the labour-density bullet of "Command economies use idle construction"): `cwp_plan_cap` counts a level as its f and each
+    call takes its per-building per-type cap and levels a pass (automobiles f 0.55: 9/18/36/73, 2 a pass), generated
+    by `python3 -m tools.labour_density planner --write`.
 
 ## Workshop AI mods
 
