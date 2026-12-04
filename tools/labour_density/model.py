@@ -99,12 +99,14 @@ class Data:
 
     # ---------- per PM ----------
     def va(self, pm):
-        d = self.pm[pm]
+        d = self.pm.get(pm)
+        if d is None:
+            return 0.0
         return (sum(q * self.goods.get(g, 0) for g, q in d["out"].items())
                 - sum(q * self.goods.get(g, 0) for g, q in d["in"].items()))
 
     def jobs(self, pm):
-        return sum(self.pm[pm]["emp"].values())
+        return sum(self.pm[pm]["emp"].values()) if pm in self.pm else 0.0
 
     def bg_chain(self, bg):
         out = []
@@ -128,7 +130,7 @@ class Data:
     def combo_va(self, pms):
         """Value added per level of a PM set: goods VA plus throughput x the set's goods VA (as check_ladders)."""
         base = sum(self.va(p) for p in pms)
-        thr = sum(self.pm[p]["thr"] for p in pms)
+        thr = sum(self.pm[p]["thr"] for p in pms if p in self.pm)
         return base * (1 + thr)
 
     def combo_jobs(self, pms):
@@ -137,7 +139,8 @@ class Data:
     def combo_emp(self, pms):
         e = collections.Counter()
         for p in pms:
-            e.update(self.pm[p]["emp"])
+            if p in self.pm:
+                e.update(self.pm[p]["emp"])
         return e
 
     def default_jobs(self, b):
