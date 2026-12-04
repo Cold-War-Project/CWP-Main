@@ -700,6 +700,10 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
   (levels x 130/165), gas states first. Only the USA (0.15) has a figure.
 - **Gas wells**: gas = (gas / (coal + crude) energy, real) x the country's coal + crude output; wells in the country's
   states with discovered gas, in proportion; coal mines lose the same units (at most half), so fossil energy is constant.
+  Crude counts in coal-equivalent energy units: crude / `crude_output_scale` (`shares.crude_output_scale()`, read from
+  `tools/mining/ladders.json`, 2.5). The refinery yield rule (ead1b6fc5) wrote crude outputs x2.5 at the same fuel per
+  refinery level, so a crude unit now carries 1/2.5 of the energy; without the division the rule gave 8,650 gas instead
+  of 7,100 (branch `econ/refinery-shares-fix`).
   Needs `mechanized_oil_and_gas_extraction` and `automobiles` (tanker trucks).
 - **Arc steel** brought down to about the country's electric-furnace share where a sourced 1946-50 figure exists (USA
   0.04, GBR 0.04, CAN 0.17, SWE 0.33, ITA 0.40, JAP 0.68 in FY1946, SPA 0.08), else the world share (6%): whole blocks keep arc furnaces largest first while that
@@ -724,7 +728,13 @@ Coal demand +10k and iron +10k: balanced by the start-capacity rule on `econ/sta
 but no `automobiles` (tanker trucks). No citable electric-steel figure was found for France, Switzerland or Norway
 (world default; Switzerland and Norway were probably mostly electric), nor a hydro figure for the US zone or Chile
 (approximate rows). Gas use in industry is not modelled. Rerun: `shares --base <commit before the rule> --write` on a tree whose buildings
-history is that commit's, then `balance`.
+history is that commit's, then `balance`. Rerun on `econ/refinery-shares-fix` (crude-energy fix): base = CWP2 4ef80e186's buildings history plus
+military-conversion's history change (b79819f8b), a commit-tree c0d6a2cd7 of `git merge-tree --merge-base=b79819f8b^1
+4ef80e186 b79819f8b`; the output equals CWP2's shares run (419ffd363) plus that change byte for byte (gas 7,100, 142
+well levels, coal 1,575 levels). Balance then used the 1946.10.1 save of build 66fcad248 (CWP2 9c0cf53b3 + an Angola
+history branch; caveat: it measures CWP2's build, the static model carries this tree's changes): natural gas save
+s/d 1.25 = tree s/d 1.25, factor x0.88 from the save (no gas-specific factor in `balance.py`), 142 -> 125 well levels;
+coal x0.84 (1,575 -> 1,336); crude save 1.14, tree 0.90 (CWP2's oil x1.28 undone by the base), x1.01.
 
 ## Start capacity: one world factor per good (`balance.py`, branch `econ/start-balance`)
 
