@@ -1,0 +1,23 @@
+# Who leads a communist party-state
+
+Branch `fix/council-republic-leaders` (4 Dec 2026, from the politics thread's run 9fb6f038c). Based on `fix/maoist-economy`, which edits the same ideology file.
+
+## The problem
+
+In run 9fb6f038c the Eastern bloc council republics had non-communist rulers. In 1950 CZH had a social liberal ruler, HUN a Christian Democrat and BUL a moderate; by 1970 HUN had a moderate, POL an ethno-nationalist and ROM a royalist. Without a communist ruler, the command-economy AI never adopts planning.
+
+Root cause, from the 1950 save:
+
+1. **The government never changed.** `je_cwp_peoples_democracy` succeeds through `cwp_sov.2`, which activates the council republic and the single-party law but leaves the 1946 governing IGs in office. In HUN, ROM and BUL that was Rural Folk with about 60% clout, led by a Christian Democrat (Nagy), a royalist and a moderate (Petkov). In CZH and HUN the communist-led unions were not in government at all. The ruler comes from the governing IGs.
+2. **Leader generation favors non-communists.** The vanilla ideologies the mod keeps carry large weights (royalist up to 150, ethno-nationalist 100 and more, moderate 50) and nothing lowers them under a council republic. The mod's communist currents weigh 10-25 (Marxist-Leninist +10 only with a command economy already in place). As the 1946 leaders die, the generated ones are rarely communist.
+
+## The fix (general, no tags, no forced outcome)
+
+- **The party's monopoly of government** (`common/on_actions/cwp_party_state_on_actions.txt`, `common/scripted_effects/cwp_party_state_effects.txt`). When a council republic and the single-party law are both in force (`cwp_party_state_monopoly`), checked as either of the two laws activates, the IGs led by communists (`cwp_party_state_communist_leader`: Marxist-Leninist, neocommunist, market socialist, Maoist, communist, vanguardist) join the government and IGs led by others leave it. If no non-marginal IG has a communist leader, nothing changes. This is the vanilla law-activation hook. It reads the IG leaders the game already has, and the ruler follows from the government by the engine's own rule.
+- **Party cadres as leaders** (`interest_group_leader_weight` of `ideology_cwp_marxist_leninist`, `_neocommunist`, `_market_socialist`): +200 for an IG in government under communist-state laws (`cwp_party_state_ig`, built on the IG ideology-shift thread's `cwp_ideo_has_communist_state_laws`). It is a weight, not a filter, so non-communist leaders remain possible, and reform currents (neocommunist, market socialist) keep the 1980s reform path open. Each ideology's own `interest_group_leader_trigger` (decision 11 of the IG ideology-shift thread) still decides which IGs may have it.
+
+## Not done here
+
+- No yearly re-check: if the AI later brings a non-communist-led IG into a single-party government, nothing removes it.
+- Rural Folk, Devout and the business IGs cannot have a communist-current leader under decision 11. Under the monopoly they stay out of government.
+- Untested in game; check the next observer run's 1950 and 1970 rulers in the satellites (`tools`: the leader parser used here reads `country_manager`, `interest_groups` and `character_manager` of a debug save).
