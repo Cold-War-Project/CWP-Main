@@ -71,6 +71,23 @@ def load_rows(path=os.path.join(HERE, "s2.tsv")):
     return out
 
 
+def owner_form(tag, state, levels, ownerships):
+    """The owner entries of a new block: the form of the first of the owner's other blocks of this building (`ownerships`:
+    each block's ownership list) whose first entry is a building or country ownership, else country ownership for a
+    command economy, else the owner's financial district in the state."""
+    for ownership in ownerships:
+        if ownership and ownership[0]["kind"] in ("building", "country"):
+            o = ownership[0]
+            if o["kind"] == "building":
+                return [("building", {"type": o["fields"]["type"], "country": f'"c:{tag}"',
+                                      "levels": str(levels), "region": f'"{state}"'})]
+            return [("country", {"country": f'"c:{tag}"', "levels": str(levels)})]
+    if tag in COMMAND:
+        return [("country", {"country": f'"c:{tag}"', "levels": str(levels)})]
+    return [("building", {"type": '"building_financial_district"', "country": f'"c:{tag}"',
+                          "levels": str(levels), "region": f'"{state}"'})]
+
+
 class Unit:
     """All blocks of one (tag, state, building): the rows in place, rows moved in by the CZH merge, and the target."""
 
@@ -333,19 +350,9 @@ class Cleanup:
 
     # ---------- ownership for new blocks ----------
     def owner_entries(self, tag, building, state, levels):
-        for (t2, s2, b2), u2 in self.units.items():
-            if t2 == tag and b2 == building:
-                for _, r in u2.rows:
-                    if r.ownership and r.ownership[0]["kind"] in ("building", "country"):
-                        o = r.ownership[0]
-                        if o["kind"] == "building":
-                            return [("building", {"type": o["fields"]["type"], "country": f'"c:{tag}"',
-                                                  "levels": str(levels), "region": f'"{state}"'})]
-                        return [("country", {"country": f'"c:{tag}"', "levels": str(levels)})]
-        if tag in COMMAND:
-            return [("country", {"country": f'"c:{tag}"', "levels": str(levels)})]
-        return [("building", {"type": '"building_financial_district"', "country": f'"c:{tag}"',
-                              "levels": str(levels), "region": f'"{state}"'})]
+        return owner_form(tag, state, levels,
+                          (r.ownership for (t2, _s2, b2), u2 in self.units.items() if t2 == tag and b2 == building
+                           for _, r in u2.rows))
 
     # ---------- emit ----------
     def changes(self):

@@ -851,3 +851,31 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   CWP2 4ef80e186 refresh) and `caps`; a dry run on
   the previous build's save moves 221 blocks (gas x0.84, bauxite x0.88, aluminum x0.85, electronics x0.92, lead x0.92,
   wood x0.95, oil x1.05, sulfur x1.04). Rerun also when econ/recipe-value-shares (stacked here) changes recipes.
+
+## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
+
+The factor-intensity rule (`labour-density.md`) resizes a level of each free-standing building on the recipe side
+(goods x f) and divides its 1946 levels by f through `parse`/`emit`, so output per country is conserved:
+
+- per owner and building the total is max(1, round(levels / f)), spread by largest remainder (floor(levels / f) a
+  block, the rest to the largest fractional parts); a block left at 0 is removed (275 blocks), unless it holds a
+  company entry; a country keeps at least one level of an industry it had;
+- locked blocks are carried on their own at max(1, round(levels / f)) under the locks carve-out above (an
+  output-preserving recipe carry), the ROC, PRC, RUS Manchurian, NET and other locked rows included;
+- company entries become max(1, round(levels / f)), then the company floor on RAW levels (the engine's
+  COMPANY_MINIMUM_LEVELS_PER_HQ = 5; the companies rule's mechanism): a firm under 5 is raised to 5, a short block
+  is topped up by moving levels in from the owner's other states (never created), and a firm whose country has
+  under 5 raw levels is dropped and logged (PEMEX, Tata); `companies.tsv` follows the grants (`labour-density.md`);
+- steelworks: 1,315 -> 536 levels (x2.5 output a level; 2,500 jobs a level): world steel supply +1.9% from the
+  presence minimum and the locked blocks.
+
+Rerun: take the pre-rule history, PMs and `companies.tsv` from the base and run `apply --base <it> --write`
+(`labour-density.md`), then `companies --write` and `balance`. **Balance and level units:** the clamp model reads
+`--clamp-rev`'s history with the tree's recipes (right for a unit change paired on both sides, such as crude x2.5
+with its demand); a level resize paired with the history (labour density: goods x f, levels / f) is counted at
+`--clamp-rev`'s levels / f (`clamp_level_units`, from the generated `tools/labour_density/factors.tsv`; skipped when
+that file is absent or `--clamp-rev` already has it). A balance note already in `--base`'s history is kept and the
+new factor appended (the factors compound). Rerun on the steel-recipe c0f7cfbca base (save 66fcad248 1946.10.1,
+clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97, chemicals and
+electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
+

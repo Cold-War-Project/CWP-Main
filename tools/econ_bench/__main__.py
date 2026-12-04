@@ -8,6 +8,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench report <out dir>                        # aggregate, compare, chart
   python3 -m tools.econ_bench summary <out dir> <findings.md>         # one-page HTML + PNG for sharing
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
+  python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
 REPORT.md, report.html and aggregate.json; `summary` adds SUMMARY.html and SUMMARY.png.
@@ -69,7 +70,14 @@ def main(argv=None):
     g.add_argument("src")
     g.add_argument("--limit", type=float, default=0.20)
     g.add_argument("--by", default="1947.1.1")
+    lb = sub.add_parser("labour", help="jobs and VA a worker by factor-intensity class, labor-intensive add-on adoption")
+    lb.add_argument("src")
+    lb.add_argument("--tags")
     a = ap.parse_args(argv)
+
+    if a.cmd == "labour":
+        from . import labour
+        sys.exit(labour.main(a.src, a.tags.split(",") if a.tags else None))
 
     if a.cmd == "arcgate":
         from . import steel_route

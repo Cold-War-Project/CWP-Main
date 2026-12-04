@@ -349,6 +349,15 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                                                            "wages": 0.0, "profit": 0.0, "count": 0})
         b["levels"] += lv
         b["count"] += 1
+        # labour density (tools/econ_bench/labour.py): employed workers, staff-weighted wage rate (salary_rate /
+        # 10,000 = a laborer's weekly wage), and the levels running a labor-intensive methods PM
+        staff = fnum(body, "previous_staffing")
+        b["jobs"] = b.get("jobs", 0.0) + staff
+        b["salary_staff"] = b.get("salary_staff", 0.0) + fnum(body, "salary_rate") * staff
+        if "pm_labour_intensive_methods_" in body:
+            pml = re.search(r"^\tproduction_methods=\{([^}]*)\}", body, re.M)
+            if pml and "pm_labour_intensive_methods_" in pml.group(1):
+                b["labour_addon_levels"] = b.get("labour_addon_levels", 0.0) + lv
         b["sales"] += fnum(body, "goods_sales")
         b["inputs"] += fnum(body, "goods_cost")
         b["profit"] += fnum(body, "profit_after_reserves")
