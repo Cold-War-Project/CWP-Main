@@ -879,3 +879,67 @@ new factor appended (the factors compound). Rerun on the steel-recipe c0f7cfbca 
 clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97, chemicals and
 electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 
+
+## Staples in the start-capacity rule (`balance.py`, branch `econ/start-balance-staples`)
+
+Coordinator (4 Dec 2026): staples are balanced like the other goods, by the same one-world-factor rule, clamp and
+procedure. In the 1946 saves the farm goods were glutted (grain 1.70 supply/demand at 0.47 of base price, meat 1.70,
+fruit 1.94, sugar 1.83), so private farms earned about 2.5 a year per employee, under the engine's hiring floor of 3
+(`BUILDING_DEFAULT_MIN_EARNINGS_TO_HIRE_EMPLOYEES`) (collective-farms fix 6).
+
+- **Scope** (`scope_goods`, `staple_goods`): the traded staple-category goods (grain, groceries, fabric, clothes,
+  furniture, paper, wood; not merchant marine, which the port rules size) plus the main goods of the history's rural
+  buildings (farms, ranches, plantations: meat, fruit, sugar, coffee, tea, tobacco, wine). `in_scope` and the
+  industrial list are unchanged. Liquor, military goods and the other luxuries stay measured only; services,
+  transportation and electricity are local.
+- **Why staples were left out, and the model fix.** They were dropped as "pop-needs goods" (buildings under half of
+  demand) because two things decide their balance that the static model did not carry:
+  1. *Subsistence output.* Subsistence buildings are not in the history but sell into the market: 250k of the
+     world's 305k grain a week and 35k of 107k fabric in the 1946.9 save. The model now splits the save's output into
+     a commercial part (moved by history x recipes, as before) and a subsistence part (kept), plus displacement: a
+     level the rule removes frees its workers (jobs x the save's staffing of that building in that country), who make
+     the state's subsistence output per worker (the save's, per state and owner); an added level takes them back.
+     This also corrects wood and fabric, which the old model scaled with the subsistence share included.
+  2. *Substitution.* Pops split a need over its goods by weight x market sell share, clamped to min/max_supply_share
+     (vanilla `00_pop_needs.txt` header), so demand follows supply. A good's non-building demand now moves with its
+     share of every need it is in (need sizes from the save's pops: workforce + 0.5 x dependents times the buy
+     package of the pop's wealth; shares at base value; world level).
+  The pop-needs exclusion still applies to goods outside the staples (clippers, commercial aircraft).
+- **Iteration changes** (every good): `--goods` now limits which goods get a factor while the rest of the scope is
+  still predicted; a good back inside the band with a factor (moved there by others' factors) relaxes toward 1 as far
+  as the band allows; steps are damped (geometric mean) after ten rounds, because whole levels made plastics and
+  copper oscillate.
+- **Run** (exact commands; rerun both after any merge that touches the history or this rule):
+  `python3 -m tools.start_history balance --save <1946.9.1 save of 9c5ba426c> --save-rev 9c5ba426c --clamp-rev f34652773 --base 5be6a2881 --write`,
+  then `python3 -m tools.start_history companies --write` (no change) and `caps`. The save is batch 8299's 1946.9.1
+  autosave (staging build 9c5ba426c, whose history, recipes, buildings and pop needs equal CWP2 5be6a2881's, so no
+  static carry). It is a full run: as a fresh save of the tree it is also the next iteration for the industrial goods
+  the doc above asked for. Idempotent (history and report byte-identical on rerun); 1,998 blocks.
+- **Result (static).** Clothes x0.72, groceries x0.68, furniture x0.91, paper x0.91, tobacco x0.75, tea x1.12;
+  grain, meat, fruit, sugar, coffee and fabric at the 0.5x clamp. Predicted supply/demand after: clothes, groceries,
+  furniture, paper, tobacco 1.10; fruit 1.16, sugar 1.17, coffee 1.19, meat 1.31, fabric 1.35, grain 1.43 (clamp);
+  wine 0.98, tea 0.89. Industrial goods on the newer save: chemicals x0.86 (farms' fertilizer demand falls),
+  natural gas x0.83, electronics x0.84, plastics x0.86, engines x0.93, coal x0.96, wood x0.98, iron x1.10,
+  ferroalloys x1.04, aluminium x1.02, bauxite x0.97 (clamp). Prices by vanilla's rule: grain 0.47 -> 0.68, meat
+  0.47 -> 0.77. Private-farm earnings a year per employee (grain farms, model_c's calculation at predicted prices):
+  USA 7.6, GBR 8.4, FRA 5.9, RUS 7.4, PRC 6.2, HND 4.9, BRZ 5.0, JAP 6.5 (2.0-3.1 before). Per-country tables, levels
+  and the subsistence estimate: the econ audit's followup/start-balance-staples notes (outside this repo).
+- **Caveats.** (1) Grain is 82% subsistence, so the rule cannot move it much itself: with the substitution term off,
+  grain stays at 1.76 (price 0.43, simple farming 2.2 a year, under the floor). Its price rise comes from cutting the
+  other basic foods, whose demand moves to grain; the strength of the engine's substitution is the assumption to check
+  in game (the save cross-section shows flatter ratios between foods than weight x share predicts). (2) Jobs: about
+  42M fewer job slots (35M employed at the save's staffing; USA 6.1M, RUS 1.9M, GBR 1.6M, BRZ 1.3M, FRA 1.3M, HND
+  1.0M, JAP 1.0M); the displacement term sends part of them to subsistence, the rest are jobless at start (start-SoL
+  risk). (3) Subsistence ceiling: subsistence sales rise 19-24%, so peasant wealth gains ~2.2-2.6 levels against
+  W_low (W_low itself +0.0-0.3 from fewer, poorer farm laborers; farm laborers are 4-47% of its workforce); at
+  equilibrium the ceiling adds 0-3 steps where it binds (JAP 7 -> 10, FRA 0 -> 2-3, HND 11 -> 12, BRZ 12 -> 12-13,
+  PRC 12 -> 12-14, the guard), none in USA, GBR, RUS. (4) PRC's blocks are locked (Chinese Civil War), unchanged.
+- **Deposits (`econ/deposits-bank-funding`).** That branch leaves untraded goods (`tradeable = no`) out of `in_scope`.
+  No staple is untraded (the untraded goods are services, telecommunications, deposits and gold), and `scope_goods`
+  also drops any untraded good from the staples, so the two rules compose. The code merges cleanly; both branches
+  regenerate the history, so **whichever lands second merges the other, then reruns `balance` (command above, on a
+  fresh save if the first one changed the economy) and `companies --write`.** Collective farms are to be merged on top
+  of this branch to re-estimate their subsidy at these prices: same rerun.
+- **Missing.** Per-market substitution and the local-goods substitution supply define are not modelled; the static
+  prediction is unchecked in game until the load check and a run set read it; grain, meat and fabric stay above the
+  band at the clamp; liquor and pharmaceuticals (1.94) are not in scope.
