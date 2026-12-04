@@ -97,6 +97,38 @@ Counts over time:
 
 How the tool reads it: regime comes from the government type (communist, pluralist, autocratic, occupied). A subject is any puppet, dominion, protectorate, colony or occupation pact. Nuclear status is any country variable named `*nuclear*` (`cwp_nuclear_power_var` from the nuclear content). Bloc membership comes from the bloc join and leave dates; the save does not say which bloc a member belongs to, only who leads each bloc.
 
+## Subsistence and farm labour (P1-1)
+
+See [subsistence.md](subsistence.md). Per entity and for the world:
+
+- `subsistence_share` = subsisting / (subsisting + salaried + unemployed). Gate: world 69% (1946, CWP2) to <= 60% by
+  1966 and <= 48% by 1990, falling every decade (`SUBSISTENCE_SHARE_MAX`).
+- `farm_share` = (subsisting + employees of non-subsistence agriculture, ranching and plantation buildings) /
+  workforce, against agriculture's share of **employment** (`FARM_SHARE`; Bairoch, ILO/FAO as compiled by planner A,
+  not yet source-checked, so widened 20%). Output shares are lower (Japan 1950: ~48% of employment, ~24% of output).
+  Gate: inside the band for >= 7 of the entities by 1970.
+- `subsistence_ceiling_gap` = P - (W_low - 1) in wealth levels per country, from the save's pops: P = workforce-
+  weighted wealth of the country's peasants in subsistence buildings, W_low = the same for its employed laborers and
+  machinists in wage jobs, the whole market's when the country has fewer than 20k of them (the script's rule; the
+  save has no strata, so Edo-hierarchy farmers are left out). > 0: peasants sit
+  closer to the lowest wage than the rule allows. The controller's own `cwp_subs_w_low` / `cwp_subs_p` give
+  `_script` (never a gate). Gate: max <= 1.0 over countries with >= 100k subsisting, from 1947, countries at the
+  14-step famine guard left out (`SUBSISTENCE_CEILING_GAP_MAX`). Baseline without the ceiling (p0-parity, 1947.3,
+  then measured per market): world +2.5, India +5.7, China (ROC) +2.3, PRC +4.6, Egypt +6.6, USSR +0.7, USA/Japan
+  market -1.9, UK -5.0.
+- `peasants_over_floor` = share of subsisting workers in countries more than 1 level over the target (not at the
+  guard). Gate <= 5%. `subsisting_at_guard` = share at the famine guard (reported, no gate).
+- `peasant_wealth`, `wage_pop_wealth`: the two sides of the gap, subsisting-weighted. Read peasant wealth together
+  with the own-produce SoL (3 + the whole wealth levels the ceiling steps cost): the ceiling acts on wealth,
+  radicalism follows SoL. Per country, `own_produce_sol` is that model value and `sol_over_wealth` the measured
+  peasant SoL - wealth.
+- Radical counter: `peasant_sol` (subsistence peasants' SoL from the pops' `previous_quality_of_life`,
+  subsisting-weighted); for countries at >= 8 ceiling steps `subsisting_at_8_steps` (share of subsisting there),
+  `peasant_sol_at_8_steps` and `radicals_share_at_8_steps` (population-weighted). Reported, no gate.
+- The gates are checked in `aggregate.compare()` (`subsistence_gates`) and appear under "Off the historical range".
+- Side effects for the A/B (judge's D4, review S4): population, radicals and loyalists, Rural Folk clout, peasant
+  wealth; with the probe build also peasant starvation share, peasant SoL bands, SoL gap and migration pull.
+
 ## Sources
 
 - Angus Maddison, *Contours of the World Economy, 1-2030 AD* (2007) and the Maddison historical statistics: GDP and GDP per capita in 1990 international dollars, anchor years 1950, 1973 and 1989 (via the Wikipedia tables "List of regions by past GDP (PPP)" and "... per capita"). Values for 1955, 1960, 1970 and 1980 are interpolated from the same series and are less certain.
