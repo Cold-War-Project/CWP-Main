@@ -20,6 +20,7 @@ Every piece follows the core rule: nothing fires on a date. A journal entry open
 | `feat/constitutional-transitions` (France) | `je_cwp_fra_constituent_assembly`: draft support and assembly bars, second-chamber and Bayeux buttons, up to three referendums | FRA | Algeria and Indochina stay with decolonization. Resets `fra_republic_counter` to 4 after activating the parliamentary republic |
 | `feat/postwar-settlements` | Spain's Law of Succession (decision); `je_cwp_ending_the_occupation` (case for sovereignty, occupier signs or refuses), Newfoundland | SPA; JAP; NEW | Korea, Germany and Austria (#840) have their own occupation content |
 | `feat/nuclear-programme` | `je_cwp_atomic_monopoly` (USA), decision and `je_cwp_nuclear_programme` (fissile and design bars, uranium, espionage, foreign help, test), world reaction | any major power | Other content tests nuclear status with `cwp_is_nuclear_power` |
+| `econ/civil-nuclear` | Decision, `je_cwp_civil_nuclear_programme`, `cwp_nuclear_cooperation` pact, `cwp_civnuc.*` events: civil reactors need an established program | any country | Reads the weapons triggers only; see [civil-nuclear.md](civil-nuclear.md) |
 | `feat/royal-question` | `je_cwp_royal_question`: support for Leopold III's return (Catholic/Flemish vs Socialist/liberal IGs), consultation pressure, the vote, then the strikes: with powerful unions the King abdicates for Baudouin | BEL | Built 2026-11-18 |
 | `fix/victorian-decision-leaks` | `[shared]` ten more REPLACE stubs in `zz_vanilla_decisions.txt` (audit R2) | | |
 

@@ -182,3 +182,25 @@ SUBSISTENCE_SHARE_MAX = {
 # behind income); peasants_over_floor (subsisting workforce in countries more than 1 level over the target) <= 5%.
 SUBSISTENCE_CEILING_GAP_MAX = 1.0
 PEASANTS_OVER_FLOOR_MAX = 0.05
+
+# Subsistence share of the workforce: the game's subsistence buildings (peasants who farm for their own
+# table and earn no wage) against the real world. History has no series for "subsistence workers", so
+# the reference is the share of the labour force employed in agriculture, which is a CEILING: part of
+# farm work was wage or market work, so the game's subsistence share should sit at or below it, and
+# well below it in the industrial economies. APPROXIMATE values (rounded, recalled from ILO, Maddison
+# and national census histories; not checked line by line). Replace with sourced figures before
+# treating a miss as more than a pointer. Ranges are (low, high) of the farm-labour share.
+SUBSISTENCE_REFERENCE_NOTE = "agricultural share of employment (ceiling for subsistence); approximate"
+SUBSISTENCE_CEILING = {
+    "USA":          {1950: (0.10, 0.14), 1970: (0.03, 0.05), 1990: (0.02, 0.04)},
+    "USSR":         {1950: (0.45, 0.55), 1970: (0.22, 0.30), 1990: (0.17, 0.22)},
+    "UK":           {1950: (0.04, 0.06), 1970: (0.02, 0.04), 1990: (0.01, 0.03)},
+    "France":       {1950: (0.25, 0.32), 1970: (0.12, 0.16), 1990: (0.05, 0.08)},
+    "West Germany": {1950: (0.22, 0.27), 1970: (0.08, 0.11), 1990: (0.03, 0.05)},
+    "Japan":        {1950: (0.44, 0.50), 1970: (0.17, 0.21), 1990: (0.06, 0.08)},
+    "China":        {1946: (0.80, 0.86), 1952: (0.80, 0.86), 1970: (0.76, 0.82), 1990: (0.58, 0.62)},
+    "India":        {1950: (0.66, 0.72), 1970: (0.64, 0.70), 1990: (0.60, 0.66)},
+    "Italy":        {1950: (0.38, 0.45), 1970: (0.17, 0.22), 1990: (0.07, 0.10)},
+}
+# World: agriculture was roughly 60% of the world's workforce in 1950 and about 45% in 1990 (approximate).
+SUBSISTENCE_CEILING_WORLD = {1950: (0.55, 0.65), 1970: (0.48, 0.58), 1990: (0.40, 0.48)}

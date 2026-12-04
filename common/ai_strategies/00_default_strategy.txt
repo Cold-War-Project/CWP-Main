@@ -1151,7 +1151,36 @@ ai_strategy_default = {
 			min = 0
 		}
 
-		# Terms paid from the state budget. CWP AI: capped by what the budget can run. The divisors below
+		# CWP AI: spend down an idle pool. The term above only follows the pool's inflow, so a pool that has already
+		# piled up is never drawn down (economy audit 2026-12-03: US pool 3.1B in 1965, 17.9B or 595 weeks of inflow
+		# in 1990). Above 26 weeks of inflow (the MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS define), the
+		# excess asks for enough construction to spend it in 2 years: 1 point per 750 a week (as above) for 104 weeks.
+		# Gated on the pool itself: the term is linear in the excess and reaches 0 at 26 weeks of inflow, so it
+		# winds down as the pool is spent. Capped at the inflow term above, so the pool-funded target at most
+		# doubles (review: an uncapped US 1965 pool asked ~36k points on top of a ~25k target). Command economies
+		# have no pool, so it is 0 there.
+		add = {
+			value = investment_pool
+			subtract = {
+				value = investment_pool_income
+				min = 0
+				multiply = 26
+			}
+			min = 0
+			divide = 78000 # 104 weeks x 750 per point
+			max = {
+				value = investment_pool_income
+				subtract = 7500
+				divide = 750
+				min = 0
+			}
+		}
+
+		# Terms paid from the state budget. CWP AI: they read fixed_income, the recurring revenue (taxes, tariffs,
+		# government dividends), the same basis as cwp_revenue_week, not income, which also counts the investment-pool
+		# transfer (econ_bench slot 7; USA 1960 ~8M a week), money the pool terms above already count. Vanilla 1.15.3
+		# reads fixed_income here per the economy audit 2026-12-03; verify against vanilla 1.15.3.
+		# CWP AI: capped by what the budget can run. The divisors below
 		# that are sized on the cost of a point were set at ~2500/week a point on brick and ~1500 on steel
 		# framing (goods and wages). Since the vanilla-level construction PMs (2026-12-02) a point costs
 		# ~750 on brick, ~565 on steel framing and ~545 prefabricated, so they are x0.35, which keeps the
@@ -1165,7 +1194,7 @@ ai_strategy_default = {
 			value = 0
 
 			add = {
-				value = income
+				value = fixed_income
 				divide = 5000 # 1 construction output per this much income
 				min = 0
 				max = 200 # Above a certain point more government income isn't going to lead to more AI government construction
@@ -1177,7 +1206,7 @@ ai_strategy_default = {
 			# investment pool (USSR 1960: 194M idle cash, income 16% above spending) met its target
 			# and stopped growing its construction sector.
 			add = {
-				value = income
+				value = fixed_income
 				divide = 4375 # was 12500 (x0.35, cost per point)
 				subtract = 229 # starts at 1M a week, as before
 				min = 0
@@ -1198,7 +1227,7 @@ ai_strategy_default = {
 					min = 0
 					max = 1
 					multiply = {
-						value = income
+						value = fixed_income
 						divide = 5600 # was 16000 (x0.35, cost per point)
 					}
 				}
@@ -1232,7 +1261,7 @@ ai_strategy_default = {
 			}
 
 			max = {
-				value = income
+				value = fixed_income
 				divide = 875 # was 2500 (x0.35, cost per point)
 			}
 			# CWP AI: and by GDP. The income terms above reach their caps in every mid-size CWP economy, so
@@ -1263,7 +1292,7 @@ ai_strategy_default = {
 			if = {
 				limit = { cwp_ai_state_affordable = no }
 				max = {
-					value = income
+					value = fixed_income
 					divide = 3500 # was 10000 (x0.35, cost per point)
 				}
 			}

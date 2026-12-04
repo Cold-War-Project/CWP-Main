@@ -174,3 +174,64 @@ def state_shares(root="."):
                     if tag and op is not None and op.kind == "list" and total.get(s.key[2:]):
                         own[(s.key[2:], tag)] = len(op.value) / total[s.key[2:]]
     return own
+
+
+ARABLE = "arable_land"
+
+
+class Caps:
+    """Map capacity per (state region, owner, resource) for the buildings the game caps (econ audit follow-up,
+    3 Dec 2026): capped_resources and discovered `resource` deposits per building type, and arable land shared by
+    the buildings whose group uses rural land (farms, ranches, plantations, logging camps; subsistence
+    buildings excluded, the game sizes them to what is left). A split state region gets its owner's share of the
+    region's amount by provinces (state_shares), rounded to the nearest level: what the game logs as "can only
+    support N" for split states (Luxembourg 2 of Wallonia's 15, Spanish Inner Morocco 1 of 9, North Rhine 4 of 6).
+    """
+
+    def __init__(self, root="."):
+        self.regions = state_regions(root)
+        self.arable = arable(root)
+        self.shares = state_shares(root)
+        info = building_info(root)
+        self.rural = {b for b, d in info.items() if d["land_usage"] == "rural" and not d["subsistence"]}
+
+    def key(self, state, owner, building):
+        """The capacity this building draws on in (state, owner): (state, owner, resource), or None if uncapped."""
+        if not state or not building:
+            return None
+        d = self.regions.get(state)
+        if d is None:
+            return None
+        if building in d["capped"] or building in d["resource"]:
+            return (state, owner, building)
+        if building in self.rural:
+            return (state, owner, ARABLE)
+        return None
+
+    def cap(self, key):
+        state, owner, res = key
+        d = self.regions[state]
+        if res == ARABLE:
+            total = self.arable.get(state, (0, []))[0]
+        elif res in d["capped"]:
+            total = d["capped"][res]
+        else:
+            total = d["resource"].get(res, 0)
+        share = self.shares.get((state, owner))
+        return total if share is None else int(total * share + 0.5)
+
+    def usage(self, files, levels=None):
+        """Counter {key: levels} over every create_building row (levels: optional {row.id: n} overrides)."""
+        import collections
+        used = collections.Counter()
+        for bf in files:
+            for r in bf.rows:
+                k = self.key(r.state, r.owner, r.building)
+                if k is not None:
+                    used[k] += levels.get(r.id, r.levels) if levels else r.levels
+        return used
+
+    def violations(self, files, levels=None):
+        """[(key, used, cap)] where a state's buildings exceed its map capacity."""
+        used = self.usage(files, levels)
+        return sorted((k, n, self.cap(k)) for k, n in used.items() if n > self.cap(k))

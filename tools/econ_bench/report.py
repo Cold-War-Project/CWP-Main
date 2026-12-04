@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import statistics
 from pathlib import Path
 
 from . import aggregate as A
@@ -91,6 +92,42 @@ td,th{padding:3px 8px;border-bottom:1px solid var(--grid);text-align:right} td:f
 
 def GB_band(table, year):
     return B.band(table, None, year)
+
+
+def _subsistence_section(agg, series, runs, years, last):
+    """Share of the workforce in subsistence buildings: world and entities vs the approximate reference
+    ceiling, then the highest countries in the last sampled year."""
+    have = [y for y in years if any(y in agg["entities"][e]["subsistence_share"] for e in B.GREAT_POWERS)]
+    if not have:
+        return []
+    dec = [y for y in have if y % 10 == 0 or y in (have[0], have[-1])]
+    md = ["## Subsistence share of the workforce", "",
+          f"Workers in subsistence buildings over the workforce (employed, subsisting, unemployed). Reference in brackets: "
+          f"{B.SUBSISTENCE_REFERENCE_NOTE}. Subsistence should sit at or under it. Median of runs.", "",
+          "| entity | " + " | ".join(str(y) for y in dec) + " |", "|---|" + "---|" * len(dec)]
+    wrow = []
+    for y in dec:
+        vals = [r[y]["world_subsistence_share"] for r in series.values() if y in r and r[y].get("world_subsistence_share") is not None]
+        bd = B.band(B.SUBSISTENCE_CEILING_WORLD, None, y)
+        wrow.append((f"{statistics.median(vals) * 100:.0f}%" if vals else "-") + (f" ({bd[0] * 100:.0f}-{bd[1] * 100:.0f})" if bd else ""))
+    md.append("| world | " + " | ".join(wrow) + " |")
+    for e, tab in B.SUBSISTENCE_CEILING.items():
+        row = []
+        for y in dec:
+            v = agg["entities"].get(e, {}).get("subsistence_share", {}).get(y)
+            bd = B.band(B.SUBSISTENCE_CEILING, e, y)
+            row.append((f"{v['median'] * 100:.0f}%" if v else "-") + (f" ({bd[0] * 100:.0f}-{bd[1] * 100:.0f})" if bd else ""))
+        md.append(f"| {e} | " + " | ".join(row) + " |")
+    per = {}
+    for r in runs.values():
+        for t, c in r.get(last, {}).get("countries", {}).items():
+            if c.get("subsistence_share") is not None and c["population"] >= 1_000_000 and "~" not in t:
+                per.setdefault(t, []).append(c["subsistence_share"])
+    top = sorted(((statistics.median(v), t) for t, v in per.items()), reverse=True)[:12]
+    if top:
+        md += ["", f"Highest subsistence share in {last} (countries of 1M+ people, median of runs): "
+               + ", ".join(f"{t} {s * 100:.0f}%" for s, t in top), ""]
+    return md + [""]
 
 
 def build(outdir: Path) -> Path:
@@ -264,6 +301,7 @@ def build(outdir: Path) -> Path:
             md.append(f"| {tag} | {m} | " + " | ".join(row) + " |")
     md.append("")
 
+    md += _subsistence_section(agg, series, runs, years, last)
     md += ["## Fiscal state of the great powers (median debt / credit limit)", "",
            "| entity | " + " | ".join(str(y) for y in years) + " |", "|---|" + "---|" * len(years)]
     for e in B.GREAT_POWERS:

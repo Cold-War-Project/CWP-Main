@@ -1,0 +1,201 @@
+﻿# Cold War Project: communal partition tracker (je_cwp_partition, je_cwp_partition_mandate).
+# A dependency with two rooted communities: the majority, and a non-primary minority with its own homeland in a
+# non-capital state. No tag, date or state-key checks: the rule reads cultures, homelands and shares only.
+# Variable contract: header of common/scripted_effects/cwp_partition_effects.txt.
+
+# Culture scope; root = the dependency. A community big enough to count, rooted in the land.
+cwp_partition_is_majority = {
+	save_temporary_scope_as = cwp_partition_m
+	root = {
+		culture_percent_country = {
+			target = scope:cwp_partition_m
+			value >= 0.25
+		}
+	}
+	OR = {
+		is_primary_culture_of = root
+		root = {
+			any_scope_state = {
+				state_region = { is_homeland = scope:cwp_partition_m }
+			}
+		}
+	}
+}
+
+# Culture scope; root = the dependency. The minority: not primary, a quarter of the people, a homeland in a
+# non-capital state where it is a quarter or more, the capital not its homeland (a partition, not a succession),
+# and a second community that also counts. Mirrors the engine's own cultural secession (movement_cultural_minority).
+cwp_partition_is_minority = {
+	NOT = { is_primary_culture_of = root }
+	save_temporary_scope_as = cwp_partition_c
+	root = {
+		culture_percent_country = {
+			target = scope:cwp_partition_c
+			value >= 0.25
+		}
+		capital ?= {
+			state_region = {
+				NOT = { is_homeland = scope:cwp_partition_c }
+			}
+		}
+		any_scope_state = {
+			is_capital = no
+			state_region = { is_homeland = scope:cwp_partition_c }
+			culture_percent_state = {
+				target = scope:cwp_partition_c
+				value >= 0.25
+			}
+		}
+		any_scope_culture = {
+			NOT = { this = scope:cwp_partition_c }
+			cwp_partition_is_majority = yes
+		}
+	}
+}
+
+# Country scope: the tracker has already run here (any ending).
+cwp_partition_has_concluded = {
+	OR = {
+		has_variable = cwp_partition_done
+		has_variable = cwp_partition_outcome_partition
+		has_variable = cwp_partition_outcome_unitary
+		has_variable = cwp_partition_outcome_handoff
+	}
+}
+
+# Country scope: opening rule, checked yearly. Cheapest test first.
+cwp_partition_candidate = {
+	cwp_is_tracked_colony = yes
+	NOT = { has_variable = cwp_partition_opened }
+	NOT = { cwp_partition_has_concluded = yes }
+	NOT = { has_journal_entry = je_cwp_partition }
+	NOT = { is_involved_in_journal_entry = je_cwp_india_transfer_of_power }
+	any_scope_culture = { cwp_partition_is_minority = yes }
+}
+
+# State scope: its state region is one of the homeland regions its owner has listed (cwp_partition_region_1..4).
+cwp_partition_in_listed_region = {
+	save_temporary_scope_as = cwp_partition_st
+	owner ?= {
+		OR = {
+			var:cwp_partition_region_1 ?= scope:cwp_partition_st.state_region
+			var:cwp_partition_region_2 ?= scope:cwp_partition_st.state_region
+			var:cwp_partition_region_3 ?= scope:cwp_partition_st.state_region
+			var:cwp_partition_region_4 ?= scope:cwp_partition_st.state_region
+		}
+	}
+}
+
+# State scope; needs scope:cwp_partition_min and scope:cwp_partition_maj. Communal violence in a minority homeland.
+cwp_partition_hot_state = {
+	state_region = { is_homeland = scope:cwp_partition_min }
+	OR = {
+		turmoil >= 0.2
+		radical_fraction = {
+			value >= 0.2
+			culture = scope:cwp_partition_min
+		}
+		radical_fraction = {
+			value >= 0.2
+			culture = scope:cwp_partition_maj
+		}
+	}
+}
+
+# State region scope; root = the dependency, needs scope:cwp_partition_min. Another country whose primary
+# culture is the minority, and which is not at war with the dependency, holds a state here.
+cwp_partition_region_split = {
+	any_scope_state = {
+		owner ?= {
+			NOT = { this = root }
+			country_has_primary_culture = scope:cwp_partition_min
+			NOT = { has_war_with = root }
+		}
+	}
+}
+
+# Country scope (the dependency); needs scope:cwp_partition_min. Partition has happened in a listed region.
+cwp_partition_has_split = {
+	OR = {
+		var:cwp_partition_region_1 ?= { cwp_partition_region_split = yes }
+		var:cwp_partition_region_2 ?= { cwp_partition_region_split = yes }
+		var:cwp_partition_region_3 ?= { cwp_partition_region_split = yes }
+		var:cwp_partition_region_4 ?= { cwp_partition_region_split = yes }
+	}
+}
+
+# Country scope (the dependency): the minority's cultural movement has at least the given support.
+# Needs scope:cwp_partition_min.
+cwp_partition_minority_movement = {
+	any_political_movement = {
+		is_political_movement_type = movement_cultural_minority
+		culture ?= scope:cwp_partition_min
+		political_movement_support >= $SUPPORT$
+	}
+}
+
+# State scope: its state region is one of root's listed homeland regions (root = the dependency).
+cwp_partition_state_in_root_regions = {
+	save_temporary_scope_as = cwp_partition_rt
+	root = {
+		OR = {
+			var:cwp_partition_region_1 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_2 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_3 ?= scope:cwp_partition_rt.state_region
+			var:cwp_partition_region_4 ?= scope:cwp_partition_rt.state_region
+		}
+	}
+}
+
+# State region scope; root = the dependency, needs scope:cwp_partition_min. A state here is held by a country at
+# war with the dependency (a rebel secessionist state during the war) or by a country of the minority.
+cwp_partition_region_contested = {
+	any_scope_state = {
+		owner ?= {
+			NOT = { this = root }
+			OR = {
+				has_war_with = root
+				country_has_primary_culture = scope:cwp_partition_min
+			}
+		}
+	}
+}
+
+# Country scope (the dependency); needs scope:cwp_partition_min. A third party has taken the whole homeland:
+# no partition, no listed-region state left to us, and none held by a country at war with us or of the minority.
+cwp_partition_homeland_lost = {
+	NOT = { cwp_partition_has_split = yes }
+	NOT = {
+		any_scope_state = { cwp_partition_in_listed_region = yes }
+	}
+	NOT = { var:cwp_partition_region_1 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_2 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_3 ?= { cwp_partition_region_contested = yes } }
+	NOT = { var:cwp_partition_region_4 ?= { cwp_partition_region_contested = yes } }
+}
+
+# Country scope (the dependency); needs no saved scope. Partition evaluated directly, for the outcome trigger,
+# so the partition outcome wins at the peace deal before the monthly pulse has set cwp_partition_split.
+cwp_partition_split_now = {
+	any_in_list = {
+		variable = cwp_partition_minority
+		save_temporary_scope_as = cwp_partition_min
+		root = { cwp_partition_has_split = yes }
+	}
+}
+
+# Country scope (the dependency): a separatist or disputed-territory template case has opened about one of our
+# listed homeland regions. Reads only the templates' documented variables (cwp_tmpl_sr_state, cwp_tmpl_dt_state,
+# docs/agents/areas/cold-war-templates.md) and their opened flags; no cwp_tmpl_ trigger or effect is used.
+cwp_partition_template_case_ours = {
+	OR = {
+		AND = {
+			has_variable = cwp_tmpl_sr_opened
+			var:cwp_tmpl_sr_state ?= { cwp_partition_state_in_root_regions = yes }
+		}
+		AND = {
+			has_variable = cwp_tmpl_dt_opened
+			var:cwp_tmpl_dt_state ?= { cwp_partition_state_in_root_regions = yes }
+		}
+	}
+}

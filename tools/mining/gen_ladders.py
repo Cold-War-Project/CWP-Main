@@ -218,17 +218,31 @@ def build_process(ctx, fam_name, x, good):
 
 def build_fuel(ctx):
     f = ctx.spec["fuel"]
+    # Crude scale (refinery yield rule P1-3, econ/refinery-yield): every crude output is multiplied by
+    # crude_output_scale; inputs and jobs keep their per-level values. A labour-replacing rung's machine
+    # bundle scales with it, so it stays worth 1/1.5 of the added output (break-even 1.5).
+    cs = f.get("crude_output_scale", 1.0)
     rows = {}
     for key, s in f["pms"].items():
+        out = dict(s.get("out", {}))
+        k = cs if "oil" in out else 1.0
+        if "oil" in out:
+            out["oil"] = rnd_q(out["oil"] * cs)
         if "base" in s:
             inp = dict(rows[s["base"]]["inputs"])
             for g, q in s["bundle"].items():
-                inp[g] = inp.get(g, 0) + q
+                inp[g] = rnd_q(inp.get(g, 0) + q * k)
         else:
             inp = dict(s["in"])
-        rows[key] = {"key": key, "inputs": inp, "outputs": dict(s.get("out", {})), "employment": dict(s["jobs"]),
+        rows[key] = {"key": key, "inputs": inp, "outputs": out, "employment": dict(s["jobs"]),
                      "new": s.get("new"), "base": s.get("base"), "rung": key}
     return rows
+
+
+def rnd_q(x):
+    """Round a goods quantity to 0.01 and drop a trailing .0."""
+    x = round(x, 2)
+    return int(x) if x == int(x) else x
 
 
 # ---------------------------------------------------------------------------
@@ -781,10 +795,14 @@ def main(argv=None):
     writes[PMG_MISC] = (data, raw, changed)
     mine_names = {k: v for k, v in names.items() if k not in fuel_rows}
     fuel_names = {k: v for k, v in names.items() if k in fuel_rows}
-    data, raw = patch_loc(ctx, LOC_MINES, mine_names, renames)
-    writes[LOC_MINES] = (data, raw, [])
-    data, raw = patch_loc(ctx, LOC_MISC, fuel_names, spec["fuel"]["renames"] if "fuel" in parts else {})
-    writes[LOC_MISC] = (data, raw, [])
+    # a loc file's generated block holds the names of one part only: rewrite it only when that part is
+    # written, or --parts would drop the other part's names
+    if "mines" in parts:
+        data, raw = patch_loc(ctx, LOC_MINES, mine_names, renames)
+        writes[LOC_MINES] = (data, raw, [])
+    if "fuel" in parts:
+        data, raw = patch_loc(ctx, LOC_MISC, fuel_names, spec["fuel"]["renames"])
+        writes[LOC_MISC] = (data, raw, [])
     # tech pairs: keep existing rows, add missing
     pp = root / PAIRS
     lines = pp.read_text(encoding="utf-8").splitlines()

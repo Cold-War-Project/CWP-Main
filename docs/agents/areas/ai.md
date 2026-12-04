@@ -162,7 +162,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     intelligentsia, unions and churches oppose legal segregation. Stances also move IG approval of the laws in
     force, by +-1 or 2 against a cap of +-5 per IG.
 
-16. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
+16. Authority austerity (branch `fix/ai-authority`, 2026-12-03). The economy audit found the USSR at -1,190 free
+    authority with 50 decrees: the AI does not withdraw decrees once its authority is overspent.
+    `cwp_ai_authority_austerity` (monthly, AI only) withdraws one decree from one state while free authority is
+    below zero (two below -500), least essential type first (greener grass, missions, social mobility, national
+    values, the three industry decrees, enlistment unless at war, roads, suppression). Emergency relief is
+    never withdrawn, and occupiers paying an occupation-relief transfer are skipped (the transfer lapses
+    first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
+    `ai_weight`s; econ/p0-parity wires it in (section 17, "Affordability gate").
+
+17. Economic parity (branch `econ/p0-parity`, econ audit 3 Dec 2026 P0-1/2/3/6/7; notes in the audit's
     `followup/p0-parity/`).
     - No per-country terms in economic AI. The airport's +1,000 `ai_value` for the USA is gone. The administrative
       strategies (`ai_strategies/01_admin_strategies.txt`) gate on rules from `scripted_triggers/cwp_ai_triggers.txt`:
@@ -188,9 +197,52 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       They are unproven.
     - Withdrawing decrees at negative authority is not on this branch: fix/ai-authority's monthly austerity pulse
       (`cwp_ai_authority_austerity`) does it, so this branch only sets the weights.
+    - Affordability gate (settled when merging CWP2 9c0cf53b3). Before, only the authority factor's x0 at
+      authority <= 0 applied to the weights; fix/ai-authority's `cwp_ai_cannot_afford_new_decree` was defined but
+      unused, so the AI could enact a decree costing more than its remaining free authority, go negative, and have
+      the austerity pulse withdraw a decree the next month (churn). Now every decree's `ai_weight` except emergency
+      relief ends with `multiply = 0` when that trigger is true (free authority below that decree's cost in that
+      state, decree not already there). The two gates do not double-count: the trigger is a hard zero per decree,
+      the factor's x0.5/x0.25 tiers are a soft relative scale, and the factor's x0 tier is subsumed by the trigger
+      for new decrees (cost > 0). Emergency relief is exempt, as in the austerity pulse (never withdrawn), and
+      keeps the factor alone, whose occupier variant handles occupation relief. The pulse acts on decrees already
+      enacted; the weights act on new ones.
     - Missing: no A/B yet (testing waiver). Vanilla's resource-decree state ranking counts `bg_extraction` only, so
       CWP's separate `bg_fossil_fuels` root is not ranked. Tsarpoints decree variants keep their own weights (x the
       authority factor); nothing in CWP can enable them.
+
+17. Idle pools and the construction target (branch `econ/planner-investment`, economy audit 2026-12-03 P1-6, approved by
+    Jack). Three rules, untested in game:
+    - A construction sector level costs vanilla's `construction_cost_construction_sector` (25 points) to build,
+      not `construction_cost_very_low` (100).
+    - The budget-funded terms of `wanted_construction_output` read `fixed_income` (recurring revenue: taxes,
+      tariffs, government dividends), the same basis as `cwp_revenue_week`, instead of `income`, which also counts
+      the investment-pool transfer. The pool terms already count that money. The audit says vanilla 1.15.3 reads
+      `fixed_income` here; verify against vanilla 1.15.3. Watch: if the audit's 8M-a-week US transfer (1960)
+      holds, the US income/875 cap falls from ~13.9k to ~4.8k points, and pools are too small before ~1955 for
+      the spend-down to make up for it. The first long run must check 1946-55 sector levels (USA, GBR, FRA, JAP).
+    - A pool above 26 weeks of inflow (the `MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS` define) adds
+      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point.
+      It is gated only by the pool: linear in the excess, 0 at 26 weeks of inflow. It is capped at the inflow term
+      ((inflow - 7,500) / 750), so the pool-funded target at most doubles. It sits outside the budget and GDP
+      caps, like the inflow term. None of the existing caps changed; revisit them after the first long 1.15.3 run.
+
+18. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
+    - Planner (`cwp_ai_planned_economy`): wasted construction with idle money (`scaled_gold_reserves >= 0.8`,
+      `net_total_income > 0`, the command construction backstop's test) passes the queue gate up to 104 weeks of
+      estimated queue (instead of 52), since the duration estimate reads total capacity while each project moves
+      at most its weekly cap. The 104-week bound stops the bypass from staying on for good if the engine counts the
+      unused private share (allocation x0.1) as wasted. While construction is wasted, reserves are at least the
+      reserve limit and the budget runs a surplus, the monthly and per-type caps double (4/24/60/120 levels a
+      month, 10/20/40 projects per type). Passes over the goods list are now a `while` loop: 1 pass per 5 projects
+      of the per-type cap (1/2/4/8; the normal 800+ tier keeps its old 4), stopping at the monthly cap or after a
+      pass that queues nothing. A state that got a level of a type is flagged for 25 days
+      (`cwp_plan_<building>`), so later passes that month skip it even if the queued level is not yet visible
+      to `is_under_construction` (change 14's open question). The goods and input price checks and the solvency
+      gates are unchanged.
+    - `law_command_economy` gives `country_max_weekly_construction_progress_add = 10` (base 10, techs up to +30):
+      a planner concentrates on priority projects. It applies to players under the law too.
+    - The construction target for cash-rich countries is unchanged.
 
 ## Workshop AI mods
 
