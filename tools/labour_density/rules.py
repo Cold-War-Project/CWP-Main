@@ -18,6 +18,7 @@ SKILL = {                                                 # profession shares of
 }
 S0_LABORERS = 0.90                                        # S0: laborers 90%, the rest the PM's own other types
 RESOURCE_ROUND = 500                                      # resource-bound headcounts move into band in steps of 500
+COMPANY_MIN_LEVELS = 5   # vanilla NEconomy COMPANY_MINIMUM_LEVELS_PER_HQ: the engine drops a start firm under 5 RAW levels
 
 
 def load_classes(path=CLASSES):

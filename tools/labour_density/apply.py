@@ -24,13 +24,14 @@ History: per owner and building, the target total is max(1, round(sum of levels 
 spread by largest remainder: each block gets floor(levels / f) and the levels left go to the largest fractional parts.
 A block left at 0 is removed, unless it holds a company entry (then 1, paid by the blocks rounded up least). Locked blocks (locks.tsv) are carried on their own
 at max(1, round(levels / f)), as the steel recipe carve-out allows an output-preserving recipe carry
-(start-situation.md). Company grants inside a block are scaled with the block (emit.scale_ownership): max(1,
-round(old / f)). No levels are added for a company (no floor lifts: company levels belong to the companies step).
-The company floor (cwp_company_scale, N levels) is measured on output-equivalent levels, national levels x f: a
-firm that cleared N before the resize still clears it; the report lists every gated firm and its verdict.
-companies.tsv levels follow the rescaled blocks' company entries, so a later `companies --write` regenerates the
-same grants. `--write` also writes factors.tsv (building, class, kind, f to 4 decimals), the f the floor test and the
-companies tool read.
+(start-situation.md). Company grants inside a block are max(1, round(old / f)); then the company floor on RAW levels
+(company_floor): a firm whose grants total under 5 (COMPANY_MINIMUM_LEVELS_PER_HQ, which the engine enforces on raw
+levels) is raised to 5 on its HQ-state entry (else its largest), and a block short of its grants is topped up by
+moving levels of the same building in from the owner's other states (national totals unchanged, nothing created);
+a firm whose country has under 5 raw levels, or whose block cannot be topped up, is dropped and logged.
+companies.tsv levels follow the grants (a dropped firm's rows keep their claim), and
+common/history/countries/zz_cwp_1946_start_companies.txt is rewritten without the dropped firms. `--write` also
+writes factors.tsv (building, class, kind, f to 4 decimals), which the companies tool reads.
 Every rewritten block is tagged `# start_history <TAG> labour density: levels / f`.
 """
 from __future__ import annotations
@@ -331,10 +332,11 @@ def _locked(bf, r, blame, locks):
     return False
 
 
-def scale_block(row, total, f):
-    """The block's tree at `total` levels: company entries at max(1, round(levels / f)) (the same carry as the block),
-    the other owners sharing the rest in proportion (emit.scale_ownership's rounding: at least one each while the
-    rest allows). With no company entry this is emit.scale_ownership."""
+def scale_block(row, total, grants):
+    """The block's tree at `total` levels: each company entry at its grant (`grants`: {company type: levels}, set by
+    the company floor), a dropped firm's entry removed, the other owners sharing the rest in proportion
+    (emit.scale_ownership's rounding: at least one each while the rest allows; none when the companies take the whole
+    block, as vanilla's start companies may). With no company entry this is emit.scale_ownership."""
     nd = copy.deepcopy(row.node)
     own = E._get(nd, "add_ownership")
     ents = [c for c in (own.value if own is not None else []) if c.kind == "block" and E._get(c, "levels") is not None]
@@ -342,30 +344,42 @@ def scale_block(row, total, f):
     if not comps:
         return E.scale_ownership(row, total)
     others = [c for c in ents if c.key != "company"]
-    want = [max(1, half_up(int(E._get(c, "levels").value) / f)) for c in comps]
-    room = total - (1 if others else 0)
-    while sum(want) > room and max(want) > 1:
-        want[want.index(max(want))] -= 1
-    for c, w in zip(comps, want):
-        E._get(c, "levels").value = str(w)
-    rest = total - sum(want)
-    if others:
-        cur = [int(E._get(c, "levels").value) for c in others]
-        s = sum(cur)
-        k = len(others)
-        if rest >= k:
-            raw = [(rest - k) * x / s for x in cur]
-            new = [1 + int(x) for x in raw]
-            for i in sorted(range(k), key=lambda i: -(raw[i] - int(raw[i])))[:rest - sum(new)]:
-                new[i] += 1
+    kept = []
+    for c in comps:
+        t = E._get(c, "type").value if E._get(c, "type") is not None else None
+        if t in grants:
+            E._get(c, "levels").value = str(grants[t])
+            kept.append(c)
         else:
-            keep = sorted(range(k), key=lambda i: -cur[i])[:rest]
-            new = [1 if i in keep else 0 for i in range(k)]
-        for c, x in zip(others, new):
-            if x == 0:
-                own.value.remove(c)
-            else:
-                E._get(c, "levels").value = str(x)
+            own.value.remove(c)
+    rest = total - sum(int(E._get(c, "levels").value) for c in kept)
+    if rest < 0:
+        raise ValueError(f"{row.file}:{row.line}: company grants exceed the block's {total} levels")
+    if not others:
+        if not kept:
+            raise ValueError(f"{row.file}:{row.line}: a dropped firm held the whole block; no owner is left")
+        if rest:   # the companies hold the whole block: it stays theirs
+            big = max(kept, key=lambda c: int(E._get(c, "levels").value))
+            E._get(big, "levels").value = str(int(E._get(big, "levels").value) + rest)
+        return nd
+    cur = [int(E._get(c, "levels").value) for c in others]
+    s = sum(cur)
+    k = len(others)
+    if rest >= k:
+        raw = [(rest - k) * x / s for x in cur]
+        new = [1 + int(x) for x in raw]
+        for i in sorted(range(k), key=lambda i: -(raw[i] - int(raw[i])))[:rest - sum(new)]:
+            new[i] += 1
+    else:
+        keep = sorted(range(k), key=lambda i: -cur[i])[:rest]
+        new = [1 if i in keep else 0 for i in range(k)]
+    for c, x in zip(others, new):
+        if x == 0:
+            own.value.remove(c)
+        else:
+            E._get(c, "levels").value = str(x)
+    if not kept and not any(x for x in new):
+        raise ValueError(f"{row.file}:{row.line}: no owner left")
     return nd
 
 
@@ -428,19 +442,22 @@ def rescale_history(root, base, pl, write, log):
         res[(owner, b)] = (before, after)
         stats[(b, "before")] += before
         stats[(b, "after")] += after
+    grant, dropped, floor = company_floor(by, new, pl, base_start_hq(root, base), log)
     changes = collections.defaultdict(dict)
     grants = {}
     for (owner, b), blocks in by.items():
         for bf, r, lk in blocks:
             n = new[id(r)]
-            if n == r.levels or not r.canonical:
+            comps = {o["fields"].get("type"): o["levels"] for o in r.ownership if o["kind"] == "company"}
+            mine = {c: grant[(id(r), c)] for c in comps if (id(r), c) in grant}
+            if (n == r.levels and mine == comps) or not r.canonical:
                 continue
             if n == 0:
                 changes[bf.name][r.id] = (None, r.owner, "")
                 log.append(f"{owner} {r.state} {b}: block removed ({r.levels} levels / {pl[b]['f']:.4g} = "
                            f"{r.levels / pl[b]['f']:.2f}; the owner's largest remainders took its output)")
                 continue
-            node = scale_block(r, n, pl[b]["f"])
+            node = scale_block(r, n, mine)
             prior = (r.tagged or "").strip()
             spec = f"{TAG_SPEC}: levels / {pl[b]['f']:.4g} ({r.levels} -> {n})"
             if prior.startswith(P.TAG_COMMENT):
@@ -459,14 +476,14 @@ def rescale_history(root, base, pl, write, log):
         for bf in files:
             data = E.emit_file(bf, changes.get(bf.name, {}), {})
             open(bf.path, "wb").write(data)
-    return stats, sum(len(v) for v in changes.values()), grants, res, files
+    return stats, sum(len(v) for v in changes.values()), grants, res, files, dropped, floor
 
 
 # ---------------------------------------------------------------- factors.tsv and the company floor (levels x f)
 FACTORS_HEAD = ("# Generated by `python3 -m tools.labour_density apply --write` (do not edit): the labour-density factor f of\n"
                 "# every building in scope (docs/agents/areas/labour-density.md). f = output a level after / before the\n"
-                "# rule: 1946 history levels were divided by f. levels x f = output-equivalent (pre-resize) levels, the measure\n"
-                "# the company floor (cwp_company_scale) uses. The companies tool reads f from this file.\n")
+                "# rule: 1946 history levels were divided by f (levels x f = output-equivalent, pre-resize levels). The companies\n"
+                "# tool reads f from this file to count.\n")
 
 
 def factors_text(pl):
@@ -495,83 +512,138 @@ def load_factors(path=R.FACTORS):
     return parse_factors(open(path, encoding="utf-8").read())
 
 
-COMPANY_TYPES = os.path.join("common", "company_types")
-COMPANY_TRIGGERS = os.path.join("common", "scripted_triggers", "cwp_company_triggers.txt")
+START_FILE = os.path.join("tools", "start_history", "companies_start.tsv")
 
 
-def _strip_comments(txt):
-    return "\n".join(line.split("#", 1)[0] for line in txt.splitlines())
+def _show(root, base, rel):
+    import subprocess
+    if base:
+        return subprocess.run(["git", "-C", root, "show", f"{base}:{rel}"], capture_output=True, check=True, text=True).stdout
+    return open(os.path.join(root, rel), encoding="utf-8").read()
 
 
-def _block_after(txt, pos):
-    i = txt.index("{", pos) + 1
-    start, depth = i, 1
-    while depth:
-        depth += (txt[i] == "{") - (txt[i] == "}")
-        i += 1
-    return txt[start:i - 1], i
-
-
-def company_scale_floor(root):
-    """N in the cwp_company_scale scripted trigger (`value >= N`), read from the tree."""
-    txt = _strip_comments(open(os.path.join(root, COMPANY_TRIGGERS), encoding="utf-8-sig").read())
-    m = re.search(r"^cwp_company_scale\s*=\s*\{", txt, re.M)
-    v = re.search(r"value\s*>=\s*(\d+)", _block_after(txt, m.start())[0]) if m else None
-    if not v:
-        raise SystemExit(f"labour_density: no cwp_company_scale `value >= N` in {COMPANY_TRIGGERS}")
-    return int(v.group(1))
-
-
-def company_scale_gates(root):
-    """[(company type, building, [HQ states])] for every company type whose `possible` holds cwp_company_scale."""
-    out = []
-    d = os.path.join(root, COMPANY_TYPES)
-    for name in sorted(os.listdir(d)):
-        if not name.endswith(".txt"):
+def _tsv(text):
+    rows, head = [], None
+    for ln in text.splitlines():
+        if not ln.strip() or ln.startswith("#"):
             continue
-        txt = _strip_comments(open(os.path.join(d, name), encoding="utf-8-sig").read())
-        for m in re.finditer(r"^(\w+)\s*=\s*\{", txt, re.M):
-            body, _ = _block_after(txt, m.start())
-            pm = re.search(r"\bpossible\s*=\s*\{", body)
-            if not pm:
-                continue
-            poss, _ = _block_after(body, pm.start())
-            hq = re.findall(r"cwp_company_hq_state\s*=\s*\{\s*STATE\s*=\s*(\w+)", poss)
-            for bld in re.findall(r"cwp_company_scale\s*=\s*\{\s*BUILDING\s*=\s*(\w+)", poss):
-                out.append((m.group(1), bld, hq))
-    return out
-
-
-def company_floor(root, files, res, factors, log):
-    """The company floor on output-equivalent levels (coordinator, 4 Dec): a firm gated by cwp_company_scale on a
-    rescaled building clears the N-level floor when its HQ owner's national levels x f >= N. No levels are added or
-    kept for a firm (no lifts); this reports keep / below. Returns [(company, owner, building, before, after, eq, verdict)]."""
-    n = company_scale_floor(root)
-    owners = collections.defaultdict(set)
-    for bf in files:
-        for c in bf.containers:
-            if c.owner:
-                owners[c.state].add(c.owner)
-    out = []
-    for comp, b, hqs in company_scale_gates(root):
-        f = factors.get(b)
-        if f is None or abs(f - 1) < 1e-9:
+        cols = ln.split("\t")
+        if head is None:
+            head = cols
             continue
-        for o in sorted({o for s in hqs for o in owners.get(s, ())}):
-            before, after = res.get((o, b), (0, 0))
-            eq = after * f
-            verdict = ("keeps" if eq >= n - 1e-9 else "below (was at or above)") if before >= n else \
-                      ("below (already below before)" if eq < n - 1e-9 else "clears (was below)")
-            out.append((comp, o, b, before, after, eq, verdict))
-            if verdict != "keeps":
-                log.append(f"company floor {comp} {o} {b}: {before} -> {after} levels, x f {f:g} = {eq:.2f} "
-                           f"output-equivalent, floor {n}: {verdict}")
-    return n, out
+        rows.append(dict(zip(head, cols)))
+    return rows
 
 
+def base_start_rows(root, base):
+    return _tsv(_show(root, base, START_FILE))
 
-def rescale_companies(root, base, grants, write, log):
-    """companies.tsv follows the company entries of the rescaled blocks (scale_ownership keeps each at 1 or more)."""
+
+def base_start_hq(root, base):
+    """{company: HQ state} from companies_start.tsv at --base."""
+    return {r["company"]: r["hq"] for r in base_start_rows(root, base)}
+
+
+def company_floor(by, new, pl, hq, log):
+    """The interim company floor, on RAW levels (companies thread's correction, 4 Dec 2026: the engine enforces
+    COMPANY_MINIMUM_LEVELS_PER_HQ = 5 on raw levels and silently never creates a start firm below it). The same
+    mechanism as the companies rule (tools/start_history/companies.py company_floor): every firm with a company entry
+    in a rescaled block gets its grant max(1, round(old / f)); a firm whose grants in its owner country total under
+    N = 5 gets the difference on its entry in its HQ state, or else on its largest entry. A block short of its
+    company grants is topped up by MOVING levels of the same building in from the owner's other states (largest
+    spare first; a donor keeps at least one level and its own company grants; locked and hand-formatted blocks
+    never give and are never topped up), so national totals are unchanged. Levels are never created. A firm whose
+    owner country has fewer than N raw levels of the building, or whose blocks cannot be topped up within the
+    country, is dropped and logged: its entry goes back to the block's other owners.
+    `new` ({id(row): levels}) is updated in place. Returns ({(id(row), company): levels}, {company: reason},
+    [(company, owner, building, [(state, grant after rescale, after floor)], [(target state, donor state, n)], verdict)])."""
+    n_min = R.COMPANY_MIN_LEVELS
+    firms = collections.defaultdict(list)    # (owner, building, company) -> [(bf, row, locked, old grant)]
+    for (owner, b), blocks in by.items():
+        for bf, r, lk in blocks:
+            for o in r.ownership:
+                if o["kind"] == "company" and o["fields"].get("type"):
+                    firms[(owner, b, o["fields"]["type"])].append((bf, r, lk, o["levels"]))
+    grant = {}
+    for (owner, b, comp), ents in firms.items():
+        f = pl[b]["f"]
+        for _, r, _, old in ents:
+            grant[(id(r), comp)] = max(1, half_up(old / f))
+
+    def need(r):
+        return sum(v for (rid, _), v in grant.items() if rid == id(r))
+
+    dropped, out = {}, []
+    for key in sorted(firms):
+        owner, b, comp = key
+        ents = sorted(firms[key], key=lambda e: (-e[3], e[1].state or ""))
+        before = [(r.state, grant[(id(r), comp)]) for _, r, _, _ in ents]
+        snap_new, snap_grant = dict(new), dict(grant)
+        nat = sum(new[id(r)] for _, r, _ in by[(owner, b)])
+        why = None
+        moves = []
+        if nat < n_min:
+            why = f"{owner} has {nat} raw levels of {b} in total after the rescale, under {n_min}"
+        else:
+            tot = sum(grant[(id(r), comp)] for _, r, _, _ in ents)
+            if tot < n_min:
+                tgt = next((e for e in ents if e[1].state == hq.get(comp)), ents[0])
+                grant[(id(tgt[1]), comp)] += n_min - tot
+            for _, r, lk, _ in ents:
+                missing = need(r) - new[id(r)]
+                if missing <= 0:
+                    continue
+                if lk:
+                    why = f"its {r.state} block is locked or hand-formatted ({new[id(r)]} levels, grants {need(r)})"
+                    break
+                donors = sorted((d for _, d, dlk in by[(owner, b)] if d is not r and not dlk),
+                                key=lambda d: (-(new[id(d)] - max(1, need(d))), d.state or ""))
+                for d in donors:
+                    if missing <= 0:
+                        break
+                    take = min(new[id(d)] - max(1, need(d)), missing)
+                    if take <= 0:
+                        continue
+                    new[id(d)] -= take
+                    new[id(r)] += take
+                    missing -= take
+                    moves.append((r.state, d.state, take))
+                if missing > 0:
+                    why = (f"{owner} cannot top up its {r.state} block to {need(r)} levels from its other states "
+                           f"({owner} has {nat} raw levels of {b})")
+                    break
+        if why:
+            new.clear()
+            new.update(snap_new)
+            grant.clear()
+            grant.update(snap_grant)
+            for _, r, _, _ in ents:
+                grant.pop((id(r), comp), None)
+            dropped[comp] = why
+            log.append(f"company floor: {comp} dropped: {why}")
+            out.append((comp, owner, b, [(s, g, 0) for s, g in before], [], "dropped"))
+            continue
+        after = [(r.state, g0, grant[(id(r), comp)]) for (_, r, _, _), (_, g0) in zip(ents, before)]
+        lifted = any(a != g for _, g, a in after)
+        for t, d, n in moves:
+            log.append(f"company floor: {comp} {owner} {b}: {t} +{n} from {d}")
+        out.append((comp, owner, b, after, moves, "topped up" if moves else ("grant raised" if lifted else "keeps")))
+    return grant, dropped, out
+
+
+def write_start_countries(root, base, dropped, write):
+    """The start companies' country file without the dropped firms (companies.py write_countries, the same output
+    the companies tool writes for the firms it keeps)."""
+    from tools.start_history import companies as C
+    rows = [r for r in base_start_rows(root, base) if r["company"] not in dropped]
+    if write:
+        C.write_countries(root, rows)
+    return rows
+
+
+def rescale_companies(root, base, grants, dropped, write, log):
+    """companies.tsv follows the company entries of the rescaled blocks (the grants after the company floor). A dropped
+    firm's rows keep their claim at --base: the companies tool drops a firm whose claim its country cannot meet."""
     import subprocess
     from tools.start_history import companies as C
     path = C.SET_FILE
@@ -592,7 +664,10 @@ def rescale_companies(root, base, grants, write, log):
             continue
         r = dict(zip(head, cols))
         n = grants.get((r["tag"], r["state"], r["building"], r["company"]))
-        if n is not None:
+        if r["company"] in dropped:
+            log.append(f"companies.tsv {r['company']} {r['tag']} {r['state']} {r['building']}: kept at {r['levels']} "
+                       f"(firm dropped by the company floor)")
+        elif n is not None:
             if n != int(r["levels"]):
                 log.append(f"companies.tsv {r['company']} {r['tag']} {r['state']} {r['building']}: {r['levels']} -> {n}")
                 cols[head.index("levels")] = str(n)
@@ -638,10 +713,9 @@ def run(args):
     ftext = factors_text(pl)
     if args.write:
         open(R.FACTORS, "w", encoding="utf-8").write(ftext)
-    factors = parse_factors(ftext)           # the floor reads f exactly as factors.tsv holds it
-    stats, nblk, grants, res, files = rescale_history(root, args.base, pl, args.write, log)
-    rescale_companies(root, args.base, grants, args.write, log)
-    n_floor, floor = company_floor(root, files, res, factors, log)
+    stats, nblk, grants, res, files, dropped, floor = rescale_history(root, args.base, pl, args.write, log)
+    rescale_companies(root, args.base, grants, dropped, args.write, log)
+    start = write_start_countries(root, args.base, dropped, args.write)
     rep.append(f"History blocks rewritten: {nblk}")
     rep.append("")
     rep.append("| building | levels before | after |")
@@ -649,16 +723,19 @@ def run(args):
     for b in sorted({k[0] for k in stats}):
         rep.append(f"| {b.replace('building_', '')} | {stats[(b, 'before')]} | {stats[(b, 'after')]} |")
     rep.append("")
-    rep.append(f"Company floor (cwp_company_scale, {n_floor} levels) on output-equivalent levels (national levels x f):")
+    rep.append(f"Company floor ({R.COMPANY_MIN_LEVELS} raw levels, COMPANY_MINIMUM_LEVELS_PER_HQ): firms with an entry "
+               "in a rescaled block; grant after the rescale -> after the floor; levels moved in from the owner's other states:")
     rep.append("")
-    rep.append("| company | owner | building | levels before | after | after x f | verdict |")
-    rep.append("|---|---|---|---:|---:|---:|---|")
-    for comp, o, b, bef, aft, eq, v in sorted(floor, key=lambda t: (t[6] == "keeps", t[2], t[0], t[1])):
-        rep.append(f"| {comp} | {o} | {b.replace('building_', '')} | {bef} | {aft} | {eq:.2f} | {v} |")
+    rep.append("| company | owner | building | block: grant rescaled -> floor | moved in (to <- from: levels) | verdict |")
+    rep.append("|---|---|---|---|---|---|")
+    for comp, o, b, after, moves, v in sorted(floor, key=lambda t: (t[5] == "keeps", t[0], t[1])):
+        rep.append(f"| {comp} | {o} | {b.replace('building_', '')} | "
+                   + ", ".join(f"{st} {g} -> {a}" for st, g, a in after) + " | "
+                   + (", ".join(f"{t} <- {d}: {n}" for t, d, n in moves) or "-") + f" | {v} |")
     rep.append("")
-    small = sorted((k, v) for k, v in grants.items() if v < n_floor)
-    rep.append(f"Company grants under {n_floor} levels after the rescale (grant = max(1, round(old / f))): "
-               + (", ".join(f"{c} {t} {st} {b.replace('building_', '')} {v}" for (t, st, b, c), v in small) or "none"))
+    rep.append(f"Start firms dropped: {len(dropped)}" + "".join(f"\n- {c}: {why}" for c, why in sorted(dropped.items())))
+    rep.append(f"Start companies written ({os.path.join('common', 'history', 'countries', 'zz_cwp_1946_start_companies.txt')}): "
+               f"{len(start)}")
     rep.append("")
     rep += [f"- {x}" for x in log]
     out = "\n".join(rep)
