@@ -45,7 +45,8 @@ LABORERS, PEASANTS = PROFESSIONS.index("laborers"), PROFESSIONS.index("peasants"
 BRITISH_ISLES = {"english", "scottish", "welsh", "irish"}
 DEFAULT_FULL_YEARS = [1950, 1953, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990]
 SCHEMA = 2      # bump when a full sample gains fields; older cached full samples are re-read
-MAX_GAP_DAYS = 300  # a year's sample is the save nearest 1 January, at most this far from it
+MAX_GAP_DAYS = 160  # a year's sample is the save nearest 1 January, at most this far from it (saves are 5-10 months apart)
+FIRST_YEAR_GAP_DAYS = 300  # 1946: the first save is 1946.10
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -281,7 +282,7 @@ def _pops_pass(text: str, state_cid: dict, want: set) -> dict:
         d["lit"] += int(lit.group(1)) if lit else 0
         if m.group(1) == "soldiers":
             d["soldiers_wf"] += wf
-            if "\n\tworkplace=" not in body:   # a soldier pop with no barracks job
+            if "\n\tworkplace=" not in body:   # a soldier pop with no job at all; a partly employed pop is not counted
                 d["soldiers_unemployed"] += wf
         if m.group(1) == "peasants":
             qm = re.search(r"\n\tqualifications=\{ \d+ ([^}]*)\}", body)
@@ -442,7 +443,8 @@ def pick_saves(saves_dir: Path, years) -> dict:
     out, used = {}, set()
     for y in sorted(years):
         best = min(saves, key=lambda dp: abs(_days(dp[0]) - _days((y, 1, 1))), default=None)
-        if best and abs(_days(best[0]) - _days((y, 1, 1))) <= MAX_GAP_DAYS and best[1] not in used:
+        gap = FIRST_YEAR_GAP_DAYS if y == 1946 else MAX_GAP_DAYS
+        if best and abs(_days(best[0]) - _days((y, 1, 1))) <= gap and best[1] not in used:
             out[y] = best[1]
             used.add(best[1])
     return out

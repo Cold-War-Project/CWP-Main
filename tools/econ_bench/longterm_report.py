@@ -49,7 +49,12 @@ def med(vals):
 
 
 def _ratio(a, b):
-    return a / b if a is not None and b else None
+    """a / b; a zero control with a positive run is infinitely worse (INF), 0 over 0 is 1."""
+    if a is None or b is None:
+        return None
+    if b == 0:
+        return 1.0 if a == 0 else INF
+    return a / b
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -148,6 +153,35 @@ def soldier_route(run, tag, year):
     return {"soldiers": c["soldiers_wf"], "unemployed": c["soldiers_unemployed"],
             "share": c["soldiers_unemployed"] / wf if wf else None,
             "p2s": c.get("peasant_transfers", {}).get("soldiers", 0), "s2l": c.get("soldier_transfers", {}).get("laborers", 0)}
+
+
+def mobility_group(run, year=1950):
+    """Countries the engine check applies to: those whose country variables show a mobility value <= -0.5
+    (any `cwp_mobil*` variable), else the four poor peasant economies RUS, PRC, HND, BRZ."""
+    s = run["samples"].get(year)
+    g = []
+    if s:
+        for c in s["countries"].values():
+            if c["tag"] in L.FOCUS and any("mobil" in k and v <= -0.5 for k, v in (c.get("vars") or {}).items()):
+                g.append(c["tag"])
+    return g or ["RUS", "PRC", "HND", "BRZ"]
+
+
+def group_flow(run, years=(1950, 1953, 1955)):
+    """Peasant -> laborer transfers per million peasant workers, summed over the mobility group, median of the samples."""
+    out = []
+    for y in years:
+        tags = mobility_group(run)
+        n = w = 0.0
+        for t in tags:
+            c = full(run, y, t)
+            p = c.get("pops") if c else None
+            if p and p["peasant_wf"] > 0:
+                n += c.get("peasant_transfers", {}).get("laborers", 0)
+                w += p["peasant_wf"] / 1e6
+        if w:
+            out.append(n / w)
+    return med(out)
 
 
 def inst(run, tag, year, key):
@@ -451,10 +485,18 @@ def sec_population(rep):
         rep.row(S, f"{t} decades (1960s-80s) with growth above the US's", "pass 0, fail >= 2", decades_above(t), le(0, 1), "{:.0f}")
     rep.row(S, "Famine deaths seen, run total over control (lower bound, see notes)", "pass <= 1.25x, fail > 1.5x",
             famine_total, le(1.25, 1.5), "{:.0f}", rel=True)
-    rep.row(S, "US GDP at the last sample (1991), ratio to control", "pass >= 1.08; fail < 1.03 with US workforce up >= 15%",
-            lambda r: gdp(r, "USA", 1991), lambda v: "n/a" if v is None else ("PASS" if v >= 1.08 else "between"), "{:.3f}", rel=True)
-    rep.row(S, "US workforce at the last sample (1991), ratio to control", "context for the GDP line (fail needs >= 1.15 with GDP < 1.03)",
-            lambda r: workforce(r, "USA", 1991), info, "{:.3f}", rel=True)
+    gc, wc = rep.ctrl(lambda r: gdp(r, "USA", 1991)), rep.ctrl(lambda r: workforce(r, "USA", 1991))
+    gr = [_ratio(gdp(r, "USA", 1991), gc) for r in R]
+    wr = [_ratio(workforce(r, "USA", 1991), wc) for r in R]
+
+    def gv(g, w):
+        if g is None:
+            return "n/a"
+        return "PASS" if g >= 1.08 else ("FAIL" if g < 1.03 and w is not None and w >= 1.15 else "between")
+    m, mw = med(gr), med(wr)
+    rep.md(f"| US GDP 1991, ratio to control | pass >= 1.08; fail < 1.03 with US workforce up >= 15% (labour not converting to output: stop, diagnose) | {fx(m, '{:.3f}')} (workforce {fx(mw, '{:.3f}')}) | n/a | **{gv(m, mw)}** | "
+           f"{sum(1 for g, w in zip(gr, wr) if gv(g, w) == 'PASS')}/{sum(1 for g in gr if g is not None)} |")
+    rep.rows.append({"section": S, "label": "US GDP 1991 vs control", "median": m, "workforce_ratio": mw, "verdict": gv(m, mw), "values": gr})
     rep.md()
     fam = rep.per(famine_total)
     rep.md(f"Famine deaths seen per run: {', '.join(f'{x:,.0f}' for x in fam)}; control {rep.ctrl(famine_total):,.0f}.\n")
@@ -490,20 +532,38 @@ def sec_peasants(rep):
             if not sr:
                 continue
             g = lambda k, f="{:,.0f}", sc=1: fx(med([x[k] for x in sr]), f, sc)
-            sh = med([x["share"] for x in sr])
+            shs = [x["share"] for x in sr if x["share"] is not None]
+            sh = max(shs) if shs else None   # worst run: one run over 2% is enough to flag
             flag = sh is not None and sh > 0.02
             if flag:
                 flagged.append(f"{t} {y}")
             rows.append([t, str(y), g("soldiers"), g("unemployed"), fx(sh, "{:.2f}%", 100) + (" **FLAG**" if flag else ""), g("p2s"), g("s2l")])
     rep.table("R7 side route: soldiers and unemployed soldiers (soldier pops with no workplace), workers; share = unemployed soldiers / workforce "
               "(flag above 2%); transfers are the last week's pop-type changes, peasants to soldiers and soldiers to laborers",
-              ["tag", "year", "soldiers", "unemployed soldiers", "share of workforce", "peasant to soldier (week)", "soldier to laborer (week)"], rows)
-    rep.md("R7 flag (unemployed soldiers above 2% of the workforce, run median): " + (", ".join(flagged) or "none") + ".\n")
+              ["tag", "year", "soldiers", "unemployed soldiers", "share of workforce (worst run)", "peasant to soldier (week)", "soldier to laborer (week)"], rows)
+    rep.md("R7 flag (unemployed soldiers above 2% of the workforce in any run; unemployed = soldier pops with no workplace at all, a partly employed pop is not counted, so this can understate; total soldiers are shown for the other reading): " + (", ".join(flagged) or "none") + ".\n")
     rep.rows.append({"section": "peas", "label": "R7 unemployed soldiers > 2% of workforce", "median": len(flagged), "verdict": "FLAG" if flagged else "ok", "flagged": flagged})
     mobil = {r["name"]: [c["vars"] for s in r["samples"].values() for c in s["countries"].values() if c.get("vars")][:1] for r in R}
     rep.md("Script variables matching `cwp_demog_*`/`cwp_mobil*`/`cwp_peasant*` found in the saves: "
-           + ("; ".join(f"{k}: {v}" for k, v in mobil.items() if v) or "none (the build under test has no mobility modifier yet, so the engine-check countries below are all those that are not 1950 post-industrial)") + ".\n")
+           + ("; ".join(f"{k}: {v}" for k, v in mobil.items() if v) or "none (the build under test has no mobility modifier yet; the engine-check group then falls back to RUS, PRC, HND and BRZ. The modifier itself is script-only and not in the save, so mobility_mult can only be read through a variable the build records)") + ".\n")
 
+    rows = []
+    for t in ("USA", "RUS", "PRC", "IND", "BRZ"):
+        for y in (1965, 1980):
+            ps = [((full(r, y, t) or {}).get("pops") or {}) for r in R]
+            ps = [p for p in ps if p.get("pop")]
+            if not ps:
+                continue
+            bands = {}
+            for p in ps:
+                for k, v in p["sol"].items():
+                    bands[k] = bands.get(k, 0) + v / p["pop"] / len(ps)
+            rows.append([t, str(y)] + [f"{bands.get(str(b), 0) * 100:.0f}" for b in range(0, 65, 5)] + [fx(med([p["lit"] / p["pop"] for p in ps]), "{:.2f}")])
+    rep.table("Pop-weighted SoL bands (% of people by previous_quality_of_life, 5-point bands from 0; last band 60+) and pop-level literacy (num_literate / people; the country channel reads higher)",
+              ["tag", "year"] + [str(b) for b in range(0, 65, 5)] + ["literacy"], rows)
+    rep.md("**Basis of the population targets:** the headline population is the sum of the states' strata (`pop_statistics`); the pops table above sums workforce + dependents "
+           "(US 1980: 161.7 against 162.1 M; JUDGED-2's P0 reference 162.1 is the pops basis). Targets are read on the strata basis; the two agree within 0.5%. "
+           "The peasants' laborer qualification stock is 0 in every pop because the save has no entry for a profession a pop has no stock in (verified on a 1950 save: peasants list qualification indices 0-7, 9, 10, 12 and never 8), which is what `can_always_hire` on laborers predicts.\n")
     rep.md("### Targets\n")
     rep.head()
     S = "peas"
@@ -547,8 +607,10 @@ def sec_peasants(rep):
            "with mobility <= -0.5, must fall to <= 50% of control by the 1950-55 saves, and the peasants' laborer qualification stock must sit "
            "below workforce. Run against a control, ratio per country (1.00 means no change):\n")
     rep.head()
+    rep.row(S, "Mobility group (countries with mobility <= -0.5; the four poor peasant economies when no variable shows it) peasant to laborer transfers 1950-55, ratio to control",
+            "engine check: <= 0.50", group_flow, le(.5, INF), "{:.2f}", rel=True)
     for t in ("RUS", "PRC", "IND", "BRZ"):
-        rep.row(S, f"{t} peasant to laborer transfers 1950-55, ratio to control", "engine check: <= 0.50",
+        rep.row(S, f"{t} peasant to laborer transfers 1950-55, ratio to control", "engine check (per country): <= 0.50",
                 lambda r, t=t: peasant_flows(r, t)["to_laborer"], le(.5, INF), "{:.2f}", rel=True)
         rep.row(S, f"{t} peasant to non-peasant transfers 1950-55, ratio to control", "context",
                 lambda r, t=t: peasant_flows(r, t)["exit"], info, "{:.2f}", rel=True)
@@ -570,6 +632,7 @@ def sec_automation(rep):
     for k, nm, f, sc in (("era3", "Era >= 3 automation adoption (%)", "{:.0f}", 100), ("adopt", "Automation adoption, any rung (%)", "{:.0f}", 100),
                          ("rung", "Mean automation rung score (0-1)", "{:.2f}", 1)):
         series_table(rep, nm, ["USA", "PRC", "IND", "RUS", "JAP", "GBR"], ys, lambda r, t, y, k=k: (auto(r, t, y) or {}).get(k), f, sc)
+    series_table(rep, "Employment share, primary (%)", ["USA", "PRC", "RUS", "JAP", "GBR"], ys, lambda r, t, y: emp_share(r, t, y, "primary"), "{:.1f}", 100)
     series_table(rep, "Employment share, secondary (%)", ["USA", "PRC", "RUS", "JAP", "GBR"], ys, lambda r, t, y: emp_share(r, t, y, "secondary"), "{:.1f}", 100)
     series_table(rep, "Employment share, tertiary (%)", ["USA", "PRC", "RUS", "JAP", "GBR"], ys, lambda r, t, y: emp_share(r, t, y, "tertiary"), "{:.1f}", 100)
     series_table(rep, "Value-added share, tertiary (%)", ["USA", "PRC", "RUS", "JAP", "GBR"], ys, lambda r, t, y: va_share(r, t, y, "tertiary"), "{:.1f}", 100)
@@ -636,6 +699,12 @@ def sec_command(rep):
                  lambda r, t, y: (lambda c: c["admin_jobs"] / 1e3 if c else None)(full(r, y, t)), "{:.0f}")
     series_table(rep, "Institution levels, sum over the 16 institutions", ["RUS", "PRC", "USA", "GBR", "FRA"], ys,
                  lambda r, t, y: (lambda c: c.get("institution_sum") if c else None)(cty(r, y, t)), "{:.0f}")
+    rows = []
+    for t in ("RUS", "USA", "PRC"):
+        for y in (1960, 1970, 1980):
+            c = [cty(r, y, t) for r in R]
+            rows.append([t, str(y), fx(med([x and x.get("bureaucracy_produced") for x in c]), "{:,.0f}"), fx(med([x and x.get("bureaucracy_used") for x in c]), "{:,.0f}")])
+    rep.table("Bureaucracy produced and used, weekly (absolute)", ["tag", "year", "produced", "used"], rows)
     ce = [sorted(command_economies(r)) for r in R]
     rep.md(f"Countries on `law_command_economy` in any sample, per run: {'; '.join(', '.join(x) or 'none' for x in ce)}.\n")
     cd = [command_defaults(r) for r in R]
@@ -753,14 +822,16 @@ def sec_guards(rep):
         used = [1990 if pop(r, t, 1990) else last_year(r) for r in R]
         rep.md(f"| {nm} population out of band (outside +-8% of control) | ratio {fx(m, '{:.3f}')} (year used: {sorted(set(used))}; a run that ends before 1990 is read at its last sample, so this is not the 1990 test) | {'**BREACH**' if b else 'no' if m is not None else 'n/a'} |")
         g.append(b)
-    fr = _ratio(med(rep.per(famine_total)), rep.ctrl(famine_total))
+    fr = med([_ratio(v, rep.ctrl(famine_total)) for v in rep.per(famine_total)])
     rep.md(f"| Famine deaths over 1.5x control | ratio {fx(fr, '{:.2f}')} | {'**BREACH**' if fr is not None and fr > 1.5 else 'no' if fr is not None else 'n/a'} |")
     cd = [command_defaults(r) for r in R]
     nrun = sum(1 for d in cd if d)
     rep.md(f"| A command economy in default in 2 or more runs | {nrun} of {len(R)} runs | {'**BREACH**' if nrun >= 2 else 'no'} |")
     un = [max([x for x in (unemployment(r, 'USA', y) for y in r['samples']) if x is not None] or [0]) for r in R]
     nb = sum(1 for x in un if x >= .08)
-    rep.md(f"| US unemployment at or above 8% | highest sample per run: {', '.join(f'{x:.1%}' for x in un)}; runs at or above 8%: {nb} of {len(R)} (breach read as median run) | {'**BREACH**' if med(un) is not None and med(un) >= .08 else 'no'} |")
+    n2 = [sum(1 for x in (unemployment(r, 'USA', y) for y in r['samples']) if x is not None and x >= .08) for r in R]
+    br = any(n >= 2 for n in n2)
+    rep.md(f"| US unemployment at or above 8% | highest sample per run: {', '.join(f'{x:.1%}' for x in un)}; samples at or above 8% per run: {n2}; runs with any sample at or above 8%: {nb} of {len(R)} (breach read as: any run with 2 or more such samples, lever 3's fail line; a single spike is shown, not a breach) | {'**BREACH**' if br else ('single spike' if nb else 'no')} |")
     rep.md()
 
 
