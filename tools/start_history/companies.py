@@ -257,11 +257,17 @@ def cmd_companies(args):
                 continue
             node = E.scale_ownership(r, resized[r.id]) if r.id in resized else r.node
             tmp = r
-            for company, n in want[k]:
-                tmp = copy.copy(tmp)
-                tmp.node = node
-                node = carve(tmp, company, r.owner, n)
-                done.append((k, company, n, resized.get(r.id, r.levels)))
+            try:
+                for company, n in want[k]:
+                    tmp = copy.copy(tmp)
+                    tmp.node = node
+                    node = carve(tmp, company, r.owner, n)
+                    done.append((k, company, n, resized.get(r.id, r.levels)))
+            except ValueError as e:
+                # e.g. other companies already hold part of the block: report the claim, leave the block as it is
+                print(f"  claim not met for {k}: {e}; block left unchanged")
+                bad += 1
+                continue
             names = "+".join(c for c, _ in want[k])
             spec = _spec(r, f"companies: start company {names}")
             changes.setdefault(bf.name, {})[r.id] = (node, r.owner, spec)
