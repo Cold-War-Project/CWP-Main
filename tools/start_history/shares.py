@@ -15,7 +15,8 @@ composition of a country's supply, never its size:
    plants: whole coal-fired blocks switch to pm_natural_gas_plant at equal electricity (levels x 130/165),
    states with discovered gas first.
 3. Gas wells. Marketed gas = the table's gas/(coal + crude) energy ratio x the country's coal + crude output
-   (the game's fuel units are energy-equivalent in the power plants). Wells go to the country's states with
+   (the game's fuel units are energy-equivalent in the power plants; crude counts as crude / crude_output_scale,
+   the refinery yield rule's x2.5 in tools/mining/ladders.json, ead1b6fc5, which raised crude per level, not its energy). Wells go to the country's states with
    discovered gas, in proportion to the undeveloped amount (the owner's share of a split region), and the country's coal mines lose the same
    number of units (at most half its coal), so the country's fossil energy supply is unchanged: the gas
    replaces coal in the converted plants and in heating.
@@ -53,6 +54,7 @@ from __future__ import annotations
 import collections
 import copy
 import io
+import json
 import os
 import re
 import subprocess
@@ -79,6 +81,15 @@ PM_OH = "pm_early_steelmaking"
 PM_NO_EAF = "pm_no_electric_steelmaking"   # the old arc add-on group's opt-out; gone from the tree's recipes
 GAS_WELL_PMS = ["pm_natural_gas_pumps", "pm_tanker_trucks"]
 TAG = "shares:"
+LADDERS = os.path.join(os.path.dirname(__file__), "..", "mining", "ladders.json")
+
+
+def crude_output_scale(path=LADDERS):
+    """Crude units per pre-yield-rule crude unit: the refinery yield rule (ead1b6fc5, audit P1-3) writes every oil rig
+    and platform crude output x fuel.crude_output_scale (2.5) while a refinery level still makes the same fuel, so a
+    crude unit now carries 1/scale of the energy it did. Rule 3 counts crude in coal-equivalent energy units with it."""
+    with open(path, encoding="utf-8") as f:
+        return float(json.load(f)["fuel"].get("crude_output_scale", 1.0))
 
 
 def load_table(path=TABLE):
@@ -352,7 +363,8 @@ def rule_gas_wells(w, tag, ratio, log):
     if "mechanized_oil_and_gas_extraction" not in t or "automobiles" not in t:
         log.append(f"{tag}: lacks mechanized_oil_and_gas_extraction or automobiles, no gas wells")
         return
-    pool = w.total(tag, COAL, "coal") + w.total(tag, OIL, "oil")
+    # coal + crude in coal-equivalent energy units: crude / crude_output_scale (the yield rule's x2.5, ead1b6fc5)
+    pool = w.total(tag, COAL, "coal") + w.total(tag, OIL, "oil") / crude_output_scale()
     per = sum(w.pms[p]["outputs"].get("natural_gas", 0) for p in GAS_WELL_PMS)
     want = int(round(ratio * pool / per))
     if want <= 0:

@@ -705,6 +705,10 @@ figure checked against the cited table: UN Statistical Yearbook 1951, national s
   (levels x 130/165), gas states first. Only the USA (0.15) has a figure.
 - **Gas wells**: gas = (gas / (coal + crude) energy, real) x the country's coal + crude output; wells in the country's
   states with discovered gas, in proportion; coal mines lose the same units (at most half), so fossil energy is constant.
+  Crude counts in coal-equivalent energy units: crude / `crude_output_scale` (`shares.crude_output_scale()`, read from
+  `tools/mining/ladders.json`, 2.5). The refinery yield rule (ead1b6fc5) wrote crude outputs x2.5 at the same fuel per
+  refinery level, so a crude unit now carries 1/2.5 of the energy; without the division the rule gave 8,650 gas instead
+  of 7,100 (branch `econ/refinery-shares-fix`; it reproduces CWP2's pre-balance shares output exactly).
   Needs `mechanized_oil_and_gas_extraction` and `automobiles` (tanker trucks).
 - **Steel recipe carry (rule 4, rewritten on `econ/steel-recipe`).** Arc furnaces are a base PM since the steel
   recipe (`economy-ladders.md`), so the rule is a route migration over every `building_steelworks` block at `--base`,
@@ -769,7 +773,10 @@ Coal demand +10k and iron +10k: balanced by the start-capacity rule on `econ/sta
 but no `automobiles` (tanker trucks). No citable electric-steel figure was found for France, Switzerland or Norway
 (world default; Switzerland and Norway were probably mostly electric), nor a hydro figure for the US zone or Chile
 (approximate rows). Gas use in industry is not modelled. Rerun: `shares --base <commit before the rule> --write` on a tree whose buildings
-history is that commit's, then `balance`.
+history is that commit's, then `balance`. The crude-energy fix on `econ/refinery-shares-fix` was not regenerated into CWP2's history. Fixed rule 3
+reproduces CWP2's own pre-balance shares output byte for byte (gas 7,100, 142 well levels, coal 1,575 levels), so CWP2's
+history is already consistent with it; the next regeneration (e.g. `econ/steel-recipe`) picks the fix up. Re-solving
+balance on a newer save moved 18 building types and was left out of scope.
 
 ## Start capacity: one world factor per good (`balance.py`, branch `econ/start-balance`)
 
