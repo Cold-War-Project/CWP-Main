@@ -332,11 +332,31 @@ def _locked(bf, r, blame, locks):
     return False
 
 
-def scale_block(row, total, grants):
+def heir_entry(row, blocks, levels):
+    """The owner entry that takes a block a dropped firm held whole (no other owner to hand it back to): the same rule
+    as start_history cleanup's owner_entries: the form of the owner's first other block of this building owned by a
+    building (its type, in this block's state) or by the country, else the owner's financial district in this state."""
+    for _, r, _ in blocks:
+        for o in r.ownership:
+            if o["kind"] == "building":
+                return _owner_node("building", {"type": o["fields"]["type"], "country": f'"c:{row.owner}"',
+                                                "levels": str(levels), "region": f'"{row.state}"'})
+            if o["kind"] == "country":
+                return _owner_node("country", {"country": f'"c:{row.owner}"', "levels": str(levels)})
+    return _owner_node("building", {"type": '"building_financial_district"', "country": f'"c:{row.owner}"',
+                                    "levels": str(levels), "region": f'"{row.state}"'})
+
+
+def _owner_node(kind, fields):
+    return P.Node(kind, "=", [P.Node(k, "=", v, 0, 0, "scalar") for k, v in fields.items()], 0, 0, "block")
+
+
+def scale_block(row, total, grants, heir=None):
     """The block's tree at `total` levels: each company entry at its grant (`grants`: {company type: levels}, set by
     the company floor), a dropped firm's entry removed, the other owners sharing the rest in proportion
     (emit.scale_ownership's rounding: at least one each while the rest allows; none when the companies take the whole
-    block, as vanilla's start companies may). With no company entry this is emit.scale_ownership."""
+    block, as vanilla's start companies may). A dropped firm that held the whole block hands it to `heir(levels)`
+    (heir_entry). With no company entry this is emit.scale_ownership."""
     nd = copy.deepcopy(row.node)
     own = E._get(nd, "add_ownership")
     ents = [c for c in (own.value if own is not None else []) if c.kind == "block" and E._get(c, "levels") is not None]
@@ -357,7 +377,10 @@ def scale_block(row, total, grants):
         raise ValueError(f"{row.file}:{row.line}: company grants exceed the block's {total} levels")
     if not others:
         if not kept:
-            raise ValueError(f"{row.file}:{row.line}: a dropped firm held the whole block; no owner is left")
+            if heir is None:
+                raise ValueError(f"{row.file}:{row.line}: a dropped firm held the whole block; no owner is left")
+            own.value.append(heir(total))
+            return nd
         if rest:   # the companies hold the whole block: it stays theirs
             big = max(kept, key=lambda c: int(E._get(c, "levels").value))
             E._get(big, "levels").value = str(int(E._get(big, "levels").value) + rest)
@@ -457,7 +480,8 @@ def rescale_history(root, base, pl, write, log):
                 log.append(f"{owner} {r.state} {b}: block removed ({r.levels} levels / {pl[b]['f']:.4g} = "
                            f"{r.levels / pl[b]['f']:.2f}; the owner's largest remainders took its output)")
                 continue
-            node = scale_block(r, n, mine)
+            others_b = [x for x in blocks if x[1] is not r]
+            node = scale_block(r, n, mine, heir=lambda lv, r=r, ob=others_b: heir_entry(r, ob, lv))
             prior = (r.tagged or "").strip()
             spec = f"{TAG_SPEC}: levels / {pl[b]['f']:.4g} ({r.levels} -> {n})"
             if prior.startswith(P.TAG_COMMENT):
