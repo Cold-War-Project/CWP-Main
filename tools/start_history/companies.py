@@ -242,20 +242,22 @@ def load_factors(root="."):
 
 def raise_claims(rows, root="."):
     """The start floor for every start firm, in raw levels: a firm's claims total at least MIN_START_LEVELS raw
-    levels (the engine's minimum) and at least MIN_START_LEVELS output-equivalent levels of its main (largest)
-    claim's building, round(MIN_START_LEVELS / f) raw. A shortfall is added to the firm's largest claim row; the
-    company floor then fills that block from the same country, or the firm is dropped."""
+    levels (the engine's minimum), and its claims on its main (largest) claim's building total at least
+    round(MIN_START_LEVELS / f) raw, about MIN_START_LEVELS output-equivalent levels. A shortfall is added to the
+    firm's largest claim row; the company floor then fills that block from the same country, or the firm is dropped."""
     f = load_factors(root)
     by = {}
     for r in rows:
         by.setdefault(r["company"], []).append(r)
     for c, rs in by.items():
         main = max(rs, key=lambda r: int(r["levels"]))
-        need = max(MIN_START_LEVELS, int(round(MIN_START_LEVELS / f.get(main["building"], 1.0))))
+        b = main["building"]
+        have_b = sum(int(r["levels"]) for r in rs if r["building"] == b)
         have = sum(int(r["levels"]) for r in rs)
-        if have < need:
-            print(f"  start floor: {c} claims {have} raw levels, raised to {need} on {main['state']} {main['building']}")
-            main["levels"] = str(int(main["levels"]) + need - have)
+        add = max(int(round(MIN_START_LEVELS / f.get(b, 1.0))) - have_b, MIN_START_LEVELS - have, 0)
+        if add:
+            print(f"  start floor: {c} claims {have} raw levels ({have_b} of {b}), {add} added on {main['state']} {b}")
+            main["levels"] = str(int(main["levels"]) + add)
 
 
 def uncarve(row, company: str):
