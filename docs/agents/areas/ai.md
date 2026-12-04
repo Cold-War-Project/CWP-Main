@@ -244,6 +244,12 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       a planner concentrates on priority projects. It applies to players under the law too.
     - The construction target for cash-rich countries is unchanged.
 
+18. IG stances on the remaining law groups (branch `fix/ai-law-stances-all`, Jack approved 2026-12-04). Extends item 13's rule to 15 more law
+    groups (taxation, welfare, health, education, labour rights, children, women, free speech, policing, economic
+    system, church and state, migration, internal security, labour associations; trade policy left out since class
+    views split by country). 46 stance blocks on the seven class base ideologies, each with a one-line note of its
+    period evidence; stances that would make a rollback the AI's pick were avoided where the literature allowed.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
