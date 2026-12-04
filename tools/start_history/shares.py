@@ -15,28 +15,49 @@ composition of a country's supply, never its size:
    plants: whole coal-fired blocks switch to pm_natural_gas_plant at equal electricity (levels x 130/165),
    states with discovered gas first.
 3. Gas wells. Marketed gas = the table's gas/(coal + crude) energy ratio x the country's coal + crude output
-   (the game's fuel units are energy-equivalent in the power plants). Wells go to the country's states with
+   (the game's fuel units are energy-equivalent in the power plants; crude counts as crude / crude_output_scale,
+   the refinery yield rule's x2.5 in tools/mining/ladders.json, ead1b6fc5, which raised crude per level, not its energy). Wells go to the country's states with
    discovered gas, in proportion to the undeveloped amount (the owner's share of a split region), and the country's coal mines lose the same
    number of units (at most half its coal), so the country's fossil energy supply is unchanged: the gas
    replaces coal in the converted plants and in heating.
-4. Electric-arc steel. A country's arc-furnace steel is brought down to about the table's share of its steel
-   (world default ~6%): whole blocks keep arc furnaces, largest first, while that stays nearest the share (so a
-   country with one big block can keep up to twice the share); the others drop pm_early_electric_arc_furnaces and their
-   levels rise by the ratio of steel per level (73 -> 28 on the 1946 recipe), so each block, and so each
-   state and country, makes the same steel. Arc furnaces are only removed, never added.
+4. Steel recipe carry (route and size). Every building_steelworks block at --base, locked included, is carried
+   onto the tree's steel recipe at equal steel. Old steel = levels x per-level steel under the --base recipes
+   (production methods, groups and buildings read from --base with git archive: 28 a level on the open hearth,
+   73 with the old arc add-on); new steel per level is read from the tree's recipes (64), never hard-coded.
+   Route: the blocks that ran pm_early_electric_arc_furnaces at --base are the candidates; per country they stay
+   electric, largest first, while that stays nearest the table's electric-furnace share of the country's steel
+   (world default ~6%, so a country with one big block can keep up to twice the share). Electric blocks get the
+   base PM pm_early_electric_arc_furnaces, all others pm_early_steelmaking; arc steel is never added. Levels:
+   the owner's total is round(sum of old steel / new steel per level) over its unlocked blocks; it is spread over
+   those blocks by largest remainder weighted by their --base levels (the slices' sourced state shares, not the
+   old output, which the legacy arc add-on inflated), at least 1 a block. Every block drops
+   pm_no_electric_steelmaking (the old add-on group's opt-out).
 
-Blocks under an explicit lock (locks.tsv: CCW, Indonesia, theatre armies...) are never changed and count in
-the country totals as they are. The blame rule does not apply: every change keeps the block's output (rule 4),
-the state's electricity (1, 2) or the country's fuel energy (3), so no slice's sizing is undone.
+Company levels are not a shares rule: a company type's start grant and its building floor
+(cwp_company_scale) belong to the companies step (tools/start_history/companies.py), which works from the levels
+the slices and these rules leave.
+
+Blocks under an explicit lock (locks.tsv: CCW, Indonesia, theatre armies...) are never changed by rules 1-3
+and count in the country totals as they are. The one carve-out: an output-preserving recipe carry may touch a
+locked block, and nothing else may. Rule 4 migrates a locked steelworks block on its own: its route is kept, its
+levels become max(1, round(old steel / new steel per level)), its PMs change only by the carry, and it is
+tagged `shares: recipe carry (locked block, output kept)` and listed in the report. The blame rule does not
+apply: every change keeps the block's output (rule 4), the state's electricity (1, 2) or the country's fuel
+energy (3), so no slice's sizing is undone.
 Changes are tagged `# start_history <TAG> shares: ...`. The command reads the history at --base (required: the
-commit before this rule) and writes the working tree, so a rerun from the same base gives the same result; run
-`balance` after it.
+commit before this rule) and writes every history file it parsed to the working tree, changed or not, so the tree
+is a function of --base alone and a rerun from the same base gives the same result; run `balance` after it.
 """
 from __future__ import annotations
 
 import collections
 import copy
+import io
+import json
 import os
+import subprocess
+import tarfile
+import tempfile
 
 from . import parse as P
 from . import emit as E
@@ -54,9 +75,19 @@ GAS = "building_natural_gas_well"
 PM_COAL_PLANT = "pm_coal_fired_plant"
 PM_GAS_PLANT = "pm_natural_gas_plant"
 PM_EAF = "pm_early_electric_arc_furnaces"
-PM_NO_EAF = "pm_no_electric_steelmaking"
+PM_OH = "pm_early_steelmaking"
+PM_NO_EAF = "pm_no_electric_steelmaking"   # the old arc add-on group's opt-out; gone from the tree's recipes
 GAS_WELL_PMS = ["pm_natural_gas_pumps", "pm_tanker_trucks"]
 TAG = "shares:"
+LADDERS = os.path.join(os.path.dirname(__file__), "..", "mining", "ladders.json")
+
+
+def crude_output_scale(path=LADDERS):
+    """Crude units per pre-yield-rule crude unit: the refinery yield rule (ead1b6fc5, audit P1-3) writes every oil rig
+    and platform crude output x fuel.crude_output_scale (2.5) while a refinery level still makes the same fuel, so a
+    crude unit now carries 1/scale of the energy it did. Rule 3 counts crude in coal-equivalent energy units with it."""
+    with open(path, encoding="utf-8") as f:
+        return float(json.load(f)["fuel"].get("crude_output_scale", 1.0))
 
 
 def load_table(path=TABLE):
@@ -110,6 +141,7 @@ class World:
     def __init__(self, root, base):
         self.files = P.parse_all_at(root, base) if base else P.parse_all(root)
         self.pms, self.groups, self.blds = GD.production_methods(root)
+        self.recipes0 = _recipes_at(root, base) if base else (self.pms, self.groups, self.blds)
         self.regions = GD.state_regions(root)
         self.techs = GD.country_techs(root)
         self.shares = GD.state_shares(root)
@@ -136,24 +168,36 @@ class World:
         self.by[(b.owner, b.building)].append(b)
         self.at.setdefault((b.state, b.owner, b.building), b)
 
-    def eff(self, b):
-        """The block's PMs with each group's first PM standing in where history names none (the game's default)."""
+    def _rec(self, base):
+        return self.recipes0 if base else (self.pms, self.groups, self.blds)
+
+    def eff(self, b, base=False, pms=None):
+        """The block's PMs with each group's first PM standing in where history names none (the game's default).
+        base=True reads the --base recipes (groups and buildings) instead of the tree's."""
+        _, groups, blds = self._rec(base)
+        pms = b.pms if pms is None else pms
         out = []
-        for g in self.blds.get(b.building, []):
-            gp = self.groups.get(g, [])
-            sel = [p for p in b.pms if p in gp]
+        for g in blds.get(b.building, []):
+            gp = groups.get(g, [])
+            sel = [p for p in pms if p in gp]
             out += sel[:1] or gp[:1]
         return out
 
-    def out(self, b, good):
-        return sum(self.pms.get(p, {}).get("outputs", {}).get(good, 0.0) for p in self.eff(b))
+    def out(self, b, good, base=False, pms=None):
+        rec = self._rec(base)[0]
+        return sum(rec.get(p, {}).get("outputs", {}).get(good, 0.0) for p in self.eff(b, base, pms))
 
-    def inp(self, b, good):
-        return sum(self.pms.get(p, {}).get("inputs", {}).get(good, 0.0) for p in self.eff(b))
+    def inp(self, b, good, base=False):
+        rec = self._rec(base)[0]
+        return sum(rec.get(p, {}).get("inputs", {}).get(good, 0.0) for p in self.eff(b, base))
 
-    def total(self, owner, building, good, kind="out"):
+    def jobs(self, b, base=False):
+        rec = self._rec(base)[0]
+        return sum(rec.get(p, {}).get("jobs", 0.0) for p in self.eff(b, base))
+
+    def total(self, owner, building, good, kind="out", base=False):
         f = self.out if kind == "out" else self.inp
-        return sum(f(b, good) * b.levels for b in self.by[(owner, building)])
+        return sum(f(b, good, base) * b.levels for b in self.by[(owner, building)])
 
     def cap(self, state, owner, building):
         """The owner's map capacity for `building` in a state: a split state region gets the owner's share of the
@@ -180,6 +224,16 @@ class World:
         b = Blk(bf, None, state, owner, building, 0, pms, own=own or ("country", {"country": f'"c:{owner}"'}))
         self._add(b)
         return b
+
+
+def _recipes_at(root, ref):
+    """GD.production_methods as they are at git `ref` (git archive into a temporary directory, as balance does)."""
+    data = subprocess.run(["git", "-C", root, "archive", ref, "common/production_methods",
+                           "common/production_method_groups", "common/buildings"],
+                          capture_output=True, check=True).stdout
+    with tempfile.TemporaryDirectory() as td:
+        tarfile.open(fileobj=io.BytesIO(data)).extractall(td)
+        return GD.production_methods(td)
 
 
 def _largest_remainder(xs, total):
@@ -307,7 +361,8 @@ def rule_gas_wells(w, tag, ratio, log):
     if "mechanized_oil_and_gas_extraction" not in t or "automobiles" not in t:
         log.append(f"{tag}: lacks mechanized_oil_and_gas_extraction or automobiles, no gas wells")
         return
-    pool = w.total(tag, COAL, "coal") + w.total(tag, OIL, "oil")
+    # coal + crude in coal-equivalent energy units: crude / crude_output_scale (the yield rule's x2.5, ead1b6fc5)
+    pool = w.total(tag, COAL, "coal") + w.total(tag, OIL, "oil") / crude_output_scale()
     per = sum(w.pms[p]["outputs"].get("natural_gas", 0) for p in GAS_WELL_PMS)
     want = int(round(ratio * pool / per))
     if want <= 0:
@@ -370,39 +425,88 @@ def rule_gas_wells(w, tag, ratio, log):
         log.append(f"{tag}: coal cut capped at half the coal ({cut:.0f} of {gas_units:.0f})")
 
 
-def rule_eaf(w, tag, share, log):
-    steel = w.by[(tag, STEEL)]
-    s_tot = sum(w.out(b, "steel") * b.levels for b in steel)
-    eaf_per = w.pms[PM_EAF]["outputs"]["steel"]
-    budget = share * s_tot - sum(eaf_per * b.levels for b in steel if b.locked and PM_EAF in b.pms)
-    cand = sorted([b for b in steel if not b.locked and PM_EAF in b.pms and b.levels > 0], key=lambda b: -b.levels)
+def _route_pms(w, b, route):
+    """b.pms carried onto the tree's recipe: the base-group PM set to `route` (in place of the first base-group PM
+    the block lists, else first), every other base-group PM and pm_no_electric_steelmaking dropped."""
+    base_group = set(w.groups.get(w.blds[STEEL][0], [])) | {PM_EAF, PM_OH}
+    out, placed = [], False
+    for p in b.pms:
+        if p == PM_NO_EAF:
+            continue
+        if p in base_group:
+            if not placed:
+                out.append(route)
+                placed = True
+            continue
+        out.append(p)
+    return out if placed else [route] + out
+
+
+def rule_steel_carry(w, tag, share, log, carry):
+    """Rule 4: every steelworks block of `tag` onto the tree's recipe at equal steel (see the module docstring)."""
+    steel = [b for b in w.by[(tag, STEEL)] if b.levels > 0]
+    if not steel:
+        return
+    old = {id(b): w.out(b, "steel", base=True) * b.levels for b in steel}
+    was_eaf = {id(b): PM_EAF in w.eff(b, base=True) for b in steel}
+    s_tot = sum(old.values())
+    # route: unlocked arc blocks stay electric, largest first, while that stays nearest the share
+    budget = share * s_tot - sum(old[id(b)] for b in steel if b.locked and was_eaf[id(b)])
+    electric = {id(b) for b in steel if b.locked and was_eaf[id(b)]}
     kept = 0.0
-    for b in cand:
-        e = eaf_per * b.levels
+    for b in sorted([b for b in steel if not b.locked and was_eaf[id(b)]], key=lambda b: (-old[id(b)], b.state)):
+        e = old[id(b)]
         if kept + e <= budget + e / 2 and kept < budget:
             kept += e
-            continue
-        old = w.out(b, "steel")
-        b.pms = [PM_NO_EAF if p == PM_EAF else p for p in b.pms]
-        new_lv = max(1, int(round(b.levels * old / w.out(b, "steel"))))
-        b.notes.append(f"arc steel to <= {share:.2f}: arc furnaces off, {b.levels} -> {new_lv} levels (same steel)")
-        b.levels = new_lv
+            electric.add(id(b))
+    for b in steel:
+        b.pms = _route_pms(w, b, PM_EAF if id(b) in electric else PM_OH)
+    per = {id(b): w.out(b, "steel") for b in steel}
+    for b in steel:
+        if per[id(b)] <= 0:
+            raise SystemExit(f"shares: {tag} {b.state} steelworks makes no steel on the tree's recipe ({b.pms})")
+    # levels: locked blocks one by one, unlocked blocks per owner by largest remainder (at least 1 a block)
+    # the owner's total keeps its old steel; it is spread over the blocks by their --base levels (the slices'
+    # sourced state shares), not by their old output, which the legacy arc add-on inflated 2.6x on some blocks
+    unl = [b for b in steel if not b.locked]
+    total = int(round(sum(old[id(b)] / per[id(b)] for b in unl)))
+    lv0 = sum(b.levels0 for b in unl)
+    q = [total * b.levels0 / lv0 for b in unl] if lv0 else []
+    floored = set()
+    for b, n in zip(unl, _largest_remainder(q, total)):
+        if n < 1:
+            floored.add(id(b))
+        b.levels = max(1, n)
+        b.notes.append("steel recipe carry")
+    for b in steel:
+        if b.locked:
+            n = int(round(old[id(b)] / per[id(b)]))
+            if n < 1:
+                floored.add(id(b))
+            b.levels = max(1, n)
+            b.notes.append("recipe carry (locked block, output kept)")
+    for b in steel:
+        carry.append((tag, b, b.levels0, old[id(b)], b.levels * per[id(b)], was_eaf[id(b)], id(b) in electric,
+                      id(b) in floored))
 
 
-def measures(w, tags):
+def measures(w, tags, base=False):
+    """Per-country measures; base=True reads the blocks' recipes at --base (the 'before' column)."""
+    rec = w._rec(base)[0]
     m = {}
     for tag in tags:
-        eh = w.total(tag, HYDRO, "electricity")
-        ec = w.total(tag, COMB, "electricity")
-        st = w.total(tag, STEEL, "steel")
-        eaf = sum(w.pms[PM_EAF]["outputs"]["steel"] * b.levels for b in w.by[(tag, STEEL)] if PM_EAF in w.eff(b))
+        eh = w.total(tag, HYDRO, "electricity", base=base)
+        ec = w.total(tag, COMB, "electricity", base=base)
+        st = w.total(tag, STEEL, "steel", base=base)
+        eaf = sum(rec[PM_EAF]["outputs"]["steel"] * b.levels for b in w.by[(tag, STEEL)] if PM_EAF in w.eff(b, base))
         m[tag] = {"hydro_el": eh, "comb_el": ec, "steel": st, "eaf_steel": eaf,
-                  "gas": w.total(tag, GAS, "natural_gas"), "gas_el": sum(w.out(b, "electricity") * b.levels
-                                                                         for b in w.by[(tag, COMB)] if PM_GAS_PLANT in b.pms),
-                  "coal": w.total(tag, COAL, "coal"), "steel_levels": sum(b.levels for b in w.by[(tag, STEEL)]),
-                  "coal_dem": sum(w.inp(b, "coal") * b.levels for b in w.blocks if b.owner == tag),
-                  "iron_dem": sum(w.inp(b, "iron") * b.levels for b in w.blocks if b.owner == tag),
-                  "el_dem_steel": sum(w.inp(b, "electricity") * b.levels for b in w.by[(tag, STEEL)])}
+                  "gas": w.total(tag, GAS, "natural_gas", base=base),
+                  "gas_el": sum(w.out(b, "electricity", base) * b.levels for b in w.by[(tag, COMB)] if PM_GAS_PLANT in b.pms),
+                  "coal": w.total(tag, COAL, "coal", base=base), "steel_levels": sum(b.levels for b in w.by[(tag, STEEL)]),
+                  "steel_jobs": sum(w.jobs(b, base) * b.levels for b in w.by[(tag, STEEL)]),
+                  "coal_dem": sum(w.inp(b, "coal", base) * b.levels for b in w.blocks if b.owner == tag),
+                  "iron_dem": sum(w.inp(b, "iron", base) * b.levels for b in w.blocks if b.owner == tag),
+                  "el_dem_steel": sum(w.inp(b, "electricity", base) * b.levels for b in w.by[(tag, STEEL)])}
     return m
 
 
@@ -428,7 +532,7 @@ def cmd_shares(args):
                          "swap power on top of what is there, so a rerun must start from the same base)")
     w = World(args.root, args.base)
     tags = sorted({b.owner for b in w.blocks})
-    before = measures(w, tags)
+    before = measures(w, tags, base=True)
     log = []
     for tag in tags:
         h = get(tag, "hydro") if tag in rows else None
@@ -438,8 +542,9 @@ def cmd_shares(args):
         if tag in rows:
             rule_gas_power(w, tag, get(tag, "gas_power") or 0, log)
             rule_gas_wells(w, tag, get(tag, "gas") or 0, log)
+    carry = []
     for tag in tags:
-        rule_eaf(w, tag, get(tag, "eaf"), log)
+        rule_steel_carry(w, tag, get(tag, "eaf"), log, carry)
     after = measures(w, tags)
 
     changes, inserts = collections.defaultdict(dict), collections.defaultdict(lambda: collections.defaultdict(list))
@@ -464,12 +569,13 @@ def cmd_shares(args):
             _, ci = w.containers[(b.state, b.owner)]
             inserts[b.bf.name][ci].append((node, b.owner, _spec(b)))
             nnew += 1
+    # every file parsed at --base is written, changed or not, so the tree is a function of --base alone (a file
+    # left over from an earlier run cannot survive)
     for bf in w.files:
-        if bf.name in changes or bf.name in inserts:
-            data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
-            if args.write:
-                open(bf.path, "wb").write(data)
-    report = render(before, after, log, nchg, nnew)
+        data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
+        if args.write:
+            open(bf.path, "wb").write(data)
+    report = render(before, after, log, nchg, nnew, carry_report(carry, before, after, get))
     if args.report:
         open(args.report, "w", encoding="utf-8").write(report)
     print(report)
@@ -477,7 +583,40 @@ def cmd_shares(args):
     return 0
 
 
-def render(before, after, log, nchg, nnew):
+def carry_report(carry, before, after, get):
+    """Rule 4's section: per-country steelworks before/after, locked blocks, floor lifts, arc shares below the table."""
+    out = ["## Steel recipe carry (rule 4)", "",
+           "| tag | levels | jobs | steel | arc share (table) |", "|---|---|---|---|---|"]
+    tags = sorted({c[0] for c in carry}, key=lambda t: (-before[t]["steel"], t))
+    below = []
+    for t in tags:
+        a, b = before[t], after[t]
+        sh = b["eaf_steel"] / b["steel"] if b["steel"] else 0.0
+        tb = get(t, "eaf") or 0.0
+        out.append(f"| {t} | {a['steel_levels']:.0f} -> {b['steel_levels']:.0f} | {a['steel_jobs']:.0f} -> "
+                   f"{b['steel_jobs']:.0f} | {a['steel']:.0f} -> {b['steel']:.0f} | "
+                   f"{a['eaf_steel'] / a['steel'] if a['steel'] else 0:.2f} -> {sh:.2f} ({tb:.2f}) |")
+        had = any(c[5] for c in carry if c[0] == t)
+        if had and sh < tb - 1e-9:
+            below.append(f"{t} {sh:.2f} of {tb:.2f}")
+    out += ["", "**Locked blocks** (recipe carry, route kept, levels max(1, round(old / new))):", "",
+            "| tag | state | levels | steel | route |", "|---|---|---|---|---|"]
+    for t, b, lv0, s0, s1, e0, e1, fl in sorted(carry, key=lambda c: (c[0], c[1].state)):
+        if b.locked:
+            out.append(f"| {t} | {b.state} | {lv0} -> {b.levels} | {s0:.0f} -> {s1:.0f} ({s1 / s0 - 1:+.0%}) | "
+                       f"{'arc' if e1 else 'open hearth'} |")
+    lifted = [c for c in carry if c[7]]
+    out += ["", f"**Blocks the 1-level floor lifts** (their share of the owner's total rounds to 0; {len(lifted)}):", ""]
+    out += [f"- {t} {b.state}: {lv0} -> {b.levels} levels, steel {s0:.0f} -> {s1:.0f}"
+            f"{' (locked)' if b.locked else ''}" for t, b, lv0, s0, s1, e0, e1, fl in sorted(lifted, key=lambda c: (c[0], c[1].state))]
+    rel = [c for c in carry if c[4] > 1.5 * c[3]]
+    out += ["", f"Blocks above 1.5x their old steel (the floor, the 64 a level rounding, or the base-level weights moving "
+            f"steel off old arc add-on blocks): {len(rel)}."]
+    out += ["", "**Countries below the table's arc share** (blocks are whole): " + (", ".join(below) or "none") + "."]
+    return out
+
+
+def render(before, after, log, nchg, nnew, extra=()):
     def share(a, b):
         return a / b if b else 0.0
 
@@ -493,6 +632,7 @@ def render(before, after, log, nchg, nnew):
            f"| arc share of steel | {share(W0['eaf_steel'], W0['steel']):.3f} | {share(W1['eaf_steel'], W1['steel']):.3f} |",
            f"| steel | {W0['steel']:.0f} | {W1['steel']:.0f} |",
            f"| steelworks levels | {W0['steel_levels']:.0f} | {W1['steel_levels']:.0f} |",
+           f"| steelworks jobs | {W0['steel_jobs']:.0f} | {W1['steel_jobs']:.0f} |",
            f"| natural gas | {W0['gas']:.0f} | {W1['gas']:.0f} |",
            f"| gas-fired electricity | {W0['gas_el']:.0f} | {W1['gas_el']:.0f} |",
            f"| coal supply | {W0['coal']:.0f} | {W1['coal']:.0f} |",
@@ -512,5 +652,6 @@ def render(before, after, log, nchg, nnew):
                    f"{a['steel']:.0f} -> {b['steel']:.0f} | {a['steel_levels']:.0f} -> {b['steel_levels']:.0f} | "
                    f"{b['gas']:.0f} | {b['gas_el']:.0f} | {a['coal']:.0f} -> {b['coal']:.0f} | "
                    f"{a['coal_dem']:.0f} -> {b['coal_dem']:.0f} | {a['iron_dem']:.0f} -> {b['iron_dem']:.0f} |")
+    out += [""] + list(extra)
     out += ["", "## Notes", ""] + [f"- {x}" for x in log] + ["", f"{nchg} blocks changed, {nnew} new blocks."]
     return "\n".join(out) + "\n"

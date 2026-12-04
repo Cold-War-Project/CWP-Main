@@ -21,9 +21,9 @@ Because each rung beats every base combination in its window, the AI's `most_pro
 
 **Military add-ons** also follow vanilla's conversion pattern: they turn part of the base output or a civilian intermediate into the military good instead of adding output from nothing. Details and the 1946 sizing are in `military.md`.
 
-Applied (branch `econ/military-conversion`): military aircraft and artillery (redesigned); electronic components' advanced components (replaces a 500-engineer for 500-machinist swap); food packaging (aseptic, barcode); home appliances (electronic, smart); plastics process controls (closed-loop, semiconductor-guided) and additives (all three); pharmaceutical delivery (all four); electric arc furnaces (replaces 100-for-100 and 200-for-200 swaps); hotel transport (both). At the 1946 start these add about 148,000 jobs, 112,000 of them at the 746 steelworks levels running early arc furnaces.
+Applied (branch `econ/military-conversion`): military aircraft and artillery (redesigned); electronic components' advanced components (replaces a 500-engineer for 500-machinist swap); food packaging (aseptic, barcode); home appliances (electronic, smart); plastics process controls (closed-loop, semiconductor-guided) and additives (all three); pharmaceutical delivery (all four); hotel transport (both). At the 1946 start these add about 36,000 jobs.
 
-**Electric arc furnaces** make steel from electricity and coal with no iron or scrap input. The workers rule pays wages out of that value but does not remove it; giving the furnaces a scrap or iron input is P1-3's job (output needs an input basis), and their 1946 share is P1-11's. Advanced arc furnaces hit the cap (500 jobs on a 1,000-job steelworks).
+**Electric arc furnaces left P1-2** (branch `econ/steel-recipe`). The two arc rungs were add-ons on `econ/military-conversion`; the steel recipe moved them into `pmg_base_steelworks` as feedstock alternatives (early arc beside the open hearth, direct reduction and arc beside basic oxygen) with an iron input basis (P1-3) and their 1946 share set by the shares generator (P1-11). `pmg_steelworks_electric_arc` and `pm_no_electric_steelmaking` no longer exist, so P1-2 no longer applies to them; `check_addon_rungs.py` checks 29 rungs. The recipe is in `economy-ladders.md`.
 
 Not changed, and why:
 

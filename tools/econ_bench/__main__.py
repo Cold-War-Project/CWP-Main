@@ -7,6 +7,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench extract <save.v3>                       # one save as JSON on stdout
   python3 -m tools.econ_bench report <out dir>                        # aggregate, compare, chart
   python3 -m tools.econ_bench summary <out dir> <findings.md>         # one-page HTML + PNG for sharing
+  python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
 REPORT.md, report.html and aggregate.json; `summary` adds SUMMARY.html and SUMMARY.png.
@@ -64,8 +65,15 @@ def main(argv=None):
     sm = sub.add_parser("summary", help="one-page HTML/PNG: your findings Markdown plus headline charts")
     sm.add_argument("out")
     sm.add_argument("findings")
+    g = sub.add_parser("arcgate", help="arc share of steelworks levels per country and world; exit 1 when flagged")
+    g.add_argument("src")
+    g.add_argument("--limit", type=float, default=0.20)
+    g.add_argument("--by", default="1947.1.1")
     a = ap.parse_args(argv)
 
+    if a.cmd == "arcgate":
+        from . import steel_route
+        sys.exit(steel_route.main(a.src, a.limit, tuple(int(x) for x in a.by.split("."))))
     if a.cmd == "extract":
         json.dump(extract(a.save, pm_tags=PM_TAGS), sys.stdout, indent=1)
     elif a.cmd == "summary":

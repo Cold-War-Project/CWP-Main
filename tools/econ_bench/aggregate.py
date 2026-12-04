@@ -9,12 +9,14 @@ from . import benchmarks as B
 
 
 def load_runs(outdir: Path) -> dict:
-    """{run name: {year: sample}}; the first sample of each year is used."""
+    """{run name: {year: sample}}; the first sample of each year (by date) is used."""
     runs = {}
     for rd in sorted(p for p in outdir.glob("run-*") if p.is_dir()):
+        from .steel_route import sample_date
         years = {}
-        for f in sorted(rd.glob("[0-9]*.json")):
-            d = json.loads(f.read_text())
+        got = [(f, json.loads(f.read_text())) for f in rd.glob("[0-9]*.json")]
+        # by parsed date, not file name (an unpadded "1947-10-1" sorts before "1947-3-1" as text)
+        for f, d in sorted(got, key=lambda fd: sample_date(fd[1], fd[0])):
             years.setdefault(d["year"], d)
         if years:
             runs[rd.name] = years
