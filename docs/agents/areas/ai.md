@@ -171,6 +171,13 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     first). The scripted trigger `cwp_ai_cannot_afford_new_decree = { DECREE = x }` gates the decree
     `ai_weight`s, added after the economy audit's vanilla-weight fix (econ/p0-parity) lands.
 
+19. Arms and heavy industry in subjects (branch `fix/ai-subject-industry`, Jack 2026-12-04: a weight, not a block).
+    Production buildings' `ai_value` (state scope, read by government and private investors alike; vanilla
+    default 1000) is multiplied by `cwp_ai_subject_arms_factor` on tank, small arms, munitions, aircraft and
+    shipyards (0.1 in colonies, chartered companies and crown lands; 0.5 in other subjects except dominions and
+    personal unions) and `cwp_ai_subject_heavy_factor` on steel, motors, chemicals, aluminium and explosives
+    (0.4 / 0.8). The start audit found tank factories queued by investors in the Belgian Congo.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
