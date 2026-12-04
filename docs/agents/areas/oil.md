@@ -14,6 +14,8 @@ Rules for the crude-to-fuel chain: oil rigs and platforms (`bg_oil_rig`, `bg_oil
 
 **Crude output scale.** Every crude output of the oil rig and oil platform ladders is multiplied by `crude_output_scale` = 2.5 (`tools/mining/ladders.json`, applied by `tools/mining/gen_ladders.py`): rotary drilling 55 -> 137.5, through pad drilling 195 -> 487.5 and subsea production 220 -> 550. Inputs and jobs per level are unchanged. The labour-replacing rungs' machine bundles scale with the added crude, so their break-even stays 1.5. Re-run `gen_ladders.py` after a rebase; edit the scale there, never by hand in the PM file.
 
+Crude ×2.5 is a refinery physical-yield change only; crude's price and other consumers (crude-fired power, chemicals, ships) are unchanged. Shares rule 3 uses ÷`crude_output_scale` for energy sizing. A rule that also scaled other consumers is parked on branch econ/crude-inputs (it would make crude-fired power unprofitable at crude's unchanged price of 40).
+
 Why 2.5: with the new recipes the 1946 refineries need ~30k crude a week instead of ~9.6k. At 2.5 the 1946 crude supply at full staffing is 37.5k against 36.1k industrial demand (1.04; was 15.0k / 15.4k = 0.97). Cross-check: the US ratio in [start-situation.md](start-situation.md) (2.5 Mt of crude a rig level, 0.4 Mt of runs a refinery level) gives 2.2.
 
 Other crude users (`pm_crude_oil_fired_plant` 30, chemical plants 5-12, `pm_canal_improved` 10) keep their recipes.
