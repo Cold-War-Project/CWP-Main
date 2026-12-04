@@ -662,8 +662,8 @@ decompressed 1946.9.1 save).
   workforce. Phantom mines, plantations and offices are never restored. Overrides: slice `DEV` rows in `overrides.tsv`, one per restored building type and commit.
 - **Relief in occupied areas.** `decree_emergency_relief` (`common/decrees/zz_vanilla_decrees.txt`) also gives
   `state_mortality_mult = -0.4` (100% of the devastation mortality at the median start value over devastated states,
-  40; 67% at the occupied states' 60) and a higher AI weight in devastated states. The decrees in a military
-  occupation's states cost the subject their `decree_cost`; monthly (`cwp_occupation_relief_update`,
+  40; 67% at the occupied states' 60) and a higher AI weight in devastated states. The relief and reconstruction
+  (`decree_cwp_reconstruction`, from 3 Dec 2026; decrees.md) decrees in a military occupation's states cost the subject their `decree_cost`; monthly (`cwp_occupation_relief_update`,
   `common/on_actions/cwp_occupation_relief_on_actions.txt`) the subject gets it back as `cwp_occupation_relief_subject`
   (country_authority_add +1 x the cost) and its direct occupier carries it as `cwp_occupation_relief_occupier` (-1 x
   the cost). It lapses when no decree is left, the occupation ends, or the occupier's authority goes negative (it
@@ -684,8 +684,8 @@ Findings to carry forward:
   2-9% of 1946.9 GDP to the devastation; JAP and FOZ gain 4% because the old Japan history devastation (85-100) was
   above the rule's 60.
 - Occupied countries could already enact decrees (the probe had 1-5 each); the blockers for relief were the AI
-  weight and authority. The `devastation` trigger's scale (points or a fraction) is unverified; new comparisons use the
-  decree's own `devastation > 0.2`.
+  weight and authority. The `devastation` trigger reads a fraction (0-1; confirmed in game 4 Dec 2026, decrees.md),
+  so the decree's own `devastation > 0.2` means 20 points.
 - Not yet run in game. The per-country table, the China/Indonesia list and the risks are in the start-audit notes
   (`s5-war-damaged.md`, "Devastation"; `gen/devastation.md`).
 

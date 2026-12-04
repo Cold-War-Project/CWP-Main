@@ -1,0 +1,63 @@
+﻿# Decrees
+
+Jack (3 Dec 2026): one cohesive decree set, vanilla decrees overhauled lightly plus seven new ones. Authority is the
+real cost; minuses are small and sparse. Files: `common/decrees/cwp_decrees.txt` (new), `zz_vanilla_decrees.txt`
+(reworks, `REPLACE:`), `00_decree.txt` (same-name overwrite, gate fixed to match), Science City's pulse in
+`common/{static_modifiers,script_values,scripted_effects,on_actions}/cwp_decree_*.txt`, loc in
+`localization/english/cwp/decrees/` (new) and `localization/english/replace/cwp_decrees_l_english.yml` (renames).
+
+## Grammar
+
+- **Authority:** 50 (relief), 75 (Clean Air Controls), 100 (standard, including the narrow Defense Production Priority), 150 (one-per-country hub).
+- **AI weights at vanilla scale:** the new decrees' ai_weight bands are a third of the mod's old scale, matching vanilla (Encourage Manufacturing adds 5/10/15): economic bands 15/25, Reconstruction 30 a band (90 at most, x1.5 with the postwar-reconstruction strategy; relief scores 150-300 in a devastated state), Hearts and Minds 25/25/15. Each new decree's ai_weight ends with the `cwp_ai_cannot_afford_new_decree` gate (fix/ai-authority), and `cwp_ai_withdraw_one_decree` (common/scripted_effects/cwp_ai_effects.txt) can shed them: Clean Air, Public Housing and Science City early, Special Economic Zone and Defense Production (kept in wartime) with the industry decrees, Hearts and Minds and Reconstruction late. The new decrees also multiply by `scope:country.cwp_ai_decree_authority_factor`, like the vanilla ones; Reconstruction, which an occupier pays for like relief, uses `cwp_ai_decree_relief_authority_factor` and skips the gate for military-occupation subjects. The vanilla decrees' weights and gates are econ/p0-parity's (`common/script_values/cwp_ai_decree_values.txt`); this branch adds only the State of Emergency strategy terms there (human-rights agenda x0.5; junta, security, autocratic and hardline-communist agendas x1.5).
+- **Vanilla value trims:** Literacy Campaign `state_pop_qualifications_mult` 0.25 to 0.15; Recruitment Drive `building_training_rate_mult` 0.25 to 0.2.
+- **Minus only where it is the theme:** state tax waiver -5/-10/-25% (`state_tax_collection_mult`), output -5%,
+  lives (turmoil mortality). No budget or weekly-revenue costs (Jack rejected them, 3 Dec).
+- **Magnitude:** +20% for broad building groups, +40% for narrow building sets (SEZ +25%: manufacturing only, coast only).
+- **Families, one per state:** Industrial Policy (three Encourage decrees, `decree_cwp_special_economic_zone`,
+  `decree_cwp_defense_production`; a new member must be added to every member's `NOR`, including the mining
+  branch's resource decree if it lands) and Order (`decree_violent_suppression` = State of Emergency, `decree_cwp_hearts_and_minds`).
+- **Threshold decrees** use a stay band: `OR = { <enter>  AND = { has_decree = <self>  <lower value> } }`.
+- **Reworks keep their keys** (vanilla events and script values check them); only body and loc change.
+
+## Roster
+
+| Decree (key) | Family | Authority | Minus |
+|---|---|---|---|
+| Encourage Agricultural / Manufacturing / Resource Industry | Industrial | 100 | none (agri: ranching line dropped, bg_ranching is a child of bg_agriculture) |
+| Special Economic Zone (`decree_cwp_special_economic_zone`) | Industrial | 100 | tax -10% |
+| Defense Production Priority (`decree_cwp_defense_production`) | Industrial | 100 | none |
+| State of Emergency (`decree_violent_suppression`) | Order | 100 | turmoil mortality; barred under `law_protected_speech` |
+| Hearts and Minds (`decree_cwp_hearts_and_minds`) | Order | 100 | tax -5% |
+| Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%) |
+| Reconstruction Program (`decree_cwp_reconstruction`) | Recovery | 100 | none; an occupier carries its authority like relief's |
+| Public Housing Program (`decree_cwp_public_housing`) | Recovery | 100 | tax -5% |
+| Literacy Campaign (`decree_promote_social_mobility`) | Recovery | 100 | none; ends at 75% literacy |
+| Infrastructure Program (`decree_road_maintenance`) | Development | 100 | none |
+| Land Settlement Scheme (`decree_greener_grass_campaign`) | Development | 100 | none; needs free arable land |
+| Science City (`decree_cwp_science_city`) | Development | 150 | tax -5%; one per country |
+| Clean Air Controls (`decree_cwp_clean_air`) | Development | 75 | output -5% (steel, chemicals, motors, combustion power) |
+| Nation-Building Campaign (`decree_promote_national_values`) | State and nation | 100 | vanilla radicalism effects |
+| Recruitment Drive (`decree_enlistment_efforts`) | State and nation | 100 | none |
+| Establish Missions | retired | | colonial missionary conversion; hidden stub (`always = no`), like the `_tsarpoints` twins |
+
+## Numbers behind the costs
+
+From per-state tax read from two 1946-1990 observer runs of 43ec6372b (Forge `~/forge/decree-numbers/`): a -10% state
+tax waiver costs the median state 0.06-0.5% of its country's weekly income; command economies barely notice (USSR
+85-87% of income is state-owned dividends). Encourage Manufacturing's +20% repays a 0.08-0.18 tax cut in the median
+Western industrial state; narrow decrees never repay one. Universities cost about 1,400-2,300 a week per level for about
+3 innovation, so Science City's +10 is worth about 4,600-7,700 a week.
+
+## Open
+
+- The state `devastation` trigger reads 0-1 (confirmed in game 4 Dec 2026 with a temporary probe: at the 1946 start no state has `devastation > 1`, some have `> 0.2`), while `add_devastation` and the GUI's points are 0-100.
+- Vanilla decree events (`events/decree_events*.txt`) still fire on the renamed decrees with Victorian text (e.g. a
+  Dickens event under the Literacy Campaign); rewrite or gate them in a follow-up.
+- bg_logging is also a child of bg_agriculture, so Encourage Agricultural and Encourage Resource both boost logging.
+
+- Thresholds to tune in an observer run: devastation 0.1/0.02, turmoil, pollution 100/50, free arable land 20/5,
+  urban centre 5, university 3.
+- The AI overspends authority (USSR -1,190 free authority with 50 decrees in 1955); authority only works as the cost
+  once that is fixed.
+- `state_export_advantage_mult` as a state modifier is unverified in the 1.15 trade system.

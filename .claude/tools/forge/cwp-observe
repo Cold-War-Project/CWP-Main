@@ -32,7 +32,23 @@ cwp-vic link "$WT" >/dev/null && cwp-vic launch > "$OUT/launch.out" 2>&1
 # Desktop popups (e.g. "Unlock Keyring" after a re-login) steal focus and swallow the clicks below.
 clear_popups() { local w; for w in $(xdotool search --name "Unlock Keyring|Authentication required" 2>/dev/null); do
   echo "$(date +%T) closed popup: $(xdotool getwindowname "$w")" >> "$OUT/popups.txt"; xdotool windowclose "$w" 2>/dev/null || xdotool windowkill "$w"; done; }
-sleep 170; cwp-vic errors > "$OUT/errors_menu.txt" 2> "$OUT/canary_menu.txt"
+# Wait for the main menu (the "New Game" button matches a template) instead of a fixed 170 s: a slow load
+# clicked too early, a fast one wasted time (economy thread, 4 Dec). Falls back to the old 170 s minimum
+# when no template is installed, and never waits past 400 s.
+MENU_T="${CWP_MENU_TEMPLATE:-$(dirname "$(readlink -f "$0")")/main_menu_template.png}"
+menu_ready() { local f; f=$(vic-shot --full 2>/dev/null | tail -1); [[ -f "$f" && -r "$MENU_T" ]] || return 1
+  python3 -I -c 'import sys
+from PIL import Image, ImageChops, ImageStat
+t = Image.open(sys.argv[1]).convert("L"); im = Image.open(sys.argv[2]).convert("L")
+sys.exit(0 if im.size == (1920, 1080) and ImageStat.Stat(ImageChops.difference(t, im.crop((250, 400, 550, 450)))).mean[0] < 8 else 1)' "$MENU_T" "$f"; }
+if [[ -r "$MENU_T" ]]; then
+  sleep 45; waited=45
+  until menu_ready || (( waited >= 400 )); do sleep 10; waited=$((waited + 10)); done
+  (( waited >= 400 )) && echo "$(date +%T) main menu not recognised after ${waited}s; going on" >> "$OUT/progress.txt" || echo "$(date +%T) main menu after ~${waited}s" >> "$OUT/progress.txt"; sleep 10
+else
+  sleep 170
+fi
+cwp-vic errors > "$OUT/errors_menu.txt" 2> "$OUT/canary_menu.txt"
 clear_popups
 start_game() {   # main menu -> New Game -> Sandbox card -> (country select) Observe -> speed 5, unpause
   clear_popups; vic-click 266 284 >/dev/null; sleep 6; clear_popups; vic-click 1086 330 >/dev/null; sleep 100

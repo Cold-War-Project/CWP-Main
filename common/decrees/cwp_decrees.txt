@@ -1,0 +1,512 @@
+﻿# Cold War Project: decrees added by the mod (docs/agents/areas/decrees.md).
+# Shared grammar (Jack, 3 Dec 2026): authority is the real cost; a minus only where it is the theme (state tax waiver
+# 5/10/25%, output -5%, lives); +20% for broad groups, +40% for narrow ones. One Industrial Policy decree per state
+# (three Encourage decrees, Special Economic Zone, Defense Production) and one Order decree (State of Emergency =
+# decree_violent_suppression, Hearts and Minds). Threshold decrees keep running down to a lower "stay" value.
+# The devastation trigger reads 0-1 (as in the JE cost stages and emergency relief), not the 0-100 of add_devastation.
+
+# Recovery: rebuilding after war devastation. Stacks with Emergency Relief (lives first, rebuilding next).
+decree_cwp_reconstruction = {
+	texture = "gfx/interface/icons/decree/decree_road_maintenance.dds"
+
+	unlocking_technologies = {
+		academia
+	}
+
+	state_trigger = {
+		OR = {
+			devastation > 0.1
+			AND = {
+				has_decree = decree_cwp_reconstruction
+				devastation > 0.02
+			}
+		}
+	}
+
+	modifier = {
+		state_devastation_decay_mult = 0.5
+		state_construction_mult = 0.2
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = { devastation > 0.1 }
+			add = 30
+		}
+		if = {
+			limit = { devastation > 0.3 }
+			add = 30
+		}
+		if = {
+			limit = { devastation > 0.5 }
+			add = 30
+		}
+		if = {
+			limit = { scope:country = { has_strategy = ai_strategy_postwar_reconstruction } }
+			multiply = 1.5
+		}
+		# Relief comes first where people are starving.
+		if = {
+			limit = {
+				has_famine = yes
+				NOT = { has_decree = decree_emergency_relief }
+			}
+			multiply = 0.5
+		}
+		# Under a military occupation the occupier pays (cwp_occupation_relief_values.txt), as for relief.
+		multiply = scope:country.cwp_ai_decree_relief_authority_factor
+		if = {
+			limit = {
+				cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_reconstruction }
+				NOT = {
+					scope:country = {
+						is_subject_type = subject_type_military_occupation
+						exists = overlord
+					}
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+# Order: the development answer to unrest. Excludes State of Emergency in the same state.
+decree_cwp_hearts_and_minds = {
+	texture = "gfx/interface/icons/decree/decree_emergency_relief.dds"
+
+	unlocking_technologies = {
+		academia
+	}
+
+	state_trigger = {
+		NOT = { has_decree = decree_violent_suppression }
+		OR = {
+			turmoil >= 0.1
+			AND = {
+				has_decree = decree_cwp_hearts_and_minds
+				turmoil >= 0.03
+			}
+		}
+	}
+
+	modifier = {
+		state_radicals_from_political_movements_mult = -0.25
+		state_lower_strata_standard_of_living_add = 1
+		state_infrastructure_mult = 0.1
+		state_tax_collection_mult = -0.05
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = { turmoil >= 0.1 }
+			add = 25
+		}
+		if = {
+			limit = { turmoil >= 0.25 }
+			add = 25
+		}
+		if = {
+			limit = { turmoil >= 0.5 }
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_progressive_agenda
+						has_strategy = ai_strategy_welfare_agenda
+						has_strategy = ai_strategy_human_rights_agenda
+						has_strategy = ai_strategy_placate_population
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_juntaist_agenda
+						has_strategy = ai_strategy_autocratic_agenda
+						has_strategy = ai_strategy_hardline_communist
+					}
+				}
+			}
+			multiply = 0.5
+		}
+		# Spread thin across many states, the programme loses priority.
+		if = {
+			limit = {
+				NOT = { has_decree = decree_cwp_hearts_and_minds }
+				scope:country = {
+					any_scope_state = {
+						count >= 3
+						has_decree = decree_cwp_hearts_and_minds
+					}
+				}
+			}
+			multiply = 0.5
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_hearts_and_minds } }
+			multiply = 0
+		}
+	}
+}
+
+# Industrial policy: arms output. Narrow building set, so +40%; no minus.
+decree_cwp_defense_production = {
+	texture = "gfx/interface/icons/decree/decree_enlistment_efforts.dds"
+
+	unlocking_technologies = {
+		production_assembly_line
+	}
+
+	state_trigger = {
+		NOR = {
+			has_decree = decree_encourage_agricultural_industry
+			has_decree = decree_encourage_manufacturing_industry
+			has_decree = decree_encourage_resource_industry
+			has_decree = decree_cwp_special_economic_zone
+		}
+	}
+
+	modifier = {
+		building_small_arms_manufactories_throughput_add = 0.4
+		building_munitions_plants_throughput_add = 0.4
+		building_tank_factory_throughput_add = 0.4
+		building_aircraft_manufactories_throughput_add = 0.4
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = {
+				any_scope_building = {
+					OR = {
+						is_building_type = building_small_arms_manufactories
+						is_building_type = building_munitions_plants
+						is_building_type = building_tank_factory
+						is_building_type = building_aircraft_manufactories
+					}
+					count >= 2
+				}
+			}
+			add = 15
+		}
+		if = {
+			limit = {
+				any_scope_building = {
+					OR = {
+						is_building_type = building_small_arms_manufactories
+						is_building_type = building_munitions_plants
+						is_building_type = building_tank_factory
+						is_building_type = building_aircraft_manufactories
+					}
+					count >= 3
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = { scope:country = { is_at_war = yes } }
+			multiply = 2
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_superpower_industrial_complex
+						has_strategy = ai_strategy_maintain_hegemony
+						has_strategy = ai_strategy_armed_isolationism
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_defense_production } }
+			multiply = 0
+		}
+	}
+}
+
+# Industrial policy: a low-tax export zone on the coast. Works under any economic law.
+decree_cwp_special_economic_zone = {
+	texture = "gfx/interface/icons/decree/decree_encourage_manufacturing_industry.dds"
+
+	unlocking_technologies = {
+		containerization
+	}
+
+	country_trigger = {
+		NOT = { has_law_or_variant = law_type:law_isolationism }
+	}
+
+	state_trigger = {
+		is_coastal = yes
+		is_incorporated = yes
+		is_isolated_from_market = no
+		NOR = {
+			has_decree = decree_encourage_agricultural_industry
+			has_decree = decree_encourage_manufacturing_industry
+			has_decree = decree_encourage_resource_industry
+			has_decree = decree_cwp_defense_production
+		}
+	}
+
+	# +25%, not the broad +20%: manufacturing only (Encourage adds services too) and only on the coast.
+	modifier = {
+		building_group_bg_manufacturing_throughput_add = 0.25
+		state_export_advantage_mult = 0.25
+		state_tax_collection_mult = -0.1
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = {
+				any_scope_building = {
+					is_building_group = bg_manufacturing
+					count >= 3
+				}
+			}
+			add = 15
+		}
+		if = {
+			limit = {
+				any_scope_building = {
+					is_building_group = bg_manufacturing
+					count >= 6
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_high_value_export_economy
+						has_strategy = ai_strategy_industrial_expansion
+						has_strategy = ai_strategy_global_liberalism
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_special_economic_zone } }
+			multiply = 0
+		}
+	}
+}
+
+# Recovery: urban housing. Needs a city; pulls migrants to it.
+decree_cwp_public_housing = {
+	texture = "gfx/interface/icons/decree/decree_promote_social_mobility.dds"
+
+	unlocking_technologies = {
+		prefabricated_buildings
+		planned_cities
+	}
+
+	state_trigger = {
+		state_has_building_type_levels = {
+			target = bt:building_urban_center
+			value >= 5
+		}
+	}
+
+	modifier = {
+		state_lower_strata_standard_of_living_add = 1
+		state_mortality_mult = -0.05
+		state_migration_pull_mult = 0.2
+		state_tax_collection_mult = -0.05
+	}
+
+	cost = 100
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = {
+				state_has_building_type_levels = {
+					target = bt:building_urban_center
+					value >= 10
+				}
+			}
+			add = 15
+		}
+		if = {
+			limit = { average_sol < average_expected_sol }
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_welfare_agenda
+						has_strategy = ai_strategy_egalitarian_agenda
+						has_strategy = ai_strategy_socialist_agenda
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		if = {
+			limit = { scope:country = { is_at_war = yes } }
+			multiply = 0
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_public_housing } }
+			multiply = 0
+		}
+	}
+}
+
+# Development: the national research hub. One per country; its innovation comes from a monthly country modifier
+# (cwp_science_city_update), because a decree's modifier is state-scoped.
+decree_cwp_science_city = {
+	texture = "gfx/interface/icons/decree/decree_promote_social_mobility.dds"
+
+	unlocking_technologies = {
+		transistors
+	}
+
+	state_trigger = {
+		is_incorporated = yes
+		literacy_rate >= 0.5
+		state_has_building_type_levels = {
+			target = bt:building_university
+			value >= 3
+		}
+		OR = {
+			has_decree = decree_cwp_science_city
+			owner = {
+				NOT = {
+					any_scope_state = { has_decree = decree_cwp_science_city }
+				}
+			}
+		}
+	}
+
+	modifier = {
+		building_academics_job_attractiveness_mult = 0.25
+		building_engineers_job_attractiveness_mult = 0.25
+		state_pop_qualifications_mult = 0.2
+		state_tax_collection_mult = -0.05
+	}
+
+	cost = 150
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = {
+				state_has_building_type_levels = {
+					target = bt:building_university
+					value >= 5
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = {
+				state_has_building_type_levels = {
+					target = bt:building_university
+					value >= 10
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = { scope:country = { has_strategy = ai_strategy_superpower_industrial_complex } }
+			multiply = 1.5
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_science_city } }
+			multiply = 0
+		}
+	}
+}
+
+# Development: air-quality rules in a polluted state; heavy industry and fossil-fuel power produce slightly less.
+decree_cwp_clean_air = {
+	texture = "gfx/interface/icons/decree/decree_greener_grass_campaign.dds"
+
+	unlocking_technologies = {
+		clean_air_measures
+	}
+
+	state_trigger = {
+		OR = {
+			pollution_generation >= 100
+			AND = {
+				has_decree = decree_cwp_clean_air
+				pollution_generation >= 50
+			}
+		}
+	}
+
+	modifier = {
+		state_pollution_reduction_health_mult = -0.3
+		building_steelworks_throughput_add = -0.05
+		building_chemical_plants_throughput_add = -0.05
+		building_motor_industry_throughput_add = -0.05
+		building_combustion_plant_throughput_add = -0.05
+	}
+
+	cost = 75
+
+	ai_weight = {
+		value = 0
+		if = {
+			limit = { pollution_generation >= 100 }
+			add = 15
+		}
+		if = {
+			limit = { pollution_generation >= 200 }
+			add = 15
+		}
+		if = {
+			limit = { scope:country = { has_technology_researched = climate_sciences } }
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:country = {
+					OR = {
+						has_strategy = ai_strategy_human_rights_agenda
+						has_strategy = ai_strategy_welfare_agenda
+						has_law_or_variant = law_type:law_regulatory_bodies
+					}
+				}
+			}
+			multiply = 1.5
+		}
+		if = {
+			limit = { scope:country = { has_law_or_variant = law_type:law_command_economy } }
+			multiply = 0.3
+		}
+		multiply = scope:country.cwp_ai_decree_authority_factor
+		if = {
+			limit = { cwp_ai_cannot_afford_new_decree = { DECREE = decree_cwp_clean_air } }
+			multiply = 0
+		}
+	}
+}
