@@ -872,6 +872,13 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   these blocks under "Methods named" apart from moved blocks, and they add no `overrides.tsv` row, because the
   override rows record resizes. A locked block that names no method is left as it is and counted at the same best
   method (listed in the report). Amounts are read from `06_urban.txt`.
+- **Sizing target.** The table's supply is the settled urban-center method mix of its source save, 1946.6.1, and
+  its `market` column is that save's market membership. Urban centers start on open-air markets and the country AI
+  moves them to arcades within months, so the first month is dearer than the target: on the 1946.2.1 save of
+  9f5a57acd world supply / demand was 0.83 (price 1.13, 13 of the 25 largest markets with a bank outside 0.75 to
+  1.25, 0% of bank levels at a loss), 0.94 on 1946.3.1 and 1.04 on 1946.4.1. Market membership on 1946.2.1 differs
+  from the table in 10 groupings (deposits.md). Do not re-size from a first-month save: banks sized to that mix (555
+  levels) would leave deposits cheap for the rest of the game.
 - **Placement follows urban-center supply.** A market inside the band is not touched at all. In a market outside
   it, levels are added or removed one at a time, in order of urban-center supply share, until the market is inside
   the band or as near as whole levels allow (a single level stays only at 0.75 or more). The result is not
