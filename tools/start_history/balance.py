@@ -44,6 +44,9 @@ months in, so prices already include the AI's first construction), made from com
    "measured and reported only" in the scope paragraph below no longer covers them; military goods and the other
    luxuries stay measured only.
 
+   military goods (start-balance-military, 5 Dec 2026): small_arms, ammunition and artillery (MILITARY_GOODS; tanks,
+   missiles and aircraft stay measured only) are in step 3 too, see "Military goods" below.
+
 Staples were left out at first because two things the static model did not carry decide their balance:
 
 - **Subsistence output.** Subsistence buildings are not in the history (the engine fills a state's arable land
@@ -130,10 +133,33 @@ map-capacity repair). Other goods are unchanged.
      exactly its --base level is not rewritten, so it carries no balance note (the notes mark changed rows only);
    - log lines name a market by its owner's tag (the save's market_manager), not the save's market id.
 
+Military goods (MILITARY_BAND 1.0-1.1, own band; --band does not apply to them):
+
+- Demand is the save's orders, not the price-implied r: army upkeep is a fixed order, and the producer price of a
+  multi-output building (small arms and artillery) is not a producer price. D = every building's input_goods of the
+  good in the save: the army and naval logistics centres and naval fortifications (the government-funded
+  buildings, which are not in the history and carry the army upkeep) plus industrial buildings (aircraft
+  manufactories). The government part is fixed (P); the industrial part moves with the static model like any
+  building input. The save does not separate government orders from the army's: they are the logistics centres'.
+  The orders are the buildings' input, i.e. what was ordered, so a shortage does not lower them. There is no pop-needs
+  substitution for them and no "buildings under half of demand" exclusion.
+- Producers: building_munitions_plants makes ammunition; building_small_arms_manufactories makes small_arms and
+  artillery (main good small_arms; artillery has no producers of its own). A multi-output producer has ONE joint
+  factor, held by its main good (joint_target): the smallest factor that brings every one of its goods to at least
+  the band bottom (1.0), capped so no good passes the top (1.1) where both fit; when they cannot both (the scarcer
+  good needs a larger factor than the other's top allows), the band bottom of the scarcer good wins and the other
+  sits above the top. Once every good is at its bottom or above and no factor fits, the factor holds; an
+  all-inside military good also holds (no other rescaled good consumes military goods, so nothing moves it).
+- Everything else is the world rule: the 0.5-2x clamp against --clamp-rev (on the main good's supply), map caps,
+  locks, largest remainder per country, the fixed-point iteration (the producers' steel, tools, explosives, lead
+  and wood feed back). The market fill (rule 5) still excludes military goods. No per-country or per-tag terms.
+- The report adds a military section: orders, output, supply/demand in the save, tree and after, the factor, and a
+  per-country table (levels before -> after) for each producer, also in a dry run.
+
 Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
 price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
 uranium, rare earths, lithium), fixed-price goods and untraded goods (`tradeable = no`: deposits, sized per market by
-`funding`). Staple, luxury and military goods are measured and
+`funding`). Luxury goods and military goods other than MILITARY_GOODS are measured and
 reported only: their imbalance is a pop-needs / recipe question (P1-1, P1-2, P1-12), not start capacity.
 """
 from __future__ import annotations
@@ -159,6 +185,10 @@ EXTRA = {"wood"}
 CLAMP = (0.5, 2.0)
 # staples: shipping capacity is sized by the port rules, not here
 STAPLE_EXCLUDE = {"merchant_marine"}
+# military goods (start-balance-military, 5 Dec 2026): in the world rule with their own band; demand is the save's
+# orders (army upkeep is a fixed order), not price-implied; producers of several of them take one joint factor
+MILITARY_GOODS = ("small_arms", "ammunition", "artillery")
+MILITARY_BAND = (1.0, 1.1)
 # staples, soft (start-unemployment guard): a staple's levels are cut
 # to no less than x0.75 (not the 0.5 clamp), and a glut up to supply/demand 1.3 is accepted (band's top edge for
 # staples); the cuts released ~33M employed workers at start, most of them into unemployment or subsistence
@@ -214,16 +244,22 @@ def staple_goods(root, goods, files=None):
 
 
 def scope_goods(root, goods, files=None):
-    """(goods in scope, staples): in_scope's goods plus the staples; an untraded good is never a staple."""
+    """(goods in scope, staples): in_scope's goods plus the staples and MILITARY_GOODS; an untraded good is never a
+    staple."""
     st = staple_goods(root, goods, files)
     tradeable = {g["good"] for g in goods if g.get("tradeable", True) and not g["local"] and not g["fixed"]
                  and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES}
     st &= tradeable
-    return {g["good"] for g in goods if in_scope(g)} | st, st
+    mil = {g["good"] for g in goods if g["good"] in MILITARY_GOODS and g.get("tradeable", True)
+           and not g["local"] and not g["fixed"]}
+    return {g["good"] for g in goods if in_scope(g)} | st | mil, st
 
 
 def staple_band(g, band, staples):
-    """The band a good is balanced to: a staple's top edge is STAPLE_BAND_HI (soft staples), others' --band."""
+    """The band a good is balanced to: MILITARY_BAND for a military good, a staple's top edge is STAPLE_BAND_HI (soft
+    staples), others' --band."""
+    if g in MILITARY_GOODS:
+        return MILITARY_BAND
     return (band[0], max(band[1], STAPLE_BAND_HI)) if g in staples else band
 
 
@@ -689,6 +725,23 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
     return dict(add), done
 
 
+def joint_target(cur, ratios, band):
+    """A joint producer's one factor (military goods): ratios are the supply/demand of each good it makes, cur the
+    factor that produced them. The factors that bring each good into the band are [cur x lo / r, cur x hi / r]; the
+    joint one must lie in the intersection [A, B], A = the smallest factor that lifts every good to the band's bottom,
+    B = the largest that keeps every good under its top. Outside [A, B] it goes to the nearest edge; inside it relaxes
+    toward 1 as far as the band allows; with no intersection (A > B) the band bottom of the scarcest good wins: A."""
+    A = max(cur * band[0] / r for r in ratios)
+    B = min(cur * band[1] / r for r in ratios)
+    if A > B:
+        return A
+    if cur < A:
+        return A
+    if cur > B:
+        return B
+    return min(B, max(A, 1.0))
+
+
 def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset(), ruled=None, fill=True):
     """Factors per good and new levels per row id (tree model m1). ruled: the goods that get a factor (--goods;
     default every good in scope); the other goods in scope are predicted at factor 1."""
@@ -706,8 +759,21 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                 prod[g].append((bf, r))
     # P: non-building demand from the save, constant through the iteration
     pop = {}
+    bld_inp = {}        # military goods: the building input that follows the static model (not government orders)
+    gov = {b for b, i in GD.building_info(root).items() if i["government"]}
     for g in sorted(scope):
         q = save["out"].get(g, 0)
+        if g in MILITARY_GOODS:
+            # demand = the save's orders: army upkeep (logistics centres, naval fortifications: government-funded
+            # buildings, not in the history) is fixed; other buildings' input moves with the static model
+            by = save.get("inp_by", {}).get(g, {})
+            fixed = sum(v for b, v in by.items() if b in gov)
+            bld_inp[g] = sum(v for b, v in by.items() if b not in gov)
+            if q > 0 and fixed + bld_inp[g] > 0:
+                pop[g] = fixed
+            else:
+                log.append(f"{g}: no output or no orders in the save; measured only")
+            continue
         if g not in save["price"] or q <= 0:
             continue
         d = save["demand_base"][g] if g in save.get("demand_base", {}) else implied_ratio(save["price"][g]) * q
@@ -717,7 +783,18 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             log.append(f"{g}: buildings take {i / max(d, i):.0%} of demand; a pop-needs good, measured only")
             continue
         pop[g] = max(0.0, d - i)
-    factor = {g: 1.0 for g in pop if g in ruled}
+    # joint producers: a producer's military goods share one factor, held by its main good (small arms makes small
+    # arms and artillery); the others follow it and have no factor of their own
+    joint = {}
+    for g, rows_ in prod.items():
+        if g in MILITARY_GOODS and g in pop:
+            mem = {g}
+            for bf, r in rows_:
+                mem |= {o for o in m1.recipe(r.building, r.pms)[1] if o in MILITARY_GOODS and o in pop}
+            if len(mem) > 1:
+                joint[g] = sorted(mem, key=lambda x: (x != g, x))
+    follower = {o: g for g, mem in joint.items() for o in mem[1:]}
+    factor = {g: 1.0 for g in pop if g in ruled and g not in follower}
     # supply already moved since the clamp reference (mc: --clamp-rev's history with the tree's recipes, in the tree's
     # level units (clamp_level_units); default the
     # save's commit): the clamp is on the total, so reruns cannot compound it
@@ -885,9 +962,13 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         out = {}
         for g in pop:
             q0 = save["out"][g]
-            i0 = save["inp"].get(g, 0)
-            dn_b = i0 * (D1[g] / D0[g]) if D0[g] > 0 else D1[g] * (q0 / S0[g] if S0[g] else 1)
-            sub = M1[g] / M0[g] if M0.get(g, 0) > 0 else 1.0
+            i0 = bld_inp[g] if g in bld_inp else save["inp"].get(g, 0)
+            if g in bld_inp:
+                dn_b = i0 * (D1[g] / D0[g]) if D0[g] > 0 else i0
+            else:
+                dn_b = i0 * (D1[g] / D0[g]) if D0[g] > 0 else D1[g] * (q0 / S0[g] if S0[g] else 1)
+            # military orders are fixed (army upkeep): no substitution within pop needs
+            sub = M1[g] / M0[g] if M0.get(g, 0) > 0 and g not in MILITARY_GOODS else 1.0
             out[g] = (q[g], pop[g] * sub + dn_b, dn_b)
             terms[g] = {"subsistence": subs_out.get(g, 0.0), "displaced": ds.get(g, 0.0), "substitution": sub}
         return out
@@ -908,11 +989,22 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             ratio = qn / dn if dn > 0 else float("inf")
             cur = factor[g]
             b_lo, b_hi = staple_band(g, band, staples)
-            if b_lo <= ratio <= b_hi and abs(cur - 1) < 1e-9:
-                continue
+            ratios = [new[x][0] / new[x][1] if new[x][1] > 0 else float("inf") for x in joint.get(g, [g])]
+            if all(b_lo <= x <= b_hi for x in ratios):
+                # inside the band a military good's factor holds: no other rescaled good consumes military goods, so
+                # nothing moves it there, and relaxing toward 1 would chase the band's bottom edge across whole levels
+                if abs(cur - 1) < 1e-9 or g in MILITARY_GOODS:
+                    continue
             mb = moved_before.get(g, 1.0)
             lo, hi = staple_clamp(g, CLAMP[0] / mb, CLAMP[1] / mb, staples, mb)
-            if b_lo <= ratio <= b_hi:
+            if g in joint and all(0 < x < float("inf") for x in ratios) and min(ratios) >= b_lo and \
+                    max(cur * b_lo / x for x in ratios) > min(cur * b_hi / x for x in ratios):
+                continue        # no joint factor fits the band: every good is at its bottom or above, the rule is met
+            if g in joint:
+                nf = joint_target(cur, ratios, (b_lo, b_hi)) if all(0 < x < float("inf") for x in ratios) else cur
+                ratio = min(ratios, key=lambda x: abs(x - 1))
+                inside = all(b_lo <= x <= b_hi for x in ratios)
+            elif b_lo <= ratio <= b_hi:
                 # inside the band with a factor: other goods' factors moved it there (producers' inputs,
                 # substitution between pop-needs goods), so relax toward 1 as far as the band allows
                 nf = min(1.0, cur * b_hi / ratio) if cur < 1 else max(1.0, cur * b_lo / ratio)
@@ -923,7 +1015,8 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             nf = min(hi, max(lo, nf))
             if abs(nf - cur) < 1e-12:
                 continue
-            inside = b_lo <= ratio <= b_hi
+            if g not in joint:
+                inside = b_lo <= ratio <= b_hi
             prev = last.get(g)
             if prev and (nf - cur) * prev[1] < 0:
                 # the step reverses the last one: a cycle across a whole-level edge (on the 1946.4.1 save oil
@@ -946,6 +1039,9 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                     nf = math.sqrt(nf * cur)
             last[g] = (cur, 1 if nf > cur else -1)
             factor[g] = nf
+        for o, k in follower.items():
+            if k in factor:
+                evaluated[o] = evaluated[k]
         rows_out = new
         if first is None:
             first = dict(new)
@@ -961,6 +1057,13 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         log.append(f"balance: iteration did not settle in {ROUNDS} rounds"
                    + (f" (still reversing in the last {REVERSING_ROUNDS}: {', '.join(still)})" if still else ""))
     levels = apply()
+    for o, k in follower.items():
+        if k in factor:
+            factor[o] = factor[k]
+    for k, mem in joint.items():
+        log.append(f"joint factor x{factor.get(k, 1.0):.3f} on {', '.join(mem)} (one producer: the smallest factor "
+                   f"bringing every good to the band's {MILITARY_BAND[0]}, under {MILITARY_BAND[1]} where possible; "
+                   "on a conflict the scarcest good's bottom wins)")
     S1, D1 = m1.flows(levels)
     for g, n in sorted(unplaced.items()):
         if n:
@@ -975,7 +1078,7 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         d_scale = {g: rows_out[g][1] / save["demand_base"][g] for g in rows_out
                    if save.get("demand_base", {}).get(g)}
         ratio0 = {g: (q / dn if dn > 0 else float("inf")) for g, (q, dn, _) in rows_out.items()}
-        eligible = fill_goods(factor, staples, moved_before, ratio0, band)
+        eligible = fill_goods(factor, staples, moved_before, ratio0, band) - set(MILITARY_GOODS)
         log.append(f"market fill: eligible goods (world factor >= 1, in this run and relative to --clamp-rev; not at "
                    f"the staple floor; world supply/demand not above the band): "
                    f"{', '.join(sorted(eligible)) or 'none'}")
@@ -1037,10 +1140,10 @@ def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title,
            "|---|---|---|---|---|---|---|---|---|"]
     for g in goods:
         gg = g["good"]
-        if gg not in save["price"]:
+        if gg not in save["price"] and gg not in rows_out:
             continue
-        p = save["price"][gg]
-        r = implied_ratio(p)
+        p = save["price"].get(gg)
+        r = implied_ratio(p) if p is not None else None
         if gg in rows_out:
             qn, dn, _ = rows_out[gg]
             rows = prod.get(gg, [])
@@ -1054,11 +1157,39 @@ def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title,
                     if dl:
                         jobs += dl * sum(m1.pms[x]["jobs"] for x in m1.eff(r_.building, r_.pms) if x in m1.pms)
             q0, i0 = save["out"].get(gg, 0), save["inp"].get(gg, 0)
-            dq = save.get("demand_base", {}).get(gg, r * q0)
-            out.append(f"| {gg} | {p:.2f} | {q0 / max(dq, i0):.2f} | {q1 / d1 if d1 else 0:.2f} | {factor.get(gg, 1):.2f} | "
+            dq = save.get("demand_base", {}).get(gg, r * q0 if r else q0)
+            if gg in MILITARY_GOODS:
+                dq = i0       # the save's orders
+            out.append(f"| {gg} | {f'{p:.2f}' if p is not None else '-'} | {q0 / max(dq, i0):.2f} | {q1 / d1 if d1 else 0:.2f} | {factor.get(gg, 1):.2f} | "
                        f"{qn / dn if dn else 0:.2f} | {lb} | {la} | {jobs / 1000:+.0f}k |")
         else:
             out.append(f"| {gg} ({g['category']}, measured only) | {p:.2f} | {1 / r:.2f} | - | - | - | - | - | - |")
+    mil = sorted((g for g in rows_out if g in MILITARY_GOODS), key=MILITARY_GOODS.index)
+    if mil:
+        out += ["", f"Military goods (band {MILITARY_BAND[0]}-{MILITARY_BAND[1]}; demand = the save's orders, one joint "
+                "factor per producer): supply/demand in the save, in the tree and after the rule, with the factor.", "",
+                "| good | orders (save) | output (save) | supply/demand (save) | supply/demand (tree) | factor | supply/demand after |",
+                "|---|---|---|---|---|---|---|"]
+        for gg in mil:
+            qn, dn, _ = rows_out[gg]
+            q1, d1, _ = first[gg] if first and gg in first else (qn, dn, 0)
+            q0, i0 = save["out"].get(gg, 0), save["inp"].get(gg, 0)
+            out.append(f"| {gg} | {i0:.0f} | {q0:.0f} | {q0 / i0 if i0 else 0:.2f} | {q1 / d1 if d1 else 0:.2f} | "
+                       f"{factor.get(gg, 1):.3f} | {qn / dn if dn else 0:.2f} |")
+        for g in mil:
+            rows = prod.get(g, [])
+            if not rows:
+                continue
+            per = collections.defaultdict(lambda: [0, 0])
+            for _, r_ in rows:
+                x = per[(r_.owner, r_.building)]
+                x[0] += r_.levels
+                x[1] += levels.get(r_.id, r_.levels)
+            out += ["", f"Levels of {g}'s producers by country (main good {g}; a producer of several military goods "
+                    "takes one joint factor), largest first:", "", "| country | building | levels before | levels after | change |",
+                    "|---|---|---|---|---|"]
+            for (own, bt), (b_, a_) in sorted(per.items(), key=lambda kv: (-kv[1][0], kv[0])):
+                out.append(f"| {own} | {bt} | {b_} | {a_} | {a_ - b_:+d} |")
     if terms:
         out += ["", "Model terms after the rule: subsistence output in the save (not in the history; stays), its change "
                 "from displacement (workers the rule frees or takes), and the substitution factor on the good's "

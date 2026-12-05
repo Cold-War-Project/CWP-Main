@@ -803,6 +803,17 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   SWE, USA and others; ferroalloys: SAF +10 from CAN -5 and others; oil: GBR -3, ITA -2 to CAN, IRQ, ROM, VNZ...). Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
   professional services and goods with no 1946 consumer (computers, semiconductors, uranium, rare earths, lithium)
   are measured only. `balance --measure SAVE` prints the producer-price table of any save.
+- **Military goods** (`econ/balance-military`, 5 Dec 2026): `small_arms`, `ammunition` and `artillery` are in the
+  world rule with their own band, **1.0-1.1** (`MILITARY_BAND`; tanks, missiles and aircraft stay measured only).
+  Demand is the save's **orders** (every building's `input_goods` of the good: the army and naval logistics centres
+  and naval fortifications carry the army upkeep as a fixed order, not in the history; aircraft manufactories' input
+  moves with the static model), not the price-implied r. The save does not separate government orders further than
+  by building. Munitions plants make ammunition; small-arms manufactories make small arms and artillery, so they take
+  ONE joint factor: the smallest that lifts every good to 1.0, capped at 1.1 where both fit; when they conflict the
+  scarcer good's bottom wins (artillery then sits above 1.1). Clamp, map caps, locks, largest remainder and the
+  input feedback are the world rule's; the market fill still skips military goods; no per-country terms. The dry run
+  prints a military section with the factors and, per producer, each country's levels before -> after. The factors
+  depend on the save's date (army orders change through 1946), so write only from a settled save.
 - **Map capacity** (`gamedata.Caps`). No block ends above its state's capacity: the region's `capped_resources`
   or discovered `resource` amount for that building, or its `arable_land` for buildings whose group uses rural land
   (logging camps share it with farms, ranches and plantations; subsistence excluded). A split region gives each
@@ -848,7 +859,7 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
   world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
   excess goes only to existing blocks (no new blocks in states without one). The rule moves jobs: iron +1.3M, steel +0.7M, wood -1.3M, electronics -0.6M
-  (extraction F10 / heavy-industry M3 job densities). Staple, luxury and military goods are not balanced here:
+  (extraction F10 / heavy-industry M3 job densities). Luxury goods (and, until the military rule above, military goods) are not balanced here:
   their gluts (grain 0.53, meat, sugar, fruit) are pop-needs and recipe questions (P1-1, P1-12). Natural gas has
   no save measure yet. Natural gas
   measured 1.30 in the previous build's save (no gas in the save the rule ran on); the next iteration would cut wells
