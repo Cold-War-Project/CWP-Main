@@ -23,7 +23,7 @@ Levers, in order:
    staffing share (at least 0.5) x (1 - shortage) - 1 (each office is a government-owned level and costs the engine's
    1). Shortage is the larger of the start save's and, with --later, a first-year save's (same build), so the margin
    holds through the first year's paper shortages. Spread over the country's administration blocks in proportion
-   to their size; a country without a block gets one in its largest region_state block.
+   to their size; a country without a block gets one in its capital's region_state block (else its largest).
 
 No affordability cap: the office pays for itself. In the CWP2 observer run the zero-tax states collected tax as soon
 as their offices covered the use (North Korea 0 -> 52k a week, Bulgaria 0 -> 21k, Indonesia 0 -> 309k with 87
@@ -74,12 +74,13 @@ def measure(path):
     institutions {key: level}, laws, office cost. Plus the median office cost."""
     from tools.econ_bench.save import read_text, top_section, db_entries, field, fnum, match_brace, sub_block, sub_values
     t = read_text(path)
-    tag, cost, queued = {}, {}, collections.Counter()
+    tag, cost, queued, capital = {}, {}, collections.Counter(), {}
     for cid, b in db_entries(top_section(t, "country_manager")):
         tg = field(b, "definition")
         if not tg:
             continue
         tag[cid] = tg
+        capital[tg] = field(b, "capital")
         bud = sub_block(b, "budget")
         cbb = bud[bud.find("country_building_budget"):]
         cost[tg] = (sub_values(cbb, "government_goods").get(ADMIN, 0.0) + sub_values(cbb, "government_wages").get(ADMIN, 0.0))
@@ -93,7 +94,10 @@ def measure(path):
         if tg:
             c[tg].update(produced=fnum(sv, "bureaucracy_income", 2), used=fnum(sv, "bureaucracy_expenses", 2),
                          pop_inc=fnum(sv, "population_incorporated", 2))
-    owner = {sid: tag.get(field(b, "country")) for sid, b in db_entries(top_section(t, "states"))}
+    owner, region = {}, {}
+    for sid, b in db_entries(top_section(t, "states")):
+        owner[sid] = tag.get(field(b, "country"))
+        region[sid] = (field(b, "region") or "").strip('"')
     for _, b in db_entries(top_section(t, "building_manager")):
         if field(b, "building") != ADMIN:
             continue
@@ -105,6 +109,8 @@ def measure(path):
         out = next((v for k, v in PM_OUT.items() if k in pms), 0)
         lv, st = fnum(b, "levels"), fnum(b, "staffing")
         sh = float(field(b, "input_goods_shortage") or 0.0)
+        # econ_bench readings: 0.05 is the floor every input-buying building shows, 0.75 marks an unstaffed one
+        sh = 0.0 if sh <= 0.05 or sh >= 0.75 else sh
         a = c[tg]["admin"]
         a["lv"] += lv
         a["full"] += lv * out
@@ -126,6 +132,7 @@ def measure(path):
     median = per[len(per) // 2] if per else 650.0
     for tg, x in c.items():
         x["queued"] = queued[tg]
+        x["capital"] = region.get(capital.get(tg))
         lv = x["admin"]["lv"]
         x["office_cost"] = cost.get(tg, 0.0) / lv if lv and cost.get(tg) else median
     return dict(c), median
@@ -265,7 +272,10 @@ def cmd_start_admin(args):
                 note, n = "no region_state block", 0
                 bad += 1
             else:
-                key = max(size, key=lambda k: size[k])
+                # the capital's region_state block if the history has one, else the largest
+                cap = start[tg].get("capital")
+                at_cap = [k for k in size if next(f for f in files if f.name == k[0]).containers[k[1]].state == cap]
+                key = at_cap[0] if at_cap else max(size, key=lambda k: size[k])
                 node = E.new_block(ADMIN, [("country", {"country": f'"c:{tg}"', "levels": str(n)})],
                                    [FILING, "pm_mail_couriers", "pm_no_administration_outsourcing"])
                 inserts[key[0]].setdefault(key[1], []).append((node, tg, mark.format(k=n)))
