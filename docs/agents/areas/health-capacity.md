@@ -50,6 +50,15 @@ Steady state at full funding: c* = k / (k + g), about 0.90 at 1.3% a year growth
 1980 and 0.35 by 1990. A Health System founded in play (law enacted from `law_no_health_system`) starts with H = 0 and
 builds up like any other shortfall.
 
+**No health system means H = 0.** A country with no Health System has L = 0, so H = 0 and c = 1 (no shortfall to
+apply). If it later adopts a Health System it starts at capacity 0, takes the full shortfall (multiplier near 100)
+and builds up at 12% a year toward L. This is the spec's literal behaviour, not a bug; it is deliberate that a
+newly founded system does not deliver its full law terms on day one.
+
+**Script precedent.** `cwp_hc_use_fallback = 0` is used as a trigger on a named script value
+(`cwp_hc_use_fallback = 0` in a trigger block). That form has no vanilla precedent; the load check's `error.log`
+is where a parse problem with it would show.
+
 ## Fallback A2 (only if probe P1 fails)
 
 `country_institution_impact_institution_health_system_mult` is engine-registered (vanilla
