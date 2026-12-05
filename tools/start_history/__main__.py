@@ -41,6 +41,8 @@ Run from the mod root (stdlib only):
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
+                                                            # trade centres sized from trade need + transit rights (trade.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -635,8 +637,18 @@ def main(argv=None):
     for a in ("--base", "--report", "--json"):
         bl.add_argument(a)
     bl.add_argument("--write", action="store_true")
+    tr = sub.add_parser("trade")
+    tr.add_argument("--save", required=True, help="debug-mode 1946 new-game save (plain text)")
+    tr.add_argument("--base", help="the history before this rule (required)")
+    tr.add_argument("--transit", help="trade_transit.tsv")
+    tr.add_argument("--report")
+    tr.add_argument("--json")
+    tr.add_argument("--write", action="store_true")
     sub.add_parser("caps")
     args = ap.parse_args(argv)
+    if args.cmd == "trade":
+        from . import trade
+        return trade.cmd_trade(args)
     if args.cmd == "caps":
         from . import balance
         return 1 if balance.cap_check(args.root) else 0
