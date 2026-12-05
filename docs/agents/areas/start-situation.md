@@ -1109,8 +1109,12 @@ sugar 0.38), so private farms earned about 2.5 a year per employee, under the en
   - *Result (static)*: 23.4M job slots cut against 9d9bfe995 (full staples on the merged tree: 54.1M). Staples at
     x0.75 (grain, meat, fruit, sugar, coffee, fabric, groceries, tobacco), clothes x0.86; furniture, paper, tea, wine
     1.00; cement x0.58, glass x0.80, plastics x0.78, natural gas x0.83, engines x0.86, tools x0.88. The fill adds 374
-    levels, 2.3M jobs, in 110 market/good pairs (GBR's market, the sterling bloc: consumer electronics +40, 360k,
-    mostly the Midlands). Grain, meat, fruit, sugar, fabric stay above the band (1.5-1.7) at the floor.
+    levels, 2.3M jobs, in 110 market/good pairs (GBR's market, the sterling bloc: consumer electronics +40 (all in
+    the Midlands), automobiles +26, explosives +14, refined fuel +4 (Lancashire), aluminium +2, steel +1, about 569k
+    jobs). At the floor, grain, fabric, fruit, sugar and meat (1.73) stay above the band's 1.3 top, as do groceries
+    1.42, coffee 1.38, tobacco 1.33 and clothes 1.31. The fill can overshoot the band by up to one level (tools reach
+    1.18 and 1.12 in two markets), lets a state's budget go up to half a level's jobs negative (FILL_STAFF 0.5),
+    ignores --goods, and admits tourism.
   - *Start-unemployment guard, static upper bound* (control = deposits alone, its 1946.4.1 save): GBR 9.4% against
     7.3% (limit 9.3%: fails by 0.1 point); USA 5.6%, JAP 4.4%, BRZ 3.1%, FRA 2.3%, RUS 1.4%, HND 0.5%, PRC 0.5% (all
     pass). Upper bound: it counts every released worker as unemployed unless the state has spare subsistence slots,
