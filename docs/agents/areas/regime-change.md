@@ -84,7 +84,7 @@ A console test (test-only branch `test/regime-change-probe`, GUI batch `~/forge/
 
 Computed from `common/scripted_effects/00_starting_law_packages.txt` plus each `common/history/countries` file's `activate_law` overrides. It includes the history thread's start-law review (`local/history-start-laws-review`, not landed when this was written): universal suffrage for ARG, URU, CUB, MEX, CLM, COS and PNM; interventionism for ARG, URU, MEX, BRZ and CHL; command economy for DDR and NRK; single-party state for NRK; oligarchy for IDS.
 
-The matrix predates the 2026-12-05 "as practised" pass (`docs/agents/areas/start-laws.md`), which changed the franchise of TUR, PER, THA, SRI, GUA, VNZ, BOL, ECU and PRG (more democratic or less), put KUR, XIN, NEW, MYM, MOR, FEZ and TUN on oligarchy, and moved many church, speech and judiciary laws; recompute before relying on the rows.
+The matrix predates the 2026-12-05 "as practised" pass (`docs/agents/areas/start-laws.md`), which, with the start-law review above, changed the franchise of ARG, URU, CUB, MEX, CLM, COS, PNM, TUR, PER, THA, SRI, GUA, VNZ, BOL, ECU and PRG, gave NRK the single-party state, put IDS, KUR, XIN, NEW, MYM, MOR, FEZ and TUN on oligarchy, and moved many church, speech and judiciary laws; recompute before relying on the rows.
 
 | Targets | USSR (RUS) imposes | USA imposes |
 |---|---|---|
