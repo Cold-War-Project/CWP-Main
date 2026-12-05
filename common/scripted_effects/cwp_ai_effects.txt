@@ -487,6 +487,26 @@ cwp_ai_command_construction_backstop = {
 # left out (a local good, priced per state). Independent review 2026-11-20 shaped these gates.
 # Monthly from on_monthly_pulse_country (root = country).
 cwp_ai_planned_economy = {
+	# Months the plan has run short of bureaucracy (lever 4, below): after a year in deficit the planner resumes,
+	# so offices that cannot be staffed (no clerks to hire) never stop the plan for good.
+	if = {
+		limit = {
+			is_ai = yes
+			has_law_or_variant = law_type:law_command_economy
+			bureaucracy < 0
+		}
+		if = {
+			limit = { has_variable = cwp_plan_short_months }
+			change_variable = { name = cwp_plan_short_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_plan_short_months value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_plan_short_months }
+		remove_variable = cwp_plan_short_months
+	}
 	if = {
 		limit = {
 			is_ai = yes
@@ -502,6 +522,17 @@ cwp_ai_planned_economy = {
 			in_default = no
 			taking_loans = no
 			scaled_debt < 0.25
+			# Each government-owned level costs bureaucracy under a command economy (law_command_economy, lever 4;
+			# docs/agents/areas/command-economy.md). While the plan already overruns the bureaucracy, the planner adds
+			# no new state levels, so construction goes to the offices the administration AI weight asks for; after
+			# 12 months short it resumes (counter above).
+			OR = {
+				bureaucracy >= 0
+				AND = {
+					has_variable = cwp_plan_short_months
+					var:cwp_plan_short_months >= 12
+				}
+			}
 			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
 			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
 			# gate for 23 months, never this one), so an empty queue counts as short.

@@ -41,6 +41,8 @@ Run from the mod root (stdlib only):
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history command-admin --save SAVE [--save-has-provision] [--write]
+                                                            # command-economy start offices (command_admin.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -636,7 +638,15 @@ def main(argv=None):
         bl.add_argument(a)
     bl.add_argument("--write", action="store_true")
     sub.add_parser("caps")
+    ca = sub.add_parser("command-admin")
+    ca.add_argument("--save", required=True, help="1946 start save (first autosave; plain text or .zst)")
+    ca.add_argument("--save-has-provision", action="store_true",
+                    help="the save was made with this provision in the history: subtract the levels it added")
+    ca.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "command-admin":
+        from . import command_admin
+        return command_admin.cmd_command_admin(args)
     if args.cmd == "caps":
         from . import balance
         return 1 if balance.cap_check(args.root) else 0
