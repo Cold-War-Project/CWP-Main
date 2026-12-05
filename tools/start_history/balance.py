@@ -2,7 +2,7 @@
 econ audit 3 Dec 2026).
 
   python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
-         [--goods g1,g2] [--no-fill] [--write] [--report OUT.md] [--json OUT.json]
+         [--goods g1,g2 (also limits the fill)] [--no-fill] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]     # read a save only
 
 SAVE is a debug-mode save from early in a new 1946 game (plain text; the load checks' 1946.10.1 autosave, nine
@@ -28,6 +28,13 @@ months in, so prices already include the AI's first construction), made from com
    the rescaled producers feed back (steel takes iron and coal), so the factors are solved together by
    fixed-point iteration. Levels move per country by largest remainder; capped resource buildings stop at
    the map cap; explicit locks (locks.tsv) apply.
+   Settling: whole levels per country make a good's ratio jump, so a good near a band edge can cycle (oil flipped
+   between 0.942, inside, and 0.945, over 1.1, and natural gas crept up to its next level and was cut back, for all
+   60 rounds on the 1946.4.1 save). After ten rounds steps are damped (geometric mean); a step that reverses the
+   good's last one takes the mean of the last two rounds' factors instead, or holds when the good is inside the band
+   and within SETTLE (0.5%) of its last factor. The iteration has settled when no factor moves more than SETTLE (full
+   step, except a reversal's averaged step inside the band; a good outside the band never counts as settled on an
+   averaged step), and it keeps the factors of that last evaluated round. The log names the goods averaged.
 
 4. Staples (start-balance-staples, 4 Dec 2026; scope_goods below): the traded staple-category goods (grain,
    groceries, fabric, clothes, furniture, paper; not merchant marine, which the port rules size) and the main goods
@@ -57,19 +64,29 @@ largest remainder, map caps, locks); the pop-needs exclusion (buildings under ha
 the goods outside this set.
 
 Soft staples (the start-unemployment guard, 5 Dec 2026: the full 0.5 clamp released too many workers at start
-once the deposits rule had cut urban centres): a staple's factor is at
-least STAPLE_MIN_FACTOR (0.75), no country's total levels of a staple fall below that share of its own by rounding
-(the map-capacity repair of blocks already over capacity can still cut further),
-and a staple's band reaches STAPLE_BAND_HI (1.3) at the top, so a glut up to 1.3 is accepted (staple_band,
-staple_clamp). Other goods are unchanged.
+once the deposits rule had cut urban centres): a staple's supply stays at least STAPLE_MIN_FACTOR (0.75) of
+--clamp-rev's, so its factor is at least 0.75 / moved_before (staple_floor; moved_before = static supply at --base /
+at --clamp-rev, as the 0.5-2x clamp divides by it), no country's total levels of a staple fall below that share
+of its own levels at --clamp-rev by rounding (per country: 0.75 x levels at --clamp-rev / at --base of the good's
+main producers; the map-capacity repair of blocks already over capacity can still cut further), and a staple's band reaches STAPLE_BAND_HI (1.3) at the top, so a glut up to 1.3 is
+accepted (staple_band, staple_clamp). Relative to --clamp-rev, a rerun on an already balanced base does not
+compound the floor (0.75 x 0.75 = 0.56): it is 1.0 there. Other goods are unchanged.
 
 5. Market fill (5 Dec 2026, the start-unemployment guard's fix (a); market_fill below). The world factors
    balance world supply, but a market can still be short of a good its own producers were cut on, while the cut
    workers sit unemployed in its states. After the world factors, every market whose own supply of a traded,
-   non-military good (not local, not fixed-price, not a service or a P1-8 no-consumer good) is under band[0] of
-   its own demand gets levels of that good's producers back:
+   good is under band[0] of its own demand gets levels of that good's producers back. Goods: only those the world
+   factors rule on (fill_goods: in scope and not "measured only", so no pop-needs or luxury good such as consumer
+   electronics, automobiles, clippers or tourism, whose price-implied demand a three-month save does not pin down;
+   in --goods when given, so --goods limits the fill too), and of those only goods whose world factor is not a cut
+   (>= 1) and not at the staple floor, so the fill never works against the world factor. It therefore no longer
+   restores a good the factors cut (the glut goods: staples at the floor, groceries, clothes, tools, engines); it
+   tops up markets short of goods the world is not glutted in. On the 1946.4.1 save that leaves aluminium,
+   chemicals, coal, copper, electronics, explosives, ferroalloys, furniture, iron, lead, paper, refined fuel,
+   sulfur, tea and wine. Then, per market:
    - market supply after = the save's subsistence output in the market + its other output x the members' static
-     output of the good (tree recipes, levels after the factors and earlier fills) / at the save's history;
+     output of the good (tree recipes, every row's output of the good, main producer or not, as at the save's
+     history; levels after the factors and earlier fills) / the same at the save's history;
      market demand = the save's market output x the demand/supply its own producer price implies (the world
      price where it has no single-output sale) x the world model's demand change for the good (1 outside scope);
    - a level goes on an existing, unlocked block of the good's main producers in a member state, labour class L
@@ -82,7 +99,17 @@ staple_clamp). Other goods are unchanged.
    - markets and goods are taken in a fixed order (the producers' best class, then market id, then good), so the
      rule is deterministic, and it runs from --base's history, so a rerun on the same base writes the same tree.
    The fill does not iterate with the world factors: its producers' extra inputs and the world supply it adds are
-   reported (supply/demand after), not re-balanced. --no-fill skips it.
+   reported (supply/demand after), not re-balanced. --no-fill skips it. Known behaviours:
+   - it can push a good past its band: the last level may overshoot band[0] x demand by up to one level (furniture
+     1.12 and chemicals 1.07 in a small market), and the world ratio after the fill is reported, not re-balanced;
+   - a market's demand is the save's, scaled by the world model: input demand of the levels earlier fills added
+     (paper for furniture, chemicals for explosives, in the same or another market) is not counted;
+   - a state needs FILL_STAFF (half) of a level's jobs out of work, but the level takes all its jobs from the
+     state's budget, which can therefore go up to half a level's jobs negative (the rest are assumed hired from
+     subsistence or other employers);
+   - a row the world rule moved (per-country rounding, the map-capacity repair) and the fill brings back to
+     exactly its --base level is not rewritten, so it carries no balance note (the notes mark changed rows only);
+   - log lines name a market by its owner's tag (the save's market_manager), not the save's market id.
 
 Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
 price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
@@ -124,6 +151,8 @@ FILL_CLASSES = ("L", "M", "K")
 FILL_MAX = 2.0
 FILL_EXCLUDE_CATEGORIES = {"military"}
 FILL_STAFF = 0.5
+# the iteration has settled when no factor moves more than this share in a round (oscillation damping: solve)
+SETTLE = 0.005
 DEPENDENT_CONSUMPTION_RATIO = 0.5      # vanilla define (unchanged in the mod): dependents' share of a pop's needs
 
 
@@ -176,10 +205,17 @@ def staple_band(g, band, staples):
     return (band[0], max(band[1], STAPLE_BAND_HI)) if g in staples else band
 
 
-def staple_clamp(g, lo, hi, staples):
-    """A staple's lowest factor is STAPLE_MIN_FACTOR (soft staples: no staple's levels cut below x0.75), on top of
-    the 0.5-2x clamp against --clamp-rev; others keep the clamp."""
-    return (max(lo, STAPLE_MIN_FACTOR), hi) if g in staples else (lo, hi)
+def staple_floor(moved_before=1.0):
+    """A staple's lowest factor (soft staples): STAPLE_MIN_FACTOR of its supply at --clamp-rev, so relative to the
+    clamp reference as the 0.5-2x clamp is (moved_before = static supply at --base / at --clamp-rev): a rerun on an
+    already balanced base cannot compound the floor (0.75 x 0.75 = 0.56)."""
+    return STAPLE_MIN_FACTOR / moved_before if moved_before > 0 else STAPLE_MIN_FACTOR
+
+
+def staple_clamp(g, lo, hi, staples, moved_before=1.0):
+    """A staple's lowest factor is staple_floor (soft staples: no staple's supply cut below x0.75 of --clamp-rev's),
+    on top of the 0.5-2x clamp against --clamp-rev; others keep the clamp."""
+    return (max(lo, staple_floor(moved_before)), hi) if g in staples else (lo, hi)
 
 
 # ---------------------------------------------------------------- pop needs (substitution)
@@ -328,7 +364,10 @@ def read_save(path, goods, root=None):
                     "need_mass": dict(mass), "unemployed": dict(unemployed),
                     # per market (rule 5, market fill): "market|good" -> [output, single-output sales, their qty]
                     "per_market": {f"{mk}|{g}": list(v) for (mk, g), v in per_market.items() if mk is not None},
-                    "subs_market": {f"{mk}|{g}": v for (mk, g), v in subs_market.items() if mk is not None}})
+                    "subs_market": {f"{mk}|{g}": v for (mk, g), v in subs_market.items() if mk is not None},
+                    # market id -> its owner's tag (log lines name a market by it)
+                    "market_owner": {mid: tag_of[field(b, "owner")] for mid, b in
+                                     db_entries(top_section(text, "market_manager")) if field(b, "owner") in tag_of}})
     return res
 
 
@@ -467,12 +506,28 @@ def _mkey(mk):
     return (0, int(s), s) if s.isdigit() else (1, 0, s)
 
 
-def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps, d_scale, log):
+def fill_goods(factor, staples, moved_before):
+    """The goods rule 5 may fill: those the world factors rule on (factor's keys: in scope, not measured only, in
+    --goods) whose factor is not a cut (>= 1) and not at the staple floor, so the fill never works against the world
+    factor."""
+    out = set()
+    for g, f in factor.items():
+        if f < 1 - 1e-9:
+            continue
+        if g in staples and f <= staple_floor(moved_before.get(g, 1.0)) + 1e-9:
+            continue
+        out.add(g)
+    return out
+
+
+def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps, d_scale, log, eligible=None):
     """Rule 5 (module docstring). Returns ({row.id: levels added}, [(market, good, levels, jobs, ratio after)]).
-    levels: {row.id: levels} after the world factors (rows absent keep their history levels); not changed here."""
+    levels: {row.id: levels} after the world factors (rows absent keep their history levels); not changed here.
+    eligible: the goods it may fill (fill_goods); None, every traded non-military good (tests only)."""
     per = save.get("per_market") or {}
     if not per:
         return {}, []
+    mk_name = {str(k): v for k, v in (save.get("market_owner") or {}).items()}
     cls = fill_classes(root)
     gtab = {g["good"]: g for g in goods}
     mk_of = {t: str(m) for t, m in save.get("market", {}).items() if m is not None}
@@ -498,13 +553,20 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
             if dl:
                 # released (+) or taken (-) by the world factors, at the save's staffing of the building
                 budget[f"{r.state}|{r.owner}"] += dl * row_jobs(m1, r) * staff.get(f"{r.owner}|{r.building}", 1.0)
-    out0 = collections.Counter()      # (market, good) -> static output at the save's history (m0)
+    out0 = collections.Counter()      # (market, good) -> static output at the save's history (m0), every row
     for bf in m0.files:
         for r in bf.rows:
             if r.building and r.owner in mk_of and r.levels > 0:
                 _, o = m0.recipe(r.building, r.pms)
                 for g, v in o.items():
                     out0[(mk_of[r.owner], g)] += v * r.levels
+    out1 = collections.Counter()      # the same after the world factors (m1, every row, main producer or not)
+    for bf in m1.files:
+        for r in bf.rows:
+            if r.building and r.owner in mk_of and lv(r) > 0:
+                _, o = m1.recipe(r.building, r.pms)
+                for g, v in o.items():
+                    out1[(mk_of[r.owner], g)] += v * lv(r)
     used = caps.usage(m1.files, levels)
     add = collections.Counter()
     out_lv = {}                       # row id -> output of its main good a level (tree recipes)
@@ -519,7 +581,8 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
         mk, g = key.rsplit("|", 1)
         gi = gtab.get(g)
         if (q <= 0 or not gi or not gi.get("tradeable", True) or gi["local"] or gi["fixed"] or g in NO_CONSUMER
-                or g in SERVICES or gi["category"] in FILL_EXCLUDE_CATEGORIES or out0.get((mk, g), 0) <= 0):
+                or g in SERVICES or gi["category"] in FILL_EXCLUDE_CATEGORIES or out0.get((mk, g), 0) <= 0
+                or (eligible is not None and g not in eligible)):
             continue
         rows = prod.get(g, {}).get(mk, [])
         ranks = [FILL_CLASSES.index(cls[r.building]) for _, r in rows if cls.get(r.building) in FILL_CLASSES]
@@ -537,7 +600,8 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
         target = band[0] * demand
 
         def supply():
-            o = sum(per_level(r, g) * (lv(r) + add[r.id]) for _, r in rows)
+            # every row's output of g in the market (out1, as out0 counts it) plus the levels filled so far
+            o = out1[(mk, g)] + sum(per_level(r, g) * add[r.id] for _, r in rows)
             return qs + (q - qs) * o / out0[(mk, g)]
         lv_mk = sum(lv(r) for _, r in rows)
         n_max = int((FILL_MAX - 1) * lv_mk)
@@ -577,7 +641,8 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
             sup = supply()
         if n_add:
             done.append((mk, g, n_add, jobs, sup / demand))
-            log.append(f"market fill: market {mk} {g} +{n_add} levels, {jobs / 1e3:.0f}k jobs "
+            name = f"{mk_name[mk]}'s market" if mk in mk_name else f"market {mk}"
+            log.append(f"market fill: {name} {g} +{n_add} levels, {jobs / 1e3:.0f}k jobs "
                        f"(market supply/demand {sup / demand:.2f} after)")
     for bf in m1.files:
         for r in bf.rows:
@@ -620,7 +685,19 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
     # save's commit): the clamp is on the total, so reruns cannot compound it
     S1_pre, _ = m1.flows()
     Sc, _ = (mc or m0).flows(getattr(mc, "unit_levels", None) if mc else None)
-    moved_before = {g: (S1_pre[g] / Sc[g]) if Sc[g] else 1.0 for g in pop}
+    moved_before = {g: (S1_pre[g] / Sc[g]) if Sc[g] and S1_pre[g] else 1.0 for g in pop}
+    # the same per country for the staples' per-country floor, on levels: (owner, good) -> levels of the good's main
+    # producers at --base / at the clamp reference (its unit levels), so the floor is the country's own 0.75 of then
+    lv_b, lv_c = collections.Counter(), collections.Counter()
+    for m_, ul, acc in ((m1, None, lv_b), (mc or m0, getattr(mc, "unit_levels", None) if mc else None, lv_c)):
+        for bf in m_.files:
+            for r in bf.rows:
+                n = ul.get(r.id, r.levels) if ul else r.levels
+                if r.building and r.owner and n > 0:
+                    g = m_.main_good(r.building, r.pms)
+                    if g in staples:
+                        acc[(r.owner, g)] += n
+    moved_tag = {k: lv_b[k] / lv_c[k] for k in lv_b if lv_c.get(k, 0) > 0}
     levels = {}
     caps = GD.Caps(root)
     market = save.get("market", {})
@@ -654,10 +731,16 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             for tag, rs in by_tag.items():
                 tot = sum(r.levels for _, r in rs)
                 n_tot = int(round(tot * f))
+                fc = f
                 if g in staples:
-                    # soft staples: no country loses more than (1 - STAPLE_MIN_FACTOR) of a staple's levels to rounding
-                    n_tot = max(n_tot, math.ceil(tot * STAPLE_MIN_FACTOR - 1e-9))
-                new = _largest_remainder([r.levels * f for _, r in rs], n_tot)
+                    # soft staples: no country's levels fall below the floor by rounding; the floor is relative to
+                    # --clamp-rev (staple_floor of the country's own levels then), so reruns do not compound it
+                    n_fl = math.ceil(tot * staple_floor(moved_tag.get((tag, g), 1.0)) - 1e-9)
+                    if n_fl > n_tot:
+                        # spread the floor's total itself: largest remainder adds at most one level a row, so rows
+                        # scaled by f could not reach it (CZH groceries came out 89 for a floor of 90)
+                        n_tot, fc = n_fl, n_fl / tot
+                new = _largest_remainder([r.levels * fc for _, r in rs], n_tot)
                 for (bf, r), n in zip(rs, new):
                     want[r.id] = max(1, n)
                     want0[r.id] = (r.owner, max(1, n))
@@ -772,10 +855,13 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         return out
 
     rows_out, first = {}, None
+    last = {}       # good -> (factor before its last step, direction of that step): the oscillation damping
+    osc = set()
     for it in range(60):
         levels = apply()
         S1, D1 = m1.flows(levels)
         new = predict(levels, S1, D1)
+        evaluated = dict(factor)
         moved = 0.0
         for g, (qn, dn, _) in new.items():
             if g not in factor:
@@ -785,8 +871,8 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             b_lo, b_hi = staple_band(g, band, staples)
             if b_lo <= ratio <= b_hi and abs(cur - 1) < 1e-9:
                 continue
-            lo, hi = staple_clamp(g, CLAMP[0] / moved_before.get(g, 1.0), CLAMP[1] / moved_before.get(g, 1.0),
-                                  staples)
+            mb = moved_before.get(g, 1.0)
+            lo, hi = staple_clamp(g, CLAMP[0] / mb, CLAMP[1] / mb, staples, mb)
             if b_lo <= ratio <= b_hi:
                 # inside the band with a factor: other goods' factors moved it there (producers' inputs,
                 # substitution between pop-needs goods), so relax toward 1 as far as the band allows
@@ -798,20 +884,40 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             nf = min(hi, max(lo, nf))
             if abs(nf - cur) < 1e-12:
                 continue
-            if nf not in (lo, hi):
-                # settled is judged on the full step, so a damped step cannot stop a good outside the band
-                moved = max(moved, abs(nf - cur) / cur)
-            if it >= 10:
-                # whole levels per country make small producers' ratios jump; damp so the iteration settles
-                nf = math.sqrt(nf * cur)
+            inside = b_lo <= ratio <= b_hi
+            prev = last.get(g)
+            if prev and (nf - cur) * prev[1] < 0:
+                # the step reverses the last one: a cycle across a whole-level edge (on the 1946.4.1 save oil
+                # flipped between 0.942 (inside) and 0.945 (over 1.1) for good, natural gas crept up to its next level
+                # and was cut back). Inside the band and within SETTLE of the last factor: hold. Otherwise take the mean
+                # of the last two rounds' factors (bisects the edge); a good outside the band never counts as settled
+                osc.add(g)
+                if inside and abs(cur - prev[0]) / cur < SETTLE:
+                    continue
+                nf = (cur + prev[0]) / 2
+                moved = max(moved, abs(nf - cur) / cur if inside else SETTLE)
+            else:
+                if nf not in (lo, hi):
+                    # settled is judged on the full step, so a damped step cannot stop a good outside the band
+                    moved = max(moved, abs(nf - cur) / cur)
+                if it >= 10:
+                    # whole levels per country make small producers' ratios jump; damp so the iteration settles
+                    nf = math.sqrt(nf * cur)
+            last[g] = (cur, 1 if nf > cur else -1)
             factor[g] = nf
         rows_out = new
         if first is None:
             first = dict(new)
-        if moved < 0.005:
+        if moved < SETTLE:
+            # keep the factors this round evaluated: a step under SETTLE can still cross a whole level unseen
+            factor.clear()
+            factor.update(evaluated)
+            log.append(f"balance: iteration settled in {it + 1} rounds"
+                       + (f" (step reversals averaged: {', '.join(sorted(osc))})" if osc else ""))
             break
     else:
-        log.append("balance: iteration did not settle in 60 rounds")
+        log.append("balance: iteration did not settle in 60 rounds"
+                   + (f" (still reversing: {', '.join(sorted(osc))})" if osc else ""))
     levels = apply()
     S1, D1 = m1.flows(levels)
     for g, n in sorted(unplaced.items()):
@@ -826,8 +932,11 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
     if fill:
         d_scale = {g: rows_out[g][1] / save["demand_base"][g] for g in rows_out
                    if save.get("demand_base", {}).get(g)}
+        eligible = fill_goods(factor, staples, moved_before)
+        log.append(f"market fill: eligible goods (world factor >= 1, not at the staple floor): "
+                   f"{', '.join(sorted(eligible)) or 'none'}")
         filled, _ = market_fill(save, m0, m1, levels, band, root, goods_table(root), staff, is_locked, caps,
-                                d_scale, log)
+                                d_scale, log, eligible)
         base_lv = {r.id: r.levels for bf in m1.files for r in bf.rows}
         for i, n in filled.items():
             levels[i] = levels.get(i, base_lv[i]) + n

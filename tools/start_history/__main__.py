@@ -632,7 +632,7 @@ def main(argv=None):
     bl.add_argument("--save-rev", help="the commit whose history and recipes the save was made from")
     bl.add_argument("--measure", help="read this save only: producer prices and implied supply/demand")
     bl.add_argument("--band", default="0.9,1.1")
-    bl.add_argument("--goods", help="limit the rule to these goods (comma-separated)")
+    bl.add_argument("--goods", help="limit the rule, the market fill included, to these goods (comma-separated)")
     bl.add_argument("--clamp-rev", help="the history the 0.5-2x clamp is measured from (fixed across reruns, e.g. "
                     "the CWP2 commit before shares and balance); default --save-rev")
     for a in ("--base", "--report", "--json"):
