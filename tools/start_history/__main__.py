@@ -37,7 +37,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
-  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
+  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1] [--no-fill]
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
@@ -637,6 +637,7 @@ def main(argv=None):
                     "the CWP2 commit before shares and balance); default --save-rev")
     for a in ("--base", "--report", "--json"):
         bl.add_argument(a)
+    bl.add_argument("--no-fill", action="store_true", help="skip rule 5, the market fill (balance.py docstring)")
     bl.add_argument("--write", action="store_true")
     sub.add_parser("caps")
     fu = sub.add_parser("funding")

@@ -2,7 +2,7 @@
 econ audit 3 Dec 2026).
 
   python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
-         [--goods g1,g2] [--write] [--report OUT.md] [--json OUT.json]
+         [--goods g1,g2] [--no-fill] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]     # read a save only
 
 SAVE is a debug-mode save from early in a new 1946 game (plain text; the load checks' 1946.10.1 autosave, nine
@@ -56,6 +56,34 @@ With these terms a staple is balanced by the same rule (one world factor, neares
 largest remainder, map caps, locks); the pop-needs exclusion (buildings under half of demand) applies only to
 the goods outside this set.
 
+Soft staples (the start-unemployment guard, 5 Dec 2026: the full 0.5 clamp released too many workers at start
+once the deposits rule had cut urban centres): a staple's factor is at
+least STAPLE_MIN_FACTOR (0.75), no country's total levels of a staple fall below that share of its own by rounding
+(the map-capacity repair of blocks already over capacity can still cut further),
+and a staple's band reaches STAPLE_BAND_HI (1.3) at the top, so a glut up to 1.3 is accepted (staple_band,
+staple_clamp). Other goods are unchanged.
+
+5. Market fill (5 Dec 2026, the start-unemployment guard's fix (a); market_fill below). The world factors
+   balance world supply, but a market can still be short of a good its own producers were cut on, while the cut
+   workers sit unemployed in its states. After the world factors, every market whose own supply of a traded,
+   non-military good (not local, not fixed-price, not a service or a P1-8 no-consumer good) is under band[0] of
+   its own demand gets levels of that good's producers back:
+   - market supply after = the save's subsistence output in the market + its other output x the members' static
+     output of the good (tree recipes, levels after the factors and earlier fills) / at the save's history;
+     market demand = the save's market output x the demand/supply its own producer price implies (the world
+     price where it has no single-output sale) x the world model's demand change for the good (1 outside scope);
+   - a level goes on an existing, unlocked block of the good's main producers in a member state, labour class L
+     first, then M, then K (tools/labour_density/classes.tsv), within the state's map capacity, in the member state
+     with the most workers out of work (the save's unemployed there + the workers the world factors released there
+     - the jobs they added - jobs of levels already filled), which must hold FILL_STAFF of the level's jobs;
+   - levels are added one at a time while the market is under band[0] and the level brings supply nearer to
+     band[0] x demand than it was (whole levels, nearest to the edge), and in total at most the market's levels
+     of the good after the factors (FILL_MAX: at most double);
+   - markets and goods are taken in a fixed order (the producers' best class, then market id, then good), so the
+     rule is deterministic, and it runs from --base's history, so a rerun on the same base writes the same tree.
+   The fill does not iterate with the world factors: its producers' extra inputs and the world supply it adds are
+   reported (supply/demand after), not re-balanced. --no-fill skips it.
+
 Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
 price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
 uranium, rare earths, lithium), fixed-price goods and untraded goods (`tradeable = no`: deposits, sized per market by
@@ -85,6 +113,17 @@ EXTRA = {"wood"}
 CLAMP = (0.5, 2.0)
 # staples: shipping capacity is sized by the port rules, not here
 STAPLE_EXCLUDE = {"merchant_marine"}
+# staples, soft (start-unemployment guard): a staple's levels are cut
+# to no less than x0.75 (not the 0.5 clamp), and a glut up to supply/demand 1.3 is accepted (band's top edge for
+# staples); the cuts released ~33M employed workers at start, most of them into unemployment or subsistence
+STAPLE_MIN_FACTOR = 0.75
+STAPLE_BAND_HI = 1.3
+# rule 5, market fill (module docstring): labour-density classes in order of preference, the most a market's levels of
+# a good may grow, the categories left out, and the share of a level's jobs its state must have out of work
+FILL_CLASSES = ("L", "M", "K")
+FILL_MAX = 2.0
+FILL_EXCLUDE_CATEGORIES = {"military"}
+FILL_STAFF = 0.5
 DEPENDENT_CONSUMPTION_RATIO = 0.5      # vanilla define (unchanged in the mod): dependents' share of a pop's needs
 
 
@@ -130,6 +169,17 @@ def scope_goods(root, goods, files=None):
                  and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES}
     st &= tradeable
     return {g["good"] for g in goods if in_scope(g)} | st, st
+
+
+def staple_band(g, band, staples):
+    """The band a good is balanced to: a staple's top edge is STAPLE_BAND_HI (soft staples), others' --band."""
+    return (band[0], max(band[1], STAPLE_BAND_HI)) if g in staples else band
+
+
+def staple_clamp(g, lo, hi, staples):
+    """A staple's lowest factor is STAPLE_MIN_FACTOR (soft staples: no staple's levels cut below x0.75), on top of
+    the 0.5-2x clamp against --clamp-rev; others keep the clamp."""
+    return (max(lo, STAPLE_MIN_FACTOR), hi) if g in staples else (lo, hi)
 
 
 # ---------------------------------------------------------------- pop needs (substitution)
@@ -200,6 +250,8 @@ def read_save(path, goods, root=None):
     bi = GD.building_info(root) if root else {}
     tag_of, region_of, mk_of = {}, {}, {}
     per_market = collections.defaultdict(lambda: [0.0, 0.0, 0.0])   # (market, good) -> [output, single sales, qty]
+    subs_market = collections.Counter()   # (market, good) -> subsistence buildings' output
+    unemployed = collections.Counter()    # "state|owner" -> unemployed workforce (pop_statistics)
     if root:
         for cid, b in db_entries(top_section(text, "country_manager")):
             t = field(b, "definition")
@@ -208,6 +260,9 @@ def read_save(path, goods, root=None):
                 mk_of[tag_of[cid]] = field(b, "market")
         for sid, b in db_entries(top_section(text, "states")):
             region_of[sid] = ((field(b, "region") or "").strip('"'), tag_of.get(field(b, "country")))
+            if region_of[sid][1]:
+                unemployed["|".join(region_of[sid])] += fnum(sub_block(b, "pop_statistics"),
+                                                             "population_unemployed_workforce", 2)
     date = None
     m = re.search(r"^\s*game_date=([\d.]+)", text[:5000], re.M)
     if m:
@@ -240,6 +295,7 @@ def read_save(path, goods, root=None):
             if bi.get(bt, {}).get("subsistence"):
                 for g, v in outs:
                     out_subs[g] += v
+                    subs_market[(mk_of.get(tag, tag), g)] += v
                 if tag:
                     y = subs_state[f"{st}|{tag}"]
                     y[0] += e
@@ -269,7 +325,10 @@ def read_save(path, goods, root=None):
                     "save_levels": {k: v[1] for k, v in tp.items()},
                     "subs_per_worker": {k: {g: v / y[0] for g, v in y[1].items()} for k, y in subs_state.items()
                                         if y[0] > 0},
-                    "need_mass": dict(mass)})
+                    "need_mass": dict(mass), "unemployed": dict(unemployed),
+                    # per market (rule 5, market fill): "market|good" -> [output, single-output sales, their qty]
+                    "per_market": {f"{mk}|{g}": list(v) for (mk, g), v in per_market.items() if mk is not None},
+                    "subs_market": {f"{mk}|{g}": v for (mk, g), v in subs_market.items() if mk is not None}})
     return res
 
 
@@ -384,7 +443,150 @@ def row_jobs(m, r):
     return sum(m.pms[p]["jobs"] for p in m.eff(r.building, r.pms) if p in m.pms)
 
 
-def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset(), ruled=None):
+def fill_classes(root):
+    """{building: labour-density class} from tools/labour_density/classes.tsv (L labour-heavy, M, K capital-heavy)."""
+    path = os.path.join(root, "tools", "labour_density", "classes.tsv")
+    out, head = {}, None
+    if not os.path.exists(path):
+        return out
+    for line in open(path, encoding="utf-8"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.rstrip("\n").split("\t")
+        if head is None:
+            head = cols
+            continue
+        r = dict(zip(head, cols))
+        out[r["building"]] = r["class"]
+    return out
+
+
+def _mkey(mk):
+    """Sort key of a save's market id (numeric ids in number order)."""
+    s = str(mk)
+    return (0, int(s), s) if s.isdigit() else (1, 0, s)
+
+
+def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps, d_scale, log):
+    """Rule 5 (module docstring). Returns ({row.id: levels added}, [(market, good, levels, jobs, ratio after)]).
+    levels: {row.id: levels} after the world factors (rows absent keep their history levels); not changed here."""
+    per = save.get("per_market") or {}
+    if not per:
+        return {}, []
+    cls = fill_classes(root)
+    gtab = {g["good"]: g for g in goods}
+    mk_of = {t: str(m) for t, m in save.get("market", {}).items() if m is not None}
+    subs_mk = save.get("subs_market", {})
+    cost = m1.cost
+
+    def lv(r):
+        return levels.get(r.id, r.levels)
+
+    # producers: rows whose main good (by base value) is g, by market; jobs a level per row
+    prod = collections.defaultdict(lambda: collections.defaultdict(list))   # good -> market -> [(bf, r)]
+    budget = collections.Counter()                                           # "state|owner" -> workers out of work
+    for k, u in save.get("unemployed", {}).items():
+        budget[k] += u
+    for bf in m1.files:
+        for r in bf.rows:
+            if not r.building or not r.owner or r.levels <= 0:
+                continue
+            g = m1.main_good(r.building, r.pms)
+            if g and r.owner in mk_of:
+                prod[g][mk_of[r.owner]].append((bf, r))
+            dl = r.levels - lv(r)
+            if dl:
+                # released (+) or taken (-) by the world factors, at the save's staffing of the building
+                budget[f"{r.state}|{r.owner}"] += dl * row_jobs(m1, r) * staff.get(f"{r.owner}|{r.building}", 1.0)
+    out0 = collections.Counter()      # (market, good) -> static output at the save's history (m0)
+    for bf in m0.files:
+        for r in bf.rows:
+            if r.building and r.owner in mk_of and r.levels > 0:
+                _, o = m0.recipe(r.building, r.pms)
+                for g, v in o.items():
+                    out0[(mk_of[r.owner], g)] += v * r.levels
+    used = caps.usage(m1.files, levels)
+    add = collections.Counter()
+    out_lv = {}                       # row id -> output of its main good a level (tree recipes)
+
+    def per_level(r, g):
+        if r.id not in out_lv:
+            out_lv[r.id] = m1.recipe(r.building, r.pms)[1][g]
+        return out_lv[r.id]
+
+    cands = []
+    for key, (q, sl, sq) in per.items():
+        mk, g = key.rsplit("|", 1)
+        gi = gtab.get(g)
+        if (q <= 0 or not gi or not gi.get("tradeable", True) or gi["local"] or gi["fixed"] or g in NO_CONSUMER
+                or g in SERVICES or gi["category"] in FILL_EXCLUDE_CATEGORIES or out0.get((mk, g), 0) <= 0):
+            continue
+        rows = prod.get(g, {}).get(mk, [])
+        ranks = [FILL_CLASSES.index(cls[r.building]) for _, r in rows if cls.get(r.building) in FILL_CLASSES]
+        if not ranks:
+            continue
+        p = sl / sq / cost[g] if sq > 0 else save["price"].get(g)
+        if p is None:
+            continue
+        cands.append((min(ranks), _mkey(mk), g, mk, q, implied_ratio(p)))
+    done = []
+    for _, _, g, mk, q, r_dem in sorted(cands):
+        rows = prod[g][mk]
+        qs = min(q, subs_mk.get(f"{mk}|{g}", 0.0))
+        demand = q * r_dem * d_scale.get(g, 1.0)
+        target = band[0] * demand
+
+        def supply():
+            o = sum(per_level(r, g) * (lv(r) + add[r.id]) for _, r in rows)
+            return qs + (q - qs) * o / out0[(mk, g)]
+        lv_mk = sum(lv(r) for _, r in rows)
+        n_max = int((FILL_MAX - 1) * lv_mk)
+        # candidate blocks: existing (levels > 0 after the factors), unlocked, a labour class; best class first
+        elig = sorted(((FILL_CLASSES.index(cls[r.building]), r) for bf, r in rows
+                       if lv(r) > 0 and cls.get(r.building) in FILL_CLASSES and not is_locked(bf, r)
+                       and per_level(r, g) > 0), key=lambda x: (x[0], x[1].id))
+        n_add = jobs = 0
+        sup = supply()
+        while sup < target and n_add < n_max:
+            best = None
+            for c, r in elig:
+                if best is not None and c > best[0][0]:
+                    break       # a better class was found: K never before M, M never before L
+                jl = row_jobs(m1, r)
+                b = budget[f"{r.state}|{r.owner}"]
+                if jl <= 0 or b < FILL_STAFF * jl:
+                    continue
+                k = caps.key(r.state, r.owner, r.building)
+                if k is not None and used[k] >= caps.cap(k):
+                    continue
+                gain = (q - qs) * per_level(r, g) / out0[(mk, g)]
+                if sup + gain - target >= target - sup:
+                    continue    # the level would overshoot the edge by more than the shortfall it closes
+                kk = (c, -b, -(lv(r) + add[r.id]), r.state, r.owner, r.id)
+                if best is None or kk < best[0]:
+                    best = (kk, r, jl, k, gain)
+            if best is None:
+                break
+            _, r, jl, k, gain = best
+            add[r.id] += 1
+            budget[f"{r.state}|{r.owner}"] -= jl
+            if k is not None:
+                used[k] += 1
+            n_add += 1
+            jobs += jl
+            sup = supply()
+        if n_add:
+            done.append((mk, g, n_add, jobs, sup / demand))
+            log.append(f"market fill: market {mk} {g} +{n_add} levels, {jobs / 1e3:.0f}k jobs "
+                       f"(market supply/demand {sup / demand:.2f} after)")
+    for bf in m1.files:
+        for r in bf.rows:
+            if add.get(r.id):
+                assert not is_locked(bf, r) and lv(r) > 0, r.id
+    return dict(add), done
+
+
+def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset(), ruled=None, fill=True):
     """Factors per good and new levels per row id (tree model m1). ruled: the goods that get a factor (--goods;
     default every good in scope); the other goods in scope are predicted at factor 1."""
     ruled = scope if ruled is None else ruled
@@ -451,7 +653,11 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                 by_tag[r.owner].append((bf, r))
             for tag, rs in by_tag.items():
                 tot = sum(r.levels for _, r in rs)
-                new = _largest_remainder([r.levels * f for _, r in rs], int(round(tot * f)))
+                n_tot = int(round(tot * f))
+                if g in staples:
+                    # soft staples: no country loses more than (1 - STAPLE_MIN_FACTOR) of a staple's levels to rounding
+                    n_tot = max(n_tot, math.ceil(tot * STAPLE_MIN_FACTOR - 1e-9))
+                new = _largest_remainder([r.levels * f for _, r in rs], n_tot)
                 for (bf, r), n in zip(rs, new):
                     want[r.id] = max(1, n)
                     want0[r.id] = (r.owner, max(1, n))
@@ -576,16 +782,18 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                 continue
             ratio = qn / dn if dn > 0 else float("inf")
             cur = factor[g]
-            if band[0] <= ratio <= band[1] and abs(cur - 1) < 1e-9:
+            b_lo, b_hi = staple_band(g, band, staples)
+            if b_lo <= ratio <= b_hi and abs(cur - 1) < 1e-9:
                 continue
-            lo, hi = CLAMP[0] / moved_before.get(g, 1.0), CLAMP[1] / moved_before.get(g, 1.0)
-            if band[0] <= ratio <= band[1]:
+            lo, hi = staple_clamp(g, CLAMP[0] / moved_before.get(g, 1.0), CLAMP[1] / moved_before.get(g, 1.0),
+                                  staples)
+            if b_lo <= ratio <= b_hi:
                 # inside the band with a factor: other goods' factors moved it there (producers' inputs,
                 # substitution between pop-needs goods), so relax toward 1 as far as the band allows
-                nf = min(1.0, cur * band[1] / ratio) if cur < 1 else max(1.0, cur * band[0] / ratio)
+                nf = min(1.0, cur * b_hi / ratio) if cur < 1 else max(1.0, cur * b_lo / ratio)
             else:
                 # to the nearest edge of the band, not to 1.0: the smallest move that meets the rule
-                edge = band[1] if ratio > band[1] else band[0]
+                edge = b_hi if ratio > b_hi else b_lo
                 nf = cur * edge / ratio if qn > 0 else cur
             nf = min(hi, max(lo, nf))
             if abs(nf - cur) < 1e-12:
@@ -614,7 +822,19 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             log.append(f"{g}: levels moved by the map-capacity spread (owner: levels vs its own world factor): "
                        + ", ".join(f"{o} {d:+d}" for o, d in mv.items()))
     rows_out = predict(levels, S1, D1)
-    return factor, levels, rows_out, pop, prod, first, terms
+    filled = {}
+    if fill:
+        d_scale = {g: rows_out[g][1] / save["demand_base"][g] for g in rows_out
+                   if save.get("demand_base", {}).get(g)}
+        filled, _ = market_fill(save, m0, m1, levels, band, root, goods_table(root), staff, is_locked, caps,
+                                d_scale, log)
+        base_lv = {r.id: r.levels for bf in m1.files for r in bf.rows}
+        for i, n in filled.items():
+            levels[i] = levels.get(i, base_lv[i]) + n
+        if filled:
+            S1, D1 = m1.flows(levels)
+            rows_out = predict(levels, S1, D1)
+    return factor, levels, rows_out, pop, prod, first, terms, filled
 
 
 def cap_check(root, files=None, out=print):
@@ -738,8 +958,9 @@ def cmd_balance(args):
             tarfile.open(fileobj=io.BytesIO(data)).extractall(td)
             m0 = Model(td, files0)
     log = []
-    factor, levels, rows_out, pop, prod, first, terms = solve(save, m0, m1, scope, band, root, args.base, log, mc,
-                                                              staples, ruled)
+    factor, levels, rows_out, pop, prod, first, terms, filled = solve(save, m0, m1, scope, band, root, args.base, log,
+                                                                      mc, staples, ruled,
+                                                                      fill=not getattr(args, "no_fill", False))
     txt = report(save, scope, factor, rows_out, pop, prod, levels, goods,
                  "start_history balance: 1946 start capacity by one world factor per good", first, m1, terms)
     txt += "\n" + "\n".join(f"- {x}" for x in log) + "\n"
@@ -753,6 +974,10 @@ def cmd_balance(args):
                 prior = (r.tagged or "").strip()
                 spec = (f"balance: 1946 {g} supply x{factor.get(g, 1.0):.2f} (world start capacity rule; "
                         "no state above its map capacity)")
+                if r.id in filled:
+                    fill = (f"balance: market fill +{filled[r.id]} (its market short of {g}, workers out of work in "
+                            "the state)")
+                    spec = f"{spec}; {fill}" if levels[r.id] - filled[r.id] != r.levels else fill
                 if prior.startswith(P.TAG_COMMENT):
                     prior = prior[len(P.TAG_COMMENT):].strip()
                     if prior.startswith(r.owner + " "):
@@ -772,7 +997,7 @@ def cmd_balance(args):
     if args.report:
         open(args.report, "w", encoding="utf-8").write(txt)
     if args.json:
-        json.dump({"factor": factor, "rows": rows_out, "pop": pop, "terms": terms,
+        json.dump({"factor": factor, "rows": rows_out, "pop": pop, "terms": terms, "filled": filled,
                    "price_save": save["price"]}, open(args.json, "w"), indent=1, sort_keys=True)
     print(txt)
     print(f"{n} blocks rescaled{'' if args.write else ' (dry run)'}")
