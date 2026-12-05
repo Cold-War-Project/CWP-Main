@@ -479,8 +479,10 @@ cwp_ai_command_construction_backstop = {
 # short queue: walk the key goods (consumer and heavy industry interleaved) and queue one level of the
 # building for each good that is not glutted (no more than 10% under base price) and whose main input is
 # not scarce, in the most populous incorporated state with spare infrastructure that isn't already
-# building that type. Monthly cap: 2 levels below 50 sector levels, 12 from 50, 30 from 300 and 60 from
-# 800; the larger tiers walk the list 2 or 4 times, since each walk starts at most one level per good. Electronics, computers, consumer
+# building that type. Monthly cap: 2 output units below 50 sector levels, 12 from 50, 30 from 300 and 60 from
+# 800 (a level of a building counts its labour-density factor f, so the caps buy the output they bought before
+# the resize; see cwp_ai_plan_industry); the larger tiers walk the list 2 or 4 times, since each walk starts at
+# most one level per good (more for buildings with f under ~0.67). Electronics, computers, consumer
 # electronics and semiconductors are planned too (economy thread: in release run 43ec6372b the USSR had
 # no computer or electronics plant through 1970 against the USA's 145, so it never reached the
 # computer-based office PMs); each waits for its technology (can_construct_building). Electricity is
@@ -523,8 +525,8 @@ cwp_ai_planned_economy = {
 			}
 		}
 		set_local_variable = { name = cwp_planned value = 0 }
-		# levels per month: 12 with real construction capacity, else 2 (a 400-800 point factory is weeks
-		# of work for a country running on the free 10 points a week)
+		# output units per month (pre-resize levels, a level counts its factor f): 12 with real construction
+		# capacity, else 2 (a 400-800 point factory is weeks of work for a country running on the free 10 points a week)
 		set_local_variable = { name = cwp_plan_cap value = 2 }
 		if = {
 			limit = {
@@ -538,7 +540,7 @@ cwp_ai_planned_economy = {
 		# Large planned economies: with ~1,100 sector levels the 1960 USSR had 48 government projects queued,
 		# spent 2.9M a week on construction goods against an 11.4M income (5.8M spending), and let ~5M a
 		# week of surplus decay (0345d8eb1 + this branch, 3v3 to 1960). Monthly levels and projects per
-		# type in progress grow with capacity (cwp_plan_type_cap, read in cwp_ai_plan_industry).
+		# type in progress grow with capacity (cwp_plan_type_cap, read in cwp_ai_plan_industry, in output units).
 		set_local_variable = { name = cwp_plan_type_cap value = 5 }
 		if = {
 			limit = {
@@ -563,7 +565,7 @@ cwp_ai_planned_economy = {
 		# Idle capacity (economy audit 2026-12-03, P1-5): the USSR ran income/expense 1.07-2.99 every year from 1948,
 		# held 2-4x its reserve limit and let 70-97% of the excess decay while its points went unused. While
 		# construction is wasted, the treasury is above its reserve limit (where the excess decays) and the budget
-		# runs a surplus, the planner doubles both caps (4/24/60/120 levels a month, 10/20/40 projects per type)
+		# runs a surplus, the planner doubles both caps (4/24/60/120 output units a month, 10/20/40 per type)
 		# until the points are used. Glutted goods and states busy with a type still stop it, as do the solvency
 		# gates above.
 		if = {
@@ -590,9 +592,9 @@ cwp_ai_planned_economy = {
 			cwp_ai_plan_consumer_goods = yes
 			set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		}
-		# One pass queues at most one level per good (one project per state), so large economies make several
-		# passes to reach their monthly cap: 1 pass per 5 projects of the per-type cap (1, 2, 4 or 8), stopping
-		# early at the monthly cap or after a pass that queues nothing.
+		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
+		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
+		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
 		set_local_variable = { name = cwp_plan_passes value = 0 }
 		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
 		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
@@ -613,51 +615,60 @@ cwp_ai_planned_economy = {
 # Consumer goods for living standards: one pass, called while money idles and the budget runs a
 # surplus. Furniture and automobiles are planned only here; the others are also in cwp_ai_plan_all_goods.
 cwp_ai_plan_consumer_goods = {
-	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain }
-	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric }
-	cwp_ai_plan_industry = { GOODS = furniture BUILDING = building_furniture_manufactories INPUT = wood }
-	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics }
-	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines }
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = furniture BUILDING = building_furniture_manufactories INPUT = wood OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
+	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines OUT = 0.55 PASS = 2 T5 = 9 T10 = 18 T20 = 36 T40 = 73 }
 }
 
 # One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
 cwp_ai_plan_all_goods = {
-	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain }
-	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron }
-	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric }
-	cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools }
-	cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal }
-	cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools }
-	cwp_ai_plan_industry = { GOODS = refined_fuel BUILDING = building_oil_refineries INPUT = oil }
-	cwp_ai_plan_industry = { GOODS = chemicals BUILDING = building_chemical_plants INPUT = sulfur }
+	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
+	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = clothes BUILDING = building_textile_manufactories INPUT = fabric OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = coal BUILDING = building_coal_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = cement BUILDING = building_cement_plants INPUT = coal OUT = 1.07 PASS = 1 T5 = 5 T10 = 9 T20 = 19 T40 = 37 }
+	cwp_ai_plan_industry = { GOODS = iron BUILDING = building_iron_mine INPUT = tools OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = refined_fuel BUILDING = building_oil_refineries INPUT = oil OUT = 5.18 PASS = 1 T5 = 1 T10 = 2 T20 = 4 T40 = 8 }
+	cwp_ai_plan_industry = { GOODS = chemicals BUILDING = building_chemical_plants INPUT = sulfur OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
 	# glass ahead of the electronics block, which uses it (review)
-	cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal }
-	cwp_ai_plan_industry = { GOODS = electronics BUILDING = building_electronic_components_manufactories INPUT = copper }
-	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood }
-	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics }
-	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel }
-	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics }
-	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics }
-	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood }
-	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals }
-	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite }
+	cwp_ai_plan_industry = { GOODS = glass BUILDING = building_glassworks INPUT = coal OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = electronics BUILDING = building_electronic_components_manufactories INPUT = copper OUT = 1.68 PASS = 1 T5 = 3 T10 = 6 T20 = 12 T40 = 24 }
+	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 2.25 PASS = 1 T5 = 2 T10 = 4 T20 = 9 T40 = 18 }
+	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics OUT = 0.46 PASS = 2 T5 = 11 T10 = 22 T20 = 43 T40 = 87 }
+	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel OUT = 0.72 PASS = 1 T5 = 7 T10 = 14 T20 = 28 T40 = 56 }
+	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
+	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals OUT = 1.12 PASS = 1 T5 = 4 T10 = 9 T20 = 18 T40 = 36 }
+	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
 }
 
-# $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue one level of
-# $BUILDING$, while fewer than cwp_plan_cap levels (2, 12, 30 or 60; doubled while construction is wasted)
-# were queued this month.
+# $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue up to $PASS$ levels of
+# $BUILDING$ (one a state), while fewer than cwp_plan_cap output units (2, 12, 30 or 60; doubled while
+# construction is wasted) were queued this month (the last level may overshoot the cap by up to f, as at least one
+# level is always allowed). The caps are counted in output units, not levels (coordinator,
+# 4 Dec, judge F3): a level of $BUILDING$ counts $OUT$ (its labour-density factor f: a level now makes f x the
+# output of a pre-resize level), and the per-type caps $T5$/$T10$/$T20$/$T40$ and $PASS$ are the old 5/10/20/40
+# projects and 1 level a pass divided by f, rounded, at least 1. cwp_ai_plan_all_goods and cwp_ai_plan_consumer_goods
+# pass them; their calls are generated by `python3 -m tools.labour_density planner --write` from
+# tools/labour_density/factors.tsv.
 cwp_ai_plan_industry = {
-	if = {
+	set_local_variable = { name = cwp_plan_n value = 0 }
+	while = {
 		limit = {
+			local_var:cwp_plan_n < $PASS$
 			local_var:cwp_planned < local_var:cwp_plan_cap
-			# at most cwp_plan_type_cap (5, 10, 20 or 40) projects of a type at a time, so prices can answer
-			# before more (review)
+			# at most $T5$/$T10$/$T20$/$T40$ projects of a type at a time (about 5, 10, 20 or 40 pre-resize levels of
+			# output, by cwp_plan_type_cap), so prices can answer before more (review). With $PASS$ above 1 a level
+			# queued earlier in this call may not be counted yet, so the cap can be passed by up to $PASS$ - 1.
 			OR = {
 				AND = {
 					local_var:cwp_plan_type_cap < 10
 					NOT = {
 						any_scope_building = {
-							count >= 5
+							count >= $T5$
 							is_building_type = $BUILDING$
 							is_under_construction = yes
 						}
@@ -667,7 +678,7 @@ cwp_ai_plan_industry = {
 					local_var:cwp_plan_type_cap = 10
 					NOT = {
 						any_scope_building = {
-							count >= 10
+							count >= $T10$
 							is_building_type = $BUILDING$
 							is_under_construction = yes
 						}
@@ -677,7 +688,7 @@ cwp_ai_plan_industry = {
 					local_var:cwp_plan_type_cap = 20
 					NOT = {
 						any_scope_building = {
-							count >= 20
+							count >= $T20$
 							is_building_type = $BUILDING$
 							is_under_construction = yes
 						}
@@ -688,7 +699,7 @@ cwp_ai_plan_industry = {
 					local_var:cwp_plan_type_cap >= 40
 					NOT = {
 						any_scope_building = {
-							count >= 40
+							count >= $T40$
 							is_building_type = $BUILDING$
 							is_under_construction = yes
 						}
@@ -707,7 +718,7 @@ cwp_ai_plan_industry = {
 				infrastructure > infrastructure_usage
 				can_construct_building = $BUILDING$
 				# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
-				# also covers a level queued earlier this month, in case the next pass can't see it yet.
+				# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
 				NOT = { has_variable = cwp_plan_$BUILDING$ }
 				NOT = {
 					any_scope_building = {
@@ -730,7 +741,7 @@ cwp_ai_plan_industry = {
 				infrastructure > infrastructure_usage
 				can_construct_building = $BUILDING$
 				# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
-				# also covers a level queued earlier this month, in case the next pass can't see it yet.
+				# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
 				NOT = { has_variable = cwp_plan_$BUILDING$ }
 				NOT = {
 					any_scope_building = {
@@ -752,7 +763,8 @@ cwp_ai_plan_industry = {
 			start_building_construction = $BUILDING$
 			set_variable = { name = cwp_plan_$BUILDING$ days = 25 } # gone by the next monthly pulse
 		}
-		change_local_variable = { name = cwp_planned add = 1 }
+		change_local_variable = { name = cwp_planned add = $OUT$ }
+		change_local_variable = { name = cwp_plan_n add = 1 }
 	}
 }
 

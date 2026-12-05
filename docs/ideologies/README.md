@@ -6,7 +6,7 @@
 
 Adds **48 character ideologies, eight interest-group ideologies, and eight movement ideologies with eight political movements**, using the active laws in this checkout. The character roster has expanded from 12 to 48 distinct policy profiles.
 
-Each CWP character or movement ideology is limited to **four law groups**; each new IG ideology is limited to **three**. Unspecified law groups retain the opinions supplied by other IG ideologies. The caps apply to this pack; inherited vanilla-derived ideologies retain their existing definitions. Judiciary, corporate affairs, labour associations, and politicized bureaucracy are included where central to a profile. Disabled slavery/colonial-affairs compatibility stubs are excluded.
+Each CWP character or movement ideology is limited to **five law groups**; each new IG ideology is limited to **three**. Unspecified law groups retain the opinions supplied by other IG ideologies. The caps apply to this pack; inherited vanilla-derived ideologies retain their existing definitions. Judiciary, corporate affairs, labour associations, and politicized bureaucracy are included where central to a profile. Disabled slavery/colonial-affairs compatibility stubs are excluded.
 
 In-game names describe political programs and institutions without requiring particular historical founders. The [naming guide](naming.md) records the 21 label changes. Real people remain research anchors; internal script IDs remain stable for reference and save compatibility. This naming pass preserves all law positions, eligibility rules and generation weights.
 

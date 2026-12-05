@@ -1,0 +1,78 @@
+﻿# Cold War Project: who leads a communist party-state (docs/agents/areas/party-state-leaders.md). General, no tags.
+
+# Country scope. When the party's monopoly is established (council republic and single-party law), the leading
+# communist-led interest group forms the government, through vanilla's own single-party mechanism where the country
+# has parties. If no non-marginal IG has a communist leader, nothing changes: the party has no one to govern with yet,
+# and the game's politics decide.
+cwp_party_state_form_government = {
+	if = {
+		limit = {
+			any_interest_group = {
+				is_marginal = no
+				leader ?= { cwp_party_state_communist_leader = yes }
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				is_marginal = no
+				leader ?= { cwp_party_state_communist_leader = yes }
+			}
+			order_by = ig_clout
+			max = 1
+			save_scope_as = cwp_party_state_lead_ig
+		}
+		# With parties: the leading IG's party becomes the only legal one, then vanilla's single-party reshuffle
+		# (law_single_party_state's on_activate): IGs outside the party leave, IGs in it join.
+		if = {
+			limit = {
+				any_active_party = { always = yes }
+				scope:cwp_party_state_lead_ig = { has_party = yes }
+			}
+			set_only_legal_party_from_ig = scope:cwp_party_state_lead_ig
+			every_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_insurrectionary = no
+					NOT = { has_party = yes }
+				}
+				remove_ruling_interest_group = yes
+			}
+			every_interest_group = {
+				limit = {
+					is_in_government = no
+					has_party = yes
+				}
+				add_ruling_interest_group = yes
+			}
+		}
+		# Without parties (no elections yet): the communist-led IGs form the government, the others leave it.
+		else = {
+			every_interest_group = {
+				limit = {
+					is_in_government = no
+					is_marginal = no
+					is_insurrectionary = no
+					leader ?= { cwp_party_state_communist_leader = yes }
+				}
+				add_ruling_interest_group = yes
+			}
+			every_interest_group = {
+				limit = {
+					is_in_government = yes
+					is_insurrectionary = no
+					NOT = { leader ?= { cwp_party_state_communist_leader = yes } }
+				}
+				remove_ruling_interest_group = yes
+			}
+		}
+		# Under a council republic the head of state comes from the party (as vanilla's Bolshevik content does).
+		if = {
+			limit = {
+				NOT = { ruler ?= { cwp_party_state_communist_leader = yes } }
+			}
+			scope:cwp_party_state_lead_ig = {
+				leader ?= { set_character_as_ruler = yes }
+			}
+		}
+	}
+}
