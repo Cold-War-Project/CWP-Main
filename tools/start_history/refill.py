@@ -805,7 +805,10 @@ class Plan:
             out[bld][st] = (tot, dict(dist), True)
         return dict(out)
 
-    def override_rows(self):
+    def override_rows(self, strict=False):
+        """REFILL override rows for the non-bulk commits that last sized the blocks this pass re-sizes. With
+        strict=True (--write) a git blame failure stops the run: writing without the rows would leave re-sized blocks
+        that the blame rule reads as hand edits."""
         seen = set()
         try:
             for b, n, _, _ in self.changed():
@@ -815,6 +818,9 @@ class Plan:
                     if not any(c.startswith(g) for g in L.BULK_GENERATORS) and set(c) != {"0"}:
                         seen.add((b.r.building, c[:9]))
         except Exception as e:      # no git, or the files are not committed
+            if strict:
+                raise SystemExit(f"refill: git blame failed ({type(e).__name__}: {e}); --write needs the override "
+                                 "rows, nothing written")
             self.log.append(f"overrides: git blame not available ({type(e).__name__}); no override rows listed")
             return []
         return [(bld, c, SLICE, f"{REASON}: urban-center jobs the deposits recipes removed, refilled as industry")
@@ -1166,7 +1172,7 @@ def cmd_refill(args, spec_dir=None, overrides_path=None, funding_table=None):
     files = P.parse_all(root)
     plan = Plan(root, files, rows, goods, band, args.state_cap, args.block_cap, spec_dir=spec_dir)
     out = plan.render_files()
-    overrides = plan.override_rows()
+    overrides = plan.override_rows(strict=bool(args.write))
     updates, no_spec, added, texts = {}, [], [], {}
     for bld, totals in sorted(plan.spec_totals().items()):
         u, ns, ad = F.spec_updates(totals, plan.spec_dir, building=bld, reason=REASON, source=SOURCE, who="refill",

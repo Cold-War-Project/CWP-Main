@@ -274,8 +274,10 @@ class Allocation(Base):
 
     def test_inputs_count_as_demand(self):
         # textiles buy fabric: their added levels raise fabric demand in the market
-        p = self.plan(market={**MARKET, ("AAA", "fabric"): (100.0, 100.0)})
+        # clothes short, so the textile block takes levels (a test with 0 levels would prove nothing)
+        p = self.plan(market={**MARKET, ("AAA", "clothes"): (500.0, 1000.0), ("AAA", "fabric"): (100.0, 100.0)})
         n = p.added[[b for b in p.blocks[("STATE_A", "AAA")] if b.r.building == TEXT][0].r.id]
+        self.assertGreater(n, 0)
         self.assertEqual(p.add_in[("market", "AAA", "fabric")], n * REC.recipe(TEXT, [])[0]["fabric"])
 
     def test_local_goods_per_state(self):
@@ -317,6 +319,18 @@ class Locks(Base):
         self.assertEqual(len(add), 1)
         self.assertEqual(F.overrides_text(rows, text), (text, []))
         self.assertNotIn("*", "".join(r[0] for r in rows))
+
+    def test_blame_failure_stops_a_write(self):
+        class Broken:
+            def row_commits(self, bf, r):
+                raise RuntimeError("no git")
+        p = R.Plan(REPO, self.files(history(STATES)), ROWS, goods(MARKET), BAND, locks=[], blame=Broken(),
+                   spec_dir=self.specs)
+        self.assertEqual(p.override_rows(), [])                               # a dry run notes it and goes on
+        self.assertTrue(any("git blame not available" in x for x in p.log))
+        with self.assertRaises(SystemExit) as e:
+            p.override_rows(strict=True)                                      # --write stops before writing
+        self.assertIn("nothing written", str(e.exception))
 
 
 class Specs(Base):
