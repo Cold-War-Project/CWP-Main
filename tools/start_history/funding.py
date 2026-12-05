@@ -16,7 +16,7 @@ guaranteed to be the fewest possible levels):
    full staffing), takes --uc-throughput (1.245, the world mean). The report lists every clamped and default row.
 2. Demand = the history's bank levels, by owner and active pmg_banking_services method, x the method's deposits
    input x 1.03. A block that names no banking method counts at the best method its owner's technology allows
-   (best_method; the 1946.10.1 probe save showed such blocks on it). --write names that method on every such block
+   (best_method; in the 1946.10.1 probe save most such blocks ran it, not all). --write names that method on every such block
    that is not locked, in every market, as a method line only (levels kept, listed as "methods named", no override
    row: override rows record resizes). A locked block that names none is left as it is and counted at that method.
 3. A market (the table's market column) whose supply/demand is inside the band is not touched. Outside it, the

@@ -863,9 +863,11 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   save's recipes x staffing), clamped to 0.8-2.0). A row with staffing under 0.5, or without the figures, takes the
   default 1.245; the report lists every clamped row with its raw throughput and what the clamp does to supply, and
   every row at the default. Demand = the history's bank levels x the banking method's deposits x 1.03. A bank
-  block that names no banking method counts at the best method its owner's technology allows at start, the same
-  `best_method` that new blocks get. The 1946.10.1 probe save showed such blocks on that method (post-war in ITA,
-  FRA and the USA, traditional in CZH). `--write` names the method on every such block that is not locked, in
+  block that names no banking method counts at the best method its owner's technology allows at start
+  (`best_method`). New blocks get `new_method` instead: the method most of the country's banks run in the table,
+  and `best_method` only where the table names none, so the two can differ (POL, AUS). The 1946.10.1 probe save
+  showed 36 of 60 unnamed levels on the post-war method and CZH's 10 on the traditional one; the rest is not
+  explained. `--write` names the method on every such block that is not locked, in
   every market, including markets it does not resize. That is a method line only: the levels stay, the report lists
   these blocks under "Methods named" apart from moved blocks, and they add no `overrides.tsv` row, because the
   override rows record resizes. A locked block that names no method is left as it is and counted at the same best
