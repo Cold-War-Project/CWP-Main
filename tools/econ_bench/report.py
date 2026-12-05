@@ -161,6 +161,9 @@ def build(outdir: Path) -> Path:
     # Funding: deposits supply and demand, implied price, staffing, bank profit (funding.py)
     from . import funding as FD
     md += FD.section(samples)
+    # Planner construction in command economies (planner-cap trade-off check)
+    from . import construction as CN
+    md += CN.section(samples)
 
     # Headline checks
     md += ["## Headline checks", ""]

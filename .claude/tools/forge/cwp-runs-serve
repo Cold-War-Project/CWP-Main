@@ -361,6 +361,29 @@ def age_cap():
     q = HOME / "forge" / ".vic3.queue"
     if not q.is_dir():
         return
+    # Priority runs (coordinator for Jack, 4 Dec: the integration runs to 1991 go ahead of staging and GUI
+    # batches): a waiting ticket whose note contains a line of runs/priority-notes.txt goes to the very front.
+    try:
+        prio = [l.strip() for l in (RUNS / "priority-notes.txt").read_text().splitlines()
+                if l.strip() and not l.startswith("#")]
+    except OSError:
+        prio = []
+
+    def is_prio(name):
+        try:
+            note = (q / name).read_text()
+        except OSError:
+            return False
+        return any(p in note for p in prio)
+
+    for t in sorted(os.listdir(q)):
+        m = re.fullmatch(r"([015])(\d+)-(\d+)", t)
+        if m and is_prio(t) and not (m.group(1) == "0" and m.group(2).startswith("000")):
+            try:
+                os.rename(q / t, q / f"0000{m.group(2)[3:]}-{m.group(3)}")   # sorts ahead of every bumped ticket
+                log(f"priority run {t} moved to the very front")
+            except OSError as e:
+                log(f"priority run {t}: could not move it up: {e}")
     names = sorted(os.listdir(q))
     for t in names:
         # --priority tickets (prio 1: the hourly GUI batch, about 15 min) would otherwise wait behind every
@@ -371,7 +394,7 @@ def age_cap():
         except OSError:
             is_gui = False
         if m1 and is_gui:
-            first = next((n for n in sorted(os.listdir(q)) if n.startswith("0")), None)
+            first = next((n for n in sorted(os.listdir(q)) if n.startswith("0") and not is_prio(n)), None)   # behind priority runs
             ns = int(first[1:].split("-")[0]) - 1 if first else int(m1.group(1))
             try:
                 os.rename(q / t, q / f"0{ns:019d}-{m1.group(2)}")

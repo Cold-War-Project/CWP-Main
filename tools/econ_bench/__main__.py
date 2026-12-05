@@ -10,6 +10,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
   python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
   python3 -m tools.econ_bench funding <out dir | save.v3> [--markets 20]        # deposits: urban centers and banks
+  python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction, command economies
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
 REPORT.md, report.html and aggregate.json; `summary` adds SUMMARY.html and SUMMARY.png.
@@ -77,11 +78,19 @@ def main(argv=None):
     fd = sub.add_parser("funding", help="deposits supply and demand, implied price, staffing and bank profit; exit 1 when a gate fails")
     fd.add_argument("src")
     fd.add_argument("--markets", type=int, default=20)
+    cs = sub.add_parser("construction", help="government-queue (planner) construction: projects, levels, points a week, command economies")
+    cs.add_argument("src")
+    cs.add_argument("--tags")
+    cs.add_argument("--focus-only", action="store_true", help="only the tags, not every command economy")
     a = ap.parse_args(argv)
 
     if a.cmd == "funding":
         from . import funding
         sys.exit(funding.main(a.src, a.markets))
+
+    if a.cmd == "construction":
+        from . import construction
+        sys.exit(construction.main(a.src, a.tags.split(",") if a.tags else None, not a.focus_only))
 
     if a.cmd == "labour":
         from . import labour

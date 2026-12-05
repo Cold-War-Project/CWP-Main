@@ -36,6 +36,7 @@ Every rewritten block is tagged `# start_history <TAG> labour density: levels / 
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import copy
 import math
@@ -771,12 +772,18 @@ def run(args):
         print("\n".join(rep))
         raise SystemExit("apply: shared PMs conflict; see above")
     log = []
+    ftext = factors_text(pl)
+    from . import planner   # the AI planner's caps follow f (output units)
     if args.write:
+        # validate the planner rewrite against the new factors before writing anything, so a planner error
+        # (e.g. a planned building in neither factors.tsv nor OUT_OF_SCOPE) can't leave the repo half rewritten
+        ptext = open(os.path.join(root, planner.FILE), "rb").read().decode("utf-8-sig")
+        planner.rewrite(ptext, parse_factors(ftext))
         todo = rewrite_pms(root, data, pl, src)
         rep.append(f"PMs rewritten: {len(todo)}")
-    ftext = factors_text(pl)
-    if args.write:
         open(R.FACTORS, "w", encoding="utf-8").write(ftext)
+        if planner.run(argparse.Namespace(root=root, write=True)):
+            raise SystemExit("apply: planner rewrite failed")
     stats, nblk, grants, res, files, dropped, floor = rescale_history(root, args.base, pl, args.write, log)
     rescale_companies(root, args.base, grants, dropped, args.write, log)
     start = write_start_countries(root, args.base, dropped, args.write)

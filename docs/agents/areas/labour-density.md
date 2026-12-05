@@ -57,6 +57,7 @@ python3 -m tools.labour_density plan [--base REF]
 python3 -m tools.labour_density apply --base REF [--write] [--report OUT.md]           # part 1
 python3 -m tools.labour_density addon --w0 W0 [--write]                                 # part 2
 python3 -m tools.labour_density check [--base REF] [--report OUT.md]                    # static checks
+python3 -m tools.labour_density planner [--write]                                       # AI planner caps in output units
 ```
 
 - `apply` reads every PM, group, building and history file **at `--base`** (git archive) and writes the tree, so it is
@@ -117,8 +118,33 @@ rescaled: building-group tests (`bg_heavy_industry`, `bg_light_industry`: mixed 
 `06_economic_regeneration.txt`; also `common/ideologies/character_ideology_luddite.txt` (`bg_heavy_industry` level >= 5),
 `zz_vanilla_scripted_effects.txt` (about lines 406-424) and `00_victoria_scripted_effects.txt` (about lines 842 and 858:
 `bg_heavy_industry` and `bg_munitions_plants` level >= 5); the decree `bg_manufacturing count` tests count buildings, not levels, and are unaffected), the company types' `possible` and `ai_construction_targets` 5-level values and
-`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread), the AI planner's monthly level caps (`cwp_ai_effects.txt`: they pace construction
-spending, and a level's construction cost did not change; revisit them in the construction-tier step).
+`cwp_company_scale`'s 5-level gate (vanilla's company scale, companies thread).
+
+**AI planner caps** (`cwp_ai_effects.txt`, the command-economy planner) are
+converted to output units (coordinator, 4 Dec, judge F3). This reverses the earlier "not rescaled": each cap buys the
+output it bought before the resize. No cap is
+per building: the monthly cap (`cwp_plan_cap`, 2/12/30/60, doubled while construction is wasted) is shared by every
+planned good, and the per-type cap (5/10/20/40 projects in progress) and the one level a good per pass are the same for
+every building. Rule: the shared monthly cap keeps its numbers but counts a queued level of a building as its f (exact
+output weighting by what was queued, not an average f over the list); the per-type cap and the levels a pass become
+per-building arguments, old / f rounded half up, at least 1 (consumer electronics f 0.4: 13/25/50/100 and 3 a pass;
+computers f 0.46: 11/22/43/87 and 2; oil refineries f 5.18: 1/2/4/8). Mines and f = 1 buildings keep 5/10/20/40.
+The passes a month (1/2/4/8) are unchanged. The living-standards consumer-goods pass (`cwp_ai_plan_consumer_goods`,
+CWP2 "Living standards", run once first while the treasury sits at 1.5x its reserve limit with a surplus, glut
+tolerance 30%) is capped the same way: it shares `cwp_plan_cap` and `cwp_plan_type_cap` with the main passes (it
+redirects the month's output units, it does not add to them) and its calls take the same per-building arguments
+(food and furniture f 2: counts 2, 3/5/10/20, 1 a pass; clothes f 1; consumer electronics as above; automobiles
+f 0.55: counts 0.55, 9/18/36/73, 2 a pass). Furniture and automobiles are planned only there; both have f in
+`factors.tsv`. `python3 -m tools.labour_density planner [--write]` generates the
+arguments of the calls in `cwp_ai_plan_all_goods` and `cwp_ai_plan_consumer_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
+the file is stale; `apply --write` runs it). The cost-per-level question (a level's construction cost did not change)
+stays open with the construction-tier step. Known effects (review): the monthly cap keeps total output, not each
+good's share: a level of an f > 1 good uses f units, so in a cap-12 month the front of the list (food, steel, clothes,
+coal, cement, iron, oil: 13.75 units) can use it all where 12 goods used to get a level each, and fewer levels a month
+use fewer construction points (watch change 19's wasted construction in the next run). At least one level is always
+allowed, so the last level can overshoot the cap by up to f (oil alone at cap 2: 5.18). With more than one level a
+pass, the per-type count may not yet see a level queued earlier in the call (change 14's visibility question), so the
+per-type cap can be passed by up to PASS - 1. A per-good output credit would fix the share; not done.
 
 ## Part 2: labor-intensive methods (the wage channel)
 
@@ -165,6 +191,27 @@ with the group). Each run's samples are ordered by their parsed date, never by f
 The early flag is the cheap check that the add-on does not spread to high-wage countries (the reason to revert part 2
 alone, keeping part 1); the 1950 gate is the judged spec's test of the wage channel. Neither is evaluated when a run
 has no sample on or after its date.
+
+## Planner-cap trade-off check (command economies)
+
+The planner caps are converted to output units (see the AI section above), which shrinks how many levels the
+planner may queue. For command economies (`law_command_economy`: USSR, PRC, other bloc states) that is the trade-off
+to watch: the government queue is the planner's own construction (the budget pays it, `construction_goods`), so a
+smaller cap should show as fewer queued projects and fewer points a week going to government projects, not
+necessarily less total construction. `python3 -m tools.econ_bench construction <out dir | save>` and a REPORT.md
+section (`tools/econ_bench/construction.py`) give, per country and sample (RUS and PRC always, every command economy
+besides):
+
+- gov projects (distinct state and building type in `government_queue`), gov levels (queued elements, each one level;
+  in brackets how many are active), gov points a week (sum of `construction_speed` of the active government
+  elements), total points a week (both queues), gov share and gov left (`construction_left` still to spend).
+
+Read it as: with the cap change, compare RUS and PRC gov projects, levels and points a week against the control arm
+at the same dates (1960, 1970, 1980); a fall in gov points that is not matched by a rise in total points is the
+cost of the cap. Caveat: the save does not store construction points (capacity or used). "Points" is the snapshot
+sum of active elements' speeds, the capital-growth audit's estimate (scratch-a, DATA-A.md section 3), so it only
+counts what was being built when the save was written. Saves made before this change have no queue data; re-ingest
+them (`ingest` re-extracts).
 
 ## Start effect (static model, history x recipes)
 
