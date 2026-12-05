@@ -1014,15 +1014,18 @@ has. Judged design: `state-refill/judgment.md` in the project's deposits reports
 - **Caps.** A level goes in only while the remaining target is at least half its jobs. A block grows by at most
   half its base levels (at least 1); a state by at most 25% of its eligible employment. The remainder is not moved
   to other states. The report lists it by state and country with its reasons: cap, lock, w = 0, room, rounding or
-  no block. When the last step finds no block to grow, the reason names every stop that applied, such as
-  "cap + w = 0".
+  no block. When the last step finds no block to grow, the reason joins the first stop of each free block. Each
+  block is checked in the order w = 0, cap, room, rounding, so "cap + w = 0" means some blocks hit their cap and the
+  others had a weight of 0.
 - **Locks.** `lock` and `floor` rows of `locks.tsv` both keep a block as it is: a floor row ahead of a tag lock
   would shadow the lock in `locks.check`. Non-canonical blocks and pairs `check_container` closes stay too. No blame
   rule. `--write` appends one `overrides.tsv` row per building and commit re-sized, slice **`REFILL`**.
 - **Stranded levels.** A block with a refill note can become ineligible: an absorb row is added, its type is
   excluded, it is newly locked, or its base is 0. The report lists such blocks in their own section. On `--write`,
-  refill takes their refill levels off and drops the note, unless the block is locked; a locked one is only
-  reported, and the world prediction counts its levels.
+  refill takes their refill levels off and drops the note, unless the block is locked. A locked one is only
+  reported. Its refill levels count as already added: against its state's target and state cap, in its market and
+  in the world room. Removal is not a full undo. The spec rows refill set stay class `fixed`, and the override rows
+  stay. Only regenerating from the pre-refill commit is a full undo.
 - **Notes, specs, ownership.** A grown block gets `refill +n from b (state need Xk, market fill Yk)` after its earlier
   notes, and ownership by `emit.scale_ownership`. Each (spec tag, building) it changed gets class `fixed`, the new
   total and the explicit `STATE_X:n` distribution over all the tag's states, with "; refill rule" after the reason
@@ -1030,7 +1033,10 @@ has. Judged design: `state-refill/judgment.md` in the project's deposits reports
   write. `companies --write` follows.
 - **Rerun.** A block's base is the `b` of its last `refill +n from b`, so a rerun gives the same levels, and a smaller
   need lowers them. Rerunning on its own output changes nothing. Refill refuses to run when a block's levels minus n
-  is not b (balance without `--base`, or a hand edit, re-sized it), or when a refill note has no `from b`.
+  is not b (balance without `--base`, or a hand edit, re-sized it), or when a refill note has no `from b` (an old
+  format). Each case has its own message. On a locked block either case is reported as stranded, and its levels and
+  note are left as they are. Refill writes no note for +0 and drops an earlier refill note then, so no note pins a
+  base. `--measure` allows a +0 note, because it carries no refill levels.
 - **Deposits.** Banks and every type that touches deposits are excluded: bank rows and static deposits supply and
   demand do not change. The report shows each country's urbanization drift against the funding table and the
   predicted urban-center supply by market. Funding re-measures afterwards (run order in "Bank funding").

@@ -455,8 +455,18 @@ class Rerun(Base):
         out3 = self.emit(none)
         lv = {r.building: r.levels for r in self.files(out3)[0].rows}
         self.assertEqual((lv[FOOD], lv[TEXT]), (10, 4))
-        self.assertIn("# start_history AAA s5 spec: canneries; refill +0 from 10 (state need 0k", out3)
+        # +0 writes no refill note: the earlier notes alone, so no note pins the base
+        self.assertIn("# start_history AAA s5 spec: canneries\n", out3)
+        self.assertNotIn("refill +", out3)
         self.assertEqual(self.plan(text=out3, rows=[row("STATE_A")]).changed(), [])
+
+    def test_an_existing_plus_zero_note_is_dropped(self):
+        text = history([("STATE_A", "AAA", block(FOOD, "AAA", 10, "AAA refill +0 from 10 (state need 0k, market fill "
+                                                                     "0k)") + block(TEXT, "AAA", 4))])
+        out = self.emit(self.plan(text=text, rows=[row("STATE_A")]))
+        self.assertNotIn("refill +", out)
+        self.assertIn("# start_history AAA refill levels removed (no need left)", out)
+        self.assertEqual(self.emit(self.plan(text=out, rows=[row("STATE_A")])), out)
 
     def test_a_resized_refilled_block_is_refused(self):
         # balance without --base scales a refilled row (levels and all) and keeps the note: 13 -> 14 levels
@@ -466,11 +476,25 @@ class Rerun(Base):
             self.plan(text=bad)
         self.assertIn("refill +3 from 10, the block has 14 levels", str(e.exception))
         self.assertIn("balance --base", str(e.exception))
-        # an old-format note (no base) is refused too
+        # an old-format note (no base) is refused too, with its own message
         old = out.replace("refill +3 from 10 (", "refill +3 (", 1)
         with self.assertRaises(SystemExit) as e:
             self.plan(text=old)
-        self.assertIn("without `from <base>`", str(e.exception))
+        self.assertIn("in an old format, without `from <base>`", str(e.exception))
+        self.assertNotIn("balance run without --base", str(e.exception))
+        # a note with its base but without the "(state need ...)" part is read, not refused
+        short = out.replace(" (state need 100k, market fill 0k)", "", 1)
+        self.assertEqual(R.refill_note("AAA refill +3 from 10"), (3, 10))
+        self.assertEqual(self.emit(self.plan(text=short)), out)
+
+    def test_a_locked_resized_block_is_reported_not_refused(self):
+        out = self.emit(self.plan())
+        bad = out.replace("levels=13", "levels=14", 1)
+        p = self.plan(text=bad, locks=[lock("AAA", "STATE_A", FOOD)])
+        b, = p.stranded
+        self.assertEqual((b.locked, b.r.levels, b.prev), ("locks.tsv", 14, 3))
+        self.assertIn("the note says refill +3 from 10, the block has 14 levels", b.why)
+        self.assertEqual(self.emit(p), bad)                   # its levels and note are left as they are
 
 
 class Stranded(Base):
@@ -510,11 +534,26 @@ class Stranded(Base):
         p = self.plan(text=out, locks=[lock("AAA", "STATE_A", FOOD)], rows=[row("STATE_A")])
         b, = p.stranded
         self.assertEqual((b.why, b.locked), ("locked", "locks.tsv"))
-        self.assertEqual(p.kept[b.r.id], 13)                   # its levels stay, and the world counts them
-        S0, _, S1, _ = p.flows_after()
-        self.assertEqual(S0, S1)
+        self.assertEqual(p.final_levels()[b.r.id], 13)        # its levels stay
+        # and its three refill levels count as already added, in the market and the state
+        self.assertEqual(p.add_out[("market", "AAA", "groceries")], 3 * OUT[FOOD]["groceries"])
+        self.assertEqual(p.states[("STATE_A", "AAA")]["added"], 3 * JOBS[FOOD])
         self.assertEqual(p.render_files(), {})
         self.assertNotIn(b.r.id, {x.r.id for x, _, _, _ in p.changed()})
+
+    def test_a_locked_stranded_block_is_not_counted_twice(self):
+        # +3 food (30k) before the lock; the rerun must not give the full target to the state's other blocks again
+        out = self.refilled()
+        p = self.plan(text=out, locks=[lock("AAA", "STATE_A", FOOD)])
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual(self.added(p).get(("STATE_A", TEXT)), 0)     # cap: 25% of textiles' 40k < the 30k kept
+        self.assertEqual((s["added"], s["levels"], s["remainder"]), (30e3, 3, 70e3))
+        # with a larger state cap textiles share only what is left of the target
+        p = self.plan(text=out, locks=[lock("AAA", "STATE_A", FOOD)], state_cap=10.0, block_cap=10.0,
+                      market={**MARKET, ("AAA", "clothes"): (100.0, 1000.0)},
+                      rows=[row("STATE_A", uc_lost=50e3, u_save=4e5, wf_save=1e5)])
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual((self.added(p)[("STATE_A", TEXT)], s["added"], s["remainder"]), (2, 50e3, 0.0))
 
 
 def section(name, entries):
@@ -663,6 +702,7 @@ class Measure(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(cli.main(base + ["--force", "--provisional"]), 0)
             self.assertTrue(R.load_table(t)[2]["provisional"])
+            self.assertIn("refilled_rev = 0 always", open(t, encoding="utf-8").read())
 
 
 LINKS = ("common/production_methods", "common/production_method_groups", "common/buildings", "common/building_groups",
@@ -770,6 +810,23 @@ class Write(unittest.TestCase):
         self.refill()
         self.funding()
         self.assertEqual(self.state(), chain1)
+
+    def test_measure_refuses_a_refilled_history_before_reading_the_saves(self):
+        open(self.hist, "wb").write(b"\xef\xbb\xbf" + history([("STATE_A", "AAA", block(
+            FOOD, "AAA", 13, "AAA refill +3 from 10 (state need 30k, market fill 0k)"))]).encode("utf-8"))
+        git = ["git", "-C", self.root, "-c", "user.name=test", "-c", "user.email=test@example.com",
+               "-c", "commit.gpgsign=false"]
+        for rel in ("common/production_methods", "common/production_method_groups", "common/buildings",
+                    "common/building_groups", "common/goods"):   # git archive needs them as files, not links
+            os.unlink(os.path.join(self.root, rel))
+            shutil.copytree(os.path.join(REPO, rel), os.path.join(self.root, rel))
+        for cmd in (["add", "-A", "common"], ["commit", "-q", "-m", "refilled"]):
+            subprocess.run(git + cmd, check=True, capture_output=True)
+        missing = os.path.join(self.td.name, "no-such-save.v3")              # never opened: the refusal comes first
+        with self.assertRaises(SystemExit) as e:
+            cli.main(["--root", self.root, "refill", "--measure", "--save", missing, "--save-rev", "HEAD",
+                      "--control", missing, "--control-rev", "HEAD", "--table", self.table])
+        self.assertIn("measured once", str(e.exception))
 
     def test_majors_only_when_given(self):
         self.assertIn("No majors given", self.refill(write=False, majors=None))

@@ -46,11 +46,15 @@ some cannot. This pass gives those states the lost jobs back as levels of the in
 5. Caps and rounding: a level only while the remaining target is at least half its jobs; a block grows by at most
    --block-cap of its base levels (at least 1); a state by at most --state-cap of its eligible employment. What is
    left is not moved to other states; it is reported by state and country with its reasons (cap, lock, w = 0,
-   room, rounding, no block). When the last step finds no block to grow, the reason lists every stop that applied,
-   e.g. "cap + w = 0".
+   room, rounding, no block). When the last step finds no block to grow, the reason joins the first stop of each
+   free block, each block checked in the order w = 0, cap, room, rounding (e.g. "cap + w = 0"). The refill levels a
+   locked stranded block keeps count as already added: against its state's target and state cap, in its market and
+   in the world room.
 6. Rerun: a note reads `refill +n from b`, and a block's base is b. The pass refuses to run when levels - n != b (a
-   balance rerun without --base, or a hand edit, re-sized a refilled block) or when a refill note lacks `from b`.
-   So the pass is idempotent and can lower its own levels. Rerunning on its own output changes nothing.
+   balance rerun without --base, or a hand edit, re-sized a refilled block) or when a refill note lacks `from b` (an
+   old format), unless the block is locked: then it is reported as stranded and left as it is. No note is written
+   for +0, and an earlier note is dropped then, so no note pins a base. So the pass is idempotent and can lower its
+   own levels. Rerunning on its own output changes nothing.
 
 Banks and every type that touches deposits are excluded, so bank rows and static deposits supply and demand do not
 change. Refilled levels add urbanization (20 a level for the industrial groups), so the game places more urban
@@ -114,7 +118,8 @@ SLICE = "REFILL"
 REASON = "refill rule"
 SOURCE = "tools/start_history/refill.py"
 FILL_RE = re.compile(r"balance: market fill \+(\d+)")
-REFILL_RE = re.compile(r"refill \+(\d+) from (\d+) \(state need [^)]*\)")
+REFILL_RE = re.compile(r"\brefill \+(\d+) from (\d+)")
+REFILL_NOTE_RE = re.compile(r"\brefill \+\d+ from \d+(?: \(state need [^)]*\))?")   # a whole note, to drop it
 ANY_REFILL_RE = re.compile(r"\brefill \+(\d+)")   # any refill note, whatever its format
 COLS = ["state", "tag", "market", "uc_lost", "farm_room", "u_save", "wf_save", "rate_ctl", "filled_rev",
         "refilled_rev"]
@@ -225,8 +230,9 @@ def last_note(regex, tagged):
 
 
 def refill_note(tagged):
-    """(n, base) of the last `refill +n from base` note of a block's tag comment, or None. A refill note in any other
-    format raises ValueError: the base it rests on cannot be checked."""
+    """(n, base) of the last `refill +n from base` note of a block's tag comment (the "(state need ...)" part may be
+    missing), or None. A refill note without `from base` (an old format) raises ValueError: its base cannot be
+    checked."""
     t = tagged or ""
     m = REFILL_RE.findall(t)
     if len(ANY_REFILL_RE.findall(t)) != len(m):
@@ -234,10 +240,16 @@ def refill_note(tagged):
     return (int(m[-1][0]), int(m[-1][1])) if m else None
 
 
+def last_refill(tagged):
+    """n of the last refill note in any format, or 0."""
+    m = ANY_REFILL_RE.findall(tagged or "")
+    return int(m[-1]) if m else 0
+
+
 def refill_noted(files):
     """[(file, line, tag, state, building)] of the blocks whose last refill note (any format) added levels."""
     return [(bf.name, r.line, r.owner, r.state, r.building) for bf in files for r in bf.rows
-            if int((ANY_REFILL_RE.findall(r.tagged or "") or ["0"])[-1])]
+            if last_refill(r.tagged)]
 
 
 def note_jobs(files, rec, regex):
@@ -336,6 +348,16 @@ def eligible_levels(sv, rec, hist, start_owner):
     return F.bank_difference(dict(lv_save), dict(lv_hist))
 
 
+def refuse_refilled(hist_rev):
+    """SystemExit when REV's history carries refill levels (a refill note with n > 0)."""
+    noted = refill_noted(hist_rev)
+    if noted:
+        raise SystemExit(f"refill --measure: the history at --save-rev carries {len(noted)} refill notes (first: "
+                         + ", ".join(f"{f}:{ln} {t} {st} {b}" for f, ln, t, st, b in noted[:3])
+                         + "). The table is measured once, from a save of the tree without refill levels (the "
+                         "pre-refill merged head). No table written.")
+
+
 def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost, hist_crev=None):
     """(rows, goods block, notes, level check of SAVE against REV's history, level check of CTL against CREV's history
     or None without hist_crev) from the save SAVE (sv) and the control CTL (ctl).
@@ -343,12 +365,7 @@ def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost, hist_crev=N
     SystemExit when REV's history carries refill notes (the table is measured once, from a save of the tree without
     refill levels) or when an urban-center method of the control save is missing in either revision (its jobs a level
     would read 0 and count a full loss)."""
-    noted = refill_noted(hist_rev)
-    if noted:
-        raise SystemExit(f"refill --measure: the history at --save-rev carries {len(noted)} refill notes (first: "
-                         + ", ".join(f"{f}:{ln} {t} {st} {b}" for f, ln, t, st, b in noted[:3])
-                         + "). The table is measured once, from a save of the tree without refill levels (the "
-                         "pre-refill merged head). No table written.")
+    refuse_refilled(hist_rev)
     missing = collections.defaultdict(set)
     for b in ctl["buildings"]:
         if b["type"] == F.UC:
@@ -602,29 +619,29 @@ class Plan:
         self.market_of = {}
         for r in rows:
             self.market_of.setdefault(r["tag"], r["market"])
-        # bases: levels minus the last refill note, which must say the base it was added to
+        # bases: levels minus the last refill note, which must say the base it was added to. A note that cannot be
+        # checked (old format) or does not match the levels stops the run, unless the block is locked: then it is
+        # reported and left as it is (_blocks)
         self.base, self.prev, self.noted = {}, {}, set()
-        bad = []
+        self.bad = {}                                   # row id -> ("format" | "levels", text)
         for bf in files:
             for r in bf.rows:
+                where = f"{bf.name}:{r.line} {r.owner} {r.state} {r.building}"
                 try:
                     nb = refill_note(r.tagged)
-                except ValueError as e:
-                    bad.append(f"{bf.name}:{r.line} {r.owner} {r.state} {r.building}: {e}")
-                    continue
+                except ValueError:
+                    n = last_refill(r.tagged)
+                    self.bad[r.id] = ("format", f"{where}: refill +{n} has no `from <base>`")
+                    nb = (n, max(0, r.levels - n))
                 if nb:
                     self.noted.add(r.id)
                 n, b = nb or (0, r.levels)
-                if r.levels - n != b:
-                    bad.append(f"{bf.name}:{r.line} {r.owner} {r.state} {r.building}: the note says refill +{n} from "
-                               f"{b}, the block has {r.levels} levels")
+                if r.id not in self.bad and r.levels - n != b:
+                    self.bad[r.id] = ("levels", f"{where}: the note says refill +{n} from {b}, the block has "
+                                                f"{r.levels} levels")
+                    b = max(0, r.levels - n)
                 self.prev[r.id] = n
                 self.base[r.id] = b
-        if bad:
-            raise SystemExit(f"refill: {len(bad)} blocks carry a refill note that does not match their levels ("
-                             + "; ".join(bad[:5]) + ("; ..." if len(bad) > 5 else "") + "). Something re-sized them "
-                             "after refill: balance run without --base, or a hand edit. Regenerate from the pre-refill "
-                             "commit (balance --base <pre-refill commit>), then run refill again. Nothing written.")
         self.filled = note_jobs(files, self.rec, FILL_RE)
         self._blocks()
         self._world()
@@ -669,11 +686,31 @@ class Plan:
                     if why is None:
                         b.why = "locked"
                     self.stranded.append(b)
-        # the levels the world prediction counts: the base, except where refill levels stay (a locked stranded block)
-        self.kept = {r.id: self.base[r.id] for bf in self.files for r in bf.rows}
+        # a bad note on a block refill may change stops the run; on a locked block it is reported only
+        stop = collections.defaultdict(list)
+        locked_bad = {b.r.id for b in self.stranded if b.locked}
+        for bf in self.files:
+            for r in bf.rows:
+                if r.id in self.bad and r.id not in locked_bad:
+                    stop[self.bad[r.id][0]].append(self.bad[r.id][1])
         for b in self.stranded:
-            if b.locked:
-                self.kept[b.r.id] = b.r.levels
+            if b.r.id in self.bad:
+                b.why = f"{b.why}; note: {self.bad[b.r.id][1].split(': ', 1)[1]}"
+        msg = []
+        if stop["levels"]:
+            msg.append(f"{len(stop['levels'])} blocks carry a refill note that does not match their levels ("
+                       + "; ".join(stop["levels"][:5]) + ("; ..." if len(stop["levels"]) > 5 else "") + "). "
+                       "Something re-sized them after refill: balance run without --base, or a hand edit")
+        if stop["format"]:
+            msg.append(f"{len(stop['format'])} blocks carry a refill note in an old format, without `from <base>` ("
+                       + "; ".join(stop["format"][:5]) + ("; ..." if len(stop["format"]) > 5 else "") + "). "
+                       "Their base cannot be checked")
+        if msg:
+            raise SystemExit("refill: " + ". ".join(msg) + ". Regenerate from the pre-refill commit (balance --base "
+                             "<pre-refill commit>), then run refill again. Nothing written.")
+        # the world prediction counts the bases; the refill levels a locked stranded block keeps are counted as
+        # already added (_solve), in its market, the world room and its state
+        self.kept = {r.id: self.base[r.id] for bf in self.files for r in bf.rows}
 
     def _lock(self, bf, r, key):
         """None, or why the block may not change: not canonical, a closed state/owner pair, a lock or floor row."""
@@ -773,6 +810,18 @@ class Plan:
                 self.states[key] = {"static": 0.0, "save": 0.0, "need": 0.0, "filled": self.filled[key], "target": 0.0,
                                     "added": 0.0, "levels": 0, "remainder": 0.0, "reason": None, "eligible": 0.0,
                                     "cap": 0.0}
+        # refill levels a locked stranded block keeps: already added for its state (against the target and the state
+        # cap) and in its market and the world room
+        for b in self.stranded:
+            if b.locked and b.prev:
+                s = self.states.setdefault(b.key, {"static": 0.0, "save": 0.0, "need": 0.0, "filled": 0.0,
+                                                   "target": 0.0, "added": 0.0, "levels": 0, "remainder": 0.0,
+                                                   "reason": None, "eligible": 0.0, "cap": 0.0})
+                for _ in range(b.prev):
+                    self._add(b)
+                s["added"] += b.prev * b.jobs
+                s["levels"] += b.prev
+                s["kept"] = s.get("kept", 0.0) + b.prev * b.jobs
         order = sorted(self.states, key=lambda k: (-self.states[k]["target"], k[1], k[0]))
         for key in order:
             s = self.states[key]
@@ -781,17 +830,18 @@ class Plan:
             E_ = {id(b): b.base * b.jobs for b in free}
             s["eligible"] = sum(E_.values())
             s["cap"] = self.state_cap * s["eligible"]
-            if s["target"] <= 0:
+            remaining = s["target"] - s.get("kept", 0.0)
+            share = max(0.0, remaining)              # what the free blocks share
+            if remaining <= 0:
                 continue
             if not allb:
-                s["reason"], s["remainder"] = "no block", s["target"]
+                s["reason"], s["remainder"] = "no block", remaining
                 continue
             if not free:
-                s["reason"], s["remainder"] = "lock", s["target"]
+                s["reason"], s["remainder"] = "lock", remaining
                 continue
             bcap = {id(b): max(1, int(math.floor(self.block_cap * b.base + 1e-9))) for b in free}
             add = collections.Counter()
-            remaining = s["target"]
             while remaining > 0:
                 w = {id(b): weight(self.ratio(b, b.good), band) for b in free}
                 tot = sum(E_[id(b)] * w[id(b)] for b in free)
@@ -801,7 +851,7 @@ class Plan:
                 cands, why = [], set()
                 for b in free:
                     # each block's first stop, in this order (a block without room could not take a level at any
-                    # target, so room comes before rounding); the state's reason lists every stop that applied
+                    # target, so room comes before rounding); the state's reason joins these first stops
                     if w[id(b)] <= 0:
                         why.add("w = 0")
                     elif add[id(b)] >= bcap[id(b)] or s["added"] + b.jobs > s["cap"] + 1e-9:
@@ -815,7 +865,7 @@ class Plan:
                 if not cands:
                     s["reason"] = " + ".join(sorted(why))
                     break
-                b = min(cands, key=lambda b: (-(s["target"] * E_[id(b)] * w[id(b)] / tot - add[id(b)] * b.jobs),
+                b = min(cands, key=lambda b: (-(share * E_[id(b)] * w[id(b)] / tot - add[id(b)] * b.jobs),
                                               b.r.building, b.bf.name, b.r.line))
                 add[id(b)] += 1
                 self.added[b.r.id] += 1
@@ -850,9 +900,11 @@ class Plan:
                 if b.locked:
                     continue
                 n = self.added.get(b.r.id, 0)
-                if n == 0 and b.prev == 0:
+                if n == 0 and b.r.id not in self.noted:
                     continue
-                tag, spec = self.comment(b.r, self.note(n, b.base, s))
+                # no refill note for +0: an earlier one is dropped, so no note pins the base
+                tag, spec = self.comment(b.r, self.note(n, b.base, s) if n else None)
+                spec = spec or "refill levels removed (no need left)"
                 if b.base + n == b.r.levels and (b.r.tagged or "").strip() == f"{P.TAG_COMMENT} {tag} {spec}":
                     continue
                 out.append((b, b.base + n, tag, spec))
@@ -880,7 +932,7 @@ class Plan:
                 if prior.startswith(t + " "):
                     st, prior = t, prior[len(t) + 1:]
                     break
-            prior = re.sub(r"(; )?" + REFILL_RE.pattern, "", prior).strip()
+            prior = re.sub(r"(; )?" + REFILL_NOTE_RE.pattern, "", prior).strip()
             if prior.startswith("; "):
                 prior = prior[2:]
             if prior:
@@ -1128,7 +1180,9 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
     out += ["", "## 6. Stranded refill levels", "",
             "Blocks with a refill note that may no longer grow (an absorb row, an excluded type, a lock, base 0). "
             "Unlocked ones go back to their base and lose the note on `--write`; locked ones keep their levels and "
-            "note, and the world prediction counts those levels.", ""]
+            "note, and their refill levels count as already added for the state, the market and the world room. "
+            "Removal is not a full undo: the spec rows refill set stay class `fixed` and the override rows stay. "
+            "Only regenerating from the pre-refill commit is.", ""]
     if plan.stranded:
         out += ["| tag | state | building | levels | refill +n | base | why | action |",
                 "|---|---|---|---|---|---|---|---|"]
@@ -1211,6 +1265,7 @@ def cmd_measure(args):
     rev, crev = revs["--save-rev"], revs["--control-rev"]
     rec_rev, rec_crev = recs["--save-rev"], recs["--control-rev"]
     goods_rev = goods_at["--save-rev"]
+    refuse_refilled(hists["--save-rev"])           # before the saves are read
     start_owner = GD.start_provinces(args.root)
     sv = read_save(args.save, goods_rev)
     ctl = read_save(args.control, goods_at["--control-rev"])
@@ -1238,8 +1293,9 @@ def cmd_measure(args):
                f"{os.path.basename(args.control)} ({ctl['date']}).",
                "uc_lost = control urban-center employment x (1 - jobs a level at the save's rev / at the control's); "
                "farm_room = control subsistence levels x places - employed; u_save, wf_save = the save's unemployed "
-               "and workforce; rate_ctl = the control's unemployed / workforce; filled_rev, refilled_rev = jobs of "
-               "the market fill and refill notes in the save rev's history.",
+               "and workforce; rate_ctl = the control's unemployed / workforce; filled_rev = jobs of the market fill "
+               "notes in the save rev's history; refilled_rev = 0 always (measure once: a history with refill levels "
+               "is refused).",
                "world lines: the save's building output (subsistence part), input, producer price and the static output "
                "and input of the save rev's history; market and local lines: supply = building output, demand = "
                "max(output x the demand/supply its producer price implies, building input), per market and per "
