@@ -1085,40 +1085,66 @@ sugar 0.38), so private farms earned about 2.5 a year per employee, under the en
   states with unemployment, tested outside the repo, leaves GBR at 13.7% / 9.3%. Tables and scripts: the econ
   audit's followup/start-balance-staples/GUARD.md, "Merged tree". The fallback for GBR (a phased urban-center cut) is
   the owner's call.
-- **Soft staples and the market fill (5 Dec 2026, coordinator's decision on the guard).** The branch now carries the
-  soft rule (it was the fallback branch `econ/start-balance-staples-soft`) and a fifth rule, the market fill, both in
-  `balance.py` (module docstring, rules 4 and 5):
-  - *Soft staples*: a staple's factor is at least x0.75 (`STAPLE_MIN_FACTOR`, not the 0.5 clamp), no country loses
-    more than a quarter of a staple's levels to rounding (the map-capacity repair of blocks already over capacity can
-    still cut further), and a staple's band reaches 1.3 at the top (`STAPLE_BAND_HI`). Other goods are unchanged.
-  - *Market fill* (`market_fill`): after the world factors, each market whose own supply of a traded, non-military
-    good (not local, fixed-price, a service or a no-consumer good) is under 0.9 of its own demand gets levels of the
-    good's main producers back on existing, unlocked blocks in member states with workers out of work (the save's
-    unemployed + those the factors released there - those they hired - jobs already filled; a level needs half its
-    jobs there), labour class L first, then M, then K (`tools/labour_density/classes.tsv`; unclassed buildings, such
-    as mines and oil rigs, are not filled), within map capacity, one level at a time while it brings supply nearer to
-    0.9 x demand, at most doubling the market's levels. Fixed order (best class, market id, good), so it is
-    deterministic; it runs from `--base`, so a rerun writes the same tree. Not iterated with the factors: its inputs
-    and the world supply it adds are only reported. `--no-fill` skips it. History notes say `market fill +N`.
+- **Soft staples and the market fill (5 Dec 2026, coordinator's decision on the guard; review fixes the same day).**
+  The branch carries the soft rule (it was the fallback branch `econ/start-balance-staples-soft`) and a fifth rule,
+  the market fill, both in `balance.py` (module docstring, rules 4 and 5):
+  - *Soft staples*: a staple's supply stays at least x0.75 of `--clamp-rev`'s (`STAPLE_MIN_FACTOR`, not the 0.5
+    clamp), so its factor is at least 0.75 / moved_before (`staple_floor`; moved_before = static supply at `--base` /
+    at `--clamp-rev`, as the 0.5-2x clamp divides by it). No country's levels of a staple fall below 0.75 of its own
+    levels at `--clamp-rev` (its main producers' levels there, in the tree's level units) by rounding. The map-capacity
+    repair of blocks already over capacity can still cut further: FRA sugar 14 -> 8 and BHN meat 1 -> 0. A staple's
+    band reaches 1.3 at the top (`STAPLE_BAND_HI`). Because the floor is relative to `--clamp-rev`, a rerun on an
+    already balanced base does not compound it to 0.56: a dry run on the balanced tree moves a staple by 0-5 levels
+    (meat -5; groceries, fruit, tobacco -1; the rest 0), in countries still above their own floor. Two fixes in the same change: the per-country floor's total is
+    spread by largest remainder from the floor total itself (rows scaled by the factor could not reach it, so CZH
+    groceries came out 89 for a floor of 90). And on a fresh base the floor moved a few levels where the labour-density
+    rounding left the tree above `--clamp-rev`'s fractional levels (NET groceries 58.0 -> 60).
+  - *Market fill* (`market_fill`, `fill_goods`): after the world factors, each market whose own supply of an
+    eligible good is under 0.9 of its own demand gets levels of the good's main producers back. A good is eligible
+    only if the world factors rule on it: in scope, not "measured only" (so no pop-needs or luxury good such as
+    consumer electronics, automobiles, clippers or tourism, whose price-implied demand a three-month save does not
+    pin down), and in `--goods` when that is given (`--goods` now limits the fill too). Its world factor must also be
+    no cut (>= 1) and not at the staple floor, so the fill never works against the world factor. Levels go on
+    existing, unlocked blocks in member states with workers out of work (the save's unemployed + those the factors
+    released there - those they hired - jobs already filled; a level needs half its jobs there), labour class L
+    first, then M, then K (`tools/labour_density/classes.tsv`; unclassed buildings, such as mines and oil rigs, are
+    not filled), within map capacity, one level at a time while it brings supply nearer to 0.9 x demand, at most
+    doubling the market's levels. Market supply counts every row's output of the good (main producer or not), as the
+    denominator at the save's history does. Fixed order (best class, market id, good), so it is deterministic; it
+    runs from `--base`, so a rerun writes the same tree. `--no-fill` skips it. History notes say `market fill +N`.
+    Known behaviours: the last level can overshoot 0.9 x demand by up to one level (furniture 1.12, chemicals 1.07,
+    explosives 1.05 in small markets), and the world ratio after the fill is reported, not re-balanced. The input
+    demand of earlier fills' levels (paper for furniture, chemicals for explosives) is not counted. A state needs half
+    a level's jobs out of work but the level takes all of them, so a budget can go up to half a level negative. A row
+    the world rule moved and the fill brings back to exactly its base level is not rewritten and has no note. Log
+    lines name a market by its owner's tag.
+  - *Iteration*: whole levels per country made goods near a band edge cycle for all 60 rounds (oil between 0.942,
+    inside, and 0.945, over 1.1; natural gas creeping to its next level and being cut back). A step that reverses a
+    good's last one now takes the mean of the last two rounds' factors, or holds when the good is inside the band and
+    within 0.5% (`SETTLE`) of its last factor. A good outside the band never counts as settled on an averaged step,
+    and the iteration keeps the factors of its last evaluated round. It settles in 8 rounds; the log names the goods
+    averaged.
   - *Run*: the same command as the merge above (`balance --save <1946.4.1 save of 9f5a57acd> --save-rev 9f5a57acd
     --clamp-rev f34652773 --base 9d9bfe995 --write`, then `companies --write`). Idempotent (rerun: clean tree,
-    byte-identical report); bank and urban-center blocks equal 9d9bfe995's. Known limitation: no later save of a
-    deposits build exists, so it reads the 1946.4.1 first-month probe (three months in, not the settled ~1946.10 this
-    rule asks for); some of the cut may be an unsettled-save artefact. Rerun on a ~1946.9-10 save of the merged tree
-    when one exists.
-  - *Result (static)*: 23.4M job slots cut against 9d9bfe995 (full staples on the merged tree: 54.1M). Staples at
-    x0.75 (grain, meat, fruit, sugar, coffee, fabric, groceries, tobacco), clothes x0.86; furniture, paper, tea, wine
-    1.00; cement x0.58, glass x0.80, plastics x0.78, natural gas x0.83, engines x0.86, tools x0.88. The fill adds 374
-    levels, 2.3M jobs, in 110 market/good pairs (GBR's market, the sterling bloc: consumer electronics +40 (all in
-    the Midlands), automobiles +26, explosives +14, refined fuel +4 (Lancashire), aluminium +2, steel +1, about 569k
-    jobs). At the floor, grain, fabric, fruit, sugar and meat (1.73) stay above the band's 1.3 top, as do groceries
-    1.42, coffee 1.38, tobacco 1.33 and clothes 1.31. The fill can overshoot the band by up to one level (tools reach
-    1.18 and 1.12 in two markets), lets a state's budget go up to half a level's jobs negative (FILL_STAFF 0.5),
-    ignores --goods, and admits tourism.
-  - *Start-unemployment guard, static upper bound* (control = deposits alone, its 1946.4.1 save): GBR 9.4% against
-    7.3% (limit 9.3%: fails by 0.1 point); USA 5.6%, JAP 4.4%, BRZ 3.1%, FRA 2.3%, RUS 1.4%, HND 0.5%, PRC 0.5% (all
-    pass). Upper bound: it counts every released worker as unemployed unless the state has spare subsistence slots,
-    and the farms the rule cuts free arable land for subsistence. The in-game load check decides.
+    byte-identical report); the 318 bank blocks equal 9d9bfe995's (urban centres have no history blocks). Known
+    limitation: no later save of a deposits build exists, so it reads the 1946.4.1 first-month probe (three months
+    in, not the settled ~1946.10 this rule asks for); some of the cut may be an unsettled-save artefact. Rerun on a
+    ~1946.9-10 save of the merged tree when one exists.
+  - *Result (static)*: 25.5M job slots cut against 9d9bfe995 (full staples on the merged tree: 54.1M; before the
+    fill-scope fix 23.4M). Staples at the floor (grain, meat, fruit, sugar, coffee, tobacco x0.75; fabric, groceries
+    x0.74, their floors relative to `--clamp-rev`), clothes x0.86; furniture, paper, tea, wine 1.00; cement x0.58,
+    glass x0.80, plastics x0.78, natural gas x0.83, engines x0.86, tools x0.88, oil x0.94, steel x0.95. Eligible for the
+    fill: aluminium, chemicals, coal, copper, electronics, explosives, ferroalloys, furniture, iron, lead, paper,
+    refined fuel, sulfur, tea, wine. It adds 84 levels, 0.39M jobs, in 39 market/good pairs (before: 374 levels, 2.3M
+    jobs, 110 pairs, mostly consumer electronics, automobiles, clothes, wood, tools, engines and steel, now out of
+    scope or cut by their factor). GBR's market (the sterling bloc) gets explosives +14, refined fuel +4 and
+    aluminium +2 (77k jobs; consumer electronics +40 and automobiles +26 are gone). At the floor, grain, fabric,
+    fruit, sugar and meat (1.73) stay above the band's 1.3 top, as do groceries 1.41, coffee 1.38 and tobacco 1.33.
+  - *Start-unemployment guard, static upper bound* (control = deposits alone, its 1946.4.1 save): GBR 11.0% against
+    7.3% (limit 9.3%: fails by 1.7 points; 9.4% before the fill-scope fix, accepted: the fill is not tuned to the
+    guard); USA 5.7%, JAP 4.5%, BRZ 3.2%, FRA 2.6%, RUS 1.4%, HND 0.5%, PRC 0.5% (all pass). Upper bound: it counts
+    every released worker as unemployed unless the state has spare subsistence slots, and the farms the rule cuts
+    free arable land for subsistence. The in-game load check decides.
 - **Missing.** Per-market factors (the rule is one world factor; FRA, JAP and BRZ grain stay glutted at the clamp);
   per-state substitution supply (`LOCAL_GOODS_SUBSTITUTION_SUPPLY_GDP_FACTOR`); the ceiling's equilibrium in the
   subsistence term; grain, meat, coffee and fabric stay above the band at the clamp; liquor and pharmaceuticals (1.94)
