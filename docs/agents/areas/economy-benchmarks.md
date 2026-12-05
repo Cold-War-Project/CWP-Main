@@ -150,6 +150,7 @@ python3 -m tools.econ_bench extract <save.v3>                      # one save as
 python3 -m tools.econ_bench summary <out dir> <findings.md>        # one page for the team: findings + headline charts, HTML and PNG
 python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate; exit 1 when flagged
 python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
+python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction in command economies
 ```
 
 - **Labour density (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `labour` give jobs by sector and by
@@ -159,6 +160,13 @@ python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # 
   below L everywhere), adoption and laborer wage per class for the major countries, and the turning point per class
   (K, then M, then L). Each building now also records `jobs`, `salary_staff` (salary_rate x staff; / jobs / 10,000 is
   a laborer's weekly wage) and `labour_addon_levels`. See `labour-density.md`.
+
+- **Planner construction (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `construction` give, per country and
+  sample, the government (planner) queue's projects, levels and points a week, and total points a week, for RUS, PRC
+  and every country under `law_command_economy`. It is the check for the planner-cap trade-off: does the converted
+  cap shrink what the command economies' planners build? Points are the sum of active queue elements'
+  `construction_speed` (the save has no points figure; an estimate). See `labour-density.md`, "Planner-cap trade-off
+  check".
 
 - **Steel-route gate (steel recipe, 3 Dec 2026).** Open hearth and electric arc share one steelworks base group at
   equal steel, so the AI picks the route by price (the arc wins below about 0.93x coal's electricity price; the
