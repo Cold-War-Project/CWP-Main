@@ -668,13 +668,14 @@ def main(argv=None):
     rf.add_argument("--table", default=None, help="refill_1946.tsv: shortfall per state and start owner")
     rf.add_argument("--provisional", action="store_true", help="with --measure: mark the table PROVISIONAL")
     rf.add_argument("--force", action="store_true",
-                    help="with --measure: write although the save's eligible levels are more than 15%% from REV's")
+                    help="with --measure: write although the save's (or control's) eligible levels are more than 15%% from "
+                    "REV's (CREV's) history, summed over owners")
     rf.add_argument("--state-cap", type=float, default=0.25, help="a state grows by at most this share of its "
                     "eligible employment")
     rf.add_argument("--block-cap", type=float, default=0.5, help="a block grows by at most this share of its levels "
                     "(at least 1)")
     rf.add_argument("--band", default="0.9,1.1")
-    rf.add_argument("--majors", help="countries the report's majors table lists (default: the 8 largest workforces)")
+    rf.add_argument("--majors", help="countries the report's majors table lists (default: none)")
     for a in ("--report", "--json"):
         rf.add_argument(a)
     rf.add_argument("--write", action="store_true")

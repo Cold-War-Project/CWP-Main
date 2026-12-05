@@ -13,8 +13,10 @@ some cannot. This pass gives those states the lost jobs back as levels of the in
      employment x (1 - jobs a level at REV / jobs a level at CREV), per building and its methods. farm_room =
      subsistence levels x war_damaged.SUBS_PLACES - employed, as model.state_labour reads them.
    - save = max(0, u_save - wf_save x rate_ctl) + filled_rev + refilled_rev: the unemployed in SAVE above the control's
-     rate in the same state, plus the jobs that the market fill and an earlier refill already put into REV's history
-     (so a save of a filled or refilled tree gives the same gross figure). It is 0 under max(10k, 1% of wf_save).
+     rate in the same state, plus the jobs that the market fill already put into REV's history (so a save of a filled
+     tree gives the same gross figure). It is 0 under max(10k, 1% of wf_save). refilled_rev is always 0: the table is
+     measured once, from a save of the tree WITHOUT refill levels (the pre-refill merged head), and --measure refuses
+     a save whose history carries refill levels. Re-measuring on a save of the refilled tree is not a fixed point.
    - need = min(static, save): neither source alone can create a gap. target = max(0, need - filled), where filled
      is the market fill's jobs in the tree (step 2).
 2. Market fill: the last `balance: market fill +N` note of each block x the block's jobs a level, per state and
@@ -28,21 +30,27 @@ some cannot. This pass gives those states the lost jobs back as levels of the in
    `lock` or a `floor` row of locks.tsv, non-canonical blocks and state/owner pairs that locks.check_container
    closes are not touched (no blame rule; the floor row is not trusted because a floor row ahead of a tag lock would
    shadow it in locks.check). No new building type is added to a state.
+   A block with a refill note that is no longer eligible (an absorb row, an excluded type, base 0) or is now locked
+   is stranded: the report lists it; --write takes its refill levels off and drops the note unless it is locked (then
+   it is reported only, and the world prediction counts its levels).
 4. Allocation, one level at a time, states in order of target (largest first), then tag and state. Each step adds
    one level to the block with the largest t_i - a_i, t_i = target x E_i w_i / sum E_j w_j (E: base employment,
    levels x jobs a level; a: jobs added), w = clamp((band top - r) / (band top - band bottom), 0, 1), r the
    supply/demand of the block's main good: in its market (the table's per-market block from SAVE), per state for
    local goods, and for goods in balance's scope the larger of the market's and balance's predicted world ratio.
-   r is recomputed after each level; the inputs of added levels count as demand. Hard limits: in a market (a state
-   for local goods) added output only while supply stays at most band top x demand; worldwide, for goods in
-   balance's scope, added output at most the world room (band top x demand - supply, predicted as balance predicts
-   it). Ties: building, then file, then line.
+   r is recomputed after each level; the inputs of added levels count as demand in r. Hard limits: in a market (a
+   state for local goods) added output at most max(0, band top x demand - supply) on the measured demand (added inputs
+   do not add room); worldwide, for goods in balance's scope, added output at most the world room (band top x demand
+   - supply, predicted with balance.solve's formula: save output x static supply now / static supply at REV). Ties:
+   building, then file, then line.
 5. Caps and rounding: a level only while the remaining target is at least half its jobs; a block grows by at most
    --block-cap of its base levels (at least 1); a state by at most --state-cap of its eligible employment. What is
-   left is not moved to other states; it is reported by state and country with its reason (cap, lock, w = 0,
-   room, rounding, no block).
-6. Rerun: a block's base is its levels minus its last `refill +n`, so the pass is idempotent and can lower its
-   own levels. Rerunning on its own output changes nothing.
+   left is not moved to other states; it is reported by state and country with its reasons (cap, lock, w = 0,
+   room, rounding, no block). When the last step finds no block to grow, the reason lists every stop that applied,
+   e.g. "cap + w = 0".
+6. Rerun: a note reads `refill +n from b`, and a block's base is b. The pass refuses to run when levels - n != b (a
+   balance rerun without --base, or a hand edit, re-sized a refilled block) or when a refill note lacks `from b`.
+   So the pass is idempotent and can lower its own levels. Rerunning on its own output changes nothing.
 
 Banks and every type that touches deposits are excluded, so bank rows and static deposits supply and demand do not
 change. Refilled levels add urbanization (20 a level for the industrial groups), so the game places more urban
@@ -50,8 +58,8 @@ centers and deposits supply rises: the report shows urbanization drift by countr
 the predicted urban-center supply by market. It never refuses on it: `funding --measure` on a save of the refilled
 tree, then `funding --write`, follow (docs/agents/areas/start-situation.md, "Bank funding").
 
---write rewrites the history through emit.py (`# start_history <TAG> ...; refill +n (state need Xk, market fill
-Yk)`, ownership by emit.scale_ownership), sets the spec row of each (spec tag, building) it changed (class `fixed`,
+--write rewrites the history through emit.py (`# start_history <TAG> ...; refill +n from b (state need Xk, market
+fill Yk)`, ownership by emit.scale_ownership), sets the spec row of each (spec tag, building) it changed (class `fixed`,
 the new total, the explicit distribution over all the tag's states, "; refill rule" after the reason; HND's blocks in
 the PAK states go to PAK), and appends one overrides.tsv row per (building, commit) it re-sized, slice REFILL. Every
 file is rendered and every spec row read back before the first write. --write is refused while the table is marked
@@ -60,7 +68,11 @@ PROVISIONAL. The write mode reads only the table and the tree (and REV's history
 --measure reads SAVE (a debug-mode save of REV, plain or .zst) and CTL (the control, of CREV) and writes the table:
 both saves with dates and full revisions, the per-market (and per-state, for local goods) goods block from SAVE,
 the world goods figures balance's prediction needs, and one row per state and start owner (funding.start_tag). It
-refuses when the save's eligible levels per owner differ from REV's history by more than 15% (--force overrides).
+refuses when the owners' absolute differences between the save's eligible levels and REV's history, summed over
+owners, exceed 15% of the history's total, and likewise the control against CREV's history (--force overrides both;
+the check is an aggregate, not per owner). It also refuses a --save-rev or --control-rev that is not a commit, an
+urban-center method of the control save that is missing at REV or CREV (its jobs would read 0 and count a full
+loss), and a history at REV with refill levels.
 """
 from __future__ import annotations
 
@@ -102,7 +114,8 @@ SLICE = "REFILL"
 REASON = "refill rule"
 SOURCE = "tools/start_history/refill.py"
 FILL_RE = re.compile(r"balance: market fill \+(\d+)")
-REFILL_RE = re.compile(r"refill \+(\d+) \(state need [^)]*\)")
+REFILL_RE = re.compile(r"refill \+(\d+) from (\d+) \(state need [^)]*\)")
+ANY_REFILL_RE = re.compile(r"\brefill \+(\d+)")   # any refill note, whatever its format
 COLS = ["state", "tag", "market", "uc_lost", "farm_room", "u_save", "wf_save", "rate_ctl", "filled_rev",
         "refilled_rev"]
 
@@ -192,22 +205,39 @@ class Recipes:
         return self.goods.get(good, {}).get("category") == MILITARY
 
 
-def absorb_rows(spec_dir):
-    """{(spec tag, building)} sized by an `absorb` spec row."""
-    out = set()
+def spec_rows(spec_dir):
+    """({(spec tag, building)} sized by an `absorb` spec row, {(spec tag, building)} with a row of another class)."""
+    absorb, other = set(), set()
     for p in sorted(glob.glob(os.path.join(spec_dir, "*.tsv"))):
         tag = os.path.basename(p)[:-4]
         for line in open(p, encoding="utf-8"):
-            q = line.rstrip("\n").split("\t")
-            if not line.startswith("#") and len(q) >= 5 and q[4] == "absorb":
-                out.add((tag, q[0]))
-    return out
+            q = line.rstrip("\r\n").split("\t")
+            if not line.startswith("#") and len(q) >= 7:
+                (absorb if q[4] == "absorb" else other).add((tag, q[0]))
+    return absorb, other
+
 
 
 def last_note(regex, tagged):
     """The number of the last match of `regex` in a block's tag comment, or 0."""
     m = regex.findall(tagged or "")
     return int(m[-1]) if m else 0
+
+
+def refill_note(tagged):
+    """(n, base) of the last `refill +n from base` note of a block's tag comment, or None. A refill note in any other
+    format raises ValueError: the base it rests on cannot be checked."""
+    t = tagged or ""
+    m = REFILL_RE.findall(t)
+    if len(ANY_REFILL_RE.findall(t)) != len(m):
+        raise ValueError("a refill note without `from <base>`")
+    return (int(m[-1][0]), int(m[-1][1])) if m else None
+
+
+def refill_noted(files):
+    """[(file, line, tag, state, building)] of the blocks whose last refill note (any format) added levels."""
+    return [(bf.name, r.line, r.owner, r.state, r.building) for bf in files for r in bf.rows
+            if int((ANY_REFILL_RE.findall(r.tagged or "") or ["0"])[-1])]
 
 
 def note_jobs(files, rec, regex):
@@ -291,8 +321,47 @@ def jobs_of(pms_data, pms):
     return sum(pms_data.get(p, {}).get("jobs", 0.0) for p in pms)
 
 
-def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost):
-    """(rows, goods block, notes, level check) from the save SAVE (sv) and the control CTL (ctl)."""
+def eligible_levels(sv, rec, hist, start_owner):
+    """funding.bank_difference of a save's eligible levels by start owner against a history's (both read with the
+    recipes of the save's own revision)."""
+    lv_save, lv_hist = collections.Counter(), collections.Counter()
+    for b in sv["buildings"]:
+        w = _where(sv, b["state"], start_owner)
+        if w and rec.type_why(b["type"]) is None:
+            lv_save[w[1]] += b["levels"]
+    for bf in hist:
+        for r in bf.rows:
+            if r.owner and rec.type_why(r.building) is None:
+                lv_hist[r.owner] += r.levels
+    return F.bank_difference(dict(lv_save), dict(lv_hist))
+
+
+def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost, hist_crev=None):
+    """(rows, goods block, notes, level check of SAVE against REV's history, level check of CTL against CREV's history
+    or None without hist_crev) from the save SAVE (sv) and the control CTL (ctl).
+
+    SystemExit when REV's history carries refill notes (the table is measured once, from a save of the tree without
+    refill levels) or when an urban-center method of the control save is missing in either revision (its jobs a level
+    would read 0 and count a full loss)."""
+    noted = refill_noted(hist_rev)
+    if noted:
+        raise SystemExit(f"refill --measure: the history at --save-rev carries {len(noted)} refill notes (first: "
+                         + ", ".join(f"{f}:{ln} {t} {st} {b}" for f, ln, t, st, b in noted[:3])
+                         + "). The table is measured once, from a save of the tree without refill levels (the "
+                         "pre-refill merged head). No table written.")
+    missing = collections.defaultdict(set)
+    for b in ctl["buildings"]:
+        if b["type"] == F.UC:
+            for p in b["pms"]:
+                if p not in rec_crev.pms:
+                    missing["--control-rev"].add(p)
+                if p not in rec_rev.pms:
+                    missing["--save-rev"].add(p)
+    if missing:
+        raise SystemExit("refill --measure: urban-center methods of the control save are missing in "
+                         + "; ".join(f"the tree at {k}: {', '.join(sorted(v))}" for k, v in sorted(missing.items()))
+                         + ". A wrong --control-rev, or methods renamed since: uc_lost cannot be measured. No table "
+                         "written.")
     rows = collections.defaultdict(lambda: dict.fromkeys(COLS[3:], 0.0))
     market_of = {}
     notes = collections.Counter()
@@ -330,11 +399,9 @@ def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost):
             rows[(w[0], w[1])]["wf_save"] += s["wf"]
             if w[1] == w[2]:
                 market_of.setdefault(w[1], w[3])
-    # REV's history: market fill and refill notes
+    # REV's history: market fill notes (refilled_rev stays 0: a history with refill notes is refused above)
     for key, v in note_jobs(hist_rev, rec_rev, FILL_RE).items():
         rows[key]["filled_rev"] += v
-    for key, v in note_jobs(hist_rev, rec_rev, REFILL_RE).items():
-        rows[key]["refilled_rev"] += v
     out = []
     for (st, tag), d in sorted(rows.items()):
         if not any(d[k] for k in ("uc_lost", "u_save", "wf_save", "filled_rev", "refilled_rev")):
@@ -388,17 +455,9 @@ def measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost):
     for (st, t, g), (q, i, sl, sq) in sorted(loc.items()):
         if q > 0 or i > 0:
             goods["local"][(st, t, g)] = (q, demand(q, i, sl, sq, g))
-    # eligible levels by start owner: the save against REV's history
-    lv_save, lv_hist = collections.Counter(), collections.Counter()
-    for b in sv["buildings"]:
-        w = _where(sv, b["state"], start_owner)
-        if w and rec_rev.type_why(b["type"]) is None:
-            lv_save[w[1]] += b["levels"]
-    for bf in hist_rev:
-        for r in bf.rows:
-            if r.owner and rec_rev.type_why(r.building) is None:
-                lv_hist[r.owner] += r.levels
-    return out, goods, dict(notes), F.bank_difference(dict(lv_save), dict(lv_hist))
+    # eligible levels by start owner: the save against REV's history, the control against CREV's
+    chk_c = eligible_levels(ctl, rec_crev, hist_crev, start_owner) if hist_crev is not None else None
+    return out, goods, dict(notes), eligible_levels(sv, rec_rev, hist_rev, start_owner), chk_c
 
 
 def static_flows(files, rec, levels=None):
@@ -536,20 +595,36 @@ class Plan:
         self.locks = L.load_locks() if locks is None else locks
         self.blame = blame or L.Blame(root)
         self.spec_dir = spec_dir or os.path.join(HERE, "specs")
-        self.absorb = absorb_rows(self.spec_dir)
+        self.absorb, self.spec_other = spec_rows(self.spec_dir)
         self.goods = goods
         self.log = []
         self.table = {(r["state"], r["tag"]): r for r in rows}
         self.market_of = {}
         for r in rows:
             self.market_of.setdefault(r["tag"], r["market"])
-        # bases: levels minus the last refill note
-        self.base, self.prev = {}, {}
+        # bases: levels minus the last refill note, which must say the base it was added to
+        self.base, self.prev, self.noted = {}, {}, set()
+        bad = []
         for bf in files:
             for r in bf.rows:
-                n = last_note(REFILL_RE, r.tagged)
+                try:
+                    nb = refill_note(r.tagged)
+                except ValueError as e:
+                    bad.append(f"{bf.name}:{r.line} {r.owner} {r.state} {r.building}: {e}")
+                    continue
+                if nb:
+                    self.noted.add(r.id)
+                n, b = nb or (0, r.levels)
+                if r.levels - n != b:
+                    bad.append(f"{bf.name}:{r.line} {r.owner} {r.state} {r.building}: the note says refill +{n} from "
+                               f"{b}, the block has {r.levels} levels")
                 self.prev[r.id] = n
-                self.base[r.id] = max(0, r.levels - n)
+                self.base[r.id] = b
+        if bad:
+            raise SystemExit(f"refill: {len(bad)} blocks carry a refill note that does not match their levels ("
+                             + "; ".join(bad[:5]) + ("; ..." if len(bad) > 5 else "") + "). Something re-sized them "
+                             "after refill: balance run without --base, or a hand edit. Regenerate from the pre-refill "
+                             "commit (balance --base <pre-refill commit>), then run refill again. Nothing written.")
         self.filled = note_jobs(files, self.rec, FILL_RE)
         self._blocks()
         self._world()
@@ -558,19 +633,15 @@ class Plan:
     # -- blocks
     def _blocks(self):
         self.blocks = collections.defaultdict(list)     # (state, owner) -> [Block], eligible types only
+        self.stranded = []                              # [Block] with a refill note that may no longer grow
         self.closed = {}
         self.skipped = collections.Counter()            # why -> blocks not eligible (types in the groups)
-        containers = {}
-        for bf in self.files:
-            for c in bf.containers:
-                containers.setdefault((c.state, c.owner), bf)
         for bf in self.files:
             for r in bf.rows:
-                if not r.owner or not r.building or self.base[r.id] <= 0:
+                if not r.owner or not r.building:
                     continue
+                prev = self.prev[r.id]
                 why = self.rec.type_why(r.building)
-                if why == "group" or why == "unknown type":
-                    continue
                 st = F.spec_tag(r.owner, r.state)
                 g = self.rec.main_good(r.building, r.pms)
                 jobs = self.rec.jobs(r.building, r.pms)
@@ -580,36 +651,58 @@ class Plan:
                     why = "absorb row"
                 if why is None and (jobs <= 0 or g is None):
                     why = "no jobs or output"
-                if why:
-                    self.skipped[why] += 1
+                if why is None and self.base[r.id] <= 0:
+                    why = "base 0"
+                noted = r.id in self.noted
+                if why and not noted:
+                    if why not in ("group", "unknown type", "base 0"):
+                        self.skipped[why] += 1
                     continue
                 key = (r.state, r.owner)
-                if key not in self.closed:
-                    here = [x for x in bf.rows if x.state == r.state and x.owner == r.owner]
-                    ok, _, reason = L.check_container(r.state, r.owner, self.locks, here, bf, self.blame)
-                    self.closed[key] = None if ok else reason
-                locked = None
-                if not r.canonical:
-                    locked = "not canonical"
-                elif self.closed[key]:
-                    locked = f"state closed: {self.closed[key]}"
-                elif _locked(bf, r, self.blame, self.locks):
-                    locked = "locks.tsv"
+                locked = self._lock(bf, r, key)
                 ins, outs = self.rec.recipe(r.building, r.pms)
-                self.blocks[key].append(Block(bf=bf, r=r, key=key, base=self.base[r.id], prev=self.prev[r.id],
-                                              jobs=jobs, good=g, ins=ins, outs=outs, locked=locked, why=None,
-                                              market=self.market_of.get(r.owner, r.owner), spec_tag=st))
+                b = Block(bf=bf, r=r, key=key, base=self.base[r.id], prev=prev, jobs=jobs, good=g, ins=ins,
+                          outs=outs, locked=locked, why=why, market=self.market_of.get(r.owner, r.owner), spec_tag=st)
+                if why is None:
+                    self.blocks[key].append(b)
+                if noted and (why or locked):
+                    if why is None:
+                        b.why = "locked"
+                    self.stranded.append(b)
+        # the levels the world prediction counts: the base, except where refill levels stay (a locked stranded block)
+        self.kept = {r.id: self.base[r.id] for bf in self.files for r in bf.rows}
+        for b in self.stranded:
+            if b.locked:
+                self.kept[b.r.id] = b.r.levels
+
+    def _lock(self, bf, r, key):
+        """None, or why the block may not change: not canonical, a closed state/owner pair, a lock or floor row."""
+        if key not in self.closed:
+            here = [x for x in bf.rows if x.state == r.state and x.owner == r.owner]
+            ok, _, reason = L.check_container(r.state, r.owner, self.locks, here, bf, self.blame)
+            self.closed[key] = None if ok else reason
+        if not r.canonical:
+            return "not canonical"
+        if self.closed[key]:
+            return f"state closed: {self.closed[key]}"
+        if _locked(bf, r, self.blame, self.locks):
+            return "locks.tsv"
+        return None
 
     # -- goods
     def _world(self):
-        """Balance's prediction of world supply/demand for its goods, at the base levels (refill's own levels out),
-        and the world room: static output that may be added before a good passes the band's top."""
-        S1, D1 = static_flows(self.files, self.rec, self.base)
+        """Balance's prediction of world supply/demand for its goods (balance.solve's formula: q0 x S1 / S0, building
+        demand i0 x D1 / D0, plus the save's non-building demand) at the levels that stay without this run's refill
+        (the bases, and a locked stranded block's whole levels), and the world room: static output that may be added
+        before a good passes the band's top."""
+        S1, D1 = static_flows(self.files, self.rec, self.kept)
         self.scope, self.k, self.room, self.world0 = set(), {}, {}, {}
         for g, d in self.goods["world"].items():
-            qc = (d["out"] or 0) - (d["out_subs"] or 0)
+            q0 = d["out"] or 0.0
             s0 = d["s0"] or 0.0
-            self.k[g] = qc / s0 if qc > 0 and s0 > 0 else 1.0
+            # save units per static unit: the save's whole output over REV's static output, as balance.solve scales
+            # it (q0 x S1 / S0); the table's out_subs column is not used
+            self.k[g] = q0 / s0 if q0 > 0 and s0 > 0 else 1.0
             gd = self.rec.goods.get(g)
             if not gd or not B.in_scope(gd) or d["price"] is None or not d["out"]:
                 continue
@@ -618,7 +711,7 @@ class Plan:
             if i0 < B.MIN_BUILDING_SHARE * max(dd, i0):
                 continue                     # a pop-needs good: balance measures it only
             pop = max(0.0, dd - i0)
-            qn = (d["out_subs"] or 0) + (qc * S1[g] / s0 if s0 > 0 else S1[g])
+            qn = q0 * S1[g] / s0 if s0 > 0 else S1[g]
             d0 = d["d0"] or 0.0
             dn = pop + (i0 * D1[g] / d0 if d0 > 0 else D1[g] * self.k[g])
             self.scope.add(g)
@@ -645,9 +738,10 @@ class Plan:
         g = b.good
         (q, d), key = self._qd(b, g)
         k = self.k.get(g, 1.0)
+        # the judged room: added output <= max(0, band top x demand - supply) on the measured demand. Added inputs
+        # count as demand in r (the weight) only, so the levels refill adds cannot make room for more of themselves.
         s = q + (self.add_out[key] + b.outs[g]) * k
-        dm = d + (self.add_in[key] + b.ins.get(g, 0.0)) * k
-        if s > self.band[1] * dm + 1e-9:
+        if s > self.band[1] * d + 1e-9:
             return False
         if g in self.scope and not self.rec.local(g) and self.w_out[g] + b.outs[g] > self.room[g] + 1e-9:
             return False
@@ -706,18 +800,20 @@ class Plan:
                     break
                 cands, why = [], set()
                 for b in free:
+                    # each block's first stop, in this order (a block without room could not take a level at any
+                    # target, so room comes before rounding); the state's reason lists every stop that applied
                     if w[id(b)] <= 0:
-                        continue
-                    if add[id(b)] >= bcap[id(b)] or s["added"] + b.jobs > s["cap"] + 1e-9:
+                        why.add("w = 0")
+                    elif add[id(b)] >= bcap[id(b)] or s["added"] + b.jobs > s["cap"] + 1e-9:
                         why.add("cap")
-                    elif remaining < HALF * b.jobs:
-                        why.add("rounding")
                     elif not self._room_ok(b):
                         why.add("room")
+                    elif remaining < HALF * b.jobs:
+                        why.add("rounding")
                     else:
                         cands.append(b)
                 if not cands:
-                    s["reason"] = ("rounding" if why == {"rounding"} else "room" if "room" in why else "cap")
+                    s["reason"] = " + ".join(sorted(why))
                     break
                 b = min(cands, key=lambda b: (-(s["target"] * E_[id(b)] * w[id(b)] / tot - add[id(b)] * b.jobs),
                                               b.r.building, b.bf.name, b.r.line))
@@ -735,8 +831,18 @@ class Plan:
     def new_levels(self, b):
         return b.base + self.added.get(b.r.id, 0)
 
+    def final_levels(self):
+        """{row id: levels after this run} for every row: grown blocks, stranded blocks whose refill levels go, the
+        rest as they are."""
+        out = {r.id: r.levels for bf in self.files for r in bf.rows}
+        for b, n, _, _ in self.changed():
+            out[b.r.id] = n
+        return out
+
     def changed(self):
-        """[(Block, new levels, note)] for every block whose levels or refill note change."""
+        """[(Block, new levels, tag, note)] for every block whose levels or refill note change: eligible blocks that
+        grow or carry an earlier refill note, and stranded blocks (a refill note, no longer eligible) that are not
+        locked, which go back to their base without the note."""
         out = []
         for key, bl in sorted(self.blocks.items()):
             s = self.states.get(key)
@@ -746,22 +852,26 @@ class Plan:
                 n = self.added.get(b.r.id, 0)
                 if n == 0 and b.prev == 0:
                     continue
-                note = self.note(n, s)
-                tag, spec = self.comment(b.r, note)
+                tag, spec = self.comment(b.r, self.note(n, b.base, s))
                 if b.base + n == b.r.levels and (b.r.tagged or "").strip() == f"{P.TAG_COMMENT} {tag} {spec}":
                     continue
                 out.append((b, b.base + n, tag, spec))
+        for b in self.stranded:
+            if not b.locked:
+                tag, spec = self.comment(b.r, None)
+                out.append((b, b.base, tag, spec or f"refill levels removed ({b.why})"))
         return out
 
     @staticmethod
-    def note(n, s):
+    def note(n, base, s):
         need = s["need"] if s else 0.0
         fill = s["filled"] if s else 0.0
-        return f"refill +{n} (state need {need / 1e3:.0f}k, market fill {fill / 1e3:.0f}k)"
+        return f"refill +{n} from {base} (state need {need / 1e3:.0f}k, market fill {fill / 1e3:.0f}k)"
 
     @staticmethod
     def comment(r, note):
-        """(tag, text) of a block's tag comment: the earlier notes kept in front, an earlier refill note dropped."""
+        """(tag, text) of a block's tag comment: the earlier notes kept in front, an earlier refill note dropped. With
+        note None the text is the earlier notes alone (possibly empty)."""
         st = F.spec_tag(r.owner, r.state)
         prior = (r.tagged or "").strip()
         if prior.startswith(P.TAG_COMMENT):
@@ -774,13 +884,13 @@ class Plan:
             if prior.startswith("; "):
                 prior = prior[2:]
             if prior:
-                return st, f"{prior}; {note}"
-        return st, note
+                return st, f"{prior}; {note}" if note else prior
+        return st, note or ""
 
     def changes(self):
         ch = collections.defaultdict(dict)
         for b, n, tag, spec in self.changed():
-            node = copy.deepcopy(b.r.node) if n == b.r.levels else E.scale_ownership(b.r, n)
+            node = (copy.deepcopy(b.r.node) if n == b.r.levels else E.scale_ownership(b.r, n) if n > 0 else None)
             ch[b.bf.name][b.r.id] = (node, tag, spec)
         return ch
 
@@ -789,9 +899,13 @@ class Plan:
         return {bf.path: E.emit_file(bf, ch[bf.name], {}) for bf in self.files if bf.name in ch}
 
     def spec_totals(self):
-        """{building: {spec tag: (total, {state: levels}, True)}} for each (spec tag, building) refill changed."""
-        changed = {(b.spec_tag, b.r.building) for b, n, _, _ in self.changed() if n != b.r.levels}
-        new = {b.r.id: n for b, n, _, _ in self.changed()}
+        """{building: {spec tag: (total, {state: levels}, True)}} for each (spec tag, building) refill changed. For a
+        pair an `absorb` row sizes (a stranded block whose refill levels go) only an existing row of another class is
+        set (the one an earlier refill wrote); none is added."""
+        ch = self.changed()
+        changed = {(b.spec_tag, b.r.building) for b, n, _, _ in ch if n != b.r.levels}
+        changed -= self.absorb - self.spec_other
+        new = {b.r.id: n for b, n, _, _ in ch}
         out = collections.defaultdict(dict)
         for st, bld in sorted(changed):
             tot, dist = 0, collections.Counter()
@@ -845,10 +959,10 @@ class Plan:
         return out
 
     def flows_after(self):
-        """Static (supply, demand) before and after over the whole history."""
-        S0, D0 = static_flows(self.files, self.rec, self.base)
-        after = {r.id: self.base[r.id] + self.added.get(r.id, 0) for bf in self.files for r in bf.rows}
-        S1, D1 = static_flows(self.files, self.rec, after)
+        """Static (supply, demand) over the whole history without this run's refill levels (as the world prediction
+        counts them) and after the run."""
+        S0, D0 = static_flows(self.files, self.rec, self.kept)
+        S1, D1 = static_flows(self.files, self.rec, self.final_levels())
         return S0, D0, S1, D1
 
 
@@ -921,7 +1035,9 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
             f"- Arguments: {args_txt}.",
             "- static = max(0, uc_lost - farm_room); save = max(0, u_save - wf_save x rate_ctl) + filled_rev + "
             f"refilled_rev, 0 under max({SAVE_MIN / 1e3:.0f}k, {SAVE_MIN_SHARE:.0%} of wf_save); need = min(static, "
-            "save); target = max(0, need - filled).", ""]
+            "save); target = max(0, need - filled).",
+            "- The table is measured once, from a save of the tree without refill levels (the pre-refill merged "
+            "head). `refill --measure` refuses a save whose history carries refill levels, so refilled_rev is 0.", ""]
     # 2. world
     tot = collections.Counter()
     reasons = collections.Counter()
@@ -947,15 +1063,19 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
             f"| added | {_k(tot['added'])} in {int(tot['levels'])} levels |",
             f"| remainder | {_k(tot['remainder'])} |", ""]
     if reasons:
-        out += ["Remainder by reason: " + ", ".join(f"{k} {_k(v)}" for k, v in sorted(reasons.items())) + ".", ""]
+        out += ["Remainder by reason: " + "; ".join(f"{k} {_k(v)}" for k, v in sorted(reasons.items())) + ".", ""]
     out += [f"States with a target: {sum(1 for s in S.values() if s['target'] > 0)}; with levels added: "
             f"{sum(1 for s in S.values() if s['levels'])}.", ""]
     # 3. majors
-    out += ["## 3. Majors", "",
-            "Predicted rate = sum over states of max(0, u_save - added) / wf_save. The guard's control is deposits "
-            "alone; GBR decides.", "",
-            "| tag | uc lost | farm room used | static | save | need | filled | added | levels | remainder | "
-            "rate save | rate control | predicted rate |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    out += ["## 3. Majors", ""]
+    if not majors:
+        out += ["No majors given (`--majors T,T,..`)."]
+    else:
+        out += ["Predicted rate = sum over states of max(0, u_save - added) / wf_save. Rate control is the table's "
+                "control save (CTL) in the same states, not the guard's control: the guard compares with a "
+                "deposits-alone save at the same date, which this table does not hold. GBR decides.", "",
+                "| tag | uc lost | farm room used | static | save | need | filled | added | levels | remainder | "
+                "rate save | rate control | predicted rate |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in majors:
         c = plan.country(t)
         wf = c["wf_save"]
@@ -974,7 +1094,7 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
             if tt == t and s["remainder"] > 0:
                 rs[s["reason"] or "rounding"] += s["remainder"]
         out.append(f"| {t} | {_k(c['need'])} | {_k(c['added'])} | {int(c['levels'])} | {_k(c['remainder'])} | "
-                   + ", ".join(f"{k} {_k(v)}" for k, v in sorted(rs.items())) + " |")
+                   + "; ".join(f"{k} {_k(v)}" for k, v in sorted(rs.items())) + " |")
     # 4. states
     out += ["", "## 4. States", "",
             "Every state with a static or save shortfall, or a fill.", "",
@@ -1004,9 +1124,23 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
             note = b.locked or ("at cap" if n >= cap else "")
             out.append(f"| {key[1]} | {key[0]} | {b.r.building} | {b.base} | +{n} | {cap} | {b.jobs:g} | "
                        f"{b.good} | {note} |")
-    # 6. goods
+    # 6. stranded
+    out += ["", "## 6. Stranded refill levels", "",
+            "Blocks with a refill note that may no longer grow (an absorb row, an excluded type, a lock, base 0). "
+            "Unlocked ones go back to their base and lose the note on `--write`; locked ones keep their levels and "
+            "note, and the world prediction counts those levels.", ""]
+    if plan.stranded:
+        out += ["| tag | state | building | levels | refill +n | base | why | action |",
+                "|---|---|---|---|---|---|---|---|"]
+        for b in sorted(plan.stranded, key=lambda b: (b.r.owner, b.r.state, b.r.building, b.bf.name, b.r.line)):
+            act = f"kept ({b.locked})" if b.locked else ("removed" if written else "removed on --write")
+            out.append(f"| {b.r.owner} | {b.r.state} | {b.r.building} | {b.r.levels} | +{b.prev} | {b.base} | "
+                       f"{b.why} | {act} |")
+    else:
+        out.append("None.")
+    # 7. goods
     mks = sorted({b.market for bl in plan.blocks.values() for b in bl if plan.added.get(b.r.id)}, key=str)
-    out += ["", "## 6. Goods by market", "",
+    out += ["", "## 7. Goods by market", "",
             "Static goods effect of the added levels in save units (static amounts x the good's world scale, the "
             "save's output / static output at REV). r = supply/demand. For goods in balance's scope the world ratio "
             "is shown too; the weight used the larger of the two. Room used = added supply / (band top x demand - "
@@ -1022,15 +1156,15 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
     out += ["World room for balance's goods (static units; used / room): "
             + ", ".join(f"{g} {plan.w_out[g]:,.0f}/{plan.room[g]:,.0f}" for g in sorted(plan.scope) if plan.w_out[g])
             + ".", ""]
-    # 7. deposits
+    # 8. deposits
     S0, D0, S1, D1 = plan.flows_after()
     banks = [b for b, _, _, _ in plan.changed() if b.r.building == F.BANKS]
-    out += ["## 7. Deposits", "",
+    out += ["## 8. Deposits", "",
             f"- Bank rows changed: {len(banks)} (banks and every type that touches deposits are excluded).",
             f"- Static deposits supply {S0[GOOD]:,.1f} -> {S1[GOOD]:,.1f}, demand {D0[GOOD]:,.1f} -> {D1[GOOD]:,.1f}."]
     if funding:
         out += [f"- Urbanization drift against `{funding['table']}` (record at {funding['rev'] or '-'}), countries "
-                "with levels added: " + (", ".join(f"{t} {a:,.0f} -> {b:,.0f} ({b / a - 1:+.1%})"
+                "whose levels change: " + (", ".join(f"{t} {a:,.0f} -> {b:,.0f} ({b / a - 1:+.1%})"
                                                    for t, a, b in funding["drift"]) or "none")
                 + f". funding refuses past {F.URBANIZATION_DRIFT:.0%}; refill only reports it.",
                 "- Predicted urban-center deposits supply by market (funding table supply x the urbanization change "
@@ -1039,8 +1173,8 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
                 "- Banks stay as they are through refill. `funding --measure` on a settled save of the refilled tree, "
                 "then `funding --write`, resize them."]
     out.append("")
-    # 8. overrides and specs
-    out += ["## 8. Override and spec rows", ""]
+    # 9. overrides and specs
+    out += ["## 9. Override and spec rows", ""]
     out += [f"- `{chr(9).join(r)}`" for r in overrides] or ["No override rows."]
     out += [f"- {x}" for x in spec_notes] or ["No spec rows."]
     out += ["", "## Notes", ""] + [f"- {x}" for x in plan.log]
@@ -1056,30 +1190,49 @@ def cmd_measure(args):
     for a in ("save", "save_rev", "control", "control_rev"):
         if not getattr(args, a):
             raise SystemExit(f"refill --measure: --{a.replace('_', '-')} is required")
-    rev = F.resolve_rev(args.root, args.save_rev)
-    crev = F.resolve_rev(args.root, args.control_rev)
-    with F.tree_at(args.root, rev) as td:
-        rec_rev = Recipes(td)
-        goods_rev = B.goods_table(td)
-    with F.tree_at(args.root, crev) as td:
-        rec_crev = Recipes(td)
-        goods_crev = B.goods_table(td)
-    try:
-        hist_rev = P.parse_all_at(args.root, rev)
-    except (subprocess.CalledProcessError, OSError, tarfile.TarError):
-        raise SystemExit(f"refill --measure: revision {rev[:12]} has no common/history/buildings")
+    revs, recs, goods_at, hists = {}, {}, {}, {}
+    for opt, ref in (("--save-rev", args.save_rev), ("--control-rev", args.control_rev)):
+        # funding's helpers name --save-rev in their messages; here each message names the option it is about
+        try:
+            revs[opt] = rv = F.resolve_rev(args.root, ref)
+        except SystemExit:
+            raise SystemExit(f"refill --measure: {opt} {ref!r} is not a commit of this repository")
+        try:
+            with F.tree_at(args.root, rv) as td:
+                recs[opt] = Recipes(td)
+                goods_at[opt] = B.goods_table(td)
+        except SystemExit:
+            raise SystemExit(f"refill --measure: {opt} {rv[:12]} lacks the recipes, building definitions or goods "
+                             "(git archive failed)")
+        try:
+            hists[opt] = P.parse_all_at(args.root, rv)
+        except (subprocess.CalledProcessError, OSError, tarfile.TarError):
+            raise SystemExit(f"refill --measure: {opt} {rv[:12]} has no common/history/buildings")
+    rev, crev = revs["--save-rev"], revs["--control-rev"]
+    rec_rev, rec_crev = recs["--save-rev"], recs["--control-rev"]
+    goods_rev = goods_at["--save-rev"]
     start_owner = GD.start_provinces(args.root)
     sv = read_save(args.save, goods_rev)
-    ctl = read_save(args.control, goods_crev)
+    ctl = read_save(args.control, goods_at["--control-rev"])
     cost = {g["good"]: g["cost"] for g in goods_rev}
-    rows, goods, notes, (ls, lh, off, diff) = measure(sv, ctl, rec_rev, rec_crev, hist_rev, start_owner, cost)
+    rows, goods, notes, chk, chk_c = measure(sv, ctl, rec_rev, rec_crev, hists["--save-rev"], start_owner, cost,
+                                             hists["--control-rev"])
     if not rows:
         raise SystemExit("refill --measure: no state rows; the saves' structure is not the one this reader expects")
-    txt = (f"eligible levels: save {ls:g}, history at {rev[:9]} {lh:g}; owners differ by {off:.1%} of the history's "
-           "levels: " + ", ".join(f"{t} {a:g}/{b:g}" for t, a, b in diff[:10]) + (" ..." if len(diff) > 10 else ""))
-    if off > LEVEL_DIFF and not args.force:
-        raise SystemExit(f"refill --measure: {txt}. More than {LEVEL_DIFF:.0%}: a wrong --save-rev or a late save. "
-                         "Pass --force to write the table anyway. No table written.")
+
+    def level_text(who, r, c):
+        ls, lh, off, diff = c
+        return (f"eligible levels: {who} {ls:g}, history at {r[:9]} {lh:g}; the owners' differences sum to {off:.1%} "
+                "of the history's levels: " + ", ".join(f"{t} {a:g}/{b:g}" for t, a, b in diff[:10])
+                + (" ..." if len(diff) > 10 else ""))
+    txt = level_text("save", rev, chk)
+    txt_c = level_text("control", crev, chk_c)
+    bad = [f"{t}. More than {LEVEL_DIFF:.0%}: a wrong {opt} or a late {who}"
+           for t, c, opt, who in ((txt, chk, "--save-rev", "save"), (txt_c, chk_c, "--control-rev", "control save"))
+           if c[2] > LEVEL_DIFF]
+    if bad and not args.force:
+        raise SystemExit("refill --measure: " + "; ".join(bad) + ". Pass --force to write the table anyway. No "
+                         "table written.")
     comment = [f"start_history refill: shortfall of urban-center jobs per state and start owner, measured with "
                f"`refill --measure` from the save {os.path.basename(args.save)} ({sv['date']}) and the control "
                f"{os.path.basename(args.control)} ({ctl['date']}).",
@@ -1091,7 +1244,7 @@ def cmd_measure(args):
                "and input of the save rev's history; market and local lines: supply = building output, demand = "
                "max(output x the demand/supply its producer price implies, building input), per market and per "
                "state for local goods.",
-               txt]
+               txt, txt_c]
     comment += [f"note: {k}: {v:g}" for k, v in sorted(notes.items())]
     path = args.table or TABLE
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -1109,6 +1262,7 @@ def cmd_measure(args):
           f"static {_k(tot['static'])}, save {_k(tot['save'])}, need {_k(tot['need'])}"
           + (f"; marked {PROVISIONAL}" if args.provisional else ""))
     print(txt)
+    print(txt_c)
     return 0
 
 
@@ -1137,12 +1291,10 @@ def funding_effect(plan, path=F.TABLE):
     info = plan.rec.info
     cur = F.static_urbanization(plan.files, info)
     add = collections.Counter()
-    for bl in plan.blocks.values():
-        for b in bl:
-            d = plan.new_levels(b) - b.r.levels
-            add[b.r.owner] += d * info.get(b.r.building, {}).get("urbanization", 0.0)
+    for b, n, _, _ in plan.changed():
+        add[b.r.owner] += (n - b.r.levels) * info.get(b.r.building, {}).get("urbanization", 0.0)
     rec = meta["urbanization"] or cur
-    tags = sorted({b.r.owner for bl in plan.blocks.values() for b in bl if plan.added.get(b.r.id)})
+    tags = sorted(t for t, v in add.items() if v)
     drift = [(t, rec.get(t, cur.get(t, 0.0)), cur.get(t, 0.0) + add[t]) for t in tags if rec.get(t, cur.get(t))]
     sup = collections.Counter()
     sup1 = collections.Counter()
@@ -1206,11 +1358,6 @@ def cmd_refill(args, spec_dir=None, overrides_path=None, funding_table=None):
                 f.write(ov_text)
         plan.log.append(f"overrides.tsv: {len(ov_added)} rows appended")
     majors = [t for t in (args.majors or "").split(",") if t]
-    if not majors:
-        wf = collections.Counter()
-        for r in rows:
-            wf[r["tag"]] += r["wf_save"]
-        majors = [t for t, _ in sorted(wf.items(), key=lambda kv: (-kv[1], kv[0]))[:8]]
     sd = None
     if meta.get("save") and meta["save"].get("rev"):
         sd = static_diff_by_state(root, meta["save"]["rev"], files, plan.rec)

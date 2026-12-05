@@ -148,8 +148,13 @@ class FillParse(Base):
         self.assertEqual(R.last_note(R.FILL_RE, "# start_history GBR x; balance: market fill +2 (a); "
                                                 "balance: market fill +5 (b)"), 5)
         self.assertEqual(R.last_note(R.FILL_RE, None), 0)
-        self.assertEqual(R.last_note(R.REFILL_RE, "# start_history GBR refill +3 (state need 40k, market fill 0k)"), 3)
-        self.assertEqual(R.last_note(R.REFILL_RE, "balance: market fill +3 (its market short of tools)"), 0)
+        self.assertEqual(R.refill_note("# start_history GBR refill +3 from 10 (state need 40k, market fill 0k)"),
+                         (3, 10))
+        self.assertIsNone(R.refill_note("balance: market fill +3 (its market short of tools)"))
+        self.assertEqual(R.refill_note("refill +1 from 4 (state need 1k, market fill 0k); balance: market fill +2 (x); "
+                                       "refill +2 from 4 (state need 2k, market fill 0k)"), (2, 4))
+        with self.assertRaises(ValueError):          # a note without its base cannot be checked
+            R.refill_note("# start_history GBR refill +3 (state need 40k, market fill 0k)")
 
     def test_several_blocks_and_restored_rows(self):
         text = history([("STATE_A", "AAA", block(FOOD, "AAA", 12, "AAA s5; balance: market fill +2 (x)")
@@ -242,7 +247,32 @@ class Allocation(Base):
         # groceries at 0.95: room 1.1 x 1000 - 950 = 150, two levels of 60
         p = self.plan(market={("AAA", "groceries"): (950.0, 1000.0)}, state_cap=1.0)
         self.assertEqual(self.added(p)[("STATE_A", FOOD)], 2)
-        self.assertEqual(p.states[("STATE_A", "AAA")]["reason"], "room")
+        # clothes have no market figure here, so textiles stop at w = 0: both stops are reported
+        self.assertEqual(p.states[("STATE_A", "AAA")]["reason"], "room + w = 0")
+
+    def test_market_room_ignores_added_inputs(self):
+        # the judged room: added output <= 1.1 x the measured demand - supply; added inputs count in r only
+        p = self.plan(market={("AAA", "groceries"): (950.0, 1000.0)}, state_cap=1.0)
+        food = [b for b in p.blocks[("STATE_A", "AAA")] if b.r.building == FOOD][0]
+        self.assertFalse(p._room_ok(food))                    # 950 + 2 x 60 + 60 > 1,100
+        p.add_in[("market", "AAA", "groceries")] += 1e6       # demand from added levels makes no room
+        self.assertFalse(p._room_ok(food))
+        r0 = p.ratio(food, "groceries")
+        self.assertLess(r0, 0.01)                             # but it does count in r
+
+    def test_reasons_list_every_stop(self):
+        # groceries short (food grows to its block cap), clothes at 1.1 (w = 0): "cap + w = 0", not "cap"
+        p = self.plan(market={("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (1100.0, 1000.0)},
+                      state_cap=1.0)
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual((self.added(p)[("STATE_A", FOOD)], s["reason"]), (5, "cap + w = 0"))
+        # food takes a level, then has under half a level left; textiles have no room: both stops
+        p = self.plan(rows=[row("STATE_A", uc_lost=14e3, u_save=4e5, wf_save=1e5)],
+                      market={("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (1060.0, 1000.0)},
+                      state_cap=1.0)
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual(self.added(p), {("STATE_A", FOOD): 1, ("STATE_A", TEXT): 0})
+        self.assertEqual(s["reason"], "room + rounding")
 
     def world(self, price):
         states = [("STATE_B", "AAA", block(STEEL, "AAA", 10) + block(ARMS, "AAA", 10))]
@@ -266,6 +296,13 @@ class Allocation(Base):
         # price 0.9: the world ratio is 1.13, w = 0 though the market reads 0.5
         p = self.world(0.9)
         self.assertEqual((dict(p.added), p.states[("STATE_B", "AAA")]["reason"]), ({}, "w = 0"))
+        # balance's formula: the whole save output scales by static supply now / at REV (subsistence part included)
+        s1 = 10 * OUT[STEEL]["steel"]
+        w = {"steel": {"out": 2 * s1, "out_subs": s1, "inp": 4 * s1, "price": 0.9625, "s0": 2 * s1, "d0": 1.0}}
+        p = self.plan([("STATE_B", "AAA", block(STEEL, "AAA", 10))], rows=[row("STATE_B")],
+                      goods=goods({("AAA", "steel"): (1000.0, 2000.0)}, world=w))
+        self.assertAlmostEqual(p.world0["steel"][0], 2 * s1 * s1 / (2 * s1))
+        self.assertAlmostEqual(p.k["steel"], 1.0)
         # without world figures the market decides
         p = self.plan([("STATE_B", "AAA", block(STEEL, "AAA", 10))], rows=[row("STATE_B", uc_lost=5e3, u_save=4e5,
                                                                                 wf_save=1e5)],
@@ -394,7 +431,7 @@ class Rerun(Base):
     def test_rerun_on_its_own_output_changes_nothing(self):
         p = self.plan()
         text = self.emit(p)
-        self.assertIn("# start_history AAA refill +3 (state need 100k, market fill 0k)", text)
+        self.assertIn("# start_history AAA refill +3 from 10 (state need 100k, market fill 0k)", text)
         bf = self.files(text)[0]
         self.assertEqual(sorted(r.levels for r in bf.rows), [3, 4, 13])
         again = self.plan(text=text)
@@ -407,19 +444,77 @@ class Rerun(Base):
                          + block(TEXT, "AAA", 4) + bank("AAA", 3))])
         p = self.plan(text=text)
         out = self.emit(p)
-        self.assertIn("# start_history AAA s5 spec: canneries; refill +3 (state need 100k", out)
+        self.assertIn("# start_history AAA s5 spec: canneries; refill +3 from 10 (state need 100k", out)
         # a smaller need on the rerun: the levels go back down, the earlier note stays
         small = self.plan(text=out, rows=[row("STATE_A", uc_lost=10e3, u_save=4e5, wf_save=1e5)])
         out2 = self.emit(small)
         lv = {r.building: r.levels for r in self.files(out2)[0].rows}
         self.assertEqual((lv[FOOD], lv[TEXT]), (11, 4))
-        self.assertIn("# start_history AAA s5 spec: canneries; refill +1 (state need 10k", out2)
+        self.assertIn("# start_history AAA s5 spec: canneries; refill +1 from 10 (state need 10k", out2)
         none = self.plan(text=out2, rows=[row("STATE_A")])
         out3 = self.emit(none)
         lv = {r.building: r.levels for r in self.files(out3)[0].rows}
         self.assertEqual((lv[FOOD], lv[TEXT]), (10, 4))
-        self.assertIn("# start_history AAA s5 spec: canneries; refill +0 (state need 0k", out3)
+        self.assertIn("# start_history AAA s5 spec: canneries; refill +0 from 10 (state need 0k", out3)
         self.assertEqual(self.plan(text=out3, rows=[row("STATE_A")]).changed(), [])
+
+    def test_a_resized_refilled_block_is_refused(self):
+        # balance without --base scales a refilled row (levels and all) and keeps the note: 13 -> 14 levels
+        out = self.emit(self.plan())
+        bad = out.replace("levels=13", "levels=14", 1)
+        with self.assertRaises(SystemExit) as e:
+            self.plan(text=bad)
+        self.assertIn("refill +3 from 10, the block has 14 levels", str(e.exception))
+        self.assertIn("balance --base", str(e.exception))
+        # an old-format note (no base) is refused too
+        old = out.replace("refill +3 from 10 (", "refill +3 (", 1)
+        with self.assertRaises(SystemExit) as e:
+            self.plan(text=old)
+        self.assertIn("without `from <base>`", str(e.exception))
+
+
+class Stranded(Base):
+    def refilled(self):
+        out = self.emit(self.plan())
+        self.assertIn("levels=13", out)
+        return out
+
+    def test_absorb_row_strands_the_levels_and_write_removes_them(self):
+        out = self.refilled()
+        open(os.path.join(self.specs, "AAA.tsv"), "w", encoding="utf-8").write(
+            "%s\t10\tscale\t-\tabsorb\tre-employs\tprobe\n" % FOOD)
+        p = self.plan(text=out)
+        b, = p.stranded
+        self.assertEqual((b.r.building, b.why, b.locked, b.base, b.prev), (FOOD, "absorb row", None, 10, 3))
+        self.assertEqual(p.kept[b.r.id], 10)                   # the world counts the base: the levels go
+        self.assertEqual(p.final_levels()[b.r.id], 10)
+        self.assertNotIn(FOOD, p.spec_totals())                # the absorb row sizes the pair
+        out2 = self.emit(p)
+        lv = {r.building: (r.levels, r.tagged) for r in self.files(out2)[0].rows}
+        self.assertEqual((lv[FOOD][0], lv[FOOD][1].strip()),
+                         (10, "# start_history AAA refill levels removed (absorb row)"))
+        again = self.plan(text=out2)
+        self.assertEqual((again.stranded, again.changed()), ([], []))
+
+    def test_removal_keeps_earlier_notes(self):
+        text = history([("STATE_A", "AAA", block(FOOD, "AAA", 10, "AAA s5 spec: canneries") + block(TEXT, "AAA", 4))])
+        out = self.emit(self.plan(text=text))
+        open(os.path.join(self.specs, "AAA.tsv"), "w", encoding="utf-8").write(
+            "%s\t10\tscale\t-\tabsorb\tre-employs\tprobe\n" % FOOD)
+        out2 = self.emit(self.plan(text=out))
+        lv = {r.building: (r.levels, r.tagged) for r in self.files(out2)[0].rows}
+        self.assertEqual((lv[FOOD][0], lv[FOOD][1].strip()), (10, "# start_history AAA s5 spec: canneries"))
+
+    def test_a_locked_stranded_block_is_reported_and_counted(self):
+        out = self.refilled()
+        p = self.plan(text=out, locks=[lock("AAA", "STATE_A", FOOD)], rows=[row("STATE_A")])
+        b, = p.stranded
+        self.assertEqual((b.why, b.locked), ("locked", "locks.tsv"))
+        self.assertEqual(p.kept[b.r.id], 13)                   # its levels stay, and the world counts them
+        S0, _, S1, _ = p.flows_after()
+        self.assertEqual(S0, S1)
+        self.assertEqual(p.render_files(), {})
+        self.assertNotIn(b.r.id, {x.r.id for x, _, _, _ in p.changed()})
 
 
 def section(name, entries):
@@ -447,12 +542,12 @@ def building(bid, btype, state, levels, emp, pms=(), out=None, inp=None, sales=0
     return s + gblock("output_goods", out) + gblock("input_goods", inp) + "}\n"
 
 
-def save_text(unemployed, uc_emp, subs_levels=1, subs_emp=20000, food_levels=10):
+def save_text(unemployed, uc_emp, subs_levels=1, subs_emp=20000, food_levels=10, uc_pms=None):
     countries = ['1={\n\tdefinition="AAA"\n\tmarket=10\n}\n']
     ps = ("\tpop_statistics={\n\t\tpopulation_salaried_workforce=800000\n\t\tpopulation_subsisting_workforce=100000\n"
           "\t\tpopulation_unemployed_workforce=%d\n\t}\n" % unemployed)
     states = ['101={\n\tcountry=1\n\tregion="STATE_A1"\n%s}\n' % ps]
-    bl = [building(1, F.UC, 101, 10, uc_emp, (UC_PM,)),
+    bl = [building(1, F.UC, 101, 10, uc_emp, uc_pms or (UC_PM,)),
           building(2, "building_subsistence_farm", 101, subs_levels, subs_emp),
           building(3, FOOD, 101, food_levels, 100000, out={"groceries": 600}, inp={"grain": 200}, sales=600 * 30)]
     return ("SAV010\ndate=1946.4.1\n" + section("country_manager", countries) + section("states", states)
@@ -469,7 +564,8 @@ class Measure(unittest.TestCase):
         crev = R.Recipes(REPO)                     # the control's build: twice the urban-center jobs a level
         crev.pms[UC_PM] = dict(crev.pms[UC_PM], jobs=2 * REC.pms[UC_PM]["jobs"])
         cost = {g["good"]: g["cost"] for g in GOODS}
-        rows, g, notes, (ls, lh, off, diff) = R.measure(sv, ctl, REC, crev, [], {}, cost)
+        rows, g, notes, (ls, lh, off, diff), chk_c = R.measure(sv, ctl, REC, crev, [], {}, cost)
+        self.assertIsNone(chk_c)
         r, = rows
         self.assertEqual((r["state"], r["tag"], r["market"]), ("STATE_A1", "AAA", "AAA"))
         self.assertAlmostEqual(r["uc_lost"], 50000)                     # 100k employed x (1 - 1/2)
@@ -483,6 +579,49 @@ class Measure(unittest.TestCase):
         self.assertEqual(g["market"][("AAA", "grain")], (0.0, 200.0))
         self.assertEqual(g["world"]["groceries"]["out"], 600)
         self.assertEqual((ls, lh, off), (10, 0, float("inf")))
+        # the control against CREV's history: a history with 10 food levels matches it
+        hist = self.files(history([("STATE_A1", "AAA", block(FOOD, "AAA", 10))]))
+        self.assertEqual(R.measure(sv, ctl, REC, crev, [], {}, cost, hist)[4][2], 0.0)
+
+    def files(self, text):
+        self.td = tempfile.TemporaryDirectory()
+        self.addCleanup(self.td.cleanup)
+        return Base.files(self, text)
+
+    def saves(self, uc_pms=None):
+        with tempfile.TemporaryDirectory() as td:
+            a, c = os.path.join(td, "s.v3"), os.path.join(td, "c.v3")
+            open(a, "w", encoding="utf-8").write(save_text(150000, 0))
+            open(c, "w", encoding="utf-8").write(save_text(50000, 100000, uc_pms=uc_pms))
+            return R.read_save(a, GOODS), R.read_save(c, GOODS)
+
+    def test_missing_urban_center_methods_stop_the_run(self):
+        # a method the control save names but a tree lacks would read 0 jobs and count a full loss
+        sv, ctl = self.saves(("pm_renamed_amenities",))
+        cost = {g["good"]: g["cost"] for g in GOODS}
+        with self.assertRaises(SystemExit) as e:
+            R.measure(sv, ctl, REC, REC, [], {}, cost)
+        self.assertIn("missing in the tree at --control-rev: pm_renamed_amenities", str(e.exception))
+        self.assertIn("the tree at --save-rev: pm_renamed_amenities", str(e.exception))
+        rev = R.Recipes(REPO)                      # renamed in the save's build only
+        rev.pms["pm_renamed_amenities"] = REC.pms[UC_PM]
+        with self.assertRaises(SystemExit) as e:
+            R.measure(sv, ctl, rev, REC, [], {}, cost)
+        self.assertNotIn("--save-rev", str(e.exception))
+
+    def test_a_refilled_history_is_refused(self):
+        # the table is measured once, from a save of the tree without refill levels
+        sv, ctl = self.saves()
+        cost = {g["good"]: g["cost"] for g in GOODS}
+        hist = self.files(history([("STATE_A1", "AAA", block(FOOD, "AAA", 13, "AAA refill +3 from 10 (state need "
+                                                                              "30k, market fill 0k)"))]))
+        with self.assertRaises(SystemExit) as e:
+            R.measure(sv, ctl, REC, REC, hist, {}, cost)
+        self.assertIn("measured once", str(e.exception))
+        # a +0 note carries no refill levels
+        hist = self.files(history([("STATE_A1", "AAA", block(FOOD, "AAA", 10, "AAA refill +0 from 10 (state need "
+                                                                              "0k, market fill 0k)"))]))
+        self.assertEqual(len(R.measure(sv, ctl, REC, REC, hist, {}, cost)[0]), 1)
 
     def test_table_round_trip(self):
         rows = [dict(row("STATE_A1", uc_lost=50000, farm_room=5000, u_save=150000, wf_save=1050000,
@@ -511,7 +650,16 @@ class Measure(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 cli.main(base)
             self.assertIn("eligible levels", str(e.exception))
+            self.assertIn("a wrong --save-rev", str(e.exception))
+            self.assertIn("a wrong --control-rev", str(e.exception))     # the control is checked against CREV too
             self.assertFalse(os.path.exists(t))
+            # a control rev that is not a commit: the message names --control-rev, not --save-rev
+            bad = list(base)
+            bad[bad.index("--control-rev") + 1] = "no-such-rev"
+            with self.assertRaises(SystemExit) as e:
+                cli.main(bad)
+            self.assertIn("--control-rev 'no-such-rev' is not a commit", str(e.exception))
+            self.assertNotIn("--save-rev", str(e.exception))
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(cli.main(base + ["--force", "--provisional"]), 0)
             self.assertTrue(R.load_table(t)[2]["provisional"])
@@ -568,9 +716,9 @@ class Write(unittest.TestCase):
     def state(self):
         return tuple(open(p, "rb").read() for p in self.files_)
 
-    def refill(self, write=True):
+    def refill(self, write=True, majors="AAA"):
         args = argparse.Namespace(root=self.root, measure=False, table=self.table, band="0.9,1.1", state_cap=0.25,
-                                  block_cap=0.5, majors="AAA", write=write, report=None, json=None)
+                                  block_cap=0.5, majors=majors, write=write, report=None, json=None)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(R.cmd_refill(args, self.specs, self.ov, self.ftable), 0)
@@ -622,6 +770,35 @@ class Write(unittest.TestCase):
         self.refill()
         self.funding()
         self.assertEqual(self.state(), chain1)
+
+    def test_majors_only_when_given(self):
+        self.assertIn("No majors given", self.refill(write=False, majors=None))
+        txt = self.refill(write=False)
+        self.assertIn("| AAA |", txt.split("## 3. Majors")[1].split("## 4.")[0])
+        self.assertIn("not the guard's control", txt)
+
+    def test_stranded_levels_are_removed_on_write(self):
+        self.refill()
+        lv = {(r.state, r.building): r.levels for r in parse.parse_file(self.hist).rows}
+        self.assertGreater(lv[("STATE_A", FOOD)], 10)
+        with open(os.path.join(self.specs, "AAA.tsv"), "a", encoding="utf-8") as f:
+            f.write("%s\t16\tscale\t-\tabsorb\tre-employs\tprobe\n" % FOOD)
+        food_rows = [x for x in open(os.path.join(self.specs, "AAA.tsv"), encoding="utf-8") if x.startswith(FOOD)]
+        dry = self.refill(write=False)
+        self.assertIn("## 6. Stranded refill levels", dry)
+        self.assertIn("removed on --write", dry)
+        txt = self.refill()
+        self.assertIn("| absorb row | removed |", txt)
+        lv = {(r.state, r.building): (r.levels, r.tagged) for r in parse.parse_file(self.hist).rows}
+        self.assertEqual(lv[("STATE_A", FOOD)][0], 10)
+        self.assertNotIn("refill +", lv[("STATE_A", FOOD)][1])
+        # the fixed food row the first run set goes back to the history's total; the absorb row is left alone
+        rows = [x.split("\t") for x in open(os.path.join(self.specs, "AAA.tsv"), encoding="utf-8")
+                if x.startswith(FOOD)]
+        self.assertEqual([(r[1], r[2], r[4]) for r in rows], [("16", "STATE_A:10 STATE_B:6", "fixed"),
+                                                              ("16", "scale", "absorb")])
+        self.assertEqual(rows[1], food_rows[1].split("\t"))
+        self.assertIn("0 blocks changed.", self.refill())
 
 
 if __name__ == "__main__":
