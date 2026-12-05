@@ -15,8 +15,10 @@ guaranteed to be the fewest possible levels):
    clamped to 0.8-2.0. A row without those figures, or with staffing under 0.5 (output there says little about
    full staffing), takes --uc-throughput (1.245, the world mean). The report lists every clamped and default row.
 2. Demand = the history's bank levels, by owner and active pmg_banking_services method, x the method's deposits
-   input x 1.03. A block that names no banking method counts at the group's first method: the engine's default for
-   a building created without one, and what balance.py's model assumes (unverified in game; deposits.md).
+   input x 1.03. A block that names no banking method counts at the best method its owner's technology allows
+   (best_method; the 1946.10.1 probe save showed such blocks on it). --write names that method on every such block
+   that is not locked, in every market, as a method line only (levels kept, listed as "methods named", no override
+   row: override rows record resizes). A locked block that names none is left as it is and counted at that method.
 3. A market (the table's market column) whose supply/demand is inside the band is not touched. Outside it, the
    market's bank levels change one level at a time, in order of supply share (step 4), until the ratio is inside. When
    that placement (step 4) still ends outside the band, a search (Market.refit) tries the placements up to three
@@ -75,6 +77,7 @@ from __future__ import annotations
 
 import collections
 import contextlib
+import copy
 import io
 import math
 import os
@@ -1022,14 +1025,19 @@ class Plan:
                                       f"supply {nom * t:,.0f}")
         # bank blocks
         self.rows = []          # (bf, row, method, intake a level, locked)
+        self.unnamed = {}       # row.id -> the method --write names on an unlocked block that names none
+        self.unnamed_locked = {}    # row.id -> the method a locked block that names none is counted at
         for bf in files:
             for r in bf.rows:
                 if r.building != BANKS or not r.owner or r.levels <= 0:
                     continue
-                # a block that names no banking method runs the group's first: the engine's default for a building
-                # created without one, and what balance.py assumes (unverified in game: docs/agents/areas/deposits.md)
-                pm = next((p for p in r.pms if p in self.group), None) or self.group[0]
+                # a block that names no banking method runs the best its owner's technology allows (the 1946.10.1
+                # probe save, deposits.md); --write names that method on every such block that is not locked
+                pm = next((p for p in r.pms if p in self.group), None)
                 locked = (not r.canonical) or _locked(bf, r, self.blame, self.locks)
+                if pm is None:
+                    pm = best_method(self.group, self.pms, self.techs.get(r.owner))
+                    (self.unnamed_locked if locked else self.unnamed)[r.id] = pm
                 self.rows.append((bf, r, pm, self.bank_in[pm] * t_banks, locked))
         self.by_tag = collections.defaultdict(list)
         for x in self.rows:
@@ -1203,6 +1211,18 @@ class Plan:
     def removed(self):
         return sorted((r.owner, r.state, r.levels) for _, r, _, _, _ in self.rows if self.result.get(r.id) == 0)
 
+    def methods_named(self):
+        """[(tag, state, levels after, method)] for the unlocked blocks that name no banking method and keep a
+        level: --write adds the method line (levels unchanged unless the block is also resized)."""
+        return sorted((r.owner, r.state, self.result.get(r.id, r.levels), self.unnamed[r.id])
+                      for _, r, _, _, _ in self.rows if r.id in self.unnamed and self.result.get(r.id, r.levels) > 0)
+
+    def methods_locked(self):
+        """[(tag, state, levels, method)]: locked blocks that name no banking method, counted at that method and
+        left as they are."""
+        return sorted((r.owner, r.state, r.levels, self.unnamed_locked[r.id])
+                      for _, r, _, _, _ in self.rows if r.id in self.unnamed_locked)
+
     def spec_totals(self):
         """{spec tag: (bank levels after, {state: levels after}, changed)} over the blocks of the countries in the
         markets the pass moved (a market it left alone leaves its specs alone), by the spec that sizes each block."""
@@ -1238,12 +1258,18 @@ class Plan:
         ins = collections.defaultdict(lambda: collections.defaultdict(list))
         raw = collections.defaultdict(list)
         for bf, r, _, _, _ in self.rows:
+            pm = self.unnamed.get(r.id)
             if r.id not in self.result:
+                if pm:          # a method line only: the levels and the ownership stay as they are
+                    tag, spec = method_comment(r, pm)
+                    ch[bf.name][r.id] = (E.set_pms(copy.deepcopy(r.node), list(r.pms) + [pm]), tag, spec)
                 continue
             n = self.result[r.id]
             if n > 0:
-                tag, spec = comment(r, market_note[r.owner])
-                ch[bf.name][r.id] = (E.scale_ownership(r, n), tag, spec)
+                note = market_note[r.owner] + (f"; bank method named {pm}" if pm else "")
+                tag, spec = comment(r, note)
+                node = E.scale_ownership(r, n)
+                ch[bf.name][r.id] = (E.set_pms(node, list(r.pms) + [pm]) if pm else node, tag, spec)
             else:
                 raw[bf.name].append((comment_start(bf.text, r.span[0]), r.span[1], ""))
         for key, n in sorted(self.new_levels.items()):
@@ -1310,6 +1336,22 @@ def comment_start(text, start):
             break
         start = ps
     return start
+
+
+def method_comment(r, pm):
+    """(tag, text) of a block that only gets its banking method named: every earlier note is kept in front."""
+    st = spec_tag(r.owner, r.state)
+    note = f"{TAG} bank method named {pm} (levels unchanged)"
+    prior = (r.tagged or "").strip()
+    if prior.startswith(P.TAG_COMMENT):
+        prior = prior[len(P.TAG_COMMENT):].strip()
+        for t in (st, r.owner):
+            if prior.startswith(t + " "):
+                st, prior = t, prior[len(t) + 1:]
+                break
+        if prior:
+            return st, f"{prior}; {note}"
+    return st, note
 
 
 def comment(r, note):
@@ -1541,6 +1583,12 @@ def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisi
     out += section("New bank blocks",
                    [f"{k[1]} {k[2]}: {n} levels, {plan.new[k][2]}" for k, n in sorted(plan.new_levels.items())])
     out += section("Bank blocks removed", [f"{t} {s}: {b} -> 0" for t, s, b in plan.removed()])
+    named = plan.methods_named()
+    out += section(f"Methods named ({len(named)} blocks that named no banking method; a method line only, not counted "
+                   "as moved; the levels shown are after the pass)",
+                   [f"{t} {s}: {n} levels, {pm}" for t, s, n, pm in named])
+    out += section("Locked blocks that name no banking method (left as they are, counted at the method shown)",
+                   [f"{t} {s}: {n} levels, {pm}" for t, s, n, pm in plan.methods_locked()])
     out += section("States whose supply funds a bank and that may not hold a new block", sorted(set(plan.no_block)))
     out += section("Countries in a state table with no urban-center supply in the states that could take their "
                    "change (it is spread over their blocks by current levels)",
@@ -1562,7 +1610,8 @@ def render(plan, table_path, overrides, spec_notes, nchg, nnew, written, provisi
                    ["`" + "\t".join(r) + "`" for r in overrides])
     out += section("Spec rows (specs/<TAG>.tsv, building_banks -> fixed, \"funding rule\")", spec_notes)
     out += ["", "## Notes", ""] + [f"- {x}" for x in plan.log]
-    out += ["", f"{nchg} blocks changed, {nnew} new, {nrem} removed{'' if written else ' (dry run: nothing written)'}."]
+    out += ["", f"{nchg} blocks changed, {nnew} new, {nrem} removed, {len(named)} methods named"
+            f"{'' if written else ' (dry run: nothing written)'}."]
     return "\n".join(out) + "\n"
 
 

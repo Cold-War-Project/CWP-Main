@@ -1000,12 +1000,56 @@ class OnHistory(unittest.TestCase):
         self.assertIn("1 rows measured, 2 clamped, 2 at the default", txt)
 
     def test_block_without_method(self):
-        # C2: a block that names no banking method runs the group's first, whatever the owner's technology
+        # a block that names no banking method runs the best its owner's technology allows (the 1946.10.1 probe)
         text = history([("STATE_A", "USA", bank(2, None, state="STATE_A"))])
         plan = self.plan(text, [row("USA", "USA", 0)])
-        self.assertNotEqual(F.best_method(BANK_PMS, PMS, plan.techs["USA"]), BANK_PMS[0])
-        self.assertAlmostEqual(plan.markets["USA"]["demand0"], 2 * BANK_IN[BANK_PMS[0]] * F.T_BANKS)
-        self.assertEqual(plan.rows[0][2], BANK_PMS[0])
+        best = F.best_method(BANK_PMS, PMS, plan.techs["USA"])
+        self.assertNotEqual(best, BANK_PMS[0])
+        self.assertAlmostEqual(plan.markets["USA"]["demand0"], 2 * BANK_IN[best] * F.T_BANKS)
+        self.assertEqual(plan.rows[0][2], best)
+
+    def test_unnamed_blocks_get_their_method_named(self):
+        # every unlocked block that names no method gets the method line, in a market the pass does not resize too;
+        # a locked one is left as it is and counted at the same method; a rerun names nothing
+        text = history([("STATE_A", "USA", bank(2, None, state="STATE_A", comment="USA S6 spec: banks")),
+                        ("STATE_B", "USA", bank(3, None, state="STATE_B"))])
+        table = [row("USA", "USA", int(round(5 * PER)), "STATE_A")]
+        plan = self.plan(text, table, locks=[lock("STATE_B")])
+        best = F.best_method(BANK_PMS, PMS, plan.techs["USA"])
+        self.assertEqual((plan.result, plan.new_levels), ({}, {}))       # inside the band: no level moves
+        self.assertAlmostEqual(plan.markets["USA"]["demand0"], 5 * BANK_IN[best] * F.T_BANKS)
+        self.assertEqual(plan.methods_named(), [("USA", "STATE_A", 2, best)])
+        self.assertEqual(plan.methods_locked(), [("USA", "STATE_B", 3, best)])
+        self.assertEqual(plan.override_rows(), [])                     # a method line is not a resize
+        out = self.emit(plan)
+        a, b = out.split("s:STATE_B")
+        self.assertIn('activate_production_methods={ "%s" }' % best, a)
+        self.assertIn("# start_history USA S6 spec: banks; funding: bank method named %s (levels unchanged)" % best, a)
+        self.assertIn("levels=2", a)
+        self.assertEqual(b, text.split("s:STATE_B")[1])                 # the locked block as it was
+        self.assertTrue(emit.roundtrip(self.files(out)[0])[0])
+        txt = F.render(plan, "t.tsv", [], [], 0, 0, False)
+        self.assertIn("## Methods named (1 blocks", txt)
+        self.assertIn("- USA STATE_A: 2 levels, %s" % best, txt)
+        self.assertIn("- USA STATE_B: 3 levels, %s" % best, txt.split("## Locked blocks that name no banking")[1])
+        self.assertIn("0 blocks changed, 0 new, 0 removed, 1 methods named", txt)
+        again = self.plan(out, table, locks=[lock("STATE_B")])
+        self.assertEqual((again.result, again.new_levels, again.methods_named()), ({}, {}, []))
+        self.assertEqual(self.emit(again), out)
+
+    def test_resized_unnamed_block_gets_its_method_too(self):
+        text = history([("STATE_A", "USA", bank(2, None, state="STATE_A"))])
+        table = [row("USA", "USA", int(round(6 * PER)), "STATE_A")]
+        plan = self.plan(text, table)
+        best = F.best_method(BANK_PMS, PMS, plan.techs["USA"])
+        self.assertEqual(list(plan.result.values()), [6])
+        self.assertEqual(plan.methods_named(), [("USA", "STATE_A", 6, best)])
+        out = self.emit(plan)
+        self.assertIn('activate_production_methods={ "%s" }' % best, out)
+        self.assertIn("levels=6", out)
+        self.assertIn("; bank method named %s" % best, out)
+        again = self.stable(plan, table)
+        self.assertEqual(again.methods_named(), [])
 
     def test_country_mode_cut_removes_blocks_and_their_comment_lines(self):
         text = history([("STATE_A", "USA", other(3, "USA", above="\t\t\t# canneries\n")
@@ -1505,10 +1549,10 @@ class Write(unittest.TestCase):
         from tools.start_history import war_damaged
         before = self.state()
         dry = self.run_funding(write=False)
-        self.assertIn("1 blocks changed, 1 new, 1 removed (dry run: nothing written).", dry)
+        self.assertIn("1 blocks changed, 1 new, 1 removed, 0 methods named (dry run: nothing written).", dry)
         self.assertEqual(self.state(), before)
         txt = self.run_funding()
-        self.assertIn("1 blocks changed, 1 new, 1 removed.", txt)
+        self.assertIn("1 blocks changed, 1 new, 1 removed, 0 methods named.", txt)
         self.assertIn("1 spec files change: USA", txt)
         self.assertIn("no spec file (nothing to set): MEX", txt)
         self.assertIn("overrides.tsv: 1 rows appended", txt)
@@ -1542,7 +1586,7 @@ class Write(unittest.TestCase):
         after = self.state()
         for _ in range(2):
             again = self.run_funding()
-            self.assertIn("0 blocks changed, 0 new, 0 removed.", again)
+            self.assertIn("0 blocks changed, 0 new, 0 removed, 0 methods named.", again)
             self.assertIn("overrides.tsv: 0 rows appended", again)
             self.assertEqual(self.state(), after)
 
