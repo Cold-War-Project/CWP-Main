@@ -729,8 +729,10 @@ def joint_target(cur, ratios, band):
     """A joint producer's one factor (military goods): ratios are the supply/demand of each good it makes, cur the
     factor that produced them. The factors that bring each good into the band are [cur x lo / r, cur x hi / r]; the
     joint one must lie in the intersection [A, B], A = the smallest factor that lifts every good to the band's bottom,
-    B = the largest that keeps every good under its top. Outside [A, B] it goes to the nearest edge; inside it relaxes
-    toward 1 as far as the band allows; with no intersection (A > B) the band bottom of the scarcest good wins: A."""
+    B = the largest that keeps every good under its top. Outside [A, B] it goes to the nearest edge; inside it holds
+    (military goods do not relax toward 1 as other goods do: nothing else rescaled consumes them, and relaxing would
+    chase the band's bottom across whole levels); with no intersection (A > B) the band bottom of the scarcest good
+    wins: A."""
     A = max(cur * band[0] / r for r in ratios)
     B = min(cur * band[1] / r for r in ratios)
     if A > B:
@@ -739,7 +741,7 @@ def joint_target(cur, ratios, band):
         return A
     if cur > B:
         return B
-    return min(B, max(A, 1.0))
+    return cur
 
 
 def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset(), ruled=None, fill=True):
@@ -998,8 +1000,11 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
             mb = moved_before.get(g, 1.0)
             lo, hi = staple_clamp(g, CLAMP[0] / mb, CLAMP[1] / mb, staples, mb)
             if g in joint and all(0 < x < float("inf") for x in ratios) and min(ratios) >= b_lo and \
-                    max(cur * b_lo / x for x in ratios) > min(cur * b_hi / x for x in ratios):
-                continue        # no joint factor fits the band: every good is at its bottom or above, the rule is met
+                    max(cur * b_lo / x for x in ratios) > min(cur * b_hi / x for x in ratios) and \
+                    abs(b_lo / min(ratios) - 1) < SETTLE:
+                # no joint factor fits the band and the scarcest good already sits at the band bottom (the factor is
+                # A within SETTLE): the rule is met as well as it can be; above that, the factor steps down to A
+                continue
             if g in joint:
                 nf = joint_target(cur, ratios, (b_lo, b_hi)) if all(0 < x < float("inf") for x in ratios) else cur
                 ratio = min(ratios, key=lambda x: abs(x - 1))
@@ -1168,13 +1173,13 @@ def report(save, scope_goods, factor, rows_out, pop, prod, levels, goods, title,
     if mil:
         out += ["", f"Military goods (band {MILITARY_BAND[0]}-{MILITARY_BAND[1]}; demand = the save's orders, one joint "
                 "factor per producer): supply/demand in the save, in the tree and after the rule, with the factor.", "",
-                "| good | orders (save) | output (save) | supply/demand (save) | supply/demand (tree) | factor | supply/demand after |",
-                "|---|---|---|---|---|---|---|"]
+                "| good | orders (save) | of which fixed (government) | output (save) | supply/demand (save) | supply/demand (tree) | factor | supply/demand after |",
+                "|---|---|---|---|---|---|---|---|"]
         for gg in mil:
             qn, dn, _ = rows_out[gg]
             q1, d1, _ = first[gg] if first and gg in first else (qn, dn, 0)
             q0, i0 = save["out"].get(gg, 0), save["inp"].get(gg, 0)
-            out.append(f"| {gg} | {i0:.0f} | {q0:.0f} | {q0 / i0 if i0 else 0:.2f} | {q1 / d1 if d1 else 0:.2f} | "
+            out.append(f"| {gg} | {i0:.0f} | {pop.get(gg, 0):.0f} | {q0:.0f} | {q0 / i0 if i0 else 0:.2f} | {q1 / d1 if d1 else 0:.2f} | "
                        f"{factor.get(gg, 1):.3f} | {qn / dn if dn else 0:.2f} |")
         for g in mil:
             rows = prod.get(g, [])

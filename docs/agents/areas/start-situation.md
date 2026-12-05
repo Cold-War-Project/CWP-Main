@@ -859,7 +859,7 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
   world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
   excess goes only to existing blocks (no new blocks in states without one). The rule moves jobs: iron +1.3M, steel +0.7M, wood -1.3M, electronics -0.6M
-  (extraction F10 / heavy-industry M3 job densities). Luxury goods (and, until the military rule above, military goods) are not balanced here:
+  (extraction F10 / heavy-industry M3 job densities). Luxury goods are not balanced here (tanks, missiles and aircraft stay measured only; small arms, ammunition and artillery are, see the military rule above):
   their gluts (grain 0.53, meat, sugar, fruit) are pop-needs and recipe questions (P1-1, P1-12). Natural gas has
   no save measure yet. Natural gas
   measured 1.30 in the previous build's save (no gas in the save the rule ran on); the next iteration would cut wells
