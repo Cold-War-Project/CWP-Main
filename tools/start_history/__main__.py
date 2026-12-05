@@ -51,6 +51,8 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--band 0.9,1.1]
                                        [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
                                                             # urban-center jobs back as industry per state (refill.py)
+  python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
+                                                            # trade centres sized from trade need + transit rights (trade.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -653,6 +655,13 @@ def main(argv=None):
         bl.add_argument(a)
     bl.add_argument("--no-fill", action="store_true", help="skip rule 5, the market fill (balance.py docstring)")
     bl.add_argument("--write", action="store_true")
+    tr = sub.add_parser("trade")
+    tr.add_argument("--save", required=True, help="debug-mode 1946 new-game save (plain text)")
+    tr.add_argument("--base", help="the history before this rule (required)")
+    tr.add_argument("--transit", help="trade_transit.tsv")
+    tr.add_argument("--report")
+    tr.add_argument("--json")
+    tr.add_argument("--write", action="store_true")
     sub.add_parser("caps")
     fu = sub.add_parser("funding")
     fu.add_argument("--measure", help="read this debug-mode save and write the table (urban-center and bank levels)")
@@ -696,6 +705,9 @@ def main(argv=None):
     if args.cmd == "funding":
         from . import funding
         return funding.cmd_funding(args)
+    if args.cmd == "trade":
+        from . import trade
+        return trade.cmd_trade(args)
     if args.cmd == "caps":
         from . import balance
         return 1 if balance.cap_check(args.root) else 0
