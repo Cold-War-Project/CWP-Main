@@ -13,8 +13,13 @@ in below-median GDP-per-head countries at 1946.10, salary_rate / 10,000 a worker
   and appends the class's group to every in-scope building's production_method_groups (rerunnable).
 
 Per class: dN = lambda x class headcount extra laborers a level; w* = mult x W0 (above it the PM loses money);
-t = dN x w* / 1,500 (the class's value added a level under the rule) as building_throughput_add, capped at
-0.5 x lambda (the extra hands' marginal product is at most half the average). No goods, no tech or law gate.
+t = dN x w* / M as building_throughput_add, capped at 0.5 x lambda (the extra hands' marginal product is at most half
+the average). No goods, no tech or law gate. M is the class's market margin a fully staffed level (goods_sales -
+goods_cost, what throughput actually multiplies), measured by `calibrate` on the same 1946.10 save as W0 (VA market a
+1,000 workers, band "all", x class headcount / 1,000). The earlier 1,500 (base-price VA a level, the rule's target)
+overstated L's margin by ~9% and M's by ~20%; the console probe (1946.7, West Bengal and Bihar textiles 969 and 1,007 a
+level) confirms the market figure. The break-even wage of a building is t x its own margin / dN, so the class w* holds
+at the class's average margin.
 """
 from __future__ import annotations
 
@@ -25,7 +30,8 @@ from . import rules as R
 
 LAMBDA = {"L": 0.5, "M": 0.4, "K": 0.3}
 WSTAR = {"L": 2.0, "M": 1.6, "K": 1.25}
-VA_LEVEL = 1500.0
+# market VA a 1,000 workers, all countries, 1946.10.1 calibration save (build 30d24f7a2; reports calibration.md)
+VA_MARKET_K = {"L": 138.0, "M": 251.0, "K": 610.0}
 PMG_FILE = "common/production_method_groups/14_labour_intensity.txt"
 PM_FILE = "common/production_methods/14_labour_intensity.txt"
 LOC_FILE = "localization/english/cwp/production_methods/cwp_labour_intensity_l_english.yml"
@@ -48,8 +54,9 @@ def numbers(w0):
     for c in "LMK":
         dn = LAMBDA[c] * R.HEADCOUNT[c]
         ws = WSTAR[c] * w0
-        t = min(round(dn * ws / VA_LEVEL, 3), 0.5 * LAMBDA[c])
-        out[c] = dict(dn=dn, ws=ws, t=t, cap=0.5 * LAMBDA[c])
+        m = VA_MARKET_K[c] * R.HEADCOUNT[c] / 1000.0
+        t = min(round(dn * ws / m, 3), 0.5 * LAMBDA[c])
+        out[c] = dict(dn=dn, ws=ws, t=t, m=m, cap=0.5 * LAMBDA[c])
     return out
 
 
@@ -72,7 +79,7 @@ def render(w0, classes):
         p.append(
             f"{pm(c)} = {{\n\ttexture = \"{ADDON_TEX}\"\n\tbuilding_modifiers = {{\n"
             f"\t\t# balance: class {c} ({R.HEADCOUNT[c]:,} jobs a level): +{x['dn']:g} laborers (lambda {LAMBDA[c]}); "
-            f"throughput t = {x['dn']:g} x w* {x['ws']:.4f} / VA a level {VA_LEVEL:g} = {x['t']:g} (cap 0.5 lambda = "
+            f"throughput t = {x['dn']:g} x w* {x['ws']:.4f} / market margin a level {x['m']:g} = {x['t']:g} (cap 0.5 lambda = "
             f"{x['cap']:g}); w* = {WSTAR[c]:g} x W0 {w0} (median laborer wage, below-median GDP-per-head countries, "
             f"1946.10 calibration): pays below w*, loses above it\n"
             f"\t\tlevel_scaled = {{\n\t\t\tbuilding_employment_laborers_add = {x['dn']:g}\n\t\t}}\n"
@@ -126,7 +133,7 @@ def run(args):
     n = numbers(args.w0)
     for c in "LMK":
         x = n[c]
-        print(f"class {c}: +{x['dn']:g} laborers, w* {x['ws']:.4f}, t {x['t']:g} (cap {x['cap']:g})")
+        print(f"class {c}: +{x['dn']:g} laborers, w* {x['ws']:.4f}, margin {x['m']:g}, t {x['t']:g} (cap {x['cap']:g})")
     if args.write:
         for path, txt in ((PMG_FILE, g), (PM_FILE, p), (LOC_FILE, loc)):
             full = os.path.join(args.root, path)
