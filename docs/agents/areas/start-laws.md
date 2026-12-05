@@ -25,7 +25,7 @@ Out of scope here: governance principles (constitutional-monarchy area), economi
 - **DAI** keeps oligarchy: the January 1946 election had reserved seats for the nationalist parties and a Viet Minh front list; women's suffrage was given (women voted).
 - **EGY** keeps census voting: whether the 1945 election was direct under the restored 1923 law is not settled in the sources checked.
 - **DCR** keeps autocracy: Trujillo's single-candidate elections are personal ratifications (rule above), not party-list rule.
-- **Free speech in the liberal democracies** (USA, CAN, AST, NZL, FRA, ITA and others on right of assembly) was not raised to protected speech: this pass lowers aspirations, and sedition laws and wartime press powers were still in use; open for Jack.
+- **The rules apply both ways** (Jack's consistency rule): free speech and judiciary were also raised where practice went beyond the package (protected speech for USA, AST, NZL, NEW, FRA, ICL, LUX, PHI and eight Latin American republics; independent judiciary for CHL, URU, COS and the settler-state courts). Kept on right of assembly with a cited limit: CAN (Quebec Padlock Law), ITA (police seizure powers of the 1931 public-security code), IRE (Censorship of Publications Act), FIN (Soviet-led Allied Control Commission), ARG and MEX (state newsprint control), GRE (civil war), and countries without a clear source.
 - **PRC** (Chinese Civil War area) and colonial labour and citizenship laws (decolonization area) were not changed.
 - **BUL, ROM, POL** keep universal suffrage: mass multi-party elections with fraud (1945-47).
 
