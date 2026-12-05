@@ -44,6 +44,11 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history funding [--table TSV] [--band 0.9,1.1] [--base REF] [--force] [--write] [--report OUT.md]
   python3 -m tools.start_history funding --measure SAVE --save-rev REV [--assume-own-market] [--table TSV]
                                                             # bank levels sized to urban-center deposits per market (funding.py)
+  python3 -m tools.start_history refill --measure --save SAVE --save-rev REV --control CTL --control-rev CREV
+                                       [--table TSV] [--provisional] [--force]
+  python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--band 0.9,1.1]
+                                       [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
+                                                            # urban-center jobs back as industry per state (refill.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -654,7 +659,29 @@ def main(argv=None):
     for a in ("--base", "--report"):
         fu.add_argument(a)
     fu.add_argument("--write", action="store_true")
+    rf = sub.add_parser("refill")
+    rf.add_argument("--measure", action="store_true", help="read SAVE and CTL and write the table")
+    rf.add_argument("--save", help="with --measure: debug-mode save of --save-rev (plain text or .zst)")
+    rf.add_argument("--save-rev", help="with --measure: the commit the save was made from")
+    rf.add_argument("--control", help="with --measure: the control save (plain text or .zst)")
+    rf.add_argument("--control-rev", help="with --measure: the commit the control was made from")
+    rf.add_argument("--table", default=None, help="refill_1946.tsv: shortfall per state and start owner")
+    rf.add_argument("--provisional", action="store_true", help="with --measure: mark the table PROVISIONAL")
+    rf.add_argument("--force", action="store_true",
+                    help="with --measure: write although the save's eligible levels are more than 15%% from REV's")
+    rf.add_argument("--state-cap", type=float, default=0.25, help="a state grows by at most this share of its "
+                    "eligible employment")
+    rf.add_argument("--block-cap", type=float, default=0.5, help="a block grows by at most this share of its levels "
+                    "(at least 1)")
+    rf.add_argument("--band", default="0.9,1.1")
+    rf.add_argument("--majors", help="countries the report's majors table lists (default: the 8 largest workforces)")
+    for a in ("--report", "--json"):
+        rf.add_argument(a)
+    rf.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "refill":
+        from . import refill
+        return refill.cmd_refill(args)
     if args.cmd == "funding":
         from . import funding
         return funding.cmd_funding(args)
