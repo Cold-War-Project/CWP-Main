@@ -33,8 +33,10 @@ months in, so prices already include the AI's first construction), made from com
    60 rounds on the 1946.4.1 save). After ten rounds steps are damped (geometric mean); a step that reverses the
    good's last one takes the mean of the last two rounds' factors instead, or holds when the good is inside the band
    and within SETTLE (0.5%) of its last factor. The iteration has settled when no factor moves more than SETTLE (full
-   step, except a reversal's averaged step inside the band; a good outside the band never counts as settled on an
-   averaged step), and it keeps the factors of that last evaluated round. The log names the goods averaged.
+   step, except a reversal's averaged step inside the band) and no good is outside its band unless held at its clamp
+   (a good outside the band never counts as settled, however small its step), and it keeps the factors of that last
+   evaluated round. The log names the goods averaged; if it does not settle in ROUNDS (60), the goods whose step
+   reversed in the last REVERSING_ROUNDS (5).
 
 4. Staples (start-balance-staples, 4 Dec 2026; scope_goods below): the traded staple-category goods (grain,
    groceries, fabric, clothes, furniture, paper; not merchant marine, which the port rules size) and the main goods
@@ -70,7 +72,9 @@ at --clamp-rev, as the 0.5-2x clamp divides by it), no country's total levels of
 of its own levels at --clamp-rev by rounding (per country: 0.75 x levels at --clamp-rev / at --base of the good's
 main producers; the map-capacity repair of blocks already over capacity can still cut further), and a staple's band reaches STAPLE_BAND_HI (1.3) at the top, so a glut up to 1.3 is
 accepted (staple_band, staple_clamp). Relative to --clamp-rev, a rerun on an already balanced base does not
-compound the floor (0.75 x 0.75 = 0.56): it is 1.0 there. Other goods are unchanged.
+compound the floor (0.75 x 0.75 = 0.56): it is 1.0 there. The floor is at most 1 (world and per country): it only
+limits a cut and never raises levels, even where a country's levels are already below 0.75 of --clamp-rev's (the
+map-capacity repair). Other goods are unchanged.
 
 5. Market fill (5 Dec 2026, the start-unemployment guard's fix (a); market_fill below). The world factors
    balance world supply, but a market can still be short of a good its own producers were cut on, while the cut
@@ -79,14 +83,19 @@ compound the floor (0.75 x 0.75 = 0.56): it is 1.0 there. Other goods are unchan
    factors rule on (fill_goods: in scope and not "measured only", so no pop-needs or luxury good such as consumer
    electronics, automobiles, clippers or tourism, whose price-implied demand a three-month save does not pin down;
    in --goods when given, so --goods limits the fill too), and of those only goods whose world factor is not a cut
-   (>= 1) and not at the staple floor, so the fill never works against the world factor. It therefore no longer
-   restores a good the factors cut (the glut goods: staples at the floor, groceries, clothes, tools, engines); it
-   tops up markets short of goods the world is not glutted in. On the 1946.4.1 save that leaves aluminium,
-   chemicals, coal, copper, electronics, explosives, ferroalloys, furniture, iron, lead, paper, refined fuel,
-   sulfur, tea and wine. Then, per market:
+   in this run (>= 1) nor relative to --clamp-rev (this run's factor x moved_before >= 1, as the clamp and the
+   staple floor count it), not
+   at the staple floor, and whose world supply/demand before the fill is not above the band's top, so the fill never
+   works against the world factors, and a rerun on an already balanced base (factor 1 there) does not restore the
+   goods an earlier run cut. It therefore no longer
+   restores a good the factors cut (the glut goods: staples at the floor, groceries, clothes, tools, engines), nor
+   one an earlier balance run in --base's history cut (9d9bfe995 carries aluminium and electronics x0.57, lead x0.60,
+   copper x0.83, coal x0.84, explosives x0.90, chemicals x0.91 from the deposits branch's balance); it tops up
+   markets short of goods the world is not glutted in. On the 1946.4.1 save that leaves ferroalloys, furniture,
+   iron, refined fuel, sulfur, tea and wine (paper, at 0.99 of --clamp-rev's supply, is out). Then, per market:
    - market supply after = the save's subsistence output in the market + its other output x the members' static
      output of the good (tree recipes, every row's output of the good, main producer or not, as at the save's
-     history; levels after the factors and earlier fills) / the same at the save's history;
+     history; levels after the factors, plus this good's own fills so far) / the same at the save's history;
      market demand = the save's market output x the demand/supply its own producer price implies (the world
      price where it has no single-output sale) x the world model's demand change for the good (1 outside scope);
    - a level goes on an existing, unlocked block of the good's main producers in a member state, labour class L
@@ -102,6 +111,12 @@ compound the floor (0.75 x 0.75 = 0.56): it is 1.0 there. Other goods are unchan
    reported (supply/demand after), not re-balanced. --no-fill skips it. Known behaviours:
    - it can push a good past its band: the last level may overshoot band[0] x demand by up to one level (furniture
      1.12 and chemicals 1.07 in a small market), and the world ratio after the fill is reported, not re-balanced;
+   - it can also push goods it did not fill slightly past their band, through displacement (the filled levels take
+     workers back from subsistence) and the filled producers' inputs: glass 1.0999 -> 1.1012 on the 1946.4.1 save
+     (glass 1.1013 and plastics 1.1011 with the wider fill before the cumulative test);
+   - market supply counts the fills of the good's own main producers only: levels an earlier fill added to another
+     good's producer that also makes this good (a by-product row) are not in supply(), so a market can get slightly
+     more than band[0] x demand;
    - a market's demand is the save's, scaled by the world model: input demand of the levels earlier fills added
      (paper for furniture, chemicals for explosives, in the same or another market) is not counted;
    - a state needs FILL_STAFF (half) of a level's jobs out of work, but the level takes all its jobs from the
@@ -153,6 +168,9 @@ FILL_EXCLUDE_CATEGORIES = {"military"}
 FILL_STAFF = 0.5
 # the iteration has settled when no factor moves more than this share in a round (oscillation damping: solve)
 SETTLE = 0.005
+ROUNDS = 60
+# the "still reversing" log line names the goods whose step reversed in this many final rounds
+REVERSING_ROUNDS = 5
 DEPENDENT_CONSUMPTION_RATIO = 0.5      # vanilla define (unchanged in the mod): dependents' share of a pop's needs
 
 
@@ -208,8 +226,11 @@ def staple_band(g, band, staples):
 def staple_floor(moved_before=1.0):
     """A staple's lowest factor (soft staples): STAPLE_MIN_FACTOR of its supply at --clamp-rev, so relative to the
     clamp reference as the 0.5-2x clamp is (moved_before = static supply at --base / at --clamp-rev): a rerun on an
-    already balanced base cannot compound the floor (0.75 x 0.75 = 0.56)."""
-    return STAPLE_MIN_FACTOR / moved_before if moved_before > 0 else STAPLE_MIN_FACTOR
+    already balanced base cannot compound the floor (0.75 x 0.75 = 0.56). At most 1: the floor only limits a cut, it
+    never raises levels (a country the map-capacity repair took below 0.75 of --clamp-rev, FRA sugar at 0.571 of it,
+    would otherwise get a floor of 1.31 on a rerun)."""
+    f = STAPLE_MIN_FACTOR / moved_before if moved_before > 0 else STAPLE_MIN_FACTOR
+    return min(1.0, f)
 
 
 def staple_clamp(g, lo, hi, staples, moved_before=1.0):
@@ -506,15 +527,21 @@ def _mkey(mk):
     return (0, int(s), s) if s.isdigit() else (1, 0, s)
 
 
-def fill_goods(factor, staples, moved_before):
+def fill_goods(factor, staples, moved_before, ratio=None, band=(0.9, 1.1)):
     """The goods rule 5 may fill: those the world factors rule on (factor's keys: in scope, not measured only, in
-    --goods) whose factor is not a cut (>= 1) and not at the staple floor, so the fill never works against the world
-    factor."""
+    --goods) whose factor is not a cut (>= 1), neither this run's nor the cumulative one relative to --clamp-rev
+    (factor x moved_before, as the clamp and the staple floor count it), that are not at the staple floor, and whose world supply/demand before the fill (ratio:
+    {good: ratio}) is not above the band's top (staple_band), so the fill never works against the world factors: a
+    rerun on an already balanced base, where this run's factor is 1, does not restore what an earlier run cut."""
+    ratio = ratio or {}
     out = set()
     for g, f in factor.items():
-        if f < 1 - 1e-9:
+        mb = moved_before.get(g, 1.0)
+        if f < 1 - 1e-9 or f * mb < 1 - 1e-9:
             continue
-        if g in staples and f <= staple_floor(moved_before.get(g, 1.0)) + 1e-9:
+        if g in staples and f <= staple_floor(mb) + 1e-9:
+            continue
+        if g in ratio and ratio[g] > staple_band(g, band, staples)[1]:
             continue
         out.add(g)
     return out
@@ -857,7 +884,8 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
     rows_out, first = {}, None
     last = {}       # good -> (factor before its last step, direction of that step): the oscillation damping
     osc = set()
-    for it in range(60):
+    rev_last = {}   # good -> last round its step reversed (the "still reversing" log line)
+    for it in range(ROUNDS):
         levels = apply()
         S1, D1 = m1.flows(levels)
         new = predict(levels, S1, D1)
@@ -892,14 +920,16 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                 # and was cut back). Inside the band and within SETTLE of the last factor: hold. Otherwise take the mean
                 # of the last two rounds' factors (bisects the edge); a good outside the band never counts as settled
                 osc.add(g)
+                rev_last[g] = it
                 if inside and abs(cur - prev[0]) / cur < SETTLE:
                     continue
                 nf = (cur + prev[0]) / 2
                 moved = max(moved, abs(nf - cur) / cur if inside else SETTLE)
             else:
                 if nf not in (lo, hi):
-                    # settled is judged on the full step, so a damped step cannot stop a good outside the band
-                    moved = max(moved, abs(nf - cur) / cur)
+                    # settled is judged on the full step, so a damped step cannot stop a good outside the band; and a
+                    # good outside its band never counts as settled, however small its step (tools sat at 1.1008)
+                    moved = max(moved, abs(nf - cur) / cur if inside else max(SETTLE, abs(nf - cur) / cur))
                 if it >= 10:
                     # whole levels per country make small producers' ratios jump; damp so the iteration settles
                     nf = math.sqrt(nf * cur)
@@ -916,8 +946,9 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
                        + (f" (step reversals averaged: {', '.join(sorted(osc))})" if osc else ""))
             break
     else:
-        log.append("balance: iteration did not settle in 60 rounds"
-                   + (f" (still reversing: {', '.join(sorted(osc))})" if osc else ""))
+        still = sorted(g for g, i in rev_last.items() if i >= ROUNDS - REVERSING_ROUNDS)
+        log.append(f"balance: iteration did not settle in {ROUNDS} rounds"
+                   + (f" (still reversing in the last {REVERSING_ROUNDS}: {', '.join(still)})" if still else ""))
     levels = apply()
     S1, D1 = m1.flows(levels)
     for g, n in sorted(unplaced.items()):
@@ -932,8 +963,10 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
     if fill:
         d_scale = {g: rows_out[g][1] / save["demand_base"][g] for g in rows_out
                    if save.get("demand_base", {}).get(g)}
-        eligible = fill_goods(factor, staples, moved_before)
-        log.append(f"market fill: eligible goods (world factor >= 1, not at the staple floor): "
+        ratio0 = {g: (q / dn if dn > 0 else float("inf")) for g, (q, dn, _) in rows_out.items()}
+        eligible = fill_goods(factor, staples, moved_before, ratio0, band)
+        log.append(f"market fill: eligible goods (world factor >= 1, in this run and relative to --clamp-rev; not at "
+                   f"the staple floor; world supply/demand not above the band): "
                    f"{', '.join(sorted(eligible)) or 'none'}")
         filled, _ = market_fill(save, m0, m1, levels, band, root, goods_table(root), staff, is_locked, caps,
                                 d_scale, log, eligible)
