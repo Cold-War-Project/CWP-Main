@@ -1,0 +1,95 @@
+﻿# Cold War Project: space programme (design: docs/agents/areas/space.md). All values in country scope.
+
+# Built levels of the country's Space Agency (0 without one). One Agency per country, in any state.
+cwp_spc_agency_level = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_cwp_space_agency }
+		add = this.level
+	}
+}
+
+# Active Tempo method: 1 Caretaker, 2 Routine, 3 Accelerated, 4 Crash (0 without an Agency). Carried by the
+# Tempo production methods as the script-only modifier country_cwp_spc_tempo_add.
+cwp_spc_tempo = {
+	value = modifier:country_cwp_spc_tempo_add
+}
+
+# Launch Heritage: the experience the country's rocket work has built up.
+cwp_spc_launch_heritage = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spc_her_l }
+		add = var:cwp_spc_her_l
+	}
+}
+
+# Launch rung held: 0 none, 1 sounding rockets, 2 small-lift, 3 medium-lift (0 when unset).
+cwp_spc_launch_rung = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spc_rung_l }
+		add = var:cwp_spc_rung_l
+	}
+}
+
+# Launch Heritage needed to begin developing the next Launch rung: L1 6, L2 70, L3 125. Stays
+# at 125 once L3 is held, until a later slice adds L4.
+cwp_spc_next_threshold = {
+	value = 6
+	if = {
+		limit = {
+			has_variable = cwp_spc_rung_l
+			var:cwp_spc_rung_l >= 1
+		}
+		value = 70
+	}
+	if = {
+		limit = {
+			has_variable = cwp_spc_rung_l
+			var:cwp_spc_rung_l >= 2
+		}
+		value = 125
+	}
+}
+
+# Launch Heritage as a share of the next rung's threshold, 0 to 100: the journal entry's bar.
+cwp_spc_heritage_pct = {
+	value = cwp_spc_launch_heritage
+	divide = cwp_spc_next_threshold
+	multiply = 100
+	max = 100
+	round = yes
+}
+
+# Months the active programme has gone without an Agency (0 when unset).
+cwp_spc_months_without_agency = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_spc_lapse_months }
+		add = var:cwp_spc_lapse_months
+	}
+}
+
+# University levels counted towards Talent, at most 25.
+cwp_spc_university_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_type = building_university }
+		add = this.level
+	}
+	max = 25
+}
+
+# Talent (stand-in until the full Talent system): 10 + 30 x literacy + university levels (at
+# most 25) + the start bonus of the two 1946 programmes.
+cwp_spc_talent = {
+	value = literacy_rate
+	multiply = 30
+	add = 10
+	add = cwp_spc_university_levels
+	if = {
+		limit = { has_variable = cwp_spc_talent_start }
+		add = var:cwp_spc_talent_start
+	}
+}

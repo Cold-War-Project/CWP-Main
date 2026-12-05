@@ -1,0 +1,87 @@
+﻿# Cold War Project: space programme (design: docs/agents/areas/space.md).
+
+# The state of rocketry on 1 January 1946: the United States and the Soviet Union hold
+# the German V-2 hardware and specialists taken in 1945, so both begin with a Space Agency of level 2 on a
+# Routine tempo. Everyone else starts without one. This is start state, not a scripted outcome: what each
+# programme does from here is decided by the simulation.
+# No scope needed (called from on_game_started).
+cwp_spc_start_values = {
+	# The USA's Agency starts in New Mexico, where the American V-2 test launches were in 1946; in the capital if the USA does not hold New Mexico.
+	c:USA ?= {
+		if = {
+			limit = { exists = s:STATE_NEW_MEXICO.region_state:USA }
+			s:STATE_NEW_MEXICO.region_state:USA = {
+				create_building = {
+					building = building_cwp_space_agency
+					level = 2
+					reserves = 1
+					activate_production_methods = { pm_cwp_spc_tempo_routine }
+				}
+			}
+		}
+		else = {
+			capital = {
+				create_building = {
+					building = building_cwp_space_agency
+					level = 2
+					reserves = 1
+					activate_production_methods = { pm_cwp_spc_tempo_routine }
+				}
+			}
+		}
+		set_variable = { name = cwp_spc_her_l value = 12 }
+		# Holds L1, sounding rockets: the V-2s it flies from White Sands in 1946.
+		set_variable = { name = cwp_spc_rung_l value = 1 }
+		set_variable = { name = cwp_spc_talent_start value = 15 }
+		# The 1946 programmes start with the journal entry already open, rather than a week in,
+		# with the bar filled and the L1 stage ticked from the first moment.
+		cwp_spc_reach_stage = { N = 1 }
+		add_journal_entry = { type = je_cwp_spc_programme }
+		cwp_spc_update_bar = yes
+	}
+	c:RUS ?= {
+		capital = {
+			create_building = {
+				building = building_cwp_space_agency
+				level = 2
+				reserves = 1
+				activate_production_methods = { pm_cwp_spc_tempo_routine }
+			}
+		}
+		set_variable = { name = cwp_spc_her_l value = 4 }
+		# Falls by 1 a year to 0; the yearly tick comes in step 7.
+		set_variable = { name = cwp_spc_talent_start value = 5 }
+		# The 1946 programmes start with the journal entry already open, rather than a week in,
+		# with the bar filled from the first moment.
+		add_journal_entry = { type = je_cwp_spc_programme }
+		cwp_spc_update_bar = yes
+	}
+	# The United Kingdom and France start with a little Launch Heritage and no Agency: they must build one.
+	c:GBR ?= {
+		set_variable = { name = cwp_spc_her_l value = 2 }
+	}
+	c:FRA ?= {
+		set_variable = { name = cwp_spc_her_l value = 2 }
+	}
+}
+
+# Country scope: the start effect, and je_cwp_spc_programme (immediate and monthly). Sets the journal entry's
+# Launch Heritage bar to the share of the next rung's threshold (the cold war entry's pattern: value stored,
+# then set). Reaches the entry through je: so it also works right after add_journal_entry: set from the
+# entry's own immediate alone, the bar stayed empty on day one (tested 2026-12-04).
+cwp_spc_update_bar = {
+	set_variable = { name = cwp_spc_bar value = cwp_spc_heritage_pct }
+	je:je_cwp_spc_programme ?= {
+		set_bar_progress = { name = cwp_spc_heritage_bar value = owner.var:cwp_spc_bar }
+	}
+}
+
+# Country scope. The country first holds Launch rung $N$: the stage is ticked and its small prestige bonus
+# given. Used by the stage buttons, and by the start effect for a rung held in 1946.
+cwp_spc_reach_stage = {
+	set_variable = cwp_spc_stage_l$N$
+	add_modifier = {
+		name = cwp_spc_stage_l$N$_reward
+		years = 5
+	}
+}

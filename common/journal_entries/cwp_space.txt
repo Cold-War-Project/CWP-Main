@@ -1,0 +1,116 @@
+﻿# Cold War Project: the space programme (design: docs/agents/areas/space.md).
+# Two entries. je_cwp_spc_founding is the hint: any country that knows Rocketry and has no programme sees it
+# among the possible entries; once it has a Space Agency of level 1 or more, the hint activates, opens
+# je_cwp_spc_programme and closes. The programme entry has no is_shown_when_inactive, so script can open it
+# on day one for the 1946 programmes: the engine keeps a waiting copy of any entry that has one, and
+# add_journal_entry then refuses it ("already has a journal entry", tested 2026-12-04).
+
+je_cwp_spc_founding = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_cwp_space
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		has_technology_researched = rocketry
+		NOT = { has_journal_entry = je_cwp_spc_programme }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_spc_has_agency_tt
+			cwp_spc_has_agency = yes
+		}
+	}
+
+	immediate = {
+		add_journal_entry = { type = je_cwp_spc_programme }
+		cwp_spc_update_bar = yes
+	}
+
+	# Closes as soon as the programme entry is open.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_spc_founding_done_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_spc_programme_open_tt
+				has_journal_entry = je_cwp_spc_programme
+			}
+		}
+	}
+
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = no
+}
+
+# Pattern: a bar on an invisible quantity (Launch Heritage towards the next rung of the Launch track), with
+# the rungs as stage checkboxes. Nothing in it fires on a date: the rungs come from flying, which later steps
+# add. Opened by script only: cwp_spc_start_values (1946) and je_cwp_spc_founding.
+je_cwp_spc_programme = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_cwp_space
+
+	activation_description = { always = yes }
+
+	immediate = {
+		set_variable = { name = cwp_spc_lapse_months value = 0 }
+		cwp_spc_update_bar = yes
+	}
+
+	scripted_button = cwp_spc_stage_l1_button
+	scripted_button = cwp_spc_stage_l2_button
+	scripted_button = cwp_spc_stage_l3_button
+
+	# Share of the Launch Heritage the next rung needs, 0 to 100, set from script each month. Not a native
+	# bar: the engine measures a native bar from its value at activation (tested 2026-12-04: 0% for both
+	# 1946 programmes), so Heritage held before activation would not show.
+	scripted_progress_bar = cwp_spc_heritage_bar
+
+	# The programme is wound up after twelve months without an Agency.
+	on_monthly_pulse = {
+		effect = {
+			cwp_spc_update_bar = yes
+			if = {
+				limit = { cwp_spc_has_agency = yes }
+				set_variable = { name = cwp_spc_lapse_months value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_spc_lapse_months add = 1 }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_spc_programme_status_l1
+				trigger = { cwp_spc_launch_rung >= 1 }
+			}
+			desc = je_cwp_spc_programme_status_l0
+		}
+	}
+
+	# The programme is wound up: no Agency for twelve months. Heritage, rungs and stages stay with the country;
+	# the founding hint then shows again, and a new Agency starts the entry again.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_spc_programme_wound_up_desc
+		# Read through a script value: a bare var: comparison errors for a country without the variable when
+		# the inactive entry's tooltip is drawn (tested 2026-12-04).
+		trigger = {
+			custom_tooltip = {
+				text = cwp_spc_wound_up_tt
+				cwp_spc_months_without_agency >= 12
+			}
+		}
+		effect = {
+			remove_variable = cwp_spc_lapse_months
+		}
+	}
+
+	weight = 100
+	transferable = yes
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}
