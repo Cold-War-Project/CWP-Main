@@ -16,16 +16,15 @@ Per sample (each run's saves, or one save):
     Lewis turning point by class; the rule predicts K first, then M, then L).
 Saves from builds without the add-on read 0 adoption; jobs and VA by class still apply.
 
-Part-2 gates (the wage channel; labour-density.md "Part-2 gates"), by laborer-wage quartile across countries
+Part-2 adoption checks, reported only (the wage channel; labour-density.md "Part-2 adoption checks"), by laborer-wage quartile across countries
 (each country's staff-weighted salary_rate / 10,000 over its in-scope buildings, calibrate's W0 measure), adoption
 pooled over the quartile's countries (add-on levels / levels of the buildings with the group), each run's samples
 ordered by parsed date (never by file name):
-  - early flag, first sample on or after 1947.1.1: L adoption in the top wage quartile above 25% -> "part 2 failed:
-    revert after the batch";
-  - 1950 gate, first sample on or after 1950.1.1: flags L adoption in the bottom wage half is under 70%, or L
+  - early flag, first sample on or after 1947.1.1: L adoption in the top wage quartile above 25%;
+  - 1950 gate, first sample on or after 1950.1.1: L adoption in the bottom wage half under 70%, or L
     adoption in the top quartile is above 10%, or K adoption is not below L in some quartile (K must be strictly
     below L wherever L is adopted, and 0 where L is 0).
-`labour` exits 1 when a run is flagged or fails.
+Part 2 is player-only (5 Dec 2026): these checks never fail a run and `labour` always exits 0.
 """
 from __future__ import annotations
 
@@ -130,7 +129,7 @@ def wage_adoption(m, k, qs):
 
 
 def gates(samples, cls=None):
-    """Markdown lines and the number of runs flagged (early) or failed (1950), each run's samples by parsed date."""
+    """Markdown lines and 0 (the checks are reported only), each run's samples by parsed date."""
     from .steel_route import _date
     cls = cls or classes()
     pct = lambda v: f"{v:.0%}" if v is not None else "-"
@@ -140,7 +139,7 @@ def gates(samples, cls=None):
           "add-on. The verdicts below are informational and never fail a run.", "",
           f"Former early flag: L adoption in the top wage quartile above {EARLY_TOP_MAX:.0%} at the first sample on or after "
           f"{'.'.join(map(str, EARLY_BY))}. Former 1950 gate (first sample on or "
-          f"after {'.'.join(map(str, GATE_BY))}): flags L adoption in the bottom wage half is under "
+          f"after {'.'.join(map(str, GATE_BY))}): flags L adoption in the bottom wage half under "
           f"{GATE_BOTTOM_MIN:.0%}, L in the top quartile above {GATE_TOP_MAX:.0%}, or K not below L in a quartile.", "",
           "| run | date | wage cuts Q1/Q2/Q3 | L by wage quartile Q1..Q4 | M | K | L bottom half |", "|---|---|---|---|---|---|---|"]
     runs = collections.defaultdict(list)
@@ -204,7 +203,7 @@ def load(src: Path):
 
 
 def section(samples, tags=TAGS, flags=None):
-    """Markdown lines; `flags` (a list) receives the number of runs the part-2 gates flag or fail."""
+    """Markdown lines; `flags` (a list) receives 0: the part-2 adoption checks are reported only."""
     from .steel_route import _date
     cls = classes()
     md = ["## Labour density: jobs, value added a worker and the labor-intensive add-on", ""]
