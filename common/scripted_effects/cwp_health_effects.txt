@@ -1,0 +1,142 @@
+﻿# Cold War Project: health-system capacity and mortality (docs/agents/areas/health-capacity.md). Country scope.
+# Variables: cwp_hc_stock (H, level units), cwp_hc_pop (population at the last update), cwp_hc_bur (E, 12-month
+# average bureaucracy used/produced), cwp_hc_mult (multiplier applied), cwp_hc_law_sig (fallback A2 only), and for
+# econ_bench cwp_stat_hc_ratio (c x 100), cwp_stat_hc_bur (E x 100), cwp_stat_hc_level (L), plus the yearly
+# recorder's cwp_stat_hc_mortmod, cwp_stat_hc_mortwealth and cwp_stat_hc_pollred.
+
+# Start state: full capacity, fully funded and neutral (E = band_full, not the lobby-time bureaucracy reading).
+# Runs at game start and for any country first seen in play (released or created).
+cwp_hc_init = {
+	set_variable = { name = cwp_hc_stock value = cwp_hc_level_value }
+	set_variable = { name = cwp_hc_pop value = total_population }
+	set_variable = { name = cwp_hc_bur value = cwp_hc_band_full }
+	set_variable = { name = cwp_hc_mult value = 0 }
+	set_variable = { name = cwp_hc_law_sig value = cwp_hc_law_sig_value }
+	set_variable = { name = cwp_stat_hc_ratio value = 100 }
+	set_variable = { name = cwp_stat_hc_bur value = 90 }
+	set_variable = { name = cwp_stat_hc_level value = cwp_hc_level_value }
+}
+
+# Monthly.
+cwp_hc_update = {
+	# 1. Init if needed.
+	if = {
+		limit = { NOT = { has_variable = cwp_hc_stock } }
+		cwp_hc_init = yes
+	}
+	# 2. E += (used/produced - E) / 12.
+	change_variable = { name = cwp_hc_bur add = cwp_hc_bur_step_value }
+	# 3. Dilution by population growth.
+	change_variable = { name = cwp_hc_stock multiply = cwp_hc_dilution_value }
+	set_variable = { name = cwp_hc_pop value = total_population }
+	# 4. Build toward L with funding F.
+	if = {
+		limit = { cwp_hc_gap_value > 0 }
+		change_variable = { name = cwp_hc_stock add = cwp_hc_build_step_value }
+	}
+	# 5. Decay when funding is short.
+	change_variable = { name = cwp_hc_stock multiply = cwp_hc_decay_factor_value }
+	# 6. H <= L: a level cut caps capacity at once; a default (institutions reset to 1) caps H at 1.
+	clamp_variable = { name = cwp_hc_stock min = 0 max = cwp_hc_level_value }
+	# 7. Apply the shortfall, with hysteresis: only on a change of 2 or more, or on dropping to 0.
+	if = {
+		limit = { cwp_hc_use_fallback = 0 }
+		if = {
+			limit = {
+				OR = {
+					cwp_hc_mult_change_value >= 2
+					AND = {
+						cwp_hc_mult_value = 0
+						var:cwp_hc_mult > 0
+					}
+				}
+			}
+			set_variable = { name = cwp_hc_mult value = cwp_hc_mult_value }
+			if = {
+				limit = { has_modifier = cwp_health_capacity_shortfall }
+				remove_modifier = cwp_health_capacity_shortfall
+			}
+			if = {
+				limit = { var:cwp_hc_mult > 0 }
+				add_modifier = { name = cwp_health_capacity_shortfall multiplier = var:cwp_hc_mult }
+			}
+		}
+	}
+	else = {
+		# Fallback A2: same trigger, plus a re-apply when the health law or level changes.
+		if = {
+			limit = {
+				OR = {
+					cwp_hc_mult_change_value >= 2
+					AND = {
+						cwp_hc_mult_value = 0
+						var:cwp_hc_mult > 0
+					}
+					NOT = { var:cwp_hc_law_sig = cwp_hc_law_sig_value }
+				}
+			}
+			set_variable = { name = cwp_hc_mult value = cwp_hc_mult_value }
+			set_variable = { name = cwp_hc_law_sig value = cwp_hc_law_sig_value }
+			cwp_hc_apply_fallback = yes
+		}
+	}
+	# 8. Readings for econ_bench.
+	set_variable = {
+		name = cwp_stat_hc_ratio
+		value = {
+			value = cwp_hc_ratio_value
+			multiply = 100
+		}
+	}
+	set_variable = {
+		name = cwp_stat_hc_bur
+		value = {
+			value = var:cwp_hc_bur
+			multiply = 100
+		}
+	}
+	set_variable = { name = cwp_stat_hc_level value = cwp_hc_level_value }
+}
+
+# Fallback A2: replace the impact modifier with the three claw-backs, sized by law and lost levels (L - H).
+cwp_hc_apply_fallback = {
+	if = {
+		limit = { has_modifier = cwp_health_capacity_shortfall }
+		remove_modifier = cwp_health_capacity_shortfall
+	}
+	if = {
+		limit = { has_modifier = cwp_hc_claw_mort }
+		remove_modifier = cwp_hc_claw_mort
+	}
+	if = {
+		limit = { has_modifier = cwp_hc_claw_wealth }
+		remove_modifier = cwp_hc_claw_wealth
+	}
+	if = {
+		limit = { has_modifier = cwp_hc_claw_poll }
+		remove_modifier = cwp_hc_claw_poll
+	}
+	if = {
+		limit = { var:cwp_hc_mult > 0 }
+		if = {
+			limit = { cwp_hc_claw_mort_value > 0 }
+			add_modifier = { name = cwp_hc_claw_mort multiplier = cwp_hc_claw_mort_value }
+		}
+		if = {
+			limit = { cwp_hc_claw_wealth_value > 0 }
+			add_modifier = { name = cwp_hc_claw_wealth multiplier = cwp_hc_claw_wealth_value }
+		}
+		if = {
+			limit = { cwp_hc_claw_poll_value > 0 }
+			add_modifier = { name = cwp_hc_claw_poll multiplier = cwp_hc_claw_poll_value }
+		}
+	}
+}
+
+# Yearly recorder: pop-weighted country means of the engine's own state modifier totals (probe P2 checks that the
+# state read includes the scaled static modifiers such as pollution and starvation).
+cwp_hc_record = {
+	set_variable = { name = cwp_stat_hc_mortmod value = cwp_hc_rec_mortmod_value }
+	set_variable = { name = cwp_stat_hc_mortwealth value = cwp_hc_rec_mortwealth_value }
+	set_variable = { name = cwp_stat_hc_pollred value = cwp_hc_rec_pollred_value }
+}

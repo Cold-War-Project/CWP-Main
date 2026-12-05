@@ -26,6 +26,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods add-on, script thresholds, econ_bench metrics |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
+| `areas/health-capacity.md` | Health-system capacity and mortality: the capacity stock (dilution, funding by bureaucracy use, decay), the Health System impact modifier and fallback A2, the AI guard, the `cwp_stat_hc_*` recorder, probes and batch targets |
 | `areas/command-economy.md` | Command economy: the per-level bureaucracy cost of planning (lever 4), the administration AI guard, the `command-admin` start provision, targets |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
 | `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |

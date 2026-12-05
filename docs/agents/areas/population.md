@@ -111,6 +111,10 @@ India 1990 862M (vanilla 897), PRC 1,270M (vanilla 1,257), both within 4% of van
 `MAX_BIRTHRATE` 0.0045 -> 0.0042 with the MAX_SOL mortality re-derived (slopes recomputed by the formulas above).
 A second miss holds the branch for Jack. India/PRC out of band or famine over 1.5 x control reverts the arm.
 
+## Interactions
+
+- **Health-system capacity** (branch `econ/health-capacity-mortality`, [health-capacity.md](health-capacity.md)): mortality side of the same program. Capacity is diluted by population growth, so this branch's faster growth in the West lowers capacity a little (steady state about 0.85-0.90 of the Health System level at 1.3-2.1% a year growth with spare bureaucracy). The population guards (US 1990 235-262M, India and PRC within 5% of control) are rerun on that branch's batch.
+
 ## Risks and open checks
 
 - Food: +60-90M Americans to feed by 1990 (`famine_deaths`, grain price).

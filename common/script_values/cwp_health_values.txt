@@ -1,0 +1,282 @@
+﻿# Cold War Project: health-system capacity and mortality (docs/agents/areas/health-capacity.md). Country scope.
+# Capacity H is a stock in institution-level units: diluted by population growth, built toward the Health System
+# level L with spare bureaucracy, decaying when bureaucracy is squeezed. The shortfall 1 - H/L scales the Health
+# System's impact (every health-law term) down through country_institution_impact_institution_health_system_mult.
+
+# ---- Knobs. Batch arms change only these lines.
+cwp_hc_build_rate = 0.12      # per year, build toward the level with full funding (~8-year build-out)
+cwp_hc_decay_rate = 0.05      # per year, decay at zero funding
+cwp_hc_band_full = 0.90       # used/produced at or below this = full funding
+cwp_hc_band_width = 0.10      # funding reaches 0 at band_full + band_width (1.00)
+cwp_hc_dilution_floor = 0.99  # max 1%/month dilution (annexations phase in over months)
+cwp_hc_dead_band = 3          # no modifier below this multiplier
+# Fallback A2 (only if load-check probe P1 shows the impact modifier type is inert): 1 = apply the three
+# claw-back modifiers cwp_hc_claw_* instead of cwp_health_capacity_shortfall. Batch arm "A2".
+cwp_hc_use_fallback = 0
+
+# L: Health System investment level, clamped to 5 (institution modifiers clamp there, NInstitutions MAX 5).
+cwp_hc_level_value = {
+	value = 0
+	if = {
+		limit = { has_institution = institution_health_system }
+		value = "institution_investment_level(institution_health_system)"
+		min = 0
+		max = 5
+	}
+}
+
+# Bureaucracy used / produced (the inverse of vanilla five_year_plan_bureaucracy_surplus_ratio_value).
+cwp_hc_use_ratio_value = {
+	value = bureaucracy_usage
+	divide = {
+		value = produced_bureaucracy
+		min = 1
+	}
+}
+
+# Monthly step of E (var:cwp_hc_bur), the 12-month smoothed use ratio: (use ratio - E) / 12.
+cwp_hc_bur_step_value = {
+	value = cwp_hc_use_ratio_value
+	subtract = var:cwp_hc_bur
+	divide = 12
+}
+
+# F: funding, 1 at E <= band_full, 0 at E >= band_full + band_width.
+cwp_hc_funding_value = {
+	value = cwp_hc_band_full
+	add = cwp_hc_band_width
+	subtract = var:cwp_hc_bur
+	divide = cwp_hc_band_width
+	min = 0
+	max = 1
+}
+
+# Population dilution of the stock: last population / current, at most 1% a month.
+cwp_hc_dilution_value = {
+	value = 1
+	if = {
+		limit = {
+			total_population > var:cwp_hc_pop
+		}
+		value = var:cwp_hc_pop
+		divide = {
+			value = total_population
+			min = 1
+		}
+		min = cwp_hc_dilution_floor
+		max = 1
+	}
+}
+
+# L - H: room to build.
+cwp_hc_gap_value = {
+	value = cwp_hc_level_value
+	subtract = var:cwp_hc_stock
+}
+
+# Monthly build: (L - H) x build_rate x F / 12.
+cwp_hc_build_step_value = {
+	value = cwp_hc_gap_value
+	multiply = cwp_hc_build_rate
+	multiply = cwp_hc_funding_value
+	divide = 12
+	min = 0
+}
+
+# Monthly decay factor: 1 - decay_rate x (1 - F) / 12.
+cwp_hc_decay_factor_value = {
+	value = 1
+	subtract = cwp_hc_funding_value
+	multiply = cwp_hc_decay_rate
+	divide = 12
+	multiply = -1
+	add = 1
+}
+
+# c: capacity ratio H / L (1 without a Health System).
+cwp_hc_ratio_value = {
+	value = 1
+	if = {
+		limit = { cwp_hc_level_value > 0 }
+		value = var:cwp_hc_stock
+		divide = cwp_hc_level_value
+		min = 0
+		max = 1
+	}
+}
+
+# 100 x (1 - c), whole percent.
+cwp_hc_mult_raw_value = {
+	value = 1
+	subtract = cwp_hc_ratio_value
+	multiply = 100
+	round = yes
+	min = 0
+	max = 100
+}
+
+cwp_hc_mult_dead_band_gap_value = {
+	value = cwp_hc_mult_raw_value
+	subtract = cwp_hc_dead_band
+}
+
+# Multiplier of cwp_health_capacity_shortfall: 0 below the dead band.
+cwp_hc_mult_value = {
+	value = 0
+	if = {
+		limit = { cwp_hc_mult_dead_band_gap_value >= 0 }
+		value = cwp_hc_mult_raw_value
+	}
+}
+
+# New multiplier minus the applied one (hysteresis test: re-apply only on a change of 2 or more).
+cwp_hc_mult_change_value = {
+	value = cwp_hc_mult_value
+	subtract = var:cwp_hc_mult
+	abs = yes
+}
+
+# AI: no raise of the Health System into a deeper bureaucracy deficit while capacity is under 60%.
+# Added to institution_health_system in ai_strategy_default (00_default_strategy.txt).
+cwp_ai_health_capacity_guard = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_hc_stock
+			has_variable = cwp_stat_hc_ratio
+			var:cwp_stat_hc_ratio < 60
+			bureaucracy < 0
+		}
+		add = -40
+	}
+}
+
+# ---- Fallback A2 (cwp_hc_use_fallback = 1). The claw-backs mirror common/laws/00_health_system.txt
+# institution_modifier values per level: a law edit there must be mirrored here.
+# L x (1 - c), in level units, i.e. L - H.
+cwp_hc_lost_levels_value = {
+	value = cwp_hc_level_value
+	multiply = {
+		value = 1
+		subtract = cwp_hc_ratio_value
+	}
+}
+
+# Mortality claw (+1% a unit): round(100 x r_law x L x (1 - c)), r_law 0.03 charitable, 0.05 public, 0 private.
+cwp_hc_claw_mort_value = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_charitable_health_system }
+		value = cwp_hc_lost_levels_value
+		multiply = 3
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_public_health_insurance }
+		value = cwp_hc_lost_levels_value
+		multiply = 5
+	}
+	round = yes
+	min = 0
+}
+
+# Wealth-mortality claw (+0.0001 a unit): round(20 x L x (1 - c)), private insurance only.
+cwp_hc_claw_wealth_value = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_private_health_insurance }
+		value = cwp_hc_lost_levels_value
+		multiply = 20
+	}
+	round = yes
+	min = 0
+}
+
+# Pollution-shield claw (+1% a unit): round(100 x p_law x L x (1 - c)), p_law 0.10 charitable/private, 0.15 public.
+cwp_hc_claw_poll_value = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_charitable_health_system
+				has_law_or_variant = law_type:law_private_health_insurance
+			}
+		}
+		value = cwp_hc_lost_levels_value
+		multiply = 10
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_public_health_insurance }
+		value = cwp_hc_lost_levels_value
+		multiply = 15
+	}
+	round = yes
+	min = 0
+}
+
+# Law and level signature, so A2 re-applies when the law or level changes under an unchanged shortfall.
+cwp_hc_law_sig_value = {
+	value = cwp_hc_level_value
+	if = {
+		limit = { has_law_or_variant = law_type:law_charitable_health_system }
+		add = 10
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_private_health_insurance }
+		add = 20
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_public_health_insurance }
+		add = 30
+	}
+}
+
+# ---- Recorder (yearly): pop-weighted country means of the engine's own state modifier totals.
+# Each state term is modifier x population / 1000, then the sum is divided by population / 1000, to keep the
+# fixed-point sums small.
+cwp_hc_rec_mortmod_value = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = modifier:state_mortality_mult
+			multiply = state_population
+			divide = 1000
+		}
+	}
+	divide = {
+		value = total_population
+		divide = 1000
+		min = 1
+	}
+}
+
+cwp_hc_rec_mortwealth_value = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = modifier:state_mortality_wealth_mult
+			multiply = state_population
+			divide = 1000
+		}
+	}
+	divide = {
+		value = total_population
+		divide = 1000
+		min = 1
+	}
+}
+
+cwp_hc_rec_pollred_value = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = modifier:state_pollution_reduction_health_mult
+			multiply = state_population
+			divide = 1000
+		}
+	}
+	divide = {
+		value = total_population
+		divide = 1000
+		min = 1
+	}
+}
