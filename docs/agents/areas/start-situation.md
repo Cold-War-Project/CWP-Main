@@ -879,3 +879,20 @@ new factor appended (the factors compound). Rerun on the steel-recipe c0f7cfbca 
 clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97, chemicals and
 electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 
+
+## Trade capacity (start audit round 2, `python3 -m tools.start_history trade`, branch `fix/start-trade-capacity`)
+
+Trade capacity comes only from trade centre levels (+10 per staffed level, in the state that holds them); about one level
+carries `traded_quantity` units of each good a week. In the CWP2 start 409 of 778 states had none, 247 were full, and 35
+states in 11 landlocked countries had no world-market hub, so their trade centres gave zero. One rule for every country
+(`trade.py` docstring has the details): need = the trade the save shows (sum of |net trade| / traded_quantity per state)
+plus the units short at buildings where the world has a surplus (same unit); target = max(levels, ceil(1.1 x need));
+extra levels go to hub states in proportion to trade centre + 2 x port levels + 0.1 per million people, at most 0.8% of
+the state's people in trade centre jobs, skipping states whose centres run under half staffed. Countries with no hub get
+vanilla's route, a `transit_rights` treaty from a coastal neighbour (`trade_transit.tsv` ->
+`common/history/treaties/cwp_transit_rights.txt`, the mod's treaties path is replaced so vanilla's file is not read).
+Only `building_trade_center` rows and that treaty file change. The rule supersedes the trade centre sizes of S2 and S5-S8
+(their probes showed capacity full at the cut sizes); explicit locks (ROC, PRC: Chinese Civil War thread) are kept and
+their need is reported. Run after the slices and `shares`, with `--base` the history before it; it is independent of
+`balance` and `companies` (those never touch trade centres). Untested in game: the treaty's effect on hubs rests on
+vanilla's own use of the article.
