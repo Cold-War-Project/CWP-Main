@@ -31,6 +31,8 @@ python3 -m tools.start_history s4 --armies ARMIES.tsv --data DATA_DIR --referenc
 python3 -m tools.start_history s13-pred --save SAVE --reference REF --sources S6=JSON@PROBE,.. [--measured PROBE:T+T] [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv
 python3 -m tools.start_history s13-set [--set FILE] [--base REF] [--write]      # fixed rows in s13.tsv
 python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUT --armies TSV --navies TSV --bases TSV --names TSV [--floor-data PROBE_PACK] [--base REF] [--write] [--json OUT]
+python3 -m tools.start_history refill --measure --save SAVE --save-rev REV --control CTL --control-rev CREV [--table TSV] [--provisional] [--force]
+python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--band 0.9,1.1] [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
 ```
 
 `--base REF` regenerates from the buildings files as committed at REF, with blame at REF: the way to re-run a slice
@@ -51,7 +53,9 @@ on a newer CWP2 instead of rebasing its output.
 - **Locks.** `locks.tsv` (other threads may append rows: tag, state, building, commit, mode, reason) plus the
   blame rule: a block whose data lines `git blame` gives to a commit other than the bulk generators (f61a8147b,
   15db926c9, c7999a7f7) is locked unless `overrides.tsv` names that commit for that building with a reason. Locks with a commit also close a state/owner pair to new rows when one of its rows carries that commit (the
-  Java enclaves). `floor` rows are kept as they are for now (growing them is not implemented). A slice
+  Java enclaves). A `floor` row lets a block grow but not shrink: `locks.check` returns *allowed* on the first
+  matching floor row. A pass that must not grow another thread's blocks cannot trust that answer, because a floor
+  row ahead of a tag lock shadows the lock (`refill` therefore treats floor rows as untouchable). A slice
   that re-sizes something another commit sized adds an override and says so. Note that a re-run on the tool's own
   output needs an override for the slice's commit; slices regenerate from current CWP2 instead of rebasing.
   **Locks carve-out (steel recipe, 3 Dec 2026):** an output-preserving recipe carry may touch a locked block, and
@@ -838,6 +842,8 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   longer hit it. Because the save postdates CWP2's own balance, this is the next balance iteration for every good,
   not only steel's: against CWP2 oil rigs 349 -> 274 (CWP2's x1.28 came from a save before the refinery rule), coal
   mines 1,575 -> 1,331, aluminum, electronics, lead, chemicals and explosives down, cement up.
+- **Jobs the deposits recipes removed** are not this rule's business. The state refill (`refill.py`, below) gives
+  them back as industry after balance and its market fill, and counts the fill's levels against its target.
 - **Missing.** Ferroalloys stay at 0.75 predicted (2x clamp; demand doubled by steel's base recipe at 1 per level) and
   bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
   world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
@@ -960,6 +966,102 @@ fund. `balance` leaves the good alone (untraded goods are out of its scope).
   `python3 .claude/tools/tests/test_econ_bench_funding.py` (synthetic save and history; a `--write` run end to end
   on a small synthetic repository; one test pins a provisional table's per-market result and skips on a measured
   table).
+- **Run order with the state refill.** On the merged head: `balance --write`, then `refill --write`, then commit.
+  Then a load check (its 1946.4.1 save is the guard's) and a settled run (1946.6 or later). Then
+  `funding --measure <settled save> --save-rev <refill commit>`, `funding --write`, `companies --write`, and the
+  guard. Refill never moves banks. Its levels add urbanization, so the game places more urban centers and deposits
+  supply rises; funding follows that only when it is measured again on a save of the refilled tree.
+  - **Never run balance on refilled history without `--base` at the pre-refill commit.** Without `--base`, balance
+    rescales a refilled row, refill levels included, and keeps the refill note. The note's base no longer matches,
+    and refill then refuses to run until the history is regenerated from the pre-refill commit.
+  - **A stale market fill note.** A `--base` whose history already carries `balance: market fill +N` keeps that
+    note. Refill reads it as fill and subtracts its jobs from the need again. Regenerate from a base without fill
+    notes, or check that the notes match the run that wrote them.
+  - **The refill table is measured once**, from a save of the tree without refill levels (the pre-refill merged
+    head). `refill --measure` refuses a save whose history carries refill levels. A save of the refilled tree is
+    for funding and the guard, not for refill.
+
+## State refill: urban-center jobs back as industry (`refill.py`)
+
+The deposits recipes cut urban-center jobs to 0.08 of the control's (about 39M places). Most states absorb the
+workers on their farms. Where they cannot, `refill` gives the jobs back as levels of the industry the state already
+has. Judged design: `state-refill/judgment.md` in the project's deposits reports.
+
+- **Shortfall per state and start owner** (the table `refill_1946.tsv`). `static = max(0, uc_lost - farm_room)`
+  from the control save: urban-center employment x (1 - jobs a level at REV / jobs a level at CREV), and
+  subsistence levels x places a level (25,000, rice 62,500) - employed. `save = max(0, u_save - wf_save x rate_ctl)
+  + filled_rev + refilled_rev`: the save's unemployed above the control's rate in the same state, plus the jobs the
+  market fill already put into REV's history. It is 0 under max(10k, 1% of the workforce). `refilled_rev` is always
+  0: the table is measured once, from a save of the tree without refill levels, and `--measure` refuses a save whose
+  history carries refill levels. Re-measuring on a save of the refilled tree would not give a fixed point.
+  `need = min(static, save)`, so neither source alone makes a gap. `target = max(0, need - filled)`.
+- **Market fill.** `filled` is the last `balance: market fill +N` note of each block x its jobs a level, summed per
+  state and owner. A row the fill restored to its `--base` level has no note and counts 0. A row cut and then
+  filled past its base counts its full +N. The report also shows a static cross-check (jobs in the tree against
+  REV's history, per state).
+- **Which blocks grow.** The owner's existing canonical blocks under `bg_manufacturing` or `bg_urban_facilities`.
+  Never government-funded, subsistence, construction, urban-center, owner, company or bank types, any type with
+  deposits in a method, blocks whose main good is military, or blocks an `absorb` spec row sizes. No new type is
+  added to a state.
+- **The step rule.** States go in order of target, largest first. Each step adds one level to the block with the
+  largest `t_i - a_i`, where `t_i = target x E_i w_i / sum E_j w_j` (E: base employment), `w = clamp((1.1 - r) / 0.2,
+  0, 1)`, and r is the supply/demand of the block's main good. r is per market from the save, per state for local
+  goods, and for goods in balance's scope the larger of the market's and balance's predicted world ratio. r is
+  recomputed after each level, and the added levels' inputs count as demand in r. Hard limits: in a market (a state
+  for local goods), added output is at most max(0, 1.1 x demand - supply) on the measured demand. Added inputs do
+  not add room. For balance's goods, worldwide added output is at most the world room (1.1 x demand - supply). The
+  world figures use balance's own formula: the save's output x static supply now / static supply at REV.
+- **Caps.** A level goes in only while the remaining target is at least half its jobs. A block grows by at most
+  half its base levels (at least 1); a state by at most 25% of its eligible employment. The remainder is not moved
+  to other states. The report lists it by state and country with its reasons: cap, lock, w = 0, room, rounding or
+  no block. When the last step finds no block to grow, the reason joins the first stop of each free block. Each
+  block is checked in the order w = 0, cap, room, rounding, so "cap + w = 0" means some blocks hit their cap and the
+  others had a weight of 0.
+- **Locks.** `lock` and `floor` rows of `locks.tsv` both keep a block as it is: a floor row ahead of a tag lock
+  would shadow the lock in `locks.check`. Non-canonical blocks and pairs `check_container` closes stay too. No blame
+  rule. `--write` appends one `overrides.tsv` row per building and commit re-sized, slice **`REFILL`**.
+- **Stranded levels.** A block with a refill note can become ineligible: an absorb row is added, its type is
+  excluded, it is newly locked, or its base is 0. The report lists such blocks in their own section. On `--write`,
+  refill takes their refill levels off and drops the note, unless the block is locked. A locked one is only
+  reported. Its refill levels count as already added: against its state's target and state cap, in its market and
+  in the world room. Removal is not a full undo. The spec rows refill set stay class `fixed`, and the override rows
+  stay. Only regenerating from the pre-refill commit is a full undo.
+- **Notes, specs, ownership.** A grown block gets `refill +n from b (state need Xk, market fill Yk)` after its earlier
+  notes, and ownership by `emit.scale_ownership`. Each (spec tag, building) it changed gets class `fixed`, the new
+  total and the explicit `STATE_X:n` distribution over all the tag's states, with "; refill rule" after the reason
+  (HND's blocks in the PAK states go to PAK). Every spec row is read back and every file rendered before the first
+  write. `companies --write` follows.
+- **Rerun.** A block's base is the `b` of its last `refill +n from b`, so a rerun gives the same levels, and a smaller
+  need lowers them. Rerunning on its own output changes nothing. Refill refuses to run when a block's levels minus n
+  is not b (balance without `--base`, or a hand edit, re-sized it), or when a refill note has no `from b` (an old
+  format). Each case has its own message. On a locked block either case is reported as stranded, and its levels and
+  note are left as they are. Refill writes no note for +0 and drops an earlier refill note then, so no note pins a
+  base. `--measure` allows a +0 note, because it carries no refill levels.
+- **Deposits.** Banks and every type that touches deposits are excluded: bank rows and static deposits supply and
+  demand do not change. The report shows each country's urbanization drift against the funding table and the
+  predicted urban-center supply by market. Funding re-measures afterwards (run order in "Bank funding").
+- **`refill --measure`** reads SAVE (of REV) and CTL (of CREV), plain or `.zst`. The goods index and recipes come
+  from each save's own revision. It writes both saves with dates and full revisions, the per-market (and per-state,
+  for local goods) supply and demand of SAVE, the world figures balance's prediction needs, and one row per state
+  and start owner. It refuses when the owners' absolute differences between the save's eligible levels and REV's
+  history, summed, exceed 15% of the history's total. This is one aggregate figure, not a per-owner test. The
+  control gets the same check against CREV's history. `--force` overrides both. It also refuses a `--save-rev` or
+  `--control-rev` that is not a commit (the message names the option), an urban-center method of the control save
+  that is missing at REV or CREV (it would read 0 jobs and count a full loss), and a history at REV with refill
+  levels. `--provisional` marks the table, and `--write` is refused while it is marked.
+- **Committed table: PROVISIONAL.** Measured from the deposits-alone 1946.4.1 save of 9f5a57acd against the CWP2
+  control (batch 8299, 1946.9.1, 9c5ba426c). The control is 1.1% from CREV's history by the level check. The dry
+  run after the guards (`state-refill/refill-dry-2.md` in the project's deposits reports): need 3.5M jobs (static
+  5.9M, save 6.2M), 1.22M added in 166 levels, 2.28M left. By reason: cap + room + w = 0 1.81M, room + w = 0 0.22M,
+  w = 0 0.14M, cap + w = 0 88k, lock 22k. GBR: need 1.49M, 700k added in 95 levels, predicted rate 5.0% (save
+  7.3%, control 2.4%). The first dry run (`refill-dry-1.md`) placed 1.27M in 175 levels; the stricter market room
+  and balance's world formula account for the difference.
+- **Acceptance.** The start unemployment guard (`guard.py` in the econ audit's followup/start-balance-staples notes,
+  outside the repo) compares with a deposits-alone control at the same date, and only 1946.2.1, 3.1 and 4.1 exist.
+  So acceptance runs on the merged head's 1946.4.1 save, or a deposits-alone control at the settled date is run
+  first. GBR is the deciding major.
+- Tests: `python3 .claude/tools/tests/test_start_history_refill.py` (synthetic saves and history; a `--write` run,
+  its rerun and a refill then funding chain on a small synthetic repository).
 
 ## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
 

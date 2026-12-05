@@ -1381,8 +1381,10 @@ def distribution_text(dist):
     return " ".join(f"{s}:{n}" for s, n in sorted(dist.items(), key=lambda kv: (-kv[1], kv[0])) if n > 0)
 
 
-def spec_text(text, total, dist=None, keep=False):
-    """(text with the building_banks row set, 'set' | 'added' | 'none'). The row gets the total, class `fixed`
+def spec_text(text, total, dist=None, keep=False, building=BANKS, reason=REASON,
+              source="tools/start_history/funding.py"):
+    """(text with the `building` row set (default building_banks), 'set' | 'added' | 'none'). refill.py passes its own
+    building, reason and source; the defaults are funding's. The row gets the total, class `fixed`
     (`strip`, 0 and the empty distribution `-` where the total is 0), "; funding rule" after its reason (the bare "funding rule" where it had
     none) and the distribution `STATE_X:n ...` of `dist` ({state: levels}: the levels funding left). With
     keep=True (funding moved none of the spec's blocks) a distribution the row already has stays, unless it is
@@ -1395,7 +1397,7 @@ def spec_text(text, total, dist=None, keep=False):
     for i, line in enumerate(lines):
         cr = line.endswith("\r")
         p = line.rstrip("\r").split("\t")
-        if line.startswith("#") or len(p) < 7 or p[0] != BANKS or p[4] == "absorb":
+        if line.startswith("#") or len(p) < 7 or p[0] != building or p[4] == "absorb":
             continue
         hit = True
         p[1], p[4] = str(total), ("fixed" if total > 0 else "strip")
@@ -1404,22 +1406,25 @@ def spec_text(text, total, dist=None, keep=False):
         elif d and not (keep and p[2].strip() not in ("", "-") and _sums_to(p[2], total)):
             p[2] = d
         if p[5].strip() in ("", "-"):
-            p[5] = REASON
-        elif p[5] != REASON and not p[5].endswith(f"; {REASON}"):
-            p[5] = f"{p[5]}; {REASON}"
+            p[5] = reason
+        elif p[5] != reason and not p[5].endswith(f"; {reason}"):
+            p[5] = f"{p[5]}; {reason}"
         lines[i] = "\t".join(p) + ("\r" if cr else "")
     if hit:
         return "\n".join(lines), "set"
     if total <= 0:
         return text, "none"
     nl = "\r\n" if "\r\n" in text else "\n"
-    row = "\t".join([BANKS, str(total), d or "scale", "-", "fixed", REASON, "tools/start_history/funding.py"])
+    row = "\t".join([building, str(total), d or "scale", "-", "fixed", reason, source])
     return text + ("" if text.endswith("\n") or not text else nl) + row + nl, "added"
 
 
-def spec_updates(totals, spec_dir=None):
+def spec_updates(totals, spec_dir=None, building=BANKS, reason=REASON, source="tools/start_history/funding.py",
+                 who="funding", texts=None):
     """({path: new text}, tags with no spec file, tags whose spec gets a new row) for {spec tag: (total, {state:
-    levels}, changed)}. Every new text is read back with war_damaged.load_spec (the refits' parser) first."""
+    levels}, changed)}. Every new text is read back with war_damaged.load_spec (the refits' parser) first.
+    building, reason, source and who (the prefix of the error lines) default to funding's; texts ({path: text}) stands
+    in for the files on disk, so refill.py can set several buildings' rows of one spec in turn."""
     from .war_damaged import load_spec
     spec_dir = spec_dir or os.path.join(HERE, "specs")
     out, no_spec, added = {}, [], []
@@ -1428,8 +1433,10 @@ def spec_updates(totals, spec_dir=None):
         if not os.path.exists(path):
             no_spec.append(tag)
             continue
-        text = open(path, encoding="utf-8", newline="").read()
-        new, how = spec_text(text, total, dist, keep=not changed)
+        text = (texts or {}).get(path)
+        if text is None:
+            text = open(path, encoding="utf-8", newline="").read()
+        new, how = spec_text(text, total, dist, keep=not changed, building=building, reason=reason, source=source)
         if how == "added":
             added.append(tag)
         if new != text:
@@ -1437,13 +1444,13 @@ def spec_updates(totals, spec_dir=None):
                 with open(os.path.join(td, f"{tag}.tsv"), "w", encoding="utf-8", newline="") as f:
                     f.write(new)
                 try:
-                    rows = [r for r in load_spec(tag, td) if r["building"] == BANKS and r["class"] != "absorb"]
+                    rows = [r for r in load_spec(tag, td) if r["building"] == building and r["class"] != "absorb"]
                 except ValueError as e:
-                    raise SystemExit(f"funding: specs/{tag}.tsv does not parse with the building_banks row set "
+                    raise SystemExit(f"{who}: specs/{tag}.tsv does not parse with the {building} row set "
                                      f"({str(e).split(': ', 1)[-1]}); nothing written")
             if (len(rows) != 1 or rows[0]["total"] != total or rows[0]["class"] != ("fixed" if total > 0 else "strip")
                     or (total > 0 and not _distribution_ok(rows[0]["distribution"]))):
-                raise SystemExit(f"funding: the building_banks row written to {tag}.tsv does not read back")
+                raise SystemExit(f"{who}: the {building} row written to {tag}.tsv does not read back")
             out[path] = new
     return out, no_spec, added
 
