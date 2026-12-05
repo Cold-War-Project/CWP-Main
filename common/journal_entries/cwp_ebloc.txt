@@ -798,15 +798,20 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_no_succession
 			NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		}
+		# A reform course follows a settled succession or a stagnation crisis: neither can hold at game start.
+		custom_tooltip = {
+			text = cwp_ebloc_tt_reform_history
+			OR = {
+				has_variable = cwp_ebloc_stagnation_done_var
+				has_variable = cwp_ebloc_succession_cooldown_var
+			}
+		}
 		custom_tooltip = {
 			text = cwp_ebloc_reform_pressure_tt
 			OR = {
 				cwp_ebloc_reformer_ruler = yes
 				has_variable = cwp_ebloc_stagnation_decay_var
-				AND = {
-					has_variable = cwp_ebloc_stagnation_done_var
-					ruler ?= { age < 60 }
-				}
+				ruler ?= { age < 60 }
 			}
 		}
 	}
@@ -955,7 +960,25 @@ je_cwp_ebloc_perestroika = {
 				text = cwp_ebloc_no_longer_communist_tt
 				cwp_cw_is_communist_state = no
 				NOT = { has_variable = cwp_ebloc_putsch_var }
-				NOT = { has_law = law_type:law_universal_suffrage }
+				# Unless the renewal outcome holds this tick (it can leave a state no longer communist).
+				NOT = {
+					AND = {
+						OR = {
+							has_law = law_type:law_protected_speech
+							has_law = law_type:law_right_of_assembly
+						}
+						OR = {
+							has_law = law_type:law_freedom_of_conscience
+							has_law = law_type:law_total_separation
+						}
+						OR = {
+							has_law = law_type:law_cooperative_ownership
+							has_law = law_type:law_interventionism
+						}
+						has_law = law_type:law_universal_suffrage
+						government_legitimacy >= 50
+					}
+				}
 			}
 		}
 		effect = {
