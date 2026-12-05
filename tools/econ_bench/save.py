@@ -13,6 +13,8 @@ Per country (every country that owns a state):
     production_methods {building type: {pm: levels}} (only for the countries named in `pm_tags`
     and the top GDPs, to keep the JSON small; building_steelworks for every country, for the steel-route gate).
 
+Per save: funding (deposits between urban centers and banks, per market and world, see funding.py).
+
 Money values are the game's own units (weekly flows, stock values at the save date).
 """
 from __future__ import annotations
@@ -382,6 +384,9 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
     # Subsistence ceiling metrics (P1-1): subsistence/farm shares, wage ladder, controller variables.
     from .subsistence import extract_subsistence
     subs_notes = extract_subsistence(text, countries, state_owner, country_market)
+    # Funding (deposits between urban centers and banks, funding.py): per market and world; never raises.
+    from .funding import extract_funding
+    funding = extract_funding(text, countries, state_owner, country_market)
 
     out = {}
     for cid, c in countries.items():
@@ -416,4 +421,4 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                          for g in price_num}}
     from .geo import extract_geo
     return {"save": path.rsplit("/", 1)[-1], "date": date, "year": int(date.split(".")[0]), "countries": out, "market": market,
-            "geo": extract_geo(text, tag_of, owned)}
+            "geo": extract_geo(text, tag_of, owned), "funding": funding}

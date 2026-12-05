@@ -58,7 +58,8 @@ the goods outside this set.
 
 Goods in scope: the industrial category plus wood (construction input), traded (not local), with a producer
 price in the save, excluding goods that have no 1946 consumer by design (P1-8: computers, semiconductors,
-uranium, rare earths, lithium) and fixed-price goods. Staple, luxury and military goods are measured and
+uranium, rare earths, lithium), fixed-price goods and untraded goods (`tradeable = no`: deposits, sized per market by
+`funding`). Staple, luxury and military goods are measured and
 reported only: their imbalance is a pop-needs / recipe question (P1-1, P1-2, P1-12), not start capacity.
 """
 from __future__ import annotations
@@ -94,13 +95,15 @@ def goods_table(root):
         b = m.group(2)
         out.append({"good": m.group(1), "cost": float(re.search(r"cost = ([\d.]+)", b).group(1)),
                     "category": (re.search(r"category = (\w+)", b) or [None, None])[1],
-                    "local": bool(re.search(r"local = yes", b)), "fixed": "fixed_price" in b})
+                    "local": bool(re.search(r"local = yes", b)), "fixed": "fixed_price" in b,
+                    "tradeable": not re.search(r"tradeable\s*=\s*no", b)})
     return out
 
 
 def in_scope(g):
+    # an untraded good (deposits: bank funding, sized per market by funding.py) has no world balance to set
     return ((g["category"] == "industrial" or g["good"] in EXTRA) and not g["local"] and not g["fixed"]
-            and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
+            and g.get("tradeable", True) and g["good"] not in NO_CONSUMER and g["good"] not in SERVICES)
 
 
 def staple_goods(root, goods, files=None):

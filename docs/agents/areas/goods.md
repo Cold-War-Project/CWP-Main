@@ -18,7 +18,7 @@ The 1946 history has 36 levels of `building_computer_manufactories` on `pm_mecha
 
 Start balance, all at base throughput and full staffing: supply 3,300 computers a week (80 per level, conveyor and powered lines +0.15 and +0.10), demand 2,393 (every history skyscraper level is on the first rung), ratio 1.38 before ship construction. With economy of scale both rise, to about 3,780 and 2,720 (ratio about 1.39). Computers are 2.5% of the first rung's output value but 17% of its input value (90 of 540). The input-shortage penalty follows the missing share of inputs, so an office market cut off from imports loses up to about 17% of its output. 52% of start office levels (1,249 of 2,393) are outside the USA and Britain and must import, the USSR's 500 above all. Watch in the first runs: the computers price and the skyscraper input-shortage flag in the USSR, France and Switzerland in 1946-50, and whether the USSR imports at all. If those offices run short, the consistent fallback is a first-rung input of 0.5 for everyone, not a per-country patch.
 
-Government administration was not used: a shortage of a government building's input cuts bureaucracy, and the Soviet and Chinese administrations alone hold 1,090 levels of `pm_filing_systems`, which would leave most of the world short. Banks were not used because the deposits branch is reworking `pmg_banking_services`.
+Government administration was not used: a shortage of a government building's input cuts bureaucracy, and the Soviet and Chinese administrations alone hold 1,090 levels of `pm_filing_systems`, which would leave most of the world short. Banks were not used because the deposits change reworks `pmg_banking_services` (`deposits.md`).
 
 ## Uranium
 
@@ -30,5 +30,6 @@ Scan: every `goods_output_*_add` on a PM attached to a building, against PM inpu
 
 - `rare_earth_elements`: mines buildable from the start (`industrial_revolution`), first consumer era 4 (`pm_planar_integrated_circuits`, catalysts). No 1946 mines; with no demand the price sits at the floor and nobody builds. Not fixed.
 - `lithium`: same pattern, first consumer era 4 (`pm_anxiolytic_drugs`, a pharmaceutical PM). No 1946 mines. Not fixed.
-- `gold` and `deposits`: `tradeable = no`, `fixed_price = yes`, no consumer by design (vanilla's gold pattern; deposits belong to the deposits branch).
+- `gold`: `tradeable = no`, `fixed_price = yes`, no consumer by design (vanilla's gold pattern).
+- `deposits`: `tradeable = no`, floating price; made by urban centers, bought by banks (`deposits.md`).
 - `pharmaceuticals`: era-1 and era-2 gap (mobilization options and a field-hospital ship mod only); the era-3 `pm_crop_sanitation_*` plantation PMs are the first PM consumers. Deferred by Jack.

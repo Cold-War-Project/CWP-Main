@@ -95,7 +95,7 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
   `14_labour_intensity.txt`, the addon's output), `common/history/buildings`, `tools/start_history/companies.tsv` and
   `common/history/countries/zz_cwp_1946_start_companies.txt`,
   commit that as the new base (last: the merge of steel-recipe c0f7cfbca after CWP2 c7d9a43ed, 54d0190f4), then
-  `apply --base <it> --write`, the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
+  `apply --base <it> --write` (the base must contain the deposits change, or the bank inputs and the urban center numbers revert: `deposits.md`), the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
   oil-refinery rungs at apply's version, as `econ/steel-recipe` did) (`regen.sh` in the build notes runs `apply_rule.py` from `~/forge/notes/econ-audit/automation/gen/`, outside the repo: the committed PMs can only be regenerated with that out-of-tree generator, and each run rewrites its `rule_out.json`), `addon --w0 0.0179 --write` (commit), then
   `python3 -m tools.start_history companies --write` (commit), then `balance` (start-situation.md) with `--base`
   the companies commit (commit), and `check --base <the new base>`. The script level thresholds below use the f of
@@ -194,7 +194,7 @@ holds a few levels of a high-f building (e.g. FRA aluminium -17%, liquor +27%; J
 ## Not in scope
 
 The construction sector (1,000, Jack 2 Dec), government, universities, military, monuments, HQs, trade centres,
-infrastructure (P1-10), subsistence (P1-1), finance/media/telecom/skyscrapers (wait for the deposits decision, P1-3),
+infrastructure (P1-10), subsistence (P1-1), finance/media/telecom/skyscrapers (wait for the deposits change, P1-3; see `deposits.md`),
 plantations (after P1-12), oil and gas (after P1-3), farms and ranches (agriculture threads; the add-on stays off
 farms, where it would stack with collective-farm hoarding), mines (their own ladder; lead reads 121 and uranium 439 a
 1,000 workers at default PMs, outside the M band: mining owner), biofuel (negative-VA recipe, fixed separately),

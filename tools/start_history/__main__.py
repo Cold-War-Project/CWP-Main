@@ -41,6 +41,9 @@ Run from the mod root (stdlib only):
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history funding [--table TSV] [--band 0.9,1.1] [--base REF] [--force] [--write] [--report OUT.md]
+  python3 -m tools.start_history funding --measure SAVE --save-rev REV [--assume-own-market] [--table TSV]
+                                                            # bank levels sized to urban-center deposits per market (funding.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -636,7 +639,25 @@ def main(argv=None):
         bl.add_argument(a)
     bl.add_argument("--write", action="store_true")
     sub.add_parser("caps")
+    fu = sub.add_parser("funding")
+    fu.add_argument("--measure", help="read this debug-mode save and write the table (urban-center and bank levels)")
+    fu.add_argument("--table", default=None, help="funding_uc_1946.tsv: urban-center levels by method per country")
+    fu.add_argument("--band", default="0.9,1.1")
+    fu.add_argument("--uc-throughput", type=float, default=1.245, help="urban-center throughput at full staffing")
+    fu.add_argument("--bank-throughput", type=float, default=1.03)
+    fu.add_argument("--save-rev", help="with --measure: the commit the save was made from (its recipes and history)")
+    fu.add_argument("--assume-own-market", action="store_true",
+                    help="with --measure: when the save gives no market membership, write every country as its own market")
+    fu.add_argument("--force", action="store_true",
+                    help="run although static urbanization moved more than 10%% since the table's commit; with "
+                    "--measure: write although the save's bank levels are more than 15%% from the history at --save-rev")
+    for a in ("--base", "--report"):
+        fu.add_argument(a)
+    fu.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "funding":
+        from . import funding
+        return funding.cmd_funding(args)
     if args.cmd == "caps":
         from . import balance
         return 1 if balance.cap_check(args.root) else 0
