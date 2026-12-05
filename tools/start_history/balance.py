@@ -104,13 +104,17 @@ map-capacity repair). Other goods are unchanged.
      - the jobs they added - jobs of levels already filled), which must hold FILL_STAFF of the level's jobs;
    - levels are added one at a time while the market is under band[0] and the level brings supply nearer to
      band[0] x demand than it was (whole levels, nearest to the edge), and in total at most the market's levels
-     of the good after the factors (FILL_MAX: at most double);
+     of the good after the factors (FILL_MAX: at most double), and, over all markets together, no level takes the
+     good's world supply/demand past its band's top (world_room: the room before the fill, top x demand - supply,
+     in the good's static output; a rerun on a balanced base, where a good sits just under the top, fills a level
+     or two at most: steel +2 in GBR's market);
    - markets and goods are taken in a fixed order (the producers' best class, then market id, then good), so the
      rule is deterministic, and it runs from --base's history, so a rerun on the same base writes the same tree.
    The fill does not iterate with the world factors: its producers' extra inputs and the world supply it adds are
    reported (supply/demand after), not re-balanced. --no-fill skips it. Known behaviours:
-   - it can push a good past its band: the last level may overshoot band[0] x demand by up to one level (furniture
-     1.12 and chemicals 1.07 in a small market), and the world ratio after the fill is reported, not re-balanced;
+   - it can push a market past its band: the last level may overshoot band[0] x demand by up to one level
+     (furniture 1.12 in a small market); the world ratio is held under the top by world_room on the good's own
+     output only (the level's displacement and inputs are not in it), and is reported after the fill, not re-balanced;
    - it can also push goods it did not fill slightly past their band, through displacement (the filled levels take
      workers back from subsistence) and the filled producers' inputs: glass 1.0999 -> 1.1012 on the 1946.4.1 save
      (glass 1.1013 and plastics 1.1011 with the wider fill before the cumulative test);
@@ -547,10 +551,13 @@ def fill_goods(factor, staples, moved_before, ratio=None, band=(0.9, 1.1)):
     return out
 
 
-def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps, d_scale, log, eligible=None):
+def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps, d_scale, log, eligible=None,
+                world_room=None):
     """Rule 5 (module docstring). Returns ({row.id: levels added}, [(market, good, levels, jobs, ratio after)]).
     levels: {row.id: levels} after the world factors (rows absent keep their history levels); not changed here.
-    eligible: the goods it may fill (fill_goods); None, every traded non-military good (tests only)."""
+    eligible: the goods it may fill (fill_goods); None, every traded non-military good (tests only).
+    world_room: {good: static output (tree recipes) the fill may add in all markets together before the good's world
+    supply/demand passes its band's top}; a good absent from it is not limited."""
     per = save.get("per_market") or {}
     if not per:
         return {}, []
@@ -620,6 +627,7 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
             continue
         cands.append((min(ranks), _mkey(mk), g, mk, q, implied_ratio(p)))
     done = []
+    world_add = collections.Counter()     # good -> static output added by the fill so far, all markets
     for _, _, g, mk, q, r_dem in sorted(cands):
         rows = prod[g][mk]
         qs = min(q, subs_mk.get(f"{mk}|{g}", 0.0))
@@ -653,6 +661,8 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
                 gain = (q - qs) * per_level(r, g) / out0[(mk, g)]
                 if sup + gain - target >= target - sup:
                     continue    # the level would overshoot the edge by more than the shortfall it closes
+                if world_room is not None and g in world_room and world_add[g] + per_level(r, g) > world_room[g]:
+                    continue    # the level would take the good's world supply/demand past its band's top
                 kk = (c, -b, -(lv(r) + add[r.id]), r.state, r.owner, r.id)
                 if best is None or kk < best[0]:
                     best = (kk, r, jl, k, gain)
@@ -660,6 +670,7 @@ def market_fill(save, m0, m1, levels, band, root, goods, staff, is_locked, caps,
                 break
             _, r, jl, k, gain = best
             add[r.id] += 1
+            world_add[g] += per_level(r, g)
             budget[f"{r.state}|{r.owner}"] -= jl
             if k is not None:
                 used[k] += 1
@@ -968,8 +979,16 @@ def solve(save, m0, m1, scope, band, root, base, log, mc=None, staples=frozenset
         log.append(f"market fill: eligible goods (world factor >= 1, in this run and relative to --clamp-rev; not at "
                    f"the staple floor; world supply/demand not above the band): "
                    f"{', '.join(sorted(eligible)) or 'none'}")
+        # world room: static output the fill may add before a good's world ratio passes its band's top (predict:
+        # world output moves by the save's commercial output / S0 per static unit)
+        room = {}
+        for g in eligible:
+            qn, dn, _ = rows_out[g]
+            qc = save["out"][g] - subs_out.get(g, 0.0)
+            if qc > 0 and S0[g] > 0:
+                room[g] = max(0.0, staple_band(g, band, staples)[1] * dn - qn) * S0[g] / qc
         filled, _ = market_fill(save, m0, m1, levels, band, root, goods_table(root), staff, is_locked, caps,
-                                d_scale, log, eligible)
+                                d_scale, log, eligible, room)
         base_lv = {r.id: r.levels for bf in m1.files for r in bf.rows}
         for i, n in filled.items():
             levels[i] = levels.get(i, base_lv[i]) + n
