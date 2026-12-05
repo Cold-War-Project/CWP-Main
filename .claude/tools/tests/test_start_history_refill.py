@@ -725,15 +725,32 @@ class Measure(unittest.TestCase):
         self.assertTrue(meta["provisional"])
         self.assertEqual(meta["save"], {"file": "s", "date": "1946.4.1", "rev": "a" * 40})
 
+    @staticmethod
+    def _pre_refill_rev():
+        """The newest commit at or before HEAD whose buildings history has no refill note (measure-once rule:
+        --measure refuses a REV with refill levels, so this test needs a pre-refill rev once a write exists)."""
+        for i in range(200):
+            rev = "HEAD~%d" % i
+            r = subprocess.run(["git", "-C", REPO, "grep", "-q", "refill +", rev, "--", "common/history/buildings"],
+                               capture_output=True)
+            if r.returncode == 1:
+                return rev
+            if r.returncode not in (0, 1):
+                return None
+        return None
+
     def test_save_rev_mismatch_is_refused(self):
         if not HEAD:
             self.skipTest("not a git checkout")
+        rev = self._pre_refill_rev()
+        if rev is None:
+            self.skipTest("no pre-refill commit within reach")
         with tempfile.TemporaryDirectory() as td:
             a, c, t = (os.path.join(td, x) for x in ("s.v3", "c.v3", "t.tsv"))
             open(a, "w", encoding="utf-8").write(save_text(150000, 0))
             open(c, "w", encoding="utf-8").write(save_text(50000, 100000))
-            base = ["--root", REPO, "refill", "--measure", "--save", a, "--save-rev", "HEAD", "--control", c,
-                    "--control-rev", "HEAD", "--table", t]
+            base = ["--root", REPO, "refill", "--measure", "--save", a, "--save-rev", rev, "--control", c,
+                    "--control-rev", rev, "--table", t]
             with self.assertRaises(SystemExit) as e:
                 cli.main(base)
             self.assertIn("eligible levels", str(e.exception))
