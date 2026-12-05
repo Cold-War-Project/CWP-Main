@@ -1065,6 +1065,26 @@ sugar 0.38), so private farms earned about 2.5 a year per employee, under the en
   regenerate the history, so **whichever lands second merges the other, then reruns `balance` (command above, on a
   fresh save if the first one changed the economy) and `companies --write`.** Collective farms are to be merged on top
   of this branch to re-estimate their subsidy at these prices: same rerun.
+- **Merged with deposits (5 Dec 2026, merge of 9d9bfe995).** Generated history conflicts were taken from this
+  branch's side, then regenerated:
+  `balance --save <1946.4.1 save of 9f5a57acd (deposits first-month probe)> --save-rev 9f5a57acd --clamp-rev f34652773 --base 9d9bfe995 --write`,
+  then `companies --write`. `--base` is 9d9bfe995 because `balance` regenerates every file from the base's history,
+  and the merged tree's pre-balance history is deposits' own: this branch changed history only through `balance`,
+  and CWP2 5be6a2881 changed none since the merge base. With a balanced base the factors would compound. Bank blocks
+  come through unchanged from deposits (financial services is measured only, so `balance` never scales banks).
+  `funding` (dry) moves nothing on its table. The run is idempotent (byte-identical history and report on a rerun).
+  Result: 54.1M job slots cut (staples alone on the 1946.9.1 save: 39.4M). Groceries x0.52, wood x0.77, tools and
+  engines x0.84, tobacco x0.55. The other staples are at the 0.5 clamp, as before.
+- **The funding table is stale on the merged tree.** This rule's cuts lower static urbanization by 10-44% in 55
+  countries, and urban centers follow urbanization. So `funding` refuses to run without `--force` until
+  `funding_uc_1946.tsv` is measured again from a settled (about 1946.6) save of the merged tree. Then run `funding --write` and
+  `companies --write`. `balance` need not rerun for banks.
+- **Start-unemployment guard on the merged tree: fails statically for GBR.** Deposits alone measured GBR at 7.3% on
+  1946.4.1 (2.2M unemployed: Midlands, East Anglia, Lancashire, West Country, Wales). The merged rule releases 2.6M
+  more employed in Britain (static 15.6%, soft variant 11.3%; USA 11.0% / 5.8%). A per-market fill of short goods in
+  states with unemployment, tested outside the repo, leaves GBR at 13.7% / 9.3%. Tables and scripts: the econ
+  audit's followup/start-balance-staples/GUARD.md, "Merged tree". The fallback for GBR (a phased urban-center cut) is
+  the owner's call.
 - **Missing.** Per-market factors (the rule is one world factor; FRA, JAP and BRZ grain stay glutted at the clamp);
   per-state substitution supply (`LOCAL_GOODS_SUBSTITUTION_SUPPLY_GDP_FACTOR`); the ceiling's equilibrium in the
   subsistence term; grain, meat, coffee and fabric stay above the band at the clamp; liquor and pharmaceuticals (1.94)
