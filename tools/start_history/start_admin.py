@@ -18,7 +18,8 @@ Levers, in order:
    30 on pm_organic_administration, for 5 more paper and 1,000 fewer clerks). Every 1946 country knows
    economic_science except one with no office.
 2. Levels: the lobbying institution is capped at the state-capacity tier like the other sixteen
-   (cwp_state_capacity_effects.txt); the tool counts that cut from the save when the save predates it.
+   (cwp_state_capacity_effects.txt; three packages set it to 3); the tool counts that cut from the save when the
+   save predates it.
 3. Offices: N more filing-systems levels, N = ceil((used / MARGIN - produced) / yield), yield = multiplier x 150 x
    staffing share (at least 0.5) x (1 - shortage) - 1 (each office is a government-owned level and costs the engine's
    1). Shortage is the larger of the start save's and, with --later, a first-year save's (same build), so the margin
@@ -26,17 +27,19 @@ Levers, in order:
    to their size; a country without a block gets one in its capital's region_state block (else its largest).
 
 No affordability cap: the office pays for itself. In the CWP2 observer run the zero-tax states collected tax as soon
-as their offices covered the use (North Korea 0 -> 52k a week, Bulgaria 0 -> 21k, Indonesia 0 -> 309k with 87
-offices), far more than an office costs (650-900 a week). The earlier "administration sized to revenue" cuts
+as their offices covered the use (North Korea 0 -> 52k a week, Uganda 0 -> 21k, Indonesia 0 -> 309k with 87
+offices), far more than an office costs (650-1,000 a week). The earlier "administration sized to revenue" cuts
 (486cb3771, ed40e3bd5) read revenue that the overburden itself had wiped out.
 
-Not touched: rows locked in locks.tsv (the Chinese Civil War tags), except the blanket administration lock, which
-exists for this area; Russia's offices, which the command-economy provision sizes (econ/command-bureaucracy,
-command_admin.py). Both are reported.
+Not touched: blocks of a tag a thread owns in locks.tsv (the Chinese Civil War tags) and rows locked by building;
+commit-scoped locks on every building (`*`) and the blanket administration lock (this area's) do not stop the
+office count. Russia is sized like everyone else; the command-economy provision (econ/command-bureaucracy,
+command_admin.py) adds its own offices for its +9 planning cost on top, and each tool keeps the other's mark.
 
 Rerunnable: each touched block's tag comment records `start-admin +K` (kept next to other tools' marks, e.g.
 `command-admin`); a rerun takes those levels off first. With --save-has-provision the save was made from a history
-that already has them: the save's offices include them, so the tool adds to them instead of replacing them.
+that already has them: the save's offices include them, so the tool starts from them and adds or takes off
+(never more than it added itself).
 
   python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report OUT.tsv]
                                              [--write]
@@ -60,7 +63,6 @@ FILING = "pm_filing_systems"
 ORGANIC = "pm_organic_administration"
 MARGIN = 0.85
 PM_OUT = {"pm_organic_administration": 30, "pm_filing_systems": 150, "pm_early_computerization": 300}
-NOT_OFFICES = {"RUS": "offices sized by the command-economy provision (econ/command-bureaucracy, command_admin.py)"}
 MARK = re.compile(r"\s*\|?\s*start-admin (?:\+(\d+)|filing)[^|\r\n]*")
 TIERS_FILE = os.path.join("common", "history", "countries")
 
@@ -109,8 +111,10 @@ def measure(path):
         out = next((v for k, v in PM_OUT.items() if k in pms), 0)
         lv, st = fnum(b, "levels"), fnum(b, "staffing")
         sh = float(field(b, "input_goods_shortage") or 0.0)
-        # econ_bench readings: 0.05 is the floor every input-buying building shows, 0.75 marks an unstaffed one
-        sh = 0.0 if sh <= 0.05 or sh >= 0.75 else sh
+        # econ_bench readings: 0.05 is the floor every input-buying building shows; 0.75 also marks an unstaffed
+        # building, which is no shortage (a staffed one at 0.75 or more is a real one and counts)
+        if sh <= 0.05 or (sh >= 0.75 and st < 0.1 * lv):
+            sh = 0.0
         a = c[tg]["admin"]
         a["lv"] += lv
         a["full"] += lv * out
@@ -153,9 +157,9 @@ def tiers(root="."):
     return out
 
 
-def plan(start, later, tier_of, prev):
-    """Per tag: the numbers of the rule. prev: {tag: offices this tool added in the history} (subtracted from the
-    save's offices with --save-has-provision, passed as 0 otherwise)."""
+def plan(start, later, tier_of):
+    """Per tag: the numbers of the rule. need is signed: below 0, the save has that many offices to spare (only
+    offices this tool added are ever taken off again)."""
     rows = {}
     for tg, x in start.items():
         if "used" not in x:
@@ -178,7 +182,7 @@ def plan(start, later, tier_of, prev):
             if la["staffed"]:
                 sh = max(sh, la["sh_w"] / la["staffed"])
         yld = m * PM_OUT[FILING] * max(share, 0.5) * (1 - sh) - 1
-        need = max(0, math.ceil((used / MARGIN - p1) / yld)) if used > MARGIN * p1 and yld > 0 else 0
+        need = math.ceil((used / MARGIN - p1) / yld) if yld > 0 else 0
         rows[tg] = dict(m=m, produced0=p0, used0=x["used"], ratio0=x["used"] / p0 if p0 else 0.0,
                         organic_eff=a["org_eff"], produced1=p1, lobbying_cut=lob, used1=used, ratio1=used / p1 if p1 else 0.0,
                         offices0=a["lv"], need=need, yld=yld, shortage=sh, staffing=share, tier=tier,
@@ -214,8 +218,13 @@ def cmd_start_admin(args):
     later = measure(args.later)[0] if args.later else None
     files = P.parse_all(root)
     blame = L.Blame(root)
+    # Locks that hold: a thread owning a whole tag (the Chinese Civil War tags) or a row naming this building. Not
+    # the blanket administration lock (it exists for this area), nor commit-scoped locks on any building (`*`
+    # building + commit, e.g. the Dutch enclaves on Java): those protect what that commit did to a theatre or a
+    # split state, and the office count of a state is this area's (the commit's admin rows are only resized here).
     locks = [lk for lk in L.load_locks() if lk["mode"] == "lock"
-             and not (lk["tag"] == "*" and lk["state"] == "*" and lk["building"] == ADMIN)]
+             and not (lk["tag"] == "*" and lk["state"] == "*" and lk["building"] == ADMIN)
+             and not (lk["building"] == "*" and lk["commit"] != "*")]
 
     def locked(bf, r):
         for lk in locks:
@@ -231,28 +240,32 @@ def cmd_start_admin(args):
             if r.building == ADMIN and r.owner:
                 admin[r.owner].append((bf, r))
     prev = {tg: sum(_prev_added(r) for _, r in rs) for tg, rs in admin.items()}
-    rows = plan(start, later, tiers(root), prev)
+    rows = plan(start, later, tiers(root))
     changes, inserts, bad = collections.defaultdict(dict), collections.defaultdict(dict), 0
     print(f"margin: used <= {MARGIN:g} x effective produced; median office cost {median:,.0f}/wk")
     report = []
     for tg in sorted(rows, key=lambda t: -rows[t]["ratio0"]):
         x = rows[tg]
         blocks = admin.get(tg, [])
-        free = [(bf, r) for bf, r in blocks if r.canonical and not locked(bf, r)]
-        held = len(blocks) - len(free)
+        lk = [(bf, r) for bf, r in blocks if locked(bf, r)]
+        hand = [(bf, r) for bf, r in blocks if not r.canonical and (bf, r) not in lk]
+        free = [(bf, r) for bf, r in blocks if r.canonical and (bf, r) not in lk]
         p = prev.get(tg, 0)
-        n = x["need"] + (p if args.save_has_provision else 0)
-        note = ""
-        if tg in NOT_OFFICES:
-            n, note = 0, NOT_OFFICES[tg]
-        elif held and not free:
-            n, note = 0, "locked (locks.tsv)"
+        # with the provision in the save, its offices are counted already: keep them, add or take off from there
+        n = max(0, x["need"] + (p if args.save_has_provision else 0))
+        note = "; ".join(s for s in ((f"{len(lk)} locked block(s)" if lk else ""),
+                                     (f"{len(hand)} hand-formatted block(s)" if hand else "")) if s)
+        if blocks and not free:
+            n = 0
         mark = f"start-admin +{{k}} (used/produced <= {MARGIN:g}, filing systems)"
         bases = [r.levels - _prev_added(r) for _, r in free]
         add = _spread([max(b, 1) for b in bases], n) if free and n else [0] * len(free)
         for (bf, r), base, k in zip(free, bases, add):
             organic = ORGANIC in r.pms
             if not k and not organic and not _prev_added(r):
+                continue
+            if base + k <= 0:
+                changes[bf.name][r.id] = (None, tg, "")   # a block this tool inserted, no longer needed
                 continue
             node = E.scale_ownership(r, base + k)
             if organic:
@@ -280,7 +293,7 @@ def cmd_start_admin(args):
                                    [FILING, "pm_mail_couriers", "pm_no_administration_outsourcing"])
                 inserts[key[0]].setdefault(key[1], []).append((node, tg, mark.format(k=n)))
                 note = f"new block in {next(f for f in files if f.name == key[0]).containers[key[1]].state}"
-        produced2 = x["produced1"] + n * x["yld"]
+        produced2 = x["produced1"] + (n - (p if args.save_has_provision else 0)) * x["yld"]
         ratio2 = x["used1"] / produced2 if produced2 else 0.0
         report.append((tg, x, n, produced2, ratio2, note))
         if x["ratio0"] > MARGIN or n:
