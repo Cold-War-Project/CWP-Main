@@ -33,6 +33,8 @@ def main(argv=None):
     k = sub.add_parser("check")
     k.add_argument("--base")
     k.add_argument("--report")
+    g = sub.add_parser("margins")
+    g.add_argument("save")
     d = sub.add_parser("addon")
     d.add_argument("--w0", type=float, required=True)
     d.add_argument("--write", action="store_true")
@@ -44,6 +46,9 @@ def main(argv=None):
     if args.cmd in ("plan", "apply"):
         from . import apply
         return apply.run(args)
+    if args.cmd == "margins":
+        from . import calibrate
+        return calibrate.run_margins(args)
     if args.cmd == "addon":
         from . import addon
         return addon.run(args)

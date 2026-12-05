@@ -14,12 +14,13 @@ in below-median GDP-per-head countries at 1946.10, salary_rate / 10,000 a worker
 
 Per class: dN = lambda x class headcount extra laborers a level; w* = mult x W0 (above it the PM loses money);
 t = dN x w* / M as building_throughput_add, capped at 0.5 x lambda (the extra hands' marginal product is at most half
-the average). No goods, no tech or law gate. M is the class's market margin a fully staffed level (goods_sales -
-goods_cost, what throughput actually multiplies), measured by `calibrate` on the same 1946.10 save as W0 (VA market a
-1,000 workers, band "all", x class headcount / 1,000). The earlier 1,500 (base-price VA a level, the rule's target)
-overstated L's margin by ~9% and M's by ~20%; the console probe (1946.7, West Bengal and Bihar textiles 969 and 1,007 a
-level) confirms the market figure. The break-even wage of a building is t x its own margin / dN, so the class w* holds
-at the class's average margin.
+the average). No goods, no tech or law gate. M (MARGIN) is the class's market margin (goods_sales - goods_cost, what
+throughput multiplies) a fully staffed level at throughput 1, i.e. net of economy of scale, measured on a post-rule save
+by `python3 -m tools.labour_density margins SAVE`. A building breaks even at t x its own margin / dN, so the class w*
+holds at the class's average margin. Until 2026-12 M was the base-price 1,500 (the rule's VA target).
+
+The AI does not see t: its PM score (vanilla PRODUCTION_METHOD_*) counts the PM's goods and wages, not building
+throughput modifiers (1946.7 console probe), so t sets an adopted add-on's real profit, not the AI's choice.
 """
 from __future__ import annotations
 
@@ -30,8 +31,9 @@ from . import rules as R
 
 LAMBDA = {"L": 0.5, "M": 0.4, "K": 0.3}
 WSTAR = {"L": 2.0, "M": 1.6, "K": 1.25}
-# market VA a 1,000 workers, all countries, 1946.10.1 calibration save (build 30d24f7a2; reports calibration.md)
-VA_MARKET_K = {"L": 138.0, "M": 251.0, "K": 610.0}
+# `margins` on the 1946.7.1 save of build dc2acf596 (production methods and buildings as CWP2's labour-density rule).
+# Tied to that save; W0 (--w0, 0.0179) is the 1946.10 calibration's. Remeasure both together when the economy changes.
+MARGIN = {"L": 1321.0, "M": 1487.0, "K": 1182.0}
 PMG_FILE = "common/production_method_groups/14_labour_intensity.txt"
 PM_FILE = "common/production_methods/14_labour_intensity.txt"
 LOC_FILE = "localization/english/cwp/production_methods/cwp_labour_intensity_l_english.yml"
@@ -54,7 +56,7 @@ def numbers(w0):
     for c in "LMK":
         dn = LAMBDA[c] * R.HEADCOUNT[c]
         ws = WSTAR[c] * w0
-        m = VA_MARKET_K[c] * R.HEADCOUNT[c] / 1000.0
+        m = MARGIN[c]
         t = min(round(dn * ws / m, 3), 0.5 * LAMBDA[c])
         out[c] = dict(dn=dn, ws=ws, t=t, m=m, cap=0.5 * LAMBDA[c])
     return out
