@@ -7,7 +7,7 @@ Why. Trade capacity is generated only by trade centre levels (`pm_trade_center`:
 that holds them) and is used up at about one level per `traded_quantity` units of a good traded a week. In the CWP2
 start 409 of 778 states have none and 247 are full, so a country with a world surplus to draw on still starves
 (169 country-goods in the shortage sweep). A state also trades only through a world-market hub, which the engine puts
-in a coastal state of its market area: 37 states in 12 landlocked countries have none, so their trade centres
+in a coastal state of its market area: 35 states in 11 landlocked countries have none, so their trade centres
 (SWI 42 levels, AUS 26, ...) give zero capacity.
 
 The rule (every country, no exceptions but locked rows):
@@ -20,6 +20,9 @@ The rule (every country, no exceptions but locked rows):
             (input_goods_shortage > 0.05), the units short (input demand x shortage) / traded_quantity, counted
             only where the world's buildings make at least as much of the good as they use (otherwise trade
             cannot help). Goods with no traded_quantity (electricity, services, transportation) are not traded.
+  (One trade centre level carries about one volume unit: measured on the save, sum |net trade|/traded_quantity is 4280
+  against 4408 levels while capacity use is ~10 per level. The levels L come from the save; the base history holds ~2%
+  fewer, so a country can land a few levels off its target.)
   target T = max(L, ceil(1.1 x N)), L the country's trade centre levels in the save. 10% margin over the need so
          the capacity is not exactly the volume (the AI's own expansion rule needs `trade_capacity_delta <= 0`
          before it builds). Nothing is ever cut.
@@ -239,9 +242,6 @@ def plan(S, C, stats, blocks, containers, locked_tag):
             room = int(JOBS_SHARE * s["pop"] / JOBS_PER_LEVEL - s["tc"])
             if room <= 0:
                 continue
-            blk = blocks.get(key)
-            if blk is not None and blk is False:
-                continue
             cand.append([key[0], s["tc"] + 2 * s["port"] + SCORE_POP * s["pop"] / 1e6, room])
         add = collections.Counter()
         left = want
@@ -253,7 +253,8 @@ def plan(S, C, stats, blocks, containers, locked_tag):
             nxt = []
             for x, p in zip(cand, part):
                 give = min(p, x[2])
-                add[x[0]] += give
+                if give > 0:
+                    add[x[0]] += give
                 moved += give
                 x[2] -= give
                 if x[2] > 0:
@@ -293,7 +294,7 @@ def cmd_trade(args):
     clocks = {k: not L.check_container(k[0], k[1], locks)[0] for k in containers}
 
     def locked_tag(state, owner):
-        return clocks.get((state, owner), True) or (state, owner) in locked_rows and not tc_rows.get((state, owner))
+        return clocks.get((state, owner), True) or ((state, owner) in locked_rows and not tc_rows.get((state, owner)))
 
     add, notes = plan(S, C, stats, {k: (v[0][1] if v else None) for k, v in tc_rows.items()}, containers, locked_tag)
     locked_tags = {tg for tg in C if tg and all(clocks.get(k, True) for k in containers if k[1] == tg)}

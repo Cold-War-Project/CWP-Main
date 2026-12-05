@@ -883,8 +883,8 @@ electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 ## Trade capacity (start audit round 2, `python3 -m tools.start_history trade`, branch `fix/start-trade-capacity`)
 
 Trade capacity comes only from trade centre levels (+10 per staffed level, in the state that holds them); about one level
-carries `traded_quantity` units of each good a week. In the CWP2 start 409 of 778 states had none, 247 were full, and 37
-states in 12 landlocked countries had no world-market hub, so their trade centres gave zero. One rule for every country
+carries `traded_quantity` units of each good a week. In the CWP2 start 409 of 778 states had none, 247 were full, and 35
+states in 11 landlocked countries had no world-market hub, so their trade centres gave zero. One rule for every country
 (`trade.py` docstring has the details): need = the trade the save shows (sum of |net trade| / traded_quantity per state)
 plus the units short at buildings where the world has a surplus (same unit); target = max(levels, ceil(1.1 x need));
 extra levels go to hub states in proportion to trade centre + 2 x port levels + 0.1 per million people, at most 0.8% of
