@@ -22,7 +22,7 @@ pooled over the quartile's countries (add-on levels / levels of the buildings wi
 ordered by parsed date (never by file name):
   - early flag, first sample on or after 1947.1.1: L adoption in the top wage quartile above 25% -> "part 2 failed:
     revert after the batch";
-  - 1950 gate, first sample on or after 1950.1.1: FAIL if L adoption in the bottom wage half is under 70%, or L
+  - 1950 gate, first sample on or after 1950.1.1: flags L adoption in the bottom wage half is under 70%, or L
     adoption in the top quartile is above 10%, or K adoption is not below L in some quartile (K must be strictly
     below L wherever L is adopted, and 0 where L is 0).
 `labour` exits 1 when a run is flagged or fails.
@@ -134,10 +134,13 @@ def gates(samples, cls=None):
     from .steel_route import _date
     cls = cls or classes()
     pct = lambda v: f"{v:.0%}" if v is not None else "-"
-    md = ["### Part-2 gates: add-on adoption by laborer-wage quartile", "",
-          f"Early flag: L adoption in the top wage quartile above {EARLY_TOP_MAX:.0%} at the first sample on or after "
-          f"{'.'.join(map(str, EARLY_BY))} means part 2 failed (revert after the batch). 1950 gate (first sample on or "
-          f"after {'.'.join(map(str, GATE_BY))}): FAIL if L adoption in the bottom wage half is under "
+    md = ["### Part-2 add-on adoption by laborer-wage quartile (reported, not a gate)", "",
+          "Part 2 is player-only (decision of 5 Dec 2026): the engine's AI production-method score "
+          "has no throughput term and applies the employment-change penalty, so the AI cannot be expected to adopt the "
+          "add-on. The verdicts below are informational and never fail a run.", "",
+          f"Former early flag: L adoption in the top wage quartile above {EARLY_TOP_MAX:.0%} at the first sample on or after "
+          f"{'.'.join(map(str, EARLY_BY))}. Former 1950 gate (first sample on or "
+          f"after {'.'.join(map(str, GATE_BY))}): flags L adoption in the bottom wage half is under "
           f"{GATE_BOTTOM_MIN:.0%}, L in the top quartile above {GATE_TOP_MAX:.0%}, or K not below L in a quartile.", "",
           "| run | date | wage cuts Q1/Q2/Q3 | L by wage quartile Q1..Q4 | M | K | L bottom half |", "|---|---|---|---|---|---|---|"]
     runs = collections.defaultdict(list)
@@ -165,8 +168,8 @@ def gates(samples, cls=None):
             top = early[1]["L"][3]
             if top is not None and top > EARLY_TOP_MAX:
                 bad += 1
-                verdicts.append(f"- **FLAG {run}: L adoption {top:.0%} in the top wage quartile at {early[0]} (> "
-                                f"{EARLY_TOP_MAX:.0%}): part 2 failed: revert after the batch.**")
+                verdicts.append(f"- (info) {run}: L adoption {top:.0%} in the top wage quartile at {early[0]} (> "
+                                f"{EARLY_TOP_MAX:.0%}).")
             else:
                 verdicts.append(f"- {run}: early flag clear at {early[0]} (top-quartile L adoption {pct(top)}).")
         if gate is None:
@@ -187,12 +190,12 @@ def gates(samples, cls=None):
                 why.append(f"K {kq:.0%} not below L {lq:.0%} in Q{q + 1}")
         if why:
             bad += 1
-            verdicts.append(f"- **FAIL {run} (1950 gate, {date}): " + "; ".join(why) + ".**")
+            verdicts.append(f"- (info) {run} (former 1950 gate, {date}): " + "; ".join(why) + ".")
         else:
-            verdicts.append(f"- {run}: 1950 gate PASS at {date} (L bottom half {pct(bottom)}, top quartile {pct(top)}, "
+            verdicts.append(f"- (info) {run}: former 1950 gate criteria met at {date} (L bottom half {pct(bottom)}, top quartile {pct(top)}, "
                             "K below L in every quartile).")
     md += [""] + verdicts + [""]
-    return md, bad
+    return md, 0  # reported only (5 Dec 2026); `bad` counts the informational misses
 
 
 def load(src: Path):

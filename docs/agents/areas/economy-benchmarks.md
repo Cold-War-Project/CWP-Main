@@ -160,6 +160,9 @@ python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [-
   below L everywhere), adoption and laborer wage per class for the major countries, and the turning point per class
   (K, then M, then L). Each building now also records `jobs`, `salary_staff` (salary_rate x staff; / jobs / 10,000 is
   a laborer's weekly wage) and `labour_addon_levels`. See `labour-density.md`.
+  The add-on adoption checks (early flag, 1950 gate) are reported only and never fail a run: part 2 is
+  player-only because the AI's production-method score has no throughput term and applies the employment-change
+  penalty (decision of 5 Dec 2026).
 
 - **Planner construction (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `construction` give, per country and
   sample, the government (planner) queue's projects, levels and points a week, and total points a week, for RUS, PRC
