@@ -285,6 +285,21 @@ def prune_merged():
         log(f"pruned {len(removed)} merged worktrees: {' '.join(removed)}")
 
 
+LAST_WT_MOVE = 0
+
+
+def move_idle_worktrees():
+    """Every 6 h (Jack, 2026-12-06: worktrees on the HDD): thread worktrees idle 12 h move to /mnt/storage with a
+    symlink at the old path (~/forge/admin/move-idle-worktrees.sh: verified copy, atomic swap, git worktree lock)."""
+    global LAST_WT_MOVE
+    if time.time() - LAST_WT_MOVE < 6 * 3600:
+        return
+    LAST_WT_MOVE = time.time()
+    script = HOME / "forge" / "admin" / "move-idle-worktrees.sh"
+    if script.exists():
+        sh(f"nice -n 19 bash {script}", timeout=6 * 3600)
+
+
 LAST_TMP_MOVE = 0
 
 
@@ -435,6 +450,7 @@ def tick():
     catalogue()
     age_cap()
     prune_merged()
+    move_idle_worktrees()
     tmp_overflow()
     if shutil.disk_usage(HOME / "forge").free / 1e9 < PRUNE_BELOW_GB:
         prune()
