@@ -7,8 +7,11 @@ roles: R ruler, H heir, L IG leader, G1-5 general, A1-5 admiral, X agitator, F w
 Writes common/character_templates/cwp_1946_<tag>.txt, common/history/characters/<tag> - <name>.txt and
 localization/english/cwp/characters/cwp_character_names_l_english.yml. Validates ruler/IG-leader rules per
 government type (tags.py), one leader per IG, ideology leader triggers, keys and dates first.
-Usage: python3 tools/character_roster/gen.py [--check | --write]
-  (no flag) validate and print errors/warnings; --check also compares the generated text with the files
+Also checks every starting country's start laws (tags.py law_conflicts): no start law may list another of the
+country's start laws in its disallowing_laws, which the engine rejects at setup ("not permitted to retain").
+Usage: python3 tools/character_roster/gen.py [--rules | --check | --write]
+  (no flag) validate and print errors/warnings; --rules validate only and exit 1 on any error (check_mod.py
+  runs this when history, laws or characters change); --check also compares the generated text with the files
   in the repo byte for byte; --write rewrites them. Regenerate this BEFORE tools/figure_pool/build.py.
 Needs the vanilla game folder for traits, religions and name loc (VIC3_GAME overrides the Forge default).
 """
@@ -20,6 +23,7 @@ M=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',
 V=os.environ.get('VIC3_GAME',os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
 WRITE='--write' in sys.argv
 CHECK='--check' in sys.argv
+RULES='--rules' in sys.argv
 IGS=dict(AF='ig_armed_forces',BU='ig_bureaucrats',DV='ig_devout',IN='ig_industrialists',IT='ig_intelligentsia',LO='ig_landowners',PB='ig_petty_bourgeoisie',RF='ig_rural_folk',TU='ig_trade_unions')
 IDEO=dict(mod='moderate',auth='authoritarian',ml='cwp_marxist_leninist',mao='cwp_maoist',dsoc='cwp_democratic_socialist',cdem='cwp_christian_democrat',
  sl='cwp_social_liberal',gaul='cwp_gaullist',pcon='cwp_paternal_conservative',kem='cwp_kemalist',mlib='market_liberal',prot='protectionist',
@@ -129,8 +133,13 @@ for t,rs in bytag.items():
     if tr=='parliamentary(crown)' and not any(r['CR']=='M' for r in rs): E(rs[0],'parliamentary crown without a monarch (M)')
     if tr=='parliamentary(dominion)' and not any(r['CR']=='GG' for r in rs): E(rs[0],'dominion without a governor-general (GG)')
     if not R and not tr.startswith('parliamentary'): W(rs[0],f'no ruler ({tr})')
+# start laws the engine rejects at setup, every starting country (not only those with roster rows)
+for t in sorted(T.starting):
+    for a,b in T.law_conflicts(t):
+        errs.append(f"laws {t}: start law {a} is not permitted with {b} (its disallowing_laws); the engine rejects it at setup")
 print('\n'.join('ERR '+e for e in errs)); print('\n'.join('WARN '+w for w in warns))
 print(len(rows),'rows',len(errs),'errors',len(warns),'warnings')
+if RULES: sys.exit(1 if errs else 0)
 if errs and (WRITE or CHECK): sys.exit('errors, not writing')
 # ---- names
 OWNLOC=M+'/localization/english/cwp/characters/cwp_character_names_l_english.yml'

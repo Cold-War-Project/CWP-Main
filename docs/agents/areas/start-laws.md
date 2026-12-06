@@ -16,6 +16,8 @@ Reference period: practice during 1946, the start year (elections held in 1945-4
 | Judiciary | Independent judiciary only where courts were institutionally independent and checked the executive in 1946. Judicial interference where ordinary justice was under executive or party control: courts under a ministry (Japan before May 1947), party-nominated lay judges in political courts (CZH, HUN people's courts), courts-martial trying civilians (Greece), revolutionary-war courts (IDS, GUA, VNZ juntas). Collaboration trials before professional special courts in western democracies do not count. |
 | Labour associations | Right to associate where unions were legal and operating (independent states; colonial union ordinances are left to the decolonization packages). |
 
+**Schools follow the church law and the children's-rights law (engine, `disallowing_laws`).** Public and private schools are not allowed under State Religion, and No Schools excludes Compulsory Primary School. So: a state-religion country with a school system runs Religious Schools (the state religion was taught in its schools: ITA, GRE, EGY, EOT, IRQ, PER, MOR, TUN, FEZ, HAI), at the level giving the education access the literacy table targets (`zz_cwp_1946_school_systems.txt`); a country with no school system has Child Labor Allowed (IDS, DAI, KUR, like the other no-schools states). `tools/character_roster/gen.py --rules` (run by check_mod) flags any start-law pair the engine rejects.
+
 Out of scope here: governance principles (constitutional-monarchy area), economic and institution-level groups (institutions area, `fix/start-institutions`), police and internal security (institutions), lobbying (lobbying area).
 
 ## Exceptions kept on purpose

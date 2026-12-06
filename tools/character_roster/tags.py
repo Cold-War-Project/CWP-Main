@@ -27,17 +27,43 @@ for p in glob.glob(M+'/common/history/diplomacy/*.txt'):
                         t=first(cv,'type'); c=first(cv,'country','')
                         if t in ('puppet','dominion','protectorate','colony','vassal','military_occupation','chartered_company','personal_union','tributary','crown_colony','colonial_administration','mandate','occupation') or (t and 'occup' in t) or (t and 'colon' in t):
                             subj[c.replace('c:','')]=(t,tk[2:])
+# law -> law group, and law -> the laws in its disallowing_laws (common/laws, the mod replaces the folder)
+LAWGROUP={}; DISALLOW={}
+for p in sorted(glob.glob(M+'/common/laws/*.txt')):
+    for k,op,v in parse_file(p):
+        if k and isinstance(v,list):
+            k=re.sub(r'^(REPLACE|TRY_REPLACE|REPLACE_OR_CREATE|INJECT|TRY_INJECT|INJECT_OR_CREATE):','',k)
+            g=first(v,'group')
+            if g: LAWGROUP[k]=g
+            d=first(v,'disallowing_laws')
+            if isinstance(d,list): DISALLOW[k]=[x for _,_,x in d]
+def current(L,group):
+    r=[l for l in L if LAWGROUP.get(l)==group]; return r[-1] if r else None
 laws={}
-for p in glob.glob(M+'/common/history/countries/*.txt'):
+# history files in load order (alphabetical: zz_cwp_1946_* run after the country files)
+for p in sorted(glob.glob(M+'/common/history/countries/*.txt'),key=os.path.basename):
     top=parse_file(p)
     for k,op,v in top:
         for tk,o2,tv in v:
             if tk and tk.startswith('c:'):
-                L=[]
+                L=laws.setdefault(tk[2:],{}).setdefault('laws',[])  # several files can hold a tag's block (zz_cwp_1946_*)
                 for ck,co,cv in walk_keys(tv):
-                    if ck and ck.startswith('effect_starting_laws_') and cv=='yes': L+=pk.get(ck,['?'+ck]); laws.setdefault(tk[2:],{})['pkg']=ck.replace('effect_starting_laws_1946_','')
+                    if ck and ck.startswith('effect_starting_laws_') and cv=='yes': L+=pk.get(ck,['?'+ck]); laws[tk[2:]]['pkg']=ck.replace('effect_starting_laws_1946_','')
                     if ck=='activate_law': L.append(cv.replace('law_type:',''))
-                laws.setdefault(tk[2:],{}).setdefault('laws',[]).extend(L)  # several files can hold a tag's block (zz_cwp_1946_*)
+                    # common/scripted_effects/cwp_1946_school_system_effects.txt: enacts LAW only where no schools law runs
+                    if ck=='cwp_1946_school_system' and isinstance(cv,list) and current(L,'lawgroup_education_system') in (None,'law_no_schools'):
+                        L.append(first(cv,'LAW'))
+def final_laws(tag):
+    """The tag's start law in each group: the last one its history enacts (packages expanded)."""
+    out={}
+    for l in laws.get(tag,{}).get('laws',[]):
+        if l in LAWGROUP: out[LAWGROUP[l]]=l
+    return out
+def law_conflicts(tag):
+    """Pairs of start laws the engine rejects at setup ('not permitted to retain'): a law whose
+    disallowing_laws lists another start law of the tag."""
+    F=set(final_laws(tag).values())
+    return [(a,b) for a in sorted(F) for b in DISALLOW.get(a,[]) if b in F]
 def last(L,group):
     r=[l for l in L if l in group]; return r[-1] if r else None
 def info(tag):

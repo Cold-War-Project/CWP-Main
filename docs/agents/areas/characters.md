@@ -14,6 +14,7 @@ Count the roster with `grep -c "^[A-Z]\{3\}_.* = {" common/character_templates/c
 **Source and generator:** the roster comes from `tools/character_roster/roster/*.txt`, one pipe-separated line per person. `tools/character_roster/gen.py` validates it and writes every `cwp_1946_*` template, every history file and the 1946 names loc. It checks the ruler/IG-leader rules per government type, one leader per IG, the ideology leader triggers, and that every key exists.
 
 - `python3 tools/character_roster/gen.py` validates only.
+- `--rules` validates and exits 1 on any error. `.claude/tools/check_mod.py` runs it whenever its targets include country, character or government history, character templates, laws, the starting law packages or the roster tool (or the whole mod), so a law change that moves a country to another government type flags its scripted ruler at once (round-2 start audit: the laws-as-practised merge made BOL, ECU, GUA, VNZ presidential elective and PRG dictatorial without the roster following). The same run checks every starting country's start laws against each law's `disallowing_laws` (`tags.py` `law_conflicts`), which the engine rejects at setup with "not permitted to retain".
 - `--check` also compares the generated text with the committed files, byte for byte.
 - `--write` regenerates them.
 
@@ -45,7 +46,7 @@ Other conventions:
 - Traits follow vanilla: one or two personality or skill traits for most people, commander skills for generals and admirals. A character with no traits gets random ones from the default template.
 - Names: `first_name` is the given name and `last_name` the family name, East Asians included, as vanilla does (`Zedong` / `Mao`). Mononyms use `first_name = "Blank_Name"`.
 - Birth dates ending `.1.1` are year-only (the exact day was not found).
-- Each country's template file header records the government type it starts with. When country history changes the governance or distribution-of-power law, re-check the ruler line against the table above.
+- Each country's template file header records the government type it starts with. When country history changes the governance or distribution-of-power law, run `gen.py --rules` (check_mod does) and fix the ruler line against the table above.
 
 ## Party to IG and ideology mapping (for Jack / politics review)
 

@@ -11,6 +11,11 @@ Checks
   5. PM ladders (check_ladders.py: same-tech rungs, backward rungs, step size, negative headcount and goods
      totals, add-on swaps, icons) when the targets include production methods, their groups, buildings,
      goods or technology, or the whole mod
+  6. 1946 start rules (tools/character_roster/gen.py --rules): the roster's ruler/IG-leader rule for each start
+     government type (elective: the ruler leads his IG; dictatorial/hereditary: he does not; parliamentary: no
+     scripted ruler) and start laws the engine rejects at setup (disallowing_laws), when the targets include
+     country or character history, character templates, laws, the starting law packages, the roster tool, or
+     the whole mod (needs the vanilla game folder; skipped with a note without it)
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -156,7 +161,24 @@ def main():
                                for t in targets):
         ladder_rc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                  'check_ladders.py')]).returncode
-    sys.exit(1 if findings or ladder_rc else 0)
+    start_rc = 0
+    start = ('common/history/countries', 'common/history/characters', 'common/history/governments',
+             'common/character_templates', 'common/laws', 'common/scripted_effects/00_starting_law_packages.txt',
+             'common/scripted_effects/cwp_1946_school_system_effects.txt', 'tools/character_roster')
+    if not sys.argv[1:] or any(rel(t) == '.' or rel(t).startswith(start) or any(s.startswith(rel(t) + '/') for s in start)
+                               for t in targets):
+        game = os.environ.get('VIC3_GAME', os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
+        if not os.path.isdir(game):
+            print('1946 start rules skipped: no vanilla game folder (set VIC3_GAME)')
+        else:
+            r = subprocess.run([sys.executable, os.path.join(MOD, 'tools', 'character_roster', 'gen.py'), '--rules'],
+                               capture_output=True, text=True)
+            errs = [l for l in r.stdout.splitlines() if l.startswith('ERR ')]
+            for l in errs:
+                print(l)
+            print(f"1946 start rules: {len(errs)} error(s)" + ('' if r.returncode in (0, 1) else f' (gen.py failed: {r.stderr.strip()[-300:]})'))
+            start_rc = 0 if r.returncode == 0 else 1
+    sys.exit(1 if findings or ladder_rc or start_rc else 0)
 
 
 if __name__ == '__main__':
