@@ -151,3 +151,14 @@ def party_available(party,ig,tag,leader_ideology=None):
         return False if not all(vals) else (None if None in res else True)
     r=ev(body)
     return r is not False
+def hist_ruling():
+    """tag -> the last set_ruling_interest_groups list in common/history/countries (the set a governments block
+    does not override)."""
+    out={}
+    for p in sorted(glob.glob(M+'/common/history/countries/*.txt'),key=os.path.basename):
+        for k,op,v in parse_file(p):
+            for tk,o2,tv in (v if isinstance(v,list) else []):
+                if tk and tk.startswith('c:') and isinstance(tv,list):
+                    for ck,co,cv in walk_keys(tv):
+                        if ck=='set_ruling_interest_groups' and isinstance(cv,list): out[tk[2:]]=[x for _,_,x in cv]
+    return out

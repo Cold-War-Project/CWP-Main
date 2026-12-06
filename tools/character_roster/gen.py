@@ -159,6 +159,34 @@ for t in sorted(T.starting):
         if p not in T.PARTYAVAIL: errs.append(f"governments {t}: unknown party {p}")
         elif head and not T.party_available(p,head,t,lead.get(head)):
             errs.append(f"governments {t}: ruling party {p} cannot hold the head of government's IG {head} (available_for_interest_group)")
+# parliamentary_elective seats, at setup, the leader of the ruling IG with the most clout at that moment (no scripted
+# ruler is possible), so the head of government must lead the strongest ruling IG on the build's setup clout, not on
+# the order of the history list. setup_clout.json is a measured snapshot (setup_clout.py, first clout sample of a
+# probe's first save); the round-3 probe found the list order wrong in eight countries (start-governments.md).
+SC_PATH=os.path.dirname(os.path.abspath(__file__))+'/setup_clout.json'
+SC=json.load(open(SC_PATH,encoding='utf-8')) if os.path.exists(SC_PATH) else None
+SETUP_MARGIN=3.0  # percentage points; under it the seat is a near tie that one probe cannot settle
+if SC is None:
+    warns.append('setup clout: tools/character_roster/setup_clout.json missing, the parliamentary head-of-government seat is not checked')
+else:
+    HR=T.hist_ruling(); src=SC['source']
+    for t in sorted(T.starting):
+        tr=TR.get(t,'?')
+        if not tr.startswith('parl'): continue
+        b=GB.get(t); s=(b['ruling'] if b and b['ruling'] else None) or HR.get(t)
+        cl=SC['clout'].get(t)
+        if not s or not cl:
+            warns.append(f"setup {t}: parliamentary but {'no ruling set' if not s else 'not in setup_clout.json'}; head-of-government seat not checked")
+            continue
+        ss=sorted(s,key=lambda i:-cl.get(i,0)); top=ss[0]
+        tag_=f"setup {t}"
+        if s[0]!=top:
+            errs.append(f"{tag_}: the engine seats the leader of {top} ({cl.get(top,0)}% of setup clout, build {src['build']}), not of the first-listed {s[0]} ({cl.get(s[0],0)}%); list the strongest first and place the head of government in it")
+        heads=[r for r in bytag.get(t,[]) if r['L'] and IGS.get(r['ig'])==top]
+        if not heads:
+            errs.append(f"{tag_}: no roster leader (L) for {top}, the strongest ruling IG at setup, so a generated leader becomes head of government")
+        if len(ss)>1 and cl.get(top,0)-cl.get(ss[1],0)<SETUP_MARGIN:
+            warns.append(f"{tag_}: near tie at setup, {top} {cl.get(top,0)}% vs {ss[1]} {cl.get(ss[1],0)}% (under {SETUP_MARGIN} points, build {src['build']}): confirm the seat in the next probe")
 print('\n'.join('ERR '+e for e in errs)); print('\n'.join('WARN '+w for w in warns))
 print(len(rows),'rows',len(errs),'errors',len(warns),'warnings')
 if RULES: sys.exit(1 if errs else 0)
