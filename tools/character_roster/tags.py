@@ -37,7 +37,7 @@ for p in glob.glob(M+'/common/history/countries/*.txt'):
                 for ck,co,cv in walk_keys(tv):
                     if ck and ck.startswith('effect_starting_laws_') and cv=='yes': L+=pk.get(ck,['?'+ck]); laws.setdefault(tk[2:],{})['pkg']=ck.replace('effect_starting_laws_1946_','')
                     if ck=='activate_law': L.append(cv.replace('law_type:',''))
-                laws.setdefault(tk[2:],{})['laws']=L
+                laws.setdefault(tk[2:],{}).setdefault('laws',[]).extend(L)  # several files can hold a tag's block (zz_cwp_1946_*)
 def last(L,group):
     r=[l for l in L if l in group]; return r[-1] if r else None
 def info(tag):

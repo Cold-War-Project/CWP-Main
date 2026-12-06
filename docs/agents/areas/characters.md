@@ -150,7 +150,7 @@ Research agents checked everything against Wikipedia and Wikidata. The bulk APIs
 
 ## Requests for other threads
 
-- **History:** setting ruling IGs (`ig:ig_x = { add_ruling_interest_group = yes }`, as vanilla does) in the parliamentary republics would make the 1946 head of government become ruler deterministically. Candidates, using the IG each one leads: FRA de Gaulle `ig_armed_forces`, FIN Paasikivi `ig_industrialists`, IRE de Valera `ig_petty_bourgeoisie`, ICL Thors `ig_industrialists`, SWI Kobelt `ig_industrialists`, TUR İnönü `ig_intelligentsia`, IDS Sjahrir `ig_trade_unions`, LEB El Khoury `ig_landowners`, AZR Pishevari `ig_trade_unions`, KUR Qazi Muhammad `ig_devout`, XIN Elihan Töre `ig_devout`.
+- **History (done, start-legitimacy audit):** the 1946 ruling IGs are set per country and the head of government leads the strongest of them; see [start-governments.md](start-governments.md) for the rule, the per-country sets and the leader moves (IDS Sukarno `ig_rural_folk`, Sjahrir `ig_intelligentsia`, FRA de Gaulle `ig_petty_bourgeoisie`, TUR İnönü `ig_armed_forces`, LEB El Khoury `ig_rural_folk`, KUR Qazi Muhammad `ig_rural_folk`, XIN Elihan Töre `ig_rural_folk`, and so on).
 - **History:** EWE (French Togo) has no country history, so it starts with no laws.
 - **Turkey and Liberia:** Turkey (parliamentary republic, oligarchy, professional army) and Liberia (presidential republic, oligarchy, professional army) become `gov_junta`, which is dictatorial, if Defense is the strongest IG in government. Liberia's scripted ruler Tubman is an IG leader and would then log the dictatorial error.
 - **Politics:** the ideology gaps above.
