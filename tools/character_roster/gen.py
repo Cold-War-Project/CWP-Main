@@ -153,6 +153,8 @@ for t in sorted(T.starting):
     if b['ruling'] and head and head not in b['ruling']:
         errs.append(f"governments {t}: the ruler's IG {head} is not in the block's ruling set {b['ruling']}")
     lead={IGS.get(r['ig']):IDEO.get(r['ide']) for r in bytag.get(t,[]) if r['L']}
+    if b['parties'] and not T.elective(t):
+        warns.append(f"governments {t}: names ruling party {b['parties']} but has no voting franchise at start, so no party exists and the line does nothing")
     for p in b['parties']:
         if p not in T.PARTYAVAIL: errs.append(f"governments {t}: unknown party {p}")
         elif head and not T.party_available(p,head,t,lead.get(head)):
