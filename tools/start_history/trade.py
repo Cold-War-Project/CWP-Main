@@ -38,13 +38,21 @@ The rule (every country, no exceptions but locked rows):
          ("Landlocked countries can get Transit Rights from other countries to secure access to the world market",
          concept_world_market); the mod's history/treaties path is replaced, so none of vanilla's applies.
 
+Merchant marine. Each trade centre level uses 4 merchant_marine a week (pm_regular_trading), so the new levels add
+4 x levels demand. Per market (the country's `market` in the save) the part of that demand the market's own surplus
+(made - used) does not cover is made in the market: existing port blocks that already make merchant_marine in the
+save (pm_mechanized_breakbulk_port, ~60 a level) grow, split over the market's countries by their new demand, then
+over their states by port levels, within the state's port-jobs share of people (90th percentile of staffed ports).
+A market with no such port (landlocked, on a transit route) is left to imports; the report lists what stays short.
+Only building_port rows change, besides the trade centre rows.
+
 Locked blocks (locks.tsv: tag, state or commit locks, e.g. the Chinese Civil War's ROC and PRC) are never changed; their
 need is reported. The slices that sized trade centres (S2, S5-S8) cut them on a GDP model that gives them no value
 added; their own probes showed capacity full at the cut sizes (docs/agents/areas/start-situation.md), so this rule
 supersedes their sizes, apart from the explicit locks.
 
 The command reads the buildings history at --base (the history before this rule) and writes every file it parsed, so
-a rerun from the same base gives the same tree. It touches only `building_trade_center` rows and the treaties file.
+a rerun from the same base gives the same tree. It touches only `building_trade_center` rows, merchant-marine port rows and the treaties file.
 """
 from __future__ import annotations
 
@@ -70,6 +78,10 @@ TAG = "trade:"
 HEADROOM = 1.10
 JOBS_PER_LEVEL = 500
 JOBS_SHARE = 0.008
+MM = "merchant_marine"
+MM_PER_LEVEL = 4           # pm_regular_trading: goods_input_merchant_marine_add per trade centre level
+PORT_JOBS = 10000          # pm_mechanized_breakbulk_port: 9000 laborers + 1000 machinists a level
+PORT_MIN_OUT = 30.0        # a port block counts as a producer when the save shows at least this much merchant_marine per level
 SCORE_POP = 0.1            # score per million people
 UNDERSTAFFED = 0.5         # existing trade centres under this staffing do not get more
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +118,8 @@ def measure(root, save_path):
     t = read_text(os.path.expanduser(save_path))
     tag = {cid: field(b, "definition").strip('"') for cid, b in db_entries(top_section(t, "country_manager"))
            if field(b, "definition")}
+    market = {tag[cid]: field(b, "market") for cid, b in db_entries(top_section(t, "country_manager"))
+              if field(b, "definition")}
     S = {}
     for sid, b in db_entries(top_section(t, "states")):
         tr = b[b.find("\ttrade={"):]
@@ -120,10 +134,11 @@ def measure(root, save_path):
                       hub=field(b, "active_world_market_hub") is not None, vol=vol,
                       pop=sum(fnum(ps, k, 2) for k in ("population_lower_strata", "population_middle_strata",
                                                        "population_upper_strata")),
-                      cap=fnum(b, "trade_capacity"), use=fnum(b, "trade_capacity_usage"), tc=0.0, port=0.0, staff=0.0)
+                      cap=fnum(b, "trade_capacity"), use=fnum(b, "trade_capacity_usage"), tc=0.0, port=0.0, staff=0.0, pmm=0.0, pstaff=0.0)
     bl = []
     wout, win = collections.Counter(), collections.Counter()
     per = collections.Counter()
+    mmc = collections.defaultdict(lambda: [0.0, 0.0])      # country -> [merchant_marine made, used]
     for _, b in db_entries(top_section(t, "building_manager")):
         typ, st = field(b, "building"), field(b, "state", default="")
         if st not in S or not typ:
@@ -139,6 +154,7 @@ def measure(root, save_path):
             per[("*", "levels")] += lv
         elif typ == PORT:
             S[st]["port"] += lv
+            S[st]["pstaff"] += min(fnum(b, "staffing"), lv)
         sh = field(b, "input_goods_shortage")
         ins, outs = {}, {}
         for sec, d in (("input_goods", ins), ("output_goods", outs)):
@@ -147,6 +163,11 @@ def measure(root, save_path):
                 j = b.find("\n\t}", i)
                 for g, v in re.findall(r"\n\t\t\t(\d+)=\{\s*value=([\d.]+)", b[i:j]):
                     d[names[int(g)]] = float(v)
+        if S[st]["owner"]:
+            mmc[S[st]["owner"]][0] += outs.get(MM, 0.0)
+            mmc[S[st]["owner"]][1] += ins.get(MM, 0.0)
+            if typ == PORT:
+                S[st]["pmm"] += outs.get(MM, 0.0)
         for g, v in ins.items():
             win[g] += v
         for g, v in outs.items():
@@ -154,7 +175,10 @@ def measure(root, save_path):
         if sh is not None and float(sh) > 0.05 and S[st]["owner"]:
             bl.append((S[st]["owner"], ins, min(1.0, float(sh))))
     C = collections.defaultdict(lambda: dict(L=0.0, O=0.0, U=0.0, U_goods=collections.Counter(), cap=0.0, states=0,
-                                             hubs=0, live=0.0))
+                                             hubs=0, live=0.0, mm_made=0.0, mm_used=0.0,
+                                             market=None))
+    for tg, (mk, mu) in mmc.items():
+        C[tg]["mm_made"], C[tg]["mm_used"] = mk, mu
     for s in S.values():
         c = C[s["owner"]]
         c["L"] += s["tc"]
@@ -163,6 +187,8 @@ def measure(root, save_path):
         c["states"] += 1
         c["hubs"] += s["hub"]
         c["live"] += s["staff"] if s["hub"] else 0.0
+    for tg in C:
+        C[tg]["market"] = market.get(tg)
     for own, ins, sh in bl:
         for g, v in ins.items():
             if tq.get(g) and wout[g] >= win[g]:
@@ -178,7 +204,35 @@ def measure(root, save_path):
                                              "government_dividends", "income_taxes")}
     full = [s["cap"] / s["tc"] for s in S.values() if s["tc"] and s["staff"] >= 0.95 * s["tc"] and s["cap"] > 0]
     stats["cap_per_level"] = statistics.median(full) if full else 10.0
+    pfull = [s["port"] * PORT_JOBS / s["pop"] for s in S.values()
+             if s["port"] and s["pop"] and s["pstaff"] >= 0.95 * s["port"]]
+    stats["port_jobs_share"] = statistics.quantiles(pfull, n=10)[-1] if len(pfull) >= 10 else 0.05
     return S, dict(C), stats
+
+
+def landlocked(root, S):
+    """Countries none of whose states touches the sea (no naval_exit_id in map_data/state_regions): {tag: n states}."""
+    coast = set()
+    for f in glob.glob(os.path.join(root, "map_data/state_regions/*.txt")):
+        for m in re.finditer(r"^(STATE_\w+)\s*=\s*\{(.*?)^\}", open(f, encoding="utf-8-sig").read(), re.M | re.S):
+            if "naval_exit_id" in m.group(2):
+                coast.add(m.group(1))
+    own, wet = collections.Counter(), set()
+    for s in S.values():
+        if s["owner"]:
+            own[s["owner"]] += 1
+            if s["region"] in coast:
+                wet.add(s["owner"])
+    return {tg: n for tg, n in own.items() if tg not in wet}
+
+
+def own_market(root):
+    """Tags with a grant_own_market pact in the history (occupation zones): a landlocked one of these has no
+    overlord market to borrow a hub from, so it needs transit rights even when the save lends it a hub."""
+    out = set()
+    for f in glob.glob(os.path.join(root, "common/history/diplomacy/*.txt")):
+        out |= set(re.findall(r"country = c:(\w+)\s*type = grant_own_market", open(f, encoding="utf-8-sig").read()))
+    return out
 
 
 def load_transit(path=TRANSIT):
@@ -271,6 +325,85 @@ def plan(S, C, stats, blocks, containers, locked_tag):
     return res, notes
 
 
+def ports_plan(S, C, add, stats, rows, locked_tag):
+    """Merchant marine for the new trade levels. Each added level uses MM_PER_LEVEL merchant_marine a week
+    (pm_regular_trading). Per market: new demand n = MM_PER_LEVEL x levels added in its countries; what the market's
+    own surplus (made - used) already covers is left alone; the rest, u = min(n, max(0, used + n - made)), is made
+    in the market by growing the port blocks that already make merchant_marine (>= PORT_MIN_OUT a level in the
+    save), weight n of the country then port levels of the state, jobs within the 90th percentile share of the
+    state's people. Markets with no such port (landlocked countries on a transit route, no mechanized port) get
+    nothing: their need stays on imports. Returns ({tag: {state: levels}}, notes {market: {...}})."""
+    per_lvl = statistics.median([s["pmm"] / s["port"] for s in S.values() if s["port"] and s["pmm"] / s["port"] >= PORT_MIN_OUT]
+                                or [53.0])
+    mk = collections.defaultdict(lambda: dict(made=0.0, used=0.0, new=0.0, tags=[]))
+    for tg, c in C.items():
+        if not tg or c.get("market") is None:
+            continue
+        m = mk[c["market"]]
+        m["made"] += c["mm_made"]
+        m["used"] += c["mm_used"]
+        m["new"] += MM_PER_LEVEL * sum(add.get(tg, {}).values())
+        m["tags"].append(tg)
+    out, notes = {}, {}
+    for mid, m in sorted(mk.items(), key=lambda kv: -kv[1]["new"]):
+        if m["new"] <= 0:
+            continue
+        u = min(m["new"], max(0.0, m["used"] + m["new"] - m["made"]))
+        note = dict(made=m["made"], used=m["used"], new=m["new"], uncovered=u, levels=0, tags=sorted(m["tags"]))
+        notes[mid] = note
+        if u <= 0:
+            continue
+        need = math.ceil(u / per_lvl - 1e-9)
+        host = {}      # tag -> [[region, weight, room]]
+        for sid, s in S.items():
+            tg = s["owner"]
+            if tg not in m["tags"] or not s["port"] or s["pmm"] / s["port"] < PORT_MIN_OUT:
+                continue
+            key = (s["region"], tg)
+            if key not in rows or locked_tag(*key) or s["pstaff"] < UNDERSTAFFED * s["port"]:
+                continue
+            room = int(stats["port_jobs_share"] * s["pop"] / PORT_JOBS - s["port"])
+            if room > 0:
+                host.setdefault(tg, []).append([s["region"], s["port"], room])
+        left = need
+        wts = {tg: MM_PER_LEVEL * sum(add.get(tg, {}).values()) or 0.0 for tg in host}
+        if sum(wts.values()) == 0:
+            wts = {tg: sum(x[1] for x in v) for tg, v in host.items()}
+        done = collections.defaultdict(collections.Counter)
+        while left > 0 and host:
+            tw = sum(wts[tg] for tg in host)
+            shares = [left * wts[tg] / tw for tg in host]
+            moved = 0
+            for tg, sh in zip(list(host), SH._largest_remainder(shares, left)):
+                cand = host[tg]
+                give = sh
+                while give > 0 and cand:
+                    tot = sum(x[1] for x in cand)
+                    part = SH._largest_remainder([give * x[1] / tot for x in cand], give)
+                    got = 0
+                    for x, q in zip(cand, part):
+                        q = min(q, x[2])
+                        if q:
+                            done[tg][x[0]] += q
+                            x[2] -= q
+                            got += q
+                    give -= got
+                    cand[:] = [x for x in cand if x[2] > 0]
+                    if not got:
+                        break
+                moved += sh - give
+            left -= moved
+            for tg in [tg for tg in host if not host[tg]]:
+                del host[tg]
+            if moved == 0:
+                break
+        note["levels"] = need - left
+        note["short"] = left
+        for tg, d in done.items():
+            out[tg] = dict(d)
+    return out, notes, per_lvl
+
+
 def cmd_trade(args):
     root = args.root
     if not args.base:
@@ -291,6 +424,12 @@ def cmd_trade(args):
                     locked_rows[(r.state, r.owner)] += r.levels
                 else:
                     tc_rows[(r.state, r.owner)].append((bf, r))
+    port_rows = collections.defaultdict(list)
+    for bf in files:
+        for r in bf.rows:
+            if (r.building == PORT and r.owner and r.canonical and "pm_mechanized_breakbulk_port" in (r.pms or [])
+                    and not SH._locked(bf, r, blame, locks)):
+                port_rows[(r.state, r.owner)].append((bf, r))
     clocks = {k: not L.check_container(k[0], k[1], locks)[0] for k in containers}
 
     def locked_tag(state, owner):
@@ -318,22 +457,31 @@ def cmd_trade(args):
                 node = E.new_block(TC, [("country", {"country": f'"c:{tg}"', "levels": str(n)})], PMS)
                 inserts[bf.name][ci].append((node, tg, spec))
                 nnew += 1
+    padd, pnotes, per_lvl = ports_plan(S, C, add, stats, {k: v[0][1] for k, v in port_rows.items()},
+                                       lambda st, tg: clocks.get((st, tg), True))
+    for tg, d in sorted(padd.items()):
+        for region, n in sorted(d.items()):
+            bf, r = port_rows[(region, tg)][0]
+            changes[bf.name][r.id] = (E.scale_ownership(r, r.levels + n), tg, f"{TAG} port +{n} levels (merchant marine for the new trade levels)")
     for bf in files:
         data = E.emit_file(bf, changes.get(bf.name, {}), inserts.get(bf.name, {}))
         if args.write:
             open(bf.path, "wb").write(data)
     trows = load_transit(args.transit or TRANSIT)
-    nohub_tags = sorted(tg for tg, c in C.items() if tg and c["hubs"] == 0)
+    ll = landlocked(root, S)
+    own = own_market(root)
+    nohub_tags = sorted({tg for tg, c in C.items() if tg and c["hubs"] == 0} | {tg for tg in ll if tg in own})
     missing = [t for t in nohub_tags if t not in {r["tag"] for r in trows}]
     ttext = transit_file(trows)
     if args.write:
         os.makedirs(os.path.join(root, os.path.dirname(TREATIES)), exist_ok=True)
         open(os.path.join(root, TREATIES), "w", encoding="utf-8-sig", newline="\n").write(ttext)
-    report = render(S, C, stats, add, notes, trows, nohub_tags, missing, nchg, nnew)
+    report = render(S, C, stats, add, notes, trows, nohub_tags, missing, nchg, nnew, ll)
+    report += render_ports(padd, pnotes, per_lvl)
     if args.report:
         open(os.path.expanduser(args.report), "w", encoding="utf-8").write(report)
     if args.json:
-        json.dump(dict(add=add, notes={k: {a: (round(b, 2) if isinstance(b, float) else b) for a, b in v.items()}
+        json.dump(dict(ports=padd, port_notes=pnotes, add=add, notes={k: {a: (round(b, 2) if isinstance(b, float) else b) for a, b in v.items()}
                                       for k, v in notes.items()}, stats=stats),
                   open(os.path.expanduser(args.json), "w"), indent=1)
     print(report)
@@ -341,7 +489,18 @@ def cmd_trade(args):
     return 1 if missing else 0
 
 
-def render(S, C, stats, add, notes, trows, nohub_tags, missing, nchg, nnew):
+def render_ports(padd, pnotes, per_lvl):
+    out = ["", f"## Merchant marine for the new trade levels ({MM_PER_LEVEL} a level a week; ports make {per_lvl:.1f} a level)", "",
+           "| market | countries | made | used | new demand | not covered by its surplus | port levels added | short |",
+           "|---|---|---|---|---|---|---|---|"]
+    for mid, n in pnotes.items():
+        out.append(f"| {mid} | {' '.join(n['tags'][:6])}{' ...' if len(n['tags']) > 6 else ''} | {n['made']:.0f} | "
+                   f"{n['used']:.0f} | {n['new']:.0f} | {n['uncovered']:.0f} | {n['levels']} | {n.get('short', 0)} |")
+    out += ["", "Port levels added: " + ", ".join(f"{tg} {sum(d.values())}" for tg, d in sorted(padd.items())), ""]
+    return "\n".join(out)
+
+
+def render(S, C, stats, add, notes, trows, nohub_tags, missing, nchg, nnew, ll):
     out = ["# start_history trade: trade capacity from trade need", "",
            f"Per level (save averages): revenue {stats['trade_revenue']:.0f}, wages {stats['salary_rate']:.0f}, "
            f"inputs {stats['goods_cost']:.0f}, tariffs {stats['tariffs']:.0f}, tolls {stats['tolls']:.0f}, "
@@ -355,6 +514,8 @@ def render(S, C, stats, add, notes, trows, nohub_tags, missing, nchg, nnew):
         out.append(f"| {tg} | {n['L']:.0f} | {n['O']:.0f} | {n['U']:.0f} | {n['T']} | +{n['placed']} of +{n['want']} | "
                    + ", ".join(f"{k.replace('STATE_', '')} {v}" for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:5])
                    + f" | {'no hub; ' if n['nohub'] else ''}{n['why']} |")
-    out += ["", f"No-hub countries: {', '.join(nohub_tags)}. Transit table rows: {len(trows)}; "
+    out += ["", f"Landlocked by the map: {', '.join(sorted(ll))} (a puppet's or protectorate's overlord market lends it "
+                f"a hub, so those need no row).",
+            f"No-hub or landlocked own-market countries: {', '.join(nohub_tags)}. Transit table rows: {len(trows)}; "
                 f"{'missing: ' + ', '.join(missing) if missing else 'every no-hub country has a row'}.", ""]
     return "\n".join(out)
