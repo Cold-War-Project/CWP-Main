@@ -891,7 +891,15 @@ extra levels go to hub states in proportion to trade centre + 2 x port levels + 
 the state's people in trade centre jobs, skipping states whose centres run under half staffed. Countries with no hub get
 vanilla's route, a `transit_rights` treaty from a coastal neighbour (`trade_transit.tsv` ->
 `common/history/treaties/cwp_transit_rights.txt`, the mod's treaties path is replaced so vanilla's file is not read).
-Only `building_trade_center` rows and that treaty file change. The rule supersedes the trade centre sizes of S2 and S5-S8
+The table covers every country with no hub in the save plus every landlocked own-market country (a `grant_own_market`
+occupation zone: CZH, HUN, FOZ, FEZ; they borrow an occupier's hub in the save, a market reshuffle drops it; puppets
+and protectorates share the overlord's market and need no row); the report lists all landlocked countries and fails
+if one needing a row has none. Each added level also uses 4 merchant_marine a week (`pm_regular_trading`): per market
+the part of that demand its own surplus does not cover is made by growing port blocks that already make it (about 60
+a level, `pm_mechanized_breakbulk_port`), split by the countries' new demand, then by port levels, within the 90th
+percentile port-jobs share of the state's people; a market with no such port (landlocked, on a transit route) is left
+to imports (about 640 a week of the ~780 not covered). Only `building_trade_center` rows, `building_port` rows that
+already make merchant marine, and that treaty file change. The rule supersedes the trade centre sizes of S2 and S5-S8
 (their probes showed capacity full at the cut sizes); explicit locks (ROC, PRC: Chinese Civil War thread) are kept and
 their need is reported. Run after the slices and `shares`, with `--base` the history before it; it is independent of
 `balance` and `companies` (those never touch trade centres). Untested in game: the treaty's effect on hubs rests on
