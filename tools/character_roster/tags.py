@@ -101,3 +101,53 @@ if __name__=='__main__':
     for t in sorted(starting):
         i=info(t); print(t, transfer(i), i)
     print(len(starting))
+# --- 1946 ruling-party blocks (common/history/governments) -------------------------------------------------
+# A country with a voting franchise and no ruling party at setup runs a start election that replaces its
+# history ruling set (docs/agents/areas/start-governments.md). Each block names the party that can hold the
+# block's first ruling IG (the strongest one, listed first by convention).
+FRANCHISE=('law_landed_voting','law_wealth_voting','law_census_voting','law_universal_suffrage')
+def elective(tag):
+    return any(l in FRANCHISE for l in final_laws(tag).values())
+def gov_blocks():
+    """tag -> dict(parties=[py:X keys with set_ruling_party], ruling=[IGs], election=date or None, file)."""
+    out={}
+    for p in sorted(glob.glob(M+'/common/history/governments/*.txt'),key=os.path.basename):
+        for k,op,v in parse_file(p):
+            for tk,o2,tv in (v if isinstance(v,list) else []):
+                if not (tk and tk.startswith('c:') and isinstance(tv,list)): continue
+                b=out.setdefault(tk[2:],dict(parties=[],ruling=[],election=None,file=os.path.basename(p)))
+                for ck,co,cv in walk_keys(tv):
+                    if ck and ck.startswith('py:') and isinstance(cv,list) and any(x[0]=='set_ruling_party' for x in cv): b['parties'].append(ck[3:])
+                    if ck=='set_next_election_date': b['election']=cv
+                    if ck=='set_ruling_interest_groups' and isinstance(cv,list): b['ruling']=[x for _,_,x in cv]
+    return out
+PARTYAVAIL={}
+for p in sorted(glob.glob(M+'/common/parties/*.txt')):
+    for k,op,v in parse_file(p):
+        if k and isinstance(v,list):
+            a=first(v,'available_for_interest_group')
+            if isinstance(a,list):
+                e=first(a,'trigger_else'); PARTYAVAIL[k]=e if isinstance(e,list) else a
+def party_available(party,ig,tag,leader_ideology=None):
+    """Static reading of the party's available_for_interest_group (franchise branch) for this IG type and IG leader
+    ideology: False only where a type or leader-ideology test excludes it; unknown tests count as satisfiable."""
+    body=PARTYAVAIL.get(party)
+    if body is None: return None
+    def ev(items,mode='AND',scope='ig'):
+        res=[]
+        for k,op,v in items:
+            if k=='owner':
+                if isinstance(v,list) and any(kk=='c:USA' for kk,_,_ in v): res.append(tag=='USA')
+                else: res.append(None)
+            elif k=='leader': res.append(ev(v,'AND','leader') if isinstance(v,list) else None)
+            elif k=='is_interest_group_type' and scope=='ig': res.append(v==ig)
+            elif k=='has_ideology' and scope=='leader': res.append(None if not leader_ideology else v.replace('ideology:','')==leader_ideology)
+            elif k in ('OR','AND','NOT','NOR','NAND') and isinstance(v,list):
+                r=ev(v,'OR' if k in ('OR','NOR') else 'AND',scope)
+                res.append(r if k in ('OR','AND') else (None if r is None else not r))
+            else: res.append(None)
+        vals=[r for r in res if r is not None]
+        if mode=='OR': return True if any(vals) else (None if None in res else (False if vals else True))
+        return False if not all(vals) else (None if None in res else True)
+    r=ev(body)
+    return r is not False

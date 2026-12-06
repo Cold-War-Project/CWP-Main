@@ -176,8 +176,14 @@ def main():
             errs = [l for l in r.stdout.splitlines() if l.startswith('ERR ')]
             for l in errs:
                 print(l)
-            print(f"1946 start rules: {len(errs)} error(s)" + ('' if r.returncode in (0, 1) else f' (gen.py failed: {r.stderr.strip()[-300:]})'))
-            start_rc = 0 if r.returncode == 0 else 1
+            # gen.py ends with a "<n> rows <n> errors <n> warnings" line; without it (a crash) the check failed
+            summary = re.search(r'^\d+ rows (\d+) errors \d+ warnings$', r.stdout, re.M)
+            if summary is None or r.returncode not in (0, 1):
+                print('1946 start rules: FAILED, gen.py --rules did not finish (exit %d): %s' % (r.returncode, r.stderr.strip()[-300:]))
+                start_rc = 1
+            else:
+                print(f"1946 start rules: {len(errs)} error(s)")
+                start_rc = 0 if r.returncode == 0 else 1
     sys.exit(1 if findings or ladder_rc or start_rc else 0)
 
 

@@ -8,7 +8,9 @@ Writes common/character_templates/cwp_1946_<tag>.txt, common/history/characters/
 localization/english/cwp/characters/cwp_character_names_l_english.yml. Validates ruler/IG-leader rules per
 government type (tags.py), one leader per IG, ideology leader triggers, keys and dates first.
 Also checks every starting country's start laws (tags.py law_conflicts): no start law may list another of the
-country's start laws in its disallowing_laws, which the engine rejects at setup ("not permitted to retain").
+country's start laws in its disallowing_laws, which the engine rejects at setup ("not permitted to retain"); and the
+common/history/governments blocks: every country with a voting franchise has a next election date (else a start
+election replaces its ruling set), and each ruling party can hold the head of government's IG.
 Usage: python3 tools/character_roster/gen.py [--rules | --check | --write]
   (no flag) validate and print errors/warnings; --rules validate only and exit 1 on any error (check_mod.py
   runs this when history, laws or characters change); --check also compares the generated text with the files
@@ -137,6 +139,24 @@ for t,rs in bytag.items():
 for t in sorted(T.starting):
     for a,b in T.law_conflicts(t):
         errs.append(f"laws {t}: start law {a} is not permitted with {b} (its disallowing_laws); the engine rejects it at setup")
+# elective countries need a governments block with the next election date, or the 1 January start election replaces
+# the history ruling set; a block's ruling party must be able to hold the head of government's IG (presidential and
+# other non-parliamentary types: the scripted ruler's IG; parliamentary: the first-listed, strongest ruling IG)
+GB=T.gov_blocks()
+for t in sorted(T.starting):
+    b=GB.get(t)
+    if T.elective(t) and not (b and b['election']):
+        errs.append(f"governments {t}: has a voting franchise but no set_next_election_date in common/history/governments; the start election replaces its ruling set")
+    if not b: continue
+    tr=TR.get(t,'?'); R=[r for r in bytag.get(t,[]) if r['R']]
+    head=IGS.get(R[0]['ig']) if R and not tr.startswith('parliamentary') else (b['ruling'][0] if b['ruling'] else None)
+    if b['ruling'] and head and head not in b['ruling']:
+        errs.append(f"governments {t}: the ruler's IG {head} is not in the block's ruling set {b['ruling']}")
+    lead={IGS.get(r['ig']):IDEO.get(r['ide']) for r in bytag.get(t,[]) if r['L']}
+    for p in b['parties']:
+        if p not in T.PARTYAVAIL: errs.append(f"governments {t}: unknown party {p}")
+        elif head and not T.party_available(p,head,t,lead.get(head)):
+            errs.append(f"governments {t}: ruling party {p} cannot hold the head of government's IG {head} (available_for_interest_group)")
 print('\n'.join('ERR '+e for e in errs)); print('\n'.join('WARN '+w for w in warns))
 print(len(rows),'rows',len(errs),'errors',len(warns),'warnings')
 if RULES: sys.exit(1 if errs else 0)
