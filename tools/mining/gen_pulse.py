@@ -8,8 +8,8 @@ Writes (all generated, re-run after any change to the tables below or deposits.c
 - common/on_actions/cwp_resource_discovery_on_actions.txt  the hooks
 
 Model (no date gates, no PM names; tools/mining/SUPPLY.md explains it in full):
-- R(good) = world consumption / world production of the family's good, summed over every market
-  (`market_goods_consumption` / `market_goods_production`), stored once a year by on_yearly_pulse in the global
+- R(good) = world buy orders / world sell orders of the family's good, summed over every market
+  (`market_goods_buy_orders` / `market_goods_sell_orders`), stored once a year by on_yearly_pulse in the global
   variable cwp_mining_ratio_<good> (at most 3; 0 while nothing is consumed).
 - Tier(F) = number of the family's extraction technologies the state owner holds.
 - Steps(F) = one per +0.05 of R over 1.0, at most 15.
@@ -119,16 +119,16 @@ def goods():
 
 def values():
     out = [HDR,
-           "# R(good): world demand / supply of a mined good, from every market's consumption and production",
-           "# (market_goods_consumption / market_goods_production, market_goods scope). Evaluated once a year by",
+           "# R(good): world demand / supply of a mined good, from every market's buy and sell orders",
+           "# (market_goods_buy_orders / market_goods_sell_orders, market_goods scope). Evaluated once a year by",
            "# cwp_mining_world_ratios (on_yearly_pulse) into the global variable cwp_mining_ratio_<good>.",
            "# Tier: extraction technologies of the family that the state owner holds (state scope).",
            "# Steps: one per +%.2f of R over 1.0, at most %d." % (STEP, MAX_STEPS), ""]
     for good in goods():
         out += ["cwp_mining_world_demand_%s = {" % good, "\tvalue = 0",
-                "\tevery_market = {", "\t\tmg:%s ?= { add = market_goods_consumption }" % good, "\t}", "}", "",
+                "\tevery_market = {", "\t\tmg:%s ?= { add = market_goods_buy_orders }" % good, "\t}", "}", "",
                 "cwp_mining_world_supply_%s = {" % good, "\tvalue = 0",
-                "\tevery_market = {", "\t\tmg:%s ?= { add = market_goods_production }" % good, "\t}",
+                "\tevery_market = {", "\t\tmg:%s ?= { add = market_goods_sell_orders }" % good, "\t}",
                 "\tmin = 1", "}", "",
                 "cwp_mining_world_ratio_%s = {" % good,
                 "\tvalue = cwp_mining_world_demand_%s" % good,

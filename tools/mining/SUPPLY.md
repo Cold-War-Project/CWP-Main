@@ -10,26 +10,28 @@ What changed:
 |---|---|---|
 | R1 demand-driven growth | `gen_pulse.py` | Full, staffed mines of a good in world shortage discover their remaining pool every year, then grow their potential with `change_resource_potential`, up to a Tier-dependent ceiling per state region |
 | R2 pulse fix | `gen_pulse.py` | The `sg:<good> state_goods_pricier` price gate and the weighted `random_list` are gone; greenfield and brownfield use the world demand/supply ratio and `random = { chance = <value> }` |
-| R5 pool sizes | `gen_resources.py`, `sizing_basis.csv` | Ferroalloy and rare-earth pools sized from measured demand; `--check` fails when the start history drifts above what a pool was sized on |
+| R5 pool sizes | `gen_resources.py`, `sizing_basis.csv` | Ferroalloy pool sized from measured 1990 demand, rare earths 2.5x their CWP2 pool; `--check` fails when the start history drifts above what a pool was sized on |
 
 ## The demand signal R
 
 Once a year, `on_yearly_pulse` (no scope) runs `cwp_mining_world_ratios`, which stores per mined good
 
 ```
-R(good) = sum over every_market of mg:<good>.market_goods_consumption
-        / max(1, sum over every_market of mg:<good>.market_goods_production)      clamped to at most 3
+R(good) = sum over every_market of mg:<good>.market_goods_buy_orders
+        / max(1, sum over every_market of mg:<good>.market_goods_sell_orders)      clamped to at most 3
 ```
 
 in the global variable `cwp_mining_ratio_<good>`. State-scope code reads it through `cwp_mining_r_<good>` (0 before the first yearly pulse). `cwp_mining_steps_<good>` = floor((R - 1) / 0.05), from 0 to 15.
 
-Why the world total and not each state's own market: a mining state's market exports the good, so its own consumption/production (and its buy/sell orders, which count exports as buy orders and imports as sell orders) reads as oversupply exactly where the mines are, even in a world shortage. The world ratio is the shortage the diagnosis measured (its D/S column), and it is one number per good, so the yearly cost is about 13 goods x the number of markets.
+Why buy and sell orders: consumption is probably capped by what is actually supplied, so in a shortage a consumption/production ratio could hardly rise above 1, while buy orders keep the unmet demand (coordinator, 7 Dec 2026). One caveat: a market's buy orders include its exports and its sell orders its imports (`market_exports_reliance` in the script docs), so world trade volume X sits on both sides and the world ratio reads (C + X) / (P + X), which is damped towards 1 when much of the good is traded. The probe logs both ratios so the two can be compared before the 1.10 threshold is tuned.
+
+Why the world total and not each state's own market: a mining state's market exports the good, so its own ratio reads as oversupply exactly where the mines are, even in a world shortage. The world ratio follows the shortage the diagnosis measured (its D/S column), and it is one number per good, so the yearly cost is about 13 goods x the number of markets.
 
 | Name | Kind, scope | Verified in |
 |---|---|---|
 | `every_market` | iterator, global list of markets | `Claude-Vic3-Modding-Guide/reference/iterators.md` (1.15 script docs); vanilla `any_market` in `journal_entries/00_opium.txt` |
 | `mg:<good>` with `?=` | link market -> market_goods | `reference/event_targets.md`; vanilla `script_values/ip5_je_values.txt` (`market ?= { mg:transportation ?= { add = market_goods_buy_orders } }`) |
-| `market_goods_consumption`, `market_goods_production` | market_goods triggers used as values | `reference/triggers.md`; vanilla `treaty_articles/13_goods_transfer.txt` (`add = market_goods_consumption`, `value = market_goods_production`) |
+| `market_goods_buy_orders`, `market_goods_sell_orders` | market_goods triggers used as values | `reference/triggers.md`; vanilla `script_values/ip5_je_values.txt` (`mg:transportation ?= { add = market_goods_buy_orders }`) and `script_values/00_gfx_route_graphics_values.txt` (`mg:small_arms = { add = market_goods_sell_orders }`) |
 | list iteration with `add` inside a script value | script value | vanilla `script_values/ip5_je_values.txt` (`revolutionary_bloc_gdp`: `every_country = { add = gdp }`) |
 | `on_yearly_pulse` chained with `on_actions` | on_action, no scope | the mod already does it (`cwp_figure_pool_on_actions.txt`, `cwp_mena_cartel_on_actions.txt`) |
 | `set_global_variable`, `has_global_variable`, `global_var:` | | `reference/effects.md`, `triggers.md`; the mod's `cwp_io_*` globals |
@@ -78,7 +80,7 @@ Branch `probe/mining-supply` (fix/mining-supply plus one test-only on_action fil
 | `random_list` with base 0: options `add = 90` and `add = 10`, 40 draws | A (if modifiers work on base 0) about 36 of 40 | A about 20 / 20: modifiers ignored (hypothesis A); a greenfield-shaped list (`0 + add 100` against `100`) with 0 wins confirms A |
 | `sg:ferroalloys` in Ontario (producer) and Montana (undiscovered only): exists, `state_goods_pricier > 0.05 / 0.10 / 0.25`, `state_goods_cheaper > 0` | | Missing or never pricier: hypothesis B |
 | Montana: `has_potential_resource`, `num_potential_resources > 0`, Tier >= 2 | yes, no | |
-| World demand, supply and R thresholds for ferroalloys, rare earths, iron, copper (live script values) | demand > 0 and supply > 1 for iron and ferroalloys; R near 1 at start | |
+| World buy and sell orders and R thresholds for ferroalloys, rare earths, iron, copper (live script values), next to the consumption/production ratio | buy orders > 0 and sell orders > 1 for iron and ferroalloys; R near 1 at start; the consumption ratio at or below the orders ratio in a shortage | |
 | Manitoba (CAN, named nickel deposit, nothing discovered) with R forced to 2: ten greenfield pulses | a find, `cwp_mining_find_ferroalloy` set, `cwp_mining.1` for CAN | |
 | Ontario with R forced to 2: `cwp_mining_grow_ferroalloy` | `num_potential_resources` up by the step (4 at 15 levels), region base and added set | |
 | Each month: `cwp_mining_ratio_ferroalloys` stored yet | yes after the first yearly pulse | |
@@ -87,7 +89,7 @@ Console checks for a short probe launch by hand (debug mode, 1946 start):
 
 1. `event cwp_mining.1 CAN` - the event still resolves (it needs `scope:cwp_mining_state`, so its trigger fails and nothing shows; no error.log line means the key is valid).
 2. `explorer` - open the object explorer, then the global variables: after 1 January 1947 `cwp_mining_ratio_<good>` exists for 13 goods. Compare ferroalloys with the market panel (buy / sell orders).
-3. `debugmarkets` - writes per-market goods data to the logs folder; sum consumption and production of ferroalloys and compare with the stored ratio.
+3. `debugmarkets` - writes per-market goods data to the logs folder; sum buy and sell orders of ferroalloys and compare with the stored ratio.
 4. In the explorer, Ontario's state region: `cwp_rg_ferroalloy_base` / `cwp_rg_ferroalloy` after the probe's growth call; the state's ferroalloy potential in the state panel up by the step.
 5. `observe` and run to 1950 at speed 5, then `grep CWPMS debug.log` and `grep cwp_mining error.log` (no lines expected in error.log).
 
@@ -98,10 +100,10 @@ Console checks for a short probe launch by hand (debug mode, 1946 start):
 | Family | Before (levels, 1946 discovered) | After | Rule |
 |---|---|---|---|
 | ferroalloys | 658 (128 discovered) | 1,632 (259 discovered), 2.48x | pool at 1990 rungs = 1.5 x measured 1990 demand: 1.5 x 69,491 / 64.1 per staffed level = 1,628; L2046 solved to 533 and spread over the deposit rows as before |
-| rare earths | 571 (9) | 5,316 (9), 9.3x, every CWP2 block x the same factor | the pool covers 2046 demand at the measured 1980s growth: 28,128 x 1.064^56 / 169.6 per level (r8 + top process rung) = 5,226 |
+| rare earths | 571 (9) | 1,465 (9), 2.57x, every CWP2 block x the same factor (2.44, rounded, at least 1 level) | 2.5x the CWP2 pool (target 1,428), the same multiple as ferroalloys |
 | others | unchanged | unchanged | `sizing_basis.csv` records what they were sized on (a31fc3ae6) |
 
-The rare-earth figure follows the instruction literally and is large: at the measured 6.4% a year, 2046 demand is about 32x 1990. If that is too much, lower `REE_GROWTH` or `REE_HORIZON` in `gen_resources.py` and re-run; R1 growth then covers the rest. Blocks grow from a median of 3 to about 28 levels, which also helps the AI's economy of scale (`bg_mining` `economy_of_scale_ai_factor = 3`).
+The map pool does not have to cover 2046 by itself: R1 grows full rare-earth mines whenever world demand outruns supply, up to the Tier ceiling of their region (3x the region's base at Tier 5), so R1 covers the rest. For scale, covering 2046 from the map alone at the measured 1980s growth (6.4% a year, 28,128 x 1.064^56 / 169.6 per level at the top rung) would take about 5,200 levels. The multiple is `REE_POOL_MULTIPLE` in `gen_resources.py`. Blocks grow from a median of 3 to about 7 levels.
 
 `sizing_basis.csv` holds, per family, the world 1946 start levels its pool was sized on and the pool total. `--check` now also fails when:
 
