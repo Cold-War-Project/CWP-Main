@@ -178,18 +178,20 @@ quartile, adoption and laborer wage per class for the major countries, and the t
 adoption under 50% after 50% or more; the rule predicts K first, then M, then L). Evidence comes from the CWP2 runs
 to 1991 after landing (no A/B runs: Jack cancelled the econ measure runs on 3 Dec).
 
-**Part-2 gates** (`labour.gates`, in the `labour` output and the REPORT.md section; `labour` exits 1 when one fires).
+**Part-2 adoption checks** (`labour.gates`, in the `labour` output and the REPORT.md section). Reported only since
+5 Dec 2026: part 2 is player-only, because the AI production-method score has no throughput term and applies the
+employment-change penalty, so the AI cannot be expected to adopt the add-on; the checks never fail a run.
 Countries are split by **laborer wage** (staff-weighted salary_rate / 10,000 over their in-scope buildings, the
 calibration's W0 measure) into quartiles; adoption is pooled per quartile (add-on levels / levels of the buildings
 with the group). Each run's samples are ordered by their parsed date, never by file name.
 
-| gate | sample | fires when | verdict |
+| check | sample | noted when | former verdict |
 |---|---|---|---|
 | early flag | first on or after 1947.1.1 | L adoption in the top wage quartile above 25% | "part 2 failed: revert after the batch" |
 | 1950 gate | first on or after 1950.1.1 | L adoption in the bottom wage half under 70%; or L in the top quartile above 10%; or K not below L in any quartile (K strictly below L where L is adopted, 0 where L is 0) | FAIL |
 
 The early flag is the cheap check that the add-on does not spread to high-wage countries (the reason to revert part 2
-alone, keeping part 1); the 1950 gate is the judged spec's test of the wage channel. Neither is evaluated when a run
+alone, keeping part 1); the 1950 gate was the judged spec's test of the wage channel. Neither is evaluated when a run
 has no sample on or after its date.
 
 ## Planner-cap trade-off check (command economies)
@@ -258,7 +260,7 @@ paper and explosives to K (Jack's decision 4: later).
 - The engine probe (does the AI's PM score respond to wages?) is unanswered: r2's `ai_evaluate_production_method`
   returned "Invalid state" for every state region key (probably no played country: the command looks up a state).
   A combined load check and probe r3 (tag switch, state-id and building-id forms) is prepared in the build notes,
-  not run. The part-2 gates (econ_bench) are the decision rule after the batch.
+  not run. The probe has since run: the AI score has no throughput term, so part 2 is player-only and the part-2 checks are reported only.
 - Start firms dropped by the raw company floor: PEMEX and Tata (their countries hold 4 and 3 raw levels after the
   rescale). Firms gated by `cwp_company_scale` at founding are not checked here (companies thread).
 - **One t a class blurs the exit order** (review R2): a building's add-on breaks even at t x its own VA a level /

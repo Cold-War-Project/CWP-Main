@@ -160,6 +160,9 @@ python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [-
   below L everywhere), adoption and laborer wage per class for the major countries, and the turning point per class
   (K, then M, then L). Each building now also records `jobs`, `salary_staff` (salary_rate x staff; / jobs / 10,000 is
   a laborer's weekly wage) and `labour_addon_levels`. See `labour-density.md`.
+  The add-on adoption checks (early flag, 1950 gate) are reported only and never fail a run: part 2 is
+  player-only because the AI's production-method score has no throughput term and applies the employment-change
+  penalty (decision of 5 Dec 2026).
 
 - **Planner construction (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `construction` give, per country and
   sample, the government (planner) queue's projects, levels and points a week, and total points a week, for RUS, PRC
@@ -196,3 +199,20 @@ Fiscal and state-capacity fields (2026-12 follow-up):
 - `subsistence_share` is subsisting workforce over the workforce (employed, subsisting, unemployed), per country, per entity and for the world. The report compares it with a reference ceiling in `benchmarks.py` (`SUBSISTENCE_CEILING`): the agricultural share of employment, which bounds subsistence from above. Those values are approximate and unsourced line by line; verify before treating a miss as more than a pointer.
 - Extracts made before this change have `tax_take` with slots 0, 5, 6 and 7 inside and no `investment_pool_transfer` or `unidentified_income`; the tool reports their taxes as n/a. Re-extract those saves (`extract` or `ingest`) for tax figures. `ingest` orders saves by the game date in the file name.
 - `.v3.zst` saves are read directly (Python 3.14 `compression.zstd`), and `ingest` takes them.
+
+## Long-term economy metrics (`longterm`, P0, 4 Dec 2026)
+
+```bash
+python3 -m tools.econ_bench longterm --run <run dir> [--run <run dir> ...] --control <run dir> [--out DIR] \
+    [--mod-root DIR] [--years 1946-1991] [--full-years 1950,1953,1955,1960,...] [--jobs 2] [--no-markers]
+```
+
+Measures the five levers of the long-term economy program (JUDGED-2 section 2, in `~/forge/reports/econ-audit-2026-12-03/followup/long-term-economy/`) and writes `REPORT-longterm.md` (one section per lever, one pass/fail row per target, then the guards and a "Not measurable" footer) and `longterm.json`. A run dir is a `cwp-observe` run (it holds `saves/`) or a folder of `.v3[.zst]` saves; the report is the **median over the `--run` dirs** against the median of the `--control` dirs (a run and the control may be the same dir: every ratio is then 1.000, which is how the tool was checked against run 1). Code: `tools/econ_bench/longterm.py` (extraction, cache) and `longterm_report.py` (metrics, verdicts, report).
+
+- **Two extraction tiers.** Every year's nearest-1-January save gets a light extract (about 15 s: population, GDP, SoL, workforce split, famine, institutions, bureaucracy, command-economy law, arable land, culture mix, weekly migration). The `--full-years` saves also get the building-level pass (about 90 s: automation rungs, sector jobs and value added, manufacturing output per worker, urban centres, administration jobs, government-owned levels, peasant and soldier transfers, pop-level SoL bands, qualification stock, unemployed soldiers). Mass-migration markers are scanned in **every** save. Extracts are cached in `<out>/cache/<run>/`; a rerun reads no saves. Needs Python 3.14 for `.zst` saves and about 1.5 GB a save (`--jobs 2`).
+- **`--mod-root`** must be the checkout (or `git archive <sha> common`) that built the runs: PM rungs, tech eras and building groups are read from its `common/`. The default is the mod the tool sits in.
+- **Sample years.** A year's sample is the save nearest 1 January (1950 = the 1949.11 save, 1991 = the last save of 1990), at most 300 days away.
+- **Definitions** are in the report text under each section: land terms R and U/(U+A) and the modifier multipliers JUDGED-2 prescribes; subsistence share; peasant to non-peasant `employee_transfers` per million peasant workers; era >= 3 automation adoption (levels on a PM unlocked by an era >= 3 technology over the levels of buildings whose automation group has one); mean automation rung score (DATA-B 6.1); employment shares by sector; tertiary value-added share; manufacturing value added per worker; investment pool / GDP, inflow (`budget.investment`) and spend; bureaucracy used / produced; government-owned levels; administration jobs; command-economy defaults; foreign-culture shares; mass-migration episodes.
+- **R7 soldier route.** The depeasantization section lists soldiers, unemployed soldiers (soldier pops with no workplace) and the last week's peasant-to-soldier and soldier-to-laborer transfers for RUS, PRC, IND and BRZ, and flags a country-year where unemployed soldiers exceed 2% of the workforce.
+- **What the save cannot give:** birth and death rates (net growth by decade is the proxy), famine deaths of finished famines (each famine is counted at its largest reading, a lower bound), mass-migration size and date (an episode is a (state, culture, origin) marker counted at the first save that shows it; its size is the culture's population in the target state, an upper bound), the history of peasant promotion (only the last week's transfers exist), unstaffed share by region, and the script-only mobility modifier. See the report footer.
+- **Reproduction check (run 1, `9fb6f038c`, treated as run and control; saves 1950, 1965, 1980):** matches `capitalist-growth/DATA.md`: US population 152.8 M (1965) and 161.7 M (1980; 162.1 M counted from the pops, the figure JUDGED-2 quotes), USSR subsistence share 68.9% / 42.7% / 5.6% (1946, 1965, 1980), PRC 32.2% and Brazil 0.1% (1980), US mean automation rung 0.43 (1965) to 0.44 (1975), US investment pool 3.24 x GDP (1980) with spend 16% of inflow, US tertiary value-added share 43 / 40 / 37% (1950 / 1955 / 1960), GBR mass-migration episodes 21. Differences: DATA-B's 1980.6 save reads the US rung at 0.44, the 1980.1 save at 0.42.
