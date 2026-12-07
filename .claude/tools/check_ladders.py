@@ -82,6 +82,7 @@ EXCEPTIONS = {
     ('STEP', 'pm_continuous_industrial_distillation_liquor'): PENDING_STEP,
     ('STEP', 'pm_sugar_enzymatic_hydrolysis'): PENDING_STEP,
     ('STEP', 'pm_polyester'): PENDING_STEP,
+    ('STEP', 'pm_catalytic_conversion'): "PM number rounding (7 Dec 2026): thermal distillates VA 550 to catalytic conversion VA 1150 on the 5-unit grid (x2.09); a lower catalytic rung would pull the refinery under the labour-density band (docs/agents/areas/pm-number-rounding.md)",
 }
 
 

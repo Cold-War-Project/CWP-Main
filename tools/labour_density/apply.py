@@ -813,4 +813,7 @@ def run(args):
     if args.report:
         open(args.report, "w").write(out + "\n")
     print(out)
+    if args.write:   # PM number rounding rule (areas/pm-number-rounding.md): the rescaled PMs go back on the grid
+        from tools.round_pm_hook import round_after_write
+        round_after_write(root)
     return 0
