@@ -100,14 +100,13 @@ def emp_round(vals, keys, up_only=True):
                 k = (sm + round(g * 1000), wb + round(g * w * 1000)); n = sc + abs(g - v)
                 if k not in nxt or n < nxt[k][0]: nxt[k] = (n, ch + [g])
         states = nxt
-    ok = [(max(0.0, wb / 1000 - w0 - 1e-6) > 0, max(0.0, wb / 1000 - w0), sc, ch) for (sm, wb), (sc, ch) in states.items() if sm == tgt]
-    if ok: return min(ok, key=lambda t: t[:3])[3]
-    if up_only: return emp_round(vals, keys, False)
-    near = [(abs(sm - tgt), sc, ch) for (sm, wb), (sc, ch) in states.items() if abs(sm - tgt) <= 0.01 * abs(tgt) + 1e-6]
-    if near: return min(near, key=lambda t: t[:2])[2]    # no grid combination keeps the sum: closest sum within 1%
-    rs = [rnd(v) for v in vals]; res = sum(vals) - sum(rs)
-    if res: rs[max(range(len(rs)), key=lambda t: abs(rs[t]))] += res
-    return rs
+    cand = [(sm - tgt, max(0.0, wb / 1000 - w0), sc, ch) for (sm, wb), (sc, ch) in states.items()]
+    tol = 0.01 * abs(tgt) + 1e-6
+    # stages: exact sum without a wage-bill rise; exact sum; sum within 1% without a rise; within 1%; else leave the block alone
+    for slack, rise in ((0, False), (0, True), (tol, False), (tol, True)):
+        pool = [c for c in cand if abs(c[0]) <= slack and (rise or c[1] <= 1e-6)]
+        if pool: return min(pool, key=lambda c: (abs(c[0]), c[2]))[3]
+    return list(vals)
 def run(write):
     skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); changed = collections.Counter(); newvals = {}
     files = {}
@@ -158,7 +157,7 @@ def run(write):
             pm = None; its = collections.defaultdict(list)
             for l in getter(f):
                 m = re.match(r'^(pm_\w+)\s*=\s*\{', l)
-                if m: pm = m.group(1)
+                if m: pm = m.group(1); its[pm]
                 mm = PAT.match(l.rstrip('\r'))
                 if pm and mm and GK.match(mm.group(2)): its[pm].append((mm.group(2), float(mm.group(3))))
             for p, i in its.items(): d[p] = profit(i)
@@ -204,7 +203,7 @@ def refresh_balance(lines, orig):
         if m: pm = m.group(1)
         mm = PAT.match(l.rstrip('\r')); gm = mm and GK.match(mm.group(2))
         if gm: (ins if gm.group(1) == 'input' else outs)[pm][gm.group(2)] = float(mm.group(3))
-        if l != orig[i] and mm and (gm or EMP.match(mm.group(2))): touched.add(pm)
+        if l != orig[i] and gm: touched.add(pm)
         if pm and '# balance:' in l: spans[pm].append(i)
     for pm in touched | set(OVERRIDES):
         for i in spans[pm]:
