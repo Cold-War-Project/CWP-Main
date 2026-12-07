@@ -6,11 +6,16 @@ Rule: whole below 10 (0.1 grid below 10 for pmg_automation_* and 12_subsistence)
 -2%..+7% of the block's gross goods value, no value moves over 25%, profit order inside each PM group is unchanged.
 Employment lines keep their block sum (residual on the largest line). Percent-style values are never touched.
 Cement plants and flipped-ladder PMs stay as they are. Keeps BOM and per-line CRLF/LF."""
-import re, glob, math, itertools, collections, sys
+import re, glob, math, itertools, collections, sys, os
+CHANGED_LAST = [0]
 PAT = re.compile(r'^(\s+)([a-z_0-9]+)\s*=\s*(-?[0-9]*\.?[0-9]+)(\s*#.*)?$')
 GK = re.compile(r'goods_(input|output)_([a-z_]+)_add$')
 EMP = re.compile(r'building_employment_[a-z_]+_add$')
 LO, HI = 0.02, 0.07
+# escalation (Jack, 7 Dec): a PM with no combination in the first band takes the narrowest wider one that has a combination
+# that keeps the ladder order; (lowest allowed profit change, highest, cap on any one value's move), shares of the block's gross goods value
+TIERS = [(0.02, 0.07, .25), (0.05, 0.10, .25), (0.10, 0.15, .25), (0.15, 0.25, .25), (0.15, 0.25, .5), (0.25, 0.40, .5), (0.40, 0.60, .5)]
+pm2gs = collections.defaultdict(list)
 EXEMPT_BUILDINGS = ['cement_plants']
 # buildings whose value added per worker sits at the labour-density band edge: profit may not fall at all
 NO_LOSS_BUILDINGS = ['aircraft_manufactories', 'explosives_industry', 'motor_industry', 'munitions_plants', 'combustion_plant', 'oil_refineries']
@@ -29,7 +34,7 @@ for f in glob.glob('common/production_method_groups/*.txt'):
         mm = re.search(r'production_methods\s*=\s*\{(.*?)\}', m.group(2), re.S)
         if mm:
             gorder[m.group(1)] = mm.group(1).split()
-            for p in gorder[m.group(1)]: pm2g[p] = m.group(1)
+            for p in gorder[m.group(1)]: pm2g[p] = m.group(1); pm2gs[p].append(m.group(1))
 
 def exempt_pms(blist=None):
     blist = EXEMPT_BUILDINGS if blist is None else blist
@@ -50,12 +55,12 @@ def on_grid(v, fn):
     a = abs(v)
     if fn and a < 10: return abs(a * 10 - round(a * 10)) < 1e-6
     return rnd(v) == v
-def cands(v, fn):
+def cands(v, fn, cap=.25):
     a = abs(v); s = 0.1 if (fn and a < 10) else step(a)
     out = []
     for c in {math.floor(a / s + 1e-9) * s, math.ceil(a / s - 1e-9) * s}:
         c = round(c, 1)
-        if c > 0 and abs(c - a) / a <= .25: out.append(math.copysign(c, v))
+        if c > 0 and abs(c - a) / a <= cap + 1e-9: out.append(math.copysign(c, v))
     return out
 def profit(items):
     t = 0
@@ -108,8 +113,16 @@ def emp_round(vals, keys, up_only=True):
         if pool: return min(pool, key=lambda c: (abs(c[0]), c[2]))[3]
     return list(vals)
 def run(write):
-    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); changed = collections.Counter(); newvals = {}
+    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); changed = collections.Counter(); newvals = {}; curp = {}
     files = {}
+    for f in sorted(glob.glob('common/production_methods/*.txt')):          # every PM's profit before this run (ladder peers)
+        pm0 = None; acc = collections.defaultdict(list)
+        for l in open(f, encoding='utf-8-sig', newline='').read().split('\n'):
+            m0 = re.match(r'^(pm_\w+)\s*=\s*\{', l)
+            if m0: pm0 = m0.group(1); acc[pm0]
+            m1 = PAT.match(l.rstrip('\r'))
+            if pm0 and m1 and GK.match(m1.group(2)): acc[pm0].append((m1.group(2), float(m1.group(3))))
+        for q, it in acc.items(): curp[q] = profit(it)
     for f in sorted(glob.glob('common/production_methods/*.txt')):
         raw = open(f, encoding='utf-8-sig', newline='').read(); lines = raw.split('\n'); files[f] = lines
         pm = None; blocks = collections.defaultdict(list); emp = collections.defaultdict(list); its_k = collections.defaultdict(list)
@@ -138,16 +151,25 @@ def run(write):
             if all(on_grid(v, fn) for v in vals): continue
             gross = sum(abs(v) * price.get(GK.match(k).group(2), 0) for _, k, v in its) or 1
             base = profit([(k, v) for _, k, v in its])
-            opts = [[v] if on_grid(v, fn) else (cands(v, fn) or [v]) for _, _, v in its]
-            if math.prod(len(o) for o in opts) > 200000: continue
+            peers = [(q, curp.get(q, 0.0)) for g in pm2gs[pm] for q in gorder[g] if q != pm]
             best = None
-            for combo in itertools.product(*opts):
-                d = profit([(its[j][1], combo[j]) for j in range(len(its))]) - base
-                if d < -(0 if pm in noloss else LO) * gross - 1e-9 or d > HI * gross: continue
-                sc = (sum(1 for j in range(len(its)) if not on_grid(combo[j], fn)), abs(d))
-                if best is None or sc < best[0]: best = (sc, combo)
+            for ti, (lo, hi, cap) in enumerate(TIERS):
+                opts = [[v] if on_grid(v, fn) else (cands(v, fn, cap) or [v]) for _, _, v in its]
+                if math.prod(len(o) for o in opts) > 200000: break
+                tb = None
+                for combo in itertools.product(*opts):
+                    np_ = profit([(its[j][1], combo[j]) for j in range(len(its))])
+                    d = np_ - base
+                    if d < -(0 if pm in noloss else lo) * gross - 1e-9 or d > hi * gross: continue
+                    # ladder: every strict order AND every existing tie against the group's other PMs stays exactly as it was
+                    if any((base - qp) * (np_ - qp) < 0 or ((base - qp) != 0 and abs(np_ - qp) < 1e-9)
+                           or ((base - qp) == 0 and abs(np_ - qp) > 1e-9) for q, qp in peers): continue
+                    sc = (sum(1 for j in range(len(its)) if not on_grid(combo[j], fn)), abs(d))
+                    if tb is None or sc < tb[0]: tb = (sc, combo)
+                if tb and (best is None or tb[0][0] < best[0][0]): best = tb
+                if best and best[0][0] == 0: break    # fully rounded in the narrowest tier that can do it
             if not best: continue
-            newvals[pm] = best[1]
+            newvals[pm] = best[1]; curp[pm] = profit([(its[j][1], best[1][j]) for j in range(len(its))])
             for (i, k, v), nv in zip(its, best[1]):
                 if nv != v: put(i, nv); changed['goods'] += 1
     # ladder check: undo flipped PMs
@@ -170,7 +192,7 @@ def run(write):
         for a, b in itertools.combinations(pms, 2):
             db, da = before[a] - before[b], after[a] - after[b]
             if db * da < 0 or (db != 0 and da == 0): flip |= {a, b}
-    print(dict(changed), 'ladder-flip PMs left alone:', sorted(flip))
+    print(dict(changed), 'ladder-flip PMs left alone:', sorted(flip)); CHANGED_LAST[0] = sum(changed.values())
     if flip: return run_without(flip, write)
     return finish(files, write)
 # Hand-set values applied last, so a rerun after a generator reproduces them. Each fixes a ladder or headcount finding
@@ -238,5 +260,68 @@ def run_without(flip, write):
     old = exempt_pms; exempt_pms = lambda blist=None: old(blist) | (flip if blist is None else set())
     try: return run(write)
     finally: exempt_pms = old
+def report(outdir):
+    """Per-PM profit changes against origin/CWP2: profits at goods cost, % of the block's gross goods value, band used."""
+    import subprocess
+    os.makedirs(outdir, exist_ok=True)
+    def goods(text):
+        pm = None; d = collections.OrderedDict()
+        for l in text.split('\n'):
+            m = re.match(r'^(pm_\w+)\s*=\s*\{', l)
+            if m: pm = m.group(1); d[pm] = []
+            mm = PAT.match(l.rstrip('\r'))
+            if pm and mm and GK.match(mm.group(2)): d[pm].append((mm.group(2), float(mm.group(3))))
+        return d
+    old, new = {}, {}
+    for f in sorted(glob.glob('common/production_methods/*.txt')):
+        old.update(goods(subprocess.run(['git', 'show', 'origin/CWP2:' + f], capture_output=True, text=True).stdout.lstrip('\ufeff')))
+        new.update(goods(open(f, encoding='utf-8-sig', newline='').read()))
+    exempt = exempt_pms(); rows = []
+    for pm, a in old.items():
+        b = new.get(pm, [])
+        if a == b or not a: continue
+        gross = sum(abs(v) * price.get(GK.match(k).group(2), 0) for k, v in a) or 1
+        pa, pb = profit(a), profit(b); pct = (pb - pa) / gross
+        mv = max((abs(y - x) / abs(x) for (k, x), (k2, y) in zip(a, b) if x), default=0)
+        tier = next((i for i, (lo, hi, cap) in enumerate(TIERS) if -lo - 1e-9 <= pct <= hi + 1e-9 and mv <= cap + 1e-9), len(TIERS))
+        label = 'pass 1: -2%..+7%' if tier == 0 else ('pass 2: %d%%..+%d%%, cap %d%%' % (-TIERS[tier][0] * 100, TIERS[tier][1] * 100, TIERS[tier][2] * 100) if tier < len(TIERS) else 'outside tiers (employment-linked or override)')
+        rows.append(dict(pm=pm, group=pm2g.get(pm, ''), before=pa, after=pb, pct=pct, maxmove=mv, band=label, gross=gross))
+    rows.sort(key=lambda r: -abs(r['pct']))
+    with open(os.path.join(outdir, 'profit-changes.tsv'), 'w', encoding='utf-8') as h:
+        h.write('pm\tgroup\tprofit_before\tprofit_after\tchange_pct_of_gross\tmax_value_move_pct\tband\n')
+        for r in rows: h.write('%s\t%s\t%.1f\t%.1f\t%.2f\t%.1f\t%s\n' % (r['pm'], r['group'], r['before'], r['after'], r['pct'] * 100, r['maxmove'] * 100, r['band']))
+    hist = collections.Counter(r['band'] for r in rows)
+    left = []
+    for pm, b in new.items():
+        if pm in exempt: continue
+        f = next((f for f in glob.glob('common/production_methods/*.txt') if re.search(r'^' + pm + r'\s*=', open(f, encoding='utf-8-sig').read(), re.M)), '')
+        off = [(k, v) for k, v in b if not on_grid(v, fine(pm, f))]
+        if off: left.append((pm, off))
+    with open(os.path.join(outdir, 'profit-changes.md'), 'w', encoding='utf-8') as h:
+        h.write('# PM rounding: profit change per PM (generated by `python3 tools/round_pm.py --report DIR`)\n\n')
+        h.write('Profit = outputs minus inputs at goods cost (per week at full level), before = origin/CWP2, after = this branch. Change is a share of the block\'s gross goods value (inputs + outputs).\n\n## Histogram\n\n| band | PMs |\n|---|---:|\n')
+        for k, n in sorted(hist.items()): h.write('| %s | %d |\n' % (k, n))
+        h.write('\nPMs changed: %d. Largest absolute change: %.1f%%.\n\n## All PMs, widest change first\n\n| PM | group | before | after | change %% of gross | max value move %% | band |\n|---|---|---:|---:|---:|---:|---|\n' % (len(rows), abs(rows[0]['pct']) * 100 if rows else 0))
+        for r in rows: h.write('| %s | %s | %.1f | %.1f | %+.1f | %.0f | %s |\n' % (r['pm'], r['group'], r['before'], r['after'], r['pct'] * 100, r['maxmove'] * 100, r['band']))
+        h.write('\n## Ladders whose widest PM change exceeds 7%\n\n')
+        wide = collections.defaultdict(list)
+        for r in rows:
+            if abs(r['pct']) > 0.07:
+                for g in pm2gs[r['pm']]: wide[g].append(r['pm'])
+        chg = {r['pm']: r for r in rows}
+        for g in sorted(wide):
+            h.write('### %s\n\n| rung | PM | profit before | profit after | change %% |\n|---:|---|---:|---:|---:|\n' % g)
+            for i, q in enumerate(gorder[g], 1):
+                r = chg.get(q); pb = profit(old.get(q, [])); pa = profit(new.get(q, []))
+                h.write('| %d | %s | %.1f | %.1f | %s |\n' % (i, q, pb, pa, '%+.1f' % (r['pct'] * 100) if r else '0'))
+            h.write('\n')
+        h.write('## Remaining unrounded goods values (true exceptions)\n\nCement plants are excluded (agreed exception). Values under 1 on the whole-number grid have no combination within the 50% cap; the rest have no combination that keeps ladder order inside the widest band tried (up to -40%..+60% of gross).\n\n')
+        h.write('%d PMs, %d values.\n\n' % (len(left), sum(len(o) for _, o in left)))
+        for pm, off in left: h.write('- %s (%s) [%s]: %s\n' % (pm, pm2g.get(pm, ''), 'value under 1, no whole-number step within the cap' if any(abs(v) < 1 and not fine(pm, f) for _, v in off) else 'no combination keeps the ladder order in the widest band', ', '.join('%s %g' % (k.replace('goods_', '').replace('_add', ''), v) for k, v in off)))
+    print('report: %d PMs changed, %d with leftovers -> %s' % (len(rows), len(left), outdir))
+
 if __name__ == '__main__':
-    run('--write' in sys.argv)
+    for _ in range(6):                                  # peers' profits move between passes: run to a fixpoint
+        r = run('--write' in sys.argv)
+        if '--write' not in sys.argv or not CHANGED_LAST[0]: break
+    if '--report' in sys.argv: report(sys.argv[sys.argv.index('--report') + 1])

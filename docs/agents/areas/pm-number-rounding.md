@@ -22,9 +22,11 @@ Per PM block the tool picks floor or ceiling for each value so that:
 
 - profit (outputs minus inputs at goods cost, `common/goods/00_goods.txt`) changes by between -2% and +7% of the block's total goods value;
 - no value moves more than 25%;
-- the profit order of the PMs inside each PM group does not change (the ladder is preserved). PMs whose rounding would flip a ladder are left alone.
+- the profit order against every other PM in the same PM group is unchanged (no flips, no new ties, no broken ties). The ladder is preserved.
 
-Buildings on the labour-density band edge may not lose profit at all (`NO_LOSS_BUILDINGS` in the tool).
+**Escalation (Jack, 7 Dec 2026).** A PM with no combination in that band takes the narrowest wider tier that has one (profit change low/high as a share of gross, cap on one value's move): -5%/+10%, -10%/+15%, -15%/+25% (all cap 25%), then -15%/+25%, -25%/+40% and -40%/+60% with the cap raised to 50%. Ladder order is still enforced in every tier, against the current profits of the peers. Buildings on the labour-density band edge (`NO_LOSS_BUILDINGS`) never lose profit, in any tier. The tool runs to a fixpoint because peers' profits move between passes.
+
+`python3 tools/round_pm.py --report DIR` writes `profit-changes.md` and `.tsv` there: every changed PM with profit before (origin/CWP2) and after, the change as a share of gross goods value, the band used, a histogram, the per-rung profits of every ladder holding a change above 7%, and the remaining exceptions. The 7 Dec report is in `~/forge/reports/pm-rounding/`.
 
 ## Employment lines
 
@@ -57,12 +59,10 @@ Each must be followed by the tool, or the rule is lost on the next run:
 
 ## Exceptions (left unrounded)
 
-About 180 goods values in 93 PMs on the final tree:
+After escalation 72 goods values in 44 PMs stay as they were (list with reasons in the report), plus cement plants (8 PMs, 29 values; the agreed exception).
 
-- **Cement plants** (8 PMs, 29 values): labour-density band edge, an agreed exception (Jack).
-- **Values under 1 with no safe combination** (86 values): small ratios (electricity 0.73 style) where every floor/ceiling choice leaves the -2% to +7% band or moves a value over 25%.
-- **Ladder-flip PMs**: the tool leaves a PM alone when rounding it would flip the profit order inside its group (propulsion, aluminium recycling, laser systems, coal and gas plants, some explosives).
-- **Other values with no safe combination**: mostly mine-family PMs (haulage, blasting) and a few consumer-goods PMs.
+- **Values under 1 with no whole-number step inside the 50% cap** (copper 0.55, computers 0.4828, aircraft ratios, artillery): rounding to 0 or 1 moves them by 80% or more.
+- **No combination keeps the ladder order** (including existing ties) inside the widest tier: natural gas propulsion, aluminium recycling, ferroalloy bulk explosives, urban autonomous transit, flash freezing, and the subsistence PMs that tie at 12.5 (they would need all tied PMs moved together to grain 0.6).
 - Employment: 17 lines in 10 PMs stay off the grid because no grid combination keeps the block sum within 1% (peasant blocks, missile guidance, a few aircraft and vehicle PMs); 15 more blocks move their sum by up to 1%.
 - The motor-industry pneumatic control override (tools 0.5, electricity 0.8) loses 0.9% profit although motor industry is a no-loss building; the alternative leaves machine cost 6% under target.
 
