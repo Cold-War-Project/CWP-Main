@@ -10,7 +10,7 @@ Writes (all generated, re-run after any change to the tables below or deposits.c
 Model (no date gates, no PM names; tools/mining/SUPPLY.md explains it in full):
 - R(good) = max(world buy orders / sell orders, world consumption / production) of the family's good, each summed
   over every market (`market_goods_buy_orders` / `market_goods_sell_orders`, `market_goods_consumption` /
-  `market_goods_production`, denominators at least 1), stored once a year by on_yearly_pulse in the global
+  `market_goods_production`, denominators at least 1), 0 while world buy orders are at most 100, stored once a year by on_yearly_pulse in the global
   variable cwp_mining_ratio_<good> (at most 3; 0 while nothing is consumed).
 - Tier(F) = number of the family's extraction technologies the state owner holds.
 - Steps(F) = one per +0.05 of R over 1.0, at most 15.
@@ -23,8 +23,8 @@ Model (no date gates, no PM names; tools/mining/SUPPLY.md explains it in full):
     * R <= 1.10: pool families keep a background discovery roll, chance 5 x (Tier + steps) against
       100 - 5 x steps (floor 25); no growth.
 - Greenfield: a state with a pool of the family and no building, owner Tier >= 2 and R > 1.10. Chance
-  (Tier + 2 x steps) against 100. A first find in a named deposit (deposits.csv `event`; the state had nothing
-  discovered before the roll) fires cwp_mining.1 for the owner.
+  (Tier + 2 x steps) against 100. A find in a named deposit (deposits.csv `event`) whose region had nothing
+  discovered at the 1946 start fires cwp_mining.1 for the owner, once per region (region variable).
 - Technology rolls (on_acquired_technology, once per country): solvent extraction (copper, gold, uranium, rare
   earth pools), high-pressure acid leaching (laterite ferroalloy states), direct lithium extraction (brine
   states), horizontal fracturing (shale states: shale_gas_fracturing). Each qualifying owned state gets one 25% discovery roll.
@@ -77,6 +77,7 @@ ROLLS = [
 STEP = 0.05                 # one step per +0.05 of R over 1.0
 MAX_STEPS = 15
 R_ON = 1.10                 # shortage threshold: discovery every year, then R1 growth; greenfield gate
+R_FLOOR = 100               # R counts only while world buy orders exceed this volume
 R_MAX = 3                   # R is clamped (a good with consumption and no production reads 3)
 GROWTH_SHARE = 0.25         # R1 step: max(1, ceil(0.25 x levels x min(R - 1, 1)))
 GROWTH_BITS = (16, 8, 4, 2, 1)   # change_resource_potential takes a literal amount: the step is applied in binary parts
@@ -108,6 +109,8 @@ def lists(root):
 
 
 def state_list_trigger(name, states, comment):
+    if not states:
+        return ["# %s" % comment, "%s = {" % name, "\talways = no", "}", ""]
     out = ["# %s" % comment, "%s = {" % name, "\tOR = {"]
     out += ["\t\tstate_region = s:%s" % s for s in sorted(states)]
     out += ["\t}", "}", ""]
@@ -146,11 +149,14 @@ def values():
                 "\tvalue = cwp_mining_world_consumption_%s" % good,
                 "\tdivide = cwp_mining_world_production_%s" % good,
                 "\tmax = %d" % R_MAX, "}", "",
-                "# R = max(R from orders, R from consumption), so neither dilution hides a shortage.",
+                "# R = max(R from orders, R from consumption), so neither dilution hides a shortage;",
+                "# 0 while world buy orders are at most %d (tiny orders against no supply are not a shortage)." % R_FLOOR,
                 "cwp_mining_world_ratio_%s = {" % good,
                 "\tvalue = cwp_mining_world_ratio_orders_%s" % good,
                 "\tmin = cwp_mining_world_ratio_consumption_%s" % good,
-                "\tmax = %d" % R_MAX, "}", "",
+                "\tmax = %d" % R_MAX,
+                "\tif = {", "\t\tlimit = { cwp_mining_world_demand_%s <= %d }" % (good, R_FLOOR),
+                "\t\tmultiply = 0", "\t}", "}", "",
                 "# The stored ratio (0 before the first yearly pulse).",
                 "cwp_mining_r_%s = {" % good, "\tvalue = 0",
                 "\tif = {", "\t\tlimit = { has_global_variable = cwp_mining_ratio_%s }" % good,
@@ -224,11 +230,28 @@ def values():
     return "\n".join(out) + "\n"
 
 
-def triggers(named, lat, brine, so, sg):
+def known_1946(root):
+    """family -> state regions whose block of the family has discovered_amount > 0 on the map (the 1946 start).
+    num_potential_resources counts undiscovered potential too, so it cannot tell a first find (probe, 7 Dec 2026)."""
+    sys.path.insert(0, HERE)
+    import gen_resources as G
+    m = G.read_map(os.path.abspath(root))
+    out = {}
+    for fam in EVENT_FAMILIES:
+        b = bld(fam)[1]
+        out[fam] = {st for st, s in m.items() for blk in s["blocks"]
+                    if blk.get("type") == b and float(blk.get("discovered_amount", 0) or 0) > 0}
+    return out
+
+
+def triggers(named, lat, brine, so, sg, known):
     out = [HDR]
     for fam in sorted(EVENT_FAMILIES):
         out += state_list_trigger("cwp_mining_named_deposit_%s" % fam, named.get(fam, set()),
                                   "States holding a named %s deposit (deposits.csv `event`): a greenfield find fires cwp_mining.1." % fam)
+        out += state_list_trigger("cwp_mining_known_1946_%s" % fam, known.get(fam, set()),
+                                  "State regions with discovered %s potential at the 1946 start (map_data, written by "
+                                  "gen_resources.py): a find there is not a first find." % fam)
     out += state_list_trigger("cwp_mining_laterite_state", lat, "Nickel laterite states: high-pressure acid leaching discovery roll.")
     out += state_list_trigger("cwp_mining_brine_state", brine, "Lithium brine states: direct lithium extraction discovery roll.")
     out += state_list_trigger("cwp_mining_shale_oil_state", so, "Tight-oil and oil-sands states: horizontal fracturing discovery roll on the rig pool.")
@@ -289,26 +312,18 @@ def effects():
                     "\t\trandom = {",
                     "\t\t\tchance = cwp_mining_gf_chance_%s" % fam]
             if fam in EVENT_FAMILIES:
-                out += ["\t\t\tif = {\t# a first find in a named deposit: nothing discovered before this roll",
+                out += ["\t\t\tforce_resource_discovery = %s" % b,
+                        "\t\t\tif = {\t# a first find in a named deposit: the region had nothing discovered in 1946, once per region",
                         "\t\t\t\tlimit = {",
                         "\t\t\t\t\tcwp_mining_named_deposit_%s = yes" % fam,
-                        "\t\t\t\t\tNOT = { has_variable = cwp_mining_find_%s }" % fam,
-                        '\t\t\t\t\tNOT = { "num_potential_resources(bt:%s)" > 0 }' % b,
+                        "\t\t\t\t\tNOT = { cwp_mining_known_1946_%s = yes }" % fam,
+                        "\t\t\t\t\tstate_region = { NOT = { has_variable = cwp_mining_find_%s } }" % fam,
                         "\t\t\t\t}",
-                        "\t\t\t\tset_variable = cwp_mining_first_find",
-                        "\t\t\t}",
-                        "\t\t\tforce_resource_discovery = %s" % b,
-                        "\t\t\tif = {",
-                        "\t\t\t\tlimit = {",
-                        "\t\t\t\t\thas_variable = cwp_mining_first_find",
-                        '\t\t\t\t\t"num_potential_resources(bt:%s)" > 0' % b,
-                        "\t\t\t\t}",
-                        "\t\t\t\tset_variable = cwp_mining_find_%s" % fam,
+                        "\t\t\t\tstate_region = { set_variable = cwp_mining_find_%s }" % fam,
                         "\t\t\t\tsave_scope_as = cwp_mining_state",
                         "\t\t\t\tg:%s = { save_scope_as = cwp_mining_good }" % good,
                         "\t\t\t\towner = { trigger_event = { id = cwp_mining.1 popup = yes } }",
-                        "\t\t\t}",
-                        "\t\t\tif = { limit = { has_variable = cwp_mining_first_find } remove_variable = cwp_mining_first_find }"]
+                        "\t\t\t}"]
             else:
                 out.append("\t\t\tforce_resource_discovery = %s" % b)
             out += ["\t\t}",
@@ -409,7 +424,7 @@ def main(argv=None):
     named, lat, brine, so, sg = lists(a.root)
     files = {
         "common/script_values/cwp_mining_values.txt": values(),
-        "common/scripted_triggers/cwp_mining_triggers.txt": triggers(named, lat, brine, so, sg),
+        "common/scripted_triggers/cwp_mining_triggers.txt": triggers(named, lat, brine, so, sg, known_1946(a.root)),
         "common/scripted_effects/cwp_mining_effects.txt": effects(),
         "common/on_actions/cwp_resource_discovery_on_actions.txt": on_actions(),
     }

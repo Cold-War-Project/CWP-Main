@@ -22,9 +22,12 @@ R_orders(good)      = sum over every_market of mg:<good>.market_goods_buy_orders
 R_consumption(good) = sum over every_market of mg:<good>.market_goods_consumption
                     / max(1, sum over every_market of mg:<good>.market_goods_production)     at most 3
 R(good)             = max(R_orders, R_consumption)                                           at most 3
+                      but 0 while world buy orders <= 100                                    (volume floor)
 ```
 
 in the global variable `cwp_mining_ratio_<good>`. State-scope code reads it through `cwp_mining_r_<good>` (0 before the first yearly pulse). `cwp_mining_steps_<good>` = floor((R - 1) / 0.05), from 0 to 15.
+
+**Volume floor** (`R_FLOOR = 100` in `gen_pulse.py`): R counts only while the world's summed buy orders for the good exceed 100. Below that it is 0, so nothing reads as a shortage. Without the floor, a good with a few buy orders and no supply reads R at the cap: in the January 1946 probe, rare earths read R(orders) > 2 with no mine built. For scale, 1946 ferroalloy demand is about 3,100 and iron over 100,000, so the floor only mutes goods whose market does not exist yet (rare earths before about 1966, lithium before about 1980).
 
 Why the larger of two ratios: each is diluted in its own way, so taking the larger keeps either from hiding a shortage (coordinator, 7 Dec 2026).
 
@@ -64,7 +67,9 @@ Each year, `on_yearly_pulse_state` runs `cwp_mining_pulse_<family>` for every fa
 
 `change_resource_potential` (state or state_region scope; "only for building types capped by resources", and every mine inherits `capped_by_resources = yes` from `bg_extraction`) is verified on discoverable blocks: in the pre-rework CWP2 run 52e52c349 (1975 save), 69 oil-rig blocks without a map `amount` carry `amount` 1-7, and 46 of them have more levels built than discovered minus depleted. The pool families used to call only `force_resource_discovery`, which moves undiscovered potential to discovered and cannot raise the total.
 
-**Greenfield**: the state has a pool of the family (`has_potential_resource`), no mine, an owner at Tier >= 2, and R > 1.10. Chance 100 x G / (G + 100) with G = Tier + 2 x steps: about 7% a year at Tier 4 just above R 1.10, 25% at R >= 1.75. A find in a named deposit (deposits.csv `event`) fires `cwp_mining.1` for the owner when the state had nothing discovered before the roll (`num_potential_resources` read before and after). States that already have discovered but unbuilt potential now also roll; the old "nothing discovered" condition is gone.
+**Greenfield**: the state has a pool of the family (`has_potential_resource`), no mine, an owner at Tier >= 2, and R > 1.10. Chance 100 x G / (G + 100) with G = Tier + 2 x steps: about 7% a year at Tier 4 just above R 1.10, 25% at R >= 1.75. States that already have discovered but unbuilt potential also roll; the old "nothing discovered" condition is gone.
+
+**Named-deposit event**: a greenfield success in a named deposit (deposits.csv `event`) fires `cwp_mining.1` for the owner when the state region had no discovered potential of the family at the 1946 start (`cwp_mining_known_1946_<family>`, a list generated from the map that `gen_resources.py` writes) and has not had the event yet (region variable `cwp_mining_find_<family>`, so a split region fires once). `num_potential_resources` cannot make this test: it counts undiscovered potential too (probe, 7 Dec 2026: Manitoba and Montana, with only undiscovered ferroalloys on the map, read > 0 in January 1946). A region whose deposit the engine found first still gets the event on its first greenfield success.
 
 Tier is unchanged: the number of the family's extraction technologies the owner holds (`cwp_mining_tier_<family>`, tables at the top of `gen_pulse.py`). The technology discovery rolls are unchanged.
 
@@ -72,26 +77,28 @@ Every family in `gen_pulse.py` `FAMILIES` follows the rule, including oil rigs, 
 
 ## R2: why the old pulse was inert
 
-The diagnosis found that no `cwp_mining_find_*` variable was ever set (greenfield never fired) and that brownfield discovery was the same for ferroalloys at +40-60% price as for iron below base. The old code had two suspects; both are replaced.
+The diagnosis found that no `cwp_mining_find_*` variable was ever set (greenfield never fired) and that brownfield discovery was the same for ferroalloys at +40-60% price as for iron below base. Two probes (7 Dec 2026, `~/forge/gui-checks/done/20261207-0420-mining-supply/` and `20261207-0520-mining-supply-2/`) and the review of the second one settled the causes:
 
-1. **Hypothesis A, ruled out by the probe: weighted `random_list` with a base weight of 0.** Every option was written `0 = { modifier = { add = <value> } ... }`, while vanilla always gives a non-zero base. In the probe (7 Dec 2026), an option written `0 = { modifier = { add = 90 } }` won at least 30 of 40 draws against `add = 10`, so the modifier works on a zero base.
-2. **Hypothesis B, confirmed by the probe: the price gate.** `sg:<good> = { state_goods_pricier > 0.10 }` reads the price in the state itself. A mining state is a surplus state: in the probe, Ontario (the largest 1946 ferroalloy producer) reads `state_goods_cheaper` for ferroalloys. So the gate cannot open where the mines are, and the price steps stay at 0. That explains both observations: greenfield finds came only at the engine rate, and brownfield ran at its Tier-only weight whatever the price. The tech rolls prove that `has_potential_resource` is true on undiscovered-only states, and `NOT num_potential_resources > 0` is what the docs say it is (0 with nothing discovered).
+1. **Greenfield was killed by the "nothing discovered" condition, not by the price gate.** The old greenfield limit held `NOT = { "num_potential_resources(bt:<mine>)" > 0 }`. `num_potential_resources` counts undiscovered potential too: Manitoba and Montana, with only undiscovered ferroalloys on the map, read > 0 in January 1946. So the condition was false in every state that had a pool, and the branch never ran. The price gate was open there: Montana read `state_goods_pricier > 0.25` for ferroalloys.
+2. **The flat brownfield rate comes from the price gate.** The price steps read `sg:<good> state_goods_pricier`, the price in the state itself. A mining state is a surplus state: Ontario, the largest 1946 ferroalloy producer, reads `state_goods_cheaper`. In the states that hold mines the steps stayed at 0, and brownfield ran at its Tier-only weight whatever the world price.
+3. **Ruled out: the weighted `random_list` with base weight 0.** An option written `0 = { modifier = { add = 90 } }` won at least 30 of 40 draws against `add = 10`, so the modifier works on a zero base.
 
-The new code uses `random = { chance = <script value> }` (vanilla: `common/on_actions/ip5_on_actions.txt`, `chance = chartering_the_stanitsas_chance`) and the world ratio R. `cwp_mining.1` stays reachable through the greenfield branch.
+The new code drops both conditions:
+- Greenfield is gated by the world ratio R and Tier only.
+- The named-deposit test uses a list of the regions known in 1946 (see "Named-deposit event" above).
+- Brownfield steps come from R.
+- Rolls use `random = { chance = <script value> }` (vanilla: `common/on_actions/ip5_on_actions.txt`, `chance = chartering_the_stanitsas_chance`).
 
 ### Probe
 
-Branch `probe/mining-supply` (fix/mining-supply plus one test-only on_action file, never land) logs every check to `debug.log` with the prefix `CWPMS`. The booking script is `~/forge/notes/mining-rework/shortage/probe-mining-supply.sh`; copying it into `~/forge/gui-checks/book/` runs it in the next GUI batch (it starts a game). What it logs, on the first monthly pulse for USA:
+Branch `probe/mining-supply` (fix/mining-supply plus test-only files, never land) logs to `debug.log` with the prefix `CWPMS`, and ends every run with 50 filler lines so that the real lines are written out before the game stops. The booking script is `~/forge/notes/mining-rework/shortage/probe-mining-supply.sh`. Copying it into `~/forge/gui-checks/book/` runs it in the next GUI batch, which starts a game.
 
-| Check | Expected if the new code works | What it says about the old bug |
-|---|---|---|
-| `random_list` with base 0: options `add = 90` and `add = 10`, 40 draws | A (if modifiers work on base 0) about 36 of 40 | A about 20 / 20: modifiers ignored (hypothesis A); a greenfield-shaped list (`0 + add 100` against `100`) with 0 wins confirms A |
-| `sg:ferroalloys` in Ontario (producer) and Montana (undiscovered only): exists, `state_goods_pricier > 0.05 / 0.10 / 0.25`, `state_goods_cheaper > 0` | | Missing or never pricier: hypothesis B |
-| Montana: `has_potential_resource`, `num_potential_resources > 0`, Tier >= 2 | yes, no | |
-| World buy and sell orders and R thresholds for ferroalloys, rare earths, iron, copper (live script values), next to the consumption/production ratio | buy orders > 0 and sell orders > 1 for iron and ferroalloys; R near 1 at start; the consumption ratio at or below the orders ratio in a shortage | |
-| Manitoba (CAN, named nickel deposit, nothing discovered) with R forced to 2: ten greenfield pulses | a find, `cwp_mining_find_ferroalloy` set, `cwp_mining.1` for CAN | |
-| Ontario with R forced to 2: `cwp_mining_grow_ferroalloy` | `num_potential_resources` up by the step (4 at 15 levels), region base and added set | |
-| Each month: `cwp_mining_ratio_ferroalloys` stored yet | yes after the first yearly pulse | |
+| Check | Expected |
+|---|---|
+| USA granted `industrial_shaft_mining` and `tunnel_boring` (it starts with `bucket_wheel_excavators`): ferroalloy Tier, then ten greenfield pulses at forced R 2 in Montana (named deposit, undiscovered only, not on the 1946 list) | Tier >= 2; chance >= 20; a find; region variable `cwp_mining_find_ferroalloy` set; `cwp_mining.1` logs from its own `immediate` |
+| Ontario with R forced to 2: `cwp_mining_grow_ferroalloy` | potential up by the step (4 at 15 levels); region base and added set (confirmed in probe 2) |
+| Stored R after calling `cwp_mining_world_ratios` directly, with R(orders), R(consumption) and the volume floor | stored R >= both ratios; rare earths 0 under the floor |
+| First pulse after 1 January 1947 (the real yearly pulse): stored R for coal, iron, oil and natural gas | thresholds 0.9 / 1.0 / 1.1 / 1.3 / 1.5; coal or iron above 1.1 means growth starts there (see review section 2) |
 
 Console checks for a short probe launch by hand (debug mode, 1946 start):
 
