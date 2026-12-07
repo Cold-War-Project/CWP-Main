@@ -18,6 +18,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [rebuild-crash-fix.md](rebuild-crash-fix.md) | Before your first PR: what the rebuild changed to stop the crash, and what must not be undone (written by the crash-fix thread) |
 | `areas/<area>.md` | Your area's port inventory and decisions (one per area thread: politics, history-setup, economy, military, tech, events-logic, gui-art, characters) |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
+| `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |
 | `areas/subject-types.md` | Subject types: which exist, how each is created, tributaries and vassals disabled, recognition rules left live |
 | `areas/state-traits.md` | State traits for 1946-2046: the `tools/state_traits` spec and generator, the tech-gate rules, open map gaps |
 | `areas/vanilla-updates.md` | Following Paradox patches: the `~/forge/vanilla` snapshot repo, the porting procedure, and what each patch (1.15.2, 1.15.3) needed |
@@ -28,6 +29,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
+| `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |

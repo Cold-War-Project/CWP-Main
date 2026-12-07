@@ -27,17 +27,43 @@ for p in glob.glob(M+'/common/history/diplomacy/*.txt'):
                         t=first(cv,'type'); c=first(cv,'country','')
                         if t in ('puppet','dominion','protectorate','colony','vassal','military_occupation','chartered_company','personal_union','tributary','crown_colony','colonial_administration','mandate','occupation') or (t and 'occup' in t) or (t and 'colon' in t):
                             subj[c.replace('c:','')]=(t,tk[2:])
+# law -> law group, and law -> the laws in its disallowing_laws (common/laws, the mod replaces the folder)
+LAWGROUP={}; DISALLOW={}
+for p in sorted(glob.glob(M+'/common/laws/*.txt')):
+    for k,op,v in parse_file(p):
+        if k and isinstance(v,list):
+            k=re.sub(r'^(REPLACE|TRY_REPLACE|REPLACE_OR_CREATE|INJECT|TRY_INJECT|INJECT_OR_CREATE):','',k)
+            g=first(v,'group')
+            if g: LAWGROUP[k]=g
+            d=first(v,'disallowing_laws')
+            if isinstance(d,list): DISALLOW[k]=[x for _,_,x in d]
+def current(L,group):
+    r=[l for l in L if LAWGROUP.get(l)==group]; return r[-1] if r else None
 laws={}
-for p in glob.glob(M+'/common/history/countries/*.txt'):
+# history files in load order (alphabetical: zz_cwp_1946_* run after the country files)
+for p in sorted(glob.glob(M+'/common/history/countries/*.txt'),key=os.path.basename):
     top=parse_file(p)
     for k,op,v in top:
         for tk,o2,tv in v:
             if tk and tk.startswith('c:'):
-                L=[]
+                L=laws.setdefault(tk[2:],{}).setdefault('laws',[])  # several files can hold a tag's block (zz_cwp_1946_*)
                 for ck,co,cv in walk_keys(tv):
-                    if ck and ck.startswith('effect_starting_laws_') and cv=='yes': L+=pk.get(ck,['?'+ck]); laws.setdefault(tk[2:],{})['pkg']=ck.replace('effect_starting_laws_1946_','')
+                    if ck and ck.startswith('effect_starting_laws_') and cv=='yes': L+=pk.get(ck,['?'+ck]); laws[tk[2:]]['pkg']=ck.replace('effect_starting_laws_1946_','')
                     if ck=='activate_law': L.append(cv.replace('law_type:',''))
-                laws.setdefault(tk[2:],{})['laws']=L
+                    # common/scripted_effects/cwp_1946_school_system_effects.txt: enacts LAW only where no schools law runs
+                    if ck=='cwp_1946_school_system' and isinstance(cv,list) and current(L,'lawgroup_education_system') in (None,'law_no_schools'):
+                        L.append(first(cv,'LAW'))
+def final_laws(tag):
+    """The tag's start law in each group: the last one its history enacts (packages expanded)."""
+    out={}
+    for l in laws.get(tag,{}).get('laws',[]):
+        if l in LAWGROUP: out[LAWGROUP[l]]=l
+    return out
+def law_conflicts(tag):
+    """Pairs of start laws the engine rejects at setup ('not permitted to retain'): a law whose
+    disallowing_laws lists another start law of the tag."""
+    F=set(final_laws(tag).values())
+    return [(a,b) for a in sorted(F) for b in DISALLOW.get(a,[]) if b in F]
 def last(L,group):
     r=[l for l in L if l in group]; return r[-1] if r else None
 def info(tag):
@@ -75,3 +101,64 @@ if __name__=='__main__':
     for t in sorted(starting):
         i=info(t); print(t, transfer(i), i)
     print(len(starting))
+# --- 1946 ruling-party blocks (common/history/governments) -------------------------------------------------
+# A country with a voting franchise and no ruling party at setup runs a start election that replaces its
+# history ruling set (docs/agents/areas/start-governments.md). Each block names the party that can hold the
+# block's first ruling IG (the strongest one, listed first by convention).
+FRANCHISE=('law_landed_voting','law_wealth_voting','law_census_voting','law_universal_suffrage')
+def elective(tag):
+    return any(l in FRANCHISE for l in final_laws(tag).values())
+def gov_blocks():
+    """tag -> dict(parties=[py:X keys with set_ruling_party], ruling=[IGs], election=date or None, file)."""
+    out={}
+    for p in sorted(glob.glob(M+'/common/history/governments/*.txt'),key=os.path.basename):
+        for k,op,v in parse_file(p):
+            for tk,o2,tv in (v if isinstance(v,list) else []):
+                if not (tk and tk.startswith('c:') and isinstance(tv,list)): continue
+                b=out.setdefault(tk[2:],dict(parties=[],ruling=[],election=None,file=os.path.basename(p)))
+                for ck,co,cv in walk_keys(tv):
+                    if ck and ck.startswith('py:') and isinstance(cv,list) and any(x[0]=='set_ruling_party' for x in cv): b['parties'].append(ck[3:])
+                    if ck=='set_next_election_date': b['election']=cv
+                    if ck=='set_ruling_interest_groups' and isinstance(cv,list): b['ruling']=[x for _,_,x in cv]
+    return out
+PARTYAVAIL={}
+for p in sorted(glob.glob(M+'/common/parties/*.txt')):
+    for k,op,v in parse_file(p):
+        if k and isinstance(v,list):
+            a=first(v,'available_for_interest_group')
+            if isinstance(a,list):
+                e=first(a,'trigger_else'); PARTYAVAIL[k]=e if isinstance(e,list) else a
+def party_available(party,ig,tag,leader_ideology=None):
+    """Static reading of the party's available_for_interest_group (franchise branch) for this IG type and IG leader
+    ideology: False only where a type or leader-ideology test excludes it; unknown tests count as satisfiable."""
+    body=PARTYAVAIL.get(party)
+    if body is None: return None
+    def ev(items,mode='AND',scope='ig'):
+        res=[]
+        for k,op,v in items:
+            if k=='owner':
+                if isinstance(v,list) and any(kk=='c:USA' for kk,_,_ in v): res.append(tag=='USA')
+                else: res.append(None)
+            elif k=='leader': res.append(ev(v,'AND','leader') if isinstance(v,list) else None)
+            elif k=='is_interest_group_type' and scope=='ig': res.append(v==ig)
+            elif k=='has_ideology' and scope=='leader': res.append(None if not leader_ideology else v.replace('ideology:','')==leader_ideology)
+            elif k in ('OR','AND','NOT','NOR','NAND') and isinstance(v,list):
+                r=ev(v,'OR' if k in ('OR','NOR') else 'AND',scope)
+                res.append(r if k in ('OR','AND') else (None if r is None else not r))
+            else: res.append(None)
+        vals=[r for r in res if r is not None]
+        if mode=='OR': return True if any(vals) else (None if None in res else (False if vals else True))
+        return False if not all(vals) else (None if None in res else True)
+    r=ev(body)
+    return r is not False
+def hist_ruling():
+    """tag -> the last set_ruling_interest_groups list in common/history/countries (the set a governments block
+    does not override)."""
+    out={}
+    for p in sorted(glob.glob(M+'/common/history/countries/*.txt'),key=os.path.basename):
+        for k,op,v in parse_file(p):
+            for tk,o2,tv in (v if isinstance(v,list) else []):
+                if tk and tk.startswith('c:') and isinstance(tv,list):
+                    for ck,co,cv in walk_keys(tv):
+                        if ck=='set_ruling_interest_groups' and isinstance(cv,list): out[tk[2:]]=[x for _,_,x in cv]
+    return out

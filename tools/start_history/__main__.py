@@ -35,12 +35,16 @@ Run from the mod root (stdlib only):
             [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv   # S13 final prediction per tag (resize.py)
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
+  python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report TSV] [--write]
+                                                            # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
   python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
+                                                            # trade centres sized from trade need + transit rights (trade.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -613,6 +617,13 @@ def main(argv=None):
     cp.add_argument("--set", default=None, help="companies.tsv: tag, company, state, building, levels, source")
     cp.add_argument("--base")
     cp.add_argument("--write", action="store_true")
+    sa = sub.add_parser("start-admin")
+    sa.add_argument("--save", required=True, help="1946 start save (first autosave, debug text)")
+    sa.add_argument("--later", help="a first-year save of the same build: its admin input shortages count too")
+    sa.add_argument("--save-has-provision", action="store_true",
+                    help="the save was made with this rule's offices in the history: add to them")
+    sa.add_argument("--report", help="per-country TSV")
+    sa.add_argument("--write", action="store_true")
     dv = sub.add_parser("devastation")
     dv.add_argument("--probe", required=True, help="the integrated probe's 1946.9.1 save (decompressed)")
     dv.add_argument("--pre-ref", required=True, help="the commit before the slices (CWP2 base), for the levels the slices cut")
@@ -635,8 +646,18 @@ def main(argv=None):
     for a in ("--base", "--report", "--json"):
         bl.add_argument(a)
     bl.add_argument("--write", action="store_true")
+    tr = sub.add_parser("trade")
+    tr.add_argument("--save", required=True, help="debug-mode 1946 new-game save (plain text)")
+    tr.add_argument("--base", help="the history before this rule (required)")
+    tr.add_argument("--transit", help="trade_transit.tsv")
+    tr.add_argument("--report")
+    tr.add_argument("--json")
+    tr.add_argument("--write", action="store_true")
     sub.add_parser("caps")
     args = ap.parse_args(argv)
+    if args.cmd == "trade":
+        from . import trade
+        return trade.cmd_trade(args)
     if args.cmd == "caps":
         from . import balance
         return 1 if balance.cap_check(args.root) else 0
@@ -646,6 +667,9 @@ def main(argv=None):
     if args.cmd == "shares":
         from . import shares
         return shares.cmd_shares(args)
+    if args.cmd == "start-admin":
+        from . import start_admin
+        return start_admin.cmd_start_admin(args)
     if args.cmd == "companies":
         from . import companies
         return companies.cmd_companies(args)
