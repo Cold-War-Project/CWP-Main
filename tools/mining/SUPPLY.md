@@ -27,7 +27,7 @@ R(good)             = max(R_orders, R_consumption)                              
 
 in the global variable `cwp_mining_ratio_<good>`. State-scope code reads it through `cwp_mining_r_<good>` (0 before the first yearly pulse). `cwp_mining_steps_<good>` = floor((R - 1) / 0.05), from 0 to 15.
 
-**Volume floor** (`R_FLOOR = 100` in `gen_pulse.py`): R counts only while the world's summed buy orders for the good exceed 100. Below that it is 0, so nothing reads as a shortage. Without the floor, a good with a few buy orders and no supply reads R at the cap: in the January 1946 probe, rare earths read R(orders) > 2 with no mine built. For scale, 1946 ferroalloy demand is about 3,100 and iron over 100,000, so the floor only mutes goods whose market does not exist yet (rare earths before about 1966, lithium before about 1980).
+**Volume floor** (`R_FLOOR = 100` in `gen_pulse.py`): R counts only while the world's summed buy orders for the good exceed 100. Below that it is 0, so nothing reads as a shortage. Without the floor, a good with a few buy orders and no supply reads R at the cap: in the January 1946 probe, rare earths read R(orders) > 2 with no mine built. For scale, 1946 ferroalloy demand is about 3,100 and iron over 100,000, so the floor only mutes goods with almost no market at all. Rare earths already pass it in January 1946 (probe 3: buy orders above 100, R above 2 with no mine built); that is intended, since a good with demand and no supply should open greenfield deposits. Lithium is muted until its consumers appear.
 
 Why the larger of two ratios: each is diluted in its own way, so taking the larger keeps either from hiding a shortage (coordinator, 7 Dec 2026).
 
@@ -97,7 +97,7 @@ Branch `probe/mining-supply` (fix/mining-supply plus test-only files, never land
 |---|---|
 | USA granted `industrial_shaft_mining` and `tunnel_boring` (it starts with `bucket_wheel_excavators`): ferroalloy Tier, then ten greenfield pulses at forced R 2 in Montana (named deposit, undiscovered only, not on the 1946 list) | Tier >= 2; chance >= 20; a find; region variable `cwp_mining_find_ferroalloy` set; `cwp_mining.1` logs from its own `immediate` |
 | Ontario with R forced to 2: `cwp_mining_grow_ferroalloy` | potential up by the step (4 at 15 levels); region base and added set (confirmed in probe 2) |
-| Stored R after calling `cwp_mining_world_ratios` directly, with R(orders), R(consumption) and the volume floor | stored R >= both ratios; rare earths 0 under the floor |
+| Stored R after calling `cwp_mining_world_ratios` directly, with R(orders), R(consumption) and the volume floor | stored R >= both ratios; the floor mutes only goods with world buy orders of 100 or less (rare earths already pass it in 1946) |
 | First pulse after 1 January 1947 (the real yearly pulse): stored R for coal, iron, oil and natural gas | thresholds 0.9 / 1.0 / 1.1 / 1.3 / 1.5; coal or iron above 1.1 means growth starts there (see review section 2) |
 
 Console checks for a short probe launch by hand (debug mode, 1946 start):
