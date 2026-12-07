@@ -47,7 +47,7 @@ Council republic (200), single-party state (0) and command economy (100) were le
   - **Distribution of power:** anti-communist gains oligarchy, technocracy and organic regulation to autocracy (-40). No other strategy's reach changes.
   - **Governance:** only rare moves change. Chiefdom to monarchy (+125) leaves the reach of the 100-limit strategies; theocracy to monarchy (+50) leaves the 25-35 ones; monarchy to theocracy (-50) leaves those limited to 25 and 45; monarchy to colonial administration is -25; corporate state to monarchy is now 0.
   - The civil-war aversion flexibility (`NAI|CHANGE_LAW_CIVIL_WAR_AVERSION_LAW_DIRECTION_FLEXIBILITY`) can stretch these limits when a revolution threatens.
-- **AI ideological opinion** (`NAI|IDEOLOGICAL_OPINION_*`, counted once for current and once for ideal laws, and presumably weighted by each group's `ideological_opinion_impact`, 2.0 here). Per group, laws 25 or less apart count as "same" (+2.5); otherwise -0.05 per point. Unweighted, once:
+- **AI ideological opinion** (`NAI|IDEOLOGICAL_OPINION_*`, counted once for current and once for ideal laws, and presumably weighted by each group's `ideological_opinion_impact`: vanilla values, 0.25 to 2.0). Per group, laws 25 or less apart count as "same" (+2.5); otherwise -0.05 per point. Unweighted, once:
   - secret police vs no home affairs: from "same" to -1.5;
   - secret police vs national guard: 25 to 40, from "same" to -2;
   - intelligence agency vs no home affairs: 50 to 20, from -2.5 to "same";
