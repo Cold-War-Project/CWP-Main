@@ -5,7 +5,7 @@ Rule: whole below 10 (0.1 grid below 10 for pmg_automation_* and 12_subsistence)
 1000 above. Goods inputs/outputs: per PM, pick floor/ceil per value so profit (outputs - inputs at goods cost) changes by
 -2%..+7% of the block's gross goods value, no value moves over 25%, profit order inside each PM group is unchanged.
 Employment lines keep their block sum (residual on the largest line). Percent-style values are never touched.
-Cement plants and flipped-ladder PMs stay as they are. Keeps BOM and per-line CRLF/LF."""
+Cement plants are rounded down (profit may rise 0.3% at most); flipped-ladder PMs stay as they are. Keeps BOM and per-line CRLF/LF."""
 import re, glob, math, itertools, collections, sys, os
 CHANGED_LAST = [0]
 PAT = re.compile(r'^(\s+)([a-z_0-9]+)\s*=\s*(-?[0-9]*\.?[0-9]+)(\s*#.*)?$')
@@ -16,7 +16,11 @@ LO, HI = 0.02, 0.07
 # that keeps the ladder order; (lowest allowed profit change, highest, cap on any one value's move), shares of the block's gross goods value
 TIERS = [(0.02, 0.07, .25), (0.05, 0.10, .25), (0.10, 0.15, .25), (0.15, 0.25, .25), (0.15, 0.25, .5), (0.25, 0.40, .5), (0.40, 0.60, .5)]
 pm2gs = collections.defaultdict(list)
-EXEMPT_BUILDINGS = ['cement_plants']
+EXEMPT_BUILDINGS = []
+# cement plants sit at the labour-density class K ceiling (VA a worker 837 of 840 before this rounding, 804 after): profit may rise by at most 0.3% in any tier,
+# the negative side widens with the tiers (Jack, 7 Dec: round cement down)
+CAPPED_BUILDINGS = ['cement_plants']
+CAPPED_HI = 0.003
 # buildings whose value added per worker sits at the labour-density band edge: profit may not fall at all
 NO_LOSS_BUILDINGS = ['aircraft_manufactories', 'explosives_industry', 'motor_industry', 'munitions_plants', 'combustion_plant', 'oil_refineries']
 
@@ -113,7 +117,7 @@ def emp_round(vals, keys, up_only=True):
         if pool: return min(pool, key=lambda c: (abs(c[0]), c[2]))[3]
     return list(vals)
 def run(write):
-    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); changed = collections.Counter(); newvals = {}; curp = {}
+    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); capped = exempt_pms(CAPPED_BUILDINGS); changed = collections.Counter(); newvals = {}; curp = {}
     files = {}
     for f in sorted(glob.glob('common/production_methods/*.txt')):          # every PM's profit before this run (ladder peers)
         pm0 = None; acc = collections.defaultdict(list)
@@ -160,7 +164,7 @@ def run(write):
                 for combo in itertools.product(*opts):
                     np_ = profit([(its[j][1], combo[j]) for j in range(len(its))])
                     d = np_ - base
-                    if d < -(0 if pm in noloss else lo) * gross - 1e-9 or d > hi * gross: continue
+                    if d < -(0 if pm in noloss else lo) * gross - 1e-9 or d > (min(hi, CAPPED_HI) if pm in capped else hi) * gross: continue
                     # ladder: every strict order AND every existing tie against the group's other PMs stays exactly as it was
                     if any((base - qp) * (np_ - qp) < 0 or ((base - qp) != 0 and abs(np_ - qp) < 1e-9)
                            or ((base - qp) == 0 and abs(np_ - qp) > 1e-9) for q, qp in peers): continue
@@ -198,6 +202,7 @@ def run(write):
 # Hand-set values applied last, so a rerun after a generator reproduces them. Each fixes a ladder or headcount finding
 # that plain rounding caused (docs/agents/areas/pm-number-rounding.md): paper-mill automation cuts stay within the base laborer headcount of 600.
 OVERRIDES = {
+    'pm_wet_process_kilns': {'building_employment_laborers_add': 1700, 'building_employment_machinists_add': 700, 'building_employment_engineers_add': 100},
     'pm_pneumatic_hydraulic_control_for_motor_industry': {'goods_input_tools_add': 0.5, 'goods_input_electricity_add': 0.8},
     'pm_conveyor_assembly_lines_industry_for_paper_manufactories': {'building_employment_laborers_add': -600},
     'pm_articulated_robotic_automation_industry_for_paper_manufactories': {'building_employment_laborers_add': -600},
@@ -315,7 +320,7 @@ def report(outdir):
                 r = chg.get(q); pb = profit(old.get(q, [])); pa = profit(new.get(q, []))
                 h.write('| %d | %s | %.1f | %.1f | %s |\n' % (i, q, pb, pa, '%+.1f' % (r['pct'] * 100) if r else '0'))
             h.write('\n')
-        h.write('## Remaining unrounded goods values (true exceptions)\n\nCement plants are excluded (agreed exception). Values under 1 on the whole-number grid have no combination within the 50% cap; the rest have no combination that keeps ladder order inside the widest band tried (up to -40%..+60% of gross).\n\n')
+        h.write('## Remaining unrounded goods values (true exceptions)\n\nCement plants are rounded like the rest, with profit rise capped at +0.3%. Values under 1 on the whole-number grid have no combination within the 50% cap; the rest have no combination that keeps ladder order inside the widest band tried (up to -40%..+60% of gross).\n\n')
         h.write('%d PMs, %d values.\n\n' % (len(left), sum(len(o) for _, o in left)))
         for pm, off in left: h.write('- %s (%s) [%s]: %s\n' % (pm, pm2g.get(pm, ''), 'value under 1, no whole-number step within the cap' if any(abs(v) < 1 and not fine(pm, f) for _, v in off) else 'no combination keeps the ladder order in the widest band', ', '.join('%s %g' % (k.replace('goods_', '').replace('_add', ''), v) for k, v in off)))
     print('report: %d PMs changed, %d with leftovers -> %s' % (len(rows), len(left), outdir))
