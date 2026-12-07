@@ -1,11 +1,11 @@
 """Round production-method numbers to Jack's rule (2026-12-07). Run from the mod root:
   python3 tools/round_pm.py            # dry run, prints counts
   python3 tools/round_pm.py --write
-Rule: whole below 10 (0.1 grid below 10 for pmg_automation_* and 12_subsistence), multiples of 5 to 1000, 100 to 10000,
+Rule: whole below 10 (0.1 grid below 10 for pmg_automation_*, 12_subsistence and any value no whole number reaches within the cap), multiples of 5 to 1000, 100 to 10000,
 1000 above. Goods inputs/outputs: per PM, pick floor/ceil per value so profit (outputs - inputs at goods cost) changes by
 -2%..+7% of the block's gross goods value, no value moves over 25%, profit order inside each PM group is unchanged.
 Employment lines keep their block sum (residual on the largest line). Percent-style values are never touched.
-Cement plants are rounded down (profit may rise 0.3% at most); flipped-ladder PMs stay as they are. Keeps BOM and per-line CRLF/LF."""
+Cement plants are rounded like the rest (rounding-exempt in the labour-density band check); flipped-ladder PMs stay as they are. Keeps BOM and per-line CRLF/LF."""
 import re, glob, math, itertools, collections, sys, os
 CHANGED_LAST = [0]
 PAT = re.compile(r'^(\s+)([a-z_0-9]+)\s*=\s*(-?[0-9]*\.?[0-9]+)(\s*#.*)?$')
@@ -17,10 +17,7 @@ LO, HI = 0.02, 0.07
 TIERS = [(0.02, 0.07, .25), (0.05, 0.10, .25), (0.10, 0.15, .25), (0.15, 0.25, .25), (0.15, 0.25, .5), (0.25, 0.40, .5), (0.40, 0.60, .5)]
 pm2gs = collections.defaultdict(list)
 EXEMPT_BUILDINGS = []
-# cement plants sit at the labour-density class K ceiling (VA a worker 837 of 840 before this rounding, 804 after): profit may rise by at most 0.3% in any tier,
-# the negative side widens with the tiers (Jack, 7 Dec: round cement down)
-CAPPED_BUILDINGS = ['cement_plants']
-CAPPED_HI = 0.003
+# cement plants are rounded like everything else and listed 'rounding: exempt' in the labour-density band check (Jack, 7 Dec)
 # buildings whose value added per worker sits at the labour-density band edge: profit may not fall at all
 NO_LOSS_BUILDINGS = ['aircraft_manufactories', 'explosives_industry', 'motor_industry', 'munitions_plants', 'combustion_plant', 'oil_refineries']
 
@@ -59,6 +56,10 @@ def on_grid(v, fn):
     a = abs(v)
     if fn and a < 10: return abs(a * 10 - round(a * 10)) < 1e-6
     return rnd(v) == v
+def settled(v, fn):
+    """Rounded under the rule, with Jack's 7 Dec extension: a value under 10 that no whole number reaches within the 50% cap
+    may sit on the 0.1 grid."""
+    return on_grid(v, fn) or (abs(v) < 10 and on_grid(v, True) and not cands(v, False, .5))
 def cands(v, fn, cap=.25):
     a = abs(v); s = 0.1 if (fn and a < 10) else step(a)
     out = []
@@ -117,7 +118,7 @@ def emp_round(vals, keys, up_only=True):
         if pool: return min(pool, key=lambda c: (abs(c[0]), c[2]))[3]
     return list(vals)
 def run(write):
-    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); capped = exempt_pms(CAPPED_BUILDINGS); changed = collections.Counter(); newvals = {}; curp = {}
+    skip = exempt_pms(); noloss = exempt_pms(NO_LOSS_BUILDINGS); changed = collections.Counter(); newvals = {}; curp = {}
     files = {}
     for f in sorted(glob.glob('common/production_methods/*.txt')):          # every PM's profit before this run (ladder peers)
         pm0 = None; acc = collections.defaultdict(list)
@@ -152,26 +153,34 @@ def run(write):
         for pm, its in blocks.items():                   # goods: profit-safe
             if pm in skip: continue
             fn = fine(pm, f); vals = [v for _, _, v in its]
-            if all(on_grid(v, fn) for v in vals): continue
+            if all(settled(v, fn) for v in vals): continue
             gross = sum(abs(v) * price.get(GK.match(k).group(2), 0) for _, k, v in its) or 1
             base = profit([(k, v) for _, k, v in its])
             peers = [(q, curp.get(q, 0.0)) for g in pm2gs[pm] for q in gorder[g] if q != pm]
             best = None
-            for ti, (lo, hi, cap) in enumerate(TIERS):
-                opts = [[v] if on_grid(v, fn) else (cands(v, fn, cap) or [v]) for _, _, v in its]
-                if math.prod(len(o) for o in opts) > 200000: break
-                tb = None
-                for combo in itertools.product(*opts):
-                    np_ = profit([(its[j][1], combo[j]) for j in range(len(its))])
-                    d = np_ - base
-                    if d < -(0 if pm in noloss else lo) * gross - 1e-9 or d > (min(hi, CAPPED_HI) if pm in capped else hi) * gross: continue
-                    # ladder: every strict order AND every existing tie against the group's other PMs stays exactly as it was
-                    if any((base - qp) * (np_ - qp) < 0 or ((base - qp) != 0 and abs(np_ - qp) < 1e-9)
-                           or ((base - qp) == 0 and abs(np_ - qp) > 1e-9) for q, qp in peers): continue
-                    sc = (sum(1 for j in range(len(its)) if not on_grid(combo[j], fn)), abs(d))
-                    if tb is None or sc < tb[0]: tb = (sc, combo)
-                if tb and (best is None or tb[0][0] < best[0][0]): best = tb
-                if best and best[0][0] == 0: break    # fully rounded in the narrowest tier that can do it
+            for mode in ('whole', 'fine'):                # fine: a value no whole number reaches may take the 0.1 grid
+                for ti, (lo, hi, cap) in enumerate(TIERS):
+                    def opt(v):
+                        if on_grid(v, fn): return [v]
+                        w = cands(v, fn, cap)
+                        if w: return w + [v]            # a whole step, or leave it (partial roundings may be the only legal ones)
+                        if mode == 'whole' or abs(v) >= 10 or cands(v, False, .5): return [v]
+                        return cands(v, True, cap) + [v]   # no whole step within 50%: the 0.1 grid
+                    opts = [opt(v) for _, _, v in its]
+                    if math.prod(len(o) for o in opts) > 200000: break
+                    tb = None
+                    for combo in itertools.product(*opts):
+                        np_ = profit([(its[j][1], combo[j]) for j in range(len(its))])
+                        d = np_ - base
+                        if d < -(0 if pm in noloss else lo) * gross - 1e-9 or d > hi * gross: continue
+                        # ladder: every strict order AND every existing tie against the group's other PMs stays exactly as it was
+                        if any((base - qp) * (np_ - qp) < 0 or ((base - qp) != 0 and abs(np_ - qp) < 1e-9)
+                               or ((base - qp) == 0 and abs(np_ - qp) > 1e-9) for q, qp in peers): continue
+                        sc = (sum(1 for j in range(len(its)) if not settled(combo[j], fn)), abs(d))
+                        if tb is None or sc < tb[0]: tb = (sc, combo)
+                    if tb and (best is None or tb[0][0] < best[0][0]): best = tb
+                    if best and best[0][0] == 0: break    # fully rounded in the narrowest tier that can do it
+                if best and best[0][0] == 0: break
             if not best: continue
             newvals[pm] = best[1]; curp[pm] = profit([(its[j][1], best[1][j]) for j in range(len(its))])
             for (i, k, v), nv in zip(its, best[1]):
@@ -300,7 +309,7 @@ def report(outdir):
     for pm, b in new.items():
         if pm in exempt: continue
         f = next((f for f in glob.glob('common/production_methods/*.txt') if re.search(r'^' + pm + r'\s*=', open(f, encoding='utf-8-sig').read(), re.M)), '')
-        off = [(k, v) for k, v in b if not on_grid(v, fine(pm, f))]
+        off = [(k, v) for k, v in b if not settled(v, fine(pm, f))]
         if off: left.append((pm, off))
     with open(os.path.join(outdir, 'profit-changes.md'), 'w', encoding='utf-8') as h:
         h.write('# PM rounding: profit change per PM (generated by `python3 tools/round_pm.py --report DIR`)\n\n')
@@ -320,7 +329,7 @@ def report(outdir):
                 r = chg.get(q); pb = profit(old.get(q, [])); pa = profit(new.get(q, []))
                 h.write('| %d | %s | %.1f | %.1f | %s |\n' % (i, q, pb, pa, '%+.1f' % (r['pct'] * 100) if r else '0'))
             h.write('\n')
-        h.write('## Remaining unrounded goods values (true exceptions)\n\nCement plants are rounded like the rest, with profit rise capped at +0.3%. Values under 1 on the whole-number grid have no combination within the 50% cap; the rest have no combination that keeps ladder order inside the widest band tried (up to -40%..+60% of gross).\n\n')
+        h.write('## Remaining unrounded goods values (true exceptions)\n\nCement plants are rounded like the rest. A value under 10 that no whole number reaches within the 50% cap may sit on the 0.1 grid and counts as rounded; the values listed here have neither a whole nor a 0.1 combination, or no combination that keeps ladder order inside the widest band tried (up to -40%..+60% of gross).\n\n')
         h.write('%d PMs, %d values.\n\n' % (len(left), sum(len(o) for _, o in left)))
         for pm, off in left: h.write('- %s (%s) [%s]: %s\n' % (pm, pm2g.get(pm, ''), 'value under 1, no whole-number step within the cap' if any(abs(v) < 1 and not fine(pm, f) for _, v in off) else 'no combination keeps the ladder order in the widest band', ', '.join('%s %g' % (k.replace('goods_', '').replace('_add', ''), v) for k, v in off)))
     print('report: %d PMs changed, %d with leftovers -> %s' % (len(rows), len(left), outdir))

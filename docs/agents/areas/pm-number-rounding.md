@@ -13,6 +13,8 @@ GUI-visible numbers (`goods_input_*_add`, `goods_output_*_add`, `building_employ
 | 1,000 to 10,000 | multiples of 100 |
 | above 10,000 | multiples of 1,000 |
 
+**0.1 grid for sub-1 values (Jack, 7 Dec 2026):** a value under 10 that no whole number reaches within the 50% cap (0.55, 0.4828, 0.625...) may take the 0.1 grid, through the same tiers and rules. Values that can be whole stay whole.
+
 Exempt: multipliers and percent-style values (`*_mult`, `building_throughput_add`, access values) and anything not shown in the GUI.
 **Automation** (`pmg_automation_*`) **and subsistence** (`12_subsistence.txt`) goods use a clean 0.1 step below 10 instead of whole numbers.
 
@@ -24,7 +26,7 @@ Per PM block the tool picks floor or ceiling for each value so that:
 - no value moves more than 25%;
 - the profit order against every other PM in the same PM group is unchanged (no flips, no new ties, no broken ties). The ladder is preserved.
 
-**Escalation (Jack, 7 Dec 2026).** A PM with no combination in that band takes the narrowest wider tier that has one (profit change low/high as a share of gross, cap on one value's move): -5%/+10%, -10%/+15%, -15%/+25% (all cap 25%), then -15%/+25%, -25%/+40% and -40%/+60% with the cap raised to 50%. Ladder order is still enforced in every tier, against the current profits of the peers. Cement plants (labour-density class K ceiling, value added a worker 840) are rounded down: profit may rise by at most 0.3% in any tier and the negative side widens with the tiers (`CAPPED_BUILDINGS` in the tool). Buildings on the labour-density band edge (`NO_LOSS_BUILDINGS`) never lose profit, in any tier. The tool runs to a fixpoint because peers' profits move between passes.
+**Escalation (Jack, 7 Dec 2026).** A PM with no combination in that band takes the narrowest wider tier that has one (profit change low/high as a share of gross, cap on one value's move): -5%/+10%, -10%/+15%, -15%/+25% (all cap 25%), then -15%/+25%, -25%/+40% and -40%/+60% with the cap raised to 50%. Ladder order is still enforced in every tier, against the current profits of the peers. Cement plants are rounded like every other building and are "rounding: exempt" in the labour-density band check (`ROUNDING_EXEMPT` in `tools/labour_density/check.py`, like the calibrated steelworks); after rounding they read 844 a worker against the 840 ceiling (inside the check's 0.5% tolerance, so the row shows ok; the exemption covers further drift). Buildings on the labour-density band edge (`NO_LOSS_BUILDINGS`) never lose profit, in any tier. The tool runs to a fixpoint because peers' profits move between passes.
 
 `python3 tools/round_pm.py --report DIR` writes `profit-changes.md` and `.tsv` there: every changed PM with profit before (origin/CWP2) and after, the change as a share of gross goods value, the band used, a histogram, the per-rung profits of every ladder holding a change above 7%, and the remaining exceptions. The 7 Dec report is in `~/forge/reports/pm-rounding/`.
 
@@ -57,16 +59,20 @@ Each must be followed by the tool, or the rule is lost on the next run:
 - `tools/mining/gen_recipes.py` only rewrites comments and checks `recipes.json` from/to values; it was already failing 136 "rebase changed it?" checks on CWP2 and still does.
 - Subsistence PMs have no generator; edit by hand on the 0.1 grid.
 
-## Where the fractional values come from (leftovers: 44 PMs, 72 goods values)
+## Where the fractional values come from
 
-- **Labour-density goods rescale** (28 PMs, 56 values): the rule multiplied each building's PM goods by a factor so value added a worker fits its class band (`# labour density: ... goods xF` comments). Small vanilla quantities times F under 1 land below 1: automobiles x0.55 (copper 1 -> 0.55), propulsion x0.55 (electric propulsion ferroalloys 0.55), military aircraft x1.42 (engines 0.09 -> 0.1278, output 0.29 -> 0.4118), artillery 0.736 / 0.276.
-- **Mining generator `gen_ladders`** (7 PMs, 7 values): battery-electric mining engines 0.5 (copper, ferroalloy, rare earths, uranium, lead, sulfur) and ferroalloy bulk explosives output 12 (ladder-blocked).
-- **Subsistence recipes** (7 PMs, 7 values): grain 0.625 per level in the homesteading, corvee and proprietorship PMs, tied at 12.5 profit; moving them needs all tied PMs together (grain 0.6).
-- **Other** (2 PMs): urban autonomous transit output 16, flash freezing meat 19 (ladder-blocked).
+The rescale of goods by labour-density factors (`# labour density: ... goods xF` comments: automobiles x0.55, propulsion x0.55, military aircraft x1.42, refineries x5.18), the mining generator (battery-electric mining engines 0.5), subsistence recipes (grain 0.625 per level) and the automation rule v2 steps (0.05 units). Small vanilla quantities times a factor under 1 land below 1. Most are now on the 0.1 grid.
 
-Automation rule v2 steps are on the 0.1 grid and leave no leftovers. Cement is fully rounded. Under-1 values with no whole-number step inside the 50% cap and ladder-blocked values are the true exceptions; the report lists each with its reason.
+## Exceptions (left as they were)
 
-- Employment: 17 lines in 10 PMs stay off the grid because no grid combination keeps the block sum within 1% (peasant blocks, missile guidance, a few aircraft and vehicle PMs); 15 more blocks move their sum by up to 1%.
+15 PMs, 16 goods values (list with reasons in the report):
+
+- no whole or 0.1 combination keeps ladder order and ties in the widest tier: natural gas propulsion 11, aluminium recycling 32.5 / 42.5 / -32.5 / -52.5, ferroalloy bulk explosives 12, urban autonomous transit 16, flash freezing 19, stealth jets military aircraft 3.4648;
+- subsistence PMs tied at 12.5 profit (grain 0.625): moving them needs all tied PMs together (grain 0.6).
+
+Large profit moves from the widest tiers: supersonic jets +25.5%, pre-war artillery +19.3%, post-war artillery +16.2%, fly-by-wire jets +15.5% (aircraft and artillery quantities were fractions from the labour-density rescale; see the report).
+
+- Employment: 16 lines in 9 PMs stay off the grid because no grid combination keeps the block sum within 1% (peasant blocks, missile guidance, a few aircraft and vehicle PMs); 15 more blocks move their sum by up to 1%.
 - The motor-industry pneumatic control override (tools 0.5, electricity 0.8) loses 0.9% profit although motor industry is a no-loss building; the alternative leaves machine cost 6% under target.
 
 One ladder exception was added to `check_ladders.py`: thermal distillates VA 550 to catalytic conversion VA 1,150 (x2.09); a lower catalytic rung would pull the refinery under the labour-density band.

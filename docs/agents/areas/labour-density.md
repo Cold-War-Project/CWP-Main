@@ -60,6 +60,8 @@ python3 -m tools.labour_density check [--base REF] [--report OUT.md]            
 python3 -m tools.labour_density planner [--write]                                       # AI planner caps in output units
 ```
 
+The BAND check also exempts `ROUNDING_EXEMPT` buildings (cement plants, whose kilns were rounded to the PM number grid, `areas/pm-number-rounding.md`) the way it exempts calibrated rows; they are reported, not failed.
+
 - `apply` reads every PM, group, building and history file **at `--base`** (git archive) and writes the tree, so it is
   rerunnable: `--base` is the commit before the rule's generated output. It rewrites PMs (jobs x r, goods x f, the
   skill mix; a `# labour density:` note on each PM) and the history through `tools/start_history` (parse/emit):
