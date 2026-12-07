@@ -17,21 +17,29 @@ What changed:
 Once a year, `on_yearly_pulse` (no scope) runs `cwp_mining_world_ratios`, which stores per mined good
 
 ```
-R(good) = sum over every_market of mg:<good>.market_goods_buy_orders
-        / max(1, sum over every_market of mg:<good>.market_goods_sell_orders)      clamped to at most 3
+R_orders(good)      = sum over every_market of mg:<good>.market_goods_buy_orders
+                    / max(1, sum over every_market of mg:<good>.market_goods_sell_orders)    at most 3
+R_consumption(good) = sum over every_market of mg:<good>.market_goods_consumption
+                    / max(1, sum over every_market of mg:<good>.market_goods_production)     at most 3
+R(good)             = max(R_orders, R_consumption)                                           at most 3
 ```
 
 in the global variable `cwp_mining_ratio_<good>`. State-scope code reads it through `cwp_mining_r_<good>` (0 before the first yearly pulse). `cwp_mining_steps_<good>` = floor((R - 1) / 0.05), from 0 to 15.
 
-Why buy and sell orders: consumption is probably capped by what is actually supplied, so in a shortage a consumption/production ratio could hardly rise above 1, while buy orders keep the unmet demand (coordinator, 7 Dec 2026). One caveat: a market's buy orders include its exports and its sell orders its imports (`market_exports_reliance` in the script docs), so world trade volume X sits on both sides and the world ratio reads (C + X) / (P + X), which is damped towards 1 when much of the good is traded. The probe logs both ratios so the two can be compared before the 1.10 threshold is tuned.
+Why the larger of two ratios: each is diluted in its own way, so taking the larger keeps either from hiding a shortage (coordinator, 7 Dec 2026).
+
+- Consumption is probably capped by what is actually supplied, so in a shortage R_consumption may hardly rise above 1, while buy orders keep the unmet demand.
+- A market's buy orders include its exports and its sell orders its imports (`market_exports_reliance` in the script docs). World trade volume X therefore sits on both sides and R_orders reads (C + X) / (P + X), damped towards 1 when much of the good is traded.
+- The probe of 7 Dec 2026 (`~/forge/gui-checks/done/20261207-0420-mining-supply/probe.txt`, January 1946) shows both effects. For ferroalloys, iron and copper, R_orders was below R_consumption: ferroalloys read 1.0-1.1 from orders and above 1.1 from consumption. For rare earths it was the other way round.
 
 Why the world total and not each state's own market: a mining state's market exports the good, so its own ratio reads as oversupply exactly where the mines are, even in a world shortage. The world ratio follows the shortage the diagnosis measured (its D/S column), and it is one number per good, so the yearly cost is about 13 goods x the number of markets.
 
 | Name | Kind, scope | Verified in |
 |---|---|---|
+| `min = <script value>` as a running clamp (gives the max of two values) | script value | vanilla `script_values/negotiation_values.txt` (`max = movement_max_factor`), `tsarpoints_values.txt` |
 | `every_market` | iterator, global list of markets | `Claude-Vic3-Modding-Guide/reference/iterators.md` (1.15 script docs); vanilla `any_market` in `journal_entries/00_opium.txt` |
 | `mg:<good>` with `?=` | link market -> market_goods | `reference/event_targets.md`; vanilla `script_values/ip5_je_values.txt` (`market ?= { mg:transportation ?= { add = market_goods_buy_orders } }`) |
-| `market_goods_buy_orders`, `market_goods_sell_orders` | market_goods triggers used as values | `reference/triggers.md`; vanilla `script_values/ip5_je_values.txt` (`mg:transportation ?= { add = market_goods_buy_orders }`) and `script_values/00_gfx_route_graphics_values.txt` (`mg:small_arms = { add = market_goods_sell_orders }`) |
+| `market_goods_buy_orders`, `market_goods_sell_orders`, `market_goods_consumption`, `market_goods_production` | market_goods triggers used as values | `reference/triggers.md`; vanilla `script_values/ip5_je_values.txt` (`mg:transportation ?= { add = market_goods_buy_orders }`) and `script_values/00_gfx_route_graphics_values.txt` (`mg:small_arms = { add = market_goods_sell_orders }`), `treaty_articles/13_goods_transfer.txt` (`add = market_goods_consumption`, `value = market_goods_production`) |
 | list iteration with `add` inside a script value | script value | vanilla `script_values/ip5_je_values.txt` (`revolutionary_bloc_gdp`: `every_country = { add = gdp }`) |
 | `on_yearly_pulse` chained with `on_actions` | on_action, no scope | the mod already does it (`cwp_figure_pool_on_actions.txt`, `cwp_mena_cartel_on_actions.txt`) |
 | `set_global_variable`, `has_global_variable`, `global_var:` | | `reference/effects.md`, `triggers.md`; the mod's `cwp_io_*` globals |
@@ -64,10 +72,10 @@ Every family in `gen_pulse.py` `FAMILIES` follows the rule, including oil rigs, 
 
 ## R2: why the old pulse was inert
 
-The diagnosis found that no `cwp_mining_find_*` variable was ever set (greenfield never fired) and that brownfield discovery was the same for ferroalloys at +40-60% price as for iron below base. The old code had two weak points; both are replaced, so the fix does not depend on which one it was.
+The diagnosis found that no `cwp_mining_find_*` variable was ever set (greenfield never fired) and that brownfield discovery was the same for ferroalloys at +40-60% price as for iron below base. The old code had two suspects; both are replaced.
 
-1. **Hypothesis A (the one I think is the bug): weighted `random_list` with a base weight of 0.** Every option was written `0 = { modifier = { add = <value> } ... }`. The 1.15 script docs and every vanilla use put the weight change inside `modifier = { if = { limit = { } add = N } }` and give a non-zero base. If the engine drops or zeroes options whose base weight is 0, greenfield (0 against 100) can never fire, and brownfield (0 against 0) falls back to a flat pick that responds to neither price nor Tier. That matches both observations: greenfield finds exactly at the engine rate, brownfield a flat 0.13-0.15 a year on top of it for every good.
-2. **Hypothesis B: the price gate.** `sg:<good> = { state_goods_pricier > 0.10 }` reads the price in the state itself. A mining state is a surplus state, and a state with no local trade in the good may have no state goods entry at all (the trigger is then false). The run's world price says nothing about either. The tech rolls prove that `has_potential_resource` is true on undiscovered-only states, and `NOT num_potential_resources > 0` is what the docs say it is (0 with nothing discovered), so the third suspect is unlikely.
+1. **Hypothesis A, ruled out by the probe: weighted `random_list` with a base weight of 0.** Every option was written `0 = { modifier = { add = <value> } ... }`, while vanilla always gives a non-zero base. In the probe (7 Dec 2026), an option written `0 = { modifier = { add = 90 } }` won at least 30 of 40 draws against `add = 10`, so the modifier works on a zero base.
+2. **Hypothesis B, confirmed by the probe: the price gate.** `sg:<good> = { state_goods_pricier > 0.10 }` reads the price in the state itself. A mining state is a surplus state: in the probe, Ontario (the largest 1946 ferroalloy producer) reads `state_goods_cheaper` for ferroalloys. So the gate cannot open where the mines are, and the price steps stay at 0. That explains both observations: greenfield finds came only at the engine rate, and brownfield ran at its Tier-only weight whatever the price. The tech rolls prove that `has_potential_resource` is true on undiscovered-only states, and `NOT num_potential_resources > 0` is what the docs say it is (0 with nothing discovered).
 
 The new code uses `random = { chance = <script value> }` (vanilla: `common/on_actions/ip5_on_actions.txt`, `chance = chartering_the_stanitsas_chance`) and the world ratio R. `cwp_mining.1` stays reachable through the greenfield branch.
 
