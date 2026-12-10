@@ -145,7 +145,7 @@ one `add_culture_acceptance_modifier` per culture, `days = 730` (renewed each ye
 
 | Rule | Condition | Multiplier |
 |---|---|---:|
-| F1 tie | C is primary in a country O with `is_subject_of` (either way) or a former-colony/sovereign link (power-bloc membership is not a tie: market unification already lets bloc members' workers move by ordinary migration) (either way); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
+| F1 tie | C is primary in a country O with `is_subject_of` or a former-colony/sovereign link, either way (power-bloc membership is not a tie: market unification already lets bloc members' workers move by ordinary migration); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
 | F2 saturation, untied | `culture_percent_country` of C in T at least 0.03 / 0.06 | -30 / -60 |
 | F2 saturation, tied | at least 0.08 | none (+30 and -30 net to 0; one modifier per culture per pass) |
 
