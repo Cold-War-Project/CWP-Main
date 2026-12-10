@@ -18,7 +18,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 | `dn` | `je_cwp_tmpl_divided_nation` | each of two countries sharing a primary culture and claiming each other's states | the other country | divided nation: reunification by war or game diplomacy, or two states that accept each other |
 | `cs` | `je_cwp_tmpl_communist_schism` | a communist country outside a communist great power's power bloc, or with a different ruling ideology | the great power | schism in the communist camp: open split, or reconciliation; relations fall through the JE's own buttons and pulse, not a scripted event |
 
-Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/scripted_triggers/cwp_tmpl_triggers.txt`); read them if a region needs to know whether a country qualifies. Korea and Germany keep their own JEs and are excluded from `dn` by those JEs' own variables.
+Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/scripted_triggers/cwp_tmpl_triggers.txt`); read them if a region needs to know whether a country qualifies. Germany keeps its own JEs and its halves are excluded from `dn` by their shared primary culture. Korea has no bespoke JE since December 2026 and uses `dn` ([korea.md](korea.md)).
 
 ## Adding flavor for a region (the hook contract)
 
