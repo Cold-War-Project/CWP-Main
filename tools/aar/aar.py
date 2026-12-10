@@ -263,6 +263,7 @@ def state_regions() -> dict:
 
 def is_colonial_states(states, regions) -> bool:
     return bool(states) and not all(regions.get(s, "").startswith(EUROPE_FILES) for s in states)
+COUP_VARS = re.compile(r"cwp_coup_(recent|caretaker|resolved|plotter|rolling|sponsor_exposed|cooldown)$|cwp_ebloc_putsch_(won|failed)_var$")
 NONDEMO_DOP = {"single_party_state", "autocracy", "oligarchy", "technocracy", "council_republic"}
 
 DIVIDED = {
@@ -321,11 +322,57 @@ class Run:
         self.edir = edir or fallback_econ(row, self.saves)
         self.S = load_samples(self.edir)
         self.D = load_dumps(self.outdir)
+        from tools.aar.rawscan import scan_all, labels
+        self.R = scan_all(self.saves, SCRATCH / row["run"].replace("/", "_") / "raw") if self.saves else []
+        for r in self.R:
+            r["_date"] = dkey(r["date"])
+            r["_labels"] = labels(r)
+        self.fix_rebel_samples()
         self.gaps = []
         if not self.D:
             self.gaps.append("no observer per-save dumps: wars/state owners/births come from econ samples only")
         if not self.S:
             raise SystemExit(f"aar: no econ samples for {row['run']}")
+
+    def raw_at(self, date):
+        """The raw scan of the save with this date (econ samples and dumps come from the same saves)."""
+        return next((r for r in self.R if r["_date"] == tuple(date)), None)
+
+    def fix_rebel_samples(self):
+        """Econ samples ingested before econ_bench 9c9938ac2 let civil-war rebels overwrite their country's entry
+        (same definition). Re-extract, with the fixed parser, the samples whose save had rebels sharing a live
+        tag, cached on the HDD scratch; other samples are unaffected."""
+        from tools.econ_bench.save import extract
+        out = SCRATCH / self.row["run"].replace("/", "_") / "econ-rebelfix"
+        fixed = 0
+        for i, smp in enumerate(self.S):
+            if smp.get("_rebelfix"):
+                continue
+            r = self.raw_at(smp["_date"])
+            if not r:
+                continue
+            tags = {c["tag"] for c in r["countries"].values() if not c["civil_war"]}
+            if not any(c["civil_war"] and c["tag"] in tags for c in r["countries"].values()):
+                continue
+            path = next((p for p in self.saves if dkey(os.path.basename(p)) == smp["_date"]), None)
+            if not path:
+                continue
+            out.mkdir(parents=True, exist_ok=True)
+            j = out / (dstr(smp["_date"]) + ".json")
+            if not j.exists():
+                print(f"aar: re-extracting {os.path.basename(path)} (civil-war rebels share a tag) ...", file=sys.stderr)
+                d = extract(path)
+                json.dump(d, open(j.with_suffix(".tmp"), "w"))
+                j.with_suffix(".tmp").rename(j)
+            d = json.load(open(j))
+            d["_date"], d["_rebelfix"] = smp["_date"], True
+            self.S[i] = d
+            fixed += 1
+        self.rebel_fixed = fixed
+
+    @staticmethod
+    def base(t):
+        return (t or "").split("~")[0] or None
 
     # -- basics
     def country(self, s, t):
@@ -372,7 +419,7 @@ class Run:
             over = {t: (g.get("subject_of") or {}).get("overlord") for t, g in geo.items() if g.get("subject_of")}
         out = defaultdict(list)
         for t, g in geo.items():
-            if g.get("bloc_core") or not g.get("in_bloc"):
+            if g.get("bloc_core") or not g.get("in_bloc") or "~" in t:
                 continue
             o, seen = over.get(t), 0
             while o and o not in core and seen < 5:
@@ -416,7 +463,8 @@ class Run:
         out = []
         for s in self.sample_points():
             blocs = self.bloc_of(s)
-            top = sorted((t for t, c in s["countries"].items() if c.get("gdp")), key=lambda t: -s["countries"][t]["gdp"])[:15]
+            top = sorted((t for t, c in s["countries"].items() if c.get("gdp") and "~" not in t),
+                         key=lambda t: -s["countries"][t]["gdp"])[:15]
             tags = top + [t for t in ALWAYS if t in s["countries"] and t not in top]
             out.append({"date": dstr(s["_date"]), "top15": top,
                         "countries": [self.snapshot(s, t, blocs) for t in tags]})
@@ -481,11 +529,29 @@ class Run:
                 if w.get("peace_date"):
                     e["peace_date"] = w["peace_date"]
         meta = self._war_meta = {}
+        for r in self.R:  # every save: play type, initiator/target (rebels as TAG~rebels), peace date, rebel ids
+            L = r["_labels"]
+            for wid, w in r["wars"].items():
+                m = meta.setdefault(wid, {"rebel_ids": set()})
+                for k in ("initiator", "target"):
+                    if w.get(k):
+                        m[k] = L.get(w[k], w[k])
+                        if L.get(w[k], "").endswith("~rebels"):
+                            m["rebel_ids"].add(w[k])
+                if w.get("type"):
+                    m["type"] = w["type"]
+                if w.get("peace"):
+                    m["peace"] = w["peace"]
+                m.setdefault("start", w.get("start"))
+                for c in w["participants"]:
+                    if L.get(c, "").endswith("~rebels"):
+                        m["rebel_ids"].add(c)
+                        m.setdefault("rebel_tags", set()).add(L[c])
         for s in self.S:
             for w in s["geo"].get("wars", []):
                 m = meta.setdefault(w["id"], {})
                 for k in ("initiator", "target", "type"):
-                    if w.get(k):
+                    if w.get(k) and not m.get(k):
                         m[k] = w[k]
                 if w.get("start") and w["id"] not in W and not self.D:
                     e = W.setdefault(w["id"], {"id": w["id"], "start": w["start"], "first_seen": s["_date"],
@@ -498,15 +564,46 @@ class Run:
             m = meta.get(wid, {})
             ongoing = e["last_seen"] == last
             ini, tgt, ty = m.get("initiator"), m.get("target"), m.get("type")
-            parts = sorted(e["participants"])
+            parts = sorted(set(e["participants"]) | set(m.get("rebel_tags", ())))
             rec = {"id": wid, "start": e["start"], "first_seen": dstr(e["first_seen"]), "last_seen": dstr(e["last_seen"]),
-                   "ongoing": ongoing, "peace_date": e.get("peace_date"), "initiator": ini, "target": tgt, "type": ty,
-                   "participants": parts, "final_war_support": e["support"]}
-            rec["civil"] = bool(ty and re.search(r"revolution|civil_war|coup", ty)) or bool(ini and ini == tgt)
+                   "ongoing": ongoing, "peace_date": m.get("peace") or e.get("peace_date"), "initiator": ini, "target": tgt,
+                   "type": ty, "participants": parts, "final_war_support": e["support"],
+                   "rebels": sorted(m.get("rebel_tags", ()))}
+            rec["civil"] = bool(ty and re.search(r"revolution|civil_war|coup", ty)) or \
+                bool(ini and tgt and self.base(ini) == self.base(tgt))
+            if not ongoing:
+                rec["rebel_result"] = self.rebel_result(m, e)
+                if not rec["peace_date"]:  # the save drops long-ended wars; a won civil war leaves last_civil_war_date
+                    rec["peace_date"] = next((x["end"] for x in rec["rebel_result"] or [] if x.get("end")), None)
             if not ongoing:
                 rec["outcome"] = self.war_outcome(e, parts, ini, tgt)
             out.append(rec)
         return sorted(out, key=lambda r: (dkey(r["start"] or "1946.1.1"), int(r["id"]) if str(r["id"]).isdigit() else 0))
+
+    def rebel_result(self, m, e):
+        """For a war fought by civil-war rebels: did a rebel country become the main country of its tag (the
+        save records previous_definitions on it), or did it vanish?"""
+        if not m.get("rebel_ids"):
+            return None
+        after = [r for r in self.R if r["_date"] > e["last_seen"]]
+        if not after:
+            return None
+        ra = after[0]
+        res = []
+        for cid in sorted(m["rebel_ids"]):
+            c = ra["countries"].get(cid)
+            before = next((r["countries"][cid] for r in reversed(self.R) if r["_date"] <= e["last_seen"]
+                           and cid in r["countries"]), None)
+            tag = (before or c or {}).get("tag")
+            if c and not c["civil_war"]:
+                res.append({"tag": tag, "result": "rebels won", "end": c["last_cw"], "evidence":
+                            f"rebel country {cid} is the main {tag} at {ra['date']}"
+                            + (f" (previous_definitions {' '.join(c['prev'])}, last civil war {c['last_cw']})" if c["prev"] else "")})
+            elif not c:
+                res.append({"tag": tag, "result": "rebels defeated", "evidence": f"rebel country {cid} gone by {ra['date']}"})
+            else:
+                res.append({"tag": tag, "result": "unresolved", "evidence": f"rebel country {cid} still in civil war at {ra['date']}"})
+        return res
 
     def war_type(self, e):
         return self._war_meta.get(e["id"], {}).get("type")
@@ -514,7 +611,8 @@ class Run:
     def war_outcome(self, e, parts, ini, tgt):
         """Territory that moved to/from the war's principals (play initiator/target; with no play data, the
         participants of a small war) or to a tag born during the war; participants that ceased to exist."""
-        principals = {ini, tgt} - {None}
+        principals = {self.base(ini), self.base(tgt)} - {None}
+        parts = sorted({self.base(p) for p in parts})
         many = not principals and len(parts) > 6
         if not principals and not many:
             principals = set(parts)
@@ -542,9 +640,9 @@ class Run:
         res = {"state_changes": notes, "tags_gone": gone}
         # regime change of the target/initiator across the war (revolutions)
         g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
-        if g0 and g1 and (ini == tgt or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
+        if g0 and g1 and (self.base(ini) == self.base(tgt) or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
             ch = {}
-            for t in {ini, tgt} - {None}:
+            for t in {self.base(ini), self.base(tgt)} - {None}:
                 a, b = self.geo(g0, t) or {}, self.geo(g1, t) or {}
                 if a.get("government") != b.get("government") and a and b:
                     first = next((x for x in self.S if g0["_date"] < x["_date"] <= g1["_date"]
@@ -594,14 +692,14 @@ class Run:
         civil = defaultdict(list)
         for w in wars:
             if w["civil"]:
-                for t in {w["initiator"], w["target"]} - {None}:
+                for t in {self.base(w["initiator"]), self.base(w["target"])} - {None}:
                     civil[t].append(w)
         putsch = self.var_first_seen(r"putsch_won|putsch_failed")
         out = []
         for s0, s1 in zip(self.S, self.S[1:]):
             for t, g1 in s1["geo"].get("countries", {}).items():
                 g0 = self.geo(s0, t)
-                if not g0:
+                if not g0 or "~" in t:
                     continue
                 r0, r1 = g0.get("ruler") or {}, g1.get("ruler") or {}
                 diff = {}
@@ -627,14 +725,21 @@ class Run:
             ws, we = dkey(w["first_seen"]), dkey(w["last_seen"])
             if ws <= s1["_date"] and we >= s0["_date"] and (not w["ongoing"] or "government" in diff):
                 return "revolution/civil war", f"war {w['id']} ({w['type']}) {w['first_seen']}..{w['last_seen']}"
+        for c in self.coup_onsets:
+            if c["tag"] == t and c["var"] in ("cwp_coup_recent", "cwp_coup_caretaker") and s0["_date"] < dkey(c["date"]) <= s1["_date"]:
+                return "coup (coup system)", f"{c['var']} set on {t} by {c['date']}"
         for (tag, var), d in putsch.items():
             if tag == t and s0["_date"] < d <= s1["_date"]:
                 return ("putsch (ebloc)" if "won" in var else "failed putsch (ebloc)"), f"{var} set by {dstr(d)}"
+        succ = [j["type"] for x in self.S if s0["_date"] <= x["_date"] <= s1["_date"]
+                for j in x["geo"].get("journal_entries", []) if j.get("country") == t and "succession" in j["type"]]
         dop0 = (g0.get("key_laws") or {}).get("distribution_of_power")
         dop1 = (g1.get("key_laws") or {}).get("distribution_of_power")
         r1 = (g1.get("ruler") or {}).get("ig")
         if "government" not in diff and dop1 and dop1 not in NONDEMO_DOP and dop0 == dop1:
             return "election (inferred)", f"same government type, distribution of power {dop1}"
+        if succ and ("ruler_ig" in diff or "government" not in diff):
+            return "succession (JE)", f"{succ[0]} active for {t} in the interval"
         if r1 == "armed_forces" and "ruler_ig" in diff and dop1 in NONDEMO_DOP | {None}:
             return "coup? (military ruler, inferred)", f"ruler IG now armed_forces, distribution of power {dop1}"
         if "government" in diff and dop0 != dop1:
@@ -695,16 +800,36 @@ class Run:
         return {k: d for k, d in self._var_first.items() if not rx or rx.search(k[1])}
 
     def build_var_index(self):
-        first = {}
+        """First-seen dates of cwp_ variables. Country scope comes from the raw scans, which keep timed variables
+        (cwp-save-dump drops those, so they used to show only in its unscoped flag list); global scope from the
+        dumps' global variables and from flags that no country holds. Also records coup-system onsets per country
+        (variable absent in the previous save, present in this one)."""
+        first, onsets, prev = {}, [], {}
+        country_vars = set()
+        for r in self.R:
+            cur = {}
+            for cid, c in r["countries"].items():
+                lab = r["_labels"][cid]
+                cur.setdefault(lab, set()).update(c["vars"])
+            for lab, vs in cur.items():
+                country_vars |= vs
+                for v in vs:
+                    first.setdefault((lab, v), r["_date"])
+                    if COUP_VARS.match(v) and v not in prev.get(lab, set()) and prev:
+                        onsets.append({"tag": lab, "var": v, "date": r["date"]})
+            prev = cur
         for d in self.D:
-            for f in d.get("cwp_flags", []):
-                first.setdefault(("global", f), d["_date"])
             for v in d.get("global_cwp_variables", {}):
                 first.setdefault(("global", v), d["_date"])
-            for t, vs in d.get("country_cwp_variables", {}).items():
-                for v in vs:
-                    first.setdefault((t, v), d["_date"])
+            for f in d.get("cwp_flags", []):
+                if f not in country_vars or not self.R:
+                    first.setdefault(("global", f), d["_date"])
+            if not self.R:
+                for t, vs in d.get("country_cwp_variables", {}).items():
+                    for v in vs:
+                        first.setdefault((t, v), d["_date"])
         self._var_first = first
+        self.coup_onsets = onsets
 
     def notable_flags(self):
         start = self.D[0]["_date"] if self.D else None
@@ -789,9 +914,12 @@ class Run:
                 "dumps": len(self.D), "saves": len(self.saves),
                 "generated": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
         gc = self.gov_changes(wars)
+        if self.rebel_fixed:
+            self.gaps.append(f"{self.rebel_fixed} econ samples with civil-war rebels were re-extracted with the fixed parser")
         return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "wars": wars,
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
+                "coups": self.coup_onsets,
                 "divided": self.divided(), "economy": self.economy(), "gaps": self.gaps + STATIC_GAPS}
 
 
@@ -806,8 +934,8 @@ STATIC_GAPS = [
     "election/coup labels are inferred (same government type and an elective distribution of power -> election; "
     "civil war in the interval -> revolution; armed-forces ruler under a non-elective law -> coup?)",
     "GDP and money are in game units (weekly-flow based), not real dollars; compare ratios, not levels",
-    "coup-system flags (cwp_coup_recent, cwp_coup_caretaker, ...) are country flags but the dumps list flags without their owner, "
-    "so coups are not attributed; only the Eastern Bloc putsch variables (per country) are",
+    "coup-system and other timed country variables come from a raw pass over every save (cwp-save-dump drops "
+    "timed variables); a coup is dated by the first save showing its flag",
     "country names are the base localization; dynamic names (e.g. regime-specific) are not evaluated except RUS",
 ]
 
@@ -959,22 +1087,28 @@ class Digest:
             parts = w["participants"]
             lim = [99, 12, 8, 6, 4, 3][L]
             o = w.get("outcome") or {}
-            quiet = not w["ongoing"] and not o.get("state_changes") and not o.get("tags_gone") and not o.get("government_changes")
+            quiet = not w["ongoing"] and not o.get("state_changes") and not o.get("tags_gone") and not o.get("government_changes") \
+                and not any(rr["result"] == "rebels won" for rr in w.get("rebel_result") or [])
             if L >= 2 and quiet:
-                who = f"rev {w['initiator']}" if w["civil"] and w["initiator"] == w["target"] else (
+                who = f"rev {Run.base(w['initiator'])}" if w["civil"] and Run.base(w["initiator"]) == Run.base(w["target"]) else (
                     f"{w['initiator']}-{w['target']}" if w["initiator"] else "/".join(parts[:3]))
                 for x in parts[:3]:
                     self.t(x)
                 minor.append(f"#{w['id']} {w['start'][:4]} {who}" + (f" [{(w['type'] or '').replace('dp_', '')}]" if L < 4 and w["type"] else ""))
                 continue
             ps = ", ".join(self.t(p) for p in parts[:lim]) + (f" +{len(parts) - lim}" if len(parts) > lim else "")
-            if w["civil"] and w["initiator"] == w["target"]:
-                kind = f"revolution/civil war in {self.t(w['initiator'])}"
-            elif not w["initiator"]:
+            ini, tgt = w["initiator"], w["target"]
+            if ini and ini.endswith("~rebels") and Run.base(ini) == Run.base(tgt):
+                kind = f"rebels in {self.t(Run.base(ini))} vs its government"
+            elif w["civil"] and ini == tgt:
+                kind = f"revolution/civil war in {self.t(ini)}"
+            elif ini and ini.endswith("~rebels"):
+                kind = f"rebels in {self.t(Run.base(ini))} vs {self.t(Run.base(tgt))}"
+            elif not ini:
                 kind = "sides not recorded"
             else:
                 kind = f"{self.t(w['initiator'])} vs {self.t(w['target'])}"
-            end = "ONGOING at end" if w["ongoing"] else f"to {w['peace_date'] or w['last_seen']}"
+            end = "ONGOING at end" if w["ongoing"] else (f"peace {w['peace_date']}" if w["peace_date"] else f"last seen {w['last_seen']}")
             line = f"- #{w['id']} {w['start']} {end}: {kind} [{(w['type'] or '?').replace('dp_', '')}]; in: {ps}"
             o = w.get("outcome")
             if o:
@@ -991,6 +1125,11 @@ class Digest:
                     bits.append(f"{t} {self.gov(ch[0])} -> {self.gov(ch[1])}" + (f" (by {ch[2]})" if len(ch) > 2 else ""))
                 if o.get("note"):
                     bits.append(o["note"])
+            else:
+                bits = []
+            for rr in w.get("rebel_result") or []:
+                bits.insert(0, f"{rr['result']} ({rr['tag']})")
+            if o or bits:
                 line += ". Outcome (inferred): " + ("; ".join(bits) if bits else "no territorial change")
             self.w(line)
         if minor:
@@ -1043,6 +1182,12 @@ class Digest:
                 ch.append(f"party {','.join(self.N.key(x) for x in a or []) or '-'}->{','.join(self.N.key(x) for x in b or []) or '-'}")
             ru = f" ({r['ruler'][0]} -> {r['ruler'][1]})" if r["ruler"][0] != r["ruler"][1] and self.L < 4 else ""
             self.w(f"- {r['between'][0]}..{r['between'][1]} {self.t(r['tag'])}: {'; '.join(ch)}{ru} [{r['kind']}]")
+        co = self.F.get("coups") or []
+        main = [c for c in co if c["var"] in ("cwp_coup_recent", "cwp_coup_caretaker", "cwp_ebloc_putsch_won_var", "cwp_ebloc_putsch_failed_var")]
+        other = Counter(c["var"].replace("cwp_coup_", "") for c in co if c not in main)
+        self.w(f"- Coup-system flags per country ({len(co)} onsets): " + ("; ".join(
+            f"{c['date']} {self.t(Run.base(c['tag']))} {c['var'].replace('cwp_', '')}" for c in main) or "no coups")
+            + (f". Other coup flags: " + ", ".join(f"{k} {v}" for k, v in other.most_common()) if other else ""))
         rest = [r for r in gc if r not in top]
         if rest:
             self.w(f"- Not listed: {len(rest)} more in {len({r['tag'] for r in rest})} countries ("
