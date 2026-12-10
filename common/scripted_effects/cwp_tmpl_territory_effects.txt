@@ -183,7 +183,8 @@ cwp_tmpl_sr_cleanup = {
 }
 
 # ---- dn: divided nation ----
-# Root = country holding claims. Looks at every country sharing a primary culture whose states root claims,
+# Root = a sovereign country. Looks at every country sharing a primary culture whose states root claims, or
+# whose government is opposed to root's,
 # tries each shared culture, and opens the JE for both sides in the same tick (25% a year).
 cwp_tmpl_try_open_dn = {
 	if = {
@@ -199,8 +200,12 @@ cwp_tmpl_try_open_dn = {
 					NOT = { this = root }
 					is_subject = no
 					any_primary_culture = { is_primary_culture_of = root }
-					# Root claims this country's states; the reverse case opens from the other side's own pulse.
-					any_scope_state = { has_claim_by = root }
+					# Root claims this country's states (the reverse case opens from the other side's own pulse),
+					# or the two governments are opposed; the candidate checks the shared homeland.
+					OR = {
+						any_scope_state = { has_claim_by = root }
+						cwp_tmpl_dn_opposed = { OTHER = root }
+					}
 				}
 				save_scope_as = cwp_tmpl_target
 				root = {
