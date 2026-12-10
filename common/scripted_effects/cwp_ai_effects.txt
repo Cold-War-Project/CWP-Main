@@ -960,3 +960,28 @@ cwp_ai_withdraw_one_decree = {
 		}
 	}
 }
+
+# Tax relief. The engine AI never cuts taxes below its strategy's desired level (medium): in release run
+# 43ec6372b no country ran low or very low taxes in 1950, 1965 or 1980, and the USSR held ~500M idle at an
+# income/expense ratio of ~1.97. Lowering LOWER_TAX_BELOW_DESIRED_INCOME_THRESHOLD to 1.6 changed nothing in a
+# probe (it only acts below the desired level; 1.5 crashed the game on start). A government with money piling
+# up above its reserve limit (where it decays) and a third of its income unspent hands the surplus back:
+# medium to low, at most once a year. The engine AI raises taxes again at a ratio of 1.25 or less.
+# Monthly from cwp_ai_monthly (root = country).
+cwp_ai_tax_relief = {
+	if = {
+		limit = {
+			tax_level = medium
+			in_default = no
+			scaled_debt < 0.1
+			scaled_gold_reserves >= 1.5
+			net_total_income > {
+				value = income
+				multiply = 0.33
+			}
+			NOT = { has_variable = cwp_tax_relief_cooldown }
+		}
+		set_tax_level = low
+		set_variable = { name = cwp_tax_relief_cooldown months = 12 }
+	}
+}
