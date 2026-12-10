@@ -30,6 +30,10 @@ On `feat/asia-generalize` all of it was **deleted** and replaced by nine world-w
 
 Two template plans and a judge; four parallel builders; a second fresh reviewer re-ran the classification on the result (0 scripts-history items; one "partly", the communist-schism drift, reworked so relations fall only while the government's own polemic campaign runs) and checked script validity (findings fixed); a separate loc-style review (Jack's rule: Wikipedia-style sentences, no personified objects) flagged 72 lines, all rewritten and re-checked.
 
+## State on 10 December 2026
+
+All Asia branches are on CWP2: the templates (565fe4124), the opener fixes (c54f21f32, 15326fdb8), the civil-war guard (4ef80e186), the loc fix (3f1f5552e) and the Asian coup flavor (734c87799: switch `cwp_coup_flavor_asia` by capital region, text in `localization/english/cwp/asia/cwp_asia_coup_l_english.yml`). Open rates and the tuning branch are in [cold-war-templates.md](cold-war-templates.md), "Status".
+
 ## Open questions for Jack
 
 1. The median run now reaches the historical cases only through the simulation (India's legitimacy and turmoil, Indonesia's army and communist movement, Pakistan's Bengali movement, the Kashmir claim, the Soviet-Chinese rift). Some may not happen in a given run, and nothing forces them. Thresholds are untuned until an observer run counts openings (each opener writes a `debug_log` line).
