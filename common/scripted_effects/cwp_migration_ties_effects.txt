@@ -3,10 +3,12 @@
 # culture cannot move). Nothing in it knows empire, language or neighbours, so this adds them as acceptance, generically.
 #
 # Yearly, in every country T (scope:cwp_mig_t), for every culture C that is not a primary culture of T:
+#   One modifier per culture per pass, carrying the net value:
 #   F1 tie bonus  +30  if C is a primary culture of a country O tied to T (subject or overlord, same power bloc, former
 #                      colony or former sovereign, either direction) or C shares a language or heritage trait with a
 #                      primary culture of T.
-#   F2 saturation -30 / -60  if C is already 3% / 6% of T's population and untied; a tied culture only -30 from 8%.
+#   F2 saturation -30 / -60  if C is already 3% / 6% of T's population and untied; a tied culture at 8% or more
+#                      gets nothing (+30 and -30 net to 0).
 # The effect is add_culture_acceptance_modifier with days = 730, renewed every year, so a lapsed tie or a shrunken share
 # fades after at most two years. No country tag, culture name or date appears in the rules.
 
@@ -37,19 +39,33 @@ cwp_mig_ties_pass = {
 		save_temporary_scope_as = cwp_mig_c
 		scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
 	}
-	# F2.
+	# Net effect, at most ONE acceptance modifier per culture per pass.
+	# Tied cultures: +30, or nothing once they are 8% of the population (the +30 and the -30 cancel).
+	every_in_variable_list = {
+		variable = cwp_mig_tied
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_apply_tied = yes }
+	}
+	# Untied cultures: F2 saturation, -30 from 3%, -60 from 6%.
 	every_scope_culture = {
 		limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
 		save_temporary_scope_as = cwp_mig_c
-		scope:cwp_mig_t = { cwp_mig_saturation = yes }
+		scope:cwp_mig_t = { cwp_mig_apply_untied = yes }
 	}
 }
 
-# Country scope T, scope:cwp_mig_c a culture: record it as tied and give it the bonus, once per pass.
+# Country scope T, scope:cwp_mig_c a culture: record it as tied (no modifier yet).
 cwp_mig_tie_culture = {
 	if = {
 		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } } }
 		add_to_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c }
+	}
+}
+
+# Country scope T, scope:cwp_mig_c a tied culture.
+cwp_mig_apply_tied = {
+	if = {
+		limit = { NOT = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.08 } } }
 		add_culture_acceptance_modifier = {
 			culture = scope:cwp_mig_c
 			days = 730
@@ -58,33 +74,25 @@ cwp_mig_tie_culture = {
 	}
 }
 
-# Country scope T, scope:cwp_mig_c a non-primary culture of T. Reads the tie list the pass just filled.
-cwp_mig_saturation = {
+# Country scope T, scope:cwp_mig_c a non-primary culture of T.
+cwp_mig_apply_untied = {
 	if = {
-		limit = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } }
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } } }
 		if = {
-			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.08 } }
+			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.06 } }
+			add_culture_acceptance_modifier = {
+				culture = scope:cwp_mig_c
+				days = 730
+				multiplier = -60
+			}
+		}
+		else_if = {
+			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.03 } }
 			add_culture_acceptance_modifier = {
 				culture = scope:cwp_mig_c
 				days = 730
 				multiplier = -30
 			}
-		}
-	}
-	else_if = {
-		limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.06 } }
-		add_culture_acceptance_modifier = {
-			culture = scope:cwp_mig_c
-			days = 730
-			multiplier = -60
-		}
-	}
-	else_if = {
-		limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.03 } }
-		add_culture_acceptance_modifier = {
-			culture = scope:cwp_mig_c
-			days = 730
-			multiplier = -30
 		}
 	}
 }

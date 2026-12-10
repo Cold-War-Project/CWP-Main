@@ -141,13 +141,13 @@ Why: the engine's only culture-sensitive migration input is acceptance, and it k
 neighbours. So acceptance carries them, with one generic rule (no tag, culture name or date).
 
 Each year, for every country T (`on_yearly_pulse_country`), and every culture C that is not primary in T,
-`add_culture_acceptance_modifier` with `days = 730` (renewed each year, so a lapsed tie fades):
+one `add_culture_acceptance_modifier` per culture, `days = 730` (renewed each year, so a lapsed tie or share fades after at most two years):
 
 | Rule | Condition | Multiplier |
 |---|---|---:|
 | F1 tie | C is primary in a country O with `is_subject_of` (either way), `is_in_same_power_bloc`, or a former-colony/sovereign link (either way); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
 | F2 saturation, untied | `culture_percent_country` of C in T at least 0.03 / 0.06 | -30 / -60 |
-| F2 saturation, tied | at least 0.08 | -30 |
+| F2 saturation, tied | at least 0.08 | none (+30 and -30 net to 0; one modifier per culture per pass) |
 
 Former links read `cwp_former_sovereign` (set on the breakaway, holds the sovereign; owned by recognition),
 `cwp_former_colony` with `cwp_metropole` (decolonization, set on the colony) and the new `cwp_mig_former_overlord`,
