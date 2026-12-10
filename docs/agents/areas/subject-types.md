@@ -1,4 +1,4 @@
-﻿# Subject types
+# Subject types
 
 Which subject relationships exist in the mod and how they are created. Jack (2 Dec 2026): tributaries, vassals, personal unions, crown lands and chartered companies belong to the Victorian age; nothing creates them any more. The recognized/unrecognized country types stay a live mechanic: breakaway, rogue and warlord states are unrecognized, cheap to conquer and need a path to recognition, which the decolonization thread builds into its journal entries.
 

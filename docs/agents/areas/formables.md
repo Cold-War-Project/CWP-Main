@@ -33,7 +33,7 @@ Pan-national currents found in the mod (grep of `common/ideologies` and `common/
 | Exempt: rule-of-cool restoration (Jack, 16 Nov 2026) | TWT |
 | Pan-national, already closed by `possible = { has_game_rule = all_formable_nations }` (left as they were) | TGC, ALP, IMP, ZAP, CUM, TAN, ABI, BYZ |
 | Not affected: one nation divided by partition, occupation or civil war | CHI, KOR, GER, HND (without Ceylon and Nepal), IDS (without Papua New Guinea), PAK, BGL, PAN, MUG, YEM, IRE, KUR |
-| Not affected: restores a 1946 sovereign state | RUS (the 1946 Soviet tag), YUG, CZH, PEU, ETH |
+| Not affected: restores a 1946 sovereign state | YUG, CZH, PEU, ETH (RUS: own rule, below) |
 | Not affected: one nation | GBR, ENG, FRA, SWE, LAO, CLM, BRZ, SPA, MEX, USA, FSA, CAN, AST, POL, ROM, ITA, AUS, BLH, SAF, KAZ, UZB, KYR, AFG, ALD, LBY, MYY |
 
 **VNM (Indochina).** VNM spans Vietnamese, Lao, Khmer, Thai and Burmese cultures, so it is pan-national. A Vietnamese-only state (primary culture `vietnamese` and none of the other eight VNM cultures) is exempt as the core nation, through one scripted trigger, `cwp_vnm_union_open`, used at each call site: it may form VNM and start `dp_unify_indochina`, and a Vietnamese-only target needs nothing, so a unification between Vietnamese states stays open. Any non-Vietnamese target needs the backing, which no current provides.
@@ -44,7 +44,7 @@ Pan-national currents found in the mod (grep of `common/ideologies` and `common/
 
 ## Not verified / open
 
-- **Open call for Jack: RUS.** Classed as restoring a 1946 sovereign state (the Soviet tag), but its cultures span several nations that later had their own states (Ukraine, Belarus, Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan). Left ungated pending his call.
+- **RUS (Jack, 10 Dec 2026: "only if it's multicultural").** RUS restores the 1946 Soviet tag, but its cultures span nations that later had their own states (Ukraine, Belarus, Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan). The formation, its AI interest and `dp_unify_eurasia` (initiator) need `cwp_multinational_union_open`: multicultural citizenship (`law_multicultural` or a variant), or the all-formable-nations rule. The play already needs the Soviet tag gone (`NOT exists c:RUS`).
 
 - Whether `can_form_nation` evaluates the formation's `possible` is not confirmed; the plays therefore carry the gate themselves.
 - Leadership plays (`dp_leadership_*`) are not gated; they only pass candidacy between countries that already meet `can_form_nation`.
