@@ -1,4 +1,4 @@
-# IG ideology shifts 1946-2046
+﻿# IG ideology shifts 1946-2046
 
 How interest-group (IG) ideologies change over the campaign. Design: the judged proposal rev. 4 (2026-12-02, kept outside the repo in the Forge design notes, `ig-ideology-shifts/04-judged-proposal.md`). Jack accepted every recommendation except decision 12 (the professions prefer suffrage to technocracy). His rules for this area:
 
@@ -203,8 +203,8 @@ Built on `fix/ig-ideology-polish` against Jack's 10 Dec 2026 politics paradigm (
 | `.5` social partnership / S7 | IND swap by event | S7 at runtime: `law_cwp_social_partnership` gives organized employers, any other labour-association law individualist. `.5` a enacts the law |
 | `.3` Christian democracy / S6 | DE moralist -> social teaching by event (movement or govt) | S6 at runtime (`cwp_ideo_s6_democratic_runtime`, yearly): universal suffrage and religious freedom both held 5 years (`cwp_ideo_new_mass_democracy`) give the S6 democratic pole, any religion; in a Christian state it fires `.3` as the leadership choice (CD leader / integralism) |
 | `.7` party army | communist ruler + camp/revolution | Communist party-state by law + leading-role amendment; ruler and camp in `ai_chance` only |
-| S1 | 1946 and IG `on_enable` only | Also at runtime on council republic, single party, command economy, collectivization, state atheism |
-| `cwp_ideo_is_communist_party_state` | council republic, or single party under a communist ruler | council republic, or single party with command economy, collectivized agriculture or state atheism; `cwp_ideo_has_communist_state_laws` (apparatus leaders, `cwp_party_state_ig`) now equals it |
+| S1 | 1946 and IG `on_enable` only | Also at runtime on council republic, single party, command economy, cooperative ownership, collectivization, state atheism and (party-states) corporatized unions; held off while the right to associate is law |
+| `cwp_ideo_is_communist_party_state` | council republic, or single party under a communist ruler | council republic, or single party with command economy, cooperative ownership, collectivized agriculture or state atheism; `cwp_ideo_has_communist_state_laws` (apparatus leaders, `cwp_party_state_ig`) now equals it |
 | theocracy repeal | reverted BU only | also DE political Islam -> moral defense (`cwp_ideo_theocracy_devout_var`) |
 
 New keys: `movement_cwp_islamist` and `movement_cwp_reform_communist` (`common/political_movements/cwp_cold_war_movements.txt`; ideologies `ideology_cwp_islamist_movement`, `ideology_cwp_reform_communist_movement`; loc in `cwp_movement_ideologies_l_english.yml`); modifier `cwp_ideo_movement_setback`; effects `cwp_ideo_spawn_agitator`, `cwp_ideo_new_ig_leader`, `cwp_ideo_movement_setback`, `cwp_ideo_spawn_officers_agitator`, `cwp_ideo_party_state_unions`, `cwp_ideo_partnership_began/_ended`, `cwp_ideo_bu_market_began/_ended`, `cwp_ideo_s6_democratic_runtime`, `cwp_ideo_officers_regime_check`; trigger `cwp_ideo_ig_led_by_communist`; on_action `cwp_ideo_on_law_structural`. The neocommunist leader ideology moved from the civil-rights movement's support list to the reform-communist movement. `docs/ideologies/validate.py` expects 10 movements and exempts the two new ones from the pressure/eligibility match (their leader eligibility sits in a scripted trigger or depends on laws).
@@ -219,6 +219,13 @@ Leader rule: `cwp_ideo_new_ig_leader` never replaces a historical figure (`is_hi
 - Several options now enact a law by choice (`.5` a, `.14` b, `.16` a, `.24` a/c, `.25` c), as `.9` c already did. Whether `activate_law` honours `can_enact` is unverified.
 - Free Officers: the army's structural shift needs the `.17` marker (the officers organized under a monarchy), so a republic's junta with a land reform never gets it. The Islamist movement has no revolution block.
 - France and Italy lose their 1946 socialist unions (S2). If runs need it, a 1946 momentum modifier on the communist movement where the movement is strong, not a tag list.
+
+- Start rule S6 keys on universal suffrage alone in 1946, its runtime half on suffrage and religious freedom held 5 years (as the spec asked); align one way or the other.
+- `.18` infitah still turns the army back by event choice (its structural twin, landlord tenure restored, also does it); `.9` b names the reform but leaves the economic law to the player, unlike `.5` a, `.14` b, `.24` and `.25` c, which enact theirs. Pick one rule for laws in event options.
+- `movement_cwp_reform_communist` is gated on `management_cybernetics` (era 4), so it does not exist for a 1950s Thaw; an era-3 gate (Nagy's New Course, 1953) is the alternative. `cwp_cw_is_communist_state` (leadership-based) still gates `.9`, `.13`, `.17`, `.25`, S5 and the P2-15 hook, outside this change.
+- New leaders and agitators are created regardless of their ideology's `country_trigger`; `.12` and `.9` a check the neocommunist European gate, `.23` does not check the Muslim-democrat one (above).
+
+Independent review (2026-12-10, read-only agent): applied the corporatized-unions return of S1 in party-states and the right-to-associate hold, cooperative ownership in the party-state test, direct structural calls beside each `activate_law` (in case `activate_law` skips `on_law_activated`), once-a-generation markers `cwp_ideo_godesberg_done_var` and `cwp_ideo_eurocommunism_done_var` (30 y) against leader churn, the 10-year Thaw hold, autocracy for the apparatus's market turn, `.3` without the Devout lock, one default option in `.25`, tooltip wording. Left as held questions above: law enactment in options, ideology `country_trigger`s, S6 split, `.18`, the reform movement's gate.
 
 Unverified until a run: that `ig_leader = yes` in `create_character` replaces the leader without deleting the old one; that agitators created in play attach to the right IG and movement; that the law-hook order (`type` of the new law, `has_law` already showing it) holds for the economy and labour groups.
 
