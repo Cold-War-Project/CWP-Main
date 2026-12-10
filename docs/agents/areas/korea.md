@@ -1,4 +1,4 @@
-# Korea
+﻿# Korea
 
 ## Current design (December 2026): the divided-nation template
 
@@ -18,7 +18,9 @@ What replaces them:
 
 ## Open dependency: leaving the occupation
 
-Both Koreas start as `subject_type_military_occupation` subjects of the USA and the USSR. The template opens only for free countries, and the general way out of an occupation, `je_cwp_ending_the_occupation`, is gated to Japan (`cwp_occ_is_candidate` requires `c:JAP`). Until it opens for other occupied countries, the Koreas have no route to sovereignty, and so no divided-nation situation and no war. The JE's owner (minor content) has to generalize it; many other countries (Germany, Austria, Eastern Europe, the former Italian colonies) are also occupation subjects with their own JEs, so the scope is their call. This branch should not land before that.
+Both Koreas start as `subject_type_military_occupation` subjects of the USA and the USSR. The template opens only for free countries of at least minor-power rank. The general mission JE for leaving an occupation, `je_cwp_ending_the_occupation`, is gated to Japan (`cwp_occ_is_candidate` requires `c:JAP`). Without it the Koreas are freed only by the occupation pact's AI (`common/diplomatic_actions/cwp_subject_type_military_occupation.txt`, `will_break`): when the subject is rebellious, or after 1956-12-01, which is itself a date rule. So Korea would have no war and no divided-nation JE before about 1957. The JE's owner (minor content) has to generalize it; many other countries (Germany, Austria, Eastern Europe, the former Italian colonies) are also occupation subjects with their own JEs, so the scope is their call. This branch should not land before that.
+
+Two template-owner points (Asia thread), unverified in game: a freshly freed Korea may rank below `minor_power` (`cwp_tmpl_free`), and `cwp_tmpl_ai_cap` (N = 4 countries, so two pairs) can be filled by China and Vietnam first.
 
 ## Earlier history
 
