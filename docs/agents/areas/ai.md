@@ -311,7 +311,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     and the USSR kept ~500M idle at an income/expense ratio of ~1.97. `LOWER_TAX_BELOW_DESIRED_INCOME_THRESHOLD`
     at 1.6 changed nothing in a probe (04a2a42c5; at 1.5 the game segfaulted on start). `cwp_ai_tax_relief`
     (monthly, AI) sets medium -> low when the treasury is at 1.5x its reserve limit, debt under 10% of the
-    ceiling and net income over a third of income, at most once a year; the engine raises taxes again at a
+    ceiling and net income over 45% of income (a ratio of ~1.8, so the cut doesn't fall to the 1.25 raise-back point), at most once a year; the engine raises taxes again at a
     ratio of 1.25 or less.
 
 ## Workshop AI mods
