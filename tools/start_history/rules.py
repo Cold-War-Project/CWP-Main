@@ -2,6 +2,8 @@
 
     points = k x min(target x aim, GDP_pred)          (on top of the free 10; 0 if the basis is under 4M)
     k      = 0.25; 0.35 for the reconstruction economies; 0.15 under 1,000 GK$ per head
+             (set in points when a point cost ~2,100 a week in goods; since 2026-12-07 it costs 2,144 / 1,620,
+             so k still holds; levels = points / the PM's points per level, read from 13_construction.txt)
     aim    = 1.0; 1.2 for RUS and JAP; 0.75 under 1,000 GK$ per head
     PM     = steel framing only where domestic steel, cement and glass output is >= 1.5x the sector's need and
              literacy (as the save reads it) is >= 35%; brick and wood elsewhere and in every colony or subject (puppet or protectorate pact;
@@ -11,7 +13,7 @@
 
 Levels go to the country's most populous incorporated states (history pops), in proportion (about one state
 per 4 levels), capped per state by the
-technology max level (modern_urbanism 15, enclosed_arcades +5, ...) and by labour (5,000 jobs a level, at most
+technology max level (modern_urbanism 15, enclosed_arcades +5, ...) and by labour (the PM's jobs a level, at most
 3% of the state's population). Locked rows keep their levels and count toward the total.
 """
 from __future__ import annotations
@@ -35,7 +37,7 @@ LOW_GDPPC = 1000          # GK$ per head
 MIN_BASIS = 4.0           # £M
 STEEL_COVER, STEEL_LITERACY = 1.5, 0.35  # save literacy reads ~half of real 1946 (GBR 0.46, RUS 0.41): 0.35 ~ 70% real
 INCOME_SHARE, SURPLUS_SHARE = 0.30, 0.60
-LABOUR_SHARE = 0.03       # of state population, for the sector's 5,000 jobs a level
+LABOUR_SHARE = 0.03       # of state population, for the sector's jobs a level (read from the PM file)
 AVG_STATE_LEVELS = 4      # about one state with a sector per 4 levels, the most populous first
 MAX_LEVEL_TECHS = {"modern_urbanism": 15, "enclosed_arcades": 5, "modular_tower_crane": 10,
                    "prefabricated_buildings": 5, "sky_lobbies": 5}
@@ -347,7 +349,7 @@ class Construction:
                 if not okc:
                     continue
                 pop = self.pops.get((cont.state, t), 0)
-                lab = int(pop * LABOUR_SHARE / 5000)
+                lab = int(pop * LABOUR_SHARE / self.pms[p["pm"]]["jobs"])
                 where[cont.state] = (bf, ci)
                 cands.append((cont.state, pop, min(cap, lab), self.stypes.get((cont.state, t), "incorporated")))
         # incorporated states only, unless the tag has none (colonies with only unincorporated land)
