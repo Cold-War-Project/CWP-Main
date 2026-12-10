@@ -260,6 +260,22 @@ class Allocation(Base):
         r0 = p.ratio(food, "groceries")
         self.assertLess(r0, 0.01)                             # but it does count in r
 
+    def test_by_products_are_room_checked(self):
+        # every good a block makes is judged, not only its main one: a by-product past 1.1 x its market's demand
+        # stops the block; a by-product nothing in the market makes or buys is not measured and does not
+        p = self.plan(market={("AAA", "groceries"): (950.0, 1000.0), ("AAA", "military_aircraft"): (100.0, 100.0)},
+                      state_cap=1.0)
+        food = [b for b in p.blocks[("STATE_A", "AAA")] if b.r.building == FOOD][0]
+        p.add_out.clear()
+        self.assertTrue(p._room_ok(food))                     # 950 + 60 <= 1,100
+        food.outs["military_aircraft"] = 5.0
+        self.assertTrue(p._room_ok(food))                     # 100 + 5 <= 110
+        food.outs["military_aircraft"] = 20.0
+        self.assertFalse(p._room_ok(food))                    # 100 + 20 > 110
+        del food.outs["military_aircraft"]
+        food.outs["explosives"] = 20.0                        # no supply or demand in AAA: not measured
+        self.assertTrue(p._room_ok(food))
+
     def test_reasons_list_every_stop(self):
         # groceries short (food grows to its block cap), clothes at 1.1 (w = 0): "cap + w = 0", not "cap"
         p = self.plan(market={("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (1100.0, 1000.0)},
@@ -325,6 +341,38 @@ class Allocation(Base):
                                     row("STATE_B", uc_lost=20e3, u_save=4e5, wf_save=1e5)],
                       goods=goods({("AAA", "services"): (400.0, 400.0)}, local=loc), state_cap=1.0)
         self.assertEqual(self.added(p), {("STATE_A", sv): 2, ("STATE_B", sv): 0})
+
+
+COMPANY_BLOCK = ('\t\t\tcreate_building={\n\t\t\t\tbuilding="%s"\n\t\t\t\tadd_ownership={\n'
+                 '\t\t\t\t\tbuilding={\n\t\t\t\t\t\ttype="building_financial_district"\n\t\t\t\t\t\tcountry="c:AAA"\n'
+                 '\t\t\t\t\t\tlevels=%d\n\t\t\t\t\t\tregion="STATE_A"\n\t\t\t\t\t}\n'
+                 '\t\t\t\t\tcompany={\n\t\t\t\t\t\ttype=company_test\n\t\t\t\t\t\tcountry="c:AAA"\n'
+                 '\t\t\t\t\t\tlevels=%d\n\t\t\t\t\t}\n'
+                 '\t\t\t\t}\n\t\t\t\treserves=1\n\t\t\t}\n')
+
+
+class Companies(Base):
+    def levels_of(self, node):
+        own = emit._get(node, "add_ownership")
+        return [(c.key, int(emit._get(c, "levels").value)) for c in emit._children(own)]
+
+    def test_company_entry_keeps_its_claim(self):
+        bf = self.files(history([("STATE_A", "AAA", COMPANY_BLOCK % (FOOD, 3, 5))]))[0]
+        r = bf.rows[0]
+        self.assertEqual(self.levels_of(R.scale_keep_companies(r, 12)), [("building", 7), ("company", 5)])
+        self.assertEqual(self.levels_of(R.scale_keep_companies(r, 6)), [("building", 1), ("company", 5)])
+        # too few levels left for the other owner: every entry scales, as emit.scale_ownership does
+        self.assertEqual(self.levels_of(R.scale_keep_companies(r, 4)), self.levels_of(emit.scale_ownership(r, 4)))
+        # the row itself is untouched
+        self.assertEqual(self.levels_of(r.node), [("building", 3), ("company", 5)])
+
+    def test_refill_write_leaves_the_company_entry(self):
+        text = history([("STATE_A", "AAA", COMPANY_BLOCK % (FOOD, 5, 5) + block(TEXT, "AAA", 4))])
+        p = self.plan(text=text, market={("AAA", "groceries"): (500.0, 1000.0)}, state_cap=1.0)
+        self.assertGreater(p.added[0], 0)
+        out = self.emit(p)
+        self.assertIn("type=company_test\n\t\t\t\t\t\tcountry=\"c:AAA\"\n\t\t\t\t\t\tlevels=5\n", out)
+        self.assertIn("levels=%d\n\t\t\t\t\t\tregion" % (5 + p.added[0]), out)
 
 
 class Locks(Base):
