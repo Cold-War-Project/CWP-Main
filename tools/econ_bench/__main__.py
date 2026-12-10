@@ -9,6 +9,8 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench summary <out dir> <findings.md>         # one-page HTML + PNG for sharing
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
   python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
+  python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction, command economies
+  python3 -m tools.econ_bench longterm --run <dir> [--run <dir>...] --control <dir> [--out DIR] [--mod-root DIR]   # long-term economy metrics
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
 REPORT.md, report.html and aggregate.json; `summary` adds SUMMARY.html and SUMMARY.png.
@@ -73,11 +75,32 @@ def main(argv=None):
     lb = sub.add_parser("labour", help="jobs and VA a worker by factor-intensity class, labor-intensive add-on adoption")
     lb.add_argument("src")
     lb.add_argument("--tags")
+    cs = sub.add_parser("construction", help="government-queue (planner) construction: projects, levels, points a week, command economies")
+    cs.add_argument("src")
+    cs.add_argument("--tags")
+    cs.add_argument("--focus-only", action="store_true", help="only the tags, not every command economy")
+    lt = sub.add_parser("longterm", help="long-term economy metrics (population, depeasantization, automation, command economy, migration)")
+    lt.add_argument("--run", action="append", required=True, help="run dir (a cwp-observe run or a folder of saves); repeat for N runs")
+    lt.add_argument("--control", action="append", help="control run dir; repeat for several")
+    lt.add_argument("--out")
+    lt.add_argument("--mod-root", help="mod checkout (or `git archive <sha> common`) that built the runs; default: this mod")
+    lt.add_argument("--years", help="a-b: years with a light sample (default 1946-1991)")
+    lt.add_argument("--full-years", help="comma list of years with the building-level extract (default 1950,1953,1955,1960,..,1990)")
+    lt.add_argument("--jobs", type=int, default=2, help="saves read in parallel (about 1.5 GB each)")
+    lt.add_argument("--no-markers", action="store_true", help="skip the every-save mass-migration marker scan")
     a = ap.parse_args(argv)
+
+    if a.cmd == "construction":
+        from . import construction
+        sys.exit(construction.main(a.src, a.tags.split(",") if a.tags else None, not a.focus_only))
 
     if a.cmd == "labour":
         from . import labour
         sys.exit(labour.main(a.src, a.tags.split(",") if a.tags else None))
+
+    if a.cmd == "longterm":
+        from . import longterm
+        sys.exit(longterm.main(a))
 
     if a.cmd == "arcgate":
         from . import steel_route

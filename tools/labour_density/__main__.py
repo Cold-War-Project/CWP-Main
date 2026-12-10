@@ -9,6 +9,7 @@ Run from the mod root (stdlib only):
                                          # rewrite PMs (jobs x r, goods x f, skill mix) and history (levels / f)
   python3 -m tools.labour_density check [--base REF]      # the static checks (exit 1 on a failure)
   python3 -m tools.labour_density addon --w0 W0 [--write]  # part 2: the labor-intensive methods groups
+  python3 -m tools.labour_density planner [--write]       # the AI planner's caps in output units (reads factors.tsv)
 """
 import argparse
 import os
@@ -33,9 +34,13 @@ def main(argv=None):
     k = sub.add_parser("check")
     k.add_argument("--base")
     k.add_argument("--report")
+    g = sub.add_parser("margins")
+    g.add_argument("save")
     d = sub.add_parser("addon")
     d.add_argument("--w0", type=float, required=True)
     d.add_argument("--write", action="store_true")
+    n = sub.add_parser("planner")
+    n.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
     args.root = os.path.abspath(args.root)
     if args.cmd == "calibrate":
@@ -44,9 +49,15 @@ def main(argv=None):
     if args.cmd in ("plan", "apply"):
         from . import apply
         return apply.run(args)
+    if args.cmd == "margins":
+        from . import calibrate
+        return calibrate.run_margins(args)
     if args.cmd == "addon":
         from . import addon
         return addon.run(args)
+    if args.cmd == "planner":
+        from . import planner
+        return planner.run(args)
     if args.cmd == "check":
         from . import check
         return check.run(args)

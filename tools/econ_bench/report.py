@@ -158,6 +158,10 @@ def build(outdir: Path) -> Path:
     from . import labour as LB
     md += LB.section(samples)
 
+    # Planner construction in command economies (planner-cap trade-off check)
+    from . import construction as CN
+    md += CN.section(samples)
+
     # Headline checks
     md += ["## Headline checks", ""]
     for y in years:

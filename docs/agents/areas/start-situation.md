@@ -92,7 +92,7 @@ Points from the sector = k x min(target x aim, GDP_pred), on top of the free 10;
 | cap | full-use weekly cost (inputs at the save's prices plus measured wages) at most 30% of weekly income and 60% of the surplus with current construction spending added back; otherwise levels are cut and reported |
 | placement | most populous incorporated states (history pops), about one state per 4 levels, in proportion, capped by the technology max level per state (`modern_urbanism` 15, `enclosed_arcades` +5, `modular_tower_crane` +10, `prefabricated_buildings` and `sky_lobbies` +5 each: 20 at society tiers 1-2, 15 at 3-5, NET 25) and 3% of the state's population in jobs |
 
-Points per level and inputs are read from `common/production_methods/13_construction.txt`. ROC and PRC are locked
+Points per level and inputs are read from `common/production_methods/13_construction.txt`. Since `econ/construction-cost` (2026-12-07: goods per point about 3x vanilla, 2,144 / 1,620) the history's construction sectors are floor(total / 3) per country of the S1 output (684 -> 209 levels, 1,585 points; the 23 countries with 1-2 levels keep only free construction); k still holds, since it was set in points when a point cost about 2,100, and the `# start_history <TAG> S1 construction k= basis=` comments predate the cut. The labour cap reads the PM's jobs a level (1,000) instead of 5,000. ROC and PRC are locked
 (Chinese Civil War thread), as are the Java enclave rows. The S1 report (before/after per country, cuts) is in
 the start-audit notes.
 
@@ -879,3 +879,28 @@ new factor appended (the factors compound). Rerun on the steel-recipe c0f7cfbca 
 clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp), aluminium x0.97, chemicals and
 electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 
+
+## Trade capacity (start audit round 2, `python3 -m tools.start_history trade`, branch `fix/start-trade-capacity`)
+
+Trade capacity comes only from trade centre levels (+10 per staffed level, in the state that holds them); about one level
+carries `traded_quantity` units of each good a week. In the CWP2 start 409 of 778 states had none, 247 were full, and 35
+states in 11 landlocked countries had no world-market hub, so their trade centres gave zero. One rule for every country
+(`trade.py` docstring has the details): need = the trade the save shows (sum of |net trade| / traded_quantity per state)
+plus the units short at buildings where the world has a surplus (same unit); target = max(levels, ceil(1.1 x need));
+extra levels go to hub states in proportion to trade centre + 2 x port levels + 0.1 per million people, at most 0.8% of
+the state's people in trade centre jobs, skipping states whose centres run under half staffed. Countries with no hub get
+vanilla's route, a `transit_rights` treaty from a coastal neighbour (`trade_transit.tsv` ->
+`common/history/treaties/cwp_transit_rights.txt`, the mod's treaties path is replaced so vanilla's file is not read).
+The table covers every country with no hub in the save plus every landlocked own-market country (a `grant_own_market`
+occupation zone: CZH, HUN, FOZ, FEZ; they borrow an occupier's hub in the save, a market reshuffle drops it; puppets
+and protectorates share the overlord's market and need no row); the report lists all landlocked countries and fails
+if one needing a row has none. Each added level also uses 4 merchant_marine a week (`pm_regular_trading`): per market
+the part of that demand its own surplus does not cover is made by growing port blocks that already make it (about 60
+a level, `pm_mechanized_breakbulk_port`), split by the countries' new demand, then by port levels, within the 90th
+percentile port-jobs share of the state's people; a market with no such port (landlocked, on a transit route) is left
+to imports (about 640 a week of the ~780 not covered). Only `building_trade_center` rows, `building_port` rows that
+already make merchant marine, and that treaty file change. The rule supersedes the trade centre sizes of S2 and S5-S8
+(their probes showed capacity full at the cut sizes); explicit locks (ROC, PRC: Chinese Civil War thread) are kept and
+their need is reported. Run after the slices and `shares`, with `--base` the history before it; it is independent of
+`balance` and `companies` (those never touch trade centres). Untested in game: the treaty's effect on hubs rests on
+vanilla's own use of the article.

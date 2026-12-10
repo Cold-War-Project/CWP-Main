@@ -47,7 +47,7 @@ Council republic (200), single-party state (0) and command economy (100) were le
   - **Distribution of power:** anti-communist gains oligarchy, technocracy and organic regulation to autocracy (-40). No other strategy's reach changes.
   - **Governance:** only rare moves change. Chiefdom to monarchy (+125) leaves the reach of the 100-limit strategies; theocracy to monarchy (+50) leaves the 25-35 ones; monarchy to theocracy (-50) leaves those limited to 25 and 45; monarchy to colonial administration is -25; corporate state to monarchy is now 0.
   - The civil-war aversion flexibility (`NAI|CHANGE_LAW_CIVIL_WAR_AVERSION_LAW_DIRECTION_FLEXIBILITY`) can stretch these limits when a revolution threatens.
-- **AI ideological opinion** (`NAI|IDEOLOGICAL_OPINION_*`, counted once for current and once for ideal laws, and presumably weighted by each group's `ideological_opinion_impact`, 2.0 here). Per group, laws 25 or less apart count as "same" (+2.5); otherwise -0.05 per point. Unweighted, once:
+- **AI ideological opinion** (`NAI|IDEOLOGICAL_OPINION_*`, counted once for current and once for ideal laws, and presumably weighted by each group's `ideological_opinion_impact`: vanilla values, 0.25 to 2.0). Per group, laws 25 or less apart count as "same" (+2.5); otherwise -0.05 per point. Unweighted, once:
   - secret police vs no home affairs: from "same" to -1.5;
   - secret police vs national guard: 25 to 40, from "same" to -2;
   - intelligence agency vs no home affairs: 50 to 20, from -2.5 to "same";
@@ -83,6 +83,8 @@ A console test (test-only branch `test/regime-change-probe`, GUI batch `~/forge/
 ## What the 1946 start gives
 
 Computed from `common/scripted_effects/00_starting_law_packages.txt` plus each `common/history/countries` file's `activate_law` overrides. It includes the history thread's start-law review (`local/history-start-laws-review`, not landed when this was written): universal suffrage for ARG, URU, CUB, MEX, CLM, COS and PNM; interventionism for ARG, URU, MEX, BRZ and CHL; command economy for DDR and NRK; single-party state for NRK; oligarchy for IDS.
+
+The matrix predates the 2026-12-05 "as practised" pass (`docs/agents/areas/start-laws.md`), which, with the start-law review above, changed the franchise of ARG, URU, CUB, MEX, CLM, COS, PNM, TUR, PER, THA, SRI, GUA, VNZ, BOL, ECU and PRG, gave NRK the single-party state, put IDS, KUR, XIN, NEW, MYM, MOR, FEZ and TUN on oligarchy, and moved many church, speech and judiciary laws; recompute before relying on the rows.
 
 | Targets | USSR (RUS) imposes | USA imposes |
 |---|---|---|

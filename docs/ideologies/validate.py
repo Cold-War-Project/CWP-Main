@@ -355,15 +355,10 @@ def main() -> None:
     expected_monarchists = {key for key, body in packs["character"].items() if scalar(child(body, "lawgroup_governance_principles"), "law_monarchy") == "strongly_approve"}
     require({key for key in monarchy_members if key.startswith("ideology_cwp_")} == expected_monarchists, "Focused monarchist family/policy mismatch")
 
-    # Law AI accepts explicit approvers and two documented inherited-policy cases.
+    # Law AI accepts explicit approvers (Maoist now states its own command-economy stance).
     for law, group in (("law_command_economy", "lawgroup_economic_system"), ("law_corporatized_unions", "lawgroup_labour_associations")):
         actual = {p.value.removeprefix("ideology:") for p in walk(child(laws[law][-1][1], "ai_will_do")) if p.key == "has_ideology" and isinstance(p.value, str) and p.value.startswith("ideology:ideology_cwp_")}
         expected = {key for key, body in packs["character"].items() if scalar(child(body, group), law) in {"approve", "strongly_approve"}}
-        if law == "law_command_economy":
-            inherited_policy = {"ideology_cwp_maoist"}
-            for key in inherited_policy:
-                require(scalar(child(packs["character"][key], group), law) is None, f"Inherited-policy AI entry now has its own stance: {key}/{law}")
-            expected.update(inherited_policy)
         require(actual == expected, f"Law AI/focused character policy mismatch: {law}: {actual ^ expected}")
 
     focus = json.loads((ROOT / "docs/ideologies/core_policy_focus.json").read_text(encoding="utf-8-sig"))
@@ -402,12 +397,12 @@ def main() -> None:
         for family in record["families"]:
             family_body = family_nodes.get(f"has_{family}_ideology", Node([]))
             require(any(p.key == "has_ideology" and p.value == "ideology:"+key for p in walk(family_body)), f"Metadata family integration missing: {key}/{family}")
+    # Jack (2026-12-02): no ideology or movement is gated on game_date; tech gates replaced the dates
+    # (see "Ideology tech gates" in .claude/rules/politics.md). The metadata start_date is historical only.
     for key, body in packs.get("character", {}).items():
-        expected_date = late_dates.get(key.removeprefix("ideology_cwp_"), "1946.1.1")
-        require(scalar(child(body, "country_trigger"), "game_date") == expected_date, f"Unexpected earliest character date: {key}")
+        require(scalar(child(body, "country_trigger"), "game_date") is None, f"Date-gated character ideology (use a tech gate): {key}")
     for key, body in new_movements.items():
-        expected_date = {"movement_cwp_peasant_revolutionary": "1949.1.1", "movement_cwp_market_reform": "1975.1.1"}.get(key, "1946.1.1")
-        require(scalar(child(body, "creation_trigger"), "game_date") == expected_date, f"Unexpected earliest movement date: {key}")
+        require(scalar(child(body, "creation_trigger"), "game_date") is None, f"Date-gated movement (use a tech gate): {key}")
     if errors:
         raise SystemExit("FAILED:\n" + "\n".join(f"- {error}" for error in errors))
     print(f"PASS: {len(new)} ideologies (22 character, 9 IG, 8 movement), {len(new_movements)} movements, {stance_count} law stances; group caps, focused goals, unique profiles, references, integration, localization and icons checked.")

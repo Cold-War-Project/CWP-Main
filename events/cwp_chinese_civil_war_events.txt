@@ -175,10 +175,44 @@ cwp_ccw.4 = {
 		name = cwp_ccw.4.a
 		default_option = yes
 	}
+	# The attacker can throw in everything; the defender can commit its reserve or trade ground for time.
 	option = {
-		name = cwp_ccw.4.b_roc
-		trigger = { c:ROC ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } } }
+		name = cwp_ccw.4.b_attack
+		trigger = { global_var:cwp_ccw_offensive_by ?= ROOT }
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } }
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ai_chance = {
+			base = 2
+		}
+	}
+	option = {
+		name = cwp_ccw.4.b_defend
+		trigger = {
+			has_global_variable = cwp_ccw_offensive_by
+			NOT = { global_var:cwp_ccw_offensive_by = ROOT }
+		}
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -3 name = cwp_ccw_balance_bar } }
+			}
+		}
 		hidden_effect = {
 			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
 		}
@@ -189,9 +223,21 @@ cwp_ccw.4 = {
 		}
 	}
 	option = {
-		name = cwp_ccw.4.c_roc
-		trigger = { c:ROC ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = 2 name = cwp_ccw_balance_bar } } }
+		name = cwp_ccw.4.c_defend
+		trigger = {
+			has_global_variable = cwp_ccw_offensive_by
+			NOT = { global_var:cwp_ccw_offensive_by = ROOT }
+		}
+		if = {
+			limit = { has_journal_entry = je_cwp_chinese_civil_war }
+			if = {
+				limit = { c:PRC ?= ROOT }
+				je:je_cwp_chinese_civil_war = { add_progress = { value = -2 name = cwp_ccw_balance_bar } }
+			}
+			else = {
+				je:je_cwp_chinese_civil_war = { add_progress = { value = 2 name = cwp_ccw_balance_bar } }
+			}
+		}
 		hidden_effect = {
 			add_modifier = { name = cwp_choice_savings months = 12 multiplier = cwp_cost_m }
 		}
@@ -199,18 +245,6 @@ cwp_ccw.4 = {
 		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
 		ai_chance = {
 			base = 1
-		}
-	}
-	option = {
-		name = cwp_ccw.4.b_prc
-		trigger = { c:PRC ?= ROOT }
-		if = { limit = { has_journal_entry = je_cwp_chinese_civil_war } je:je_cwp_chinese_civil_war = { add_progress = { value = 3 name = cwp_ccw_balance_bar } } }
-		hidden_effect = {
-			add_modifier = { name = cwp_choice_expense months = 12 multiplier = cwp_cost_m }
-		}
-		custom_tooltip = cwp_cost_m_12m_tt
-		ai_chance = {
-			base = 2
 		}
 	}
 }
@@ -553,8 +587,10 @@ cwp_ccw.12 = {
 				c:ROC = { trigger_event = { id = cwp_ccw.18 popup = yes } }
 			}
 		}
+		# Talks are the default answer while neither side has a clear lead (both accepted in 1946 with the bar near
+		# -10); only a side ahead by 15 or more is tempted to refuse. Both accept in about three games in four at the start.
 		ai_chance = {
-			base = 60
+			base = 80
 			# the side that is losing wants the pause
 			modifier = {
 				trigger = {
@@ -576,15 +612,15 @@ cwp_ccw.12 = {
 			add_modifier = { name = cwp_ccw_us_arms_embargo months = 12 }
 		}
 		ai_chance = {
-			base = 25
+			base = 15
 			modifier = {
 				trigger = {
 					OR = {
-						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance > 0 }
-						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance < 0 }
+						AND = { c:PRC ?= ROOT global_var:cwp_ccw_balance >= 15 }
+						AND = { c:ROC ?= ROOT global_var:cwp_ccw_balance <= -15 }
 					}
 				}
-				add = 40
+				add = 45
 			}
 		}
 	}

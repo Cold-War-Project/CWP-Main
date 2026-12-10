@@ -7,8 +7,13 @@ roles: R ruler, H heir, L IG leader, G1-5 general, A1-5 admiral, X agitator, F w
 Writes common/character_templates/cwp_1946_<tag>.txt, common/history/characters/<tag> - <name>.txt and
 localization/english/cwp/characters/cwp_character_names_l_english.yml. Validates ruler/IG-leader rules per
 government type (tags.py), one leader per IG, ideology leader triggers, keys and dates first.
-Usage: python3 tools/character_roster/gen.py [--check | --write]
-  (no flag) validate and print errors/warnings; --check also compares the generated text with the files
+Also checks every starting country's start laws (tags.py law_conflicts): no start law may list another of the
+country's start laws in its disallowing_laws, which the engine rejects at setup ("not permitted to retain"); and the
+common/history/governments blocks: every country with a voting franchise has a next election date (else a start
+election replaces its ruling set), and each ruling party can hold the head of government's IG.
+Usage: python3 tools/character_roster/gen.py [--rules | --check | --write]
+  (no flag) validate and print errors/warnings; --rules validate only and exit 1 on any error (check_mod.py
+  runs this when history, laws or characters change); --check also compares the generated text with the files
   in the repo byte for byte; --write rewrites them. Regenerate this BEFORE tools/figure_pool/build.py.
 Needs the vanilla game folder for traits, religions and name loc (VIC3_GAME overrides the Forge default).
 """
@@ -20,6 +25,7 @@ M=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',
 V=os.environ.get('VIC3_GAME',os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
 WRITE='--write' in sys.argv
 CHECK='--check' in sys.argv
+RULES='--rules' in sys.argv
 IGS=dict(AF='ig_armed_forces',BU='ig_bureaucrats',DV='ig_devout',IN='ig_industrialists',IT='ig_intelligentsia',LO='ig_landowners',PB='ig_petty_bourgeoisie',RF='ig_rural_folk',TU='ig_trade_unions')
 IDEO=dict(mod='moderate',auth='authoritarian',ml='cwp_marxist_leninist',mao='cwp_maoist',dsoc='cwp_democratic_socialist',cdem='cwp_christian_democrat',
  sl='cwp_social_liberal',gaul='cwp_gaullist',pcon='cwp_paternal_conservative',kem='cwp_kemalist',mlib='market_liberal',prot='protectionist',
@@ -129,8 +135,61 @@ for t,rs in bytag.items():
     if tr=='parliamentary(crown)' and not any(r['CR']=='M' for r in rs): E(rs[0],'parliamentary crown without a monarch (M)')
     if tr=='parliamentary(dominion)' and not any(r['CR']=='GG' for r in rs): E(rs[0],'dominion without a governor-general (GG)')
     if not R and not tr.startswith('parliamentary'): W(rs[0],f'no ruler ({tr})')
+# start laws the engine rejects at setup, every starting country (not only those with roster rows)
+for t in sorted(T.starting):
+    for a,b in T.law_conflicts(t):
+        errs.append(f"laws {t}: start law {a} is not permitted with {b} (its disallowing_laws); the engine rejects it at setup")
+# elective countries need a governments block with the next election date, or the 1 January start election replaces
+# the history ruling set; a block's ruling party must be able to hold the head of government's IG (presidential and
+# other non-parliamentary types: the scripted ruler's IG; parliamentary: the first-listed, strongest ruling IG)
+GB=T.gov_blocks()
+for t in sorted(T.starting):
+    b=GB.get(t)
+    if T.elective(t) and not (b and b['election']):
+        errs.append(f"governments {t}: has a voting franchise but no set_next_election_date in common/history/governments; the start election replaces its ruling set")
+    if not b: continue
+    tr=TR.get(t,'?'); R=[r for r in bytag.get(t,[]) if r['R']]
+    head=IGS.get(R[0]['ig']) if R and not tr.startswith('parliamentary') else (b['ruling'][0] if b['ruling'] else None)
+    if b['ruling'] and head and head not in b['ruling']:
+        errs.append(f"governments {t}: the ruler's IG {head} is not in the block's ruling set {b['ruling']}")
+    lead={IGS.get(r['ig']):IDEO.get(r['ide']) for r in bytag.get(t,[]) if r['L']}
+    if b['parties'] and not T.elective(t):
+        warns.append(f"governments {t}: names ruling party {b['parties']} but has no voting franchise at start, so no party exists and the line does nothing")
+    for p in b['parties']:
+        if p not in T.PARTYAVAIL: errs.append(f"governments {t}: unknown party {p}")
+        elif head and not T.party_available(p,head,t,lead.get(head)):
+            errs.append(f"governments {t}: ruling party {p} cannot hold the head of government's IG {head} (available_for_interest_group)")
+# parliamentary_elective seats, at setup, the leader of the ruling IG with the most clout at that moment (no scripted
+# ruler is possible), so the head of government must lead the strongest ruling IG on the build's setup clout, not on
+# the order of the history list. setup_clout.json is a measured snapshot (setup_clout.py, first clout sample of a
+# probe's first save); the round-3 probe found the list order wrong in eight countries (start-governments.md).
+SC_PATH=os.path.dirname(os.path.abspath(__file__))+'/setup_clout.json'
+SC=json.load(open(SC_PATH,encoding='utf-8')) if os.path.exists(SC_PATH) else None
+SETUP_MARGIN=3.0  # percentage points; under it the seat is a near tie that one probe cannot settle
+if SC is None:
+    warns.append('setup clout: tools/character_roster/setup_clout.json missing, the parliamentary head-of-government seat is not checked')
+else:
+    HR=T.hist_ruling(); src=SC['source']
+    for t in sorted(T.starting):
+        tr=TR.get(t,'?')
+        if not tr.startswith('parl'): continue
+        b=GB.get(t); s=(b['ruling'] if b and b['ruling'] else None) or HR.get(t)
+        cl=SC['clout'].get(t)
+        if not s or not cl:
+            warns.append(f"setup {t}: parliamentary but {'no ruling set' if not s else 'not in setup_clout.json'}; head-of-government seat not checked")
+            continue
+        ss=sorted(s,key=lambda i:-cl.get(i,0)); top=ss[0]
+        tag_=f"setup {t}"
+        if s[0]!=top:
+            errs.append(f"{tag_}: the engine seats the leader of {top} ({cl.get(top,0)}% of setup clout, build {src['build']}), not of the first-listed {s[0]} ({cl.get(s[0],0)}%); list the strongest first and place the head of government in it")
+        heads=[r for r in bytag.get(t,[]) if r['L'] and IGS.get(r['ig'])==top]
+        if not heads:
+            errs.append(f"{tag_}: no roster leader (L) for {top}, the strongest ruling IG at setup, so a generated leader becomes head of government")
+        if len(ss)>1 and cl.get(top,0)-cl.get(ss[1],0)<SETUP_MARGIN:
+            warns.append(f"{tag_}: near tie at setup, {top} {cl.get(top,0)}% vs {ss[1]} {cl.get(ss[1],0)}% (under {SETUP_MARGIN} points, build {src['build']}): confirm the seat in the next probe")
 print('\n'.join('ERR '+e for e in errs)); print('\n'.join('WARN '+w for w in warns))
 print(len(rows),'rows',len(errs),'errors',len(warns),'warnings')
+if RULES: sys.exit(1 if errs else 0)
 if errs and (WRITE or CHECK): sys.exit('errors, not writing')
 # ---- names
 OWNLOC=M+'/localization/english/cwp/characters/cwp_character_names_l_english.yml'
