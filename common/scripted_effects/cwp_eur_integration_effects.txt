@@ -31,6 +31,14 @@
 
 ########## European Recovery Program ##########
 
+# Country scope: join erp_conf or oeec. These take no applications and have no presidency, so they skip
+# cwp_io_add_member, which reads cwp_io_applicant_$ORG$ and counts presidency terms (nothing would set or read
+# those for them). Template variables these two use: erp_conf as a proposal (open, months, yes/no/abstain/
+# vetoed/share, threshold, result) and both as organizations (cwp_io_member_*, cwp_io_oeec_members).
+cwp_eur_io_join = {
+	set_variable = cwp_io_member_$ORG$
+}
+
 # Donor scope (cwp_eur_erp.1): open the Paris conference and invite the West. The Eastern camp is invited
 # separately by the option that includes it.
 cwp_eur_erp_open_conference = {
@@ -42,14 +50,17 @@ cwp_eur_erp_open_conference = {
 		remove_global_variable = cwp_eur_erp_walkout
 	}
 	cwp_io_open_proposal = { PROP = erp_conf }
+	# Each government signs for itself: no majority is needed, so the template's pass check
+	# (cwp_io_proposal_would_pass, read in cwp_eur_erp_conf_succeeds) asks only for a signature and no veto.
+	set_global_variable = { name = cwp_io_erp_conf_threshold value = 0 }
 	every_country = {
 		limit = {
 			is_subject = no
 			cwp_eur_is_west_european = yes
 		}
-		cwp_io_add_member = { ORG = erp_conf }
+		cwp_eur_io_join = { ORG = erp_conf }
 	}
-	cwp_io_add_member = { ORG = erp_conf }
+	cwp_eur_io_join = { ORG = erp_conf }
 	cwp_io_cast_vote = { PROP = erp_conf VOTE = yes }
 	set_global_variable = cwp_eur_erp_open
 }
@@ -62,12 +73,12 @@ cwp_eur_erp_invite_east = {
 			capital ?= { is_in_geographic_region = geographic_region_europe }
 			cwp_io_in_eastern_camp = yes
 		}
-		cwp_io_add_member = { ORG = erp_conf }
+		cwp_eur_io_join = { ORG = erp_conf }
 	}
 	global_var:cwp_cw_east_leader ?= {
 		if = {
 			limit = { NOT = { has_variable = cwp_io_member_erp_conf } }
-			cwp_io_add_member = { ORG = erp_conf }
+			cwp_eur_io_join = { ORG = erp_conf }
 		}
 	}
 }
@@ -83,10 +94,11 @@ cwp_eur_erp_close_conference = {
 
 # No scope: the conference succeeded; the European signatories form the OEEC and the programme starts.
 cwp_eur_erp_begin_programme = {
-	cwp_io_setup_org = { ORG = oeec THRESHOLD = 100 ROTATING_PRESIDENCY = 0 }
+	# The OEEC never votes here and has no presidency: no cwp_io_setup_org, only the member count.
+	set_global_variable = { name = cwp_io_erp_conf_result value = flag:passed }
 	every_country = {
 		limit = { cwp_eur_erp_european_signer = yes }
-		cwp_io_add_member = { ORG = oeec }
+		cwp_eur_io_join = { ORG = oeec }
 		trigger_event = { id = cwp_eur_erp.4 popup = yes }
 	}
 	cwp_io_count_members = { ORG = oeec }
@@ -105,6 +117,7 @@ cwp_eur_erp_begin_programme = {
 
 # No scope: the conference failed; it can be called again in two years.
 cwp_eur_erp_fail_conference = {
+	set_global_variable = { name = cwp_io_erp_conf_result value = flag:failed }
 	set_global_variable = { name = cwp_eur_erp_cooldown years = 2 }
 	cwp_eur_erp_close_conference = yes
 	remove_global_variable = cwp_eur_erp_open

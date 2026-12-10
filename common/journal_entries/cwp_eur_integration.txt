@@ -19,8 +19,18 @@ je_cwp_eur_erp = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_eur_erp_open }
-	possible = { has_global_variable = cwp_eur_erp_open }
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_eur_erp_open_tt
+			has_global_variable = cwp_eur_erp_open
+		}
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_erp_open_tt
+			has_global_variable = cwp_eur_erp_open
+		}
+	}
 	can_deactivate = yes
 
 	should_be_involved = {
@@ -57,10 +67,11 @@ je_cwp_eur_erp = {
 			change_global_variable = { name = cwp_eur_erp_months add = 1 }
 			if = {
 				limit = { global_var:cwp_eur_erp_stage = 1 }
+				change_global_variable = { name = cwp_io_erp_conf_months add = 1 }
 				cwp_io_sync_involved = { ORG = erp_conf JE = je_cwp_eur_erp }
 				cwp_io_tally_votes = { ORG = erp_conf PROP = erp_conf VETO = cwp_io_no_veto_check }
 				if = {
-					limit = { global_var:cwp_eur_erp_months >= 6 }
+					limit = { global_var:cwp_io_erp_conf_months >= 6 }
 					if = {
 						limit = { cwp_eur_erp_conf_succeeds = yes }
 						cwp_eur_erp_begin_programme = yes
@@ -201,18 +212,25 @@ je_cwp_eur_erp = {
 				text = cwp_eur_erp_programme_running_tt
 				global_var:cwp_eur_erp_stage ?= 2
 			}
-			custom_tooltip = {
-				text = cwp_eur_erp_donor_stops_tt
-				OR = {
-					has_global_variable = cwp_eur_erp_ended
-					NOT = { exists = global_var:cwp_eur_erp_donor }
-					global_var:cwp_eur_erp_donor ?= {
-						OR = {
-							in_default = yes
-							has_law_or_variant = law_type:law_isolationism
-							cwp_cw_is_west_leader = no
-						}
+			OR = {
+				custom_tooltip = {
+					text = cwp_eur_erp_donor_stops_tt
+					OR = {
+						has_global_variable = cwp_eur_erp_ended
+						NOT = { exists = global_var:cwp_eur_erp_donor }
 					}
+				}
+				custom_tooltip = {
+					text = cwp_eur_erp_donor_default_tt
+					global_var:cwp_eur_erp_donor ?= { in_default = yes }
+				}
+				custom_tooltip = {
+					text = cwp_eur_erp_donor_isolationist_tt
+					global_var:cwp_eur_erp_donor ?= { has_law_or_variant = law_type:law_isolationism }
+				}
+				custom_tooltip = {
+					text = cwp_eur_erp_donor_not_leader_tt
+					global_var:cwp_eur_erp_donor ?= { cwp_cw_is_west_leader = no }
 				}
 			}
 		}
@@ -251,8 +269,18 @@ je_cwp_eur_communities = {
 
 	activation_description = { always = yes }
 
-	is_shown_when_inactive = { has_global_variable = cwp_eur_ec_founded }
-	possible = { has_global_variable = cwp_eur_ec_founded }
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_eur_ec_founded_tt
+			has_global_variable = cwp_eur_ec_founded
+		}
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_eur_ec_founded_tt
+			has_global_variable = cwp_eur_ec_founded
+		}
+	}
 
 	should_be_involved = {
 		cwp_io_is_member = { ORG = ec }
@@ -270,7 +298,10 @@ je_cwp_eur_communities = {
 		set_global_variable = { name = cwp_eur_ec_stage_months value = 0 }
 		cwp_io_sync_involved = { ORG = ec JE = je_cwp_eur_communities }
 		cwp_io_count_members = { ORG = ec }
-		cwp_io_rotate_presidency = { ORG = ec }
+		if = {
+			limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
+			cwp_io_rotate_presidency = { ORG = ec }
+		}
 		cwp_eur_ec_apply_benefits = yes
 	}
 
@@ -287,7 +318,10 @@ je_cwp_eur_communities = {
 
 	on_yearly_pulse = {
 		effect = {
-			cwp_io_rotate_presidency = { ORG = ec }
+			if = {
+				limit = { cwp_io_has_rotating_presidency = { ORG = ec } }
+				cwp_io_rotate_presidency = { ORG = ec }
+			}
 		}
 	}
 
@@ -304,11 +338,20 @@ je_cwp_eur_communities = {
 				desc = je_cwp_eur_communities_status_ratification
 				trigger = { has_global_variable = cwp_eur_rome_open }
 			}
+			# The Council presidency (cwp_io_ec_president, set by cwp_io_rotate_presidency) is named in the status
+			# while its holder is still a member.
 			triggered_desc = {
 				desc = je_cwp_eur_communities_status_eec
-				trigger = { global_var:cwp_eur_ec_stage ?= 2 }
+				trigger = {
+					global_var:cwp_eur_ec_stage ?= 2
+					global_var:cwp_io_ec_president ?= { has_variable = cwp_io_member_ec }
+				}
 			}
-			desc = je_cwp_eur_communities_status_ecsc
+			triggered_desc = {
+				desc = je_cwp_eur_communities_status_ecsc
+				trigger = { global_var:cwp_io_ec_president ?= { has_variable = cwp_io_member_ec } }
+			}
+			desc = je_cwp_eur_communities_status_members
 		}
 	}
 
