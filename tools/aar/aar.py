@@ -336,14 +336,38 @@ class Run:
         n = b.get("name") or "?"
         return f"{b.get('leader')}-led bloc" if n.isdigit() else n
 
+    def bloc_subjects(self, s):
+        """Bloc id/name -> subjects counted as members. In the save a core member has power_bloc_as_core=<bloc id>;
+        a subject of a member has power_bloc_join_date but no power_bloc_as_core (checked on 1962.2.1: all 22 such
+        countries are subjects, and subjects of non-members have no join date). geo.py keeps this as in_bloc=True
+        with bloc_core=None; the bloc is the one of the overlord chain (overlords from the nearest observer dump,
+        which also lists the mod's occupation_statute / soviet_control_commission pacts)."""
+        geo = s["geo"].get("countries", {})
+        core = {t: g.get("bloc_core") for t, g in geo.items() if g.get("bloc_core")}
+        d = self.dump_near(s["_date"])
+        over = {x["subject"]: x["overlord"] for x in (d or {}).get("subjects", [])}
+        if not d:
+            over = {t: (g.get("subject_of") or {}).get("overlord") for t, g in geo.items() if g.get("subject_of")}
+        out = defaultdict(list)
+        for t, g in geo.items():
+            if g.get("bloc_core") or not g.get("in_bloc"):
+                continue
+            o, seen = over.get(t), 0
+            while o and o not in core and seen < 5:
+                o, seen = over.get(o), seen + 1
+            if o in core:
+                out[core[o]].append(t)
+        return out
+
     def bloc_of(self, s):
         out = {}
+        subs = self.bloc_subjects(s)
         for b in s["geo"].get("blocs", []):
-            b = dict(b, name=self.bloc_name(b))
+            nm = self.bloc_name(b)
             if b.get("leader"):
-                out[b["leader"]] = b["name"]
-            for m in b.get("members", []):
-                out[m] = b["name"]
+                out[b["leader"]] = nm
+            for m in b.get("members", []) + subs.get(b["name"], []):
+                out[m] = nm
         return out
 
     # -- 1. country snapshots
@@ -380,9 +404,11 @@ class Run:
     def blocs(self):
         out = []
         for s in self.sample_points():
+            subs = self.bloc_subjects(s)
             out.append({"date": dstr(s["_date"]), "blocs": [
                 {"name": self.bloc_name(b), "leader": b.get("leader"), "identity": b.get("identity"),
-                 "cohesion": b.get("cohesion"), "founded": b.get("founded"), "members": b.get("members", [])}
+                 "cohesion": b.get("cohesion"), "founded": b.get("founded"), "members": b.get("members", []),
+                 "subject_members": sorted(subs.get(b["name"], []))}
                 for b in s["geo"].get("blocs", [])]})
         return out
 
@@ -879,19 +905,21 @@ class Digest:
 
     # 2
     def sec_blocs(self):
-        self.w("## 2. Power blocs")
+        self.w("## 2. Power blocs (members include subjects of members, marked *; '+X -Y' = change since the previous sample)")
         bl = self.F["blocs"]
         prev = None
         for b in bl:
             parts = []
             for x in b["blocs"]:
-                mem = ", ".join(self.t(t) for t in x["members"])
+                subs = x.get("subject_members", [])
+                allm = list(x["members"]) + [f"{t}*" for t in subs]
+                mem = ", ".join(self.t(t.rstrip("*")) and t for t in allm)
                 if self.L >= 2 and prev and x["name"] in prev:
-                    old, new = set(prev[x["name"]]), set(x["members"])
+                    old, new = set(prev[x["name"]]), set(allm)
                     mem = (f"+{','.join(sorted(new - old))} " if new - old else "") + (f"-{','.join(sorted(old - new))}" if old - new else "") or "same members"
                 parts.append(f"**{x['name']}** ({self.t(x['leader'])}, {(x['identity'] or '').replace('identity_', '')}, "
-                             f"coh {fnum(x['cohesion'], nd=0)}, {len(x['members'])} members): {mem}")
-            prev = {x["name"]: x["members"] for x in b["blocs"]}
+                             f"coh {fnum(x['cohesion'], nd=0)}, {len(allm)} members (incl. {len(subs)} subjects)): {mem}")
+            prev = {x["name"]: list(x["members"]) + [f"{t}*" for t in x.get("subject_members", [])] for x in b["blocs"]}
             self.w(f"- {b['date']}: " + (" | ".join(parts) if parts else "no blocs"))
         self.w()
 
