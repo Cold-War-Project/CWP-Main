@@ -1,8 +1,8 @@
 ﻿# Decrees
 
 Jack (3 Dec 2026): one cohesive decree set, vanilla decrees overhauled lightly plus seven new ones. Authority is the
-real cost; minuses are small and sparse. Files: `common/decrees/cwp_decrees.txt` (new), `zz_vanilla_decrees.txt`
-(reworks, `REPLACE:`), `00_decree.txt` (same-name overwrite, gate fixed to match), Science City's pulse in
+real cost; minuses are small and sparse. Files: `common/decrees/cwp_decrees.txt` (new), `00_decree.txt` (same-name overwrite of vanilla's file: the
+reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decrees.txt` is a comment-only stub since 10 Dec 2026 (it used to repeat every block as `REPLACE:`, so 00_decree.txt's copies were dead text), Science City's pulse in
 `common/{static_modifiers,script_values,scripted_effects,on_actions}/cwp_decree_*.txt`, loc in
 `localization/english/cwp/decrees/` (new) and `localization/english/replace/cwp_decrees_l_english.yml` (renames).
 
@@ -49,11 +49,35 @@ tax waiver costs the median state 0.06-0.5% of its country's weekly income; comm
 Western industrial state; narrow decrees never repay one. Universities cost about 1,400-2,300 a week per level for about
 3 innovation, so Science City's +10 is worth about 4,600-7,700 a week.
 
+## Decree events (10 Dec 2026)
+
+`events/decree_events.txt` and `_02` are vanilla's events with building keys mapped; the yearly on_action lists 1-6 and
+100-109. Structure and options are vanilla's, only loc was rewritten (`localization/english/replace/cwp_decrees_l_english.yml`,
+modifier names too). Two independent drafts, a judge merged them.
+
+| Event | Decree | Decision |
+|---|---|---|
+| 1, 2 | Infrastructure | rewrite: highway engineers' bids; traffic smog |
+| 3 | Literacy Campaign | rewrite: first-generation graduate rises (the Copperfield template is a generated intelligentsia politician) |
+| 4 | Literacy Campaign | rewrite: officer promoted from the ranks vs a patron's protege |
+| 5 | Nation-Building | rewrite: national film and radio commission (opera modifier keys keep their ids, new names) |
+| 6 | Land Settlement | gated off: hidden stub (touring troupe has no counterpart here); key stays for the on_action |
+| 100-105 | Encourage x3 | rewrite: surplus reinvested or paid out; credit claimed by owners, unions, small business, landowners, clergy |
+| 106, 107 | Recruitment Drive | rewrite; 107's tech options 1 and 2 could never show (one tech tested researched and not researched); now a chain of mod techs, divisional_organization, squad_specialist_weapons, assault_rifle, each a third of its cost |
+| 108, 109 | State of Emergency | rewrite 108; 109 retitled earlier |
+
+The rewritten events' `.f` lines are plain one-sentence narration (no invented quotations); 109's text is still vanilla's except the title. Interest-group names in `?=` saves are blank in a
+country lacking the group (vanilla's gap).
+
+## Icons
+
+Only 11 decree icons exist (158 px medallions; one, Establish Missions, is retired), so 17 live decrees cannot all differ and
+no art was made. Pairs sharing one: Recruitment/Defense Production, Manufacturing/Special Economic Zone, Relief/Reconstruction,
+Infrastructure/Public Housing, Literacy/Science City, Land Settlement/Clean Air. Hearts and Minds takes the retired Missions icon.
+
 ## Open
 
 - The state `devastation` trigger reads 0-1 (confirmed in game 4 Dec 2026 with a temporary probe: at the 1946 start no state has `devastation > 1`, some have `> 0.2`), while `add_devastation` and the GUI's points are 0-100.
-- Vanilla decree events (`events/decree_events*.txt`) still fire on the renamed decrees with Victorian text (e.g. a
-  Dickens event under the Literacy Campaign); rewrite or gate them in a follow-up.
 - bg_logging is also a child of bg_agriculture, so Encourage Agricultural and Encourage Resource both boost logging.
 
 - Thresholds to tune in an observer run: devastation 0.1/0.02, turmoil, pollution 100/50, free arable land 20/5,

@@ -660,7 +660,7 @@ decompressed 1946.9.1 save).
   glass, beverages, services) up to the level before the slices (`--pre-ref`) come back on existing blocks until the
   model's 1946.9 GDP under the new devastation equals the probe's, where the slices left room; at most half the state's subsisting and unemployed
   workforce. Phantom mines, plantations and offices are never restored. Overrides: slice `DEV` rows in `overrides.tsv`, one per restored building type and commit.
-- **Relief in occupied areas.** `decree_emergency_relief` (`common/decrees/zz_vanilla_decrees.txt`) also gives
+- **Relief in occupied areas.** `decree_emergency_relief` (`common/decrees/00_decree.txt`) also gives
   `state_mortality_mult = -0.4` (100% of the devastation mortality at the median start value over devastated states,
   40; 67% at the occupied states' 60) and a higher AI weight in devastated states. The relief and reconstruction
   (`decree_cwp_reconstruction`, from 3 Dec 2026; decrees.md) decrees in a military occupation's states cost the subject their `decree_cost`; monthly (`cwp_occupation_relief_update`,
