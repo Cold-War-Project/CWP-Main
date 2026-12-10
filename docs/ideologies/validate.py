@@ -236,8 +236,10 @@ def main() -> None:
     for key in packs.get("character", {}):
         require(key in assigned_characters, f"Unreachable character ideology: {key}")
         body = packs["character"][key]
-        eligible = {p.value for p in walk(child(body, "interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
-        nonleader_eligible = {p.value for p in walk(child(body, "non_interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
+        # Jack 2026-12-10: any IG may follow a current; its usual bases are the IGs exempt from the leader-weight
+        # penalty (the NOR list in interest_group_leader_weight / non_interest_group_leader_weight).
+        eligible = {p.value for p in walk(child(body, "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
+        nonleader_eligible = {p.value for p in walk(child(body, "non_interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
         require(nonleader_eligible == eligible, f"Leader/nonleader eligibility mismatch: {key}: {nonleader_eligible ^ eligible}")
         assigned = {ig for ig, pool in character_pools.items() if key in pool}
         require(assigned == eligible, f"Character pool/eligibility mismatch: {key}: {assigned ^ eligible}")
@@ -288,7 +290,7 @@ def main() -> None:
         eligible_igs = set()
         for character in atoms(body, "character_ideologies"):
             if character in ideologies:
-                eligible_igs.update(p.value for p in walk(child(ideologies[character][-1][1], "interest_group_leader_trigger")) if p.key == "is_interest_group_type")
+                eligible_igs.update(p.value for p in walk(child(ideologies[character][-1][1], "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats")
         # These three lost their own leader current in the November 2026 roster review; their
         # pressure IGs keep the original movement design instead of the stand-in leader ideology.
         if key not in {"movement_cwp_national_development", "movement_cwp_national_populist", "movement_cwp_market_reform"}:
@@ -385,7 +387,7 @@ def main() -> None:
         body = packs["character"][key]
         late_dates[key.removeprefix("ideology_cwp_")] = record["start_date"]
         require(set(record["law_groups"]) <= {p.key for p in pairs(body) if p.key.startswith("lawgroup_")}, f"Metadata policy mismatch: {key}")
-        eligible = {p.value for p in walk(child(body, "interest_group_leader_trigger")) if p.key == "is_interest_group_type"}
+        eligible = {p.value for p in walk(child(body, "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats"}
         require(set(record["interest_groups"]) == eligible, f"Metadata IG mismatch: {key}")
         require(bool(record["sources"]), f"Missing historical sources: {key}")
         declared_parties = record.get("party_families")
