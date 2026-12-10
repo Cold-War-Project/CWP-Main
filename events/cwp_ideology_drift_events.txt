@@ -46,6 +46,7 @@ cwp_ideo.1 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_tu }
+		NOT = { has_variable = cwp_ideo_godesberg_done_var } # one programme fight a generation, not a leader churn
 		has_law_or_variant = law_type:law_universal_suffrage
 		cwp_is_party_state = no
 		OR = {
@@ -130,7 +131,10 @@ cwp_ideo.1 = {
 	}
 
 	after = {
-		hidden_effect = { remove_variable = cwp_ideo_godesberg_govt_var }
+		hidden_effect = {
+			remove_variable = cwp_ideo_godesberg_govt_var
+			set_variable = { name = cwp_ideo_godesberg_done_var years = 30 }
+		}
 	}
 }
 
@@ -215,7 +219,7 @@ cwp_ideo.3 = {
 	cooldown = { days = 1825 }
 
 	trigger = {
-		NOT = { has_variable = cwp_ideo_lock_de }
+		# no lock check: fired once by start rule S6 at runtime, so a lock from .4 must not lose the choice
 		cwp_ideo_is_christian_state = yes
 		ig:ig_devout ?= {
 			is_marginal = no
@@ -350,6 +354,7 @@ cwp_ideo.5 = {
 		name = cwp_ideo.5.a
 		default_option = yes
 		activate_law = law_type:law_cwp_social_partnership
+		cwp_ideo_partnership_began = yes # also from the law hook; guarded, so running twice is harmless
 		scope:cwp_ideo_unions = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -812,10 +817,13 @@ cwp_ideo.9 = {
 		cwp_ideo_revoke_amendment = { AMENDMENT = cwp_amendment_nomenklatura LAWGROUP = lawgroup_bureaucracy }
 		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
 		if = {
-			limit = { has_technology_researched = detente_politics }
+			limit = {
+				has_technology_researched = detente_politics
+				any_primary_culture = { has_discrimination_trait_group = heritage_group_european }
+			}
 			cwp_ideo_spawn_agitator = { IG = ig_intelligentsia IDEOLOGY = ideology_cwp_neocommunist }
 		}
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 10 } } # no permanent change here: hold the debate for a decade
 		scope:cwp_ideo_professions ?= {
 			add_modifier = { name = cwp_ideo_ig_courted years = 10 multiplier = 3 }
 		}
@@ -846,7 +854,7 @@ cwp_ideo.9 = {
 			cwp_ideo_new_ig_leader = { IG = ig_bureaucrats IDEOLOGY = ideology_cwp_market_socialist }
 		}
 		custom_tooltip = cwp_ideo_planning_reform_tt
-		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } }
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 10 } }
 		if = {
 			limit = { has_variable = cwp_ideo_camp_unreformed_var }
 			custom_tooltip = cwp_ideo_reform_unsanctioned_tt
@@ -1148,8 +1156,10 @@ cwp_ideo.12 = {
 		cwp_country_is_established_democracy = yes
 		cwp_cw_in_east = no
 		NOT = { has_variable = cwp_ideo_communists_in_govt_recent }
-		# the neocommunist current's own gate (Ideology tech gates, .claude/rules/politics.md)
+		# the neocommunist current's own gate (Ideology tech gates, .claude/rules/politics.md, and its country_trigger)
 		has_technology_researched = detente_politics
+		any_primary_culture = { has_discrimination_trait_group = heritage_group_european }
+		NOT = { has_variable = cwp_ideo_eurocommunism_done_var } # once a generation, not a leader churn with .13
 		# communist-led unions: an orthodox communist union leader, or a strong communist movement
 		ig:ig_trade_unions ?= { is_marginal = no }
 		OR = {
@@ -1181,6 +1191,7 @@ cwp_ideo.12 = {
 		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_neocommunist }
 		cwp_ideo_movement_setback = { TYPE = movement_cwp_orthodox_communist }
 		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
+		hidden_effect = { set_variable = { name = cwp_ideo_eurocommunism_done_var years = 30 } }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 8 }
 	}
@@ -1188,6 +1199,7 @@ cwp_ideo.12 = {
 	option = { # The historic compromise
 		name = cwp_ideo.12.b
 		trigger = { has_global_variable = cwp_ideo_left_govt_overthrown }
+		hidden_effect = { set_variable = { name = cwp_ideo_eurocommunism_done_var years = 30 } }
 		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_neocommunist }
 		cwp_ideo_movement_setback = { TYPE = movement_cwp_orthodox_communist }
 		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
@@ -1242,6 +1254,7 @@ cwp_ideo.13 = {
 		average_sol < 10
 		radical_fraction = { value > 0.2 }
 		cwp_cw_communist_movement_support = { VALUE = 0.15 }
+		NOT = { has_variable = cwp_ideo_eurocommunism_done_var }
 		ig:ig_trade_unions ?= {
 			is_marginal = no
 			NOT = { has_ideology = ideology:ideology_socialist }
@@ -1342,6 +1355,7 @@ cwp_ideo.14 = {
 			limit = { NOT = { has_law_or_variant = law_type:law_laissez_faire } }
 			activate_law = law_type:law_laissez_faire
 		}
+		cwp_ideo_bu_market_began = yes # also from the law hook; guarded, and covers laissez-faire already in law
 		hidden_effect = {
 			set_variable = { name = cwp_ideo_monetarist_recent years = 5 } # the program gets time before .16
 			set_variable = { name = cwp_ideo_ba_took_power_var days = 60 }
@@ -1469,6 +1483,7 @@ cwp_ideo.16 = {
 		# the state steers the economy again; the apparatus drops the market program from the law hook
 		# (cwp_ideo_bu_market_ended)
 		activate_law = law_type:law_interventionism
+		cwp_ideo_bu_market_ended = yes # also from the law hook; guarded
 		ai_chance = { base = 10 }
 	}
 
@@ -2120,6 +2135,7 @@ cwp_ideo.24 = {
 		# The agreement is the right to associate in law; the unions leave the party's tutelage from the law hook
 		# (cwp_ideo_on_law_structural), and corporatized unions would bring them back.
 		activate_law = law_type:law_right_to_associate
+		cwp_ideo_unions_independent = yes # also from the law hook; idempotent
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -2163,6 +2179,7 @@ cwp_ideo.24 = {
 		# registration under the leading role is still the right to associate in law (law hook); no forced
 		# government seat for the union
 		activate_law = law_type:law_right_to_associate
+		cwp_ideo_unions_independent = yes # also from the law hook; idempotent
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 }
 		}
@@ -2224,7 +2241,6 @@ cwp_ideo.25 = {
 
 	option = { # A sector of the party
 		name = cwp_ideo.25.a
-		default_option = yes
 		trigger = { has_law_or_variant = law_type:law_corporatized_unions }
 		cwp_ideo_unions_auxiliary = yes
 		scope:cwp_ideo_ig = {
@@ -2235,6 +2251,7 @@ cwp_ideo.25 = {
 
 	option = { # Arm's length
 		name = cwp_ideo.25.b
+		default_option = yes # the one option always shown
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		# no forced exit from government: the party withdraws its favors instead
 		scope:cwp_ideo_ig = {
@@ -2252,9 +2269,9 @@ cwp_ideo.25 = {
 	option = { # Merge the unions by law
 		name = cwp_ideo.25.c
 		trigger = { NOT = { has_law_or_variant = law_type:law_corporatized_unions } }
-		default_option = yes
-		# the merger is the law; the unions become a sector of the party from the law hook (cwp_ideo_on_law_structural)
+		# the merger is the law; the unions become a sector of the party (also from the law hook, guarded)
 		activate_law = law_type:law_corporatized_unions
+		cwp_ideo_unions_auxiliary = yes
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
 		}
