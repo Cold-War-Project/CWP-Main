@@ -467,9 +467,20 @@ je_cwp_tmpl_divided_nation = {
 			else_if = {
 				limit = { has_variable = cwp_tmpl_dn_war_now }
 				remove_variable = cwp_tmpl_dn_war_now
-				# The war is over without reunification: an armistice holds if ten years pass without another
+				# The war is over without reunification: an armistice holds if ten years pass without another.
+				# No new reunification war for five years, and the war has spent a good part of the tension.
 				set_variable = cwp_tmpl_dn_war_ended
 				set_variable = { name = cwp_tmpl_dn_postwar months = 120 }
+				set_variable = { name = cwp_tmpl_dn_war_block months = 60 }
+				if = {
+					limit = {
+						cwp_tmpl_dn_is_revisionist = yes
+						has_variable = cwp_tmpl_dn_tension
+					}
+					change_variable = { name = cwp_tmpl_dn_tension subtract = 40 }
+					clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+					var:cwp_tmpl_dn_other ?= { set_variable = { name = cwp_tmpl_dn_tension value = root.var:cwp_tmpl_dn_tension } }
+				}
 			}
 			# Tension and its levers, run once a month by the revisionist half only
 			if = {
@@ -577,6 +588,10 @@ je_cwp_tmpl_divided_nation = {
 		conclusion_desc = je_cwp_tmpl_dn_armistice_desc
 		color = "white_outcome"
 		trigger = {
+			custom_tooltip = {
+				text = cwp_tmpl_dn_switched_tt
+				cwp_tmpl_dn_pair_switched = yes
+			}
 			custom_tooltip = {
 				text = cwp_tmpl_dn_war_ended_tt
 				has_variable = cwp_tmpl_dn_war_ended

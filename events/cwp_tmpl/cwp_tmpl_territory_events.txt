@@ -320,6 +320,10 @@ cwp_tmpl_dn.4 = {
 	trigger = {
 		exists = scope:cwp_tmpl_dn_client_a
 		exists = scope:cwp_tmpl_dn_client_b
+		scope:cwp_tmpl_dn_client_a = {
+			has_journal_entry = je_cwp_tmpl_divided_nation
+			cwp_tmpl_dn_escalation_on = yes
+		}
 	}
 
 	immediate = {
@@ -387,6 +391,8 @@ cwp_tmpl_dn.4 = {
 			add_modifier = { name = cwp_tmpl_dn_patron_aid_cost months = 36 multiplier = cwp_cost_s }
 		}
 		custom_tooltip = cwp_cost_s_36m_tt
+		# arms handed over: the donor's own military goods cost rises (JE cost rules)
+		add_modifier = { name = cwp_tmpl_dn_patron_arms months = 36 }
 		scope:cwp_tmpl_dn_client = {
 			add_modifier = { name = cwp_tmpl_dn_patron_aid months = 36 }
 			change_relations = { country = root value = 20 }
@@ -429,6 +435,13 @@ cwp_tmpl_dn.5 = {
 		exists = scope:cwp_tmpl_dn_proposer
 		is_at_war = no
 		is_subject = no
+		has_journal_entry = je_cwp_tmpl_divided_nation
+		cwp_tmpl_dn_peaceful_on = yes
+		scope:cwp_tmpl_dn_proposer = {
+			is_at_war = no
+			is_subject = no
+			relations:root >= relations_threshold:cordial
+		}
 	}
 
 	option = { # Accept the union
@@ -438,6 +451,9 @@ cwp_tmpl_dn.5 = {
 		hidden_effect = {
 			if = {
 				limit = {
+					is_at_war = no
+					has_journal_entry = je_cwp_tmpl_divided_nation
+					cwp_tmpl_dn_peaceful_on = yes
 					scope:cwp_tmpl_dn_proposer = {
 						is_at_war = no
 						is_subject = no
@@ -447,18 +463,29 @@ cwp_tmpl_dn.5 = {
 			}
 		}
 		ai_chance = {
-			base = 10
-			modifier = {
-				trigger = { cwp_tmpl_dn_aligned = { OTHER = scope:cwp_tmpl_dn_proposer } }
-				add = 20
-			}
-			modifier = {
-				trigger = { "relations(scope:cwp_tmpl_dn_proposer)" >= relations_threshold:friendly }
-				add = 20
-			}
+			base = 5
+			# A government in trouble at home looks to union
 			modifier = {
 				trigger = { government_legitimacy < 40 }
 				add = 15
+			}
+			modifier = {
+				trigger = { country_turmoil >= 0.20 }
+				add = 15
+			}
+			# Poorer than the larger half
+			modifier = {
+				trigger = { average_sol_for_primary_cultures < 10 }
+				add = 10
+			}
+			# The two states are governed the same way
+			modifier = {
+				trigger = { cwp_tmpl_dn_same_constitution = { OTHER = scope:cwp_tmpl_dn_proposer } }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_tmpl_dn_proposer)" >= relations_threshold:friendly }
+				add = 10
 			}
 			modifier = {
 				trigger = { has_variable = cwp_tmpl_dn_union_ai_bonus }
@@ -474,9 +501,26 @@ cwp_tmpl_dn.5 = {
 		}
 		ai_chance = {
 			base = 40
+			# A secure government keeps its own state
 			modifier = {
 				trigger = { government_legitimacy >= 60 }
 				add = 20
+			}
+			# Governed differently: union would overturn our constitution
+			modifier = {
+				trigger = { NOT = { cwp_tmpl_dn_same_constitution = { OTHER = scope:cwp_tmpl_dn_proposer } } }
+				add = 30
+			}
+			# The groups in power are content and would lose their places in a union
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						is_in_government = yes
+						is_strongest_ig_in_government = yes
+						ig_approval >= 5
+					}
+				}
+				add = 15
 			}
 		}
 	}

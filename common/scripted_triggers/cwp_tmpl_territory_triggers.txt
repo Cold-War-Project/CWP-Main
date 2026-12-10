@@ -147,8 +147,8 @@ cwp_tmpl_dn_opposed = {
 
 # Country scope; $OTHER$ = the other half. The two governments stand together: the same Cold War camp, both
 # communist, or both non-communist with an elected government; or (Europe thread, 10 Dec 2026) relations of
-# amicable or better while the two are not both core members of opposite camps and neither sits in a power bloc
-# led by a rival of the other.
+# amicable or better while the two are not both core members of opposite camps and not members of two different
+# power blocs. Every clause is symmetric, so both halves always reach the same path.
 cwp_tmpl_dn_aligned = {
 	OR = {
 		AND = {
@@ -189,17 +189,11 @@ cwp_tmpl_dn_aligned = {
 					}
 				}
 			}
+			# and the two are not members of two different power blocs (symmetric, so both halves agree)
 			NOT = {
-				power_bloc ?= {
-					power_bloc_leader ?= { any_rival_country = { this = $OTHER$ } }
-				}
-			}
-			# and the other half is not in a power bloc led by one of our rivals (no root: called from either half)
-			NOT = {
-				any_rival_country = {
-					is_power_bloc_leader = yes
-					is_in_same_power_bloc = $OTHER$
-				}
+				is_in_power_bloc = yes
+				$OTHER$ = { is_in_power_bloc = yes }
+				NOT = { is_in_same_power_bloc = $OTHER$ }
 			}
 		}
 	}
@@ -238,6 +232,50 @@ cwp_tmpl_dn_peaceful_on = {
 		has_variable = cwp_tmpl_dn_force_peaceful
 		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_peaceful }
 		var:cwp_tmpl_dn_other ?= { cwp_tmpl_dn_aligned = { OTHER = root } }
+	}
+}
+
+# Country scope; $OTHER$ = the other half. Both are governed under the same form of state (governance principle).
+cwp_tmpl_dn_same_constitution = {
+	OR = {
+		AND = {
+			has_law = law_type:law_monarchy
+			$OTHER$ = { has_law = law_type:law_monarchy }
+		}
+		AND = {
+			has_law = law_type:law_presidential_republic
+			$OTHER$ = { has_law = law_type:law_presidential_republic }
+		}
+		AND = {
+			has_law = law_type:law_parliamentary_republic
+			$OTHER$ = { has_law = law_type:law_parliamentary_republic }
+		}
+		AND = {
+			has_law = law_type:law_council_republic
+			$OTHER$ = { has_law = law_type:law_council_republic }
+		}
+		AND = {
+			has_law = law_type:law_theocracy
+			$OTHER$ = { has_law = law_type:law_theocracy }
+		}
+	}
+}
+
+# Country scope: a region has switched a divided-nation path on for this country.
+cwp_tmpl_dn_has_path_switch = {
+	OR = {
+		has_variable = cwp_tmpl_dn_unify
+		has_variable = cwp_tmpl_dn_escalate
+		has_variable = cwp_tmpl_dn_force_escalation
+		has_variable = cwp_tmpl_dn_force_peaceful
+	}
+}
+
+# Either half carries a path switch (root = a half with the JE).
+cwp_tmpl_dn_pair_switched = {
+	OR = {
+		cwp_tmpl_dn_has_path_switch = yes
+		var:cwp_tmpl_dn_other ?= { cwp_tmpl_dn_has_path_switch = yes }
 	}
 }
 
@@ -321,6 +359,13 @@ cwp_tmpl_dn_candidate = {
 	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_korea_participant } }
 	NOT = {
 		any_primary_culture = { this = cu:korean }
+	}
+	# Germany: excluded until the Europe thread switches a path on for one of the halves (its switch decides
+	# when the template takes over from the German question chapters)
+	OR = {
+		NOT = { any_primary_culture = { this = cu:north_german } }
+		cwp_tmpl_dn_has_path_switch = yes
+		scope:cwp_tmpl_target = { cwp_tmpl_dn_has_path_switch = yes }
 	}
 	NOT = { has_variable = cwp_tmpl_dn_exclude }
 	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_tmpl_dn_exclude } }
