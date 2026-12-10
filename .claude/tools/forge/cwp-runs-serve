@@ -391,9 +391,25 @@ def age_cap():
             return False
         return any(p in note for p in prio)
 
+    # Long priority runs ("to 1991", ~4-5 h each) interleave with everything else (10 Dec: ~36 h of them were
+    # queued): one is fronted only when no long run is already fronted and the game is not held by one, so
+    # short checks get the slot between two long runs.
+    def is_long(name):
+        try:
+            return "to 1991" in (q / name).read_text()
+        except OSError:
+            return False
+    try:
+        holder_long = "to 1991" in (HOME / "forge" / ".vic3.lock.owner").read_text()
+    except OSError:
+        holder_long = False
+    long_fronted = any(n.startswith("0000") and is_long(n) for n in os.listdir(q))
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"([015])(\d+)-(\d+)", t)
+        if m and is_prio(t) and is_long(t) and (holder_long or long_fronted):
+            continue
         if m and is_prio(t) and not (m.group(1) == "0" and m.group(2).startswith("000")):
+            long_fronted = long_fronted or is_long(t)
             try:
                 os.rename(q / t, q / f"0000{m.group(2)[3:]}-{m.group(3)}")   # sorts ahead of every bumped ticket
                 log(f"priority run {t} moved to the very front")
