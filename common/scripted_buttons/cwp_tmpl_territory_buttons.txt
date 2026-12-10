@@ -194,3 +194,132 @@ cwp_tmpl_dn_talks_button = {
 		value = 5
 	}
 }
+
+# Escalation path: the revisionist half opens a reunification play at high tension. The play, a back-down, a
+# settlement or the war decides what happens.
+cwp_tmpl_dn_reunification_war_button = {
+	name = "cwp_tmpl_dn_reunification_war_button"
+	desc = "cwp_tmpl_dn_reunification_war_button_desc"
+
+	visible = {
+		cwp_tmpl_dn_escalation_on = yes
+		cwp_tmpl_dn_is_revisionist = yes
+	}
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dn_war_price }
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_tmpl_dn_tension_75_tt
+			cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_other_free_tt
+			var:cwp_tmpl_dn_other ?= {
+				is_subject = no
+				is_at_war = no
+				exists = capital
+			}
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_no_civil_war_tt
+			cwp_tmpl_in_civil_war = no
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dn_war_price months = 12 }
+		add_modifier = { name = cwp_tmpl_dn_war_fervor months = 12 }
+		custom_tooltip = cwp_tmpl_dn_reunification_war_button_je_tt
+		hidden_effect = { cwp_tmpl_dn_start_reunification_play = yes }
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 75 } }
+			add = 60
+		}
+		if = {
+			limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 90 } }
+			add = 30
+		}
+		# Much weaker than the other half: far less eager
+		if = {
+			limit = {
+				var:cwp_tmpl_dn_other ?= { army_power_projection > root.army_power_projection }
+			}
+			multiply = 0.3
+		}
+	}
+}
+
+# Peaceful path: the larger half proposes a union; the smaller half's government decides (cwp_tmpl_dn.5).
+cwp_tmpl_dn_propose_union_button = {
+	name = "cwp_tmpl_dn_propose_union_button"
+	desc = "cwp_tmpl_dn_propose_union_button_desc"
+
+	visible = {
+		cwp_tmpl_dn_peaceful_on = yes
+		# the larger half by population proposes
+		exists = var:cwp_tmpl_dn_other
+		total_population >= var:cwp_tmpl_dn_other.total_population
+	}
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dn_union_price }
+		is_at_war = no
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_tmpl_dn_union_refused_tt
+			NOT = { has_variable = cwp_tmpl_dn_union_refused }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_cordial_tt
+			var:cwp_tmpl_dn_other ?= {
+				relations:root >= relations_threshold:cordial
+				is_subject = no
+				is_at_war = no
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dn_union_price months = 12 }
+		add_modifier = { name = cwp_tmpl_dn_union_campaign months = 12 }
+		custom_tooltip = cwp_tmpl_dn_propose_union_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dn_proposer
+			var:cwp_tmpl_dn_other ?= { trigger_event = { id = cwp_tmpl_dn.5 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { var:cwp_tmpl_dn_other ?= { relations:root >= relations_threshold:amicable } }
+			add = 20
+		}
+		if = {
+			limit = {
+				var:cwp_tmpl_dn_other ?= {
+					OR = {
+						AND = {
+							cwp_cw_in_west = yes
+							root = { cwp_cw_in_west = yes }
+						}
+						AND = {
+							cwp_cw_in_east = yes
+							root = { cwp_cw_in_east = yes }
+						}
+					}
+				}
+			}
+			add = 20
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_dn_propose_ai_bonus }
+			add = var:cwp_tmpl_dn_propose_ai_bonus
+		}
+	}
+}

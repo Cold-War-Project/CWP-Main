@@ -3,7 +3,8 @@
 # Opening rules any fitting country or state can meet; no tag checks.
 
 # Not for a pair of countries that are both parties to a bespoke journal entry that owns the same ground:
-# the partition of India, the Indonesian and Indochina wars, the Chinese civil war and the Korean question.
+# the partition of India, the Indonesian and Indochina wars, the Chinese civil war, the Korean question and the
+# German question.
 # Country scope; $OTHER$ = the other country. Only the pair is excluded, never the rest of the world.
 cwp_tmpl_pair_in_bespoke_je = {
 	OR = {
@@ -30,6 +31,19 @@ cwp_tmpl_pair_in_bespoke_je = {
 		AND = {
 			is_involved_in_journal_entry = je_cwp_two_koreas
 			$OTHER$ = { is_involved_in_journal_entry = je_cwp_two_koreas }
+		}
+		# German question journal entries (contextless; Germany area)
+		AND = {
+			is_involved_in_journal_entry = je_cwp_german_question
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_german_question }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_two_germanies
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_two_germanies }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_die_wende
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_die_wende }
 		}
 	}
 }
@@ -131,6 +145,113 @@ cwp_tmpl_dn_opposed = {
 	}
 }
 
+# Country scope; $OTHER$ = the other half. The two governments stand together: the same Cold War camp, both
+# communist, or both non-communist with an elected government; or (Europe thread, 10 Dec 2026) relations of
+# amicable or better while the two are not both core members of opposite camps and neither sits in a power bloc
+# led by a rival of the other.
+cwp_tmpl_dn_aligned = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			$OTHER$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			$OTHER$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$OTHER$ = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			country_has_voting_franchise = yes
+			$OTHER$ = {
+				cwp_cw_is_communist_state = no
+				country_has_voting_franchise = yes
+			}
+		}
+		AND = {
+			"relations($OTHER$)" >= relations_threshold:amicable
+			NOT = {
+				AND = {
+					has_variable = cwp_cw_core
+					$OTHER$ = { has_variable = cwp_cw_core }
+					OR = {
+						AND = {
+							cwp_cw_in_east = yes
+							$OTHER$ = { cwp_cw_in_west = yes }
+						}
+						AND = {
+							cwp_cw_in_west = yes
+							$OTHER$ = { cwp_cw_in_east = yes }
+						}
+					}
+				}
+			}
+			NOT = {
+				power_bloc ?= {
+					power_bloc_leader ?= { any_rival_country = { this = $OTHER$ } }
+				}
+			}
+			# and the other half is not in a power bloc led by one of our rivals (no root: called from either half)
+			NOT = {
+				any_rival_country = {
+					is_power_bloc_leader = yes
+					is_in_same_power_bloc = $OTHER$
+				}
+			}
+		}
+	}
+}
+
+# ---- dn paths (escalation and peaceful union); country scope, root = a half with the JE ----
+# A region switches a path on with cwp_tmpl_dn_escalate / cwp_tmpl_dn_unify on either half; the path follows the
+# alignment test (aligned wins), unless a half carries cwp_tmpl_dn_force_escalation / cwp_tmpl_dn_force_peaceful.
+cwp_tmpl_dn_escalation_on = {
+	exists = var:cwp_tmpl_dn_other
+	OR = {
+		has_variable = cwp_tmpl_dn_escalate
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_escalate }
+	}
+	NOT = { has_variable = cwp_tmpl_dn_force_peaceful }
+	NOT = { var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_peaceful } }
+	OR = {
+		has_variable = cwp_tmpl_dn_force_escalation
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_escalation }
+		var:cwp_tmpl_dn_other ?= {
+			cwp_tmpl_dn_opposed = { OTHER = root }
+			NOT = { cwp_tmpl_dn_aligned = { OTHER = root } }
+		}
+	}
+}
+
+cwp_tmpl_dn_peaceful_on = {
+	exists = var:cwp_tmpl_dn_other
+	OR = {
+		has_variable = cwp_tmpl_dn_unify
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_unify }
+	}
+	NOT = { has_variable = cwp_tmpl_dn_force_escalation }
+	NOT = { var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_escalation } }
+	OR = {
+		has_variable = cwp_tmpl_dn_force_peaceful
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_peaceful }
+		var:cwp_tmpl_dn_other ?= { cwp_tmpl_dn_aligned = { OTHER = root } }
+	}
+}
+
+# Root is the revisionist half (cwp_tmpl_dn_revisionist, mirrored on both halves).
+cwp_tmpl_dn_is_revisionist = {
+	var:cwp_tmpl_dn_revisionist ?= { this = root }
+}
+
+# Tension at or above $VALUE$ (0-100).
+cwp_tmpl_dn_tension_at_least = {
+	has_variable = cwp_tmpl_dn_tension
+	var:cwp_tmpl_dn_tension >= $VALUE$
+}
+
 # A half of a divided nation: not a subject and not decentralized, at any other rank.
 cwp_tmpl_dn_sovereign = {
 	is_subject = no
@@ -199,12 +320,7 @@ cwp_tmpl_dn_candidate = {
 	NOT = { has_variable = cwp_korea_participant }
 	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_korea_participant } }
 	NOT = {
-		any_primary_culture = {
-			OR = {
-				this = cu:korean
-				this = cu:north_german
-			}
-		}
+		any_primary_culture = { this = cu:korean }
 	}
 	NOT = { has_variable = cwp_tmpl_dn_exclude }
 	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_tmpl_dn_exclude } }

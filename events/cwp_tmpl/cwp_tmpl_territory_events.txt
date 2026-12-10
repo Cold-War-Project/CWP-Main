@@ -221,3 +221,263 @@ cwp_tmpl_dn.2 = {
 		ai_chance = { base = 60 }
 	}
 }
+
+# A crisis between the two halves (escalation path, tension 75 and above). Sent to both halves.
+cwp_tmpl_dn.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dn.3.t
+	desc = cwp_tmpl_dn.3.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = var:cwp_tmpl_dn_other
+		has_journal_entry = je_cwp_tmpl_divided_nation
+	}
+
+	immediate = {
+		var:cwp_tmpl_dn_other ?= { save_scope_as = cwp_tmpl_dn_other }
+		if = {
+			limit = { cwp_cw_in_east = yes }
+			global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_tmpl_dn_patron }
+		}
+		else_if = {
+			limit = { cwp_cw_in_west = yes }
+			global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_tmpl_dn_patron }
+		}
+	}
+
+	option = { # Mobilize along the line
+		name = cwp_tmpl_dn.3.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dn_mobilization_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_tmpl_dn_mobilization months = 12 }
+		custom_tooltip = cwp_tmpl_dn.3.a_tt
+		hidden_effect = {
+			change_variable = { name = cwp_tmpl_dn_tension add = 10 }
+			clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+			scope:cwp_tmpl_dn_other ?= { set_variable = { name = cwp_tmpl_dn_tension value = root.var:cwp_tmpl_dn_tension } }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_tmpl_dn_is_revisionist = yes }
+				add = 20
+			}
+		}
+	}
+	option = { # Turn to our patron
+		name = cwp_tmpl_dn.3.b
+		trigger = { exists = scope:cwp_tmpl_dn_patron }
+		add_modifier = { name = cwp_tmpl_dn_patron_appeal_price months = 12 }
+		scope:cwp_tmpl_dn_patron = { change_relations = { country = root value = 20 } }
+		ai_chance = { base = 30 }
+	}
+	option = { # Open talks along the line
+		name = cwp_tmpl_dn.3.c
+		add_modifier = { name = cwp_tmpl_dn_border_talks months = 24 }
+		ig:ig_armed_forces ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		custom_tooltip = cwp_tmpl_dn.3.c_tt
+		hidden_effect = {
+			change_variable = { name = cwp_tmpl_dn_tension subtract = 20 }
+			clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+			scope:cwp_tmpl_dn_other ?= { set_variable = { name = cwp_tmpl_dn_tension value = root.var:cwp_tmpl_dn_tension } }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_tmpl_dn_is_revisionist = yes }
+				add = -20
+			}
+		}
+	}
+}
+
+# A camp leader is asked whether to back one half (escalation path, tension 50). Root = the camp leader;
+# scope:cwp_tmpl_dn_client_a / _b = the two halves.
+cwp_tmpl_dn.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dn.4.t
+	desc = cwp_tmpl_dn.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_tmpl_dn_client_a
+		exists = scope:cwp_tmpl_dn_client_b
+	}
+
+	immediate = {
+		# The client is the half in our camp, else the half on our side of the communist divide
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						cwp_cw_in_east = yes
+						scope:cwp_tmpl_dn_client_a = { cwp_cw_in_east = yes }
+					}
+					AND = {
+						cwp_cw_in_west = yes
+						scope:cwp_tmpl_dn_client_a = { cwp_cw_in_west = yes }
+					}
+				}
+			}
+			scope:cwp_tmpl_dn_client_a = { save_scope_as = cwp_tmpl_dn_client }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					AND = {
+						cwp_cw_in_east = yes
+						scope:cwp_tmpl_dn_client_b = { cwp_cw_in_east = yes }
+					}
+					AND = {
+						cwp_cw_in_west = yes
+						scope:cwp_tmpl_dn_client_b = { cwp_cw_in_west = yes }
+					}
+				}
+			}
+			scope:cwp_tmpl_dn_client_b = { save_scope_as = cwp_tmpl_dn_client }
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				scope:cwp_tmpl_dn_client_a = { cwp_cw_is_communist_state = yes }
+			}
+			scope:cwp_tmpl_dn_client_a = { save_scope_as = cwp_tmpl_dn_client }
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				scope:cwp_tmpl_dn_client_b = { cwp_cw_is_communist_state = yes }
+			}
+			scope:cwp_tmpl_dn_client_b = { save_scope_as = cwp_tmpl_dn_client }
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = no
+				scope:cwp_tmpl_dn_client_a = { cwp_cw_is_communist_state = no }
+			}
+			scope:cwp_tmpl_dn_client_a = { save_scope_as = cwp_tmpl_dn_client }
+		}
+		else = {
+			scope:cwp_tmpl_dn_client_b = { save_scope_as = cwp_tmpl_dn_client }
+		}
+	}
+
+	option = { # Send aid and advisers
+		name = cwp_tmpl_dn.4.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dn_patron_aid_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		scope:cwp_tmpl_dn_client = {
+			add_modifier = { name = cwp_tmpl_dn_patron_aid months = 36 }
+			change_relations = { country = root value = 20 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { cwp_cw_is_west_leader = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_cw_is_east_leader = yes }
+				add = 10
+			}
+		}
+	}
+	option = { # Stay out of it
+		name = cwp_tmpl_dn.4.b
+		scope:cwp_tmpl_dn_client = { change_relations = { country = root value = -10 } }
+		ai_chance = { base = 30 }
+	}
+}
+
+# Peaceful path: the larger half proposes a union. Root = the smaller half; scope:cwp_tmpl_dn_proposer = the larger.
+# The union happens only if this government accepts.
+cwp_tmpl_dn.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_tmpl_dn.5.t
+	desc = cwp_tmpl_dn.5.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_tmpl_dn_proposer
+		is_at_war = no
+		is_subject = no
+	}
+
+	option = { # Accept the union
+		name = cwp_tmpl_dn.5.a
+		default_option = yes
+		custom_tooltip = cwp_tmpl_dn.5.a_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					scope:cwp_tmpl_dn_proposer = {
+						is_at_war = no
+						is_subject = no
+					}
+				}
+				scope:cwp_tmpl_dn_proposer = { annex = root }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_tmpl_dn_aligned = { OTHER = scope:cwp_tmpl_dn_proposer } }
+				add = 20
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_tmpl_dn_proposer)" >= relations_threshold:friendly }
+				add = 20
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 15
+			}
+			modifier = {
+				trigger = { has_variable = cwp_tmpl_dn_union_ai_bonus }
+				add = 25
+			}
+		}
+	}
+	option = { # Keep our own state
+		name = cwp_tmpl_dn.5.b
+		scope:cwp_tmpl_dn_proposer = {
+			change_relations = { country = root value = -20 }
+			set_variable = { name = cwp_tmpl_dn_union_refused years = 5 }
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { government_legitimacy >= 60 }
+				add = 20
+			}
+		}
+	}
+}
