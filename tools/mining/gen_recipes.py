@@ -229,7 +229,9 @@ def main(argv=None):
             for key, old, new in done:
                 print("%s %s: %s %s -> %s" % (f, ch["pm"], key, fnum(old), fnum(new)))
             total += len(done)
-            if not args.check:
+            # only a PM this run changed gets its comment rewritten: later passes (labour density,
+            # construction tools) own the comments of PMs that are already at "to"
+            if done and not args.check:
                 rebalance_comment(lines, ch["pm"], costs)
         new_text = "".join(lines)
         for t in spec.get("text", []):

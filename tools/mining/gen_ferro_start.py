@@ -30,43 +30,47 @@ import re
 import sys
 
 # state, owner tag, levels, metals (for START.md), note
+# Levels are CWP2's 1946 history as the start balance left it (python3 -m tools.start_history balance,
+# docs/agents/areas/start-situation.md): the 52 levels this table first held, x1.80 for the steel recipe and
+# x1.04 on the labour-density base, rounded per state = 99. Re-read them from the history after a later balance
+# pass instead of restoring older numbers here.
 START = [
     # nickel (with copper, cobalt and platinum-group by-products)
-    ("STATE_ONTARIO", "CAN", 10, "Ni, Cu, Co, PGM", "Sudbury: Inco and Falconbridge, about 80% of world nickel in the 1940s"),
-    ("STATE_KANAK", "FRA", 2, "Ni, Cr", "New Caledonia laterites (Thio) and Tiebaghi chromite; converts the copper stand-in"),
-    ("STATE_UPPER_YENISEYSK", "RUS", 1, "Ni, PGM", "Norilsk combine, first matte 1942"),
-    ("STATE_KOLA", "RUS", 1, "Ni", "Pechenga (Petsamo) nickel, Soviet from 1944"),
-    ("STATE_EASTERN_CUBA", "CUB", 1, "Ni, Co, Mn", "Nicaro plant (1943) and Oriente manganese"),
+    ("STATE_ONTARIO", "CAN", 15, "Ni, Cu, Co, PGM", "Sudbury: Inco and Falconbridge, about 80% of world nickel in the 1940s"),
+    ("STATE_KANAK", "FRA", 3, "Ni, Cr", "New Caledonia laterites (Thio) and Tiebaghi chromite; converts the copper stand-in"),
+    ("STATE_UPPER_YENISEYSK", "RUS", 3, "Ni, PGM", "Norilsk combine, first matte 1942"),
+    ("STATE_KOLA", "RUS", 2, "Ni", "Pechenga (Petsamo) nickel, Soviet from 1944"),
+    ("STATE_EASTERN_CUBA", "CUB", 2, "Ni, Co, Mn", "Nicaro plant (1943) and Oriente manganese"),
     # chromium
-    ("STATE_TRANSVAAL", "SAF", 4, "Cr, PGM, V", "Bushveld chromite (Steelpoort) and Rustenburg platinum"),
-    ("STATE_ZAMBEZI", "MTB", 2, "Cr", "Great Dyke chromite (Selukwe)"),
-    ("STATE_DIYARBAKIR", "TUR", 1, "Cr", "Guleman chromite (Elazig)"),
-    ("STATE_AYDIN", "TUR", 1, "Cr", "Fethiye and Mugla chromite"),
-    ("STATE_AKTOBE", "RUS", 1, "Cr", "Kempirsai (Donskoy) chromite"),
-    ("STATE_LUZON", "PHI", 1, "Cr", "Masinloc (Zambales) refractory chromite"),
-    ("STATE_PERM", "RUS", 1, "Cr", "Saranovsky Ural chromite"),
-    ("STATE_CENTRAL_CUBA", "CUB", 1, "Cr", "Camaguey chromite"),
+    ("STATE_TRANSVAAL", "SAF", 14, "Cr, PGM, V", "Bushveld chromite (Steelpoort) and Rustenburg platinum"),
+    ("STATE_ZAMBEZI", "MTB", 3, "Cr", "Great Dyke chromite (Selukwe)"),
+    ("STATE_DIYARBAKIR", "TUR", 2, "Cr", "Guleman chromite (Elazig)"),
+    ("STATE_AYDIN", "TUR", 2, "Cr", "Fethiye and Mugla chromite"),
+    ("STATE_AKTOBE", "RUS", 2, "Cr", "Kempirsai (Donskoy) chromite"),
+    ("STATE_LUZON", "PHI", 2, "Cr", "Masinloc (Zambales) refractory chromite"),
+    ("STATE_PERM", "RUS", 2, "Cr", "Saranovsky Ural chromite"),
+    ("STATE_CENTRAL_CUBA", "CUB", 2, "Cr", "Camaguey chromite"),
     # manganese
-    ("STATE_TAURIDA", "RUS", 3, "Mn", "Nikopol manganese basin"),
-    ("STATE_GREATER_CAUCASUS", "RUS", 2, "Mn", "Chiatura manganese"),
-    ("STATE_GOLD_COAST", "GLC", 2, "Mn", "Nsuta manganese"),
-    ("STATE_CENTRAL_PROVINCES", "HND", 2, "Mn", "Balaghat and Nagpur-Bhandara manganese belt"),
-    ("STATE_MINAS_GERAIS", "BRZ", 1, "Mn", "Lafaiete (Morro da Mina) manganese"),
-    ("STATE_ORISSA", "HND", 1, "Mn", "Joda-Barbil (Bonai) manganese"),
-    ("STATE_NORTHERN_CAPE", "SAF", 1, "Mn", "Postmasburg manganese field"),
+    ("STATE_TAURIDA", "RUS", 5, "Mn", "Nikopol manganese basin"),
+    ("STATE_GREATER_CAUCASUS", "RUS", 3, "Mn", "Chiatura manganese"),
+    ("STATE_GOLD_COAST", "GLC", 3, "Mn", "Nsuta manganese"),
+    ("STATE_CENTRAL_PROVINCES", "HND", 3, "Mn", "Balaghat and Nagpur-Bhandara manganese belt"),
+    ("STATE_MINAS_GERAIS", "BRZ", 2, "Mn", "Lafaiete (Morro da Mina) manganese"),
+    ("STATE_ORISSA", "HND", 2, "Mn", "Joda-Barbil (Bonai) manganese"),
+    ("STATE_NORTHERN_CAPE", "SAF", 3, "Mn", "Postmasburg manganese field"),
     # cobalt
-    ("STATE_KATANGA", "CNG", 2, "Co", "Union Miniere copper-cobalt, Katanga"),
-    ("STATE_ZAMBIA", "LZO", 1, "Co", "Copperbelt cobalt (Nkana)"),
-    ("STATE_INNER_MOROCCO", "MOR", 1, "Co", "Bou Azzer cobalt (Ouarzazate)"),
+    ("STATE_KATANGA", "CNG", 4, "Co", "Union Miniere copper-cobalt, Katanga"),
+    ("STATE_ZAMBIA", "LZO", 2, "Co", "Copperbelt cobalt (Nkana)"),
+    ("STATE_INNER_MOROCCO", "MOR", 2, "Co", "Bou Azzer cobalt (Ouarzazate)"),
     # molybdenum
-    ("STATE_COLORADO", "USA", 3, "Mo", "Climax molybdenum mine"),
-    ("STATE_UTAH", "USA", 1, "Mo", "Bingham Canyon by-product molybdenum"),
-    ("STATE_NEW_MEXICO", "USA", 1, "Mo", "Questa molybdenum"),
+    ("STATE_COLORADO", "USA", 5, "Mo", "Climax molybdenum mine"),
+    ("STATE_UTAH", "USA", 2, "Mo", "Bingham Canyon by-product molybdenum"),
+    ("STATE_NEW_MEXICO", "USA", 2, "Mo", "Questa molybdenum"),
     # tungsten, vanadium, titanium
     ("STATE_JIANGXI", "ROC", 1, "W", "Dayu and Ganzhou wolframite"),
-    ("STATE_BEIRA", "POR", 1, "W", "Panasqueira tungsten"),
-    ("STATE_CHELYABINSK", "RUS", 1, "V", "Kusa titanomagnetite vanadium"),
-    ("STATE_TRAVANCORE", "HND", 1, "Ti", "Travancore ilmenite beach sands"),
+    ("STATE_BEIRA", "POR", 2, "W", "Panasqueira tungsten"),
+    ("STATE_CHELYABINSK", "RUS", 2, "V", "Kusa titanomagnetite vanadium"),
+    ("STATE_TRAVANCORE", "HND", 2, "Ti", "Travancore ilmenite beach sands"),
 ]
 
 BUILDING = "building_ferroalloy_mine"
@@ -241,8 +245,12 @@ def start_md(report):
          "replaces its own blocks and this file). Levels are sized to the 1946 world output of the metals the "
          "`ferroalloys` good covers, weighted by rough value: nickel about 30%, chromium and manganese about 15% each, "
          "platinum-group metals about 13%, molybdenum 7%, cobalt 6%, titanium 5%, tungsten and vanadium 3% each. The "
-         "start is trimmed so that 1946 ferroalloy supply meets the steel and alloy demand of the recipes builder "
-         "(supply / demand 1.00; BUILD item 4, Rule 2).", "",
+         "mining rework first trimmed the start to 52 levels so that 1946 ferroalloy supply met the steel and alloy "
+         "demand of the recipes builder (supply / demand 1.00; BUILD item 4, Rule 2). The start balance "
+         "(`python3 -m tools.start_history balance`, docs/agents/areas/start-situation.md) has since rescaled the "
+         "blocks: x1.80 when the steel recipe doubled ferroalloy demand (52 -> 96), then x1.04 on the labour-density "
+         "base; the levels below are that pass's, so a re-run leaves the history as it is. Size the start with the "
+         "balance tool, then copy its levels into the START table.", "",
          "Owners with `industrial_shaft_mining` at start (production tiers 1-2) get mechanized extraction with "
          "conventional blasting and rail haulage (bulk explosives need `tunnel_boring`, a 1950s tech in the 2046 "
          "tree, as for every other 1946 mine); the others (production tiers 3-5) get manual extraction, because a PM whose "
