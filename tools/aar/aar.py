@@ -4,6 +4,7 @@
     python3 tools/aar/aar.py pending                 finished observer runs to >= 1985 not yet delivered
     python3 tools/aar/aar.py extract <outdir|run>    write ~/forge/runs/aar/<run>/facts.json and digest.md
     python3 tools/aar/aar.py mark <run> <url>        record the AAR for <run> as delivered (state.json)
+    python3 tools/aar/aar.py skip <run> <reason>     record <run> as skipped (no AAR); `pending` leaves it out
 
 Read-only on run outputs. Inputs, in order of preference:
   - the run's econ_bench ingest (~/forge/econ-runs/obs-<run>/run-001/*.json: economy + geo, about yearly);
@@ -1092,12 +1093,13 @@ def jsonable(o):
 
 
 def cmd_pending(a):
-    st = load_state()["delivered"]
+    state = load_state()
+    st, skipped = state.get("delivered", {}), state.get("skipped", {})
     n = 0
     for r in sorted(load_catalog().values(), key=lambda r: r.get("started") or ""):
         if r.get("source") != "observer" or r.get("status") != "ok" or (r.get("years_reached") or 0) < a.min_year:
             continue
-        if r["run"] in st or not saves_of(r["outdir"]):
+        if r["run"] in st or r["run"] in skipped or not saves_of(r["outdir"]):
             continue
         req = request_for(r["run"])
         br = ",".join(m["branch"] for m in r.get("members", [])) or "-"
@@ -1135,14 +1137,26 @@ def cmd_extract(a):
     print(f"{out / 'digest.md'}\t{len(txt.encode())} bytes ({level})")
 
 
-def cmd_mark(a):
-    s = load_state()
-    run = find_row(a.run)["run"]
-    s.setdefault("delivered", {})[run] = {"url": a.url, "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+def save_state(s):
     AAR.mkdir(parents=True, exist_ok=True)
     tmp = STATE.with_suffix(".tmp")
     json.dump(s, open(tmp, "w"), indent=1)
     tmp.rename(STATE)
+
+
+def cmd_skip(a):
+    s = load_state()
+    run = find_row(a.run)["run"]
+    s.setdefault("skipped", {})[run] = {"reason": a.reason, "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    save_state(s)
+    print(f"skipped {run}: {a.reason}")
+
+
+def cmd_mark(a):
+    s = load_state()
+    run = find_row(a.run)["run"]
+    s.setdefault("delivered", {})[run] = {"url": a.url, "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    save_state(s)
     print(f"marked {run} delivered: {a.url}")
 
 
@@ -1156,8 +1170,11 @@ def main():
     m = sub.add_parser("mark")
     m.add_argument("run")
     m.add_argument("url")
+    k = sub.add_parser("skip")
+    k.add_argument("run")
+    k.add_argument("reason")
     a = p.parse_args()
-    {"pending": cmd_pending, "extract": cmd_extract, "mark": cmd_mark}[a.cmd](a)
+    {"pending": cmd_pending, "extract": cmd_extract, "mark": cmd_mark, "skip": cmd_skip}[a.cmd](a)
 
 
 if __name__ == "__main__":
