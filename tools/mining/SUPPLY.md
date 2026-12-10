@@ -146,17 +146,17 @@ Expected first-find year from 1946 (mean / median; integrated with the class rat
 |---|---|---|---|---|---|---|
 | known | 1.0 | 0.073 | 1958 / 1955, 98% | - | - | known_undeveloped rows, mostly discovered at start |
 | remote | 0.25 | 0.018 | 1989 / 1979, 63% | 1964 | 1965 / 1966 (44 metal rows) | 0.5: 78 finds, +3 y; 16 more than 15 y early, 17 late |
-| blind | 0.08 | 0.006 | 2055 / 2034, 27% | 1966 | 1965 / 1977 (12 metal rows) | 0.25: 13 finds, -12 y; 6 more than 15 y early |
+| blind | 0.08 | 0.006 | 2066 / 2034, 27% | 1966 | 1965 / 1977 (12 metal rows) | 0.25: 13 finds, -12 y; 6 more than 15 y early |
 | old remote | 0.5 | 0.037 | 1969 / 1964, 86% | - | | |
 | offshore shelf, remote | 0.01 + 8% after `offshore_extraction` | | 1962 / 1958, 97%; 0.3% before the gate | | 1965 / 1969 (18 rows) | 0.5: -3 y over all platforms |
 | offshore shelf, blind (Campeche) | 0.01 + 3% | | 1982 / 1972, 72% | | 1976 | |
-| offshore deep, remote (North Sea, Haltenbanken, NW Shelf) | 0.01 + 8% after `semi_submersible_platforms` | | 1981 / 1978, 83%; 1.7% before the gate | | 1965-71 North Sea, 1980s others | 0.5: North Sea 1950-55, Haltenbanken 1950 / 1986 |
+| offshore deep, remote (North Sea, Haltenbanken, NW Shelf) | 0.01 + 8% after `semi_submersible_platforms` | | 1981 / 1978, 83%; 2.0% before the gate | | 1965-71 North Sea, 1980s others | 0.5: North Sea 1950-55, Haltenbanken 1950 / 1986 |
 | offshore deep, blind (Campos) | 0.01 + 3% | | 2001 / 1992, 49% | | 1974 | 0.25: never / 1984 |
 
 Reading the table:
 
 - Without a shortage, remote and blind deposits now open later than history (median 1979, and blind mostly after 1991). With a shortage of their good from about 1960, the greenfield roll brings both to the mid-1960s, where history has them. Families with a glut (iron and bauxite in the runs, R below 1) keep their frontier mostly closed, which is what the price says.
-- The early tail is what changed. At the old remote 0.5, P(find by 1955) was 28% for every remote deposit, Simandou included; at 0.25 it is 15%, and an offshore deposit is 0.3-1.7% before its technology.
+- The early tail is what changed. At the old remote 0.5, P(find by 1955) was 28% for every remote deposit, Simandou included; at 0.25 it is 15%, and an offshore deposit is 0.3-2.0% before its technology.
 - Offshore deep water depends on when owners research `semi_submersible_platforms` (era 5). If the next run shows leaders getting it after 1975, North Sea finds land after 1980; then the gate, not the class, is the lever.
 - Not changed: shale and oil-sands rows share the conventional rig and gas-well blocks (already discovered in most states), so their timing stays with the shale roll (`shale_gas_fracturing`).
 
