@@ -1,0 +1,87 @@
+﻿# Cold War Project: power blocs (docs/agents/areas/power-blocs.md).
+
+# Empires after decolonization (Jack 10 Dec 2026: "the empires should collapse during or post decolonization unless
+# the imperial powers have tried very, very hard to maintain a proper empire"). Monthly, in a bloc leader's scope.
+# A colonial-empire bloc (identity_sovereign_empire) loses cohesion as the anti-colonial tide rises (global
+# cwp_tide_tier from the Winds of Change: -10/-20/-35/-50 at tiers 1-4), less what the metropole pays to hold it:
+# an active colonial emergency +15, colonial development funds +15, an Imperial Commitment +20 (about 12% of weekly
+# revenue for all three, enough to cancel the top tier). One documented rule ends it: at tier 3 or above, an empire
+# bloc that spends 24 months running either under 25% cohesion or with a net decline of 35 or more (too little paid)
+# is dissolved (cwp_bloc.1). Once the Winds of Change has concluded nothing is left to pay for, so the decline runs on
+# and the bloc dissolves: the end of empire after decolonization.
+cwp_bloc_imperial_update = {
+	if = {
+		limit = {
+			is_power_bloc_leader = yes
+			power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+		}
+		save_scope_as = cwp_bloc_empire_leader
+		set_variable = { name = cwp_bloc_imperial_decline_var value = cwp_bloc_imperial_decline_value }
+		power_bloc = {
+			if = {
+				limit = { has_modifier = cwp_imperial_decline }
+				remove_modifier = cwp_imperial_decline
+			}
+		}
+		if = {
+			limit = { var:cwp_bloc_imperial_decline_var > 0 }
+			power_bloc = {
+				add_modifier = {
+					name = cwp_imperial_decline
+					months = 2
+					multiplier = scope:cwp_bloc_empire_leader.var:cwp_bloc_imperial_decline_var
+				}
+			}
+		}
+		# The dissolution clock: two years at tier 3 or above in which the bloc is either near collapse (cohesion
+		# under 25%) or left to decline with too little paid to hold it (net Imperial Decline of 35 or more).
+		if = {
+			limit = {
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 3
+				OR = {
+					power_bloc ?= { current_cohesion_percentage < 0.25 }
+					var:cwp_bloc_imperial_decline_var >= 35
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_bloc_empire_weak_months } }
+				set_variable = { name = cwp_bloc_empire_weak_months value = 0 }
+			}
+			change_variable = { name = cwp_bloc_empire_weak_months add = 1 }
+			if = {
+				limit = { var:cwp_bloc_empire_weak_months >= 24 }
+				remove_variable = cwp_bloc_empire_weak_months
+				cwp_bloc_empire_dissolved = yes
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_bloc_empire_weak_months }
+			remove_variable = cwp_bloc_empire_weak_months
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_bloc_imperial_decline_var }
+		remove_variable = cwp_bloc_imperial_decline_var
+		if = {
+			limit = { has_variable = cwp_bloc_empire_weak_months }
+			remove_variable = cwp_bloc_empire_weak_months
+		}
+	}
+}
+
+# In the former imperial leader's scope (saved as scope:cwp_bloc_empire_leader). Tells the leader and the sovereign
+# members, then dissolves the bloc; its subjects leave with it.
+cwp_bloc_empire_dissolved = {
+	trigger_event = { id = cwp_bloc.1 popup = yes }
+	every_country = {
+		limit = {
+			is_in_same_power_bloc = scope:cwp_bloc_empire_leader
+			NOT = { this = scope:cwp_bloc_empire_leader }
+			is_subject = no
+		}
+		trigger_event = { id = cwp_bloc.2 }
+	}
+	set_variable = { name = cwp_bloc_postimperial_var years = 10 }
+	power_bloc = { destroy_power_bloc = yes }
+}

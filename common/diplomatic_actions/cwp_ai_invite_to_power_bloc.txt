@@ -329,10 +329,12 @@ REPLACE:invite_to_power_bloc = {
 					# CWP: a member of a superpower-led bloc that is wary of the leader (the Netherlands rates the
 					# USA a "threatening neighbour" through the Caribbean) is still under its protection: weigh
 					# hostile attitude like a cool one, so it leaves only if the other terms say so too.
+					# Only while the member's regime is on the leader's side of the divide (power blocs, 10 Dec 2026).
 					if = {
 						limit = {
 							is_in_same_power_bloc = scope:actor
 							scope:actor.power_bloc ?= { has_modifier = cwp_superpower_bloc }
+							cwp_bloc_same_camp_as = { LEADER = scope:actor }
 						}
 						value = -100
 					}
@@ -343,27 +345,118 @@ REPLACE:invite_to_power_bloc = {
 			}
 
 			# CWP: a member of a bloc led by a Cold War superpower (cwp_superpower_bloc) has its protection
-			# to lose. Only for staying, so poaching and treaty joins keep the smaller +50 join bonus.
+			# to lose. Only for staying, so poaching and treaty joins keep the smaller join bonus.
 			# Probes 1946-47: at +50 alone ITA, NET, BEL, DEN, POR left; at +150 DEN and BEL stayed, at +100 DEN
 			# left again (members sit near the -100 line at the March 1946 lock expiry), so +200.
+			# Only while the member's regime is on the leader's side of the Cold War divide (power blocs, Jack
+			# 10 Dec 2026): a member whose government changes camp (a communist Cuba in a Western bloc) weighs
+			# the protection as a threat instead, -200, and leaves unless leverage and cohesion hold it.
 			if = {
 				limit = {
 					is_in_same_power_bloc = scope:actor
 					scope:actor.power_bloc ?= { has_modifier = cwp_superpower_bloc }
 				}
-				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_SUPERPOWER_PROTECTION"
-					value = 200
+				if = {
+					limit = { cwp_bloc_same_camp_as = { LEADER = scope:actor } }
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_SUPERPOWER_PROTECTION"
+						value = 200
+					}
+					# Alignment with the superpower's camp: a government ideologically close to the bloc
+					# leader stays more readily, one far from it drifts out (Italy under Christian Democrats
+					# vs a Popular Front win). Weighs the ruling ideologies at full strength here, against
+					# x0.25 in the generic term above.
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_SUPERPOWER_ALIGNMENT"
+						value = "ai_ideological_opinion(scope:actor)"
+						min = -100
+						max = 100
+					}
 				}
-				# Alignment with the superpower's camp: a government ideologically close to the bloc
-				# leader stays more readily, one far from it drifts out (Italy under Christian Democrats
-				# vs a Popular Front win). Weighs the ruling ideologies at full strength here, against
-				# x0.25 in the generic term above.
+				else = {
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_OPPOSED_CAMP"
+						value = -200
+					}
+				}
+			}
+
+			# CWP: empires after decolonization (power blocs, Jack 10 Dec 2026). A former colony does not want its old
+			# ruler's bloc, joining or staying; and once the anti-colonial tide is high (tier 3 of the Winds of Change),
+			# no one wants to be seen in a colonial empire's bloc.
+			if = {
+				limit = {
+					has_variable = cwp_former_colony
+					var:cwp_metropole ?= scope:actor
+				}
 				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_SUPERPOWER_ALIGNMENT"
-					value = "ai_ideological_opinion(scope:actor)"
-					min = -100
-					max = 100
+					desc = "DIPLOMATIC_ACCEPTANCE_FORMER_METROPOLE"
+					value = -150
+				}
+			}
+			if = {
+				limit = {
+					scope:actor.power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 3
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_IMPERIAL_DECLINE"
+					value = -50
+				}
+			}
+			# CWP: a former imperial power whose bloc broke up looks to its camp's leader (cwp_bloc_empire_dissolved).
+			if = {
+				limit = {
+					has_variable = cwp_bloc_postimperial_var
+					scope:actor = { cwp_bloc_is_superpower_led = yes }
+					cwp_bloc_same_camp_as = { LEADER = scope:actor }
+					"relations(scope:actor)" >= relations_threshold:cordial
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_POSTIMPERIAL"
+					value = 100
+				}
+			}
+
+			# CWP: Cold War bloc types (power blocs, Jack 10 Dec 2026). An ideological union is a communist camp and a
+			# military treaty organization a Western one; a country on the other side of the divide does not belong.
+			# A Non-Aligned Movement draws former colonies and turns away countries allied to a camp leader.
+			if = {
+				limit = {
+					scope:actor.power_bloc ?= { has_identity = identity:identity_ideological_union }
+					NOT = { cwp_cw_is_communist_state = yes }
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BLOC_IDEOLOGY_MISMATCH"
+					value = -150
+				}
+			}
+			if = {
+				limit = {
+					scope:actor.power_bloc ?= { has_identity = identity:identity_military_treaty_organization }
+					cwp_cw_is_communist_state = yes
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BLOC_IDEOLOGY_MISMATCH"
+					value = -150
+				}
+			}
+			if = {
+				limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_cwp_non_aligned } }
+				if = {
+					limit = { has_variable = cwp_former_colony }
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_NONALIGNED_FORMER_COLONY"
+						value = 75
+					}
+				}
+				if = {
+					limit = { cwp_bloc_allied_with_camp_leader = yes }
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_NONALIGNED_ALLIED"
+						value = -200
+					}
 				}
 			}
 

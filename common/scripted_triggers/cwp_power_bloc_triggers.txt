@@ -1,0 +1,96 @@
+﻿# Cold War Project: power blocs (docs/agents/areas/power-blocs.md).
+
+# Country scope: leads a superpower-led bloc. A bloc leader of great-power rank or above that is the current
+# Western or Eastern camp leader (cwp_cw_update_leaders, a general rule: most prestigious non-communist bloc
+# leader, most prestigious communist major power) and does not lead a colonial empire. Replaces the old test
+# of a rivalry pact between bloc leaders, which the AI dropped in detente and so emptied the camps at once.
+cwp_bloc_is_superpower_led = {
+	is_power_bloc_leader = yes
+	country_rank >= rank_value:great_power
+	power_bloc ?= { NOT = { has_identity = identity:identity_sovereign_empire } }
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+}
+
+# Country scope: this country and $LEADER$ are on the same side of the Cold War divide (both communist
+# states or both not). Read live from laws and leadership, so a regime change counts at once.
+cwp_bloc_same_camp_as = {
+	OR = {
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$LEADER$ = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			NOT = { cwp_cw_is_communist_state = yes }
+			$LEADER$ = { NOT = { cwp_cw_is_communist_state = yes } }
+		}
+	}
+}
+
+# Country scope: a follower of a Cold War camp: in a camp (cached monthly by cwp_cw_update_camps), not a bloc leader,
+# and on cordial terms or better with that camp's leader. Such a country joins its leader's bloc instead of founding
+# a rival one (Italy in 1964, Brazil by 1986 in the 1991 AI run). Countries in neither camp may still found blocs,
+# including a Non-Aligned Movement.
+cwp_bloc_camp_follower = {
+	is_power_bloc_leader = no
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			global_var:cwp_cw_west_leader ?= {
+				NOT = { this = prev }
+				relations:prev >= relations_threshold:cordial
+			}
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			global_var:cwp_cw_east_leader ?= {
+				NOT = { this = prev }
+				relations:prev >= relations_threshold:cordial
+			}
+		}
+	}
+}
+
+# Country scope: bound by an alliance or defensive pact to a Cold War camp leader. Such a country is not non-aligned.
+cwp_bloc_allied_with_camp_leader = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			NOT = { cwp_cw_is_west_leader = yes }
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_west_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+					}
+				}
+			}
+		}
+		AND = {
+			has_global_variable = cwp_cw_east_leader
+			NOT = { cwp_cw_is_east_leader = yes }
+			any_scope_treaty = {
+				binds = global_var:cwp_cw_east_leader
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope: may found or lead a Non-Aligned Movement bloc: a recognised state in neither camp's following and
+# allied to neither camp leader.
+cwp_bloc_can_be_nonaligned = {
+	is_country_type = recognized
+	NOT = { cwp_cw_is_west_leader = yes }
+	NOT = { cwp_cw_is_east_leader = yes }
+	NOT = { cwp_bloc_camp_follower = yes }
+	NOT = { cwp_bloc_allied_with_camp_leader = yes }
+}
