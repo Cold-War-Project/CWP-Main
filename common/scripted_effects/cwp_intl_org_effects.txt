@@ -177,6 +177,10 @@ cwp_io_close_proposal = {
 		limit = { has_global_variable = cwp_io_$PROP$_open }
 		remove_global_variable = cwp_io_$PROP$_open
 	}
+	if = {
+		limit = { has_global_variable = cwp_io_$PROP$_majority }
+		remove_global_variable = cwp_io_$PROP$_majority
+	}
 	every_country = {
 		limit = { has_variable = cwp_io_vote_$PROP$ }
 		remove_variable = cwp_io_vote_$PROP$
@@ -273,11 +277,32 @@ cwp_un_p5_veto_check = {
 	}
 }
 
+# No scope: the UN admission vote's veto check. An application by a government that claims China's seat while another
+# claimant holds it is a question of credentials (who represents China), as in 1971: no veto, and a simple majority
+# of the members voting decides (cwp_io_$PROP$_majority, read by cwp_io_proposal_would_pass). Anything else is an
+# ordinary admission, vetoable by a permanent member.
+cwp_un_admission_veto_check = {
+	if = {
+		limit = { cwp_un_admission_is_credentials = yes }
+		set_global_variable = { name = cwp_io_$PROP$_majority value = 1 }
+	}
+	else = {
+		if = {
+			limit = { has_global_variable = cwp_io_$PROP$_majority }
+			remove_global_variable = cwp_io_$PROP$_majority
+		}
+		cwp_un_p5_veto_check = { PROP = $PROP$ }
+	}
+}
+
 # No scope: China's permanent seat (and veto) belongs to the state, not to one government. Monthly, from je_cwp_un.
 # 1. Of the claimants that are UN members, a mainland government holds it (the current holder first), else the
 #    current holder, else any member claimant: the Nationalists keep it on Taiwan until the People's Republic is
 #    admitted, then it passes to Beijing (as in 1971).
-# 2. If no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership.
+# 2. If no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership,
+#    unless it is before the Assembly (an open admission vote) or was turned down recently (cwp_io_rejected_un).
+# 3. The veto is removed from any other holder: the other claimants, and any country that is not one of the four
+#    other permanent members (cwp_un_p5_seats, recorded from the first holders that claim no Chinese seat).
 # Doc: docs/agents/areas/intl-orgs.md, "China's seat".
 cwp_un_sync_china_seat = {
 	if = {
@@ -353,24 +378,41 @@ cwp_un_sync_china_seat = {
 			any_country = {
 				cwp_un_china_seat_claimant = yes
 				cwp_un_china_seat_holds_mainland = yes
+				cwp_un_china_seat_may_succeed = yes
 			}
 		}
 		random_country = {
 			limit = {
 				cwp_un_china_seat_claimant = yes
 				cwp_un_china_seat_holds_mainland = yes
+				cwp_un_china_seat_may_succeed = yes
 			}
 			save_scope_as = cwp_un_china_seat
 			cwp_io_add_member = { ORG = un }
+		}
+	}
+	# The four other permanent seats, recorded once from the first veto holders (je_cwp_un's immediate sets them).
+	if = {
+		limit = { NOT = { has_global_variable = cwp_un_p5_seats_set } }
+		set_global_variable = cwp_un_p5_seats_set
+		every_country = {
+			limit = {
+				has_variable = cwp_io_veto_un
+				cwp_un_china_seat_claimant = no
+			}
+			add_to_global_variable_list = { name = cwp_un_p5_seats target = this }
 		}
 	}
 	if = {
 		limit = { exists = scope:cwp_un_china_seat }
 		every_country = {
 			limit = {
-				cwp_un_china_seat_claimant = yes
 				has_variable = cwp_io_veto_un
 				NOT = { this = scope:cwp_un_china_seat }
+				OR = {
+					cwp_un_china_seat_claimant = yes
+					NOT = { is_target_in_global_variable_list = { name = cwp_un_p5_seats target = this } }
+				}
 			}
 			remove_variable = cwp_io_veto_un
 		}
