@@ -330,6 +330,9 @@ cwp_ideo.5 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_ind }
+		# The design's conditions (democracy, interventionism or partnership, powerful unions) held for 5 years
+		# (cwp_ideo_yearly_tick): in 1946 every democracy starts interventionist with powerful unions.
+		cwp_ideo_partnership_years_value >= 5
 		cwp_country_is_established_democracy = yes
 		OR = {
 			has_law_or_variant = law_type:law_cwp_social_partnership
@@ -365,6 +368,10 @@ cwp_ideo.5 = {
 			modifier = {
 				trigger = { has_law_or_variant = law_type:law_corporatized_lobbying }
 				factor = 1.5
+			}
+			modifier = { # no labor government to broker the settlement
+				trigger = { ig:ig_trade_unions ?= { is_in_government = no } }
+				factor = 0.5
 			}
 		}
 	}
@@ -1487,6 +1494,7 @@ cwp_ideo.17 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_af }
+		is_subject = no # a sovereign army: not a colony, protectorate or dominion under a crown abroad
 		cwp_cw_is_communist_state = no
 		cwp_cw_in_west = no
 		OR = {
@@ -1507,7 +1515,11 @@ cwp_ideo.17 = {
 		}
 		OR = {
 			has_variable = recently_lost_war
-			any_scope_war = { war_duration_months >= 72 }
+			# the "endless colonial war": a war of 6+ years that this country leads, not one it joined as an ally
+			any_scope_war = {
+				war_duration_months >= 72
+				is_warleader = root
+			}
 			ig:ig_armed_forces ?= {
 				leader ?= {
 					OR = {
