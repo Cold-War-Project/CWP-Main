@@ -73,7 +73,17 @@ FAMILIES = {
 # Ladder ~4.5 (JUDGE 2.4.1 r5-r6 with traits); gold ~2.5 (half gains, REVIEW m8).
 REAL_MULTIPLE = {"iron": 9.9, "bauxite": 48.0, "copper": 8.7, "lead": 4.0, "gold": 3.4}
 LADDER = {"iron": 4.5, "bauxite": 4.5, "copper": 4.5, "lead": 4.5, "gold": 2.5}
-FERRO_START_MULTIPLE = 4.0          # ferroalloys: ~4x the 1946 start levels (JUDGE sizing table)
+# Ferroalloys are sized from measured demand (R5, 7 Dec 2026; tools/mining/SUPPLY.md), not from a multiple of the
+# 1946 start: the start doubled after the first sizing (52 -> 99 levels) and run demand reached the old 2046
+# figure by about 1985. Two CWP2 observer runs to 1991 (b66e35e3d and 07fef5454, the shortage diagnosis):
+# 1990 world demand 68,716 and 70,266; output per staffed mine level 26,923/442 and 30,172/449.
+FERRO_DEMAND_1990 = (68716 + 70266) / 2.0
+FERRO_OUTPUT_PER_LEVEL_1990 = (26923 / 442.0 + 30172 / 449.0) / 2.0
+FERRO_POOL_COVER = 1.5              # the whole pool at 1990 rungs covers 1.5x the 1990 demand (H ~0.5 then)
+# Rare earths: 2.5x the CWP2 pool (571 -> about 1,430), the same multiple as ferroalloys. R1 potential growth
+# (gen_pulse.py, SUPPLY.md) grows full mines whenever world demand outruns supply, so the map pool need not
+# cover 2046 by itself (at the measured 1980s growth of 6.4% a year that would take about 5,200 levels).
+REE_POOL_MULTIPLE = 2.5
 LITHIUM_L2046 = 150                 # assumption: no 1946 production to scale from; see README
 # ferroalloy rows are shares of one metal's world output; weight each metal by rough 2020 value
 METAL_WEIGHT = {"Ni": 0.30, "Cr": 0.15, "Mn": 0.15, "PGM": 0.13, "Mo": 0.07, "Co": 0.06,
@@ -97,6 +107,22 @@ EXTRA_CAPS = {("STATE_SYRDARYA", "building_sulfur_mine"): 10}   # Karatau phosph
 MANAGED_BLOCKS = {b for b, _ in FAMILIES.values()} | {"building_oil_rig", "building_natural_gas_well",
                                                       "building_oil_platform"}
 METAL_CAPS = {b for f, (b, _) in FAMILIES.items()}
+
+# R5 (7 Dec 2026): only the families listed here are (re)generated. Every other managed block is carried over
+# from the current map unchanged (the shortage tables show no shortage for them), and --check compares the
+# 1946 start history with the levels each family's pool was sized on (sizing_basis.csv).
+REGENERATED = {"ferroalloy", "rare_earth_elements"}
+FROZEN_BLOCKS = {b for f, (b, _) in FAMILIES.items() if f not in REGENERATED} | {
+    "building_oil_rig", "building_natural_gas_well", "building_oil_platform"}
+# rare earths are not a deposit-row family: their CWP2 blocks (cwp2_resources.csv) are scaled in place
+SCALED = {"rare_earth_elements": "building_rare_earth_elements_mine"}
+BASIS = os.path.join(HERE, "sizing_basis.csv")
+DRIFT_UP = 1.20                     # error: start history above 1.2x the levels the pool was sized on
+DRIFT_DOWN = 0.80                   # note: below 0.8x (the pool is larger than sized, no shortage risk)
+BASIS_BUILDINGS = {"iron": "building_iron_mine", "copper": "building_copper_mine",
+                   "bauxite": "building_bauxite_mine", "lead": "building_lead_mine", "gold": "building_gold_mine",
+                   "ferroalloy": "building_ferroalloy_mine", "lithium": "building_lithium_mine",
+                   "rare_earth_elements": "building_rare_earth_elements_mine", "oil_rig": "building_oil_rig"}
 
 
 # --------------------------------------------------------------------------
@@ -202,20 +228,27 @@ def start_levels(root):
     return lv
 
 
-def l2046(levels):
+def l2046(levels, ferro_l2046=None, basis=None):
+    """L2046 per family. Frozen families use the world 1946 levels their pool was sized on (sizing_basis.csv),
+    so the frozen blocks and their 2020-share check keep the numbers they were generated with."""
     tot = defaultdict(float)
     for (st, b), n in levels.items():
         tot[b] += n
+    live = dict(tot)
+    tot = defaultdict(float, live)
+    for f, row in (basis or {}).items():
+        if f not in REGENERATED and row.get("building"):
+            tot[row["building"]] = row["levels"]
     out = {}
     for f, (b, _) in FAMILIES.items():
         if f in REAL_MULTIPLE:
             out[f] = tot[b] * REAL_MULTIPLE[f] / LADDER[f]
         elif f == "ferroalloy":
-            out[f] = tot[b] * FERRO_START_MULTIPLE
+            out[f] = ferro_l2046 if ferro_l2046 is not None else tot[b] * 4.0
         else:
             out[f] = LITHIUM_L2046
     out["oil"] = tot["building_oil_rig"] * OIL_L2046_MULT
-    return out, tot
+    return out, live
 
 
 GAS_TO_OIL = 0.8   # world gas output ~0.8 of oil in energy terms (2020: ~3.4 against ~4.2 Gtoe)
@@ -241,10 +274,68 @@ def known(r):
         return 0.0
 
 
-def build_model(root):
+def read_basis():
+    """family -> {"building", "levels" (world 1946 levels the pool was sized on), "pool", "note"}."""
+    if not os.path.exists(BASIS):
+        return {}
+    out = {}
+    for r in csv.DictReader(open(BASIS, encoding="utf-8")):
+        out[r["family"]] = {"building": r["building"], "levels": float(r["sized_on_1946_levels"]),
+                            "pool": int(r["pool_levels"]), "note": r["note"]}
+    return out
+
+
+def write_basis(basis):
+    with open(BASIS, "w", encoding="utf-8", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(["family", "building", "sized_on_1946_levels", "pool_levels", "note"])
+        for f in sorted(basis):
+            r = basis[f]
+            w.writerow([f, r["building"], fmt_num(r["levels"]), r["pool"], r["note"]])
+
+
+def carried(b):
+    """A block parsed from the current map, in model form."""
+    num = lambda k: float(b.get(k, 0) or 0)
+    return {"amount": num("amount"), "discovered": num("discovered_amount"),
+            "undiscovered": num("undiscovered_amount"), "discover_chance_mult": num("discover_chance_mult"),
+            "deplete_chance_mult": num("deplete_chance_mult")}
+
+
+def ferro_target():
+    return math.ceil(FERRO_POOL_COVER * FERRO_DEMAND_1990 / FERRO_OUTPUT_PER_LEVEL_1990)
+
+
+def ree_target():
+    snap = read_snapshot()[1]
+    base = sum(b[SCALED["rare_earth_elements"]]["discovered"] + b[SCALED["rare_earth_elements"]]["undiscovered"]
+               for b in snap.values() if SCALED["rare_earth_elements"] in b)
+    return math.ceil(REE_POOL_MULTIPLE * base)
+
+
+def solve_ferro_l2046(root, basis):
+    """Smallest L2046 (integer) whose ferroalloy pool total reaches ferro_target()."""
+    target = ferro_target()
+
+    def total(L):
+        _, detail, *_ = build_model(root, L, basis)
+        return sum(d["T"] for d in detail if d["family"] == "ferroalloy")
+    lo, hi = 1, 1
+    while total(hi) < target:
+        hi *= 2
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if total(mid) >= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def build_model(root, ferro_l2046=None, basis=None):
     snap_caps, snap_blocks = read_snapshot()
     levels = start_levels(root)
-    L2046, world_start = l2046(levels)
+    L2046, world_start = l2046(levels, ferro_l2046, basis)
     L2046["gas"] = gas_l2046(L2046["oil"])
     rows = list(csv.DictReader(open(DEPOSITS, encoding="utf-8")))
     by_sf = defaultdict(list)
@@ -370,7 +461,59 @@ def build_model(root):
                 caps[b2] = max(caps.get(b2, 0), n)
         for k, v in newblocks.items():
             blocks[k] = v
-        model[st] = {"caps": caps, "blocks": blocks}
+        # frozen families and the oil/gas blocks: carried over from the current map unchanged
+        curb = {b.get("type"): b for b in cur[st]["blocks"]}
+        for t in FROZEN_BLOCKS:
+            if t in curb:
+                blocks[t] = carried(curb[t])
+            else:
+                blocks.pop(t, None)
+        caps = {k: v for k, v in cur[st]["caps"].items() if k not in METAL_CAPS}
+        model[st] = {"caps": caps, "blocks": blocks, "scaled": {}}
+    # frozen families: the report and the share check read the map's numbers
+    for d in detail:
+        if d["family"] in REGENERATED:
+            continue
+        b = next((x for x in cur[d["state"]]["blocks"] if x.get("type") == FAMILIES[d["family"]][0]), None)
+        c = carried(b) if b else {"discovered": 0, "undiscovered": 0, "discover_chance_mult": 0}
+        d["D"], d["U"] = int(c["discovered"]), int(c["undiscovered"])
+        d["T"] = d["D"] + d["U"]
+        d["mult"] = c["discover_chance_mult"] or 1.0
+    seen = {(d["state"], d["family"]) for d in detail}
+    for st in sorted(cur):
+        for fam, (bt, _) in FAMILIES.items():
+            if fam in REGENERATED or (st, fam) in seen:
+                continue
+            b = next((x for x in cur[st]["blocks"] if x.get("type") == bt), None)
+            if b:
+                c = carried(b)
+                detail.append({"state": st, "family": fam, "built": levels.get((st, bt), 0.0), "cap": 0, "F": 0.0,
+                               "T": int(c["discovered"] + c["undiscovered"]), "D": int(c["discovered"]),
+                               "U": int(c["undiscovered"]), "mult": c["discover_chance_mult"] or 1.0, "rows": [],
+                               "share": 0.0})
+    # scaled families (rare earths): every CWP2 block x one factor, discovered amounts kept
+    for fam, bt in SCALED.items():
+        rows = {st: b[bt] for st, b in snap_blocks.items() if bt in b}
+        base = sum(r["discovered"] + r["undiscovered"] for r in rows.values())
+        L2046[fam] = ree_target() if fam == "rare_earth_elements" else base
+        def scaled_total(f):
+            return {st: max(int(r["discovered"]), 1, int(math.floor((r["discovered"] + r["undiscovered"]) * f + 0.5)))
+                    for st, r in rows.items()}
+        # the smallest factor (steps of 0.01) whose rounded blocks reach the target; every block keeps >= 1 level
+        factor = 0.01
+        while base and sum(scaled_total(factor).values()) < L2046[fam]:
+            factor = round(factor + 0.01, 2)
+        totals = scaled_total(factor)
+        for st, r in sorted(rows.items()):
+            if st not in model:
+                problems.append("%s: %s block in the CWP2 snapshot but the state is not on the map" % (st, fam))
+                continue
+            D = int(r["discovered"])
+            T = totals[st]
+            model[st]["scaled"][bt] = {"discovered": D, "undiscovered": T - D}
+            detail.append({"state": st, "family": fam, "built": levels.get((st, bt), 0.0), "cap": 0, "F": 0.0,
+                           "T": T, "D": D, "U": T - D, "mult": r["discover_chance_mult"] or 1.0, "rows": [],
+                           "share": 0.0})
     return model, detail, levels, L2046, world_start, problems, cur
 
 
@@ -474,6 +617,23 @@ def rewrite_state(body, caps, blocks):
     return body[:insert_at] + gen + body[insert_at:]
 
 
+def scale_block(body, bt, U):
+    """Set undiscovered_amount of the `bt` resource block in place (the rest of the block and its position stay)."""
+    for mm in re.finditer(r"(?m)^( *)resource = \{", body):
+        o = body.index("{", mm.start())
+        c = L_match(body, o)
+        blk = body[o:c]
+        if 'type = "%s"' % bt not in blk:
+            continue
+        if re.search(r"undiscovered_amount = [\d.]+", blk):
+            blk = re.sub(r"undiscovered_amount = [\d.]+", "undiscovered_amount = %d" % U, blk)
+        else:
+            t = re.search(r'(?m)^( *)type = "[^"]+"\n', blk)
+            blk = blk[:t.end()] + t.group(1) + "undiscovered_amount = %d\n" % U + blk[t.end():]
+        return body[:o] + blk + body[c:]
+    raise ValueError("no %s block" % bt)
+
+
 def write_map(root, model):
     changed = 0
     for f in sorted(glob.glob(os.path.join(root, SR_GLOB))):
@@ -486,6 +646,8 @@ def write_map(root, model):
             body = t[a:c + 1]
             if st in model:
                 body = rewrite_state(body, model[st]["caps"], model[st]["blocks"])
+                for bt, v in model[st]["scaled"].items():
+                    body = scale_block(body, bt, v["undiscovered"])
             parts.append(body)
             pos = c + 1
         parts.append(t[pos:])
@@ -531,9 +693,45 @@ def group_flags(root):
     return {g: resolve(g) for g in raw}
 
 
-def check(root, model, detail, levels, L2046, world_start, problems):
+def check(root, model, detail, levels, L2046, world_start, problems, basis=None):
     errs, warns = [], list(problems)
     cur = read_map(root)
+    basis = basis if basis is not None else read_basis()
+    live = defaultdict(float)
+    for (st, bk), n in levels.items():
+        live[bk] += n
+    # 5. start history against the levels each pool was sized on (R5: the ferroalloy start doubled after sizing)
+    for fam, bk in sorted(BASIS_BUILDINGS.items()):
+        r = basis.get(fam)
+        if r is None:
+            errs.append("%s: no row in sizing_basis.csv" % fam)
+            continue
+        n = live.get(bk, 0.0)
+        if r["levels"] > 0 and n > DRIFT_UP * r["levels"]:
+            errs.append("%s: 1946 history has %d levels, %.0f%% above the %s the pool was sized on; re-size the "
+                        "family (REGENERATED) and re-run" % (fam, n, 100 * (n / r["levels"] - 1), fmt_num(r["levels"])))
+        elif r["levels"] > 0 and n < DRIFT_DOWN * r["levels"]:
+            warns.append("%s: 1946 history has %d levels, %.0f%% below the %s the pool was sized on (pool is roomier)"
+                         % (fam, n, 100 * (1 - n / r["levels"]), fmt_num(r["levels"])))
+        elif r["levels"] == 0 and n > 0:
+            errs.append("%s: 1946 history has %d levels; the pool was sized on none" % (fam, n))
+    # 6. the map holds what the model generates for the regenerated families (stale map after a history change)
+    for st, m in model.items():
+        curb = {b.get("type"): carried(b) for b in cur[st]["blocks"]}
+        for fam in REGENERATED:
+            bt = SCALED.get(fam) or FAMILIES[fam][0]
+            want = m["scaled"].get(bt) or m["blocks"].get(bt)
+            got = curb.get(bt)
+            if (want is None) != (got is None) or (want and any(
+                    abs(float(want.get(k) or 0) - float(got.get(k) or 0)) > 1e-9 for k in ("discovered", "undiscovered"))):
+                errs.append("%s %s: map block %s, generator %s; re-run gen_resources.py"
+                            % (st, fam, got and "%d/%d" % (got["discovered"], got["undiscovered"]),
+                               want and "%d/%d" % (want["discovered"], want["undiscovered"])))
+    # 7. demand-driven pool sizes
+    for fam, target in (("ferroalloy", ferro_target()), ("rare_earth_elements", ree_target())):
+        T = sum(d["T"] for d in detail if d["family"] == fam)
+        if T < target:
+            errs.append("%s: pool %d below the demand-driven target %d" % (fam, T, target))
     # 1. one block per type and per building GROUP per region (the engine keys state resources by group),
     #    and file vs model agreement
     b2g = building_groups_of(root)
@@ -578,7 +776,7 @@ def check(root, model, detail, levels, L2046, world_start, problems):
         g = FAMILIES[d["family"]][1]
         target = d["share"] * L2046[d["family"]]
         got = d["T"] / (1 + g)
-        if got < 0.8 * target:
+        if got < 0.8 * target and (0.8 * target - got) * (1 + g) >= 1:   # a block of 1 level cannot round closer
             errs.append("%s %s: pool/(1+g) %.0f below 80%% of the 2020 share x L2046 (%.0f)"
                         % (d["state"], d["family"], got, target))
         elif got > 1.2 * target:
@@ -600,7 +798,8 @@ def check(root, model, detail, levels, L2046, world_start, problems):
 
 def headroom(detail, levels):
     out = {}
-    for fam, (bld, g) in FAMILIES.items():
+    fams = [(f, b) for f, (b, _) in FAMILIES.items()] + list(SCALED.items())
+    for fam, bld in fams:
         D = sum(d["D"] for d in detail if d["family"] == fam)
         T = sum(d["T"] for d in detail if d["family"] == fam)
         B = sum(n for (st, b), n in levels.items() if b == bld)
@@ -654,11 +853,26 @@ def main(argv=None):
     if a.snapshot:
         write_snapshot(root, a.snapshot)
         return 0
-    model, detail, levels, L2046, world_start, problems, _ = build_model(root)
+    basis = read_basis()
+    ferro_l = solve_ferro_l2046(root, basis)
+    model, detail, levels, L2046, world_start, problems, _ = build_model(root, ferro_l, basis)
+    print("ferroalloy pool target %d (%.1fx %d demand / %.1f per level), L2046 %d; rare earth pool target %d "
+          "(%.1fx the CWP2 pool)" % (
+              ferro_target(), FERRO_POOL_COVER, FERRO_DEMAND_1990, FERRO_OUTPUT_PER_LEVEL_1990, ferro_l,
+              ree_target(), REE_POOL_MULTIPLE))
     if not a.check:
         n = write_map(root, model)
         print("state region files rewritten: %d" % n)
-    errs, warns = check(root, model, detail, levels, L2046, world_start, problems)
+        live = defaultdict(float)
+        for (st, bk), v in levels.items():
+            live[bk] += v
+        for fam in REGENERATED:
+            bk = SCALED.get(fam) or FAMILIES[fam][0]
+            basis[fam] = {"building": bk, "levels": live.get(bk, 0.0),
+                          "pool": int(sum(d["T"] for d in detail if d["family"] == fam)),
+                          "note": "generated by gen_resources.py (R5)"}
+        write_basis(basis)
+    errs, warns = check(root, model, detail, levels, L2046, world_start, problems, basis)
     for fam, h in headroom(detail, levels).items():
         print("%-10s built %5d  discovered %5d  total %6d  H %s" % (fam, h["built"], h["discovered"], h["total"],
                                                                      "%.2f" % h["H"] if h["H"] is not None else "-"))
