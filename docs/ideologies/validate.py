@@ -397,12 +397,12 @@ def main() -> None:
         for family in record["families"]:
             family_body = family_nodes.get(f"has_{family}_ideology", Node([]))
             require(any(p.key == "has_ideology" and p.value == "ideology:"+key for p in walk(family_body)), f"Metadata family integration missing: {key}/{family}")
+    # Jack (2026-12-02): no ideology or movement is gated on game_date; tech gates replaced the dates
+    # (see "Ideology tech gates" in .claude/rules/politics.md). The metadata start_date is historical only.
     for key, body in packs.get("character", {}).items():
-        expected_date = late_dates.get(key.removeprefix("ideology_cwp_"), "1946.1.1")
-        require(scalar(child(body, "country_trigger"), "game_date") == expected_date, f"Unexpected earliest character date: {key}")
+        require(scalar(child(body, "country_trigger"), "game_date") is None, f"Date-gated character ideology (use a tech gate): {key}")
     for key, body in new_movements.items():
-        expected_date = {"movement_cwp_peasant_revolutionary": "1949.1.1", "movement_cwp_market_reform": "1975.1.1"}.get(key, "1946.1.1")
-        require(scalar(child(body, "creation_trigger"), "game_date") == expected_date, f"Unexpected earliest movement date: {key}")
+        require(scalar(child(body, "creation_trigger"), "game_date") is None, f"Date-gated movement (use a tech gate): {key}")
     if errors:
         raise SystemExit("FAILED:\n" + "\n".join(f"- {error}" for error in errors))
     print(f"PASS: {len(new)} ideologies (22 character, 9 IG, 8 movement), {len(new_movements)} movements, {stance_count} law stances; group caps, focused goals, unique profiles, references, integration, localization and icons checked.")

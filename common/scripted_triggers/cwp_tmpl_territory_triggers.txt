@@ -3,7 +3,7 @@
 # Opening rules any fitting country or state can meet; no tag checks.
 
 # Not for a pair of countries that are both parties to a bespoke journal entry that owns the same ground:
-# the partition of India, the Indonesian and Indochina wars, the Chinese civil war and the Korean question.
+# the partition of India, the Indonesian and Indochina wars and the Chinese civil war.
 # Country scope; $OTHER$ = the other country. Only the pair is excluded, never the rest of the world.
 cwp_tmpl_pair_in_bespoke_je = {
 	OR = {
@@ -22,14 +22,6 @@ cwp_tmpl_pair_in_bespoke_je = {
 		AND = {
 			is_involved_in_journal_entry = je_cwp_chinese_civil_war
 			$OTHER$ = { is_involved_in_journal_entry = je_cwp_chinese_civil_war }
-		}
-		AND = {
-			is_involved_in_journal_entry = je_cwp_divided_peninsula
-			$OTHER$ = { is_involved_in_journal_entry = je_cwp_divided_peninsula }
-		}
-		AND = {
-			is_involved_in_journal_entry = je_cwp_two_koreas
-			$OTHER$ = { is_involved_in_journal_entry = je_cwp_two_koreas }
 		}
 	}
 }
@@ -70,9 +62,15 @@ cwp_tmpl_sr_candidate = {
 	NOT = { has_journal_entry = je_cwp_ebloc_union_crisis }
 	NOT = { has_variable = cwp_tmpl_sr_owner_done }
 	cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_secessionist_region N = 6 }
+	# A strong regional movement is enough to open the case; an engine secession need not be under way yet
+	# (in observer run b66e35e3d the template never opened with that requirement; tuned 10 Dec 2026).
 	OR = {
 		has_any_secessionists_growing = yes
 		has_any_secessionists_broken_out = yes
+		any_political_movement = {
+			is_political_movement_type = movement_cultural_minority
+			political_movement_support >= 0.15
+		}
 	}
 	any_political_movement = {
 		is_political_movement_type = movement_cultural_minority
@@ -102,21 +100,28 @@ cwp_tmpl_holds_region = {
 }
 
 # ---- dn: divided nation ----
+# A half of a divided nation: not a subject and not decentralized, at any other rank.
+cwp_tmpl_dn_sovereign = {
+	is_subject = no
+	country_rank > rank_value:decentralized_power
+}
+
 # Country scope; scope:cwp_tmpl_target = the other half.
 cwp_tmpl_dn_candidate = {
 	# Not while this template is open or its opening is pending (cwp_tmpl_dn_open sets the flag first).
 	NOT = { has_variable = cwp_tmpl_dn_opened }
-	cwp_tmpl_free = yes
+	# Any sovereign half, whatever its rank (a newly freed or unrecognized half ranks low). No AI cap:
+	# divided nations are rare by rule (shared primary culture, a claim on its homeland), so one pair
+	# never crowds out another.
+	cwp_tmpl_dn_sovereign = yes
 	NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
 	NOT = { has_variable = cwp_tmpl_dn_done }
-	NOT = { has_variable = cwp_tmpl_dn_other }
-	cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_divided_nation N = 4 }
 	scope:cwp_tmpl_target = {
 		NOT = { this = root }
-		cwp_tmpl_free = yes
+		cwp_tmpl_dn_sovereign = yes
 		NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
 		NOT = { has_variable = cwp_tmpl_dn_done }
-		NOT = { has_variable = cwp_tmpl_dn_other }
+		NOT = { has_variable = cwp_tmpl_dn_opened }
 	}
 	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_target } }
 	# Not while either half is still fighting a civil war: the war, not this JE, decides that question.
@@ -138,17 +143,11 @@ cwp_tmpl_dn_candidate = {
 			}
 		}
 	}
-	# Korea and Germany have their own journal entries (Korea and Germany areas): exclude the Korean and
-	# German halves by their shared primary culture and by the Korea participants' marker.
-	NOT = { has_variable = cwp_korea_participant }
-	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_korea_participant } }
+	# Germany has its own journal entries (Germany area): exclude the German halves by their shared primary
+	# culture. Korea has no bespoke journal entry any more (no-scripted-history rework, December 2026): the two
+	# Koreas use this template.
 	NOT = {
-		any_primary_culture = {
-			OR = {
-				this = cu:korean
-				this = cu:north_german
-			}
-		}
+		any_primary_culture = { this = cu:north_german }
 	}
 	NOT = { has_variable = cwp_tmpl_dn_exclude }
 	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_tmpl_dn_exclude } }

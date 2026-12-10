@@ -224,9 +224,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       holds, the US income/875 cap falls from ~13.9k to ~4.8k points, and pools are too small before ~1955 for
       the spend-down to make up for it. The first long run must check 1946-55 sector levels (USA, GBR, FRA, JAP).
     - A pool above 26 weeks of inflow (the `MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS` define) adds
-      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point.
+      (pool - 26 x inflow) / 78,000 points to the target, enough to spend the excess in 2 years at 750 a point (234,000 and 2,250 since item 22).
       It is gated only by the pool: linear in the excess, 0 at 26 weeks of inflow. It is capped at the inflow term
-      ((inflow - 7,500) / 750), so the pool-funded target at most doubles. It sits outside the budget and GDP
+      ((inflow - 7,500) / 750; /2,250 since item 22), so the pool-funded target at most doubles. It sits outside the budget and GDP
       caps, like the inflow term. None of the existing caps changed; revisit them after the first long 1.15.3 run.
 
 19. Command economies use idle construction (same branch, audit P1-5, approved by Jack: both levers).
@@ -289,6 +289,22 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     capped in output units like them (the labour-density bullet of "Command economies use idle construction"): `cwp_plan_cap` counts a level as its f and each
     call takes its per-building per-type cap and levels a pass (automobiles f 0.55: 9/18/36/73, 2 a pass), generated
     by `python3 -m tools.labour_density planner --write`.
+
+22. Construction cost per point x3 (branch `econ/construction-cost`, Jack 2026-12-07: keep the raised points, raise
+    the cost per point so richer nations develop faster). Goods per point are about 3x vanilla (brick 2144, steel
+    framing 1620, prefabricated 1571; points per level 5/10/15 unchanged). One rule for `wanted_construction_output`:
+    every term the budget or the investment pool pays for is in points at the cost of a point, so its divisors go
+    x3 and its flat points /3 (pool inflow /2250 and spend-down 104 x 2250; income/15000 max 67, population/6M max
+    33, kickstart 3, rank 25/17; item 15's cost-sized divisors x3: income/2625 cap, income/13125 term from 1M a
+    week, income/16800 command ramp, income/10500 when not affordable, GDP/1.575M and GDP/420k). Only the free
+    2-10 points at the top stay as they are: they cost nothing. The target therefore asks for the same money and
+    a third of the points. Where the rich/poor difference is meant to come from: in the c953c7a76 runs, poor
+    states ran construction well above what their target and economy carried (Egypt 59% of GDP in 1952, Turkey
+    40%, USA 13%, medians of 3 runs); at 3x the cost a point, running capacity beyond the budget turns into debt sooner, and the debt
+    multiplier cuts the target. Measured, not assumed: see the measure request in the queue entry. The 1946
+    history's construction sectors are floor(total / 3) per country (same branch), so no country's full-use start
+    cost rises. Ship maintenance (0.03% of a ship's cost a week in points) takes 10-34% of the cut start capacity in
+    navy states (USA 11%, RUS 20%, GBR 19%, SWE 34%), against 2-16% before.
 
 ## Workshop AI mods
 

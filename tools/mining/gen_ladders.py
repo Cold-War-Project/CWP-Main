@@ -820,6 +820,10 @@ def main(argv=None):
             (root / path).write_bytes(data)
             print(f"wrote {path}" + (f" ({len(changed)} blocks)" if changed else ""))
     print(f"{len(errors)} failures")
+    if not a.check and not errors and writes:   # PM number rounding rule (areas/pm-number-rounding.md)
+        sys.path.insert(0, str(root))
+        from tools.round_pm_hook import round_after_write
+        round_after_write(root)
     return 1 if errors else 0
 
 

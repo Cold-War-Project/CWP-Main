@@ -209,8 +209,12 @@ def _tax_fields(budget: str) -> dict:
             "tax_waste_share": waste / (take + waste) if take + waste > 0 else None}
 
 
-def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
-    text = read_text(path)
+def extract(path: str, pm_tags=(), pm_top: int = 15, text: str | None = None, light: bool = False) -> dict:
+    """`text` lets a caller that already read the save (longterm.py) skip a second read. `light` skips the
+    building pass, the subsistence-ceiling metrics and the geopolitics block (about 8x faster; per-country buildings and `subs` are
+    empty), for annual population-style series."""
+    if text is None:
+        text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
 
     countries, tag_of, country_market = {}, {}, {}
@@ -231,6 +235,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
         gdp = channel_last(body, "gdp") or 0.0
         countries[cid] = {
             "tag": tag,
+            "cid": cid,
             "population": pop,
             "gdp": gdp,
             "gdp_per_capita": gdp / pop if pop else None,
@@ -255,8 +260,9 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
         }
 
     extract_capacity(text, countries)
-    from .construction import extract_construction  # planner (government queue) construction, construction.py
-    extract_construction(text, countries)
+    if not light:  # longterm's light samples skip planner construction too (construction.py)
+        from .construction import extract_construction  # planner (government queue) construction, construction.py
+        extract_construction(text, countries)
 
     for entry in re.findall(r"\{([^{}]*)\}", top_section(text, "country_rankings")):
         rk, cid = re.search(r"\brank=(\w+)", entry), re.search(r"\bcountry=(\d+)", entry)
@@ -314,7 +320,7 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
     shortage_vals, real_vals = [], []
     by_type = {}
     unstaffed_n = 0
-    for _, body in db_entries(top_section(text, "building_manager")):
+    for _, body in (() if light else db_entries(top_section(text, "building_manager"))):
         btype = field(body, "building")
         sh_v = field(body, "input_goods_shortage")
         if sh_v is not None:  # the field is only written for buildings that buy inputs
@@ -385,10 +391,10 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
 
     # Subsistence ceiling metrics (P1-1): subsistence/farm shares, wage ladder, controller variables.
     from .subsistence import extract_subsistence
-    subs_notes = extract_subsistence(text, countries, state_owner, country_market)
+    subs_notes = {} if light else extract_subsistence(text, countries, state_owner, country_market)
     # Funding (deposits between urban centers and banks, funding.py): per market and world; never raises.
     from .funding import extract_funding
-    funding = extract_funding(text, countries, state_owner, country_market)
+    funding = {} if light else extract_funding(text, countries, state_owner, country_market)
 
     out = {}
     for cid, c in countries.items():
@@ -423,4 +429,4 @@ def extract(path: str, pm_tags=(), pm_top: int = 15) -> dict:
                          for g in price_num}}
     from .geo import extract_geo
     return {"save": path.rsplit("/", 1)[-1], "date": date, "year": int(date.split(".")[0]), "countries": out, "market": market,
-            "geo": extract_geo(text, tag_of, owned), "funding": funding}
+            "geo": {} if light else extract_geo(text, tag_of, owned), "funding": funding}

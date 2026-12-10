@@ -13,12 +13,12 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 | `dp` | `je_cwp_tmpl_dominant_party` | a democracy where one coalition has governed for years | none | dominant-party system: entrenchment or alternation in power |
 | `ac` | `je_cwp_tmpl_army_vs_communists` | a country with powerful armed forces and a strong communist movement | none | the army against the communists: military regime, communist state, or civilian democracy |
 | `na` | `je_cwp_tmpl_nonaligned_leader` | an independent country outside both camps | the ruler (character) | non-aligned leadership: judged when that leader leaves office |
-| `dt` | `je_cwp_tmpl_disputed_territory` | the country that owns a state a neighbor claims | the state | disputed territory: kept, lost by war or treaty, or the claim dropped |
+| `dt` | `je_cwp_tmpl_disputed_territory` | the country that owns a state another country claims | the state | disputed territory: kept, lost by war or treaty, or the claim dropped |
 | `sr` | `je_cwp_tmpl_secessionist_region` | a country with a state where a separatist movement is strong | the state | secessionist region: autonomy settlement, or independence through the movement's own revolt or a war |
 | `dn` | `je_cwp_tmpl_divided_nation` | each of two countries sharing a primary culture and claiming each other's states | the other country | divided nation: reunification by war or game diplomacy, or two states that accept each other |
 | `cs` | `je_cwp_tmpl_communist_schism` | a communist country outside a communist great power's power bloc, or with a different ruling ideology | the great power | schism in the communist camp: open split, or reconciliation; relations fall through the JE's own buttons and pulse, not a scripted event |
 
-Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/scripted_triggers/cwp_tmpl_triggers.txt`); read them if a region needs to know whether a country qualifies. Korea and Germany keep their own JEs and are excluded from `dn` by those JEs' own variables.
+Opening rules are scripted triggers named `cwp_tmpl_<code>_candidate` (`common/scripted_triggers/cwp_tmpl_triggers.txt`); read them if a region needs to know whether a country qualifies. Germany keeps its own JEs and its halves are excluded from `dn` by their shared primary culture. Korea has no bespoke JE since December 2026 and uses `dn` ([korea.md](korea.md)).
 
 ## Adding flavor for a region (the hook contract)
 
@@ -31,11 +31,17 @@ The strings are chosen by a custom localization selector per template, `cwp_tmpl
 2. **Write the four keys** in your own loc file:
    `cwp_<region>_tmpl_<code>_title`, `cwp_<region>_tmpl_<code>_reason`, `cwp_<region>_tmpl_<code>_open_t`, `cwp_<region>_tmpl_<code>_open_d`.
    All four are required once you set the switch for that template (a missing key shows raw).
-3. **Several countries in your region?** Make each key's text call a custom localization selector of your own: e.g. `cwp_latam_tmpl_er_reason: "[ROOT.GetCountry.GetCustom('cwp_latam_er_reason')]"` with `cwp_latam_er_reason` defined in your own `common/customizable_localization/cwp_latam_*.txt` (type `country`; for `dt`/`sr` use `[JournalEntry.GetTarget.GetState.GetCustom('...')]` in the reason and `type = state`). End your selector with a fallback entry pointing at the generic key `cwp_tmpl_<code>_generic_<field>`.
+3. **Several countries in your region?** Make each key's text call a custom localization selector of your own, always on the country: e.g. `cwp_latam_tmpl_er_reason: "[ROOT.GetCountry.GetCustom('cwp_latam_er_reason')]"`, with `cwp_latam_er_reason` (`type = country`) in your own `common/customizable_localization/cwp_latam_*.txt`. For `dt` and `sr` the selector picks text by the target through the owner's variables, e.g. `trigger = { var:cwp_tmpl_dt_state ?= { state_region = s:STATE_X } }`; never `type = state` and never `GetCustom` on a state reached through `Var`. End every selector with a fallback entry pointing at the generic key `cwp_tmpl_<code>_generic_<field>`.
 
-Scopes available in the text: in the JE title and reason, `ROOT.GetCountry` is the owner and `JournalEntry.GetTarget` the target; in the opening event, `ROOT` is the owner and the target is saved as `scope:cwp_tmpl_target` (`SCOPE.sState('cwp_tmpl_target')`, `SCOPE.sCountry(...)` or `SCOPE.sCharacter(...)` by template). Exception: for the **second side of a divided nation** (`dn`, opened for both countries in the same tick) the opening event's `scope:cwp_tmpl_target` is that side itself and the other country is `scope:cwp_tmpl_dn_other`.
+**Loc rules (current, 10 December 2026).**
 
-The templates also store their target on the owner as a country variable, which region selectors can test (the JE title has no target scope): `cwp_tmpl_dt_state` and `cwp_tmpl_sr_state` (state), `cwp_tmpl_dt_claimant`, `cwp_tmpl_dn_other` and `cwp_tmpl_cs_partner` (country). Test them with `var:<name> ?= { ... }`.
+- **Never `JournalEntry.GetTarget`.** Titles and status lines are also drawn in the outliner and the journal list, which have no JournalEntry data context; each draw logs an error.
+- **Read targets from the owner's variables** (the form vanilla uses in status lines and titles, e.g. the expedition status lines and `je_meiji_main`): `[ROOT.Var('cwp_tmpl_dt_state').GetState.GetStateRegion.GetName]`, `[ROOT.Var('cwp_tmpl_sr_state').GetState.GetStateRegion.GetName]`, `[ROOT.Var('cwp_tmpl_dn_other').GetCountry.GetNameNoFlag]`, `[ROOT.Var('cwp_tmpl_cs_partner').GetCountry.GetNameNoFlag]`. For the non-aligned leader use the name selectors `[ROOT.GetCountry.GetCustom('cwp_tmpl_na_leader_name')]` (mid-sentence) or `cwp_tmpl_na_leader_name_cap` (sentence start), which fall back to "the former leader" once that leader has died.
+- **The target variables are kept after the JE ends** (the next opening overwrites them), so text shown on a concluded entry still resolves. The template's own status lines fall back to a line without the name when the stored state or country no longer exists.
+- **Opening events** have the target saved: `ROOT` is the owner and the target is `scope:cwp_tmpl_target` (`SCOPE.sState(...)`, `SCOPE.sCountry(...)` or `SCOPE.sCharacter(...)` by template). For the **second side of a divided nation** (opened for both countries in the same tick) the event's `scope:cwp_tmpl_target` is that side itself and the other country is `scope:cwp_tmpl_dn_other`.
+- **Claimants need not border us.** A disputed territory's claimant is any country holding the claim, a neighbor or a country on poor terms with the owner; write "another government" or name it, not "our neighbor".
+
+The target variables on the owner, for selectors and other content: `cwp_tmpl_dt_state`, `cwp_tmpl_sr_state` (state), `cwp_tmpl_dt_claimant`, `cwp_tmpl_dn_other`, `cwp_tmpl_dn_aggressor`, `cwp_tmpl_cs_partner` (country), `cwp_tmpl_na_leader` (character). Test them with `var:<name> ?= { ... }`.
 
 The switch variables for regions that have not written flavor yet are declared in `common/scripted_effects/cwp_tmpl_registry_effects.txt` (an effect that never runs) so the game's variable checker stays quiet; regions need not touch it.
 
@@ -52,6 +58,17 @@ The switch variables for regions that have not written flavor yet are declared i
 - Script outcomes around a template (annexing, creating countries, starting wars, changing laws by effect). If a region needs a different mechanic, ask the template owner.
 
 **One opener per template (fix 3 December 2026).** Each template's JE is added only by `cwp_tmpl_<code>_open` (in its group's effects file), which refuses if the country already has the JE or the flag `cwp_tmpl_<code>_opened`; it sets the flag first, and the JE's cleanup (run by every outcome) clears it. Candidates also refuse while the flag is set, and the developmental-state decision repeats the candidate in `possible`, since the AI takes decisions on `possible`. A yearly self-heal (`cwp_tmpl_heal_open_flags`) clears a flag whose JE vanished without an outcome. Engine fact (load check X, 3 December 2026): a country JE that declares `is_shown_when_inactive` gets an inactive instance in every country; `add_journal_entry` then fails with "already has a journal entry" while `has_journal_entry` (active JEs only) is false. JEs opened only by script therefore declare neither `is_shown_when_inactive` nor `possible`, like vanilla's decision-added JEs. Staging had shown the same JE added twice in one game year by the AI retaking the decision and by a choice event answered twice, because a JE added this tick is not yet visible to `has_journal_entry`.
+
+### Divided nation: rank, cap and the aggressor (10 December 2026)
+
+- **Who can be a half:** `cwp_tmpl_dn_sovereign` (not a subject, any rank above decentralized), not `cwp_tmpl_free`: a newly freed or unrecognized half ranks below minor power. There is no AI cap for `dn`: pairs are rare by rule (a shared primary culture and a claim on its homeland), so one divided nation never crowds out another.
+- **Who started the war (for other content):** while the two halves are at war, each half's JE sets `cwp_tmpl_dn_war_now`, and at the first month of each such war it records `cwp_tmpl_dn_aggressor` (a country variable on both halves) = the half whose side started it: the war's `attacker_warleader` is that half or fights on its side. The variable stays after the war and after the JE ends (with `cwp_tmpl_dn_other`); the next war overwrites it. Read it as `var:cwp_tmpl_dn_aggressor ?= { ... }` or save it as a scope for loc: `var:cwp_tmpl_dn_aggressor ?= { save_scope_as = <name> }`, then `[SCOPE.sCountry('<name>').GetNameNoFlag]`.
+- **For the reactions owner (`cwp_rx.20`, "War in Korea"):** two changes in the reactions files (not edited here). (a) Its detector fires only on the global `cwp_korea_war`, which the old Korea JE set; once Korea runs on this template nothing sets it, so detect instead a half with `has_variable = cwp_tmpl_dn_war_now` whose primary cultures include `cu:korean`. (b) Its `.d` assumes the communist side attacked; either half can start the war. In `immediate`, save the aggressor from that same Korean half, e.g. `random_country = { limit = { has_variable = cwp_tmpl_dn_war_now any_primary_culture = { this = cu:korean } } var:cwp_tmpl_dn_aggressor ?= { save_scope_as = cwp_rx_aggressor } }` (culture checks choose which reaction fires, not an outcome), and write `.d` with `[SCOPE.sCountry('cwp_rx_aggressor').GetNameNoFlag]` as the attacker, or a neutral "war has broken out between the two Korean states" if the scope is missing. The aggressor is recorded in the first monthly pulse after the war starts, so read it at event time (the detector's existing delay covers this).
+- **Korea's own move onto the template** (removing the Korea exclusions in `cwp_tmpl_dn_candidate` and `cwp_tmpl_pair_in_bespoke_je`) is on the Korea thread's `feat/korea-template`; this change merges cleanly with it in either order.
+
+**`cwp_asia_sss_split` (global, read by the New Left's Eurocommunism):** set by the communist-schism template's split ending only when a major communist power breaks with the Eastern camp's leader (the Sino-Soviet kind of split), not by a split between smaller communist states (since 10 December 2026).
+
+**Notes for the MENA flavor owner (quality sweep, 10 December 2026; files not edited here):** `cwp_mena_tmpl_dt_region_reason` says "Our neighbor claims": the claimant need not border us; write "Another government claims" or name it. `cwp_mena_tmpl_na_arab_reason` and `cwp_mena_tmpl_na_region_reason` read `ROOT.Var('cwp_tmpl_na_leader')` directly and show a blank name once that leader has died; use `[ROOT.GetCountry.GetCustom('cwp_tmpl_na_leader_name')]`. The confessional JE's "neither a republic nor a monarchy" wording, and its hidden "lost independence" outcome borrowing an unrelated `conclusion_desc` (use `je_standard_failure_conclusion_desc`), are in MENA's own JE.
 
 ## Boundaries with other threads' journal entries
 
@@ -74,4 +91,22 @@ Agreed with the Middle East thread (branch `feat/mena-content`, 2 December 2026)
 
 ## Status
 
-Built 2 December 2026 on `feat/asia-generalize`: all nine templates, generic text, the selectors and the switch registry, plus the Asian flavor ([asia-cold-war.md](asia-cold-war.md)). Script files are split by group: `cwp_tmpl_politics*` (er, dp, ac), `cwp_tmpl_blocs*` (ds, na, cs; the ds decision and values), `cwp_tmpl_territory*` (dt, sr, dn), with shared helpers in `cwp_tmpl_triggers.txt`, hooks in `cwp_tmpl_on_actions.txt` and loc under `localization/english/cwp/tmpl/`. Every opener writes `debug_log = "cwp_tmpl <code> opened ..."` so an observer run can count openings per template; thresholds are untuned until then. Must land with or after `feat/content-usa-afr` and `feat/ebloc-content` (it names their JE ids).
+On CWP2 since 3 December 2026 (feat/asia-generalize, then the fixes fix/tmpl-double-add, fix/tmpl-ds-double-add, fix/tmpl-ac-civil-war, fix/tmpl-dt-status-loc-alt). Script files are split by group: `cwp_tmpl_politics*` (er, dp, ac), `cwp_tmpl_blocs*` (ds, na, cs; the ds decision and values), `cwp_tmpl_territory*` (dt, sr, dn), with shared helpers in `cwp_tmpl_triggers.txt`, hooks in `cwp_tmpl_on_actions.txt`, the switch registry and flag self-heal in `cwp_tmpl_registry_effects.txt`, and loc under `localization/english/cwp/tmpl/`. Regions with flavor on CWP2 (10 December): asia (all nine), afr (er dp ac na dt sr), ebloc (er na sr cs), latam (er dp ac ds), mena (ac na dt sr), eur (ac); every switch has its four keys.
+
+### Open rates (observer run b66e35e3d, 1946 to 1991, before tuning)
+
+Countries that had the template open at some point (sampled from the half-yearly dumps, so short-lived entries may be missed):
+
+| Template | Countries | Who (first year seen) |
+|---|---|---|
+| er emergency rule | 4 | DDR 1972, POR 1984, KOR 1985, USA 1987 |
+| ds developmental state | 26 | incl. GBR, SWE, BEL, SPA, ITA, YUG 1946; USA 1950; RUS 1952; JAP 1954; HND 1975 |
+| dp dominant party | 20 | incl. FRA 1954, USA 1955, GBR 1963, IDS 1959, HND 1973, JAP 1975, MEX 1981 |
+| ac army vs communists | 1 | TUR 1975 |
+| na non-aligned leader | 3 | BRZ 1946, ITA 1952, JAP 1952 |
+| dt disputed territory | 18 | incl. KUR 1946, GBR/USA 1948, DAI 1962, HND 1975, PRC 1980 |
+| sr secessionist region | 0 | |
+| dn divided nation | 0 | |
+| cs communist schism | 6 | PRC 1949, CHL 1950, GER 1957, SWE 1968, DDR 1974, RUS 1974 |
+
+Tuned on `tune/tmpl-open-rates` (10 December): ds only below 1.5 times world GDP per capita; dp needs four terms and a lead group with clout 0.25 or more and at most one powerful group in opposition; sr also opens on a cultural-minority movement at 15% support without an engine secession under way. Not yet re-measured. Open: na never reaches India (major-power floor) and opens for Italy and Japan (outside both camps in the Cold War cache); ac reaches Indonesia only if its communist movement and army qualify; dn never opened (the two Vietnams coexisted 1956-91 without a claim between them).

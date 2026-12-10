@@ -5,7 +5,7 @@
 On the tree:
   HEAD     every free-standing building in classes.tsv has its class headcount on the default PMs; resource-bound
            buildings sit in band
-  BAND     VA a 1,000 workers (1946 history PMs, automation off) in the class band x0.7-1.4 (calibrated rows exempt,
+  BAND     VA a 1,000 workers (1946 history PMs, automation off) in the class band x0.7-1.4 (calibrated rows and ROUNDING_EXEMPT buildings exempt,
            reported)
   ADDON    every building with addon = yes has its class's pmg_labour_intensity_<class> group, ai_selection
            most_profitable, and the add-on's throughput t <= 0.5 x its extra laborers / class headcount (part 2;
@@ -26,6 +26,8 @@ from .model import Data, history, extract_at
 from . import rules as R
 from .apply import plan
 
+# PM number rounding (docs/agents/areas/pm-number-rounding.md): cement's rounded kilns may leave the class K band; reported, not failed
+ROUNDING_EXEMPT = {"building_cement_plants"}
 GOODS_TOL = 0.02
 JOBS_TOL = 0.05
 
@@ -58,7 +60,8 @@ def run(args):
             res.append("HEAD")
         inband = lo * 0.995 <= x["v"] <= hi * 1.005
         if not inband:
-            res.append("BAND (calibrated: exempt)" if x["calibrated"] else "BAND")
+            res.append("BAND (calibrated: exempt)" if x["calibrated"] else
+                       "BAND (rounding: exempt)" if b in ROUNDING_EXEMPT else "BAND")
         bad = [r for r in res if "exempt" not in r]
         fails += len(bad)
         out.append(f"| {b.replace('building_', '')} | {x['cls']} | {x['kind']} | {x['jdef']:g} | {x['v']:.0f} | "

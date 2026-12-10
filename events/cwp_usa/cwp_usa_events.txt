@@ -600,7 +600,8 @@ cwp_usa.40 = {
 		NOT = { has_journal_entry = je_cwp_usa_watergate }
 		NOT = { has_variable = cwp_usa_wg_done_var }
 		exists = ruler
-		cwp_usa_wg_conditions = yes
+		# The on_action sets cwp_usa_wg_pending just before firing this event; check the rest of the conditions here.
+		cwp_usa_wg_conditions_base = yes
 	}
 
 	immediate = {
@@ -610,7 +611,14 @@ cwp_usa.40 = {
 	option = {
 		name = cwp_usa.40.a
 		default_option = yes
-		add_journal_entry = { type = je_cwp_usa_watergate }
+		hidden_effect = { remove_variable = cwp_usa_wg_pending }
+		if = {
+			limit = {
+				NOT = { has_journal_entry = je_cwp_usa_watergate }
+				NOT = { has_variable = cwp_tmpl_er_active }
+			}
+			add_journal_entry = { type = je_cwp_usa_watergate }
+		}
 		ai_chance = {
 			base = 2
 		}
@@ -621,7 +629,10 @@ cwp_usa.40 = {
 			name = cwp_usa_wg_disowned
 			years = 2
 		}
-		hidden_effect = { set_variable = cwp_usa_wg_done_var }
+		hidden_effect = {
+			set_variable = cwp_usa_wg_done_var
+			remove_variable = cwp_usa_wg_pending
+		}
 		ai_chance = {
 			base = 1
 		}
