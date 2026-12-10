@@ -46,7 +46,7 @@ branch only changes birth and death rates; productivity is a separate design.
 2. **Land Availability** (`cwp_demog_land_room`, +1% births a unit). The settler "room to grow" premium: the baby
    boom was strongest in land-rich settler societies (US, Canada, Australia, New Zealand), and it faded as the land
    filled. Multiplier = round(K x clamp((R - 40) / 40, 0, 1) x clamp((S - 20) / 6, 0, 1)), where
-   - R = arable land per million inhabitants (`arable_land_country` / (`total_population` / 1e6));
+   - R = arable land per million inhabitants (`cwp_demog_arable_total`, the sum of the state `arable_land` over `every_scope_state`, / (`total_population` / 1e6));
    - S = the country's `average_sol`, so the premium phases in over SoL 20-26 (poor countries with land get none);
    - K = `cwp_demog_room_strength` (`common/script_values/cwp_population_values.txt`), **25**. It is the one knob
      the batch varies (arm 20; iterate +-5 on US 1990).
@@ -120,8 +120,10 @@ A second miss holds the branch for Jack. India/PRC out of band or famine over 1.
 - SoL dilution: more people, lower SoL, more births in the 18-50 band.
 - Whether `STABLE_SOL` is read outside pop growth (unproven; load check and first batch).
 - Literacy reading (0.59 vs 0.95 for the US) is worth about +-10M US in 1990; K is the knob.
-- Not yet proven in game: `arable_land_country` read as a value (a documented comparison trigger; vanilla reads
-  `total_urbanization` and `free_arable_land` this way, never this one); whether the long-decimal slope defines are
+- `arable_land_country` is dead as a value: the 1946.2.1 load check read `cwp_demog_room` 0 and `cwp_demog_urban` 10
+  in every country (the US included), i.e. it returned 0. Both terms now sum the state-scope `arable_land` (same form
+  as vanilla's `free_arable_land` value) through `cwp_demog_arable_total`. Still to prove in game: that sum is non-zero
+  (USA `var:cwp_demog_urban` should read 0 and `var:cwp_demog_room` about 7 at 1946.2.1); whether the long-decimal slope defines are
   read at full precision (if truncated to 5 decimals the curve would not join at SoL 50: check a pop's growth
   tooltip at known SoL in the first staging run); `var:cwp_demog_room` for USA/CAN/AST in the first months.
 - Missing: GUI screenshot of the state birth-rate tooltip with both modifiers (Jack's screenshot rule), and the
