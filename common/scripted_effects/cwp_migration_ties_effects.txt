@@ -1,0 +1,115 @@
+﻿# Cold War Project: migration acceptance rules F1 (ties) and F2 (saturation). Area doc: docs/agents/areas/migration.md.
+# The engine scores a would-be migrant by acceptance in the target country (a gate: below max(30, restrictiveness) the
+# culture cannot move). Nothing in it knows empire, language or neighbours, so this adds them as acceptance, generically.
+#
+# Yearly, in every country T (scope:cwp_mig_t), for every culture C that is not a primary culture of T:
+#   F1 tie bonus  +30  if C is a primary culture of a country O tied to T (subject or overlord, same power bloc, former
+#                      colony or former sovereign, either direction) or C shares a language or heritage trait with a
+#                      primary culture of T.
+#   F2 saturation -30 / -60  if C is already 3% / 6% of T's population and untied; a tied culture only -30 from 8%.
+# The effect is add_culture_acceptance_modifier with days = 730, renewed every year, so a lapsed tie or a shrunken share
+# fades after at most two years. No country tag, culture name or date appears in the rules.
+
+# Country scope T. Takes no argument.
+cwp_mig_ties_pass = {
+	save_scope_as = cwp_mig_t
+	clear_variable_list = cwp_mig_tied
+	cwp_mig_culture_list_ensure = yes
+	# F1, tie through another country.
+	every_country = {
+		limit = { cwp_mig_is_tied_to = { OTHER = scope:cwp_mig_t } }
+		every_primary_culture = {
+			limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
+			save_temporary_scope_as = cwp_mig_c
+			scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
+		}
+	}
+	# F1, tie through shared language or heritage with one of T's own primary cultures.
+	every_in_global_list = {
+		variable = cwp_mig_cultures
+		limit = {
+			NOT = { is_primary_culture_of = scope:cwp_mig_t }
+			OR = {
+				shares_language_trait_with_any_primary_culture = scope:cwp_mig_t
+				shares_heritage_trait_with_any_primary_culture = scope:cwp_mig_t
+			}
+		}
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
+	}
+	# F2.
+	every_scope_culture = {
+		limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_saturation = yes }
+	}
+}
+
+# Country scope T, scope:cwp_mig_c a culture: record it as tied and give it the bonus, once per pass.
+cwp_mig_tie_culture = {
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } } }
+		add_to_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c }
+		add_culture_acceptance_modifier = {
+			culture = scope:cwp_mig_c
+			days = 730
+			multiplier = 30
+		}
+	}
+}
+
+# Country scope T, scope:cwp_mig_c a non-primary culture of T. Reads the tie list the pass just filled.
+cwp_mig_saturation = {
+	if = {
+		limit = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } }
+		if = {
+			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.08 } }
+			add_culture_acceptance_modifier = {
+				culture = scope:cwp_mig_c
+				days = 730
+				multiplier = -30
+			}
+		}
+	}
+	else_if = {
+		limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.06 } }
+		add_culture_acceptance_modifier = {
+			culture = scope:cwp_mig_c
+			days = 730
+			multiplier = -60
+		}
+	}
+	else_if = {
+		limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.03 } }
+		add_culture_acceptance_modifier = {
+			culture = scope:cwp_mig_c
+			days = 730
+			multiplier = -30
+		}
+	}
+}
+
+# Global list of every culture some country's pops have ("every_culture" is not a thing). Rebuilt about once a year; the
+# freshness flag expires by itself, so a loaded save without the list builds it at the first pass.
+cwp_mig_culture_list_ensure = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_mig_cultures_fresh } }
+		set_global_variable = { name = cwp_mig_cultures_fresh days = 300 }
+		clear_global_variable_list = cwp_mig_cultures
+		every_country = {
+			limit = { total_population > 0 }
+			every_scope_culture = {
+				limit = { NOT = { is_target_in_global_variable_list = { name = cwp_mig_cultures target = this } } }
+				add_to_global_variable_list = { name = cwp_mig_cultures target = this }
+			}
+		}
+	}
+}
+
+# Root = the releasing country, scope:target = the released country. Remembered separately from cwp_former_sovereign,
+# which the recognition journal entry reads as "broke away without consent".
+cwp_mig_on_released = {
+	scope:target ?= {
+		set_variable = { name = cwp_mig_former_overlord value = root }
+	}
+}

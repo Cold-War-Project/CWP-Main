@@ -131,6 +131,35 @@ The arm therefore makes Freedom of Movement reachable earlier, or is a no-op. To
 3. Run it as arm 5b next to 5a in the same batch (4 runs to 1991).
 4. It lands only if net flows go toward higher SoL, and no member's foreign-culture share exceeds 15% (DECISIONS D7).
 
+## Acceptance ties and saturation (F1, F2)
+
+Branch `econ/migration-ties` (on `econ/migration-rules`). Design and the evidence: audit notes on Forge, outside the repo,
+`followup/long-term-economy/MIGRATION-UK.md` sections 3 and 6. Files: `common/scripted_effects/cwp_migration_ties_effects.txt`,
+`common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/on_actions/cwp_migration_ties_on_actions.txt`.
+
+Why: the engine's only culture-sensitive migration input is acceptance, and it knows nothing of empire, language or
+neighbours. So acceptance carries them, with one generic rule (no tag, culture name or date).
+
+Each year, for every country T (`on_yearly_pulse_country`), and every culture C that is not primary in T,
+`add_culture_acceptance_modifier` with `days = 730` (renewed each year, so a lapsed tie fades):
+
+| Rule | Condition | Multiplier |
+|---|---|---:|
+| F1 tie | C is primary in a country O with `is_subject_of` (either way), `is_in_same_power_bloc`, or a former-colony/sovereign link (either way); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
+| F2 saturation, untied | `culture_percent_country` of C in T at least 0.03 / 0.06 | -30 / -60 |
+| F2 saturation, tied | at least 0.08 | -30 |
+
+Former links read `cwp_former_sovereign` (set on the breakaway, holds the sovereign; owned by recognition),
+`cwp_former_colony` with `cwp_metropole` (decolonization, set on the colony) and the new `cwp_mig_former_overlord`,
+set in `on_country_released_as_independent` on the released country. A new variable, because setting
+`cwp_former_sovereign` for every release would make the recognition journal entry read releases as breakaways.
+Cultures come from a global list (`cwp_mig_cultures`, rebuilt about yearly) since "every_culture" is not a thing.
+
+Not done: F3 (heritage regrouping) and F4. Value 30 cancels the new-community acceptance delta (U); 730 days is not
+engine-confirmed for `add_culture_acceptance_modifier` (days is what vanilla's Hokkaido uses). Probe kit and readings
+are outside the repo (`followup/long-term-economy/migration-ties/`); until it runs, "the gate uses these modifiers for a
+culture with no pops yet" is U. Not yet checked: the acceptance tooltip in a GUI screenshot (Jack's rule).
+
 ## Open
 
 - The gate pattern (multicultural open, segregation closed) is set by the citizenship laws' acceptance weights. Plan B
