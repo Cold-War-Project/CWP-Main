@@ -25,7 +25,8 @@
 # country. Each pop of the country is visited once a run.
 #
 # Stored on the country: cwp_subs_wn, cwp_subs_ww (its own counted wage pool: thousands of workers, and wealth x
-# that, for its market's fallback), cwp_subs_w_low (the W_low used: own or the market's; 0 = no wage market, no
+# that, for its market's fallback), cwp_subs_pn and cwp_subs_tn (its subsisting peasant workforce and
+# whole workforce, thousands; read by cwp_peasant_mobility_ai_subsistence_share), cwp_subs_w_low (the W_low used: own or the market's; 0 = no wage market, no
 # ceiling), cwp_subs_p (P; 0 = no subsistence peasants), cwp_subs_p_prev (P at the previous run), cwp_subs_steps;
 # while a change is unanswered, cwp_subs_p_cut (P when it was made), cwp_subs_d (the predicted move of P, levels)
 # and cwp_subs_wait (runs since).
@@ -38,31 +39,41 @@ cwp_subsistence_ceiling_country = {
 	set_local_variable = { name = cwp_subs_ww value = 0 }
 	set_local_variable = { name = cwp_subs_pn value = 0 }
 	set_local_variable = { name = cwp_subs_pw value = 0 }
+	set_local_variable = { name = cwp_subs_tn value = 0 }
 	every_scope_state = {
 		every_scope_pop = {
-			limit = {
-				OR = {
-					is_pop_type = peasants
-					is_pop_type = laborers
-					is_pop_type = machinists
-					is_pop_type = farmers
-				}
-			}
+			# Every pop's workforce, for the peasant mobility AI share (depeasantization.md); the ceiling itself
+			# reads only the four types below.
+			change_local_variable = { name = cwp_subs_tn add = cwp_subsistence_pop_weight }
 			if = {
-				limit = { cwp_subsistence_peasant_pop = yes }
-				change_local_variable = { name = cwp_subs_pn add = cwp_subsistence_pop_weight }
-				change_local_variable = { name = cwp_subs_pw add = cwp_subsistence_pop_wealth_weighted }
-			}
-			else_if = {
-				limit = { cwp_subsistence_wage_pop = yes }
-				change_local_variable = { name = cwp_subs_wn add = cwp_subsistence_pop_weight }
-				change_local_variable = { name = cwp_subs_ww add = cwp_subsistence_pop_wealth_weighted }
+				limit = {
+					OR = {
+						is_pop_type = peasants
+						is_pop_type = laborers
+						is_pop_type = machinists
+						is_pop_type = farmers
+					}
+				}
+				if = {
+					limit = { cwp_subsistence_peasant_pop = yes }
+					change_local_variable = { name = cwp_subs_pn add = cwp_subsistence_pop_weight }
+					change_local_variable = { name = cwp_subs_pw add = cwp_subsistence_pop_wealth_weighted }
+				}
+				else_if = {
+					limit = { cwp_subsistence_wage_pop = yes }
+					change_local_variable = { name = cwp_subs_wn add = cwp_subsistence_pop_weight }
+					change_local_variable = { name = cwp_subs_ww add = cwp_subsistence_pop_wealth_weighted }
+				}
 			}
 		}
 	}
 	# The country's own wage pool, for the fallback of small countries in its market.
 	set_variable = { name = cwp_subs_wn value = local_var:cwp_subs_wn }
 	set_variable = { name = cwp_subs_ww value = local_var:cwp_subs_ww }
+	# The country's subsisting peasant workforce and its whole workforce (thousands), for
+	# cwp_peasant_mobility_ai_subsistence_share (depeasantization.md).
+	set_variable = { name = cwp_subs_pn value = local_var:cwp_subs_pn }
+	set_variable = { name = cwp_subs_tn value = local_var:cwp_subs_tn }
 	# Too few wage workers of its own: the market's pool (every country of the market, this one included).
 	if = {
 		limit = {

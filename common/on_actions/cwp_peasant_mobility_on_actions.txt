@@ -1,0 +1,34 @@
+﻿# Cold War Project: startup repair for peasants' laborer qualification stock (docs/agents/areas/depeasantization.md).
+# History pops are born laborers and carry that profession's full stock into subsistence farming; the countdown below
+# lets laborers' qualifications block (common/pop_types/laborers.txt) clear it and refill the pool the engine's seed
+# would have given. Lifecycle-keyed, the same for every country, no dates.
+# Chained into the code on_actions, so no shared file changes.
+
+on_game_started = {
+	on_actions = { cwp_dp_game_started }
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_dp_monthly_pulse }
+}
+
+# 3 and 2: reset updates; 1: refill update. The start value 3 makes the order of the monthly qualification update and
+# this pulse irrelevant: either order gives at least one reset update before the refill update.
+cwp_dp_game_started = {
+	effect = {
+		set_global_variable = { name = cwp_dp_start value = 3 }
+	}
+}
+
+cwp_dp_monthly_pulse = {
+	effect = {
+		if = {
+			limit = { has_global_variable = cwp_dp_start }
+			change_global_variable = { name = cwp_dp_start add = -1 }
+			if = {
+				limit = { global_var:cwp_dp_start <= 0 }
+				remove_global_variable = cwp_dp_start
+			}
+		}
+	}
+}
