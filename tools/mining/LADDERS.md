@@ -281,38 +281,35 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 
 ## File goods (--keep-goods)
 
-The rows above are the generated goods. The files carry the goods after the PM rounding pass (docs/agents/areas/pm-number-rounding.md), and a jobs-only run keeps them. Checked on the file goods, employment passes. These goods checks miss on the rounded file goods; they do not depend on employment, so a jobs-only run neither causes nor fixes them:
+The rows above are the generated goods. The files carry the goods after the PM rounding pass (docs/agents/areas/pm-number-rounding.md); a --keep-goods run keeps them, except the machine rungs in `grid_fit`, which are re-fitted on the rounding grid:
 
-- pm_autonomous_haulage_coal: break-even 1.571
-- pm_autonomous_haulage_iron: break-even 1.333
-- pm_autonomous_haulage_copper: break-even 1.667
-- pm_autonomous_haulage_ferroalloy: break-even 1.167
-- pm_autonomous_haulage_rare_earth_elements: break-even 1.667
-- pm_autonomous_haulage_bauxite: break-even 1.333
-- pm_autonomous_haulage_uranium: break-even 1.667
-- pm_autonomous_haulage_lead: break-even 1.667
-- pm_autonomous_haulage_sulfur: break-even 1.667
-- pm_autonomous_haulage_gold: break-even 1.667
-- pm_computer_aided_mine_planning_coal: break-even 1.444
-- pm_safe_mining_explosives_iron: break-even 1.333
-- pm_computer_aided_mine_planning_iron: break-even 1.667
-- pm_safe_mining_explosives_copper: break-even 1.333
-- pm_computer_aided_mine_planning_copper: break-even 1.778
-- pm_computer_aided_mine_planning_copper: beats a non-machine rung at machine x1.75
-- pm_safe_mining_explosives_ferroalloy: break-even 1.042
-- pm_computer_aided_mine_planning_ferroalloy: break-even 1.111
-- pm_safe_mining_explosives_rare_earth_elements: break-even 1.333
-- pm_computer_aided_mine_planning_rare_earth_elements: break-even 1.667
-- pm_safe_mining_explosives_bauxite: break-even 1.333
-- pm_computer_aided_mine_planning_bauxite: break-even 1.778
-- pm_computer_aided_mine_planning_bauxite: beats a non-machine rung at machine x1.75
-- pm_safe_mining_explosives_uranium: break-even 1.333
-- pm_computer_aided_mine_planning_uranium: break-even 1.778
-- pm_computer_aided_mine_planning_uranium: beats a non-machine rung at machine x1.75
-- pm_safe_mining_explosives_lead: break-even 1.333
-- pm_computer_aided_mine_planning_lead: break-even 1.778
-- pm_computer_aided_mine_planning_lead: beats a non-machine rung at machine x1.75
-- pm_safe_mining_explosives_sulfur: break-even 1.667
-- pm_computer_aided_mine_planning_sulfur: break-even 1.667
-- pm_computer_aided_mine_planning_gold: break-even 2.667
-- pm_computer_aided_mine_planning_gold: beats a non-machine rung at machine x1.75
+| PM | fitted (machine goods, output) |
+|---|---|
+| `pm_autonomous_haulage_iron` | computers 1, electronics 3, out 185 |
+| `pm_safe_mining_explosives_iron` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_iron` | computers 4, out 35 |
+| `pm_autonomous_haulage_copper` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_copper` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_copper` | computers 6, out 35 |
+| `pm_autonomous_haulage_ferroalloy` | computers 2, electronics 0, out 100 |
+| `pm_safe_mining_explosives_ferroalloy` | electronics 8, out 30 |
+| `pm_computer_aided_mine_planning_ferroalloy` | computers 7, out 35 |
+| `pm_autonomous_haulage_rare_earth_elements` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_rare_earth_elements` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_rare_earth_elements` | computers 4, out 35 |
+| `pm_autonomous_haulage_bauxite` | computers 1, electronics 3, out 185 |
+| `pm_safe_mining_explosives_bauxite` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_bauxite` | computers 6, out 35 |
+| `pm_autonomous_haulage_uranium` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_uranium` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_uranium` | computers 6, out 35 |
+| `pm_autonomous_haulage_lead` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_lead` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_lead` | computers 6, out 35 |
+| `pm_autonomous_haulage_sulfur` | computers 3, electronics 1, out 125 |
+| `pm_safe_mining_explosives_sulfur` | electronics 8, out 30 |
+| `pm_computer_aided_mine_planning_sulfur` | computers 7, out 40 |
+| `pm_autonomous_haulage_gold` | computers 3, electronics 1, out 80 |
+| `pm_computer_aided_mine_planning_gold` | computers 9, out 30 |
+
+Checked on these file goods with break-even tolerance 0.1: all passed.

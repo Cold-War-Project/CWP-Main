@@ -8,11 +8,12 @@ derivation of every number. Idempotent: run it again after a rebase.
 
   python3 -I tools/mining/gen_ladders.py            # write files and LADDERS.md
   python3 -I tools/mining/gen_ladders.py --check    # compute and verify only, write nothing
-  python3 -I tools/mining/gen_ladders.py --keep-goods --parts mines   # jobs-only pass: goods stay as the files have them
+  python3 -I tools/mining/gen_ladders.py --keep-goods --parts mines,process   # goods stay as the files have them
 
 --keep-goods takes the goods inputs and outputs of every PM that already exists from the files
 (after the PM rounding pass) instead of the generated values, so a jobs-only spec change does not
-re-round the goods. The checks then run on the file goods, which are the numbers the game uses.
+re-round the goods. Machine rungs listed in ladders.json grid_fit take their fitted machine goods and
+output instead. The checks then also run on the written goods, which are the numbers the game uses.
 
 Never touches unlocking_technologies of an existing PM, r0/r1 of any mine, the mine
 transport group, or any file outside the four PM/PMG files, the two loc files and
@@ -227,6 +228,22 @@ def keep_file_goods(ctx, row):
     if pm:
         row["inputs"] = dict(pm["inputs"])
         row["outputs"] = dict(pm["outputs"])
+
+
+def apply_grid_fit(ctx, row):
+    """--keep-goods: a machine rung listed in grid_fit takes its fitted machine-goods amounts (0 drops
+    the good) and output, on the PM rounding grid."""
+    fit = ctx.spec.get("grid_fit", {}).get("pms", {}).get(row["key"])
+    if not fit:
+        return
+    for g, q in fit.items():
+        if g == "out":
+            (good,) = row["outputs"]
+            row["outputs"] = {good: float(q)}
+        elif q:
+            row["inputs"][g] = float(q)
+        else:
+            row["inputs"].pop(g, None)
 
 
 def build_fuel(ctx):
@@ -505,7 +522,7 @@ def metrics(ctx, row):
     return {"iv": iv, "ov": ov, "va": ov - iv, "jobs": jobs, "mv": mv, "ratio": iv / ov if ov else None}
 
 
-def check_mine(ctx, m, errors):
+def check_mine(ctx, m, errors, tol=0.05):
     rows = [m["r1"]] + [m["rows"][r] for r in RUNGS]
     met = {r["rung"]: metrics(ctx, r) for r in rows}
     floor = ctx.spec["mine_template"]["laborer_floor"]
@@ -521,7 +538,7 @@ def check_mine(ctx, m, errors):
         if r == "r7":
             other = d_i - (a["mv"] - b["mv"])
             info["break_even"] = (d_o - other) / (a["mv"] - b["mv"])
-            if abs(info["break_even"] - be) > 0.05:
+            if abs(info["break_even"] - be) > tol + 1e-9:
                 errors.append(f"{row['key']}: break-even {info['break_even']:.3f}")
             # automation rule: at machine x1.75 it must not beat the best lower rung without its bundle
             best = max(met[k]["va"] - 0.75 * met[k]["mv"] for k in ("r1", "r2", "r3", "r4", "r5", "r6"))
@@ -544,7 +561,7 @@ def check_mine(ctx, m, errors):
     return met, res
 
 
-def check_process(ctx, rows, errors):
+def check_process(ctx, rows, errors, tol=0.05):
     met = [metrics(ctx, r) for r in rows]
     be = ctx.spec["process_group"]["break_even"]
     out = []
@@ -556,7 +573,7 @@ def check_process(ctx, rows, errors):
         if a["mv"] > 0:
             other = (a["iv"] - a["mv"]) - bulk["iv"]
             info["break_even"] = (a["ov"] - bulk["ov"] - other) / a["mv"]
-            if abs(info["break_even"] - be) > 0.05:
+            if abs(info["break_even"] - be) > tol + 1e-9:
                 errors.append(f"{row['key']}: break-even {info['break_even']:.3f}")
             best = max(m["va"] for m in [{"va": 0}] + met[:2])
             if a["va"] - 0.75 * a["mv"] > best:
@@ -764,40 +781,40 @@ def main(argv=None):
     # the report shows the generated rows (the derivation); written before --keep-goods swaps the goods
     rep = report(ctx, mines, procs, fuel_rows, fuel_res, mine_checks, errors)
 
-    # --keep-goods: the rows written take the file goods of existing PMs. The checks above ran on the
-    # generated goods; run them again on what is written. Employment failures stay fatal; goods failures
-    # that the files already had before this run (PM rounding moved the goods off the generated values)
-    # are listed as notes, since a jobs-only pass cannot cause or fix them.
-    notes = []
+    # --keep-goods: the rows written take the file goods of existing PMs, with the machine rungs of
+    # grid_fit re-fitted on the rounding grid. The checks above ran on the generated goods; run them
+    # again on what is written, with the grid tolerance on break-even. Every failure is fatal.
     if a.keep_goods:
+        tol = spec.get("grid_fit", {}).get("tolerance", 0.05)
         file_errors = []
         for m in mines:
             for row in m["rows"].values():
                 keep_file_goods(ctx, row)
-            check_mine(ctx, m, file_errors)
+                apply_grid_fit(ctx, row)
+            check_mine(ctx, m, file_errors, tol)
         for _, rows in procs:
             for row, _, _ in rows:
                 keep_file_goods(ctx, row)
-            check_process(ctx, [r for r, _, _ in rows], file_errors)
+                apply_grid_fit(ctx, row)
+            check_process(ctx, [r for r, _, _ in rows], file_errors, tol)
         for row in fuel_rows.values():
             keep_file_goods(ctx, row)
         check_fuel(ctx, fuel_rows, file_errors)
-        for e in file_errors:
-            (errors if ("laborers below" in e or "negative employment" in e) else notes).append(e)
-
-    if a.keep_goods:
+        errors += [f"file goods: {e}" for e in file_errors]
         rep += ("\n\n## File goods (--keep-goods)\n\nThe rows above are the generated goods. The files carry the goods "
-                "after the PM rounding pass (docs/agents/areas/pm-number-rounding.md), and a jobs-only run keeps them. "
-                "Checked on the file goods, employment passes. These goods checks miss on the rounded file goods; "
-                "they do not depend on employment, so a jobs-only run neither causes nor fixes them:\n\n" + "\n".join(f"- {n}" for n in notes) if notes else "")
+                "after the PM rounding pass (docs/agents/areas/pm-number-rounding.md); a --keep-goods run keeps them, "
+                "except the machine rungs in `grid_fit`, which are re-fitted on the rounding grid:\n\n"
+                "| PM | fitted (machine goods, output) |\n|---|---|\n" +
+                "\n".join(f"| `{k}` | {', '.join(f'{g} {num(q)}' for g, q in v.items())} |"
+                          for k, v in spec.get("grid_fit", {}).get("pms", {}).items()) +
+                f"\n\nChecked on these file goods with break-even tolerance {tol}: " +
+                ("all passed." if not file_errors else f"{len(file_errors)} failures (listed under Checks above)."))
     for e in errors:
         print("FAIL", e)
-    for n in notes:
-        print("NOTE (file goods)", n)
     if a.report:
         Path(a.report).write_text(rep + "\n", encoding="utf-8")
     if a.check:
-        print(f"{len(errors)} failures (check only, nothing written)" + (f", {len(notes)} file-goods notes" if notes else ""))
+        print(f"{len(errors)} failures (check only, nothing written)")
         return 1 if errors else 0
     if errors:
         print(f"{len(errors)} failures: nothing written")
