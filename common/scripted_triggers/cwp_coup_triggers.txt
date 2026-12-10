@@ -71,10 +71,12 @@ cwp_coup_army_opposes_bill = {
 }
 
 # Character scope (owner = the country): a general, an admiral or the Armed Forces leader who is disloyal and strong
-# enough to move against the government on his own. A domestic plot is led by an Armed Forces man, or by an officer whose
-# own interest group is disaffected (approval -5 or lower): the gate reads the officers' grievance, so another group's
-# general cannot carry it for them. Where the army is ambitious (Channel 2, cwp_coup_ambitious_army), an Armed Forces
-# officer of no more than neutral loyalty is enough. cwp_coup_begin_plot prefers Armed Forces men (cwp_coup_plotter_rank).
+# enough to move against the government on his own. A domestic plot is led by an Armed Forces officer, or, only while the
+# Armed Forces are disaffected (Channel 1), by an officer whose own interest group is disaffected (approval -5 or lower):
+# the gate reads the officers' grievance, so another group's general cannot carry it for them. Where the army is
+# ambitious (Channel 2, cwp_coup_ambitious_army), an Armed Forces officer below neutral loyalty, or any Armed Forces
+# officer while the Armed Forces' approval is below 5, is enough (a content governing army can still produce a Free
+# Officer). cwp_coup_begin_plot prefers Armed Forces officers (cwp_coup_plotter_rank).
 cwp_coup_is_plotter_candidate = {
 	is_character_alive = yes
 	is_in_exile_pool = no
@@ -97,12 +99,18 @@ cwp_coup_is_plotter_candidate = {
 			OR = {
 				loyalty < define:NCharacters|LOYALTY_UNCERTAIN_THRESHOLD
 				AND = {
-					loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+					OR = {
+						loyalty < define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+						interest_group ?= { ig_approval < 5 }
+					}
 					owner ?= { cwp_coup_ambitious_army = yes }
 				}
 			}
 		}
-		interest_group ?= { ig_approval <= -5 }
+		AND = {
+			interest_group ?= { ig_approval <= -5 }
+			owner ?= { cwp_coup_army_disaffected = yes }
+		}
 	}
 	commander_coup_strength >= {
 		value = owner.country_coup_resistance
@@ -195,15 +203,20 @@ cwp_coup_regime_discredited = {
 	}
 }
 
-# A consolidated democracy: a broad franchise, legitimacy 60 or more, and no successful coup in 20 years
-# (cwp_coup_past_coup). Damps the pressure (-3) and shuts Channel 2.
-cwp_coup_consolidated_democracy = {
+# An electoral democracy: a broad franchise and no successful coup in 20 years (cwp_coup_past_coup). The pressure is
+# damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more).
+cwp_coup_electoral_democracy = {
 	OR = {
 		has_law_or_variant = law_type:law_universal_suffrage
 		has_law_or_variant = law_type:law_census_voting
 	}
-	government_legitimacy >= 60
 	NOT = { has_variable = cwp_coup_past_coup }
+}
+
+# A consolidated democracy: an electoral democracy with legitimacy 60 or more. Shuts Channel 2.
+cwp_coup_consolidated_democracy = {
+	government_legitimacy >= 60
+	cwp_coup_electoral_democracy = yes
 }
 
 # Channel 2: a strong army (clout 10% or more, or powerful) that does not rule faces a discredited government, outside a
@@ -234,13 +247,15 @@ cwp_coup_can_start_plot = {
 		cwp_coup_army_disaffected = yes
 		cwp_coup_ambitious_army = yes
 	}
-	cwp_coup_pressure >= 3
+	cwp_coup_pressure >= 3 # After the cheap gate: the pressure iterates movements and civil wars
 	cwp_coup_has_plotter = yes
 }
 
 # Target scope: a foreign power can back a plot here (Sponsor a Coup, JE7's covert action). ROOT is the sponsor (the
 # actor of the diplomatic action, the owner of the button): the officer must fit its politics (cwp_coup_fits_sponsor).
 cwp_coup_can_be_sponsored = {
+	is_at_war = no
+	NOT = { has_variable = cwp_coup_caretaker }
 	cwp_coup_country_eligible = yes
 	cwp_coup_is_under_way = no
 	NOT = { has_variable = cwp_coup_cooldown }
@@ -248,6 +263,13 @@ cwp_coup_can_be_sponsored = {
 		cwp_coup_is_sponsored_candidate = yes
 		cwp_coup_fits_sponsor = { SPONSOR = ROOT }
 	}
+}
+
+# The plot has foreign backing that the government suspects (cwp_coup_suspect_sponsor or proof): the bars name the
+# money as foreign only from then on.
+cwp_coup_foreign_backing_known = {
+	has_variable = coup_sponsor
+	has_variable = cwp_coup_foreign_suspected
 }
 
 # A foreign power backs the plot (Sponsor a Coup, JE7's covert action).
