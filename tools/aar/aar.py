@@ -137,6 +137,17 @@ class Names:
             k = k.replace(s, "")
         return k.replace("_", " ")
 
+    def person(self, raw) -> str:
+        """Character name from geo.py ("<first key> <last key>"): each key resolves through the mod's loc over
+        vanilla's; a key that localizes to "" (e.g. Blank_Name for mononymous people) is dropped; an unknown key
+        falls back to the key with underscores as spaces."""
+        out = []
+        for k in (raw or "").split():
+            v = self.clean(self.loc[k]) if k in self.loc else k.replace("_", " ")
+            if v:
+                out.append(v)
+        return " ".join(out)
+
     def state(self, s: str) -> str:
         return self.clean(self.loc.get(s, s.replace("STATE_", "").replace("_", " ").title()))
 
@@ -346,7 +357,7 @@ class Run:
         return {
             "tag": t, "name": self.name(t, s), "rank": c.get("rank"),
             "government": g.get("government") or c.get("government"),
-            "ruler": {"name": (r.get("name") or "").replace("_", " "), "ig": r.get("ig"), "ideology": r.get("ideology")} if r else None,
+            "ruler": {"name": self.N.person(r.get("name")), "ig": r.get("ig"), "ideology": r.get("ideology")} if r else None,
             "government_igs": g.get("government_igs", []), "ruling_parties": g.get("ruling_parties", []),
             "key_laws": g.get("key_laws", {}),
             "gdp": c.get("gdp"), "gdp_per_capita": c.get("gdp_per_capita"), "population": c.get("population"),
@@ -557,7 +568,7 @@ class Run:
                 kind, why = self.classify(t, s0, s1, g0, g1, diff, civil, putsch)
                 c1 = s1["countries"].get(t, {})
                 out.append({"tag": t, "between": [dstr(s0["_date"]), dstr(s1["_date"])], "changes": diff,
-                            "ruler": [(r0.get("name") or "").replace("_", " "), (r1.get("name") or "").replace("_", " ")], "kind": kind, "evidence": why,
+                            "ruler": [self.N.person(r0.get("name")), self.N.person(r1.get("name"))], "kind": kind, "evidence": why,
                             "rank": c1.get("rank"), "gdp": c1.get("gdp") or 0,
                             "dop": [(g0.get("key_laws") or {}).get("distribution_of_power"),
                                     (g1.get("key_laws") or {}).get("distribution_of_power")]})
@@ -1132,6 +1143,11 @@ def cmd_extract(a):
     json.dump(F, open(fj, "w"), default=jsonable, indent=1)
     F = json.load(open(fj))
     txt, level = make_digest(F, N)
+    names = [c["ruler"]["name"] for sn in F["snapshots"] for c in sn["countries"] if c.get("ruler")] + \
+            [n for g in F["government_changes"] for n in g["ruler"]]
+    bad = sorted({n for n in names if n and "Blank" in n})
+    if bad:
+        raise SystemExit(f"aar: self-check failed, unresolved name keys in output: {bad[:10]}")
     (out / "digest.md").write_text(txt)
     print(f"{fj}\t{fj.stat().st_size} bytes")
     print(f"{out / 'digest.md'}\t{len(txt.encode())} bytes ({level})")
