@@ -23,6 +23,12 @@ def _date_gt(a, b):
 
 
 def extract_geo(text: str, tag_of: dict, owned: set) -> dict:
+    # A civil war puts two live countries on one tag: the rebels carry civil_war=yes. Keep the main country under
+    # the tag and the rebels under "TAG~rebels" (in countries, wars, plays, subjects and JEs), so the rebels'
+    # government and ruler never overwrite the main country's.
+    rebels = {cid for cid, b in db_entries(top_section(text, "country_manager"))
+              if re.search(r"^\tcivil_war=yes", b, re.M)}
+    tag_of = {cid: (f"{t}~rebels" if cid in rebels else t) for cid, t in tag_of.items()}
     blocs = {}
     for bid, b in db_entries(top_section(text, "power_bloc_manager")):
         if field(b, "status") != "active":
@@ -41,7 +47,7 @@ def extract_geo(text: str, tag_of: dict, owned: set) -> dict:
         in_bloc = bool(join) and (not leave or _date_gt(join, leave))
         vb = sub_block(b, "variables")
         nuclear_vars = sorted({v for v in re.findall(r"flag=(\w+)", vb) if NUCLEAR_RX.search(v)})
-        countries[cid] = {"tag": tag, "government": field(b, "government"), "country_type": field(b, "country_type"),
+        countries[cid] = {"tag": tag, "civil_war": cid in rebels, "government": field(b, "government"), "country_type": field(b, "country_type"),
                           "in_bloc": in_bloc, "bloc_core": blocs.get(core, {}).get("name") if core else None,
                           "nuclear_vars": nuclear_vars, "laws": [], "techs_nuclear": []}
         if core in blocs:

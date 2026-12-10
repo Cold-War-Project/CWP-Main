@@ -215,12 +215,14 @@ def extract(path: str, pm_tags=(), pm_top: int = 15, text: str | None = None, li
         text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
 
-    countries, tag_of, country_market = {}, {}, {}
+    countries, tag_of, country_market, rebels = {}, {}, {}, set()
     for cid, body in db_entries(top_section(text, "country_manager")):
         tag = field(body, "definition")
         if not tag:
             continue
         tag_of[cid] = tag
+        if re.search(r"^\tcivil_war=yes", body, re.M):
+            rebels.add(cid)
         country_market[cid] = field(body, "market")  # field name not confirmed in a 1.15.3 save (subsistence.py)
         pop = sum(fnum(body, k, 2) for k in ("population_lower_strata", "population_middle_strata",
                                              "population_upper_strata"))
@@ -395,11 +397,17 @@ def extract(path: str, pm_tags=(), pm_top: int = 15, text: str | None = None, li
     for cid, c in countries.items():
         tag = c["tag"]
         # Two live countries with one tag are the two sides of a civil war (seen: India 1950). Keep
-        # both: the bigger one under the tag, the other as "TAG~<id>"; entity views add them up.
+        # both: the main country (no civil_war=yes) under the tag, the rebels as "TAG~<id>"; entity views add
+        # them up. Without a civil_war flag on either, the bigger one is taken as the main country.
+        c["civil_war"] = cid in rebels
         if tag in out:
-            small, big = sorted((out[tag], c), key=lambda x: x["gdp"])
-            out[tag] = big
-            out[f"{tag}~{cid if small is c else 'x'}"] = small
+            prev = out[tag]
+            if prev.get("civil_war") != c["civil_war"]:
+                main, other = (c, prev) if prev["civil_war"] else (prev, c)
+            else:
+                other, main = sorted((prev, c), key=lambda x: x["gdp"])
+            out[tag] = main
+            out[f"{tag}~{cid if other is c else 'x'}"] = other
             continue
         out[tag] = c
     from .sectors import goods_list
