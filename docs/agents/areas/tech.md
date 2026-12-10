@@ -37,6 +37,8 @@ Costs are sized so a research leader (about 28k tech points a year in 1946-90, h
 - **Diffusion techs**, +10 `country_tech_spread_add` each: `technical_assistance` (1940s), `standardized_global_exchange` (1960s), `technology_transfer_agreements` (1980s), `open_science` (2010s).
 - **Base spread**: `REPLACE:base_values` spread 25 -> 45 and `REPLACE:country_literacy_rate` spread 75 -> 55 in `common/static_modifiers/zz_vanilla_static_modifiers.txt`: +20 per slot at literacy 0, +2 at literacy 0.9. Spread runs in three slots (one per category) and only delivers techs some country already holds, so laggards converge on the pack but do not pass it. A fixed buff cannot stop the gap growing as costs rise; a spread that rises each decade is the lever if laggards fall too far behind.
 
+- **Ahead-of-time penalty** (Dec 2026): `TECH_AHEAD_OF_TIME_PENALTY_FACTOR` 0.25 -> 0.1 in `common/defines/cwp_defines.txt`. The engine adds the factor x cost for every unresearched earlier-era tech in the same category, times the eras between. Vanilla's 0.25 is sized for ~25-year eras; CWP eras are decades, so it is scaled by 10/25. Reason: in observer run b66e35e3d (1991 save) leaders held 60-100% of era 5 and 20-50% of era 6, about a decade behind the design, while already holding scattered era 7-9 techs at a large markup; innovation was at or above the cap, so research itself was not short. An A/B to 1991 measures techs held per era by leaders.
+
 ### Gas wells
 
 `pm_natural_gas_fracking` and `pm_dense_natural_gas_pumping` both sit on `shale_gas_fracturing` (2000s), so the gas-well group stays in order; `hydraulic_fracking` (1950s) keeps `pm_waterflooding_recovery`. Agreed with the mining rework, which lands after this tree and keeps its own new PMs and techs.
