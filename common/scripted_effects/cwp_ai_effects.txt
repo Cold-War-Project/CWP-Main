@@ -357,41 +357,64 @@ cwp_ai_institution_austerity = {
 	}
 }
 
-# Superpower-led blocs hold together (cwp_superpower_bloc). "Superpower" here means a bloc leader of
-# great-power rank or above locked in rivalry with another bloc leader: the two camps of the Cold War.
-# (The engine's superpower rank is prestige-based and in CWP runs only the USA reaches it; the USSR sits
-# at great power.) Refreshed monthly for two months, and removed as soon as the leader no longer
-# qualifies, so there is no yearly gap and no lingering bonus. Monthly from on_monthly_pulse_country
-# (root = country, AI or not).
+# Superpower-led blocs hold together (cwp_superpower_bloc, Jack 20 Nov and 10 Dec 2026; docs/agents/areas/power-blocs.md).
+# A bloc is superpower-led while its leader is a Cold War camp leader of great-power rank or above and not a colonial
+# empire (cwp_bloc_is_superpower_led). The old test, a rivalry pact with another bloc leader, lapsed whenever the AI
+# made peace and emptied the camp in a month. A nuclear leader adds a second tier. Members see the protection as a
+# modifier of their own. Refreshed monthly for two months and removed as soon as the condition fails, so there is
+# no gap and no lingering bonus. Monthly from on_monthly_pulse_country (root = country, AI or not), and once at start.
 cwp_ai_superpower_bloc_update = {
 	# Scope (not root) so it also works from on_game_started_after_lobby, which has no root.
 	save_scope_as = cwp_sp_leader
 	if = {
+		limit = { has_modifier = cwp_superpower_leader }
+		remove_modifier = cwp_superpower_leader
+	}
+	if = {
+		limit = { has_modifier = cwp_superpower_leader_nuclear }
+		remove_modifier = cwp_superpower_leader_nuclear
+	}
+	if = {
 		limit = { is_power_bloc_leader = yes }
+		# The camp-leader globals exist only while the Cold War journal entry runs; keep them current here too
+		# (same rule, re-chosen only when the holder stops qualifying).
+		cwp_cw_update_leaders = yes
 		power_bloc = {
 			if = {
 				limit = { has_modifier = cwp_superpower_bloc }
 				remove_modifier = cwp_superpower_bloc
 			}
+			if = {
+				limit = { has_modifier = cwp_superpower_bloc_nuclear }
+				remove_modifier = cwp_superpower_bloc_nuclear
+			}
 		}
 		if = {
-			limit = {
-				country_rank >= rank_value:great_power
-				# a Cold War camp, not a colonial empire (Britain's bloc picked it up through rivalries)
-				power_bloc ?= { NOT = { has_identity = identity:identity_sovereign_empire } }
-				any_country = {
-					is_power_bloc_leader = yes
-					NOT = { this = scope:cwp_sp_leader }
-					OR = {
-						has_diplomatic_pact = { who = scope:cwp_sp_leader type = rivalry }
-						scope:cwp_sp_leader = { has_diplomatic_pact = { who = prev type = rivalry } }
-					}
-				}
-			}
+			limit = { cwp_bloc_is_superpower_led = yes }
 			power_bloc = {
 				add_modifier = { name = cwp_superpower_bloc months = 2 }
 			}
+			add_modifier = { name = cwp_superpower_leader months = 2 }
+			if = {
+				limit = { cwp_is_nuclear_power = yes }
+				power_bloc = {
+					add_modifier = { name = cwp_superpower_bloc_nuclear months = 2 }
+				}
+				add_modifier = { name = cwp_superpower_leader_nuclear months = 2 }
+			}
 		}
+	}
+	# Members: a visible line for the protection they would lose by leaving.
+	if = {
+		limit = { has_modifier = cwp_superpower_protection }
+		remove_modifier = cwp_superpower_protection
+	}
+	if = {
+		limit = {
+			is_power_bloc_leader = no
+			power_bloc ?= { has_modifier = cwp_superpower_bloc }
+		}
+		add_modifier = { name = cwp_superpower_protection months = 2 }
 	}
 }
 

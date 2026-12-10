@@ -1,0 +1,34 @@
+# Power blocs
+
+Jack, 10 Dec 2026: the real-world blocs are the West, the East and the non-aligned. A superpower leading a bloc is a large bonus to cohesion and to join attraction. Colonial-empire blocs break up during or after decolonization unless the imperial power pays heavily to hold them. Jack chose the medium option of each module. The heavy options (aid buttons, new Western and Eastern identities with principles, Commonwealth exits, a camp-flip event) are designed but shelved; the options doc and the judged plan are in the project files under `reports/power-blocs/`.
+
+Subjects count as bloc members through their overlord, so sovietized satellites stay puppets inside the Eastern bloc (a change to make them sovereign members was dropped: the Eastern-bloc content reads satellites as subjects) (checked in 1947, 1960 and 1975 saves: `power_bloc_join_date` without `power_bloc_as_core`).
+
+## Rules as built
+
+| Rule | Where |
+|---|---|
+| A bloc is superpower-led while its leader is a Cold War camp leader (`cwp_cw_is_west_leader` / `cwp_cw_is_east_leader`) of great-power rank or above and not a colonial empire. No rivalry pact is needed. | `cwp_bloc_is_superpower_led`, `common/scripted_triggers/cwp_power_bloc_triggers.txt` |
+| A superpower-led bloc gets +25 cohesion and +75 invite acceptance, and +10 / +25 more if the leader is nuclear. The leader gets +30% leverage generation, +20% more if nuclear. Members carry a "Superpower Protection" marker. | `cwp_ai_superpower_bloc_update` (`cwp_ai_effects.txt`), modifiers in `cwp_ai_modifiers.txt` |
+| The West leader is never a colonial-empire bloc leader; the East leader is a communist bloc leader where one of major-power rank exists. | `cwp_cw_update_leaders` (`cwp_cold_war_effects.txt`) |
+| The camp AI strategies (global liberalism, international socialism) are also possible for a superpower-led bloc leader below engine superpower rank, and pick their side by `cwp_cw_is_communist_state`. | `02_diplomatic_strategies.txt` |
+| A member stays with +200 only while its regime is on the leader's side of the divide (`cwp_bloc_same_camp_as`); otherwise it takes -200. | `cwp_ai_invite_to_power_bloc.txt` |
+| A follower of a camp leader (in its camp, cordial or better with it) does not found its own bloc. A major power outside both camps (`cwp_bloc_can_be_nonaligned`) may found one, and the AI then strongly prefers the Non-Aligned identity. | `cwp_bloc_camp_follower`, every `will_form_power_bloc` |
+| `force_become_subject` cannot target a recognised state. | `zz_vanilla_diplomatic_actions.txt` |
+| Imperial Decline: a colonial-empire bloc loses 10/20/35/50 cohesion at tide tiers 1-4, less 15 for an active colonial emergency, 15 for colonial development funds and 20 for an Imperial Commitment (5% of weekly revenue for 5 years). | `cwp_bloc_imperial_update`, `cwp_bloc_imperial_decline_value`, `cwp_woc_imperial_commitment_button` |
+| At tier 3 or above, an empire bloc that spends 24 months running under 25% cohesion or with a net decline of 35 or more is dissolved (`destroy_power_bloc`). After the Winds of Change concludes nothing is left to pay for, so empire blocs dissolve within two years. The former leader gets +100 for 10 years toward the bloc of its camp's superpower and cannot refound an empire bloc in that time. The Winds of Change journal entry is shown to every empire bloc leader so the Imperial Commitment button stays reachable. | `cwp_bloc_empire_dissolved`, `cwp_bloc.1`, `cwp_bloc.2` |
+| Join and stay terms: -150 for a former colony toward its old ruler's bloc; -50 toward any empire bloc from tier 3; -150 for a non-communist in an ideological union or a communist in a military treaty organization. | `cwp_ai_invite_to_power_bloc.txt` |
+| Non-Aligned Movement identity (`identity_cwp_non_aligned`, no DLC gate): free exit, 40% base cohesion, +5 per member up to +40, -20 per member allied to a camp leader. Founded by a recognised state outside both camps; former colonies get +75 to join. | `common/power_bloc_identities/cwp_power_bloc_identities.txt` |
+| Ideological union: a communist member may leave only at leverage advantage 10 or less (30 if no longer communist); the AI picks it only as a communist founder. Cultural blocs lost their language-family weight. | `zz_vanilla_power_bloc_identities.txt` |
+
+## Observer-run targets
+
+Per decade: sovereign and subject members of each bloc; at least 12 sovereign Western members by 1960 and at least 3 sovereign Eastern members; empire blocs dissolving in a median year of 1960-70 when nobody pays; under 15% of new states joining their former ruler's bloc within five years; a Non-Aligned bloc of 3-10 members by 1965 in most runs; no member held more than two years by the opposite camp.
+
+## Unverified engine behaviour (check in game)
+
+- Whether `add_modifier` with a `multiplier` works in power-bloc scope (Imperial Decline).
+- Whether an identity with no `visible` field can be founded without the DLC.
+- Whether a static modifier with no effects loads cleanly (`cwp_superpower_protection`).
+- Whether an identity with no `on_created` and no primary principle group can be founded by the AI.
+- How high an empire bloc's cohesion runs under Imperial Decline (the prestige-share term can keep it high, which is why the dissolution rule also counts unpaid decline).
