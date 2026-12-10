@@ -208,34 +208,49 @@ def load_dumps(outdir: str) -> list:
 
 # ---------------------------------------------------------------- analysis
 
-ALWAYS = ["USA", "RUS", "GBR", "FRA", "PRC", "CHI", "ROC", "TWN", "JAP", "GER", "DDR", "FRG", "AUS", "KOR", "PRK",
-          "SKO", "NKO", "IND", "IDS", "EGY", "PER", "IRN", "ISR", "CUB", "VNM", "DAI", "SVN", "NVN"]
-GP_SERIES = ["USA", "RUS", "GBR", "FRA", "GER", "DDR", "JAP", "PRC", "CHI", "ROC", "IND"]
+# watch list in this mod's tags: HND = India, NRK/STK = the two Koreas before unification as KOR, BOZ/AOZ/FOZ =
+# western occupation zones, PER = Iran, PAL/LEV = Palestine mandate and successors, DAI/VNM = Vietnam and Indochina
+ALWAYS = ["USA", "RUS", "GBR", "FRA", "PRC", "ROC", "JAP", "GER", "DDR", "BOZ", "AOZ", "FOZ", "KOR", "NRK", "STK",
+          "HND", "PAK", "IDS", "EGY", "PER", "PAL", "LEV", "CUB", "DAI", "VNM"]
+GP_SERIES = ["USA", "RUS", "GBR", "FRA", "ITA", "GER", "DDR", "JAP", "PRC", "ROC", "HND"]
 MAJOR_RANKS = {"superpower": 0, "great_power": 1, "major_power": 2, "minor_power": 3, "unrecognized_major_power": 4}
-COLONIAL = {"GBR", "FRA", "POR", "NET", "BEL", "SPA", "ITA", "USA", "JAP", "DEN", "AST", "SAF"}
+COLONIAL = {"GBR", "FRA", "POR", "NET", "BEL", "SPA", "ITA"}
+EUROPE_FILES = ("00_", "01_", "02_", "15_")  # state_regions files outside the colonial world (Europe, Russia)
+
+
+def state_regions() -> dict:
+    """state key -> state_regions file name, from the mod's map_data."""
+    out = {}
+    for f in glob.glob(str(REPO / "map_data/state_regions/*.txt")):
+        for k in re.findall(r"^(STATE_\w+)\s*=", open(f, encoding="utf-8-sig", errors="replace").read(), re.M):
+            out[k] = os.path.basename(f)
+    return out
+
+
+def is_colonial_states(states, regions) -> bool:
+    return bool(states) and not all(regions.get(s, "").startswith(EUROPE_FILES) for s in states)
 NONDEMO_DOP = {"single_party_state", "autocracy", "oligarchy", "technocracy", "council_republic"}
 
 DIVIDED = {
     "Korea": ["STATE_SEOUL", "STATE_BUSAN", "STATE_YANGHO", "STATE_SARIWON", "STATE_PYONGYANG"],
     "Germany": ["STATE_SCHLESWIG_HOLSTEIN", "STATE_HANNOVER", "STATE_ELBE", "STATE_WESTPHALIA", "STATE_RUHR",
                 "STATE_NORTH_RHINE", "STATE_RHINELAND", "STATE_HESSE", "STATE_FRANCONIA", "STATE_BAVARIA",
-                "STATE_WURTTEMBERG", "STATE_BADEN", "STATE_PALATINATE", "STATE_SAARLAND", "STATE_BRUNSWICK",
+                "STATE_WURTTEMBERG", "STATE_BADEN", "STATE_BRUNSWICK",
                 "STATE_MECKLENBURG", "STATE_POMERANIA", "STATE_BRANDENBURG", "STATE_ANHALT", "STATE_SAXONY",
-                "STATE_THURINGIA", "STATE_LOWER_SILESIA", "STATE_UPPER_SILESIA", "STATE_EAST_PRUSSIA",
+                "STATE_LOWER_SILESIA", "STATE_UPPER_SILESIA", "STATE_EAST_PRUSSIA",
                 "STATE_WEST_PRUSSIA", "STATE_POSEN", "STATE_AUSTRIA"],
     "Vietnam": ["STATE_TONKIN", "STATE_ANNAM", "STATE_MEKONG"],
-    "Palestine/Israel": ["STATE_PALESTINE", "STATE_COASTAL_PLAIN", "STATE_PALESTINE_israelite",
-                         "STATE_PALESTINE_west_bank", "STATE_SINAI", "STATE_TRANSJORDAN", "STATE_GOLAN"],
+    "Palestine/Israel": ["STATE_PALESTINE", "STATE_COASTAL_PLAIN", "STATE_SINAI", "STATE_TRANSJORDAN"],
     "India/Pakistan": ["STATE_PUNJAB", "STATE_HILL_PUNJAB", "STATE_DELHI", "STATE_SINDH", "STATE_KASHMIR",
                        "STATE_EAST_BENGAL", "STATE_WEST_BENGAL", "STATE_ASSAM", "STATE_BALUCHISTAN",
                        "STATE_QUETTA", "STATE_PASHTUNISTAN"],
-    "China/Taiwan": ["STATE_FORMOSA", "STATE_BEIJING", "STATE_SHANGHAI", "STATE_JIANGSU", "STATE_SUZHOU",
+    "China/Taiwan": ["STATE_FORMOSA", "STATE_BEIJING", "STATE_NANJING", "STATE_QINGHAI", "STATE_JIANGSU", "STATE_SUZHOU",
                      "STATE_ZHEJIANG", "STATE_FUJIAN", "STATE_GUANGDONG", "STATE_SHAOZHOU", "STATE_GUANGXI",
                      "STATE_HUNAN", "STATE_HENAN", "STATE_SHANDONG", "STATE_SHANXI", "STATE_SICHUAN",
                      "STATE_CHONGQING", "STATE_YUNNAN", "STATE_GUIZHOU", "STATE_JIANGXI", "STATE_EASTERN_HUBEI",
                      "STATE_WESTERN_HUBEI", "STATE_NORTHERN_ANHUI", "STATE_SOUTHERN_ANHUI", "STATE_XIAN",
                      "STATE_GANSU", "STATE_NINGXIA", "STATE_ZHILI", "STATE_SHENGJING", "STATE_SOUTHERN_MANCHURIA",
-                     "STATE_NORTHERN_MANCHURIA", "STATE_HINGGAN", "STATE_HAINAN", "STATE_DZUNGARIA",
+                     "STATE_NORTHERN_MANCHURIA", "STATE_HINGGAN", "STATE_DZUNGARIA",
                      "STATE_TIANSHAN", "STATE_LHASA", "STATE_URGA", "STATE_ULIASTAI", "STATE_ALXA"],
 }
 
@@ -266,6 +281,7 @@ class Run:
         self.row, self.N = row, names
         self.outdir = row["outdir"]
         self.saves = saves_of(self.outdir)
+        self.regions = state_regions()
         edir = econ_dir_for(row)
         self.econ_source = "econ_bench ingest" if edir else "fallback extract"
         self.edir = edir or fallback_econ(row, self.saves)
@@ -374,6 +390,10 @@ class Run:
         c = [s for s in self.S if s["_date"] >= date]
         return c[0] if c else None
 
+    def geo_after(self, date):
+        c = [s for s in self.S if s["_date"] > date]
+        return c[0] if c else None
+
     def geo_before(self, date):
         c = [s for s in self.S if s["_date"] < date]
         return c[-1] if c else None
@@ -392,7 +412,7 @@ class Run:
                 e["support"] = w["participants"]
                 if w.get("peace_date"):
                     e["peace_date"] = w["peace_date"]
-        meta = {}
+        meta = self._war_meta = {}
         for s in self.S:
             for w in s["geo"].get("wars", []):
                 m = meta.setdefault(w["id"], {})
@@ -420,6 +440,9 @@ class Run:
             out.append(rec)
         return sorted(out, key=lambda r: (dkey(r["start"] or "1946.1.1"), int(r["id"]) if str(r["id"]).isdigit() else 0))
 
+    def war_type(self, e):
+        return self._war_meta.get(e["id"], {}).get("type")
+
     def war_outcome(self, e, parts, ini, tgt):
         """Territory that moved to/from the war's principals (play initiator/target; with no play data, the
         participants of a small war) or to a tag born during the war; participants that ceased to exist."""
@@ -444,11 +467,11 @@ class Run:
                     moves[(",".join(sorted(b)) or "-", ",".join(sorted(a)) or "-")].append(st)
             for (b, a), sts in moves.items():
                 notes.append({"states": sorted(sts), "from": b, "to": a})
-            gone = sorted(t for t in parts if t in eb and t not in ea)
+            gone = [] if many else sorted(t for t in parts if t in eb and t not in ea)
         res = {"state_changes": notes, "tags_gone": gone}
         # regime change of the target/initiator across the war (revolutions)
-        g0, g1 = self.geo_before(e["first_seen"]), self.geo_at_or_after(e["last_seen"])
-        if g0 and g1:
+        g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
+        if g0 and g1 and (ini == tgt or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
             ch = {}
             for t in {ini, tgt} - {None}:
                 a, b = self.geo(g0, t) or {}, self.geo(g1, t) or {}
@@ -468,14 +491,16 @@ class Run:
         for (d0, e0, x0), (d1, e1, x1) in zip(seq, seq[1:]):
             for t in sorted(e1 - e0):
                 sts = self.tag_states(x1, t) if x1 else []
-                prev = Counter(o for st in sts for o in self.owners(x0).get(st, []) if o != t) if x0 else Counter()
+                # owners that lost a share of the state (co-owners of a split state that kept theirs are not counted)
+                prev = Counter(o for st in sts for o in set(self.owners(x0).get(st, [])) - set(self.owners(x1).get(st, []))
+                               if o != t) if x0 else Counter()
                 ov = next((s["overlord"] for s in (x1 or {}).get("subjects", []) if s["subject"] == t), None)
                 rec = {"tag": t, "date": dstr(d1), "after": dstr(d0), "states": sts, "former_owners": dict(prev), "overlord": ov}
-                rec["decolonization"] = bool(set(prev) & COLONIAL) or bool(ov and ov in COLONIAL)
+                rec["decolonization"] = bool(set(prev) & COLONIAL or (ov in COLONIAL)) and is_colonial_states(sts, self.regions)
                 out["births"].append(rec)
             for t in sorted(e0 - e1):
                 sts = self.tag_states(x0, t) if x0 else []
-                nxt = Counter(o for st in sts for o in self.owners(x1).get(st, [])) if x1 else Counter()
+                nxt = Counter(o for st in sts for o in set(self.owners(x1).get(st, [])) - set(self.owners(x0).get(st, []))) if x1 else Counter()
                 out["deaths"].append({"tag": t, "date": dstr(d1), "after": dstr(d0), "states": sts, "absorbed_by": dict(nxt)})
             if x0 and x1:
                 s0 = {s["subject"]: s for s in x0.get("subjects", [])}
@@ -484,7 +509,8 @@ class Run:
                     if t in e1:
                         out["independence"].append({"tag": t, "date": dstr(d1), "after": dstr(d0),
                                                     "from": s0[t]["overlord"], "type": s0[t]["type"],
-                                                    "decolonization": s0[t]["overlord"] in COLONIAL})
+                                                    "decolonization": s0[t]["overlord"] in COLONIAL and s0[t]["type"] != "military_occupation"
+                                                    and is_colonial_states(self.tag_states(x1, t), self.regions)})
                 for t in sorted(set(s1) - set(s0)):
                     if t in e0:
                         out["became_subject"].append({"tag": t, "date": dstr(d1), "of": s1[t]["overlord"], "type": s1[t]["type"]})
@@ -578,12 +604,16 @@ class Run:
         return dict(fam)
 
     def outcome_vars(self, tag, jtype, d0, d1):
-        """cwp_ country variables or global flags first set while/just after the JE ran, whose names share a stem."""
-        stem = jtype.replace("je_cwp_", "").split("_")[0]
+        """Country (or global) cwp_ variables/flags first set while the JE ran or by the next sample, whose name
+        starts with the JE's own prefix (cwp_<family>_<word> or cwp_<word>) and reads like an outcome."""
+        words = jtype.replace("je_cwp_", "").split("_")
+        fam = words[0] in ("tmpl", "ebloc", "eur", "usa", "afr", "mena", "latam", "asia")
+        pre = "cwp_" + "_".join(words[:2] if fam else words[:1])
         hits = []
         for (t, v), d in self._var_first.items():
-            if (t == tag or t == "global") and d0 <= d <= d1 and stem in v and re.search(
-                    r"done|won|fail|complete|conclu|success|lost|end|over|accept|reject|join|admit|signed|ratif|result", v):
+            if (t == tag or (t == "global" and tag is None)) and d0 <= d <= d1 and v.startswith(pre) and re.search(
+                    r"(_|^)(done|won|failed|complete|completed|concluded|success|lost|ended|accepted|rejected|joined|"
+                    r"admitted|signed|ratified|result)(_|$)", v):
                 hits.append(v)
         return sorted(set(hits))[:6]
 
@@ -609,7 +639,7 @@ class Run:
                         r"collapse|revolution|coup|putsch|treaty|accept|reject|victory|defeat|withdraw|partition|bomb|test")
         out = []
         for (t, v), d in self._var_first.items():
-            if d == start or not rx.search(v) or re.search(r"cooldown|_cd$|_cd_|flavor|snapshot|_prev|recent", v):
+            if not rx.search(v) or re.search(r"cooldown|_cd$|_cd_|flavor|snapshot|_prev|recent", v):
                 continue
             out.append({"scope": t, "name": v, "first_seen": dstr(d)})
         return sorted(out, key=lambda r: (dkey(r["first_seen"]), r["scope"], r["name"]))
@@ -620,6 +650,7 @@ class Run:
         pts = self.sample_points()
         for nm, states in DIVIDED.items():
             rows = []
+            states = [x for x in states if x in self.regions]
             for s in pts:
                 d = min(self.D, key=lambda x: abs((dt.date(*x["_date"]) - dt.date(*s["_date"])).days)) if self.D else None
                 own = self.owners(d)
@@ -732,8 +763,17 @@ class Digest:
     def ig(self, k):
         return IG_ABBR.get(k, self.N.key(k)[:10]) if k else "-"
 
+    GOV_ABBR = (("Democratic", "Dem."), ("Constitutional", "Const."), ("Parliamentary", "Parl."), ("Presidential", "Pres."),
+                ("Republic", "Rep."), ("Monarchy", "Mon."), ("Federal", "Fed."), ("Military", "Mil."), ("Occupation", "Occ."),
+                ("Administration", "Admin."), ("Oligarchic", "Olig."), ("Limited", "Ltd."), ("Executive", "Exec."))
+
     def gov(self, g):
-        return self.N.key(g, ("gov_cwp_", "gov_")) if g else "-"
+        if not g:
+            return "-"
+        n = self.N.key(g, ("gov_cwp_", "gov_"))
+        for a, b in self.GOV_ABBR:
+            n = n.replace(a, b)
+        return n
 
     def build(self):
         F, m = self.F, self.F["meta"]
@@ -745,6 +785,8 @@ class Digest:
             head.append(f"- Request {m['request']['id']}: {(m['request'].get('note') or '')[:220]}")
         head.append("- Units: GDP in game money, millions (weekly-flow based); GDP/cap game units; pop millions; SoL game scale. "
                     "Tags are resolved in the legend at the end. IG codes: " + ", ".join(f"{v}={self.N.key(k)}" for k, v in IG_ABBR.items()) + ".")
+        head.append("- Government names abbreviated: Dem.=Democratic, Const.=Constitutional, Parl.=Parliamentary, Pres.=Presidential, "
+                    "Rep.=Republic, Mon.=Monarchy, Fed.=Federal, Mil.=Military, Occ.=Occupation, Olig.=Oligarchic, Ltd.=Limited, Exec.=Executive.")
         head.append("- Labels marked (inferred) are derived by the extractor, not read from the save.")
         head.append("")
         secs = []
@@ -768,13 +810,13 @@ class Digest:
     # 1
     def sec_snap(self):
         """Levels: 0 all samples full; 1 laws on 3 samples; 2 the 5-yearly in-between samples shrink to a GDP ranking
-        line; 3 laws only at the end; 4 full rows top 10 + watch list; 5 top 6 + core watch list."""
+        line; 3 laws only at the end; 4 full rows top 10 + watch list; 5 as 4 with key laws for 8 countries."""
         L = self.L
         snaps = self.F["snapshots"]
         n = len(snaps)
         full = set(range(n)) if L < 2 else {i for i, s in enumerate(snaps) if i in (0, n - 1) or s["date"][:4] in ("1955", "1965", "1975", "1985")}
         law_idx = set(range(n)) if L == 0 else ({0, n // 2, n - 1} if L < 3 else {n - 1})
-        self.w("## 1. Country snapshots (top 15 by GDP + watch list)")
+        self.w(f"## 1. Country snapshots (top {15 if L < 4 else 10} by GDP + watch list; in-between years as a ranking line)")
         for i, sn in enumerate(snaps):
             rows = [r for r in sn["countries"] if not (r["gdp"] is None and r["government"] is None)]
             if i not in full:
@@ -905,7 +947,7 @@ class Digest:
             routine = r["kind"].startswith("election") or (r["kind"] == "succession/other" and "government" not in r["changes"])
             return (MAJOR_RANKS.get(r["rank"], 6) + (4 if routine else 0), 0 if r["tag"] in ALWAYS else 1, -(r["gdp"] or 0))
         kinds = Counter(r["kind"] for r in gc)
-        self.w(f"## 5. Government changes ({len(gc)} between yearly samples: " + ", ".join(f"{k} {v}" for k, v in kinds.most_common()) + ")")
+        self.w(f"## 5. Government changes ({len(gc)} between consecutive samples, 6-16 months apart: " + ", ".join(f"{k} {v}" for k, v in kinds.most_common()) + ")")
         top = sorted(gc, key=score)[:cap]
         for r in sorted(top, key=lambda r: (dkey(r["between"][1]), r["tag"])):
             ch = []
@@ -917,7 +959,7 @@ class Digest:
                 ch.append(f"ruler IG {self.ig(a)}->{self.ig(b)}")
             if "ruling_parties" in r["changes"]:
                 a, b = r["changes"]["ruling_parties"]
-                ch.append(f"party {','.join(a or []) or '-'}->{','.join(b or []) or '-'}")
+                ch.append(f"party {','.join(self.N.key(x) for x in a or []) or '-'}->{','.join(self.N.key(x) for x in b or []) or '-'}")
             ru = f" ({r['ruler'][0]} -> {r['ruler'][1]})" if r["ruler"][0] != r["ruler"][1] and self.L < 4 else ""
             self.w(f"- {r['between'][0]}..{r['between'][1]} {self.t(r['tag'])}: {'; '.join(ch)}{ru} [{r['kind']}]")
         rest = [r for r in gc if r not in top]
@@ -946,20 +988,29 @@ class Digest:
                 more = f" +{len(rs) - lim} more" if len(rs) > lim else ""
                 self.w(f"- {t.replace('je_cwp_', '')} ({len(rs)}): " + "; ".join(items) + more)
         fl = self.F["notable_flags"]
+        start = fl[0]["first_seen"] if fl else None
         agg = {}
-        for f in fl:
-            e = agg.setdefault(f["name"], {"first": f["first_seen"], "scopes": []})
-            if f["scope"] not in e["scopes"]:
+        for f in fl:  # per name: first date and the scopes that had it then (later adopters only counted)
+            e = agg.setdefault(f["name"], {"first": f["first_seen"], "scopes": [], "later": 0})
+            if f["first_seen"] == e["first"]:
                 e["scopes"].append(f["scope"])
-        lim = [120, 90, 70, 50, 35, 20][L]
-        items = sorted(agg.items(), key=lambda kv: dkey(kv[1]["first"]))
-        self.w(f"### Notable cwp_ flags/variables first set after start ({len(agg)} names; {min(lim, len(agg))} shown by first date)")
+            else:
+                e["later"] += 1
+        per_decade = [24, 18, 14, 10, 7, 5][L]
+        dec = defaultdict(list)
+        for n, e in sorted(agg.items(), key=lambda kv: dkey(kv[1]["first"])):
+            dec[e["first"][:3]].append((n, e))
+        self.w(f"### Notable cwp_ flags/variables by first appearance ({len(agg)} names; up to {per_decade} per decade; "
+               f"{start} = already in the first dump)")
 
         def sc(e):
             tags = [x for x in e["scopes"] if x != "global"]
-            g = "global" if "global" in e["scopes"] else ""
-            return ",".join(([g] if g else []) + tags[:4]) + (f" +{len(tags) - 4}" if len(tags) > 4 else "")
-        self.w("; ".join(f"{e['first']} {n.replace('cwp_', '')} [{sc(e)}]" for n, e in items[:lim]))
+            g = ["global"] if "global" in e["scopes"] else []
+            return ",".join(g + tags[:4]) + (f" +{len(tags) - 4}" if len(tags) > 4 else "") + (f"; {e['later']} more later" if e["later"] else "")
+        for d3 in sorted(dec):
+            lst = dec[d3]
+            self.w(f"- {d3}0s ({len(lst)}): " + "; ".join(f"{e['first']} {n.replace('cwp_', '')} [{sc(e)}]" for n, e in lst[:per_decade])
+                   + (f" +{len(lst) - per_decade} more" if len(lst) > per_decade else ""))
         self.w()
 
     # 7
@@ -1071,12 +1122,13 @@ def cmd_extract(a):
 
 def cmd_mark(a):
     s = load_state()
-    s.setdefault("delivered", {})[a.run] = {"url": a.url, "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    run = find_row(a.run)["run"]
+    s.setdefault("delivered", {})[run] = {"url": a.url, "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
     AAR.mkdir(parents=True, exist_ok=True)
     tmp = STATE.with_suffix(".tmp")
     json.dump(s, open(tmp, "w"), indent=1)
     tmp.rename(STATE)
-    print(f"marked {a.run} delivered: {a.url}")
+    print(f"marked {run} delivered: {a.url}")
 
 
 def main():
