@@ -29,6 +29,17 @@ Generator report (T0 1.5, base prices, VA0; per-rung table in the long-term econ
 - **Idle-pool gate**: the pool-funded term of `wanted_construction_output` (pool above 26 weeks of inflow) applies only under `has_wasted_construction = no`, so an idle pool no longer buys construction sectors that sit idle.
 - **Research**: `cwp_labour_scarce` (`cwp_ai_triggers.txt`: peasant pops under 5% of the population and `cwp_unemployment_share` under 0.01, about 2% of the workforce) triples `cwp_ai_tech_weight_labour_saving` (`cwp_ai_values.txt`), the `ai_weight` of the 16 production technologies that unlock automation rungs (set in `tools/tech_tree/tree.csv`). `cwp_unemployment_share` weights `state_unemployment_rate` by state population. The engine rate's base is undocumented; vanilla's `mon_unemployment_estimate` doubles it because it reads well below the real rate (per population rather than workforce), so the 2% line is `cwp_unemployment_share < 0.01`.
 
+## Rounding (PM number rounding rule, Jack 7-8 Dec 2026)
+
+`tools/round_pm.py` (docs/agents/areas/pm-number-rounding.md) re-rounds every PM's goods and jobs, so the generator's raw output is only a start. Regenerate in this order, on the current tree:
+
+1. Era 1-2 (v2) rungs stay as origin/CWP2 has them (grid-fitted on the 0.1 grid by `grid_fit.py`). The generator prices the first v3 rung against that rung, so it must read the file's v2 bundle back, not recompute it: in the 10 Dec regeneration every era < 3 rung was added to `KEEP` at run time (a one-line change in the run's copy of the generator). With the generator's own v2 chain the v3 bundles would sit on a different bundle than the rung they move up from.
+2. `CWP_ROOT=<worktree> python3 apply_rule.py --rule v3` (it ends with `tools/round_pm.py --write`). The generator reads the current rounded base PMs, so floors and base headcounts are the rounded ones (cement: machinists floor 700, not 750).
+3. Job cuts are rounded by `round_pm.py` (toward zero, on the 5 grid or the 250 step) after the comment was written, and the tool does not refresh job counts in the comment: rewrite the `jobs ...` fragment of each v3 comment from the file's `building_employment_*_add` lines. Without it 33 comments disagree with their values.
+4. `round_pm.py --write` again changes nothing; `check_ladders.py` reports 0 findings and `check_headcount.py` stays clean.
+
+Result of the 10 Dec regeneration (64 v3 rungs, the oil-refinery rungs untouched): break-even of the move up, measured on the written files at T0 1.5, base prices and VA0, in W0 (target 4 / 5 / 6 for eras 3 / 4 / 5+): era 3 3.9-4.3 (median 4.05), era 4 5.7, era 5 5.6-7.3 (median 6.05), era 6 2.8-7.3 (median 5.8), era 9 5.1-6.1 (median 5.7). Rounding moves the break-even because a rung's wage term is small next to its machine bundle: 28 of 59 priced rungs are more than 5% off target and 15 more than 10%. The largest drops: paper programmable robotics 2.8 W0, textile robotic process 2.9, cement advanced process control 3.7, computer programmable robotics 4.0; the largest rises: textile computer-aided design 7.3, furniture programmable robotics 7.3, paper articulated robotics 7.0. Rungs under target adopt earlier than planned in low-wage countries; the PRC target (era >= 3 adoption <= 20% in 1980) is the one to watch. Re-fitting the bundle on the 0.1 grid against the measured break-even (as `grid_fit.py` does for v2) is the fix if the batch shows it.
+
 ## Targets (batch to 1991 against the P1+P2 control)
 
 | Measure | Pass | Fail |
