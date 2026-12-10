@@ -108,6 +108,29 @@ cwp_tmpl_holds_region = {
 }
 
 # ---- dn: divided nation ----
+# Country scope; $OTHER$ = the other half. The two governments stand on opposite sides: opposite Cold War camps,
+# or one communist state and one not.
+cwp_tmpl_dn_opposed = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			$OTHER$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			$OTHER$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$OTHER$ = { cwp_cw_is_communist_state = no }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			$OTHER$ = { cwp_cw_is_communist_state = yes }
+		}
+	}
+}
+
 # A half of a divided nation: not a subject and not decentralized, at any other rank.
 cwp_tmpl_dn_sovereign = {
 	is_subject = no
@@ -140,6 +163,15 @@ cwp_tmpl_dn_candidate = {
 	exists = scope:cwp_tmpl_dn_culture
 	scope:cwp_tmpl_dn_culture = { is_primary_culture_of = scope:cwp_tmpl_target }
 	OR = {
+		# Both hold part of the shared homeland under opposed governments (Jack, 10 Dec 2026: no claim needed;
+		# the opposition keeps it to real divisions such as the two Vietnams or Yemens)
+		AND = {
+			cwp_tmpl_dn_opposed = { OTHER = scope:cwp_tmpl_target }
+			any_scope_state = { state_region = { is_homeland = scope:cwp_tmpl_dn_culture } }
+			scope:cwp_tmpl_target = {
+				any_scope_state = { state_region = { is_homeland = scope:cwp_tmpl_dn_culture } }
+			}
+		}
 		any_scope_state = {
 			has_claim_by = scope:cwp_tmpl_target
 			state_region = { is_homeland = scope:cwp_tmpl_dn_culture }
