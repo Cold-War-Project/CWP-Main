@@ -302,7 +302,8 @@ cwp_un_admission_veto_check = {
 # 2. If no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership,
 #    unless it is before the Assembly (an open admission vote) or was turned down recently (cwp_io_rejected_un).
 # 3. The veto is removed from any other holder: the other claimants, and any country that is not one of the four
-#    other permanent members (cwp_un_p5_seats, recorded from the first holders that claim no Chinese seat).
+#    other permanent members (country variable cwp_un_p5_seat_var, set by je_cwp_un's immediate; like the veto it
+#    passes to a revolution that takes over the country).
 # Doc: docs/agents/areas/intl-orgs.md, "China's seat".
 cwp_un_sync_china_seat = {
 	if = {
@@ -391,18 +392,6 @@ cwp_un_sync_china_seat = {
 			cwp_io_add_member = { ORG = un }
 		}
 	}
-	# The four other permanent seats, recorded once from the first veto holders (je_cwp_un's immediate sets them).
-	if = {
-		limit = { NOT = { has_global_variable = cwp_un_p5_seats_set } }
-		set_global_variable = cwp_un_p5_seats_set
-		every_country = {
-			limit = {
-				has_variable = cwp_io_veto_un
-				cwp_un_china_seat_claimant = no
-			}
-			add_to_global_variable_list = { name = cwp_un_p5_seats target = this }
-		}
-	}
 	if = {
 		limit = { exists = scope:cwp_un_china_seat }
 		every_country = {
@@ -411,7 +400,7 @@ cwp_un_sync_china_seat = {
 				NOT = { this = scope:cwp_un_china_seat }
 				OR = {
 					cwp_un_china_seat_claimant = yes
-					NOT = { is_target_in_global_variable_list = { name = cwp_un_p5_seats target = this } }
+					NOT = { has_variable = cwp_un_p5_seat_var }
 				}
 			}
 			remove_variable = cwp_io_veto_un
