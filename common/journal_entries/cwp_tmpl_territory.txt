@@ -402,6 +402,48 @@ je_cwp_tmpl_divided_nation = {
 			if = {
 				limit = { scope:target ?= { has_war_with = root } }
 				set_variable = cwp_tmpl_dn_war
+				# A new war between the halves: record which half's side started it (the war's attacker
+				# war leader is that half or fights on its side). Read by other content, e.g. reactions.
+				if = {
+					limit = { NOT = { has_variable = cwp_tmpl_dn_war_now } }
+					set_variable = cwp_tmpl_dn_war_now
+					random_scope_war = {
+						limit = {
+							is_war_participant = root
+							is_war_participant = scope:target
+							# the halves are on opposite sides of this war
+							attacker_warleader = {
+								OR = {
+									this = root
+									this = scope:target
+									has_war_with = root
+									has_war_with = scope:target
+								}
+							}
+						}
+						attacker_warleader = { save_scope_as = cwp_tmpl_dn_attacker_lead }
+					}
+					if = {
+						limit = {
+							exists = scope:cwp_tmpl_dn_attacker_lead
+							scope:cwp_tmpl_dn_attacker_lead = {
+								OR = {
+									this = root
+									has_war_with = scope:target
+								}
+							}
+						}
+						set_variable = { name = cwp_tmpl_dn_aggressor value = root }
+					}
+					else_if = {
+						limit = { exists = scope:cwp_tmpl_dn_attacker_lead }
+						set_variable = { name = cwp_tmpl_dn_aggressor value = scope:target }
+					}
+				}
+			}
+			else_if = {
+				limit = { has_variable = cwp_tmpl_dn_war_now }
+				remove_variable = cwp_tmpl_dn_war_now
 			}
 		}
 	}
