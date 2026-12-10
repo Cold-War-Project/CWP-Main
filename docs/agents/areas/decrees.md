@@ -63,10 +63,10 @@ modifier names too). Two independent drafts, a judge merged them.
 | 5 | Nation-Building | rewrite: national film and radio commission (opera modifier keys keep their ids, new names) |
 | 6 | Land Settlement | gated off: hidden stub (touring troupe has no counterpart here); key stays for the on_action |
 | 100-105 | Encourage x3 | rewrite: surplus reinvested or paid out; credit claimed by owners, unions, small business, landowners, clergy |
-| 106, 107 | Recruitment Drive | rewrite; 107's three tech options were dead (one tech tested researched and not researched) and are now a chain: divisional_organization, squad_specialist_weapons, assault_rifle |
+| 106, 107 | Recruitment Drive | rewrite; 107's tech options 1 and 2 could never show (one tech tested researched and not researched); now a chain of mod techs, divisional_organization, squad_specialist_weapons, assault_rifle, each a third of its cost |
 | 108, 109 | State of Emergency | rewrite 108; 109 retitled earlier |
 
-Their `.f` lines are plain one-sentence narration (no invented quotations). Interest-group names in `?=` saves are blank in a
+The rewritten events' `.f` lines are plain one-sentence narration (no invented quotations); 109's text is still vanilla's except the title. Interest-group names in `?=` saves are blank in a
 country lacking the group (vanilla's gap).
 
 ## Icons
