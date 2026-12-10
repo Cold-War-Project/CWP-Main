@@ -58,7 +58,7 @@ Idempotent: the second run changes nothing. Keeps the BOM and per-line CRLF/LF. 
 Each must be followed by the tool, or the rule is lost on the next run:
 
 - `python3 -m tools.labour_density apply --write` calls it at the end (`tools/round_pm_hook.py`).
-- `tools/mining/gen_ladders.py` calls it after writing. **Caution:** its committed output is stale against CWP2 (the labour-density rescale came after it), so a rerun rewrites about 80 PM blocks; do not rerun it without a rebase of `ladders.json`.
+- `tools/mining/gen_ladders.py` calls it after writing. **Caution:** its committed output is stale against CWP2 (the labour-density rescale came after it), so a rerun rewrites about 80 PM blocks; do not rerun it without a rebase of `ladders.json`. For a jobs-only change use `--keep-goods --parts mines` (fix/mining-balance-2): existing PMs keep their file goods, only employment and the balance comments are rewritten, and the run is idempotent.
 - `apply_rule.py` (automation generator, out of tree in the economy audit notes) calls it at the end of `rewrite()`; the copy in the notes was patched on 7 Dec. The committed oil-refinery automation rungs already sat about 5x above their stated target before this work (VA_ref 100 against the real base VA; see `oil.md`), the rounding did not change that.
 - `tools/mining/gen_recipes.py` only rewrites comments and checks `recipes.json` from/to values; it was already failing 136 "rebase changed it?" checks on CWP2 and still does.
 - Subsistence PMs have no generator; edit by hand on the 0.1 grid.

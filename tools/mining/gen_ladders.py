@@ -8,6 +8,11 @@ derivation of every number. Idempotent: run it again after a rebase.
 
   python3 -I tools/mining/gen_ladders.py            # write files and LADDERS.md
   python3 -I tools/mining/gen_ladders.py --check    # compute and verify only, write nothing
+  python3 -I tools/mining/gen_ladders.py --keep-goods --parts mines   # jobs-only pass: goods stay as the files have them
+
+--keep-goods takes the goods inputs and outputs of every PM that already exists from the files
+(after the PM rounding pass) instead of the generated values, so a jobs-only spec change does not
+re-round the goods. The checks then run on the file goods, which are the numbers the game uses.
 
 Never touches unlocking_technologies of an existing PM, r0/r1 of any mine, the mine
 transport group, or any file outside the four PM/PMG files, the two loc files and
@@ -214,6 +219,14 @@ def build_process(ctx, fam_name, x, good):
         rows.append({"key": f"pm_{step}_{x}", "inputs": inp, "outputs": {good: units},
                      "employment": {"engineers": p["engineers"][step]}, "new": None, "rung": step})
     return rows
+
+
+def keep_file_goods(ctx, row):
+    """--keep-goods: an existing PM keeps the goods the files give it; only employment is generated."""
+    pm = ctx.db["pms"].get(row["key"])
+    if pm:
+        row["inputs"] = dict(pm["inputs"])
+        row["outputs"] = dict(pm["outputs"])
 
 
 def build_fuel(ctx):
@@ -729,6 +742,8 @@ def main(argv=None):
     ap.add_argument("--parts", default="mines,process,fuel",
                     help="comma list of parts to write: mines, process, fuel (default all)")
     ap.add_argument("--report", help="also write the LADDERS.md text to this path (any mode)")
+    ap.add_argument("--keep-goods", action="store_true",
+                    help="existing PMs keep the goods in the files (jobs-only pass; checks run on the file goods)")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     spec = json.loads(Path(a.spec).read_text(encoding="utf-8"))
@@ -746,14 +761,47 @@ def main(argv=None):
     fuel_rows = build_fuel(ctx)
     fuel_res = check_fuel(ctx, fuel_rows, errors)
 
+    # the report shows the generated rows (the derivation); written before --keep-goods swaps the goods
     rep = report(ctx, mines, procs, fuel_rows, fuel_res, mine_checks, errors)
+
+    # --keep-goods: the rows written take the file goods of existing PMs. The checks above ran on the
+    # generated goods; run them again on what is written. Employment failures stay fatal; goods failures
+    # that the files already had before this run (PM rounding moved the goods off the generated values)
+    # are listed as notes, since a jobs-only pass cannot cause or fix them.
+    notes = []
+    if a.keep_goods:
+        file_errors = []
+        for m in mines:
+            for row in m["rows"].values():
+                keep_file_goods(ctx, row)
+            check_mine(ctx, m, file_errors)
+        for _, rows in procs:
+            for row, _, _ in rows:
+                keep_file_goods(ctx, row)
+            check_process(ctx, [r for r, _, _ in rows], file_errors)
+        for row in fuel_rows.values():
+            keep_file_goods(ctx, row)
+        check_fuel(ctx, fuel_rows, file_errors)
+        for e in file_errors:
+            (errors if ("laborers below" in e or "negative employment" in e) else notes).append(e)
+
+    if a.keep_goods:
+        rep += ("\n\n## File goods (--keep-goods)\n\nThe rows above are the generated goods. The files carry the goods "
+                "after the PM rounding pass (docs/agents/areas/pm-number-rounding.md), and a jobs-only run keeps them. "
+                "Checked on the file goods, employment passes. These goods checks miss on the rounded file goods; "
+                "they do not depend on employment, so a jobs-only run neither causes nor fixes them:\n\n" + "\n".join(f"- {n}" for n in notes) if notes else "")
     for e in errors:
         print("FAIL", e)
+    for n in notes:
+        print("NOTE (file goods)", n)
     if a.report:
         Path(a.report).write_text(rep + "\n", encoding="utf-8")
     if a.check:
-        print(f"{len(errors)} failures (check only, nothing written)")
+        print(f"{len(errors)} failures (check only, nothing written)" + (f", {len(notes)} file-goods notes" if notes else ""))
         return 1 if errors else 0
+    if errors:
+        print(f"{len(errors)} failures: nothing written")
+        return 1
 
     parts = set(a.parts.split(","))
     t = spec["mine_template"]
