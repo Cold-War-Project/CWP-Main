@@ -227,6 +227,31 @@ class Allocation(Base):
         one = [("STATE_A", "AAA", block(FOOD, "AAA", 1))]
         self.assertEqual(self.added(self.plan(one, state_cap=10.0)), {("STATE_A", FOOD): 1})
 
+    def test_need_scaled_caps(self):
+        room = {("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (100.0, 1000.0)}
+        # fixed caps (scale 1): 25% of 140k
+        p = self.plan(market=room)
+        self.assertEqual((p.states[("STATE_A", "AAA")]["cap"], p.states[("STATE_A", "AAA")]["scale"]), (35e3, 1.0))
+        # scale 4: the 100k target is 2.86 x the 35k cap, so the state cap rises to the target, and the block cap to
+        # 4 x 50% of the base: food may add 20, textiles 8; the 100k target is met in full
+        p = self.plan(market=room, cap_scale=4.0)
+        s = p.states[("STATE_A", "AAA")]
+        self.assertAlmostEqual(s["scale"], 100e3 / 35e3)
+        self.assertAlmostEqual(s["cap"], 100e3)
+        self.assertEqual((s["added"], s["remainder"], s["reason"]), (100e3, 0.0, None))
+        self.assertEqual(p.bcap, {0: 20, 1: 8})
+        # the factor stops at the scale: a 300k target with scale 2 gets a 70k state cap
+        p = self.plan(rows=[row("STATE_A", uc_lost=300e3, u_save=300e3)], market=room, cap_scale=2.0)
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual((s["scale"], s["cap"], s["added"], s["reason"]), (2.0, 70e3, 70e3, "cap"))
+        # a target under the fixed state cap keeps the fixed caps, whatever the scale
+        p = self.plan(rows=[row("STATE_A", uc_lost=20e3, u_save=20e3)], market=room, cap_scale=4.0)
+        self.assertEqual((p.states[("STATE_A", "AAA")]["scale"], p.bcap), (1.0, {0: 5, 1: 2}))
+        # blocks with room take the share of a block without: clothes at the band top, food grows past +50%
+        p = self.plan(market={("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (1100.0, 1000.0)},
+                      cap_scale=4.0)
+        self.assertEqual(self.added(p), {("STATE_A", FOOD): 10, ("STATE_A", TEXT): 0})
+
     def test_rounding(self):
         # 4k left of a 10k level: no level (under half), the remainder is rounding
         p = self.plan(rows=[row("STATE_A", uc_lost=4e3, u_save=4e5, wf_save=1e5)])

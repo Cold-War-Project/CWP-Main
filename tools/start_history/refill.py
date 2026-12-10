@@ -44,8 +44,11 @@ some cannot. This pass gives those states the lost jobs back as levels of the in
    - supply, predicted with balance.solve's formula: save output x static supply now / static supply at REV). Ties:
    building, then file, then line.
 5. Caps and rounding: a level only while the remaining target is at least half its jobs; a block grows by at most
-   --block-cap of its base levels (at least 1); a state by at most --state-cap of its eligible employment. What is
-   left is not moved to other states; it is reported by state and country with its reasons (cap, lock, w = 0,
+   --block-cap of its base levels (at least 1); a state by at most --state-cap of its eligible employment.
+   Need-scaled caps (--cap-scale, default 4; 1 = fixed caps): where a state's remaining target is more than
+   --state-cap of its eligible employment, the state cap rises to the target (at most --cap-scale x --state-cap)
+   and every block cap in that state to --cap-scale x --block-cap, so blocks with market room take the share of
+   blocks without; room and the state cap still bound the state. What is left is not moved to other states; it is reported by state and country with its reasons (cap, lock, w = 0,
    room, rounding, no block). When the last step finds no block to grow, the reason joins the first stop of each
    free block, each block checked in the order w = 0, cap, room, rounding (e.g. "cap + w = 0"). The refill levels a
    locked stranded block keeps count as already added: against its state's target and state cap, in its market and
@@ -109,6 +112,7 @@ COMPANY_PREFIX = "building_company_"
 MILITARY = "military"
 STATE_CAP = 0.25
 BLOCK_CAP = 0.5
+CAP_SCALE = 4.0           # need-scaled caps: both caps grow with the state's need over its eligible employment, at most x4
 HALF = 0.5                # a level is added only while the remaining target is at least this share of its jobs
 SAVE_MIN = 10000          # the save term counts only from max(SAVE_MIN, SAVE_MIN_SHARE x wf_save)
 SAVE_MIN_SHARE = 0.01
@@ -634,9 +638,10 @@ class Plan:
     """The rule applied to parsed history files; nothing is written here."""
 
     def __init__(self, root, files, rows, goods, band=(0.9, 1.1), state_cap=STATE_CAP, block_cap=BLOCK_CAP,
-                 locks=None, blame=None, spec_dir=None):
+                 locks=None, blame=None, spec_dir=None, cap_scale=1.0):
         self.root, self.files, self.band = root, files, band
-        self.state_cap, self.block_cap = state_cap, block_cap
+        self.state_cap, self.block_cap, self.cap_scale = state_cap, block_cap, cap_scale
+        self.bcap = {}                              # row.id -> the block cap in levels (report)
         self.rec = Recipes(root)
         self.locks = L.load_locks() if locks is None else locks
         self.blame = blame or L.Blame(root)
@@ -864,8 +869,14 @@ class Plan:
             free = [b for b in allb if not b.locked]
             E_ = {id(b): b.base * b.jobs for b in free}
             s["eligible"] = sum(E_.values())
-            s["cap"] = self.state_cap * s["eligible"]
             remaining = s["target"] - s.get("kept", 0.0)
+            # need-scaled caps: where the state's remaining target is a larger share of its eligible employment than
+            # the state cap, both caps grow by that ratio, up to cap_scale (1 = the fixed caps)
+            f = 1.0
+            if s["eligible"] > 0 and self.state_cap > 0:
+                f = min(max(1.0, self.cap_scale), max(1.0, remaining / (self.state_cap * s["eligible"])))
+            s["scale"] = f
+            s["cap"] = f * self.state_cap * s["eligible"]
             share = max(0.0, remaining)              # what the free blocks share
             if remaining <= 0:
                 continue
@@ -875,7 +886,12 @@ class Plan:
             if not free:
                 s["reason"], s["remainder"] = "lock", remaining
                 continue
-            bcap = {id(b): max(1, int(math.floor(self.block_cap * b.base + 1e-9))) for b in free}
+            # in such a state the block cap rises to the full scale, so blocks with market room take the share of
+            # blocks without (w = 0, no room); the state cap still bounds the state's growth by its need
+            fb = max(1.0, self.cap_scale) if f > 1.0 else 1.0
+            bcap = {id(b): max(1, int(math.floor(fb * self.block_cap * b.base + 1e-9))) for b in free}
+            for b in free:
+                self.bcap[b.r.id] = bcap[id(b)]
             add = collections.Counter()
             while remaining > 0:
                 w = {id(b): weight(self.ratio(b, b.good), band) for b in free}
@@ -1207,7 +1223,7 @@ def render(plan, table_path, meta, args_txt, written, overrides, spec_notes, maj
             n = plan.added.get(b.r.id, 0)
             if not n and not (b.locked and s and s["target"] > 0) and not b.prev:
                 continue
-            cap = max(1, int(math.floor(plan.block_cap * b.base + 1e-9)))
+            cap = plan.bcap.get(b.r.id, max(1, int(math.floor(plan.block_cap * b.base + 1e-9))))
             note = b.locked or ("at cap" if n >= cap else "")
             out.append(f"| {key[1]} | {key[0]} | {b.r.building} | {b.base} | +{n} | {cap} | {b.jobs:g} | "
                        f"{b.good} | {note} |")
@@ -1413,7 +1429,8 @@ def cmd_refill(args, spec_dir=None, overrides_path=None, funding_table=None):
                          "table from a save of this build first (refill --measure ...).")
     root = args.root
     files = P.parse_all(root)
-    plan = Plan(root, files, rows, goods, band, args.state_cap, args.block_cap, spec_dir=spec_dir)
+    plan = Plan(root, files, rows, goods, band, args.state_cap, args.block_cap, spec_dir=spec_dir,
+                cap_scale=getattr(args, "cap_scale", 1.0))
     out = plan.render_files()
     overrides = plan.override_rows(strict=bool(args.write))
     updates, no_spec, added, texts = {}, [], [], {}
@@ -1455,7 +1472,8 @@ def cmd_refill(args, spec_dir=None, overrides_path=None, funding_table=None):
         if sd is None:
             plan.log.append(f"static cross-check: the history at {meta['save']['rev'][:9]} cannot be read")
     fe = funding_effect(plan, funding_table or F.TABLE)
-    args_txt = (f"band {band[0]:g}-{band[1]:g}, state cap {args.state_cap:g}, block cap {args.block_cap:g}"
+    args_txt = (f"band {band[0]:g}-{band[1]:g}, state cap {args.state_cap:g}, block cap {args.block_cap:g}, "
+                f"cap scale up to {getattr(args, 'cap_scale', 1.0):g}"
                 f"{', write' if args.write else ', dry run'}")
     nchg = len(plan.changed())
     txt = render(plan, path, meta, args_txt, args.write, overrides, spec_notes, majors, nchg, sd, fe)
