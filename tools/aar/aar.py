@@ -339,6 +339,9 @@ class Run:
         c, g = self.country(s, t) or {}, self.geo(s, t) or {}
         r = g.get("ruler") or {}
         so = g.get("subject_of") or {}
+        d = self.dump_near(s["_date"])
+        if d is not None:  # dumps list every pact type, incl. occupation_statute / soviet_control_commission
+            so = next(({"overlord": x["overlord"], "type": x["type"]} for x in d.get("subjects", []) if x["subject"] == t), {})
         return {
             "tag": t, "name": self.name(t, s), "rank": c.get("rank"),
             "government": g.get("government") or c.get("government"),
@@ -377,6 +380,11 @@ class Run:
 
     def tag_states(self, d, t):
         return [k for k, v in self.owners(d).items() if t in v]
+
+    def dump_near(self, date):
+        if not self.D:
+            return None
+        return min(self.D, key=lambda x: abs((dt.date(*x["_date"]) - dt.date(*date)).days))
 
     def dump_before(self, date):
         prev = [d for d in self.D if d["_date"] < date]
@@ -467,7 +475,10 @@ class Run:
                     moves[(",".join(sorted(b)) or "-", ",".join(sorted(a)) or "-")].append(st)
             for (b, a), sts in moves.items():
                 notes.append({"states": sorted(sts), "from": b, "to": a})
-            gone = [] if many else sorted(t for t in parts if t in eb and t not in ea)
+            gone = sorted(t for t in parts if t in eb and t not in ea)
+            if gone and many:  # territory not tied to the war, but say where the vanished tags' states went
+                notes = [{"states": [], "from": ",".join(gone), "to": ",".join(sorted(
+                    {o for st in set(ob) for o in oa.get(st, []) if set(ob.get(st, [])) & set(gone)} - set(gone)))}]
         res = {"state_changes": notes, "tags_gone": gone}
         # regime change of the target/initiator across the war (revolutions)
         g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
@@ -476,7 +487,9 @@ class Run:
             for t in {ini, tgt} - {None}:
                 a, b = self.geo(g0, t) or {}, self.geo(g1, t) or {}
                 if a.get("government") != b.get("government") and a and b:
-                    ch[t] = [a.get("government"), b.get("government")]
+                    first = next((x for x in self.S if g0["_date"] < x["_date"] <= g1["_date"]
+                                  and (self.geo(x, t) or {}).get("government") not in (None, a.get("government"))), g1)
+                    ch[t] = [a.get("government"), b.get("government"), dstr(first["_date"])]
             if ch:
                 res["government_changes"] = ch
         return res
@@ -722,6 +735,8 @@ class Run:
 
 STATIC_GAPS = [
     "war sides are not recorded in the dumps; wars list participants plus the diplomatic play's initiator/target",
+    "war type/initiator/target come from the about-yearly econ samples, so wars that start and end between two samples "
+    "show '?' (e.g. a dp_unify_* formation play); the raw save has them",
     "war outcomes are inferred from state ownership and tags vanishing between the dump before and after the war",
     "journal-entry completion/failure is not in the saves' JE dumps; a JE that stops being active is 'ended', with "
     "cwp_ outcome variables first set in that window as hints",
@@ -901,13 +916,13 @@ class Digest:
                 for c in o["state_changes"][: [6, 4, 3, 2, 2, 1][L]]:
                     n = 4 if L < 3 else 2
                     sts = ", ".join(self.N.state(s) for s in c["states"][:n]) + (f" +{len(c['states']) - n}" if len(c["states"]) > n else "")
-                    bits.append(f"{sts}: {c['from']}->{c['to']}")
+                    bits.append(f"{sts}: {c['from']}->{c['to']}" if sts else f"states of {c['from']} went to {c['to'] or '-'}")
                 if len(o["state_changes"]) > [6, 4, 3, 2, 2, 1][L]:
                     bits.append(f"+{len(o['state_changes']) - [6, 4, 3, 2, 2, 1][L]} more transfers")
                 if o["tags_gone"]:
                     bits.append("gone: " + ", ".join(self.t(x) for x in o["tags_gone"]))
-                for t, (a, b) in (o.get("government_changes") or {}).items():
-                    bits.append(f"{t} {self.gov(a)} -> {self.gov(b)}")
+                for t, ch in (o.get("government_changes") or {}).items():
+                    bits.append(f"{t} {self.gov(ch[0])} -> {self.gov(ch[1])}" + (f" (by {ch[2]})" if len(ch) > 2 else ""))
                 if o.get("note"):
                     bits.append(o["note"])
                 line += ". Outcome (inferred): " + ("; ".join(bits) if bits else "no territorial change")
