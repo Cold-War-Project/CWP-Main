@@ -221,7 +221,27 @@ cwp_ideo_baseline_devout = {
 		}
 		else_if = {
 			# S6, democracies: -moralist (2: pious and social teaching)
-			limit = { owner = { has_law_or_variant = law_type:law_universal_suffrage } }
+			# Hysteresis (run audit 2026-12-10, SRI): after 1946 this runs from the IG's on_enable, which fires again
+			# each time the Devout come back; the first runtime decision holds 10 years (cwp_ideo_s6_democratic /
+			# _autocratic), so the pole does not swap back and forth with the franchise.
+			limit = {
+				owner = {
+					OR = {
+						has_variable = cwp_ideo_s6_democratic
+						AND = {
+							NOT = { has_variable = cwp_ideo_s6_autocratic }
+							has_law_or_variant = law_type:law_universal_suffrage
+						}
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = cwp_ideo_baseline_done_var
+					owner = { NOT = { has_variable = cwp_ideo_s6_democratic } }
+				}
+				owner = { set_variable = { name = cwp_ideo_s6_democratic years = 10 } }
+			}
 			if = {
 				limit = {
 					has_ideology = ideology:ideology_moralist
@@ -233,6 +253,13 @@ cwp_ideo_baseline_devout = {
 		}
 		else = {
 			# S6, others: -solidarity, +patriarchal (3)
+			if = {
+				limit = {
+					has_global_variable = cwp_ideo_baseline_done_var
+					owner = { NOT = { has_variable = cwp_ideo_s6_autocratic } }
+				}
+				owner = { set_variable = { name = cwp_ideo_s6_autocratic years = 10 } }
+			}
 			if = {
 				limit = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
 				remove_ideology = ideology_cwp_religious_social_solidarity
