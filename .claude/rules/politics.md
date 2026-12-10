@@ -98,6 +98,13 @@ IG traits (`interest_group_traits`): `{ icon = "..." min_approval = loyal/happy 
 
 Per-IG modifier types (`interest_group_<ig>_pol_str_mult`, `_approval_add`) come from vanilla for the eight vanilla IGs. None exist for `ig_bureaucrats`: define them in `cwp_country_modifier_types.txt` before using them.
 
+## Politics paradigm (Jack, 2026-12-10)
+
+- Interest groups are blocs with a shared material base and method of power (unions: mass action; the apparatus: the machinery of state). Their ideologies are mostly fixed; change them only through a JE or event that tracks a lasting structural shift (a revolutionary vanguard replacing the army, a command economy remaking the bureaucracy, the end of a monarchy weakening landowners' ties to the crown).
+- An IG leader is whoever draws power from that IG, whatever their background, education or ideology; their ideology is a temporary pull on the bloc. Agitators head movements, and their IG is the base where they find the most purchase. Movements are ideological forces that act on one or many IGs. Foreign powers act through lobbies, events and JEs where that is historically sensible.
+- So CWP character ideologies carry no IG allowlist, only a blocklist where interests are diametrically opposed (Jack: "only in the negative direction", e.g. a land reformer never leads Rural Landowners): communist currents and democratic socialists never lead Business Interests or Rural Landowners; land-reform currents (agrarian reformer, liberation theologist, Arab/African socialist, market socialist) never lead Rural Landowners; Kemalists and Ba'athists never lead Religious Groups; libertarians never lead the Bureaucratic Apparatus or Organized Labor; dissident democrats never lead the Bureaucratic Apparatus. The same `NOR` sits in both triggers (agitators too). Everything else is weights: both leader weights multiply by 0.25 outside the current's usual bases (the `NOR` list, which `docs/ideologies/validate.py` reads as the usual bases). Decision 11 still limits the Bureaucratic Apparatus to communist/party-state laws for the currents that had it. Figure-pool `ig` follows the same rule (`tools/figure_pool/figures.tsv`).
+- Goal: a stable, legitimate ruling coalition emerges from these forces without scripting. Anti-goal: a historical leader starting at 0.5% clout because they sit in the "correct" IG.
+
 ## Ideologies
 
 - IG/movement ideology: `ideology_x = { icon = "..."  lawgroup_x = { law_a = strongly_approve law_b = neutral ... } ... }`. Stances: `strongly_approve`, `approve`, `neutral`, `disapprove`, `strongly_disapprove`. A law missing from a listed group counts as neutral; list every law of a group you include so the intent is explicit.
