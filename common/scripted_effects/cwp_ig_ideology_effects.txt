@@ -122,13 +122,29 @@ cwp_ideo_baseline_trade_unions = {
 			}
 		}
 		else_if = {
-			# S2: communists in government: +socialist (4)
+			# S2: communists in government: +socialist (4). Reads IG leaders, which are not final during the 1946
+			# global-history pass (runs 20261207-1209: GBR SWE NET TUR got it, FRA ITA did not), so the 1946 start
+			# runs S2 from on_game_started (cwp_ideo_on_game_started); this branch serves countries created in game.
 			limit = {
+				has_global_variable = cwp_ideo_baseline_done_var
 				owner = { cwp_communists_in_government = yes }
 				NOT = { has_ideology = ideology:ideology_socialist }
 			}
 			add_ideology = ideology_socialist
 		}
+	}
+}
+
+# S2 for the 1946 start, once the start leaders are in place (country scope).
+cwp_ideo_baseline_s2 = {
+	if = {
+		limit = {
+			cwp_ideo_is_communist_party_state = no
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			cwp_communists_in_government = yes
+			ig:ig_trade_unions ?= { NOT = { has_ideology = ideology:ideology_socialist } }
+		}
+		ig:ig_trade_unions = { add_ideology = ideology_socialist }
 	}
 }
 
@@ -320,6 +336,30 @@ cwp_ideo_yearly_tick = {
 		remove_variable = cwp_ideo_tu_opposition_years
 	}
 
+	# Counter: years in a row with the conditions of social partnership (P2-12, cwp_ideo.5): an established
+	# democracy, interventionism or partnership, powerful unions.
+	if = {
+		limit = {
+			cwp_country_is_established_democracy = yes
+			OR = {
+				has_law_or_variant = law_type:law_cwp_social_partnership
+				has_law_or_variant = law_type:law_interventionism
+			}
+			ig:ig_trade_unions ?= { is_powerful = yes }
+		}
+		if = {
+			limit = { has_variable = cwp_ideo_partnership_years }
+			change_variable = { name = cwp_ideo_partnership_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_ideo_partnership_years value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ideo_partnership_years }
+		remove_variable = cwp_ideo_partnership_years
+	}
+
 	# Counter: years of falling living standards (P1-4, P1-6).
 	if = {
 		limit = {
@@ -408,14 +448,12 @@ cwp_ideo_yearly_tick = {
 			cwp_country_is_established_democracy = no
 			cwp_cw_is_communist_state = no
 			exists = ig:ig_bureaucrats
+			cwp_ideo_ba_eligible = yes
 			OR = {
 				scaled_debt >= 0.3
 				in_default = yes
 				has_journal_entry = je_cwp_imf_programme
-				AND = {
-					has_variable = recent_coup_or_revolution_var
-					ig:ig_armed_forces ?= { is_in_government = yes }
-				}
+				cwp_ideo_ba_new_junta = yes
 				has_variable = cwp_ideo_chicago_boys_var
 			}
 		}

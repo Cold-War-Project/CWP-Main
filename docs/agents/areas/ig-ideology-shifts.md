@@ -126,7 +126,7 @@ New markers: `cwp_ideo_had_landed_estates` (2 y; set at any enactment start and 
 
 ### Choices and deviations (phase 3)
 
-- **Lobbying.** The design's lobbying branch (`law_unregulated_lobbying` x1.5, `law_corporatized_lobbying` blocks `.20`) is not built: those laws exist only on `feat/lobbying-regulation`, and a `law_type:` reference to a missing law cannot be guarded. Add it to `.20`'s trigger and option a's `ai_chance` once that branch lands.
+- **Lobbying** (built on `fix/ig-ideology-polish` once `feat/lobbying-regulation` landed). `.20`: `law_corporatized_lobbying` blocks the event (trigger) and `law_unregulated_lobbying` multiplies the AI weight of both shift options (a, c) by 1.5, the design's lobbying branch. The yearly roll weight stays fixed (`random_events` weights take no conditions). `.5`, which the design gives no lobbying branch: corporatized lobbying x1.5 on the partnership option, unregulated lobbying x1.5 on fighting the unions (AI weights only). No option changes or pushes the lobbying law.
 - P2-11 "the Devout take political Islam" swaps from moralist, else from solidarity, and adds outright only if they hold neither, so the IG never drops below its count. The `.21` trigger itself keeps the design's moralist requirement. The design's sunni/shiite test is the vanilla `country_is_islamic` (adds ibadi).
 - P2-11 option c's "pressure toward state religion" is momentum for `movement_religious_majority`.
 - P1-10 `.3` (Christian democracy) now skips Muslim states, which take the P2-11 path.

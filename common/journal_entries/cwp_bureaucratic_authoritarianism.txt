@@ -15,11 +15,22 @@ je_cwp_bureaucratic_authoritarianism = {
 		cwp_country_is_established_democracy = no
 		cwp_cw_is_communist_state = no
 		exists = ig:ig_bureaucrats
+		cwp_ideo_ba_eligible = yes
 		NOT = { has_variable = cwp_ideo_ba_done_var }
 		NOT = { has_variable = cwp_ideo_ba_cooldown_var }
 	}
 
 	possible = {
+		# cwp_ideo_ba_eligible, shown as two lines
+		custom_tooltip = {
+			text = je_cwp_bureaucratic_authoritarianism_state_tt
+			is_subject = no
+			gdp >= 5000000
+		}
+		custom_tooltip = {
+			text = je_cwp_bureaucratic_authoritarianism_apparatus_tt
+			ig:ig_bureaucrats ?= { is_marginal = no }
+		}
 		OR = {
 			custom_tooltip = {
 				text = je_cwp_bureaucratic_authoritarianism_crisis_tt
@@ -31,8 +42,7 @@ je_cwp_bureaucratic_authoritarianism = {
 			}
 			custom_tooltip = {
 				text = je_cwp_bureaucratic_authoritarianism_junta_tt
-				has_variable = recent_coup_or_revolution_var
-				ig:ig_armed_forces ?= { is_in_government = yes }
+				cwp_ideo_ba_new_junta = yes
 			}
 			# P2-12c: the regime has called in the Chicago Boys (cwp_ideo.20)
 			custom_tooltip = {
@@ -45,10 +55,7 @@ je_cwp_bureaucratic_authoritarianism = {
 	immediate = {
 		# The coup path: the army and the apparatus will rule together ("national security and development")
 		if = {
-			limit = {
-				has_variable = recent_coup_or_revolution_var
-				ig:ig_armed_forces ?= { is_in_government = yes }
-			}
+			limit = { cwp_ideo_ba_new_junta = yes }
 			set_variable = cwp_ideo_ba_junta_var
 		}
 	}
@@ -118,12 +125,15 @@ je_cwp_bureaucratic_authoritarianism = {
 		}
 	}
 
-	# The regime became a communist state: this question no longer applies.
+	# The regime became a communist state, or the country lost its sovereignty: this question no longer applies.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_cwp_bureaucratic_authoritarianism_communist_desc
 		trigger = {
-			cwp_cw_is_communist_state = yes
+			OR = {
+				cwp_cw_is_communist_state = yes
+				is_subject = yes
+			}
 		}
 		effect = {
 			remove_variable = cwp_ideo_ba_junta_var
