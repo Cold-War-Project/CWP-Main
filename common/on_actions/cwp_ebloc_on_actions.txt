@@ -23,6 +23,19 @@ cwp_ebloc_yearly_pulse_country = {
 			if = {
 				limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
 				global_var:cwp_cw_west_leader = { save_scope_as = cwp_ebloc_rival }
+				# A new western leader: last year's snapshot and the five-year baselines describe another country.
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_rival_country
+						NOT = { var:cwp_ebloc_rival_country = scope:cwp_ebloc_rival }
+					}
+					remove_variable = cwp_ebloc_rival_sol
+					remove_variable = cwp_ebloc_rival_sol_rise
+					remove_variable = cwp_ebloc_gdppc_share_base
+					remove_variable = cwp_ebloc_sol_gap_base
+					remove_variable = cwp_ebloc_behind_checks
+				}
+				set_variable = { name = cwp_ebloc_rival_country value = scope:cwp_ebloc_rival }
 				if = {
 					limit = { exists = var:cwp_ebloc_rival_sol }
 					set_variable = { name = cwp_ebloc_rival_sol_rise value = scope:cwp_ebloc_rival.average_sol }
@@ -32,12 +45,14 @@ cwp_ebloc_yearly_pulse_country = {
 				set_variable = { name = cwp_ebloc_rival_gdppc value = scope:cwp_ebloc_rival.country_gdp_per_capita }
 			}
 			else = {
+				remove_variable = cwp_ebloc_rival_country
 				remove_variable = cwp_ebloc_rival_sol
 				remove_variable = cwp_ebloc_rival_sol_rise
 				remove_variable = cwp_ebloc_rival_gdppc
 			}
-			# Every five years: has the state fallen further behind the rival leader, in GDP per capita (its share of the
-			# rival's fell) or in living standards (the gap widened)? Either is pressure for reform (je_cwp_ebloc_perestroika).
+			# Every five years: has the state fallen further behind the rival leader? A real decline is a fall of its GDP per
+			# capita share of the rival's by 5% or more of that share, or a widening of the living-standards gap by 1 or more.
+			# Two such reviews in a row (a sustained decline) are pressure for reform (je_cwp_ebloc_perestroika).
 			if = {
 				limit = {
 					NOT = { has_variable = cwp_ebloc_rival_review_var }
@@ -56,17 +71,26 @@ cwp_ebloc_yearly_pulse_country = {
 						OR = {
 							AND = {
 								var:cwp_ebloc_gdppc_share < 1
-								var:cwp_ebloc_gdppc_share < var:cwp_ebloc_gdppc_share_base
+								var:cwp_ebloc_gdppc_share <= { value = var:cwp_ebloc_gdppc_share_base multiply = 0.95 }
 							}
 							AND = {
 								var:cwp_ebloc_sol_gap > 0
-								var:cwp_ebloc_sol_gap > var:cwp_ebloc_sol_gap_base
+								var:cwp_ebloc_sol_gap >= { value = var:cwp_ebloc_sol_gap_base add = 1 }
 							}
 						}
 					}
-					set_variable = { name = cwp_ebloc_fell_behind_var years = 6 }
+					if = {
+						limit = { NOT = { exists = var:cwp_ebloc_behind_checks } }
+						set_variable = { name = cwp_ebloc_behind_checks value = 0 }
+					}
+					change_variable = { name = cwp_ebloc_behind_checks add = 1 }
+					if = {
+						limit = { var:cwp_ebloc_behind_checks >= 2 }
+						set_variable = { name = cwp_ebloc_fell_behind_var years = 6 }
+					}
 				}
 				else = {
+					set_variable = { name = cwp_ebloc_behind_checks value = 0 }
 					remove_variable = cwp_ebloc_fell_behind_var
 				}
 				set_variable = { name = cwp_ebloc_gdppc_share_base value = var:cwp_ebloc_gdppc_share }
