@@ -986,6 +986,11 @@ class Plan:
                 if prior.startswith(t + " "):
                     st, prior = t, prior[len(t) + 1:]
                     break
+            m = re.search(REFILL_NOTE_RE.pattern, prior)
+            if m and note:
+                # an earlier refill note is replaced where it stands, so a later pass's note (companies) that
+                # follows it keeps its place and a rerun does not reorder the comment
+                return st, prior[:m.start()] + note + prior[m.end():]
             prior = re.sub(r"(; )?" + REFILL_NOTE_RE.pattern, "", prior).strip()
             if prior.startswith("; "):
                 prior = prior[2:]

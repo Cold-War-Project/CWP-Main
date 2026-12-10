@@ -512,6 +512,18 @@ class Rerun(Base):
         self.assertEqual(dict(again.added), dict(p.added))
         self.assertEqual(self.emit(again), text)
 
+    def test_rerun_keeps_a_later_note_after_the_refill_note(self):
+        # companies --write appends its note after refill's; a rerun replaces the refill note where it stands
+        text = self.emit(self.plan()).replace("market fill 0k)\n", "market fill 0k); companies: start company x\n")
+        self.assertIn("refill +3 from 10 (state need 100k, market fill 0k); companies: start company x", text)
+        again = self.plan(text=text)
+        self.assertEqual(again.changed(), [])
+        self.assertEqual(self.emit(again), text)
+        # and when the levels change, the new refill note takes the old one's place
+        low = self.plan(text=text, rows=[row("STATE_A", uc_lost=20e3, u_save=20e3)])
+        self.assertIn("# start_history AAA refill +2 from 10 (state need 20k, market fill 0k); companies: start company x",
+                      self.emit(low))
+
     def test_rerun_can_lower_its_own_levels_and_keeps_prior_notes(self):
         text = history([("STATE_A", "AAA", block(FOOD, "AAA", 10, "AAA s5 spec: canneries")
                          + block(TEXT, "AAA", 4) + bank("AAA", 3))])
