@@ -76,4 +76,22 @@ Agreed with the Middle East thread (branch `feat/mena-content`, 2 December 2026)
 
 ## Status
 
-Built 2 December 2026 on `feat/asia-generalize`: all nine templates, generic text, the selectors and the switch registry, plus the Asian flavor ([asia-cold-war.md](asia-cold-war.md)). Script files are split by group: `cwp_tmpl_politics*` (er, dp, ac), `cwp_tmpl_blocs*` (ds, na, cs; the ds decision and values), `cwp_tmpl_territory*` (dt, sr, dn), with shared helpers in `cwp_tmpl_triggers.txt`, hooks in `cwp_tmpl_on_actions.txt` and loc under `localization/english/cwp/tmpl/`. Every opener writes `debug_log = "cwp_tmpl <code> opened ..."` so an observer run can count openings per template; thresholds are untuned until then. Must land with or after `feat/content-usa-afr` and `feat/ebloc-content` (it names their JE ids).
+On CWP2 since 3 December 2026 (feat/asia-generalize, then the fixes fix/tmpl-double-add, fix/tmpl-ds-double-add, fix/tmpl-ac-civil-war, fix/tmpl-dt-status-loc-alt). Script files are split by group: `cwp_tmpl_politics*` (er, dp, ac), `cwp_tmpl_blocs*` (ds, na, cs; the ds decision and values), `cwp_tmpl_territory*` (dt, sr, dn), with shared helpers in `cwp_tmpl_triggers.txt`, hooks in `cwp_tmpl_on_actions.txt`, the switch registry and flag self-heal in `cwp_tmpl_registry_effects.txt`, and loc under `localization/english/cwp/tmpl/`. Regions with flavor on CWP2 (10 December): asia (all nine), afr (er dp ac na dt sr), ebloc (er na sr cs), latam (er dp ac ds), mena (ac na dt sr), eur (ac); every switch has its four keys.
+
+### Open rates (observer run b66e35e3d, 1946 to 1991, before tuning)
+
+Countries that had the template open at some point (sampled from the half-yearly dumps, so short-lived entries may be missed):
+
+| Template | Countries | Who (first year seen) |
+|---|---|---|
+| er emergency rule | 4 | DDR 1972, POR 1984, KOR 1985, USA 1987 |
+| ds developmental state | 26 | incl. GBR, SWE, BEL, SPA, ITA, YUG 1946; USA 1950; RUS 1952; JAP 1954; HND 1975 |
+| dp dominant party | 20 | incl. FRA 1954, USA 1955, GBR 1963, IDS 1959, HND 1973, JAP 1975, MEX 1981 |
+| ac army vs communists | 1 | TUR 1975 |
+| na non-aligned leader | 3 | BRZ 1946, ITA 1952, JAP 1952 |
+| dt disputed territory | 18 | incl. KUR 1946, GBR/USA 1948, DAI 1962, HND 1975, PRC 1980 |
+| sr secessionist region | 0 | |
+| dn divided nation | 0 | |
+| cs communist schism | 6 | PRC 1949, CHL 1950, GER 1957, SWE 1968, DDR 1974, RUS 1974 |
+
+Tuned on `tune/tmpl-open-rates` (10 December): ds only below 1.25 times world GDP per capita; dp needs four terms and a lead group with clout 0.25 or more and no powerful group in opposition; sr also opens on a cultural-minority movement at 15% support without an engine secession under way. Not yet re-measured. Open: na never reaches India (major-power floor) and opens for Italy and Japan (outside both camps in the Cold War cache); ac reaches Indonesia only if its communist movement and army qualify; dn never opened (the two Vietnams coexisted 1956-91 without a claim between them).
