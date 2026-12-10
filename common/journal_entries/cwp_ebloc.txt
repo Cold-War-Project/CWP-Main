@@ -803,6 +803,11 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_communist
 			cwp_cw_is_communist_state = yes
 		}
+		# A reform course belongs to a party-state: a communist ruler in a multi-party democracy does not open it.
+		custom_tooltip = {
+			text = cwp_ebloc_tt_party_state
+			cwp_ebloc_is_party_state = yes
+		}
 		custom_tooltip = {
 			text = cwp_ebloc_tt_no_past_reform
 			NOT = { has_variable = cwp_ebloc_perestroika_done_var }
@@ -872,15 +877,18 @@ je_cwp_ebloc_perestroika = {
 			if = {
 				limit = {
 					NOT = { has_variable = cwp_ebloc_putsch_var }
+					# Hardliners move only against a party-state that has opened up (speech or assembly freed: an
+					# election law alone is not glasnost), at peace, with the army or apparatus clearly estranged.
+					cwp_ebloc_is_party_state = yes
+					is_at_war = no
 					government_legitimacy < 40
 					OR = {
-						ig:ig_armed_forces ?= { ig_approval < 0 }
-						ig:ig_bureaucrats ?= { ig_approval < 0 }
+						ig:ig_armed_forces ?= { ig_approval <= -5 }
+						ig:ig_bureaucrats ?= { ig_approval <= -5 }
 					}
 					OR = {
 						has_law = law_type:law_protected_speech
 						has_law = law_type:law_right_of_assembly
-						has_law = law_type:law_universal_suffrage
 					}
 				}
 				# Hardliners plot against the reform course. The worldwide coup system decides it (docs/agents/areas/coups.md):
@@ -892,14 +900,18 @@ je_cwp_ebloc_perestroika = {
 						cwp_coup_on_cooldown = no
 						any_scope_character = { cwp_coup_is_plotter_candidate = yes }
 					}
-					set_variable = { name = cwp_ebloc_putsch_var years = 5 }
-					ordered_scope_character = {
-						limit = { cwp_coup_is_plotter_candidate = yes }
-						order_by = commander_coup_strength
-						max = 1
-						save_scope_as = cwp_ebloc_putsch_leader
+					# A monthly roll: a plot forms in about a year and a half on average, not the first month the conditions hold.
+					random = {
+						chance = 6
+						set_variable = { name = cwp_ebloc_putsch_var years = 5 }
+						ordered_scope_character = {
+							limit = { cwp_coup_is_plotter_candidate = yes }
+							order_by = commander_coup_strength
+							max = 1
+							save_scope_as = cwp_ebloc_putsch_leader
+						}
+						create_coup_from_character = { CHARACTER = scope:cwp_ebloc_putsch_leader }
 					}
-					create_coup_from_character = { CHARACTER = scope:cwp_ebloc_putsch_leader }
 				}
 			}
 		}
