@@ -41,7 +41,11 @@ je_cwp_ebloc_succession = {
 			text = cwp_ebloc_succession_open_tt
 			OR = {
 				has_variable = cwp_ebloc_leader_left_var
-				ruler ?= { age >= 72 }
+				# An old ruler under whom the question already lapsed does not reopen it (cwp_ebloc_end_succession).
+				ruler ?= {
+					age >= 72
+					NOT = { has_variable = cwp_ebloc_succession_outlasted_var }
+				}
 			}
 		}
 	}
@@ -200,6 +204,12 @@ je_cwp_ebloc_succession = {
 					AND = {
 						has_variable = cwp_ebloc_new_leadership_var
 						cwp_ebloc_succession_months_value >= 120
+					}
+					# Opened by an old ruler who is still in office five years later: the question lapses too, so it
+					# does not block stagnation and the reform course for the rest of his rule.
+					AND = {
+						NOT = { has_variable = cwp_ebloc_new_leadership_var }
+						cwp_ebloc_succession_months_value >= 60
 					}
 				}
 			}
@@ -798,24 +808,38 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_no_succession
 			NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		}
-		# A reform course follows a settled succession or a stagnation crisis: neither can hold at game start.
+		# A reform course follows a settled succession (a permanent record) or a stagnation crisis: none of these can
+		# hold at game start, since each needs a journal entry to have run first.
 		custom_tooltip = {
 			text = cwp_ebloc_tt_reform_history
 			OR = {
-				has_variable = cwp_ebloc_succession_cooldown_var
+				has_variable = cwp_ebloc_succession_settled_var
 				has_variable = cwp_ebloc_stagnation_decay_var
 				has_modifier = cwp_ebloc_stagnation_reformed
 			}
 		}
-		custom_tooltip = {
-			text = cwp_ebloc_reform_pressure_tt
-			OR = {
+		# Pressure for reform: a reformer in power, or conditions that push the leadership toward it.
+		OR = {
+			custom_tooltip = {
+				text = cwp_ebloc_tt_reformer_rules
 				cwp_ebloc_reformer_ruler = yes
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_reform_led_government
+				cwp_ebloc_reform_led_government = yes
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_fell_behind
+				has_variable = cwp_ebloc_fell_behind_var
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_stagnation_decayed
 				has_variable = cwp_ebloc_stagnation_decay_var
-				AND = {
-					has_modifier = cwp_ebloc_stagnation_reformed
-					ruler ?= { age < 60 }
-				}
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_young_after_reform
+				has_modifier = cwp_ebloc_stagnation_reformed
+				ruler ?= { age < 60 }
 			}
 		}
 	}
