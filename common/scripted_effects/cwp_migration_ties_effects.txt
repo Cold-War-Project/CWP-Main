@@ -15,6 +15,11 @@
 # Country scope T. Takes no argument.
 cwp_mig_ties_pass = {
 	save_scope_as = cwp_mig_t
+	# Source-side brake (retention pull), per state, from the state's own net population loss since the last pass.
+	every_scope_state = {
+		limit = { state_population > 0 }
+		cwp_mig_retention_state = yes
+	}
 	clear_variable_list = cwp_mig_tied
 	cwp_mig_culture_list_ensure = yes
 	# F1, tie through another country.
@@ -120,4 +125,40 @@ cwp_mig_on_released = {
 	scope:target ?= {
 		set_variable = { name = cwp_mig_former_overlord value = root }
 	}
+}
+
+# Source-side brake: retention pull. State scope. Vanilla's market migration weighs a source state's own labour needs
+# only through its average pull (vacancies, capped), so a fully employed state with a living-standard gap can lose a fifth
+# of its people in three years. Once a state has lost population since the last yearly pass (net of births, so emigration
+# above natural growth), it gets a timed attraction bonus that narrows the gap migrants follow. The bonus ends once the
+# loss does. No tag, culture or date: it reads only the state's own population history.
+cwp_mig_retention_state = {
+	if = {
+		limit = { has_variable = cwp_mig_pop_prev }
+		if = {
+			limit = { has_modifier = cwp_mig_retention_1 }
+			remove_modifier = cwp_mig_retention_1
+		}
+		if = {
+			limit = { has_modifier = cwp_mig_retention_2 }
+			remove_modifier = cwp_mig_retention_2
+		}
+		if = {
+			limit = { has_modifier = cwp_mig_retention_3 }
+			remove_modifier = cwp_mig_retention_3
+		}
+		if = {
+			limit = { cwp_mig_loss_share >= 0.06 }
+			add_modifier = { name = cwp_mig_retention_3 days = 400 }
+		}
+		else_if = {
+			limit = { cwp_mig_loss_share >= 0.04 }
+			add_modifier = { name = cwp_mig_retention_2 days = 400 }
+		}
+		else_if = {
+			limit = { cwp_mig_loss_share >= 0.02 }
+			add_modifier = { name = cwp_mig_retention_1 days = 400 }
+		}
+	}
+	set_variable = { name = cwp_mig_pop_prev value = state_population }
 }

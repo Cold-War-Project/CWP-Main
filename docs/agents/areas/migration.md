@@ -160,6 +160,30 @@ engine-confirmed for `add_culture_acceptance_modifier` (days is what vanilla's H
 are outside the repo (`followup/long-term-economy/migration-ties/`); until it runs, "the gate uses these modifiers for a
 culture with no pops yet" is U. Not yet checked: the acceptance tooltip in a GUI screenshot (Jack's rule).
 
+## Source-side brake: retention pull
+
+Case: run 07fef5454 (Dec 2026), Chile to West Germany, about 1.3M people in 1964-67 and about 1.8M by 1970, which emptied Chile's
+copper mines (audit notes on Forge, outside the repo: `followup/long-term-economy/MIGRATION-CHILE.md`). It is not mass migration. Chile, Germany and
+the USA share a market because the West bloc has market unification, and ordinary market migration moves people inside one market whatever the
+border. None of `econ/migration-rules` (caps and random factors apply to mass migration only) nor F1/F2 (acceptance, not push) touches it.
+Vanilla weighs the source's own labour needs only through the state's pull: vacancies (capped) and unemployment. A fully employed state with a
+living-standard gap and nothing vacant has no brake.
+
+Rule: in the yearly pass, every state of country T compares its population with the value stored at the last pass
+(`cwp_mig_pop_prev`, set each pass). Net loss (births included) of at least 2% / 4% / 6% gives the timed modifier `cwp_mig_retention_1/2/3`
+(400 days, replaced each pass): `state_migration_pull_add` +10 / +20 / +30. The bonus narrows the pull gap migrants follow and ends once the loss ends.
+It also makes the state a bit more attractive to arrivals, which is wanted for a state short of people. Files: `cwp_mig_retention_state` in
+`cwp_migration_ties_effects.txt`, `cwp_mig_loss_share` in `common/script_values/cwp_migration_ties_values.txt`, modifiers and loc as named above.
+
+Hooks considered. `state_migration_quota_mult` caps people leaving or arriving (both directions, so it would also close a short-handed state
+to newcomers). `country_migration_restrictiveness_add` is the target's gate, not the source's. `state_peasants_*_migration_disallowed_bool` are per pop type.
+No trigger exposes weekly emigration, so the net loss of population is the signal.
+
+Not engine-confirmed (U): the scale of `state_migration_pull_add` against the 3 x SoL term (the +10/+20/+30 steps assume the same scale as
+the SoL points), that a timed state modifier is read by market migration, and that the first year of an exodus still passes (one-year lag).
+Test: probe a run to 1970 and compare Chile's loss with run 07fef5454 (1.3M Chileans in North Rhine by 1966.9, Chile 7.04M in 1963 to 4.96M in 1970).
+Not checked in a GUI screenshot (Jack's rule), no game run.
+
 ## Open
 
 - The gate pattern (multicultural open, segregation closed) is set by the citizenship laws' acceptance weights. Plan B
