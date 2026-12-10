@@ -425,7 +425,7 @@ def age_cap():
         except OSError:
             is_gui = False
         if m1 and is_gui:
-            first = next((n for n in sorted(os.listdir(q)) if n.startswith("0") and not is_prio(n)), None)   # behind priority runs
+            first = next((n for n in sorted(os.listdir(q)) if n.startswith("0") and not n.startswith("0000")), None)   # behind fronted priority runs only
             ns = int(first[1:].split("-")[0]) - 1 if first else int(m1.group(1))
             try:
                 os.rename(q / t, q / f"0{ns:019d}-{m1.group(2)}")
@@ -434,7 +434,7 @@ def age_cap():
                 log(f"priority ticket {t}: could not move it up: {e}")
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"5(\d+)-(\d+)", t)
-        if not m:
+        if not m or (is_prio(t) and is_long(t)):   # held-back long runs: the interleave above fronts them
             continue
         waited = time.time() - int(m.group(1)) / 1e9
         if waited > AGE_CAP_H * 3600:
