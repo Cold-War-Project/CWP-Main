@@ -1,0 +1,161 @@
+﻿# Cold War Project: triggers for je_cwp_divided_peninsula
+
+# The Joint Commission is still sitting
+cwp_korea_commission_active = {
+	NOT = { has_global_variable = cwp_korea_partition }
+	exists = c:USA
+	exists = c:RUS
+}
+
+# Both Koreas stand and are not at war with each other
+cwp_korea_balance_active = {
+	exists = c:NRK
+	exists = c:STK
+	NOT = { has_global_variable = cwp_korea_war }
+}
+
+# Neither Korea is still a military occupation subject
+cwp_korea_both_sovereign = {
+	custom_tooltip = {
+		text = cwp_korea_both_sovereign_tt
+		exists = c:NRK
+		exists = c:STK
+		c:NRK = { is_subject = no }
+		c:STK = { is_subject = no }
+	}
+}
+
+# The Korean War is being fought
+cwp_korea_war_running = {
+	custom_tooltip = {
+		text = cwp_korea_war_running_tt
+		any_diplomatic_play = {
+			is_diplomatic_play_type = dp_cwp_korean_war
+		}
+	}
+}
+
+# An attack by the North is held back: US troops remain, a US defence treaty binds the South, or the South is clearly stronger
+cwp_korea_north_deterred = {
+	OR = {
+		NOT = { has_global_variable = cwp_korea_us_withdrawn }
+		c:USA ?= {
+			any_scope_treaty = {
+				binds = c:STK
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+					}
+				}
+			}
+		}
+		je:je_cwp_divided_peninsula ?= {
+			"scripted_bar_progress(cwp_korea_balance_bar)" <= -15
+		}
+	}
+}
+
+# An attack by the South is held back: Soviet troops remain, a Soviet defence treaty binds the North, or the North is clearly stronger
+cwp_korea_south_deterred = {
+	OR = {
+		NOT = { has_global_variable = cwp_korea_soviet_withdrawn }
+		c:RUS ?= {
+			any_scope_treaty = {
+				binds = c:NRK
+				any_scope_article = {
+					OR = {
+						has_type = defensive_pact
+						has_type = alliance
+					}
+				}
+			}
+		}
+		je:je_cwp_divided_peninsula ?= {
+			"scripted_bar_progress(cwp_korea_balance_bar)" >= 15
+		}
+	}
+}
+
+# A country the UN Command could ask for a contingent: friendly with Washington, at peace, outside the Soviet camp
+cwp_korea_contingent_candidate = {
+	exists = c:USA
+	NOR = {
+		c:USA ?= this
+		c:STK ?= this
+		c:NRK ?= this
+		c:RUS ?= this
+		c:PRC ?= this
+	}
+	is_subject = no
+	is_at_war = no
+	country_rank >= rank_value:minor_power
+	"relations(c:USA)" >= 50
+}
+
+# ---- Chapter 2: the two Koreas ----
+
+# US forces are stationed in the South (start of chapter 2 if they never left, or by button)
+cwp_tkor_us_forces = {
+	has_global_variable = cwp_tkor_usfk
+}
+
+# A US defence treaty or alliance binds the South
+cwp_tkor_us_treaty = {
+	c:USA ?= {
+		any_scope_treaty = {
+			binds = c:STK
+			any_scope_article = {
+				OR = {
+					has_type = defensive_pact
+					has_type = alliance
+				}
+			}
+		}
+	}
+}
+
+# The North has lost its patrons: no Soviet Union, or one hostile to it, and a China that is not friendly either
+cwp_tkor_north_isolated = {
+	# Both patrons gone or openly hostile, as after 1991 (Moscow recognised Seoul in 1990, Beijing in 1992);
+	# a cool patch in relations is not abandonment
+	OR = {
+		NOT = { exists = c:RUS }
+		c:RUS ?= { "relations(c:NRK)" < -25 }
+	}
+	OR = {
+		NOT = { exists = c:PRC }
+		c:PRC ?= { "relations(c:NRK)" < 0 }
+	}
+}
+
+# The conditions for reunification by agreement, shown as a checklist on the reunification button
+cwp_tkor_reunification_ready = {
+	custom_tooltip = {
+		text = cwp_tkor_cond_summit_tt
+		has_global_variable = cwp_tkor_summit_held
+	}
+	custom_tooltip = {
+		text = cwp_tkor_cond_calm_tt
+		scope:journal_entry ?= { "scripted_bar_progress(cwp_tkor_tension_bar)" < 30 }
+	}
+	custom_tooltip = {
+		text = cwp_tkor_cond_engagement_tt
+		c:NRK ?= { has_modifier = cwp_tkor_engagement }
+	}
+	custom_tooltip = {
+		text = cwp_tkor_cond_superpowers_tt
+		OR = {
+			cwp_tkor_north_isolated = yes
+			AND = {
+				exists = c:USA
+				exists = c:RUS
+				c:USA = { "relations(c:RUS)" >= 50 }
+			}
+		}
+	}
+	custom_tooltip = {
+		text = cwp_tkor_cond_no_bomb_tt
+		NOT = { c:NRK ?= { cwp_is_nuclear_power = yes } }
+	}
+}
