@@ -50,6 +50,20 @@ The goods inputs and outputs of consumer (non-extraction) production methods tha
 The two 1946 rungs keep their absolute lead (1 and 2), so the mined share of their inputs falls and 1946 lead demand stays at 8,347 (ratio 1.26, as before the merge) instead of rising with the goods volume. Prefabrication is a post-1946 rung (rule 4), so its copper and lead grow roughly with its goods (2.5% and 1.5% of input value, against 2.4% and 1.6% before).
 
 Later construction changes (not regenerated into `recipes.json`): the tools pass (economy audit P1-9, 3 Dec) scaled these rows down to make room for tools, so `gen_recipes.py --check` already reported the construction rows as changed on CWP2 c953c7a76. `econ/construction-cost` (Jack, 7 Dec) then tripled every construction input and rounded them to the PM rounding rule: brick wood 250, iron 110, lead 3, tools 30; steel framing cement 75, glass 95, steel 130, electricity 35, lead 5, tools 60; prefabricated cement 195, steel 100, glass 115, aluminum 40, electricity 40, copper 10, lead 8, tools 105. The construction entries of `recipes.json` need re-basing on these values before the next `gen_recipes.py` run (mining thread).
+## Re-based on later passes (branch tools/mining-regen, CWP2 ab0fa7725)
+
+Passes that landed after the mining rework edited these PMs directly, so `gen_recipes.py --check` stopped matching. `recipes.json` now takes every current file value as `to`, and every `from` is the old `from` times the same factor (the good's own ratio, or the PM's factor for a good the rework removed). No game file changed. The generated section below is still the recipes pass's record at the pre-labour-density scale; regenerate it with `recipes_report.py --md` to see today's numbers.
+
+| Pass | PMs | Factor on goods |
+|---|---|---|
+| Labour density (`tools/labour_density/factors.tsv`, goods x f) | aluminium 2.5, chemicals 2.5, oil refineries 5.18 (after the refinery yield rule), plastics 0.81, cement 1.07, automobiles and shipyards 0.55 (shared `pm_electric_propulsion` too), munitions 1.47, motor industry 0.72, electronic components 1.68, food 2.0, consumer electronics 0.4, aircraft 1.42, tanks 0.5, tools 2.25, small arms 1.15, synthetics 5.25, solar 1.9, pharmaceuticals 0.53, computers 0.46 | as listed |
+| Construction tools (5d2af3040: tools 10/20/35 a level, other inputs scaled down, rounded to 0.1) | the three construction PMs | lead 1/2/3 -> 0.9/1.7/2.5, prefab copper 5 -> 4.1, iron 42 -> 37.3, steel 51 -> 43.4 and 41 -> 33.7 |
+
+Glassworks and railway entries were unchanged. `gen_recipes.py` now rewrites a `# balance:` comment only on a PM it actually changes, because these passes own the comments of PMs already at `to`.
+
+### Overridden by later passes (not re-added)
+
+- **Military jet ferroalloys** (`pm_transonic_jet_aircraft`, `pm_supersonic_jet_aircraft`, `pm_fly_by_wire_jet_aircraft`, `pm_stealth_capable_jets`: ferroalloys +2, aluminium 10 -> 8). `econ/military-conversion` (5e278837c, P1-2) turned these PMs into vanilla-style conversion add-ons: they take commercial aircraft (which carry the civil-jet ferroalloys) plus engines and electronics, and no longer have aluminium or ferroalloy inputs. Their four entries were dropped from `recipes.json`. Aircraft manufactories still count as a ferroalloy consumer through the civil jets, so the consumer floor is unaffected; the transonic rung's share of the 1946 ferroalloy demand in sizing rule 5 is gone (the start balance resized the ferroalloy mines anyway, see `START.md`).
 
 ## Deviations from JUDGE 2.2, and why
 
