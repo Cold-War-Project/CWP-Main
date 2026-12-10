@@ -13,7 +13,7 @@ Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the syst
 | `dp` | `je_cwp_tmpl_dominant_party` | a democracy where one coalition has governed for years | none | dominant-party system: entrenchment or alternation in power |
 | `ac` | `je_cwp_tmpl_army_vs_communists` | a country with powerful armed forces and a strong communist movement | none | the army against the communists: military regime, communist state, or civilian democracy |
 | `na` | `je_cwp_tmpl_nonaligned_leader` | an independent country outside both camps | the ruler (character) | non-aligned leadership: judged when that leader leaves office |
-| `dt` | `je_cwp_tmpl_disputed_territory` | the country that owns a state a neighbor claims | the state | disputed territory: kept, lost by war or treaty, or the claim dropped |
+| `dt` | `je_cwp_tmpl_disputed_territory` | the country that owns a state another country claims | the state | disputed territory: kept, lost by war or treaty, or the claim dropped |
 | `sr` | `je_cwp_tmpl_secessionist_region` | a country with a state where a separatist movement is strong | the state | secessionist region: autonomy settlement, or independence through the movement's own revolt or a war |
 | `dn` | `je_cwp_tmpl_divided_nation` | each of two countries sharing a primary culture and claiming each other's states | the other country | divided nation: reunification by war or game diplomacy, or two states that accept each other |
 | `cs` | `je_cwp_tmpl_communist_schism` | a communist country outside a communist great power's power bloc, or with a different ruling ideology | the great power | schism in the communist camp: open split, or reconciliation; relations fall through the JE's own buttons and pulse, not a scripted event |
