@@ -568,6 +568,35 @@ def load_table(path=TABLE):
     return rows, goods, meta
 
 
+def scale_keep_companies(row, total):
+    """emit.scale_ownership, except that company entries keep their levels: the start companies' claims
+    (companies.tsv) are carved by `companies --write`, and refill must not grow a company past its claim. The other
+    owners take the change. Falls back to scaling every entry when the block has no other owner or too few levels
+    are left for them."""
+    own = E._get(row.node, "add_ownership")
+    if own is None:
+        return E.scale_ownership(row, total)
+    entries = [c for c in E._children(own) if c.kind == "block" and E._get(c, "levels") is not None]
+    comp = [e for e in entries if e.key == "company"]
+    others = [e for e in entries if e.key != "company"]
+    fixed = sum(int(E._get(e, "levels").value) for e in comp)
+    if not comp or not others or total - fixed < len(others):
+        return E.scale_ownership(row, total)
+    tmp = copy.copy(row)
+    tmp.node = copy.deepcopy(row.node)
+    t_own = E._get(tmp.node, "add_ownership")
+    t_own.value = [c for c in t_own.value if c.key != "company"]
+    nd = E.scale_ownership(tmp, total - fixed)
+    n_own = E._get(nd, "add_ownership")
+    # total - fixed >= len(others): every other owner keeps at least one level, so the scaled entries match the
+    # originals one to one, in order; the company entries go back in their places
+    scaled = iter([c for c in n_own.value if c.kind == "block" and E._get(c, "levels") is not None])
+    n_own.value = [copy.deepcopy(c) if c.key == "company" else next(scaled)
+                   if (c.kind == "block" and E._get(c, "levels") is not None) else copy.deepcopy(c)
+                   for c in own.value]
+    return nd
+
+
 def row_need(row):
     """(static, save, need) of a table row (decision a of the judgment)."""
     static = max(0.0, row["uc_lost"] - row["farm_room"])
@@ -772,16 +801,22 @@ class Plan:
         return r
 
     def _room_ok(self, b):
-        g = b.good
-        (q, d), key = self._qd(b, g)
-        k = self.k.get(g, 1.0)
-        # the judged room: added output <= max(0, band top x demand - supply) on the measured demand. Added inputs
-        # count as demand in r (the weight) only, so the levels refill adds cannot make room for more of themselves.
-        s = q + (self.add_out[key] + b.outs[g]) * k
-        if s > self.band[1] * d + 1e-9:
-            return False
-        if g in self.scope and not self.rec.local(g) and self.w_out[g] + b.outs[g] > self.room[g] + 1e-9:
-            return False
+        # the judged room, for every good the block makes (the main good and its by-products, such as
+        # military_aircraft from aircraft plants): added output <= max(0, band top x demand - supply) on the measured
+        # demand. Added inputs count as demand in r (the weight) only, so the levels refill adds cannot make room for
+        # more of themselves.
+        for g, a in b.outs.items():
+            if a <= 0:
+                continue
+            (q, d), key = self._qd(b, g)
+            k = self.k.get(g, 1.0)
+            if g != b.good and q <= 0 and d <= 0:
+                continue                     # a by-product nothing in this market makes or buys: not measured
+            s = q + (self.add_out[key] + a) * k
+            if s > self.band[1] * d + 1e-9:
+                return False
+            if g in self.scope and not self.rec.local(g) and self.w_out[g] + a > self.room[g] + 1e-9:
+                return False
         return True
 
     def _add(self, b):
@@ -942,7 +977,7 @@ class Plan:
     def changes(self):
         ch = collections.defaultdict(dict)
         for b, n, tag, spec in self.changed():
-            node = (copy.deepcopy(b.r.node) if n == b.r.levels else E.scale_ownership(b.r, n) if n > 0 else None)
+            node = (copy.deepcopy(b.r.node) if n == b.r.levels else scale_keep_companies(b.r, n) if n > 0 else None)
             ch[b.bf.name][b.r.id] = (node, tag, spec)
         return ch
 
