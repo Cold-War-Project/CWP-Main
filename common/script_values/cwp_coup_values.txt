@@ -8,10 +8,12 @@ cwp_coup_strength_ratio = 0.9
 # The same for a plot backed by a foreign sponsor: foreign money makes weaker officers usable.
 cwp_coup_sponsored_ratio = 0.75
 
-# The officers' grievance. The pulse tiers in cwp_coup_on_actions.txt compare it with literal thresholds (3 and 6).
+# The officers' grievance, ambition and the government's discredit (table in docs/agents/areas/coups.md). The gate
+# (cwp_coup_can_start_plot) needs 3; the pulse tiers compare it with literal thresholds (3 and 6). Armed Forces
+# approval -5 alone (+2) plus any one aggravating term reaches 3.
 cwp_coup_pressure = {
 	value = 0
-	# The Armed Forces are unhappy with the government.
+	# Grievance: the Armed Forces are unhappy with the government.
 	if = {
 		limit = { ig:ig_armed_forces ?= { ig_approval <= -5 } }
 		add = 2
@@ -25,11 +27,33 @@ cwp_coup_pressure = {
 		limit = { ig:ig_armed_forces ?= { is_insurrectionary = yes } }
 		add = 2
 	}
+	# Ambition: an army with weight in politics.
+	if = {
+		limit = { ig:ig_armed_forces ?= { ig_clout >= 0.1 } }
+		add = 1
+	}
 	if = {
 		limit = { ig:ig_armed_forces ?= { is_powerful = yes } }
 		add = 1
 	}
-	# A government without authority.
+	# Ambition: a monarch without a broad franchise, or an unelected civilian, rules over the officers.
+	if = {
+		limit = {
+			NOT = { cwp_coup_army_rules = yes }
+			OR = {
+				country_has_voting_franchise = no
+				AND = {
+					has_law_or_variant = law_type:law_monarchy
+					NOR = {
+						has_law_or_variant = law_type:law_universal_suffrage
+						has_law_or_variant = law_type:law_census_voting
+					}
+				}
+			}
+		}
+		add = 1
+	}
+	# Discredit: a government without authority.
 	if = {
 		limit = { government_legitimacy < 40 }
 		add = 1
@@ -38,7 +62,7 @@ cwp_coup_pressure = {
 		limit = { government_legitimacy < 20 }
 		add = 1
 	}
-	# Economic crisis.
+	# Discredit: economic crisis.
 	if = {
 		limit = { in_default = yes }
 		add = 2
@@ -47,10 +71,15 @@ cwp_coup_pressure = {
 		limit = { scaled_debt >= 0.75 }
 		add = 1
 	}
-	# Defeat in war (vanilla variable, set on capitulation for five years).
+	# Discredit: defeat in war (vanilla variable, set on capitulation for five years).
 	if = {
 		limit = { has_variable = recently_lost_war }
 		add = 2
+	}
+	# Discredit: unrest (radicals 15% of the population or more).
+	if = {
+		limit = { radical_fraction = { value >= 0.15 } }
+		add = 1
 	}
 	# The left governs.
 	if = {
@@ -82,6 +111,21 @@ cwp_coup_pressure = {
 		limit = { cwp_cw_communist_revolution_under_way = yes }
 		add = 1
 	}
+	# Damping: a consolidated democracy (broad franchise, legitimacy 60+, no successful coup in 20 years).
+	if = {
+		limit = { cwp_coup_consolidated_democracy = yes }
+		add = -3
+	}
+}
+
+# Character scope: the order in which cwp_coup_begin_plot picks the plotter. Armed Forces men first, then the
+# strongest.
+cwp_coup_plotter_rank = {
+	value = commander_coup_strength
+	if = {
+		limit = { interest_group ?= { is_interest_group_type = ig_armed_forces } }
+		add = 100
+	}
 }
 
 # Plot bar term (cwp_coup_bars.txt): the officers' grievance above the plot threshold speeds their preparations.
@@ -93,7 +137,7 @@ cwp_coup_bar_grievance = {
 }
 
 # Infamy for a sponsor who denies a proven plot (cwp_coup.4 a), by the target's rank; half as much again after false
-# assurances to the target (cwp_coup_lied, cwp_coup.19 d). Sponsor scope.
+# assurances to the target (cwp_coup_lied, cwp_coup.19 e). Sponsor scope.
 cwp_coup_infamy_15 = {
 	value = 15
 	if = {

@@ -1,7 +1,7 @@
 ﻿# Cold War Project: the worldwide coup system, the government's levers in je_cwp_coup (common/journal_entries/cwp_coup.txt).
 # Prices follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): investigation uses bureaucracy,
-# rotation and arrest use authority, pay is a timed expense, the patron's appeal is free (the patron's answer carries
-# its own price). The sixth lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him
+# rotation and arrest use authority, pay is a timed expense, the appeal to the patron uses influence (a diplomatic
+# appeal; the patron's answer carries its own price). The sixth lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him
 # strike at once (character_execute_immediate_coup). See docs/agents/areas/coups.md.
 
 # A loyalty board and the security service go through the officer corps.
@@ -211,7 +211,8 @@ cwp_coup_btn_arrest = {
 	}
 }
 
-# Ask the leader of our camp to stand by the government. Free: the patron's answer (cwp_coup.19) carries the price.
+# Ask the leader of our camp to stand by the government. Price: influence -5% for 12 months (a diplomatic appeal);
+# condition: cordial relations with the leader. The patron's answer (cwp_coup.19) carries its own price.
 cwp_coup_btn_patron = {
 	name = "cwp_coup_btn_patron"
 	desc = "cwp_coup_btn_patron_desc"
@@ -250,12 +251,29 @@ cwp_coup_btn_patron = {
 			}
 		}
 		custom_tooltip = {
+			text = cwp_coup_patron_cordial_tt
+			OR = {
+				AND = {
+					cwp_cw_in_west = yes
+					global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial }
+				}
+				AND = {
+					cwp_cw_in_east = yes
+					global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:cordial }
+				}
+			}
+		}
+		custom_tooltip = {
 			text = cwp_coup_patron_asked_tt
 			NOT = { has_variable = cwp_coup_patron_asked }
 		}
 	}
 
 	effect = {
+		add_modifier = {
+			name = cwp_coup_patron_appeal
+			months = 12
+		}
 		custom_tooltip = cwp_coup_btn_patron_je_tt
 		hidden_effect = {
 			set_variable = cwp_coup_patron_asked

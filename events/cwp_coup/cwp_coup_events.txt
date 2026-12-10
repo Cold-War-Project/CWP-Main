@@ -163,10 +163,7 @@ cwp_coup.2 = {
 		else = {
 			# The plotter is gone: no coup. The marker closes the JE; the short cooldown holds back a new plot (cwp_coup_on_cooldown).
 			cwp_coup_close_plot = yes
-			if = {
-				limit = { NOT = { has_variable = cwp_coup_cooldown } }
-				set_variable = { name = cwp_coup_cooldown years = 1 }
-			}
+			set_variable = { name = cwp_coup_cooldown years = 1 } # Overrides close_plot's 2 years
 			if = {
 				limit = { exists = scope:golpista_general }
 				revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
@@ -273,7 +270,7 @@ cwp_coup.4 = {
 	}
 
 	# Deny everything: infamy by the target's rank (vanilla's start-of-pact table; the mod's superpower rank counts as major),
-	# half as much again after false assurances to the target (cwp_coup.19 d: cwp_coup_lied).
+	# half as much again after false assurances to the target (cwp_coup.19 e: cwp_coup_lied).
 	option = {
 		name = cwp_coup.4.a
 		default_option = yes
@@ -1001,7 +998,10 @@ cwp_coup.13 = {
 			months = 6
 		}
 		scope:pronunciamento_state ?= {
-			add_devastation = 25
+			if = { # The plotter's base can lie abroad (a foreign HQ or front): devastate only our own state
+				limit = { owner = root }
+				add_devastation = 25
+			}
 		}
 		custom_tooltip = cwp_coup_roll_tt
 		hidden_effect = {
@@ -1519,13 +1519,10 @@ cwp_coup.19 = {
 		}
 	}
 
-	# Decline to intervene.
+	# Decline to intervene. Open to every patron, the secret sponsor included, so it is the one default option.
 	option = {
 		name = cwp_coup.19.b
 		default_option = yes
-		trigger = {
-			NOT = { scope:cwp_coup_appellant = { var:coup_sponsor ?= root } }
-		}
 		change_relations = {
 			country = scope:cwp_coup_appellant
 			value = -10
@@ -1571,7 +1568,6 @@ cwp_coup.19 = {
 	# (The sponsor) Give assurances and let the plot go on.
 	option = {
 		name = cwp_coup.19.e
-		default_option = yes
 		trigger = {
 			scope:cwp_coup_appellant = { var:coup_sponsor ?= root }
 		}

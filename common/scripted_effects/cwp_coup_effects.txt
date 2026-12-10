@@ -66,8 +66,10 @@ cwp_coup_save_scopes = {
 	}
 }
 
-# A plot starts on its own (cwp_coup.10, immediate): the strongest disloyal officer leads it. Vanilla's ip4_coup.1
-# immediate with the mod's candidate trigger.
+# A plot starts on its own (cwp_coup.10, immediate): a disloyal officer leads it, Armed Forces men first, then the
+# strongest (cwp_coup_plotter_rank). Vanilla's ip4_coup.1 immediate with the mod's candidate trigger. If cwp_coup.10 is
+# cancelled (plotter dead or exiled), its after block does not run; cwp_coup_is_under_way then ignores the stale
+# coup_event_active because no marked plotter is left.
 cwp_coup_begin_plot = {
 	set_variable = { name = coup_event_active days = 90 }
 	if = {
@@ -85,11 +87,10 @@ cwp_coup_begin_plot = {
 	}
 	ordered_scope_character = {
 		limit = { cwp_coup_is_plotter_candidate = yes }
-		order_by = commander_coup_strength
+		order_by = cwp_coup_plotter_rank
 		position = 0
 		check_range_bounds = no
 		set_variable = golpista_var
-		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		save_scope_as = golpista_general
 		set_temporary_event_immortality = { DURATION = 3 }
@@ -105,10 +106,16 @@ cwp_coup_begin_plot = {
 	}
 }
 
-# A foreign-backed plot. The caller has already set var:coup_sponsor on the target (this scope) to the sponsor.
+# A foreign-backed plot. The caller has already set var:coup_sponsor on the target (this scope) to the sponsor. The
+# plotter must fit the sponsor's politics (cwp_coup_fits_sponsor).
 cwp_coup_begin_sponsored_plot = {
+	var:coup_sponsor ?= { save_scope_as = cwp_coup_sponsor_country }
 	ordered_scope_character = {
-		limit = { cwp_coup_is_sponsored_candidate = yes }
+		limit = {
+			cwp_coup_is_sponsored_candidate = yes
+			exists = scope:cwp_coup_sponsor_country
+			cwp_coup_fits_sponsor = { SPONSOR = scope:cwp_coup_sponsor_country }
+		}
 		order_by = commander_coup_strength
 		position = 0
 		check_range_bounds = no
@@ -167,8 +174,9 @@ cwp_coup_succeed = {
 	ip4_coup_victory_effect = yes
 	hidden_effect = {
 		set_variable = { name = cwp_coup_recent years = 2 }
-		set_variable = { name = cwp_coup_cooldown years = 5 }
+		set_variable = { name = cwp_coup_cooldown years = 3 } # Countercoups come quickly; the trap raises the pressure after
 		set_variable = { name = cwp_coup_trap years = 10 } # Londregan and Poole 1990: one coup makes the next more likely
+		set_variable = { name = cwp_coup_past_coup years = 20 } # Bars the consolidated-democracy damping for 20 years
 		set_variable = { name = cwp_coup_resolved days = 30 } # Closes a JE that outlived the plot (cwp_coup.txt)
 		if = {
 			limit = { exists = scope:golpista_general }
@@ -212,6 +220,10 @@ cwp_coup_succeed = {
 			remove_variable = cwp_coup_plotter
 		}
 		ip4_coup_cleanup_effects = yes
+		if = { # The mod's cooldown above replaces vanilla's five years
+			limit = { has_variable = coup_cooldown_var }
+			remove_variable = coup_cooldown_var
+		}
 		cwp_coup_clear_plot_vars = yes
 		revoke_temporary_event_immortality = { CHARACTER = scope:golpista_general }
 		trigger_event = { on_action = cwp_coup_on_succeeded }
@@ -418,7 +430,6 @@ cwp_coup_open_plot = {
 			set_variable = golpista_ig_var
 			save_scope_as = golpista_ig
 		}
-		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 	}
@@ -443,7 +454,6 @@ cwp_coup_open_sponsored_plot = {
 			set_variable = golpista_ig_var
 			save_scope_as = golpista_ig
 		}
-		set_variable = { name = monthly_cached_units_share value = this.num_units_share } # Updates at start of coup
 		set_variable = { name = monthly_cached_commander_coup_strength value = this.commander_coup_strength }
 		character_get_and_save_coup_reason = yes
 	}
@@ -515,6 +525,16 @@ cwp_coup_end_quietly = {
 # closes a journal entry still open (its hidden outcome).
 cwp_coup_close_plot = {
 	ip4_coup_cleanup_effects = yes
+	# Vanilla's cleanup sets a five-year coup_cooldown_var; the mod's own cooldowns set the pace instead (crushed 3 years,
+	# set by cwp_coup_fail; uncovered, collapsed or timed out 2 years).
+	if = {
+		limit = { has_variable = coup_cooldown_var }
+		remove_variable = coup_cooldown_var
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_coup_cooldown } }
+		set_variable = { name = cwp_coup_cooldown years = 2 }
+	}
 	cwp_coup_clear_vars = yes
 	cwp_coup_clear_plot_vars = yes
 	every_scope_character = {
