@@ -49,6 +49,8 @@ The goods inputs and outputs of consumer (non-extraction) production methods tha
 
 The two 1946 rungs keep their absolute lead (1 and 2), so the mined share of their inputs falls and 1946 lead demand stays at 8,347 (ratio 1.26, as before the merge) instead of rising with the goods volume. Prefabrication is a post-1946 rung (rule 4), so its copper and lead grow roughly with its goods (2.5% and 1.5% of input value, against 2.4% and 1.6% before).
 
+Later construction changes (not regenerated into `recipes.json`): the tools pass (economy audit P1-9, 3 Dec) scaled these rows down to make room for tools, so `gen_recipes.py --check` already reported the construction rows as changed on CWP2 c953c7a76. `econ/construction-cost` (Jack, 7 Dec) then tripled every construction input and rounded them to the PM rounding rule: brick wood 250, iron 110, lead 3, tools 30; steel framing cement 75, glass 95, steel 130, electricity 35, lead 5, tools 60; prefabricated cement 195, steel 100, glass 115, aluminum 40, electricity 40, copper 10, lead 8, tools 105. The construction entries of `recipes.json` need re-basing on these values before the next `gen_recipes.py` run (mining thread).
+
 ## Deviations from JUDGE 2.2, and why
 
 | JUDGE | Built | Why |

@@ -92,7 +92,7 @@ Points from the sector = k x min(target x aim, GDP_pred), on top of the free 10;
 | cap | full-use weekly cost (inputs at the save's prices plus measured wages) at most 30% of weekly income and 60% of the surplus with current construction spending added back; otherwise levels are cut and reported |
 | placement | most populous incorporated states (history pops), about one state per 4 levels, in proportion, capped by the technology max level per state (`modern_urbanism` 15, `enclosed_arcades` +5, `modular_tower_crane` +10, `prefabricated_buildings` and `sky_lobbies` +5 each: 20 at society tiers 1-2, 15 at 3-5, NET 25) and 3% of the state's population in jobs |
 
-Points per level and inputs are read from `common/production_methods/13_construction.txt`. ROC and PRC are locked
+Points per level and inputs are read from `common/production_methods/13_construction.txt`. Since `econ/construction-cost` (2026-12-07: goods per point about 3x vanilla, 2,144 / 1,620) the history's construction sectors are floor(total / 3) per country of the S1 output (684 -> 209 levels, 1,585 points; the 23 countries with 1-2 levels keep only free construction); k still holds, since it was set in points when a point cost about 2,100, and the `# start_history <TAG> S1 construction k= basis=` comments predate the cut. The labour cap reads the PM's jobs a level (1,000) instead of 5,000. ROC and PRC are locked
 (Chinese Civil War thread), as are the Java enclave rows. The S1 report (before/after per country, cuts) is in
 the start-audit notes.
 
