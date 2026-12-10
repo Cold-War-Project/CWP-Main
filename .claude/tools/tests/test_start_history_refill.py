@@ -614,6 +614,16 @@ class Stranded(Base):
         self.assertEqual(p.render_files(), {})
         self.assertNotIn(b.r.id, {x.r.id for x, _, _, _ in p.changed()})
 
+    def test_scaled_state_cap_counts_kept_levels_once(self):
+        # food keeps 3 refill levels (30k) under a lock; textiles (40k eligible) are free. A 100k target is 10 x the
+        # 10k fixed cap, so the scaled cap is the target, 100k: the kept 30k plus 70k more, seven textile levels
+        out = self.refilled()
+        room = {("AAA", "groceries"): (100.0, 1000.0), ("AAA", "clothes"): (100.0, 1000.0)}
+        p = self.plan(text=out, locks=[lock("AAA", "STATE_A", FOOD)], market=room, cap_scale=20.0)
+        s = p.states[("STATE_A", "AAA")]
+        self.assertEqual((s["cap"], s["added"], s["remainder"]), (100e3, 100e3, 0.0))
+        self.assertEqual(self.added(p)[("STATE_A", TEXT)], 7)
+
     def test_a_locked_stranded_block_is_not_counted_twice(self):
         # +3 food (30k) before the lock; the rerun must not give the full target to the state's other blocks again
         out = self.refilled()
@@ -846,9 +856,10 @@ class Write(unittest.TestCase):
     def state(self):
         return tuple(open(p, "rb").read() for p in self.files_)
 
-    def refill(self, write=True, majors="AAA"):
+    def refill(self, write=True, majors="AAA", cap_scale=1.0):
         args = argparse.Namespace(root=self.root, measure=False, table=self.table, band="0.9,1.1", state_cap=0.25,
-                                  block_cap=0.5, majors=majors, write=write, report=None, json=None)
+                                  block_cap=0.5, cap_scale=cap_scale, majors=majors, write=write, report=None,
+                                  json=None)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(R.cmd_refill(args, self.specs, self.ov, self.ftable), 0)
@@ -870,6 +881,15 @@ class Write(unittest.TestCase):
             self.refill()
         self.assertIn("PROVISIONAL", str(e.exception))
         self.assertIn("(PROVISIONAL TABLE)", self.refill(write=False))
+        self.assertEqual(self.state(), before)
+
+    def test_cli_cap_scale_reaches_the_plan_and_reruns_clean(self):
+        txt = self.refill(cap_scale=4.0)
+        self.assertIn("cap scale up to 4, write", txt)
+        self.assertIn("| AAA | STATE_A | building_textile_manufactories | 4 | +1 | 8 | 10000 | clothes |  |", txt)
+        self.assertIn("2 blocks changed.", txt)
+        before = self.state()
+        self.assertIn("0 blocks changed.", self.refill(cap_scale=4.0))
         self.assertEqual(self.state(), before)
 
     def test_write_rerun_and_chain(self):

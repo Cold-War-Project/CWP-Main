@@ -1023,8 +1023,12 @@ has. Judged design: `state-refill/judgment.md` in the project's deposits reports
   not add room. For balance's goods, worldwide added output is at most the world room (1.1 x demand - supply). The
   world figures use balance's own formula: the save's output x static supply now / static supply at REV.
 - **Caps.** A level goes in only while the remaining target is at least half its jobs. A block grows by at most
-  half its base levels (at least 1); a state by at most 25% of its eligible employment. The remainder is not moved
-  to other states. The report lists it by state and country with its reasons: cap, lock, w = 0, room, rounding or
+  half its base levels (at least 1); a state by at most 25% of its eligible employment. Need-scaled caps
+  (`--cap-scale`, default 4 since 10 Dec 2026): where a state's target is more than 25% of its eligible employment,
+  its state cap rises to the target (at most 4 x 25%) and every block cap in it to 4 x half the base, so blocks with
+  market room take the share of blocks without. A state just over the threshold gets the full block caps too; the
+  state cap still bounds it by its target. Scaled states stop up to half a level under their target (reported as
+  cap). The remainder is not moved to other states. The report lists it by state and country with its reasons: cap, lock, w = 0, room, rounding or
   no block. When the last step finds no block to grow, the reason joins the first stop of each free block. Each
   block is checked in the order w = 0, cap, room, rounding, so "cap + w = 0" means some blocks hit their cap and the
   others had a weight of 0.

@@ -48,7 +48,7 @@ Run from the mod root (stdlib only):
                                                             # bank levels sized to urban-center deposits per market (funding.py)
   python3 -m tools.start_history refill --measure --save SAVE --save-rev REV --control CTL --control-rev CREV
                                        [--table TSV] [--provisional] [--force]
-  python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--band 0.9,1.1]
+  python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--cap-scale 4] [--band 0.9,1.1]
                                        [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
                                                             # urban-center jobs back as industry per state (refill.py)
   python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
@@ -694,8 +694,9 @@ def main(argv=None):
     rf.add_argument("--block-cap", type=float, default=0.5, help="a block grows by at most this share of its levels "
                     "(at least 1)")
     rf.add_argument("--cap-scale", type=float, default=4.0, help="need-scaled caps: where a state's target is a "
-                    "larger share of its eligible employment than --state-cap, both caps grow by that ratio, up to this "
-                    "factor (1 = fixed caps)")
+                    "larger share of its eligible employment than --state-cap, the state cap rises to the target (at "
+                    "most this factor x --state-cap) and that state's block caps to this factor x --block-cap "
+                    "(1 = fixed caps)")
     rf.add_argument("--band", default="0.9,1.1")
     rf.add_argument("--majors", help="countries the report's majors table lists (default: none)")
     for a in ("--report", "--json"):
