@@ -1,6 +1,7 @@
 """Step 0(a): wage bill against value added, by class, from 1946 saves.
 
   python3 -m tools.labour_density calibrate SAVE [SAVE ...] --rev REV
+  python3 -m tools.labour_density margins SAVE      (addon.py's MARGIN: see margins())
 
 REV is the commit the saves were made from: its production methods give each building's job mix (the save keeps
 only the headcount). Units: a worker's weekly wage is salary_rate / 10,000 x the pop type's wage_weight (checked
@@ -142,4 +143,44 @@ def run(args):
     if args.report:
         open(args.report, "w").write(out)
     print(out)
+    return 0
+
+
+def margins(path):
+    """The add-on's market margin a fully staffed level, by class, net of economy of scale (addon.py MARGIN).
+
+    Over add-on-scope buildings with staff: sum of (goods_sales - goods_cost) / (1 + economy of scale) over the sum of
+    `staffing` (the save's staffed-level count). Throughput t adds to the building's other throughput, so t yields
+    t x the margin at throughput 1; observed margins carry economy of scale (+0.01 a level above the first, capped at
+    20 levels; vanilla static modifier economy_of_scale). Other throughput sources (techs, laws) are not removed, so
+    the result is an upper bound and the break-evens built on it slightly high. Per staffed level, not per worker,
+    because the add-on's extra laborers are per level (automated levels run fewer jobs)."""
+    from .rules import load_classes
+    cl = load_classes()
+    text = S.read_text(path)
+    acc = collections.defaultdict(lambda: [0.0, 0.0, 0.0])
+    for _, b in S.db_entries(S.top_section(text, "building_manager")):
+        bt = S.field(b, "building")
+        if bt not in cl or cl[bt]["addon"] != "yes":
+            continue
+        sl, people = S.fnum(b, "staffing"), S.fnum(b, "previous_staffing")
+        if sl <= 0 or people <= 0:
+            continue
+        eos = min(max(S.fnum(b, "levels") - 1, 0), 20) * 0.01
+        a = acc[cl[bt]["class"]]
+        va = S.fnum(b, "goods_sales") - S.fnum(b, "goods_cost")
+        a[0] += sl; a[1] += va / (1 + eos); a[2] += va
+    out = {}
+    for c, (sl, net, gross) in acc.items():
+        out[c] = dict(levels=sl, net=net / sl, gross=gross / sl)
+    return out
+
+
+def run_margins(args):
+    m = margins(args.save)
+    print(f"add-on margin a staffed level, {os.path.basename(args.save)}")
+    for c in "LMK":
+        if c in m:
+            x = m[c]
+            print(f"class {c}: {x['levels']:.0f} staffed levels, gross {x['gross']:.0f}, net of economy of scale {x['net']:.0f}")
     return 0

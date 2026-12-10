@@ -155,13 +155,32 @@ per-type cap can be passed by up to PASS - 1. A per-good output credit would fix
 and appends the class group to each in-scope building's groups. Three groups share the empty default
 `pm_standard_staffing` ("Standard Staffing", the history default); each has one `pm_labour_intensive_methods_<class>`
 ("Labor-Intensive Methods"): +lambda x class headcount laborers and `building_throughput_add` t, no goods, no tech or
-law gate, `ai_selection = most_profitable`. t = dN x w* / 1,500 with w* = mult x W0:
+law gate, `ai_selection = most_profitable`. t = dN x w* / M with w* = mult x W0 and M the class's market margin
+(goods_sales - goods_cost, what throughput multiplies) a fully staffed level at throughput 1, net of economy of scale
+(`margins SAVE`; measured on the 1946.7.1 save of build dc2acf596, the post-rule economy). A building breaks even at
+t x its own margin / dN. Until the 2026-12 recalibration M was the base-price 1,500; on the measured margins that
+gave break-evens of 1.76 / 1.58 / 0.97 x W0, with K and M out of the intended order:
 
-| class | lambda | extra laborers | w* | t | cap 0.5 lambda |
-|---|---:|---:|---:|---:|---:|
-| L | 0.5 | 5,000 | 2.0 x W0 = 0.0358 | 0.119 | 0.25 |
-| M | 0.4 | 2,000 | 1.6 x W0 = 0.0286 | 0.038 | 0.20 |
-| K | 0.3 | 750 | 1.25 x W0 = 0.0224 | 0.011 | 0.15 |
+| class | lambda | extra laborers | w* | M | t | break-even | cap 0.5 lambda |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| L | 0.5 | 5,000 | 2.0 x W0 = 0.0358 | 1,321 | 0.136 | 2.01 x W0 | 0.25 |
+| M | 0.4 | 2,000 | 1.6 x W0 = 0.0286 | 1,487 | 0.039 | 1.62 x W0 | 0.20 |
+| K | 0.3 | 750 | 1.25 x W0 = 0.0224 | 1,182 | 0.014 | 1.23 x W0 | 0.15 |
+
+M omits throughput other than economy of scale (techs, laws), so the true break-evens sit a little lower. Margins
+spread widely by building (probe: West Bengal textiles 807 net, Pennsylvania textiles 637, Pennsylvania steelworks
+299, Bihar steelworks negative), so class exit order holds on average, not building by building.
+
+**The AI does not see t.** The 1946.7 console probe (`ai_evaluate_production_method`, textiles and steelworks in West
+Bengal, Bihar, Pennsylvania) fits score = (1,000 + estimated profit, deficits x 1.5, + 0.25 x produced base value) x
+stickiness x employment factor in every row. The add-on's estimated profit is standard staffing's minus the extra
+laborers' wages x the building's staffing (West Bengal: gap 1,244 = 130,000 x 0.00957; t 0.119 would have added about
+3,000), and its produced value is unchanged. Vanilla's PRODUCTION_METHOD_EMPLOYMENT_CHANGE_FACTOR (2) divides a
+labour-adding PM by 1 + 2 x the share of labour added (1 + 2 lambda at full class headcount: L x0.5, M x0.56, K
+x0.63; more where levels run fewer jobs or labour is scarce), and a PM producing no more base value gets the 0.75
+downgrade stickiness. So the add-on loses the AI comparison at any wage while standard staffing scores above zero; t
+sets an adopted add-on's real profit only. Making it AI-adoptable needs a lever outside t (the employment-change
+define, goods-based per-building add-ons, or dropping the AI-adoption gate): open decision.
 
 W0 = 0.0179 (salary_rate 179), measured (step 0(a), `calibrate`) on the 1946.10.1 save of build 30d24f7a2: the median
 over the 69 below-median GDP-per-head countries of each country's staff-weighted laborer wage. A worker's weekly wage
