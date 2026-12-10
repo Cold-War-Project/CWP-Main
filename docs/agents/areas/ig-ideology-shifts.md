@@ -1,4 +1,4 @@
-# IG ideology shifts 1946-2046
+﻿# IG ideology shifts 1946-2046
 
 How interest-group (IG) ideologies change over the campaign. Design: the judged proposal rev. 4 (2026-12-02, kept outside the repo in the Forge design notes, `ig-ideology-shifts/04-judged-proposal.md`). Jack accepted every recommendation except decision 12 (the professions prefer suffrage to technocracy). His rules for this area:
 
@@ -164,6 +164,18 @@ Not applied, with reasons:
 - Chicken-and-egg loop: the apparatus's communist-leader gate required the command economy that the nomenklatura pushes for; it now reads `cwp_ideo_is_communist_party_state` (council republic, or single party under a communist ruler; never the plan). `.7` and `.8` (the runtime path, by choice) never required the plan and now also require a communist party-state, so a planned Ba'athist or Kemalist one-party state gets neither. The start-state rule S3 keeps the plan as a condition (1946 and countries created in game), so it never forces the shift without a choice on an unplanned party-state.
 - `.7` (party army) required `has_socialist_ideology` on the ruler. The live version of that trigger is the REPLACE in `zz_vanilla_scripted_triggers.txt` (communist, vanguardist, anarchist, nihilist, utopian), which misses the mod's Marxist-Leninist and Maoist rulers, so `.7` could not fire for Stalin-model rulers; the unreplaced copy in `00_scripted_triggers.txt` would instead count Ba'athists. It now reads `cwp_ideo_has_communist_ruler`.
 - `ideology_socialist` gets mod text in `localization/english/replace/cwp_ig_ideologies_vanilla_l_english.yml` (vanilla's key exists in `laws_l_english.yml`; the override gives it the mod's law names).
+
+## Polish and run-audit fixes (`fix/ig-ideology-polish`, 2026-12-10)
+
+- **Lobbying** hook on `.5`/`.20` (see "Choices and deviations (phase 3)"). Lobbying stances: `cwp_social_democratic` as the proletarian pole it replaces, neutral on a ban (corporatized and unregulated disapprove, regulated approve); `cwp_party_apparatus` bans (approve), regulated neutral, unregulated and corporatized disapprove. `cwp_political_islam` has none, like moralist and managerial, the poles it replaces.
+- **Event pictures:** `.1` `unspecific_politicians_arguing` (was the Qing-era `asia_union_leader`), `.2` `unspecific_factory_closed` (was a barricade), `.11` `votp_agitator_speaking`, `.24` `africa_public_protest` (was the Indian factory floor), `.25` `southamerica_election`. The others fit their scene and stay; every vanilla picture is 19th-century.
+- **Run audit** (observer runs to 1952, notes `ig-ideology-shifts/10-run-audit.md`):
+  - Bureaucratic Authoritarianism was active in 10-14 micro-states and protectorates by 1952 (a debt ratio of 0.3 is easy for a tiny economy, and the junta path read vanilla's 10-year coup marker). New `cwp_ideo_ba_eligible` (not a subject, GDP at least 5M, apparatus not marginal) in `is_shown_when_inactive`, `possible` (two lines) and the yearly re-add; the junta path needs `cwp_ideo_ba_new_junta` (coup within about 3 years, army in government); becoming a subject is a hidden invalid outcome.
+  - `.17` Free Officers: `is_subject = no`; the 6-year-war path needs the country to lead that war (`is_warleader`), not join one as an ally.
+  - `.5` social partnership: the design's conditions must hold 5 years in a row (`cwp_ideo_partnership_years`, yearly tick), since every 1946 democracy starts interventionist with powerful unions; the AI halves the partnership option when the unions are outside government. Nothing in the simulation separates the USA from the Nordic cases (US unions hold ~37% clout, business ~5%), so the USA can still reach it after 1951.
+  - S2 (communists in government: unions +socialist) read IG leaders during the global-history pass, before they were final (GBR SWE NET TUR got it, FRA ITA did not). The 1946 start now runs it from `on_game_started` (`cwp_ideo_on_game_started`, `cwp_ideo_baseline_s2`); the `on_enable` copy runs only after the start. Whether leaders are final at `on_game_started` is checked by screenshot (FRA/ITA/GBR/SWE Organized Labor).
+  - S6 hysteresis: the Devout `on_enable` re-runs S6 each time the group comes back; the first runtime decision now holds 10 years (`cwp_ideo_s6_democratic` / `_autocratic`). Ceylon flip-flopped with the franchise.
+  - Spain: the 1946 package (`effect_starting_laws_1946_fascist_corporatist_state`) already activates `law_corporate_state`, so S4/S4b apply at the start. In the runs the AI took `cwp_spa_law_of_succession_decision` on 1946.1.12, whose `activate_law = law_monarchy` replaces the corporate state (same law group); `cwp_ideo_corporate_state_ended` then reverts the apparatus and the Devout. Spain after 1947 was both a kingdom and a corporate state, which one governance law cannot hold; left for Jack (decision owner: postwar settlements).
 
 ## Undefined ideology keys (branch `fix/undefined-ig-ideologies`)
 
