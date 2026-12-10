@@ -19,7 +19,7 @@ cwp_ideo_has_landed_estates = {
 
 # Country scope. The ruler holds a communist current (the rulers' list of cwp_country_has_communist_leadership,
 # plus the reform currents neocommunism and market socialism). Ba'athist, Kemalist and other national-socialist
-# rulers do not count.
+# rulers do not count. Read only in AI weights (cwp_ideo.6, .7): never a gate for an IG ideology shift.
 cwp_ideo_has_communist_ruler = {
 	ruler ?= {
 		OR = {
@@ -33,39 +33,31 @@ cwp_ideo_has_communist_ruler = {
 	}
 }
 
-# Country scope. A communist party-state: a council republic, or a single-party state under a communist ruler.
-# It never requires the command economy, which the party army and the nomenklatura push for (otherwise a
-# communist state that has not yet planned could never get them). A Ba'athist or Kemalist one-party state does not
-# count unless its ruler is communist. Gates the party army and the nomenklatura (start rule S3, cwp_ideo.7 and .8)
-# and, through cwp_ideo_has_communist_state_laws, the apparatus's communist leaders.
+# Country scope. A communist party-state, read from laws only (10 Dec 2026 paradigm audit: the ruler's ideology is
+# a temporary pull, not the regime): a council republic, or a single-party state with a communist economic or
+# religious order (command economy, collectivized agriculture or state atheism). A Ba'athist, Kemalist or other
+# one-party state without those laws does not count, whoever rules it. It never requires the command economy alone,
+# which the party army and the nomenklatura push for. Gates start rules S1 and S3, cwp_ideo.7 and .8, and the
+# apparatus's communist leaders (cwp_ideo_has_communist_state_laws).
 cwp_ideo_is_communist_party_state = {
 	OR = {
 		has_law_or_variant = law_type:law_council_republic
 		AND = {
 			has_law_or_variant = law_type:law_single_party_state
-			cwp_ideo_has_communist_ruler = yes
+			OR = {
+				has_law_or_variant = law_type:law_command_economy
+				has_law_or_variant = law_type:law_collectivized_agriculture
+				has_law_or_variant = law_type:law_state_atheism
+			}
 		}
 	}
 }
 
-# Country scope. Gates the communist currents among the apparatus's leaders (decision 11): a communist party-state.
-# A democracy's or a non-communist one-party state's apparatus never gets a communist leader, which would make
-# cwp_communists_in_government true and could make the country a communist state through its ruler. Reading the
-# ruler is self-reinforcing (an apparatus leader may be the ruler) but cannot start a communist regime. The second
-# branch covers the gap after a ruler's death in a planned single-party state, when no ruler exists while the
-# successor is picked; with a living non-communist ruler (Ba'athist, Kemalist) it is false.
+# Country scope. Gates the communist currents among the apparatus's leaders (decision 11) and the party-state cadre
+# weights (cwp_party_state_ig): a communist party-state by law. A democracy's or a non-communist one-party state's
+# apparatus never gets a communist leader. Kept as its own name for its callers in the ideology files.
 cwp_ideo_has_communist_state_laws = {
-	OR = {
-		cwp_ideo_is_communist_party_state = yes
-		AND = {
-			has_law_or_variant = law_type:law_single_party_state
-			OR = {
-				has_law_or_variant = law_type:law_command_economy
-				has_law_or_variant = law_type:law_cooperative_ownership
-			}
-			NOT = { exists = ruler }
-		}
-	}
+	cwp_ideo_is_communist_party_state = yes
 }
 
 # Country scope. A state religion of Christian heritage (P1-10 Christian democracy). Same test as vanilla's
@@ -104,4 +96,15 @@ cwp_ideo_ba_eligible = {
 cwp_ideo_ba_new_junta = {
 	cwp_ideo_recent_coup_years_value <= 2
 	ig:ig_armed_forces ?= { is_in_government = yes }
+}
+
+# Interest-group scope. The IG's leader holds an orthodox communist current (P1-7, cwp_ideo.12 and .13).
+cwp_ideo_ig_led_by_communist = {
+	leader ?= {
+		OR = {
+			has_ideology = ideology:ideology_cwp_marxist_leninist
+			has_ideology = ideology:ideology_communist
+			has_ideology = ideology:ideology_vanguardist
+		}
+	}
 }

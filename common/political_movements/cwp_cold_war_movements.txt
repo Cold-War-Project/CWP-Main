@@ -703,7 +703,6 @@ movement_cwp_civil_rights = {
 			has_ideology = ideology:ideology_radical
 			has_ideology = ideology:ideology_cwp_civil_rights_reformer
 			has_ideology = ideology:ideology_cwp_dissident_democrat
-			has_ideology = ideology:ideology_cwp_neocommunist
 			has_ideology = ideology:ideology_cwp_islamic_democrat
 		}
 	}
@@ -861,3 +860,199 @@ movement_cwp_market_reform = {
 	}
 }
 
+
+# Islamism (Muslim Brotherhood 1928, Jamaat-e-Islami 1941, the Islamic revival from the 1970s). Added 10 Dec 2026:
+# the home of the Islamic revival and Muslim democracy (cwp_ideo.21, .23), which move this movement and the Devout's
+# leaders instead of the Devout's own ideologies. The Devout take political Islam only under a theocracy.
+movement_cwp_islamist = {
+	category = movement_category_ideological
+	ideology = ideology_cwp_islamist_movement
+	character_ideologies = {
+		ideology_theocrat
+	}
+
+	creation_trigger = {
+		has_technology_researched = academia	# a start tech every country holds: the movement predates 1946 (see "Ideology tech gates" in .claude/rules/politics.md)
+		country_is_islamic = yes
+		NOT = {
+			AND = {
+				has_law_or_variant = law_type:law_theocracy
+				has_law_or_variant = law_type:law_state_religion
+				has_law_or_variant = law_type:law_religious_schools
+			}
+		}
+	}
+	creation_weight = { value = 25 }
+	on_created = { add_movement_enthusiasm_modifier = yes }
+	disband_trigger = {
+		has_law_or_variant = law_type:law_theocracy
+		has_law_or_variant = law_type:law_state_religion
+		has_law_or_variant = law_type:law_religious_schools
+	}
+
+	can_pressure_interest_group = {
+		OR = {
+			is_interest_group_type = ig_devout
+			is_interest_group_type = ig_petty_bourgeoisie
+			is_interest_group_type = ig_rural_folk
+		}
+	}
+
+	character_support_trigger = {
+		has_ideology = ideology:ideology_theocrat
+	}
+	character_support_weight = { value = 300 }
+
+	pop_support_trigger = {
+		NOR = {
+			is_pop_type = slaves
+		}
+		OR = {
+			religion = rel:sunni
+			religion = rel:shiite
+			religion = rel:ibadi
+		}
+	}
+	pop_support_factors = {
+		movement_support_muslim_religion
+		movement_support_clergymen
+		movement_support_shopkeepers
+		movement_support_below_expected_sol
+		movement_support_radicalization
+	}
+	pop_support_weight = {
+		add = { value = 5 desc = "POP_BASE_SUPPORT" }
+		if = {
+			limit = { is_pop_type = clergymen }
+			add = { value = 25 desc = "POP_CLERGYMEN" }
+		}
+		if = {
+			limit = { is_pop_type = shopkeepers }
+			add = { value = 15 desc = "POP_SHOPKEEPERS" }
+		}
+		if = {
+			limit = { standard_of_living < state.average_expected_sol }
+			add = { value = state.average_expected_sol subtract = standard_of_living max = 10 desc = "IS_BELOW_EXPECTED_SOL" }
+		}
+		multiply = { value = pop_radical_fraction add = 1 desc = "POP_RADICALS" }
+		if = {
+			limit = { exists = scope:political_movement scope:political_movement ?= { is_being_suppressed = yes } }
+			add = {
+				value = suppression_base_value
+				multiply = { value = -0.5 add = owner.modifier:country_suppression_attraction_factor }
+				desc = "concept_suppressed"
+			}
+		}
+		else_if = {
+			limit = { exists = scope:political_movement scope:political_movement ?= { is_being_bolstered = yes } }
+			add = {
+				value = bolstering_base_value
+				multiply = { value = 0.5 add = owner.modifier:country_bolster_attraction_factor }
+				desc = "concept_bolstered"
+			}
+		}
+		min = 0
+	}
+}
+
+# Reform communism (the Thaw 1956, the Prague Spring 1968, Eurocommunism in the 1970s). Added 10 Dec 2026: the home
+# of the Thaw and Eurocommunism (cwp_ideo.9, .12) and of the neocommunist and market-socialist leaders, which
+# moved here from the civil rights movement's support list. Forms where communists rule or organize.
+movement_cwp_reform_communist = {
+	category = movement_category_ideological
+	ideology = ideology_cwp_reform_communist_movement
+	character_ideologies = {
+		ideology_cwp_neocommunist
+		ideology_cwp_market_socialist
+	}
+
+	creation_trigger = {
+		has_technology_researched = management_cybernetics	# the planning-reform debates of the 1960s (the market socialists' gate)
+		OR = {
+			cwp_cw_is_communist_state = yes
+			any_political_movement = { is_political_movement_type = movement_cwp_orthodox_communist }
+		}
+		NOT = {
+			AND = {
+				has_law_or_variant = law_type:law_cooperative_ownership
+				has_law_or_variant = law_type:law_protected_speech
+				has_law_or_variant = law_type:law_universal_suffrage
+			}
+		}
+	}
+	creation_weight = { value = 25 }
+	on_created = { add_movement_enthusiasm_modifier = yes }
+	disband_trigger = {
+		has_law_or_variant = law_type:law_cooperative_ownership
+		has_law_or_variant = law_type:law_protected_speech
+		has_law_or_variant = law_type:law_universal_suffrage
+	}
+
+	can_pressure_interest_group = {
+		OR = {
+			is_interest_group_type = ig_trade_unions
+			is_interest_group_type = ig_intelligentsia
+			is_interest_group_type = ig_bureaucrats
+		}
+	}
+
+	character_support_trigger = {
+		OR = {
+			has_ideology = ideology:ideology_cwp_neocommunist
+			has_ideology = ideology:ideology_cwp_market_socialist
+		}
+	}
+	character_support_weight = { value = 300 }
+
+	pop_support_trigger = {
+		NOR = {
+			is_pop_type = capitalists
+			is_pop_type = aristocrats
+			is_pop_type = slaves
+		}
+	}
+	pop_support_factors = {
+		movement_support_academics
+		movement_support_clerks
+		movement_support_engineers
+		movement_support_machinists
+		movement_support_high_literacy
+	}
+	pop_support_weight = {
+		add = { value = 5 desc = "POP_BASE_SUPPORT" }
+		if = {
+			limit = { is_pop_type = academics }
+			add = { value = 25 desc = "POP_ACADEMICS" }
+		}
+		if = {
+			limit = { is_pop_type = clerks }
+			add = { value = 15 desc = "POP_CLERKS" }
+		}
+		if = {
+			limit = { is_pop_type = engineers }
+			add = { value = 15 desc = "POP_ENGINEERS" }
+		}
+		if = {
+			limit = { is_pop_type = machinists }
+			add = { value = 10 desc = "POP_MACHINISTS" }
+		}
+		add = { value = literacy_rate multiply = 10 desc = "POP_HIGH_LITERACY" }
+		if = {
+			limit = { exists = scope:political_movement scope:political_movement ?= { is_being_suppressed = yes } }
+			add = {
+				value = suppression_base_value
+				multiply = { value = -0.5 add = owner.modifier:country_suppression_attraction_factor }
+				desc = "concept_suppressed"
+			}
+		}
+		else_if = {
+			limit = { exists = scope:political_movement scope:political_movement ?= { is_being_bolstered = yes } }
+			add = {
+				value = bolstering_base_value
+				multiply = { value = 0.5 add = owner.modifier:country_bolster_attraction_factor }
+				desc = "concept_bolstered"
+			}
+		}
+		min = 0
+	}
+}

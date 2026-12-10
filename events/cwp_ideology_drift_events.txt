@@ -4,6 +4,9 @@
 # Fired by the yearly detector in common/on_actions/cwp_ig_ideology_on_actions.txt, by the end of a party-state
 # (law on_deactivate) and by je_cwp_bureaucratic_authoritarianism. Each shift sits behind a has_ideology check,
 # sets a 10-year lock on its IG (cwp_ideo_lock_<ig>) and leaves no IG below 2 ideologies.
+# 10 Dec 2026 politics paradigm: an IG's own ideologies change only with the country's structure (laws, regime,
+# economy). The ideological moments (.1/.2, .4, .12/.13, .17, .20, .21, .23) move movements, agitators and IG
+# leaders instead; the structural halves of the mixed items run from law hooks (cwp_ideo_on_law_structural).
 # The Educated Professionals (ig_intelligentsia) are never converted: regimes only court or repress them.
 #
 # Ids: .1/.2 Bad Godesberg and the Winter of Discontent (P1-6); .3/.4 Christian democracy and the Second Vatican
@@ -51,11 +54,9 @@ cwp_ideo.1 = {
 		}
 		ig:ig_trade_unions ?= {
 			is_marginal = no
-			has_ideology = ideology:ideology_proletarian
-			NOR = {
-				has_ideology = ideology:ideology_socialist
-				has_ideology = ideology:ideology_cwp_social_democratic
-			}
+			NOT = { has_ideology = ideology:ideology_socialist }
+			# the reformers' current does not already lead the unions
+			leader ?= { NOT = { has_ideology = ideology:ideology_social_democrat } }
 		}
 		OR = {
 			# Opposition path: years out of office in a prosperous country (SPD 1949-59)
@@ -86,7 +87,10 @@ cwp_ideo.1 = {
 	option = { # As much competition as possible, as much planning as necessary
 		name = cwp_ideo.1.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
+		# A programme fight, not a structural change: the reformers take the leadership (a temporary pull) and the
+		# democratic-socialist current loses ground. The unions' own ideologies stay.
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_social_democrat }
+		cwp_ideo_movement_setback = { TYPE = movement_cwp_democratic_socialist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = {
 			base = 10
@@ -101,9 +105,9 @@ cwp_ideo.1 = {
 		name = cwp_ideo.1.b
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
-			leader ?= { remove_as_interest_group_leader = yes }
 			add_modifier = { name = cwp_ideo_internal_strife years = 2 }
 		}
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
 		hidden_effect = {
 			if = {
 				limit = { has_variable = cwp_ideo_tu_opposition_years }
@@ -116,7 +120,7 @@ cwp_ideo.1 = {
 	option = { # The turn to austerity (government path only)
 		name = cwp_ideo.1.c
 		trigger = { has_variable = cwp_ideo_godesberg_govt_var }
-		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_social_democrat }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_austerity_turn years = 5 }
 		}
@@ -150,9 +154,9 @@ cwp_ideo.2 = {
 		NOT = { has_variable = cwp_ideo_lock_tu }
 		ig:ig_trade_unions ?= {
 			is_marginal = no
-			has_ideology = ideology:ideology_cwp_social_democratic
-			NOT = { has_ideology = ideology:ideology_proletarian }
 			ig_approval <= -5
+			# the leadership's compromise with the market: a social-democratic union leader
+			leader ?= { has_ideology = ideology:ideology_social_democrat }
 		}
 		OR = {
 			has_journal_entry = je_cwp_imf_programme
@@ -169,7 +173,9 @@ cwp_ideo.2 = {
 	option = { # The rank and file takes over
 		name = cwp_ideo.2.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_social_democratic TO = ideology_proletarian }
+		# the left takes the leadership (a temporary pull) and its movement gains ground
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_democratic_socialist }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -180,7 +186,8 @@ cwp_ideo.2 = {
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
-		cwp_ideo_movement_momentum = { TYPE = movement_cwp_democratic_socialist }
+		# the shop stewards organize against the leadership
+		cwp_ideo_spawn_agitator = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_democratic_socialist }
 		ai_chance = { base = 5 }
 	}
 }
@@ -189,8 +196,9 @@ cwp_ideo.2 = {
 # P1-10 Christian democracy and the Second Vatican Council
 #################################################################################################################
 
-# A democracy's Devout turn from moral defense to Christian democracy (DC 1943, MRP 1944, CDU 1945); the
-# 1946 democracies start shifted (start rule S6), so this fires for later democracies.
+# Christian democracy (DC 1943, MRP 1944, CDU 1945). The Devout's own shift is start rule S6 at runtime
+# (cwp_ideo_s6_democratic_runtime: universal suffrage and religious freedom held 5 years), which fires this event in
+# a Christian state; the choice is which current leads the church's politics.
 cwp_ideo.3 = {
 	type = country_event
 	placement = root
@@ -208,24 +216,10 @@ cwp_ideo.3 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_de }
-		cwp_ideo_is_christian_state = yes # Christian democracy; Muslim Devout take the P2-11 path (.21, .23)
-		has_law_or_variant = law_type:law_universal_suffrage
-		OR = {
-			has_law_or_variant = law_type:law_freedom_of_conscience
-			has_law_or_variant = law_type:law_total_separation
-			has_law = law_type:law_people_of_the_book
-		}
+		cwp_ideo_is_christian_state = yes
 		ig:ig_devout ?= {
 			is_marginal = no
-			has_ideology = ideology:ideology_moralist
-			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
-		}
-		OR = {
-			ig:ig_devout ?= { is_in_government = yes }
-			any_political_movement = {
-				is_political_movement_type = movement_cwp_christian_democratic
-				political_movement_support >= 0.10
-			}
+			has_ideology = ideology:ideology_cwp_religious_social_solidarity
 		}
 	}
 
@@ -236,7 +230,8 @@ cwp_ideo.3 = {
 	option = { # Christian democracy
 		name = cwp_ideo.3.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_moralist TO = ideology_cwp_religious_social_solidarity }
+		cwp_ideo_new_ig_leader = { IG = ig_devout IDEOLOGY = ideology_cwp_christian_democrat }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_christian_democratic }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -275,7 +270,7 @@ cwp_ideo.4 = {
 		country_has_state_religion = rel:catholic
 		ig:ig_devout ?= {
 			has_ideology = ideology:ideology_corporatist
-			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+			leader ?= { NOT = { has_ideology = ideology:ideology_cwp_christian_democrat } }
 		}
 		OR = {
 			radical_fraction = { value > 0.15 }
@@ -291,7 +286,10 @@ cwp_ideo.4 = {
 	option = { # Aggiornamento
 		name = cwp_ideo.4.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_corporatist TO = ideology_cwp_religious_social_solidarity }
+		# A doctrinal moment, not a structural change: the Devout stay corporatist while the corporate state lasts
+		# (start rule S4 at runtime ends it with the regime); the council's current takes the church's leadership.
+		cwp_ideo_new_ig_leader = { IG = ig_devout IDEOLOGY = ideology_cwp_christian_democrat }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_christian_democratic }
 		add_modifier = { name = cwp_ideo_church_distances years = 10 }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
@@ -334,16 +332,13 @@ cwp_ideo.5 = {
 		# (cwp_ideo_yearly_tick): in 1946 every democracy starts interventionist with powerful unions.
 		cwp_ideo_partnership_years_value >= 5
 		cwp_country_is_established_democracy = yes
-		OR = {
-			has_law_or_variant = law_type:law_cwp_social_partnership
-			has_law_or_variant = law_type:law_interventionism
-		}
+		# The employers' side of the structural change is start rule S7 at runtime: the partnership law gives
+		# business the organized-employers pole (cwp_ideo_on_law_structural). This event is the bargain that
+		# leads to the law.
+		has_law_or_variant = law_type:law_interventionism
+		NOT = { has_law_or_variant = law_type:law_cwp_social_partnership }
 		ig:ig_trade_unions ?= { is_powerful = yes }
-		ig:ig_industrialists ?= {
-			is_marginal = no
-			has_ideology = ideology:ideology_individualist
-			NOT = { has_ideology = ideology:ideology_cwp_organized_employers }
-		}
+		ig:ig_industrialists ?= { is_marginal = no }
 	}
 
 	immediate = {
@@ -354,17 +349,13 @@ cwp_ideo.5 = {
 	option = { # Social partnership
 		name = cwp_ideo.5.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_individualist TO = ideology_cwp_organized_employers }
+		activate_law = law_type:law_cwp_social_partnership
 		scope:cwp_ideo_unions = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_ind years = 10 } }
 		ai_chance = {
 			base = 10
-			modifier = {
-				trigger = { has_law_or_variant = law_type:law_cwp_social_partnership }
-				factor = 2
-			}
 			modifier = {
 				trigger = { has_law_or_variant = law_type:law_corporatized_lobbying }
 				factor = 1.5
@@ -520,17 +511,13 @@ cwp_ideo.7 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_af }
-		cwp_cw_is_communist_state = yes
-		cwp_ideo_is_communist_party_state = yes # not a planned Ba'athist or other non-communist one-party state
-		NOT = { has_variable = cwp_ideo_new_council_republic }
-		OR = {
-			has_variable = cwp_sov_settled_var
-			has_variable = recent_coup_or_revolution_var
-			cwp_cw_in_east = yes
+		# Keyed on structure (10 Dec 2026 paradigm audit): a communist party-state by law with the party's leading
+		# role in the constitution. The ruler and the camp only weigh the choice (ai_chance).
+		cwp_ideo_is_communist_party_state = yes
+		active_law:lawgroup_distribution_of_power ?= {
+			has_amendment = amendment_type:cwp_amendment_leading_role_of_the_party
 		}
-		# Not has_socialist_ideology: its live version (REPLACE in zz_vanilla_scripted_triggers.txt) misses the mod's
-		# Marxist-Leninist and Maoist rulers, and the 00_scripted_triggers.txt version counts Ba'athists.
-		cwp_ideo_has_communist_ruler = yes
+		NOT = { has_variable = cwp_ideo_new_council_republic }
 		ig:ig_armed_forces ?= {
 			is_insurrectionary = no
 			has_ideology = ideology:ideology_jingoist
@@ -562,6 +549,19 @@ cwp_ideo.7 = {
 					}
 				}
 				factor = 2
+			}
+			modifier = {
+				trigger = { cwp_ideo_has_communist_ruler = yes }
+				factor = 1.5
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						has_variable = cwp_sov_settled_var
+						cwp_cw_in_east = yes
+					}
+				}
+				factor = 1.5
 			}
 			modifier = {
 				trigger = { ruler ?= { has_ideology = ideology:ideology_cwp_marxist_leninist } }
@@ -806,8 +806,16 @@ cwp_ideo.9 = {
 	option = { # Socialism with a human face
 		name = cwp_ideo.9.a
 		default_option = yes
-		cwp_ideo_reform_shift = yes
+		# The apparatus itself changes only when the plan gives way (cwp_ideo_on_law_structural). Here the reform
+		# current gains ground: its movement, and an agitator among the writers and scientists once the current
+		# exists as such (the neocommunist ideology's own gate).
 		cwp_ideo_revoke_amendment = { AMENDMENT = cwp_amendment_nomenklatura LAWGROUP = lawgroup_bureaucracy }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
+		if = {
+			limit = { has_technology_researched = detente_politics }
+			cwp_ideo_spawn_agitator = { IG = ig_intelligentsia IDEOLOGY = ideology_cwp_neocommunist }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } }
 		scope:cwp_ideo_professions ?= {
 			add_modifier = { name = cwp_ideo_ig_courted years = 10 multiplier = 3 }
 		}
@@ -831,7 +839,14 @@ cwp_ideo.9 = {
 
 	option = { # Economic reform, political control
 		name = cwp_ideo.9.b
-		cwp_ideo_reform_shift = yes
+		# The planners' reformers take the apparatus's leadership (a temporary pull toward market socialism, once
+		# that current exists: its ideology's gate); the apparatus moves when the plan is replaced by law.
+		if = {
+			limit = { has_technology_researched = management_cybernetics }
+			cwp_ideo_new_ig_leader = { IG = ig_bureaucrats IDEOLOGY = ideology_cwp_market_socialist }
+		}
+		custom_tooltip = cwp_ideo_planning_reform_tt
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 5 } }
 		if = {
 			limit = { has_variable = cwp_ideo_camp_unreformed_var }
 			custom_tooltip = cwp_ideo_reform_unsanctioned_tt
@@ -1133,14 +1148,21 @@ cwp_ideo.12 = {
 		cwp_country_is_established_democracy = yes
 		cwp_cw_in_east = no
 		NOT = { has_variable = cwp_ideo_communists_in_govt_recent }
-		ig:ig_trade_unions ?= {
-			is_marginal = no
-			has_ideology = ideology:ideology_socialist
+		# the neocommunist current's own gate (Ideology tech gates, .claude/rules/politics.md)
+		has_technology_researched = detente_politics
+		# communist-led unions: an orthodox communist union leader, or a strong communist movement
+		ig:ig_trade_unions ?= { is_marginal = no }
+		OR = {
+			ig:ig_trade_unions ?= { cwp_ideo_ig_led_by_communist = yes }
+			any_political_movement = {
+				is_political_movement_type = movement_cwp_orthodox_communist
+				political_movement_support >= 0.10
+			}
 		}
 		OR = {
 			has_global_variable = cwp_ideo_bloc_intervention
 			has_global_variable = cwp_ideo_left_govt_overthrown
-			ig:ig_trade_unions ?= { leader ?= { has_ideology = ideology:ideology_cwp_neocommunist } }
+			any_scope_character = { has_ideology = ideology:ideology_cwp_neocommunist }
 			# The communist party's Eurocommunist turn (cwp_nl.3, feat/western-europe)
 			has_variable = cwp_nl_eurocommunism_done
 		}
@@ -1154,16 +1176,11 @@ cwp_ideo.12 = {
 	option = { # Eurocommunism
 		name = cwp_ideo.12.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			if = {
-				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
-				add_ideology = ideology_cwp_free_trade_unionism
-			}
-			if = {
-				limit = { has_ideology = ideology:ideology_socialist }
-				remove_ideology = ideology_socialist
-			}
-		}
+		# A party and intellectual current, not a structural change: the reform communists take the union
+		# leadership (a temporary pull), the orthodox current loses ground and the reform current gains it.
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_neocommunist }
+		cwp_ideo_movement_setback = { TYPE = movement_cwp_orthodox_communist }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 8 }
 	}
@@ -1171,15 +1188,10 @@ cwp_ideo.12 = {
 	option = { # The historic compromise
 		name = cwp_ideo.12.b
 		trigger = { has_global_variable = cwp_ideo_left_govt_overthrown }
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_neocommunist }
+		cwp_ideo_movement_setback = { TYPE = movement_cwp_orthodox_communist }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_reform_communist }
 		scope:cwp_ideo_ig = {
-			if = {
-				limit = { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
-				add_ideology = ideology_cwp_free_trade_unionism
-			}
-			if = {
-				limit = { has_ideology = ideology:ideology_socialist }
-				remove_ideology = ideology_socialist
-			}
 			add_modifier = { name = cwp_ideo_historic_compromise years = 10 }
 		}
 		scope:cwp_ideo_devout ?= {
@@ -1233,6 +1245,7 @@ cwp_ideo.13 = {
 		ig:ig_trade_unions ?= {
 			is_marginal = no
 			NOT = { has_ideology = ideology:ideology_socialist }
+			cwp_ideo_ig_led_by_communist = no
 		}
 	}
 
@@ -1243,12 +1256,10 @@ cwp_ideo.13 = {
 	option = { # The communists take the unions
 		name = cwp_ideo.13.a
 		default_option = yes
-		scope:cwp_ideo_ig = {
-			if = {
-				limit = { NOT = { has_ideology = ideology:ideology_socialist } }
-				add_ideology = ideology_socialist
-			}
-		}
+		# The communists win the confederation's leadership (a temporary pull) and their movement gains ground; the
+		# unions' own ideologies change only with the country's structure.
+		cwp_ideo_new_ig_leader = { IG = ig_trade_unions IDEOLOGY = ideology_cwp_marxist_leninist }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_orthodox_communist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } }
 		ai_chance = { base = 6 }
 	}
@@ -1308,7 +1319,8 @@ cwp_ideo.14 = {
 	option = { # Development plan
 		name = cwp_ideo.14.a
 		default_option = yes
-		cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_managerial }
+		# No IG ideology change: a corporatist apparatus stays corporatist while the corporate state lasts (start
+		# rule S4b at runtime); taking power is clout, not ideology.
 		cwp_ideo_ba_take_power = yes
 		hidden_effect = { set_variable = { name = cwp_ideo_ba_took_power_var days = 60 } }
 		ai_chance = { base = 10 }
@@ -1323,11 +1335,14 @@ cwp_ideo.14 = {
 				has_variable = cwp_ideo_chicago_boys_var # P2-12c
 			}
 		}
-		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_laissez_faire }
-		# a corporatist apparatus (Spain's Stabilization Plan, 1959); skipped if the line above already moved it
-		cwp_ideo_bu_swap = { FROM = ideology_corporatist TO = ideology_laissez_faire }
+		# The stabilization plan is a law: laissez-faire. Under the dictatorship the apparatus takes up the market
+		# program from the law hook (cwp_ideo_bu_market_began), not from this event; a corporatist apparatus keeps
+		# its pole while the corporate state lasts.
+		if = {
+			limit = { NOT = { has_law_or_variant = law_type:law_laissez_faire } }
+			activate_law = law_type:law_laissez_faire
+		}
 		hidden_effect = {
-			set_variable = cwp_ideo_monetarist_var
 			set_variable = { name = cwp_ideo_monetarist_recent years = 5 } # the program gets time before .16
 			set_variable = { name = cwp_ideo_ba_took_power_var days = 60 }
 		}
@@ -1433,13 +1448,11 @@ cwp_ideo.16 = {
 	cooldown = { days = 1825 }
 
 	trigger = {
-		has_variable = cwp_ideo_monetarist_var
+		# the apparatus's market program under laissez-faire law (cwp_ideo_bu_market_began)
+		has_variable = cwp_ideo_bu_laissez_faire_var
+		has_law_or_variant = law_type:law_laissez_faire
 		NOT = { has_variable = cwp_ideo_monetarist_recent }
 		NOT = { has_variable = cwp_ideo_lock_bu_market }
-		ig:ig_bureaucrats ?= {
-			has_ideology = ideology:ideology_laissez_faire
-			NOT = { has_ideology = ideology:ideology_managerial }
-		}
 		OR = {
 			in_default = yes
 			has_journal_entry = je_cwp_imf_programme
@@ -1453,10 +1466,9 @@ cwp_ideo.16 = {
 	option = { # A pragmatic turn
 		name = cwp_ideo.16.a
 		default_option = yes
-		cwp_ideo_bu_swap = { FROM = ideology_laissez_faire TO = ideology_managerial }
-		hidden_effect = {
-			remove_variable = cwp_ideo_monetarist_var
-		}
+		# the state steers the economy again; the apparatus drops the market program from the law hook
+		# (cwp_ideo_bu_market_ended)
+		activate_law = law_type:law_interventionism
 		ai_chance = { base = 10 }
 	}
 
@@ -1513,6 +1525,7 @@ cwp_ideo.17 = {
 			has_ideology = ideology:ideology_jingoist
 			NOT = { has_ideology = ideology:ideology_socialist }
 		}
+		NOT = { has_variable = cwp_ideo_free_officers_org_var }
 		OR = {
 			has_variable = recently_lost_war
 			# the "endless colonial war": a war of 6+ years that this country leads, not one it joined as an ally
@@ -1539,8 +1552,16 @@ cwp_ideo.17 = {
 	option = { # The Free Officers
 		name = cwp_ideo.17.a
 		default_option = yes
-		cwp_ideo_army_turns_socialist = yes
-		hidden_effect = { set_variable = cwp_ideo_free_officers_var }
+		# Before a coup the officers are a current, not a structure: an agitator of the national-development
+		# current in the army and momentum for its movement; the coup itself is the coup system's (cwp_coup_). The
+		# army turns socialist only once the regime has changed (cwp_ideo_officers_regime_check, yearly).
+		cwp_ideo_spawn_officers_agitator = yes
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_national_development }
+		custom_tooltip = cwp_ideo_free_officers_tt
+		hidden_effect = {
+			set_variable = { name = cwp_ideo_free_officers_org_var years = 20 }
+			set_variable = { name = cwp_ideo_lock_af years = 10 }
+		}
 		ai_chance = {
 			base = 10
 			modifier = {
@@ -1554,7 +1575,6 @@ cwp_ideo.17 = {
 		name = cwp_ideo.17.b
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
-			leader ?= { remove_as_interest_group_leader = yes }
 			add_modifier = { name = cwp_ideo_officer_purge years = 5 }
 		}
 		add_radicals = {
@@ -1568,10 +1588,7 @@ cwp_ideo.17 = {
 		name = cwp_ideo.17.c
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } } # the refusal holds for the lock's term
 		scope:cwp_ideo_ig = {
-			if = {
-				limit = { is_in_government = no }
-				add_ruling_interest_group = yes
-			}
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
 		add_modifier = { name = cwp_ideo_caretaker_junta years = 5 }
 		ai_chance = { base = 3 }
@@ -1606,14 +1623,12 @@ cwp_ideo.18 = {
 			has_ideology = ideology:ideology_socialist
 			NOT = { has_ideology = ideology:ideology_jingoist }
 		}
-		global_var:cwp_cw_west_leader ?= {
-			relations:root >= relations_threshold:cordial
-		}
+		# No diplomatic trigger (10 Dec 2026 paradigm audit): an officers' regime that no longer plans its economy.
 	}
 
 	immediate = {
 		ig:ig_armed_forces = { save_scope_as = cwp_ideo_ig }
-		global_var:cwp_cw_west_leader = { save_scope_as = cwp_ideo_west_leader }
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_ideo_west_leader }
 	}
 
 	option = { # Infitah
@@ -1633,7 +1648,13 @@ cwp_ideo.18 = {
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
-		change_relations = { country = scope:cwp_ideo_west_leader value = -20 }
+		if = {
+			limit = {
+				exists = scope:cwp_ideo_west_leader
+				NOT = { scope:cwp_ideo_west_leader = root }
+			}
+			change_relations = { country = scope:cwp_ideo_west_leader value = -20 }
+		}
 		ai_chance = { base = 4 }
 	}
 }
@@ -1673,8 +1694,13 @@ cwp_ideo.20 = {
 		}
 		ig:ig_industrialists ?= {
 			is_marginal = no
-			has_ideology = ideology:ideology_cwp_organized_employers
-			NOT = { has_ideology = ideology:ideology_individualist }
+			# the market current does not already lead business
+			leader ?= {
+				NOR = {
+					has_ideology = ideology:ideology_market_liberal
+					has_ideology = ideology:ideology_cwp_libertarian
+				}
+			}
 		}
 		ig:ig_trade_unions ?= { is_powerful = yes }
 		OR = {
@@ -1709,7 +1735,11 @@ cwp_ideo.20 = {
 	option = { # There is no alternative
 		name = cwp_ideo.20.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+		# Leaders and a school of thought, not a structural change: a market-liberal business leader (a temporary
+		# pull) and momentum for the market-reform movement. Business itself turns individualist only when social
+		# partnership is repealed (start rule S7 at runtime).
+		cwp_ideo_new_ig_leader = { IG = ig_industrialists IDEOLOGY = ideology_market_liberal }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_market_reform }
 		scope:cwp_ideo_unions = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
 		}
@@ -1747,7 +1777,8 @@ cwp_ideo.20 = {
 	option = { # The Chicago Boys (dictatorships): arms Bureaucratic Authoritarianism's stabilization plan
 		name = cwp_ideo.20.c
 		trigger = { has_law_or_variant = law_type:law_autocracy }
-		cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+		cwp_ideo_new_ig_leader = { IG = ig_industrialists IDEOLOGY = ideology_market_liberal }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_market_reform }
 		custom_tooltip = cwp_ideo_chicago_boys_tt
 		add_radicals = {
 			strata = lower
@@ -1828,7 +1859,10 @@ cwp_ideo.21 = {
 			NOT = { has_ideology = ideology:ideology_cwp_political_islam }
 		}
 		any_political_movement = {
-			is_political_movement_type = movement_religious_majority
+			OR = {
+				is_political_movement_type = movement_religious_majority
+				is_political_movement_type = movement_cwp_islamist
+			}
 			political_movement_support >= 0.15
 		}
 		OR = {
@@ -1856,7 +1890,10 @@ cwp_ideo.21 = {
 	option = { # The Islamic revival
 		name = cwp_ideo.21.a
 		default_option = yes
-		cwp_ideo_devout_to_political_islam = yes
+		# A religious revival is a current, not a structural change: an Islamist agitator in the Devout and momentum
+		# for the Islamist movement. The Devout take political Islam only under a theocracy (law hook).
+		cwp_ideo_spawn_agitator = { IG = ig_devout IDEOLOGY = ideology_theocrat }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_islamist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -1876,11 +1913,12 @@ cwp_ideo.21 = {
 			has_law_or_variant = law_type:law_autocracy
 			ig:ig_armed_forces ?= { is_in_government = yes }
 		}
-		cwp_ideo_devout_to_political_islam = yes
+		# the regime courts the clergy and gives the Devout an Islamist leader; laws stay the player's
+		cwp_ideo_new_ig_leader = { IG = ig_devout IDEOLOGY = ideology_theocrat }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
-		cwp_ideo_movement_momentum = { TYPE = movement_religious_majority }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_islamist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 8 }
 	}
@@ -1982,16 +2020,20 @@ cwp_ideo.23 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_de }
+		country_is_islamic = yes
 		cwp_country_is_established_democracy = yes
 		NOT = { has_variable = cwp_ideo_de_outside_govt_recent }
+		# an Islamist current inside a Devout that has governed for 5 years: an Islamist leader or movement
 		ig:ig_devout ?= {
 			is_in_government = yes
-			has_ideology = ideology:ideology_cwp_political_islam
-			NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+			leader ?= { NOT = { has_ideology = ideology:ideology_cwp_islamic_democrat } }
 		}
 		OR = {
-			ig:ig_devout ?= { leader ?= { has_ideology = ideology:ideology_cwp_islamic_democrat } }
-			average_sol >= 15
+			ig:ig_devout ?= { leader ?= { has_ideology = ideology:ideology_theocrat } }
+			any_political_movement = {
+				is_political_movement_type = movement_cwp_islamist
+				political_movement_support >= 0.05
+			}
 		}
 	}
 
@@ -2002,7 +2044,10 @@ cwp_ideo.23 = {
 	option = { # Muslim democracy
 		name = cwp_ideo.23.a
 		default_option = yes
-		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_cwp_political_islam TO = ideology_cwp_religious_social_solidarity }
+		# A party and leadership change, not a structural one: a Muslim-democrat leader (a temporary pull) and a
+		# setback for the Islamist movement.
+		cwp_ideo_new_ig_leader = { IG = ig_devout IDEOLOGY = ideology_cwp_islamic_democrat }
+		cwp_ideo_movement_setback = { TYPE = movement_cwp_islamist }
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_de years = 10 } }
 		ai_chance = { base = 10 }
 	}
@@ -2013,7 +2058,7 @@ cwp_ideo.23 = {
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_internal_strife years = 3 }
 		}
-		cwp_ideo_movement_momentum = { TYPE = movement_religious_majority }
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_islamist }
 		ai_chance = { base = 4 }
 	}
 }
@@ -2072,7 +2117,9 @@ cwp_ideo.24 = {
 	option = { # Sign the agreement
 		name = cwp_ideo.24.a
 		default_option = yes
-		cwp_ideo_unions_independent = yes
+		# The agreement is the right to associate in law; the unions leave the party's tutelage from the law hook
+		# (cwp_ideo_on_law_structural), and corporatized unions would bring them back.
+		activate_law = law_type:law_right_to_associate
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -2095,6 +2142,8 @@ cwp_ideo.24 = {
 		scope:cwp_ideo_army ?= {
 			add_modifier = { name = cwp_ideo_martial_law_regime years = 5 }
 		}
+		# the opposition goes underground
+		cwp_ideo_movement_momentum = { TYPE = movement_cwp_civil_rights }
 		ai_chance = {
 			base = 6
 			modifier = {
@@ -2111,12 +2160,11 @@ cwp_ideo.24 = {
 				has_amendment = amendment_type:cwp_amendment_leading_role_of_the_party
 			}
 		}
-		cwp_ideo_unions_independent = yes
+		# registration under the leading role is still the right to associate in law (law hook); no forced
+		# government seat for the union
+		activate_law = law_type:law_right_to_associate
 		scope:cwp_ideo_ig = {
-			if = {
-				limit = { is_in_government = no }
-				add_ruling_interest_group = yes
-			}
+			add_modifier = { name = cwp_ideo_ig_courted years = 5 }
 		}
 		scope:cwp_ideo_apparatus ?= {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 }
@@ -2148,18 +2196,24 @@ cwp_ideo.25 = {
 		NOT = { has_variable = cwp_ideo_lock_tu }
 		cwp_cw_is_communist_state = no
 		ig:ig_trade_unions ?= {
-			is_in_government = yes
+			is_marginal = no
 			has_ideology = ideology:ideology_cwp_free_trade_unionism
 			NOT = { has_ideology = ideology:ideology_populist }
 		}
+		# Keyed on the trade-union law (10 Dec 2026 paradigm audit), not on the unions being in government:
 		OR = {
-			has_law_or_variant = law_type:law_single_party_state
-			has_law_or_variant = law_type:law_corporate_state
-			# Corporatized unions held 5 years under a labor government of 5 years (a democracy's path)
+			# a single party or corporate state without corporatized unions: the merger by law is on the table
+			AND = {
+				OR = {
+					has_law_or_variant = law_type:law_single_party_state
+					has_law_or_variant = law_type:law_corporate_state
+				}
+				NOT = { has_law_or_variant = law_type:law_corporatized_unions }
+			}
+			# corporatized unions held 5 years (a democracy's path; under a single party the law hook decides)
 			AND = {
 				has_law_or_variant = law_type:law_corporatized_unions
 				NOT = { has_variable = cwp_ideo_new_corporatized_unions }
-				NOT = { has_variable = cwp_ideo_tu_outside_govt_recent }
 			}
 		}
 	}
@@ -2171,6 +2225,7 @@ cwp_ideo.25 = {
 	option = { # A sector of the party
 		name = cwp_ideo.25.a
 		default_option = yes
+		trigger = { has_law_or_variant = law_type:law_corporatized_unions }
 		cwp_ideo_unions_auxiliary = yes
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
@@ -2181,15 +2236,9 @@ cwp_ideo.25 = {
 	option = { # Arm's length
 		name = cwp_ideo.25.b
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_tu years = 10 } } # the refusal holds for the lock's term
-		trigger = {
-			# never leave the government empty
-			any_interest_group = {
-				is_in_government = yes
-				NOT = { is_interest_group_type = ig_trade_unions }
-			}
-		}
+		# no forced exit from government: the party withdraws its favors instead
 		scope:cwp_ideo_ig = {
-			remove_ruling_interest_group = yes
+			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 2 }
 		}
 		ai_chance = {
 			base = 4
@@ -2202,11 +2251,9 @@ cwp_ideo.25 = {
 
 	option = { # Merge the unions by law
 		name = cwp_ideo.25.c
-		trigger = {
-			has_law_or_variant = law_type:law_single_party_state
-			NOT = { has_law_or_variant = law_type:law_corporatized_unions }
-		}
-		cwp_ideo_unions_auxiliary = yes
+		trigger = { NOT = { has_law_or_variant = law_type:law_corporatized_unions } }
+		default_option = yes
+		# the merger is the law; the unions become a sector of the party from the law hook (cwp_ideo_on_law_structural)
 		activate_law = law_type:law_corporatized_unions
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
