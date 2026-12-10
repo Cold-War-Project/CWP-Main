@@ -76,19 +76,41 @@ def saves_of(outdir: str) -> list:
     return sorted(glob.glob(os.path.join(outdir, "saves", "*.v3*")), key=lambda p: dkey(os.path.basename(p)))
 
 
-def request_for(run: str) -> dict | None:
-    """The cwp-runs request whose result file names this run."""
+def requests_for(run: str, outdir: str | None = None) -> list:
+    """The cwp-runs requests this run served, with the role it played. Prefers the dispatcher's own record
+    (started/<token>.json "serves": [[request id, role], ...]); falls back to result files naming the run."""
+    out = []
+    for f in glob.glob(str(RUNS / "started/*.json")):
+        try:
+            st = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        if (outdir and os.path.realpath(st.get("outdir", "")) == os.path.realpath(outdir)) or run.endswith(st.get("token", "\0")):
+            for sv in (st.get("step") or {}).get("serves") or []:
+                rid, role = (sv + [None])[:2] if isinstance(sv, list) else (sv, None)
+                out.append((rid, role))
+            break
+    seen = {r for r, _ in out}
     for f in glob.glob(str(RUNS / "results/*.md")):
         try:
-            if run in open(f).read():
-                rid = Path(f).stem
-                try:
-                    return json.load(open(RUNS / "requests" / f"{rid}.json"))
-                except (OSError, ValueError):
-                    return {"id": rid}
+            if run in open(f).read() and Path(f).stem not in seen:
+                out.append((Path(f).stem, "served (result file)"))
         except OSError:
             pass
-    return None
+    reqs = []
+    for rid, role in out:
+        try:
+            r = json.load(open(RUNS / "requests" / f"{rid}.json"))
+        except (OSError, ValueError):
+            r = {"id": rid}
+        r["role"] = role
+        reqs.append(r)
+    return reqs
+
+
+def request_for(run: str, outdir: str | None = None) -> dict | None:
+    r = requests_for(run, outdir)
+    return r[0] if r else None
 
 
 # ---------------------------------------------------------------- localization
@@ -745,7 +767,8 @@ class Run:
     def facts(self):
         self.build_var_index()
         wars = self.wars()
-        req = request_for(self.row["run"])
+        reqs = requests_for(self.row["run"], self.outdir)
+        req = reqs[0] if reqs else None
         build = {}
         try:
             for line in open(os.path.join(self.outdir, "BUILD.txt")):
@@ -760,7 +783,8 @@ class Run:
                 "game_versions": sorted({s.get("game_version") for s in self.S if s.get("game_version")}) or self.row.get("game_versions") or [],
                 "started": self.row.get("started"), "end_date": dstr(self.S[-1]["_date"]),
                 "last_save": os.path.basename(self.saves[-1]) if self.saves else None,
-                "years_reached": self.row.get("years_reached"), "request": {k: req.get(k) for k in ("id", "note", "branch")} if req else None,
+                "years_reached": self.row.get("years_reached"), "request": {k: req.get(k) for k in ("id", "note", "branch", "role")} if req else None,
+                "requests": [{k: r.get(k) for k in ("id", "role", "kind", "branch", "sha", "note")} for r in reqs],
                 "econ_source": f"{self.econ_source}: {self.edir} ({len(self.S)} samples)",
                 "dumps": len(self.D), "saves": len(self.saves),
                 "generated": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
@@ -834,8 +858,10 @@ class Digest:
         br = ", ".join(m["branches"]) or "single commit"
         head.append(f"- Build {str(m['sha'])[:9]} ({m['kind']}: {br}); game {', '.join(v for v in m['game_versions'] if v)}; "
                     f"run started {m['started']}; end date {m['end_date']} ({m['saves']} saves, {m['dumps']} dumps, {m['econ_source'].split(':')[0]})")
-        if m["request"]:
-            head.append(f"- Request {m['request']['id']}: {(m['request'].get('note') or '')[:220]}")
+        for r in m.get("requests") or ([m["request"]] if m["request"] else []):
+            role = f" ({r.get('role')})" if r.get("role") else ""
+            br = f" [{r.get('branch')}]" if r.get("branch") else ""
+            head.append(f"- Served request {r['id']}{role}{br}: {(r.get('note') or '')[:200]}")
         head.append("- Units: GDP in game money, millions (weekly-flow based); GDP/cap game units; pop millions; SoL game scale. "
                     "Tags are resolved in the legend at the end. IG codes: " + ", ".join(f"{v}={self.N.key(k)}" for k, v in IG_ABBR.items()) + ".")
         head.append("- Government names abbreviated: Dem.=Democratic, Const.=Constitutional, Parl.=Parliamentary, Pres.=Presidential, "
