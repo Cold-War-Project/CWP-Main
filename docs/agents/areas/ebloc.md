@@ -22,19 +22,31 @@ Started as nominal Soviet and Eastern Bloc content (Jack, 2 Dec 2026: "some nomi
 
 | JE | Who gets it | Opens when | Ends when |
 |---|---|---|---|
-| `je_cwp_ebloc_succession` | any communist state | a leader who held office five years or more has gone (yearly tracking), or the ruler is 72 or older | One of three endings: denunciation of the cult (the button, plus a repressive law gone or the Thaw allowed, with the intelligentsia content); collective leadership (two years, no IG above 35% clout, legitimacy 50); or a hardline restoration. It lapses ten years after the transfer of power and can return after 15 years |
+| `je_cwp_ebloc_succession` | any communist state | a leader who held office five years or more has gone (yearly tracking), or the ruler is 72 or older | One of three endings: denunciation of the cult (the button, plus a repressive law gone or the Thaw allowed, with the intelligentsia content); collective leadership (two years, no IG above 35% clout, legitimacy 50); or a hardline restoration. It lapses ten years after the transfer of power and can return after 15 years. Opened by age with the ruler still in office five years later, it lapses without a cooldown, and that ruler cannot reopen it by age |
 | `je_cwp_ebloc_bloc_crisis` | any communist subject of a communist overlord | radicals reach 15% and an opposition movement 20%. The movement threshold drops to 15% after the overlord denounced the cult, or after a Helsinki Final Act | it is no longer a subject (the game's independence mechanics); the overlord's troops crush it; order is restored after holding the line; the overlord accepts its reforms; or goulash communism |
 | `je_cwp_ebloc_labour_unrest` | any communist state | radicals 10%, unions 10% clout, an opposition movement 15% | an accord with a registered free union; the strikes end without concessions; the overlord crushes it; or it is no longer a subject |
-| `je_cwp_ebloc_stagnation` | any communist command economy | living standards have not risen for three years running (yearly tracking) | living standards rise by 2 (native bar on `average_sol`), or fall below the start for two years with debt or low legitimacy |
-| `je_cwp_ebloc_perestroika` | any communist state | a succession has been settled or stagnation ended in reform or decay (neither can hold at game start), and a reformer rules, stagnation ended in decay, or the ruler is under 60 after a reform | renewal (laws on speech, religion, ownership and universal suffrage, with legitimacy 50), or a hardline coup that the worldwide coup system decides (see below); closes quietly when the state is no longer communist, unless renewal holds that tick or a coup is under way |
+| `je_cwp_ebloc_stagnation` | any communist command economy | for three years running, living standards have not risen or have risen less than the western camp leader's (yearly tracking) | living standards rise by 2 (native bar on `average_sol`), or fall below the start for two years with debt or low legitimacy |
+| `je_cwp_ebloc_perestroika` | any communist state | history and pressure (see "When the reform course opens") | renewal (laws on speech, religion, ownership and universal suffrage, with legitimacy 50), or a hardline coup that the worldwide coup system decides (see below); closes quietly when the state is no longer communist, unless renewal holds that tick or a coup is under way |
 | `je_cwp_ebloc_union_crisis` | any communist state | legitimacy under 40, radicals 20%, national movements 20%, and debt, a failed putsch or decay | a national movement rises in a war of secession (the game's secession decides the rest), a new federal treaty, or the state is held by force |
 
 General triggers:
 - `cwp_ebloc_is_satellite`: a communist subject of a communist overlord.
 - `cwp_ebloc_is_communist_overlord`
+- `cwp_ebloc_reform_ideology` (character)
 - `cwp_ebloc_reformer_ruler`
+- `cwp_ebloc_reform_led_government`
 - `cwp_ebloc_hardline_ruler`
 - `cwp_ebloc_intervention_prevails`
+
+## When the reform course opens
+
+A 1946-1991 observer run (AAR b66e35e3d) never reached `je_cwp_ebloc_perestroika`: the 15-year succession cooldown it read as history expired before a reformer appeared, military rulers never qualify, strict non-rising living standards rarely happen in a growing economy, and a succession opened by an old ruler could not lapse while he lived, blocking stagnation and the reform course. One rule now:
+
+- **History** (none can hold at game start, each needs a journal entry to have run): a succession in which a new leadership took over (permanent `cwp_ebloc_succession_settled_var`, set by `cwp_ebloc_end_succession`; the timed cooldown stays for the succession's own re-opening), or stagnation ended in decay or reform.
+- **Pressure**, any of: a reformer ruler (`cwp_ebloc_reformer_ruler`); a powerful governing IG led by a reform-ideology leader (`cwp_ebloc_reform_led_government`); falling behind the western camp leader (`cwp_cw_west_leader`) over the last five years (`cwp_ebloc_fell_behind_var`); stagnation ended in decay; a ruler under 60 after an economic reform.
+- **Falling behind** (`cwp_ebloc_on_actions.txt`): every five years a communist state compares its GDP per capita as a share of the western leader's (`country_gdp_per_capita`) and its living-standards gap with the last review. A lower share (while behind) or a wider gap sets the marker until the next review.
+- **Relative stagnation:** a year counts toward stagnation when living standards did not rise or rose less than the western leader's that year; with no western leader it is strict non-increase. A change of western leader between two years makes that year's comparison noisy.
+- **Succession by age:** lapses after five years if the old ruler is still in office, with no cooldown and no settled marker; the ruler gets `cwp_ebloc_succession_outlasted_var` so age cannot reopen it, while his departure still opens it through the leader tracking.
 
 ## How an overlord answers a subject's crisis
 
