@@ -44,8 +44,8 @@ already holding a full laborer qualification stock, so the gate was open for abo
 2. **Laborers** (`common/pop_types/laborers.txt`): `can_always_hire` removed; `qualifications` block:
    - peasant candidates: `16 x (0.2 + literacy)`, so the live rate is 0.0003 x 16 x (0.2 + L) x f of workforce a month
      (f = 1 + g). At f = 1, L 0.45 gives 3.7% a year and L 0.08 gives 1.6%;
-   - every other pop: 1200 (full stock in a month, so unemployed or demoted pops of any other type re-enter laborer
-     work at once).
+   - every other pop: 1200 (0.0003 x 1200 = 0.36 of workforce a month at f = 1, so about 3 months to a full stock,
+     about 11 months at f = 0.25; unemployed or demoted pops of other types re-enter laborer work over that time).
 
 3. **Startup repair** (`common/on_actions/cwp_peasant_mobility_on_actions.txt`). `on_game_started` sets global
    `cwp_dp_start` = 3; each monthly pulse counts it down and removes it at 0. In the laborer block, peasants read
@@ -127,8 +127,9 @@ take a wage job). The ceiling's pass also stores `cwp_subs_pn` / `cwp_subs_tn` f
 
 - R1: the carrier acts at seed and starves poor countries' skilled staffing; response: apply S from the end of
   `cwp_dp_start` through a flag-gated static modifier rather than `base_values`.
-- R2: removing `can_always_hire` blocks unemployed laborers; the 1200 branch should prevent it (watch laborer
-  unemployment).
+- R2: removing `can_always_hire` blocks unemployed laborers, and non-peasant pops re-enter laborer work slowly in
+  low-capacity states (about 3 months at f = 1, about 11 at f = 0.25). The P7 laborer-unemployment reading decides
+  whether the 1200 gets raised.
 - R3: one to two months with no peasant hires at the start (accepted; US/GBR GDP 1947 within 1% of control).
 - R4: institutions saturate by about 1980; knob base -0.90.
 - R5: investors build what they cannot staff (watch unstaffed share).
