@@ -123,7 +123,7 @@ A second miss holds the branch for Jack. India/PRC out of band or famine over 1.
 - `arable_land_country` is dead as a value: the 1946.2.1 load check read `cwp_demog_room` 0 and `cwp_demog_urban` 10
   in every country (the US included), i.e. it returned 0. Both terms now sum the state-scope `arable_land` (same form
   as vanilla's `free_arable_land` value) through `cwp_demog_arable_total`. Still to prove in game: that sum is non-zero
-  (USA `var:cwp_demog_urban` should read 0 and `var:cwp_demog_room` about 7 at 1946.2.1); whether the long-decimal slope defines are
+  (USA `var:cwp_demog_urban` should read 0 or 1 (10 x 780 / 15,580 = 0.5, rounded) and `var:cwp_demog_room` about 7 at 1946.2.1); whether the long-decimal slope defines are
   read at full precision (if truncated to 5 decimals the curve would not join at SoL 50: check a pop's growth
   tooltip at known SoL in the first staging run); `var:cwp_demog_room` for USA/CAN/AST in the first months.
 - Missing: GUI screenshot of the state birth-rate tooltip with both modifiers (Jack's screenshot rule), and the
