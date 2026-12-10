@@ -92,17 +92,23 @@ cwp_ai_movement_je_wants_law = {
 	}
 }
 
-# Character scope: an ideology whose definition (common/ideologies) approves or strongly approves the republic
-# law and does not approve the monarchy. Added to the republic laws' ai_will_do next to vanilla's republican,
-# radical and positivist leaders (00_governance_principles.txt). Listed by that test: monarchist and
-# constitutional ideologies (paternal conservative, monarchic modernizer) are out, and so are ideologies with no
-# governance stance (democratic socialist, social liberal, Christian democrat).
+# Character scope: an ideology whose definition (common/ideologies) strongly approves the republic law. Added to
+# the republic laws' ai_will_do next to vanilla's republican, radical and positivist leaders
+# (00_governance_principles.txt). Strongly, so that a leader who merely approves (dissident democrat, agrarian
+# reformer on the parliamentary republic) does not abolish a crown; both laws have strong approvers, so the
+# approve-level fallback (outside parliamentary crowns) is not needed. All listed ideologies disapprove the monarchy.
+# The lists are copied from the ideologies' lawgroup_governance_principles stance blocks: regenerate them whenever
+# a stance block changes or a character ideology is added.
 cwp_ai_approves_presidential_republic = {
 	OR = {
 		has_ideology = ideology:ideology_cwp_arab_socialist
 		has_ideology = ideology:ideology_cwp_gaullist
-		has_ideology = ideology:ideology_cwp_dissident_democrat
 		has_ideology = ideology:ideology_cwp_agrarian_reformer
+	}
+}
+
+cwp_ai_approves_parliamentary_republic = {
+	OR = {
 		has_ideology = ideology:ideology_cwp_baathist
 		has_ideology = ideology:ideology_cwp_kemalist
 		has_ideology = ideology:ideology_cwp_islamic_democrat
@@ -110,13 +116,36 @@ cwp_ai_approves_presidential_republic = {
 	}
 }
 
-cwp_ai_approves_parliamentary_republic = {
+# Character scope: an ideology that approves or strongly approves law_monarchy (copied from the stance blocks like
+# the lists above; regenerate them together).
+cwp_ai_approves_monarchy = {
 	OR = {
-		has_ideology = ideology:ideology_cwp_dissident_democrat
-		has_ideology = ideology:ideology_cwp_agrarian_reformer
-		has_ideology = ideology:ideology_cwp_baathist
-		has_ideology = ideology:ideology_cwp_kemalist
-		has_ideology = ideology:ideology_cwp_islamic_democrat
-		has_ideology = ideology:ideology_cwp_neocommunist
+		has_ideology = ideology:ideology_royalist
+		has_ideology = ideology:ideology_humanitarian_royalist
+		has_ideology = ideology:ideology_integralist
+		has_ideology = ideology:ideology_cwp_monarchic_modernizer
+		has_ideology = ideology:ideology_cwp_paternal_conservative
 	}
+}
+
+# Country scope: a realm of a shared crown (cwp_shared_crown_var) whose monarch is foreign to its people: none of
+# its primary cultures shares a language with the crown country's. There a powerful governing interest group whose
+# leader does not approve the monarchy is enough for the republic laws' ai_will_do (India under Nehru, Ceylon,
+# Pakistan). The settler realms that share the monarch's language (Canada, Australia, New Zealand, South Africa)
+# keep the general rule, so a typical Labour, Liberal or conservative government does not end their crown.
+cwp_ai_has_foreign_shared_crown = {
+	has_law = law_type:law_monarchy
+	has_variable = cwp_shared_crown_var
+	save_temporary_scope_as = cwp_ai_realm
+	var:cwp_shared_crown_var ?= {
+		NOT = {
+			any_primary_culture = { shares_language_trait_with_any_primary_culture = scope:cwp_ai_realm }
+		}
+	}
+}
+
+# Character scope (an interest group leader): counts for the republic laws in a realm with a foreign shared crown.
+cwp_ai_against_foreign_shared_crown = {
+	owner ?= { cwp_ai_has_foreign_shared_crown = yes }
+	NOT = { cwp_ai_approves_monarchy = yes }
 }
