@@ -88,3 +88,7 @@ Educated Professionals (`ig_intelligentsia`) appear only as pressure from below.
 - Untested beyond the startup check (Jack waived testing). Thresholds are first guesses.
 - An intervention is an event choice plus a condition check, not a war.
 - The `cwp_tmpl_` flavor only shows once `feat/asia-generalize` lands, the proxy-war flavor once `feat/content-usa-afr` does. Europe's transition text and `cwp_eur_helsinki` come from `feat/western-europe`, which this branch is built on.
+
+## AI exit gate
+
+`cwp_ai_plan_holds` (AI only, `fix/ai-command-economy-exit`, ai.md item 23) keeps a planned communist party-state in the command economy until a path opens. It reads `je_cwp_ebloc_perestroika`, `je_cwp_ebloc_stagnation`, `cwp_ebloc_stagnation_months_value`, `cwp_ebloc_stagnation_decay`, `cwp_ebloc_opposition_movement`, `cwp_cw_is_communist_state` (overlord) and `cwp_tmpl_cs_independent_line`; it writes only `cwp_ai_plan_*` variables.

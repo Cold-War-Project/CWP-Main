@@ -1,0 +1,93 @@
+﻿# Cold War Project: AI rule for leaving a planned economy (fix/ai-command-economy-exit; docs/agents/areas/ai.md item 23).
+# AI only: read by ai_will_do / ai_enact_weight_modifier of the economic-system laws. No tag, no date, player untouched.
+
+# Country scope. Cheap test first.
+cwp_ai_plan_party_state_planned = {
+	has_law_or_variant = law_type:law_command_economy
+	cwp_ideo_is_communist_party_state = yes
+}
+
+# The ruler is committed to the plan: read from stance, not a list (communist, vanguardist, Marxist-Leninist, Maoist today).
+cwp_ai_plan_committed_ruler = {
+	ruler ?= { law_stance = { law = law_type:law_command_economy value >= strongly_approve } }
+}
+
+# A reform current rules, by ideology only. Unlike cwp_ebloc_reformer_ruler, a union or intelligentsia ruler does not count:
+# a unions-plus-army coalition is exactly the wobble behind the observed exits (USSR-VARIANCE section 3).
+cwp_ai_plan_reform_leadership = {
+	ruler ?= {
+		OR = {
+			has_ideology = ideology:ideology_reformer
+			has_ideology = ideology:ideology_social_democrat
+			has_ideology = ideology:ideology_cwp_neocommunist
+			has_ideology = ideology:ideology_cwp_market_socialist
+			has_ideology = ideology:ideology_cwp_democratic_socialist
+			law_stance = { law = law_type:law_command_economy value <= disapprove }
+		}
+	}
+}
+
+# Pressure: reform leadership, or the reform-course JE under a ruler not committed to the plan.
+cwp_ai_plan_pressure = {
+	OR = {
+		cwp_ai_plan_reform_leadership = yes
+		AND = {
+			has_journal_entry = je_cwp_ebloc_perestroika
+			NOT = { cwp_ai_plan_committed_ruler = yes }
+		}
+	}
+}
+
+# Sustained stagnation: relative decline remembered by the leaky counter, or four years inside the stagnation JE.
+cwp_ai_plan_stagnation = {
+	OR = {
+		cwp_ai_plan_lag_value >= cwp_ai_plan_lag_open
+		AND = {
+			has_journal_entry = je_cwp_ebloc_stagnation
+			cwp_ebloc_stagnation_months_value >= 48
+		}
+	}
+}
+
+# An exit law is being enacted (R6): the AI never drops a reform it began because a condition lapsed.
+cwp_ai_plan_enacting_exit = {
+	OR = {
+		is_enacting_law = law_type:law_cooperative_ownership
+		is_enacting_law = law_type:law_interventionism
+		is_enacting_law = law_type:law_laissez_faire
+		is_enacting_law = law_type:law_agrarianism
+		is_enacting_law = law_type:law_industry_banned
+	}
+}
+
+cwp_ai_plan_reform_open = {
+	OR = {
+		AND = { cwp_ai_plan_pressure = yes cwp_ai_plan_stagnation = yes }   # R1
+		has_modifier = cwp_ebloc_stagnation_decay                           # R2 the plan failed (10 y)
+		cwp_ai_plan_crisis_value >= 2                                        # R3 two consecutive crisis years
+		has_modifier = cwp_tmpl_cs_independent_line                          # R4 own road after a completed split (120 mo)
+		overlord ?= {                                                        # R5 a communist overlord has left planning
+			cwp_cw_is_communist_state = yes
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+		cwp_ai_plan_enacting_exit = yes                                      # R6
+	}
+}
+
+cwp_ai_plan_holds = {
+	cwp_ai_plan_gate_knob >= 1
+	cwp_ai_plan_party_state_planned = yes
+	NOT = { cwp_ai_plan_reform_open = yes }
+}
+
+# P1 planner solvency (docs/agents/areas/ai.md item 23): build on a short treasury dip while debt is small; the old test otherwise.
+cwp_ai_plan_may_build = {
+	OR = {
+		taking_loans = no
+		AND = {
+			cwp_ai_plan_borrow_knob >= 1
+			scaled_debt < 0.1
+			cwp_ai_state_affordable = yes
+		}
+	}
+}
