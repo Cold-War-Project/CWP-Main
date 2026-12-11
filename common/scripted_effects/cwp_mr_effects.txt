@@ -15,16 +15,23 @@
 #   cwp_mr_local_primaries    variable list: the primary cultures while C was NOT under minority rule (restored
 #                             by cwp_mr_take_local_culture)
 #   cwp_mr_self_governed      flag, permanent: local leaders were admitted once (the ratchet reads it)
-#   cwp_mr_emergencies        value, permanent: emergencies and re-impositions in C
+#   cwp_mr_emergencies        value, permanent: emergencies and re-impositions in C (the ratchet)
+#   cwp_mr_emergencies_declared  value, permanent: states of emergency only (the price ladder)
 #   cwp_mr_reimposed_tide     flag, permanent: a re-imposition in C has already added to the tide
 #   cwp_mr_emergency_price    timed value, 24 months: the weekly price of C's emergency, paid by the overlord
+#   cwp_mr_granted            timed flag, 12 months: local leaders were admitted to C (the overlord's grant cost)
+#   cwp_mr_grant_ai_cd        timed flag, 60 months: the AI does not propose cwp_mr_grant_self_government to C
+#   cwp_mr_toast_colony       country: the colony named by toast cwp_mr.2 / cwp_mr.3 (removed by the event)
+#   The permanent values and flags stay when colonial rule ends: a colony that becomes a colonial administration
+#   again (a reconquest) keeps its history, so a new imposition there counts as a re-imposition.
 # Variables on the overlord (O):
 #   cwp_mr_crisis_sent        timed flag, 1 month: at most one crisis a month per overlord
-#   cwp_mr_crisis_colony      country: the colony of the pending crisis (read by cwp_mr.1)
-#   cwp_mr_grants_recent      value: grants in the current 12-month window; cwp_mr_grant_window (timed flag)
+#   cwp_mr_crisis_colony      country: the colony of the pending crisis (read and removed by cwp_mr.1)
+#   cwp_mr_concession_payer   flag: pays the grant cost; cwp_mr_grants_recent (value): its direct subjects with
+#                             cwp_mr_granted, recounted monthly; the cost multiplier is capped at 4 (cwp_mr_concession_mult)
 #   cwp_mr_emergency_payer    flag: pays for at least one emergency; cwp_mr_emergency_total (value)
 #   cwp_mr_tide_cd            timed flag, 12 months: an emergency adds to the tide at most once a year per overlord
-#   cwp_mr_toast_colony       country: the colony named by toast cwp_mr.2 / cwp_mr.3
+#   cwp_mr_toast_colony       country: the colony named by toast cwp_mr.3 (removed by the event)
 # Globals: cwp_mr_tide_pending (tide steps owed to the Winds of Change bar; not read by the bar yet, see the area
 #   note), cwp_mr_tide_total (all tide steps ever, for observer runs).
 # Read only (owned elsewhere): cwp_partition_opened, cwp_partition_minority, cwp_partition_escalation_cd
@@ -37,8 +44,8 @@
 # overlord at independence). Saves scope:cwp_mr_col and scope:cwp_mr_capital.
 #   a. Restore every culture on cwp_mr_local_primaries that is still local.
 #   b. Add every culture with a homeland in the capital state and at least 20% of that state's people.
-#   c. Add the largest local culture if it is larger than every primary culture, skipping a culture that would be a
-#      partition minority.
+#   c. Add the largest local culture if it is larger than every primary culture other than those of
+#      scope:cwp_mr_former_overlord (step d may drop them), skipping a culture that would be a partition minority.
 #   d. Drop each primary culture of scope:cwp_mr_former_overlord with no homeland in the capital state and under half
 #      the people; at least one primary culture always stays.
 # In every step, never add the minority stored by an open partition case. Then recalculate pop IG support.
@@ -78,8 +85,13 @@ cwp_mr_take_local_culture = {
 	ordered_scope_culture = {
 		limit = {
 			OR = {
-				is_primary_culture_of = scope:cwp_mr_col
 				AND = {
+					is_primary_culture_of = scope:cwp_mr_col
+					NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
+				}
+				AND = {
+					NOT = { is_primary_culture_of = scope:cwp_mr_col }
+					NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
 					cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_col }
 					NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_col } }
 					NOT = { cwp_mr_would_be_partition_minority = { COUNTRY = scope:cwp_mr_col } }
@@ -124,42 +136,58 @@ cwp_mr_take_local_culture = {
 
 ### Levers
 
-# Country scope: the colony. Local leaders join the colonial government: the culture rule, the overlord's grant cost,
-# the ratchet flag, and toasts. Used by cwp_mr.1 option a and the diplomatic action cwp_mr_grant_self_government.
+# Country scope: the colony. Local leaders join the colonial government: the culture rule, then, only if local
+# leaders now govern (minority rule has ended), the ratchet flag, the overlord's grant cost and the toast. The AI
+# grant cooldown is set either way, so an AI overlord does not repeat a grant that changed nothing. Used by cwp_mr.1
+# option a and the diplomatic action cwp_mr_grant_self_government.
 cwp_mr_grant_self_government_effect = {
 	save_scope_as = cwp_mr_col
 	overlord ?= { save_scope_as = cwp_mr_former_overlord }
 	cwp_mr_take_local_culture = yes
 	hidden_effect = {
-		set_variable = cwp_mr_self_governed
-		if = {
-			limit = { NOT = { cwp_mr_is_minority_rule = yes } }
+		set_variable = { name = cwp_mr_grant_ai_cd months = 60 }
+	}
+	if = {
+		limit = { cwp_mr_has_local_rulers = yes }
+		hidden_effect = {
+			set_variable = cwp_mr_self_governed
+			set_variable = { name = cwp_mr_granted months = 12 }
 			cwp_mr_end_spell = yes
 		}
-	}
-	scope:cwp_mr_former_overlord ?= { cwp_mr_apply_grant_cost = yes }
-	custom_tooltip = cwp_mr_reimpose_warning_tt
-	hidden_effect = {
-		cwp_mr_toast_granted = yes
+		scope:cwp_mr_former_overlord ?= { cwp_mr_update_grant_cost = yes }
+		custom_tooltip = cwp_mr_reimpose_warning_tt
+		hidden_effect = {
+			cwp_mr_toast_granted = yes
+		}
 	}
 }
 
-# Country scope: the overlord. Bureaucracy -5% for 12 months for each grant in the current window (a window lasts
-# 12 months from the latest grant).
-cwp_mr_apply_grant_cost = {
+# Country scope: the overlord. Bureaucracy -5% for each direct subject admitted in the last 12 months (cwp_mr_granted,
+# a timed flag per colony), at most 4 (-20%). Run at each grant and monthly while the overlord pays.
+cwp_mr_update_grant_cost = {
 	hidden_effect = {
-		if = {
-			limit = { NOT = { has_variable = cwp_mr_grant_window } }
-			set_variable = { name = cwp_mr_grants_recent value = 0 }
+		set_variable = { name = cwp_mr_grants_recent value = 0 }
+		every_direct_subject = {
+			limit = { has_variable = cwp_mr_granted }
+			overlord = {
+				change_variable = { name = cwp_mr_grants_recent add = 1 }
+			}
 		}
-		change_variable = { name = cwp_mr_grants_recent add = 1 }
-		set_variable = { name = cwp_mr_grant_window months = 12 }
 		remove_modifier = cwp_mr_concession
 	}
-	add_modifier = {
-		name = cwp_mr_concession
-		months = 12
-		multiplier = var:cwp_mr_grants_recent
+	if = {
+		limit = { var:cwp_mr_grants_recent > 0 }
+		add_modifier = {
+			name = cwp_mr_concession
+			multiplier = cwp_mr_concession_mult
+		}
+		hidden_effect = { set_variable = cwp_mr_concession_payer }
+	}
+	else = {
+		hidden_effect = {
+			remove_variable = cwp_mr_concession_payer
+			remove_variable = cwp_mr_grants_recent
+		}
 	}
 }
 
@@ -177,10 +205,16 @@ cwp_mr_emergency = {
 			set_variable = { name = cwp_mr_emergencies value = 0 }
 		}
 		change_variable = { name = cwp_mr_emergencies add = 1 }
+		if = {
+			limit = { NOT = { has_variable = cwp_mr_emergencies_declared } }
+			set_variable = { name = cwp_mr_emergencies_declared value = 0 }
+		}
+		change_variable = { name = cwp_mr_emergencies_declared add = 1 }
 	}
-	# Price: 2% of the overlord's weekly revenue for the colony's first emergency, 5% for its second, 10% after.
+	# Price: 2% of the overlord's weekly revenue for the colony's first state of emergency, 5% for its second, 10%
+	# after (re-impositions do not count here: cwp_mr_emergencies_declared).
 	if = {
-		limit = { var:cwp_mr_emergencies >= 3 }
+		limit = { var:cwp_mr_emergencies_declared >= 3 }
 		scope:cwp_mr_overlord ?= {
 			save_scope_value_as = {
 				name = cwp_mr_price
@@ -190,7 +224,7 @@ cwp_mr_emergency = {
 		}
 	}
 	else_if = {
-		limit = { var:cwp_mr_emergencies >= 2 }
+		limit = { var:cwp_mr_emergencies_declared >= 2 }
 		scope:cwp_mr_overlord ?= {
 			save_scope_value_as = {
 				name = cwp_mr_price
@@ -303,21 +337,15 @@ cwp_mr_add_tide = {
 	change_global_variable = { name = cwp_mr_tide_total add = 1 }
 }
 
-# Country scope: the colony. Toasts to the colony and its overlord, if a player holds either: cwp_mr.2 (local
-# leaders join the government) and cwp_mr.3 (minority rule re-imposed). Two effects, so each event id is written out.
+# Country scope: the colony. Toasts, if a player holds the country: cwp_mr.2 (local leaders join the government) to
+# the colony only, since its overlord took the decision itself; cwp_mr.3 (local leaders removed) to the colony and its
+# overlord. Two effects, so each event id is written out.
 cwp_mr_toast_granted = {
 	save_scope_as = cwp_mr_toast_col
 	if = {
 		limit = { is_player = yes }
 		set_variable = { name = cwp_mr_toast_colony value = scope:cwp_mr_toast_col }
 		trigger_event = { id = cwp_mr.2 popup = yes }
-	}
-	overlord ?= {
-		if = {
-			limit = { is_player = yes }
-			set_variable = { name = cwp_mr_toast_colony value = scope:cwp_mr_toast_col }
-			trigger_event = { id = cwp_mr.2 popup = yes }
-		}
 	}
 }
 
@@ -357,13 +385,17 @@ cwp_mr_monthly = {
 		save_scope_as = cwp_mr_col
 		if = {
 			limit = { cwp_mr_is_minority_rule = yes }
-			# A new spell; re-imposition if local leaders were once admitted.
+			# A new spell; a re-imposition if local leaders were once admitted and an overlord culture is now primary
+			# (not when the local culture only stopped being local, e.g. after the loss of its homeland state).
 			if = {
 				limit = { NOT = { has_variable = cwp_mr_minority_rule } }
 				set_variable = cwp_mr_minority_rule
 				debug_log = "cwp_mr minority rule begins in [THIS.GetCountry.GetNameNoFormatting]"
 				if = {
-					limit = { has_variable = cwp_mr_self_governed }
+					limit = {
+						has_variable = cwp_mr_self_governed
+						cwp_mr_overlord_culture_is_primary = yes
+					}
 					cwp_mr_reimposed_effect = yes
 				}
 			}
@@ -425,14 +457,18 @@ cwp_mr_monthly = {
 				}
 				cwp_mr_end_spell = yes
 			}
-			# Remember the self-governing primaries, for a later restore.
-			clear_variable_list = cwp_mr_local_primaries
-			every_primary_culture = {
-				save_temporary_scope_as = cwp_mr_p
-				scope:cwp_mr_col = {
-					add_to_variable_list = {
-						name = cwp_mr_local_primaries
-						target = scope:cwp_mr_p
+			# Remember the self-governing primaries, for a later restore (only while local leaders govern, so a colony
+			# kept out of minority rule only for want of a local candidate does not overwrite its list).
+			if = {
+				limit = { cwp_mr_has_local_rulers = yes }
+				clear_variable_list = cwp_mr_local_primaries
+				every_primary_culture = {
+					save_temporary_scope_as = cwp_mr_p
+					scope:cwp_mr_col = {
+						add_to_variable_list = {
+							name = cwp_mr_local_primaries
+							target = scope:cwp_mr_p
+						}
 					}
 				}
 			}
@@ -451,10 +487,14 @@ cwp_mr_monthly = {
 		cwp_mr_end_spell = yes
 		remove_variable = cwp_mr_months
 	}
-	# Overlord side: the running cost of its colonies' emergencies.
+	# Overlord side: the running cost of its colonies' emergencies and of its recent grants.
 	if = {
 		limit = { has_variable = cwp_mr_emergency_payer }
 		cwp_mr_update_emergency_cost = yes
+	}
+	if = {
+		limit = { has_variable = cwp_mr_concession_payer }
+		cwp_mr_update_grant_cost = yes
 	}
 }
 

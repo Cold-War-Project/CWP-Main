@@ -29,7 +29,15 @@ cwp_mr.1 = {
 			}
 		}
 	}
-	flavor = cwp_mr.1.f
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_mr.1.f_un
+				trigger = { cwp_io_is_member = { ORG = un } }
+			}
+			desc = cwp_mr.1.f
+		}
+	}
 
 	event_image = { video = "africa_diplomats_negotiating" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -46,6 +54,7 @@ cwp_mr.1 = {
 
 	immediate = {
 		var:cwp_mr_crisis_colony ?= { save_scope_as = cwp_mr_col }
+		remove_variable = cwp_mr_crisis_colony
 	}
 
 	# Admit local leaders to the colonial government.
@@ -156,23 +165,36 @@ cwp_mr.1 = {
 				}
 				factor = 0.5
 			}
+			# Already paying for an emergency in another colony: x0.5, and x0.5 again from two.
 			modifier = {
-				trigger = { net_total_income < 0 }
+				trigger = {
+					any_direct_subject = {
+						NOT = { this = scope:cwp_mr_col }
+						has_variable = cwp_mr_emergency_price
+					}
+				}
 				factor = 0.5
 			}
 			modifier = {
-				trigger = { scaled_debt > 0.75 }
+				trigger = {
+					any_direct_subject = {
+						count >= 2
+						NOT = { this = scope:cwp_mr_col }
+						has_variable = cwp_mr_emergency_price
+					}
+				}
 				factor = 0.5
 			}
+			# The shared AI money factor (common/script_values/cwp_cost_values.txt): never 0.
 			modifier = {
-				trigger = { in_default = yes }
-				factor = 0.1
+				trigger = { always = yes }
+				factor = cwp_ai_money_factor
 			}
 		}
 	}
 }
 
-# Local leaders join the colonial government (toast for a player colony or overlord). Fired by cwp_mr_toast_granted.
+# Local leaders join the colonial government (toast for a player colony). Fired by cwp_mr_toast_granted.
 cwp_mr.2 = {
 	type = country_event
 	placement = root
@@ -191,6 +213,7 @@ cwp_mr.2 = {
 
 	immediate = {
 		var:cwp_mr_toast_colony ?= { save_scope_as = cwp_mr_col }
+		remove_variable = cwp_mr_toast_colony
 	}
 
 	# It only records what has happened.
@@ -200,7 +223,7 @@ cwp_mr.2 = {
 	}
 }
 
-# Minority rule is re-imposed on a colony that had local leaders in its government (toast). Fired by cwp_mr_toast_reimposed.
+# Minority rule returns to a colony that had local leaders in its government (toast). Fired by cwp_mr_toast_reimposed.
 cwp_mr.3 = {
 	type = country_event
 	placement = root
@@ -219,6 +242,7 @@ cwp_mr.3 = {
 
 	immediate = {
 		var:cwp_mr_toast_colony ?= { save_scope_as = cwp_mr_col }
+		remove_variable = cwp_mr_toast_colony
 	}
 
 	# It only records what has happened.

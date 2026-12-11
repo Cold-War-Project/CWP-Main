@@ -60,19 +60,65 @@ cwp_mr_would_be_partition_minority = {
 	}
 }
 
-# Country scope: minority rule (rule 1 of the area note).
+# Country scope: minority rule (rule 1 of the area note). The last test keeps out a colony that no local government
+# could replace (no local candidate culture): there a grant could change nothing (script review B2).
 cwp_mr_is_minority_rule = {
 	cwp_mr_is_colonial_administration = yes
 	cwp_afr_ruling_cultures_are_minority = yes
+	NOT = { cwp_mr_has_local_rulers = yes }
+	cwp_mr_has_local_candidate = yes
+}
+
+# Country scope: a primary culture is local and is not a primary culture of the overlord (local leaders govern).
+cwp_mr_has_local_rulers = {
 	save_temporary_scope_as = cwp_mr_tc
-	NOT = {
-		any_primary_culture = {
-			cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_tc }
-			save_temporary_scope_as = cwp_mr_tpc
-			NOT = {
-				scope:cwp_mr_tc.overlord ?= { country_has_primary_culture = scope:cwp_mr_tpc }
-			}
+	any_primary_culture = {
+		cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_tc }
+		save_temporary_scope_as = cwp_mr_tpc
+		NOT = {
+			scope:cwp_mr_tc.overlord ?= { country_has_primary_culture = scope:cwp_mr_tpc }
 		}
+	}
+}
+
+# Country scope: a culture that cwp_mr_take_local_culture could seat exists: a culture on cwp_mr_local_primaries that
+# is still local (step a), or a non-primary local culture of 10% or more of the people that is neither the stored
+# partition minority nor a would-be partition minority (step c). Neither may be a primary culture of the overlord.
+cwp_mr_has_local_candidate = {
+	save_temporary_scope_as = cwp_mr_thc
+	OR = {
+		any_in_list = {
+			variable = cwp_mr_local_primaries
+			NOT = { is_primary_culture_of = scope:cwp_mr_thc }
+			cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_thc }
+			NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_thc } }
+			save_temporary_scope_as = cwp_mr_thl
+			NOT = { scope:cwp_mr_thc.overlord ?= { country_has_primary_culture = scope:cwp_mr_thl } }
+		}
+		any_scope_culture = {
+			NOT = { is_primary_culture_of = scope:cwp_mr_thc }
+			save_temporary_scope_as = cwp_mr_thx
+			NOT = { scope:cwp_mr_thc.overlord ?= { country_has_primary_culture = scope:cwp_mr_thx } }
+			scope:cwp_mr_thc = {
+				culture_percent_country = {
+					target = scope:cwp_mr_thx
+					value >= 0.1
+				}
+			}
+			cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_thc }
+			NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_thc } }
+			NOT = { cwp_mr_would_be_partition_minority = { COUNTRY = scope:cwp_mr_thc } }
+		}
+	}
+}
+
+# Country scope (the colony): a primary culture is also a primary culture of the overlord. A new minority rule spell
+# counts as a re-imposition only with this signature of an imposed culture (script review S4).
+cwp_mr_overlord_culture_is_primary = {
+	save_temporary_scope_as = cwp_mr_toc
+	any_primary_culture = {
+		save_temporary_scope_as = cwp_mr_tocp
+		scope:cwp_mr_toc.overlord ?= { country_has_primary_culture = scope:cwp_mr_tocp }
 	}
 }
 
