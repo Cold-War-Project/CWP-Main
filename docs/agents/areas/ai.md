@@ -356,15 +356,15 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     the monthly pulse is the fallback) it gets variable `cwp_ai_plan_reforming`, the visible modifier `cwp_ai_plan_reform_course`
     ("Economic Reform", no effect) and the cause in `cwp_ai_plan_cause` (5 reformed overlord, 4 split, 3 crisis, 2 decay, 1 reform agent
     and stagnation, 6 reform-minded ruler alone, 7 reform JE alone, 8 none: the government chose it, 0 no enactment: the leadership
-    changed) and the kind of law in `cwp_ai_plan_exit_law` (1 cooperative, 2 market, 3 agrarian). Players are told through
+    changed) and the kind of law in `cwp_ai_plan_exit_law` (1 cooperative, 2 interventionism, 3 agrarian or industry banned, 4 laissez-faire, 5 traditionalism). Traditionalism counts as an exit for the messages only (`cwp_ai_plan_enacting_reform`, `on_law_activated`); the gate, the AI weights and the attribution bits do not read it. Players are told through
     `common/messages/cwp_ai_plan_messages.txt`, never an event (every popup is a choice): `cwp_plan_exit_started` and
-    `cwp_plan_exit_completed` (`on_law_activated` for any of the five exit laws, also after a regime change with no enactment, which is
+    `cwp_plan_exit_completed` (`on_law_activated` for any of the five exit laws or traditionalism, also after a regime change with no enactment, which is
     what `cwp_ai_plan_was_planned`, kept monthly by planned party-states, is for) and `cwp_plan_exit_failed` (`on_law_enactment_fail`, or
-    the monthly pulse when an enactment ended some other way). A toast goes to players in the reformer's camp, the rival camp's leader and
+    the monthly pulse when an enactment ended some other way, so the text fits a failure and a cancellation). `cwp_ai_plan_was_planned` is dropped at the first monthly pulse after the country stops planning (unless a reform is under way), so a law activated long afterwards posts nothing. A toast goes to players in the reformer's camp, the rival camp's leader and
     the reformer; a feed to any other player the country is diplomatically relevant to, or to every player when it is a great power or
     more (the failure message is a feed only). The sentences come from `common/customizable_localization/cwp_ai_plan_custom_loc.txt`,
     which reads the kept variables, not the live state, because a notice is read later. Counters `cwp_ai_plan_msg_started/_completed/_failed`
-    and a 24-month `cwp_ai_plan_exit_done` are for the observer and the reactions thread. Not built: the rival-camp reaction event
+    and a 24-month `cwp_ai_plan_exit_done` are for the observer and the reactions thread. The message texts have not been seen in a GUI screenshot yet (a notification desc runs 2-3 sentences against vanilla's 1-2): pending. Not built: the rival-camp reaction event
     (`cwp_rx`: engage or press the advantage; same-camp states follow or hold the line); LEGIBLE-PLAN 3.5 sketches it, the reactions thread
     owns the class, and the detector can read `cwp_ai_plan_exit_done` on a country with `cwp_cw_is_east_leader` or `cwp_cw_is_west_leader` camp. Probe P3 (`ai-command-exit/probe`) settles it; record the result here. Calibration and decision
     rules for the 20-run check are in JUDGED.md section 5 and LEGIBLE-PLAN 1.3: any exit with `cwp_ai_plan_exit_bits = 0` blocks landing; RUS exits in 2-8 of 20 runs pass when each carries a bit and its start message fired; more than 8: set `cwp_ai_plan_agent_alone` to 0.25.

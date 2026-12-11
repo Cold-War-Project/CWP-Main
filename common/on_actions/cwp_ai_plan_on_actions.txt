@@ -67,11 +67,6 @@ cwp_ai_plan_yearly_pulse_country = {
 			remove_variable = cwp_ai_plan_lag
 			remove_variable = cwp_ai_plan_crisis
 			remove_variable = cwp_ai_plan_path
-			# a country that no longer plans keeps cwp_ai_plan_was_planned until this yearly pulse, so a law activated just after a regime change still posts
-			if = {
-				limit = { has_variable = cwp_ai_plan_was_planned NOT = { has_variable = cwp_ai_plan_reforming } cwp_ai_plan_enacting_exit = no }
-				remove_variable = cwp_ai_plan_was_planned
-			}
 			# cwp_ai_plan_open_years and cwp_ai_plan_exit_bits are kept (attribution)
 		}
 		# P2 idle-treasury years, for every AI command economy (one rule, not only party-states)
@@ -95,15 +90,26 @@ cwp_ai_plan_monthly_memory = {
 		if = {
 			limit = { cwp_ai_plan_party_state_planned = yes }
 			if = { limit = { NOT = { has_variable = cwp_ai_plan_was_planned } } set_variable = cwp_ai_plan_was_planned }
+			# the reform ended with neither hook: a cancelled enactment (the failure text fits a cancellation too)
 			if = {
-				limit = { has_variable = cwp_ai_plan_reforming cwp_ai_plan_enacting_exit = no }
+				limit = { has_variable = cwp_ai_plan_reforming cwp_ai_plan_enacting_reform = no }
 				cwp_ai_plan_announce_failed = yes
 			}
 			# an enactment the start hook did not see (an imposition, a script)
 			else_if = {
-				limit = { cwp_ai_plan_enacting_exit = yes NOT = { has_variable = cwp_ai_plan_reforming } }
+				limit = { cwp_ai_plan_enacting_reform = yes NOT = { has_variable = cwp_ai_plan_reforming } }
 				cwp_ai_plan_begin_reform = yes
 			}
+		}
+		# stopped planning: the memory goes at the next monthly pulse, unless a reform is under way, so a law activated long after
+		# the regime changed does not post "abandons central planning"
+		else_if = {
+			limit = {
+				has_variable = cwp_ai_plan_was_planned
+				NOT = { has_variable = cwp_ai_plan_reforming }
+				cwp_ai_plan_enacting_reform = no
+			}
+			remove_variable = cwp_ai_plan_was_planned
 		}
 	}
 }
@@ -112,7 +118,7 @@ cwp_ai_plan_monthly_memory = {
 cwp_ai_plan_on_enactment_started = {
 	trigger = {
 		cwp_ai_plan_party_state_planned = yes
-		cwp_ai_plan_enacting_exit = yes
+		cwp_ai_plan_enacting_reform = yes
 		NOT = { has_variable = cwp_ai_plan_reforming }
 	}
 	effect = { cwp_ai_plan_begin_reform = yes }
@@ -133,6 +139,7 @@ cwp_ai_plan_on_law_activated = {
 			type = law_type:law_laissez_faire
 			type = law_type:law_agrarianism
 			type = law_type:law_industry_banned
+			type = law_type:law_traditionalism
 		}
 		owner = {
 			OR = {
@@ -147,8 +154,16 @@ cwp_ai_plan_on_law_activated = {
 			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 1 } }
 		}
 		else_if = {
-			limit = { OR = { type = law_type:law_interventionism type = law_type:law_laissez_faire } }
+			limit = { type = law_type:law_interventionism }
 			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 2 } }
+		}
+		else_if = {
+			limit = { type = law_type:law_laissez_faire }
+			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 4 } }
+		}
+		else_if = {
+			limit = { type = law_type:law_traditionalism }
+			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 5 } }
 		}
 		else = { owner = { set_variable = { name = cwp_ai_plan_exit_law value = 3 } } }
 		owner = {
