@@ -22,6 +22,7 @@ from tools.econ_bench.save import db_entries, field, read_text, sub_block, top_s
 def scan(path: str) -> dict:
     text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
+    cmap = {c: field(b, "type") for c, b in db_entries(top_section(text, "cultures"))}
     countries = {}
     for cid, b in db_entries(top_section(text, "country_manager")):
         tag = field(b, "definition")
@@ -32,7 +33,8 @@ def scan(path: str) -> dict:
         countries[cid] = {"tag": tag, "civil_war": bool(re.search(r"^\tcivil_war=yes", b, re.M)),
                           "prev": prev.group(1).split() if prev else [],
                           "last_cw": field(b, "last_civil_war_date"),
-                          "vars": sorted(set(re.findall(r"flag=(cwp_\w+)", vb)))}
+                          "vars": sorted(set(re.findall(r"flag=(cwp_\w+)", vb))),
+                          "cultures": sorted(cmap.get(x, x) for x in sub_block(b, "cultures").split())}
     plays = {pid: {"initiator": field(b, "initiator"), "target": field(b, "target"), "type": field(b, "type")}
              for pid, b in db_entries(top_section(text, "diplomatic_plays"))}
     wars = {}
@@ -43,7 +45,7 @@ def scan(path: str) -> dict:
                      "dead": "dead=yes" in b, "type": pl.get("type"), "initiator": pl.get("initiator"),
                      "target": pl.get("target"),
                      "participants": sorted(set(re.findall(r"\bcountry=(\d+)\s*violator", b)))}
-    return {"date": date, "countries": countries, "wars": wars}
+    return {"v": 2, "date": date, "countries": countries, "wars": wars}
 
 
 def labels(sc: dict) -> dict:
@@ -52,8 +54,6 @@ def labels(sc: dict) -> dict:
 
 def _one(args):
     path, out = args
-    if out.exists():
-        return str(out)
     os.nice(10)
     d = scan(path)
     tmp = out.with_suffix(".tmp")
@@ -66,7 +66,12 @@ def scan_all(saves: list, cache_dir: Path, workers: int = 3) -> list:
     """Scan every save (cached); returns the scans sorted by save order."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     jobs = [(p, cache_dir / (os.path.basename(p).split(".v3")[0] + ".json")) for p in saves]
-    todo = [j for j in jobs if not j[1].exists()]
+    def stale(o):  # scans from before v2 lack primary cultures
+        try:
+            return json.load(open(o)).get("v", 1) < 2
+        except (OSError, ValueError):
+            return True
+    todo = [j for j in jobs if not j[1].exists() or stale(j[1])]
     if todo:
         print(f"aar: raw-scanning {len(todo)} saves into {cache_dir} ...", file=sys.stderr)
         if workers > 1 and len(todo) > 1:

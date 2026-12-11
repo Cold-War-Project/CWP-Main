@@ -754,6 +754,34 @@ class Run:
                 for t in sorted(set(s1) - set(s0)):
                     if t in e0:
                         out["became_subject"].append({"tag": t, "date": dstr(d1), "of": s1[t]["overlord"], "type": s1[t]["type"]})
+        out["culture_swaps"] = self.culture_swaps()
+        return out
+
+    def culture_swaps(self):
+        """Countries whose primary cultures were replaced by their overlord's (vanilla da_change_culture): between
+        two raw scans the primary-culture set changes, none of the old cultures stays, and every new one is a
+        primary culture of the country's overlord at that save."""
+        out = []
+        prev = None
+        for r in self.R:
+            if "cultures" not in next(iter(r["countries"].values()), {}):
+                return []
+            if prev:
+                d = self.dump_near(r["_date"])
+                over = {x["subject"]: x["overlord"] for x in (d or {}).get("subjects", [])}
+                main = {c["tag"]: c for c in r["countries"].values() if not c["civil_war"]}
+                pmain = {c["tag"]: c for c in prev["countries"].values() if not c["civil_war"]}
+                for t, c in main.items():
+                    p = pmain.get(t)
+                    if not p or set(p["cultures"]) == set(c["cultures"]) or not c["cultures"]:
+                        continue
+                    o = over.get(t) or next((x["overlord"] for x in (self.dump_near(prev["_date"]) or {}).get("subjects", [])
+                                             if x["subject"] == t), None)
+                    oc = set((main.get(o) or {}).get("cultures") or [])
+                    if o and oc and set(c["cultures"]) <= oc and not (set(p["cultures"]) & set(c["cultures"])):
+                        out.append({"tag": t, "between": [dstr(prev["_date"]), dstr(r["_date"])], "overlord": o,
+                                    "from": p["cultures"], "to": c["cultures"]})
+            prev = r
         return out
 
     # -- 5. government changes
@@ -1257,6 +1285,12 @@ class Digest:
         ind = bd["independence"]
         self.w(f"Subjects released ({len(ind)}; from colonial powers {sum(i['decolonization'] for i in ind)}): " + "; ".join(
             f"{i['date']} {self.t(i['tag'])} from {self.t(i['from'])}" + (f" ({i['type']})" if L < 2 else "") for i in ind))
+        cs = bd.get("culture_swaps") or []
+        if cs:
+            self.w(f"Primary cultures replaced by the overlord's (da_change_culture; {len(cs)}): " + "; ".join(
+                f"{c['between'][0]}..{c['between'][1]} {self.t(c['tag'])} by {self.t(c['overlord'])}: "
+                f"{','.join(c['from'][:3])} -> {','.join(c['to'][:3])}" for c in cs[: [60, 40, 30, 20, 15, 10][L]])
+                + (f" +{len(cs) - [60, 40, 30, 20, 15, 10][L]} more" if len(cs) > [60, 40, 30, 20, 15, 10][L] else ""))
         bs = bd["became_subject"]
         lim = [200, 80, 50, 30, 20, 10][L]
         self.w(f"Became subjects ({len(bs)}): " + "; ".join(f"{i['date']} {self.t(i['tag'])} of {self.t(i['of'])} ({i['type']})" for i in bs[:lim])
