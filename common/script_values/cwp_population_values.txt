@@ -86,34 +86,37 @@ cwp_demog_urban_value = {
 # 1 = on, 0 = off (no modifier is applied). A fraction scales the whole curve.
 cwp_demog_birth_lever_knob = 1
 
-# Percent added to births (state_birth_rate_mult, additive with the other birth terms), piecewise linear in SoL:
-#   0 below 22, ramp to 50 at 30, flat to 42, taper to 15 at 50, then to 0 at 55 and above.
-# Never negative, so it can only raise births above the base curve.
+# Birth lever, room-scaled: percent added to births (state_birth_rate_mult, additive with the other birth terms) =
+# shape(average SoL) x (base + gain x cwp_demog_room) x knob. The shape is the 1946-64 baby boom and its fade, front-loaded:
+#   0 below SoL 24, ramp to 100 at 28, flat to 32, taper to 0 at 38 and above.
+# The room factor (cwp_demog_room, 0-25, already set by cwp_demog_update) gives land-rich countries more of the boom:
+# 0.25 with no room, 1.5 at room 25. Fitted by population/lever-fit/lever_sim.py. Never negative, so it only raises births.
+cwp_demog_birth_lever_room_base = 0.25
+cwp_demog_birth_lever_room_gain = 0.05
+
 cwp_demog_birth_lever_value = {
 	value = 0
 	if = {
-		limit = { average_sol >= 22 average_sol < 30 }
+		limit = { average_sol >= 24 average_sol < 28 }
 		value = average_sol
-		subtract = 22
-		multiply = 6.25
+		subtract = 24
+		multiply = 25
 	}
 	else_if = {
-		limit = { average_sol >= 30 average_sol < 42 }
-		value = 50
+		limit = { average_sol >= 28 average_sol < 32 }
+		value = 100
 	}
 	else_if = {
-		limit = { average_sol >= 42 average_sol < 50 }
+		limit = { average_sol >= 32 average_sol < 38 }
 		value = average_sol
-		subtract = 42
-		multiply = -4.375
-		add = 50
+		subtract = 32
+		multiply = -16.6667
+		add = 100
 	}
-	else_if = {
-		limit = { average_sol >= 50 average_sol < 55 }
-		value = average_sol
-		subtract = 50
-		multiply = -3
-		add = 15
+	multiply = {
+		value = var:cwp_demog_room
+		multiply = cwp_demog_birth_lever_room_gain
+		add = cwp_demog_birth_lever_room_base
 	}
 	multiply = cwp_demog_birth_lever_knob
 	round = yes
