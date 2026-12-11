@@ -65,3 +65,31 @@ cwp_ai_subject_heavy_factor = {
 		value = 0.8
 	}
 }
+
+# Country scope: unemployment, the states' state_unemployment_rate weighted by state population
+# (cwp_labour_scarce). The base of the engine rate is not documented; vanilla's mon_unemployment_estimate
+# (je_values.txt) doubles it because "the trigger is way off actual unemployment rate", i.e. it reads about half
+# the share of the workforce (per population), so 2% unemployment is about 0.01 here.
+cwp_unemployment_share = {
+	value = 0
+	every_scope_state = {
+		add = {
+			value = state_unemployment_rate
+			multiply = state_population
+		}
+	}
+	divide = {
+		value = total_population
+		min = 1
+	}
+}
+
+# Country scope: ai_weight of the production technologies that unlock automation rungs (tools/tech_tree/tree.csv
+# names this value in their ai_weight column). x3 while the economy is labour-scarce (capitalist-growth judged fix F5).
+cwp_ai_tech_weight_labour_saving = {
+	value = 1
+	if = {
+		limit = { cwp_labour_scarce = yes }
+		multiply = 3
+	}
+}

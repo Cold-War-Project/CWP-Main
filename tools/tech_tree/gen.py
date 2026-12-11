@@ -15,7 +15,8 @@ Does not touch 00_engine_compatibility.txt (engine dummies) or any other file in
 
 tree.csv columns:
     era, category, key, prereqs (space separated), texture, modifiers ("type = value; type = value"),
-    ai_weight, name, description, pm_to_create (note only: PM family still to author; the tech carries an
+    ai_weight (a number, or a script value name such as cwp_ai_tech_weight_labour_saving), name, description,
+    pm_to_create (note only: PM family still to author; the tech carries an
     interim modifier until then)
 Rows are written in file order: by era, then in the order of the CSV.
 """
