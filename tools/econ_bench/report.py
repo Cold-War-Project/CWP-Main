@@ -154,10 +154,6 @@ def build(outdir: Path) -> Path:
     samples = [(rn, d) for rn, ys in runs.items() for _, d in sorted(ys.items())]
     md += SR.section(samples, SR.electric_pms())[0]
 
-    # Labour density: jobs and VA a worker by class, add-on adoption by GDP per head
-    from . import labour as LB
-    md += LB.section(samples)
-
     # Planner construction in command economies (planner-cap trade-off check)
     from . import construction as CN
     md += CN.section(samples)

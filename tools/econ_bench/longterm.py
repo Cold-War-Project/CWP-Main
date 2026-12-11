@@ -101,9 +101,16 @@ def ladders(mod_root: str) -> dict:
     groups = {k: _list(b, "production_methods") for k, b in _defs(root, "common/production_method_groups/*.txt", "pmg_").items()}
     pm_pos = {}
     for g, pms in groups.items():
+        # the labour-intensive rung (rung -1, first PM of an automation group) is not a rung of the ladder: the group's
+        # rungs count from pm_no_automation, and a level running the labour PM counts as rung 0
+        lab = [p for p in pms if p.startswith("pm_labour_intensive_")]
+        pms = [p for p in pms if p not in lab]
+        groups[g] = pms
         gated = any(pm_era.get(p, 0) > 0 for p in pms)
         for i, p in enumerate(pms):
             pm_pos.setdefault(p, []).append((g, i, len(pms), pm_era.get(p, 0), gated))
+        for p in lab:
+            pm_pos.setdefault(p, []).append((g, 0, len(pms), 0, gated))
     b_pmgs = {k: _list(b, "production_method_groups") for k, b in _defs(root, "common/buildings/*.txt", "building_").items()}
     roots = building_roots(str(root))
     no_era3 = {b for b in b_pmgs if b in EXCLUDED_AUTOMATION_BUILDINGS or roots.get(b) in EXCLUDED_AUTOMATION_ROOTS}
@@ -113,7 +120,7 @@ def ladders(mod_root: str) -> dict:
 def automation_stats(pms: dict, lad: dict) -> dict:
     """Ladder measures from `production_methods` {building: {pm: levels}} for one country, by level.
 
-    automation PMGs are the groups whose name contains "automation" (rung 0 = pm_no_automation).
+    automation PMGs are the groups whose name contains "automation" (rung 0 = pm_no_automation; the labour-intensive rung before it counts as rung 0).
       auto_levels   levels in tech-gated automation groups; auto_on: of those, levels above rung 0
       elig3         levels of the groups that have at least one era >= 3 rung (the "eligible" levels), leaving out the
                     rungs of EXCLUDED_AUTOMATION_* and CAPPED_RUNGS (zero-wage or capped: they pay at no wage)
