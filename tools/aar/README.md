@@ -34,7 +34,7 @@ A cloud thread wakes every 2 hours and does the following:
 4. Has a fresh reviewer agent check the narrative against the run data. The reviewer gets the text and the data paths only. Fix what it finds.
 5. Publishes the AAR.
 6. Calls `mark <run> <url>`.
-7. Posts it to the developers' Discord: `python3 tools/aar/discord_post.py post <run> --html <the AAR page> --summary <summary.md>`. Exit code 3 means it was already posted, which is fine; 2 is an error to report.
+7. Posts it to the developers' Discord: `python3 tools/aar/discord_post.py post <run> --html <the AAR page> --summary <summary.md>`. The page must be one self-contained HTML file (inline CSS/JS, no artifact runtime), because developers open the downloaded copy. Exit 0 posted; 3 already posted, which is fine; 2 an error, nothing posted; 4 outcome unknown (see below), report it and do not rerun.
 
 ## Discord
 
@@ -43,14 +43,16 @@ A cloud thread wakes every 2 hours and does the following:
 | Command | What it does |
 |---|---|
 | `discord_post.py post <run> --html F --summary F [--title T] [--link URL]` | Copies the page and summary to `~/forge/runs/aar/<run>/aar.html` and `summary.md`, then posts. Without `--html`/`--summary` it reads those two files. The title is `--title`, else the page's `<title>`, else the summary's first heading. |
-| `discord_post.py post <run> --dry-run` | Prints the exact payload and attachment; needs no secret and sends nothing. |
+| `discord_post.py post <run> --dry-run` | Prints the exact payload and attachment; needs no secret, writes and sends nothing. |
+| `discord_post.py post <run> --force` | Posts even though the ledger has the run. Use it only after checking the channel. |
 | `discord_post.py status [<run>]` | Lists what has been posted. |
 
 - **Summary:** markdown, about 1,000 to 3,000 characters (Discord shows up to 4000; longer is cut). A leading `#` heading is dropped because the embed has its own title.
-- **Forum or text channel:** `~/forge/admin/discord.conf` sets `DISCORD_FORUM=1` (each AAR opens its own forum post named after the AAR) or `0` (an ordinary message). If the setting does not match the channel, the poster retries once the other way and says so.
-- **Ledger:** `~/forge/runs/aar/discord-posted.json` records run, message id, channel id, forum thread id, title and the page's sha256. A run already in it is refused (exit 3).
+- **Forum or text channel:** `~/forge/admin/discord.conf` sets `DISCORD_FORUM=1` (each AAR opens its own forum post named after the AAR) or `0` (an ordinary message). If Discord answers that the setting does not match the channel (error 220001 or 220003), the poster retries once the other way and says so. A forum that requires tags needs `DISCORD_FORUM_TAGS=<tag id>,<tag id>`.
+- **Ledger:** `~/forge/runs/aar/discord-posted.json` records run, message id, channel id, forum thread id, title and the page's sha256. A run already in it is refused (exit 3). Before sending, the poster writes an in-flight marker for the run; a clear refusal from Discord removes it, success replaces it with the record.
 - **Secret:** the webhook URL is in `~/forge/secrets/discord.env` (mode 600), written by `~/forge/admin/discord-secrets.sh`, which prompts without echo and checks the URL with a GET. The poster never prints it, and refuses to run if the file is readable by others.
-- **Limits:** the attachment must be under 10 MB. A timeout after Discord accepted a post could, in theory, lead to a second post on retry.
+- **Double posts:** the poster retries only where Discord certainly took nothing: 429 (up to 60 s waits), 503, and failures while sending. A timeout, dropped connection, other 5xx or unreadable answer after sending exits 4 and leaves the marker, so later runs refuse until someone checks the channel (`status` shows UNKNOWN) and reruns with `--force` if the AAR is missing.
+- **Limits:** the attachment must be under 10 MB. The poster must run on Forge, where the secret is.
 - **Tests:** `python3 -m unittest discover -s tools/aar/tests -v` (offline: a fake HTTP layer stands in for Discord).
 
 Runs that should not get an AAR are recorded with `skip`.

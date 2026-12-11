@@ -147,7 +147,7 @@ class PostTests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertNotIn("x" * 20, out + err)
         self.assertNotIn("123456789012345678", out + err)
-        self.assertFalse(dp.POSTED.exists())
+        self.assertNotIn(RUN, json.loads(dp.POSTED.read_text()))  # refused: no marker left behind
 
     def test_dry_run_needs_no_secret_and_sends_nothing(self):
         dp.ENV_FILE.unlink()
@@ -179,6 +179,99 @@ class PostTests(unittest.TestCase):
         rc, out, err = self.post("--dry-run")
         self.assertEqual(rc, 2)
         self.assertIn("attachment limit", err)
+
+    def test_5xx_after_send_is_unknown_not_retried(self):
+        self.fake.answers = [(502, {"message": "Bad Gateway"})]
+        rc, out, err = self.post()
+        self.assertEqual(rc, 4)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertEqual(json.loads(dp.POSTED.read_text())[RUN]["state"], "sending")
+        rc, out, err = self.run_main("post", RUN)
+        self.assertEqual(rc, 3)
+        self.assertIn("--force", err)
+        self.assertIn("UNKNOWN", self.run_main("status", RUN)[1])
+        rc, out, err = self.run_main("post", RUN, "--force")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(dp.POSTED.read_text())[RUN]["state"], "posted")
+
+    def test_503_is_retried(self):
+        self.fake.answers = [(503, {"message": "unavailable"})]
+        self.assertEqual(self.post()[0], 0)
+        self.assertEqual(len(self.fake.calls), 2)
+
+    def test_timeout_waiting_for_answer_is_unknown(self):
+        def boom(req, timeout=None):
+            self.fake.calls.append(req)
+            raise TimeoutError("timed out")
+        dp.urlopen = boom
+        rc, out, err = self.post()
+        self.assertEqual(rc, 4)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertNotIn("x" * 20, out + err)
+
+    def test_send_failure_is_retried(self):
+        n = []
+        def flaky(req, timeout=None):
+            n.append(1)
+            if len(n) == 1:
+                raise urllib.error.URLError(ConnectionRefusedError())
+            return self.fake(req)
+        dp.urlopen = flaky
+        self.assertEqual(self.post()[0], 0)
+        self.assertEqual(len(n), 2)
+
+    def test_non_json_200_is_unknown(self):
+        dp.urlopen = lambda req, timeout=None: FakeResp(b"<html>cloudflare</html>")
+        self.assertEqual(self.post()[0], 4)
+
+    def test_required_tag_error_is_not_a_forum_mismatch(self):
+        self.fake.answers = [(400, {"code": 40067, "message": "A tag is required to create a forum post in this channel"})]
+        rc, out, err = self.post()
+        self.assertEqual(rc, 2)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertIn("40067", err)
+
+    def test_forum_tags_from_conf(self):
+        dp.CONF_FILE.write_text("DISCORD_FORUM=1\nDISCORD_FORUM_TAGS=111, 222\n")
+        self.assertEqual(self.post()[0], 0)
+        self.assertEqual(FakeDiscord.payload(self.fake.calls[0])["applied_tags"], ["111", "222"])
+
+    def test_long_rate_limit_fails_fast(self):
+        self.fake.answers = [(429, {"retry_after": 3600, "message": "banned"})]
+        rc, out, err = self.post()
+        self.assertEqual(rc, 2)
+        self.assertEqual(len(self.fake.calls), 1)
+        self.assertIn("3600", err)
+
+    def test_dry_run_and_refusal_write_nothing(self):
+        self.post("--dry-run")
+        self.assertFalse(dp.AAR_DIR.exists())
+        self.assertEqual(self.post()[0], 0)
+        staged = (dp.AAR_DIR / RUN / "aar.html").read_text()
+        other = Path(self.tmp.name) / "other.html"
+        other.write_text("<title>changed</title>")
+        rc, out, err = self.run_main("post", RUN, "--html", str(other))
+        self.assertEqual(rc, 3)
+        self.assertEqual((dp.AAR_DIR / RUN / "aar.html").read_text(), staged)
+
+    def test_heading_only_summary_and_bad_link(self):
+        self.summary.write_text("# Only a heading\n")
+        self.assertIn("no text", self.post("--dry-run")[2])
+        self.summary.write_text("body")
+        self.assertIn("http(s)", self.post("--dry-run", "--link", "javascript:x")[2])
+
+    def test_corrupt_ledger(self):
+        dp.AAR_DIR.mkdir(parents=True)
+        dp.POSTED.write_text("{not json")
+        rc, out, err = self.post()
+        self.assertEqual(rc, 2)
+        self.assertIn("not valid JSON", err)
+        self.assertEqual(self.fake.calls, [])
+
+    def test_webhook_regex_rejects_trailing_newline_and_unicode(self):
+        self.assertIsNone(dp.WEBHOOK_RX.match(FAKE_HOOK + "\n"))
+        self.assertIsNone(dp.WEBHOOK_RX.match(FAKE_HOOK[:-1] + "é"))
+        self.assertIsNotNone(dp.WEBHOOK_RX.match(FAKE_HOOK))
 
 
 if __name__ == "__main__":
