@@ -57,7 +57,7 @@ The liberty desire breakdown lines; the colony's "Minority Rule" modifier; `cwp_
 
 ## Interactions
 
-- **Decolonization**: read only (`cwp_tide_tier`, the leaning triggers). The tide's `add_progress` needs the Winds of Change journal entry scope (hold the line uses `scope:journal_entry`), which this feature cannot reach, so tide steps go into the global counter `cwp_mr_tide_pending` (and `cwp_mr_tide_total` for run metrics), which the bar does **not** read yet. Until the ask below lands, emergencies and re-impositions do not move the tide.
+- **Decolonization**: reads `cwp_tide_tier` and the leaning triggers. The tide's `add_progress` needs the Winds of Change entry scope, so steps go into the global `cwp_mr_tide_pending` (and `cwp_mr_tide_total` for run metrics). This branch adds the hook itself (the decolonization thread is resolved; coordinator, 11 Dec): a progress condition on `cwp_tide_bar` adds `cwp_mr_tide_pending` (+1 a step, loc `cwp_tide_bar_minority_rule`), and `cwp_decolonization_monthly_update` resets it with the other counters and counts `cwp_mr_colonies` (countries with `cwp_mr_minority_rule`) for the Winds of Change status line (`je_cwp_winds_of_change_status_N_mr`, shown while the count is above 0).
 - **Partition**: no partition variable is written; the culture rule never seats the stored minority, nor a would-be minority by the largest-culture step; no crisis while the partition escalation cooldown runs. Edge (script review S7): step 1 (restore) guards only the *stored* minority, so a grant made before the yearly partition opener has run can bring back a pre-imposition primary that the tracker would later have stored. That returns the colony to its own baseline (the culture was primary while it governed itself), so it does not breach MENA constraint 2; Palestine is safe on the current map (1946 primary Arab only). MENA to confirm this restore-before-partition-opens edge.
 - **Handover**: one culture rule (above); the follow-up is ready.
 - **Settler minority rule** (`je_cwp_afr_minority_rule`): the definition reuses `cwp_afr_ruling_cultures_are_minority`; nothing else shared.
@@ -68,12 +68,12 @@ The liberty desire breakdown lines; the colony's "Minority Rule" modifier; `cwp_
 - **Handover**: apply the prepared follow-up once v3 lands (their effect calls `cwp_mr_take_local_culture`). Note Congo at independence: with the plain capital rule Luba (57%) is left out; the restore step keeps it.
 - **MENA (partition)**: confirm that the capital-homeland seat, the stored-minority guard and the would-be-minority skip meet constraints 1-3, and that skipping the crisis during `cwp_partition_escalation_cd` is the right de-stacking.
 - **Africa (usa-africa)**: add `is_subject = no` to `je_cwp_afr_minority_rule` (`is_shown_when_inactive` and `possible`), so a segregation colony made minority-ruled does not open both entries.
-- **Decolonization** (blocker for the observer run, not a TODO: until (1) lands, emergencies and re-impositions do not move the tide, and two of their four costs are absent): (1) a progress condition on `cwp_tide_bar` reading `global_var:cwp_mr_tide_pending` (+1 per step) and resetting it in `cwp_decolonization_monthly_update` with the other counters; (2) one status line on the Winds of Change entry, "Colonies under minority rule: N" (count of countries with `cwp_mr_minority_rule`); (3) watch the 1962 count of colonial subjects (15 or more).
-- **AI (firm)**: in `da_change_culture`'s `will_propose` only, add `NOT = { scope:target_country = { has_variable = cwp_mr_self_governed } }`. It covers the domineering-attitude path, which skips the vanilla liberty desire gate (review B1).
+- **Decolonization**: done on this branch (tide hook and status line, see Interactions). Watch the 1962 count of colonial subjects (15 or more).
+- **AI**: done on this branch (AI thread's fix/ai-change-culture-selfgov, folded in): `da_change_culture`'s `will_propose` starts with `NOT = { scope:target_country = { has_variable = cwp_mr_self_governed } }`, covering the domineering-attitude path that skips the vanilla liberty desire gate.
 
 ## Observer-run checks
 
-Before the run: the decolonization tide hook (ask (1)) must be in place; otherwise `cwp_mr_tide_total` is a counter only and nothing reads `cwp_mr_tide_pending`.
+Before the run: nothing outstanding from other threads except the Africa thread's `is_subject = no` on `je_cwp_afr_minority_rule`.
 
 Colonies under minority rule (count `debug_log` lines and `cwp_mr_minority_rule` holders): 25 or fewer in 1950, 10 or fewer in 1955, 3 or fewer in 1962; re-impositions per colony under 0.2; `cwp_mr_tide_total`; never a stored partition minority made primary; colonial subjects in 1962 at 15 or more.
 
