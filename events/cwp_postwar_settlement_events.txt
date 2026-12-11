@@ -1,6 +1,7 @@
 ﻿namespace = cwp_occ
 
-# The occupier decides on a peace treaty. Root = the occupier, scope:cwp_occ_subject = the occupied country.
+# The occupier answers a request (or its own offer). Root = the occupier, scope:cwp_occ_subject = the occupied
+# country; the subject's cwp_occ_request_var says what was asked (peace, state_treaty, friendship).
 cwp_occ.1 = {
 	type = country_event
 	placement = scope:cwp_occ_subject.capital
@@ -8,6 +9,14 @@ cwp_occ.1 = {
 	title = cwp_occ.1.t
 	desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = cwp_occ.1.d.friendship
+				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship } }
+			}
+			triggered_desc = {
+				desc = cwp_occ.1.d.state_treaty
+				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:state_treaty } }
+			}
 			triggered_desc = {
 				desc = cwp_occ.1.d.JAP
 				trigger = { scope:cwp_occ_subject = { c:JAP ?= this } }
@@ -36,24 +45,108 @@ cwp_occ.1 = {
 		scope:cwp_occ_subject = { is_subject_of = root }
 	}
 
-	option = { # Sign the treaty
-		name = cwp_occ.1.a
-		default_option = yes
-		scope:cwp_occ_subject = {
-			make_independent = yes
-			add_modifier = {
-				name = cwp_occ_sovereignty_restored
-				years = 5
-			}
+	option = { # Peace treaty with a security treaty: sovereignty, and our forces stay by agreement
+		name = cwp_occ.1.e
+		trigger = {
+			scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:peace }
 		}
-		change_relations = { country = scope:cwp_occ_subject value = 30 }
+		default_option = yes
+		cwp_occ_release = yes
+		trigger_event = { id = cwp_occ.2 days = 1 }
 		ai_chance = {
 			base = 10
 			modifier = {
 				trigger = { is_at_war = yes }
 				add = 20
 			}
+			modifier = {
+				trigger = { scope:cwp_occ_subject = { relations:root >= relations_threshold:cordial } }
+				add = 10
+			}
+			modifier = {
+				trigger = { influence < 0 }
+				add = 10
+			}
 		}
+	}
+
+	option = { # Restore full sovereignty: no strings
+		name = cwp_occ.1.a
+		trigger = {
+			scope:cwp_occ_subject = {
+				OR = {
+					var:cwp_occ_request_var ?= flag:peace
+					var:cwp_occ_request_var ?= flag:state_treaty
+				}
+			}
+		}
+		cwp_occ_release = yes
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { influence < 0 }
+				add = 10
+			}
+		}
+	}
+
+	option = { # State treaty: we withdraw, the country stays permanently neutral
+		name = cwp_occ.1.c
+		trigger = {
+			scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:state_treaty }
+		}
+		default_option = yes
+		cwp_occ_release = yes
+		scope:cwp_occ_subject = {
+			add_modifier = { name = cwp_occ_permanent_neutrality }
+		}
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { influence < 0 }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_occ_subject = { relations:root >= relations_threshold:cordial } }
+				add = 5
+			}
+		}
+	}
+
+	option = { # Treaty of friendship: the occupation becomes an alliance of socialist states
+		name = cwp_occ.1.g
+		trigger = {
+			scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship }
+		}
+		default_option = yes
+		scope:cwp_occ_subject = {
+			change_subject_type = subject_type_puppet
+			add_modifier = {
+				name = cwp_occ_sovereignty_restored
+				years = 5
+			}
+		}
+		change_relations = { country = scope:cwp_occ_subject value = 20 }
+		ai_chance = { base = 20 }
+	}
+
+	option = { # A territory split off in 1946 joins the state it belongs with (Fezzan, Eritrea)
+		name = cwp_occ.1.h
+		trigger = {
+			scope:cwp_occ_subject = { cwp_occ_fragment_parent_ready = yes }
+		}
+		scope:cwp_occ_subject = { save_scope_as = cwp_occ_fragment }
+		if = {
+			limit = { scope:cwp_occ_fragment = { c:FEZ ?= this } }
+			c:LBY = { save_scope_as = cwp_occ_parent }
+		}
+		else = {
+			c:ETH = { save_scope_as = cwp_occ_parent }
+		}
+		scope:cwp_occ_fragment = { make_independent = yes }
+		scope:cwp_occ_parent = { annex_with_incorporation = scope:cwp_occ_fragment }
+		change_relations = { country = scope:cwp_occ_parent value = 20 }
+		ai_chance = { base = 15 }
 	}
 
 	option = { # Not yet
@@ -65,15 +158,58 @@ cwp_occ.1 = {
 				name = cwp_occ_treaty_refused
 				years = 2
 			}
+			if = {
+				limit = { NOT = { has_variable = cwp_occ_refusals_var } }
+				set_variable = { name = cwp_occ_refusals_var value = 0 }
+			}
+			change_variable = { name = cwp_occ_refusals_var add = 1 }
+			add_liberty_desire = cwp_occ_refusal_liberty_desire
 		}
 		change_relations = { country = scope:cwp_occ_subject value = -30 }
 		ai_chance = {
 			base = 3
+			# A Western occupier does not hand a state to a cabinet with communists in it.
 			modifier = {
 				trigger = {
-					has_law = law_type:law_council_republic
+					NOT = { has_law = law_type:law_council_republic }
+					scope:cwp_occ_subject = { cwp_communists_in_government = yes }
 				}
 				add = 20
+			}
+			modifier = {
+				trigger = { scope:cwp_occ_subject = { radical_fraction = { value > 0.2 } } }
+				add = 10
+			}
+		}
+	}
+
+}
+
+# The day after a peace treaty with a security treaty: base rights and a defensive pact. Root = the former occupier.
+cwp_occ.2 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = scope:cwp_occ_subject
+		scope:cwp_occ_subject = { is_subject = no }
+	}
+
+	immediate = {
+		create_treaty = {
+			first_country = root
+			second_country = scope:cwp_occ_subject
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = military_access
+					source_country = scope:cwp_occ_subject
+					target_country = root
+				}
+				{
+					article = defensive_pact
+				}
 			}
 		}
 	}

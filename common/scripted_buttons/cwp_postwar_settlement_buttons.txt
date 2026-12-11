@@ -1,4 +1,4 @@
-﻿# Cold War Project: ending the occupation of Japan. Country scope = the occupied country.
+﻿# Cold War Project: ending military occupations. Country scope = the occupied country.
 # Stages (JE costs rule R7): two recovery checkboxes, ticked once each when our states' war damage falls
 # below the shared thresholds (cwp_stage_triggers.txt). They reward reconstruction and gate nothing.
 
@@ -83,46 +83,83 @@ cwp_occ_request_treaty_button = {
 	}
 
 	possible = {
+		cwp_occ_peace_treaty_ready = yes
+	}
+
+	effect = {
+		cwp_occ_send_request = { REQUEST = peace }
+	}
+
+	ai_chance = { value = 50 }
+}
+
+cwp_occ_request_friendship_button = {
+	name = "cwp_occ_request_friendship_button"
+	desc = "cwp_occ_request_friendship_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_occ_pending_var }
+	}
+
+	possible = {
+		cwp_occ_friendship_ready = yes
+	}
+
+	effect = {
+		cwp_occ_send_request = { REQUEST = friendship }
+	}
+
+	ai_chance = { value = 50 }
+}
+
+cwp_occ_request_state_treaty_button = {
+	name = "cwp_occ_request_state_treaty_button"
+	desc = "cwp_occ_request_state_treaty_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_occ_pending_var }
+	}
+
+	possible = {
+		cwp_occ_state_treaty_ready = yes
+	}
+
+	effect = {
+		cwp_occ_send_request = { REQUEST = state_treaty }
+	}
+
+	ai_chance = { value = 50 }
+}
+
+# Pledge permanent neutrality: no alliances, no foreign bases. Opens the State Treaty with any occupier.
+cwp_occ_pledge_neutrality_button = {
+	name = "cwp_occ_pledge_neutrality_button"
+	desc = "cwp_occ_pledge_neutrality_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_occ_neutrality_var }
+	}
+
+	possible = {
 		custom_tooltip = {
-			text = cwp_occ_constitution_tt
+			text = cwp_occ_no_other_bloc_tt
 			OR = {
-				has_variable = cwp_jap_new_constitution_var
-				has_law = law_type:law_universal_suffrage
+				is_in_power_bloc = no
+				overlord ?= { is_in_same_power_bloc = root }
 			}
-		}
-		custom_tooltip = {
-			text = cwp_occ_stable_tt
-			legitimacy >= 25
-		}
-		custom_tooltip = {
-			text = cwp_occ_no_communists_tt
-			cwp_communists_in_government = no
-		}
-		custom_tooltip = {
-			text = cwp_occ_years_tt
-			scope:journal_entry = { journal_entry_age >= 1460 }
-		}
-		custom_tooltip = {
-			text = cwp_occ_not_refused_tt
-			NOT = { has_variable = cwp_occ_refused_var }
 		}
 	}
 
 	effect = {
-		hidden_effect = {
-			set_variable = { name = cwp_occ_pending_var days = 90 } # expires if the request is lost (e.g. a new overlord)
-		}
-		save_scope_as = cwp_occ_subject
-		custom_tooltip = cwp_occ_request_treaty_tt
-		# Price: the diplomacy of the request (JE costs rule R1). No benefit: the treaty is the outcome (R4).
-		add_modifier = {
-			name = cwp_occ_treaty_request
-			months = 6
-		}
-		overlord ?= {
-			trigger_event = { id = cwp_occ.1 days = 30 popup = yes }
+		set_variable = cwp_occ_neutrality_var
+		custom_tooltip = cwp_occ_pledge_neutrality_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_occ_neutrality_resented
+				years = 5
+			}
 		}
 	}
 
-	ai_chance = { value = 50 }
+	ai_chance = { value = 0 }
 }
