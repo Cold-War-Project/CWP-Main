@@ -1,0 +1,36 @@
+﻿# ---- knobs (fix/ai-command-economy-exit; arms flip these lines only) ----
+cwp_ai_plan_gate_knob = 1            # 0: gate off (cwp_ai_plan_holds always false)
+cwp_ai_plan_borrow_knob = 1          # P1 planner borrowing band; 0 = effa7793b behaviour
+cwp_ai_plan_idle_glut_knob = 0       # P2 idle-treasury glut widening; 1 = on
+cwp_ai_plan_coop_open_weight = 400   # cooperative ownership weight for a planned party-state once a path is open (vanilla +400)
+cwp_ai_plan_lag_open = 3             # leaky lag counter opens at this
+cwp_ai_plan_lag_ratio = 0.88         # lag year: world share < 0.88 x share 8 years ago
+
+# ---- readers with safe defaults (pattern of cwp_ebloc_values.txt) ----
+cwp_ai_plan_lag_value = { value = 0 if = { limit = { has_variable = cwp_ai_plan_lag } value = var:cwp_ai_plan_lag } }
+cwp_ai_plan_crisis_value = { value = 0 if = { limit = { has_variable = cwp_ai_plan_crisis } value = var:cwp_ai_plan_crisis } }
+
+# Share of world GDP in parts per 100,000. Divide first: no overflow, ~4 significant digits for the USSR (about 7,000-10,000).
+cwp_ai_plan_share_value = {
+	value = gdp
+	divide = { value = global_gdp divide = 100000 min = 1 }
+}
+
+# AI weight added to law_cooperative_ownership (council republics only reach that law).
+cwp_ai_plan_coop_weight = {
+	value = 0
+	if = {
+		limit = { cwp_ai_plan_party_state_planned = yes cwp_ai_plan_reform_open = yes }
+		add = cwp_ai_plan_coop_open_weight
+	}
+}
+
+# Which paths are open (R6 excluded), for attribution: 1 R1, 2 R2, 4 R3, 8 R4, 16 R5. 0 = closed.
+cwp_ai_plan_path_bits_value = {
+	value = 0
+	if = { limit = { cwp_ai_plan_pressure = yes cwp_ai_plan_stagnation = yes } add = 1 }
+	if = { limit = { has_modifier = cwp_ebloc_stagnation_decay } add = 2 }
+	if = { limit = { cwp_ai_plan_crisis_value >= 2 } add = 4 }
+	if = { limit = { has_modifier = cwp_tmpl_cs_independent_line } add = 8 }
+	if = { limit = { overlord ?= { cwp_cw_is_communist_state = yes NOT = { has_law_or_variant = law_type:law_command_economy } } } add = 16 }
+}

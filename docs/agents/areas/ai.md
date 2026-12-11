@@ -305,6 +305,40 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     history's construction sectors are floor(total / 3) per country (same branch), so no country's full-use start
     cost rises. Ship maintenance (0.03% of a ship's cost a week in points) takes 10-34% of the cut start capacity in
     navy states (USA 11%, RUS 20%, GBR 19%, SWE 34%), against 2-16% before.
+23. AI exit from a planned economy (branch `fix/ai-command-economy-exit`; spec: reports `long-term-economy/ai-command-exit/JUDGED.md`).
+    Observer runs left the plan by a unions-plus-army coalition wobble (about 4% per coalition-year), which put the
+    1991 USSR anywhere from starved to booming. `cwp_ai_plan_holds` (`common/scripted_triggers/cwp_ai_plan_triggers.txt`)
+    is true for a planned communist party-state (command economy and `cwp_ideo_is_communist_party_state`) while no path
+    out is open, and it is the `ai_will_do` of the five exit laws (interventionism, laissez-faire, agrarianism,
+    industry banned, cooperative ownership; the first, second and fifth have no other `ai_will_do`, agrarianism and
+    industry banned keep their literacy test as an OR beside it). AI only: the player, revolutions, coups,
+    `ai_impose_chance` and petitions are untouched, and the gate never forces an exit. Paths (`cwp_ai_plan_reform_open`):
+    R1 reform pressure AND sustained stagnation (pressure: a reformer, social democrat, neocommunist, market or
+    democratic socialist ruler, or a ruler who disapproves of the plan, or the perestroika JE under a ruler who does
+    not strongly approve it; stagnation: the leaky lag counter at `cwp_ai_plan_lag_open` or more, or 48 months inside the
+    stagnation JE); R2 `cwp_ebloc_stagnation_decay`; R3 two crisis years in a row (legitimacy under 30 and radicals
+    at 20% or an opposition movement at 25%); R4 `cwp_tmpl_cs_independent_line` (a completed bloc split, any ruler);
+    R5 a communist overlord that has left planning; R6 the country is already enacting an exit law (so the AI never
+    drops a reform it began, and an overlord's imposition goes through). Cooperative ownership has no vanilla
+    `ai_will_do`; it is unlocked only by the council republic. Its +400 for a council republic now excludes a planned
+    party-state and returns through `cwp_ai_plan_coop_weight` (`cwp_ai_plan_coop_open_weight`, 400) while a path is open.
+    Stagnation measure (`common/on_actions/cwp_ai_plan_on_actions.txt`, yearly, planned party-states only): an 8-slot
+    register of the world-GDP share in parts per 100,000 (`cwp_ai_plan_share_1..8`); a lag year is a share under
+    `cwp_ai_plan_lag_ratio` (0.88) of the share 8 years earlier; `cwp_ai_plan_lag` gains 1 on a lag year, loses 0.5
+    otherwise, 0..8. It cannot open before the ninth yearly pulse: that follows from the data, not from a date. Crisis
+    years are `cwp_ai_plan_crisis` (0..4). Attribution (read by the observer as country variables):
+    `cwp_ai_plan_path` (bits 1 R1, 2 R2, 4 R3, 8 R4, 16 R5; 0 closed), `cwp_ai_plan_open_years`, and
+    `cwp_ai_plan_exit_bits`, set the first month a planned party-state enacts an exit law; 0 there means the engine
+    ignored the gate. Planner (`cwp_ai_planned_economy`), knobs in `common/script_values/cwp_ai_plan_values.txt`, the only
+    lines an arm commit changes: P1 `cwp_ai_plan_borrow_knob` (default 1) lets the planner keep feeding factory
+    projects through a treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_may_build`),
+    instead of stopping on `taking_loans = no`; `scaled_debt < 0.25` stays the hard stop and the sector backstop is
+    unchanged. P2 `cwp_ai_plan_idle_glut_knob` (default 0) widens the glut to 0.3 after a year at 1.5x the reserve limit
+    with income above zero (`cwp_ai_plan_idle_years`, kept for every AI command economy). `cwp_ai_plan_gate_knob` 0
+    switches the gate off. The proletarian IG ideology is not edited: while the gate holds `ai_will_do` is false, so the
+    IG law score is never weighed. Whether an enactment under way stops when `ai_will_do` turns false is unknown; R6
+    makes it harmless. Probe P3 (`ai-command-exit/probe`) settles it; record the result here. Calibration and decision
+    rules for the 20-run check are in JUDGED.md section 5: any exit with `cwp_ai_plan_exit_bits = 0` blocks landing.
 
 ## Workshop AI mods
 

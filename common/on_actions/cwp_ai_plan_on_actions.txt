@@ -1,0 +1,95 @@
+﻿# Cold War Project: AI exit from a planned economy, yearly stagnation memory and exit attribution
+# (docs/agents/areas/ai.md item 23). Own variables, so independent of the order of the ebloc pulse.
+
+on_yearly_pulse_country = { on_actions = { cwp_ai_plan_yearly_pulse_country } }
+on_monthly_pulse_country = { on_actions = { cwp_ai_plan_monthly_pulse_country } }
+
+cwp_ai_plan_yearly_pulse_country = {
+	effect = {
+		if = {
+			limit = { cwp_ai_plan_party_state_planned = yes }
+			# 1. 8-slot shift register of the world-GDP share (8 <- 7 ... 2 <- 1, then 1 <- now)
+			if = { limit = { has_variable = cwp_ai_plan_share_7 } set_variable = { name = cwp_ai_plan_share_8 value = var:cwp_ai_plan_share_7 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_6 } set_variable = { name = cwp_ai_plan_share_7 value = var:cwp_ai_plan_share_6 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_5 } set_variable = { name = cwp_ai_plan_share_6 value = var:cwp_ai_plan_share_5 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_4 } set_variable = { name = cwp_ai_plan_share_5 value = var:cwp_ai_plan_share_4 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_3 } set_variable = { name = cwp_ai_plan_share_4 value = var:cwp_ai_plan_share_3 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_2 } set_variable = { name = cwp_ai_plan_share_3 value = var:cwp_ai_plan_share_2 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_1 } set_variable = { name = cwp_ai_plan_share_2 value = var:cwp_ai_plan_share_1 } }
+			set_variable = { name = cwp_ai_plan_share_1 value = cwp_ai_plan_share_value }
+			# 2. leaky lag counter: +1 on a lag year (share fell 12%+ over 8 years), -0.5 otherwise; 0..8
+			if = {
+				limit = {
+					has_variable = cwp_ai_plan_share_8
+					cwp_ai_plan_share_value < { value = var:cwp_ai_plan_share_8 multiply = cwp_ai_plan_lag_ratio }
+				}
+				change_variable = { name = cwp_ai_plan_lag add = 1 }
+				clamp_variable = { name = cwp_ai_plan_lag max = 8 }
+			}
+			else_if = {
+				limit = { has_variable = cwp_ai_plan_lag }
+				change_variable = { name = cwp_ai_plan_lag subtract = 0.5 }
+				clamp_variable = { name = cwp_ai_plan_lag min = 0 }
+			}
+			# 3. crisis years in a row (primitives of the bloc-crisis JE, cwp_ebloc.txt)
+			if = {
+				limit = {
+					government_legitimacy < 30
+					OR = {
+						radical_fraction = { value >= 0.20 }
+						cwp_ebloc_opposition_movement = { VALUE = 0.25 }
+					}
+				}
+				change_variable = { name = cwp_ai_plan_crisis add = 1 }
+				clamp_variable = { name = cwp_ai_plan_crisis max = 4 }
+			}
+			else = { set_variable = { name = cwp_ai_plan_crisis value = 0 } }
+			# 4. instrumentation (observer country_cwp_variables reads these)
+			set_variable = { name = cwp_ai_plan_path value = cwp_ai_plan_path_bits_value }
+			if = {
+				limit = { var:cwp_ai_plan_path > 0 }
+				change_variable = { name = cwp_ai_plan_open_years add = 1 }
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_ai_plan_share_1 }
+			remove_variable = cwp_ai_plan_share_1
+			remove_variable = cwp_ai_plan_share_2
+			remove_variable = cwp_ai_plan_share_3
+			remove_variable = cwp_ai_plan_share_4
+			remove_variable = cwp_ai_plan_share_5
+			remove_variable = cwp_ai_plan_share_6
+			remove_variable = cwp_ai_plan_share_7
+			remove_variable = cwp_ai_plan_share_8
+			remove_variable = cwp_ai_plan_lag
+			remove_variable = cwp_ai_plan_crisis
+			remove_variable = cwp_ai_plan_path
+			# cwp_ai_plan_open_years and cwp_ai_plan_exit_bits are kept (attribution)
+		}
+		# P2 idle-treasury years, for every AI command economy (one rule, not only party-states)
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy scaled_gold_reserves >= 1.5 net_total_income > 0 }
+			change_variable = { name = cwp_ai_plan_idle_years add = 1 }
+		}
+		else_if = {
+			limit = { has_variable = cwp_ai_plan_idle_years }
+			remove_variable = cwp_ai_plan_idle_years
+		}
+	}
+}
+
+# Exit attribution: the first month a planned party-state is enacting an exit law, record which paths (R1-R5) were open.
+# 0 means only R6 held, which means the enactment began while the gate was closed: a gate violation.
+cwp_ai_plan_monthly_pulse_country = {
+	effect = {
+		if = {
+			limit = {
+				cwp_ai_plan_party_state_planned = yes
+				cwp_ai_plan_enacting_exit = yes
+				NOT = { has_variable = cwp_ai_plan_exit_logged }
+			}
+			set_variable = cwp_ai_plan_exit_logged
+			set_variable = { name = cwp_ai_plan_exit_bits value = cwp_ai_plan_path_bits_value }
+		}
+	}
+}

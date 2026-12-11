@@ -502,7 +502,8 @@ cwp_ai_planned_economy = {
 			# capacity (cwp_plan_cap) because that check runs once, before the batch (review).
 			gdp >= 2000000
 			in_default = no
-			taking_loans = no
+			# P1 (ai.md item 23): a short treasury dip is allowed while debt is small
+			cwp_ai_plan_may_build = yes
 			scaled_debt < 0.25
 			# weeks of queued government work, not a level count (statues and sectors filled 20 levels).
 			# The duration test is false on an empty queue (probe 5b76ceec8: the 1946 USSR passed every other
@@ -591,6 +592,18 @@ cwp_ai_planned_economy = {
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 			cwp_ai_plan_consumer_goods = yes
 			set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		}
+		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default off): after a full year of idle treasury the main
+		# passes accept goods up to 30% under base, as the consumer pass above does.
+		if = {
+			limit = {
+				cwp_ai_plan_idle_glut_knob >= 1
+				has_variable = cwp_ai_plan_idle_years
+				var:cwp_ai_plan_idle_years >= 1
+				scaled_gold_reserves >= 1.5
+				net_total_income > 0
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 		}
 		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
 		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
