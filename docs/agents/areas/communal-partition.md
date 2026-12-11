@@ -36,3 +36,11 @@ On the split map with the history thread's Angola fix: **Palestine only** (Jews 
 - ISR's releasable has `ai_will_do = { always = no }`, so an AI government never releases Israel.
 - The map mode paints the listed homeland regions of every open case, not only the viewer's own (a world map of partition questions). Up to four homeland regions are tracked per case (`cwp_partition_region_1..4`); a fifth is not listed, and a lost region stays listed.
 - Unverified until a launch: `radical_fraction` with a culture scope, `map_color` on a country JE, whether `on_yearly_pulse_country` fires for subjects.
+
+## AAR fixes (10 Dec 2026, run b66e35e3d to 1991)
+
+In that run Palestine became independent whole in 1952 (the mandate path worked: talks, UN referral, withdrawal), no Jewish movement ever reached 5% support (`cwp_partition_minority_organised` never set), and the entry stayed open until 1988 with violence flagged and no way to end. Causes: the build predates the history thread's 1946 start fervor (landed on CWP2 on 10 Dec, `8d7570b49`: israelite 15, sephardic 15), so every culture started at 5, under the engine's movement threshold of 10; and after independence the only endings needed a movement (partition, hand-off) or calm years that chronic turmoil never allowed.
+
+- `cwp_partition_violence_fervor`: while communal violence lasts, the minority's fervor target rises (multiplier 3 for a year, renewed at most yearly), before and after independence; escalation option b keeps its larger push.
+- New outcome **the question lapses** (white): independent, and 240 consecutive months with no organised minority movement (support under 5%, no secession growing or broken out; counter `cwp_partition_quiet_months`). Sets `cwp_partition_outcome_lapsed`.
+- Not changed: ISR's releasable keeps `ai_will_do = { always = no }` (an AI government releasing a minority's state is rare in vanilla too); the 1989 breakaway of the coastal state in that run was tagged LEV, the arab-culture Levant formable, i.e. an Arab movement, not the Jewish one.

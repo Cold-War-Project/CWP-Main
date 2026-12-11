@@ -47,9 +47,13 @@ def consumers(db):
     return out
 
 
-def revert(db, spec):
+def revert(db, spec, only_pass=None):
+    """The tree with the spec's "from" values. Entries run newest first, so when several entries (passes)
+    change the same value the earliest "from" wins. only_pass: revert only the entries of that pass."""
     old = copy.deepcopy(db)
-    for ch in spec["changes"]:
+    for ch in reversed(spec["changes"]):
+        if only_pass is not None and ch.get("pass") != only_pass:
+            continue
         pm = old["pms"][ch["pm"]]
         for key, (frm, _to) in ch["goods"].items():
             side, good = key.split(":")
@@ -109,10 +113,15 @@ def main(argv=None):
     ap.add_argument("--vanilla", default=os.path.expanduser("~/forge/vanilla/game"))
     ap.add_argument("--ref", default="origin/CWP2", help="git ref for the CWP2 column")
     ap.add_argument("--md", help="replace everything after the marker line in this Markdown file with the report")
+    ap.add_argument("--pass", dest="only_pass",
+                    help="'before' reverts only the entries with this \"pass\" (e.g. mining-balance-2), and the VA "
+                         "table lists only them, so the report isolates one later pass")
     args = ap.parse_args(argv)
     spec = json.load(open(args.spec, encoding="utf-8"))
     now = L.load_db(args.root)
-    before = revert(now, spec)
+    before = revert(now, spec, args.only_pass)
+    if args.only_pass is not None:
+        spec = dict(spec, changes=[ch for ch in spec["changes"] if ch.get("pass") == args.only_pass])
     out = []
     w = out.append
 
@@ -200,7 +209,8 @@ def main(argv=None):
 
     # 3. Rule 1: mined input per unit of main output along each ladder (base PMG order)
     w("## Rule 1: mined input per unit of the base output, along each changed PMG\n")
-    mined = {"iron", "copper", "lead", "sulfur", "ferroalloys", "rare_earth_elements", "lithium", "bauxite", "coal"}
+    # aluminium is refined, not mined; it is listed because pass mining-balance-2 keeps it non-increasing too
+    mined = {"iron", "copper", "lead", "sulfur", "ferroalloys", "rare_earth_elements", "lithium", "bauxite", "coal", "aluminum"}
     pmg_of = {}
     for gk, gd in now["pmgs"].items():
         for p in gd["pms"]:

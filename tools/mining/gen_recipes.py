@@ -103,6 +103,10 @@ def apply_pm(lines, ch, costs, problems, dry):
         curv = cur[1] if cur else 0.0
         if abs(curv - to) < 1e-9:
             continue
+        # a later entry for the same PM and good (a later pass) starts from this entry's "to":
+        # a value that pass already wrote belongs to it
+        if any(abs(curv - v) < 1e-9 for v in ch.get("_later", {}).get(key, ())):
+            continue
         if abs(curv - frm) > 1e-9:
             problems.append("%s: %s is %s, expected %s (from) or %s (to); rebase changed it?"
                             % (pm, key, fnum(curv), fnum(frm), fnum(to)))
@@ -214,6 +218,23 @@ def main(argv=None):
     if problems:
         print("\n".join(problems))
         return 2
+    # several entries may change the same PM and good in turn (a later pass lists the earlier "to" as its
+    # "from"); each entry accepts the values later entries write, and they run in spec order
+    for i, ch in enumerate(spec["changes"]):
+        later = {}
+        for nxt in spec["changes"][i + 1:]:
+            if nxt["pm"] != ch["pm"]:
+                continue
+            for key, (frm, to) in nxt["goods"].items():
+                if key in ch["goods"]:
+                    if abs(frm - ch["goods"][key][1]) > 1e-9:
+                        problems.append("%s: %s chained entry starts at %s, earlier entry ends at %s"
+                                        % (ch["pm"], key, fnum(frm), fnum(ch["goods"][key][1])))
+                    later.setdefault(key, set()).add(to)
+        ch["_later"] = later
+    if problems:
+        print("\n".join(problems))
+        return 2
     by_file = {}
     for ch in spec["changes"]:
         by_file.setdefault(ch["file"], []).append(ch)
@@ -229,7 +250,9 @@ def main(argv=None):
             for key, old, new in done:
                 print("%s %s: %s %s -> %s" % (f, ch["pm"], key, fnum(old), fnum(new)))
             total += len(done)
-            if not args.check:
+            # only a PM this run changed gets its comment rewritten: later passes (labour density,
+            # construction tools) own the comments of PMs that are already at "to"
+            if done and not args.check:
                 rebalance_comment(lines, ch["pm"], costs)
         new_text = "".join(lines)
         for t in spec.get("text", []):

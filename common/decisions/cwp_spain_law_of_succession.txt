@@ -1,11 +1,14 @@
-﻿# Cold War Project: Spain's Law of Succession (referendum of 6 July 1947).
-# Franco's regime declares Spain a kingdom with the Caudillo as head of state for life. Available, not forced:
-# the AI takes it when the monarchist interest groups are strong enough to need placating.
+﻿# Cold War Project: a dictatorship proclaims itself a kingdom without a king (model: Spain's Law of Succession,
+# referendum of 6 July 1947). Tag-free: any personal-rule regime without a monarch where an interest group of some
+# weight wants the monarchy. The dictator rules for life and names the future king. No law changes: the regime keeps
+# its governance law (Spain stayed a corporate state and the "Spanish State"); the kingdom is a variable and a
+# legitimacy modifier. Available, not forced: the AI takes it only when the monarchists are strong in government AND
+# discontented or the regime needs legitimacy, not on day one.
 
 cwp_spa_law_of_succession_decision = {
 	is_shown = {
-		c:SPA ?= this
 		NOT = { country_has_monarchy_law = yes }
+		cwp_cw_is_communist_state = no
 		NOT = { has_variable = cwp_spa_succession_var }
 		has_law = law_type:law_autocracy
 	}
@@ -26,7 +29,6 @@ cwp_spa_law_of_succession_decision = {
 
 	when_taken = {
 		set_variable = cwp_spa_succession_var
-		activate_law = law_type:law_monarchy
 		add_modifier = {
 			name = cwp_spa_kingdom_without_a_king
 			years = 10
@@ -48,7 +50,20 @@ cwp_spa_law_of_succession_decision = {
 	ai_chance = {
 		value = 0
 		if = {
-			limit = { cwp_iq_monarchist_clout_in_government > 0.2 }
+			limit = {
+				cwp_iq_monarchist_clout_in_government > 0.2
+				OR = {
+					legitimacy < 50
+					any_interest_group = {
+						is_in_government = yes
+						ig_approval < 0
+						law_stance = {
+							law = law_type:law_monarchy
+							value >= approve
+						}
+					}
+				}
+			}
 			add = 10
 		}
 	}

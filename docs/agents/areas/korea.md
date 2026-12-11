@@ -25,3 +25,9 @@ Two template-owner points (Asia thread), unverified in game: a freshly freed Kor
 ## Earlier history
 
 Chapter 1 ("The Korean Question", 1946-1953) and chapter 2 ("The Two Koreas") were built and tuned in November 2026 (git history of this file and of `common/journal_entries/cwp_korea_*.txt`). Findings that still hold: the North needs a real army lead by 1950 (KPA about 135,000 men with T-34s against a ROK army of about 98,000 without tanks); the start gives NRK about 4 barracks levels and STK none; the vanilla `annex_country` goal is occupation-timer enforceable (China's `cwp_ccw_annex_country` avoids it).
+
+## Escalation path (December 2026, on feat/tmpl-dn-paths)
+
+The divided-nation template gained an escalation path (cold-war-templates.md, "Divided nation escalation and peaceful union"). Korean halves switch it on through the Asia setter (`cwp_asia_tmpl_effects.txt`, the same block as Vietnam) and get `cwp_tmpl_dn_tension_rate` = 3 a month (marker `cwp_asia_dn_rate_set`). Tension then reaches the crisis (75) about two years after the JE opens, the scale of 1948-50, instead of the default eight-year climb; the 1946-91 run on the old content had its Korean War only in 1963. The revisionist half is the template's default (the communist half facing a non-communist one). Whether war comes, and who wins, stays with the game.
+
+The occupation exit's Treaty of Friendship first made the Soviet zone a puppet, which would have kept the divided-nation template (two sovereign halves) closed for Korea. Jack picked sovereignty plus a 20-year defensive pact instead (fix/occ-friendship-sovereign, 10 December 2026).

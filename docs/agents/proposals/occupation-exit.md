@@ -1,6 +1,6 @@
 # Proposal: a general, rule-based end to military occupations
 
-Status: design only, awaiting Jack's scope calls (section 4). Written 2026-12-10 by the minor-content thread for the Korea thread's request. Method: two independent plans (~/forge/notes/occupation-exit/plan-a.md, plan-b.md) and a judge who checked the disputed facts against the code and observer runs; this is the judge's merged design.
+Status: Jack approved all eight recommendations (2026-12-10); built on branch feat/occupation-exit. Written 2026-12-10 by the minor-content thread for the Korea thread's request. Method: two independent plans (~/forge/notes/occupation-exit/plan-a.md, plan-b.md) and a judge who checked the disputed facts against the code and observer runs; this is the judge's merged design.
 
 Inputs: plan-a.md, plan-b.md; repo docs/occupation-exit @ ab0fa7725; observer runs.
 

@@ -34,6 +34,10 @@ Two template plans and a judge; four parallel builders; a second fresh reviewer 
 
 All Asia branches are on CWP2: the templates (565fe4124), the opener fixes (c54f21f32, 15326fdb8), the civil-war guard (4ef80e186), the loc fix (3f1f5552e) and the Asian coup flavor (734c87799: switch `cwp_coup_flavor_asia` by capital region, text in `localization/english/cwp/asia/cwp_asia_coup_l_english.yml`). Open rates and the tuning branch are in [cold-war-templates.md](cold-war-templates.md), "Status".
 
+## Vietnam escalation (10 December 2026)
+
+Jack: the Vietnamese confrontation should come to a head whoever wins. Asia switches on the divided-nation escalation path for any country with a Vietnamese primary culture (`cwp_tmpl_dn_escalate`, set in `cwp_asia_tmpl_effects.txt`); the shared escalation layer (tension, claims, agitation, patron aid, crisis events, the reunification play) is documented in [cold-war-templates.md](cold-war-templates.md), "Divided nation escalation and peaceful union". No result is scripted.
+
 ## Open questions for Jack
 
 1. The median run now reaches the historical cases only through the simulation (India's legitimacy and turmoil, Indonesia's army and communist movement, Pakistan's Bengali movement, the Kashmir claim, the Soviet-Chinese rift). Some may not happen in a given run, and nothing forces them. Thresholds are untuned until an observer run counts openings (each opener writes a `debug_log` line).

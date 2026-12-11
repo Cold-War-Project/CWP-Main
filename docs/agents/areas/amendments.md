@@ -6,7 +6,7 @@ Files:
 - `common/amendments/cwp_amendments.txt`: the CWP amendments.
 - `common/scripted_effects/cwp_amendment_effects.txt`: `cwp_effect_1946_starting_amendments` (the 1946 holders) and `cwp_add_start_amendment`.
 - `common/history/global/cwp_amendments_1946.txt`: calls it. Global history runs last, so every law is already active.
-- `common/scripted_triggers/cwp_amendment_triggers.txt`: `cwp_country_has_communist_leadership`.
+- `common/scripted_triggers/cwp_amendment_triggers.txt`: `cwp_country_has_communist_leadership` (structural since 10 Dec 2026: a party-state, a planned economy without a free vote, or a communist ruler inside party-state or planned-economy laws; a communist ruler alone does not count).
 - Loc: `localization/english/cwp/laws/cwp_amendments_l_english.yml`.
 - Japan's Symbol Emperor and Article 9 (with the Ashida reading) belong to the constitutional-transitions JE in PR #815 (`cwp_constitutional_amendments.txt`), not here.
 

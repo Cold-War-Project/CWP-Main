@@ -1,0 +1,300 @@
+﻿# Cold War Project: the worldwide coup system, the government's levers in je_cwp_coup (common/journal_entries/cwp_coup.txt).
+# Prices follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): investigation uses bureaucracy,
+# rotation and arrest use authority, pay is a timed expense, the appeal to the patron uses influence (a diplomatic
+# appeal; the patron's answer carries its own price). The sixth lever is vanilla's: exiling, retiring or arranging an accident for the plotter makes him
+# strike at once (character_execute_immediate_coup). See docs/agents/areas/coups.md.
+
+# A loyalty board and the security service go through the officer corps.
+cwp_coup_btn_investigate = {
+	name = "cwp_coup_btn_investigate"
+	desc = "cwp_coup_btn_investigate_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_coup_has_security_service_tt
+			OR = {
+				has_law_or_variant = law_type:law_secret_police
+				has_law_or_variant = law_type:law_national_guard
+				institution_investment_level = {
+					institution = institution_home_affairs
+					value >= 1
+				}
+			}
+		}
+		NOT = { has_modifier = cwp_coup_investigation }
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_coup_investigation
+			months = 6
+		}
+		custom_tooltip = cwp_coup_btn_investigate_je_tt
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_coup_evidence_bar)" < 50 }
+			}
+			add = 5
+		}
+	}
+}
+
+# Move the suspect commanders and their units away from the capital.
+cwp_coup_btn_rotate = {
+	name = "cwp_coup_btn_rotate"
+	desc = "cwp_coup_btn_rotate_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_coup_plotter_commands_tt
+			any_scope_character = {
+				has_variable = golpista_var
+				OR = {
+					has_role_of_type = general
+					has_role_of_type = admiral
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_rotate_cd_tt
+			NOT = { has_variable = cwp_coup_rotate_cd }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_coup_rotation
+			months = 12
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_btn_rotate_je_tt
+			je:je_cwp_coup ?= {
+				add_progress = { value = -15 name = cwp_coup_plot_bar }
+			}
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_coup_rotate_cd days = 180 }
+		}
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = {
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_coup_plot_bar)" >= 60 }
+			}
+			add = 3
+		}
+	}
+}
+
+# Higher pay and allowances for the officer corps.
+cwp_coup_btn_pay = {
+	name = "cwp_coup_btn_pay"
+	desc = "cwp_coup_btn_pay_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		in_default = no
+		ig:ig_armed_forces ?= { ig_approval < 5 }
+		NOT = { has_modifier = cwp_coup_military_pay_cost }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_coup_military_pay_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				months = 12
+			}
+		}
+		custom_tooltip = cwp_coup_btn_pay_je_tt
+	}
+
+	ai_chance = {
+		value = 3
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Arrest the ringleaders on the evidence gathered. If they are warned in time, they strike first.
+cwp_coup_btn_arrest = {
+	name = "cwp_coup_btn_arrest"
+	desc = "cwp_coup_btn_arrest_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_coup_evidence_50_tt
+			scope:journal_entry ?= { "scripted_bar_progress(cwp_coup_evidence_bar)" >= 50 }
+		}
+		custom_tooltip = {
+			text = cwp_coup_plot_open_tt
+			cwp_coup_plot_live = yes
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_coup_arrests
+			months = 12
+		}
+		custom_tooltip = cwp_coup_arrest_odds_tt
+		custom_tooltip = cwp_coup_arrest_odds_2_tt
+		hidden_effect = {
+			# Tier 1: arrested. Tier 2: 75 / 25. Tier 3: 50 / 50. A plot at 80 or more moves one tier down.
+			if = {
+				limit = {
+					scope:journal_entry ?= {
+						"scripted_bar_progress(cwp_coup_evidence_bar)" >= 90
+						"scripted_bar_progress(cwp_coup_plot_bar)" < 80
+					}
+				}
+				cwp_coup_arrest_succeeds = yes
+			}
+			else_if = {
+				limit = {
+					scope:journal_entry ?= {
+						OR = {
+							AND = {
+								"scripted_bar_progress(cwp_coup_evidence_bar)" >= 70
+								"scripted_bar_progress(cwp_coup_plot_bar)" < 80
+							}
+							"scripted_bar_progress(cwp_coup_evidence_bar)" >= 90
+						}
+					}
+				}
+				random_list = {
+					75 = { cwp_coup_arrest_succeeds = yes }
+					25 = { cwp_coup_arrest_fails = yes }
+				}
+			}
+			else = {
+				random_list = {
+					50 = { cwp_coup_arrest_succeeds = yes }
+					50 = { cwp_coup_arrest_fails = yes }
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				scope:journal_entry ?= { "scripted_bar_progress(cwp_coup_evidence_bar)" >= 70 }
+			}
+			add = 10
+		}
+	}
+}
+
+# Ask the leader of our camp to stand by the government. Price: influence -5% for 12 months (a diplomatic appeal);
+# condition: cordial relations with the leader. The patron's answer (cwp_coup.19) carries its own price.
+cwp_coup_btn_patron = {
+	name = "cwp_coup_btn_patron"
+	desc = "cwp_coup_btn_patron_desc"
+
+	visible = {
+		OR = {
+			AND = {
+				cwp_cw_in_west = yes
+				cwp_cw_is_west_leader = no
+			}
+			AND = {
+				cwp_cw_in_east = yes
+				cwp_cw_is_east_leader = no
+			}
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_coup_patron_available_tt
+			OR = {
+				AND = {
+					cwp_cw_in_west = yes
+					global_var:cwp_cw_west_leader ?= {
+						is_country_alive = yes
+						NOT = { has_war_with = root }
+					}
+				}
+				AND = {
+					cwp_cw_in_east = yes
+					global_var:cwp_cw_east_leader ?= {
+						is_country_alive = yes
+						NOT = { has_war_with = root }
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_patron_cordial_tt
+			OR = {
+				AND = {
+					cwp_cw_in_west = yes
+					global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial }
+				}
+				AND = {
+					cwp_cw_in_east = yes
+					global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:cordial }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_coup_patron_asked_tt
+			NOT = { has_variable = cwp_coup_patron_asked }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_coup_patron_appeal
+			months = 12
+		}
+		custom_tooltip = cwp_coup_btn_patron_je_tt
+		hidden_effect = {
+			set_variable = cwp_coup_patron_asked
+			if = {
+				limit = { cwp_cw_in_west = yes }
+				global_var:cwp_cw_west_leader ?= {
+					set_variable = { name = cwp_coup_appeal_from value = root days = 30 }
+					trigger_event = { id = cwp_coup.19 days = 1 popup = yes }
+				}
+			}
+			else = {
+				global_var:cwp_cw_east_leader ?= {
+					set_variable = { name = cwp_coup_appeal_from value = root days = 30 }
+					trigger_event = { id = cwp_coup.19 days = 1 popup = yes }
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 4
+	}
+}

@@ -1,0 +1,51 @@
+﻿# Cold War Project: ending military occupations (docs/agents/proposals/occupation-exit.md). Country scope = the occupied country.
+
+# Send a request to the occupier. $REQUEST$ = peace, friendship or state_treaty.
+cwp_occ_send_request = {
+	set_variable = { name = cwp_occ_pending_var days = 90 } # expires if the request is lost (e.g. a new overlord)
+	set_variable = { name = cwp_occ_request_var value = flag:$REQUEST$ }
+	save_scope_as = cwp_occ_subject
+	custom_tooltip = cwp_occ_request_treaty_tt
+	overlord ?= {
+		trigger_event = { id = cwp_occ.1 days = 30 popup = yes }
+	}
+}
+
+# AI on the occupied side: pick the request its conditions allow, best first.
+cwp_occ_ai_send_best_request = {
+	if = {
+		limit = { cwp_occ_friendship_ready = yes }
+		cwp_occ_send_request = { REQUEST = friendship }
+	}
+	else_if = {
+		limit = { cwp_occ_peace_treaty_ready = yes }
+		cwp_occ_send_request = { REQUEST = peace }
+	}
+	else_if = {
+		limit = { cwp_occ_state_treaty_ready = yes }
+		cwp_occ_send_request = { REQUEST = state_treaty }
+	}
+}
+
+cwp_occ_cleanup = {
+	set_variable = cwp_occ_settled_var
+	remove_variable = cwp_occ_pending_var
+	remove_variable = cwp_occ_refused_var
+	remove_variable = cwp_occ_request_var
+	remove_variable = cwp_occ_refusals_var
+	remove_variable = cwp_occ_probe_legitimacy
+	remove_variable = cwp_occ_probe_radicals
+	remove_variable = cwp_occ_probe_communists
+}
+
+# The occupier lets go. Root = the occupier, scope:cwp_occ_subject = the occupied country.
+cwp_occ_release = {
+	scope:cwp_occ_subject = {
+		make_independent = yes
+		add_modifier = {
+			name = cwp_occ_sovereignty_restored
+			years = 5
+		}
+	}
+	change_relations = { country = scope:cwp_occ_subject value = 30 }
+}

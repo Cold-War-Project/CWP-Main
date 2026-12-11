@@ -1,6 +1,8 @@
-﻿# Cold War Project: ending the occupation of Japan (Austria's State Treaty is in the Germany content).
-# Missions, not a bar: meet the occupier's conditions (a democratic constitution, a stable government, no
-# communists in the cabinet, a few years of occupation behind you), then ask for a treaty. The occupier decides.
+﻿# Cold War Project: ending military occupations (docs/agents/proposals/occupation-exit.md).
+# The general exit for every military occupation no other content owns (cwp_occ_is_candidate). Missions, not a
+# bar: meet the occupier's conditions, then ask for a peace treaty (non-communist occupier), a treaty of
+# friendship (communist occupier and state) or, after pledging neutrality, a state treaty (any occupier).
+# The occupier decides (cwp_occ.1) and can also offer first (cwp_occ_offer_settlement_decision).
 
 je_cwp_ending_the_occupation = {
 	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
@@ -26,7 +28,10 @@ je_cwp_ending_the_occupation = {
 	# Stages first, so the ticked boxes read as milestones above the action (JE costs rule R7).
 	scripted_button = cwp_occ_stage_recovery_begun_button
 	scripted_button = cwp_occ_stage_recovery_complete_button
+	scripted_button = cwp_occ_pledge_neutrality_button
 	scripted_button = cwp_occ_request_treaty_button
+	scripted_button = cwp_occ_request_state_treaty_button
+	scripted_button = cwp_occ_request_friendship_button
 
 	# Diagnostics for the observer dumps (which list variables, not legitimacy): what the treaty gates see.
 	on_yearly_pulse = {
@@ -48,15 +53,17 @@ je_cwp_ending_the_occupation = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_note_war_damage = yes
+			cwp_ai_mission_wait = { NAME = cwp_occ_pledge READY = cwp_occ_neutrality_ready DAYS = 365 }
+			if = {
+				limit = { has_variable = cwp_occ_pledge_ai_due }
+				remove_variable = cwp_occ_pledge_ai_due
+				set_variable = cwp_occ_neutrality_var
+			}
 			cwp_ai_mission_wait = { NAME = cwp_occ_request READY = cwp_occ_request_ready DAYS = 180 }
 			if = {
 				limit = { has_variable = cwp_occ_request_ai_due }
 				remove_variable = cwp_occ_request_ai_due
-				set_variable = { name = cwp_occ_pending_var days = 90 }
-				save_scope_as = cwp_occ_subject
-				overlord ?= {
-					trigger_event = { id = cwp_occ.1 days = 30 popup = yes }
-				}
+				cwp_occ_ai_send_best_request = yes
 			}
 			if = {
 				limit = { cwp_devastated_states_without_relief > 0 }
@@ -98,12 +105,7 @@ je_cwp_ending_the_occupation = {
 		}
 		effect = {
 			custom_tooltip = je_cwp_ending_the_occupation_success_result_tt
-			set_variable = cwp_occ_settled_var
-			remove_variable = cwp_occ_pending_var
-			remove_variable = cwp_occ_refused_var
-			remove_variable = cwp_occ_probe_legitimacy
-			remove_variable = cwp_occ_probe_radicals
-			remove_variable = cwp_occ_probe_communists
+			cwp_occ_cleanup = yes
 		}
 	}
 
@@ -116,12 +118,7 @@ je_cwp_ending_the_occupation = {
 			NOT = { is_subject_type = subject_type_military_occupation }
 		}
 		effect = {
-			set_variable = cwp_occ_settled_var
-			remove_variable = cwp_occ_pending_var
-			remove_variable = cwp_occ_refused_var
-			remove_variable = cwp_occ_probe_legitimacy
-			remove_variable = cwp_occ_probe_radicals
-			remove_variable = cwp_occ_probe_communists
+			cwp_occ_cleanup = yes
 		}
 	}
 
