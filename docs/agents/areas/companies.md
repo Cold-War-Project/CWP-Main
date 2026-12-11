@@ -6,7 +6,7 @@ Companies for the Steam release, built on `econ/companies` from the approved pla
 
 | Piece | Where | Count |
 |---|---|---|
-| Generic companies (one per supply chain, dynamic names) | `common/company_types/cwp_00_generic_companies.txt` | 20 |
+| Generic companies (one per supply chain, dynamic names) | `common/company_types/cwp_00_generic_companies.txt` | 25 |
 | Real firms, by region | `common/company_types/cwp_{americas_oceania_africa,western_europe,central_east_europe_asia}_companies.txt` | 84 |
 | Regional speciality prestige goods (generics) | `common/prestige_goods/cwp_regional_prestige_goods.txt` | 10 |
 | Branded prestige goods (real firms) | `common/prestige_goods/cwp_brand_prestige_goods.txt` | 12 |
