@@ -1,6 +1,6 @@
 # Population: monitoring against history (popmon)
 
-Jack (2026-12-11): population is tracked against history continually. The tool is `tools/econ_bench/popmon.py`. The curve and lever design lives on branch `econ/population-curve` (its own copy of this file: it holds the rules, the 11 Dec fix and the birth lever; merge the two when both land, the sections here are the monitor's).
+Jack (2026-12-11): population is tracked against history continually. The tool is `tools/econ_bench/popmon.py`. The curve and the lever design are documented in population.md on branch `econ/population-curve` (the rules, the 11 Dec fix and the birth lever); this file covers the monitor.
 
 ## The command
 
