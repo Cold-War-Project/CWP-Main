@@ -101,7 +101,7 @@ The BAND check also exempts `ROUNDING_EXEMPT` buildings (cement plants, whose ki
   `common/history/countries/zz_cwp_1946_start_companies.txt`,
   commit that as the new base (last: the merge of steel-recipe c0f7cfbca after CWP2 c7d9a43ed, 54d0190f4), then
   `apply --base <it> --write`, the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
-  oil-refinery rungs at apply's version, as `econ/steel-recipe` did) (`regen.sh` in the build notes runs `apply_rule.py` from `~/forge/notes/econ-audit/automation/gen/`, outside the repo: the committed PMs can only be regenerated with that out-of-tree generator, and each run rewrites its `rule_out.json`), `addon --w0 0.0179 --write` (commit), then
+  oil-refinery rungs at apply's version, as `econ/steel-recipe` did) (`regen.sh` in the build notes runs `apply_rule.py` from `~/forge/notes/econ-audit/automation/gen/`, outside the repo: the committed PMs can only be regenerated with that out-of-tree generator, and each run rewrites its `rule_out.json`) (that `gen/` copy is the v2 generator and now skips `pm_labour_intensive_*` too; for the v3 rungs (era 3+) use the current generator in `~/forge/notes/econ-audit/automation/gen-v3-keep/` with `--rule v3`, see [automation.md](automation.md)), `addon --w0 0.0179 --write` (commit), then
   `python3 -m tools.start_history companies --write` (commit), then `balance` (start-situation.md) with `--base`
   the companies commit (commit), and `check --base <the new base>`. The script level thresholds below use the f of
   this run: recheck them when an f changes.
