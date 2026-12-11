@@ -1,4 +1,8 @@
 ﻿# Base game script values that needed fixing for the mod
+# CWP exception MR-1 (re-diff note): REPLACE:liberty_desire_weekly_change carries two CWP edits to vanilla's logic,
+# both marked "CWP MR-1": the two shared-primary-culture branches skip a subject with cwp_mr_organized (colonial
+# minority rule, docs/agents/areas/minority-rule.md), and a block before the slave-revolt term adds
+# LIBERTY_DESIRE_MINORITY_RULE and LIBERTY_DESIRE_MINORITY_RULE_MOVEMENT. Keep them when re-copying from vanilla.
 REPLACE:ai_power_bloc_identity_score = {
 	if = { ### Trade League
 		limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_trade_league } }
@@ -1311,6 +1315,7 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 	}
 	else_if = { #if shares primary culture and no others
 		limit = {
+			NOT = { root.second_country = { has_variable = cwp_mr_organized } } # CWP MR-1
 			root.second_country = {
 				any_primary_culture = {
 					percent = 1
@@ -1336,7 +1341,10 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 		}
 	}
 	else_if = { #if shares primary culture and mix of others
-		limit = { root.second_country = { any_primary_culture = { is_primary_culture_of = root.first_country } } }
+		limit = {
+			NOT = { root.second_country = { has_variable = cwp_mr_organized } } # CWP MR-1
+			root.second_country = { any_primary_culture = { is_primary_culture_of = root.first_country } }
+		}
 		add = {
 			desc = "LIBERTY_DESIRE_SHARED_PRIMARY_CULTURE_MIX"
 			add = { #extra for overlord culture's fervor. Note many overlord cultures do have high fervor because of literacy.
@@ -1365,6 +1373,32 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 						}
 					}
 				}
+			}
+		}
+	}
+
+	# CWP MR-1 (docs/agents/areas/minority-rule.md): a colonial administration under minority rule whose excluded
+	# communities have organized (cwp_mr_organized, set monthly by cwp_mr_monthly) gets no shared-culture loyalty
+	# (the two branches above) and instead a flat term plus the pressure of the excluded's movements.
+	if = {
+		limit = { root.second_country = { has_variable = cwp_mr_organized } }
+		add = {
+			desc = "LIBERTY_DESIRE_MINORITY_RULE"
+			value = 0.10
+		}
+		if = {
+			limit = {
+				root.second_country = {
+					has_variable = cwp_mr_pressure
+					var:cwp_mr_pressure > 0
+				}
+			}
+			add = {
+				desc = "LIBERTY_DESIRE_MINORITY_RULE_MOVEMENT"
+				root.second_country = {
+					add = var:cwp_mr_pressure
+				}
+				max = 0.25
 			}
 		}
 	}
