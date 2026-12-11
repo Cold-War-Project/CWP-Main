@@ -68,7 +68,10 @@ cwp_pannat_pulse = {
 		cwp_pannat_save_strongest = { CUR = $CUR$ }
 		if = {
 			limit = { exists = scope:cwp_pannat_country }
-			set_global_variable = { name = cwp_pannat_$CUR$_lead value = scope:cwp_pannat_country }
+			if = {
+				limit = { scope:cwp_pannat_country = { is_country_alive = yes } }
+				set_global_variable = { name = cwp_pannat_$CUR$_lead value = scope:cwp_pannat_country }
+			}
 			clear_saved_scope = cwp_pannat_country
 		}
 		# open waits a month when a rise toast went out in this pass (one toast per change).
@@ -78,11 +81,20 @@ cwp_pannat_pulse = {
 				NOT = { has_global_variable = cwp_pannat_$CUR$_rise_now }
 			}
 			remove_global_variable = cwp_pannat_$CUR$_open_pending
-			global_var:cwp_pannat_$CUR$_lead ?= { save_scope_as = cwp_pannat_country }
+			# Re-checked when it fires: the current must still govern somewhere.
 			if = {
-				limit = { exists = scope:cwp_pannat_country }
-				set_global_variable = { name = cwp_pannat_$CUR$_open_cd years = 5 }
-				cwp_pannat_notify = { KIND = open CUR = $CUR$ }
+				limit = { global_var:cwp_pannat_$CUR$_n2 >= 1 }
+				global_var:cwp_pannat_$CUR$_lead ?= {
+					if = {
+						limit = { is_country_alive = yes }
+						save_scope_as = cwp_pannat_country
+					}
+				}
+				if = {
+					limit = { exists = scope:cwp_pannat_country }
+					set_global_variable = { name = cwp_pannat_$CUR$_open_cd years = 5 }
+					cwp_pannat_notify = { KIND = open CUR = $CUR$ }
+				}
 			}
 		}
 	}
@@ -98,7 +110,12 @@ cwp_pannat_pulse = {
 			remove_global_variable = cwp_pannat_$CUR$_live
 			set_global_variable = { name = cwp_pannat_$CUR$_idle value = 0 }
 			# Names the leading government of the last live month; no toast if it no longer exists.
-			global_var:cwp_pannat_$CUR$_lead ?= { save_scope_as = cwp_pannat_country }
+			global_var:cwp_pannat_$CUR$_lead ?= {
+				if = {
+					limit = { is_country_alive = yes }
+					save_scope_as = cwp_pannat_country
+				}
+			}
 			if = {
 				limit = {
 					exists = scope:cwp_pannat_country
@@ -277,8 +294,8 @@ cwp_pannat_save_strongest = {
 }
 
 # No scope; called only from a registry watch effect. Reports the start of unification play PLAY, and its failure:
-# the play ended while its target still exists outside the initiator's control. A play that ends with the target
-# annexed (the unification war goal) is not a failure; the union is reported when it is proclaimed.
+# the play ended while both countries are alive and the target is not the initiator's subject. A play that ends with
+# the target annexed (the unification war goal) is not a failure; the union is reported when it is proclaimed.
 cwp_pannat_watch_play = {
 	if = {
 		limit = { any_diplomatic_play = { is_diplomatic_play_type = $PLAY$ } }
@@ -324,7 +341,9 @@ cwp_pannat_watch_play = {
 				NOT = { has_global_variable = cwp_pannat_$CUR$_formed_now }
 				exists = scope:cwp_pannat_country
 				exists = scope:cwp_pannat_other
+				scope:cwp_pannat_country = { is_country_alive = yes }
 				scope:cwp_pannat_other = {
+					is_country_alive = yes
 					NOT = { is_subject_of = scope:cwp_pannat_country }
 				}
 			}
