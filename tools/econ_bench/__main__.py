@@ -10,6 +10,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
   python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
   python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction, command economies
+  python3 -m tools.econ_bench popmon <run dir | facts.json> [--out DIR] [--curve fixed] [--section]   # population vs history
   python3 -m tools.econ_bench longterm --run <dir> [--run <dir>...] --control <dir> [--out DIR] [--mod-root DIR]   # long-term economy metrics
 
 Output goes to ~/forge/econ-runs/<date>-<sha>/ by default: run-NNN/<date>.json per sample, then
@@ -88,7 +89,17 @@ def main(argv=None):
     lt.add_argument("--full-years", help="comma list of years with the building-level extract (default 1950,1953,1955,1960,..,1990)")
     lt.add_argument("--jobs", type=int, default=2, help="saves read in parallel (about 1.5 GB each)")
     lt.add_argument("--no-markers", action="store_true", help="skip the every-save mass-migration marker scan")
+    pm = sub.add_parser("popmon", help="population vs history per decade for 20 countries (saves or AAR facts.json)")
+    pm.add_argument("run", help="observer run dir, folder of saves, facts.json, or an AAR run name")
+    pm.add_argument("--out")
+    pm.add_argument("--curve", default="fixed", choices=["fixed", "vanilla", "collapse"])
+    pm.add_argument("--jobs", type=int, default=1)
+    pm.add_argument("--section", action="store_true", help="print the markdown section instead of the output path")
     a = ap.parse_args(argv)
+
+    if a.cmd == "popmon":
+        from . import popmon
+        sys.exit(popmon.main(a))
 
     if a.cmd == "construction":
         from . import construction
