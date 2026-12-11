@@ -17,8 +17,13 @@ cwp_ai_plan_yearly_pulse_country = {
 					has_variable = cwp_ai_plan_share_8
 					cwp_ai_plan_share_value < { value = var:cwp_ai_plan_share_8 multiply = cwp_ai_plan_lag_ratio }
 				}
-				change_variable = { name = cwp_ai_plan_lag add = 1 }
-				clamp_variable = { name = cwp_ai_plan_lag max = 8 }
+				# change_variable on an unset variable is a script error (empty scope), so the first year sets it
+				if = {
+					limit = { has_variable = cwp_ai_plan_lag }
+					change_variable = { name = cwp_ai_plan_lag add = 1 }
+					clamp_variable = { name = cwp_ai_plan_lag max = 8 }
+				}
+				else = { set_variable = { name = cwp_ai_plan_lag value = 1 } }
 			}
 			else_if = {
 				limit = { has_variable = cwp_ai_plan_lag }
@@ -43,15 +48,23 @@ cwp_ai_plan_yearly_pulse_country = {
 						cwp_ebloc_opposition_movement = { VALUE = 0.25 }
 					}
 				}
-				change_variable = { name = cwp_ai_plan_crisis add = 1 }
-				clamp_variable = { name = cwp_ai_plan_crisis max = 4 }
+				if = {
+					limit = { has_variable = cwp_ai_plan_crisis }
+					change_variable = { name = cwp_ai_plan_crisis add = 1 }
+					clamp_variable = { name = cwp_ai_plan_crisis max = 4 }
+				}
+				else = { set_variable = { name = cwp_ai_plan_crisis value = 1 } }
 			}
 			else = { set_variable = { name = cwp_ai_plan_crisis value = 0 } }
 			# 4. instrumentation (observer country_cwp_variables reads these)
 			set_variable = { name = cwp_ai_plan_path value = cwp_ai_plan_path_bits_value }
 			if = {
 				limit = { var:cwp_ai_plan_path > 0 }
-				change_variable = { name = cwp_ai_plan_open_years add = 1 }
+				if = {
+					limit = { has_variable = cwp_ai_plan_open_years }
+					change_variable = { name = cwp_ai_plan_open_years add = 1 }
+				}
+				else = { set_variable = { name = cwp_ai_plan_open_years value = 1 } }
 			}
 		}
 		else_if = {
@@ -72,7 +85,11 @@ cwp_ai_plan_yearly_pulse_country = {
 		# P2 idle-treasury years, for every AI command economy (one rule, not only party-states)
 		if = {
 			limit = { has_law_or_variant = law_type:law_command_economy scaled_gold_reserves >= 1.5 net_total_income > 0 }
-			change_variable = { name = cwp_ai_plan_idle_years add = 1 }
+			if = {
+				limit = { has_variable = cwp_ai_plan_idle_years }
+				change_variable = { name = cwp_ai_plan_idle_years add = 1 }
+			}
+			else = { set_variable = { name = cwp_ai_plan_idle_years value = 1 } }
 		}
 		else_if = {
 			limit = { has_variable = cwp_ai_plan_idle_years }
