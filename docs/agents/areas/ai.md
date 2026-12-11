@@ -314,9 +314,12 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     industry banned keep their literacy test as an OR beside it). AI only: the player, revolutions, coups,
     `ai_impose_chance` and petitions are untouched, and the gate never forces an exit. Paths (`cwp_ai_plan_reform_open`;
     stagnation alone and a coalition shift alone are not paths): reform agent alone (new, 11 Dec); R1 reform pressure AND sustained stagnation (pressure: a reformer, social democrat, neocommunist, market or
-    democratic socialist ruler, or a ruler who disapproves of the plan, or the perestroika JE under a ruler who does
-    not strongly approve it; stagnation: the leaky lag counter at `cwp_ai_plan_lag_open` or more, or 48 months inside the
-    stagnation JE); R2 `cwp_ebloc_stagnation_decay`; R3 two crisis years in a row (legitimacy under 30 and radicals
+    democratic socialist ruler, or a ruler who disapproves of the plan, or the perestroika JE carried by the leadership
+    (`cwp_ai_plan_reform_course_carried`: a ruler who does not strongly approve the plan, or, since the CWP2 merge of 11 Dec,
+    a powerful governing IG led by a reformer, `cwp_ebloc_reform_led_government`); stagnation, one yes/no however many
+    measures hold: the leaky lag counter at `cwp_ai_plan_lag_open` or more, 48 months inside the stagnation JE, or the
+    reform course's 15-year decline against the western leader `cwp_ebloc_fell_behind_var`). The JE counts for who carries
+    it, never for why it opened, so a decline never fills both halves of R1 (reports `ai-command-exit/RECONCILE.md`); R2 `cwp_ebloc_stagnation_decay`; R3 two crisis years in a row (legitimacy under 30 and radicals
     at 20% or an opposition movement at 25%); R4 `cwp_tmpl_cs_independent_line` (a completed bloc split, any ruler);
     R5 a communist overlord that has left planning; R6 the country is already enacting an exit law (so the AI never
     drops a reform it began, and an overlord's imposition goes through). Cooperative ownership has no vanilla
@@ -332,7 +335,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     `cwp_ai_plan_lag_ratio` (0.88) of the share 8 years earlier; `cwp_ai_plan_lag` gains 1 on a lag year, loses 0.5
     otherwise, 0..8. It cannot open before the ninth yearly pulse: that follows from the data, not from a date. Crisis
     years are `cwp_ai_plan_crisis` (0..4). Attribution (read by the observer as country variables):
-    `cwp_ai_plan_path` (bits 1 R1, 2 R2, 4 R3, 8 R4, 16 R5, 32 a reform agent, which R1 always comes with; 32 alone is the agent alone; 0 closed),
+    `cwp_ai_plan_path` (bits 1 R1, 2 R2, 4 R3, 8 R4, 16 R5, 32 a reform agent, which R1 always comes with; 32 alone is the agent alone; 64 the agent is the carried reform course, not a reform-current ruler; 0 closed),
     `cwp_ai_plan_open_years`, `cwp_ai_plan_exit_bits` and `cwp_ai_plan_exit_cause`, set the first time an AI planned party-state
     enacts an exit law (the start hook, with the monthly pulse as fallback); 0 bits there means the engine ignored the gate. Planner (`cwp_ai_planned_economy`), knobs in `common/script_values/cwp_ai_plan_values.txt`, the only
     lines an arm commit changes: P1 `cwp_ai_plan_borrow_knob` (default 1) lets the planner keep feeding factory
@@ -354,8 +357,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     Legibility (`common/scripted_effects/cwp_ai_plan_effects.txt`, hooks in `cwp_ai_plan_on_actions.txt`; Jack: ahistoric divergence is
     fine when its cause is visible): when a planned party-state, AI or player, starts enacting an exit law (`on_law_enactment_started`;
     the monthly pulse is the fallback) it gets variable `cwp_ai_plan_reforming`, the visible modifier `cwp_ai_plan_reform_course`
-    ("Economic Reform", no effect) and the cause in `cwp_ai_plan_cause` (5 reformed overlord, 4 split, 3 crisis, 2 decay, 1 reform agent
-    and stagnation, 6 reform-minded ruler alone, 7 reform JE alone, 8 none: the government chose it, 0 no enactment: the leadership
+    ("Economic Reform", no effect) and the cause in `cwp_ai_plan_cause` (5 reformed overlord, 4 split, 3 crisis, 2 decay, 1 reform-current ruler
+    and stagnation, 9 reform course (JE) and stagnation, 6 reform-minded ruler alone, 7 reform JE alone, 8 none: the government chose it, 0 no enactment: the leadership
     changed) and the kind of law in `cwp_ai_plan_exit_law` (1 cooperative, 2 interventionism, 3 agrarian or industry banned, 4 laissez-faire, 5 traditionalism). Traditionalism counts as an exit for the messages only (`cwp_ai_plan_enacting_reform`, `on_law_activated`); the gate, the AI weights and the attribution bits do not read it. Players are told through
     `common/messages/cwp_ai_plan_messages.txt`, never an event (every popup is a choice): `cwp_plan_exit_started` and
     `cwp_plan_exit_completed` (`on_law_activated` for any of the five exit laws or traditionalism, also after a regime change with no enactment, which is
