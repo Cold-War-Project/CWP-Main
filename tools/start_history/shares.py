@@ -180,7 +180,7 @@ class World:
         for g in blds.get(b.building, []):
             gp = groups.get(g, [])
             sel = [p for p in pms if p in gp]
-            out += sel[:1] or gp[:1]
+            out += sel[:1] or ([GD.default_pm(gp)] if gp else [])
         return out
 
     def out(self, b, good, base=False, pms=None):

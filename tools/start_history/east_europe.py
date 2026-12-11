@@ -33,6 +33,7 @@ import collections
 import os
 
 from . import cleanup as CL
+from . import gamedata as G
 from . import model as M
 from . import war_damaged as W
 
@@ -269,7 +270,7 @@ def _rates_from_pms(ee, u):
     have = set(pms)
     i, o = collections.Counter(), collections.Counter()
     for g in ee.blds.get(u.key[2], []):
-        act = next((p for p in self_groups(ee, g) if p in have), None) or (self_groups(ee, g) or [None])[0]
+        act = next((p for p in self_groups(ee, g) if p in have), None) or G.default_pm(self_groups(ee, g))
         for gd, v in ee.pms.get(act, {}).get("inputs", {}).items():
             i[gd] += v
         for gd, v in ee.pms.get(act, {}).get("outputs", {}).items():

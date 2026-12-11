@@ -192,7 +192,7 @@ x0.63; more where levels run fewer jobs or labour is scarce), and a PM producing
 downgrade stickiness. So the add-on loses the AI comparison at any wage while standard staffing scores above zero; t
 sets an adopted add-on's real profit only. Making it AI-adoptable needs a lever outside t (the employment-change
 define, goods-based per-building add-ons, or dropping the AI-adoption gate): open decision. The rung carries
-`ai_value = 1` as well, so a change to the score cannot make the AI prefer it by accident.
+`ai_value = 1` as well (below the engine's default of about 1000 for an unscripted PM, see ai.md F6; the only vanilla PM with an `ai_value` is `pm_simple_organization` at 10), so a change to the score cannot make the AI prefer it by accident.
 
 W0 = 0.0179 (salary_rate 179), measured (step 0(a), `calibrate`) on the 1946.10.1 save of build 30d24f7a2: the median
 over the 69 below-median GDP-per-head countries of each country's staff-weighted laborer wage. A worker's weekly wage

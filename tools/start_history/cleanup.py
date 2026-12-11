@@ -411,7 +411,7 @@ class Cleanup:
     def jobs_per_level(self, building, pms):
         tot = 0.0
         for g in self.blds.get(building, []):
-            act = next((p for p in pms if p in self.groups.get(g, [])), None) or (self.groups.get(g) or [None])[0]
+            act = next((p for p in pms if p in self.groups.get(g, [])), None) or G.default_pm(self.groups.get(g, []))
             tot += self.pms.get(act, {}).get("jobs", 0.0)
         return tot
 
@@ -576,7 +576,7 @@ def analyse(C, model, goods, ref, pack=None, regions=None):
         src = u.rows[0][1] if u.rows else (u.moved[0][1] if u.moved else None)
         for k, (n, pms) in enumerate(((u.base_levels, src.pms if src else []), (u.after, u.after_pms or (src.pms if src else C.new_pms(u))))):
             g = C.blds[b][0]
-            act = next((p for p in pms if p in C.groups[g]), C.groups[g][0])
+            act = next((p for p in pms if p in C.groups[g]), G.default_pm(C.groups[g]))
             io = C.pms[act]
             if b == "building_oil_rig":
                 base[2 * k] += n * io["outputs"].get("oil", 0)

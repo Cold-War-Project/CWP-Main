@@ -26,7 +26,8 @@ throughput multiplies) a fully staffed level at throughput 1, i.e. net of econom
 by `python3 -m tools.labour_density margins SAVE`. A building breaks even at t x its own margin / dN, so the class w*
 holds at the class's average margin. Until 2026-12 M was the base-price 1,500 (the rule's VA target).
 
-AI: player-only. The PM carries ai_value = 1 (the lowest of vanilla's ai_value uses), and the automation groups have no
+AI: player-only. The PM carries ai_value = 1, below the engine's default (~1000 for an unscripted PM, see
+docs/agents/areas/labour-density.md) so the AI does not pick it; player-only per D20. The automation groups have no
 ai_selection (the default, most_profitable); the staffing groups say most_profitable as the retired groups did. The
 AI's PM score counts goods and wages, not building throughput modifiers (1946.7 console probe) and penalises a change
 in employment, so it does not move to the extra hands (decision D20).
@@ -61,7 +62,7 @@ def staffing_group(building):
 
 
 RETIRED_GROUP = re.compile(r"^[ \t]*pmg_labour_intensity_[lmk][ \t]*\r?\n", re.M)
-AI_VALUE = 1   # vanilla's lowest ai_value use (06_urban.txt, pm_no_public_transport); the AI never prefers the rung
+AI_VALUE = 1   # below the engine's default (~1000, see docs/agents/areas/labour-density.md): the AI does not pick the rung; player-only per D20
 
 
 def numbers(w0):
@@ -156,6 +157,28 @@ def edit_buildings(root, plain, blds, write):
     return done
 
 
+def ensure_default(root, write, pm_name="pm_no_automation", rel="common/production_methods/01_industry.txt"):
+    """Make sure `pm_name` carries is_default = yes in the hand-written file (the tools that rebuild the file drop it).
+    Idempotent. Returns True when the key had to be added."""
+    path = os.path.join(root, rel)
+    raw, text = _read(path)
+    m = re.search(r"^%s\s*=\s*\{" % re.escape(pm_name), text, re.M)
+    if not m:
+        raise SystemExit(f"{pm_name}: not found in {rel}")
+    depth, i = 1, m.end()
+    while depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    body = text[m.end():i - 1]
+    if re.search(r"^[ \t]*is_default\s*=\s*yes", body, re.M):
+        return False
+    nl = "\r\n" if "\r\n" in body else "\n"
+    new = text[:m.end()] + f"{nl}\t# the default of every group that lists the labour-intensive rung first{nl}\tis_default = yes" + text[m.end():]
+    if write:
+        _write(path, raw, new)
+    return True
+
+
 def edit_automation_groups(root, automation, write):
     """Put the class's labour PM first in each automation group."""
     d = os.path.join(root, "common/production_method_groups")
@@ -236,6 +259,8 @@ def run(args):
             open(full, "wb").write(b"\xef\xbb\xbf" + txt.encode("utf-8"))
     ga = edit_automation_groups(args.root, automation, args.write)
     gb = edit_buildings(args.root, plain, blds, args.write)
+    if ensure_default(args.root, args.write):
+        print("pm_no_automation: is_default = yes restored")
     print(f"labour rung added to {len(ga)} automation groups; staffing group added to {len(gb)} buildings: "
           f"{', '.join(d.replace('building_', '') for d in gb)}")
     return 0
