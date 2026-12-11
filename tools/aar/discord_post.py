@@ -124,7 +124,7 @@ REPORT_TYPES = {".md": "text/markdown; charset=utf-8", ".html": "text/html; char
 
 
 def resolve_inputs(run: str, md_src, html_src, summary_src) -> tuple:
-    """Return (attachment, summary, files_to_stage).
+    """Return (attachment source, summary, files to stage, staged attachment path).
 
     The attachment is the markdown report (--md, else the staged aar.md); only without one is the HTML page
     (--html, else the staged aar.html) attached. Given files are staged as aar.md / aar.html / summary.md.
@@ -138,7 +138,8 @@ def resolve_inputs(run: str, md_src, html_src, summary_src) -> tuple:
                 raise PostError(f"{flag} must be a {ext} file, not {p}")
             if not p.is_file():
                 raise PostError(f"{p} does not exist")
-    md = Path(md_src) if md_src else (d / "aar.md" if (d / "aar.md").is_file() else None)
+    # a staged aar.md from an earlier call counts only when no new --html page is given
+    md = Path(md_src) if md_src else (d / "aar.md" if (d / "aar.md").is_file() and not html_src else None)
     html = Path(html_src) if html_src else (d / "aar.html" if (d / "aar.html").is_file() else None)
     summary = Path(summary_src) if summary_src else d / "summary.md"
     if not (md or html):
@@ -166,8 +167,8 @@ def page_title(html_text: str) -> str:
 
 
 def summary_title(text: str) -> str:
-    for line in text.splitlines():
-        if line.startswith("#"):
+    for line in text.lstrip("\ufeff").splitlines():
+        if re.match(r"#{1,6}\s+\S", line):
             return line.lstrip("#").strip()
     return ""
 
@@ -176,10 +177,10 @@ def clip(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
-def build_message(run: str, html_p: Path, sum_p: Path, title: str | None, link: str | None, forum: bool,
+def build_message(run: str, att_p: Path, sum_p: Path, title: str | None, link: str | None, forum: bool,
                   tags=()) -> dict:
-    ext = html_p.suffix.lower()
-    text = html_p.read_text(errors="replace")
+    ext = att_p.suffix.lower()
+    text = att_p.read_text(errors="replace")
     summary = sum_p.read_text().strip()
     doc_title = summary_title(text) if ext == ".md" else page_title(text)
     title = (title or doc_title or summary_title(summary) or f"After-action report {run}").strip()
@@ -207,10 +208,12 @@ def build_message(run: str, html_p: Path, sum_p: Path, title: str | None, link: 
     msg = {"run": run, "title": title, "payload": payload, "filename": fname, "tags": list(tags),
            "ctype": REPORT_TYPES[ext]}
     set_forum(msg, forum)
-    size = html_p.stat().st_size
+    size = att_p.stat().st_size
     if size > FILE_MAX:
-        raise PostError(f"{html_p} is {size} bytes, over Discord's {FILE_MAX}-byte attachment limit")
-    msg.update(file=html_p, size=size)
+        raise PostError(f"{att_p} is {size} bytes, over Discord's {FILE_MAX}-byte attachment limit")
+    if size == 0:
+        raise PostError(f"{att_p} is empty")
+    msg.update(file=att_p, size=size)
     return msg
 
 
@@ -242,7 +245,7 @@ def execute(url: str, msg: dict, retries: int = 4) -> dict:
     Anything after the request went out (timeout, dropped connection, other 5xx, unreadable 200) raises
     UnknownOutcome, because retrying could create a second post.
     """
-    body, ctype = multipart(msg["payload"], msg["filename"], msg["file"].read_bytes(), msg["ctype"])
+    body, ctype = multipart(msg["payload"], msg["filename"], msg["data"], msg["ctype"])
     for attempt in range(retries + 1):
         req = urllib.request.Request(url + "?wait=true", data=body, method="POST",
                                      headers={"User-Agent": UA, "Content-Type": ctype})
@@ -326,12 +329,12 @@ def now() -> str:
 def cmd_post(a) -> int:
     conf = load_conf()
     forum = conf["forum"] if a.forum is None else a.forum
-    html_p, sum_p, stage, staged_att = resolve_inputs(a.run, a.md, a.html, a.summary)
-    msg = build_message(a.run, html_p, sum_p, a.title, a.link, forum, conf["tags"])
+    att_p, sum_p, stage, staged_att = resolve_inputs(a.run, a.md, a.html, a.summary)
+    msg = build_message(a.run, att_p, sum_p, a.title, a.link, forum, conf["tags"])
     if a.dry_run:  # reads only; writes and sends nothing
         prev = load_posted().get(a.run)
         print(json.dumps({"dry_run": True, "already_posted": bool(prev), "forum": forum,
-                          "attachment": {"filename": msg["filename"], "bytes": msg["size"], "source": str(html_p)},
+                          "attachment": {"filename": msg["filename"], "bytes": msg["size"], "source": str(att_p)},
                           "payload_json": msg["payload"]}, indent=1, ensure_ascii=False))
         return 0
     url = webhook_url()
@@ -352,6 +355,7 @@ def cmd_post(a) -> int:
             print(f"note: --force, replacing the ledger entry for {a.run}", file=sys.stderr)
         stage_inputs(a.run, stage)
         msg["file"] = staged_att
+        msg["data"] = staged_att.read_bytes()  # read once: what is sent is what the ledger hashes
         posted[a.run] = {"state": "sending", "at": now()}  # in-flight marker: a crash from here on blocks a blind repost
         save_posted(posted)
         try:
@@ -376,7 +380,7 @@ def cmd_post(a) -> int:
         forum = msg["forum"]
         rec = {"state": "posted", "message_id": res.get("id"), "channel_id": res.get("channel_id"),
                "thread_id": res.get("channel_id") if forum else None, "forum": forum, "title": msg["title"],
-               "link": a.link, "attachment": msg["filename"], "attachment_sha256": hashlib.sha256(msg["file"].read_bytes()).hexdigest(), "at": now()}
+               "link": a.link, "attachment": msg["filename"], "attachment_sha256": hashlib.sha256(msg["data"]).hexdigest(), "at": now()}
         posted[a.run] = rec
         save_posted(posted)
     print(f"posted {a.run}: message {rec['message_id']}" + (f" in forum thread {rec['thread_id']}" if forum else ""))

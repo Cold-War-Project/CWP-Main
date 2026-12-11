@@ -321,6 +321,24 @@ class PostTests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("attachment limit", err)
 
+    def test_new_html_beats_old_staged_markdown(self):
+        d = dp.AAR_DIR / RUN
+        d.mkdir(parents=True)
+        (d / "aar.md").write_text("# old\n")
+        rc, out, err = self.post("--dry-run")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["attachment"]["filename"], f"AAR-{RUN}.html")
+
+    def test_md_title_ignores_bom_and_hashtags(self):
+        self.assertEqual(dp.summary_title("\ufeff#tag line\n## Real title\n"), "Real title")
+
+    def test_empty_md_refused(self):
+        md = Path(self.tmp.name) / "empty.md"
+        md.write_text("")
+        rc, out, err = self.run_main("post", RUN, "--md", str(md), "--summary", str(self.summary), "--dry-run")
+        self.assertEqual(rc, 2)
+        self.assertIn("is empty", err)
+
 
 if __name__ == "__main__":
     unittest.main()
