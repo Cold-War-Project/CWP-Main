@@ -925,8 +925,8 @@ class Run:
 
 STATIC_GAPS = [
     "war sides are not recorded in the dumps; wars list participants plus the diplomatic play's initiator/target",
-    "war type/initiator/target come from the about-yearly econ samples, so wars that start and end between two samples "
-    "show '?' (e.g. a dp_unify_* formation play); the raw save has them",
+    "war type/initiator/target and peace dates come from the raw pass over every save; a war the save has "
+    "already dropped shows 'last seen' instead of a peace date",
     "war outcomes are inferred from state ownership and tags vanishing between the dump before and after the war",
     "journal-entry completion/failure is not in the saves' JE dumps; a JE that stops being active is 'ended', with "
     "cwp_ outcome variables first set in that window as hints",
@@ -1007,7 +1007,7 @@ class Digest:
                     break
             secs.append(txt)
         legend = ["## Tag legend", "; ".join(f"{t}={self.N.clean(self.N.loc.get(t, t)) if t != 'RUS' else 'Soviet Union / Russia'}"
-                                              for t in sorted(self.tags)), ""]
+                                              for t in sorted(self.tags) if "~" not in t), "(TAG~rebels = that country's civil-war rebels.)", ""]
         gaps = ["## Data gaps"] + [f"- {g}" for g in F["gaps"]]
         return "\n".join(head) + "\n" + "".join(secs) + "\n".join(legend) + "\n" + "\n".join(gaps) + "\n"
 
