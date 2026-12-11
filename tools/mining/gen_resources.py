@@ -26,13 +26,15 @@ Model
                       at least the known share of producing rows where mines stand;
                       never below the 1946 levels; 0 for unknown deposits
     discover_chance_mult = undiscovered-weighted mean of the rows' findability
-        (blind 0.25, remote 0.5, known 1.0; the cap-sized rest counts as known)
+        (blind 0.08, remote 0.25, known 1.0; the cap-sized rest counts as known); regenerated for
+        frozen families too (TIMING, SUPPLY.md "Discovery timing")
 - Coal and sulfur stay capped (Syrdarya gains sulfur for the Karatau trait).
 - Oil: `building_oil_platform` blocks for the offshore rows, split out of the
   state's rig block; shale and oil-sands rows add undiscovered amounts to the
   rig or gas-well block at findability 0.1 (oil sands 0.3), blended into the
   block's discover_chance_mult by undiscovered amount (one block per group per
-  region). deplete_chance_mult 2.0 on mature basins, 0.5 on Gulf super-giants.
+  region). deplete_chance_mult 2.0 on mature basins, 0.5 on Gulf super-giants. Platform blocks with a row unknown
+  in 1946 get discover_chance_mult 0.01 (OFFSHORE_BASE_MULT): gen_pulse.py's gated roll finds them.
 
 Usage (mod root):
     python3 -I tools/mining/gen_resources.py --snapshot REF   # refresh cwp2_resources.csv from a git ref
@@ -88,7 +90,16 @@ LITHIUM_L2046 = 150                 # assumption: no 1946 production to scale fr
 # ferroalloy rows are shares of one metal's world output; weight each metal by rough 2020 value
 METAL_WEIGHT = {"Ni": 0.30, "Cr": 0.15, "Mn": 0.15, "PGM": 0.13, "Mo": 0.07, "Co": 0.06,
                 "Ti": 0.05, "W": 0.03, "V": 0.03, "Nb": 0.03}
-FINDABILITY = {"blind": 0.25, "remote": 0.5, "known": 1.0}
+# discover_chance_mult per findability class (TIMING, 10 Dec 2026; SUPPLY.md "Discovery timing"). The engine's own
+# discovery is BASE_RESOURCE_DISCOVER_CHANCE 0.02% a day per state, about 0.073 x mult a year (measured in the two
+# 1991 shared runs: 0.075 a year at mult 1.0). The class mults keep random openings rare; world shortage (R > 1.10)
+# opens frontier pools through the pulse's greenfield roll instead, which is legible.
+FINDABILITY = {"blind": 0.08, "remote": 0.25, "known": 1.0}
+MULT_FLOOR = 0.05                   # no block below this (the blind class is the lowest row value)
+# Offshore platforms are found by the pulse's technology-gated roll (gen_pulse.py OFFSHORE), not by the engine's
+# random discovery: every platform block with an offshore row unknown in 1946 keeps this base mult, close to zero
+# (about 3% chance of a random find by 1991).
+OFFSHORE_BASE_MULT = 0.01
 # 1946 discovered floor for producing/known states: max(ceil(1.5 x 1946 levels), ceil(CAP_FLOOR x CWP2 cap)),
 # so world start headroom rises from ~0.6
 CAP_FLOOR = 0.25
@@ -407,7 +418,7 @@ def build_model(root, ferro_l2046=None, basis=None):
             num += rest * 1.0
             den += rest
             mult = round(num / den, 2) if den > 0 else 1.0
-            mult = max(mult, 0.1)
+            mult = max(mult, MULT_FLOOR)
             newblocks[bld] = {"discovered": D, "undiscovered": U, "discover_chance_mult": mult,
                               "deplete_chance_mult": 0.0}
             detail.append({"state": st, "family": fam, "built": B, "cap": C, "F": F, "T": T, "D": D, "U": U,
@@ -461,11 +472,19 @@ def build_model(root, ferro_l2046=None, basis=None):
                 caps[b2] = max(caps.get(b2, 0), n)
         for k, v in newblocks.items():
             blocks[k] = v
-        # frozen families and the oil/gas blocks: carried over from the current map unchanged
+        # frozen families and the oil/gas blocks: amounts carried over from the current map unchanged. Discovery
+        # timing is not frozen: a frozen metal block with deposit rows takes the model's findability mult, and
+        # every platform block with an offshore row unknown in 1946 the offshore base mult (TIMING).
         curb = {b.get("type"): b for b in cur[st]["blocks"]}
+        timed = {FAMILIES[f][0]: f for f in FAMILIES if f not in REGENERATED}
         for t in FROZEN_BLOCKS:
             if t in curb:
                 blocks[t] = carried(curb[t])
+                if t in timed and by_sf.get((st, timed[t])) and t in newblocks:
+                    blocks[t]["discover_chance_mult"] = newblocks[t]["discover_chance_mult"]
+                elif t == "building_oil_platform" and any(r["status_1946"] == "unknown"
+                                                          for r in by_sf.get((st, "oil_platform"), [])):
+                    blocks[t]["discover_chance_mult"] = OFFSHORE_BASE_MULT
             else:
                 blocks.pop(t, None)
         caps = {k: v for k, v in cur[st]["caps"].items() if k not in METAL_CAPS}
@@ -478,7 +497,8 @@ def build_model(root, ferro_l2046=None, basis=None):
         c = carried(b) if b else {"discovered": 0, "undiscovered": 0, "discover_chance_mult": 0}
         d["D"], d["U"] = int(c["discovered"]), int(c["undiscovered"])
         d["T"] = d["D"] + d["U"]
-        d["mult"] = c["discover_chance_mult"] or 1.0
+        if not d["rows"]:
+            d["mult"] = c["discover_chance_mult"] or 1.0
     seen = {(d["state"], d["family"]) for d in detail}
     for st in sorted(cur):
         for fam, (bt, _) in FAMILIES.items():
@@ -727,6 +747,35 @@ def check(root, model, detail, levels, L2046, world_start, problems, basis=None)
                 errs.append("%s %s: map block %s, generator %s; re-run gen_resources.py"
                             % (st, fam, got and "%d/%d" % (got["discovered"], got["undiscovered"]),
                                want and "%d/%d" % (want["discovered"], want["undiscovered"])))
+    # 8. discovery timing (TIMING): the map's discover_chance_mult is what the model computes (findability
+    #    classes, offshore base mult), and a state whose deposit rows of a family are all unknown in 1946 and that
+    #    has no 1946 mine of it starts with nothing discovered (Simandou rule). Shale and oil-sands rows share the
+    #    conventional rig and gas-well blocks, so they are not tested here.
+    for st, m in model.items():
+        curb = {b.get("type"): carried(b) for b in cur[st]["blocks"]}
+        for bt, want in m["blocks"].items():
+            got = curb.get(bt)
+            if got is None or not got["undiscovered"]:
+                continue
+            w, g = float(want.get("discover_chance_mult") or 1.0), got["discover_chance_mult"] or 1.0
+            if abs(w - g) > 1e-9:
+                errs.append("%s %s: map discover_chance_mult %s, generator %s; re-run gen_resources.py"
+                            % (st, bt, fmt_num(g), fmt_num(w)))
+    rows = list(csv.DictReader(open(DEPOSITS, encoding="utf-8")))
+    fam_bld = {f: b for f, (b, _) in FAMILIES.items()}
+    fam_bld["oil_platform"] = "building_oil_platform"
+    by_sf = defaultdict(list)
+    for r in rows:
+        if r["family"] in fam_bld:
+            by_sf[(r["state_key"], r["family"])].append(r)
+    for (st, fam), rs in sorted(by_sf.items()):
+        bt = fam_bld[fam]
+        if st not in cur or any(r["status_1946"] != "unknown" for r in rs) or levels.get((st, bt), 0):
+            continue
+        got = next((carried(b) for b in cur[st]["blocks"] if b.get("type") == bt), None)
+        if got and got["discovered"] > 0:
+            errs.append("%s %s: deposit rows all unknown in 1946 and no 1946 mine, but %d discovered at start (%s)"
+                        % (st, fam, got["discovered"], "; ".join(r["deposit_name"] for r in rs)))
     # 7. demand-driven pool sizes
     for fam, target in (("ferroalloy", ferro_target()), ("rare_earth_elements", ree_target())):
         T = sum(d["T"] for d in detail if d["family"] == fam)
