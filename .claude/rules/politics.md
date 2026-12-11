@@ -1,4 +1,4 @@
----
+﻿---
 paths:
   - "common/laws/**"
   - "common/law_groups/**"
@@ -125,7 +125,7 @@ No ideology, and no movement that serves one, is gated on `game_date`: a politic
 | `ideology_cwp_agrarian_reformer` | 1951.1.1 | `economic_science` (1) | Smallholder land-reform parties predate 1946; start holders in POL, YUG, GUA. A formal gate every country has |
 | `ideology_cwp_baathist` | 1947.4.7 | `academia` (1) | Founded by university-educated teachers; active in 1946 (start holder in SYR). A formal gate every country has |
 | `ideology_cwp_pan_africanist` | 1957.3.6 | `academia` (1) | Led by graduates of Western universities; the 1945 Manchester congress predates the start (holder in GLC) |
-| `ideology_cwp_islamic_democrat` | 1949.12.1 | `academia` (1) | Western-educated Muslim intellectuals; Masyumi founded 1945 (holder in IDS) |
+| `ideology_cwp_islamic_democrat` | 1949.12.1 | `academia` (1) for Southeast Asian Sunni states; `mass_higher_education` (4) for other Muslim states (`cwp_islamic_democrat_country`) | Western-educated Muslim intellectuals; Masyumi founded 1945 (holder in IDS). Elsewhere the current grew from the Islamist student and professional movements (National Salvation Party 1972, MTI 1981) |
 | `ideology_cwp_monarchic_modernizer` | 1963.1.26 | `management_cybernetics` (4) | State-led modernization through planning agencies and technocrats |
 | `ideology_cwp_neocommunist` | 1975.1.1 | `detente_politics` (4) | Détente loosened bloc discipline, letting western communist parties distance themselves from Moscow |
 | `ideology_cwp_market_socialist` | 1978.12.18 | `management_cybernetics` (4) | The planning-reform debates of the 1960s (Liberman, the Kosygin reform, Hungary's New Economic Mechanism) that let socialist economists argue for prices and markets; Yugoslav self-management predates it but runs as its own system |
@@ -134,6 +134,7 @@ No ideology, and no movement that serves one, is gated on `game_date`: a politic
 | `ideology_cwp_african_socialist` | 1961.1.1 | `technical_assistance` (2) | Cooperative development planning with foreign aid and advisers |
 | `movement_cwp_peasant_revolutionary` | 1949.1.1 (Han), 1960.1.1 (others) | `economic_science` (1, every country at start) | Peasant movements predate 1946, as for the agrarian reformer; Jack (3 Dec 2026) moved it off `technical_assistance` / `mass_higher_education`, which kept it from forming at all by 1960 in the A/B. China is held back only by `cwp_in_unresolved_civil_war` (below) |
 | `movement_cwp_market_reform` | 1975.1.1 | `floated_exchange_rates` (5) | Stagflation and the end of fixed exchange rates opened market reform |
+| `movement_cwp_reform_communist` | none (new 10 Dec 2026) | `electronic_data_processing` (3) | The New Course 1953, the Thaw and the Polish October 1956, the first planning-reform debates; its neocommunist and market-socialist leaders keep their later gates |
 
 `game_date >= 1946.1.1` lines were always true and were removed. `docs/ideologies/validate.py` now fails any `game_date` gate in a character ideology's `country_trigger` or a movement's `creation_trigger` (its old per-ideology date table was stale). The `economic_science` and `academia` gates are formal on purpose: every 1946 country holds them, and they keep each current on the tech-gate pattern. Green leaders have their own party, `green_party` (`common/parties/green_party.txt`, `unlocking_technologies = { clean_air_measures }`); one party type serves every country, with country names in its `name` block, as the other parties do.
 

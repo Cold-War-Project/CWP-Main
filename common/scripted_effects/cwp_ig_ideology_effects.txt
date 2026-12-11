@@ -94,11 +94,33 @@ cwp_ideo_apply_baseline = {
 	cwp_ideo_baseline_landowners = yes
 }
 
-# Trade unions: S1 (party-state unions). Start rule S2 (communist-led unions in 1946 cabinets: +socialist) was
-# removed under the 10 Dec 2026 politics paradigm: it encoded a leader fact (communist union leaders in government)
-# as a permanent IG ideology. The communist union leaders and the communist movement carry that pull instead.
+# Trade unions: S1 (party-state unions) and the social partnership (DEN, NOR, SWE, NET, SWI hold it in 1946, a start
+# law counting as long-held). Start rule S2 (communist-led unions in 1946 cabinets: +socialist) was removed under the
+# 10 Dec 2026 politics paradigm: it encoded a leader fact (communist union leaders in government) as a permanent IG
+# ideology. The communist union leaders and the communist movement carry that pull instead.
 cwp_ideo_baseline_trade_unions = {
 	cwp_ideo_party_state_unions = yes
+	cwp_ideo_tu_partnership_check = yes
+}
+
+# Social democracy of the unions (Jack, 11 Dec 2026: structural): social partnership held 5 years turns the unions'
+# proletarian pole into social democratic (the Saltsjöbaden model; the Austrian Parity Commission). Run at the start,
+# from the unions' on_enable and yearly. cwp_ideo_tu_partnership_var records that the partnership gave it, so the
+# end of the partnership (cwp_ideo_partnership_ended) reverts only this, not the social democracy that the end of a
+# communist party-state gave (cwp_ideo.11). Law-driven: ignores the locks.
+cwp_ideo_tu_partnership_check = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_social_partnership
+			NOT = { has_variable = cwp_ideo_new_social_partnership }
+			ig:ig_trade_unions ?= {
+				has_ideology = ideology:ideology_proletarian
+				NOT = { has_ideology = ideology:ideology_cwp_social_democratic }
+			}
+		}
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
+		set_variable = cwp_ideo_tu_partnership_var
+	}
 }
 
 # S1 (country scope): a communist party-state or a command economy: unions -free unionism, +populist, +socialist (4).
@@ -484,6 +506,7 @@ cwp_ideo_yearly_tick = {
 	# Structural shifts that wait on time or on several laws at once (10 Dec 2026 paradigm audit).
 	cwp_ideo_s6_democratic_runtime = yes
 	cwp_ideo_officers_regime_check = yes
+	cwp_ideo_tu_partnership_check = yes
 }
 
 # No scope (on_yearly_pulse). Global flags read by P1-7 and P1-10.
@@ -572,6 +595,16 @@ cwp_ideo_army_back_to_jingoist = {
 	}
 }
 
+# P1-9 reverse, infitah (Sadat's Law 43 of 1974): an officers' regime that puts its economy on laissez-faire leaves the
+# revolution's socialism. Called from cwp_ideo_on_law_structural and from cwp_ideo.18 a when the law is already in force.
+cwp_ideo_officers_regime_opened = {
+	if = {
+		limit = { has_variable = cwp_ideo_free_officers_var }
+		cwp_ideo_army_back_to_jingoist = yes
+		remove_variable = cwp_ideo_free_officers_var
+	}
+}
+
 #################################################################################################################
 # P1-3, P1-4, P1-5, P1-8: the Bureaucratic Apparatus. The Educated Professionals never change here.
 #################################################################################################################
@@ -656,6 +689,28 @@ cwp_ideo_party_state_ending = {
 			set_variable = { name = cwp_ideo_was_communist_party_state_var days = 30 }
 		}
 		trigger_event = { id = cwp_ideo.19 days = 1 }
+	}
+}
+
+# Country scope. Laws in event options (Jack, 11 Dec 2026): an option never activates a law outright unless it
+# formalizes something that has already happened; it starts the enactment of $LAW$, which can stall or fail like
+# any other, and the IG ideology shifts follow from the law hooks if it passes. Nothing happens when the law is
+# already in force, not available, or another enactment is under way (the tooltip says so).
+cwp_ideo_start_enactment = {
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:$LAW$ }
+			enacting_any_law = no
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:$LAW$
+			}
+		}
+		start_enactment = law_type:$LAW$
+	}
+	else_if = {
+		limit = { NOT = { has_law_or_variant = law_type:$LAW$ } }
+		custom_tooltip = cwp_ideo_enactment_blocked_tt
 	}
 }
 
@@ -1007,12 +1062,23 @@ cwp_ideo_spawn_officers_agitator = {
 
 # Start rule S7 at runtime (P2-12): social partnership in law makes business organized employers; any other
 # labour-association law makes them individualist again (the S7 pole).
+# The unions' side waits until the partnership has held 5 years (cwp_ideo_tu_partnership_check) and reverts with it.
 cwp_ideo_partnership_began = {
 	cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_individualist TO = ideology_cwp_organized_employers }
+	if = {
+		limit = { NOT = { has_variable = cwp_ideo_tu_partnership_var } }
+		set_variable = { name = cwp_ideo_new_social_partnership years = 5 }
+	}
 }
 
 cwp_ideo_partnership_ended = {
 	cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+	if = {
+		limit = { has_variable = cwp_ideo_tu_partnership_var }
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_social_democratic TO = ideology_proletarian }
+		remove_variable = cwp_ideo_tu_partnership_var
+	}
+	remove_variable = cwp_ideo_new_social_partnership
 }
 
 # P1-8: under a dictatorship (autocracy) that enacts laissez-faire (Chile 1975) the apparatus takes up the market program; it
@@ -1040,18 +1106,15 @@ cwp_ideo_bu_market_ended = {
 	}
 }
 
-# Start rule S6 at runtime (folds in the old cwp_ideo.3 shift): universal suffrage and religious freedom, both held
-# 5 years, give the Devout the S6 democratic pole (pious and social teaching), for every religion as S6 does. Not
-# under a corporate state (S4) or a theocracy. Fires the Christian-democratic choice (cwp_ideo.3) in Christian states.
+# Start rule S6 at runtime (folds in the old cwp_ideo.3 shift): universal suffrage held 5 years gives the Devout the
+# S6 democratic pole (pious and social teaching), for every religion as S6 does. One rule with the 1946 start (Jack,
+# 11 Dec 2026): suffrage alone, since adding religious freedom would drop Italy, Greece and Peru (state churches
+# under universal suffrage) from the 1946 pole. Not under a corporate state (S4) or a theocracy. Fires the
+# Christian-democratic choice (cwp_ideo.3) in Christian states.
 cwp_ideo_s6_democratic_runtime = {
 	if = {
 		limit = {
 			has_law_or_variant = law_type:law_universal_suffrage
-			OR = {
-				has_law_or_variant = law_type:law_freedom_of_conscience
-				has_law_or_variant = law_type:law_total_separation
-				has_law = law_type:law_people_of_the_book
-			}
 			NOT = { has_variable = cwp_ideo_new_mass_democracy }
 			NOT = { has_law_or_variant = law_type:law_corporate_state }
 			NOT = { has_law_or_variant = law_type:law_theocracy }
@@ -1093,8 +1156,9 @@ cwp_ideo_s6_democratic_runtime = {
 
 # P1-9 the officers' regime (the paradigm's "army replaced by a revolutionary vanguard"): after the Free Officers
 # organized (cwp_ideo.17 option a), the army turns socialist once the structure has changed: the monarchy or the
-# oligarchy is gone, a land reform is law, and the army governs. Checked yearly. Reversed by infitah (cwp_ideo.18),
-# by the return of landlord tenure (cwp_ideo_on_law_held) and at the end of a party-state (cwp_ideo.19).
+# oligarchy is gone, a land reform is law, and the army governs. Checked yearly. Reversed by infitah (laissez-faire
+# in law, cwp_ideo_officers_regime_opened; cwp_ideo.18 starts its enactment), by the return of landlord tenure
+# (cwp_ideo_on_law_held) and at the end of a party-state (cwp_ideo.19).
 cwp_ideo_officers_regime_check = {
 	if = {
 		limit = {
@@ -1104,6 +1168,7 @@ cwp_ideo_officers_regime_check = {
 			NOR = {
 				has_law_or_variant = law_type:law_monarchy
 				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_laissez_faire # infitah undid it (cwp_ideo_officers_regime_opened)
 			}
 			OR = {
 				has_law_or_variant = law_type:law_peasant_proprietorship

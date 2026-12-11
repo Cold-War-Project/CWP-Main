@@ -201,7 +201,7 @@ cwp_ideo.2 = {
 #################################################################################################################
 
 # Christian democracy (DC 1943, MRP 1944, CDU 1945). The Devout's own shift is start rule S6 at runtime
-# (cwp_ideo_s6_democratic_runtime: universal suffrage and religious freedom held 5 years), which fires this event in
+# (cwp_ideo_s6_democratic_runtime: universal suffrage held 5 years), which fires this event in
 # a Christian state; the choice is which current leads the church's politics.
 cwp_ideo.3 = {
 	type = country_event
@@ -353,8 +353,8 @@ cwp_ideo.5 = {
 	option = { # Social partnership
 		name = cwp_ideo.5.a
 		default_option = yes
-		activate_law = law_type:law_cwp_social_partnership
-		cwp_ideo_partnership_began = yes # also from the law hook; guarded, so running twice is harmless
+		# the bargain starts the law's enactment; the shifts follow from the law hook if it passes
+		cwp_ideo_start_enactment = { LAW = law_cwp_social_partnership }
 		scope:cwp_ideo_unions = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -853,6 +853,22 @@ cwp_ideo.9 = {
 			limit = { has_technology_researched = management_cybernetics }
 			cwp_ideo_new_ig_leader = { IG = ig_bureaucrats IDEOLOGY = ideology_cwp_market_socialist }
 		}
+		# the reform itself is a law (Hungary's New Economic Mechanism, 1968): its enactment starts here, and the
+		# apparatus moves from the law hook if it passes (cooperative ownership where available, else interventionism)
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_command_economy
+				any_law = {
+					law_is_available = yes
+					this.type = law_type:law_cooperative_ownership
+				}
+			}
+			cwp_ideo_start_enactment = { LAW = law_cooperative_ownership }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			cwp_ideo_start_enactment = { LAW = law_interventionism }
+		}
 		custom_tooltip = cwp_ideo_planning_reform_tt
 		hidden_effect = { set_variable = { name = cwp_ideo_lock_bu_party years = 10 } }
 		if = {
@@ -873,11 +889,11 @@ cwp_ideo.9 = {
 					has_law_or_variant = law_type:law_protected_speech
 				}
 			}
-			activate_law = law_type:law_censorship
+			cwp_ideo_start_enactment = { LAW = law_censorship }
 		}
 		else_if = {
 			limit = { has_law_or_variant = law_type:law_censorship }
-			activate_law = law_type:law_outlawed_dissent
+			cwp_ideo_start_enactment = { LAW = law_outlawed_dissent }
 		}
 		scope:cwp_ideo_professions ?= {
 			add_modifier = { name = cwp_ideo_intelligentsia_repressed years = 10 }
@@ -1348,14 +1364,17 @@ cwp_ideo.14 = {
 				has_variable = cwp_ideo_chicago_boys_var # P2-12c
 			}
 		}
-		# The stabilization plan is a law: laissez-faire. Under the dictatorship the apparatus takes up the market
-		# program from the law hook (cwp_ideo_bu_market_began), not from this event; a corporatist apparatus keeps
-		# its pole while the corporate state lasts.
+		# The stabilization plan is a law: laissez-faire, whose enactment starts here. Under the dictatorship the
+		# apparatus takes up the market program from the law hook (cwp_ideo_bu_market_began) if it passes; with
+		# laissez-faire already in law the plan formalizes it now. A corporatist apparatus keeps its pole while the
+		# corporate state lasts.
 		if = {
-			limit = { NOT = { has_law_or_variant = law_type:law_laissez_faire } }
-			activate_law = law_type:law_laissez_faire
+			limit = { has_law_or_variant = law_type:law_laissez_faire }
+			cwp_ideo_bu_market_began = yes
 		}
-		cwp_ideo_bu_market_began = yes # also from the law hook; guarded, and covers laissez-faire already in law
+		else = {
+			cwp_ideo_start_enactment = { LAW = law_laissez_faire }
+		}
 		hidden_effect = {
 			set_variable = { name = cwp_ideo_monetarist_recent years = 5 } # the program gets time before .16
 			set_variable = { name = cwp_ideo_ba_took_power_var days = 60 }
@@ -1480,10 +1499,9 @@ cwp_ideo.16 = {
 	option = { # A pragmatic turn
 		name = cwp_ideo.16.a
 		default_option = yes
-		# the state steers the economy again; the apparatus drops the market program from the law hook
-		# (cwp_ideo_bu_market_ended)
-		activate_law = law_type:law_interventionism
-		cwp_ideo_bu_market_ended = yes # also from the law hook; guarded
+		# the state steers the economy again: interventionism's enactment starts here, and the apparatus drops the
+		# market program from the law hook (cwp_ideo_bu_market_ended) if it passes
+		cwp_ideo_start_enactment = { LAW = law_interventionism }
 		ai_chance = { base = 10 }
 	}
 
@@ -1649,11 +1667,17 @@ cwp_ideo.18 = {
 	option = { # Infitah
 		name = cwp_ideo.18.a
 		default_option = yes
-		cwp_ideo_army_back_to_jingoist = yes
-		hidden_effect = {
-			remove_variable = cwp_ideo_free_officers_var
-			set_variable = { name = cwp_ideo_lock_af years = 10 }
+		# The opening is a law: laissez-faire, whose enactment starts here; the army leaves the revolution's
+		# socialism from the law hook (cwp_ideo_on_law_structural) if it passes. With laissez-faire already in law
+		# the option formalizes it now.
+		if = {
+			limit = { has_law_or_variant = law_type:law_laissez_faire }
+			cwp_ideo_officers_regime_opened = yes
 		}
+		else = {
+			cwp_ideo_start_enactment = { LAW = law_laissez_faire }
+		}
+		hidden_effect = { set_variable = { name = cwp_ideo_lock_af years = 10 } }
 		ai_chance = { base = 10 }
 	}
 
@@ -2035,7 +2059,7 @@ cwp_ideo.23 = {
 
 	trigger = {
 		NOT = { has_variable = cwp_ideo_lock_de }
-		country_is_islamic = yes
+		cwp_islamic_democrat_country = yes # option a's leader ideology must be valid here
 		cwp_country_is_established_democracy = yes
 		NOT = { has_variable = cwp_ideo_de_outside_govt_recent }
 		# an Islamist current inside a Devout that has governed for 5 years: an Islamist leader or movement
@@ -2132,10 +2156,10 @@ cwp_ideo.24 = {
 	option = { # Sign the agreement
 		name = cwp_ideo.24.a
 		default_option = yes
-		# The agreement is the right to associate in law; the unions leave the party's tutelage from the law hook
-		# (cwp_ideo_on_law_structural), and corporatized unions would bring them back.
-		activate_law = law_type:law_right_to_associate
-		cwp_ideo_unions_independent = yes # also from the law hook; idempotent
+		# The agreement promises the right to associate in law, whose enactment starts here; the unions leave the
+		# party's tutelage from the law hook (cwp_ideo_on_law_structural) if it passes, and corporatized unions would
+		# bring them back.
+		cwp_ideo_start_enactment = { LAW = law_right_to_associate }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 multiplier = 2 }
 		}
@@ -2176,10 +2200,9 @@ cwp_ideo.24 = {
 				has_amendment = amendment_type:cwp_amendment_leading_role_of_the_party
 			}
 		}
-		# registration under the leading role is still the right to associate in law (law hook); no forced
-		# government seat for the union
-		activate_law = law_type:law_right_to_associate
-		cwp_ideo_unions_independent = yes # also from the law hook; idempotent
+		# registration under the leading role is still the right to associate in law (enactment starts here; the
+		# law hook frees the unions if it passes); no forced government seat for the union
+		cwp_ideo_start_enactment = { LAW = law_right_to_associate }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_courted years = 5 }
 		}
@@ -2269,9 +2292,9 @@ cwp_ideo.25 = {
 	option = { # Merge the unions by law
 		name = cwp_ideo.25.c
 		trigger = { NOT = { has_law_or_variant = law_type:law_corporatized_unions } }
-		# the merger is the law; the unions become a sector of the party (also from the law hook, guarded)
-		activate_law = law_type:law_corporatized_unions
-		cwp_ideo_unions_auxiliary = yes
+		# the merger is the law, whose enactment starts here; under a single party or corporate state the unions
+		# become a sector of the party from the law hook if it passes
+		cwp_ideo_start_enactment = { LAW = law_corporatized_unions }
 		scope:cwp_ideo_ig = {
 			add_modifier = { name = cwp_ideo_ig_passed_over years = 5 multiplier = 3 }
 		}
