@@ -10,6 +10,7 @@
 # Country scope. Monthly, and once at game start.
 cwp_handover_check = {
 	save_scope_as = cwp_handover_country
+	ruler ?= { save_scope_as = cwp_handover_ruler }
 	# The governor who handed over last month leaves public life (also if the handover did not take, so the
 	# engine then picks a successor by the government's transfer of power).
 	if = {
@@ -36,7 +37,11 @@ cwp_handover_check = {
 	}
 	if = {
 		limit = { cwp_handover_administered_from_outside = yes }
-		overlord ?= { save_scope_as = cwp_handover_overlord }
+		overlord ?= {
+			save_scope_as = cwp_handover_overlord
+			# Remembered for after independence (sovereign realms that keep a governor's government).
+			scope:cwp_handover_country = { set_variable = { name = cwp_handover_former_overlord_var value = scope:cwp_handover_overlord } }
+		}
 		ruler ?= {
 			if = {
 				limit = {
@@ -52,9 +57,27 @@ cwp_handover_check = {
 	else_if = {
 		limit = {
 			ruler ?= {
-				has_variable = cwp_handover_governor_var
 				NOT = { has_variable = cwp_handover_replaced_var }
 				NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+				OR = {
+					has_variable = cwp_handover_governor_var
+					# A sovereign country that still has a governor's government and a ruler of the culture of its
+					# former overlord (remembered while it was administered) or of the crown it shares
+					# (cwp_shared_crown_var): the same official of the former metropole, marked or not. A
+					# governor-general whom the crown system itself seated (cwp_gg_var) is left to that system.
+					AND = {
+						scope:cwp_handover_country = { cwp_handover_governor_government = yes }
+						NOT = { scope:cwp_handover_country.var:cwp_gg_var ?= this }
+						OR = {
+							scope:cwp_handover_country = {
+								var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
+							}
+							scope:cwp_handover_country = {
+								var:cwp_shared_crown_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
+							}
+						}
+					}
+				}
 			}
 		}
 		cwp_handover_install_local_ruler = yes
