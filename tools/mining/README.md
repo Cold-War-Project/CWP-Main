@@ -39,7 +39,14 @@ Writes the mining-rework extraction ladders (WP2) into the PM files, in place, f
 python3 -I tools/mining/gen_ladders.py --check     # compute and verify, write nothing
 python3 -I tools/mining/gen_ladders.py             # write the files and LADDERS.md
 python3 -I tools/mining/gen_ladders.py --parts mines,process   # only some parts
+python3 -I tools/mining/gen_ladders.py --keep-goods --parts mines,process   # keep file goods (jobs and grid_fit only)
 ```
+
+`--keep-goods` takes the goods of every existing PM from the files instead of the generated values, so a change to the jobs index does not re-round the goods. A plain rerun re-rounds them: the PM rounding pass picks floor or ceiling against `origin/CWP2`, so its choices drift as CWP2 moves.
+
+The machine rungs are the exception. Autonomous haulage, safe-mining explosives and computer-aided mine planning take their computers/electronics amounts, and the output where needed, from `grid_fit` in `ladders.json`. Those values are fitted on the rounding grid, so every machine rung breaks even within 1.5 ± 0.1 and none wins at machine goods x1.75; the rounding pass leaves them alone.
+
+The checks run twice: on the generated goods, and on the goods that are written (break-even tolerance `grid_fit.tolerance`). Every failure is fatal, and the run writes nothing when one fails. Use `--parts mines,process` so the process-group rungs are written too.
 
 `LADDERS.md` is its output: every rung with output, jobs, inputs, unit cost, VA, productivity, the CWP2 rung it is anchored to, and the step test, plus the derivation of every number. The run fails (exit 1) when a rung is dearer per unit than its CWP2 anchor, a method rung pays less than 1.5x its added inputs or carries machine goods, a labour-replacing rung misses its break-even (1.5) +- 0.05 or wins at machine goods x1.75, laborers fall below the transport floor, or a processes rung has VA < 0.
 ## gen_resources.py (map model)

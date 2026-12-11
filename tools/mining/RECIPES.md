@@ -7,6 +7,7 @@ The goods inputs and outputs of consumer (non-extraction) production methods tha
 - **Report:** `python3 -I tools/mining/recipes_report.py --md tools/mining/RECIPES.md` regenerates everything below the marker. "Before" is the working tree with every spec value set back to `from`, so the comparison isolates these changes.
 - **Steelworks superseded.** Branch `econ/steel-recipe` replaced the whole steel recipe (64 steel per 1,000 jobs; the arc furnaces moved from the deleted add-on group `pmg_steelworks_electric_arc` into `pmg_base_steelworks` with an iron input; `pm_oxygen_concentrators_steelmaking` was merged into bottom-blown converters by `econ/p0-ladders`). Its steelworks entries were removed from `recipes.json`; the steelworks rows below are the mining rework's record, not the current recipe. See `docs/agents/areas/economy-ladders.md`.
 - **ladder_check:** `python3 -I tools/mining/ladder_check.py --baseline <audit-fixes snapshot> --threshold 0.05` (the option takes a fraction: 0.05 is 5%).
+- **Later passes:** an entry may carry `"pass": "<name>"` and change a value an earlier entry already set (its `from` is the earlier `to`). `gen_recipes.py` applies the entries in order. `recipes_report.py` reverts them newest first, so "before" is still the tree before every recipe change; `--pass <name>` reverts only that pass.
 
 ## Sizing rules used
 
@@ -68,6 +69,72 @@ Only the railway entries (high-speed rail, maglev) and float glass needed no cha
 - **Bauxite Rule 1 on the Hoopes rung.** PM rounding moved `pm_hoopes_process` bauxite 37.5 -> 40 a level (output 100), so bauxite per unit now rises from Hall-Heroult (25/65 = 0.385) to Hoopes (0.400) before falling again (0.360, 0.351). Kept as rounded; restoring the fall needs a rounding-rule call, not a silent edit.
 - **1946 lead after the construction cost pass.** Construction lead 3/5/8 (from 0.9/1.7/2.5) takes the static 1946 lead ratio from 1.41 without the recipes to 0.96 with them (`recipes_report.py`), against 1.26 when the recipes were sized. Rule 3 kept the 1946 rungs' lead small; the construction cost pass scaled it with the goods. Left for the economy owner.
 - **Military jet ferroalloys** (`pm_transonic_jet_aircraft`, `pm_supersonic_jet_aircraft`, `pm_fly_by_wire_jet_aircraft`, `pm_stealth_capable_jets`: ferroalloys +2, aluminium 10 -> 8). `econ/military-conversion` (5e278837c, P1-2) turned these PMs into vanilla-style conversion add-ons: they take commercial aircraft (which carry the civil-jet ferroalloys) plus engines and electronics, and no longer have aluminium or ferroalloy inputs. Their four entries were dropped from `recipes.json`. Aircraft manufactories still count as a ferroalloy consumer through the civil jets, so the consumer floor is unaffected; the transonic rung's share of the 1946 ferroalloy demand in sizing rule 5 is gone (the start balance resized the ferroalloy mines anyway, see `START.md`).
+
+## Transport aluminium pass (branch fix/mining-balance-2, DIAG2 Q1)
+
+In the December observer runs, cars, engines and civil aircraft took 68-69% of world aluminium in 1990, against about 25% in real end use. As a result, aluminium output reached 48-56x its 1950 level, against about 13x in history (diagnosis: `~/forge/notes/mining-rework/outcomes/DIAG2.md`, tables T1-T5). This pass cuts aluminium in those recipes and keeps each PM's VA at base prices within 5%:
+
+- **Cars:** the removed value is split between steel and engines (review follow-up: steel alone made car steel about 14% of output value, against about 5-6% in real cars). Steel per car is now non-increasing along the ladder.
+- **Engines (motor industry):** the removed value goes to steel.
+- **Civil aircraft:** the removed value goes to engines.
+
+The entries carry `"pass": "mining-balance-2"` in `recipes.json` and chain onto the earlier entries of the same PMs. `gen_recipes.py` accepts a value that a later entry of the same PM and good wrote. `recipes_report.py --pass mining-balance-2` reverts only these entries, so its tables isolate this pass.
+
+DIAG2 sized the cuts at the pre-labour-density scale (cars x0.55, engines x0.72). The targets below are the same ratios on today's values, on the PM rounding grid.
+
+| PM | Aluminium | Moved to | VA at base | Aluminium per unit |
+|---|---|---|---|---|
+| `pm_muscle_cars` | 15 -> 3 (DIAG2 25 -> 6) | steel 9 -> 10, engines 20 -> 30 | 3,540 -> 3,490 (-1.4%) | 0.250 -> 0.050 |
+| `pm_compact_cars` | 25 -> 4 (DIAG2 40 -> 8) | steel 6 -> 15, engines 40 -> 50 | 4,965 -> 4,965 (0%) | 0.278 -> 0.044 |
+| `pm_modern_sedans` | 20 -> 4 | steel 9 -> 15, engines 45 -> 55 | 5,165 -> 5,065 (-1.9%) | 0.200 -> 0.040 |
+| `pm_autonomous_vehicles` | 25 -> 4 | steel 10 -> 15, engines 35 -> 50 | 6,380 -> 6,280 (-1.6%) | 0.208 -> 0.033 |
+| `pm_transverse_engines_motors` | 7 -> 4 (DIAG2 10 -> 5) | steel 8 -> 10 | 2,860 -> 2,910 (+1.7%) | 0.108 -> 0.062 |
+| `pm_variable_valve_engines` | 8 -> 4 | steel 10 -> 15 | 3,910 -> 3,860 (-1.3%) | 0.089 -> 0.044 |
+| `pm_passenger_jets` | 20 -> 10 | engines 8 -> 15 | 3,140 -> 3,220 (+2.5%) | 0.667 -> 0.333 |
+| `pm_supersonic_jets` | 25 -> 15 | engines 15 -> 25 | 4,620 -> 4,520 (-2.2%) | 0.556 -> 0.333 |
+| `pm_wide_body_passenger_jets` | 55 -> 20 | engines 15 -> 45 | 8,670 -> 8,620 (-0.6%) | 0.786 -> 0.286 |
+
+Notes on the table:
+
+- **Rule 1 holds for aluminium.** Aluminium per unit is now non-increasing along all three ladders: cars 0.067 / 0.050 / 0.044 / 0.040 / 0.033, engines 0.089 / 0.062 / 0.044, aircraft 1.333 / 0.333 / 0.333 / 0.286. That is why the cut also covers modern sedans, autonomous vehicles and variable-valve engines; left as they were, they would jump back to 0.20 and 0.09. Wide-body jets go to 20, not 25, because 25/70 would rise over supersonic's 15/45.
+- **Car metal.** Steel per car is 0.20 (post-war vehicles), then 0.167 / 0.167 / 0.150 / 0.125, so it no longer rises from post-war to muscle cars (it fell 0.20 -> 0.15 before this pass; 12 would have kept it flat, but it is off the rounding grid). Steel is 6-8% of a car's output value from muscle cars on (real ≈5-6%), and aluminium:steel by value is 0.27-0.30 (real ≈0.1-0.25, DIAG2 T4; it had been 1.7-4.2).
+- **Aircraft.** Aluminium is now 7-8% of a jet's output value, down from 14-20% (DIAG2's target was about 9%).
+- **Electronics stay flat.** Electronics stay at 8 on every jet rung. Adding them would turn supersonic and wide-body jets into machine-bundle rungs that beat the rung below at machine goods x1.75 (ladder_check's automation rule). With engines alone, no rung's result under that rule changes.
+- **`pm_pre_war_aircraft` is left at 20.** It is the 1946 rung, and its roughly 215 start levels make up 2,150 of the 4,554 aluminium of 1946 industrial demand. Halving it would take the static 1946 aluminium ratio from 1.43 to 2.70. Moving its value to electronics would take electronics from 1.31 to 1.04.
+- **Other aluminium uses are untouched:** post-war vehicles, high-compression engines, construction, packaging, tools, telecom, missiles and rail.
+
+**1946 start (static, industrial demand at full staffing).** The pass changes no 1946 demand:
+
+| Good | 1946 ratio |
+|---|---|
+| aluminium | 1.43 (supply 6,500, demand 4,554) |
+| bauxite | 1.85 |
+| steel | 1.32 |
+| engines | 1.05 |
+| electronics | 1.31 |
+
+The static projections at 1946 levels change as follows:
+
+| Good | One rung up ("1970") | Two rungs up ("2000") |
+|---|---|---|
+| aluminium | 30,740 -> 28,439 (-7%) | 61,838 -> 44,555 (-28%) |
+| steel | +0.1% | +4.8% |
+| engines | +2.0% | +7.3% |
+
+**Projected on the 1990 observer saves.** Each run's 1990 PM levels in cars, motors and aircraft are weighted so that every building's aluminium matches its DIAG2 T1 share.
+
+| | Run a | Run b |
+|---|---|---|
+| Aluminium bought | 683k -> 392k (-43%) | 714k -> 466k (-35%) |
+| Aluminium output vs 1950 | 56x -> ≈32x | 48x -> ≈31x |
+| Steel bought | +12% (898k -> 1,009k) | +6% (1,028k -> 1,090k) |
+| Engines | +12.5% | +14.5% |
+| Electronics | 0 | 0 |
+
+- **Bauxite and the refinery's industrial minerals** fall in step with aluminium, since bauxite only follows aluminium (DIAG2 T3).
+- **What is left of the excess is volume.** Cars grow 12-20x by 1990, against ≈4.6x in history. That belongs to the economy owner (DIAG2 Q1) and is not trimmed here.
+
+**Watch: steel and engines.** Putting all the car value into steel (the first version of this pass) added 16-25% to 1990 steel demand, in runs where world steel already grows 5.0-5.5x against ≈4.1x in history. With half of it in engines, the direct steel rise is 6-12%. Engine demand rises 12-15% instead. Engines were in surplus in 1990: output was 1.26M against 1.16M bought in run a, and 1.30M against 1.05M in run b. Engines carry some steel themselves, so part of the steel comes back one step up. Check the steel and engine prices in the next shared run.
 
 ## Deviations from JUDGE 2.2, and why
 

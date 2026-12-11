@@ -7,7 +7,9 @@ Columns: **out** units of the mined good; **jobs** total (laborers/machinists/en
 ## How the numbers are derived
 
 - Output index (x r1 units): JUDGE 2.4.1, r5 flattened from 3.15 to 2.8 (REVIEW M8).
-- Jobs index (x r1 jobs): chosen so labour productivity (output index / jobs index) tracks history. The 1980s rung (r5) gives 3.1x r1 in the base group alone (US coal ~2.5x 1946-1980, RESERVES.md); r6 (late 1990s) 6.9x as JUDGE (US coal 1950-2000 ~9.2x with the process and transport groups). JUDGE's 0.93/0.83/0.73/0.63 gave 5.0x at r5, which REVIEW M8 flags as an overshoot.
+- Jobs index (x r1 jobs), fix/mining-balance-2 (10 Dec 2026, DIAG2 Q3): r2 0.90, r3 0.80, r4 0.62, r5 0.52, r6 0.42, r7 = r6 x 0.75, r8 = r6 x 0.95 (was 0.97/0.95/0.92/0.90/0.57/0.43/0.55). The old index barely fell from r1 to r5 (coal 3,000 -> 2,700 jobs), so coal workers per unit fell only ~1.8x by 1990 in the observer runs against ~5.8x in history (US/UK coal 1950-1990), and frontier copper needed ~245k workers in Chile against 30-50k real. Base-group productivity is now 1.6/2.4/4.0/5.4/9.3x r1 at r2-r6 (was 1.5/2.0/2.7/3.1/6.9x). This is a moderated version of DIAG2's 0.77/0.45/0.36/0.27, which an earlier review warned would overshoot (REVIEW M8 flagged 5.0x at r5 under JUDGE's index); coal workers per unit (standard process, at the file values after rounding) at r2 with bulk rail (the 1950 norm) go from 41.5 to 38.5; at r4 with intermodal from 20.4 to 12.6 (1950 -> 1990 /3.1, was /2.0) and at r5 from 17.7 to 8.8 (/4.4, was /2.3), so the 1990 gap to history (/5.8) now comes mostly from the tech gate, not the ladder. longwall_mining moved to era 4 (prereq tunnel_boring) on 10 Dec at the tech-tree thread's request (powered-support longwall supplied ~90% of UK coal by ~1970); deep_subterranean_mining (era 6) stays and is rarely held by 1990.
+- Workers per unit of output, base group alone, at the file values (after PM rounding), before -> after the fix/mining-balance-2 jobs index. Coal: r1 66.7; r2 44.6 -> 41.5; r3 31.7 -> 26.7; r4 23.9 -> 16.1; r5 20.8 -> 11.9; r6 9.4 -> 6.9; r7 6.8 -> 5.0; r8 8.0 -> 5.9. Copper: r1 100; r2 64.4 -> 60.0; r3 51.8 -> 43.6; r4 36.7 -> 24.7; r5 31.8 -> 18.2; r6 14.8 -> 10.9; r7 10.4 -> 7.6; r8 12.7 -> 9.2. Transport (bulk rail -200, intermodal -400 laborers) and the process group (+100 to +400 engineers) come on top.
+- Laborer floor: in the 3,000-job families (coal, copper, ferroalloy, rare earths, bauxite, uranium, lead) the 600 floor binds from r5 on (sulfur, 4,000 jobs, from r6), so r6-r8 read about 48/36/16, 63/21/16 and 50/33/17 instead of the template shares (r6-r8 were already on the floor before, at 35-46% laborers). Lowering it would let double-stack containers leave a negative headcount. LADDERS.md shows the generated split; the PM rounding pass then moves single lines by up to 50 with the block sum kept (coal r3 1350/850/200 -> 1400/850/150).
 - L/M/E shares: JUDGE 2.4.1. Laborers never fall below laborer_floor, the 600 that double-stack containers (pm_double_stack_containers_mines) remove, so no combination goes negative.
 - Input mix: JUDGE (B's lists) with computers 1 in r5/r6 replaced by electricity 3 (same value, 90): a method rung that cuts jobs and adds computers would read as a labour-replacing rung and break the automation rule; only r7 carries machine goods.
 - Input VALUE per rung comes from the ratio path in gen_ladders.py (see ratio_path), not from the mix: the mix only splits it between goods.
@@ -23,28 +25,28 @@ Columns: **out** units of the mined good; **jobs** total (laborers/machinists/en
 
 | Rung | Output x r1 | Jobs x r1 | L/M/E % | Input mix (split of the input value) | Tech |
 |---|---|---|---|---|---|
-| r2 | 1.45 | 0.97 | 66/29/5 | tools 4, explosives 6, engines 3 | bucket_wheel_excavators |
-| r3 | 1.92 | 0.95 | 56/36/8 | tools 4, explosives 6, engines 4, electricity 4 | tunnel_boring |
-| r4 | 2.5 | 0.92 | 45/43/12 | tools 5, explosives 6, engines 4, electricity 6 | family (below) |
-| r5 | 2.8 | 0.9 | 37/47/16 | tools 5, explosives 6, engines 5, electricity 11 | deep_subterranean_mining |
-| r6 | 3.91 | 0.57 | 29/50/21 | tools 5, explosives 7, engines 6, electricity 11 | ultra_class_haul_trucks |
-| r7 | 4.17 | 0.43 | 19/50/31 | r6 + computers/electronics worth (added output)/1.5 | autonomous_haulage_systems |
-| r8 | 4.38 | 0.55 | 25/50/25 | r6 with engines x1/3, electricity x2.25 | battery_electric_mining_equipment |
+| r2 | 1.45 | 0.9 | 66/29/5 | tools 4, explosives 6, engines 3 | bucket_wheel_excavators |
+| r3 | 1.92 | 0.8 | 56/36/8 | tools 4, explosives 6, engines 4, electricity 4 | tunnel_boring |
+| r4 | 2.5 | 0.62 | 45/43/12 | tools 5, explosives 6, engines 4, electricity 6 | family (below) |
+| r5 | 2.8 | 0.52 | 37/47/16 | tools 5, explosives 6, engines 5, electricity 11 | deep_subterranean_mining |
+| r6 | 3.91 | 0.42 | 29/50/21 | tools 5, explosives 7, engines 6, electricity 11 | ultra_class_haul_trucks |
+| r7 | 4.17 | 0.315 | 19/50/31 | r6 + computers/electronics worth (added output)/1.5 | autonomous_haulage_systems |
+| r8 | 4.38 | 0.399 | 25/50/25 | r6 with engines x1/3, electricity x2.25 | battery_electric_mining_equipment |
 
 ## coal (coal, cost 30)
 
-r1 ratio 0.326.
+r1 ratio 0.333.
 
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
-| r1 | `pm_mechanized_extraction_coal` | 46 | 3000 (2400/600/0) | tools 5, explosives 5 | 9.8 | 0.326 | 930 | 1.00 | 46 / 9.8 / 0.326 |  |
-| r2 | `pm_bucket_wheel_excavators_coal` | 66.5 | 2900 (1900/850/150) | tools 3.5, explosives 5.5, engines 2.5 | 8.5 | 0.283 | 1,430 | 1.50 | 55 / 13.6 / 0.455 | 5.3x vs r1 |
-| r3 | `pm_borehole_tunneling_coal` | 88.5 | 2850 (1600/1000/250) | tools 3, explosives 4.5, engines 3, electricity 3 | 6.9 | 0.232 | 2,040 | 2.03 | 80 / 11.2 / 0.375 | 13.2x vs r2 |
-| r4 | `pm_longwall_mining_coal` | 115 | 2750 (1250/1150/350) | tools 4, explosives 4.5, engines 3, electricity 4.5 | 6.1 | 0.203 | 2,750 | 2.73 | 80 / 11.2 / 0.375 | 9.4x vs r3 |
-| r5 | `pm_deep_vein_mining_coal` | 129 | 2700 (1000/1250/450) | tools 3, explosives 4, engines 3, electricity 7 | 5.5 | 0.183 | 3,160 | 3.12 | 180 / 6.1 / 0.204 | 42.0x vs r4 |
-| r6 | `pm_ultra_class_haulage_coal` | 180 | 1700 (600/750/350) | tools 3.5, explosives 5, engines 3.5, electricity 7.5 | 4.6 | 0.153 | 4,575 | 6.91 | 180 / 6.1 / 0.204 | 13.3x vs r5 |
-| r7 | `pm_autonomous_haulage_coal` | 192 | 1300 (600/450/250) | tools 3.5, explosives 5, engines 3.5, electricity 7.5, computers 1.65, electronics 1.5 | 5.5 | 0.185 | 4,696 | 9.63 | 180 / 6.1 / 0.204 | break-even 1.51 |
-| r8 | `pm_battery_electric_mining_coal` | 201.5 | 1650 (600/700/350) | tools 3.5, explosives 5, engines 1, electricity 17 | 4.8 | 0.159 | 5,085 | 7.96 | 180 / 6.1 / 0.204 | 4.8x vs r6 |
+| r1 | `pm_mechanized_extraction_coal` | 45 | 3000 (2400/600/0) | tools 5, explosives 5 | 10.0 | 0.333 | 900 | 1.00 | 45 / 10.0 / 0.333 |  |
+| r2 | `pm_bucket_wheel_excavators_coal` | 65 | 2700 (1800/750/150) | tools 3.5, explosives 5.5, engines 2.5 | 8.7 | 0.290 | 1,385 | 1.60 | 55 / 13.6 / 0.455 | 5.2x vs r1 |
+| r3 | `pm_borehole_tunneling_coal` | 86.5 | 2400 (1350/850/200) | tools 3, explosives 4.5, engines 3, electricity 3 | 7.1 | 0.237 | 1,980 | 2.40 | 80 / 11.2 / 0.375 | 12.9x vs r2 |
+| r4 | `pm_longwall_mining_coal` | 112.5 | 1850 (850/800/200) | tools 4, explosives 4.5, engines 3, electricity 4.5 | 6.2 | 0.207 | 2,675 | 4.05 | 80 / 11.2 / 0.375 | 9.2x vs r3 |
+| r5 | `pm_deep_vein_mining_coal` | 126 | 1550 (600/700/250) | tools 3, explosives 4, engines 3, electricity 7 | 5.6 | 0.188 | 3,070 | 5.42 | 180 / 6.1 / 0.204 | 40.5x vs r4 |
+| r6 | `pm_ultra_class_haulage_coal` | 176 | 1250 (600/450/200) | tools 3.5, explosives 4.5, engines 4, electricity 7.5 | 4.7 | 0.157 | 4,450 | 9.39 | 180 / 6.1 / 0.204 | 12.5x vs r5 |
+| r7 | `pm_autonomous_haulage_coal` | 187.5 | 950 (600/200/150) | tools 3.5, explosives 4.5, engines 4, electricity 7.5, computers 1.6, electronics 1.45 | 5.7 | 0.189 | 4,564 | 13.16 | 180 / 6.1 / 0.204 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_coal` | 197 | 1200 (600/400/200) | tools 3.5, explosives 4.5, engines 1.5, electricity 17 | 4.9 | 0.163 | 4,945 | 10.94 | 180 / 6.1 / 0.204 | 4.7x vs r6 |
 
 ## iron (iron, cost 40)
 
@@ -53,13 +55,13 @@ r1 ratio 0.250.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_iron` | 45 | 5000 (4000/1000/0) | tools 5, explosives 5 | 10.0 | 0.250 | 1,350 | 1.00 | 45 / 10.0 / 0.250 |  |
-| r2 | `pm_bucket_wheel_excavators_iron` | 65 | 4850 (3200/1400/250) | tools 3.5, explosives 5, engines 2.5 | 8.3 | 0.208 | 2,060 | 1.49 | 60 / 12.5 / 0.312 | 8.9x vs r1 |
-| r3 | `pm_borehole_tunneling_iron` | 86.5 | 4750 (2650/1700/400) | tools 3, explosives 4.5, engines 3, electricity 3 | 7.1 | 0.178 | 2,845 | 2.02 | 80 / 11.2 / 0.281 | 11.5x vs r2 |
-| r4 | `pm_taconite_pelletizing_iron` | 112.5 | 4600 (2050/2000/550) | tools 3.5, explosives 4.5, engines 3, electricity 4.5 | 6.0 | 0.151 | 3,820 | 2.72 | 80 / 11.2 / 0.281 | 16.0x vs r3 |
-| r5 | `pm_deep_vein_mining_iron` | 126 | 4500 (1650/2150/700) | tools 3, explosives 3.5, engines 3, electricity 6.5 | 5.3 | 0.133 | 4,370 | 3.11 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_iron` | 176 | 2850 (850/1400/600) | tools 3, explosives 4, engines 3.5, electricity 6.5 | 4.1 | 0.103 | 6,315 | 6.86 | 180 / 6.1 / 0.153 | 36.4x vs r5 |
-| r7 | `pm_autonomous_haulage_iron` | 187.5 | 2150 (600/950/600) | tools 3, explosives 4, engines 3.5, electricity 6.5, computers 2.15, electronics 1.9 | 5.5 | 0.138 | 6,468 | 9.69 | 180 / 6.1 / 0.153 | break-even 1.50 |
-| r8 | `pm_battery_electric_mining_iron` | 197 | 2750 (700/1350/700) | tools 3, explosives 4, engines 1, electricity 14.5 | 4.1 | 0.103 | 7,065 | 7.96 | 180 / 6.1 / 0.153 | 9.3x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_iron` | 65 | 4500 (2950/1300/250) | tools 3.5, explosives 5, engines 2.5 | 8.3 | 0.208 | 2,060 | 1.60 | 60 / 12.5 / 0.312 | 8.9x vs r1 |
+| r3 | `pm_borehole_tunneling_iron` | 86.5 | 4000 (2250/1450/300) | tools 3, explosives 4.5, engines 3, electricity 3 | 7.1 | 0.178 | 2,845 | 2.40 | 80 / 11.2 / 0.281 | 11.5x vs r2 |
+| r4 | `pm_taconite_pelletizing_iron` | 112.5 | 3100 (1400/1350/350) | tools 3.5, explosives 4.5, engines 3, electricity 4.5 | 6.0 | 0.151 | 3,820 | 4.03 | 80 / 11.2 / 0.281 | 16.0x vs r3 |
+| r5 | `pm_deep_vein_mining_iron` | 126 | 2600 (950/1250/400) | tools 3, explosives 3.5, engines 3, electricity 6.5 | 5.3 | 0.133 | 4,370 | 5.38 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_iron` | 176 | 2100 (600/1050/450) | tools 3, explosives 4, engines 3.5, electricity 6.5 | 4.1 | 0.103 | 6,315 | 9.31 | 180 / 6.1 / 0.153 | 36.4x vs r5 |
+| r7 | `pm_autonomous_haulage_iron` | 187.5 | 1600 (600/600/400) | tools 3, explosives 4, engines 3.5, electricity 6.5, computers 2.15, electronics 1.9 | 5.5 | 0.138 | 6,468 | 13.02 | 180 / 6.1 / 0.153 | break-even 1.50 |
+| r8 | `pm_battery_electric_mining_iron` | 197 | 2000 (600/950/450) | tools 3, explosives 4, engines 1, electricity 14.5 | 4.1 | 0.103 | 7,065 | 10.94 | 180 / 6.1 / 0.153 | 9.3x vs r6 |
 
 ## copper (copper, cost 40)
 
@@ -68,28 +70,28 @@ r1 ratio 0.375.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_copper` | 30 | 3000 (2400/600/0) | tools 5, explosives 5 | 15.0 | 0.375 | 750 | 1.00 | 30 / 15.0 / 0.375 |  |
-| r2 | `pm_bucket_wheel_excavators_copper` | 43.5 | 2900 (1900/850/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.50 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
-| r3 | `pm_borehole_tunneling_copper` | 57.5 | 2850 (1600/1000/250) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.02 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
-| r4 | `pm_heap_leaching_sx_ew_copper` | 75 | 2750 (1250/1150/350) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 2.73 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
-| r5 | `pm_deep_vein_mining_copper` | 84 | 2700 (1000/1250/450) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 3.11 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_copper` | 117.5 | 1700 (600/750/350) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 6.91 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
-| r7 | `pm_autonomous_haulage_copper` | 125 | 1300 (600/450/250) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 9.62 | 180 / 6.1 / 0.153 | break-even 1.49 |
-| r8 | `pm_battery_electric_mining_copper` | 131.5 | 1650 (600/700/350) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 7.97 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_copper` | 43.5 | 2700 (1800/750/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.61 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
+| r3 | `pm_borehole_tunneling_copper` | 57.5 | 2400 (1350/850/200) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.40 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
+| r4 | `pm_heap_leaching_sx_ew_copper` | 75 | 1850 (850/800/200) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 4.05 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
+| r5 | `pm_deep_vein_mining_copper` | 84 | 1550 (600/700/250) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 5.42 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_copper` | 117.5 | 1250 (600/450/200) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 9.40 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
+| r7 | `pm_autonomous_haulage_copper` | 125 | 950 (600/200/150) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 13.16 | 180 / 6.1 / 0.153 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_copper` | 131.5 | 1200 (600/400/200) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 10.96 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
 
 ## ferroalloy (ferroalloys, cost 50)
 
-r1 ratio 0.375.
+r1 ratio 0.360.
 
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
-| r1 | `pm_mechanized_extraction_ferroalloy` | 24 | 3000 (2400/600/0) | tools 5, explosives 5 | 18.8 | 0.375 | 750 | 1.00 | 24 / 18.8 / 0.375 |  |
-| r2 | `pm_bucket_wheel_excavators_ferroalloy` | 35 | 2900 (1900/850/150) | tools 3, explosives 5, engines 2.5 | 14.9 | 0.297 | 1,230 | 1.51 | 36 / 20.8 / 0.417 | 7.9x vs r1 |
-| r3 | `pm_borehole_tunneling_ferroalloy` | 46 | 2850 (1600/1000/250) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 11.4 | 0.228 | 1,775 | 2.02 | 64 / 14.1 / 0.281 | 110.0x vs r2 |
-| r4 | `pm_large_scale_concentrators_ferroalloy` | 60 | 2750 (1250/1150/350) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 9.2 | 0.183 | 2,450 | 2.73 | 64 / 14.1 / 0.281 | 28.0x vs r3 |
-| r5 | `pm_deep_vein_mining_ferroalloy` | 67 | 2700 (1000/1250/450) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 6.9 | 0.137 | 2,890 | 3.10 | 144 / 7.6 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_ferroalloy` | 94 | 1700 (600/750/350) | tools 2, explosives 3, engines 2, electricity 4.5 | 5.2 | 0.103 | 4,215 | 6.91 | 144 / 7.6 / 0.153 | 54.0x vs r5 |
-| r7 | `pm_autonomous_haulage_ferroalloy` | 100 | 1300 (600/450/250) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 6.9 | 0.137 | 4,314 | 9.62 | 144 / 7.6 / 0.153 | break-even 1.49 |
-| r8 | `pm_battery_electric_mining_ferroalloy` | 105 | 1650 (600/700/350) | tools 2, explosives 3, engines 0.5, electricity 10 | 5.3 | 0.107 | 4,690 | 7.95 | 144 / 7.6 / 0.153 | 7.3x vs r6 |
+| r1 | `pm_mechanized_extraction_ferroalloy` | 25 | 3000 (2400/600/0) | tools 5, explosives 5 | 18.0 | 0.360 | 800 | 1.00 | 25 / 18.0 / 0.360 |  |
+| r2 | `pm_bucket_wheel_excavators_ferroalloy` | 36 | 2700 (1800/750/150) | tools 3, explosives 5, engines 2.5 | 14.4 | 0.289 | 1,280 | 1.60 | 36 / 20.8 / 0.417 | 7.9x vs r1 |
+| r3 | `pm_borehole_tunneling_ferroalloy` | 48 | 2400 (1350/850/200) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 10.9 | 0.219 | 1,875 | 2.40 | 64 / 14.1 / 0.281 | 120.0x vs r2 |
+| r4 | `pm_large_scale_concentrators_ferroalloy` | 62.5 | 1850 (850/800/200) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 8.8 | 0.176 | 2,575 | 4.05 | 64 / 14.1 / 0.281 | 29.0x vs r3 |
+| r5 | `pm_deep_vein_mining_ferroalloy` | 70 | 1550 (600/700/250) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 6.6 | 0.131 | 3,040 | 5.42 | 144 / 7.6 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_ferroalloy` | 98 | 1250 (600/450/200) | tools 2, explosives 3, engines 2.5, electricity 4.5 | 5.3 | 0.105 | 4,385 | 9.41 | 144 / 7.6 / 0.153 | 25.5x vs r5 |
+| r7 | `pm_autonomous_haulage_ferroalloy` | 104 | 950 (600/200/150) | tools 2, explosives 3, engines 2.5, electricity 4.5, computers 1.4, electronics 1.25 | 6.9 | 0.138 | 4,484 | 13.14 | 144 / 7.6 / 0.153 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_ferroalloy` | 109.5 | 1200 (600/400/200) | tools 2, explosives 3, engines 1, electricity 10 | 5.4 | 0.108 | 4,885 | 10.95 | 144 / 7.6 / 0.153 | 7.7x vs r6 |
 
 ## rare earth elements (rare_earth_elements, cost 40)
 
@@ -98,13 +100,13 @@ r1 ratio 0.375.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_rare_earth_elements` | 30 | 3000 (2400/600/0) | tools 5, explosives 5 | 15.0 | 0.375 | 750 | 1.00 | 30 / 15.0 / 0.375 |  |
-| r2 | `pm_bucket_wheel_excavators_rare_earth_elements` | 43.5 | 2900 (1900/850/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.50 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
-| r3 | `pm_borehole_tunneling_rare_earth_elements` | 57.5 | 2850 (1600/1000/250) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.02 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
-| r4 | `pm_solvent_extraction_separation_rare_earth_elements` | 75 | 2750 (1250/1150/350) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 2.73 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
-| r5 | `pm_deep_vein_mining_rare_earth_elements` | 84 | 2700 (1000/1250/450) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 3.11 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_rare_earth_elements` | 117.5 | 1700 (600/750/350) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 6.91 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
-| r7 | `pm_autonomous_haulage_rare_earth_elements` | 125 | 1300 (600/450/250) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 9.62 | 180 / 6.1 / 0.153 | break-even 1.49 |
-| r8 | `pm_battery_electric_mining_rare_earth_elements` | 131.5 | 1650 (600/700/350) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 7.97 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_rare_earth_elements` | 43.5 | 2700 (1800/750/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.61 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
+| r3 | `pm_borehole_tunneling_rare_earth_elements` | 57.5 | 2400 (1350/850/200) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.40 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
+| r4 | `pm_solvent_extraction_separation_rare_earth_elements` | 75 | 1850 (850/800/200) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 4.05 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
+| r5 | `pm_deep_vein_mining_rare_earth_elements` | 84 | 1550 (600/700/250) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 5.42 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_rare_earth_elements` | 117.5 | 1250 (600/450/200) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 9.40 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
+| r7 | `pm_autonomous_haulage_rare_earth_elements` | 125 | 950 (600/200/150) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 13.16 | 180 / 6.1 / 0.153 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_rare_earth_elements` | 131.5 | 1200 (600/400/200) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 10.96 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
 
 ## bauxite (bauxite, cost 40)
 
@@ -113,13 +115,13 @@ r1 ratio 0.250.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_bauxite` | 45 | 3000 (2400/600/0) | tools 5, explosives 5 | 10.0 | 0.250 | 1,350 | 1.00 | 45 / 10.0 / 0.250 |  |
-| r2 | `pm_bucket_wheel_excavators_bauxite` | 65 | 2900 (1900/850/150) | tools 3.5, explosives 5, engines 2.5 | 8.3 | 0.208 | 2,060 | 1.49 | 60 / 12.5 / 0.312 | 8.9x vs r1 |
-| r3 | `pm_borehole_tunneling_bauxite` | 86.5 | 2850 (1600/1000/250) | tools 3, explosives 4.5, engines 3, electricity 3 | 7.1 | 0.178 | 2,845 | 2.02 | 80 / 11.2 / 0.281 | 11.5x vs r2 |
-| r4 | `pm_large_scale_concentrators_bauxite` | 112.5 | 2750 (1250/1150/350) | tools 3.5, explosives 4.5, engines 3, electricity 4.5 | 6.0 | 0.151 | 3,820 | 2.73 | 80 / 11.2 / 0.281 | 16.0x vs r3 |
-| r5 | `pm_deep_vein_mining_bauxite` | 126 | 2700 (1000/1250/450) | tools 3, explosives 3.5, engines 3, electricity 6.5 | 5.3 | 0.133 | 4,370 | 3.11 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_bauxite` | 176 | 1700 (600/750/350) | tools 3, explosives 4, engines 3.5, electricity 6.5 | 4.1 | 0.103 | 6,315 | 6.90 | 180 / 6.1 / 0.153 | 36.4x vs r5 |
-| r7 | `pm_autonomous_haulage_bauxite` | 187.5 | 1300 (600/450/250) | tools 3, explosives 4, engines 3.5, electricity 6.5, computers 2.15, electronics 1.9 | 5.5 | 0.138 | 6,468 | 9.62 | 180 / 6.1 / 0.153 | break-even 1.50 |
-| r8 | `pm_battery_electric_mining_bauxite` | 197 | 1650 (600/700/350) | tools 3, explosives 4, engines 1, electricity 14.5 | 4.1 | 0.103 | 7,065 | 7.96 | 180 / 6.1 / 0.153 | 9.3x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_bauxite` | 65 | 2700 (1800/750/150) | tools 3.5, explosives 5, engines 2.5 | 8.3 | 0.208 | 2,060 | 1.60 | 60 / 12.5 / 0.312 | 8.9x vs r1 |
+| r3 | `pm_borehole_tunneling_bauxite` | 86.5 | 2400 (1350/850/200) | tools 3, explosives 4.5, engines 3, electricity 3 | 7.1 | 0.178 | 2,845 | 2.40 | 80 / 11.2 / 0.281 | 11.5x vs r2 |
+| r4 | `pm_large_scale_concentrators_bauxite` | 112.5 | 1850 (850/800/200) | tools 3.5, explosives 4.5, engines 3, electricity 4.5 | 6.0 | 0.151 | 3,820 | 4.05 | 80 / 11.2 / 0.281 | 16.0x vs r3 |
+| r5 | `pm_deep_vein_mining_bauxite` | 126 | 1550 (600/700/250) | tools 3, explosives 3.5, engines 3, electricity 6.5 | 5.3 | 0.133 | 4,370 | 5.42 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_bauxite` | 176 | 1250 (600/450/200) | tools 3, explosives 4, engines 3.5, electricity 6.5 | 4.1 | 0.103 | 6,315 | 9.39 | 180 / 6.1 / 0.153 | 36.4x vs r5 |
+| r7 | `pm_autonomous_haulage_bauxite` | 187.5 | 950 (600/200/150) | tools 3, explosives 4, engines 3.5, electricity 6.5, computers 2.15, electronics 1.9 | 5.5 | 0.138 | 6,468 | 13.16 | 180 / 6.1 / 0.153 | break-even 1.50 |
+| r8 | `pm_battery_electric_mining_bauxite` | 197 | 1200 (600/400/200) | tools 3, explosives 4, engines 1, electricity 14.5 | 4.1 | 0.103 | 7,065 | 10.94 | 180 / 6.1 / 0.153 | 9.3x vs r6 |
 
 ## uranium (uranium, cost 40)
 
@@ -128,13 +130,13 @@ r1 ratio 0.375.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_uranium` | 30 | 3000 (2400/600/0) | tools 5, explosives 5 | 15.0 | 0.375 | 750 | 1.00 | 30 / 15.0 / 0.375 |  |
-| r2 | `pm_bucket_wheel_excavators_uranium` | 43.5 | 2900 (1900/850/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.50 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
-| r3 | `pm_borehole_tunneling_uranium` | 57.5 | 2850 (1600/1000/250) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.02 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
+| r2 | `pm_bucket_wheel_excavators_uranium` | 43.5 | 2700 (1800/750/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.61 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
+| r3 | `pm_borehole_tunneling_uranium` | 57.5 | 2400 (1350/850/200) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.40 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
 | r4 | `pm_in_situ_leach_mining_uranium` | 75 | 1200 (600/450/150) | chemicals 8.5, electricity 4.5 | 5.2 | 0.130 | 2,610 | 6.25 | 80 / 11.2 / 0.281 | inputs fall vs r3 |
-| r5 | `pm_deep_vein_mining_uranium` | 84 | 2700 (1000/1250/450) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 3.11 | 180 / 6.1 / 0.153 | 5.1x vs r4 |
-| r6 | `pm_ultra_class_haulage_uranium` | 117.5 | 1700 (600/750/350) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 6.91 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
-| r7 | `pm_autonomous_haulage_uranium` | 125 | 1300 (600/450/250) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 9.62 | 180 / 6.1 / 0.153 | break-even 1.49 |
-| r8 | `pm_battery_electric_mining_uranium` | 131.5 | 1650 (600/700/350) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 7.97 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
+| r5 | `pm_deep_vein_mining_uranium` | 84 | 1550 (600/700/250) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 5.42 | 180 / 6.1 / 0.153 | 5.1x vs r4 |
+| r6 | `pm_ultra_class_haulage_uranium` | 117.5 | 1250 (600/450/200) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 9.40 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
+| r7 | `pm_autonomous_haulage_uranium` | 125 | 950 (600/200/150) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 13.16 | 180 / 6.1 / 0.153 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_uranium` | 131.5 | 1200 (600/400/200) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 10.96 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
 
 ## lead (lead, cost 40)
 
@@ -143,13 +145,13 @@ r1 ratio 0.375.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_lead` | 30 | 3000 (2400/600/0) | tools 5, explosives 5 | 15.0 | 0.375 | 750 | 1.00 | 30 / 15.0 / 0.375 |  |
-| r2 | `pm_bucket_wheel_excavators_lead` | 43.5 | 2900 (1900/850/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.50 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
-| r3 | `pm_borehole_tunneling_lead` | 57.5 | 2850 (1600/1000/250) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.02 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
-| r4 | `pm_large_scale_concentrators_lead` | 75 | 2750 (1250/1150/350) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 2.73 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
-| r5 | `pm_deep_vein_mining_lead` | 84 | 2700 (1000/1250/450) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 3.11 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
-| r6 | `pm_ultra_class_haulage_lead` | 117.5 | 1700 (600/750/350) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 6.91 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
-| r7 | `pm_autonomous_haulage_lead` | 125 | 1300 (600/450/250) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 9.62 | 180 / 6.1 / 0.153 | break-even 1.49 |
-| r8 | `pm_battery_electric_mining_lead` | 131.5 | 1650 (600/700/350) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 7.97 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_lead` | 43.5 | 2700 (1800/750/150) | tools 3, explosives 5, engines 2.5 | 12.0 | 0.299 | 1,220 | 1.61 | 45 / 16.7 / 0.417 | 7.7x vs r1 |
+| r3 | `pm_borehole_tunneling_lead` | 57.5 | 2400 (1350/850/200) | tools 2.5, explosives 4, engines 2.5, electricity 2.5 | 9.1 | 0.228 | 1,775 | 2.40 | 80 / 11.2 / 0.281 | 112.0x vs r2 |
+| r4 | `pm_large_scale_concentrators_lead` | 75 | 1850 (850/800/200) | tools 3, explosives 3.5, engines 2.5, electricity 3.5 | 7.3 | 0.183 | 2,450 | 4.05 | 80 / 11.2 / 0.281 | 28.0x vs r3 |
+| r5 | `pm_deep_vein_mining_lead` | 84 | 1550 (600/700/250) | tools 2, explosives 2.5, engines 2, electricity 4.5 | 5.5 | 0.137 | 2,900 | 5.42 | 180 / 6.1 / 0.153 | inputs fall vs r4 |
+| r6 | `pm_ultra_class_haulage_lead` | 117.5 | 1250 (600/450/200) | tools 2, explosives 3, engines 2, electricity 4.5 | 4.1 | 0.103 | 4,215 | 9.40 | 180 / 6.1 / 0.153 | 53.6x vs r5 |
+| r7 | `pm_autonomous_haulage_lead` | 125 | 950 (600/200/150) | tools 2, explosives 3, engines 2, electricity 4.5, computers 1.4, electronics 1.25 | 5.5 | 0.137 | 4,314 | 13.16 | 180 / 6.1 / 0.153 | break-even 1.49 |
+| r8 | `pm_battery_electric_mining_lead` | 131.5 | 1200 (600/400/200) | tools 2, explosives 3, engines 0.5, electricity 10 | 4.3 | 0.106 | 4,700 | 10.96 | 180 / 6.1 / 0.153 | 7.5x vs r6 |
 
 ## sulfur (sulfur, cost 50)
 
@@ -158,13 +160,13 @@ r1 ratio 0.300.
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_sulfur` | 30 | 4000 (3200/800/0) | tools 5, explosives 5 | 15.0 | 0.300 | 1,050 | 1.00 | 30 / 15.0 / 0.300 |  |
-| r2 | `pm_bucket_wheel_excavators_sulfur` | 43.5 | 3900 (2550/1150/200) | tools 3, explosives 4.5, engines 2.5 | 11.4 | 0.228 | 1,680 | 1.49 | 45 / 16.7 / 0.333 | 15.0x vs r1 |
-| r3 | `pm_borehole_tunneling_sulfur` | 57.5 | 3800 (2150/1350/300) | tools 2.5, explosives 3.5, engines 2.5, electricity 2.5 | 8.7 | 0.174 | 2,375 | 2.02 | 80 / 11.2 / 0.225 | 140.0x vs r2 |
-| r4 | `pm_longwall_mining_sulfur` | 75 | 3700 (1650/1600/450) | tools 2.5, explosives 3, engines 2, electricity 3 | 6.1 | 0.123 | 3,290 | 2.70 | 80 / 11.2 / 0.225 | inputs fall vs r3 |
-| r5 | `pm_deep_vein_mining_sulfur` | 84 | 3600 (1350/1700/550) | tools 2, explosives 2.5, engines 2, electricity 5 | 5.7 | 0.113 | 3,725 | 3.11 | 180 / 6.1 / 0.122 | 30.0x vs r4 |
-| r6 | `pm_ultra_class_haulage_sulfur` | 117.5 | 2300 (650/1150/500) | tools 2, explosives 2.5, engines 1.5, electricity 4 | 3.5 | 0.071 | 5,460 | 6.81 | 180 / 6.1 / 0.122 | inputs fall vs r5 |
-| r7 | `pm_autonomous_haulage_sulfur` | 125 | 1700 (600/700/400) | tools 2, explosives 2.5, engines 1.5, electricity 4, computers 1.75, electronics 1.55 | 5.3 | 0.106 | 5,584 | 9.80 | 180 / 6.1 / 0.122 | break-even 1.50 |
-| r8 | `pm_battery_electric_mining_sulfur` | 131.5 | 2200 (600/1050/550) | tools 2, explosives 2.5, engines 0.5, electricity 9 | 3.8 | 0.077 | 6,070 | 7.97 | 180 / 6.1 / 0.122 | 7.8x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_sulfur` | 43.5 | 3600 (2400/1000/200) | tools 3, explosives 4.5, engines 2.5 | 11.4 | 0.228 | 1,680 | 1.61 | 45 / 16.7 / 0.333 | 15.0x vs r1 |
+| r3 | `pm_borehole_tunneling_sulfur` | 57.5 | 3200 (1800/1150/250) | tools 2.5, explosives 3.5, engines 2.5, electricity 2.5 | 8.7 | 0.174 | 2,375 | 2.40 | 80 / 11.2 / 0.225 | 140.0x vs r2 |
+| r4 | `pm_longwall_mining_sulfur` | 75 | 2500 (1100/1100/300) | tools 2.5, explosives 3, engines 2, electricity 3 | 6.1 | 0.123 | 3,290 | 4.00 | 80 / 11.2 / 0.225 | inputs fall vs r3 |
+| r5 | `pm_deep_vein_mining_sulfur` | 84 | 2100 (800/950/350) | tools 2, explosives 2.5, engines 2, electricity 5 | 5.7 | 0.113 | 3,725 | 5.33 | 180 / 6.1 / 0.122 | 30.0x vs r4 |
+| r6 | `pm_ultra_class_haulage_sulfur` | 117.5 | 1700 (600/750/350) | tools 2, explosives 2.5, engines 1.5, electricity 4 | 3.5 | 0.071 | 5,460 | 9.22 | 180 / 6.1 / 0.122 | inputs fall vs r5 |
+| r7 | `pm_autonomous_haulage_sulfur` | 125 | 1250 (600/400/250) | tools 2, explosives 2.5, engines 1.5, electricity 4, computers 1.75, electronics 1.55 | 5.3 | 0.106 | 5,584 | 13.33 | 180 / 6.1 / 0.122 | break-even 1.50 |
+| r8 | `pm_battery_electric_mining_sulfur` | 131.5 | 1600 (600/650/350) | tools 2, explosives 2.5, engines 0.5, electricity 9 | 3.8 | 0.077 | 6,070 | 10.96 | 180 / 6.1 / 0.122 | 7.8x vs r6 |
 
 ## gold (gold, cost 100)
 
@@ -173,13 +175,13 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 | Rung | PM | out | jobs (L/M/E) | inputs | in/unit | ratio | VA | prod | vs CWP2 (out / in/unit / ratio) | step |
 |---|---|---|---|---|---|---|---|---|---|---|
 | r1 | `pm_mechanized_extraction_gold` | 30 | 7000 (5600/1400/0) | tools 5, explosives 5 | 15.0 | 0.150 | 2,550 | 1.00 | 30 / 15.0 / 0.150 |  |
-| r2 | `pm_bucket_wheel_excavators_gold` | 37 | 6800 (4500/1950/350) | tools 3.5, explosives 5, engines 2.5 | 14.6 | 0.146 | 3,160 | 1.27 | 45 / 16.7 / 0.167 | 7.8x vs r1 |
-| r3 | `pm_borehole_tunneling_gold` | 44 | 6650 (3700/2400/550) | tools 3, explosives 5, engines 3, electricity 3 | 14.5 | 0.145 | 3,760 | 1.54 | 80 / 11.2 / 0.113 | 7.0x vs r2 |
-| r4 | `pm_heap_leaching_gold` | 52.5 | 6450 (2900/2800/750) | tools 4.5, explosives 5, engines 3.5, electricity 5 | 15.0 | 0.150 | 4,460 | 1.90 | 80 / 11.2 / 0.113 | 5.7x vs r3 |
-| r5 | `pm_deep_vein_mining_gold` | 57 | 6300 (2350/2950/1000) | tools 4, explosives 4.5, engines 4, electricity 8.5 | 15.4 | 0.154 | 4,820 | 2.11 | 180 / 6.1 / 0.061 | 5.0x vs r4 |
-| r6 | `pm_ultra_class_haulage_gold` | 73.5 | 4000 (1150/2000/850) | tools 4.5, explosives 6, engines 5.5, electricity 10 | 15.1 | 0.151 | 6,240 | 4.29 | 180 / 6.1 / 0.061 | 7.2x vs r5 |
-| r7 | `pm_autonomous_haulage_gold` | 77.5 | 3000 (600/1500/900) | tools 4.5, explosives 6, engines 5.5, electricity 10, computers 1.85, electronics 1.65 | 17.7 | 0.177 | 6,374 | 6.03 | 180 / 6.1 / 0.061 | break-even 1.51 |
-| r8 | `pm_battery_electric_mining_gold` | 80.5 | 3850 (950/1950/950) | tools 4.5, explosives 6, engines 2, electricity 22.5 | 15.8 | 0.158 | 6,775 | 4.88 | 180 / 6.1 / 0.061 | 4.2x vs r6 |
+| r2 | `pm_bucket_wheel_excavators_gold` | 37 | 6300 (4150/1850/300) | tools 3.5, explosives 5, engines 2.5 | 14.6 | 0.146 | 3,160 | 1.37 | 45 / 16.7 / 0.167 | 7.8x vs r1 |
+| r3 | `pm_borehole_tunneling_gold` | 44 | 5600 (3150/2000/450) | tools 3, explosives 5, engines 3, electricity 3 | 14.5 | 0.145 | 3,760 | 1.83 | 80 / 11.2 / 0.113 | 7.0x vs r2 |
+| r4 | `pm_heap_leaching_gold` | 52.5 | 4350 (1950/1900/500) | tools 4.5, explosives 5, engines 3.5, electricity 5 | 15.0 | 0.150 | 4,460 | 2.82 | 80 / 11.2 / 0.113 | 5.7x vs r3 |
+| r5 | `pm_deep_vein_mining_gold` | 57 | 3650 (1350/1700/600) | tools 4, explosives 4.5, engines 4, electricity 8.5 | 15.4 | 0.154 | 4,820 | 3.64 | 180 / 6.1 / 0.061 | 5.0x vs r4 |
+| r6 | `pm_ultra_class_haulage_gold` | 73.5 | 2950 (850/1500/600) | tools 4.5, explosives 6, engines 5.5, electricity 10 | 15.1 | 0.151 | 6,240 | 5.81 | 180 / 6.1 / 0.061 | 7.2x vs r5 |
+| r7 | `pm_autonomous_haulage_gold` | 77.5 | 2200 (600/1000/600) | tools 4.5, explosives 6, engines 5.5, electricity 10, computers 1.85, electronics 1.65 | 17.7 | 0.177 | 6,374 | 8.22 | 180 / 6.1 / 0.061 | break-even 1.51 |
+| r8 | `pm_battery_electric_mining_gold` | 80.5 | 2800 (700/1400/700) | tools 4.5, explosives 6, engines 2, electricity 22.5 | 15.8 | 0.158 | 6,775 | 6.71 | 180 / 6.1 / 0.061 | 4.2x vs r6 |
 
 ## Mining processes group (`pmg_mining_processes_<mine>`)
 
@@ -276,3 +278,38 @@ r1 ratio 0.150. Gold: half gains, not anchored (see above).
 
 - all passed: anchors, method-rung pay >= 1.5x, break-even per spec +- 0.05, no win at machine x1.75, laborer floors, VA >= 0 in the processes group
 
+
+## File goods (--keep-goods)
+
+The rows above are the generated goods. The files carry the goods after the PM rounding pass (docs/agents/areas/pm-number-rounding.md); a --keep-goods run keeps them, except the machine rungs in `grid_fit`, which are re-fitted on the rounding grid:
+
+| PM | fitted (machine goods, output) |
+|---|---|
+| `pm_autonomous_haulage_iron` | computers 1, electronics 3, out 185 |
+| `pm_safe_mining_explosives_iron` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_iron` | computers 4, out 35 |
+| `pm_autonomous_haulage_copper` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_copper` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_copper` | computers 6, out 35 |
+| `pm_autonomous_haulage_ferroalloy` | computers 2, electronics 0, out 100 |
+| `pm_safe_mining_explosives_ferroalloy` | electronics 8, out 30 |
+| `pm_computer_aided_mine_planning_ferroalloy` | computers 7, out 35 |
+| `pm_autonomous_haulage_rare_earth_elements` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_rare_earth_elements` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_rare_earth_elements` | computers 4, out 35 |
+| `pm_autonomous_haulage_bauxite` | computers 1, electronics 3, out 185 |
+| `pm_safe_mining_explosives_bauxite` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_bauxite` | computers 6, out 35 |
+| `pm_autonomous_haulage_uranium` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_uranium` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_uranium` | computers 6, out 35 |
+| `pm_autonomous_haulage_lead` | computers 1, electronics 3, out 125 |
+| `pm_safe_mining_explosives_lead` | electronics 7, out 30 |
+| `pm_computer_aided_mine_planning_lead` | computers 6, out 35 |
+| `pm_autonomous_haulage_sulfur` | computers 3, electronics 1, out 125 |
+| `pm_safe_mining_explosives_sulfur` | electronics 8, out 30 |
+| `pm_computer_aided_mine_planning_sulfur` | computers 7, out 40 |
+| `pm_autonomous_haulage_gold` | computers 3, electronics 1, out 80 |
+| `pm_computer_aided_mine_planning_gold` | computers 9, out 30 |
+
+Checked on these file goods with break-even tolerance 0.1: all passed.
