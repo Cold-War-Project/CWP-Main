@@ -1,4 +1,4 @@
-"""popmon: population against history, per decade, for the 20 countries Jack tracks (Cold War Project).
+"""popmon: population against history, per decade, for the 20 countries Jack tracks plus successor and memo rows (Cold War Project).
 
   python3 -m tools.econ_bench popmon <run dir> [--out DIR] [--curve fixed|vanilla|collapse] [--section]
 

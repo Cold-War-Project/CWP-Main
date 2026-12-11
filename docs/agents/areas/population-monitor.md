@@ -13,7 +13,7 @@ python3 -m tools.econ_bench popmon <run dir | facts.json | AAR run name> [--out 
 - **Output** in `--out` (default `~/forge/econ-runs/popmon-<run>`): `POPMON.md`, `popmon.json`, `cache/`. `--section` prints the markdown section (heading level 4) instead of the path. The AAR thread can call `python3 -m tools.econ_bench popmon <run dir>` on any run dir; the grader (`arms/grade/grade_watch.py`) adds it as "Population vs history (popmon)" under each finished run.
 - Stdlib only. Needs Python 3.14 for `.zst` saves.
 
-## The entities (20 countries)
+## The entities (20 countries plus PAK, BAN where the tag exists, undivided India, and PRC/ROC memo rows)
 
 USA, RUS (the USSR), PRC, IND (game tag HND), PAK, BAN (only when the game has a BAN tag; it has none, East Bengal is inside PAK, so PAK is compared with Pakistan plus Bangladesh), undivided India (HND+PAK+BAN), JAP, GER (sum of GER, DDR, WGR and the AOZ/BOZ/FOZ/SOZ zones), GBR, FRA, ITA, BRZ, MEX, IDN (IDS), NGA (SOK), EGY, TUR, IRN (PER), CAN, AST, ARG. PRC is the sum of every China tag (PRC, ROC, TIB, XIN ...) against mainland China plus Taiwan, because in 1946 the ROC tag holds the mainland and the tag split varies by run; "memo" rows show the PRC and ROC tags alone and are never flagged.
 
@@ -54,3 +54,5 @@ Pick the preset that matches the run's build, or the derived column compares the
 - A country whose save entry lists no primary culture shows n/a for the culture-based migration counts.
 - A facts.json source has no pops: derived rates use the average SoL as if every pop sat on it, with no modifiers.
 - Population is the sum of pops in the country's states at the save date; the country-level `pop_statistics` can lag (see `save.py`).
+
+**Sampling note:** samples are the save nearest 1 January, while the history table is mid-year values. A growing country therefore reads about 1% low, which is under the flag thresholds.
