@@ -145,38 +145,41 @@ The fix keeps vanilla's breakpoints (MAX_SOL 15, STABLE_SOL 25) and drops the sl
 
 The curve this doc describes above (a transition to SoL 50, +0.9% at SoL 40) never ran. Getting it would need a probe of whether the engine reads the slope keys at all. If it does not, it needs either a full replacement of 00_defines.txt or a birth-rate modifier keyed to SoL. That is a design call for Jack.
 
-## Birth lever (11 Dec 2026, lever 2; refit 11 Dec)
+## Birth lever (11 Dec 2026, lever 2; refit and cap 11 Dec)
 The fixed base curve (vanilla breakpoints, floors 12 births and 9 deaths per 1,000 above SoL 25) gives only +0.3% a year in rich countries, so the control US reaches 186M in 1991 against about 252M. The lever puts the baby boom and the slow fertility transition back with a modifier, not with slope keys that did not take effect.
 
 - **Modifier:** `cwp_demog_birth_lever`, `state_birth_rate_mult` 0.01 per unit (state-scope type, carried as a country static modifier like the room and urban terms). Applied by `cwp_demog_update` with `multiplier = var:cwp_demog_birth`, so it refreshes on the same pulses (yearly, game start, monthly to 1946.4.1).
-- **Value:** `cwp_demog_birth_lever_value` in `common/script_values/cwp_population_values.txt`, whole percent: shape(average SoL) x (0.25 + 0.05 x `cwp_demog_room`) x knob. The shape is piecewise linear and front-loaded: 0 below SoL 24, ramp to 100 at 28, flat to 32, taper to 0 at 38 and above. The room factor is 0.25 with no room and 1.5 at room 25, so land-rich countries (US, Canada, Australia) get up to six times the boom of land-poor ones. There is no per-country term: room is the existing generic arable-land-per-head measure.
-- **Knobs:** `cwp_demog_birth_lever_knob` (default 1; 0 sets the variable to 0 and no modifier is applied; a fraction scales the whole curve), `cwp_demog_birth_lever_room_base` (0.25) and `cwp_demog_birth_lever_room_gain` (0.05).
-- **Safety:** the value is never negative and only adds to the birth multiplier, so it cannot lower births or move base net growth below +0.3% a year above SoL 25. The collapse (net negative across a SoL band) came from a base line crossing zero, which the lever does not touch. Below SoL 24 it adds nothing at the country level; the base curve there is not above +1.3% (it is +1.34% at SoL 20, +1.1% at 21, +0.88% at 22 and +0.41% at 24), so the old claim that it needed no lever below 22 was wrong in detail.
-- **Granularity (what the lever multiplies):** the country's average SoL picks the lever, but the modifier multiplies each pop's own base birth rate. In a rich country the lower-strata pops still sit at SoL 15-24 on vanilla's steep line (births per head a year: 3.84% at SoL 15, 2.28% at 20, 1.03% at 24, against 1.2% above 25), so the same percentage is worth far more to them. At the peak (+100% x factor) a SoL 15 pop gains +0.96 points a year at factor 0.25 and +5.8 points at factor 1.5 (room 25); at SoL 20 +0.57 and +3.4; at SoL 24 +0.26 and +1.5. The lever-fit simulation prices every country at its average SoL, so it understates this boost where a country has a large poor stratum. Watch the first batch for the poorest pops of the US and its peers growing very fast around SoL 26-32; if they do, lower `cwp_demog_birth_lever_room_gain` first.
+- **Value:** `cwp_demog_birth_lever_value` in `common/script_values/cwp_population_values.txt`, whole percent, piecewise linear in the country's `average_sol`: 0 below SoL 22, ramp to 25 at 26, flat to 36, taper to 0 at 40 and above. Times the knob, then clamped to the cap. Front-loaded: the 1946-64 boom sits at SoL 25-33 and is gone by 40.
+- **Knobs:** `cwp_demog_birth_lever_knob` (default 1; 0 sets the variable to 0 and no modifier is applied; a fraction scales the shape) and `cwp_demog_birth_lever_cap` (default 25 units, 0.01 each). The cap clamps whatever the knob does.
+- **Safety:** never negative, only adds to the birth multiplier, so it cannot lower births or push base net growth below +0.3% a year above SoL 25. The base curve below SoL 24 is not above +1.3% everywhere (+1.34% at SoL 20, +1.1% at 21, +0.88% at 22, +0.41% at 24).
+- **Why the cap (what the lever multiplies):** the country's average SoL picks the lever, but the modifier multiplies each pop's own base birth rate, and lower-strata pops in a rich country still sit at SoL 10-20 on vanilla's steep lines (births per head a year: 5.4% at SoL 10, 3.84% at 15, 2.28% at 20, against 1.2% above 25). The earlier uncapped, room-scaled lever (up to +150%) put a SoL 15 pop at about +8.7% a year net (+3.9% even with no land room). The rule is no stratum above about 3.5% a year net. At SoL 15 (births 38.4, deaths 13.4 per 1,000) that allows a total multiplier of +0.26; at SoL 10 (births 54, deaths 33.7) +0.27; at SoL 20 +0.95. So the cap is +25.
+- **Room term removed from the lever.** The earlier lever was scaled by (0.25 + 0.05 x `cwp_demog_room`). Under a 25 cap it adds nothing (USA 204M with it, 203M without) and costs Japan, so it is gone. The separate land-room birth term (`cwp_demog_land_room`, up to +25) is unchanged.
 
-Net growth before other modifiers (base: births 12 and deaths 9 above SoL 25; vanilla's lines below):
+Per-stratum check, net % a year before other modifiers (vanilla's lines below SoL 25, births 12 and deaths 9 above), for a pop at the given SoL in a country sitting at the cap (average SoL 26-36):
 
-| Average SoL | 20 | 24 | 26 | 28-32 | 35 | 38+ |
-|---|---|---|---|---|---|---|
-| lever shape, % | 0 | 0 | 50 | 100 | 50 | 0 |
-| net %/yr, lever off | +1.34 | +0.41 | +0.30 | +0.30 | +0.30 | +0.30 |
-| net %/yr, room 0 (factor 0.25) | +1.34 | +0.41 | +0.45 | +0.60 | +0.45 | +0.30 |
-| net %/yr, room 25 (factor 1.5) | +1.34 | +0.41 | +1.20 | +2.10 | +1.20 | +0.30 |
+| Pop SoL | births /1,000 | deaths /1,000 | lever off | lever at cap (room 0) | cap + land room 25 |
+|---|---|---|---|---|---|
+| 10 | 54.0 | 33.7 | +2.03 | +3.38 | +4.73 |
+| 15 | 38.4 | 13.4 | +2.50 | +3.46 | +4.42 |
+| 20 | 22.8 | 9.4 | +1.34 | +1.91 | +2.48 |
+| 25 | 12.0 | 9.0 | +0.30 | +0.60 | +0.90 |
+| 30 | 12.0 | 9.0 | +0.30 | +0.60 | +0.90 |
+| 40 | 12.0 | 9.0 | +0.30 | +0.60 | +0.90 |
 
-(Room itself is 0 below SoL 20 and phases in over 20-26, and the separate land-room term adds to the births too.) The curve is non-monotonic around SoL 24-25: births fall below the raised floor from SoL 23.5 and step up to 12 at 25. Accepted.
+The lever alone keeps every stratum at or under 3.5%. The land-room term is additive with it (room 25 means +25 on births) and takes the SoL 10-15 strata to 4.4-4.7%; it only reaches room 25 in a land-rich country (the 1946 US, where those strata are few). If the batch shows that matters, lower `cwp_demog_room_strength` rather than the lever. The 1991 numbers below price each country at its average SoL, so they do not see these strata.
 
-**Fit (11 Dec).** The first lever (0 below SoL 22, +50% over 30-42, +15% at 50) was front-heavy in the wrong place: on the control run's SoL paths it gave USA 233M but growth rising from +0.95% a year (1950-60) to +1.23% (1980-90), and GBR 117M, FRA 70M, ITA 70M, JAP 110M. Script and results: `population/lever-fit/lever_sim.py` (control growth plus the lever's extra births, monthly, compounded; no feedback on SoL, no migration). A uniform shape cannot reach USA 240M and keep JAP and ITA in range, because the USA's SoL passes 40 by 1980 while Japan's is still near 30; the best uniform fit gave USA about 227M. The room-scaled form above does better:
+**Fit (11 Dec).** `population/lever-fit/lever_sim.py` adds the lever's extra births to each country's control growth on the control run's SoL paths (monthly, compounded, no migration, no SoL feedback; base births the vanilla line below 25, 12 per 1,000 above). Committed shape, output in `lever-fit/committed_output.txt` (`fit_cap3.py` regenerates the search):
 
-| 1991, M (history) | control | old lever | refit | target |
+| 1991, M (history) | control | uncapped room lever | committed | target |
 |---|---|---|---|---|
-| USA (252) | 186 | 233 | 244 | 240-260 |
-| JAP (124) | 90 | 110 | 100 | 105-130 |
-| GBR (57) | 94 | 117 | 100 | 50-75 |
-| FRA (57) | 58 | 70 | 61 | 50-75 |
-| ITA (57) | 58 | 70 | 61 | 50-75 |
+| USA (252) | 186 | 244 | 201 | 240-260 |
+| JAP (124) | 90 | 100 | 102 | 105-130 |
+| GBR (57) | 94 | 100 | 103 | 50-75 |
+| FRA (57) | 58 | 61 | 62 | 50-75 |
+| ITA (57) | 58 | 61 | 63 | 50-75 |
 
-USA growth by decade (%/yr): 1950-60 about 2.0, 1960-70 1.5, 1970-80 0.7, 1980-90 0.65 (control 0.54, 0.46, 0.69, 0.65), so the boom is front-loaded as intended (a little hotter than history's 1.7% in 1950-60).
+Decade growth, %/yr 1950-60 / 60-70 / 70-80 / 80-90: USA 0.82 / 0.76 / 0.85 / 0.65 (control 0.54 / 0.46 / 0.69 / 0.65); JAP 0.68 / 0.56 / 0.65 / 0.62; FRA -0.84 / 0.87 / 0.57 / 0.28; ITA 0.76 / 0.77 / 0.78 / 0.59; GBR 1.36 / 1.14 / 1.94 / 1.78.
 
-Residual misses: JAP stays about 5M under its band (its SoL sits near 27-30 for 30 years and the room factor is 0 there; more lever there would push FRA and ITA past 60 and the USA over 260). GBR is 100M against 50-75M because the control run alone reaches 94M (its control growth is +1.75% a year in the 1970s-80s, far above history); the lever can only add births, so the GBR miss belongs to the base run (migration or annexation), not to this lever. Room for FRA, ITA and JAP is assumed 0 in the simulation (unchecked; only the USA's arable total is documented); a non-zero room there would raise them.
+Residual misses: USA 201M is 39M under the 240M floor (a +0.3% a year lever cannot make up a 66M gap; USA 1950-60 growth is above 1980-90, as wanted, but only by 0.17 points). The best capped shape found reaches USA about 205M (`fit_cap.py`, `fit_cap2.py`). Getting the USA to 240M needs more than +25 on the US pops, which the cap forbids, or a different base curve. JAP is 3M under its band. GBR is 103M because the control alone reaches 94M (+1.75% a year in the 1970s-80s); the lever can only add births, so that miss is in the base run. The pre-cap files (`fit_output.txt`, `fine.py`, `fine2.py`) are kept as the record of the uncapped room-scaled fit. Room for FRA, ITA and JAP was assumed 0 there (unchecked).
 
-Open: whether the engine applies `state_birth_rate_mult` to the base rate multiplicatively (assumed, as the room term's fit). Other modifiers (literacy -0.19, urban up to -10%, women's suffrage -5%) shrink the birth multiplier of dense countries to about 0.66, so the lever's effect there is partly eaten; the batch is the check.
+Open: whether the engine applies `state_birth_rate_mult` to the base rate multiplicatively (assumed). Literacy (-0.19), urban (up to -10%) and women's suffrage (-5%) cut the birth multiplier of dense countries to about 0.66, so the lever's effect there is partly eaten; the batch is the check.

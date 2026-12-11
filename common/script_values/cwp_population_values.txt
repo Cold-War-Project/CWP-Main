@@ -86,39 +86,36 @@ cwp_demog_urban_value = {
 # 1 = on, 0 = off (no modifier is applied). A fraction scales the whole curve.
 cwp_demog_birth_lever_knob = 1
 
-# Birth lever, room-scaled: percent added to births (state_birth_rate_mult, additive with the other birth terms) =
-# shape(average SoL) x (base + gain x cwp_demog_room) x knob. The shape is the 1946-64 baby boom and its fade, front-loaded:
-#   0 below SoL 24, ramp to 100 at 28, flat to 32, taper to 0 at 38 and above.
-# The room factor (cwp_demog_room, 0-25, already set by cwp_demog_update) gives land-rich countries more of the boom:
-# 0.25 with no room, 1.5 at room 25. Fitted by population/lever-fit/lever_sim.py. Never negative, so it only raises births.
-cwp_demog_birth_lever_room_base = 0.25
-cwp_demog_birth_lever_room_gain = 0.05
+# Birth lever: percent added to births (state_birth_rate_mult, additive with the other birth terms), piecewise linear in
+# the country's average SoL, then capped. Shape: 0 below SoL 22, ramp to 25 at 26, flat to 36, taper to 0 at 40 and above
+# (front-loaded: the 1946-64 boom at SoL 25-33, gone by SoL 40). Fitted by population/lever-fit/lever_sim.py.
+# The modifier multiplies every pop's own base rate, and lower-strata pops in a rich country sit at SoL 10-20 on
+# vanilla's steep lines, so the cap keeps the poorest pop's net growth at or under about 3.5% a year (the SoL 15 pop:
+# births 38.4 and deaths 13.4 per 1,000, so +0.26 at most). Never negative, so it only raises births.
+# Cap, in lever units (0.01 each); the knob scales the shape, the cap clamps whatever the knob does.
+cwp_demog_birth_lever_cap = 25
 
 cwp_demog_birth_lever_value = {
 	value = 0
 	if = {
-		limit = { average_sol >= 24 average_sol < 28 }
+		limit = { average_sol >= 22 average_sol < 26 }
 		value = average_sol
-		subtract = 24
-		multiply = 25
+		subtract = 22
+		multiply = 6.25
 	}
 	else_if = {
-		limit = { average_sol >= 28 average_sol < 32 }
-		value = 100
+		limit = { average_sol >= 26 average_sol < 36 }
+		value = 25
 	}
 	else_if = {
-		limit = { average_sol >= 32 average_sol < 38 }
+		limit = { average_sol >= 36 average_sol < 40 }
 		value = average_sol
-		subtract = 32
-		multiply = -16.6667
-		add = 100
-	}
-	multiply = {
-		value = var:cwp_demog_room
-		multiply = cwp_demog_birth_lever_room_gain
-		add = cwp_demog_birth_lever_room_base
+		subtract = 36
+		multiply = -6.25
+		add = 25
 	}
 	multiply = cwp_demog_birth_lever_knob
+	max = cwp_demog_birth_lever_cap
 	round = yes
 	min = 0
 }
