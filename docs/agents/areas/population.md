@@ -8,6 +8,8 @@ branch only changes birth and death rates; productivity is a separate design.
 
 ## The rules
 
+> **Superseded, 11 Dec 2026: this section's table and curve never ran.** The restated slope and intercept keys (struck below) and STABLE_SOL 50 were dropped; the running values are in "Fix, 11 Dec 2026" and "Birth lever" at the end of this file.
+
 1. **Birth and death curve** (`common/defines/cwp_defines.txt`, `NPops`). The stable point moves from SoL 25 to 50,
    so richer pops have fewer children at every step up to SoL 50 instead of hitting the floor at 25. Vanilla
    computes the slopes from its own `@` variables at load, and a mod key overrides only that key, so all 16 growth
@@ -34,7 +36,7 @@ branch only changes birth and death rates; productivity is a separate design.
    | `POP_GROWTH_MORTALITY_GROWTH_MAX_TO_STABLE_SLOPE` = (MIN_M - m_MAX) / (STABLE - MAX) | -0.000067 | **-0.000037105263** |
    | `POP_GROWTH_MORTALITY_GROWTH_MAX_TO_STABLE_INTERCEPT` = MIN_M - slope x STABLE | 0.002125 | **0.0026052632** |
 
-   The curve, before modifiers (per 1,000 a year; net in % a year):
+   The curve this table describes (never ran; per 1,000 a year; net in % a year):
 
    | SoL | 0 | 5 | 8 | 10 | 12 | 15 | 20 | 24 | 30 | 36 | 40 | 45 | 50+ |
    |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -130,8 +132,31 @@ A second miss holds the branch for Jack. India/PRC out of band or famine over 1.
   econ_bench metrics `demog_room` / `demog_urban` (P0, `tools/econ-bench-longterm`).
 
 ## Fix, 11 Dec 2026: the curve that actually ran (POP-COLLAPSE.md)
-Stack-2 run 1267efe20-ff32 lost a third of the developed world's population between 1955 and 1991. The engine did not use the restated slope and intercept keys. It ran vanilla's own segment slopes (births 0.0071 - 0.00026·SoL and mortality 0.002125 - 0.000067·SoL a month) and honoured STABLE_SOL = 50. Vanilla's lines were therefore extended past SoL 25: births reached 0 at SoL 27 and went negative above it. The observed decline matches that curve to within about 0.1 points a year (USA 1970-72: -2.59% observed, -2.69% predicted).
+Stack-2 run 1267efe20-ff32 lost a third of the developed world's population between 1955 and 1991. The engine did not use the restated slope and intercept keys. It ran vanilla's own segment slopes (births 0.0071 - 0.00026·SoL and mortality 0.002125 - 0.000067·SoL a month) and honoured STABLE_SOL = 50. Vanilla's lines were therefore extended past SoL 25: births reached 0 at SoL 27 and went negative above it. The observed decline matches that curve closely in most countries (USA 1970-72: -2.59% observed, -2.69% predicted); the misses are RUS 1972-75 (0.3 points off), USA 1985-88 (0.27) and USA 1988-91 (about 1.1). Why the slope keys appear unused is unproven; one lead is that the binary has no ValidateValue for the slope helpers. The slope probe (`population/slopeprobe/`) settles it.
 
 The fix keeps vanilla's breakpoints (MAX_SOL 15, STABLE_SOL 25) and drops the slope and intercept keys, which vanilla supplies either way. Only the floors stay raised: births 12 and deaths 9 per 1,000 a year above SoL 25, so +0.3% a year before modifiers (vanilla +0.18%). The room-to-grow and urban terms are unchanged.
 
 The curve this doc describes above (a transition to SoL 50, +0.9% at SoL 40) never ran. Getting it would need a probe of whether the engine reads the slope keys at all. If it does not, it needs either a full replacement of 00_defines.txt or a birth-rate modifier keyed to SoL. That is a design call for Jack.
+
+## Birth lever (11 Dec 2026, lever 2)
+The fixed base curve (vanilla breakpoints, floors 12 births and 9 deaths per 1,000 above SoL 25) gives only +0.3% a year in rich countries, so the control US reaches 186M in 1991 against about 252M. The lever puts the baby boom and the slow fertility transition back with a modifier, not with slope keys that did not take effect.
+
+- **Modifier:** `cwp_demog_birth_lever`, `state_birth_rate_mult` 0.01 per unit (state-scope type, carried as a country static modifier like the room and urban terms). Applied by `cwp_demog_update` with `multiplier = var:cwp_demog_birth`, so it refreshes on the same pulses (yearly, game start, monthly to 1946.4.1).
+- **Value:** `cwp_demog_birth_lever_value` in `common/script_values/cwp_population_values.txt`, whole percent, piecewise linear in the country's `average_sol`: 0 below 22, ramp to 50 at 30, flat to 42, taper to 15 at 50, 0 at 55 and above.
+- **Knob:** `cwp_demog_birth_lever_knob` (same file), default 1. 0 sets the variable to 0 and no modifier is applied; a fraction scales the whole curve.
+- **Safety:** the value is never negative and only adds to the birth multiplier, so the lever cannot lower births or move the base net growth below +0.3% a year above SoL 25. It adds nothing below SoL 22, where the base curve is already above +1.3%. The collapse (net negative across a SoL band) came from a base line crossing zero, which the lever does not touch.
+- **Granularity:** the country's average SoL drives it, so poor pops in a rich country carry the bonus too (the same approximation as the land term). Adds to the other birth terms: the US at SoL 40 with land +25% reads a birth multiplier of about 1 + 0.5 + 0.25 (before literacy and the other laws), so about +1.2% a year net.
+
+Net growth before other modifiers (base: births 12 and deaths 9 above SoL 25; below 25 vanilla's lines as the engine runs them):
+
+| Average SoL | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55 |
+|---|---|---|---|---|---|---|---|---|
+| lever, % births | 0 | 19 | 50 | 50 | 50 | 37 | 15 | 0 |
+| births /1,000 a year | 22.8 | 14.3 | 18.0 | 18.0 | 18.0 | 16.4 | 13.8 | 12.0 |
+| deaths /1,000 a year | 9.4 | 9.0 | 9.0 | 9.0 | 9.0 | 9.0 | 9.0 | 9.0 |
+| net % a year, lever on | +1.34 | +0.53 | +0.90 | +0.90 | +0.90 | +0.74 | +0.48 | +0.30 |
+| net % a year, lever off | +1.34 | +0.30 | +0.30 | +0.30 | +0.30 | +0.30 | +0.30 | +0.30 |
+
+Expected effect on the US: +0.9% a year at SoL 30-42 before the land term, so the batch should check that 1990 lands in 235-262M and lower the lever's 50 (or the knob) if it overshoots with room 25 on top. Open: whether the engine applies `state_birth_rate_mult` to the base rate multiplicatively (assumed, as the room term's fit).
+
+Calibration notes (review, 11 Dec). Above SoL 25 births/deaths = 1.33, so a country shrinks when its birth multiplier is below 0.75 x its mortality multiplier. Dense Europe and Japan sit near zero without the lever: literacy -0.19, urban up to -10% and women's suffrage -5% give a birth multiplier of about 0.66 (France about -0.06% a year). The lever adds 0.5 at SoL 30-42, lifting that to about 1.16 (births about 13.9 against 9 deaths, +0.5% a year before the mortality modifier), so those countries grow again. The room term (phased in over SoL 20-26) adds about +0.3% a year on top of the floor for the land-rich; for the US the birth multiplier reads about 1 + 0.5 + 0.25 - 0.2 - 0.05 = 1.5 (18 births), about +0.9% a year, +1.1% with the mortality modifier (-0.21), which is the overshoot to watch in the batch (target 235-262M in 1990). The curve is non-monotonic around SoL 25: births fall below the raised floor from SoL 23.5 (vanilla's line reaches 0.0010 there) and step up to 12 at 25; the lever's ramp (0 at 22, 19% at 25) partly fills that dip. Accepted.

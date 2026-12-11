@@ -81,3 +81,41 @@ cwp_demog_urban_value = {
 		max = 10
 	}
 }
+
+# Birth-rate lever, keyed to the country's average SoL (docs/agents/areas/population.md, "Birth lever").
+# 1 = on, 0 = off (no modifier is applied). A fraction scales the whole curve.
+cwp_demog_birth_lever_knob = 1
+
+# Percent added to births (state_birth_rate_mult, additive with the other birth terms), piecewise linear in SoL:
+#   0 below 22, ramp to 50 at 30, flat to 42, taper to 15 at 50, then to 0 at 55 and above.
+# Never negative, so it can only raise births above the base curve.
+cwp_demog_birth_lever_value = {
+	value = 0
+	if = {
+		limit = { average_sol >= 22 average_sol < 30 }
+		value = average_sol
+		subtract = 22
+		multiply = 6.25
+	}
+	else_if = {
+		limit = { average_sol >= 30 average_sol < 42 }
+		value = 50
+	}
+	else_if = {
+		limit = { average_sol >= 42 average_sol < 50 }
+		value = average_sol
+		subtract = 42
+		multiply = -4.375
+		add = 50
+	}
+	else_if = {
+		limit = { average_sol >= 50 average_sol < 55 }
+		value = average_sol
+		subtract = 50
+		multiply = -3
+		add = 15
+	}
+	multiply = cwp_demog_birth_lever_knob
+	round = yes
+	min = 0
+}
