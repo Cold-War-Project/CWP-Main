@@ -6,6 +6,10 @@ and D2 (room strength 25, batch arm 20), a default taken on his behalf. Goal: th
 poor world stays within a few percent of vanilla, with no date, no technology gate and no per-country rule. The
 branch only changes birth and death rates; productivity is a separate design.
 
+> **Current design (11 Dec 2026): "Curve F" at the end of this file is the default.** The sections before it are the
+> record of earlier designs: the restated-slope curve (never ran), the 11 Dec fix, and the capped birth lever (now
+> `cwp_demog_curve_variant` 0 only).
+
 ## The rules
 
 > **Superseded, 11 Dec 2026: this section's table and curve never ran.** The restated slope and intercept keys (struck below) and STABLE_SOL 50 were dropped; the running values are in "Fix, 11 Dec 2026" and "Birth lever" at the end of this file.
@@ -146,6 +150,8 @@ The fix keeps vanilla's breakpoints (MAX_SOL 15, STABLE_SOL 25) and drops the sl
 The curve this doc describes above (a transition to SoL 50, +0.9% at SoL 40) never ran. Getting it would need a probe of whether the engine reads the slope keys at all. If it does not, it needs either a full replacement of 00_defines.txt or a birth-rate modifier keyed to SoL. That is a design call for Jack.
 
 ## Birth lever (11 Dec 2026, lever 2; refit and cap 11 Dec)
+
+> **Superseded by Curve F (11 Dec 2026).** The lever is off by default and applies only under `cwp_demog_curve_variant` 0. Its land-room companion is now 7, not 25, and the literacy penalty is back to vanilla's -0.1.
 The fixed base curve (vanilla breakpoints, floors 12 births and 9 deaths per 1,000 above SoL 25) gives only +0.3% a year in rich countries, so the control US reaches 186M in 1991 against about 252M. The lever puts the baby boom and the slow fertility transition back with a modifier, not with slope keys that did not take effect.
 
 - **Modifier:** `cwp_demog_birth_lever`, `state_birth_rate_mult` 0.01 per unit (state-scope type, carried as a country static modifier like the room and urban terms). Applied by `cwp_demog_update` with `multiplier = var:cwp_demog_birth`, so it refreshes on the same pulses (yearly, game start, monthly to 1946.4.1).
@@ -183,3 +189,103 @@ Decade growth, %/yr 1950-60 / 60-70 / 70-80 / 80-90: USA 0.82 / 0.76 / 0.85 / 0.
 Residual misses: USA 201M is 39M under the 240M floor (a +0.3% a year lever cannot make up a 66M gap; USA 1950-60 growth is above 1980-90, as wanted, but only by 0.17 points). The best capped shape found reaches USA about 205M (`fit_cap.py`, `fit_cap2.py`). Getting the USA to 240M needs more than +25 on the US pops, which the cap forbids, or a different base curve. JAP is 3M under its band. GBR is 103M because the control alone reaches 94M (+1.75% a year in the 1970s-80s); the lever can only add births, so that miss is in the base run. The pre-cap files (`fit_output.txt`, `fine.py`, `fine2.py`) are kept as the record of the uncapped room-scaled fit. Room for FRA, ITA and JAP was assumed 0 there (unchecked).
 
 Open: whether the engine applies `state_birth_rate_mult` to the base rate multiplicatively (assumed). Literacy (-0.19), urban (up to -10%) and women's suffrage (-5%) cut the birth multiplier of dense countries to about 0.66, so the lever's effect there is partly eaten; the batch is the check.
+
+## Curve F (11 Dec 2026, default)
+
+**D-g: vanilla's transition is mis-scaled for the mod's SoL levels. F is the default.** Vanilla finishes the fertility transition at SoL 25. In the mod most of the poor world's peasants sit at SoL 20-26 (India 88% at SoL 25+ in the 1950s), so they got rich-country demography: births 7-12 per 1,000. The control runs end 1991 at -21% to -56% of history for HND, BRZ, MEX, TUR, EGY and IDS (POP-POOR.md). F stops the base curve at SoL 18 and puts the transition into a dynamic modifier. Fertility falls only where a country is both urban against its farmland (or short of land) and past SoL 22. This follows Jack's rules: generic, with no tags, no dates and no technology-gated slowdown.
+
+### Base curve (`common/defines/cwp_defines.txt`, NPops)
+
+Only keys whose effect is known are changed. `POP_GROWTH_STABLE_SOL` 25 -> **18**. The floors equal vanilla's lines at SoL 18, so the curve is continuous:
+- `MIN_BIRTHRATE` **0.00242** (0.0071 - 0.00026 x 18);
+- `MIN_MORTALITY` **0.000919** (0.002125 - 0.000067 x 18).
+
+The other keys are vanilla, and no slope or intercept key is set. Vanilla's lines therefore run up to SoL 18 whether or not the engine reads those keys.
+
+**Slope probe (11 Dec, ccd7a47fa, `population/slopeprobe/out/PROBE.md`).** The overlaid intercept key *was* read:
+- median excess 0.63 of the probe's effect, verdict READ;
+- the control runs show about 0% growth from 1946.2 to 1946.11 in the same countries, against +3.5 to +4.8% in 4 months under the probe.
+
+This contradicts POP-COLLAPSE's "keys ignored" and is unresolved. F does not depend on the answer. The probe's lever events failed (`country_tag` is not a valid trigger), so the lever check did not run.
+
+Effective curve, per 1,000 a year (net in % a year), before modifiers:
+
+| SoL | 0 | 5 | 10 | 12 | 15 | 18 | 20 | 25+ |
+|---|---|---|---|---|---|---|---|---|
+| births | 54 | 54 | 54 | 47.8 | 38.4 | 29.0 | 29.0 | 29.0 |
+| deaths | 66 | 54 | 33.7 | 25.6 | 13.4 | 11.0 | 11.0 | 11.0 |
+| net, F | -1.2 | 0 | +2.03 | +2.22 | +2.50 | +1.80 | +1.80 | +1.80 |
+| net, vanilla | -1.2 | 0 | +2.03 | +2.22 | +2.50 | +1.63 | +1.34 | +0.18 |
+
+### Transition term T (`cwp_demog_transition_rural` / `_urban`, `state_birth_rate_mult` 0.01 a unit)
+
+T = 18 - 60 x min(1, u / 0.15 + 0.5 x lack) x clamp((S - 22) / 3, 0, 1), in whole percent, times `cwp_demog_curve_variant`. Here:
+- **u** = U / (U + A): urban-centre levels (sum of state `total_urbanization` / 100) against arable land (sum of state `arable_land`). This is what script can read. It is not the share of people in urban work, popmon's workplace measure, which the game runs too high in rich countries (USA 91% in 1990 against the UN's 75%) and too low in poor ones (BRZ 25-51% against 74%). The fit reads u as 0.8 x the save's urban-centre count, since two society techs cut urbanization per level by 10% each.
+- **lack** = clamp((35 - R) / 20, 0, 1), where R = arable land per million people. This is the land-room interaction: a crowded country starts its transition at a lower urban share.
+- **S** = the country's `average_sol`.
+
+So T is +18 in a rural or poor country and falls to -42 in an urban one past SoL 25. A dense rich country's births end near 29 x (1 - 0.42 - 0.1 x literacy - the urban term) ≈ 12-15 per 1,000, against deaths of 11 times its mortality modifiers. Positive T applies `_rural` with multiplier T; negative T applies `_urban` with multiplier -T, so no multiplier is negative. The variable is `var:cwp_demog_trans`, set by `cwp_demog_update` on the same pulses as the other terms.
+
+### Other terms
+- **Land room:** `cwp_demog_room_strength` 25 -> **7**.
+- **Urban density:** unchanged, up to -10.
+- **Literacy:** back to vanilla's -0.1. The `REPLACE:literacy_penalty` is removed.
+- **Birth lever:** off.
+
+### Knobs (`common/script_values/cwp_population_values.txt`)
+
+| Knob | Value | Meaning |
+|---|---|---|
+| `cwp_demog_curve_variant` | 1 | 1 = F (T on, lever off). 0 = the capped tip's script terms (lever on, T off). The defines and literacy stay F's, so 0 is not the old tip in full. Under 0, lever 25 + room 7 takes the SoL 15 stratum to about 3.7%/yr. |
+| `cwp_demog_transition_base` | 18 | rural premium, percent |
+| `cwp_demog_transition_depth` | 60 | full cut, percent; T bottoms at base - depth |
+| `cwp_demog_transition_urban_full` | 0.15 | U/(U+A) at which the urban factor is 1 |
+| `cwp_demog_transition_land_none` / `_land_full` / `_land_weight` | 35 / 15 / 0.5 | lack of land: 0 at R >= 35, 1 at R <= 15, weight 0.5 |
+| `cwp_demog_transition_sol_start` / `_sol_full` | 22 / 25 | SoL ramp |
+| `cwp_demog_room_strength` | 7 | land-room premium |
+
+**Per-stratum rule (no pop above 3.5%/yr).** The worst case is a SoL 15 pop (births 38.4, deaths 13.4) in a land-rich, rural country at average SoL 26 or more. There T + room = 18 + 7 = +0.25, which gives 34.6 per 1,000, or **3.46%/yr**. In the sim the fastest pop over 20k people is 3.25%/yr (IDS). Under the tip, room 25 put TUR at 4.56 and USA at 4.57-4.81.
+
+### Fit (`population/f-fit/`, both control runs' SoL paths, per-pop simulator from POP-POOR)
+
+The search is `guard_search.py`, 5,760 variants with no per-country terms; `final.py` and `final.out` hold the table below. The guard is:
+- FRA and ITA <= +15% of history;
+- GBR <= control x 1.10;
+- USA/JAP/FRA/ITA 1981-91 growth >= +0.15%/yr;
+- no pop above 3.5%/yr.
+
+1991, M (vs history):
+
+| | HND | BRZ | MEX | TUR | EGY | IDS | USA | JAP | GBR | FRA | ITA |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| history | 884 | 152 | 85 | 55 | 57 | 184 | 253 | 124 | 57 | 57 | 57 |
+| control A | 425 | 66 | 39 | 28 | 42 | 145 | 186 | 90 | 94 | 58 | 58 |
+| **F, run A** | 808 (-9%) | 102 (-33%) | 60 (-29%) | 49 (-11%) | 57 (-1%) | 193 (+5%) | 228 (-10%) | 88 (-29%) | 87 (ctrl 94) | 62 (+9%) | 61 (+8%) |
+| control B | 454 | 80 | 38 | 26 | 37 | 138 | 188 | 103 | 66 | 54 | 59 |
+| **F, run B** | 822 (-7%) | 126 (-17%) | 61 (-29%) | 44 (-20%) | 50 (-13%) | 182 (-1%) | 227 (-10%) | 91 (-27%) | 60 (ctrl 66) | 56 (-1%) | 64 (+12%) |
+
+Rich 1981-91 growth: USA 0.87 / 0.56, JAP 0.25 / 0.30, FRA 0.33 / 0.26, ITA 0.63 / 0.33 %/yr (runs A / B).
+
+**Overshoot guard.** The first-specified F (T = 0.15 - 0.6 x ..., SoL 22-26, mortality floor 0.00075, room 10) put ITA at +16% in A and +22% in B. Three changes fix it, and they also hold USA's late growth up:
+- the continuous mortality floor (deaths 11 instead of 9 above SoL 18);
+- a steeper SoL ramp (22-25);
+- the land-lack interaction.
+
+Without the land term ITA is +10 / +14%, at the guard's edge; with it, +8 / +12%. The cost is HND, down 4-5 points.
+
+**Residual misses (no birth-curve fix).**
+- **MEX, -29%:** SoL<10 pops and emigration bursts.
+- **JAP, -27 to -29%:** the game's Japan is the densest country, so an urban-gated transition hits it first.
+- **BRZ, -17 to -33%.**
+- **TUR in run B, -20%.**
+- **GBR in run A** stays near its control (+52% of history), because the control gains Chinese territory.
+
+**India never urbanizes** (U/(U+A) about 0.03; workplace-urban 2-5%). That belongs to depeasantization (lever 4 v2) and is not tuned for here. Only the land-lack term gives India a generic brake once R falls below 35. The 1991-2046 tail for India and the PRC still needs a check before any 2046 batch.
+
+**Open.**
+- An in-game check of F is pending (`population/slopeprobe-F/`, not submitted). It covers:
+  - T applied and read back;
+  - SoL 18-25 growth against the vanilla prediction;
+  - the lever being off.
+- Then a GUI shot of the birth-rate tooltip.
+- Then a batch against control.

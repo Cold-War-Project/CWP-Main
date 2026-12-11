@@ -1,8 +1,15 @@
 ﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md). Country scope.
 
-# Strength of the land-availability premium: the birth-rate bonus in percent at full effect. Batch arms change only
-# this line (spec 25; arm 20).
-cwp_demog_room_strength = 25
+# Curve variant: 1 = curve F (default: transition term on, birth lever off); 0 = the capped-lever tip (lever on,
+# transition term off). Only the script terms switch: the NPops defines (STABLE_SOL 18, floors) and the literacy
+# penalty (vanilla -0.1) are F's either way, so 0 is not the old tip in full (population.md, "Curve F").
+cwp_demog_curve_variant = 1
+
+# Strength of the land-availability premium: the birth-rate bonus in percent at full effect. 7 so that no pop stratum
+# nets more than 3.5%/yr: the SoL 15 pop (births 38.4, deaths 13.4 per 1,000) allows a total birth multiplier of +0.26,
+# and the transition term's rural premium (cwp_demog_transition_base, 18) stacks with it (18 + 7 = 25). Was 25: under
+# the tip that put Turkey's and the US's SoL 10-15 strata at 4.6%/yr.
+cwp_demog_room_strength = 7
 
 # A: the country's arable land, summed state by state. The country-scope trigger `arable_land_country` is NOT used as
 # a value: the 1946.2.1 load check showed it reads 0 there (room 0 and urban 10 in every country, the US included).
@@ -65,8 +72,9 @@ cwp_demog_urban_levels = {
 	divide = 100
 }
 
-# Multiplier of cwp_demog_urban_density, whole percent: round(10 x U / (U + A)), A = arable land.
-cwp_demog_urban_value = {
+# U / (U + A), 0-1: urban-centre levels against arable land. This is what script can read; it is not the share of
+# people in urban work (popmon's workplace measure), which the game runs too high in rich countries and too low in poor ones.
+cwp_demog_urban_share = {
 	value = 0
 	if = {
 		limit = { cwp_demog_urban_levels > 0 }
@@ -75,15 +83,80 @@ cwp_demog_urban_value = {
 			value = cwp_demog_urban_levels
 			add = cwp_demog_arable_total
 		}
-		multiply = 10
-		round = yes
-		min = 0
-		max = 10
 	}
 }
 
-# Birth-rate lever, keyed to the country's average SoL (docs/agents/areas/population.md, "Birth lever").
-# 1 = on, 0 = off (no modifier is applied). A fraction scales the whole curve.
+# Multiplier of cwp_demog_urban_density, whole percent: round(10 x U / (U + A)), A = arable land.
+cwp_demog_urban_value = {
+	value = cwp_demog_urban_share
+	multiply = 10
+	round = yes
+	min = 0
+	max = 10
+}
+
+# --- Fertility transition (curve F, population.md "Curve F") ---
+# T (percent on births) = base - depth x urban factor x SoL factor, times the curve variant.
+#   urban factor = min(1, U/(U+A) / urban_full + land_weight x lack of land)
+#   lack of land = clamp((land_none - R) / (land_none - land_full), 0, 1), R = arable per million
+#   SoL factor   = clamp((average SoL - sol_start) / (sol_full - sol_start), 0, 1)
+# So +18 in a rural or poor country, down to -42 in one that is urban (or short of land) and past SoL 25.
+# Generic: no tags, dates or technologies. Fitted by population/f-fit (guard_search.py, final.py).
+cwp_demog_transition_base = 18
+cwp_demog_transition_depth = 60
+cwp_demog_transition_urban_full = 0.15
+cwp_demog_transition_land_none = 35
+cwp_demog_transition_land_full = 15
+cwp_demog_transition_land_weight = 0.5
+cwp_demog_transition_sol_start = 22
+cwp_demog_transition_sol_full = 25
+
+cwp_demog_land_lack = {
+	value = cwp_demog_transition_land_none
+	subtract = cwp_demog_arable_per_million
+	divide = {
+		value = cwp_demog_transition_land_none
+		subtract = cwp_demog_transition_land_full
+	}
+	min = 0
+	max = 1
+}
+
+cwp_demog_transition_urban_factor = {
+	value = cwp_demog_urban_share
+	divide = cwp_demog_transition_urban_full
+	add = {
+		value = cwp_demog_land_lack
+		multiply = cwp_demog_transition_land_weight
+	}
+	min = 0
+	max = 1
+}
+
+cwp_demog_transition_sol_factor = {
+	value = average_sol
+	subtract = cwp_demog_transition_sol_start
+	divide = {
+		value = cwp_demog_transition_sol_full
+		subtract = cwp_demog_transition_sol_start
+	}
+	min = 0
+	max = 1
+}
+
+# T, whole percent (may be negative).
+cwp_demog_transition_value = {
+	value = cwp_demog_transition_depth
+	multiply = cwp_demog_transition_urban_factor
+	multiply = cwp_demog_transition_sol_factor
+	multiply = -1
+	add = cwp_demog_transition_base
+	multiply = cwp_demog_curve_variant
+	round = yes
+}
+
+# Birth-rate lever, keyed to the country's average SoL (docs/agents/areas/population.md, "Birth lever"). Applies only
+# under cwp_demog_curve_variant 0. 1 = on, 0 = off (no modifier is applied). A fraction scales the whole curve.
 cwp_demog_birth_lever_knob = 1
 
 # Birth lever: percent added to births (state_birth_rate_mult, additive with the other birth terms), piecewise linear in
@@ -115,6 +188,10 @@ cwp_demog_birth_lever_value = {
 		add = 25
 	}
 	multiply = cwp_demog_birth_lever_knob
+	multiply = {	# off under curve F (variant 1)
+		value = 1
+		subtract = cwp_demog_curve_variant
+	}
 	max = cwp_demog_birth_lever_cap
 	round = yes
 	min = 0
