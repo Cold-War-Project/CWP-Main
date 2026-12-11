@@ -272,6 +272,236 @@ cwp_tmpl_dn_cleanup = {
 	remove_variable = cwp_tmpl_dn_long
 	remove_variable = cwp_tmpl_dn_war
 	remove_variable = cwp_tmpl_dn_war_now
+	remove_variable = cwp_tmpl_dn_tension
+	remove_variable = cwp_tmpl_dn_revisionist
+	remove_variable = cwp_tmpl_dn_claims_done
+	remove_variable = cwp_tmpl_dn_patrons_asked
+	remove_variable = cwp_tmpl_dn_crisis_cd
+	remove_variable = cwp_tmpl_dn_postwar
+	remove_variable = cwp_tmpl_dn_war_block
+	remove_variable = cwp_tmpl_dn_war_ended
 	# cwp_tmpl_dn_aggressor is kept with cwp_tmpl_dn_other (read after the end); the next war or opening overwrites it.
 	set_variable = { name = cwp_tmpl_dn_done years = 15 }
+}
+
+# ---- dn paths: escalation and peaceful union (docs/agents/areas/cold-war-templates.md) ----
+# Country scope, root = a half with the divided-nation JE. Picks the revisionist half and mirrors it on both halves:
+# a region's pick (cwp_tmpl_dn_revisionist_pick) first, then the communist half against a non-communist one, then
+# the half with a claim on the other's ground, then the more populous half.
+cwp_tmpl_dn_pick_revisionist = {
+	if = {
+		limit = { var:cwp_tmpl_dn_other ?= { exists = capital } }
+		var:cwp_tmpl_dn_other = { save_scope_as = cwp_tmpl_dn_rival }
+		var:cwp_tmpl_dn_revisionist ?= { save_scope_as = cwp_tmpl_dn_rev_current }
+		if = {
+			# both halves carry a region pick: keep the current revisionist
+			limit = {
+				has_variable = cwp_tmpl_dn_revisionist_pick
+				scope:cwp_tmpl_dn_rival = { has_variable = cwp_tmpl_dn_revisionist_pick }
+				exists = scope:cwp_tmpl_dn_rev_current
+			}
+			scope:cwp_tmpl_dn_rev_current = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = { has_variable = cwp_tmpl_dn_revisionist_pick }
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = { scope:cwp_tmpl_dn_rival = { has_variable = cwp_tmpl_dn_revisionist_pick } }
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				scope:cwp_tmpl_dn_rival = { cwp_cw_is_communist_state = no }
+			}
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = {
+				cwp_cw_is_communist_state = no
+				scope:cwp_tmpl_dn_rival = { cwp_cw_is_communist_state = yes }
+			}
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = {
+				scope:cwp_tmpl_dn_rival = { any_scope_state = { has_claim_by = root } }
+				NOT = { any_scope_state = { has_claim_by = scope:cwp_tmpl_dn_rival } }
+			}
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = {
+				any_scope_state = { has_claim_by = scope:cwp_tmpl_dn_rival }
+				NOT = { scope:cwp_tmpl_dn_rival = { any_scope_state = { has_claim_by = root } } }
+			}
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else_if = {
+			limit = { total_population > scope:cwp_tmpl_dn_rival.total_population }
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		else_if = {
+			limit = { total_population < scope:cwp_tmpl_dn_rival.total_population }
+			scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		# equal: keep the current revisionist, so both halves agree
+		else_if = {
+			limit = { exists = scope:cwp_tmpl_dn_rev_current }
+			scope:cwp_tmpl_dn_rev_current = { save_scope_as = cwp_tmpl_dn_rev }
+		}
+		else = {
+			save_scope_as = cwp_tmpl_dn_rev
+		}
+		set_variable = { name = cwp_tmpl_dn_revisionist value = scope:cwp_tmpl_dn_rev }
+		scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_revisionist value = scope:cwp_tmpl_dn_rev } }
+	}
+}
+
+# Monthly, root = the revisionist half. Moves the tension (0-100, mirrored on both halves) and applies the levers.
+# Nothing here decides an outcome: claims, modifiers and events make a confrontation likely; wars, diplomacy and
+# movements settle it.
+cwp_tmpl_dn_escalation_tick = {
+	if = {
+		limit = { var:cwp_tmpl_dn_other ?= { exists = capital } }
+		var:cwp_tmpl_dn_other = { save_scope_as = cwp_tmpl_dn_rival }
+		# Only pairs a region has switched on carry a tension at all; unswitched divided nations are unchanged.
+		if = {
+			limit = {
+				cwp_tmpl_dn_escalation_on = yes
+				NOT = { has_variable = cwp_tmpl_dn_tension }
+			}
+			set_variable = { name = cwp_tmpl_dn_tension value = 0 }
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_dn_tension }
+			if = {
+				limit = { cwp_tmpl_dn_escalation_on = yes }
+				change_variable = { name = cwp_tmpl_dn_tension add = cwp_tmpl_dn_tension_step }
+			}
+			else = {
+				change_variable = { name = cwp_tmpl_dn_tension subtract = 1 }
+			}
+			clamp_variable = { name = cwp_tmpl_dn_tension min = 0 max = 100 }
+			scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_tension value = root.var:cwp_tmpl_dn_tension } }
+		}
+
+		if = {
+			limit = { cwp_tmpl_dn_escalation_on = yes }
+			# 25: each half claims the other's ground that is homeland of its own cultures (once)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 25 }
+					NOT = { has_variable = cwp_tmpl_dn_claims_done }
+				}
+				set_variable = cwp_tmpl_dn_claims_done
+				scope:cwp_tmpl_dn_rival = {
+					set_variable = cwp_tmpl_dn_claims_done
+					every_scope_state = {
+						limit = {
+							is_homeland_of_country_cultures = root
+							NOT = { has_claim_by = root }
+						}
+						state_region = { add_claim = root }
+					}
+				}
+				every_scope_state = {
+					limit = {
+						is_homeland_of_country_cultures = scope:cwp_tmpl_dn_rival
+						NOT = { has_claim_by = scope:cwp_tmpl_dn_rival }
+					}
+					state_region = { add_claim = scope:cwp_tmpl_dn_rival }
+				}
+			}
+			# 25: the revisionist government's drive to reunify
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 25 }
+					NOT = { has_modifier = cwp_tmpl_dn_drive }
+				}
+				add_modifier = { name = cwp_tmpl_dn_drive months = 12 }
+			}
+			# 50: agitation in the other half, communist if the revisionist half is communist
+			if = {
+				limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 50 } }
+				scope:cwp_tmpl_dn_rival = {
+					if = {
+						limit = {
+							root = { cwp_cw_is_communist_state = yes }
+							NOT = { has_modifier = cwp_tmpl_dn_infiltration_left }
+						}
+						add_modifier = { name = cwp_tmpl_dn_infiltration_left months = 12 }
+					}
+					else_if = {
+						limit = {
+							root = { cwp_cw_is_communist_state = no }
+							NOT = { has_modifier = cwp_tmpl_dn_infiltration }
+						}
+						add_modifier = { name = cwp_tmpl_dn_infiltration months = 12 }
+					}
+				}
+			}
+			# 50: the camp leaders are asked whether to back a half (once per JE)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 50 }
+					NOT = { has_variable = cwp_tmpl_dn_patrons_asked }
+				}
+				set_variable = cwp_tmpl_dn_patrons_asked
+				scope:cwp_tmpl_dn_rival = { set_variable = cwp_tmpl_dn_patrons_asked }
+				save_scope_as = cwp_tmpl_dn_client_a
+				scope:cwp_tmpl_dn_rival = { save_scope_as = cwp_tmpl_dn_client_b }
+				global_var:cwp_cw_west_leader ?= {
+					if = {
+						limit = {
+							NOT = { this = scope:cwp_tmpl_dn_client_a }
+							NOT = { this = scope:cwp_tmpl_dn_client_b }
+						}
+						trigger_event = { id = cwp_tmpl_dn.4 days = 7 popup = yes }
+					}
+				}
+				global_var:cwp_cw_east_leader ?= {
+					if = {
+						limit = {
+							NOT = { this = scope:cwp_tmpl_dn_client_a }
+							NOT = { this = scope:cwp_tmpl_dn_client_b }
+						}
+						trigger_event = { id = cwp_tmpl_dn.4 days = 7 popup = yes }
+					}
+				}
+			}
+			# 75: a crisis between the halves (at most every five years)
+			if = {
+				limit = {
+					cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+					NOT = { has_variable = cwp_tmpl_dn_crisis_cd }
+					NOT = { has_war_with = scope:cwp_tmpl_dn_rival }
+				}
+				set_variable = { name = cwp_tmpl_dn_crisis_cd years = 5 }
+				scope:cwp_tmpl_dn_rival = { set_variable = { name = cwp_tmpl_dn_crisis_cd years = 5 } }
+				trigger_event = { id = cwp_tmpl_dn.3 days = 3 popup = yes }
+				scope:cwp_tmpl_dn_rival = { trigger_event = { id = cwp_tmpl_dn.3 days = 3 popup = yes } }
+			}
+		}
+	}
+}
+
+# Root = the revisionist half; starts the reunification war (as the Korea area's cwp_korea_start_war_effect does),
+# so no back-down can hand over a whole country: the war decides, and the annexation goal is enforced only by
+# capitulation (mirrored for the defender).
+cwp_tmpl_dn_start_reunification_play = {
+	var:cwp_tmpl_dn_other ?= {
+		save_scope_as = cwp_tmpl_dn_rival
+		capital ?= { save_scope_as = cwp_tmpl_dn_rival_capital }
+	}
+	if = {
+		limit = { exists = scope:cwp_tmpl_dn_rival_capital }
+		create_diplomatic_play = {
+			name = cwp_tmpl_dn_reunification_play_name
+			type = dp_cwp_tmpl_reunification
+			war = yes
+			target_state = scope:cwp_tmpl_dn_rival_capital
+		}
+	}
 }
