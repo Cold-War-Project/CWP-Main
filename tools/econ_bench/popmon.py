@@ -83,7 +83,7 @@ CURVES = {
 
 
 # Workplace buildings that count as rural for urban_work_pct (the regex of POP-POOR's extract_urban.py).
-RURAL_BUILDING = re.compile(r"subsistence|_farm$|plantation|livestock_ranch|logging_camp|fishing|vineyard|manor_house|rubber")
+RURAL_BUILDING = re.compile(r"subsistence|(?<!solar)(?<!wind)_farm$|plantation|livestock_ranch|logging_camp|fishing|vineyard|manor_house")   # solar/wind farms are power plants (urban); mines and oil/gas count as urban, in the UN sense
 
 
 def birth_per_k(s: float, c: dict) -> float:

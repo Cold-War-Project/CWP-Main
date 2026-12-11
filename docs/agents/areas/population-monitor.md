@@ -58,3 +58,5 @@ Pick the preset that matches the run's build, or the derived column compares the
 - Population is the sum of pops in the country's states at the save date; the country-level `pop_statistics` can lag (see `save.py`).
 
 **Sampling note:** samples are the save nearest 1 January, while the history table is mid-year values. A growing country therefore reads about 1% low, which is under the flag thresholds.
+
+Rural buildings for `urban_work_pct`: subsistence, crop farms (solar and wind farms excluded, since they are power plants), plantations, livestock ranches, logging camps, fishing, vineyards and manor houses. Mines, oil rigs, oil platforms and gas wells count as urban, in the UN sense.
