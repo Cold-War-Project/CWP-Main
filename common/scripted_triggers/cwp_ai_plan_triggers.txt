@@ -60,16 +60,26 @@ cwp_ai_plan_enacting_exit = {
 	}
 }
 
-cwp_ai_plan_reform_open = {
+# A strong cause (cause strength 1): reform agent and stagnation (R1), the plan failed (R2), two crisis years (R3),
+# a communist overlord that has left planning (R5).
+cwp_ai_plan_strong_cause = {
 	OR = {
 		AND = { cwp_ai_plan_pressure = yes cwp_ai_plan_stagnation = yes }   # R1
 		has_modifier = cwp_ebloc_stagnation_decay                           # R2 the plan failed (10 y)
 		cwp_ai_plan_crisis_value >= 2                                        # R3 two consecutive crisis years
-		has_modifier = cwp_tmpl_cs_independent_line                          # R4 own road after a completed split (120 mo)
 		overlord ?= {                                                        # R5 a communist overlord has left planning
 			cwp_cw_is_communist_state = yes
 			NOT = { has_law_or_variant = law_type:law_command_economy }
 		}
+	}
+}
+
+# Some path is open. Stagnation alone and a coalition shift alone are not paths (cause strength 0).
+cwp_ai_plan_reform_open = {
+	OR = {
+		cwp_ai_plan_strong_cause = yes                                       # R1, R2, R3, R5
+		has_modifier = cwp_tmpl_cs_independent_line                          # R4 own road after a completed split (120 mo)
+		AND = { cwp_ai_plan_agent_alone > 0 cwp_ai_plan_pressure = yes }     # a reform agent alone
 		cwp_ai_plan_enacting_exit = yes                                      # R6
 	}
 }
@@ -89,5 +99,29 @@ cwp_ai_plan_may_build = {
 			scaled_debt < 0.1
 			cwp_ai_state_affordable = yes
 		}
+	}
+}
+
+
+# ---- who is told (LEGIBLE-PLAN 3.3). Candidate country scope, scope:cwp_plan_reformer saved by cwp_ai_plan_save_scopes. ----
+# A player in the reformer's camp, the rival camp's leader, or the reformer itself: a toast.
+cwp_ai_plan_toast_recipient = {
+	is_player = yes
+	OR = {
+		THIS = scope:cwp_plan_reformer
+		AND = { cwp_cw_in_east = yes scope:cwp_plan_reformer = { cwp_cw_in_east = yes } }
+		AND = { cwp_cw_in_west = yes scope:cwp_plan_reformer = { cwp_cw_in_west = yes } }
+		AND = { cwp_cw_is_west_leader = yes scope:cwp_plan_reformer = { cwp_cw_in_east = yes } }
+		AND = { cwp_cw_is_east_leader = yes scope:cwp_plan_reformer = { cwp_cw_in_west = yes } }
+	}
+}
+
+# Any other player to whom the reformer is diplomatically relevant, or any player when the reformer is a great power or more.
+cwp_ai_plan_feed_recipient = {
+	is_player = yes
+	cwp_ai_plan_toast_recipient = no
+	OR = {
+		has_diplomatic_relevance = scope:cwp_plan_reformer
+		scope:cwp_plan_reformer = { country_rank >= rank_value:great_power }
 	}
 }

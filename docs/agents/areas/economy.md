@@ -73,4 +73,4 @@ The engine may have read only one of the two blocks, so the merge may switch the
 
 ## Planned-economy planner (fix/ai-command-economy-exit)
 
-The planner (`cwp_ai_planned_economy`) now builds through a short treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_borrow_knob`, default 1). `cwp_ai_plan_idle_glut_knob` (default 0) widens the planner's glut after a year of idle treasury. Knobs live in `common/script_values/cwp_ai_plan_values.txt`; details in ai.md item 23.
+The planner (`cwp_ai_planned_economy`) now builds through a short treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_borrow_knob`, default 1). `cwp_ai_plan_idle_glut_knob` (default 1) widens the planner's glut after a year of idle treasury, and `cwp_ai_plan_queue_knob` (default 1) scales the planner's project caps with the excess treasury and queues consumer goods first. Knobs live in `common/script_values/cwp_ai_plan_values.txt`; details in ai.md item 23.

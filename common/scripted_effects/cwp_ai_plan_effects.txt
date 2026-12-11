@@ -1,0 +1,127 @@
+﻿# Cold War Project: telling the world that a planned economy is being left (docs/agents/areas/ai.md item 23, LEGIBLE-PLAN 3).
+# Country scope = the country leaving the plan. Messages: common/messages/cwp_ai_plan_messages.txt. Texts: localization/english/cwp/ai/cwp_ai_plan_l_english.yml.
+# No tag and no date: it runs for any planned party-state, AI or player.
+
+# Cause used, in variable cwp_ai_plan_cause (kept: attribution for the observer and the text of the message):
+# 5 a reformed overlord, 4 own road after a split, 3 crisis, 2 decay, 1 reform agent and stagnation, 6 a reform-minded ruler alone,
+# 7 the reform-course journal entry alone, 8 none of these (the government chose it), 0 no enactment, the leadership changed.
+cwp_ai_plan_set_cause = {
+	if = {
+		limit = { overlord ?= { cwp_cw_is_communist_state = yes NOT = { has_law_or_variant = law_type:law_command_economy } } }
+		set_variable = { name = cwp_ai_plan_cause value = 5 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_tmpl_cs_independent_line }
+		set_variable = { name = cwp_ai_plan_cause value = 4 }
+	}
+	else_if = {
+		limit = { cwp_ai_plan_crisis_value >= 2 }
+		set_variable = { name = cwp_ai_plan_cause value = 3 }
+	}
+	else_if = {
+		limit = { has_modifier = cwp_ebloc_stagnation_decay }
+		set_variable = { name = cwp_ai_plan_cause value = 2 }
+	}
+	else_if = {
+		limit = { cwp_ai_plan_pressure = yes cwp_ai_plan_stagnation = yes }
+		set_variable = { name = cwp_ai_plan_cause value = 1 }
+	}
+	else_if = {
+		limit = { cwp_ai_plan_reform_leadership = yes }
+		set_variable = { name = cwp_ai_plan_cause value = 6 }
+	}
+	else_if = {
+		limit = { cwp_ai_plan_pressure = yes }
+		set_variable = { name = cwp_ai_plan_cause value = 7 }
+	}
+	else = { set_variable = { name = cwp_ai_plan_cause value = 8 } }
+}
+
+# Which kind of law is being enacted, for the text (variable cwp_ai_plan_exit_law, kept): 1 cooperative ownership, 2 a market economy
+# (interventionism, laissez-faire), 3 an agrarian economy (agrarianism, industry banned).
+cwp_ai_plan_set_enacted_law = {
+	if = {
+		limit = { is_enacting_law = law_type:law_cooperative_ownership }
+		set_variable = { name = cwp_ai_plan_exit_law value = 1 }
+	}
+	else_if = {
+		limit = { OR = { is_enacting_law = law_type:law_interventionism is_enacting_law = law_type:law_laissez_faire } }
+		set_variable = { name = cwp_ai_plan_exit_law value = 2 }
+	}
+	else = { set_variable = { name = cwp_ai_plan_exit_law value = 3 } }
+}
+
+# Scopes the notification texts read.
+cwp_ai_plan_save_scopes = {
+	save_scope_as = cwp_plan_reformer
+	ruler ?= { save_scope_as = cwp_plan_leader }
+	overlord ?= { save_scope_as = cwp_plan_overlord }
+}
+
+# An exit law's enactment has begun in a planned party-state (the start hook, or the monthly fallback): remember it, record the cause, show it.
+cwp_ai_plan_begin_reform = {
+	set_variable = cwp_ai_plan_reforming
+	cwp_ai_plan_set_cause = yes
+	cwp_ai_plan_set_enacted_law = yes
+	# attribution (AI only, first exit): the paths open now and the cause used
+	if = {
+		limit = { is_ai = yes NOT = { has_variable = cwp_ai_plan_exit_logged } }
+		set_variable = cwp_ai_plan_exit_logged
+		set_variable = { name = cwp_ai_plan_exit_bits value = cwp_ai_plan_path_bits_value }
+		# a path that was open at the last yearly pulse counts too (the exit may have begun just after it lapsed)
+		if = {
+			limit = { cwp_ai_plan_path_bits_value = 0 has_variable = cwp_ai_plan_path }
+			set_variable = { name = cwp_ai_plan_exit_bits value = var:cwp_ai_plan_path }
+		}
+		set_variable = { name = cwp_ai_plan_exit_cause value = var:cwp_ai_plan_cause }
+	}
+	add_modifier = { name = cwp_ai_plan_reform_course }
+	cwp_ai_plan_announce_started = yes
+}
+
+# Start: toast for the reformer's camp, the rival camp's leader and the reformer; feed for the other players it matters to.
+cwp_ai_plan_announce_started = {
+	cwp_ai_plan_save_scopes = yes
+	every_country = {
+		limit = { cwp_ai_plan_toast_recipient = yes }
+		post_notification = cwp_plan_exit_started_toast
+	}
+	every_country = {
+		limit = { cwp_ai_plan_feed_recipient = yes }
+		post_notification = cwp_plan_exit_started
+	}
+	change_variable = { name = cwp_ai_plan_msg_started add = 1 }
+}
+
+cwp_ai_plan_announce_completed = {
+	cwp_ai_plan_save_scopes = yes
+	every_country = {
+		limit = { cwp_ai_plan_toast_recipient = yes }
+		post_notification = cwp_plan_exit_completed_toast
+	}
+	every_country = {
+		limit = { cwp_ai_plan_feed_recipient = yes }
+		post_notification = cwp_plan_exit_completed
+	}
+	change_variable = { name = cwp_ai_plan_msg_completed add = 1 }
+	set_variable = { name = cwp_ai_plan_exit_done value = 1 months = 24 }   # for the reactions thread's detector (docs/agents/areas/ai.md item 23)
+	cwp_ai_plan_clear_reform = yes
+}
+
+# Failed: a feed for the players it matters to, no toast.
+cwp_ai_plan_announce_failed = {
+	cwp_ai_plan_save_scopes = yes
+	every_country = {
+		limit = { OR = { cwp_ai_plan_toast_recipient = yes cwp_ai_plan_feed_recipient = yes } }
+		post_notification = cwp_plan_exit_failed
+	}
+	change_variable = { name = cwp_ai_plan_msg_failed add = 1 }
+	cwp_ai_plan_clear_reform = yes
+}
+
+# The reform is over (passed, failed, or lost): the variable, the was-planned memory and the visible modifier go.
+cwp_ai_plan_clear_reform = {
+	if = { limit = { has_variable = cwp_ai_plan_reforming } remove_variable = cwp_ai_plan_reforming }
+	if = { limit = { has_variable = cwp_ai_plan_was_planned } remove_variable = cwp_ai_plan_was_planned }
+	if = { limit = { has_modifier = cwp_ai_plan_reform_course } remove_modifier = cwp_ai_plan_reform_course }
+}

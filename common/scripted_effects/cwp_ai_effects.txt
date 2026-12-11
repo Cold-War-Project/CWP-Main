@@ -569,6 +569,7 @@ cwp_ai_planned_economy = {
 		# runs a surplus, the planner doubles both caps (4/24/60/120 output units a month, 10/20/40 per type)
 		# until the points are used. Glutted goods and states busy with a type still stop it, as do the solvency
 		# gates above.
+		set_local_variable = { name = cwp_plan_applied value = 1 }
 		if = {
 			limit = {
 				has_wasted_construction = yes
@@ -577,7 +578,38 @@ cwp_ai_planned_economy = {
 			}
 			change_local_variable = { name = cwp_plan_cap multiply = 2 }
 			change_local_variable = { name = cwp_plan_type_cap multiply = 2 }
+			set_local_variable = { name = cwp_plan_applied value = 2 }
 		}
+		# R-a (ai.md item 23, knob cwp_ai_plan_queue_knob): "a command economy's idle treasury is its investment pool". The pool AI spends
+		# the pool down; the treasury had no such rule, and the 1977-91 USSR queued 37-55 projects against 176 in 1975 with 1,000M idle.
+		# While reserves are above the limit and the budget runs a surplus, the monthly cap grows with the reserves, 1 to 4 times
+		# (cwp_ai_plan_queue_scale), and the per-type cap climbs a tier (5/10/20/40) at 2 and 4 times; the doubling above counts toward it.
+		# The factors are written to country variables (observer, probe).
+		set_variable = { name = cwp_ai_plan_cap_scale value = 1 }
+		if = {
+			limit = {
+				cwp_ai_plan_queue_knob >= 1
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+				cwp_ai_plan_queue_scale > local_var:cwp_plan_applied
+			}
+			set_variable = { name = cwp_ai_plan_cap_scale value = cwp_ai_plan_queue_scale }
+			change_local_variable = { name = cwp_plan_cap multiply = cwp_ai_plan_queue_scale }
+			change_local_variable = { name = cwp_plan_cap divide = local_var:cwp_plan_applied }
+			if = {
+				limit = { cwp_ai_plan_queue_type_mult > local_var:cwp_plan_applied }
+				change_local_variable = { name = cwp_plan_type_cap multiply = cwp_ai_plan_queue_type_mult }
+				change_local_variable = { name = cwp_plan_type_cap divide = local_var:cwp_plan_applied }
+				set_local_variable = { name = cwp_plan_type_cap value = { value = local_var:cwp_plan_type_cap max = 40 } }
+			}
+		}
+		set_variable = { name = cwp_ai_plan_cap_final value = local_var:cwp_plan_cap }
+		set_variable = { name = cwp_ai_plan_type_cap_final value = local_var:cwp_plan_type_cap }
+		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
+		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
+		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
+		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
+		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
 		# glut tolerance: a good counts as glutted below 10% under base price
 		set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		# Living standards (Jack approved 2026-12-04): a planner sitting on idle money (1.5x its reserve limit, which decays above the
@@ -588,12 +620,39 @@ cwp_ai_planned_economy = {
 			limit = {
 				scaled_gold_reserves >= 1.5
 				net_total_income > 0
+				cwp_ai_plan_queue_knob < 1
 			}
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 			cwp_ai_plan_consumer_goods = yes
 			set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		}
-		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default off): after a full year of idle treasury the main
+		# R-c (knob cwp_ai_plan_queue_knob): with the cap raised by R-a, consumer goods come first, up to half the monthly cap, over as many
+		# passes as the per-type cap allows. Cooperatives pay their workers dividends and so create the demand a plan has to supply itself
+		# (the consumer goods programmes of the 1950s and 1960s); the main passes below take the rest.
+		else_if = {
+			limit = {
+				cwp_ai_plan_queue_knob >= 1
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			set_local_variable = { name = cwp_plan_half value = local_var:cwp_plan_cap }
+			change_local_variable = { name = cwp_plan_half divide = 2 }
+			set_local_variable = { name = cwp_plan_cpass value = 0 }
+			set_local_variable = { name = cwp_plan_clast value = -1 }
+			while = {
+				limit = {
+					local_var:cwp_planned < local_var:cwp_plan_half
+					local_var:cwp_planned > local_var:cwp_plan_clast
+					local_var:cwp_plan_cpass < local_var:cwp_plan_max_passes
+				}
+				set_local_variable = { name = cwp_plan_clast value = local_var:cwp_planned }
+				cwp_ai_plan_consumer_goods = yes
+				change_local_variable = { name = cwp_plan_cpass add = 1 }
+			}
+			set_local_variable = { name = cwp_plan_glut value = 0.1 }
+		}
+		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default on): after a full year of idle treasury the main
 		# passes accept goods up to 30% under base, as the consumer pass above does.
 		if = {
 			limit = {
@@ -605,12 +664,7 @@ cwp_ai_planned_economy = {
 			}
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 		}
-		# One pass queues at most PASS levels per good (1, or 2-3 for buildings with f under ~0.67; one project per
-		# state), so large economies make several passes to reach their monthly cap: 1 pass per 5 projects of the
-		# per-type cap (1, 2, 4 or 8), stopping early at the monthly cap or after a pass that queues nothing.
 		set_local_variable = { name = cwp_plan_passes value = 0 }
-		set_local_variable = { name = cwp_plan_max_passes value = local_var:cwp_plan_type_cap }
-		change_local_variable = { name = cwp_plan_max_passes divide = 5 }
 		set_local_variable = { name = cwp_plan_last value = -1 }
 		while = {
 			limit = {
