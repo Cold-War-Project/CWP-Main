@@ -22,6 +22,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -959,6 +960,147 @@ class Run:
 
     # -- 9. population vs history
     def population(self):
+        """Population vs history. Single source: the economy thread's popmon (`python3 -m tools.econ_bench popmon`),
+        which reads the saves nearest 1 January of each decade for population, its history reference, average SoL,
+        the urbanization proxy, DERIVED birth and death rates (the build's NPops curve times the recorded modifiers) and
+        migration. Run from the repo if it has popmon, else from AAR_POPMON_TREE (default
+        ~/forge/worktrees/econ-bench-popmon). Falls back to this tool's own scan (population_own) for anything popmon
+        lacks (tags it does not track, e.g. DDR; or no popmon at all). Each row names the source of each column."""
+        own = {(r["tag"], r["decade"]): r for r in self.population_own()}
+        pm = self.popmon()
+        if not pm:
+            for r in own.values():
+                r["source"] = {"pop": "aar-scan", "urban": "aar-scan", "natural": "aar-scan"}
+            return list(own.values())
+        res, curve = pm
+        keymap = {"USA": "USA", "RUS": "RUS", "PRC": "PRC", "HND": "IND", "GBR": "GBR", "FRA": "FRA", "GER": "GER",
+                  "ITA": "ITA", "JAP": "JAP", "BRZ": "BRZ", "PAK": "PAK", "IDS": "IDN", "MEX": "MEX"}
+        byk = {r["key"]: r for r in res.get("rows", [])}
+        out = []
+        ref = json.load(open(Path(__file__).with_name("population_reference.json")))
+        for i, y in enumerate(ref["years"]):
+            for t in [k for k in ref if not k.startswith("_") and k != "years"]:
+                o = own.get((t, y))
+                e = (byk.get(keymap.get(t, "")) or {}).get("by_year", {}).get(str(y))
+                if not e:
+                    covered = any(t in (x.get("by_year", {}).get(str(y)) or {}).get("tags", []) for x in byk.values()
+                                  if not x.get("memo"))
+                    if o and not covered:
+                        o["source"] = {"pop": "aar-scan", "urban": "aar-scan", "natural": "aar-scan", "growth": "aar-scan"}
+                        o["own"] = True
+                        out.append(o)
+                    continue
+                etags = sorted({x for v in byk[keymap[t]].get("by_year", {}).values() for x in (v.get("tags") or [])}) or [t]
+                single = etags == [t]
+                gp = e["pop"] / 1e6
+                hist = e.get("hist") or ref[t][i]
+                row = {"decade": y, "sample": e.get("date"), "tag": t, "entity": byk[keymap[t]].get("label"),
+                       "pop": round(gp, 1), "ref": hist, "ratio": round(gp / hist, 2) if hist else None,
+                       "sol": round(e["sol"], 1) if e.get("sol") is not None else None, "entity_tags": etags,
+                       "urban": round(up / 100, 3) if (up := e.get("urban_proxy", e.get("urban_proxy_pct"))) is not None else None,
+                       "urban_work": round(e["urban_work_pct"] / 100, 3) if e.get("urban_work_pct") is not None else None,
+                       "birth_per_1000": round(e["birth_k"], 1) if e.get("birth_k") is not None else None,
+                       "death_per_1000": round(e["death_k"], 1) if e.get("death_k") is not None else None,
+                       "natural_per_1000": round(e["birth_k"] - e["death_k"], 1) if e.get("birth_k") is not None and e.get("death_k") is not None else None,
+                       "mig_in_per_1000": round(e["mig_in_k"], 1) if e.get("mig_in_k") is not None else None,
+                       "mig_out_per_1000": round(e["mig_out_k"], 1) if e.get("mig_out_k") is not None else None,
+                       "growth_per_1000": round(e["obs_growth_pct"] * 10, 1) if e.get("obs_growth_pct") is not None else None,
+                       "observed_natural_per_1000": (o or {}).get("natural_per_1000") if single else None,
+                       "curve": curve, "popmon": res.get("_src"),
+                       "source": {"pop": "popmon", "ref": "popmon population_history.tsv" if e.get("hist") else "aar reference",
+                                  "sol": "popmon (avgsoltrend)", "urban": "popmon proxy (100 - peasants/farmers/slaves share)",
+                                  "birth_death": f"popmon derived ({curve} curve)", "migration": "popmon (last week x 52)",
+                                  "urban_work": "popmon (workplace)" if e.get("urban_work_pct") is not None else "none yet",
+                                  "growth": "popmon (compound %/yr since previous decade sample, x10)",
+                                  "observed_natural": "aar-scan (growth minus net migration, ~1 yr around sample)" if single
+                                  else "none (entity aggregates tags)"}}
+                if row["ratio"] is not None and not (0.8 <= row["ratio"] <= 1.2) and self.D:
+                    d = self.dump_near(dkey(e["date"])) if e.get("date") else None
+                    if d:  # states held by the entity's tags now vs in 1946 (moves between its own tags don't count)
+                        o0, o1 = self.owners(self.D[0]), self.owners(d)
+                        inn = lambda om, st: any(x in om.get(st, []) for x in etags)
+                        row["gained"] = [self.N.state(x) for x in sorted(st for st in o1 if inn(o1, st) and not inn(o0, st))]
+                        row["lost"] = [self.N.state(x) for x in sorted(st for st in o0 if inn(o0, st) and not inn(o1, st))]
+                out.append(row)
+        return out
+
+    def popmon_curve(self):
+        """NPops curve preset for popmon, from the build's defines: no POP_GROWTH defines = vanilla; the stack-1 slope
+        that moves the stable point to SoL 50 = collapse; other mod floors = fixed."""
+        sha = self.row.get("sha") or ""
+        try:
+            r = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:common/defines/cwp_defines.txt"],
+                               capture_output=True, text=True, timeout=30)
+            txt = r.stdout if r.returncode == 0 else None
+        except Exception:
+            txt = None
+        if txt is None:
+            self.gaps.append(f"build {sha or '?'} defines not readable: popmon run with the vanilla NPops curve, may be wrong")
+            return "vanilla"
+        if "POP_GROWTH_MIN_BIRTHRATE" not in txt:
+            return "vanilla"
+        if re.search(r"^\s*POP_GROWTH_STABLE_SOL\s*=\s*50\b", txt, re.M):
+            return "collapse"
+        return "fixed"
+
+    def popmon(self):
+        tree, src = self.popmon_tree()
+        if not tree:
+            self.gaps.append("popmon not available: population section uses this tool's own scan")
+            return None
+        curve = self.popmon_curve()
+        nsaves = len(glob.glob(os.path.join(self.outdir, "saves", "*.v3*")))
+        out = SCRATCH / self.row["run"].replace("/", "_") / f"popmon-{src}-{curve}-n{nsaves}"
+        j = out / "popmon.json"
+        if not j.exists():
+            print(f"aar: popmon ({curve} curve) from {tree} ...", file=sys.stderr)
+            r = subprocess.run([sys.executable, "-m", "tools.econ_bench", "popmon", self.outdir, "--out", str(out),
+                                "--curve", curve], cwd=str(tree), capture_output=True, text=True)
+            if r.returncode != 0 or not j.exists():
+                self.gaps.append(f"popmon failed ({r.stderr.strip()[-200:]}); population section uses this tool's own scan")
+                return None
+        try:
+            d = json.load(open(j))
+        except ValueError:
+            self.gaps.append(f"popmon output unreadable ({j}); population section uses this tool's own scan")
+            return None
+        if d.get("source") != "save":
+            self.gaps.append(f"popmon read {d.get('source')} not saves (no urban/migration/levers); population section uses this tool's own scan")
+            return None
+        d["_src"] = src
+        return d, curve
+
+    @staticmethod
+    def popmon_tree():
+        """Where to run popmon from: this checkout if it has it, else the COMMITTED head of branch AAR_POPMON_BRANCH
+        (default tools/econ-bench-popmon), exported with git archive into scratch so another thread's uncommitted edits
+        never leak in. Returns (dir, short sha or 'repo')."""
+        if (REPO / "tools/econ_bench/popmon.py").exists():
+            h = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short=9", "HEAD:tools/econ_bench"],
+                               capture_output=True, text=True).stdout.strip()
+            dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "tools/econ_bench"],
+                                   capture_output=True, text=True).stdout.strip()
+            return REPO, "repo-" + (h or "x") + ("-dirty" if dirty else "")
+        br = os.environ.get("AAR_POPMON_BRANCH", "tools/econ-bench-popmon")
+        r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short=9", br], capture_output=True, text=True)
+        sha = r.stdout.strip()
+        if r.returncode != 0 or not sha:
+            return None, None
+        dest = SCRATCH / "popmon-src" / sha
+        if not (dest / "tools/econ_bench/popmon.py").exists():
+            dest.mkdir(parents=True, exist_ok=True)
+            # not git archive: .gitattributes marks tools/ export-ignore
+            ls = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", sha, "tools/econ_bench", "tools/__init__.py"],
+                                capture_output=True, text=True).stdout.split()
+            for f in ls:
+                blob = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:{f}"], capture_output=True).stdout
+                (dest / f).parent.mkdir(parents=True, exist_ok=True)
+                (dest / f).write_bytes(blob)
+            if not (dest / "tools/econ_bench/popmon.py").exists():
+                return None, None
+        return dest, sha
+
+    def population_own(self):
         """Per decade (samples nearest 1950..1990): game population against an approximate historical reference,
         an urbanization proxy (share of pops that are not farmers or peasants, from the save's
         population_by_profession; rural laborers count as non-agrarian, so it overstates urbanization), average SoL,
@@ -1474,11 +1616,19 @@ class Digest:
     def sec_pop(self):
         rows = self.F.get("population") or []
         L = self.L
-        self.w("## 9. Population vs history (reference: approximate UN WPP / Maddison, millions; tools/aar/population_reference.json)")
-        self.w("A tag's game population covers whatever states it holds; ratios outside 0.8-1.2 are flagged (!) with states gained/lost "
-               "since 1946. Urban = share of pops not farmers/peasants (proxy; rural laborers count as urban). Nat = natural change "
-               "per 1000/yr (growth minus net migration, from the saves around the sample; '-' when borders changed). Separate birth "
-               "and death rates are not in the saves.")
+        pm = next((r for r in rows if r.get("curve")), None)
+        self.w("## 9. Population vs history (reference: approximate UN WPP / Maddison, millions)")
+        if pm:
+            self.w(f"Source: the economy thread's popmon ({pm.get('popmon')}, NPops curve `{pm['curve']}` matching this build's defines) "
+                   "for population, history reference, SoL, urban proxy, birth/death and migration; popmon entities aggregate tags "
+                   "(GER = all German tags incl. DDR, so no separate DDR row; PRC = all Chinese tags). Cells marked * come from this "
+                   "tool's own scan (tags popmon lacks). b/d = DERIVED births/deaths per 1000/yr (curve x recorded modifiers, not "
+                   "counted by the game); m = net migration per 1000/yr; n = observed natural change (growth minus net migration "
+                   "over ~1 yr, own scan; '-' for aggregated entities). Border notes count states held by the entity's tags.")
+        else:
+            self.w("Source: this tool's own scan (popmon unavailable). Nat = natural change per 1000/yr (growth minus net migration).")
+        self.w("Ratios outside 0.8-1.2 are flagged (!) with states gained/lost since 1946. Urban = share of pops not "
+               "farmers/peasants (popmon also excludes slaves; proxy, rural laborers count as urban).")
         dec = sorted({r["decade"] for r in rows})
         tags = []
         for r in rows:
@@ -1495,11 +1645,18 @@ class Digest:
                     cells.append("-")
                     continue
                 flag = "!" if not (0.8 <= r["ratio"] <= 1.2) else ""
-                c = f"{r['pop']:g}/{r['ref']:g}={r['ratio']}{flag}"
+                c = ("*" if r.get("own") and pm else "") + f"{r['pop']:g}/{r['ref']:g}={r['ratio']}{flag}"
                 if L < 3:
-                    c += f" u{round(r['urban'] * 100) if r['urban'] is not None else '-'} s{r['sol']:g}"
+                    c += f" u{round(r['urban'] * 100) if r['urban'] is not None else '-'} s{'-' if r['sol'] is None else format(r['sol'], 'g')}"
                 if L < 2:
-                    c += f" n{r['natural_per_1000'] if r['natural_per_1000'] is not None else '-'}"
+                    if r.get("birth_per_1000") is not None:
+                        mi, mo = r.get("mig_in_per_1000"), r.get("mig_out_per_1000")
+                        mig = "-" if mi is None or mo is None else format(round(mi - mo, 1), "g")
+                        c += f" b{r['birth_per_1000']:g} d{r['death_per_1000']:g} m{mig}"
+                        nat = r.get("observed_natural_per_1000")
+                    else:
+                        nat = r.get("natural_per_1000")
+                    c += f" n{nat if nat is not None else '-'}"
                 cells.append(c)
             self.w(f"|{self.t(t)}|" + "|".join(cells) + "|")
         notes = []
@@ -1564,8 +1721,10 @@ def jsonable(o):
 
 
 POP_CSV = AAR / "population-monitor.csv"
-POP_COLS = ["run", "build", "decade", "sample", "tag", "game_pop_m", "reference_m", "ratio", "urban_share_proxy", "sol",
-            "natural_change_per_1000", "total_growth_per_1000", "birth_rate", "death_rate"]
+POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "reference_m", "ratio", "urban_share_proxy",
+            "urban_share_workplace", "sol", "birth_per_1000_derived", "death_per_1000_derived", "natural_per_1000_derived",
+            "natural_per_1000_observed", "mig_in_per_1000", "mig_out_per_1000", "total_growth_per_1000", "curve", "popmon",
+            "src_pop", "src_ref", "src_urban", "src_birth_death", "src_migration", "src_observed", "src_growth"]
 
 
 def write_population_csv(F):
@@ -1574,14 +1733,24 @@ def write_population_csv(F):
     run, build = F["meta"]["run"], str(F["meta"].get("sha") or "")[:9]
     rows = []
     if POP_CSV.exists():
-        rows = [r for r in csv.DictReader(open(POP_CSV)) if r["run"] != run]
+        rows = [{k: r.get(k, "") for k in POP_COLS} for r in csv.DictReader(open(POP_CSV)) if r["run"] != run]
     for r in F.get("population") or []:
+        v = lambda k: "" if r.get(k) is None else r[k]
+        src = r.get("source") or {}
+        pmrow = "birth_death" in src
         rows.append({"run": run, "build": build, "decade": r["decade"], "sample": r["sample"], "tag": r["tag"],
-                     "game_pop_m": r["pop"], "reference_m": r["ref"], "ratio": r["ratio"],
-                     "urban_share_proxy": "" if r["urban"] is None else r["urban"], "sol": r["sol"],
-                     "natural_change_per_1000": "" if r["natural_per_1000"] is None else r["natural_per_1000"],
-                     "total_growth_per_1000": "" if r["growth_per_1000"] is None else r["growth_per_1000"],
-                     "birth_rate": "", "death_rate": ""})
+                     "entity": v("entity") or r["tag"], "game_pop_m": r["pop"], "reference_m": r["ref"], "ratio": r["ratio"],
+                     "urban_share_proxy": v("urban"), "urban_share_workplace": v("urban_work"), "sol": r["sol"],
+                     "birth_per_1000_derived": v("birth_per_1000"), "death_per_1000_derived": v("death_per_1000"),
+                     "natural_per_1000_derived": v("natural_per_1000") if pmrow else "",
+                     "natural_per_1000_observed": v("observed_natural_per_1000") if pmrow else v("natural_per_1000"),
+                     "mig_in_per_1000": v("mig_in_per_1000"), "mig_out_per_1000": v("mig_out_per_1000"),
+                     "total_growth_per_1000": v("growth_per_1000"), "curve": v("curve"), "popmon": v("popmon"),
+                     "src_pop": src.get("pop", ""), "src_ref": src.get("ref", "aar reference" if not pmrow else ""),
+                     "src_urban": src.get("urban", ""), "src_birth_death": src.get("birth_death", "none"),
+                     "src_migration": src.get("migration", "none"),
+                     "src_observed": src.get("observed_natural", src.get("natural", "")),
+                     "src_growth": src.get("growth", "aar-scan" if not pmrow else "")})
     tmp = POP_CSV.with_suffix(".tmp")
     with open(tmp, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=POP_COLS)
