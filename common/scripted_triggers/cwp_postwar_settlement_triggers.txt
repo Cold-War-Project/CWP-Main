@@ -1,7 +1,144 @@
-﻿# Cold War Project: ending the occupation of Japan (Germany, Austria and Korea have their own content).
+﻿# Cold War Project: ending military occupations (docs/agents/proposals/occupation-exit.md).
+# One general exit for every military occupation that no other content owns: Japan, Fezzan, occupations
+# created by wars, the Koreas once their own content is done, the Soviet zones alongside sovietization.
+
+# Content of its own decides this occupation for now. Each line names the owning content.
+cwp_occ_handled_elsewhere = {
+	OR = {
+		# The German question (zones, both German states)
+		AND = {
+			cwp_gq_is_german_party = yes
+			NOT = { has_global_variable = cwp_gq_concluded }
+		}
+		# Austria's State Treaty
+		AND = {
+			c:AUS ?= this
+			NOT = { has_global_variable = cwp_at_concluded }
+		}
+		# The Korean question, while its journal entry runs
+		AND = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+			has_global_variable = cwp_korea_active
+		}
+		# Decolonization treats this occupation as a colony (Libya, Somalia)
+		cwp_qualifies_as_colony = yes
+		# The Eritrean question at the UN
+		AND = {
+			c:ERI ?= this
+			NOT = { has_global_variable = cwp_eritrea_settled }
+		}
+	}
+}
 
 cwp_occ_is_candidate = {
-	c:JAP ?= this
 	is_subject_type = subject_type_military_occupation
 	NOT = { has_variable = cwp_occ_settled_var }
+	cwp_occ_handled_elsewhere = no
+}
+
+# The occupier is a communist state (council republic): it negotiates friendship treaties, not peace treaties.
+cwp_occ_occupier_is_communist = {
+	overlord ?= { has_law = law_type:law_council_republic }
+}
+
+# Gates every request: elapsed time only gates when the question can be raised.
+cwp_occ_request_gate = {
+	custom_tooltip = {
+		text = cwp_occ_not_handled_elsewhere_tt
+		cwp_occ_handled_elsewhere = no
+	}
+	custom_tooltip = {
+		text = cwp_occ_years_tt
+		je:je_cwp_ending_the_occupation ?= { journal_entry_age >= 1460 }
+	}
+	custom_tooltip = {
+		text = cwp_occ_not_refused_tt
+		NOT = { has_variable = cwp_occ_refused_var }
+	}
+}
+
+# A peace treaty: what a non-communist occupier needs before it leaves.
+cwp_occ_peace_treaty_ready = {
+	custom_tooltip = {
+		text = cwp_occ_noncommunist_occupier_tt
+		cwp_occ_occupier_is_communist = no
+	}
+	custom_tooltip = {
+		text = cwp_occ_constitution_tt
+		OR = {
+			has_variable = cwp_jap_new_constitution_var
+			country_has_voting_franchise = yes
+		}
+	}
+	custom_tooltip = {
+		text = cwp_occ_stable_tt
+		legitimacy >= 25
+	}
+	custom_tooltip = {
+		text = cwp_occ_no_communists_tt
+		cwp_communists_in_government = no
+	}
+	cwp_occ_request_gate = yes
+}
+
+# A treaty of friendship: what a communist occupier needs to turn an occupation into an alliance of states.
+# Countries still being sovietized take that path instead (its own journal entry makes them satellites).
+cwp_occ_friendship_ready = {
+	custom_tooltip = {
+		text = cwp_occ_communist_occupier_tt
+		cwp_occ_occupier_is_communist = yes
+	}
+	custom_tooltip = {
+		text = cwp_occ_communist_state_tt
+		cwp_cw_is_communist_state = yes
+	}
+	custom_tooltip = {
+		text = cwp_occ_not_sovietizing_tt
+		NOT = { has_journal_entry = je_cwp_peoples_democracy }
+	}
+	cwp_occ_request_gate = yes
+}
+
+# A state treaty: any occupier may withdraw in exchange for permanent neutrality (Austria 1955).
+cwp_occ_state_treaty_ready = {
+	custom_tooltip = {
+		text = cwp_occ_neutrality_pledged_tt
+		has_variable = cwp_occ_neutrality_var
+	}
+	custom_tooltip = {
+		text = cwp_occ_no_other_bloc_tt
+		OR = {
+			is_in_power_bloc = no
+			overlord ?= { is_in_same_power_bloc = root }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_occ_relations_tt
+		overlord ?= { relations:root >= relations_threshold:neutral }
+	}
+	cwp_occ_request_gate = yes
+}
+
+# Territories split off by the 1946 occupations that belong with a parent state (start-state fact):
+# Fezzan with Libya, Eritrea with Ethiopia. The parent must be sovereign and not at war with the occupier.
+cwp_occ_fragment_parent_ready = {
+	OR = {
+		AND = {
+			c:FEZ ?= this
+			c:LBY ?= {
+				is_subject = no
+				NOT = { has_war_with = root.overlord }
+			}
+		}
+		AND = {
+			c:ERI ?= this
+			c:ETH ?= {
+				is_subject = no
+				NOT = { has_war_with = root.overlord }
+			}
+		}
+	}
 }

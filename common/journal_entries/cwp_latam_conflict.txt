@@ -4,9 +4,13 @@
 # Nothing here is tag-locked, region-gated or date-gated: each JE opens from a situation in game state.
 
 # ---------------------------------------------------------------------------------------------------------------
-# JE8 The Debt Crisis. Capital flight drains the country while it runs. Three exits through other systems: the
-# IMF stand-by arrangement (je_cwp_imf / je_cwp_imf_programme; no duplicate button here), a heterodox shock that
-# can end in hyperinflation, or a moratorium.
+# JE8 The Debt Crisis. Opens on a sovereign-debt crisis: default, or six months in a row of deficit borrowing above
+# 75% of the credit ceiling (counter cwp_latam_debt_strain_months, kept by cwp_latam_monthly_pulse). Not in a
+# command economy (docs/agents/areas/latin-america.md). Capital flight costs interest at the start and decays over
+# two years, so it cannot feed the crisis. Exits: a stabilization program (austerity, the IMF stand-by arrangement
+# in je_cwp_imf / je_cwp_imf_programme, or a price freeze that succeeds) brings debt down and is rewarded; without
+# one, a year of balanced books ends it quietly; a failed price freeze ends in hyperinflation; a year in default
+# ends in prolonged default; after five years it ends unresolved.
 je_cwp_latam_debt_crisis = {
 	icon = "gfx/interface/icons/event_icons/event_trade.dds"
 	group = je_group_crises
@@ -15,15 +19,24 @@ je_cwp_latam_debt_crisis = {
 
 	is_shown_when_inactive = {
 		custom_tooltip = {
-			text = cwp_latam_debt_candidate_tt
+			text = cwp_latam_debt_sovereign_tt
 			cwp_latam_is_eligible_country = yes
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_market_economy_tt
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_fresh_tt
 			NOT = { has_variable = cwp_latam_debt_cd }
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_candidate_tt
 			OR = {
-				scaled_debt >= 0.75
 				in_default = yes
 				AND = {
-					taking_loans = yes
-					weeks_until_bankruptcy < 26
+					has_variable = cwp_latam_debt_strain_months
+					var:cwp_latam_debt_strain_months >= 6
 				}
 			}
 		}
@@ -31,15 +44,24 @@ je_cwp_latam_debt_crisis = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_latam_debt_candidate_tt
+			text = cwp_latam_debt_sovereign_tt
 			cwp_latam_is_eligible_country = yes
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_market_economy_tt
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_fresh_tt
 			NOT = { has_variable = cwp_latam_debt_cd }
+		}
+		custom_tooltip = {
+			text = cwp_latam_debt_candidate_tt
 			OR = {
-				scaled_debt >= 0.75
 				in_default = yes
 				AND = {
-					taking_loans = yes
-					weeks_until_bankruptcy < 26
+					has_variable = cwp_latam_debt_strain_months
+					var:cwp_latam_debt_strain_months >= 6
 				}
 			}
 		}
@@ -48,11 +70,8 @@ je_cwp_latam_debt_crisis = {
 	immediate = {
 		set_variable = { name = cwp_latam_default_months value = 0 }
 		set_variable = { name = cwp_latam_debt_calm_months value = 0 }
+		add_modifier = { name = cwp_latam_capital_flight months = 24 is_decaying = yes }
 		trigger_event = { id = cwp_latam_debt.1 popup = yes }
-	}
-
-	modifiers_while_active = {
-		cwp_latam_capital_flight
 	}
 
 	scripted_button = cwp_latam_debt_austerity_button
@@ -68,10 +87,10 @@ je_cwp_latam_debt_crisis = {
 			else = {
 				set_variable = { name = cwp_latam_default_months value = 0 }
 			}
-			# Months in a row with moderate debt and no new borrowing.
+			# Months in a row with debt under 60% of the ceiling, no deficit borrowing and no default.
 			if = {
 				limit = {
-					scaled_debt < 0.5
+					scaled_debt < 0.6
 					taking_loans = no
 					in_default = no
 				}
@@ -80,7 +99,15 @@ je_cwp_latam_debt_crisis = {
 			else = {
 				set_variable = { name = cwp_latam_debt_calm_months value = 0 }
 			}
-			# The shock plan has run its course: judged on the debt it leaves behind.
+			# An IMF stand-by arrangement counts as a stabilization program.
+			if = {
+				limit = {
+					has_journal_entry = je_cwp_imf_programme
+					NOT = { has_variable = cwp_latam_debt_program }
+				}
+				set_variable = cwp_latam_debt_program
+			}
+			# The price freeze has run its course: judged on the debt it leaves behind.
 			if = {
 				limit = {
 					has_variable = cwp_latam_debt_shock_on
@@ -92,6 +119,7 @@ je_cwp_latam_debt_crisis = {
 				}
 				else = {
 					remove_variable = cwp_latam_debt_shock_on
+					set_variable = cwp_latam_debt_program
 				}
 			}
 		}
@@ -111,48 +139,56 @@ je_cwp_latam_debt_crisis = {
 				desc = je_cwp_latam_debt_crisis_status_shock
 				trigger = { has_modifier = cwp_latam_heterodox_shock }
 			}
+			triggered_desc = {
+				desc = je_cwp_latam_debt_crisis_status_program
+				trigger = { has_variable = cwp_latam_debt_program }
+			}
 			desc = je_cwp_latam_debt_crisis_status_creditors
 		}
 	}
 
+	# A stabilization program has brought the debt down: rewarded with cheaper credit.
 	outcome = {
 		header = je_cwp_latam_debt_crisis_stabilized_header
 		effect_header = je_cwp_latam_debt_crisis_stabilized_effect_header
 		conclusion_desc = je_cwp_latam_debt_crisis_stabilized_desc
 		color = "gold_positive"
 		trigger = {
-			scaled_debt < 0.4
-			in_default = no
 			custom_tooltip = {
-				text = cwp_latam_debt_budget_holds_tt
-				NOT = {
-					AND = {
-						taking_loans = yes
-						weeks_until_bankruptcy < 26
-					}
-				}
+				text = cwp_latam_debt_program_tt
+				has_variable = cwp_latam_debt_program
+			}
+			custom_tooltip = {
+				text = cwp_latam_debt_low_tt
+				scaled_debt < 0.6
+			}
+			custom_tooltip = {
+				text = cwp_latam_debt_not_default_tt
+				in_default = no
+			}
+			custom_tooltip = {
+				text = cwp_latam_debt_no_borrowing_tt
+				taking_loans = no
 			}
 			hidden_trigger = { NOT = { has_variable = cwp_latam_debt_shock_failed } }
 		}
 		effect = {
 			add_modifier = { name = cwp_latam_stabilized months = 60 }
-			hidden_effect = {
-				remove_variable = cwp_latam_default_months
-				remove_variable = cwp_latam_debt_calm_months
-				remove_variable = cwp_latam_debt_shock_on
-				remove_variable = cwp_latam_debt_shock_failed
-				set_variable = { name = cwp_latam_debt_cd years = 10 }
-			}
+			hidden_effect = { cwp_latam_debt_cleanup = yes }
 		}
 	}
 
-	# The pressure eases without a program: a year of moderate debt and no new borrowing.
+	# Without a program: a year of balanced books ends the crisis, with no reward.
 	outcome = {
 		header = je_cwp_latam_debt_crisis_passes_header
 		effect_header = je_cwp_latam_debt_crisis_passes_effect_header
 		conclusion_desc = je_cwp_latam_debt_crisis_passes_desc
 		color = "gold_positive"
 		trigger = {
+			custom_tooltip = {
+				text = cwp_latam_debt_no_program_tt
+				NOT = { has_variable = cwp_latam_debt_program }
+			}
 			custom_tooltip = {
 				text = cwp_latam_debt_calm_year_tt
 				has_variable = cwp_latam_debt_calm_months
@@ -162,13 +198,7 @@ je_cwp_latam_debt_crisis = {
 		}
 		effect = {
 			custom_tooltip = cwp_latam_debt_passes_result_tt
-			hidden_effect = {
-				remove_variable = cwp_latam_default_months
-				remove_variable = cwp_latam_debt_calm_months
-				remove_variable = cwp_latam_debt_shock_on
-				remove_variable = cwp_latam_debt_shock_failed
-				set_variable = { name = cwp_latam_debt_cd years = 10 }
-			}
+			hidden_effect = { cwp_latam_debt_cleanup = yes }
 		}
 	}
 
@@ -185,13 +215,7 @@ je_cwp_latam_debt_crisis = {
 		}
 		effect = {
 			add_modifier = { name = cwp_latam_hyperinflation months = 36 }
-			hidden_effect = {
-				remove_variable = cwp_latam_default_months
-				remove_variable = cwp_latam_debt_calm_months
-				remove_variable = cwp_latam_debt_shock_on
-				remove_variable = cwp_latam_debt_shock_failed
-				set_variable = { name = cwp_latam_debt_cd years = 10 }
-			}
+			hidden_effect = { cwp_latam_debt_cleanup = yes }
 		}
 	}
 
@@ -209,16 +233,23 @@ je_cwp_latam_debt_crisis = {
 		}
 		effect = {
 			add_modifier = { name = cwp_latam_prolonged_default months = 60 }
-			hidden_effect = {
-				remove_variable = cwp_latam_default_months
-				remove_variable = cwp_latam_debt_calm_months
-				remove_variable = cwp_latam_debt_shock_on
-				remove_variable = cwp_latam_debt_shock_failed
-				set_variable = { name = cwp_latam_debt_cd years = 10 }
-			}
+			hidden_effect = { cwp_latam_debt_cleanup = yes }
 		}
 	}
 
+	# Five years without a resolution: the debt stays a burden, the entry closes.
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		conclusion_desc = je_cwp_latam_debt_crisis_timeout_desc
+		flags = { timeout }
+		effect = {
+			custom_tooltip = cwp_latam_debt_timeout_result_tt
+			hidden_effect = { cwp_latam_debt_cleanup = yes }
+		}
+	}
+
+	timeout = 1825
 	weight = 300
 	transferable = no
 	can_revolution_inherit = no

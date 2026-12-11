@@ -57,3 +57,104 @@ cwp_ai_state_is_colonial = {
 		}
 	}
 }
+
+# Movement journal entries as enactment journal entries (AAR 1991 run b66e35e3d: the USA kept segregation to
+# 1991 with the civil rights entry open since 1947). An entry that a movement opens against a law counts, while
+# that law stands, like vanilla's petition: change_law_chance +25 (has_enactment_je_or_law_commitment,
+# 00_ai_triggers.txt) and +750 ai_enact_weight_modifier (ai_has_enact_weight_modifier_journal_entries,
+# zz_vanilla_scripted_triggers.txt) for each law of the same group that the movement wants over the current one.
+# Entries of this kind: je_cwp_usa_civil_rights and je_cwp_afr_minority_rule, both opened by the civil rights
+# movement against an exclusionary citizenship law (cwp_afr_has_minority_citizenship).
+# Country scope.
+cwp_ai_has_movement_enactment_je = {
+	OR = {
+		has_journal_entry = je_cwp_usa_civil_rights
+		has_journal_entry = je_cwp_afr_minority_rule
+	}
+	cwp_afr_has_minority_citizenship = yes
+}
+
+# Country scope with scope:law (a law's ai_enact_weight_modifier): the law is in a group that the entries' outcomes
+# check (citizenship, distribution of power, judiciary: majority rule needs universal suffrage, the civil rights
+# success also an independent judiciary), and the movement behind the entry wants it over the current law
+# (law_enactment_stance compares with the current law, so cultural exclusion counts as a step up from segregation).
+cwp_ai_movement_je_wants_law = {
+	cwp_ai_has_movement_enactment_je = yes
+	scope:law.type = {
+		OR = {
+			is_same_law_group_as = law_type:law_multicultural
+			is_same_law_group_as = law_type:law_universal_suffrage
+			is_same_law_group_as = law_type:law_independent_judiciary
+		}
+	}
+	any_political_movement = {
+		is_political_movement_type = movement_cwp_civil_rights
+		law_enactment_stance = {
+			law = scope:law.type
+			value > neutral
+		}
+	}
+}
+
+# Character scope: an ideology whose definition (common/ideologies) strongly approves the republic law. Added to
+# the republic laws' ai_will_do next to vanilla's republican, radical and positivist leaders
+# (00_governance_principles.txt). Strongly, so that a leader who merely approves (dissident democrat, agrarian
+# reformer on the parliamentary republic) does not abolish a crown; both laws have strong approvers, so the
+# approve-level fallback (outside parliamentary crowns) is not needed. All listed ideologies disapprove the monarchy.
+# The lists are copied from the ideologies' lawgroup_governance_principles stance blocks: regenerate them whenever
+# a stance block changes or a character ideology is added.
+cwp_ai_approves_presidential_republic = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_arab_socialist
+		has_ideology = ideology:ideology_cwp_gaullist
+		has_ideology = ideology:ideology_cwp_agrarian_reformer
+	}
+}
+
+cwp_ai_approves_parliamentary_republic = {
+	OR = {
+		has_ideology = ideology:ideology_cwp_baathist
+		has_ideology = ideology:ideology_cwp_kemalist
+		has_ideology = ideology:ideology_cwp_islamic_democrat
+		has_ideology = ideology:ideology_cwp_neocommunist
+	}
+}
+
+# Character scope: an ideology that approves or strongly approves law_monarchy (copied from the stance blocks like
+# the lists above; regenerate them together).
+cwp_ai_approves_monarchy = {
+	OR = {
+		has_ideology = ideology:ideology_royalist
+		has_ideology = ideology:ideology_humanitarian_royalist
+		has_ideology = ideology:ideology_integralist
+		has_ideology = ideology:ideology_cwp_monarchic_modernizer
+		has_ideology = ideology:ideology_cwp_paternal_conservative
+	}
+}
+
+# Country scope: a realm of a shared crown (cwp_shared_crown_var) whose monarch is foreign to its people: none of
+# its primary cultures shares a language with the crown country's. There a powerful governing interest group whose
+# leader does not approve the monarchy is enough for the republic laws' ai_will_do (India under Nehru, Ceylon,
+# Pakistan). The settler realms that share the monarch's language (Canada, Australia, New Zealand, South Africa)
+# keep the general rule, so a typical Labour, Liberal or conservative government does not end their crown.
+cwp_ai_has_foreign_shared_crown = {
+	has_law = law_type:law_monarchy
+	has_variable = cwp_shared_crown_var
+	save_temporary_scope_as = cwp_ai_realm
+	var:cwp_shared_crown_var ?= {
+		NOT = {
+			any_primary_culture = { shares_language_trait_with_any_primary_culture = scope:cwp_ai_realm }
+		}
+	}
+}
+
+# Character scope (an interest group leader): counts for the republic laws in a realm with a foreign shared crown. The
+# leader must also be of the realm's people, not of the crown's: a settler leader (Southern Rhodesia) does not count.
+cwp_ai_against_foreign_shared_crown = {
+	owner ?= {
+		cwp_ai_has_foreign_shared_crown = yes
+		var:cwp_shared_crown_var ?= { save_temporary_scope_as = cwp_ai_crown }
+	}
+	NOT = { cwp_ai_approves_monarchy = yes }
+	culture ?= { NOT = { shares_language_trait_with_any_primary_culture = scope:cwp_ai_crown } }
+}

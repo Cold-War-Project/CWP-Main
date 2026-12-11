@@ -76,16 +76,30 @@ cwp_extend_recognition = {
 				limit = { scope:target_country.relations:root >= relations_threshold:cordial }
 				add = 10
 			}
+			# Effective control over time: after ten years of it, the case for recognition grows with every year.
+			if = {
+				limit = { scope:target_country = { cwp_recognition_effective_control = yes } }
+				add = {
+					value = scope:target_country.var:cwp_recognition_control_months
+					divide = 6   # 20 at ten years, 40 at twenty
+					max = 60
+				}
+			}
 		}
 		will_propose = {
-			# The former sovereign recognizes through its own choices (events, the confirming outcome), not this AI.
-			NOT = { scope:target_country.var:cwp_former_sovereign ?= root }
+			# The former sovereign recognizes through its own choices (events, the confirming outcome), not this AI,
+			# until the breakaway has held effective control for ten years; then it weighs recognition like any other.
+			OR = {
+				NOT = { scope:target_country.var:cwp_former_sovereign ?= root }
+				scope:target_country = { cwp_recognition_effective_control = yes }
+			}
 			scope:target_country = {
 				cwp_recognition_criterion_peace = yes
 			}
 			# Nobody recognizes a breakaway from its ally or bloc partner.
 			NOT = {
 				scope:target_country.var:cwp_former_sovereign ?= {
+					NOT = { this = root }   # the former sovereign itself (effective control, above)
 					OR = {
 						any_scope_treaty = {   # alliances are treaty articles since 1.15
 							binds = root
@@ -183,12 +197,25 @@ cwp_request_recognition = {
 				add = -100
 			}
 			if = {
-				limit = { scope:actor.var:cwp_former_sovereign ?= root }
+				limit = {
+					scope:actor.var:cwp_former_sovereign ?= root
+					scope:actor = { NOT = { cwp_recognition_effective_control = yes } }
+				}
 				add = -100
+			}
+			# Effective control over time (see cwp_extend_recognition).
+			if = {
+				limit = { scope:actor = { cwp_recognition_effective_control = yes } }
+				add = {
+					value = scope:actor.var:cwp_recognition_control_months
+					divide = 6
+					max = 60
+				}
 			}
 			if = {
 				limit = {
 					scope:actor.var:cwp_former_sovereign ?= {
+						NOT = { this = root }
 						any_scope_treaty = {   # alliances are treaty articles since 1.15
 							binds = root
 							any_scope_article = { has_type = alliance }

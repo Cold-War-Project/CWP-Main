@@ -128,6 +128,40 @@ The map pool does not have to cover 2046 by itself: R1 grows full rare-earth min
 
 and, as before, when any 1946 mine has more levels than its state's discovered amount (all 1946 ferroalloy mines are covered: 99 built against 259 discovered).
 
+## Discovery timing: findability classes and the offshore gate
+
+The two shared CWP2 runs to 1991 (07fef5454, b66e35e3d; `~/forge/notes/mining-rework/outcomes/`) opened several frontier deposits decades early: North Sea UK and Norway platforms in 1950-55 (history 1965-71), Haltenbanken in 1950 in one run (1980s), Simandou in 1946 and 1951 (1990s). Simandou did not start discovered: Guinea's iron block was 0 / 104 on the map, and one engine roll in December 1946 found 61 levels. (OUTCOMES.md §M5 pools rigs and platforms for oil, so its offshore "at start" cells are onshore rig finds; the per-block table is `discovery_timing.md` beside it.)
+
+Rule (no dates): the engine's random discovery is kept rare for hard-to-find deposits, and the pulse opens them when the world needs the good or the owner has the technology.
+
+- **Engine rate.** `BASE_RESOURCE_DISCOVER_CHANCE` 0.02% a day per state, so about 0.073 x `discover_chance_mult` finds a year. Measured in the two runs: 2,264 blocks at mult 1.0 gave 0.075 a year, mult 0.25 gave 0.024, mult ~0.5 gave 0.034. `airborne_geophysics` and `three_dimensional_seismic` each add +25% (`country_resource_discovery_chance_mult`). One find takes 20-50% of the undiscovered amount (60% seen at Simandou).
+- **Findability classes** (`gen_resources.py` `FINDABILITY`, from deposits.csv `findability`): known 1.0, remote 0.25 (was 0.5), blind 0.08 (was 0.25); floor 0.05. A block's mult is the undiscovered-weighted mean of its rows, the cap-sized rest counting as known. The classes now apply to every metal family's block that has deposit rows; amounts stay frozen (R5), only the mult is regenerated.
+- **Offshore gate** (`gen_pulse.py` `OFFSHORE`, deposits.csv `offshore_water`): a platform block with a row unknown in 1946 keeps mult 0.01. It is found by `cwp_mining_offshore_frontier`, a yearly roll that opens only once the owner holds `offshore_extraction` (shelf) or `semi_submersible_platforms` (deep or harsh water: North Sea UK and Norway, Haltenbanken, Campos, North West Shelf). Chance = 32 x the class mult (known 32%, remote 8%, blind 3% a year), until the region's first find; after that the brownfield pulse finds the rest.
+- **Start state.** A state whose rows of a family are all unknown in 1946 and that has no 1946 mine of it starts with nothing discovered (`--check` error otherwise). Every such block already met this, Simandou included, so no discovered amount changed.
+- **Shortage still opens them early.** Greenfield (R > 1.10, Tier >= 2) is unchanged and ignores class and gate: at Tier 3 and R 1.2 it is about 10% a year. An early opening then has a visible cause (a world shortage of the good).
+
+Expected first-find year from 1946 (mean / median; integrated with the class rate, +25% from 1958 and +50% from 1985 for the discovery technologies; offshore gates assumed held from 1950 for shelf and 1970 for deep water, which is an assumption to check against tech dates in the next shared run):
+
+| Class | Mult | Rate a year | No shortage: mean / median, found by 1991 | Shortage from 1960 (greenfield ~10%/yr): median | History (unknown-in-1946 rows): median / mean | Runs at the old mult (finds, median gap) |
+|---|---|---|---|---|---|---|
+| known | 1.0 | 0.073 | 1958 / 1955, 98% | - | - | known_undeveloped rows, mostly discovered at start |
+| remote | 0.25 | 0.018 | 1989 / 1979, 63% | 1964 | 1965 / 1966 (44 metal rows) | 0.5: 78 finds, +3 y; 16 more than 15 y early, 17 late |
+| blind | 0.08 | 0.006 | 2066 / 2034, 27% | 1966 | 1965 / 1977 (12 metal rows) | 0.25: 13 finds, -12 y; 6 more than 15 y early |
+| old remote | 0.5 | 0.037 | 1969 / 1964, 86% | - | | |
+| offshore shelf, remote | 0.01 + 8% after `offshore_extraction` | | 1962 / 1958, 97%; 0.3% before the gate | | 1965 / 1969 (18 rows) | 0.5: -3 y over all platforms |
+| offshore shelf, blind (Campeche) | 0.01 + 3% | | 1982 / 1972, 72% | | 1976 | |
+| offshore deep, remote (North Sea, Haltenbanken, NW Shelf) | 0.01 + 8% after `semi_submersible_platforms` | | 1981 / 1978, 83%; 2.0% before the gate | | 1965-71 North Sea, 1980s others | 0.5: North Sea 1950-55, Haltenbanken 1950 / 1986 |
+| offshore deep, blind (Campos) | 0.01 + 3% | | 2001 / 1992, 49% | | 1974 | 0.25: never / 1984 |
+
+Reading the table:
+
+- Without a shortage, remote and blind deposits now open later than history (median 1979, and blind mostly after 1991). With a shortage of their good from about 1960, the greenfield roll brings both to the mid-1960s, where history has them. Families with a glut (iron and bauxite in the runs, R below 1) keep their frontier mostly closed, which is what the price says.
+- The early tail is what changed. At the old remote 0.5, P(find by 1955) was 28% for every remote deposit, Simandou included; at 0.25 it is 15%, and an offshore deposit is 0.3-2.0% before its technology.
+- Offshore deep water depends on when owners research `semi_submersible_platforms` (era 5). If the next run shows leaders getting it after 1975, North Sea finds land after 1980; then the gate, not the class, is the lever.
+- Not changed: shale and oil-sands rows share the conventional rig and gas-well blocks (already discovered in most states), so their timing stays with the shale roll (`shale_gas_fracturing`).
+
+Measure: per-block first-find year in the next shared run (`~/forge/notes/mining-rework/outcomes/scripts/timing/step1.py` with the build's map ref), against the table, plus the year each platform owner gets the two offshore technologies.
+
 ## AI build priority (recommendation only, not built)
 
 The diagnosis found 262-317 discovered rare-earth levels left unbuilt in able states in 1990 (China, Australia, the USA), with half the mines below 60% staffing while selling at 1.3-1.75x. More potential does not fix that. Recommended next step, as an A/B run, not in this branch: an `ai_value` block on `building_rare_earth_elements_mine` (and, if it helps, every pool-family mine) that adds weight while the good's world ratio is above 1.10, for example base 1000 plus 1000 x min(`cwp_mining_r_<good>` - 1, 2), reading the same global variable. Vanilla gives mines `ai_value` blocks (`03_mines.txt`: coal 1000 plus conditional adds, gold 5000); how strongly the AI responds is not documented, so measure H and staffing in the decade table before landing it. If staffing stays at 55-70%, look at the pops and qualifications of the states that hold the deposits instead.
