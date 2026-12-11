@@ -128,3 +128,10 @@ A second miss holds the branch for Jack. India/PRC out of band or famine over 1.
   tooltip at known SoL in the first staging run); `var:cwp_demog_room` for USA/CAN/AST in the first months.
 - Missing: GUI screenshot of the state birth-rate tooltip with both modifiers (Jack's screenshot rule), and the
   econ_bench metrics `demog_room` / `demog_urban` (P0, `tools/econ-bench-longterm`).
+
+## Fix, 11 Dec 2026: the curve that actually ran (POP-COLLAPSE.md)
+Stack-2 run 1267efe20-ff32 lost a third of the developed world's population between 1955 and 1991. The engine did not use the restated slope and intercept keys. It ran vanilla's own segment slopes (births 0.0071 - 0.00026·SoL and mortality 0.002125 - 0.000067·SoL a month) and honoured STABLE_SOL = 50. Vanilla's lines were therefore extended past SoL 25: births reached 0 at SoL 27 and went negative above it. The observed decline matches that curve to within about 0.1 points a year (USA 1970-72: -2.59% observed, -2.69% predicted).
+
+The fix keeps vanilla's breakpoints (MAX_SOL 15, STABLE_SOL 25) and drops the slope and intercept keys, which vanilla supplies either way. Only the floors stay raised: births 12 and deaths 9 per 1,000 a year above SoL 25, so +0.3% a year before modifiers (vanilla +0.18%). The room-to-grow and urban terms are unchanged.
+
+The curve this doc describes above (a transition to SoL 50, +0.9% at SoL 40) never ran. Getting it would need a probe of whether the engine reads the slope keys at all. If it does not, it needs either a full replacement of 00_defines.txt or a birth-rate modifier keyed to SoL. That is a design call for Jack.
