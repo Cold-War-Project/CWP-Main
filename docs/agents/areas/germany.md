@@ -21,8 +21,8 @@ A contextless journal entry in vanilla's `je_group_global_international_situatio
 | Milestone | Conditions | Who decides | Effect |
 |---|---|---|---|
 | Land reform | DDR starts with `law_peasant_proprietorship` (history #797), or RUS/DDR press the button | (start state or button) | Soviet consolidation +1 a month |
-| Bizone | USA and GBR have both pressed *Merge the Zones* | (both buttons) | AOZ and BOZ get `cwp_gq_bizone` |
-| Trizone | FRA presses *Join the Trizone* (needs the Bizone) | France | FOZ joins; French reservations end |
+| Bizone | USA and GBR have both pressed *Merge the Zones* | (both buttons) | AOZ and BOZ get `cwp_gq_bizone` and merge into one country (see "The Bizone and Trizone on the map") |
+| Trizone | FRA presses *Join the Trizone* (needs the Bizone) | France | FOZ merges into the Bizone; French reservations end |
 | Berlin blockade | RUS presses *Blockade West Berlin* (needs the Deutsche Mark) | USA (or GBR): airlift, talks, withdraw | airlift: each month it holds, `cwp_gq_blockade_strain` costs RUS more prestige and the AI's weight to lift rises |
 | Basic Law | Western ≥ 60, Trizone (or no FOZ), unity < 50, GER does not exist | the core western zone (a player's zone, else AOZ) | the other western zones are annexed with incorporation; the core takes tag GER, becomes `recognized`, capital North Rhine if held |
 | GDR | Soviet zone held, Soviet ≥ 60 and a Federal Republic exists, or Soviet ≥ 90 | DDR | the Soviet zone takes the GDR name |
@@ -47,7 +47,7 @@ Nothing reads the date. The historical path is the likely one because of the sta
 
 ### Names
 
-`common/dynamic_country_names/cwp_german_question_names.txt`: DDR is "Soviet Occupation Zone" while it is a Soviet subject and the GDR has not been proclaimed, then "German Democratic Republic"; GER is "Federal Republic of Germany" while the DDR exists after the Basic Law.
+`common/dynamic_country_names/cwp_german_question_names.txt`: DDR is "Soviet Occupation Zone" while it is a Soviet subject and the GDR has not been proclaimed, then "German Democratic Republic"; GER is "Federal Republic of Germany" while the DDR exists after the Basic Law. The zone that absorbed the others is "Bizonia" (`cwp_gq_bizone` set, the other Bizone zone gone) and then "Trizonia" (`cwp_gq_trizone_done`, no other western zone left); these AOZ/BOZ/FOZ entries moved here from `cwp_country_names.txt`, whose BOZ entry keyed on owning all of Bavaria.
 
 ### Research brief (certainty: C certain, P probable)
 
@@ -63,6 +63,16 @@ Nothing reads the date. The historical path is the likely one because of the sta
 | Stalin Note 10 March 1952: united, armed, neutral Germany; rejected by the West | C | button, event .12 |
 | 17 June 1953 uprising after a 10% norm increase; put down by Soviet troops | C | event .18 |
 | FRG sovereign 5 May 1955 (Paris Agreements), NATO 9 May 1955; USSR recognised GDR sovereignty 1954-55 | C | events .15-.17 |
+
+## The Bizone and Trizone on the map (Jack, 2026-12-11, branch feat/bizone-annex)
+
+Jack asked for the Bizone and the Trizone to show on the map. The merger stays driven by the journal entry's own conditions (both occupiers agree; France joins); nothing reads a date.
+
+- **Bizone** (`cwp_gq_merge_bizone`, from the monthly pulse that sets `cwp_gq_bizone`): the core annexes the other zone with `annex_with_incorporation`, as vanilla merges two subjects of one overlord (`can_aus.1`). Core: the American or British zone a player holds, else AOZ (the Bizone's agencies sat in Frankfurt), else BOZ. AOZ is also the Federal Republic's default core, so the Basic Law path, the Occupation Statute and FRG sovereignty (event .15 to `c:GER.overlord`) are unchanged: they already ran on one merged zone under one overlord.
+- **Trizone** (`cwp_gq_merge_trizone`, from the pulse that sets `cwp_gq_trizone_done`): the core picked by `cwp_gq_save_frg_core` annexes FOZ (and any zone the Bizone left).
+- **Occupiers:** the merged zone keeps its core's occupation pact (normally the USA's `military_occupation`); Britain's and France's pacts end with their zones, as they did at the Basic Law. Their part in the German question was never the pact: every button, bar and event reads `cwp_gq_is_western_occupier` / the tags, and the zones' exit is the German question's (`cwp_occ_handled_elsewhere`), not the general occupation-exit JE. The relief decrees' authority (`cwp_occupation_relief_*`) now falls on the core's occupier alone; if it runs out of authority the existing lapse rule applies.
+- **Guards:** a zone a player holds is never absorbed by the Bizone or Trizone merger (`cwp_gq_absorb_zone`, `is_player = no`); with two players the zones stay separate and keep the old modifier-only Bizone, and the Basic Law merges them as before. A zone that answers to a non-western power is not absorbed (same test as `cwp_gq_merge_zone`).
+- **Unverified in game (no launch on this branch):** what the engine does with the absorbed zone's characters (BOZ holds Adenauer, Schumacher, Arnold, Böckler at start; the Basic Law's annexation already did the same two years later, so this is not new behaviour, only earlier), its emergency relief decrees, and its AOZ-BOZ transit treaty; and that the dynamic names switch at once. Check in the next observer run: the map shows one Bizone in 1947, Adenauer's fate, the western bar's relief factors after the merger, and the USA's authority.
 
 ## Chapter 2: the two Germanies (`je_cwp_two_germanies`)
 
