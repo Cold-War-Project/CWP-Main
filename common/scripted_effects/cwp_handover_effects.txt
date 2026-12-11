@@ -46,42 +46,119 @@ cwp_handover_check = {
 			if = {
 				limit = {
 					NOT = { has_variable = cwp_handover_governor_var }
-					NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
 					exists = scope:cwp_handover_overlord	# always true here (administered countries are subjects); a guard
 					culture = { is_primary_culture_of = scope:cwp_handover_overlord }
+					# Not local, or local only because the colony shares the metropole's culture as primary (as
+					# vanilla's East India Company does): a culture with no homeland in the capital state.
+					OR = {
+						NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+						AND = {
+							exists = scope:cwp_handover_country.capital
+							culture = { NOT = { has_homeland = scope:cwp_handover_country.capital } }
+						}
+					}
 				}
 				set_variable = cwp_handover_governor_var
 			}
 		}
+		# A colony (not an occupation): it takes on its local culture when direct rule ends.
+		if = {
+			limit = { cwp_handover_colonial_rule = yes }
+			set_variable = cwp_handover_administered_var
+		}
+		else_if = {
+			limit = { has_variable = cwp_handover_administered_var }
+			remove_variable = cwp_handover_administered_var
+		}
 	}
-	else_if = {
-		limit = {
-			ruler ?= {
-				NOT = { has_variable = cwp_handover_replaced_var }
-				NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
-				OR = {
-					has_variable = cwp_handover_governor_var
-					# A sovereign country that still has a governor's government and a ruler of the culture of its
-					# former overlord (remembered while it was administered) or of the crown it shares
-					# (cwp_shared_crown_var): the same official of the former metropole, marked or not. A
-					# governor-general whom the crown system itself seated (cwp_gg_var) is left to that system.
-					AND = {
-						scope:cwp_handover_country = { cwp_handover_governor_government = yes }
-						NOT = { scope:cwp_handover_country.var:cwp_gg_var ?= this }
-						OR = {
-							scope:cwp_handover_country = {
-								var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
-							}
-							scope:cwp_handover_country = {
-								var:cwp_shared_crown_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
+	else = {
+		# Direct rule has just ended: the country takes the local cultures as primary (as vanilla's
+		# colonial_administration_events.2 option b does), before a successor is chosen by culture.
+		if = {
+			limit = { has_variable = cwp_handover_administered_var }
+			remove_variable = cwp_handover_administered_var
+			cwp_handover_take_local_culture = yes
+		}
+		if = {
+			limit = {
+				ruler ?= {
+					NOT = { has_variable = cwp_handover_replaced_var }
+					NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+					OR = {
+						has_variable = cwp_handover_governor_var
+						# A sovereign country that still has a governor's government and a ruler of the culture of its
+						# former overlord (remembered while it was administered) or of the crown it shares
+						# (cwp_shared_crown_var): the same official of the former metropole, marked or not. A
+						# governor-general whom the crown system itself seated (cwp_gg_var) is left to that system.
+						AND = {
+							scope:cwp_handover_country = { cwp_handover_governor_government = yes }
+							NOT = { scope:cwp_handover_country.var:cwp_gg_var ?= this }
+							OR = {
+								scope:cwp_handover_country = {
+									var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
+								}
+								scope:cwp_handover_country = {
+									var:cwp_shared_crown_var ?= { country_has_primary_culture = scope:cwp_handover_ruler.culture }
+								}
 							}
 						}
 					}
 				}
 			}
+			cwp_handover_install_local_ruler = yes
 		}
-		cwp_handover_install_local_ruler = yes
 	}
+}
+
+# Country scope (saved as scope:cwp_handover_country), in the month colonial rule ends. Saves scope:cwp_handover_capital.
+# Other threads may call it in the same way (save the country as scope:cwp_handover_country first).
+# Every culture with a homeland in the capital state and at least a fifth of its population becomes primary; a primary culture of the
+# former overlord without a homeland there and under half the population stops being primary (vanilla drops the
+# colonial power's cultures the same way). Jack (11 Dec 2026): a colony takes on its local culture at independence;
+# a colonial administration may keep the metropole's culture as primary while it lasts.
+cwp_handover_take_local_culture = {
+	capital ?= {
+		save_scope_as = cwp_handover_capital
+		every_scope_culture = {
+			limit = {
+				has_homeland = scope:cwp_handover_capital
+				NOT = { is_primary_culture_of = scope:cwp_handover_country }
+				scope:cwp_handover_capital = {
+					culture_percent_state = {
+						target = PREV
+						value >= 0.2
+					}
+				}
+			}
+			save_temporary_scope_as = cwp_handover_culture_to_add
+			scope:cwp_handover_country = { add_primary_culture = scope:cwp_handover_culture_to_add }
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_handover_capital
+			exists = var:cwp_handover_former_overlord_var
+			# At least one primary culture stays.
+			any_primary_culture = {
+				NOT = { scope:cwp_handover_country.var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = PREV } }
+			}
+		}
+		every_primary_culture = {
+			limit = {
+				scope:cwp_handover_country.var:cwp_handover_former_overlord_var ?= { country_has_primary_culture = PREV }
+				NOT = { has_homeland = scope:cwp_handover_capital }
+				scope:cwp_handover_country = {
+					culture_percent_country = {
+						target = PREV
+						value < 0.5
+					}
+				}
+			}
+			save_temporary_scope_as = cwp_handover_culture_to_remove
+			scope:cwp_handover_country = { remove_primary_culture = scope:cwp_handover_culture_to_remove }
+		}
+	}
+	recalculate_pop_ig_support = yes
 }
 
 # Character scope: the new ruler's place in their interest group follows the engine rule for the government's
