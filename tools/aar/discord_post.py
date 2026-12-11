@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Post a finished AAR to the developers' Discord channel through a webhook (stdlib only).
 
-    python3 tools/aar/discord_post.py post <run> [--html FILE] [--summary FILE] [--title T] [--link URL] [--dry-run]
+    python3 tools/aar/discord_post.py post <run> --md FILE --summary FILE [--html FILE] [--title T] [--link URL] [--dry-run]
     python3 tools/aar/discord_post.py status [<run>]
 
 `post` sends one message: an embed (title, summary up to 4000 chars, run id, build, branches) with the
-AAR page attached as an .html file, so developers can open it without anything being made public.
---html and --summary are copied to ~/forge/runs/aar/<run>/aar.html and summary.md; without them the
-poster reads those two files. The title comes from --title, else the page's <title>, else the summary's
-first heading. If discord.conf has DISCORD_FORUM=1 (the default), the post opens a forum thread named
+full report attached as a file, so developers can read it without anything being made public. Jack
+prefers the report as markdown (aar.md, which Discord previews in the client); an .html page also works.
+--md, --html and --summary are copied to ~/forge/runs/aar/<run>/aar.md, aar.html and summary.md; without
+them the poster reads those files. The markdown report is attached; the HTML page only when there is none. The title comes from --title, else the report's
+first heading or <title>, else the summary's first heading. If discord.conf has DISCORD_FORUM=1 (the default), the post opens a forum thread named
 after the AAR. Each posted run is recorded in ~/forge/runs/aar/discord-posted.json and is never posted
 twice. --dry-run prints what would be sent, needs no secret, writes nothing and contacts nothing.
 
@@ -119,23 +120,42 @@ def run_dir(run: str) -> Path:
     return AAR_DIR / run.replace("/", "_")
 
 
-def resolve_inputs(run: str, html_src, summary_src) -> tuple:
-    """Return (html, summary) source paths: the given files, else the run's staged aar.html/summary.md."""
-    d = run_dir(run)
-    out = []
-    for src, staged, what in ((html_src, d / "aar.html", "--html"), (summary_src, d / "summary.md", "--summary")):
-        p = Path(src) if src else staged
-        if not p.is_file():
-            raise PostError(f"{p} does not exist" if src else f"{p} is missing; pass {what} FILE")
-        out.append(p)
-    return tuple(out)
+REPORT_TYPES = {".md": "text/markdown; charset=utf-8", ".html": "text/html; charset=utf-8"}
 
 
-def stage_inputs(run: str, html_p: Path, sum_p: Path):
-    """Keep a copy of what was posted in the run's AAR dir."""
+def resolve_inputs(run: str, md_src, html_src, summary_src) -> tuple:
+    """Return (attachment, summary, files_to_stage).
+
+    The attachment is the markdown report (--md, else the staged aar.md); only without one is the HTML page
+    (--html, else the staged aar.html) attached. Given files are staged as aar.md / aar.html / summary.md.
+    """
     d = run_dir(run)
-    d.mkdir(parents=True, exist_ok=True)
-    for src, dst in ((html_p, d / "aar.html"), (sum_p, d / "summary.md")):
+    stage = []
+    for src, ext, flag in ((md_src, ".md", "--md"), (html_src, ".html", "--html"), (summary_src, ".md", "--summary")):
+        if src:
+            p = Path(src)
+            if p.suffix.lower() != ext:
+                raise PostError(f"{flag} must be a {ext} file, not {p}")
+            if not p.is_file():
+                raise PostError(f"{p} does not exist")
+    md = Path(md_src) if md_src else (d / "aar.md" if (d / "aar.md").is_file() else None)
+    html = Path(html_src) if html_src else (d / "aar.html" if (d / "aar.html").is_file() else None)
+    summary = Path(summary_src) if summary_src else d / "summary.md"
+    if not (md or html):
+        raise PostError(f"no report: pass --md FILE (or --html FILE); {d / 'aar.md'} is missing")
+    if not summary.is_file():
+        raise PostError(f"{summary} is missing; pass --summary FILE")
+    for src, name in ((md_src, "aar.md"), (html_src, "aar.html"), (summary_src, "summary.md")):
+        if src:
+            stage.append((Path(src), d / name))
+    att = md or html
+    return att, summary, stage, d / ("aar" + att.suffix.lower())
+
+
+def stage_inputs(run: str, stage: list):
+    """Keep copies of the given report files and summary in the run's AAR dir."""
+    run_dir(run).mkdir(parents=True, exist_ok=True)
+    for src, dst in stage:
         if src.resolve() != dst.resolve():
             shutil.copyfile(src, dst)
 
@@ -158,9 +178,11 @@ def clip(s: str, n: int) -> str:
 
 def build_message(run: str, html_p: Path, sum_p: Path, title: str | None, link: str | None, forum: bool,
                   tags=()) -> dict:
-    html_text = html_p.read_text(errors="replace")
+    ext = html_p.suffix.lower()
+    text = html_p.read_text(errors="replace")
     summary = sum_p.read_text().strip()
-    title = (title or page_title(html_text) or summary_title(summary) or f"After-action report {run}").strip()
+    doc_title = summary_title(text) if ext == ".md" else page_title(text)
+    title = (title or doc_title or summary_title(summary) or f"After-action report {run}").strip()
     if summary.startswith("#"):  # the embed title replaces the summary's own heading
         summary = summary.split("\n", 1)[1].strip() if "\n" in summary else ""
     row = catalog_row(run)
@@ -173,15 +195,17 @@ def build_message(run: str, html_p: Path, sum_p: Path, title: str | None, link: 
     if not summary:
         raise PostError(f"{sum_p} has no text besides its heading")
     embed = {"title": clip(title, TITLE_MAX), "description": clip(summary, SUMMARY_MAX), "fields": fields,
-             "footer": {"text": "Full report attached as an HTML file. Download it and open it in a browser."}}
+             "footer": {"text": "Full report attached as a markdown file." if ext == ".md" else
+                        "Full report attached as an HTML file. Download it and open it in a browser."}}
     if link:
         if not re.match(r"^https?://\S+\Z", link):
             raise PostError("--link must be an http(s) URL")
         embed["url"] = link
-    fname = re.sub(r"[^\w.-]", "_", f"AAR-{run}.html")
+    fname = re.sub(r"[^\w.-]", "_", f"AAR-{run}{ext}")
     payload = {"embeds": [embed], "allowed_mentions": {"parse": []},
                "attachments": [{"id": 0, "filename": fname, "description": clip(title, 1024)}]}
-    msg = {"run": run, "title": title, "payload": payload, "filename": fname, "tags": list(tags)}
+    msg = {"run": run, "title": title, "payload": payload, "filename": fname, "tags": list(tags),
+           "ctype": REPORT_TYPES[ext]}
     set_forum(msg, forum)
     size = html_p.stat().st_size
     if size > FILE_MAX:
@@ -202,11 +226,11 @@ def set_forum(msg: dict, forum: bool):
 
 # ---------- HTTP ----------
 
-def multipart(payload: dict, fname: str, data: bytes) -> tuple:
+def multipart(payload: dict, fname: str, data: bytes, ftype: str = "text/html") -> tuple:
     b = "----aar" + uuid.uuid4().hex
     parts = [f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'.encode()
              + json.dumps(payload).encode() + b"\r\n",
-             f'--{b}\r\nContent-Disposition: form-data; name="files[0]"; filename="{fname}"\r\nContent-Type: text/html\r\n\r\n'.encode()
+             f'--{b}\r\nContent-Disposition: form-data; name="files[0]"; filename="{fname}"\r\nContent-Type: {ftype}\r\n\r\n'.encode()
              + data + b"\r\n", f"--{b}--\r\n".encode()]
     return b"".join(parts), f"multipart/form-data; boundary={b}"
 
@@ -218,7 +242,7 @@ def execute(url: str, msg: dict, retries: int = 4) -> dict:
     Anything after the request went out (timeout, dropped connection, other 5xx, unreadable 200) raises
     UnknownOutcome, because retrying could create a second post.
     """
-    body, ctype = multipart(msg["payload"], msg["filename"], msg["file"].read_bytes())
+    body, ctype = multipart(msg["payload"], msg["filename"], msg["file"].read_bytes(), msg["ctype"])
     for attempt in range(retries + 1):
         req = urllib.request.Request(url + "?wait=true", data=body, method="POST",
                                      headers={"User-Agent": UA, "Content-Type": ctype})
@@ -302,7 +326,7 @@ def now() -> str:
 def cmd_post(a) -> int:
     conf = load_conf()
     forum = conf["forum"] if a.forum is None else a.forum
-    html_p, sum_p = resolve_inputs(a.run, a.html, a.summary)
+    html_p, sum_p, stage, staged_att = resolve_inputs(a.run, a.md, a.html, a.summary)
     msg = build_message(a.run, html_p, sum_p, a.title, a.link, forum, conf["tags"])
     if a.dry_run:  # reads only; writes and sends nothing
         prev = load_posted().get(a.run)
@@ -326,8 +350,8 @@ def cmd_post(a) -> int:
             return 3
         if prev:
             print(f"note: --force, replacing the ledger entry for {a.run}", file=sys.stderr)
-        stage_inputs(a.run, html_p, sum_p)
-        msg["file"] = run_dir(a.run) / "aar.html"
+        stage_inputs(a.run, stage)
+        msg["file"] = staged_att
         posted[a.run] = {"state": "sending", "at": now()}  # in-flight marker: a crash from here on blocks a blind repost
         save_posted(posted)
         try:
@@ -352,7 +376,7 @@ def cmd_post(a) -> int:
         forum = msg["forum"]
         rec = {"state": "posted", "message_id": res.get("id"), "channel_id": res.get("channel_id"),
                "thread_id": res.get("channel_id") if forum else None, "forum": forum, "title": msg["title"],
-               "link": a.link, "html_sha256": hashlib.sha256(msg["file"].read_bytes()).hexdigest(), "at": now()}
+               "link": a.link, "attachment": msg["filename"], "attachment_sha256": hashlib.sha256(msg["file"].read_bytes()).hexdigest(), "at": now()}
         posted[a.run] = rec
         save_posted(posted)
     print(f"posted {a.run}: message {rec['message_id']}" + (f" in forum thread {rec['thread_id']}" if forum else ""))
@@ -378,7 +402,8 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("post", help="post one AAR")
     s.add_argument("run")
-    s.add_argument("--html", help="the AAR page (copied to the run's AAR dir as aar.html)")
+    s.add_argument("--md", help="the full AAR as markdown: the attachment (copied to the run's AAR dir as aar.md)")
+    s.add_argument("--html", help="optional AAR page, saved as aar.html; attached only when there is no markdown report")
     s.add_argument("--summary", help="markdown summary for the embed (copied as summary.md)")
     s.add_argument("--title")
     s.add_argument("--link", help="optional URL the embed title links to")

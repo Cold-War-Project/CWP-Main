@@ -107,6 +107,7 @@ class PostTests(unittest.TestCase):
         self.assertEqual(p["allowed_mentions"], {"parse": []})
         self.assertIn(b'name="files[0]"; filename="AAR-' + RUN.encode() + b'.html"', req.data)
         self.assertIn(b"<title>The World in 1991", req.data)
+        self.assertIn(b"Content-Type: text/html", req.data)
         rec = json.loads(dp.POSTED.read_text())[RUN]
         self.assertEqual(rec["thread_id"], "900000000000000001")
         self.assertTrue(rec["forum"])
@@ -172,7 +173,7 @@ class PostTests(unittest.TestCase):
     def test_missing_html(self):
         rc, out, err = self.run_main("post", RUN, "--summary", str(self.summary), "--dry-run")
         self.assertEqual(rc, 2)
-        self.assertIn("--html", err)
+        self.assertIn("--md", err)
 
     def test_oversize_attachment(self):
         self.html.write_bytes(b"<title>t</title>" + b"x" * (dp.FILE_MAX + 1))
@@ -272,6 +273,53 @@ class PostTests(unittest.TestCase):
         self.assertIsNone(dp.WEBHOOK_RX.match(FAKE_HOOK + "\n"))
         self.assertIsNone(dp.WEBHOOK_RX.match(FAKE_HOOK[:-1] + "é"))
         self.assertIsNotNone(dp.WEBHOOK_RX.match(FAKE_HOOK))
+
+    def md_report(self):
+        md = Path(self.tmp.name) / "report.md"
+        md.write_text("# Stack 2 to 1991\n\n## Population\n\n| Tag | 1946 | 1991 |\n|---|---|---|\n| USA | 142 | 97 |\n")
+        return md
+
+    def test_markdown_report_is_the_attachment(self):
+        md = self.md_report()
+        rc, out, err = self.run_main("post", RUN, "--md", str(md), "--html", str(self.html), "--summary", str(self.summary))
+        self.assertEqual(rc, 0, err)
+        req = self.fake.calls[0]
+        p = FakeDiscord.payload(req)
+        self.assertIn(b'filename="AAR-' + RUN.encode() + b'.md"\r\nContent-Type: text/markdown; charset=utf-8', req.data)
+        self.assertIn(b"| USA | 142 | 97 |", req.data)
+        self.assertNotIn(b"<title>", req.data)  # the page is saved, not sent
+        self.assertEqual(p["attachments"][0]["filename"], f"AAR-{RUN}.md")
+        self.assertEqual(p["embeds"][0]["title"], "Stack 2 to 1991")
+        self.assertIn("markdown", p["embeds"][0]["footer"]["text"])
+        d = dp.AAR_DIR / RUN
+        self.assertEqual((d / "aar.md").read_text(), md.read_text())
+        self.assertTrue((d / "aar.html").exists() and (d / "summary.md").exists())
+        import hashlib
+        rec = json.loads(dp.POSTED.read_text())[RUN]
+        self.assertEqual(rec["attachment"], f"AAR-{RUN}.md")
+        self.assertEqual(rec["attachment_sha256"], hashlib.sha256(md.read_bytes()).hexdigest())
+
+    def test_staged_markdown_is_preferred_without_flags(self):
+        d = dp.AAR_DIR / RUN
+        d.mkdir(parents=True)
+        (d / "aar.md").write_text(self.md_report().read_text())
+        (d / "aar.html").write_text(self.html.read_text())
+        (d / "summary.md").write_text("body")
+        rc, out, err = self.run_main("post", RUN, "--dry-run")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["attachment"]["filename"], f"AAR-{RUN}.md")
+
+    def test_flag_extensions_are_checked(self):
+        rc, out, err = self.run_main("post", RUN, "--md", str(self.html), "--summary", str(self.summary), "--dry-run")
+        self.assertEqual(rc, 2)
+        self.assertIn("--md must be a .md file", err)
+
+    def test_md_over_limit(self):
+        md = self.md_report()
+        md.write_bytes(b"# t\n" + b"x" * (dp.FILE_MAX + 1))
+        rc, out, err = self.run_main("post", RUN, "--md", str(md), "--summary", str(self.summary), "--dry-run")
+        self.assertEqual(rc, 2)
+        self.assertIn("attachment limit", err)
 
 
 if __name__ == "__main__":
