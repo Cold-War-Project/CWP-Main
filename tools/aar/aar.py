@@ -600,10 +600,79 @@ class Run:
                             f"rebel country {cid} is the main {tag} at {ra['date']}"
                             + (f" (previous_definitions {' '.join(c['prev'])}, last civil war {c['last_cw']})" if c["prev"] else "")})
             elif not c:
-                res.append({"tag": tag, "result": "rebels defeated", "evidence": f"rebel country {cid} gone by {ra['date']}"})
+                won = self.secession_kept(m, e, tag)
+                if won:
+                    res.append({"tag": tag, "result": "rebels won (territory kept)", "end": None, "evidence":
+                                f"rebel country {cid} gone by {ra['date']}, but {', '.join(won['states'][:6])} passed from "
+                                f"{won['from']} to {won['to']} over the war (the rebels' land merged into an existing tag)"})
+                else:
+                    res.append({"tag": tag, "result": "rebels defeated", "evidence": f"rebel country {cid} gone by {ra['date']}"})
             else:
                 res.append({"tag": tag, "result": "unresolved", "evidence": f"rebel country {cid} still in civil war at {ra['date']}"})
         return res
+
+    def secession_kept(self, m, e, rebel_tag):
+        """A vanished rebel country still won if its war's target lost states that ended up with the rebels' tag
+        (e.g. Cape secessionists tagged BST whose states joined the existing Lesotho). Checked between the dump
+        before the war and the dump after it."""
+        tgt = self.base(m.get("target"))
+        if not tgt or not rebel_tag or tgt == rebel_tag:
+            return None
+        before = self.dump_before(e["first_seen"]) or (self.D[0] if self.D else None)
+        after = self.dump_after(e["last_seen"])
+        if not before or not after:
+            return None
+        ob, oa = self.owners(before), self.owners(after)
+        sts = sorted(st for st in ob if tgt in ob.get(st, []) and tgt not in oa.get(st, []) and rebel_tag in oa.get(st, []))
+        return {"states": [self.N.state(x) for x in sts], "from": tgt, "to": rebel_tag} if sts else None
+
+    def wars_between_saves(self, wars):
+        """Wars the saves never show: war ids missing from every raw scan (start and end between two saves),
+        and civil wars that ended between saves, from countries' last_civil_war_date changes not covered by a
+        war seen in the saves."""
+        # Every war stays in the save's war_manager (dead=yes after peace), so ids are known with their start;
+        # wars that started and ended between two saves never had participants in a save.
+        shown = {str(w["id"]) for w in wars}
+        missing, first = [], {}
+        for r in self.R:
+            for k, w in r["wars"].items():
+                if k in shown or k in first:
+                    continue
+                first[k] = (r["date"], w)
+        for k, (d, w) in sorted(first.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0):
+            missing.append({"id": k, "start": w.get("start"), "peace": w.get("peace"), "first_seen_dead": d,
+                            "type": w.get("type"), "country": None})
+        cover = defaultdict(list)
+        for w in wars:
+            for t in {self.base(w["initiator"]), self.base(w["target"])} | {self.base(x) for x in w.get("rebels") or []}:
+                if t:
+                    cover[t].append((dkey(w["start"] or "1946.1.1"), dkey(w.get("peace_date") or w["last_seen"])))
+        ends, prev = [], {}
+        for r in self.R:
+            cur = {}
+            for cid, c in r["countries"].items():
+                if c.get("last_cw") and not c["civil_war"]:
+                    cur[c["tag"]] = c["last_cw"]
+            for t, d in cur.items():
+                if prev and prev.get(t) != d:
+                    dk = dkey(d)
+                    if not any(a <= dk <= (b[0], b[1] + 6 if b[1] <= 6 else b[1], b[2]) or a <= dk <= (b[0] + 1, b[1], b[2])
+                               for a, b in cover.get(t, [])):
+                        ends.append({"tag": t, "civil_war_ended": d, "first_seen": r["date"]})
+            prev = cur
+        def days(d):
+            y, m, dd = dkey(d)
+            return y * 372 + m * 31 + dd
+        # wars with a peace date first, each taking the civil-war end closest to its peace date
+        for mw in sorted(missing, key=lambda x: x.get("peace") is None):
+            lo, hi = dkey(mw["start"] or "1946.1.1"), dkey(mw["first_seen_dead"])
+            cands = [x for x in ends if lo <= dkey(x["civil_war_ended"]) <= hi]
+            ref = mw.get("peace") or mw["first_seen_dead"]
+            hit = min(cands, key=lambda x: abs(days(x["civil_war_ended"]) - days(ref))) if cands else None
+            if hit:
+                mw["country"], mw["civil_war_ended"] = hit["tag"], hit["civil_war_ended"]
+                ends.remove(hit)
+        return {"missing_war_ids": missing, "civil_wars_ended": ends}
 
     def war_type(self, e):
         return self._war_meta.get(e["id"], {}).get("type")
@@ -892,6 +961,7 @@ class Run:
     def facts(self):
         self.build_var_index()
         wars = self.wars()
+        wbs = self.wars_between_saves(wars)
         reqs = requests_for(self.row["run"], self.outdir)
         req = reqs[0] if reqs else None
         build = {}
@@ -916,7 +986,7 @@ class Run:
         gc = self.gov_changes(wars)
         if self.rebel_fixed:
             self.gaps.append(f"{self.rebel_fixed} econ samples with civil-war rebels were re-extracted with the fixed parser")
-        return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "wars": wars,
+        return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "wars": wars, "wars_between_saves": wbs,
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
                 "coups": self.coup_onsets,
@@ -1081,7 +1151,10 @@ class Digest:
     def sec_wars(self):
         wars = self.F["wars"]
         L = self.L
-        self.w(f"## 3. Wars ({len(wars)} seen; {sum(1 for w in wars if w['civil'])} revolutions/civil wars)")
+        wbs = self.F.get("wars_between_saves") or {}
+        nm = len(wbs.get("missing_war_ids") or [])
+        self.w(f"## 3. Wars ({len(wars)} seen in saves; {sum(1 for w in wars if w['civil'])} of them revolutions/civil wars"
+               + (f"; plus {nm} between saves" if nm else "") + ")")
         minor = []
         for w in wars:
             parts = w["participants"]
@@ -1134,6 +1207,16 @@ class Digest:
             self.w(line)
         if minor:
             self.w(f"- Wars with no inferred territorial or regime change ({len(minor)}): " + "; ".join(minor))
+        if nm:
+            self.w(f"- Between saves ({nm} wars that start and end between two saves; no type or sides recorded; country from a "
+                   f"civil war ending inside the window): " + "; ".join(
+                       f"#{x['id']} {x['start']}" + (f"-{x['peace']}" if x.get("peace") else f" (over by {x['first_seen_dead']})")
+                       + (f" civil war in {self.t(x['country'])}, ended {x['civil_war_ended']}" if x.get("country") else "")
+                       for x in wbs["missing_war_ids"]))
+        ce = wbs.get("civil_wars_ended") or []
+        if ce:
+            self.w(f"- Civil wars ended between saves (last_civil_war_date, not covered by a war above; {len(ce)}): "
+                   + "; ".join(f"{self.t(c['tag'])} {c['civil_war_ended']}" for c in ce))
         self.w()
 
     # 4
