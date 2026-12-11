@@ -8,7 +8,7 @@ Formations live in `common/country_formation/00_major_formables.txt` (major form
 
 **Rule.** A formation that merges several nations (a pan-national union) needs a live pan-national current in the forming country and, for the unification play, in the initiator and in each target. A union for which the mod has no pan-national current is closed (not deleted) unless the game rule `all_formable_nations` is on. Same-nation reunification is not affected.
 
-**Where.** One scripted trigger, `cwp_pan_national_union_open` in `common/scripted_triggers/cwp_formation_triggers.txt`, country scope, with three yes/no parameters naming the currents that can back the union:
+**Where.** One scripted trigger, `cwp_pan_national_union_open` in `common/scripted_triggers/cwp_formation_triggers.txt`, country scope, with four yes/no parameters (PAN_LATIN since 11 Dec) naming the currents that can back the union:
 
 | Parameter | Passes when |
 |---|---|
