@@ -1,0 +1,281 @@
+﻿# Cold War Project: a foreign governor does not stay on as ruler once direct rule from outside ends (Jack, 2026-12-10).
+# A ruler who governs a subject under direct rule (cwp_handover_administered_from_outside), is not of one of its
+# primary cultures and is of a primary culture of the overlord (an official of the colonial power or occupier,
+# not a native ruler of a minority culture) is marked as a governor. Once that direct rule ends, however it ends (decolonization, a release,
+# an independence war, an occupation that closes, a colony turned puppet), the country seats a successor of a
+# primary culture from the interest group that holds power, and the governor leaves.
+# Triggers: common/scripted_triggers/cwp_handover_triggers.txt. Hook: common/on_actions/cwp_handover_on_actions.txt.
+# Event: events/cwp_handover_events.txt. Notes: docs/agents/areas/handover.md.
+
+# Country scope. Monthly, and once at game start.
+cwp_handover_check = {
+	save_scope_as = cwp_handover_country
+	# The governor who handed over last month leaves public life (also if the handover did not take, so the
+	# engine then picks a successor by the government's transfer of power).
+	if = {
+		limit = { has_variable = cwp_handover_departing_var }
+		var:cwp_handover_departing_var ?= {
+			if = {
+				limit = { is_character_alive = yes }
+				retire_character = { hidden = yes }
+			}
+		}
+		remove_variable = cwp_handover_departing_var
+		remove_variable = cwp_handover_ruler_var
+		# Safety net for a ruler created in on_created, in case the owner was not yet set there.
+		ruler ?= {
+			if = {
+				limit = {
+					has_variable = cwp_handover_successor_var
+					NOT = { has_variable = cwp_handover_fitted_var }
+				}
+				cwp_handover_fit_ruler_to_transfer = yes
+				set_variable = cwp_handover_fitted_var
+			}
+		}
+	}
+	if = {
+		limit = { cwp_handover_administered_from_outside = yes }
+		overlord ?= { save_scope_as = cwp_handover_overlord }
+		ruler ?= {
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_handover_governor_var }
+					NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+					exists = scope:cwp_handover_overlord	# always true here (administered countries are subjects); a guard
+					culture = { is_primary_culture_of = scope:cwp_handover_overlord }
+				}
+				set_variable = cwp_handover_governor_var
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			ruler ?= {
+				has_variable = cwp_handover_governor_var
+				NOT = { has_variable = cwp_handover_replaced_var }
+				NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+			}
+		}
+		cwp_handover_install_local_ruler = yes
+	}
+}
+
+# Character scope: the new ruler's place in their interest group follows the engine rule for the government's
+# transfer of power (docs/agents/areas/characters.md): an elected ruler leads their IG, a dictatorial or
+# hereditary one does not (as cwp_crown_post_change_to_governor does).
+cwp_handover_fit_ruler_to_transfer = {
+	if = {
+		limit = {
+			owner ?= {
+				OR = {
+					government_transfer_of_power = presidential_elective
+					government_transfer_of_power = parliamentary_elective
+				}
+			}
+		}
+		if = {
+			limit = { is_interest_group_leader = no }
+			set_as_interest_group_leader = yes
+		}
+	}
+	else_if = {
+		limit = { is_interest_group_leader = yes }
+		remove_as_interest_group_leader = yes
+	}
+}
+
+# Country scope (saved as scope:cwp_handover_country), whose ruler is a governor and which is no longer under
+# direct rule. The successor comes from the interest group that holds power (Jack's politics paradigm, Dec 2026),
+# historical figures first: its leader if local and historical, else its most popular local historical politician
+# or general, else its leader if local, else its most popular local politician or general, else a new character
+# of a main primary culture created in it. A hereditary government keeps a local heir.
+cwp_handover_install_local_ruler = {
+	ruler = {
+		save_scope_as = cwp_handover_governor
+		set_variable = cwp_handover_replaced_var	# guards against a second install if the handover does not take
+	}
+	# The interest group that holds power: the strongest in government, or the strongest at all.
+	if = {
+		limit = { any_interest_group = { is_in_government = yes } }
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			save_scope_as = cwp_handover_power_ig
+		}
+	}
+	else = {
+		ordered_interest_group = {
+			order_by = ig_clout
+			save_scope_as = cwp_handover_power_ig
+		}
+	}
+	# The successor.
+	if = {
+		limit = {
+			government_transfer_of_power = hereditary
+			heir ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } }
+		}
+		heir = { save_scope_as = cwp_handover_successor }
+		set_variable = { name = cwp_handover_heir_var months = 2 }
+	}
+	else_if = {
+		limit = {
+			scope:cwp_handover_power_ig ?= {
+				leader ?= {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					is_historical = yes
+				}
+			}
+		}
+		scope:cwp_handover_power_ig = {
+			leader = { save_scope_as = cwp_handover_successor }
+		}
+	}
+	else_if = {
+		limit = {
+			scope:cwp_handover_power_ig ?= {
+				any_scope_character = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					is_historical = yes
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+			}
+		}
+		scope:cwp_handover_power_ig = {
+			ordered_scope_character = {
+				limit = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					is_historical = yes
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+				order_by = popularity
+				save_scope_as = cwp_handover_successor
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			scope:cwp_handover_power_ig ?= {
+				leader ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } }
+			}
+		}
+		scope:cwp_handover_power_ig = {
+			leader = { save_scope_as = cwp_handover_successor }
+		}
+	}
+	else_if = {
+		limit = {
+			scope:cwp_handover_power_ig ?= {
+				any_scope_character = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+			}
+		}
+		scope:cwp_handover_power_ig = {
+			ordered_scope_character = {
+				limit = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+				order_by = popularity
+				save_scope_as = cwp_handover_successor
+			}
+		}
+	}
+	# The governor stops leading any interest group. cwp_handover_check retires the governor next month,
+	# so the handover event can still give the name.
+	scope:cwp_handover_governor = {
+		if = {
+			limit = { is_interest_group_leader = yes }
+			remove_as_interest_group_leader = yes
+		}
+	}
+	set_variable = { name = cwp_handover_departing_var value = scope:cwp_handover_governor }
+	# The rest of the governor's administration leaves with the governor: every other character of the governor's
+	# culture who is not of a primary culture retires (politicians, IG leaders, commanders), as vanilla's
+	# independence effects retire the colonial power's characters (bic_become_bengal_effect,
+	# colonial_administration_events.2). The engine fills the empty IG leaderships (not yet seen in game).
+	# Only where the governor's culture is a small share of the population (under 5%), so a settled minority of that
+	# culture keeps its own politicians; commanders stay while the country is at war.
+	if = {
+		limit = {
+			culture_percent_country = {
+				target = scope:cwp_handover_governor.culture
+				value < 0.05
+			}
+		}
+		every_scope_character = {
+			limit = {
+				is_immortal = no
+				is_ruler_of_own_country = no	# the governor, retired next month
+				culture = scope:cwp_handover_governor.culture
+				NOT = { cwp_handover_is_local = { COUNTRY = scope:cwp_handover_country } }
+				OR = {
+					scope:cwp_handover_country = { is_at_war = no }
+					NOR = {
+						has_role = character_role_general
+						has_role = character_role_admiral
+					}
+				}
+			}
+			retire_character = { hidden = yes }
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_handover_successor }
+		scope:cwp_handover_successor = {
+			set_variable = cwp_handover_successor_var	# the crown system leaves this ruler in place (cwp_crown_effects.txt)
+			set_character_as_ruler = yes
+			cwp_handover_fit_ruler_to_transfer = yes
+		}
+		set_variable = { name = cwp_handover_ruler_var value = scope:cwp_handover_successor }
+	}
+	else = {
+		# A main primary culture: a random one among those with at least a fifth of the population, else any.
+		random_primary_culture = {
+			limit = {
+				scope:cwp_handover_country = {
+					culture_percent_country = {
+						target = PREV
+						value >= 0.2
+					}
+				}
+			}
+			save_scope_as = cwp_handover_culture
+		}
+		if = {
+			limit = { NOT = { exists = scope:cwp_handover_culture } }
+			random_primary_culture = { save_scope_as = cwp_handover_culture }
+		}
+		# create_character is resolved after this effect, so the new ruler is recorded in on_created.
+		create_character = {
+			ruler = yes
+			age = 50
+			culture = scope:cwp_handover_culture
+			interest_group = scope:cwp_handover_power_ig
+			on_created = {
+				set_variable = cwp_handover_successor_var
+				cwp_handover_fit_ruler_to_transfer = yes
+				owner ?= { set_variable = { name = cwp_handover_ruler_var value = PREV } }
+			}
+		}
+	}
+	if = {
+		limit = { is_player = yes }
+		trigger_event = { id = cwp_handover.1 days = 1 popup = yes }
+	}
+}
