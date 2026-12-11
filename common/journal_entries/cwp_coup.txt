@@ -1,0 +1,266 @@
+﻿# Cold War Project: the worldwide coup system. je_cwp_coup "Military Conspiracy" replaces vanilla's je_ip4_coup (now an
+# adoption stub in 01_coup.txt). Pattern 12 with two sides (je-design-patterns.md): the officers' preparations race the
+# evidence gathered by the government's services. Model: vanilla je_ip4_coup, with the Ryukyu rivalry's cross-bar read.
+# Opened by cwp_coup.10 c, cwp_coup.11 and cwp_coup_open_plot (create_coup_from_character). Bars:
+# common/scripted_progress_bars/cwp_coup_bars.txt; buttons: common/scripted_buttons/cwp_coup_buttons.txt.
+# Flow, stable API and the flavor contract: docs/agents/areas/coups.md.
+je_cwp_coup = {
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_progress_bar = cwp_coup_plot_bar
+	scripted_progress_bar = cwp_coup_evidence_bar
+
+	scripted_button = cwp_coup_btn_investigate
+	scripted_button = cwp_coup_btn_rotate
+	scripted_button = cwp_coup_btn_pay
+	scripted_button = cwp_coup_btn_arrest
+	scripted_button = cwp_coup_btn_patron
+
+	immediate = {
+		random_interest_group = {
+			limit = {
+				has_variable = golpista_ig_var
+			}
+			save_scope_as = golpista_ig
+		}
+		random_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			save_scope_as = golpista_general
+			ROOT = {
+				set_variable = { name = coup_loc_char_var value = PREV }
+			}
+		}
+		if = {
+			limit = {
+				exists = currently_enacting_law
+			}
+			currently_enacting_law = {
+				save_scope_as = current_law_scope
+				ROOT = {
+					set_variable = { name = coup_loc_law_var value = PREV }
+				}
+			}
+		}
+		if = { # The foreign sponsor (coup reason 6)
+			limit = {
+				exists = var:coup_sponsor
+			}
+			var:coup_sponsor = {
+				save_scope_as = coup_lobby_country
+				ROOT = {
+					set_variable = { name = coup_loc_lobby_country_var value = PREV }
+				}
+			}
+		}
+		change_global_variable = { name = num_coups add = 1 }
+		trigger_event = { on_action = cwp_coup_on_plot_started }
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			# A rival camp's service learns of a foreign-backed plot and may warn the government (cwp_coup.18). Once per plot.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_coup_tipped }
+					var:coup_sponsor ?= { cwp_cw_in_west = yes }
+					global_var:cwp_cw_east_leader ?= { is_country_alive = yes }
+					NOT = { global_var:cwp_cw_east_leader ?= root }
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_coup_tipped
+					global_var:cwp_cw_east_leader = {
+						set_variable = { name = cwp_coup_tip_target value = root days = 60 }
+						trigger_event = { id = cwp_coup.18 days = 1 popup = yes }
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					NOT = { has_variable = cwp_coup_tipped }
+					var:coup_sponsor ?= { cwp_cw_in_east = yes }
+					global_var:cwp_cw_west_leader ?= { is_country_alive = yes }
+					NOT = { global_var:cwp_cw_west_leader ?= root }
+				}
+				random = {
+					chance = 10
+					set_variable = cwp_coup_tipped
+					global_var:cwp_cw_west_leader = {
+						set_variable = { name = cwp_coup_tip_target value = root days = 60 }
+						trigger_event = { id = cwp_coup.18 days = 1 popup = yes }
+					}
+				}
+			}
+		}
+		random_events = {
+			60 = 0
+			10 = cwp_coup.14
+			10 = cwp_coup.15
+			10 = cwp_coup.16
+			10 = cwp_coup.17
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_coup_status_none
+				trigger = {
+					NOT = { exists = scope:golpista_general }
+				}
+			}
+			triggered_desc = {
+				desc = cwp_coup_status_suspected
+				trigger = {
+					has_variable = cwp_coup_foreign_suspected
+				}
+			}
+			desc = je_cwp_coup_status
+		}
+	}
+
+	timeout = 730
+
+	# The officers move. A tie goes to the officers.
+	outcome = {
+		header = cwp_coup_outcome_strike
+		effect_header = cwp_coup_outcome_strike_effect
+		color = "blue_negative"
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			hidden_trigger = {
+				cwp_coup_plot_live = yes
+				any_scope_character = { # A plotter who died or left this week ends the plot as a collapse instead
+					has_variable = golpista_var
+					is_character_alive = yes
+					is_in_exile_pool = no
+				}
+			}
+			custom_tooltip = {
+				text = cwp_coup_plot_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_coup_plot_bar)" >= 100 }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_coup_strike_result_tt
+			hidden_effect = { cwp_coup_strike_now = yes }
+			show_as_tooltip = {
+				custom_tooltip = if_coup_is_successful_tt
+				ip4_coup_victory_effect = yes
+			}
+		}
+	}
+
+	# The plot is uncovered.
+	outcome = {
+		header = cwp_coup_outcome_uncovered
+		effect_header = cwp_coup_outcome_uncovered_effect
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { cwp_coup_plot_live = yes }
+			custom_tooltip = {
+				text = cwp_coup_evidence_full_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_coup_evidence_bar)" >= 100 }
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_coup_uncovered_result_tt
+			hidden_effect = {
+				set_variable = { name = cwp_coup_end_uncovered days = 30 }
+				set_variable = { name = cwp_coup_resolved days = 30 }
+				trigger_event = { id = cwp_coup.12 popup = yes }
+			}
+		}
+	}
+
+	# The plot collapses: the officers give up, or their leader is gone.
+	outcome = {
+		header = cwp_coup_outcome_collapse
+		effect_header = cwp_coup_outcome_collapse_effect
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { cwp_coup_plot_live = yes }
+			OR = {
+				custom_tooltip = {
+					text = cwp_coup_plot_empty_tt
+					scope:journal_entry = { "scripted_bar_progress(cwp_coup_plot_bar)" <= 0 }
+				}
+				custom_tooltip = {
+					text = cwp_coup_plotter_gone_tt
+					OR = {
+						NOT = { any_scope_character = { has_variable = golpista_var } }
+						scope:golpista_general ?= {
+							is_character_alive = no
+						}
+						scope:golpista_general ?= {
+							is_in_exile_pool = yes
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_coup_collapse_result_tt
+			hidden_effect = {
+				cwp_coup_end_quietly = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = cwp_coup_collapse_result_tt
+			hidden_effect = {
+				if = {
+					limit = { cwp_coup_plot_live = yes }
+					cwp_coup_end_quietly = yes
+				}
+			}
+		}
+	}
+
+	# Silent close: the plot was already resolved elsewhere (a strike, an arrest, a crushed or successful coup), whose
+	# events clean up; or the plotting group is gone or secessionist.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				has_variable = cwp_coup_resolved
+				has_variable = cwp_coup_rolling
+				scope:golpista_ig ?= {
+					is_secessionist = yes
+				}
+				NOT = { exists = scope:golpista_ig }
+				NOT = { exists = scope:golpista_general }
+			}
+		}
+		effect = {
+			if = {
+				limit = { cwp_coup_plot_live = yes }
+				cwp_coup_close_plot = yes
+			}
+		}
+	}
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+	can_revolution_inherit = no
+
+	weight = 100
+}

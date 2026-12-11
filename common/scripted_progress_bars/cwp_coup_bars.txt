@@ -1,0 +1,227 @@
+﻿# Cold War Project: the worldwide coup system, je_cwp_coup "Military Conspiracy" (common/journal_entries/cwp_coup.txt).
+# Two bars race: the officers' preparations against the evidence the government's services gather. Plot first: the
+# officers move (cwp_coup.13). Evidence first: the plot is uncovered (cwp_coup.12). Structure copied from vanilla's
+# je_ip4_coup_progress_bar (00_ip4_victoria_progress_bars.txt); the cross-bar read from the Ryukyu rivalry bars.
+# Design and tuning knobs: docs/agents/areas/coups.md.
+
+# The officers' preparations. Vanilla's plot drift (plotter strength against coup resistance) plus Cold War terms.
+cwp_coup_plot_bar = {
+	name = "cwp_coup_plot_bar"
+	desc = "cwp_coup_plot_bar_desc"
+
+	default_bad = yes
+
+	weekly_progress = {
+		owner = {
+			progress_condition = { # The plotter has been won back (vanilla). An ambitious army's officer (Channel 2) can plot
+				# at loyalty 50-74, so there only reliable loyalty (75+) counts as won back; otherwise the term (loyalty/10,
+				# 5-7.5 a week) would collapse nearly every Channel 2 plot.
+				limit = {
+					any_scope_character = {
+						has_variable = golpista_var
+						OR = {
+							loyalty >= define:NCharacters|LOYALTY_RELIABLE_THRESHOLD
+							AND = {
+								loyalty >= define:NCharacters|LOYALTY_NEUTRAL_THRESHOLD
+								owner ?= { cwp_coup_army_disaffected = yes }
+							}
+						}
+					}
+				}
+				subtract = {
+					desc = "appeased_golpista_igs_tt"
+					every_scope_character = {
+						limit = {
+							has_variable = golpista_var
+						}
+						value = this.loyalty
+						divide = 10
+					}
+				}
+			}
+			add = {
+				desc = "commander_coup_strength_tt"
+				every_scope_character = {
+					limit = {
+						has_variable = golpista_var
+					}
+					value = commander_coup_strength
+				}
+			}
+			subtract = {
+				desc = "country_coup_resistance_tt"
+				value = owner.country_coup_resistance
+			}
+			progress_condition = {
+				limit = { cwp_coup_pressure > 3 }
+				add = {
+					desc = "cwp_coup_bar_grievance_tt"
+					value = cwp_coup_bar_grievance
+				}
+			}
+			progress_condition = {
+				limit = { cwp_coup_foreign_backing_known = yes }
+				add = {
+					desc = "cwp_coup_bar_sponsor_tt"
+					value = 1
+				}
+			}
+			progress_condition = { # Covert until suspected: the same term without the word "foreign"
+				limit = {
+					has_variable = coup_sponsor
+					NOT = { has_variable = cwp_coup_foreign_suspected }
+				}
+				add = {
+					desc = "cwp_coup_bar_funds_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = { cwp_coup_civilian_conspirators = yes }
+				add = {
+					desc = "cwp_coup_bar_civilians_tt"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = { has_modifier = cwp_coup_military_pay_cost }
+				add = {
+					desc = "cwp_coup_bar_pay_tt"
+					value = -1
+				}
+			}
+			progress_condition = {
+				limit = { has_variable = cwp_coup_backing_withdrawn }
+				add = {
+					desc = "cwp_coup_bar_withdrawn_tt"
+					value = -3
+				}
+			}
+		}
+	}
+
+	start_value = 10
+	min_value = 0
+	max_value = 100
+}
+
+# The evidence against the plotters: informers, the ministry of the interior and the political police.
+cwp_coup_evidence_bar = {
+	name = "cwp_coup_evidence_bar"
+	desc = "cwp_coup_evidence_bar_desc"
+
+	default_green = yes
+
+	weekly_progress = {
+		owner = {
+			add = {
+				desc = "cwp_coup_ev_base_tt"
+				value = 1
+			}
+			progress_condition = {
+				limit = {
+					institution_investment_level = {
+						institution = institution_home_affairs
+						value >= 2
+					}
+				}
+				add = {
+					desc = "cwp_coup_ev_home_affairs_tt"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = {
+					institution_investment_level = {
+						institution = institution_home_affairs
+						value >= 4
+					}
+				}
+				add = {
+					desc = "cwp_coup_ev_home_affairs_tt"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = { has_law_or_variant = law_type:law_secret_police }
+				add = {
+					desc = "cwp_coup_ev_police_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = { has_law_or_variant = law_type:law_national_guard }
+				add = {
+					desc = "cwp_coup_ev_police_tt"
+					value = 0.5
+				}
+			}
+			progress_condition = {
+				limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+				add = {
+					desc = "cwp_coup_ev_police_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = { has_modifier = cwp_coup_investigation }
+				add = {
+					desc = "cwp_coup_ev_investigation_tt"
+					value = 3
+				}
+			}
+			progress_condition = {
+				limit = { has_variable = cwp_coup_informant }
+				add = {
+					desc = "cwp_coup_ev_informant_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = { cwp_coup_foreign_backing_known = yes }
+				add = {
+					desc = "cwp_coup_ev_foreign_tt"
+					value = 1
+				}
+			}
+			progress_condition = { # Covert until suspected: the same term without the word "foreign"
+				limit = {
+					has_variable = coup_sponsor
+					NOT = { has_variable = cwp_coup_foreign_suspected }
+				}
+				add = {
+					desc = "cwp_coup_ev_funds_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = {
+					scope:journal_entry ?= {
+						"scripted_bar_progress(cwp_coup_plot_bar)" >= 60
+					}
+				}
+				add = {
+					desc = "cwp_coup_ev_wide_tt"
+					value = 1
+				}
+			}
+			progress_condition = {
+				limit = {
+					any_interest_group = {
+						has_variable = golpista_ig_var
+						is_interest_group_type = ig_armed_forces
+						is_in_government = yes
+					}
+				}
+				add = {
+					desc = "cwp_coup_ev_inside_tt"
+					value = -1
+				}
+			}
+		}
+	}
+
+	start_value = 0
+	min_value = 0
+	max_value = 100
+}
