@@ -8,16 +8,7 @@ cwp_ai_plan_yearly_pulse_country = {
 	effect = {
 		if = {
 			limit = { cwp_ai_plan_party_state_planned = yes }
-			# 1. 8-slot shift register of the world-GDP share (8 <- 7 ... 2 <- 1, then 1 <- now)
-			if = { limit = { has_variable = cwp_ai_plan_share_7 } set_variable = { name = cwp_ai_plan_share_8 value = var:cwp_ai_plan_share_7 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_6 } set_variable = { name = cwp_ai_plan_share_7 value = var:cwp_ai_plan_share_6 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_5 } set_variable = { name = cwp_ai_plan_share_6 value = var:cwp_ai_plan_share_5 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_4 } set_variable = { name = cwp_ai_plan_share_5 value = var:cwp_ai_plan_share_4 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_3 } set_variable = { name = cwp_ai_plan_share_4 value = var:cwp_ai_plan_share_3 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_2 } set_variable = { name = cwp_ai_plan_share_3 value = var:cwp_ai_plan_share_2 } }
-			if = { limit = { has_variable = cwp_ai_plan_share_1 } set_variable = { name = cwp_ai_plan_share_2 value = var:cwp_ai_plan_share_1 } }
-			set_variable = { name = cwp_ai_plan_share_1 value = cwp_ai_plan_share_value }
-			# 2. leaky lag counter: +1 on a lag year (share fell 12%+ over 8 years), -0.5 otherwise; 0..8
+			# 1. leaky lag counter (compares with share_8 BEFORE the shift: a true 8-year window): +1 on a lag year (share fell 12%+ over 8 years), -0.5 otherwise; 0..8
 			if = {
 				limit = {
 					has_variable = cwp_ai_plan_share_8
@@ -31,6 +22,15 @@ cwp_ai_plan_yearly_pulse_country = {
 				change_variable = { name = cwp_ai_plan_lag subtract = 0.5 }
 				clamp_variable = { name = cwp_ai_plan_lag min = 0 }
 			}
+			# 2. 8-slot shift register (after the comparison, so share_8 is the value from 8 years ago when it is read) of the world-GDP share (8 <- 7 ... 2 <- 1, then 1 <- now)
+			if = { limit = { has_variable = cwp_ai_plan_share_7 } set_variable = { name = cwp_ai_plan_share_8 value = var:cwp_ai_plan_share_7 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_6 } set_variable = { name = cwp_ai_plan_share_7 value = var:cwp_ai_plan_share_6 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_5 } set_variable = { name = cwp_ai_plan_share_6 value = var:cwp_ai_plan_share_5 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_4 } set_variable = { name = cwp_ai_plan_share_5 value = var:cwp_ai_plan_share_4 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_3 } set_variable = { name = cwp_ai_plan_share_4 value = var:cwp_ai_plan_share_3 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_2 } set_variable = { name = cwp_ai_plan_share_3 value = var:cwp_ai_plan_share_2 } }
+			if = { limit = { has_variable = cwp_ai_plan_share_1 } set_variable = { name = cwp_ai_plan_share_2 value = var:cwp_ai_plan_share_1 } }
+			set_variable = { name = cwp_ai_plan_share_1 value = cwp_ai_plan_share_value }
 			# 3. crisis years in a row (primitives of the bloc-crisis JE, cwp_ebloc.txt)
 			if = {
 				limit = {
@@ -84,12 +84,18 @@ cwp_ai_plan_monthly_pulse_country = {
 	effect = {
 		if = {
 			limit = {
+				is_ai = yes
 				cwp_ai_plan_party_state_planned = yes
 				cwp_ai_plan_enacting_exit = yes
 				NOT = { has_variable = cwp_ai_plan_exit_logged }
 			}
 			set_variable = cwp_ai_plan_exit_logged
 			set_variable = { name = cwp_ai_plan_exit_bits value = cwp_ai_plan_path_bits_value }
+			# a path that was open at the last yearly pulse counts too (the exit may have begun just after it lapsed)
+			if = {
+				limit = { cwp_ai_plan_path_bits_value = 0 has_variable = cwp_ai_plan_path }
+				set_variable = { name = cwp_ai_plan_exit_bits value = var:cwp_ai_plan_path }
+			}
 		}
 	}
 }
