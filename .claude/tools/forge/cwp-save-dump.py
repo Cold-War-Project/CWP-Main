@@ -130,7 +130,7 @@ flags = sorted(set(re.findall(r"(?:flag|name)=(cwp_\w+)", text)))
 def var_values(block):
     """{name: value} for a Clausewitz variables block (values are stored x100000)."""
     out = {}
-    for m in re.finditer(r"flag=(\w+)\s*data=\{\s*type=(\w+)(?:\s*identity=(-?\d+))?", block):
+    for m in re.finditer(r"flag=(\w+)\s*(?:tick=\d+\s*)?data=\{\s*type=(\w+)(?:\s*identity=(-?\d+))?", block):
         name, typ, ident = m.groups()
         if typ == "value" and ident is not None:
             out[name] = int(ident) / 100000
