@@ -1424,6 +1424,12 @@ def cmd_pending(a):
             continue
         if r["run"] in st or r["run"] in skipped or not saves_of(r["outdir"]):
             continue
+        ed = econ_dir_for(r)  # econ_bench may still be ingesting after the run is catalogued
+        if ed:
+            yrs = [dkey(Path(f).stem)[0] for f in glob.glob(str(ed / "*.json")) if re.match(r"\d{4}-", Path(f).stem)]
+            if yrs and max(yrs) < (r.get("years_reached") or 0):
+                print(f"{r['run']}: econ ingest still at {max(yrs)} of {r['years_reached']}; not ready", file=sys.stderr)
+                continue
         req = request_for(r["run"])
         br = ",".join(m["branch"] for m in r.get("members", [])) or "-"
         print(f"{r['run']}\t{r['outdir']}\t{(r.get('sha') or '')[:9]}\t{br}\t{r['years_reached']}\t"
