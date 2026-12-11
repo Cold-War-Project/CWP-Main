@@ -10,8 +10,11 @@ Per country (some are sums of tags, see ENTITIES) and decade it reports:
   - population against tools/econ_bench/data/population_history.tsv, with the drift in % and a flag past +-15% (1970 and earlier)
     or +-20% (after 1970);
   - the average standard of living (the game's `avgsoltrend`, and the pop-weighted pop-level SoL);
-  - urbanization, as a PROXY: 100 - the share of people in the agrarian pop types (peasants, farmers, slaves). The save has no
-    urban/rural split and no urbanization number for a country, so this is not the game's urbanization;
+  - urbanization, two measures (the save has no urbanization number for a country, so neither is the game's):
+      urban_proxy_pct = 100 - the share of people in the agrarian pop types (peasants, farmers, slaves); overstates;
+      urban_work_pct  = the share of people (workforce + dependents) whose pop works in a non-rural building (anything but
+                        subsistence, farms, plantations, ranches, logging, fishing, vineyards, manor houses, rubber). Pops with
+                        no workplace count as not urban, so it reads low where many are unemployed (POP-POOR.md section 3);
   - effective birth and death rates, DERIVED, not read: every pop's SoL (`previous_quality_of_life`) goes through the NPops
     curve, the base rates are scaled by the modifiers the save records (cwp_demog_room, cwp_demog_urban, cwp_demog_birth, the
     literacy penalty, the health-capacity mortality modifier `cwp_stat_hc_mortmod`) and summed over the pops;
@@ -32,8 +35,9 @@ from pathlib import Path
 from .save import channel_last, db_entries, field, fnum, read_text, signed_identity, sub_block, top_section
 
 YEARS = [1946, 1950, 1960, 1970, 1980, 1990, 1991]
-SCHEMA = 2
+SCHEMA = 3
 HIST_FILE = Path(__file__).parent / "data" / "population_history.tsv"
+URBAN_HIST_FILE = Path(__file__).parent / "data" / "urbanization_history.tsv"
 DRIFT_EARLY, DRIFT_LATE = 0.15, 0.20      # beyond +-15% at or before 1970, beyond +-20% after
 MAX_GAP_DAYS, FIRST_YEAR_GAP_DAYS = 160, 330
 AGRARIAN = ("peasants", "farmers", "slaves")
@@ -78,6 +82,10 @@ CURVES = {
 }
 
 
+# Workplace buildings that count as rural for urban_work_pct (the regex of POP-POOR's extract_urban.py).
+RURAL_BUILDING = re.compile(r"subsistence|_farm$|plantation|livestock_ranch|logging_camp|fishing|vineyard|manor_house|rubber")
+
+
 def birth_per_k(s: float, c: dict) -> float:
     """Base births per 1,000 people a year at pop SoL s."""
     if s <= 10:
@@ -110,7 +118,7 @@ def death_per_k(s: float, c: dict) -> float:
 # history table
 # ----------------------------------------------------------------------------------------------------------------
 
-def load_history(path: Path = HIST_FILE) -> dict:
+def load_history(path: Path = HIST_FILE) -> dict:  # also reads urbanization_history.tsv (same layout, percent)
     """{key: {year: millions}} from the TSV (comment lines start with #, first other line is the header)."""
     out, header = {}, None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -149,6 +157,7 @@ def extract_save(path: str) -> dict:
     text = read_text(path)
     date = re.search(r"^date=([\d.]+)", text, re.M).group(1)
     cname = {i: field(b, "type") for i, b in db_entries(top_section(text, "cultures")) if field(b, "type")}
+    btype = {bid: field(b, "building") for bid, b in db_entries(top_section(text, "building_manager"))}
     owner, mig_in, mig_out = {}, {}, {}
     for sid, b in db_entries(top_section(text, "states")):
         cid = field(b, "country")
@@ -169,7 +178,7 @@ def extract_save(path: str) -> dict:
             "primary": [cname.get(x, x) for x in (cul.group(1).split() if cul else [])],
             "vars": _var_values(b), "mods": _mods(b),
             "mig_in_week": mig_in[cid], "mig_out_week": mig_out[cid],
-            "pop": 0, "hist": {}, "ptype": {}, "cult": {}, "sol_sum": 0.0, "sol_n": 0,
+            "pop": 0, "wp_urban": 0, "wp_rural": 0, "wp_none": 0, "hist": {}, "ptype": {}, "cult": {}, "sol_sum": 0.0, "sol_n": 0,
         }
     # pops: size, SoL band, literacy, type, culture, by owner
     p0 = text.index("\npops={")
@@ -187,6 +196,13 @@ def extract_save(path: str) -> dict:
         n = wf + int(m.group(3))
         c["pop"] += n
         c["ptype"][m.group(1)] = c["ptype"].get(m.group(1), 0) + n
+        wp = re.search(r"\n\tworkplace=(\d+)", body)
+        if not wp:
+            c["wp_none"] += n
+        elif RURAL_BUILDING.search(btype.get(wp.group(1)) or "x"):
+            c["wp_rural"] += n
+        else:
+            c["wp_urban"] += n
         cu = re.search(r"\n\tculture=(\d+)", body)
         if cu:
             k = cname.get(cu.group(1), cu.group(1))
@@ -358,7 +374,9 @@ def entity_year(sample: dict, tags: list, curve: dict) -> dict | None:
     wk_out = sum(c["mig_out_week"] or 0 for c in recs) if has_pops else None
     out = {
         "pop": pop, "sol": sol_w / sol_n if sol_n else None, "sol_pops": sum(c["sol_sum"] for c in recs) / pol_n if pol_n else None,
-        "urban_proxy": 100 * (1 - agr / pop) if has_pops else None,
+        "urban_proxy_pct": 100 * (1 - agr / pop) if has_pops else None,
+        "urban_work_pct": 100 * sum(c.get("wp_urban", 0) for c in recs) / pop if has_pops else None,
+        "no_workplace_pct": 100 * sum(c.get("wp_none", 0) for c in recs) / pop if has_pops else None,
         "birth_k": births / hn, "death_k": deaths / hn, "base_birth_k": base_b / hn, "base_death_k": base_d / hn,
         "net_pct": (births - deaths) / hn / 10, "levers_applied": has_pops,
         "mig_in_k": wk_in * 52 / pop * 1000 if wk_in is not None else None,
@@ -378,8 +396,22 @@ def entity_year(sample: dict, tags: list, curve: dict) -> dict | None:
     return out
 
 
-def analyse(samples: dict, hist: dict, curve_name: str = "fixed") -> dict:
+def _urban_hist(key: str, uh: dict, hist: dict, have_ban: bool) -> dict:
+    """{year: UN urban share %} for an entity key; the undivided-India and PAK-with-East-Bengal rows are population-weighted."""
+    parts = {"INDIA_UNDIV": ("IND", "PAK", "BAN"), "PAK": () if have_ban else ("PAK", "BAN")}.get(key)
+    if not parts:
+        return uh.get(key, {})
+    out = {}
+    for y in uh.get("IND", {}):
+        w = [(uh[k][y], hist[k][y]) for k in parts if y in uh.get(k, {}) and y in hist.get(k, {})]
+        if len(w) == len(parts):
+            out[y] = sum(u * n for u, n in w) / sum(n for _, n in w)
+    return out
+
+
+def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | None = None) -> dict:
     curve = CURVES[curve_name]
+    uhist = uhist or {}
     years = sorted(samples)
     have_ban = any(c["tag"] in ("BAN", "BGD") for s in samples.values() for c in s["countries"].values())
     rows = []
@@ -401,6 +433,7 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed") -> dict:
             e["date"] = samples[y]["date"]
             hv = h.get(y)
             e["hist"] = hv
+            e["urban_hist_pct"] = _urban_hist(key, uhist, hist, have_ban).get(y)
             e["drift"] = e["pop"] / 1e6 / hv - 1 if hv else None
             if prev is not None:
                 dy = (_dkey(e["date"]) - _dkey(prev["date"])) / 365.25
@@ -451,15 +484,31 @@ def render(res: dict, name: str, level: int = 2) -> str:
             else:
                 cells.append(f"{e['pop'] / 1e6:.1f}")
         out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
-    out.append(f"\n{h}# Standard of living and urbanization proxy\n")
-    out.append("Average SoL (game `avgsoltrend`, pop-weighted)" + (" / urbanization proxy % (100 minus the agrarian-type share: peasants, farmers, slaves; NOT the game's number)" if is_save else "") + "\n")
+    out.append(f"\n{h}# Standard of living and urbanization\n")
+    out.append("Average SoL (game `avgsoltrend`, pop-weighted)" + (" / `urban_proxy_pct` (100 minus the agrarian-type share: peasants, farmers, slaves; overstates)" if is_save else "") + "\n")
     out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
     for r in rows:
         cells = []
         for y in ys:
             e = r["by_year"].get(y)
-            cells.append("-" if not e else f"{_f(e['sol'])}" + (f" / {_f(e['urban_proxy'], '{:.0f}')}%" if is_save else ""))
+            cells.append("-" if not e else f"{_f(e['sol'])}" + (f" / {_f(e['urban_proxy_pct'], '{:.0f}')}%" if is_save else ""))
         out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
+    if is_save:
+        out.append(f"\n{h}# Urbanization: by workplace against the proxy and UN history\n")
+        out.append("`urban_work_pct` (share of people whose pop works in a non-rural building) / `urban_proxy_pct` / UN WUP urban share "
+                   "(approximate, tools/econ_bench/data/urbanization_history.tsv, 1950-1990 only; history is the national definition of urban). "
+                   "`nowp` = % of people whose pop has no workplace (counted as not urban in `urban_work_pct`, so it is a floor).\n")
+        out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
+        for r in rows:
+            cells = []
+            for y in ys:
+                e = r["by_year"].get(y)
+                if not e:
+                    cells.append("-")
+                else:
+                    uh = e.get("urban_hist_pct")
+                    cells.append(f"{_f(e['urban_work_pct'], '{:.0f}')} / {_f(e['urban_proxy_pct'], '{:.0f}')} / {_f(uh, '{:.0f}')} (nowp {_f(e['no_workplace_pct'], '{:.0f}')})")
+            out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
     out.append(f"\n{h}# Birth and death rates per 1,000 a year, DERIVED (net % a year; obs = observed change since the previous sample)\n")
     out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
     for r in rows:
@@ -525,7 +574,7 @@ def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int
     kind, name, samples = load_samples(run_arg, out / "cache", YEARS, jobs, log)
     if not samples:
         raise SystemExit(f"popmon: no usable samples in {run_arg}")
-    res = analyse(samples, load_history(), curve)
+    res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE))
     res["name"], res["kind"] = name, kind
     md = f"# popmon: {name}\n\n" + render(res, name, 2)
     (out / "POPMON.md").write_text(md)
