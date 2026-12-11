@@ -2,7 +2,10 @@
 # (docs/agents/areas/ai.md item 23). Own variables, so independent of the order of the ebloc pulse.
 
 on_yearly_pulse_country = { on_actions = { cwp_ai_plan_yearly_pulse_country } }
-on_monthly_pulse_country = { on_actions = { cwp_ai_plan_monthly_pulse_country } }
+on_monthly_pulse_country = { on_actions = { cwp_ai_plan_monthly_memory } }
+on_law_enactment_started = { on_actions = { cwp_ai_plan_on_enactment_started } }
+on_law_enactment_fail = { on_actions = { cwp_ai_plan_on_enactment_fail } }
+on_law_activated = { on_actions = { cwp_ai_plan_on_law_activated } }
 
 cwp_ai_plan_yearly_pulse_country = {
 	effect = {
@@ -64,6 +67,11 @@ cwp_ai_plan_yearly_pulse_country = {
 			remove_variable = cwp_ai_plan_lag
 			remove_variable = cwp_ai_plan_crisis
 			remove_variable = cwp_ai_plan_path
+			# a country that no longer plans keeps cwp_ai_plan_was_planned until this yearly pulse, so a law activated just after a regime change still posts
+			if = {
+				limit = { has_variable = cwp_ai_plan_was_planned NOT = { has_variable = cwp_ai_plan_reforming } cwp_ai_plan_enacting_exit = no }
+				remove_variable = cwp_ai_plan_was_planned
+			}
 			# cwp_ai_plan_open_years and cwp_ai_plan_exit_bits are kept (attribution)
 		}
 		# P2 idle-treasury years, for every AI command economy (one rule, not only party-states)
@@ -78,24 +86,78 @@ cwp_ai_plan_yearly_pulse_country = {
 	}
 }
 
-# Exit attribution: the first month a planned party-state is enacting an exit law, record which paths (R1-R5) were open.
-# 0 means only R6 held, which means the enactment began while the gate was closed: a gate violation.
-cwp_ai_plan_monthly_pulse_country = {
+# Monthly. Exit attribution (first month an AI planned party-state is enacting an exit law: which paths R1-R5 and R6-excluded were open,
+# 0 = the enactment began with the gate closed, a violation) normally happens in the start hook below; this pulse is the fallback for an
+# enactment the hook did not see (an imposition, a script). It runs for every planned party-state, AI or player: it remembers that the country planned (for exits with no enactment) and
+# cleans up a reform that ended with neither the fail nor the activation hook (a cancelled enactment).
+cwp_ai_plan_monthly_memory = {
 	effect = {
 		if = {
-			limit = {
-				is_ai = yes
-				cwp_ai_plan_party_state_planned = yes
-				cwp_ai_plan_enacting_exit = yes
-				NOT = { has_variable = cwp_ai_plan_exit_logged }
-			}
-			set_variable = cwp_ai_plan_exit_logged
-			set_variable = { name = cwp_ai_plan_exit_bits value = cwp_ai_plan_path_bits_value }
-			# a path that was open at the last yearly pulse counts too (the exit may have begun just after it lapsed)
+			limit = { cwp_ai_plan_party_state_planned = yes }
+			if = { limit = { NOT = { has_variable = cwp_ai_plan_was_planned } } set_variable = cwp_ai_plan_was_planned }
 			if = {
-				limit = { cwp_ai_plan_path_bits_value = 0 has_variable = cwp_ai_plan_path }
-				set_variable = { name = cwp_ai_plan_exit_bits value = var:cwp_ai_plan_path }
+				limit = { has_variable = cwp_ai_plan_reforming cwp_ai_plan_enacting_exit = no }
+				cwp_ai_plan_announce_failed = yes
 			}
+			# an enactment the start hook did not see (an imposition, a script)
+			else_if = {
+				limit = { cwp_ai_plan_enacting_exit = yes NOT = { has_variable = cwp_ai_plan_reforming } }
+				cwp_ai_plan_begin_reform = yes
+			}
+		}
+	}
+}
+
+# Start of an enactment of an exit law by a planned party-state. Root = the country; the law is still being enacted.
+cwp_ai_plan_on_enactment_started = {
+	trigger = {
+		cwp_ai_plan_party_state_planned = yes
+		cwp_ai_plan_enacting_exit = yes
+		NOT = { has_variable = cwp_ai_plan_reforming }
+	}
+	effect = { cwp_ai_plan_begin_reform = yes }
+}
+
+# An enactment failed while the reform was under way.
+cwp_ai_plan_on_enactment_fail = {
+	trigger = { has_variable = cwp_ai_plan_reforming }
+	effect = { cwp_ai_plan_announce_failed = yes }
+}
+
+# An exit law came into force, after an enactment or without one (a regime change). Root = the law, owner = the country.
+cwp_ai_plan_on_law_activated = {
+	trigger = {
+		OR = {
+			type = law_type:law_cooperative_ownership
+			type = law_type:law_interventionism
+			type = law_type:law_laissez_faire
+			type = law_type:law_agrarianism
+			type = law_type:law_industry_banned
+		}
+		owner = {
+			OR = {
+				has_variable = cwp_ai_plan_reforming
+				has_variable = cwp_ai_plan_was_planned
+			}
+		}
+	}
+	effect = {
+		if = {
+			limit = { type = law_type:law_cooperative_ownership }
+			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 1 } }
+		}
+		else_if = {
+			limit = { OR = { type = law_type:law_interventionism type = law_type:law_laissez_faire } }
+			owner = { set_variable = { name = cwp_ai_plan_exit_law value = 2 } }
+		}
+		else = { owner = { set_variable = { name = cwp_ai_plan_exit_law value = 3 } } }
+		owner = {
+			# no enactment on record: the leadership changed
+			if = {
+				limit = { NOT = { has_variable = cwp_ai_plan_reforming } }
+				set_variable = { name = cwp_ai_plan_cause value = 0 }
+			}
+			cwp_ai_plan_announce_completed = yes
 		}
 	}
 }

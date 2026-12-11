@@ -91,4 +91,6 @@ Educated Professionals (`ig_intelligentsia`) appear only as pressure from below.
 
 ## AI exit gate
 
-`cwp_ai_plan_holds` (AI only, `fix/ai-command-economy-exit`, ai.md item 23) keeps a planned communist party-state in the command economy until a path opens. It reads `je_cwp_ebloc_perestroika`, `je_cwp_ebloc_stagnation`, `cwp_ebloc_stagnation_months_value`, `cwp_ebloc_stagnation_decay`, `cwp_ebloc_opposition_movement`, `cwp_cw_is_communist_state` (overlord) and `cwp_tmpl_cs_independent_line`; it writes only `cwp_ai_plan_*` variables.
+`cwp_ai_plan_holds` (AI only, `fix/ai-command-economy-exit`, ai.md item 23) keeps a planned communist party-state in the command economy until a path opens. It reads `je_cwp_ebloc_perestroika`, `je_cwp_ebloc_stagnation`, `cwp_ebloc_stagnation_months_value`, `cwp_ebloc_stagnation_decay`, `cwp_ebloc_opposition_movement`, `cwp_cw_is_communist_state` (overlord) and `cwp_tmpl_cs_independent_line`; it writes `cwp_ai_plan_*` variables, one modifier (`cwp_ai_plan_reform_course`, no effect) and posts notifications.
+
+Since 11 Dec a reform agent (a reform-current ruler, or `je_cwp_ebloc_perestroika` under a ruler not committed to the plan) opens the exit on its own at half weight, and the exit posts world-wide notices (ai.md item 23). Stagnation alone does not open it.

@@ -133,7 +133,7 @@ per-building arguments, old / f rounded half up, at least 1 (consumer electronic
 computers f 0.46: 11/22/43/87 and 2; oil refineries f 5.18: 1/2/4/8). Mines and f = 1 buildings keep 5/10/20/40.
 The passes a month (1/2/4/8) are unchanged. The living-standards consumer-goods pass (`cwp_ai_plan_consumer_goods`,
 CWP2 "Living standards", run once first while the treasury sits at 1.5x its reserve limit with a surplus, glut
-tolerance 30%) is capped the same way: it shares `cwp_plan_cap` and `cwp_plan_type_cap` with the main passes (it
+tolerance 30%; with `cwp_ai_plan_queue_knob` on, from 1x the limit and over several passes up to half the cap, ai.md item 23) is capped the same way: it shares `cwp_plan_cap` and `cwp_plan_type_cap` with the main passes (it
 redirects the month's output units, it does not add to them) and its calls take the same per-building arguments
 (food and furniture f 2: counts 2, 3/5/10/20, 1 a pass; clothes f 1; consumer electronics as above; automobiles
 f 0.55: counts 0.55, 9/18/36/73, 2 a pass). Furniture and automobiles are planned only there; both have f in
