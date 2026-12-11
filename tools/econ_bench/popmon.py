@@ -20,7 +20,7 @@ Per country (some are sums of tags, see ENTITIES) and decade it reports:
 
 Outputs, in --out (default ~/forge/econ-runs/popmon-<run name>): POPMON.md, popmon.json and cache/<save>.popmon.json (the extract
 of each save, so a rerun reads no saves). `--section` prints only the markdown section (the grader hook reads it).
-Documented in docs/agents/areas/population.md.
+Documented in docs/agents/areas/population-monitor.md.
 """
 from __future__ import annotations
 
