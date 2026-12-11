@@ -131,6 +131,15 @@ Rules:
 
 - Measure companies-20261201165011 (release branch econ/companies-prosperity: prosperity per level 4 + head-office rule; 3 runs to 1966 against the three 20-generic runs): **zero** "such a building already exists" lines in all three runs and no company, charter or prestige-good error lines (107 / 124 / 135 error lines in total, against 390-505 in the colliding runs before the fix), which confirms the leftover-building cause. Generics in 1966: median 83 / 77 / 75, at 100 24% / 20% / 16%, at or above 75 58% / 53% / 51% (Jack: median target met, the half-at-100 miss accepted for now). Real firms: median 96 / 97 / 90. GDP in 1966 within the 20-generic spread (world 8.35 / 8.87 / 9.77 B vs 8.68-9.79 B). In 1956 the USA ran above the 20-generic spread in two runs (2,201 / 2,357M vs 1,865-1,962M) and inside it in the third (1,929M); read as noise between runs.
 
+## Ownership methods (Jack, 11 Dec 2026: not switchable by hand)
+
+One rule, vanilla's: for each ownership building exactly one ownership method is available under any combination of laws, and the others are hidden, so ownership follows the law and the player cannot pick it.
+
+- **Company headquarters** (`pmg_ownership_building_company_headquarter`) already matched vanilla: the private methods are gated by company category (`capitalist_owned`, `aristocrat_owned` with and without Commercialized Agriculture, `bureaucrat_owned`) and disallowed under Command Economy and Cooperative Ownership, which unlock the government-run and worker-cooperative methods. All hidden when unavailable. No change.
+- **Financial districts** (`pmg_ownership_building_financial_district`): before, Privately Owned was always available and Publicly Traded unlocked with `economic_science` (which every 1946 country has), so the player could switch and the AI always took Publicly Traded (productivity 1.75 against 0.7). Now Corporate Affairs decides: Publicly Traded under National Champions, Corporate Deregulation or Antitrust Legislation; Privately Owned under No Corporate Regulation (and with no corporate-affairs law). The tech gate is gone (a law without the tech would have left no method). Changing the law switches the buildings.
+- 1946 effect: the 80 countries whose start package sets No Corporate Regulation (Latin American, colonial, Middle Eastern and South Asian packages; largest Argentina, Mexico, Colombia, India, Brazil, Peru, Chile, China; about 5,560 building levels owned through financial districts) keep Privately Owned; the 40 others (about 22,470 levels; USA, UK, France, Japan, Italy) are Publicly Traded from day 1. Deposits supply is sized from these methods (deposits thread).
+- Open for Jack: whether National Champions (state-guided, bank- or family-held capital) should give Privately Owned instead; that would move the UK, the Netherlands, Czechoslovakia and other champions countries (about 6,590 levels) to Privately Owned.
+
 ## Not verified / follow-ups
 
 - Whether a company type can exist in only one country at a time, and what happens to a company when its HQ state changes hands or its possible fails (in-game test).
