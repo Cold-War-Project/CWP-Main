@@ -61,8 +61,8 @@ branch only changes birth and death rates; productivity is a separate design.
    250M +12%, R 45 at 330M +3%: "the frontier closes" by the state of the game.
 3. **Urban Density** (`cwp_demog_urban_density`, -1% births a unit). Multiplier = round(10 x U / (U + A)), U = the
    country's urban-centre levels (sum of state `total_urbanization` / 100, `state_urbanization_per_level_add` = 100
-   in `base_values`; two society techs cut urbanization a level by 10% each, so after both U reads about 20% below
-   the true level count), A = its arable land. At most -10%, kept small so Japan is not pushed further down.
+   in `base_values`; `planned_cities` cuts urbanization a level by 10%, so U reads about 10% below the true level
+   count from then on; `hyperdense_urbanism` is era 8, past 1991), A = its arable land. At most -10%, kept small so Japan is not pushed further down.
    Land-rich countries read 0 (the US needs about 780 levels against 14,800 arable for -1%); it bites in Britain,
    Japan and the Low Countries, so a 0 in the bench is expected there, not a script failure.
 4. **Literacy** (`REPLACE:literacy_penalty` in `zz_vanilla_static_modifiers.txt`): `state_birth_rate_mult`
@@ -220,7 +220,7 @@ Effective curve, per 1,000 a year (net in % a year), before modifiers:
 ### Transition term T (`cwp_demog_transition_rural` / `_urban`, `state_birth_rate_mult` 0.01 a unit)
 
 T = 18 - 60 x min(1, u / 0.15 + 0.5 x lack) x clamp((S - 22) / 3, 0, 1), in whole percent, times `cwp_demog_curve_variant`. Here:
-- **u** = U / (U + A): urban-centre levels (sum of state `total_urbanization` / 100) against arable land (sum of state `arable_land`). This is what script can read. It is not the share of people in urban work, popmon's workplace measure, which the game runs too high in rich countries (USA 91% in 1990 against the UN's 75%) and too low in poor ones (BRZ 25-51% against 74%). The fit reads u as 0.8 x the save's urban-centre count, since two society techs cut urbanization per level by 10% each.
+- **u** = U / (U + A): urban-centre levels (sum of state `total_urbanization` / 100) against arable land (sum of state `arable_land`). This is what script can read. It is not the share of people in urban work, popmon's workplace measure, which the game runs too high in rich countries (USA 91% in 1990 against the UN's 75%) and too low in poor ones (BRZ 25-51% against 74%). The fit reads u as 0.9 x the save's urban-centre count: `planned_cities` cuts urbanization per level by 10%, and the second cut, `hyperdense_urbanism`, is era 8, past 1991 (the scale is 1.0 before `planned_cities`).
 - **lack** = clamp((35 - R) / 20, 0, 1), where R = arable land per million people. This is the land-room interaction: a crowded country starts its transition at a lower urban share.
 - **S** = the country's `average_sol`.
 
@@ -244,7 +244,7 @@ So T is +18 in a rural or poor country and falls to -42 in an urban one past SoL
 | `cwp_demog_transition_sol_start` / `_sol_full` | 22 / 25 | SoL ramp |
 | `cwp_demog_room_strength` | 7 | land-room premium |
 
-**Per-stratum rule (no pop above 3.5%/yr).** The worst case is a SoL 15 pop (births 38.4, deaths 13.4) in a land-rich, rural country at average SoL 26 or more. There T + room = 18 + 7 = +0.25, which gives 34.6 per 1,000, or **3.46%/yr**. In the sim the fastest pop over 20k people is 3.25%/yr (IDS). Under the tip, room 25 put TUR at 4.56 and USA at 4.57-4.81.
+**Per-stratum rule (no pop above 3.5%/yr).** The worst case is a SoL 15 pop (births 38.4, deaths 13.4) in a land-rich, rural country at average SoL 26 or more. There T + room = 18 + 7 = +0.25, which gives 34.6 per 1,000, or **3.46%/yr**. This 3.46% is before other modifiers: tech mortality cuts plus health laws take it to about 3.8%. The fitted sim's fastest pop over 20k people peaks at 3.25%/yr (IDS). Under the tip, room 25 put TUR at 4.56 and USA at 4.57-4.81.
 
 ### Fit (`population/f-fit/`, both control runs' SoL paths, per-pop simulator from POP-POOR)
 
@@ -260,18 +260,20 @@ The search is `guard_search.py`, 5,760 variants with no per-country terms; `fina
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | history | 884 | 152 | 85 | 55 | 57 | 184 | 253 | 124 | 57 | 57 | 57 |
 | control A | 425 | 66 | 39 | 28 | 42 | 145 | 186 | 90 | 94 | 58 | 58 |
-| **F, run A** | 808 (-9%) | 102 (-33%) | 60 (-29%) | 49 (-11%) | 57 (-1%) | 193 (+5%) | 228 (-10%) | 88 (-29%) | 87 (ctrl 94) | 62 (+9%) | 61 (+8%) |
+| **F, run A** | 806 (-9%) | 102 (-33%) | 60 (-30%) | 48 (-13%) | 57 (-1%) | 193 (+5%) | 219 (-13%) | 88 (-29%) | 87 (ctrl 94) | 61 (+8%) | 61 (+7%) |
 | control B | 454 | 80 | 38 | 26 | 37 | 138 | 188 | 103 | 66 | 54 | 59 |
-| **F, run B** | 822 (-7%) | 126 (-17%) | 61 (-29%) | 44 (-20%) | 50 (-13%) | 182 (-1%) | 227 (-10%) | 91 (-27%) | 60 (ctrl 66) | 56 (-1%) | 64 (+12%) |
+| **F, run B** | 821 (-7%) | 126 (-17%) | 61 (-29%) | 43 (-22%) | 50 (-13%) | 182 (-1%) | 220 (-13%) | 90 (-27%) | 60 (ctrl 66) | 56 (-2%) | 64 (+12%) |
 
-Rich 1981-91 growth: USA 0.87 / 0.56, JAP 0.25 / 0.30, FRA 0.33 / 0.26, ITA 0.63 / 0.33 %/yr (runs A / B).
+**No natural shrinking after 2000.** The continuous floor (births 29, deaths 11 per 1,000 above SoL 18) keeps natural growth positive at every SoL, so no country shrinks naturally after 2000.
+
+Rich 1981-91 growth: USA 0.88 / 0.56, JAP 0.24 / 0.30, FRA 0.33 / 0.26, ITA 0.62 / 0.32 %/yr (runs A / B).
 
 **Overshoot guard.** The first-specified F (T = 0.15 - 0.6 x ..., SoL 22-26, mortality floor 0.00075, room 10) put ITA at +16% in A and +22% in B. Three changes fix it, and they also hold USA's late growth up:
 - the continuous mortality floor (deaths 11 instead of 9 above SoL 18);
 - a steeper SoL ramp (22-25);
 - the land-lack interaction.
 
-Without the land term ITA is +10 / +14%, at the guard's edge; with it, +8 / +12%. The cost is HND, down 4-5 points.
+Without the land term ITA is +10 / +14%, at the guard's edge; with it, +7 / +12%. The cost is HND, down 6 points in run A and 2 in run B.
 
 **Residual misses (no birth-curve fix).**
 - **MEX, -29%:** SoL<10 pops and emigration bursts.
