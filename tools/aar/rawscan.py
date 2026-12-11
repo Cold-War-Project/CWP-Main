@@ -34,7 +34,16 @@ def scan(path: str) -> dict:
                           "prev": prev.group(1).split() if prev else [],
                           "last_cw": field(b, "last_civil_war_date"),
                           "vars": sorted(set(re.findall(r"flag=(cwp_\w+)", vb))),
-                          "cultures": sorted(cmap.get(x, x) for x in sub_block(b, "cultures").split())}
+                          "cultures": sorted(cmap.get(x, x) for x in sub_block(b, "cultures").split()),
+                          "prof": _prof(sub_block(b, "pop_statistics")), "states": [], "mig_in": 0, "mig_out": 0}
+    for sid, b in db_entries(top_section(text, "states")):
+        c = countries.get(field(b, "country"))
+        if not c:
+            continue
+        c["states"].append(sid)
+        m = sub_block(b, "last_week_pop_migration_statistics")
+        c["mig_in"] += int(float(field(m, "weekly_immigration", 2) or 0))
+        c["mig_out"] += int(float(field(m, "weekly_emigration", 2) or 0))
     plays = {pid: {"initiator": field(b, "initiator"), "target": field(b, "target"), "type": field(b, "type")}
              for pid, b in db_entries(top_section(text, "diplomatic_plays"))}
     wars = {}
@@ -45,7 +54,22 @@ def scan(path: str) -> dict:
                      "dead": "dead=yes" in b, "type": pl.get("type"), "initiator": pl.get("initiator"),
                      "target": pl.get("target"),
                      "participants": sorted(set(re.findall(r"\bcountry=(\d+)\s*violator", b)))}
-    return {"v": 2, "date": date, "countries": countries, "wars": wars}
+    return {"v": 3, "date": date, "countries": countries, "wars": wars}
+
+
+# population_by_profession indexes pop types in alphabetical order of their keys (checked on a 1991 save:
+# 7=farmers, 11=peasants, 8=laborers, 9=machinists ...)
+POP_TYPES = ["academics", "aristocrats", "bureaucrats", "capitalists", "clergymen", "clerks", "engineers", "farmers",
+             "laborers", "machinists", "officers", "peasants", "shopkeepers", "slaves", "soldiers"]
+
+
+def _prof(ps: str) -> dict:
+    m = re.search(r"population_by_profession=\{\s*\d+([^}]*)\}", ps)
+    out = {}
+    for k, v in re.findall(r"(\d+)=(\d+)", m.group(1) if m else ""):
+        i = int(k)
+        out[POP_TYPES[i] if i < len(POP_TYPES) else k] = int(v)
+    return out
 
 
 def labels(sc: dict) -> dict:
@@ -68,7 +92,7 @@ def scan_all(saves: list, cache_dir: Path, workers: int = 3) -> list:
     jobs = [(p, cache_dir / (os.path.basename(p).split(".v3")[0] + ".json")) for p in saves]
     def stale(o):  # scans from before v2 lack primary cultures
         try:
-            return json.load(open(o)).get("v", 1) < 2
+            return json.load(open(o)).get("v", 1) < 3
         except (OSError, ValueError):
             return True
     todo = [j for j in jobs if not j[1].exists() or stale(j[1])]

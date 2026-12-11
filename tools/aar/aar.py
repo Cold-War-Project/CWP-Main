@@ -957,6 +957,66 @@ class Run:
             out[nm] = rows
         return out
 
+    # -- 9. population vs history
+    def population(self):
+        """Per decade (samples nearest 1950..1990): game population against an approximate historical reference,
+        an urbanization proxy (share of pops that are not farmers or peasants, from the save's
+        population_by_profession; rural laborers count as non-agrarian, so it overstates urbanization), average SoL,
+        and the natural change rate (population change between the two raw scans around the sample, minus net
+        migration, per 1000 a year; only when the tag's states did not change). Separate birth and death rates are
+        not stored in saves."""
+        ref = json.load(open(Path(__file__).with_name("population_reference.json")))
+        years = ref["years"]
+        rows = []
+        first = self.D[0] if self.D else None
+        for i, y in enumerate(years):
+            s = min(self.S, key=lambda x: abs((x["_date"][0] - y) * 12 + x["_date"][1] - 1))
+            if abs(s["_date"][0] - y) > 2:
+                continue
+            ri = min(range(len(self.R)), key=lambda k: abs(days_between(self.R[k]["_date"], s["_date"]))) if self.R else None
+            for t, vals in ref.items():
+                if t.startswith("_") or t == "years":
+                    continue
+                c = s["countries"].get(t)
+                if not c or not c.get("population"):
+                    continue
+                gp = c["population"] / 1e6
+                row = {"decade": y, "sample": dstr(s["_date"]), "tag": t, "pop": round(gp, 1), "ref": vals[i],
+                       "ratio": round(gp / vals[i], 2), "sol": round(c.get("sol") or 0, 1),
+                       "urban": None, "natural_per_1000": None, "growth_per_1000": None, "states_changed": None}
+                if ri is not None:
+                    r = self.R[ri]
+                    rc = next((x for x in r["countries"].values() if x["tag"] == t and not x["civil_war"]), None)
+                    if rc and rc.get("prof"):
+                        tot = sum(rc["prof"].values())
+                        if tot:
+                            row["urban"] = round(1 - (rc["prof"].get("farmers", 0) + rc["prof"].get("peasants", 0)) / tot, 3)
+                    # natural change from neighbouring scans (prefer about a year apart)
+                    a = self.R[ri - 1] if ri > 0 else None
+                    b = self.R[ri + 1] if ri + 1 < len(self.R) else None
+                    a, b = (a or r), (b or r)
+                    ca = next((x for x in a["countries"].values() if x["tag"] == t and not x["civil_war"]), None)
+                    cb = next((x for x in b["countries"].values() if x["tag"] == t and not x["civil_war"]), None)
+                    yrs = days_between(a["_date"], b["_date"]) / 365.0
+                    if ca and cb and yrs > 0.2 and ca.get("prof") and cb.get("prof"):
+                        pa, pb = sum(ca["prof"].values()), sum(cb["prof"].values())
+                        avg = (pa + pb) / 2
+                        row["growth_per_1000"] = round((pb - pa) / avg / yrs * 1000, 1)
+                        if set(ca["states"]) == set(cb["states"]):
+                            net = ((ca["mig_in"] - ca["mig_out"]) + (cb["mig_in"] - cb["mig_out"])) / 2 * 52 * yrs
+                            row["natural_per_1000"] = round((pb - pa - net) / avg / yrs * 1000, 1)
+                        else:
+                            row["states_changed"] = "states changed between scans"
+                if not (0.8 <= row["ratio"] <= 1.2) and first:
+                    d = self.dump_near(s["_date"])
+                    o0, o1 = self.owners(first), self.owners(d)
+                    gained = sorted(st for st in o1 if t in o1[st] and t not in o0.get(st, []))
+                    lost = sorted(st for st in o0 if t in o0[st] and t not in o1.get(st, []))
+                    row["gained"] = [self.N.state(x) for x in gained]
+                    row["lost"] = [self.N.state(x) for x in lost]
+                rows.append(row)
+        return rows
+
     # -- 8. economy series
     def economy(self):
         series = {}
@@ -1040,7 +1100,7 @@ class Run:
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
                 "coups": self.coup_onsets,
-                "divided": self.divided(), "economy": self.economy(), "gaps": self.gaps + STATIC_GAPS}
+                "divided": self.divided(), "economy": self.economy(), "population": self.population(), "gaps": self.gaps + STATIC_GAPS}
 
 
 STATIC_GAPS = [
@@ -1062,6 +1122,11 @@ STATIC_GAPS = [
 # ---------------------------------------------------------------- digest
 
 
+def days_between(a, b) -> float:
+    import datetime as _d
+    return (_d.date(*b) - _d.date(*a)).days
+
+
 def fnum(x, scale=1.0, nd=1):
     if x is None:
         return "-"
@@ -1071,7 +1136,7 @@ def fnum(x, scale=1.0, nd=1):
 IG_ABBR = {"trade_unions": "TU", "petty_bourgeoisie": "PB", "armed_forces": "AF", "rural_folk": "RF", "devout": "Dev",
            "landowners": "LO", "intelligentsia": "Int", "bureaucrats": "Bur", "industrialists": "Ind"}
 # section budgets in bytes, chosen so the whole digest lands near 40-45 KB
-BUDGET = {"snap": 16000, "blocs": 4000, "wars": 5500, "bd": 4500, "gov": 4500, "je": 6000, "div": 3000, "econ": 3200}
+BUDGET = {"pop": 5000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
 
 
 class Digest:
@@ -1118,18 +1183,20 @@ class Digest:
         head.append("")
         secs = []
         for name, fn in (("snap", self.sec_snap), ("blocs", self.sec_blocs), ("wars", self.sec_wars), ("bd", self.sec_bd),
-                         ("gov", self.sec_gov), ("je", self.sec_je), ("div", self.sec_div), ("econ", self.sec_econ)):
-            for lvl in range(6):
+                         ("gov", self.sec_gov), ("je", self.sec_je), ("div", self.sec_div), ("econ", self.sec_econ),
+                         ("pop", self.sec_pop)):
+            top = 8 if name in ("snap", "blocs") else 6  # these two have extra levels 6-7
+            for lvl in range(top):
                 self.L, self.out = lvl, []
                 fn()
                 txt = "\n".join(self.out) + "\n"
-                if len(txt.encode()) <= BUDGET[name] or lvl == 5:
+                if len(txt.encode()) <= BUDGET[name] or lvl == top - 1:
                     break
             secs.append(txt)
         legend = ["## Tag legend", "; ".join(f"{t}={self.N.clean(self.N.loc.get(t, t)) if t != 'RUS' else 'Soviet Union / Russia'}"
                                               for t in sorted(self.tags) if "~" not in t), "(TAG~rebels = that country's civil-war rebels.)", ""]
         gaps = ["## Data gaps"] + [f"- {g}" for g in F["gaps"]]
-        return "\n".join(head) + "\n" + "".join(secs) + "\n".join(legend) + "\n" + "\n".join(gaps) + "\n"
+        return "\n".join(head) + "\n" + "".join(secs) + "\n".join(gaps) + "\n\n" + "\n".join(legend) + "\n"
 
     def w(self, s=""):
         self.out.append(s)
@@ -1141,7 +1208,8 @@ class Digest:
         L = self.L
         snaps = self.F["snapshots"]
         n = len(snaps)
-        full = set(range(n)) if L < 2 else {i for i, s in enumerate(snaps) if i in (0, n - 1) or s["date"][:4] in ("1955", "1965", "1975", "1985")}
+        full = set(range(n)) if L < 2 else {i for i, s in enumerate(snaps) if i in (0, n - 1) or s["date"][:4] in (
+            ("1955", "1965", "1975", "1985") if L < 6 else ("1965",) if L < 7 else ())}
         law_idx = set(range(n)) if L == 0 else ({0, n // 2, n - 1} if L < 3 else {n - 1})
         self.w(f"## 1. Country snapshots (top {15 if L < 4 else 10} by GDP + watch list; in-between years as a ranking line)")
         for i, sn in enumerate(snaps):
@@ -1162,6 +1230,8 @@ class Digest:
             self.w("|-|-|-|-|-|-|-|-|-|-|-|-|-|")
             if L >= 4:
                 rows = [r for r in rows if r["tag"] in sn["top15"][:10] or r["tag"] in ALWAYS]
+            if L >= 7:
+                rows = [r for r in rows if r["tag"] in sn["top15"][:8] or r["tag"] in ALWAYS[:16]]
             for r in rows:
                 ru = r["ruler"] or {}
                 rk = {"superpower": "SP", "great_power": "GP", "major_power": "major", "minor_power": "minor",
@@ -1188,6 +1258,8 @@ class Digest:
                 subs = x.get("subject_members", [])
                 allm = list(x["members"]) + [f"{t}*" for t in subs]
                 mem = ", ".join(self.t(t.rstrip("*")) and t for t in allm)
+                if self.L >= 6 and not (prev and x["name"] in prev):
+                    mem = ", ".join(self.t(t) for t in allm[:6]) + (f" +{len(allm) - 6}" if len(allm) > 6 else "")
                 if self.L >= 2 and prev and x["name"] in prev:
                     old, new = set(prev[x["name"]]), set(allm)
                     mem = (f"+{','.join(sorted(new - old))} " if new - old else "") + (f"-{','.join(sorted(old - new))}" if old - new else "") or "same members"
@@ -1398,6 +1470,48 @@ class Digest:
             self.w("- (dates not listed are unchanged)")
         self.w()
 
+    # 9
+    def sec_pop(self):
+        rows = self.F.get("population") or []
+        L = self.L
+        self.w("## 9. Population vs history (reference: approximate UN WPP / Maddison, millions; tools/aar/population_reference.json)")
+        self.w("A tag's game population covers whatever states it holds; ratios outside 0.8-1.2 are flagged (!) with states gained/lost "
+               "since 1946. Urban = share of pops not farmers/peasants (proxy; rural laborers count as urban). Nat = natural change "
+               "per 1000/yr (growth minus net migration, from the saves around the sample; '-' when borders changed). Separate birth "
+               "and death rates are not in the saves.")
+        dec = sorted({r["decade"] for r in rows})
+        tags = []
+        for r in rows:
+            if r["tag"] not in tags:
+                tags.append(r["tag"])
+        self.w("|tag|" + "|".join(str(d) for d in dec) + "|")
+        self.w("|-|" + "-|" * len(dec))
+        by = {(r["tag"], r["decade"]): r for r in rows}
+        for t in tags:
+            cells = []
+            for d in dec:
+                r = by.get((t, d))
+                if not r:
+                    cells.append("-")
+                    continue
+                flag = "!" if not (0.8 <= r["ratio"] <= 1.2) else ""
+                c = f"{r['pop']:g}/{r['ref']:g}={r['ratio']}{flag}"
+                if L < 3:
+                    c += f" u{round(r['urban'] * 100) if r['urban'] is not None else '-'} s{r['sol']:g}"
+                if L < 2:
+                    c += f" n{r['natural_per_1000'] if r['natural_per_1000'] is not None else '-'}"
+                cells.append(c)
+            self.w(f"|{self.t(t)}|" + "|".join(cells) + "|")
+        notes = []
+        for r in rows:
+            if r.get("gained") or r.get("lost"):
+                g, lo = r.get("gained") or [], r.get("lost") or []
+                notes.append(f"{r['tag']} {r['decade']} ratio {r['ratio']}: +{len(g)} states" + (f" ({', '.join(g[:4])})" if g else "")
+                             + f", -{len(lo)}" + (f" ({', '.join(lo[:4])})" if lo else ""))
+        if notes:
+            self.w("Flagged border changes since 1946: " + "; ".join(notes[: [40, 30, 20, 15, 10, 8][L]]))
+        self.w()
+
     # 8
     def sec_econ(self):
         E = self.F["economy"]
@@ -1449,6 +1563,33 @@ def jsonable(o):
     raise TypeError(type(o))
 
 
+POP_CSV = AAR / "population-monitor.csv"
+POP_COLS = ["run", "build", "decade", "sample", "tag", "game_pop_m", "reference_m", "ratio", "urban_share_proxy", "sol",
+            "natural_change_per_1000", "total_growth_per_1000", "birth_rate", "death_rate"]
+
+
+def write_population_csv(F):
+    """Cross-run population monitor: one row per run, tag and decade; re-extracting a run replaces its rows."""
+    import csv
+    run, build = F["meta"]["run"], str(F["meta"].get("sha") or "")[:9]
+    rows = []
+    if POP_CSV.exists():
+        rows = [r for r in csv.DictReader(open(POP_CSV)) if r["run"] != run]
+    for r in F.get("population") or []:
+        rows.append({"run": run, "build": build, "decade": r["decade"], "sample": r["sample"], "tag": r["tag"],
+                     "game_pop_m": r["pop"], "reference_m": r["ref"], "ratio": r["ratio"],
+                     "urban_share_proxy": "" if r["urban"] is None else r["urban"], "sol": r["sol"],
+                     "natural_change_per_1000": "" if r["natural_per_1000"] is None else r["natural_per_1000"],
+                     "total_growth_per_1000": "" if r["growth_per_1000"] is None else r["growth_per_1000"],
+                     "birth_rate": "", "death_rate": ""})
+    tmp = POP_CSV.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=POP_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.rename(POP_CSV)
+
+
 def cmd_pending(a):
     state = load_state()
     st, skipped = state.get("delivered", {}), state.get("skipped", {})
@@ -1495,6 +1636,7 @@ def cmd_extract(a):
     json.dump(F, open(fj, "w"), default=jsonable, indent=1)
     F = json.load(open(fj))
     txt, level = make_digest(F, N)
+    write_population_csv(F)
     names = [c["ruler"]["name"] for sn in F["snapshots"] for c in sn["countries"] if c.get("ruler")] + \
             [n for g in F["government_changes"] for n in g["ruler"]]
     bad = sorted({n for n in names if n and "Blank" in n})
