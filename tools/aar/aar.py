@@ -955,7 +955,29 @@ class Run:
                 if c.get("last_bankruptcy"):
                     bk.setdefault(t, set()).add(c["last_bankruptcy"])
         return {"series": series, "usa_sov_gdp_ratio": ratio, "default_onsets": defaults,
-                "bankruptcies": {t: sorted(v, key=dkey) for t, v in bk.items()}}
+                "bankruptcies": {t: sorted(v, key=dkey) for t, v in bk.items()},
+                "economic_system": self.economic_system()}
+
+    def economic_system(self):
+        """Economic-system law per sample for every country that is a superpower or great power in any sample,
+        RUS always: the starting law and each change, dated to the sample interval."""
+        tags = {"RUS"} | {t for s in self.S for t, c in s["countries"].items()
+                         if "~" not in t and c.get("rank") in ("superpower", "great_power")}
+        out = {}
+        for t in sorted(tags):
+            seq, prev = [], None
+            prev_date = None
+            for s in self.S:
+                g = (s["geo"].get("countries") or {}).get(t)
+                law = ((g or {}).get("key_laws") or {}).get("economic_system")
+                if not law:
+                    continue
+                if law != prev:
+                    seq.append({"law": law, "from": dstr(s["_date"]), "after": dstr(prev_date) if prev_date else None})
+                prev, prev_date = law, s["_date"]
+            if seq:
+                out[t] = seq
+        return out
 
     # -- all facts
     def facts(self):
@@ -1363,6 +1385,14 @@ class Digest:
         bk = E["bankruptcies"]
         gp = {t: v for t, v in bk.items() if t in GP_SERIES}
         self.w(f"Bankruptcy dates on record ({len(bk)} countries); watch list: " + ("; ".join(f"{t} {', '.join(v)}" for t, v in gp.items()) or "none"))
+        es = E.get("economic_system") or {}
+        if es:
+            def fmt(seq):
+                head = f"{seq[0]['law'].replace('_', ' ')}"
+                return head + "".join(f" -> {x['law'].replace('_', ' ')} ({x['after']}..{x['from']})" for x in seq[1:])
+            order = ["RUS"] + [t for t in sorted(es) if t != "RUS"]
+            self.w("Economic-system law (great powers at any sample + RUS; changes dated to the sample interval): "
+                   + "; ".join(f"{self.t(t)}: {fmt(es[t])}" for t in order if t in es))
         self.w()
 
 
