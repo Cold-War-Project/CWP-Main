@@ -8,7 +8,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.labour_density apply --base REF [--write] [--report OUT.md]
                                          # rewrite PMs (jobs x r, goods x f, skill mix) and history (levels / f)
   python3 -m tools.labour_density check [--base REF]      # the static checks (exit 1 on a failure)
-  python3 -m tools.labour_density addon --w0 W0 [--write]  # part 2: the labor-intensive methods groups
+  python3 -m tools.labour_density addon --w0 W0 [--write]  # part 2: the labor-intensive rung of the automation groups
   python3 -m tools.labour_density planner [--write]       # the AI planner's caps in output units (reads factors.tsv)
 """
 import argparse

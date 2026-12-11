@@ -142,7 +142,13 @@ def tie_shared(data, pl):
             pl[b]["tied"] = sorted(set(g) - {b})
 
 
-ADDON_PREFIX = "pmg_labour_intensity_"
+ADDON_GROUP_PREFIX = "pmg_staffing_"
+ADDON_PM_PREFIX = "pm_labour_intensive_"   # the class rung, first PM of the add-on buildings' automation groups
+
+
+def is_addon(group, pm=None):
+    """Part 2's generated parts (addon.py): the staffing groups and the labour rung, sized on class headcounts."""
+    return group.startswith(ADDON_GROUP_PREFIX) or bool(pm and pm.startswith(ADDON_PM_PREFIX))
 # automation rungs whose goods stay apply's (goods x f): regen.sh puts them back after apply_rule.py (the refinery owner's bundle)
 KEEP_APPLY_GOODS = {"pm_pneumatic_hydraulic_control_for_oil_refineries", "pm_centralized_analog_control_for_oil_refineries",
                     "pm_distributed_control_systems_for_oil_refineries", "pm_advanced_process_control_for_oil_refineries"}
@@ -160,9 +166,11 @@ def pm_users(data):
     users = collections.defaultdict(set)
     for b in data.bld:
         for g, gp in data.groups(b):
-            if g.startswith(ADDON_PREFIX):
-                continue   # part 2's shared groups are generated for the class headcounts (addon.py), not rescaled
+            if g.startswith(ADDON_GROUP_PREFIX):
+                continue   # part 2's generated groups and rung are made for the class headcounts (addon.py), not rescaled
             for p in gp:
+                if is_addon(g, p):
+                    continue
                 users[p].add(b)
     return users
 
@@ -328,9 +336,11 @@ def rewrite_pms(root, data, pl, src):
         groups = data.groups(b)
         first_base = groups[0][1][0] if groups and groups[0][1] else None
         for g, gp in groups:
-            if g.startswith(ADDON_PREFIX):
+            if g.startswith(ADDON_GROUP_PREFIX):
                 continue
             for p in gp:
+                if is_addon(g, p):
+                    continue
                 d = data.pm.get(p)
                 if d is None:
                     continue
