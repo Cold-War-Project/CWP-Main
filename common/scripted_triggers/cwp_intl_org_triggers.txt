@@ -29,7 +29,14 @@ cwp_io_proposal_can_open = {
 cwp_io_proposal_would_pass = {
 	global_var:cwp_io_$PROP$_vetoed = 0
 	global_var:cwp_io_$PROP$_yes > 0
-	global_var:cwp_io_$PROP$_share >= global_var:cwp_io_$ORG$_threshold
+	OR = {
+		global_var:cwp_io_$PROP$_share >= global_var:cwp_io_$ORG$_threshold
+		# A vote decided by a simple majority (the UN's credentials case, cwp_un_admission_veto_check).
+		AND = {
+			has_global_variable = cwp_io_$PROP$_majority
+			global_var:cwp_io_$PROP$_share > 50
+		}
+	}
 }
 
 # No scope: has the proposal passed?
@@ -49,10 +56,12 @@ cwp_un_applicant_is_opposed = {
 		OR = {
 			has_war_with = root
 			relations:root <= relations_threshold:poor
-			# A breakaway's former sovereign opposes its admission until it has recognized it (recognition rule).
+			# A breakaway's former sovereign opposes its admission until it has recognized it, or until the breakaway
+			# has held effective control for ten years (recognition rule).
 			AND = {
 				var:cwp_former_sovereign ?= root
 				NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = root } }
+				NOT = { cwp_recognition_effective_control = yes }
 			}
 			AND = {
 				is_in_power_bloc = yes
@@ -103,6 +112,47 @@ cwp_un_applicant_is_friendly = {
 			is_target_in_variable_list = { name = cwp_recognized_by target = root }
 		}
 	}
+}
+
+# Country scope: a government that claims China's permanent seat on the Security Council (Charter, Art. 23 names the
+# Republic of China; the seat is China's, whichever government holds it). See cwp_un_sync_china_seat.
+cwp_un_china_seat_claimant = {
+	OR = {
+		c:ROC ?= this
+		c:PRC ?= this
+		c:CHI ?= this
+	}
+}
+
+# No scope: the UN admission vote is on a government that claims China's seat while another claimant holds it
+# (a question of credentials: majority, no veto; cwp_un_admission_veto_check).
+cwp_un_admission_is_credentials = {
+	global_var:cwp_un_admission_target ?= {
+		cwp_un_china_seat_claimant = yes
+		save_temporary_scope_as = cwp_un_credentials_applicant
+	}
+	any_country = {
+		cwp_un_china_seat_claimant = yes
+		has_variable = cwp_io_veto_un
+		NOT = { this = scope:cwp_un_credentials_applicant }
+	}
+}
+
+# Country scope (a China seat claimant that is no member): may succeed to China's membership without a vote; not
+# while its own application is before the Assembly or after a recent rejection.
+cwp_un_china_seat_may_succeed = {
+	NOT = { has_variable = cwp_io_rejected_un }
+	NOT = {
+		AND = {
+			has_global_variable = cwp_io_un_admission_open
+			global_var:cwp_un_admission_target ?= this
+		}
+	}
+}
+
+# Country scope (a China seat claimant): its capital is on the Chinese mainland (cwp_ccw_is_mainland_state).
+cwp_un_china_seat_holds_mainland = {
+	capital ?= { cwp_ccw_is_mainland_state = yes }
 }
 
 # Country scope: in the Soviet-led camp: a council republic, or in a power bloc led by one.

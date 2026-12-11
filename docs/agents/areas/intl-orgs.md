@@ -31,12 +31,18 @@ A **proposal** is its own contextless JE, active only while its vote is open (`p
 
 | JE | What |
 |---|---|
-| `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC. Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
+| `je_cwp_un` | The organization. Active from the start with the 49 founding members that exist in 1946 (the Byelorussian and Ukrainian SSRs have no country). P5 veto: USA, RUS, GBR, FRA, ROC (China's veto follows the seat, below). Members get `cwp_un_member_modifier` (+5 prestige). Buttons: table a resolution, withdraw (players only). |
 | `je_cwp_un_admission` | One applicant at a time, picked from those who took `cwp_un_apply_for_membership_decision`. Six-month vote, two thirds, P5 veto. Rejected applicants wait three years. |
 | `je_cwp_un_res_human_rights` | Universal Declaration of Human Rights: tabled from June 1948, when the Commission on Human Rights finished its draft, two thirds, no veto. Abstentions come from council republics, segregationist and ethnostate laws, and absolute religious monarchies, the reasons behind 1948's eight abstentions. |
 | `je_cwp_un_res_law_of_the_sea` | Geneva Conventions on the Law of the Sea: tabled from 1956, when the International Law Commission finished its draft articles, coastal states for, landlocked states abstain. Fishing +10% and oil rig +5% throughput for members. |
 
 Historical results are likely, not forced: nothing fires on a date, the AI must table and vote, and a deadlocked admission (the 1946-1955 pattern, where each camp's permanent members vetoed the other's applicants) emerges from the veto weights.
+
+## China's seat (2026-12-10)
+
+AAR 1991 run b66e35e3d: the P5 veto was set once on USA, RUS, GBR, FRA, ROC, and the PRC never got China's seat. The seat belongs to the state, not to one government: `cwp_un_sync_china_seat` (`cwp_intl_org_effects.txt`, run monthly from `je_cwp_un`) gives `cwp_io_veto_un` to one claimant (`cwp_un_china_seat_claimant`: ROC, PRC or the formable CHI) and removes it from the others. Order: a member whose capital is on the mainland (`cwp_ccw_is_mainland_state`), the current holder first; else the current holder; else any member claimant; if no claimant is a member (the holder was annexed), the mainland government succeeds to China's membership and the seat. So the Nationalists keep the seat on Taiwan until the People's Republic is admitted by vote, and then it passes to Beijing (as in 1971; the ROC stays a member without the veto, unlike Resolution 2758). Membership is the country variable `cwp_io_member_un`; there is no separate seat record. A breakaway's former sovereign stops opposing its admission after ten years of effective control (decolonization.md, "Recognition").
+
+Second review (AAR 1991 fixes): a claimant's application while another claimant holds the seat is a question of credentials, as the 1971 vote was: `cwp_un_admission_veto_check` (the admission JE's VETO) skips the P5 veto and sets `cwp_io_un_admission_majority`, so `cwp_io_proposal_would_pass` accepts a simple majority (over 50% of yes plus no) instead of the two-thirds threshold (`cwp_un_admission_is_credentials`). Step 2 (no claimant is a member) no longer seats a claimant whose admission vote is open or that was rejected recently (`cwp_io_rejected_un`; `cwp_un_china_seat_may_succeed`). The removal step also takes the veto from any holder outside the current P5: the four other permanent seats carry the country variable `cwp_un_p5_seat_var` (set in `je_cwp_un`'s immediate for USA, RUS, GBR and FRA), which a revolution that takes over the country inherits like the veto.
 
 ## NATO and the Warsaw Pact (second slice, branch `feat/intl-orgs-nato`)
 
@@ -76,7 +82,7 @@ Not yet: repayment of stand-by loans; quota reviews; the World Bank.
 
 ## Next slices
 
-1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats, the China seat question.
+1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
 2. NATO and the Warsaw Pact: done in `feat/intl-orgs-nato` (above).
 3. IMF: done in `feat/intl-orgs-imf` (above).
 

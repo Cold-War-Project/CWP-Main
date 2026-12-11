@@ -37,11 +37,21 @@ je_cwp_ebloc_succession = {
 	}
 
 	possible = {
-		custom_tooltip = {
-			text = cwp_ebloc_succession_open_tt
-			OR = {
+		OR = {
+			custom_tooltip = {
+				text = cwp_ebloc_leader_left_tt
 				has_variable = cwp_ebloc_leader_left_var
-				ruler ?= { age >= 72 }
+			}
+			AND = {
+				custom_tooltip = {
+					text = cwp_ebloc_ruler_72_tt
+					ruler ?= { age >= 72 }
+				}
+				# An old ruler under whom the question already lapsed does not reopen it (cwp_ebloc_end_succession).
+				custom_tooltip = {
+					text = cwp_ebloc_succession_not_lapsed_tt
+					ruler ?= { NOT = { has_variable = cwp_ebloc_succession_outlasted_var } }
+				}
 			}
 		}
 	}
@@ -200,6 +210,12 @@ je_cwp_ebloc_succession = {
 					AND = {
 						has_variable = cwp_ebloc_new_leadership_var
 						cwp_ebloc_succession_months_value >= 120
+					}
+					# Opened by an old ruler who is still in office five years later: the question lapses too, so it
+					# does not block stagnation and the reform course for the rest of his rule.
+					AND = {
+						NOT = { has_variable = cwp_ebloc_new_leadership_var }
+						cwp_ebloc_succession_months_value >= 60
 					}
 				}
 			}
@@ -787,6 +803,11 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_communist
 			cwp_cw_is_communist_state = yes
 		}
+		# A reform course belongs to a party-state: a communist ruler in a multi-party democracy does not open it.
+		custom_tooltip = {
+			text = cwp_ebloc_tt_party_state
+			cwp_ebloc_is_party_state = yes
+		}
 		custom_tooltip = {
 			text = cwp_ebloc_tt_no_past_reform
 			NOT = { has_variable = cwp_ebloc_perestroika_done_var }
@@ -798,24 +819,38 @@ je_cwp_ebloc_perestroika = {
 			text = cwp_ebloc_tt_no_succession
 			NOT = { has_journal_entry = je_cwp_ebloc_succession }
 		}
-		# A reform course follows a settled succession or a stagnation crisis: neither can hold at game start.
+		# A reform course follows a settled succession (a permanent record) or a stagnation crisis: none of these can
+		# hold at game start, since each needs a journal entry to have run first.
 		custom_tooltip = {
 			text = cwp_ebloc_tt_reform_history
 			OR = {
-				has_variable = cwp_ebloc_succession_cooldown_var
+				has_variable = cwp_ebloc_succession_settled_var
 				has_variable = cwp_ebloc_stagnation_decay_var
 				has_modifier = cwp_ebloc_stagnation_reformed
 			}
 		}
-		custom_tooltip = {
-			text = cwp_ebloc_reform_pressure_tt
-			OR = {
+		# Pressure for reform: a reformer in power, or conditions that push the leadership toward it.
+		OR = {
+			custom_tooltip = {
+				text = cwp_ebloc_tt_reformer_rules
 				cwp_ebloc_reformer_ruler = yes
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_reform_led_government
+				cwp_ebloc_reform_led_government = yes
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_fell_behind
+				has_variable = cwp_ebloc_fell_behind_var
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_stagnation_decayed
 				has_variable = cwp_ebloc_stagnation_decay_var
-				AND = {
-					has_modifier = cwp_ebloc_stagnation_reformed
-					ruler ?= { age < 60 }
-				}
+			}
+			custom_tooltip = {
+				text = cwp_ebloc_tt_young_after_reform
+				has_modifier = cwp_ebloc_stagnation_reformed
+				ruler ?= { age < 60 }
 			}
 		}
 	}
@@ -842,15 +877,18 @@ je_cwp_ebloc_perestroika = {
 			if = {
 				limit = {
 					NOT = { has_variable = cwp_ebloc_putsch_var }
+					# Hardliners move only against a party-state that has opened up (speech or assembly freed: an
+					# election law alone is not glasnost), at peace, with the army or apparatus clearly estranged.
+					cwp_ebloc_is_party_state = yes
+					is_at_war = no
 					government_legitimacy < 40
 					OR = {
-						ig:ig_armed_forces ?= { ig_approval < 0 }
-						ig:ig_bureaucrats ?= { ig_approval < 0 }
+						ig:ig_armed_forces ?= { ig_approval <= -5 }
+						ig:ig_bureaucrats ?= { ig_approval <= -5 }
 					}
 					OR = {
 						has_law = law_type:law_protected_speech
 						has_law = law_type:law_right_of_assembly
-						has_law = law_type:law_universal_suffrage
 					}
 				}
 				# Hardliners plot against the reform course. The worldwide coup system decides it (docs/agents/areas/coups.md):
@@ -862,14 +900,18 @@ je_cwp_ebloc_perestroika = {
 						cwp_coup_on_cooldown = no
 						any_scope_character = { cwp_coup_is_plotter_candidate = yes }
 					}
-					set_variable = { name = cwp_ebloc_putsch_var years = 5 }
-					ordered_scope_character = {
-						limit = { cwp_coup_is_plotter_candidate = yes }
-						order_by = commander_coup_strength
-						max = 1
-						save_scope_as = cwp_ebloc_putsch_leader
+					# A monthly roll: a plot forms in about a year and a half on average, not the first month the conditions hold.
+					random = {
+						chance = 6
+						set_variable = { name = cwp_ebloc_putsch_var years = 5 }
+						ordered_scope_character = {
+							limit = { cwp_coup_is_plotter_candidate = yes }
+							order_by = commander_coup_strength
+							max = 1
+							save_scope_as = cwp_ebloc_putsch_leader
+						}
+						create_coup_from_character = { CHARACTER = scope:cwp_ebloc_putsch_leader }
 					}
-					create_coup_from_character = { CHARACTER = scope:cwp_ebloc_putsch_leader }
 				}
 			}
 		}

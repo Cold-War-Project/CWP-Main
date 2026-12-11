@@ -53,16 +53,41 @@ cwp_recognition_criteria_held = {
 	var:cwp_recognition_criteria_months >= 12
 }
 
-# Country scope (an unrecognized state): enough of the world recognizes it, including two permanent members of the
-# Security Council.
-cwp_recognition_broad_recognition = {
+# Country scope (an unrecognized state): effective control over time. The criteria have held for ten years without a
+# war with the former sovereign (cwp_recognition_control_months, counted in the journal entry). From then on the
+# former sovereign is one government among others: it no longer opposes or vetoes UN admission by default, its AI may
+# extend recognition, and broad recognition needs one permanent member of the Security Council instead of two.
+# Rule: docs/agents/areas/decolonization.md, "Recognition".
+cwp_recognition_effective_control = {
+	has_variable = cwp_recognition_control_months
+	var:cwp_recognition_control_months >= 120
+}
+
+# Country scope (an unrecognized state): enough of the world recognizes it: half the members of the United Nations,
+# at least 10 (global cwp_recognition_goal, set monthly in cwp_recognition_on_actions.txt).
+cwp_recognition_broad_count = {
 	has_variable = cwp_recognition_count
 	has_global_variable = cwp_recognition_goal
 	var:cwp_recognition_count >= global_var:cwp_recognition_goal
-	any_in_list = {
-		variable = cwp_recognized_by
-		count >= 2
-		has_variable = cwp_io_veto_un
+}
+
+# Country scope (an unrecognized state): recognized by permanent members of the Security Council (holders of
+# cwp_io_veto_un): two, or one once effective control is established.
+cwp_recognition_broad_p5 = {
+	trigger_if = {
+		limit = { cwp_recognition_effective_control = yes }
+		any_in_list = {
+			variable = cwp_recognized_by
+			count >= 1
+			has_variable = cwp_io_veto_un
+		}
+	}
+	trigger_else = {
+		any_in_list = {
+			variable = cwp_recognized_by
+			count >= 2
+			has_variable = cwp_io_veto_un
+		}
 	}
 }
 

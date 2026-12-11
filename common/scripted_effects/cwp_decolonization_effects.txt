@@ -644,8 +644,41 @@ cwp_indonesia_end_war = {
 # monarchies keep or regain theirs (Morocco and Tunisia already have law_monarchy; Libya, Malaya, Basutoland,
 # Swaziland, Zanzibar and Brunei are under colonial administration and get law_monarchy). Called in the
 # new state's scope (root is the metropole), hence the saved scope.
+# Every road out of colonial rule ends up here: the negotiated exits call it with the metropole; any other
+# independent state still under colonial administration (a war of independence, a release, a secession, a
+# create_country split) gets cwp_new_state_end_colonial_rule from cwp_decolonization_on_become_independent and
+# the monthly safety net. Running it twice changes nothing: the first run already removed the colonial law.
 cwp_new_state_constitution = {
 	save_scope_as = cwp_new_state
+	if = {
+		limit = { has_law = law_type:law_colonial_administration }
+		cwp_new_state_end_colonial_rule = yes
+	}
+	else_if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			ruler ?= { culture = { NOT = { is_primary_culture_of = scope:cwp_new_state } } }
+		}
+		if = {
+			limit = { $METROPOLE$ = { c:GBR ?= this } }
+			# A Commonwealth dominion under the shared Crown (India 1947-50, Pakistan to 1956, Ceylon to 1972):
+			# gov_cwp_dominion from feat/constitutional-monarchy; the PM rules and a Governor-General is
+			# appointed. Enacting a republic law later retires the Governor-General.
+			set_variable = { name = cwp_shared_crown_var value = $METROPOLE$ }
+		}
+		else = {
+			activate_law = law_type:law_parliamentary_republic
+		}
+		cwp_new_state_drop_segregation = yes
+	}
+	else = {
+		cwp_new_state_drop_segregation = yes
+	}
+}
+
+# Country scope: an independent state under colonial administration. Needs no metropole, so it also serves
+# the exits that have none in scope.
+cwp_new_state_end_colonial_rule = {
 	if = {
 		limit = {
 			has_law = law_type:law_colonial_administration
@@ -666,21 +699,20 @@ cwp_new_state_constitution = {
 		limit = { has_law = law_type:law_colonial_administration }
 		activate_law = law_type:law_parliamentary_republic
 	}
-	else_if = {
+	cwp_new_state_drop_segregation = yes
+}
+
+# Country scope: a new state whose own primary cultures are the majority does not keep a colour bar written for a
+# settler minority (the 1946 settler package gives Kenya, Northern Rhodesia, Angola and Mozambique
+# law_racial_segregation). It takes law_subjecthood, the citizenship law of the other colonial packages. Where the
+# primary cultures are under half the population (the minority-rule government types' test), the law stays.
+cwp_new_state_drop_segregation = {
+	if = {
 		limit = {
-			has_law = law_type:law_monarchy
-			ruler ?= { culture = { NOT = { is_primary_culture_of = scope:cwp_new_state } } }
+			has_law = law_type:law_racial_segregation
+			NOT = { cwp_afr_ruling_cultures_are_minority = yes }
 		}
-		if = {
-			limit = { $METROPOLE$ = { c:GBR ?= this } }
-			# A Commonwealth dominion under the shared Crown (India 1947-50, Pakistan to 1956, Ceylon to 1972):
-			# gov_cwp_dominion from feat/constitutional-monarchy; the PM rules and a Governor-General is
-			# appointed. Enacting a republic law later retires the Governor-General.
-			set_variable = { name = cwp_shared_crown_var value = $METROPOLE$ }
-		}
-		else = {
-			activate_law = law_type:law_parliamentary_republic
-		}
+		activate_law = law_type:law_subjecthood
 	}
 }
 

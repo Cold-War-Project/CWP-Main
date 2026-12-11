@@ -1,7 +1,9 @@
 ﻿# Cold War Project: Africa thread (cwp_afr_). Two generic country-context journal entries. No tag, culture or
 # date decides anything: each opens on laws, movements or wars, and each ends on game state.
 #   je_cwp_afr_minority_rule   native bar on a real value (11: embargoes against us) plus pressure with a
-#                              cost (9: the bush war, scaled by free neighbors); ends when the law changes
+#                              cost (9: the bush war, scaled by free neighbors); ends when the law changes.
+#                              Opens only where the favored cultures are under half the population
+#                              (cwp_afr_ruling_cultures_are_minority), and closes as invalid if they become the majority
 #   je_cwp_afr_proxy_war       a civil war the Cold War camps have entered; ends when the civil war is over,
 #                              with consequences by the camp the government ends in
 # Every outcome sets cwp_afr_<je>_done; `possible` requires its absence. Independence of a subject under
@@ -21,6 +23,10 @@ je_cwp_afr_minority_rule = {
 			text = cwp_afr_mr_exclusion_tt
 			cwp_afr_has_minority_citizenship = yes
 		}
+		custom_tooltip = {
+			text = cwp_afr_mr_ruling_minority_tt
+			cwp_afr_ruling_cultures_are_minority = yes
+		}
 		NOT = { has_law = law_type:law_universal_suffrage }
 		custom_tooltip = {
 			text = cwp_afr_mr_movement_quarter_tt
@@ -33,6 +39,10 @@ je_cwp_afr_minority_rule = {
 		custom_tooltip = {
 			text = cwp_afr_mr_exclusion_tt
 			cwp_afr_has_minority_citizenship = yes
+		}
+		custom_tooltip = {
+			text = cwp_afr_mr_ruling_minority_tt
+			cwp_afr_ruling_cultures_are_minority = yes
 		}
 		NOT = { has_law = law_type:law_universal_suffrage }
 		custom_tooltip = {
@@ -150,6 +160,22 @@ je_cwp_afr_minority_rule = {
 				months = 24
 			}
 			trigger_event = { id = cwp_afr.24 days = 60 popup = yes }
+		}
+	}
+
+	# The cultures the law favors are now the majority: the same law is a civil rights question, not minority rule.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_afr_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_afr_mr_ruling_majority_tt
+				NOT = { cwp_afr_ruling_cultures_are_minority = yes }
+			}
+		}
+		effect = {
+			set_variable = cwp_afr_minority_rule_done
+			remove_modifier = cwp_afr_bush_war
 		}
 	}
 

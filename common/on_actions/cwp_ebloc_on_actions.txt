@@ -18,13 +18,99 @@ cwp_ebloc_yearly_pulse_country = {
 				}
 				set_variable = cwp_ebloc_was_bloc_var
 			}
-			# Growth tracking for a command economy: years in a row in which living standards have not risen.
+			# Standing against the rival camp's leader (the western camp leader, cwp_cw_west_leader; docs/agents/areas/cold-war.md):
+			# a yearly snapshot of its living standards and GDP per capita, and how far its living standards rose this year.
+			if = {
+				limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
+				global_var:cwp_cw_west_leader = { save_scope_as = cwp_ebloc_rival }
+				# A new western leader: last year's snapshot and the five-year baselines describe another country.
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_rival_country
+						NOT = { var:cwp_ebloc_rival_country = scope:cwp_ebloc_rival }
+					}
+					remove_variable = cwp_ebloc_rival_sol
+					remove_variable = cwp_ebloc_rival_sol_rise
+					remove_variable = cwp_ebloc_gdppc_share_base
+					remove_variable = cwp_ebloc_sol_gap_base
+					remove_variable = cwp_ebloc_behind_checks
+					remove_variable = cwp_ebloc_fell_behind_var
+				}
+				set_variable = { name = cwp_ebloc_rival_country value = scope:cwp_ebloc_rival }
+				if = {
+					limit = { exists = var:cwp_ebloc_rival_sol }
+					set_variable = { name = cwp_ebloc_rival_sol_rise value = scope:cwp_ebloc_rival.average_sol }
+					change_variable = { name = cwp_ebloc_rival_sol_rise subtract = var:cwp_ebloc_rival_sol }
+				}
+				set_variable = { name = cwp_ebloc_rival_sol value = scope:cwp_ebloc_rival.average_sol }
+				set_variable = { name = cwp_ebloc_rival_gdppc value = scope:cwp_ebloc_rival.country_gdp_per_capita }
+			}
+			else = {
+				remove_variable = cwp_ebloc_rival_country
+				remove_variable = cwp_ebloc_rival_sol
+				remove_variable = cwp_ebloc_rival_sol_rise
+				remove_variable = cwp_ebloc_rival_gdppc
+			}
+			# Every five years: has the state fallen further behind the rival leader? A real decline is a fall of its GDP per
+			# capita share of the rival's by 5% or more of that share, or a widening of the living-standards gap by 1 or more.
+			# Three such reviews in a row (a decline sustained over 15 years) are pressure for reform (je_cwp_ebloc_perestroika).
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_ebloc_rival_review_var }
+					exists = var:cwp_ebloc_rival_gdppc
+					var:cwp_ebloc_rival_gdppc > 0
+				}
+				set_variable = { name = cwp_ebloc_rival_review_var years = 5 }
+				set_variable = { name = cwp_ebloc_gdppc_share value = country_gdp_per_capita }
+				change_variable = { name = cwp_ebloc_gdppc_share divide = var:cwp_ebloc_rival_gdppc }
+				set_variable = { name = cwp_ebloc_sol_gap value = var:cwp_ebloc_rival_sol }
+				change_variable = { name = cwp_ebloc_sol_gap subtract = root.average_sol }
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_gdppc_share_base
+						exists = var:cwp_ebloc_sol_gap_base
+						OR = {
+							AND = {
+								var:cwp_ebloc_gdppc_share < 1
+								var:cwp_ebloc_gdppc_share <= { value = var:cwp_ebloc_gdppc_share_base multiply = 0.95 }
+							}
+							AND = {
+								var:cwp_ebloc_sol_gap > 0
+								var:cwp_ebloc_sol_gap >= { value = var:cwp_ebloc_sol_gap_base add = 1 }
+							}
+						}
+					}
+					if = {
+						limit = { NOT = { exists = var:cwp_ebloc_behind_checks } }
+						set_variable = { name = cwp_ebloc_behind_checks value = 0 }
+					}
+					change_variable = { name = cwp_ebloc_behind_checks add = 1 }
+					if = {
+						limit = { var:cwp_ebloc_behind_checks >= 3 }
+						set_variable = { name = cwp_ebloc_fell_behind_var years = 6 }
+					}
+				}
+				else = {
+					set_variable = { name = cwp_ebloc_behind_checks value = 0 }
+					remove_variable = cwp_ebloc_fell_behind_var
+				}
+				set_variable = { name = cwp_ebloc_gdppc_share_base value = var:cwp_ebloc_gdppc_share }
+				set_variable = { name = cwp_ebloc_sol_gap_base value = var:cwp_ebloc_sol_gap }
+			}
+			# Growth tracking for a command economy: years in a row in which living standards did not rise, or rose less
+			# than the rival camp leader's (relative stagnation; strict non-increase when there is no rival leader).
 			if = {
 				limit = { has_law = law_type:law_command_economy }
 				if = {
 					limit = {
 						exists = var:cwp_ebloc_sol_last_year
-						average_sol <= var:cwp_ebloc_sol_last_year
+						OR = {
+							average_sol <= var:cwp_ebloc_sol_last_year
+							AND = {
+								exists = var:cwp_ebloc_rival_sol_rise
+								average_sol < { value = var:cwp_ebloc_sol_last_year add = var:cwp_ebloc_rival_sol_rise }
+							}
+						}
 					}
 					change_variable = { name = cwp_ebloc_flat_years add = 1 }
 				}

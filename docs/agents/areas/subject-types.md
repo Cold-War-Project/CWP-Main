@@ -6,7 +6,7 @@ Which subject relationships exist in the mod and how they are created. Jack (2 D
 
 | Subject type | Defined in | Created by | Status |
 |---|---|---|---|
-| Protectorate | vanilla, `REPLACE:` in `common/subject_types/zz_vanilla_subject_types.txt` (superpower overlords) | war goal `make_protectorate`; treaty article `establish_protectorate` (1.15.3); bloc action `force_become_subject` (default); autonomy changes | Cold War |
+| Protectorate | vanilla, `REPLACE:` in `common/subject_types/zz_vanilla_subject_types.txt` (superpower overlords) | war goal `make_protectorate`; treaty article `establish_protectorate` (1.15.3; unrecognized subjects only, below); bloc action `force_become_subject` (default); autonomy changes. Not sway offers (below) | Cold War |
 | Puppet | vanilla, `REPLACE:` | released countries (`use_for_release_country`); autonomy changes; `force_become_subject` for an unrecognized bloc leader | Cold War. Since 2 Dec 2026 unrecognized countries (unrecognized major and regional powers) may also hold puppets, the client-regime form that replaces vanilla's vassals and tributaries for them |
 | Dominion | `zz_vanilla_dominion.txt` | war goal `make_dominion`; `force_become_subject` on a colonial target; history | Cold War (Commonwealth realms) |
 | Colony | vanilla, `REPLACE:` | released countries; history; colonial content | Cold War (colonial empires until decolonization) |
@@ -43,3 +43,11 @@ These rules key infamy or conquest to recognition and are untouched:
 ## Unrecognized overlords
 
 Vanilla let unrecognized countries hold only tributaries and vassals. With those gone they hold puppets instead (above); kept on 2 Dec 2026.
+
+## Protectorates over sovereign states (2026-12-10)
+
+AAR 1991 run b66e35e3d: recognized sovereign states became protectorates without a war (Austria to Italy, Switzerland to Germany, Iceland to the USA, Syria to Turkey). Rule: a recognized sovereign state becomes a subject only by losing a war. Both peaceful routes are closed to recognized states: sway offers and the `establish_protectorate` treaty article.
+- War (`dp_make_protectorate`, war goal `make_protectorate`): unchanged.
+- Sway offers: `can_offer_to_become_in_sway_offers = no` on `subject_type_protectorate` (`zz_vanilla_subject_types.txt`; vanilla `yes`). The flag cannot tell recognized from unrecognized targets, so the route is closed for both.
+- Treaty article `establish_protectorate`: vanilla 1.15.3's `37_establish_protectorate.txt` copied whole as `REPLACE:` in `common/treaty_articles/zz_vanilla_treaty_article_establish_protectorate.txt` (the `establish_tributary` pattern). `can_ratify` requires the would-be subject (`scope:source_country`) to be `is_country_type = unrecognized` (tooltip `cwp_establish_protectorate_unrecognized_tt`), and its AI scores the article -1000 when recognized, colonial or company, as in the tributary copy. Re-diff the copy after each vanilla update.
+- Bloc action `force_become_subject`: owned by another thread, unchanged.

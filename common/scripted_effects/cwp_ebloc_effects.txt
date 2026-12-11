@@ -8,9 +8,20 @@ cwp_ebloc_ask_overlord = {
 	}
 }
 
-# The succession question is settled or has lapsed: it can return after a later change of leader.
+# The succession question is settled or has lapsed.
+# After a transfer of power: it can return after a later change of leader (15-year cooldown), and the state keeps a
+# permanent record that a new leadership has taken over (cwp_ebloc_succession_settled_var, read by the reform course).
+# Opened by an old ruler who never left (a lapse): no transfer happened, no cooldown; the ruler is marked and cannot reopen it
+# by age, and his departure still opens it through the yearly leader tracking.
 cwp_ebloc_end_succession = {
-	set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+	if = {
+		limit = { has_variable = cwp_ebloc_new_leadership_var }
+		set_variable = { name = cwp_ebloc_succession_cooldown_var years = 15 }
+		set_variable = cwp_ebloc_succession_settled_var
+	}
+	else = {
+		ruler ?= { set_variable = cwp_ebloc_succession_outlasted_var }
+	}
 	remove_variable = cwp_ebloc_leader_left_var
 	remove_variable = cwp_ebloc_new_leadership_var
 	remove_variable = cwp_ebloc_secret_speech_var

@@ -7,6 +7,56 @@ on_monthly_pulse = {
 	on_actions = { cwp_decolonization_monthly_pulse }
 }
 
+on_become_independent = {
+	on_actions = { cwp_decolonization_on_become_independent }
+}
+
+# Root = the new country. Colonial administration is a subject's constitution; whatever the road to independence
+# (a war, liberty desire, a release), a state that still holds it gets its own (cwp_decolonization_effects.txt).
+# Negotiated exits have already called cwp_new_state_constitution, which removed the law, so this does nothing.
+# The is_subject test also covers the engine raising this before the subject link is gone: the monthly safety net
+# below then catches the state.
+cwp_decolonization_on_become_independent = {
+	effect = {
+		if = {
+			limit = {
+				is_subject = no
+				has_law = law_type:law_colonial_administration
+			}
+			cwp_new_state_end_colonial_rule = yes
+		}
+	}
+}
+
+# The other roads to independence that recognition already follows (cwp_recognition_on_actions.txt): a release,
+# a secession, a revolution. scope:target is the new country; it gets its constitution at once, so it never sits
+# without a government type until the monthly safety net below.
+on_country_released_as_independent = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+on_secession_start = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_decolonization_on_new_country }
+}
+
+cwp_decolonization_on_new_country = {
+	effect = {
+		scope:target ?= {
+			if = {
+				limit = {
+					is_subject = no
+					has_law = law_type:law_colonial_administration
+				}
+				cwp_new_state_end_colonial_rule = yes
+			}
+		}
+	}
+}
+
 cwp_decolonization_monthly_pulse = {
 	effect = {
 		# The Eritrean question reaches the UN General Assembly once the occupation has run two years (historically
@@ -90,6 +140,16 @@ cwp_decolonization_monthly_pulse = {
 		if = {
 			limit = { cwp_katanga_can_open = yes }
 			add_contextless_journal_entry = je_cwp_katanga
+		}
+		# Safety net for the roads to independence that do not raise on_become_independent (a create_country split
+		# such as partition, a secession or a revolution in a colony): no independent state keeps colonial
+		# administration for more than a month.
+		every_country = {
+			limit = {
+				is_subject = no
+				has_law = law_type:law_colonial_administration
+			}
+			cwp_new_state_end_colonial_rule = yes
 		}
 	}
 }

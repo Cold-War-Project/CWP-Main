@@ -14,6 +14,7 @@ je_cwp_diplomatic_recognition = {
 	immediate = {
 		set_variable = { name = cwp_recognition_count value = 0 }
 		set_variable = { name = cwp_recognition_criteria_months value = 0 }
+		set_variable = { name = cwp_recognition_control_months value = 0 }
 	}
 
 	scripted_button = cwp_recognition_establish_relations_button
@@ -27,6 +28,10 @@ je_cwp_diplomatic_recognition = {
 			triggered_desc = {
 				desc = je_cwp_diplomatic_recognition_status_contested
 				trigger = { cwp_recognition_criterion_peace = no }
+			}
+			triggered_desc = {
+				desc = je_cwp_diplomatic_recognition_status_control
+				trigger = { cwp_recognition_effective_control = yes }
 			}
 			triggered_desc = {
 				desc = je_cwp_diplomatic_recognition_status_criteria
@@ -56,6 +61,22 @@ je_cwp_diplomatic_recognition = {
 			}
 			else = {
 				set_variable = { name = cwp_recognition_criteria_months value = 0 }
+			}
+			# Effective control over time (cwp_recognition_effective_control): months the criteria have held since the
+			# last war with the former sovereign or loss of the capital. A dip in legitimacy pauses the count; a war or
+			# a lost capital starts it again.
+			if = {
+				limit = {
+					OR = {
+						cwp_recognition_criterion_peace = no
+						cwp_recognition_criterion_capital = no
+					}
+				}
+				set_variable = { name = cwp_recognition_control_months value = 0 }
+			}
+			else_if = {
+				limit = { cwp_recognition_criteria_met = yes }
+				change_variable = { name = cwp_recognition_control_months add = 1 }
 			}
 		}
 	}
