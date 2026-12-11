@@ -1,0 +1,84 @@
+﻿# Cold War Project: colonial minority rule (cwp_mr_). Area note: docs/agents/areas/minority-rule.md.
+# Country scope (the colony) unless noted.
+
+# Signals of crisis met (0 to 4): cwp_mr_signal_* in common/scripted_triggers/cwp_mr_triggers.txt.
+cwp_mr_signals_met = {
+	value = 0
+	if = {
+		limit = { cwp_mr_signal_movement = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_mr_signal_unrest = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_mr_signal_liberty = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_mr_signal_decade = yes }
+		add = 1
+	}
+}
+
+# Signals needed for a crisis: 3 below tide tier 2, 2 at tier 2, 1 from tier 3; one fewer per earlier state of
+# emergency or re-imposition in this colony; at least 1.
+cwp_mr_signals_needed = {
+	value = 3
+	if = {
+		limit = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 3
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 2
+		}
+		value = 2
+	}
+	if = {
+		limit = { has_variable = cwp_mr_emergencies }
+		subtract = var:cwp_mr_emergencies
+	}
+	min = 1
+}
+
+# Weekly liberty desire from organized movements of the excluded, stored monthly as var:cwp_mr_pressure and read by
+# liberty_desire_weekly_change. Evaluate with root = the colony (the monthly pulse): the locality test reads root.
+# Local cultural minority movements: support x 0.3 plus radicalism x 0.1 (radicalism read on a 0-100 scale, so
+# x 0.001 a point: verify on Forge); the civil rights movement: support x 0.2 plus the same radicalism term.
+# Capped at +0.25.
+cwp_mr_movement_pressure = {
+	value = 0
+	every_political_movement = {
+		limit = {
+			is_political_movement_type = movement_cultural_minority
+			culture ?= { cwp_mr_is_local_culture = { COUNTRY = root } }
+		}
+		add = {
+			value = this.political_movement_support
+			multiply = 0.3
+		}
+		add = {
+			value = this.political_movement_radicalism
+			multiply = 0.001
+		}
+	}
+	every_political_movement = {
+		limit = { is_political_movement_type = movement_cwp_civil_rights }
+		add = {
+			value = this.political_movement_support
+			multiply = 0.2
+		}
+		add = {
+			value = this.political_movement_radicalism
+			multiply = 0.001
+		}
+	}
+	min = 0
+	max = 0.25
+}

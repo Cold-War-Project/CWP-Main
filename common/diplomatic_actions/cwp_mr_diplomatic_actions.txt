@@ -1,0 +1,68 @@
+﻿# Cold War Project: colonial minority rule (cwp_mr_, docs/agents/areas/minority-rule.md).
+
+# The overlord admits local leaders to the government of a colonial administration under minority rule: the inverse
+# of da_change_culture (zz_vanilla_diplomatic_actions.txt), in the same subject panel group. No DLC gate.
+cwp_mr_grant_self_government = {
+	groups = { overlord }
+
+	requires_approval = no
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	texture = "gfx/interface/icons/diplomatic_action_icons/change_culture.dds"
+
+	potential = {
+		scope:target_country = {
+			is_subject_of = root
+			cwp_mr_is_minority_rule = yes
+		}
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		is_revolutionary = no
+		scope:target_country = {
+			is_revolutionary = no
+			custom_tooltip = {
+				text = cwp_mr_is_minority_rule_tt
+				cwp_mr_is_minority_rule = yes
+			}
+		}
+	}
+
+	accept_effect = {
+		scope:target_country = {
+			cwp_mr_grant_self_government_effect = yes
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+
+		propose_score = {
+			value = 10
+		}
+
+		# Only a colony the vanilla AI could not re-impose on by the liberty desire route (review B1), and only when
+		# the tide, the government, a past emergency or the colony's own demands make the case.
+		will_propose = {
+			scope:target_country = {
+				liberty_desire >= define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+			}
+			OR = {
+				AND = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+				}
+				cwp_has_anticolonial_leaning_government = yes
+				scope:target_country = {
+					has_variable = cwp_mr_emergencies
+					var:cwp_mr_emergencies > 0
+				}
+				scope:target_country = { liberty_desire >= 40 }
+			}
+		}
+	}
+}

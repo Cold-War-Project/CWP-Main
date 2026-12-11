@@ -1,0 +1,148 @@
+﻿# Cold War Project: colonial minority rule (cwp_mr_). Area note: docs/agents/areas/minority-rule.md.
+# A colonial administration is under MINORITY RULE when its primary cultures are under half its people and none of
+# them is a community native to the colony (other than the overlord's own). Otherwise it has LIMITED
+# SELF-GOVERNANCE. No tag, date, character or state-key checks: every test reads laws, cultures, homelands,
+# population shares, movements, turmoil and liberty desire.
+# Temporary scope names used here (cwp_mr_t*) are private to this file.
+
+# Country scope: a subject under the colonial administration law (the target condition of da_change_culture).
+cwp_mr_is_colonial_administration = {
+	is_subject = yes
+	has_law = law_type:law_colonial_administration
+}
+
+# Culture scope: a community native to $COUNTRY$: it has a homeland in a state region where $COUNTRY$ owns a state.
+cwp_mr_is_local_culture = {
+	save_temporary_scope_as = cwp_mr_tlc
+	$COUNTRY$ = {
+		any_scope_state = {
+			state_region = { is_homeland = scope:cwp_mr_tlc }
+		}
+	}
+}
+
+# Culture scope: the community stored by an open communal partition case on $COUNTRY$
+# (common/scripted_effects/cwp_partition_effects.txt). It must never become primary while the case is open.
+cwp_mr_is_stored_partition_minority = {
+	save_temporary_scope_as = cwp_mr_tps
+	$COUNTRY$ = {
+		has_variable = cwp_partition_opened
+		is_target_in_variable_list = {
+			name = cwp_partition_minority
+			target = scope:cwp_mr_tps
+		}
+	}
+}
+
+# Culture scope: a culture that would meet the partition tracker's minority test on $COUNTRY$ if it were not primary
+# (cwp_partition_is_minority, common/scripted_triggers/cwp_partition_triggers.txt, without its primary test and
+# without its second-community test, so it excludes a little more than the tracker would pick).
+cwp_mr_would_be_partition_minority = {
+	save_temporary_scope_as = cwp_mr_tpm
+	$COUNTRY$ = {
+		culture_percent_country = {
+			target = scope:cwp_mr_tpm
+			value >= 0.25
+		}
+		capital ?= {
+			state_region = {
+				NOT = { is_homeland = scope:cwp_mr_tpm }
+			}
+		}
+		any_scope_state = {
+			is_capital = no
+			state_region = { is_homeland = scope:cwp_mr_tpm }
+			culture_percent_state = {
+				target = scope:cwp_mr_tpm
+				value >= 0.25
+			}
+		}
+	}
+}
+
+# Country scope: minority rule (rule 1 of the area note).
+cwp_mr_is_minority_rule = {
+	cwp_mr_is_colonial_administration = yes
+	cwp_afr_ruling_cultures_are_minority = yes
+	save_temporary_scope_as = cwp_mr_tc
+	NOT = {
+		any_primary_culture = {
+			cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_tc }
+			save_temporary_scope_as = cwp_mr_tpc
+			NOT = {
+				scope:cwp_mr_tc.overlord ?= { country_has_primary_culture = scope:cwp_mr_tpc }
+			}
+		}
+	}
+}
+
+# Country scope: an organized movement among the excluded: a cultural minority movement of a local culture, or the
+# civil rights movement, with at least $SUPPORT$ support (0 to 1).
+cwp_mr_has_local_movement = {
+	save_temporary_scope_as = cwp_mr_tm
+	any_political_movement = {
+		political_movement_support >= $SUPPORT$
+		OR = {
+			is_political_movement_type = movement_cwp_civil_rights
+			AND = {
+				is_political_movement_type = movement_cultural_minority
+				culture ?= { cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_tm } }
+			}
+		}
+	}
+}
+
+### Crisis signals (country scope: the colony)
+
+# S1: a national or civil rights movement at 5% support.
+cwp_mr_signal_movement = {
+	cwp_mr_has_local_movement = { SUPPORT = 0.05 }
+}
+
+# S2: unrest: turmoil of 20% in the capital state or 25% in any state.
+cwp_mr_signal_unrest = {
+	OR = {
+		capital ?= { turmoil >= 0.2 }
+		any_scope_state = { turmoil >= 0.25 }
+	}
+}
+
+# S3: demands for self-rule: liberty desire of 50.
+cwp_mr_signal_liberty = {
+	liberty_desire >= 50
+}
+
+# S4: a decade of minority rule (cumulative months, not reset when it is re-imposed).
+cwp_mr_signal_decade = {
+	has_variable = cwp_mr_months
+	var:cwp_mr_months >= 120
+}
+
+# Country scope (the colony): the crisis may go to the overlord this month. The 6-month persistence count is kept by
+# cwp_mr_monthly (cwp_mr_ready_months).
+cwp_mr_crisis_allowed = {
+	has_variable = cwp_mr_ready_months
+	var:cwp_mr_ready_months >= 6
+	NOT = { has_variable = cwp_mr_crisis_cd }
+	NOT = { has_variable = cwp_partition_escalation_cd }
+	overlord ?= {
+		NOT = { has_war_with = prev }
+		NOT = { has_variable = cwp_mr_crisis_sent }
+	}
+}
+
+# Culture scope: the fervor push may reach this culture: no independent country has it as a non-primary culture of
+# 10% or more of its people (a push there would raise a movement in that country instead).
+cwp_mr_fervor_push_contained = {
+	save_temporary_scope_as = cwp_mr_tfc
+	NOT = {
+		any_country = {
+			is_subject = no
+			NOT = { country_has_primary_culture = scope:cwp_mr_tfc }
+			culture_percent_country = {
+				target = scope:cwp_mr_tfc
+				value >= 0.1
+			}
+		}
+	}
+}

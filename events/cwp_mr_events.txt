@@ -1,0 +1,229 @@
+﻿namespace = cwp_mr
+
+# Cold War Project: colonial minority rule (cwp_mr_, docs/agents/areas/minority-rule.md). Each event re-derives its
+# scopes from variables in immediate. Fired by common/scripted_effects/cwp_mr_effects.txt.
+
+# The crisis (overlord). Fired by cwp_mr_monthly when the colony's signals of crisis have held for 6 months.
+cwp_mr.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mr.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_mr.1.d_movement
+				trigger = { scope:cwp_mr_col ?= { cwp_mr_signal_movement = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_mr.1.d_unrest
+				trigger = { scope:cwp_mr_col ?= { cwp_mr_signal_unrest = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_mr.1.d_liberty
+				trigger = { scope:cwp_mr_col ?= { cwp_mr_signal_liberty = yes } }
+			}
+			triggered_desc = {
+				desc = cwp_mr.1.d_decade
+				trigger = { always = yes }
+			}
+		}
+	}
+	flavor = cwp_mr.1.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_mr_crisis_colony ?= {
+			is_subject_of = root
+			cwp_mr_is_minority_rule = yes
+		}
+	}
+
+	immediate = {
+		var:cwp_mr_crisis_colony ?= { save_scope_as = cwp_mr_col }
+	}
+
+	# Admit local leaders to the colonial government.
+	option = {
+		name = cwp_mr.1.a
+		default_option = yes
+		scope:cwp_mr_col ?= { cwp_mr_grant_self_government_effect = yes }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 3
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 4
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mr_col ?= {
+						has_variable = cwp_mr_emergencies
+						var:cwp_mr_emergencies = 1
+					}
+				}
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mr_col ?= {
+						has_variable = cwp_mr_emergencies
+						var:cwp_mr_emergencies = 2
+					}
+				}
+				add = 40
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mr_col ?= {
+						has_variable = cwp_mr_emergencies
+						var:cwp_mr_emergencies >= 3
+					}
+				}
+				add = 60
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Declare a state of emergency.
+	option = {
+		name = cwp_mr.1.b
+		scope:cwp_mr_col ?= { cwp_mr_emergency = yes }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier = 3
+				}
+				factor = 0.5
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 4
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mr_col ?= {
+						has_variable = cwp_mr_emergencies
+						var:cwp_mr_emergencies >= 1
+					}
+				}
+				factor = 0.5
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_mr_col ?= {
+						has_variable = cwp_mr_emergencies
+						var:cwp_mr_emergencies >= 2
+					}
+				}
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { net_total_income < 0 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.1
+			}
+		}
+	}
+}
+
+# Local leaders join the colonial government (toast for a player colony or overlord). Fired by cwp_mr_toast_granted.
+cwp_mr.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mr.2.t
+	desc = cwp_mr.2.d
+	flavor = cwp_mr.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = { has_variable = cwp_mr_toast_colony }
+
+	immediate = {
+		var:cwp_mr_toast_colony ?= { save_scope_as = cwp_mr_col }
+	}
+
+	# It only records what has happened.
+	option = {
+		name = cwp_mr.2.a
+		default_option = yes
+	}
+}
+
+# Minority rule is re-imposed on a colony that had local leaders in its government (toast). Fired by cwp_mr_toast_reimposed.
+cwp_mr.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_mr.3.t
+	desc = cwp_mr.3.d
+	flavor = cwp_mr.3.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	trigger = { has_variable = cwp_mr_toast_colony }
+
+	immediate = {
+		var:cwp_mr_toast_colony ?= { save_scope_as = cwp_mr_col }
+	}
+
+	# It only records what has happened.
+	option = {
+		name = cwp_mr.3.a
+		default_option = yes
+	}
+}
