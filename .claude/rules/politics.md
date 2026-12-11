@@ -1,4 +1,4 @@
-﻿---
+---
 paths:
   - "common/laws/**"
   - "common/law_groups/**"
