@@ -1,0 +1,50 @@
+# Cold War Project: regional power holders (cwp_rph_). See common/static_modifiers/cwp_regional_power_holder_modifiers.txt.
+# The modifier stays while the state keeps the owner it was given under; it ends when the state changes hands (a new
+# owner brings its own administration). In war, cwp_rph_battle_victory_factor lets the enemy take such a province faster
+# once its owner is losing ground: the governor's garrison makes terms instead of fighting (Fu Zuoyi at Peiping, Lu Han
+# in Yunnan, Liu Wenhui in Xikang, 1949).
+
+# Scope: state.
+cwp_rph_add = {
+	if = {
+		limit = { exists = owner }
+		add_modifier = { name = cwp_regional_power_holder }
+		set_variable = { name = cwp_rph_owner value = owner }
+	}
+}
+
+# Scope: none. The 1946 holders: provinces whose governors kept their own armies on 1 January 1946.
+cwp_rph_game_start = {
+	every_state = {
+		limit = {
+			owner ?= c:ROC
+			OR = {
+				state_region = s:STATE_SHANXI # Yan Xishan, governor since 1911, with his own Shanxi army
+				state_region = s:STATE_NINGXIA # Ma Hongkui
+				state_region = s:STATE_QINGHAI # Ma Bufang
+				state_region = s:STATE_SICHUAN # the Sichuan militarists and Liu Wenhui's Xikang
+				state_region = s:STATE_YUNNAN # the Yunnan army under Lu Han after Long Yun's removal in October 1945
+			}
+		}
+		cwp_rph_add = yes
+	}
+}
+
+# Scope: none. Monthly: a state that has changed hands loses its old governor.
+cwp_rph_monthly = {
+	every_state = {
+		limit = {
+			has_modifier = cwp_regional_power_holder
+			OR = {
+				NOT = { exists = owner }
+				NOT = { has_variable = cwp_rph_owner }
+				NOT = { owner = var:cwp_rph_owner }
+			}
+		}
+		remove_modifier = cwp_regional_power_holder
+		if = {
+			limit = { has_variable = cwp_rph_owner }
+			remove_variable = cwp_rph_owner
+		}
+	}
+}
