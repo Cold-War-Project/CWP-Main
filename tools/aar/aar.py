@@ -1336,7 +1336,7 @@ class Digest:
                     break
             secs.append(txt)
         legend = ["## Tag legend", "; ".join(f"{t}={self.N.clean(self.N.loc.get(t, t)) if t != 'RUS' else 'Soviet Union / Russia'}"
-                                              for t in sorted(self.tags) if "~" not in t), "(TAG~rebels = that country's civil-war rebels.)", ""]
+                                              for t in sorted({x.rstrip("*") for x in self.tags}) if "~" not in t), "(TAG~rebels = that country's civil-war rebels.)", ""]
         gaps = ["## Data gaps"] + [f"- {g}" for g in F["gaps"]]
         return "\n".join(head) + "\n" + "".join(secs) + "\n".join(gaps) + "\n\n" + "\n".join(legend) + "\n"
 
