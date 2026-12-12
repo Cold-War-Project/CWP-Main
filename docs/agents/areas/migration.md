@@ -147,9 +147,22 @@ Terms, for country T and a culture C that is not primary in T:
 - **Native**: T owns a homeland state of C (`any_scope_homeland_state`). Kurds in Turkey, Mexicans in the United States
   (Texas, New Mexico), colony cultures while T owns the colony. A native culture is never a newcomer and is never braked.
 - **Newcomer**: neither primary nor native.
-- **Family pool**: the summed `culture_percent_country` of every newcomer culture of T that shares a heritage trait with C
+- **Excess over a 1946 baseline** (coordinator default D23, 12 Dec 2026). At game start every country records each present culture's stock,
+  `culture_percent_country x total_population`, in a country variable `cwp_mig_base_<culture>` (`cwp_mig_base_init`; a country with no baseline,
+  created later, takes it at its first pass). A culture's *newcomer share* is `max(0, stock - baseline) / total_population`, not its whole
+  share. Each pass sets `baseline = min(baseline, stock)`, so the baseline only falls as a settled community assimilates or shrinks and a later
+  recovery does not read as arrivals. Settled minorities and colonial populations therefore never feed the brake; only people who arrive
+  after 1946 do. The variable name has to carry the culture, so the reads go through generated 170-way chains
+  (`cwp_migration_ties_baseline_effects.txt`, one chain call per present newcomer culture per pass, no countries x cultures x states
+  nesting; its cost is measured by probe3). Variables on the country are the engine form used elsewhere here (`set_variable`, `has_variable`,
+  macro-built names); a variable map was not used because its values are documented as event targets (effects.log:534) and reading a number back is unverified.
+- **Family pool**: the summed excess of every newcomer culture of T that shares a heritage trait with C
   (`shares_heritage_trait_with_culture`; every culture has exactly one `heritage =`, so families are a partition). Computed once
-  per family per pass.
+  per family per pass. The aggregate for the backlash (`cwp_mig_newcomer_total`) is the sum of the family pools, so it uses the same excess.
+- **Family floor**: a family is braked only if its present stock (whole presence, not the excess) is at least min(0.1% of T's population, 10,000
+  people), or T has a state that is a mass migration target for a member (`is_mass_migration_target` with `mass_migration_culture` of that
+  heritage). Otherwise its pool counts as 0, so it cannot close and a closed one opens. This stops the empty closures seen at game start in probe2
+  (47 countries, 175 culture entries). The tie bonus is not affected: tied cultures with no pops keep their +30.
 - **Tied**: C is in `cwp_mig_tied`, built by the yearly pass (rules F1 below).
 
 | C in T | Condition | Acceptance multiplier (`add_modifier` with `multiplier`, 32 days) |
@@ -177,14 +190,12 @@ acceptance and does not stop internal migration.
 pass also scans its own states for `is_mass_migration_target` with no `cwp_mig_ep_seen` and runs the same body, a fallback for the
 case that the hook does not fire for AI-only episodes. Whether it does is open (U) until probe2 P0.
 
-**Not built: the quota brake.** `state_migration_quota_mult` -0.75 (`cwp_mig_reception_strain`, 365 days, on the target state and the
-owner's neighbouring states) added to the hook for a family at 2% (untied) or 6% (tied) that is not yet closed. It is built only
-if probe2 shows that acceptance (arm E1) and restrictiveness (E3) cannot stop an episode already running while the quota modifier
-(E2) can. A stub comment in `cwp_migration_ties_effects.txt` marks the place.
+**Not built, and not to be built: the quota brake.** probe2 (12 Dec 2026, report `GRADE.md`, n = 1-2 per arm) showed that acceptance -100 (E1) and
+restrictiveness +101 (E3) stop an episode already running within a month, while `state_migration_quota_mult` -0.75 (E2) does not (ratio 0.80). The
+acceptance lever the pass uses is therefore the right one. The stub comment in `cwp_migration_ties_effects.txt` stays as a pointer.
 
 Files: `common/scripted_effects/cwp_migration_ties_effects.txt` (pass, ties, retention),
-`cwp_migration_ties_apply_effects.txt` (the only effects that write a modifier or a message; the probe swaps this file for a dry
-one), `common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/script_values/cwp_migration_ties_values.txt`,
+`cwp_migration_ties_apply_effects.txt` and `cwp_migration_ties_baseline_effects.txt` (generated; the apply file holds the only effects that write a modifier or a message), `common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/script_values/cwp_migration_ties_values.txt`,
 `common/on_actions/cwp_migration_ties_on_actions.txt`, `common/static_modifiers/cwp_migration_ties_modifiers.txt` (backlash) and `cwp_migration_ties_acceptance_modifiers.txt` (generated), `tools/migration_ties/`,
 `common/messages/cwp_migration_ties_messages.txt`, loc in `localization/english/cwp/cwp_migration_ties_l_english.yml`.
 
