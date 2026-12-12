@@ -513,6 +513,24 @@ Rules and findings:
 - SoL and radicals need an observer run; the cut blocks were the ones carrying most of the 1946.10 save's
   unemployment (ADE 190k, XIN 743k, ZZB 195k).
 
+## 1946 culture shares (branch `fix/start-pops-1946`)
+
+Rule: culture shares in `common/history/pops` follow the real population of about 1946-50 (a named census or estimate per
+state, in the `# pops-1946:` comments). Movements before 1 Jan 1946 are applied, and so are the post-war transfers decided
+in 1945 (Potsdam transfers of Germans, the Polish-Soviet exchange, Japanese repatriation); later ones are not (Partition,
+1948, the Istrian exodus, Operation Vistula, emigration to Israel). A share is fixed when it is off by 8 points or more, or
+is at least 4% and three times the real share; Jewish communities are also checked per country (off by 2x and 50k).
+Labels use the closest mod key (`min` for Hokkien/Teochew, `bihari` for Bhojpuri and Indo-Caribbeans, `han` + sunni for
+Hui, `arab` + oriental_orthodox for Copts). In South Asia a relabel keeps each person's religion. Kept on purpose:
+Sakhalin's Japanese (37%, repatriation agreed Dec 1946) and Kaliningrad's Germans (12%). Totals are kept except: POL's excess 2.36M Germans moved to the DDR (POL
+23.96M, DDR 18.00M), 335k Koreans from Chugoku to Busan, and West Micronesia's Japanese removed (0.56M -> 0.11M; its
+buildings had 3.8x more jobs than workers; `fix/start-homelands` trimmed them from 169k jobs to ~36k, workforce 44k,
+by hand: telecommunications, skyscrapers, hotels, service sectors, food industry and textiles dropped, banana 6 -> 2,
+government administration 2 -> 1, `specs/USA.tsv` kept in step; the S6 probe rows were not re-run). Homelands follow the
+corrected pops (rule: indigenous or long-settled and about 10% or more of the 1946 population, or a majority): the
+homelands that branch had added for KUBAN and ROSTOV ukrainian, TOBOLSK tatar, DZUNGARIA mongol and UZBEKIA kazak were
+dropped, 23 qualifying ones added (`homelands.md` in the start-audit-2 notes). Per-block before/after: `pops-1946.md`.
+
 ## Fleets (S3, branch `history/start-fleets`)
 
 `python3 -m tools.start_history fleets` (`fleets.py`) writes `common/history/military_formations/cwp_1946_fleets_<group>.txt`
