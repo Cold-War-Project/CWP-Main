@@ -402,19 +402,40 @@ def age_cap():
     # The last holder seen, remembered across ticks: a long run that has just finished leaves the lock free for a
     # moment, and without this the next long run was fronted straight after it (11 Dec, 03:08) instead of a short one.
     last_long = HOME / "forge" / "runs" / "last-holder-long"
+    # 12 Dec: short slots were too scarce at 1:1 (each probe or batch cost a 6-7 h long run of waiting), so up to
+    # CWP_SERVE_SHORTS_PER_LONG (default 2) short holders run between two long runs. The file holds "L" after a long
+    # holder, or "S <pid> ..." with the holder pids of the short jobs seen since.
     try:
-        holder_alive = (HOME / "forge" / ".vic3.lock.holder").read_text().strip()
-        holder_alive = bool(holder_alive) and os.path.exists(f"/proc/{int(holder_alive)}")
+        per_long = int(os.environ.get("CWP_SERVE_SHORTS_PER_LONG", "2"))
+    except ValueError:
+        per_long = 2
+    try:
+        hp = (HOME / "forge" / ".vic3.lock.holder").read_text().strip()
+        holder_alive = bool(hp) and os.path.exists(f"/proc/{int(hp)}")
         holder_long = "to 1991" in (HOME / "forge" / ".vic3.lock.owner").read_text()
     except (OSError, ValueError):
-        holder_alive, holder_long = False, False
+        hp, holder_alive, holder_long = "", False, False
+    try:
+        state = last_long.read_text().split()
+    except OSError:
+        state = []
+    if state[:1] == ["1"]:
+        state = ["L"]
+    elif state[:1] == ["0"]:
+        state = ["S", "?"]
     if holder_alive:
-        last_long.write_text("1\n" if holder_long else "0\n")
-    else:
-        try:
-            holder_long = last_long.read_text().strip() == "1"
-        except OSError:
-            holder_long = False
+        if holder_long:
+            state = ["L"]
+        elif state[:1] != ["S"]:
+            state = ["S", hp]
+        elif hp not in state:
+            state = state + [hp]
+        last_long.write_text(" ".join(state) + "\n")
+    shorts_since = len(state) - 1 if state[:1] == ["S"] else 0
+    # Block fronting a long run while one holds, right after one, or until enough short jobs have had the game;
+    # with no short job waiting, long tickets still reach the lock in queue order.
+    holder_long = holder_long or state[:1] == ["L"] or (
+        shorts_since < per_long and any(not is_long(n) for n in os.listdir(q)))
     long_fronted = any(n.startswith("0000") and is_long(n) for n in os.listdir(q))
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"([015])(\d+)-(\d+)", t)
@@ -461,6 +482,45 @@ def age_cap():
                 log(f"ticket {t}: could not move it up: {e}")
 
 
+def defer_longs(p):
+    """Jack, 12 Dec: short tests, staging batches and anything headed for a CWP2 merge go ahead of runs to 1991,
+    and a 1991 run must not start while fixes are ready to queue or stage. While any other ticket waits for the
+    game, or the plan holds a staging batch that has not run yet, every waiting "to 1991" ticket is parked under
+    prefix 8 (sorts after every 0/1/5 ticket; the waiter finds its ticket by the pid suffix). When neither holds,
+    parked tickets go back under prefix 5 in their original order. A 1991 run already holding the game is not stopped."""
+    q = HOME / "forge" / ".vic3.queue"
+    if not q.is_dir():
+        return
+
+    def note(n):
+        try:
+            return (q / n).read_text()
+        except OSError:
+            return ""
+    names = sorted(os.listdir(q))
+    longs = [n for n in names if "to 1991" in note(n)]
+    shorts = [n for n in names if n not in longs and note(n)]
+    b = next((s for s in (p or {}).get("steps", []) if s["type"] == "batch"), None)
+    batch_ready = bool(b) and not batch_seen(b)
+    block = bool(shorts) or batch_ready
+    for t in longs:
+        m = re.fullmatch(r"(\d)(\d+)-(\d+)", t)
+        if not m:
+            continue
+        if block and m.group(1) != "8":
+            new = f"8{m.group(2)}-{m.group(3)}"
+        elif not block and m.group(1) == "8":
+            new = f"5{m.group(2)}-{m.group(3)}"
+        else:
+            continue
+        try:
+            os.rename(q / t, q / new)
+            why = "short tickets waiting" if shorts else "a staging batch is ready"
+            log(f"1991 run {t} {'parked behind short work (' + why + ')' if block else 'back in line: no short work waiting'}")
+        except OSError as e:
+            log(f"1991 run {t}: could not rename: {e}")
+
+
 def starved(st):
     """An arm whose request is older than STARVE_H hours and has nothing in flight may start past the cap."""
     for rid, _side in st.get("serves") or []:
@@ -487,6 +547,7 @@ def tick():
         log(f"only {free:.0f} GB free: starting nothing")
         return
     p = plan()
+    defer_longs(p)
     if not p:
         return
     flying = p["in_flight"]

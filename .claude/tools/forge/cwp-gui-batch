@@ -7,6 +7,8 @@
 #   # needs-game: yes                           (start a 1946 observer game before your steps; default: main menu)
 # The script runs with these helpers and must finish within 4 minutes:
 #   shot <label>           screenshot -> $OUT/<label>.png (full resolution)
+#   play TAG               take TAG and leave observer mode (needed for event popups and other player-only UI);
+#                          observer mode is restored after your script. Do not toggle "observe" yourself.
 #   console "<command>"    run an in-game console command
 #   click X Y / key KEY... (vic-click / vic-key on 1280x720 screenshot coordinates). Prefer clicks to
 #                          F-key shortcuts: Xfce grabs F-keys; key() sends them to the game window, which may ignore them.
@@ -137,6 +139,9 @@ shot()    { raise_game; menu_open && { echo "pause menu was open before shot $1:
             local f; f=$(vic-shot --full | tail -1); cp "$f" "$OUT/$1.png"; vic-shot >/dev/null; echo "shot $1" >> "$OUT/log.txt"; }
 console() { raise_game; vic-key grave >/dev/null; sleep 1; vic-key --type "$1" >/dev/null; vic-key Return >/dev/null; sleep 1; vic-key grave >/dev/null; sleep 1; }
 click()   { raise_game; vic-click "$@" >/dev/null; sleep 1; }
+# needs-game starts in observer mode, where player-only UI (event popups, panels) does not show. play TAG takes TAG and
+# leaves observer mode; the loop below re-enters it after the booking, so the next booking starts the same way.
+play()    { console "tag $1"; sleep 2; console "observe"; sleep 2; touch "$OUT/.playing"; }
 # F-keys are grabbed by Xfce (F4 opens the Application Finder): send those straight to the game window.
 key()     { raise_game; local k; for k in "$@"; do
             if [[ "$k" =~ ^F[0-9]+$ ]]; then xdotool key --window "$(xdotool search --name '^Victoria 3' | tail -1)" "$k"; else vic-key "$k" >/dev/null; fi
@@ -157,13 +162,14 @@ esc()      { raise_game; vic-key Escape >/dev/null; sleep 2; }
 ui_reset() { echo "$(date +%T) ui_reset" >> "$D/$stamp-ui.log"; menu_open && esc
              local i; for i in 1 2 3 4; do esc; menu_open && { esc; break; }; done
              menu_open && esc; return 0; }
-export -f raise_game shot console click key menu_open ui_reset esc
+export -f raise_game shot console click key menu_open ui_reset esc play
 export D stamp
 for bk in "${books[@]}"; do
   name=$(basename "$bk" .sh); export OUT="$D/$stamp-$name"; mkdir -p "$OUT"; cp "$bk" "$OUT/"
   ui_reset; echo "$(date +%T) start $name" >> "$OUT/log.txt"
   timeout 240 bash -c 'source "$1"' _ "$bk" >> "$OUT/log.txt" 2>&1; echo "$(date +%T) end $name rc=$?" >> "$OUT/log.txt"
   rm -f "$bk"; ui_reset
+  [[ -e "$OUT/.playing" ]] && { console "observe"; rm -f "$OUT/.playing"; echo "$(date +%T) back to observer mode" >> "$OUT/log.txt"; }
 done
 cwp-vic errors > "$D/$stamp-errors.txt" 2>&1
 echo "batch $stamp done: ${#books[@]} checks, results in $D/$stamp-*"
