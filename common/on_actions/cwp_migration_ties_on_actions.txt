@@ -1,12 +1,43 @@
 ﻿# Cold War Project: migration acceptance ties and saturation (common/scripted_effects/cwp_migration_ties_effects.txt).
 # Chained into the code on_actions, so no shared file changes.
 
+# Once at game start, for every country: the first yearly pulse is a year away, and the tie list is what keeps a tied
+# culture's gate open from the first month.
+on_game_started = {
+	on_actions = { cwp_mig_ties_game_started }
+}
+
+# Retention pull and the tie list, once a year.
 on_yearly_pulse_country = {
 	on_actions = { cwp_mig_ties_yearly_pulse }
 }
 
+# The saturation pass, once a month.
+on_monthly_pulse_country = {
+	on_actions = { cwp_mig_ties_monthly_pulse }
+}
+
+# Fired by the engine when a mass migration to a state is created (vanilla common/on_actions/00_code_on_actions.txt).
+on_migration_target_created = {
+	on_actions = { cwp_mig_episode_hook }
+}
+
 on_country_released_as_independent = {
 	on_actions = { cwp_mig_ties_on_released }
+}
+
+# No root scope.
+cwp_mig_ties_game_started = {
+	effect = {
+		every_country = {
+			limit = {
+				NOT = { is_country_type = decentralized }
+				total_population > 0
+			}
+			save_scope_as = cwp_mig_t
+			cwp_mig_build_ties = yes
+		}
+	}
 }
 
 # Root = the country.
@@ -19,6 +50,27 @@ cwp_mig_ties_yearly_pulse = {
 			}
 			cwp_mig_ties_pass = yes
 		}
+	}
+}
+
+# Root = the country. Countries with no culture outside their primary ones have nothing to brake.
+cwp_mig_ties_monthly_pulse = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { is_country_type = decentralized }
+				total_population > 0
+				any_scope_culture = { NOT = { is_primary_culture_of = root } }
+			}
+			cwp_mig_monthly = yes
+		}
+	}
+}
+
+# Root = the state the mass migration was created for.
+cwp_mig_episode_hook = {
+	effect = {
+		cwp_mig_on_episode = yes
 	}
 }
 

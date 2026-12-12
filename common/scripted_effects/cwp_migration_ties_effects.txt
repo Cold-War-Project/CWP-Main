@@ -1,18 +1,26 @@
-﻿﻿# Cold War Project: migration acceptance rules F1 (ties) and F2 (saturation). Area doc: docs/agents/areas/migration.md.
+﻿# Cold War Project: migration acceptance rules: F1 ties and F2 saturation. Area doc: docs/agents/areas/migration.md.
 # The engine scores a would-be migrant by acceptance in the target country (a gate: below max(30, restrictiveness) the
 # culture cannot move). Nothing in it knows empire, language or neighbours, so this adds them as acceptance, generically.
 #
-# Yearly, in every country T (scope:cwp_mig_t), for every culture C that is not a primary culture of T:
-#   One modifier per culture per pass, carrying the net value:
-#   F1 tie bonus  +30  if C is a primary culture of a country O tied to T (subject or overlord, former
-#                      colony or former sovereign, either direction), or O owns a homeland state that borders one of T's
-#                      homeland states by land, or C shares a language or heritage trait with a primary culture of T.
-#   F2 saturation -30 / -60  if C is already 3% / 6% of T's population and untied; a tied culture at 8% or more
-#                      gets nothing (+30 and -30 net to 0).
-# The effect is add_culture_acceptance_modifier with days = 730, renewed every year, so a lapsed tie or a shrunken share
-# fades after at most two years. No country tag, culture name or date appears in the rules.
+# Two cadences, in every country T (scope:cwp_mig_t):
+#   Yearly  cwp_mig_ties_pass: retention pull, then cwp_mig_build_ties (the list cwp_mig_tied of cultures tied to T).
+#   Monthly cwp_mig_saturation_pass: one timed acceptance modifier per culture (days = 32, reapplied each month, so a
+#           brake lapses by itself at most 32 days after its condition ends) and the country-wide backlash modifier.
+#
+# Definitions (culture C, not primary in T). Native: C has a homeland state that T owns. Newcomer: neither primary nor native.
+# Family pool of C: the summed population share (culture_percent_country) of every newcomer culture of T that shares a
+# heritage trait with C, C included. Tied: C is in cwp_mig_tied.
+#   native, tied               +30
+#   newcomer, untied           -60 while the pool is closed: entered at 3%, left below 2.5%
+#   newcomer, tied             +30, or -30 (net closure) once the pool is 8%, left below 7.5%
+#   anything else              nothing
+# The closed list cwp_mig_closed holds the cultures whose brake is on (it makes the exit lines a hysteresis); a closed
+# family also brakes its members that have no pops in T yet, which is what refuses a wave before it starts.
+# Aggregate: when all newcomers together are 8 / 12 / 16% of T, restrictiveness (the target's migration gate) rises by
+# 10 / 20 / 30. It never touches residents' acceptance. No country tag, culture name or date appears in the rules.
+# The leaf effects that write modifiers are in cwp_migration_ties_apply_effects.txt (a probe replaces that file).
 
-# Country scope T. Takes no argument.
+# Country scope T, once a year. Takes no argument.
 cwp_mig_ties_pass = {
 	save_scope_as = cwp_mig_t
 	# Source-side brake (retention pull), per state, from the state's own net population loss since the last pass.
@@ -20,6 +28,14 @@ cwp_mig_ties_pass = {
 		limit = { state_population > 0 }
 		cwp_mig_retention_state = yes
 	}
+	cwp_mig_build_ties = yes
+}
+
+# Country scope T (scope:cwp_mig_t saved by the caller). Rebuilds the list of cultures tied to T. Run yearly, once for every
+# country at game start (the first yearly pulse is a year away), and by the monthly pass when the freshness flag is gone
+# (a loaded save). The flag outlives the yearly interval, so it is only missing before the first build.
+cwp_mig_build_ties = {
+	set_variable = { name = cwp_mig_tied_fresh days = 400 }
 	clear_variable_list = cwp_mig_tied
 	cwp_mig_culture_list_ensure = yes
 	# F1, tie through another country.
@@ -67,25 +83,12 @@ cwp_mig_ties_pass = {
 		save_temporary_scope_as = cwp_mig_c
 		scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
 	}
-	# Net effect, at most ONE acceptance modifier per culture per pass.
-	# Tied cultures: +30, or nothing once they are 8% of the population (the +30 and the -30 cancel).
-	every_in_list = {
-		variable = cwp_mig_tied
-		save_temporary_scope_as = cwp_mig_c
-		scope:cwp_mig_t = { cwp_mig_apply_tied = yes }
-	}
-	# Untied cultures: F2 saturation, -30 from 3%, -60 from 6%.
-	every_scope_culture = {
-		limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
-		save_temporary_scope_as = cwp_mig_c
-		scope:cwp_mig_t = { cwp_mig_apply_untied = yes }
-	}
 }
 
 # Country scope O, owner of scope:cwp_mig_ns, a state next to a homeland state of scope:cwp_mig_t. If T reaches that
 # state by land (no state-scope land-adjacency trigger exists; is_land_adjacent_to_state is country scope, so it tests all
 # of T), O and T are on civil terms (no war, no rivalry either way, relations at least neutral) and O is not yet listed,
-# remember O and tie O's primary cultures to T. A tie lost to a war or a rivalry returns at the next yearly rebuild.
+# remember O and tie O's primary cultures to T. The conditions are read at each yearly rebuild.
 cwp_mig_tie_neighbour = {
 	if = {
 		limit = {
@@ -115,40 +118,230 @@ cwp_mig_tie_culture = {
 	}
 }
 
-# Country scope T, scope:cwp_mig_c a tied culture.
-cwp_mig_apply_tied = {
+# ---------------------------------------------------------------------------------------------------------------------
+# Monthly saturation pass
+# ---------------------------------------------------------------------------------------------------------------------
+
+# Country scope T. Takes no argument. Monthly (cwp_mig_ties_monthly_pulse) and on the day a mass migration to T starts
+# (cwp_mig_on_episode), so a family that has just crossed its line is closed the same day.
+cwp_mig_saturation_pass = {
+	save_scope_as = cwp_mig_t
+	# Loaded save, or a country created after game start: the tie list does not exist yet.
 	if = {
-		limit = { NOT = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.08 } } }
-		add_culture_acceptance_modifier = {
-			culture = scope:cwp_mig_c
-			days = 730
-			multiplier = 30
+		limit = { NOT = { has_variable = cwp_mig_tied_fresh } }
+		cwp_mig_build_ties = yes
+	}
+	set_variable = { name = cwp_mig_newcomer_total value = 0 }
+	clear_variable_list = cwp_mig_done
+	clear_variable_list = cwp_mig_closed_new
+	# Every heritage family that has a culture in T (present as pops, tied, or already closed) is handled once.
+	every_scope_culture = {
+		limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_family_once = yes }
+	}
+	every_in_list = {
+		variable = cwp_mig_tied
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_family_once = yes }
+	}
+	every_in_list = {
+		variable = cwp_mig_closed
+		save_temporary_scope_as = cwp_mig_c
+		scope:cwp_mig_t = { cwp_mig_family_once = yes }
+	}
+	# Hysteresis list for next month: only the cultures still closed.
+	clear_variable_list = cwp_mig_closed
+	every_in_list = {
+		variable = cwp_mig_closed_new
+		add_to_variable_list = { name = cwp_mig_closed target = this }
+	}
+	clear_variable_list = cwp_mig_closed_new
+	clear_variable_list = cwp_mig_done
+	cwp_mig_apply_backlash = yes
+}
+
+# Country scope T, scope:cwp_mig_c a culture. Runs the family of C unless one of its members was already handled this pass.
+# The done-check is in the effect body, not in an every_ limit, so it runs per candidate in order.
+cwp_mig_family_once = {
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_done target = scope:cwp_mig_c } } }
+		cwp_mig_family_run = yes
+	}
+}
+
+# Country scope T, scope:cwp_mig_c a culture of any family member. Computes the family pool once, then applies the table to
+# every member that could be affected: pops in T, cultures tied to T, cultures already closed, and, only when the pool is
+# near a line (2.5%), every culture that exists, because a closed family must also refuse waves of members not yet here.
+cwp_mig_family_run = {
+	set_variable = { name = cwp_mig_fam_pool value = 0 }
+	set_variable = { name = cwp_mig_fam_noted value = 0 }
+	every_scope_culture = {
+		limit = {
+			OR = {
+				this = scope:cwp_mig_c
+				shares_heritage_trait_with_culture = scope:cwp_mig_c
+			}
+			cwp_mig_is_newcomer = yes
+		}
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = { change_variable = { name = cwp_mig_fam_pool add = cwp_mig_culture_share } }
+	}
+	change_variable = { name = cwp_mig_newcomer_total add = var:cwp_mig_fam_pool }
+	if = {
+		limit = { var:cwp_mig_fam_pool >= 0.025 }
+		every_in_global_list = {
+			variable = cwp_mig_cultures
+			limit = {
+				OR = {
+					this = scope:cwp_mig_c
+					shares_heritage_trait_with_culture = scope:cwp_mig_c
+				}
+			}
+			save_temporary_scope_as = cwp_mig_x
+			scope:cwp_mig_t = { cwp_mig_family_member = yes }
+		}
+	}
+	every_scope_culture = {
+		limit = {
+			OR = {
+				this = scope:cwp_mig_c
+				shares_heritage_trait_with_culture = scope:cwp_mig_c
+			}
+		}
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = { cwp_mig_family_member = yes }
+	}
+	every_in_list = {
+		variable = cwp_mig_tied
+		limit = {
+			OR = {
+				this = scope:cwp_mig_c
+				shares_heritage_trait_with_culture = scope:cwp_mig_c
+			}
+		}
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = { cwp_mig_family_member = yes }
+	}
+	every_in_list = {
+		variable = cwp_mig_closed
+		limit = {
+			OR = {
+				this = scope:cwp_mig_c
+				shares_heritage_trait_with_culture = scope:cwp_mig_c
+			}
+		}
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = { cwp_mig_family_member = yes }
+	}
+}
+
+# Country scope T, scope:cwp_mig_x one member of the family whose pool is var:cwp_mig_fam_pool. Once per culture per pass.
+cwp_mig_family_member = {
+	if = {
+		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_done target = scope:cwp_mig_x } } }
+		add_to_variable_list = { name = cwp_mig_done target = scope:cwp_mig_x }
+		if = {
+			limit = { scope:cwp_mig_x = { NOT = { is_primary_culture_of = scope:cwp_mig_t } } }
+			if = {
+				limit = { scope:cwp_mig_x = { cwp_mig_is_native = yes } }
+				# A native culture is never braked; it keeps its tie bonus.
+				if = {
+					limit = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_x } }
+					cwp_mig_apply_acceptance = { MULT = 30 NAME = cwp_mig_tie_bonus }
+				}
+			}
+			else_if = {
+				limit = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_x } }
+				# Tied newcomer: +30 below the line, a net -30 (+30 tie, -60 brake) once the pool reaches 8%, until it falls below 7.5%.
+				if = {
+					limit = {
+						OR = {
+							var:cwp_mig_fam_pool >= 0.08
+							AND = {
+								is_target_in_variable_list = { name = cwp_mig_closed target = scope:cwp_mig_x }
+								var:cwp_mig_fam_pool >= 0.075
+							}
+						}
+					}
+					cwp_mig_close_culture = { MULT = -30 }
+				}
+				else = {
+					cwp_mig_apply_acceptance = { MULT = 30 NAME = cwp_mig_tie_bonus }
+				}
+			}
+			else = {
+				# Untied newcomer: closed from 3% until the pool falls below 2.5%.
+				if = {
+					limit = {
+						OR = {
+							var:cwp_mig_fam_pool >= 0.03
+							AND = {
+								is_target_in_variable_list = { name = cwp_mig_closed target = scope:cwp_mig_x }
+								var:cwp_mig_fam_pool >= 0.025
+							}
+						}
+					}
+					cwp_mig_close_culture = { MULT = -60 }
+				}
+			}
 		}
 	}
 }
 
-# Country scope T, scope:cwp_mig_c a non-primary culture of T.
-cwp_mig_apply_untied = {
+# Country scope T, scope:cwp_mig_x a newcomer culture whose brake is on. Remembers it for next month's hysteresis, applies the
+# closing modifier, and tells the player once per family, the first month it closes for a culture that has pops here.
+cwp_mig_close_culture = {
+	add_to_variable_list = { name = cwp_mig_closed_new target = scope:cwp_mig_x }
+	cwp_mig_apply_acceptance = { MULT = $MULT$ NAME = cwp_mig_saturation }
 	if = {
-		limit = { NOT = { is_target_in_variable_list = { name = cwp_mig_tied target = scope:cwp_mig_c } } }
-		if = {
-			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.06 } }
-			add_culture_acceptance_modifier = {
-				culture = scope:cwp_mig_c
-				days = 730
-				multiplier = -60
-			}
+		limit = {
+			var:cwp_mig_fam_noted = 0
+			NOT = { is_target_in_variable_list = { name = cwp_mig_closed target = scope:cwp_mig_x } }
+			culture_percent_country = { target = scope:cwp_mig_x value > 0 }
 		}
-		else_if = {
-			limit = { culture_percent_country = { target = scope:cwp_mig_c value >= 0.03 } }
-			add_culture_acceptance_modifier = {
-				culture = scope:cwp_mig_c
-				days = 730
-				multiplier = -30
-			}
+		set_variable = { name = cwp_mig_fam_noted value = 1 }
+		cwp_mig_notify_closed = yes
+	}
+}
+
+# Root = the state a mass migration has just been created for (on_migration_target_created, vanilla comment "Root = State"),
+# or a state the monthly scan found with is_mass_migration_target and no cwp_mig_ep_seen. Marks the state, and if its owner
+# has not had a pass today runs one, so a family that has just crossed its line is closed the same day. The guard
+# cwp_mig_hook_today (1 day) keeps a burst of episodes in one country to a single pass.
+cwp_mig_on_episode = {
+	set_variable = { name = cwp_mig_ep_seen days = 400 }
+	if = {
+		limit = {
+			exists = owner
+			owner = { NOT = { has_variable = cwp_mig_hook_today } }
+		}
+		owner = {
+			set_variable = { name = cwp_mig_hook_today days = 1 }
+			cwp_mig_saturation_pass = yes
 		}
 	}
 }
+
+# Country scope T, monthly. The pass first (it sets the same-day guard), then the scan for episodes the hook did not report.
+# The scan stays until the probe (probe2, P0) shows the hook fires for every episode, AI-only ones included.
+cwp_mig_monthly = {
+	set_variable = { name = cwp_mig_hook_today days = 1 }
+	cwp_mig_saturation_pass = yes
+	every_scope_state = {
+		limit = {
+			is_mass_migration_target = yes
+			NOT = { has_variable = cwp_mig_ep_seen }
+		}
+		cwp_mig_on_episode = yes
+	}
+}
+
+# Not built: the conditional quota brake (JUDGED.md, section 2, "Hook" step 3). If the probe arm E1 fails (a closed gate does
+# not stop an episode already running) and E2 succeeds (state_migration_quota_mult does), cwp_mig_on_episode gets one more
+# step: when C = root.mass_migration_culture is a newcomer that is not in cwp_mig_closed and whose family pool is at least
+# 2% (untied) or 6% (tied), add_modifier = { name = cwp_mig_reception_strain days = 365 } on root and on every
+# neighbouring state of the same owner. The modifier is state_migration_quota_mult = -0.75. See docs/agents/areas/migration.md.
 
 # Global list of every culture some country's pops have ("every_culture" is not a thing). Rebuilt about once a year; the
 # freshness flag expires by itself, so a loaded save without the list builds it at the first pass.
