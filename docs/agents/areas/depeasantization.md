@@ -39,7 +39,7 @@ already holding a full laborer qualification stock, so the gate was open for abo
    | Second-class Citizen | -0.75 | +0.10 | +0.05 | 0 |
    | Full Acceptance | -0.75 | +0.10 | +0.05 | 0 |
 
-   Levels clamp to 5, so each tier's key runs from its base to 0 (5 Schools and 5 Administration, today's speed; each tier's levels sum to minus its base, so full capacity does not overshoot). The tier keys add into one multiplier with the pop's tier value and the state-level S sources, `1 + S + tier`, floored at 0 (probe P-S/P-T). The bases for the two discriminated tiers are smaller so base plus tier stays at -0.95 or higher; a flat -0.75 would put Violent Hostility and Cultural Erasure pops at zero growth until capacity rises. CWP2's positive state-level S sources (government PMs up to +0.45 in `07_government.txt`, decrees +0.2/+0.25) still add on top. D3: the carrier slows every pop's skilled qualification in low-capacity states, not only peasants'.
+   Levels clamp to 5, so each tier's key runs from its base to 0 (5 Schools and 5 Administration, today's speed; each tier's levels sum to minus its base, so full capacity does not overshoot). The tier keys add into one multiplier with the pop's tier value and the state-level S sources, `1 + S + tier`, floored at 0 (probe P-S/P-T). The bases for the two discriminated tiers are smaller so base plus tier stays at -0.95 or higher; a flat -0.75 would put Violent Hostility and Cultural Erasure pops at zero growth until capacity rises. CWP2's positive state-level S sources (government PMs up to +0.45 in `07_government.txt`; decrees: social mobility +0.15 (`REPLACE` in `zz_vanilla_decrees.txt`), its tsarpoints variant +0.3, the CWP science city decree +0.2). `law_multicultural` carries no tier keys; the other five citizenship laws carry the three tier values above still add on top. D3: the carrier slows every pop's skilled qualification in low-capacity states, not only peasants'.
 
 2. **Laborers** (`common/pop_types/laborers.txt`): `can_always_hire` removed; `qualifications` block:
    - peasant candidates: `16 x (0.2 + literacy)`, so the live rate is 0.0003 x 16 x (0.2 + L) x f of workforce a month
@@ -51,7 +51,7 @@ already holding a full laborer qualification stock, so the gate was open for abo
    `cwp_dp_start` = 3 and `cwp_dp_reset`; each monthly pulse counts `cwp_dp_start` down. At 1 it swaps `cwp_dp_reset` for
    `cwp_dp_refill`, and at 0 removes both. In the laborer block, peasants with `cwp_dp_reset` get RESET (add -3400, about
    -1.02 x workforce, removing the carried-over stock) and with `cwp_dp_refill` REFILL (`120 x 16 x (0.2 + L)`, one
-   pool-sized grant: about 37% for L 0.45, 6% for L 0.08). The block reads the two flags with `has_global_variable`,
+   pool-sized grant at f = 1: 0.0003 x 1920 x (0.2 + L), about 37% for L 0.45 and 16% for L 0.08, and it is scaled by the carrier multiplier, so a low-capacity state gets proportionally less). The block reads the two flags with `has_global_variable`,
    the form the probe proved in a pop formula; no variable comparison is made in pop scope. The start value 3 makes the
    order of the monthly update and the pulse irrelevant and covers the February skip (the engine's 30-day update cycle
    gave about 10% of pops no update in February), so never shorten the reset to one month. A few pops can get two refill
