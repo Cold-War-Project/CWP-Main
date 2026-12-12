@@ -524,8 +524,12 @@ Labels use the closest mod key (`min` for Hokkien/Teochew, `bihari` for Bhojpuri
 Hui, `arab` + oriental_orthodox for Copts). In South Asia a relabel keeps each person's religion. Kept on purpose:
 Sakhalin's Japanese (37%, repatriation agreed Dec 1946) and Kaliningrad's Germans (12%). Totals are kept except: POL's excess 2.36M Germans moved to the DDR (POL
 23.96M, DDR 18.00M), 335k Koreans from Chugoku to Busan, and West Micronesia's Japanese removed (0.56M -> 0.11M; its
-buildings now have 3.8x more jobs than workers). Effect on homelands: KUBAN and ROSTOV ukrainian, TOBOLSK tatar,
-DZUNGARIA mongol and UZBEKIA kazak fall under 10%. Per-block before/after: start-audit-2 notes, `pops-1946.md`.
+buildings had 3.8x more jobs than workers; `fix/start-homelands` trimmed them from 169k jobs to ~36k, workforce 44k,
+by hand: telecommunications, skyscrapers, hotels, service sectors, food industry and textiles dropped, banana 6 -> 2,
+government administration 2 -> 1, `specs/USA.tsv` kept in step; the S6 probe rows were not re-run). Homelands follow the
+corrected pops (rule: indigenous or long-settled and about 10% or more of the 1946 population, or a majority): the
+homelands that branch had added for KUBAN and ROSTOV ukrainian, TOBOLSK tatar, DZUNGARIA mongol and UZBEKIA kazak were
+dropped, 23 qualifying ones added (`homelands.md` in the start-audit-2 notes). Per-block before/after: `pops-1946.md`.
 
 ## Fleets (S3, branch `history/start-fleets`)
 
