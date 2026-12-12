@@ -140,14 +140,66 @@ Branch `econ/migration-ties` (on `econ/migration-rules`). Design and the evidenc
 Why: the engine's only culture-sensitive migration input is acceptance, and it knows nothing of empire, language or
 neighbours. So acceptance carries them, with one generic rule (no tag, culture name or date).
 
-Each year, for every country T (`on_yearly_pulse_country`), and every culture C that is not primary in T,
-one `add_culture_acceptance_modifier` per culture, `days = 730` (renewed each year, so a lapsed tie or share fades after at most two years):
+Design: `JUDGED.md` in the audit notes (`followup/long-term-economy/migration-ties/`, 12 Dec 2026), built on plan A with two pieces of plan B.
+Rules are generic: no tag, culture name or date. Two cadences. Yearly (`on_yearly_pulse_country`, also once for every country at
+`on_game_started`, and by the monthly pass if the freshness flag `cwp_mig_tied_fresh` is missing): the tie list `cwp_mig_tied`
+(`cwp_mig_build_ties`) and the retention pull. Monthly (`on_monthly_pulse_country`, countries that are not decentralized, with
+people and at least one non-primary culture): `cwp_mig_saturation_pass`, which writes every modifier with `days = 32` so each
+is renewed before it ends and a brake lapses by itself at most 32 days after its condition ends (no remove effect exists).
 
-| Rule | Condition | Multiplier |
+Terms, for country T and a culture C that is not primary in T:
+- **Native**: T owns a homeland state of C (`any_scope_homeland_state`). Kurds in Turkey, Mexicans in the United States
+  (Texas, New Mexico), colony cultures while T owns the colony. A native culture is never a newcomer and is never braked.
+- **Newcomer**: neither primary nor native.
+- **Family pool**: the summed `culture_percent_country` of every newcomer culture of T that shares a heritage trait with C
+  (`shares_heritage_trait_with_culture`; every culture has exactly one `heritage =`, so families are a partition). Computed once
+  per family per pass.
+- **Tied**: C is in `cwp_mig_tied`, built by the yearly pass (rules F1 below).
+
+| C in T | Condition | Acceptance multiplier (`add_culture_acceptance_modifier`, 32 days) |
 |---|---|---:|
-| F1 tie | C is primary in a country O with `is_subject_of` or a former-colony/sovereign link, either way (power-bloc membership is not a tie: market unification already lets bloc members' workers move by ordinary migration); or C is primary in a country O that shares a land border with T (neighbour tie, below); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
-| F2 saturation, untied | `culture_percent_country` of C in T at least 0.03 / 0.06 | -30 / -60 |
-| F2 saturation, tied | at least 0.08 | none (+30 and -30 net to 0; one modifier per culture per pass) |
+| native, tied | always | +30 `cwp_mig_tie_bonus` |
+| native, untied | always | none |
+| newcomer, untied | pool 3% or more (enter), until it falls below 2.5% | -60 `cwp_mig_saturation` |
+| newcomer, tied | pool below 8% | +30 `cwp_mig_tie_bonus` |
+| newcomer, tied | pool 8% or more (enter), until it falls below 7.5% | -30 `cwp_mig_saturation` (the +30 tie and a -60 brake, net) |
+
+The hysteresis is the variable list `cwp_mig_closed`: a culture enters it at the entry line and leaves below the exit line. A closed
+family also brakes its members that have no pops in T yet (the global culture list is walked, only when the pool is 2.5% or more),
+which is what refuses a wave of a culture that is not here yet. Tied cultures with no pops in T keep their +30 every month, so
+their gate stays open. The player gets a feed message (`cwp_mig_family_closed`, `common/messages`) the first month a culture with
+pops closes.
+
+**Aggregate backlash.** When all newcomers together (`cwp_mig_newcomer_total`, the sum of the family pools) are 8 / 12 / 16% of T,
+the country modifier `cwp_mig_backlash_1/2/3` adds 10 / 20 / 30 to `country_migration_restrictiveness_add` (only the highest
+tier; renewed monthly with 32 days). Restrictiveness is the target's migration gate only: it does not lower residents'
+acceptance and does not stop internal migration.
+
+**Episode hook.** `on_migration_target_created` (root = the target state; `common/on_actions/00_code_on_actions.txt`) chains
+`cwp_mig_episode_hook`: it marks the state (`cwp_mig_ep_seen`, 400 days) and, unless the owner already had a pass today
+(`cwp_mig_hook_today`, 1 day), runs the same pass for the owner, so a family that has just crossed its line closes the same day. The monthly
+pass also scans its own states for `is_mass_migration_target` with no `cwp_mig_ep_seen` and runs the same body, a fallback for the
+case that the hook does not fire for AI-only episodes. Whether it does is open (U) until probe2 P0.
+
+**Not built: the quota brake.** `state_migration_quota_mult` -0.75 (`cwp_mig_reception_strain`, 365 days, on the target state and the
+owner's neighbouring states) added to the hook for a family at 2% (untied) or 6% (tied) that is not yet closed. It is built only
+if probe2 shows that acceptance (arm E1) and restrictiveness (E3) cannot stop an episode already running while the quota modifier
+(E2) can. A stub comment in `cwp_migration_ties_effects.txt` marks the place.
+
+Files: `common/scripted_effects/cwp_migration_ties_effects.txt` (pass, ties, retention),
+`cwp_migration_ties_apply_effects.txt` (the only effects that write a modifier or a message; the probe swaps this file for a dry
+one), `common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/script_values/cwp_migration_ties_values.txt`,
+`common/on_actions/cwp_migration_ties_on_actions.txt`, `common/static_modifiers/cwp_migration_ties_modifiers.txt`,
+`common/messages/cwp_migration_ties_messages.txt`, loc in `localization/english/cwp/cwp_migration_ties_l_english.yml`.
+
+Why: the engine's only culture-sensitive migration input is acceptance, and it knows nothing of empire, language or
+neighbours. So acceptance carries them, with one generic rule (no tag, culture name or date). The brake exists because run
+9c483e0bd-b722 gave Italy a 19.7% and France a 5.2% Latin American share by 1991 against about 3% and 1% in reality.
+
+F1 ties (+30), for a culture that is primary in a country O with `is_subject_of` or a former-colony/sovereign link, either way (power-bloc
+membership is not a tie: market unification already lets bloc members' workers move by ordinary migration); or primary in a country O that
+shares a land border with T (neighbour tie, below); or that shares a language or heritage trait with a primary culture of T
+(`shares_*_trait_with_any_primary_culture`).
 
 Neighbour tie (added after run 9c483e0bd-b722, where Latin Americans went mostly to Italy and France: the engine has no distance term,
 so nothing pointed them at the USA). Terms: a state's *homeland* is the engine's sense, a state that carries `add_homeland` for a culture
@@ -163,21 +215,22 @@ French Guiana's Brazilian and Venezuelan neighbours, British Honduras's Mexicans
 Land test: `is_land_adjacent_to_state` ("shares a land border with a target state, ignoring sea crossings", `triggers.log`; vanilla uses it in `00_infamy_values.txt`)
 exists only at country scope, so it is called as `scope:cwp_mig_t = { is_land_adjacent_to_state = scope:cwp_mig_ns }`: T reaches that neighbour state by land
 somewhere, not necessarily from the homeland state that listed it (a homeland state facing the neighbour across a strait while a colony touches it by land would pass; not
-seen in the 1946 data). `is_adjacent_to_country` was not used: it does not say land only. Strait crossings are not ties. Each neighbour owner is processed once per pass:
+seen in the 1946 data). The neighbour must also be on civil terms with T: no `has_war_with`, no `any_rival_country` or `any_rivaling_country` link either way, and relations at least `relations_threshold:neutral`, read at each yearly rebuild. `is_adjacent_to_country` was not used: it does not say land only. Strait crossings are not ties. Each neighbour owner is processed once per pass:
 the check against list `cwp_mig_nb` on T (cleared each pass) sits in an `if` in the effect body, not in the `every_` limit, so it runs per candidate in order
 (an engine may evaluate all limits before any effect, which would defeat a dedupe kept in the limit). Sharing a market or bloc is still not a tie.
 Cost: per country, one cheap `is_homeland_of_country_cultures` test per owned state, a few neighbouring states per homeland state and an owner check on each, then for
 a foreign owner not yet listed one land test and its 1-3 cultures. Roughly a few hundred cheap checks for a large country, none beyond the homeland test for an island with no foreign neighbour state. It is not a
-country-by-country pair test. The tied culture still gets one modifier per pass through `cwp_mig_tied`, and at 8% or more it gets none: a tie suppresses the F2 brake for neighbour
-pairs (+30 below 8%, 0 above, instead of -30/-60 for an untied culture). Whether that is right is an open design question, under redesign in
-`SATURATION-BRIEF.md` (reports `econ-audit-2026-12-03/followup/long-term-economy/migration-ties/`).
+country-by-country pair test.
 Resulting pairs from the 1946 history files (a script over `common/history/states`, `add_homeland` and province adjacency from `provinces.png`; land only; the engine's own adjacency may differ at the edges): USA with Canada and Mexico;
 GBR with Ireland (Ulster) only; FRA with Spain, Belgium, Italy, Switzerland, Luxembourg and the German zones; ITA with France, Switzerland and Austria; NET with Belgium and the British zone; SPA with France and Portugal;
 POR with Spain; the German zones and DDR with each other (Hesse/Brunswick, Franconia/Saxony, Anhalt/Elbe, Baden/Rhineland, Rhine/Ruhr borders) and with France, Belgium, Luxembourg, Switzerland, Netherlands, Austria, Czechoslovakia, Poland.
 Gone: France-Brazil, GBR-Mexico (both directions), Portugal-India, France-Morocco, GBR-USA, Spain-GBR.
 Homeland data gaps (follow-up, data and not this code): these land borders do not tie because one side has no homeland state on the border: TUR-BUL and TUR-GRE (STATE_EASTERN_THRACE has only a greek homeland), ITA-YUG (Italy's Istria piece), GRE-YUG (STATE_SKOPIA is not a serb homeland), RUS-ROC/PRC (the Manchurian states).
-Not shown to players (no tooltip or loc lists the ties; the modifier carries the engine's own acceptance text). The probe kit's `probe_read.py` reads the `cwp_mig_tied` list, so a border tie
-shows there with no change, but the kit has no arm that tests the border rule itself (it would need a country with a land neighbour whose culture has no pops: `U`). Not run.
+The acceptance tooltip shows the modifier names `cwp_mig_saturation` ("Established Communities at Capacity") and `cwp_mig_tie_bonus`
+("Historic Ties") if the engine accepts `name` in `add_culture_acceptance_modifier` (U, probe2 P3; vanilla never passes one); the country
+modifiers `cwp_mig_backlash_1/2/3` show in the country modifier list and the Migration Restrictiveness tooltip. Probe kit: `probe2/`
+in the audit notes (hook census, episodes in flight, resident recovery, stacking and name, the real pass in dry mode, and a load check of the
+neighbour tie). Not run yet.
 
 Former links read `cwp_former_sovereign` (set on the breakaway, holds the sovereign; owned by recognition),
 `cwp_former_colony` with `cwp_metropole` (decolonization, set on the colony) and the new `cwp_mig_former_overlord`,
@@ -185,10 +238,11 @@ set in `on_country_released_as_independent` on the released country. A new varia
 `cwp_former_sovereign` for every release would make the recognition journal entry read releases as breakaways.
 Cultures come from a global list (`cwp_mig_cultures`, rebuilt about yearly) since "every_culture" is not a thing.
 
-Not done: F3 (heritage regrouping) and F4. Value 30 cancels the new-community acceptance delta (U); 730 days is not
-engine-confirmed for `add_culture_acceptance_modifier` (days is what vanilla's Hokkaido uses). Probe kit and readings
-are outside the repo (`followup/long-term-economy/migration-ties/`); until it runs, "the gate uses these modifiers for a
-culture with no pops yet" is U. Not yet checked: the acceptance tooltip in a GUI screenshot (Jack's rule).
+Not done: F3 (heritage regrouping) and F4. Value 30 cancels the new-community acceptance delta (U). Open (U), all for probe2: that the
+gate for a culture already present reads the lowered acceptance; how fast acceptance recovers after a modifier lapses (-60, or -45 if slow);
+that a repeated identical modifier refreshes rather than stacks (the 32 days make an overlap at most about 4 days either way); that `name` is
+accepted and shown; that acceptance or restrictiveness stops an episode already in flight. Not yet checked: the acceptance breakdown and the
+Migration Restrictiveness tooltip in a GUI screenshot (Jack's rule, required before landing).
 
 ## Source-side brake: retention pull
 
