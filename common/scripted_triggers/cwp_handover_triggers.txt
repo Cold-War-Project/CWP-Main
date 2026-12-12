@@ -4,13 +4,28 @@
 # Country: governed from outside, so a governor or military governor of another culture may rule it.
 # Only a subject counts: an independent country that still carries a colonial law or governor government
 # type is not administered by anyone (the government type follows its laws on its own).
+# A realm of the shared crown under its governor-general (a dominion that lost its parliament) is the crown
+# system's business (cwp_crown_effects.txt), not direct rule from outside.
 cwp_handover_administered_from_outside = {
 	is_subject = yes
+	NAND = {
+		has_government_type = gov_cwp_dominion_governor_general
+		cwp_crown_is_dominion_realm = yes
+	}
 	OR = {
 		has_law = law_type:law_colonial_administration
 		is_subject_type = subject_type_military_occupation
 		is_subject_type = subject_type_occupation_statute
 		is_subject_type = subject_type_soviet_control_commission
+		cwp_handover_governor_government = yes
+	}
+}
+
+# Country: a government type in which a governor, governor-general or military governor holds the ruler slot.
+# Not gov_cwp_dominion or the minority-rule dominion, where the Prime Minister rules and settler Prime Ministers
+# are legitimate.
+cwp_handover_governor_government = {
+	OR = {
 		has_government_type = gov_colonial_administration_fallback
 		has_government_type = gov_military_occupation
 		has_government_type = gov_cwp_crown_colony_governor
@@ -29,4 +44,16 @@ cwp_handover_can_succeed = {
 	owner ?= $COUNTRY$
 	is_ruler_of_own_country = no
 	cwp_handover_is_local = { COUNTRY = $COUNTRY$ }
+}
+
+# Country: direct colonial rule (not a military occupation or occupation statute): it takes on its local culture
+# when that rule ends (cwp_handover_take_local_culture).
+cwp_handover_colonial_rule = {
+	cwp_handover_administered_from_outside = yes
+	OR = {
+		has_law = law_type:law_colonial_administration
+		has_government_type = gov_colonial_administration_fallback
+		has_government_type = gov_cwp_crown_colony_governor
+		has_government_type = gov_cwp_dominion_governor_general
+	}
 }
