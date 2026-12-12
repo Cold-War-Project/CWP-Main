@@ -380,6 +380,15 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     ceiling and net income over 45% of income (a ratio of ~1.8, so the cut doesn't fall to the 1.25 raise-back point), at most once a year; the engine raises taxes again at a
     ratio of 1.25 or less.
 
+23. Colonial conduct (branch `fix/ai-colonial-conduct`, 2026-12-11, AAR 5 run 1267efe20). The `conquer_state`
+    war-goal score is 0 for a state that isn't a homeland of one of the AI's primary cultures (claimed states use
+    `return_state`, so irredentism is untouched): Britain had taken Yunnan from the ROC in 1950 and kept it to 1991.
+    Not changed: `da_change_culture` (Britain made Palestine and ~25 colonies English in 1947-48). Jack
+    (2026-12-11): a colonial administration with the overlord's primary culture is fine, as in vanilla; the fix he
+    wants is minority rule that is unstable and drifts toward self-governance (another thread). Puerto Rico's
+    1958-61 secession win was a naval-invasion failure (no invasion by the USA in three years despite 15 fleets),
+    passed to the military thread.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
