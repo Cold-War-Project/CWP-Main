@@ -82,7 +82,7 @@ branch only changes birth and death rates; productivity is a separate design.
   and a country modifier follows a state to its new owner at once.
 - `cwp_demog_update` (`common/scripted_effects/cwp_population_effects.txt`) recomputes both values, stores them as
   country variables `cwp_demog_room` and `cwp_demog_urban` (read by econ_bench), and reapplies the modifiers. It
-  runs from `on_yearly_pulse_country`, for every country in `on_game_started`, and monthly until 1946.4.1
+  runs from `on_yearly_pulse_country`, for every country in `on_game_started`, and monthly until 1947.1.1
   (`on_game_started` fires in the lobby, possibly before pop SoL exists; all in
   `common/on_actions/cwp_population_on_actions.txt`, chained, no shared file edited).
 - Loc: `localization/english/cwp/economy/cwp_population_l_english.yml`.
@@ -154,7 +154,7 @@ The curve this doc describes above (a transition to SoL 50, +0.9% at SoL 40) nev
 > **Superseded by Curve F (11 Dec 2026).** The lever is off by default and applies only under `cwp_demog_curve_variant` 0. Its land-room companion is now 7, not 25, and the literacy penalty is back to vanilla's -0.1.
 The fixed base curve (vanilla breakpoints, floors 12 births and 9 deaths per 1,000 above SoL 25) gives only +0.3% a year in rich countries, so the control US reaches 186M in 1991 against about 252M. The lever puts the baby boom and the slow fertility transition back with a modifier, not with slope keys that did not take effect.
 
-- **Modifier:** `cwp_demog_birth_lever`, `state_birth_rate_mult` 0.01 per unit (state-scope type, carried as a country static modifier like the room and urban terms). Applied by `cwp_demog_update` with `multiplier = var:cwp_demog_birth`, so it refreshes on the same pulses (yearly, game start, monthly to 1946.4.1).
+- **Modifier:** `cwp_demog_birth_lever`, `state_birth_rate_mult` 0.01 per unit (state-scope type, carried as a country static modifier like the room and urban terms). Applied by `cwp_demog_update` with `multiplier = var:cwp_demog_birth`, so it refreshes on the same pulses (yearly, game start, monthly to 1947.1.1).
 - **Value:** `cwp_demog_birth_lever_value` in `common/script_values/cwp_population_values.txt`, whole percent, piecewise linear in the country's `average_sol`: 0 below SoL 22, ramp to 25 at 26, flat to 36, taper to 0 at 40 and above. Times the knob, then clamped to the cap. Front-loaded: the 1946-64 boom sits at SoL 25-33 and is gone by 40.
 - **Knobs:** `cwp_demog_birth_lever_knob` (default 1; 0 sets the variable to 0 and no modifier is applied; a fraction scales the shape) and `cwp_demog_birth_lever_cap` (default 25 units, 0.01 each). The cap clamps whatever the knob does.
 - **Safety:** never negative, only adds to the birth multiplier, so it cannot lower births or push base net growth below +0.3% a year above SoL 25. The base curve below SoL 24 is not above +1.3% everywhere (+1.34% at SoL 20, +1.1% at 21, +0.88% at 22, +0.41% at 24).
