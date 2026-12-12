@@ -141,8 +141,7 @@ Design: `JUDGED.md` in the audit notes (`followup/long-term-economy/migration-ti
 Rules are generic: no tag, culture name or date. Two cadences. Yearly (`on_yearly_pulse_country`, also once for every country at
 `on_game_started`, and by the monthly pass if the freshness flag `cwp_mig_tied_fresh` is missing): the tie list `cwp_mig_tied`
 (`cwp_mig_build_ties`) and the retention pull. Monthly (`on_monthly_pulse_country`, countries that are not decentralized, with
-people and at least one non-primary culture): `cwp_mig_saturation_pass`, which writes every modifier with `days = 32` so each
-is renewed before it ends and a brake lapses by itself at most 32 days after its condition ends (no remove effect exists).
+people and at least one non-primary culture): `cwp_mig_saturation_pass`, which writes every modifier with `days = 32`, removing the same name first so a renewal refreshes and never stacks (vanilla's `add_culture_acceptance_modifier` stacks identical calls: three entries in a 1946 GBR save). A brake that ends is removed the same day; a closed family's tie modifier is removed the day it closes.
 
 Terms, for country T and a culture C that is not primary in T:
 - **Native**: T owns a homeland state of C (`any_scope_homeland_state`). Kurds in Turkey, Mexicans in the United States
@@ -153,13 +152,13 @@ Terms, for country T and a culture C that is not primary in T:
   per family per pass.
 - **Tied**: C is in `cwp_mig_tied`, built by the yearly pass (rules F1 below).
 
-| C in T | Condition | Acceptance multiplier (`add_culture_acceptance_modifier`, 32 days) |
+| C in T | Condition | Acceptance multiplier (`add_modifier` with `multiplier`, 32 days) |
 |---|---|---:|
-| native, tied | always | +30 `cwp_mig_tie_bonus` |
+| native, tied | always | +30 `cwp_mig_tie_<cu>` |
 | native, untied | always | none |
-| newcomer, untied | pool 3% or more (enter), until it falls below 2.5% | -60 `cwp_mig_saturation` |
-| newcomer, tied | pool below 8% | +30 `cwp_mig_tie_bonus` |
-| newcomer, tied | pool 8% or more (enter), until it falls below 7.5% | -30 `cwp_mig_saturation` (the +30 tie and a -60 brake, net) |
+| newcomer, untied | pool 3% or more (enter), until it falls below 2.5% | -60 `cwp_mig_sat_<cu>` |
+| newcomer, tied | pool below 8% | +30 `cwp_mig_tie_<cu>` |
+| newcomer, tied | pool 8% or more (enter), until it falls below 7.5% | -30 `cwp_mig_sat_<cu>` (the +30 tie and a -60 brake, net) |
 
 The hysteresis is the variable list `cwp_mig_closed`: a culture enters it at the entry line and leaves below the exit line. A closed
 family also brakes its members that have no pops in T yet (the global culture list is walked, only when the pool is 2.5% or more),
@@ -186,7 +185,7 @@ if probe2 shows that acceptance (arm E1) and restrictiveness (E3) cannot stop an
 Files: `common/scripted_effects/cwp_migration_ties_effects.txt` (pass, ties, retention),
 `cwp_migration_ties_apply_effects.txt` (the only effects that write a modifier or a message; the probe swaps this file for a dry
 one), `common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/script_values/cwp_migration_ties_values.txt`,
-`common/on_actions/cwp_migration_ties_on_actions.txt`, `common/static_modifiers/cwp_migration_ties_modifiers.txt`,
+`common/on_actions/cwp_migration_ties_on_actions.txt`, `common/static_modifiers/cwp_migration_ties_modifiers.txt` (backlash) and `cwp_migration_ties_acceptance_modifiers.txt` (generated), `tools/migration_ties/`,
 `common/messages/cwp_migration_ties_messages.txt`, loc in `localization/english/cwp/cwp_migration_ties_l_english.yml`.
 
 Why: the engine's only culture-sensitive migration input is acceptance, and it knows nothing of empire, language or
@@ -223,8 +222,10 @@ GBR with Ireland (Ulster) only; FRA with Spain, Belgium, Italy, Switzerland, Lux
 POR with Spain; the German zones and DDR with each other (Hesse/Brunswick, Franconia/Saxony, Anhalt/Elbe, Baden/Rhineland, Rhine/Ruhr borders) and with France, Belgium, Luxembourg, Switzerland, Netherlands, Austria, Czechoslovakia, Poland.
 Gone: France-Brazil, GBR-Mexico (both directions), Portugal-India, France-Morocco, GBR-USA, Spain-GBR.
 Homeland data gaps (follow-up, data and not this code): these land borders do not tie because one side has no homeland state on the border: TUR-BUL and TUR-GRE (STATE_EASTERN_THRACE has only a greek homeland), ITA-YUG (Italy's Istria piece), GRE-YUG (STATE_SKOPIA is not a serb homeland), RUS-ROC/PRC (the Manchurian states).
-The acceptance tooltip shows the modifier names `cwp_mig_saturation` ("Established Communities at Capacity") and `cwp_mig_tie_bonus`
-("Historic Ties") if the engine accepts `name` in `add_culture_acceptance_modifier` (U, probe2 P3; vanilla never passes one); the country
+The acceptance modifiers are per-culture statics, `cwp_mig_sat_<cu>` ("<Culture>: Established Communities at Capacity") and `cwp_mig_tie_<cu>` ("<Culture>: Historic Ties"), each
+`country_<cu>_cultural_acceptance_add = 1` scaled by the `multiplier` (the same value type vanilla's `<cu>_cultural_acceptance_modifier_positive/negative` carry). They, their loc and the dispatchers
+are generated by `tools/migration_ties/gen_acceptance_modifiers.py` (rerun it when a culture is added; it skips a culture whose modifier type does not exist: today `mbundu`, so that culture gets no
+acceptance modifier from the pass). Whether `add_modifier` takes `multiplier` for these and shows the names in the acceptance breakdown is U until probe2 P3 and a GUI screenshot; the country
 modifiers `cwp_mig_backlash_1/2/3` show in the country modifier list and the Migration Restrictiveness tooltip. Probe kit: `probe2/`
 in the audit notes (hook census, episodes in flight, resident recovery, stacking and name, the real pass in dry mode, and a load check of the
 neighbour tie). Not run yet.
@@ -237,8 +238,7 @@ Cultures come from a global list (`cwp_mig_cultures`, rebuilt about yearly) sinc
 
 Not done: F3 (heritage regrouping) and F4. Value 30 cancels the new-community acceptance delta (U). Open (U), all for probe2: that the
 gate for a culture already present reads the lowered acceptance; how fast acceptance recovers after a modifier lapses (-60, or -45 if slow);
-that a repeated identical modifier refreshes rather than stacks (the 32 days make an overlap at most about 4 days either way); that `name` is
-accepted and shown; that acceptance or restrictiveness stops an episode already in flight. Not yet checked: the acceptance breakdown and the
+that remove-then-add refreshes without stacking; that the per-culture statics move acceptance by the multiplier and show their names; that acceptance or restrictiveness stops an episode already in flight. Not yet checked: the acceptance breakdown and the
 Migration Restrictiveness tooltip in a GUI screenshot (Jack's rule, required before landing).
 
 ## Source-side brake: retention pull
