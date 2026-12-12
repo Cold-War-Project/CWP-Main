@@ -5,8 +5,8 @@
 # Yearly, in every country T (scope:cwp_mig_t), for every culture C that is not a primary culture of T:
 #   One modifier per culture per pass, carrying the net value:
 #   F1 tie bonus  +30  if C is a primary culture of a country O tied to T (subject or overlord, former
-#                      colony or former sovereign, either direction), or O shares a land border with T (neighbour
-#                      by land), or C shares a language or heritage trait with a primary culture of T.
+#                      colony or former sovereign, either direction), or O owns a state that borders one of T's homeland
+#                      states by land, or C shares a language or heritage trait with a primary culture of T.
 #   F2 saturation -30 / -60  if C is already 3% / 6% of T's population and untied; a tied culture at 8% or more
 #                      gets nothing (+30 and -30 net to 0).
 # The effect is add_culture_acceptance_modifier with days = 730, renewed every year, so a lapsed tie or a shrunken share
@@ -31,21 +31,21 @@ cwp_mig_ties_pass = {
 			scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
 		}
 	}
-	# F1, tie through a shared land border: the primary cultures of every country O that has a state next to one of T's
-	# states, by land, count as tied (O is that culture's homeland country). Visits only the states along T's frontier, and
-	# each neighbour owner once (a variable list), so it adds a few dozen cheap checks per country per year, not one per
-	# country pair.
+	# F1, tie through a shared land border: the primary cultures of every country O that owns a state next to one of T's
+	# HOMELAND states (states that are homeland of T's cultures: not colonies or overseas parts), by land, count as tied.
+	# Walking only homeland states keeps overseas frontiers (French Guiana, British Honduras, Goa, Algeria) out. Each
+	# neighbour owner is processed once (variable list, checked in the effect body so it runs per candidate, in order).
 	clear_variable_list = cwp_mig_nb
-	every_neighbouring_state = {
-		limit = {
-			exists = owner
-			NOT = { owner = scope:cwp_mig_t }
-			scope:cwp_mig_t = {
-				NOT = { is_target_in_variable_list = { name = cwp_mig_nb target = prev.owner } }
-				is_land_adjacent_to_state = prev
+	every_scope_state = {
+		limit = { is_homeland_of_country_cultures = scope:cwp_mig_t }
+		every_neighbouring_state = {
+			limit = {
+				exists = owner
+				NOT = { owner = scope:cwp_mig_t }
 			}
+			save_temporary_scope_as = cwp_mig_ns
+			owner = { cwp_mig_tie_neighbour = yes }
 		}
-		owner = { cwp_mig_tie_neighbour = yes }
 	}
 	# F1, tie through shared language or heritage with one of T's own primary cultures.
 	every_in_global_list = {
@@ -75,13 +75,23 @@ cwp_mig_ties_pass = {
 	}
 }
 
-# Country scope O, a land neighbour of scope:cwp_mig_t: remember O, then tie O's primary cultures to T.
+# Country scope O, owner of scope:cwp_mig_ns, a state next to a homeland state of scope:cwp_mig_t. If T reaches that
+# state by land (no state-scope land-adjacency trigger exists; is_land_adjacent_to_state is country scope, so it tests all
+# of T) and O is not yet listed, remember O and tie O's primary cultures to T.
 cwp_mig_tie_neighbour = {
-	scope:cwp_mig_t = { add_to_variable_list = { name = cwp_mig_nb target = prev } }
-	every_primary_culture = {
-		limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
-		save_temporary_scope_as = cwp_mig_c
-		scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
+	if = {
+		limit = {
+			scope:cwp_mig_t = {
+				NOT = { is_target_in_variable_list = { name = cwp_mig_nb target = prev } }
+				is_land_adjacent_to_state = scope:cwp_mig_ns
+			}
+		}
+		scope:cwp_mig_t = { add_to_variable_list = { name = cwp_mig_nb target = prev } }
+		every_primary_culture = {
+			limit = { NOT = { is_primary_culture_of = scope:cwp_mig_t } }
+			save_temporary_scope_as = cwp_mig_c
+			scope:cwp_mig_t = { cwp_mig_tie_culture = yes }
+		}
 	}
 }
 

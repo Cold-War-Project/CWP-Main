@@ -150,18 +150,29 @@ one `add_culture_acceptance_modifier` per culture, `days = 730` (renewed each ye
 | F2 saturation, tied | at least 0.08 | none (+30 and -30 net to 0; one modifier per culture per pass) |
 
 Neighbour tie (added after run 9c483e0bd-b722, where Latin Americans went mostly to Italy and France: the engine has no distance term,
-so nothing pointed them at the USA). A culture's homeland country is already defined by this branch as the country where it is a primary
-culture (`every_primary_culture` of O), and the neighbour tie reuses that. T's pass runs `every_neighbouring_state` on T (the
-documented scopes are country, state, state_region, strategic_region; script docs 1.15.3 `effects.log`; vanilla uses it only from state scope, so country scope is
-engine-unconfirmed, U), keeps states with an owner other than T that T reaches by land (`is_land_adjacent_to_state`, "shares a land border with a target
-state, ignoring sea crossings", script docs `triggers.log`; vanilla uses it at country scope in `00_infamy_values.txt`), and ties each such owner's primary
-cultures through `cwp_mig_tie_neighbour`. `is_adjacent_to_country` was not used: it does not say land only (the land variant's text implies the plain one counts sea crossings),
-and the task wants land borders. Strait crossings are therefore not ties. Each neighbour owner is processed once per pass, through the list
-`cwp_mig_nb` on T (cleared each pass). Sharing a market or bloc is still not a tie.
-Cost: one state iteration over T's neighbours (a few to a few dozen states), a list lookup per state, and the land test only for the first state of each
-neighbour owner that passes it (about 3-8 land tests per country with a land frontier, none for islands), then the culture list of each distinct neighbour (1-3
-cultures). It is not a country-by-country pair test, so the yearly total over ~200 countries is a few thousand cheap checks next to the existing `every_country` tie loop.
-The tied culture still gets one modifier per pass through `cwp_mig_tied`, and at 8% or more it gets none (no brake for neighbour-tied cultures at 8%, by design of the +30/-30 net).
+so nothing pointed them at the USA). Terms: a state's *homeland* is the engine's sense, a state that carries `add_homeland` for a culture
+(`is_homeland_of_country_cultures = <country>`, state scope, target country: true if the state is homeland of the country's cultures;
+script docs 1.15.3 `triggers.log`). A culture's *origin country* is the country where it is a primary culture (`every_primary_culture` of O); that
+is this rule's own definition, separate from homelands. The rule: for T, walk T's homeland states (`every_scope_state` with
+`is_homeland_of_country_cultures = scope:cwp_mig_t`), run `every_neighbouring_state` from each (state scope, the scope vanilla uses; it is documented for
+country, state, state_region and strategic_region, and vanilla also uses it at country scope, `00_patagonia.txt:12,22`, so the country-scope question is moot now),
+keep neighbour states with an owner other than T that T reaches by land, and tie each such owner O's primary cultures through `cwp_mig_tie_neighbour`.
+Only homeland frontiers count: iterating T itself would walk the frontier of every state T owns, colonies and overseas parts included, and tie
+French Guiana's Brazilian and Venezuelan neighbours, British Honduras's Mexicans, Goa's Indians, Algeria's Moroccans to the metropole.
+Land test: `is_land_adjacent_to_state` ("shares a land border with a target state, ignoring sea crossings", `triggers.log`; vanilla uses it in `00_infamy_values.txt`)
+exists only at country scope, so it is called as `scope:cwp_mig_t = { is_land_adjacent_to_state = scope:cwp_mig_ns }`: T reaches that neighbour state by land
+somewhere, not necessarily from the homeland state that listed it (a homeland state facing the neighbour across a strait while a colony touches it by land would pass; not
+seen in the 1946 data). `is_adjacent_to_country` was not used: it does not say land only. Strait crossings are not ties. Each neighbour owner is processed once per pass:
+the check against list `cwp_mig_nb` on T (cleared each pass) sits in an `if` in the effect body, not in the `every_` limit, so it runs per candidate in order
+(an engine may evaluate all limits before any effect, which would defeat a dedupe kept in the limit). Sharing a market or bloc is still not a tie.
+Cost: per country, one cheap `is_homeland_of_country_cultures` test per owned state, a few neighbouring states per homeland state and an owner check on each, then for
+a foreign owner not yet listed one land test and its 1-3 cultures. Roughly a few hundred cheap checks for a large country, none beyond the homeland test for an island with no foreign neighbour state. It is not a
+country-by-country pair test. The tied culture still gets one modifier per pass through `cwp_mig_tied`, and at 8% or more it gets none: a tie suppresses the F2 brake for neighbour
+pairs (+30 below 8%, 0 above, instead of -30/-60 for an untied culture). Whether that is right is an open design question, under redesign in
+`SATURATION-BRIEF.md` (reports `econ-audit-2026-12-03/followup/long-term-economy/migration-ties/`).
+Resulting pairs from the 1946 history files (a script over `common/history/states`, `add_homeland` and province adjacency from `provinces.png`; land only; the engine's own adjacency may differ at the edges): USA with Canada and Mexico;
+GBR with Ireland (Ulster) and a quirk with the USA (a split South Atlantic islands state); FRA with Spain, Belgium, Italy, Switzerland, Luxembourg and the German zones; ITA with France, Switzerland and Austria;
+NET with Belgium and the Hanover/Westphalia zone; SPA with France, Portugal and Britain (Gibraltar); the German zones with each other, France, Belgium, Netherlands, Denmark, Austria, Czechoslovakia, Poland. France-Brazil, GBR-Mexico, Portugal-India, France-Morocco are gone.
 Not shown to players (no tooltip or loc lists the ties; the modifier carries the engine's own acceptance text). The probe kit's `probe_read.py` reads the `cwp_mig_tied` list, so a border tie
 shows there with no change, but the kit has no arm that tests the border rule itself (it would need a country with a land neighbour whose culture has no pops: `U`). Not run.
 
