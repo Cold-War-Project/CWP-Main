@@ -483,6 +483,54 @@ class Run:
                 for b in s["geo"].get("blocs", [])]})
         return out
 
+    def bloc_series(self):
+        """Every save (raw scans): per power bloc, cohesion min/max with dates, inactive spells, member-count range, the
+        cwp_ modifiers seen, founding date and founder, first/last save seen. Bloc ids are stable across saves."""
+        series = {}
+        for r in self.R:
+            tag = {cid: c["tag"] for cid, c in r["countries"].items()}
+            ncore = defaultdict(int)
+            for c in r["countries"].values():
+                if c.get("bloc_core"):
+                    ncore[c["bloc_core"]] += 1
+            for bid, b in (r.get("blocs") or {}).items():
+                x = series.setdefault(bid, {"id": bid, "identity": (b.get("identity") or "").replace("identity_", ""),
+                                            "founded": ".".join((b.get("founded") or "").split(".")[:3]) or None,
+                                            "founder": tag.get(b.get("founder")), "saves": 0,
+                                            "first_seen": dstr(r["_date"]), "modifiers": set(), "inactive": [], "leaders": []})
+                d = dstr(r["_date"])
+                nm = b.get("name") or (self.N.clean(self.N.loc.get(b["name_key"], b["name_key"])) if b.get("name_key") else None)
+                if nm:
+                    x["name"] = nm  # latest name wins (blocs can be renamed)
+                x.setdefault("name", None)
+                x["saves"] += 1
+                x["last_seen"] = d
+                x["modifiers"] |= set(b.get("modifiers") or [])
+                lt = tag.get(b.get("leader"))
+                if lt and (not x["leaders"] or x["leaders"][-1][0] != lt):
+                    x["leaders"].append([lt, d])
+                coh = b.get("cohesion")
+                if coh is not None:
+                    if "min" not in x or coh < x["min"][0]:
+                        x["min"] = [coh, d]
+                    if "max" not in x or coh > x["max"][0]:
+                        x["max"] = [coh, d]
+                    x["below30"] = x.get("below30", 0) + (coh < 30)
+                    x["last"] = [coh, d]
+                n = ncore.get(bid, 0)
+                x["core_min"], x["core_max"] = min(x.get("core_min", n), n), max(x.get("core_max", n), n)
+                if b.get("status") == "inactive":
+                    if x["inactive"] and x["inactive"][-1][2] == x["saves"] - 1:
+                        x["inactive"][-1][1], x["inactive"][-1][2] = d, x["saves"]
+                    else:
+                        x["inactive"].append([d, d, x["saves"]])
+        out = []
+        for x in series.values():
+            x["modifiers"] = sorted(x["modifiers"])
+            x["inactive"] = [[a, b] for a, b, _ in x["inactive"]]
+            out.append(x)
+        return sorted(out, key=lambda x: (-x["saves"], dkey(x["first_seen"]), x["id"]))  # longest-lived first
+
     # -- owners helpers (dumps)
     def owners(self, d):
         return d.get("state_owners", {}) if d else {}
@@ -703,11 +751,19 @@ class Run:
                     moves[(",".join(sorted(b)) or "-", ",".join(sorted(a)) or "-")].append(st)
             for (b, a), sts in moves.items():
                 notes.append({"states": sorted(sts), "from": b, "to": a})
-            gone = sorted(t for t in parts if t in eb and t not in ea)
+            vanished = sorted(t for t in parts if t in eb and t not in ea)
+            # a participant that vanished counts as a war outcome only if it is a principal or its states went to a
+            # principal; others (e.g. occupation zones merged by an event) are listed apart, not credited to the war
+            takers = principals if not many else set(parts)
+            gone = [t for t in vanished if t in principals or
+                    any((set(oa.get(st, [])) - set(ob.get(st, []))) & takers for st in ob if t in ob.get(st, []))]
+            unrelated = [t for t in vanished if t not in gone]
             if gone and many:  # territory not tied to the war, but say where the vanished tags' states went
                 notes = [{"states": [], "from": ",".join(gone), "to": ",".join(sorted(
                     {o for st in set(ob) for o in oa.get(st, []) if set(ob.get(st, [])) & set(gone)} - set(gone)))}]
         res = {"state_changes": notes, "tags_gone": gone}
+        if before and after and unrelated:
+            res["tags_gone_not_attributed"] = unrelated
         # regime change of the target/initiator across the war (revolutions)
         g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
         if g0 and g1 and (self.base(ini) == self.base(tgt) or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
@@ -1466,7 +1522,7 @@ class Run:
         gc = self.gov_changes(wars)
         if self.rebel_fixed:
             self.gaps.append(f"{self.rebel_fixed} econ samples with civil-war rebels were re-extracted with the fixed parser")
-        return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "wars": wars, "wars_between_saves": wbs,
+        return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "bloc_series": self.bloc_series(), "wars": wars, "wars_between_saves": wbs,
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
                 "coups": self.coup_onsets,
@@ -1481,7 +1537,7 @@ STATIC_GAPS = [
     "war sides are not recorded in the dumps; wars list participants plus the diplomatic play's initiator/target",
     "war type/initiator/target and peace dates come from the raw pass over every save; a war the save has "
     "already dropped shows 'last seen' instead of a peace date",
-    "war outcomes are inferred from state ownership and tags vanishing between the dump before and after the war",
+    "war outcomes are inferred from state ownership and tags vanishing between the dump before and after the war; a colony released during a long war can still be credited to it, and tags that vanish without their states going to the war's principals are listed as not credited",
     "journal-entry completion/failure is not in the saves' JE dumps; a JE that stops being active is 'ended', with "
     "cwp_ outcome variables first set in that window as hints",
     "rulers/governments/JE owners come from the econ samples (about yearly), so changes are dated to a sample interval",
@@ -1510,7 +1566,7 @@ def fnum(x, scale=1.0, nd=1):
 IG_ABBR = {"trade_unions": "TU", "petty_bourgeoisie": "PB", "armed_forces": "AF", "rural_folk": "RF", "devout": "Dev",
            "landowners": "LO", "intelligentsia": "Int", "bureaucrats": "Bur", "industrialists": "Ind"}
 # section budgets in bytes, chosen so the whole digest lands near 40-45 KB
-BUDGET = {"auto": 2200, "pop": 8000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
+BUDGET = {"auto": 2200, "pop": 8000, "snap": 13000, "blocs": 4600, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
 
 
 class Digest:
@@ -1642,6 +1698,35 @@ class Digest:
                              f"coh {fnum(x['cohesion'], nd=0)}, {len(allm)} members (incl. {len(subs)} subjects)): {mem}")
             prev = {x["name"]: list(x["members"]) + [f"{t}*" for t in x.get("subject_members", [])] for x in b["blocs"]}
             self.w(f"- {b['date']}: " + (" | ".join(parts) if parts else "no blocs"))
+        bs = self.F.get("bloc_series") or []
+        if bs:
+            nsv = max(x["saves"] for x in bs)
+            last = max((x["last_seen"] for x in bs), key=dkey)
+            items = []
+            for x in bs:
+                lead = "/".join(self.t(l) for l, _ in x["leaders"]) or "?"
+                nm = x["name"] or f"{lead}-led bloc"
+                if "$" in nm or "[" in nm:  # unresolved loc template
+                    nm = f"{lead}-led bloc"
+                elif re.fullmatch(r"[a-z0-9_]+", nm):  # a name key with no localization on this branch
+                    nm = f"{lead}-led bloc ({nm})"
+                bits = [f"{x['identity']}, founded {x['founded']} by {self.t(x['founder']) if x['founder'] else '?'}",
+                        f"seen {x['first_seen']}..{x['last_seen']}" + ("" if x["last_seen"] == last else " (then gone)")]
+                if "min" in x:
+                    bits.append(f"cohesion min {x['min'][0]:.0f} ({x['min'][1]}), max {x['max'][0]:.0f} ({x['max'][1]}), "
+                                f"end {x['last'][0]:.0f}" + (f", below 30 in {x['below30']} saves" if x.get("below30") else ""))
+                bits.append(f"core members {x['core_min']}-{x['core_max']}")
+                if x["inactive"]:
+                    bits.append("INACTIVE " + ", ".join(a if a == b2 else f"{a}..{b2}" for a, b2 in x["inactive"][:4])
+                                + (f" +{len(x['inactive']) - 4} more spells" if len(x["inactive"]) > 4 else ""))
+                if x["modifiers"]:
+                    bits.append("cwp: " + ", ".join(m.replace("cwp_", "") for m in x["modifiers"]))
+                items.append(f"**{nm}** ({'; '.join(bits)})")
+            cap = [20, 16, 14, 12, 10, 10, 9, 9][self.L]
+            self.w(f"Every save ({nsv} at most): " + " | ".join(items[:cap])
+                   + (f" | +{len(items) - cap} more blocs" if len(items) > cap else ""))
+            if any(x["inactive"] for x in bs):
+                self.w("INACTIVE = the game's status=inactive (a bloc below its minimum member count exists but does nothing).")
         self.w()
 
     # 3
@@ -1691,6 +1776,9 @@ class Digest:
                     bits.append(f"+{len(o['state_changes']) - [6, 4, 3, 2, 2, 1][L]} more transfers")
                 if o["tags_gone"]:
                     bits.append("gone: " + ", ".join(self.t(x) for x in o["tags_gone"]))
+                if o.get("tags_gone_not_attributed"):
+                    bits.append(("also gone during the war, not credited to it: " if L < 3 else "not credited: ")
+                                + ", ".join(self.t(x) for x in o["tags_gone_not_attributed"]))
                 for t, ch in (o.get("government_changes") or {}).items():
                     bits.append(f"{t} {self.gov(ch[0])} -> {self.gov(ch[1])}" + (f" (by {ch[2]})" if len(ch) > 2 else ""))
                 if o.get("note"):

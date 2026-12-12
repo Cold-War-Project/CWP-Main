@@ -35,7 +35,8 @@ def scan(path: str) -> dict:
                           "last_cw": field(b, "last_civil_war_date"),
                           "vars": sorted(set(re.findall(r"flag=(cwp_\w+)", vb))),
                           "cultures": sorted(cmap.get(x, x) for x in sub_block(b, "cultures").split()),
-                          "prof": _prof(sub_block(b, "pop_statistics")), "states": [], "mig_in": 0, "mig_out": 0}
+                          "prof": _prof(sub_block(b, "pop_statistics")), "states": [], "mig_in": 0, "mig_out": 0,
+                          "bloc_core": field(b, "power_bloc_as_core")}
     for sid, b in db_entries(top_section(text, "states")):
         c = countries.get(field(b, "country"))
         if not c:
@@ -54,7 +55,17 @@ def scan(path: str) -> dict:
                      "dead": "dead=yes" in b, "type": pl.get("type"), "initiator": pl.get("initiator"),
                      "target": pl.get("target"),
                      "participants": sorted(set(re.findall(r"\bcountry=(\d+)\s*violator", b)))}
-    return {"v": 3, "date": date, "countries": countries, "wars": wars}
+    blocs = {}
+    for bid, b in db_entries(top_section(text, "power_bloc_manager")):
+        nm = re.search(r'localized_name="([^"]+)"', b) or re.search(r'^\t\tname="([^"]+)"', b, re.M)
+        gen = re.search(r"power_bloc_name=(\w+)", b)  # generated names: name={ name={ power_bloc_name=KEY } }
+        coh = field(b, "cohesion")
+        blocs[bid] = {"status": field(b, "status"), "founded": field(b, "founding_date"),
+                      "name": nm.group(1) if nm else None, "name_key": gen.group(1) if gen else None,
+                      "identity": field(b, "identity"), "leader": field(b, "leader"), "founder": field(b, "founder"),
+                      "cohesion": float(coh) if coh is not None else None,
+                      "modifiers": sorted(set(re.findall(r"modifier=(cwp_\w+)", b)))}
+    return {"v": 5, "date": date, "countries": countries, "wars": wars, "blocs": blocs}
 
 
 # population_by_profession indexes pop types in alphabetical order of their keys (checked on a 1991 save:
@@ -90,9 +101,9 @@ def scan_all(saves: list, cache_dir: Path, workers: int = 3) -> list:
     """Scan every save (cached); returns the scans sorted by save order."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     jobs = [(p, cache_dir / (os.path.basename(p).split(".v3")[0] + ".json")) for p in saves]
-    def stale(o):  # scans from before v2 lack primary cultures
+    def stale(o):  # v3 added primary cultures, v4/v5 power blocs (cohesion, status, cwp_ modifiers) and bloc_core
         try:
-            return json.load(open(o)).get("v", 1) < 3
+            return json.load(open(o)).get("v", 1) < 5
         except (OSError, ValueError):
             return True
     todo = [j for j in jobs if not j[1].exists() or stale(j[1])]
