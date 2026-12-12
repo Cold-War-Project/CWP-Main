@@ -19,8 +19,9 @@ Per country (some are sums of tags, see ENTITIES) and decade it reports:
     curve, the base rates are scaled by the modifiers the save records (cwp_demog_room, cwp_demog_urban, cwp_demog_birth, the
     literacy penalty, the health-capacity mortality modifier `cwp_stat_hc_mortmod`) and summed over the pops;
   - migration: own-culture pops living abroad, foreign-culture pops at home, and STOCK-BASED net migration between samples
-    (tools/econ_bench/migration.py: change in foreign-heritage stock at home minus change in own-heritage stock abroad, natural
-    growth taken out with the growth of the country's own primary-heritage pops at home, ownership changes excluded). That needs
+    (tools/econ_bench/migration.py: the change in the stock of each foreign culture living in a country, minus the culture's own
+    natural growth (its growth in its home countries), attributed to the countries that hold the culture as primary; states that
+    changed owner and a state's homeland cultures are left out). That needs
     every save of the run, not only the decade ones. A second table shows the weekly-rate cross-check (last week's net, averaged
     over the two ends of each save gap, times the gap: overshoots, never truth) and the old last-week x52 figure;
   - the lever values that are present (room, urban, birth, mortmod and the three static modifiers' multipliers).
@@ -40,7 +41,7 @@ from . import migration
 from .save import channel_last, db_entries, field, fnum, read_text, signed_identity, sub_block, top_section
 
 YEARS = [1946, 1950, 1960, 1970, 1980, 1990, 1991]
-SCHEMA = 4
+SCHEMA = 5   # 5: pops without `workforce=` or `dependents=` lines are counted (they were skipped)
 HIST_FILE = Path(__file__).parent / "data" / "population_history.tsv"
 URBAN_HIST_FILE = Path(__file__).parent / "data" / "urbanization_history.tsv"
 DRIFT_EARLY, DRIFT_LATE = 0.15, 0.20      # beyond +-15% at or before 1970, beyond +-20% after
@@ -192,7 +193,7 @@ def extract_save(path: str) -> dict:
     p0 = text.index("\npops={")
     p1 = text.index("\ncountry_manager={", p0)
     sec = text[p0:p1]
-    hdr = list(re.finditer(r"\n\d+=\{\n\ttype=(\w+)\n\tworkforce=(\d+)\n\tdependents=(\d+)\n\tlocation=(\d+)", sec))
+    hdr = list(re.finditer(r"\n\d+=\{\n\ttype=(\w+)(?:\n\tworkforce=(\d+))?(?:\n\tdependents=(\d+))?\n\tlocation=(\d+)", sec))
     for i, m in enumerate(hdr):
         cid = owner.get(m.group(4))
         c = countries.get(cid)
@@ -200,8 +201,8 @@ def extract_save(path: str) -> dict:
             continue
         end = hdr[i + 1].start() if i + 1 < len(hdr) else len(sec)
         body = sec[m.end():end]
-        wf = int(m.group(2))
-        n = wf + int(m.group(3))
+        wf = int(m.group(2) or 0)    # a pop with no workforce or no dependents has no such line
+        n = wf + int(m.group(3) or 0)
         c["pop"] += n
         c["ptype"][m.group(1)] = c["ptype"].get(m.group(1), 0) + n
         wp = re.search(r"\n\tworkplace=(\d+)", body)
@@ -275,7 +276,7 @@ def resolve_source(arg: str):
         raise SystemExit(f"popmon: {arg} is not a run folder, a facts.json, or an AAR run name")
     sd = p / "saves" if (p / "saves").is_dir() else p
     if any(sd.glob("*.v3*")):
-        return "saves", sd, p.name if sd != p else p.name
+        return "saves", sd, (p.parent.name if p.name == "saves" else p.name)
     if (p / "facts.json").exists():
         return "facts", p / "facts.json", p.name
     a = Path.home() / "forge/runs/aar" / p.name / "facts.json"
@@ -417,8 +418,10 @@ def _urban_hist(key: str, uh: dict, hist: dict, have_ban: bool) -> dict:
     return out
 
 
-def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | None = None, scans: list | None = None) -> dict:
-    """`scans`: migration.scan_run() of every save of the run (None for a facts.json source: no migration measures)."""
+def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | None = None, scans: list | None = None,
+            gamedata: dict | None = None) -> dict:
+    """`scans`: migration.scan_run() of every save of the run (None for a facts.json source: no migration measures);
+    `gamedata`: migration.load_game_data() (heritage and homelands of the run's build)."""
     curve = CURVES[curve_name]
     uhist = uhist or {}
     years = sorted(samples)
@@ -426,8 +429,8 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
     rows = []
     mig = None
     if scans and len(scans) > 1:
-        her = migration.heritage_map()
-        mig = {"scans": scans, "her": her, "series": migration.stock_series(scans, her), "weekly": migration.weekly_flows(scans)}
+        gd = gamedata or migration.load_game_data()
+        mig = {"series": migration.stock_series(scans, gd), "weekly": migration.weekly_flows(scans)}
     for key, label, tags, hkey, memo in ENTITIES:
         if key in ("BAN",) and not have_ban:
             continue
@@ -547,7 +550,8 @@ def render(res: dict, name: str, level: int = 2) -> str:
         out.append("Per sample: own-culture pops abroad M / foreign-culture pops at home as % of population (both by culture, exact at the save) / "
                    "STOCK-BASED net migration since the previous sample, M (per 1,000 a year). The stock-based figure is the change in foreign-heritage "
                    "pops at home minus the change in own-heritage pops abroad, each opening stock grown at the growth of the country's own "
-                   "primary-heritage pops at home, states that changed owner between saves left out, summed over every save gap of the run "
+                   "each culture's own growth (its growth in the countries holding it as primary), states that changed owner and homeland cultures left out, "
+                   "emigration attributed to the countries holding the culture as primary, summed over every save gap of the run "
                    "(tools/econ_bench/migration.py). Assimilation understates immigration; `*` = the country's primary cultures changed in the window. "
                    "n/a = no scans (facts.json) or no stable states.\n")
         out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
@@ -565,7 +569,7 @@ def render(res: dict, name: str, level: int = 2) -> str:
         out.append(f"\n{h}# Migration cross-check: weekly rate x gap, and the single last week x52\n")
         out.append("`rate x gap` = the last completed week's net (`last_week_pop_migration_statistics`, in minus out) at the two ends of each save gap, "
                    "averaged, times the weeks in the gap, summed over the window, M (per 1,000 a year). A save holds one week, bursts shorter than the gap are "
-                   "invisible and a burst week at one end is multiplied across the gap: it overshoots several-fold (ITA +29M against a 17M gain on b722). "
+                   "invisible and a burst week at one end is multiplied across the gap: it overshoots several-fold (b722 1970-90: ITA +27.8M against +14.8M stock-based, MEX -31M against -8.6M). "
                    "A cross-check, not a measurement. `wk x52` = that sample's own last week times 52, per 1,000 (the old column, now from the right block).\n")
         out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
         for r in rows:
@@ -610,18 +614,30 @@ def render(res: dict, name: str, level: int = 2) -> str:
 # entry points
 # ----------------------------------------------------------------------------------------------------------------
 
-def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int = 1, log=print) -> dict:
+def default_jobs() -> int:
+    import os
+    return max(1, min(4, os.cpu_count() or 1))
+
+
+def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int | None = None, log=print,
+          build_sha: str | None = None, repo: str | None = None, culture_dir: str | None = None, mig_cache: str | None = None) -> dict:
     """Extract (cached), analyse, write POPMON.md and popmon.json into `out`. Returns {"out", "md", "result", "name"}."""
     kind, _, name = resolve_source(run_arg)
     out = Path(out).expanduser() if out else Path.home() / "forge/econ-runs" / f"popmon-{name}"
     out.mkdir(parents=True, exist_ok=True)
+    jobs = jobs or default_jobs()
     kind, name, samples = load_samples(run_arg, out / "cache", YEARS, jobs, log)
     if not samples:
         raise SystemExit(f"popmon: no usable samples in {run_arg}")
     scans = None
     if kind == "saves":
-        scans = migration.scan_run(resolve_source(run_arg)[1], out / "cache-migration", jobs, log)
-    res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE), scans)
+        # one migration cache per run (not per out dir): the scan is the slow part and is verified against each save's path, size and mtime
+        cache = Path(mig_cache).expanduser() if mig_cache else Path.home() / "forge/econ-runs/migration-cache" / name
+        scans = migration.scan_run(resolve_source(run_arg)[1], cache, jobs, log)
+        gd = migration.load_game_data(repo=repo, sha=build_sha, culture_dir=culture_dir)
+    else:
+        gd = None
+    res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE), scans, gd)
     res["name"], res["kind"] = name, kind
     md = f"# popmon: {name}\n\n" + render(res, name, 2)
     (out / "POPMON.md").write_text(md)
@@ -630,7 +646,8 @@ def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int
 
 
 def main(a) -> int:
-    r = build(a.run, a.out, a.curve, a.jobs, log=(lambda *x: print(*x, file=sys.stderr)))
+    r = build(a.run, a.out, a.curve, a.jobs, log=(lambda *x: print(*x, file=sys.stderr)), build_sha=a.build_sha, repo=a.repo,
+              culture_dir=a.culture_dir, mig_cache=a.mig_cache)
     if a.section:
         print(render(r["result"], r["name"], 4))
     else:
