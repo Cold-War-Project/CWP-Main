@@ -19,14 +19,20 @@ Two measures, both per country tag, summed over the save-to-save intervals of a 
       - flow(D)[k] = foreign_stock_1[k] - foreign_stock_0[k] * (1 + host rate). A flow above a noise floor (1,000 people) is an INFLOW; a flow below minus the floor is ASSIMILATION/RETURN (the foreign stock shrank
         against the host's growth: conversion into the host culture, or people leaving). Assimilation is reported per host (`assim`)
         and is NOT netted into the host's immigration nor into any origin's emigration: arrived people who convert have still
-        arrived, and a shrinking stock cannot be told apart from conversion. Flows inside the floor are noise and net in as they are;
+        arrived, and a shrinking stock cannot be told apart from conversion. Flows inside the floor are noise and net in as they are.
+        The floor matters (b722 arrivals 1946-91, 1,000 vs 10,000 people: USA 11.2/9.6, FRA 14.2/11.8, RUS 6.5/1.75, HND -0.1/-1.5M);
+      - moves inside a culture's HOMELAND are not arrivals: per (host, culture), arrivals = min(change outside the homeland states,
+        max(that change + change inside the homeland states, 0)), both grown at the same rate (Uighurs moving inside China, Japanese
+        from Ryukyu, Puerto Ricans). Colony-to-metropole moves inside one tag disappear under this rule too;
       - immigration(D) = inflows + noise, by culture (the origin culture -> destination table, exact);
       - emigration: the inflows of culture k into all hosts are attributed to the countries that hold k as a PRIMARY culture,
         split by their home stock of k; if no country holds k, to the countries holding its heritage as primary (split by home
-        stock of the heritage). A holder is charged at most 25% of its home stock of the culture per gap; the excess, and
-        everything with no holder, goes to `_unattributed`. Attributing by culture (not heritage) keeps Brazil out of a Mexican
+        stock of the heritage); if a country holds k but has no stable states in the gap, the flow is unattributed (no heritage
+        fallback). A holder is charged at most 25% of its home stock of the culture per gap (never binds on b722); the excess,
+        and everything with no holder, goes to `_unattributed`. Attributing by culture (not heritage) keeps Brazil out of a Mexican
         outflow although every Latin American country shares one heritage group;
-      - net(C) = immigration(C) - emigration(C). A run's net above 30% of the country's people is flagged by `window()` (`big`).
+      - the figure = arrivals(C) - attributed departures(C): assimilation and returns are NOT netted, so it is not net migration.
+        popmon flags a window above 30% of the country's people (`big`; a single decade rarely is real, a long run can be).
     Confounds that remain, in the figures: return migration reads as assimilation and is missing from the net; a change of the
     country's primary cultures between two saves (`primary_changed`; the opening set is used at both ends); a minority that is
     not a recorded homeland and converts or grows differently from the host's own stock; a culture that moves inside its homeland
@@ -37,7 +43,7 @@ Two measures, both per country tag, summed over the save-to-save intervals of a 
 (b) CROSS-CHECK ONLY (`weekly_flows`): weekly net rate (in - out, from `last_week_pop_migration_statistics`) at the two ends of
     each interval, averaged, times the weeks in the interval. A save keeps one week; bursts shorter than the gap between saves
     (about 3-6 months here) are invisible, and a burst week caught at one end is multiplied across the whole gap. It overshoots
-    (b722 1970-90: ITA +27.8M against +14-17M, MEX -31M against about -8M). Never read it as truth.
+    (b722 1970-90: ITA +27.8M against +15.3M stock-based, MEX -31M against -9.6M). Never read it as truth.
 
 WHICH BLOCK IS THE LAST WEEK (checked on b722, 101 saves):
   `last_week_pop_migration_statistics` is the completed previous week: present in ~70% of states in every save (500-555 of ~760;
@@ -78,6 +84,7 @@ CULTURE_SUBDIR, HOMELAND_SUBDIR = "common/cultures", "common/history/states"
 DAYS_PER_YEAR = 365.25
 MIN_OWN_STOCK = 100_000       # a host's own-heritage growth needs at least this many people (and a fifth of the host), else its total growth
 MIN_LOCAL_STOCK = 50_000      # the own-heritage stock in a culture's own states needs at least this many people, else the host-wide rate
+FLOOR = 1000.0               # a culture's flow inside this many people (and NOISE_SHARE of the host) is noise and nets in as it is
 NOISE_SHARE = 0.0             # flows inside max(1,000, this share of the host's people) are noise and net in as they are. 0: a share above
                               # 0.0001 lets many small, systematic shrinkages (older minorities assimilating) net in and drive hosts negative
 CHARGE_CAP = 0.25             # a holder is charged at most this share of its home stock of a culture per gap
@@ -278,6 +285,10 @@ def scan_run(saves_dir: Path, cache: Path, jobs: int = 1, log=print) -> list:
                 dest, d = _work(t)
                 if d:
                     out.append(d)
+    if len(out) < len(chosen):
+        got = {d["src"]["path"] for d in out}
+        log(f"migration scan WARNING: {len(out)} of {len(chosen)} saves scanned, intervals around the missing ones are lost: "
+            + ", ".join(sorted(Path(p).name for p in map(str, chosen.values()) if p not in got)))
     return sorted(out, key=lambda s: _dnum(s["date"]))
 
 
@@ -286,7 +297,7 @@ def scan_run(saves_dir: Path, cache: Path, jobs: int = 1, log=print) -> list:
 # ----------------------------------------------------------------------------------------------------------------
 
 def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
-    """Stock-based net migration per tag over one save interval. -> {tag: {...}}. See the module docstring for the method."""
+    """Stock-based arrivals minus attributed departures per tag over one save interval (assimilation and returns not netted). -> {tag: {...}}. See the module docstring for the method."""
     her = gd["her"]
     # homelands: the saves' own core_states (both ends, so a state is exempt at both or neither); the history files only as a fallback
     hl = {}
@@ -318,15 +329,18 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
         P = ph[tag]
         own0, own1, pop0, pop1 = {}, {}, 0, 0
         f0, f1 = {}, {}         # culture -> {sid: foreign stock excluding homeland of that state}
+        hm0, hm1 = {}, {}       # culture -> its stock in states where it is a homeland culture (foreign heritage only)
         for sid in sids:
             reg = hl.get(s0["region"].get(sid, ""), ())
-            for sc, own, f in ((s0, own0, f0), (s1, own1, f1)):
+            for sc, own, f, hm in ((s0, own0, f0, hm0), (s1, own1, f1, hm1)):
                 o = 0
                 for cul, n in sc["stock"].get(sid, {}).items():
                     if her.get(cul, cul) in P:
                         o += n
                     elif cul not in reg:
                         f.setdefault(cul, {})[sid] = f.get(cul, {}).get(sid, 0) + n
+                    else:
+                        hm[cul] = hm.get(cul, 0) + n
                 own[sid] = o
             pop0 += sum(s0["stock"].get(sid, {}).values())
             pop1 += sum(s1["stock"].get(sid, {}).values())
@@ -337,7 +351,7 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
             host = pop1 / pop0 - 1
         else:
             host = world
-        floor = max(1000.0, NOISE_SHARE * pop0)
+        floor = max(FLOOR, NOISE_SHARE * pop0)
         inflow, assim, noise = {}, 0.0, 0.0
         assim_c = {}
         for cul in set(f0) | set(f1):
@@ -346,6 +360,10 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
             l0, l1 = sum(own0[x] for x in sset), sum(own1[x] for x in sset)
             r = l1 / l0 - 1 if l0 >= MIN_LOCAL_STOCK else host
             d = sum(b.values()) - sum(a.values()) * (1 + r)
+            # internal moves: people leaving the culture's homeland states inside the host for other states of the host are not arrivals
+            d_home = hm1.get(cul, 0) - hm0.get(cul, 0) * (1 + r)
+            if d > 0:
+                d = min(d, max(d + d_home, 0.0))
             if d > floor:
                 inflow[cul] = d
                 flows.setdefault(cul, {})[tag] = d
@@ -363,6 +381,7 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
     # emigration: each culture's inflows into all hosts go to the countries holding it as primary, by home stock (capped), else its heritage
     homestock = {}
     unattributed = 0.0
+    why = {"no_holder": 0.0, "holder_absent": 0.0, "capped": 0.0}
     for cul, per_host in flows.items():
         total = sum(per_host.values())
         owners = {}
@@ -372,6 +391,10 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
                 if k not in homestock:
                     homestock[k] = home(t, cul)
                 owners[t] = homestock[k]
+        if not sum(owners.values()) and any(cul in c for c in prim.values()):
+            unattributed += total      # a country holds the culture but has no stable states in this gap: no heritage fallback
+            why["holder_absent"] += total
+            continue
         if not sum(owners.values()):
             h = her.get(cul, cul)
             owners = {}
@@ -381,17 +404,19 @@ def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
         tot = sum(owners.values())
         if not tot:
             unattributed += total
+            why["no_holder"] += total
             continue
         for t, w in owners.items():
             charge = total * w / tot
             cap = CHARGE_CAP * w
             if charge > cap:
                 unattributed += charge - cap
+                why["capped"] += charge - cap
                 charge = cap
             out[t]["emig"] += charge
     for f in out.values():
         f["net"] = f["imm"] - f["emig"]
-    out["_unattributed"] = {"imm": 0.0, "emig": 0.0, "net": 0.0, "assim": 0.0, "noise": 0.0, "unattributed": unattributed, "by_culture": {},
+    out["_unattributed"] = {"imm": 0.0, "emig": 0.0, "net": 0.0, "assim": 0.0, "noise": 0.0, "unattributed": unattributed, "why": why, "by_culture": {},
                             "assim_by_culture": {}, "primary_changed": False, "pop0": 0, "pop1": 0, "states": 0, "host_rate": 0.0}
     return out
 

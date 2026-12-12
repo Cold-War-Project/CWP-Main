@@ -18,12 +18,14 @@ Per country (some are sums of tags, see ENTITIES) and decade it reports:
   - effective birth and death rates, DERIVED, not read: every pop's SoL (`previous_quality_of_life`) goes through the NPops
     curve, the base rates are scaled by the modifiers the save records (cwp_demog_room, cwp_demog_urban, cwp_demog_birth, the
     literacy penalty, the health-capacity mortality modifier `cwp_stat_hc_mortmod`) and summed over the pops;
-  - migration: own-culture pops living abroad, foreign-culture pops at home, and STOCK-BASED net migration between samples
-    (tools/econ_bench/migration.py: the change in the stock of each foreign culture living in a country, minus the culture's own
-    natural growth (its growth in its home countries), attributed to the countries that hold the culture as primary; states that
-    changed owner and a state's homeland cultures are left out). That needs
-    every save of the run, not only the decade ones. A second table shows the weekly-rate cross-check (last week's net, averaged
-    over the two ends of each save gap, times the gap: overshoots, never truth) and the old last-week x52 figure;
+  - migration: own-culture pops living abroad, foreign-culture pops at home, and STOCK-BASED arrivals minus attributed departures
+    between samples (assimilation and returns not netted; tools/econ_bench/migration.py: the change in the stock of each foreign
+    culture living in a country, minus the growth of the host's own people in the same states, charged as departures to the
+    countries that hold the culture as primary; states that changed owner, homeland cultures and moves inside a culture's
+    homeland are left out). That needs every save of the run, not only the decade ones. A second table shows the weekly-rate
+    cross-check (last week's net, averaged over the two ends of each save gap, times the gap: overshoots, never truth) and the
+    old last-week x52 figure. popmon.json carries `migration: {status, reason, unattributed_m}` so a tool can tell a skipped
+    migration from a measured one;
   - the lever values that are present (room, urban, birth, mortmod and the three static modifiers' multipliers).
 
 Outputs, in --out (default ~/forge/econ-runs/popmon-<run name>): POPMON.md, popmon.json and cache/<save>.popmon.json (the extract
@@ -319,7 +321,10 @@ def load_samples(arg: str, cache: Path, years=YEARS, jobs: int = 1, log=print):
     for y, p in picks.items():
         f = cache / f"{p.name.split('.v3')[0]}.popmon.json"
         if f.exists():
-            d = json.loads(f.read_text())
+            try:
+                d = json.loads(f.read_text())
+            except ValueError:      # a truncated cache file (an interrupted write): read the save again
+                d = {}
             st = p.stat()
             if d.get("schema") == SCHEMA and d.get("src") == {"path": str(p), "size": st.st_size, "mtime": int(st.st_mtime)}:
                 out[y] = d
@@ -431,9 +436,14 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
     have_ban = any(c["tag"] in ("BAN", "BGD") for s in samples.values() for c in s["countries"].values())
     rows = []
     mig = None
+    migstat = {"status": "skipped", "reason": "no saves (facts.json source)" if not scans else "", "unattributed_m": None, "intervals": 0}
     if scans and len(scans) > 1:
-        gd = gamedata or migration.load_game_data()
+        if gamedata is None:
+            raise ValueError("popmon.analyse: scans were passed without gamedata (migration.load_game_data()): refusing to use this checkout's cultures")
+        gd = gamedata
         mig = {"series": migration.stock_series(scans, gd), "weekly": migration.weekly_flows(scans)}
+        migstat = {"status": "ok", "reason": "", "intervals": len(mig["series"]),
+                   "unattributed_m": sum(fl.get("_unattributed", {}).get("unattributed", 0.0) for *_, fl in mig["series"]) / 1e6}
     for key, label, tags, hkey, memo in ENTITIES:
         if key in ("BAN",) and not have_ban:
             continue
@@ -456,10 +466,13 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
             e["drift"] = e["pop"] / 1e6 / hv - 1 if hv else None
             if prev is not None and mig is not None:
                 w = migration.window(scans, tags, prev["date"], e["date"], series=mig["series"], weekly=mig["weekly"])
+                span = (_dkey(e["date"]) - _dkey(prev["date"])) / 365.25
+                if w["intervals"] and w["years"] < 0.97 * span:
+                    print(f"popmon: WARNING {key} {prev['date']}-{e['date']}: migration covers {w['years']:.2f} of {span:.2f} years (a save failed to scan)", file=sys.stderr)
                 if w["intervals"]:
                     mp = (prev["pop"] + e["pop"]) / 2
                     e["mig"] = {"c_net": w["c_net"], "c_imm": w["c_imm"], "c_emig": w["c_emig"], "b_net": w["b_net"], "years": w["years"],
-                                "c_assim": w["c_assim"], "big": abs(w["c_net"]) > 0.3 * mp,
+                                "c_assim": w["c_assim"], "big": abs(w["c_net"]) > 0.3 * mp, "coverage": w["years"] / span if span else 1.0,
                                 "c_per_k": w["c_net"] / w["years"] / mp * 1000, "b_per_k": w["b_net"] / w["years"] / mp * 1000,
                                 "primary_changed": w["primary_changed"],
                                 "origin_top": sorted(w["origin"].items(), key=lambda kv: -kv[1])[:8]}
@@ -473,7 +486,7 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
             r["by_year"][y] = e
             prev = e
         rows.append(r)
-    return {"curve": curve_name, "years": years, "rows": rows, "dates": {y: samples[y]["date"] for y in years},
+    return {"migration": migstat, "curve": curve_name, "years": years, "rows": rows, "dates": {y: samples[y]["date"] for y in years},
             "source": next(iter(samples.values()))["source"] if samples else None}
 
 
@@ -552,14 +565,16 @@ def render(res: dict, name: str, level: int = 2) -> str:
     if is_save:
         out.append(f"\n{h}# Migration\n")
         out.append("Per sample: own-culture pops abroad M / foreign-culture pops at home as % of population (both by culture, exact at the save) / "
-                   "STOCK-BASED net migration since the previous sample, M (per 1,000 a year). Method (tools/econ_bench/migration.py): over every save gap "
-                   "of the run, in the states a country held at both ends, each foreign culture's stock (heritage group different from the country's primary "
-                   "cultures, and not a homeland culture of the state) is compared with its opening stock grown at the growth of the country's own people in the "
-                   "same states; a rise is immigration, a fall is assimilation or return and is not counted; each culture's immigration into all hosts is charged "
-                   "as emigration to the countries holding that culture as primary, split by their home stock. States that changed owner are left out. Moves "
-                   "inside one heritage group (Latin America, the Gulf, German-speaking states) are invisible by design. Assimilation and return are not "
-                   "migration, so a country that assimilates strongly reads low. `*` = the country's primary cultures changed in the window; `!` = the "
-                   "window's net is above 30% of the population (read as an artefact). n/a = no scans (facts.json source or no heritage data) or no stable states.\n")
+                   "STOCK-BASED ARRIVALS MINUS ATTRIBUTED DEPARTURES since the previous sample, M (per 1,000 a year); assimilation and returns are not netted. Method "
+                   "(tools/econ_bench/migration.py): over every save gap of the run, in the states a country held at both ends, each foreign culture's stock (heritage "
+                   "group different from the country's primary cultures, and not a homeland culture of the state) is compared with its opening stock grown at the "
+                   "growth of the country's own people in the same states; a rise is arrivals (minus moves inside the culture's own homeland states), a fall is "
+                   "assimilation or return and is not counted; each culture's arrivals into all hosts are charged as departures to the countries holding that "
+                   "culture as primary, split by their home stock. States that changed owner are left out. Moves inside one heritage group (Latin America, the "
+                   "Gulf, German-speaking states) and colony-to-metropole moves inside one tag are invisible by design. `*` = the country's primary cultures "
+                   "changed in the window; `!` = the window's figure is above 30% of the population (check it before using it; a long window can be real, a "
+                   "single decade rarely is); `~` = a save failed to scan and the window covers under 97% of its years. n/a = no scans (facts.json source or no "
+                   "heritage data) or no stable states. Not for presentation as net migration: it is arrivals less attributed departures only.\n")
         out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
         for r in rows:
             cells = []
@@ -569,13 +584,13 @@ def render(res: dict, name: str, level: int = 2) -> str:
                     cells.append("-")
                     continue
                 m = e.get("mig")
-                c = "n/a" if not m else f"{m['c_net'] / 1e6:+.2f}M ({m['c_per_k']:+.1f})" + ("*" if m["primary_changed"] else "") + ("!" if m["big"] else "")
+                c = "n/a" if not m else f"{m['c_net'] / 1e6:+.2f}M ({m['c_per_k']:+.1f})" + ("*" if m["primary_changed"] else "") + ("!" if m["big"] else "") + ("~" if m["coverage"] < 0.97 else "")
                 cells.append(f"n/a / n/a / {c}" if e["abroad_pop"] is None else f"{e['abroad_pop'] / 1e6:.1f} / {100 * e['foreign_pop'] / e['pop']:.0f}% / {c}")
             out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
         out.append(f"\n{h}# Migration cross-check: weekly rate x gap, and the single last week x52\n")
         out.append("`rate x gap` = the last completed week's net (`last_week_pop_migration_statistics`, in minus out) at the two ends of each save gap, "
                    "averaged, times the weeks in the gap, summed over the window, M (per 1,000 a year). A save holds one week, bursts shorter than the gap are "
-                   "invisible and a burst week at one end is multiplied across the gap: it overshoots several-fold (b722 1970-90: ITA +27.8M against +14.8M stock-based, MEX -31M against -8.6M). "
+                   "invisible and a burst week at one end is multiplied across the gap: it overshoots several-fold (b722 1970-90: ITA +27.8M against +15.3M stock-based, MEX -31M against -9.5M). "
                    "A cross-check, not a measurement. `wk x52` = that sample's own last week times 52, per 1,000 (the old column, now from the right block).\n")
         out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
         for r in rows:
@@ -651,6 +666,8 @@ def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int
         gd = None
     res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE), scans, gd)
     res["name"], res["kind"] = name, kind
+    if kind == "saves" and gd is None:
+        res["migration"] = {"status": "skipped", "reason": "no culture heritage data (see the log line from popmon)", "unattributed_m": None, "intervals": 0}
     md = f"# popmon: {name}\n\n" + render(res, name, 2)
     (out / "POPMON.md").write_text(md)
     (out / "popmon.json").write_text(json.dumps(res, indent=1, default=str))
