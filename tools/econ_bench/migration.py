@@ -35,8 +35,9 @@ Two measures, both per country tag, summed over the save-to-save intervals of a 
         popmon flags a window above 30% of the country's people (`big`; a single decade rarely is real, a long run can be).
     Confounds that remain, in the figures: return migration reads as assimilation and is missing from the net; a change of the
     country's primary cultures between two saves (`primary_changed`; the opening set is used at both ends); a minority that is
-    not a recorded homeland and converts or grows differently from the host's own stock; a culture that moves inside its homeland
-    boundary (an internal move across a homeland border looks like migration); a culture with no home holder (its emigration is
+    not a recorded homeland and converts or grows differently from the host's own stock; a decline inside a homeland that is not an
+    internal move (the homeland rule cuts it anyway: Japanese in the USA fall in Ryukyu, which can be returns to Japan, and the cut
+    removes the matching rise elsewhere in the host); a culture with no home holder (its emigration is
     unattributed); stock held in states that changed owner twice inside a gap. A pop id can be merged or split, so only
     culture-by-state totals are compared, never single pops. Validation on b722 is in docs/agents/areas/population-monitor.md.
 
@@ -70,6 +71,7 @@ USING IT FROM ANOTHER TOOL (the AAR tool):
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -240,7 +242,9 @@ def _work(args):
     except Exception as e:  # one bad save must not lose the run
         print(f"  {Path(path).name}: FAILED {type(e).__name__}: {e}", file=sys.stderr)
         return dest, None
-    Path(dest).write_text(json.dumps(d, separators=(",", ":")))
+    tmp = f"{dest}.{os.getpid()}.tmp"       # atomic: a killed run leaves no half-written cache file
+    Path(tmp).write_text(json.dumps(d, separators=(",", ":")))
+    os.replace(tmp, dest)
     return dest, d
 
 
@@ -287,7 +291,8 @@ def scan_run(saves_dir: Path, cache: Path, jobs: int = 1, log=print) -> list:
                     out.append(d)
     if len(out) < len(chosen):
         got = {d["src"]["path"] for d in out}
-        log(f"migration scan WARNING: {len(out)} of {len(chosen)} saves scanned, intervals around the missing ones are lost: "
+        log(f"migration scan WARNING: {len(out)} of {len(chosen)} saves scanned. A missing save merges its two neighbouring gaps into one longer gap "
+            "(the stock measure still works; the weekly cross-check loses a sample); a window loses data only when the missing save is its boundary: "
             + ", ".join(sorted(Path(p).name for p in map(str, chosen.values()) if p not in got)))
     return sorted(out, key=lambda s: _dnum(s["date"]))
 

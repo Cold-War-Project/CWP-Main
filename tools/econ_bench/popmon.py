@@ -24,8 +24,8 @@ Per country (some are sums of tags, see ENTITIES) and decade it reports:
     countries that hold the culture as primary; states that changed owner, homeland cultures and moves inside a culture's
     homeland are left out). That needs every save of the run, not only the decade ones. A second table shows the weekly-rate
     cross-check (last week's net, averaged over the two ends of each save gap, times the gap: overshoots, never truth) and the
-    old last-week x52 figure. popmon.json carries `migration: {status, reason, unattributed_m}` so a tool can tell a skipped
-    migration from a measured one;
+    old last-week x52 figure. popmon.json carries `migration: {status, reason, unattributed_m, intervals}` (status ok, skipped
+    or error, with the reason or exception text) so a tool can tell a skipped or failed migration from a measured one;
   - the lever values that are present (room, urban, birth, mortmod and the three static modifiers' multipliers).
 
 Outputs, in --out (default ~/forge/econ-runs/popmon-<run name>): POPMON.md, popmon.json and cache/<save>.popmon.json (the extract
@@ -35,6 +35,7 @@ Documented in docs/agents/areas/population-monitor.md.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -264,7 +265,9 @@ def _work(args):
     except Exception as e:  # one bad save must not lose the run
         print(f"  {Path(path).name}: FAILED {type(e).__name__}: {e}", file=sys.stderr)
         return dest, None
-    Path(dest).write_text(json.dumps(d, separators=(",", ":")))
+    tmp = f"{dest}.{os.getpid()}.tmp"       # atomic: a killed run leaves no half-written cache file
+    Path(tmp).write_text(json.dumps(d, separators=(",", ":")))
+    os.replace(tmp, dest)
     return dest, d
 
 
@@ -344,7 +347,13 @@ def load_samples(arg: str, cache: Path, years=YEARS, jobs: int = 1, log=print):
         for y, p in picks.items():
             f = cache / f"{p.name.split('.v3')[0]}.popmon.json"
             if y not in out and f.exists():
-                out[y] = json.loads(f.read_text())
+                try:
+                    d = json.loads(f.read_text())
+                except ValueError:
+                    continue
+                st = p.stat()
+                if d.get("schema") == SCHEMA and d.get("src") == {"path": str(p), "size": st.st_size, "mtime": int(st.st_mtime)}:
+                    out[y] = d
     return kind, name, dict(sorted(out.items()))
 
 
@@ -436,7 +445,8 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
     have_ban = any(c["tag"] in ("BAN", "BGD") for s in samples.values() for c in s["countries"].values())
     rows = []
     mig = None
-    migstat = {"status": "skipped", "reason": "no saves (facts.json source)" if not scans else "", "unattributed_m": None, "intervals": 0}
+    migstat = {"status": "skipped", "unattributed_m": None, "intervals": 0,
+               "reason": "no saves (facts.json source)" if scans is None else f"only {len(scans)} save(s) scanned: no interval to measure"}
     if scans and len(scans) > 1:
         if gamedata is None:
             raise ValueError("popmon.analyse: scans were passed without gamedata (migration.load_game_data()): refusing to use this checkout's cultures")
@@ -469,6 +479,8 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
                 span = (_dkey(e["date"]) - _dkey(prev["date"])) / 365.25
                 if w["intervals"] and w["years"] < 0.97 * span:
                     print(f"popmon: WARNING {key} {prev['date']}-{e['date']}: migration covers {w['years']:.2f} of {span:.2f} years (a save failed to scan)", file=sys.stderr)
+                if not w["intervals"]:
+                    print(f"popmon: WARNING {key} {prev['date']}-{e['date']}: no migration interval inside the window (a boundary save failed to scan)", file=sys.stderr)
                 if w["intervals"]:
                     mp = (prev["pop"] + e["pop"]) / 2
                     e["mig"] = {"c_net": w["c_net"], "c_imm": w["c_imm"], "c_emig": w["c_emig"], "b_net": w["b_net"], "years": w["years"],
@@ -646,28 +658,41 @@ def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int
     kind, _, name = resolve_source(run_arg)
     out = Path(out).expanduser() if out else Path.home() / "forge/econ-runs" / f"popmon-{name}"
     out.mkdir(parents=True, exist_ok=True)
+    (out / "popmon.json").unlink(missing_ok=True)     # never leave a stale result beside a failed run
     jobs = jobs or default_jobs()
     kind, name, samples = load_samples(run_arg, out / "cache", YEARS, jobs, log)
     if not samples:
         raise SystemExit(f"popmon: no usable samples in {run_arg}")
-    scans = None
+    scans, gd, skipped, error = None, None, "", ""
     if kind == "saves":
         # one migration cache per run (not per out dir): the scan is the slow part and is verified against each save's path, size and mtime
         # heritage data is loaded first: without it the slow scan would be wasted, and the migration columns read n/a instead of failing the run
         try:
             gd = migration.load_game_data(repo=repo, sha=build_sha, culture_dir=culture_dir)
         except Exception as e:
-            log(f"popmon: migration skipped, no culture heritage data ({e})")
-            gd = None
+            skipped = f"no culture heritage data: {e}"
+            log(f"popmon: migration skipped, {skipped}")
         if gd is not None:
-            cache = Path(mig_cache).expanduser() if mig_cache else Path.home() / "forge/econ-runs/migration-cache" / name
-            scans = migration.scan_run(resolve_source(run_arg)[1], cache, jobs, log)
-    else:
-        gd = None
-    res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE), scans, gd)
+            try:
+                cache = Path(mig_cache).expanduser() if mig_cache else Path.home() / "forge/econ-runs/migration-cache" / name
+                scans = migration.scan_run(resolve_source(run_arg)[1], cache, jobs, log)
+            except Exception as e:
+                error = f"scan failed: {type(e).__name__}: {e}"
+                scans = None
+    hist, uh = load_history(), load_history(URBAN_HIST_FILE)
+    try:
+        res = analyse(samples, hist, curve, uh, scans, gd)
+    except Exception as e:
+        if scans is None:
+            raise
+        error = f"migration failed: {type(e).__name__}: {e}"
+        res = analyse(samples, hist, curve, uh, None, None)      # the population report is still wanted
     res["name"], res["kind"] = name, kind
-    if kind == "saves" and gd is None:
-        res["migration"] = {"status": "skipped", "reason": "no culture heritage data (see the log line from popmon)", "unattributed_m": None, "intervals": 0}
+    if error:
+        res["migration"] = {"status": "error", "reason": error, "unattributed_m": None, "intervals": 0}
+        log(f"popmon: {error}")
+    elif kind == "saves" and gd is None:
+        res["migration"] = {"status": "skipped", "reason": skipped, "unattributed_m": None, "intervals": 0}
     md = f"# popmon: {name}\n\n" + render(res, name, 2)
     (out / "POPMON.md").write_text(md)
     (out / "popmon.json").write_text(json.dumps(res, indent=1, default=str))
