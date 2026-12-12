@@ -24,22 +24,22 @@ already holding a full laborer qualification stock, so the gate was open for abo
   never showed an index 8.
 - A pop type's `qualifications` value is evaluated per candidate pop; the stock grows monthly by
   `QUALIFICATIONS_UPDATE_FACTOR` (0.0003) x formula x workforce, capped at the workforce.
-- `state_pop_qualifications_mult` multiplies every profession's growth.
+- The five `country_qualification_growth_<tier>_mult` keys (T) multiply every profession's growth by citizenship tier, additive with the tier's own value in `00_citizenship.txt` and floored at 0 (probe P-T; `state_pop_qualifications_mult`, S, scales growth the same way but stacks with the tiers and zeroes discriminated pops, see the results table).
 - `can_always_hire` (peasants, laborers, soldiers, slaves in vanilla) lets the profession hire without a stock.
 
 ## The rule
 
-1. **Carrier: `state_pop_qualifications_mult`**, one term per source.
+1. **Carrier T: the five citizenship-tier keys** (`country_qualification_growth_{violent_hostility,cultural_erasure,open_prejudice,second_rate_citizen,full_acceptance}_mult`, country scope, `modifiers.log`). One term per source, per tier:
 
-   | Source | Value | Where |
-   |---|---|---|
-   | base | -0.75 | `REPLACE:base_values`, `common/static_modifiers/zz_vanilla_static_modifiers.txt` |
-   | Schools | +0.10 a level | `institution_schools` modifier, `common/institutions/00_institutions.txt` |
-   | Administration | +0.05 a level | `institution_administration` modifier |
+   | Tier | base (`REPLACE:base_values`, `zz_vanilla_static_modifiers.txt`) | Schools a level | Administration a level | tier value in `00_citizenship.txt` |
+   |---|---|---|---|---|
+   | Violent Hostility | -0.45 | +0.06 | +0.03 | -0.5 |
+   | Cultural Erasure | -0.65 | +0.09 | +0.04 | -0.3 |
+   | Open Prejudice | -0.75 | +0.10 | +0.05 | -0.1 |
+   | Second-class Citizen | -0.75 | +0.10 | +0.05 | 0 |
+   | Full Acceptance | -0.75 | +0.10 | +0.05 | 0 |
 
-   Levels clamp to 5, so g runs -0.75 (neither) to 0 (both at 5, today's speed). CWP2's positive PM and decree
-   sources (`07_government.txt`, social-mobility decrees) stack on top; there are no negative sources, so the sum
-   never falls below -0.75. D3: it slows every pop's skilled qualification in low-capacity states, not only peasants'.
+   Levels clamp to 5, so each tier's key runs from its base to 0 (5 Schools and 5 Administration, today's speed; each tier's levels sum to minus its base, so full capacity does not overshoot). The tier keys add into one multiplier with the pop's tier value and the state-level S sources, `1 + S + tier`, floored at 0 (probe P-S/P-T). The bases for the two discriminated tiers are smaller so base plus tier stays at -0.95 or higher; a flat -0.75 would put Violent Hostility and Cultural Erasure pops at zero growth until capacity rises. CWP2's positive state-level S sources (government PMs up to +0.45 in `07_government.txt`, decrees +0.2/+0.25) still add on top. D3: the carrier slows every pop's skilled qualification in low-capacity states, not only peasants'.
 
 2. **Laborers** (`common/pop_types/laborers.txt`): `can_always_hire` removed; `qualifications` block:
    - peasant candidates: `16 x (0.2 + literacy)`, so the live rate is 0.0003 x 16 x (0.2 + L) x f of workforce a month
@@ -47,11 +47,15 @@ already holding a full laborer qualification stock, so the gate was open for abo
    - every other pop: 1200 (0.0003 x 1200 = 0.36 of workforce a month at f = 1, so about 3 months to a full stock,
      about 11 months at f = 0.25; unemployed or demoted pops of other types re-enter laborer work over that time).
 
-3. **Startup repair** (`common/on_actions/cwp_peasant_mobility_on_actions.txt`). `on_game_started` sets global
-   `cwp_dp_start` = 3; each monthly pulse counts it down and removes it at 0. In the laborer block, peasants read
-   `cwp_dp_start >= 2` as RESET (add -3400, about -1.02 x workforce, removing the carried-over stock) and
-   `cwp_dp_start` = 1 as REFILL (`120 x 16 x (0.2 + L)`, one pool-sized grant: about 37% for L 0.45, 6% for L 0.08).
-   The start value 3 makes the order of the monthly update and the pulse irrelevant. Peasant-to-laborer hiring is shut
+3. **Startup repair** (`common/on_actions/cwp_peasant_mobility_on_actions.txt`). `on_game_started` sets globals
+   `cwp_dp_start` = 3 and `cwp_dp_reset`; each monthly pulse counts `cwp_dp_start` down. At 1 it swaps `cwp_dp_reset` for
+   `cwp_dp_refill`, and at 0 removes both. In the laborer block, peasants with `cwp_dp_reset` get RESET (add -3400, about
+   -1.02 x workforce, removing the carried-over stock) and with `cwp_dp_refill` REFILL (`120 x 16 x (0.2 + L)`, one
+   pool-sized grant: about 37% for L 0.45, 6% for L 0.08). The block reads the two flags with `has_global_variable`,
+   the form the probe proved in a pop formula; no variable comparison is made in pop scope. The start value 3 makes the
+   order of the monthly update and the pulse irrelevant and covers the February skip (the engine's 30-day update cycle
+   gave about 10% of pops no update in February), so never shorten the reset to one month. A few pops can get two refill
+   updates in March; accepted. Peasant-to-laborer hiring is shut
    for about one to two months at the start (risk R3, accepted).
 
    This is an engine-initialisation repair, not scripted history: it is keyed to the lifecycle, never to a date or
@@ -73,31 +77,41 @@ already holding a full laborer qualification stock, so the gate was open for abo
 
 | Probe outcome | Ship |
 |---|---|
-| S (`state_pop_qualifications_mult`) scales growth | the rule above |
-| S fails, T passes | replace the S lines with the five `country_qualification_growth_{violent_hostility,cultural_erasure,open_prejudice,second_rate_citizen,full_acceptance}_mult`; base VH -0.45, CE -0.65, OP -0.75, SRC -0.75, FA -0.75 (keeps base plus the citizenship tier at -0.95 or higher, `00_citizenship.txt` VH -0.5, CE -0.3, OP -0.1); Schools +0.10 and Administration +0.05 on all five |
+| T (the five tier keys) scales growth | the rule above (shipped; the probe passed T and S both, and S zeroes discriminated pops) |
+| S (`state_pop_qualifications_mult`) instead | one line in `base_values` (-0.75), Schools +0.10, Administration +0.05; kept as an alternative only if Jack accepts a zero-growth ceiling for Violent Hostility and Cultural Erasure pops at low capacity |
 | neither | v1-style script-only factor, clamped 0.25-1, multiplied into the laborer peasant branch and the skilled branches |
 | negative add does not lower the stock, or the gate does not bind | rate rule only: keep the carrier, keep `can_always_hire` on laborers, drop the laborer `qualifications` block and the on_actions file |
 | H1 instead of H1' (seed formula honoured) | replace reset and refill with `if = { limit = { has_game_started = no is_pop_type = peasants } add = literacy formula }`; drop the on_actions file |
 
 ## Probe results
 
-Not yet run. The probe kit (control, then a staged arm, to 1946.7.1) is queued as cwp-vic job `depeasant-v2-lc`;
-results go in this table.
+Probe `depeasant-v2-lc` (control, then a staged arm, to 1946.7.1), graded 12 Dec 2026 (the original reader had bugs; the
+graded values are below). It ran on bare CWP2 plus an overlay, so it says nothing about this branch's files; the
+stage-2 load check is the first run that loads the branch.
 
 | Probe | Question | Result |
 |---|---|---|
-| P0 | H1' (carry-over) or H1 (seed formula)? | |
-| P1 | does a negative add lower the stock? | |
-| P3 | does removing `can_always_hire` bind? | |
-| P2-cal / P4 | formula live at 0.0003 x F? do hires consume the stock? | |
-| P-S | is `state_pop_qualifications_mult` a growth multiplier? | |
-| P-T | do the five tier keys scale growth? | |
-| P5 | new error lines | |
+| P0 | H1' (carry-over) or H1 (seed formula)? | **H1'.** Peasants' laborer stock / workforce is 1.000 at 1946.2.1 (the reset began at the 2.1 pulse, so no update had run yet). |
+| P1 | does a negative add lower the stock? | **Pass.** Median 0.000 at 3.1. But 8.8% of peasant workforce (209 pops) kept its full stock: those pops got no qualification update in February (see "February skip"). |
+| P3 | does removing `can_always_hire` bind? | **Binds, marginally** (arm / control about 0.13-0.22 where the stock was emptied, 0.51 where it was not); the snapshot is noisy (0.57 before the reset). Ship the gate; stage 2 confirms with a Spearman by f over several saves. |
+| P2-cal | formula live at 0.0003 x F? | **Pass.** Per-pop April growth 0.0300 x (1 + mS): 0.0307 at mS 0. `has_global_variable` works in the pop formula. |
+| P4 | do hires consume the stock? | **Inconclusive; keep F = 16.** The through-origin slope mixes non-hire losses (372 pops kept stock proportionally) with hires (16 pops, 120k workforce, went to 0). |
+| P-S | is `state_pop_qualifications_mult` a growth multiplier? | **Pass, additive with the tier keys, floored at 0.** Primary-culture pops 0.998-1.007 median of expected. But Violent Hostility and Cultural Erasure pops go to 0 growth under -0.75 (1.9% of growing peasant workforce, 0.0% under T). |
+| P-T | do the five tier keys scale growth? | **Pass, additive.** Median 1.000 (primary-culture pops over 1k), 0.998 (over 100k); the additive model beats the multiplicative one (1.019 against 1.262). |
+| P5 | new error lines | **Not a branch result.** The two lines were overlay artefacts (a never-read global, and the probe's `effect` replacing vanilla's `on_monthly_pulse` effect). |
+
+Findings that shaped the build:
+- **Tier stacking.** S and T add into one multiplier with the acceptance tier value (`1 + mS + tier`, floored at 0), so the
+  tier stacks with a flat S. This refuted the original "S has no tier interaction" assumption and is why the carrier is T
+  with per-tier bases and per-tier institution bonuses.
+- **February skip.** About 10% of pops got no qualification update over 1946.2.1 to 3.1 (about 0 growth that month, normal
+  in every other month; the same pops in the control), consistent with a 30-day rolling update that misses the slots past
+  day 28. The countdown starts at 3 so January and February both reset.
 
 ## Knobs (one at a time)
 
 - the laborer peasant 16 (range 12-20) for the peasant exit;
-- the base -0.75 (to -0.90, with Schools +0.12 and Administration +0.06) if PRC or India drain too fast;
+- the tier bases (a flat -0.75 for the three undiscriminated tiers; to -0.90 with Schools +0.12 and Administration +0.06 there, and scale the two discriminated tiers by the same factor) if PRC or India drain too fast;
 - the refill 120 (1920 = 120 x 16; down to 0) if the early USSR/Japan drain is too fast.
 
 ## Pass lines (4-run 1946-1991 batch)
@@ -112,9 +126,11 @@ peasant workforce at a random time (use fixed state sets).
 
 | Term | Value | Only place |
 |---|---|---|
-| base qualification growth | -0.75 | `base_values.state_pop_qualifications_mult` |
-| Schools | +0.10 a level | `institution_schools.modifier.state_pop_qualifications_mult` |
-| Administration | +0.05 a level | `institution_administration.modifier.state_pop_qualifications_mult` |
+| base qualification growth, per tier | -0.45 / -0.65 / -0.75 x3 | `base_values.country_qualification_growth_<tier>_mult` |
+| Schools | +0.06 / +0.09 / +0.10 x3 a level | `institution_schools.modifier` |
+| Administration | +0.03 / +0.04 / +0.05 x3 a level | `institution_administration.modifier` |
+
+(Order: Violent Hostility, Cultural Erasure, then Open Prejudice, Second-class Citizen and Full Acceptance.)
 
 All act on qualification speed (who may take which job), not output per worker.
 
@@ -125,7 +141,7 @@ take a wage job). The ceiling's pass also stores `cwp_subs_pn` / `cwp_subs_tn` f
 
 ## Risks
 
-- R1: the carrier acts at seed and starves poor countries' skilled staffing; response: apply S from the end of
+- R1: the carrier acts at seed and starves poor countries' skilled staffing; response: apply the tier bases from the end of
   `cwp_dp_start` through a flag-gated static modifier rather than `base_values`.
 - R2: removing `can_always_hire` blocks unemployed laborers, and non-peasant pops re-enter laborer work slowly in
   low-capacity states (about 3 months at f = 1, about 11 at f = 0.25). The P7 laborer-unemployment reading decides

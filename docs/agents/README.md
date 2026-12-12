@@ -26,7 +26,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/economy-ladders.md` | PM ladder rules and `check_ladders.py`: same-tech rungs, backward rungs, add-on give-ups, decade gates; what the P0 fixes changed and what is still open |
 | `areas/pm-number-rounding.md` | The PM number rounding rule (whole below 10, 5s to 1,000, 100s to 10,000), profit-safe goods rounding, `tools/round_pm.py`, which generators call it, leftover exceptions |
 | `areas/labour-density.md` | The factor-intensity rule: L/M/K jobs a level and VA a worker band, recipe x f and 1946 levels / f (`tools/labour_density`), the labor-intensive methods add-on, script thresholds, econ_bench metrics |
-| `areas/depeasantization.md` | Peasant mobility (lever 2), v2: the `state_pop_qualifications_mult` carrier from Schools and Administration, the laborer qualification rate, the startup reset and refill, probe results, knobs |
+| `areas/depeasantization.md` | Peasant mobility (lever 2), v2: the citizenship-tier qualification-growth carrier (T) from Schools and Administration, the laborer qualification rate, the startup reset and refill, probe results, knobs |
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
