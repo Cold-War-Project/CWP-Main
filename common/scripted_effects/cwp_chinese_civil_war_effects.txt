@@ -264,6 +264,14 @@ cwp_ccw_cleanup = {
 # ROC, with the balance of the war as a tie-break; at exactly zero the recognized government). The states are sorted
 # first and moved after, so one transfer does not change the count for the next.
 cwp_ccw_manchuria_handover = {
+	# The 1945 Sino-Soviet treaty leased Port Arthur (Lushun) and Dalian to the Soviet Union as a naval base. That lease
+	# was in force on 1 January 1946, so the base stays Soviet when the army leaves; its later fate is left to diplomacy.
+	if = {
+		limit = {
+			c:RUS ?= { any_scope_state = { state_region = s:STATE_SHENGJING } }
+		}
+		set_local_variable = cwp_ccw_lease_held
+	}
 	if = {
 		limit = { exists = c:RUS }
 		c:RUS = {
@@ -293,6 +301,20 @@ cwp_ccw_manchuria_handover = {
 				set_state_owner = c:ROC
 			}
 		}
+	}
+	if = {
+		limit = {
+			has_local_variable = cwp_ccw_lease_held
+			exists = c:RUS
+			NOT = { c:RUS = { any_scope_state = { state_region = s:STATE_SHENGJING } } }
+		}
+		s:STATE_SHENGJING = {
+			set_owner_of_provinces = {
+				country = c:RUS
+				provinces = { x709001 xCF4570 x61D001 } # the southern tip of the Liaodong peninsula: Dalian Bay and Lushun
+			}
+		}
+		s:STATE_SHENGJING.region_state:RUS ?= { set_variable = cwp_ccw_naval_lease }
 	}
 	# the handed-over states join the war as contested states (one goal each for the other side)
 	random_diplomatic_play = {
