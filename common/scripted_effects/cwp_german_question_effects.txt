@@ -64,6 +64,84 @@ cwp_gq_merge_zone = {
 	}
 }
 
+# The Bizone and the Trizone on the map (no scope needed; run from the journal entry's monthly pulse, whose root
+# is not a zone, so this does not use root). The zones of the merger become one country: the core annexes the
+# others with incorporation, as vanilla merges two subjects of one overlord (event can_aus.1). The core keeps its
+# own occupier, so the merged zone has one overlord; the other occupiers keep their part through the journal entry
+# (cwp_gq_is_western_occupier), as after the Basic Law. A zone a player holds is never absorbed here.
+# CORE = the saved scope holding the core zone; ZONE = AOZ / BOZ / FOZ.
+cwp_gq_absorb_zone = {
+	if = {
+		limit = {
+			exists = scope:$CORE$
+			exists = c:$ZONE$
+			NOT = { c:$ZONE$ = scope:$CORE$ }
+			# The core itself answers to a western power (or to no one)
+			scope:$CORE$ = {
+				OR = {
+					is_subject = no
+					overlord = { cwp_gq_is_western_occupier = yes }
+				}
+			}
+			c:$ZONE$ = {
+				is_player = no
+				OR = {
+					is_subject = no
+					overlord = { cwp_gq_is_western_occupier = yes }
+				}
+			}
+		}
+		scope:$CORE$ = { annex_with_incorporation = c:$ZONE$ }
+	}
+}
+
+# Pick the Bizone's core: the American or British zone a player holds, else the American zone (the Bizone's
+# agencies sat in Frankfurt), else the British. Saves scope:cwp_gq_bizone_core.
+cwp_gq_save_bizone_core = {
+	if = {
+		limit = { c:AOZ ?= { is_player = yes } }
+		c:AOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { c:BOZ ?= { is_player = yes } }
+		c:BOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { exists = c:AOZ }
+		c:AOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { exists = c:BOZ }
+		c:BOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+}
+
+# The American and British zones become one country.
+cwp_gq_merge_bizone = {
+	cwp_gq_save_bizone_core = yes
+	cwp_gq_absorb_zone = { CORE = cwp_gq_bizone_core ZONE = AOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_bizone_core ZONE = BOZ }
+	# Read by the zone names (Bizonia, Trizonia) and the events' tooltips: the merger really happened
+	if = {
+		limit = {
+			NAND = {
+				exists = c:AOZ
+				exists = c:BOZ
+			}
+		}
+		set_global_variable = cwp_gq_bizone_merged
+	}
+}
+
+# The French zone joins the merged zone. The core is the zone the Federal Republic forms from (a player's zone,
+# else the American, British, French in that order), so the Basic Law later finds the same country.
+cwp_gq_merge_trizone = {
+	cwp_gq_save_frg_core = yes
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = AOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = BOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = FOZ }
+}
+
 cwp_gq_proclaim_frg = {
 	custom_tooltip = cwp_gq_proclaim_frg_tt
 	custom_tooltip = cwp_gq_proclaim_frg_statute_tt
