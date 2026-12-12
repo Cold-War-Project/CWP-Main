@@ -12,11 +12,15 @@ on_monthly_pulse = {
 	on_actions = { cwp_dp_monthly_pulse }
 }
 
-# 3 and 2: reset updates; 1: refill update. The start value 3 makes the order of the monthly qualification update and
-# this pulse irrelevant: either order gives at least one reset update before the refill update.
+# Countdown 3 and 2: reset updates (global cwp_dp_reset); 1: refill update (global cwp_dp_refill); 0: both removed. The
+# laborers' qualifications block reads the two flags with has_global_variable (the form proven in a pop formula by the
+# depeasant-v2-lc probe; variable comparisons in pop scope are unproven). The start value 3 makes the order of the
+# monthly qualification update and this pulse irrelevant, and covers the pops the engine's 30-day update cycle skips
+# in February: either order gives at least one reset update before the refill update.
 cwp_dp_game_started = {
 	effect = {
 		set_global_variable = { name = cwp_dp_start value = 3 }
+		set_global_variable = { name = cwp_dp_reset value = 1 }
 	}
 }
 
@@ -26,7 +30,16 @@ cwp_dp_monthly_pulse = {
 			limit = { has_global_variable = cwp_dp_start }
 			change_global_variable = { name = cwp_dp_start add = -1 }
 			if = {
+				limit = {
+					global_var:cwp_dp_start <= 1
+					has_global_variable = cwp_dp_reset
+				}
+				remove_global_variable = cwp_dp_reset
+				set_global_variable = { name = cwp_dp_refill value = 1 }
+			}
+			else_if = {
 				limit = { global_var:cwp_dp_start <= 0 }
+				remove_global_variable = cwp_dp_refill
 				remove_global_variable = cwp_dp_start
 			}
 		}
