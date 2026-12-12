@@ -158,7 +158,7 @@ def main() -> None:
                 if isinstance(p.value, Node):
                     require(p.key not in packs[kind], f"Duplicate pack ID: {p.key}")
                     packs[kind][p.key] = p.value
-    expected = {"character": 22, "interest_group": 9, "movement": 8}
+    expected = {"character": 22, "interest_group": 9, "movement": 10}
     for kind, count in expected.items():
         require(len(packs.get(kind, {})) == count, f"Expected {count} {kind} ideologies")
     new = {key: body for pack in packs.values() for key, body in pack.items()}
@@ -259,7 +259,7 @@ def main() -> None:
 
     movements = definitions(ROOT / "common/political_movements")
     new_movements = {key: entries[-1][1] for key, entries in movements.items() if key.startswith("movement_cwp_")}
-    require(len(new_movements) == 8, "Expected 8 Cold War political movements")
+    require(len(new_movements) == 10, "Expected 10 Cold War political movements")
     assigned_movements = set()
     support_factors = set(definitions(args.vanilla / "common/political_movement_pop_support"))
     support_factors.update(definitions(ROOT / "common/political_movement_pop_support"))
@@ -293,7 +293,10 @@ def main() -> None:
                 eligible_igs.update(p.value for p in walk(child(ideologies[character][-1][1], "interest_group_leader_weight")) if p.key == "is_interest_group_type" and p.value != "ig_bureaucrats")
         # These three lost their own leader current in the November 2026 roster review; their
         # pressure IGs keep the original movement design instead of the stand-in leader ideology.
-        if key not in {"movement_cwp_national_development", "movement_cwp_national_populist", "movement_cwp_market_reform"}:
+        # The Islamist movement's leader current is vanilla's theocrat (eligibility in a scripted trigger);
+        # the reform-communist one's apparatus eligibility depends on communist-state laws (10 Dec 2026).
+        if key not in {"movement_cwp_national_development", "movement_cwp_national_populist", "movement_cwp_market_reform",
+                       "movement_cwp_islamist", "movement_cwp_reform_communist"}:
             require(pressure_igs == eligible_igs, f"Movement pressure/character eligibility mismatch: {key}")
         for factor in atoms(body, "pop_support_factors"):
             require(factor in support_factors, f"Unknown support factor: {key}/{factor}")

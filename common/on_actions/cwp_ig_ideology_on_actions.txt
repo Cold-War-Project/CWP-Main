@@ -2,7 +2,7 @@
 # Chained into the code on_action, so no shared file changes.
 
 on_law_activated = {
-	on_actions = { cwp_ideo_on_law_activated cwp_ideo_on_law_held }
+	on_actions = { cwp_ideo_on_law_activated cwp_ideo_on_law_held cwp_ideo_on_law_structural }
 }
 
 on_yearly_pulse_country = {
@@ -15,20 +15,6 @@ on_yearly_pulse = {
 
 on_law_enactment_started = {
 	on_actions = { cwp_ideo_on_law_enactment_started }
-}
-
-on_game_started = {
-	on_actions = { cwp_ideo_on_game_started }
-}
-
-# No root. Start rule S2 (communist-led unions, CGT/CGIL 1946) reads IG leaders, which are only final once the
-# bookmark is set up; the global-history pass (cwp_ig_ideologies_1946.txt) runs every other start rule.
-cwp_ideo_on_game_started = {
-	effect = {
-		every_country = {
-			cwp_ideo_baseline_s2 = yes
-		}
-	}
 }
 
 # Root = law, owner = country.
@@ -107,7 +93,12 @@ cwp_ideo_on_law_held = {
 			type = law_type:law_corporatized_unions
 			type = law_type:law_right_to_associate
 			AND = {
-				owner = { has_variable = cwp_ideo_islamized_apparatus_var }
+				owner = {
+					OR = {
+						has_variable = cwp_ideo_islamized_apparatus_var
+						has_variable = cwp_ideo_theocracy_devout_var
+					}
+				}
 				OR = {
 					type = law_type:law_chiefdom
 					type = law_type:law_monarchy
@@ -121,12 +112,15 @@ cwp_ideo_on_law_held = {
 		}
 	}
 	effect = {
-		# P2-11 reverse: theocracy repealed, the Islamized apparatus goes back to managerial. Separate from the
-		# chain below, which also handles law_council_republic.
+		# P2-11 reverse: theocracy repealed, the Islamized apparatus goes back to managerial and the Devout leave
+		# political Islam. Separate from the chain below, which also handles law_council_republic.
 		if = {
 			limit = {
 				owner = {
-					has_variable = cwp_ideo_islamized_apparatus_var
+					OR = {
+						has_variable = cwp_ideo_islamized_apparatus_var
+						has_variable = cwp_ideo_theocracy_devout_var
+					}
 					NOT = { has_law_or_variant = law_type:law_theocracy }
 				}
 			}
@@ -140,7 +134,11 @@ cwp_ideo_on_law_held = {
 		else_if = {
 			# P1-8: universal suffrage held 3 years lifts the repression of the universities.
 			limit = { type = law_type:law_universal_suffrage }
-			owner = { set_variable = { name = cwp_ideo_new_universal_suffrage years = 3 } }
+			owner = {
+				set_variable = { name = cwp_ideo_new_universal_suffrage years = 3 }
+				# start rule S6 at runtime waits until suffrage has held 5 years
+				set_variable = { name = cwp_ideo_new_mass_democracy years = 5 }
+			}
 		}
 		else_if = {
 			# P1-4 arming: the Thaw (censorship replaces outlawed dissent) within the last 3 years.
@@ -169,6 +167,7 @@ cwp_ideo_on_law_held = {
 			}
 			owner = {
 				cwp_ideo_devout_to_political_islam = yes
+				set_variable = cwp_ideo_theocracy_devout_var # read by cwp_ideo_theocracy_ended at the repeal
 				trigger_event = { id = cwp_ideo.22 days = 30 popup = yes }
 			}
 		}
@@ -232,6 +231,12 @@ cwp_ideo_on_law_held = {
 					limit = { has_variable = cwp_ideo_land_reform_var }
 					cwp_ideo_land_reform_reverted = yes
 				}
+				# P1-9: the officers' regime gives up its land reform; the army is the nation's army again
+				if = {
+					limit = { has_variable = cwp_ideo_free_officers_var }
+					cwp_ideo_army_back_to_jingoist = yes
+					remove_variable = cwp_ideo_free_officers_var
+				}
 			}
 		}
 		else_if = {
@@ -254,6 +259,145 @@ cwp_ideo_on_law_held = {
 			# P2-15 reverse: the right to associate held 5 years.
 			limit = { type = law_type:law_right_to_associate }
 			owner = { set_variable = { name = cwp_ideo_new_right_to_associate years = 5 } }
+		}
+	}
+}
+
+# Root = law, owner = country. IG ideology shifts keyed on laws (10 Dec 2026 politics paradigm audit): start rule S1
+# at runtime, start rule S7 at runtime, the planning reform (P1-4), the apparatus's market program (P1-8), party
+# auxiliary unions (P2-15) and independent unions in a party-state (P2-14). Law-driven: they ignore the locks.
+# Not during the 1946 setup, where the start rules decide.
+cwp_ideo_on_law_structural = {
+	trigger = {
+		game_date > 1946.1.2
+		OR = {
+			# party-state and planning laws (S1)
+			type = law_type:law_council_republic
+			type = law_type:law_single_party_state
+			type = law_type:law_command_economy
+			type = law_type:law_collectivized_agriculture
+			type = law_type:law_state_atheism
+			# economic system (P1-4, P1-8)
+			type = law_type:law_interventionism
+			type = law_type:law_laissez_faire
+			type = law_type:law_cooperative_ownership
+			type = law_type:law_traditionalism
+			type = law_type:law_agrarianism
+			type = law_type:law_extraction_economy
+			type = law_type:law_industry_banned
+			# labour associations (S7, P2-14, P2-15)
+			type = law_type:law_cwp_social_partnership
+			type = law_type:law_combination_acts
+			type = law_type:law_anti_strike_laws
+			type = law_type:law_right_to_associate
+			type = law_type:law_corporatized_unions
+			type = law_type:law_factory_councils
+		}
+	}
+	effect = {
+		# S1: the country became a communist party-state or planned its economy, or a party-state corporatized its
+		# unions again (martial law after cwp_ideo.24)
+		if = {
+			limit = {
+				OR = {
+					type = law_type:law_council_republic
+					type = law_type:law_single_party_state
+					type = law_type:law_command_economy
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_collectivized_agriculture
+					type = law_type:law_state_atheism
+					type = law_type:law_corporatized_unions
+				}
+			}
+			owner = { cwp_ideo_party_state_unions = yes }
+		}
+		# P1-4 the planning reform: the plan gives way to another economic system, and the nomenklatura's apparatus
+		# becomes the reformers' (managerial; socialist under cooperative ownership). The Thaw (cwp_ideo.9) is the
+		# moment that argues for it; this is the structural change itself.
+		if = {
+			limit = {
+				OR = {
+					type = law_type:law_interventionism
+					type = law_type:law_laissez_faire
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_traditionalism
+					type = law_type:law_agrarianism
+					type = law_type:law_extraction_economy
+					type = law_type:law_industry_banned
+				}
+				owner = {
+					has_variable = cwp_ideo_party_apparatus_var
+					ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
+				}
+			}
+			owner = { cwp_ideo_reform_shift = yes }
+		}
+		# P1-8: laissez-faire under a dictatorship, and its end; P1-9 reverse: an officers' regime opens its economy
+		if = {
+			limit = { type = law_type:law_laissez_faire }
+			owner = {
+				cwp_ideo_bu_market_began = yes
+				cwp_ideo_officers_regime_opened = yes
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					type = law_type:law_interventionism
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_command_economy
+					type = law_type:law_traditionalism
+					type = law_type:law_agrarianism
+					type = law_type:law_extraction_economy
+					type = law_type:law_industry_banned
+				}
+			}
+			owner = { cwp_ideo_bu_market_ended = yes }
+		}
+		# S7: social partnership, and any other labour-association law
+		if = {
+			limit = { type = law_type:law_cwp_social_partnership }
+			owner = { cwp_ideo_partnership_began = yes }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					type = law_type:law_combination_acts
+					type = law_type:law_anti_strike_laws
+					type = law_type:law_right_to_associate
+					type = law_type:law_corporatized_unions
+					type = law_type:law_factory_councils
+				}
+			}
+			owner = { cwp_ideo_partnership_ended = yes }
+		}
+		# P2-15: unions merged into the ruling party by law (single party or corporate state, not a communist state:
+		# there S1 decides). In a democracy corporatized unions only arm cwp_ideo.25 after 5 years.
+		if = {
+			limit = {
+				type = law_type:law_corporatized_unions
+				owner = {
+					cwp_cw_is_communist_state = no
+					OR = {
+						has_law_or_variant = law_type:law_single_party_state
+						has_law_or_variant = law_type:law_corporate_state
+					}
+					ig:ig_trade_unions ?= { has_ideology = ideology:ideology_cwp_free_trade_unionism }
+				}
+			}
+			owner = { cwp_ideo_unions_auxiliary = yes }
+		}
+		# P2-14: free association in a party-state (the Gdansk Agreement in law, cwp_ideo.24 option a): the unions
+		# leave the party's tutelage. Reversed when corporatized unions return (above, or S1 in a communist state).
+		if = {
+			limit = {
+				type = law_type:law_right_to_associate
+				owner = {
+					cwp_is_party_state = yes
+					ig:ig_trade_unions ?= { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				}
+			}
+			owner = { cwp_ideo_unions_independent = yes }
 		}
 	}
 }
@@ -297,24 +441,24 @@ cwp_ideo_yearly = {
 cwp_ideo_yearly_party_army = { random_events = { 35 = cwp_ideo.7 65 = 0 } }
 cwp_ideo_yearly_nomenklatura = { random_events = { 35 = cwp_ideo.8 65 = 0 } }
 cwp_ideo_yearly_thaw = { random_events = { 50 = cwp_ideo.9 50 = 0 } }
-# P1-6: Bad Godesberg and its reverse; at most one applies (proletarian vs social democratic).
+# P1-6: Bad Godesberg and the Winter of Discontent (union leader's current).
 cwp_ideo_yearly_godesberg = { random_events = { 20 = cwp_ideo.1 20 = cwp_ideo.2 80 = 0 } }
-# P1-7: communist-led unions lose or gain their socialism; at most one applies.
+# P1-7: Eurocommunism and communist-led unions (union leader's current, movements).
 cwp_ideo_yearly_eurocommunism = { random_events = { 20 = cwp_ideo.12 20 = cwp_ideo.13 80 = 0 } }
-# P1-10: Christian democracy and the Church leaving the corporate state.
-cwp_ideo_yearly_christian_democracy = { random_events = { 20 = cwp_ideo.3 20 = cwp_ideo.4 80 = 0 } }
+# P1-10: the Church leaving the corporate state. Christian democracy (cwp_ideo.3) is fired by start rule S6 at runtime.
+cwp_ideo_yearly_christian_democracy = { random_events = { 20 = cwp_ideo.4 80 = 0 } }
 cwp_ideo_yearly_free_officers = { random_events = { 35 = cwp_ideo.17 65 = 0 } }
 # P1-8 monetarist reversal and P1-9 infitah.
 cwp_ideo_yearly_reversals = { random_events = { 20 = cwp_ideo.16 20 = cwp_ideo.18 80 = 0 } }
 # P1-5: the old apparatus that kept the state after the party-state (.10 option b) is asked again.
 cwp_ideo_yearly_apparatus = { random_events = { 20 = cwp_ideo.10 80 = 0 } }
-# Phase 3. P2-11: the Islamic revival and Muslim democracy; at most one applies (moralist vs political Islam).
+# Phase 3. P2-11: the Islamic revival and Muslim democracy (the Islamist movement and the Devout's leader).
 cwp_ideo_yearly_political_islam = { random_events = { 20 = cwp_ideo.21 20 = cwp_ideo.23 80 = 0 } }
-# P2-12: social partnership and the neoliberal turn; at most one applies (individualist vs organized employers).
+# P2-12: social partnership (to the law) and the neoliberal turn (business leader, market-reform movement).
 cwp_ideo_yearly_social_partnership = { random_events = { 20 = cwp_ideo.5 20 = cwp_ideo.20 80 = 0 } }
 # P2-14 Solidarnosc.
 cwp_ideo_yearly_solidarity = { random_events = { 20 = cwp_ideo.24 80 = 0 } }
-# P2-15: unions as party auxiliaries and their break with the party; at most one applies.
+# P2-15: unions as party auxiliaries and their break with the party; at most one applies (free unionism vs populist).
 cwp_ideo_yearly_party_unions = { random_events = { 20 = cwp_ideo.25 20 = cwp_ideo.26 80 = 0 } }
 
 cwp_ideo_on_yearly_global = {

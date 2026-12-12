@@ -77,8 +77,7 @@ cwp_ideo_councils_revert = {
 
 #################################################################################################################
 # P1-0 Start baseline (design section 6, rules S1-S8 with S4b). Every IG starts with the same list in every
-# country; these rules leave one pole of each pair, keyed on the country's laws (S1 to S3 also read the ruler or
-# the ruling leaders). The intelligentsia
+# country; these rules leave one pole of each pair, keyed on the country's laws. The intelligentsia
 # (Educated Professionals) is never changed here: regimes act on the Bureaucratic Apparatus instead.
 #
 # Run once for every country from common/history/global/cwp_ig_ideologies_1946.txt (global history runs after
@@ -95,19 +94,53 @@ cwp_ideo_apply_baseline = {
 	cwp_ideo_baseline_landowners = yes
 }
 
-# Trade unions: S1 (party-state unions) and S2 (communist-led unions, CGT/CGIL 1946).
+# Trade unions: S1 (party-state unions) and the social partnership (DEN, NOR, SWE, NET, SWI hold it in 1946, a start
+# law counting as long-held). Start rule S2 (communist-led unions in 1946 cabinets: +socialist) was removed under the
+# 10 Dec 2026 politics paradigm: it encoded a leader fact (communist union leaders in government) as a permanent IG
+# ideology. The communist union leaders and the communist movement carry that pull instead.
 cwp_ideo_baseline_trade_unions = {
-	ig:ig_trade_unions ?= {
-		if = {
-			# S1: communist party-state or command economy: -free unionism, +populist, +socialist (4)
-			limit = {
-				owner = {
-					OR = {
-						cwp_ideo_is_communist_party_state = yes
-						has_law_or_variant = law_type:law_command_economy
-					}
-				}
+	cwp_ideo_party_state_unions = yes
+	cwp_ideo_tu_partnership_check = yes
+}
+
+# Social democracy of the unions (Jack, 11 Dec 2026: structural): social partnership held 5 years turns the unions'
+# proletarian pole into social democratic (the Saltsjöbaden model; the Austrian Parity Commission). Run at the start,
+# from the unions' on_enable and yearly. cwp_ideo_tu_partnership_var records that the partnership gave it, so the
+# end of the partnership (cwp_ideo_partnership_ended) reverts only this, not the social democracy that the end of a
+# communist party-state gave (cwp_ideo.11). Law-driven: ignores the locks.
+cwp_ideo_tu_partnership_check = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_social_partnership
+			NOT = { has_variable = cwp_ideo_new_social_partnership }
+			ig:ig_trade_unions ?= {
+				has_ideology = ideology:ideology_proletarian
+				NOT = { has_ideology = ideology:ideology_cwp_social_democratic }
 			}
+		}
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_proletarian TO = ideology_cwp_social_democratic }
+		set_variable = cwp_ideo_tu_partnership_var
+	}
+}
+
+# S1 (country scope): a communist party-state or a command economy: unions -free unionism, +populist, +socialist (4).
+# Run at the start, from the unions' on_enable, and at runtime when a party-state or planning law becomes active
+# (cwp_ideo_on_law_structural). Reversed at the end of the party-state (cwp_ideo.11).
+cwp_ideo_party_state_unions = {
+	if = {
+		limit = {
+			OR = {
+				cwp_ideo_is_communist_party_state = yes
+				has_law_or_variant = law_type:law_command_economy
+			}
+			# after the start, free association in law keeps the unions independent (cwp_ideo.24) until corporatized
+			# unions or another labour law replace it
+			NAND = {
+				has_global_variable = cwp_ideo_baseline_done_var
+				has_law_or_variant = law_type:law_right_to_associate
+			}
+		}
+		ig:ig_trade_unions ?= {
 			if = {
 				limit = { NOT = { has_ideology = ideology:ideology_populist } }
 				add_ideology = ideology_populist
@@ -121,30 +154,6 @@ cwp_ideo_baseline_trade_unions = {
 				remove_ideology = ideology_cwp_free_trade_unionism
 			}
 		}
-		else_if = {
-			# S2: communists in government: +socialist (4). Reads IG leaders, which are not final during the 1946
-			# global-history pass (runs 20261207-1209: GBR SWE NET TUR got it, FRA ITA did not), so the 1946 start
-			# runs S2 from on_game_started (cwp_ideo_on_game_started); this branch serves countries created in game.
-			limit = {
-				has_global_variable = cwp_ideo_baseline_done_var
-				owner = { cwp_communists_in_government = yes }
-				NOT = { has_ideology = ideology:ideology_socialist }
-			}
-			add_ideology = ideology_socialist
-		}
-	}
-}
-
-# S2 for the 1946 start, once the start leaders are in place (country scope).
-cwp_ideo_baseline_s2 = {
-	if = {
-		limit = {
-			cwp_ideo_is_communist_party_state = no
-			NOT = { has_law_or_variant = law_type:law_command_economy }
-			cwp_communists_in_government = yes
-			ig:ig_trade_unions ?= { NOT = { has_ideology = ideology:ideology_socialist } }
-		}
-		ig:ig_trade_unions = { add_ideology = ideology_socialist }
 	}
 }
 
@@ -444,15 +453,11 @@ cwp_ideo_yearly_tick = {
 		set_variable = { name = cwp_ideo_af_outside_govt_recent years = 10 }
 	}
 
-	# Phase 3 markers. The Devout outside government within the last 5 years (P2-11 Muslim democracy: "in
-	# government 5 years"); the unions likewise (P2-15: "a labour government for 5 years").
+	# Phase 3 marker. The Devout outside government within the last 5 years (P2-11 Muslim democracy: "in
+	# government 5 years"). The unions' twin (P2-15) went with the 10 Dec 2026 re-key of cwp_ideo.25 on the law.
 	if = {
 		limit = { ig:ig_devout ?= { is_in_government = no } }
 		set_variable = { name = cwp_ideo_de_outside_govt_recent years = 5 }
-	}
-	if = {
-		limit = { ig:ig_trade_unions ?= { is_in_government = no } }
-		set_variable = { name = cwp_ideo_tu_outside_govt_recent years = 5 }
 	}
 
 	# Landlord tenure within the last 2 years (P2-13), for land reforms that come by revolution rather than
@@ -497,6 +502,11 @@ cwp_ideo_yearly_tick = {
 		}
 		ig:ig_intelligentsia ?= { remove_modifier = cwp_ideo_intelligentsia_repressed }
 	}
+
+	# Structural shifts that wait on time or on several laws at once (10 Dec 2026 paradigm audit).
+	cwp_ideo_s6_democratic_runtime = yes
+	cwp_ideo_officers_regime_check = yes
+	cwp_ideo_tu_partnership_check = yes
 }
 
 # No scope (on_yearly_pulse). Global flags read by P1-7 and P1-10.
@@ -582,6 +592,16 @@ cwp_ideo_army_back_to_jingoist = {
 			remove_ideology = ideology_socialist
 			add_ideology = ideology_jingoist
 		}
+	}
+}
+
+# P1-9 reverse, infitah (Sadat's Law 43 of 1974): an officers' regime that puts its economy on laissez-faire leaves the
+# revolution's socialism. Called from cwp_ideo_on_law_structural and from cwp_ideo.18 a when the law is already in force.
+cwp_ideo_officers_regime_opened = {
+	if = {
+		limit = { has_variable = cwp_ideo_free_officers_var }
+		cwp_ideo_army_back_to_jingoist = yes
+		remove_variable = cwp_ideo_free_officers_var
 	}
 }
 
@@ -672,6 +692,28 @@ cwp_ideo_party_state_ending = {
 	}
 }
 
+# Country scope. Laws in event options (Jack, 11 Dec 2026): an option never activates a law outright unless it
+# formalizes something that has already happened; it starts the enactment of $LAW$, which can stall or fail like
+# any other, and the IG ideology shifts follow from the law hooks if it passes. Nothing happens when the law is
+# already in force, not available, or another enactment is under way (the tooltip says so).
+cwp_ideo_start_enactment = {
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:$LAW$ }
+			enacting_any_law = no
+			any_law = {
+				law_is_available = yes
+				this.type = law_type:$LAW$
+			}
+		}
+		start_enactment = law_type:$LAW$
+	}
+	else_if = {
+		limit = { NOT = { has_law_or_variant = law_type:$LAW$ } }
+		custom_tooltip = cwp_ideo_enactment_blocked_tt
+	}
+}
+
 # Country scope. A programme fight strengthens the political movement of type $TYPE$, if it exists.
 cwp_ideo_movement_momentum = {
 	random_political_movement = {
@@ -682,27 +724,19 @@ cwp_ideo_movement_momentum = {
 
 #################################################################################################################
 # P1-8 Bureaucratic Authoritarianism: the apparatus takes power (cwp_ideo.14 options a and b).
-# After a coup (cwp_ideo_ba_junta_var) the army and the apparatus rule together, and the army's guardianship
-# becomes part of the constitution: the National Security Council (Brazil's ESG doctrine, 1964).
+# After a coup (cwp_ideo_ba_junta_var) the army's guardianship becomes part of the constitution: the National
+# Security Council (Brazil's ESG doctrine, 1964).
 #################################################################################################################
 
 cwp_ideo_ba_take_power = {
+	# No add_ruling_interest_group (10 Dec 2026 paradigm: forced composition is pulling strings). The apparatus
+	# gains clout; whether it governs is left to the usual government formation.
 	ig:ig_bureaucrats ?= {
-		if = {
-			limit = { is_in_government = no }
-			add_ruling_interest_group = yes
-		}
 		add_modifier = { name = cwp_ideo_bureaucratic_authoritarianism years = 10 }
 	}
 	add_modifier = { name = cwp_ideo_technocratic_cabinet years = 10 }
 	if = {
 		limit = { has_variable = cwp_ideo_ba_junta_var }
-		ig:ig_armed_forces ?= {
-			if = {
-				limit = { is_in_government = no }
-				add_ruling_interest_group = yes
-			}
-		}
 		if = {
 			limit = {
 				# the amendment's allowed_laws
@@ -728,8 +762,9 @@ cwp_ideo_ba_take_power = {
 #################################################################################################################
 
 # P2-11: the Devout take up political Islam. From moral defense (moralist), or from Christian-style social
-# teaching where that is what they hold; added outright only when they hold neither. Called from the
-# law_theocracy hook in a Muslim state (law-driven: ignores the lock) and from cwp_ideo.21.
+# teaching where that is what they hold; added outright only when they hold neither. Called only from the
+# law_theocracy hook in a Muslim state (law-driven: ignores the lock); the Islamic revival (cwp_ideo.21) moves the
+# Islamist movement instead (10 Dec 2026 paradigm).
 cwp_ideo_devout_to_political_islam = {
 	ig:ig_devout ?= {
 		if = {
@@ -747,11 +782,36 @@ cwp_ideo_devout_to_political_islam = {
 	}
 }
 
-# P2-11 reverse: theocracy repealed. The Islamized ministries go back to managerial (law-driven: ignores the
-# lock). Called from cwp_ideo_on_law_held.
+# P2-11 reverse: theocracy repealed. The Islamized ministries go back to managerial and the Devout to moral defense
+# (law-driven: ignores the lock). Called from cwp_ideo_on_law_held.
 cwp_ideo_theocracy_ended = {
-	cwp_ideo_bu_swap = { FROM = ideology_cwp_political_islam TO = ideology_managerial }
-	remove_variable = cwp_ideo_islamized_apparatus_var
+	if = {
+		limit = { has_variable = cwp_ideo_islamized_apparatus_var }
+		cwp_ideo_bu_swap = { FROM = ideology_cwp_political_islam TO = ideology_managerial }
+		remove_variable = cwp_ideo_islamized_apparatus_var
+	}
+	# The Devout lose the political Islam that the theocracy gave them (moral defense again; universal suffrage
+	# may later give them social teaching through start rule S6 at runtime).
+	if = {
+		limit = { has_variable = cwp_ideo_theocracy_devout_var }
+		cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_cwp_political_islam TO = ideology_moralist }
+		ig:ig_devout ?= {
+			# moral defense already held: drop political Islam alone while 2 others remain
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_cwp_political_islam
+					has_ideology = ideology:ideology_pious
+					OR = {
+						has_ideology = ideology:ideology_moralist
+						has_ideology = ideology:ideology_cwp_religious_social_solidarity
+						has_ideology = ideology:ideology_patriarchal
+					}
+				}
+				remove_ideology = ideology_cwp_political_islam
+			}
+		}
+		remove_variable = cwp_ideo_theocracy_devout_var
+	}
 }
 
 # P2-13 reverse: landlord tenure restored after a compensated land reform. The landowners' commercial pole goes
@@ -808,7 +868,8 @@ cwp_ideo_landowners_commercialized = {
 }
 
 # P2-14 Solidarnosc: the unions leave the party's tutelage. -populist, -socialist, +free unionism (the unions
-# keep proletarian or social democratic and egalitarian, so they stay at 3).
+# keep proletarian or social democratic and egalitarian, so they stay at 3). Called from the law hook when the
+# right to associate becomes law in a party-state (cwp_ideo.24 options a and c start its enactment).
 cwp_ideo_unions_independent = {
 	ig:ig_trade_unions ?= {
 		if = {
@@ -838,7 +899,8 @@ cwp_ideo_unions_independent = {
 	set_variable = { name = cwp_ideo_lock_tu years = 10 }
 }
 
-# P2-15: the unions become an auxiliary of the ruling party. Free unionism -> populist.
+# P2-15: the unions become an auxiliary of the ruling party. Free unionism -> populist. Called from the law hook
+# (corporatized unions under a single party or corporate state) and from cwp_ideo.25 option a (held 5 years).
 cwp_ideo_unions_auxiliary = {
 	cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_free_trade_unionism TO = ideology_populist }
 	set_variable = cwp_ideo_party_unions_var
@@ -907,5 +969,219 @@ cwp_ideo_corporate_state_ended = {
 				remove_ideology = ideology_corporatist
 			}
 		}
+	}
+}
+
+#################################################################################################################
+# Ideological moments (10 Dec 2026 politics paradigm). An IG's own ideologies change only with the country's
+# structure (laws, regime, economy). A programme fight, a revival or a new school of thought works through the
+# currents around the IG instead: movement momentum, agitators created in play, and the IG leader, whose ideology is
+# a temporary pull while they lead. All country scope.
+#################################################################################################################
+
+# A political movement of type $TYPE$ loses ground, if it exists (the twin of cwp_ideo_movement_momentum).
+cwp_ideo_movement_setback = {
+	random_political_movement = {
+		limit = { is_political_movement_type = $TYPE$ }
+		add_modifier = { name = cwp_ideo_movement_setback years = 5 }
+	}
+}
+
+# An agitator of $IDEOLOGY$ whose purchase is the interest group $IG$ (vanilla pattern: karl_marx_events.txt,
+# red_scare_events.txt). One per ideology: no second agitator while one of that ideology is active in the country.
+cwp_ideo_spawn_agitator = {
+	if = {
+		limit = {
+			exists = ig:$IG$
+			NOT = {
+				any_scope_character = {
+					has_role_of_type = agitator
+					has_ideology = ideology:$IDEOLOGY$
+				}
+			}
+		}
+		create_character = {
+			is_agitator = yes
+			interest_group = $IG$
+			ideology = $IDEOLOGY$
+		}
+	}
+}
+
+# A new leader of $IDEOLOGY$ takes over the interest group $IG$. Rule (the anti-goal of the paradigm: no historical
+# figure stranded or removed by script): a historical figure or the head of state is never replaced; the current
+# then gains ground in the IG through an agitator instead. A replaced generated leader stays in the IG as a politician.
+cwp_ideo_new_ig_leader = {
+	if = {
+		limit = {
+			ig:$IG$ ?= {
+				leader ?= {
+					NOT = { has_ideology = ideology:$IDEOLOGY$ }
+					is_historical = no
+					cwp_is_historical_figure = no
+					is_ruler_of_own_country = no
+				}
+			}
+		}
+		create_character = {
+			ig_leader = yes
+			interest_group = $IG$
+			ideology = $IDEOLOGY$
+		}
+	}
+	else_if = {
+		limit = {
+			ig:$IG$ ?= {
+				leader ?= { NOT = { has_ideology = ideology:$IDEOLOGY$ } }
+			}
+		}
+		cwp_ideo_spawn_agitator = { IG = $IG$ IDEOLOGY = $IDEOLOGY$ }
+	}
+}
+
+# P1-9 Free Officers: an agitator of the national-development current in the army. Arab socialism where its
+# ideology can arise (an Arab primary culture, technical assistance researched: its country_trigger); elsewhere the
+# agrarian reformers (Peru 1968, Portugal's MFA 1974), whose gate every country holds.
+cwp_ideo_spawn_officers_agitator = {
+	if = {
+		limit = {
+			has_technology_researched = technical_assistance
+			any_primary_culture = { has_discrimination_trait = heritage_arab }
+		}
+		cwp_ideo_spawn_agitator = { IG = ig_armed_forces IDEOLOGY = ideology_cwp_arab_socialist }
+	}
+	else = {
+		cwp_ideo_spawn_agitator = { IG = ig_armed_forces IDEOLOGY = ideology_cwp_agrarian_reformer }
+	}
+}
+
+#################################################################################################################
+# Structural shifts keyed on laws (10 Dec 2026 paradigm audit, rows 6, 9, 10, 11, 12, 14, 16). Law-driven: they
+# ignore the event locks. Called from cwp_ideo_on_law_structural, the yearly tick and the theocracy hook.
+#################################################################################################################
+
+# Start rule S7 at runtime (P2-12): social partnership in law makes business organized employers; any other
+# labour-association law makes them individualist again (the S7 pole).
+# The unions' side waits until the partnership has held 5 years (cwp_ideo_tu_partnership_check) and reverts with it.
+cwp_ideo_partnership_began = {
+	cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_individualist TO = ideology_cwp_organized_employers }
+	if = {
+		limit = { NOT = { has_variable = cwp_ideo_tu_partnership_var } }
+		set_variable = { name = cwp_ideo_new_social_partnership years = 5 }
+	}
+}
+
+cwp_ideo_partnership_ended = {
+	cwp_ideo_ig_swap = { IG = ig_industrialists FROM = ideology_cwp_organized_employers TO = ideology_individualist }
+	if = {
+		limit = { has_variable = cwp_ideo_tu_partnership_var }
+		cwp_ideo_ig_swap = { IG = ig_trade_unions FROM = ideology_cwp_social_democratic TO = ideology_proletarian }
+		remove_variable = cwp_ideo_tu_partnership_var
+	}
+	remove_variable = cwp_ideo_new_social_partnership
+}
+
+# P1-8: under a dictatorship (autocracy) that enacts laissez-faire (Chile 1975) the apparatus takes up the market program; it
+# drops it when another economic system replaces laissez-faire (Chile's pragmatic turn after 1982, cwp_ideo.16).
+# A corporatist apparatus (start rule S4b, the corporate state) keeps its pole.
+cwp_ideo_bu_market_began = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_autocracy # a dictatorship (Chile 1975), as the audit's "under autocracy"
+			ig:ig_bureaucrats ?= {
+				has_ideology = ideology:ideology_managerial
+				NOT = { has_ideology = ideology:ideology_laissez_faire }
+			}
+		}
+		cwp_ideo_bu_swap = { FROM = ideology_managerial TO = ideology_laissez_faire }
+		set_variable = cwp_ideo_bu_laissez_faire_var
+	}
+}
+
+cwp_ideo_bu_market_ended = {
+	if = {
+		limit = { has_variable = cwp_ideo_bu_laissez_faire_var }
+		cwp_ideo_bu_swap = { FROM = ideology_laissez_faire TO = ideology_managerial }
+		remove_variable = cwp_ideo_bu_laissez_faire_var
+	}
+}
+
+# Start rule S6 at runtime (folds in the old cwp_ideo.3 shift): universal suffrage held 5 years gives the Devout the
+# S6 democratic pole (pious and social teaching), for every religion as S6 does. One rule with the 1946 start (Jack,
+# 11 Dec 2026): suffrage alone, since adding religious freedom would drop Italy, Greece and Peru (state churches
+# under universal suffrage) from the 1946 pole. Not under a corporate state (S4) or a theocracy. Fires the
+# Christian-democratic choice (cwp_ideo.3) in Christian states.
+cwp_ideo_s6_democratic_runtime = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_universal_suffrage
+			NOT = { has_variable = cwp_ideo_new_mass_democracy }
+			NOT = { has_law_or_variant = law_type:law_corporate_state }
+			NOT = { has_law_or_variant = law_type:law_theocracy }
+			ig:ig_devout ?= {
+				NOT = { has_ideology = ideology:ideology_cwp_religious_social_solidarity }
+				NOT = { has_ideology = ideology:ideology_cwp_political_islam }
+				OR = {
+					has_ideology = ideology:ideology_moralist
+					has_ideology = ideology:ideology_patriarchal
+				}
+			}
+		}
+		if = {
+			limit = { ig:ig_devout ?= { has_ideology = ideology:ideology_patriarchal } }
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_patriarchal TO = ideology_cwp_religious_social_solidarity }
+		}
+		else = {
+			cwp_ideo_ig_swap = { IG = ig_devout FROM = ideology_moralist TO = ideology_cwp_religious_social_solidarity }
+		}
+		# S6 democracies hold pious and social teaching only
+		ig:ig_devout ?= {
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_moralist
+					has_ideology = ideology:ideology_pious
+					has_ideology = ideology:ideology_cwp_religious_social_solidarity
+				}
+				remove_ideology = ideology_moralist
+			}
+		}
+		remove_variable = cwp_ideo_s6_autocratic
+		set_variable = { name = cwp_ideo_s6_democratic years = 10 }
+		if = {
+			limit = { cwp_ideo_is_christian_state = yes }
+			trigger_event = { id = cwp_ideo.3 days = 1 popup = yes }
+		}
+	}
+}
+
+# P1-9 the officers' regime (the paradigm's "army replaced by a revolutionary vanguard"): after the Free Officers
+# organized (cwp_ideo.17 option a), the army turns socialist once the structure has changed: the monarchy or the
+# oligarchy is gone, a land reform is law, and the army governs. Checked yearly. Reversed by infitah (laissez-faire
+# in law, cwp_ideo_officers_regime_opened; cwp_ideo.18 starts its enactment), by the return of landlord tenure
+# (cwp_ideo_on_law_held) and at the end of a party-state (cwp_ideo.19).
+cwp_ideo_officers_regime_check = {
+	if = {
+		limit = {
+			has_variable = cwp_ideo_free_officers_org_var
+			NOT = { has_variable = cwp_ideo_free_officers_var }
+			cwp_cw_is_communist_state = no
+			NOR = {
+				has_law_or_variant = law_type:law_monarchy
+				has_law_or_variant = law_type:law_oligarchy
+				has_law_or_variant = law_type:law_laissez_faire # not under laissez-faire (infitah's law, cwp_ideo_officers_regime_opened)
+			}
+			OR = {
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law = law_type:law_homesteading
+				has_law_or_variant = law_type:law_collectivized_agriculture
+			}
+			ig:ig_armed_forces ?= {
+				is_in_government = yes
+				has_ideology = ideology:ideology_jingoist
+			}
+		}
+		cwp_ideo_army_turns_socialist = yes
+		set_variable = cwp_ideo_free_officers_var
+		remove_variable = cwp_ideo_free_officers_org_var
 	}
 }
