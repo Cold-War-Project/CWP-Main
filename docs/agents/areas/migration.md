@@ -156,9 +156,11 @@ script docs 1.15.3 `triggers.log`). A culture's *origin country* is the country 
 is this rule's own definition, separate from homelands. The rule: for T, walk T's homeland states (`every_scope_state` with
 `is_homeland_of_country_cultures = scope:cwp_mig_t`), run `every_neighbouring_state` from each (state scope, the scope vanilla uses; it is documented for
 country, state, state_region and strategic_region, and vanilla also uses it at country scope, `00_patagonia.txt:12,22`, so the country-scope question is moot now),
-keep neighbour states with an owner other than T that T reaches by land, and tie each such owner O's primary cultures through `cwp_mig_tie_neighbour`.
-Only homeland frontiers count: iterating T itself would walk the frontier of every state T owns, colonies and overseas parts included, and tie
-French Guiana's Brazilian and Venezuelan neighbours, British Honduras's Mexicans, Goa's Indians, Algeria's Moroccans to the metropole.
+keep neighbour states with an owner other than T that T reaches by land, that are themselves a homeland of their owner's cultures
+(`is_homeland_of_country_cultures = owner`, the form vanilla uses in `04_trade_states.txt:151`), and that are not another part of the same state region as the
+homeland state they were found from (`scope:a.state_region = scope:b.state_region` negated, vanilla `04_trade_states.txt:53,168`; this is the split-state test, no dedicated trigger compares regions), and tie each such owner O's primary cultures through `cwp_mig_tie_neighbour`.
+Only homeland-to-homeland frontiers count: iterating T itself would walk the frontier of every state T owns, colonies and overseas parts included, and tie
+French Guiana's Brazilian and Venezuelan neighbours, British Honduras's Mexicans, Goa's Indians, Algeria's Moroccans to the metropole; the neighbour-side homeland test also stops the reverse (Mexico tying English cultures through British Honduras), and the region test stops split parts of one region (Gibraltar, the South Atlantic islands) from tying their owner to the neighbour. The cost: Schleswig-Holstein, split between the British zone and Denmark, no longer ties them.
 Land test: `is_land_adjacent_to_state` ("shares a land border with a target state, ignoring sea crossings", `triggers.log`; vanilla uses it in `00_infamy_values.txt`)
 exists only at country scope, so it is called as `scope:cwp_mig_t = { is_land_adjacent_to_state = scope:cwp_mig_ns }`: T reaches that neighbour state by land
 somewhere, not necessarily from the homeland state that listed it (a homeland state facing the neighbour across a strait while a colony touches it by land would pass; not
@@ -171,8 +173,9 @@ country-by-country pair test. The tied culture still gets one modifier per pass 
 pairs (+30 below 8%, 0 above, instead of -30/-60 for an untied culture). Whether that is right is an open design question, under redesign in
 `SATURATION-BRIEF.md` (reports `econ-audit-2026-12-03/followup/long-term-economy/migration-ties/`).
 Resulting pairs from the 1946 history files (a script over `common/history/states`, `add_homeland` and province adjacency from `provinces.png`; land only; the engine's own adjacency may differ at the edges): USA with Canada and Mexico;
-GBR with Ireland (Ulster) and a quirk with the USA (a split South Atlantic islands state); FRA with Spain, Belgium, Italy, Switzerland, Luxembourg and the German zones; ITA with France, Switzerland and Austria;
-NET with Belgium and the Hanover/Westphalia zone; SPA with France, Portugal and Britain (Gibraltar); the German zones with each other, France, Belgium, Netherlands, Denmark, Austria, Czechoslovakia, Poland. France-Brazil, GBR-Mexico, Portugal-India, France-Morocco are gone.
+GBR with Ireland (Ulster) only; FRA with Spain, Belgium, Italy, Switzerland, Luxembourg and the German zones; ITA with France, Switzerland and Austria; NET with Belgium and the British zone; SPA with France and Portugal;
+POR with Spain; the German zones and DDR with each other (Hesse/Brunswick, Franconia/Saxony, Anhalt/Elbe, Baden/Rhineland, Rhine/Ruhr borders) and with France, Belgium, Luxembourg, Switzerland, Netherlands, Austria, Czechoslovakia, Poland.
+Gone: France-Brazil, GBR-Mexico (both directions), Portugal-India, France-Morocco, GBR-USA, Spain-GBR, British zone-Denmark.
 Not shown to players (no tooltip or loc lists the ties; the modifier carries the engine's own acceptance text). The probe kit's `probe_read.py` reads the `cwp_mig_tied` list, so a border tie
 shows there with no change, but the kit has no arm that tests the border rule itself (it would need a country with a land neighbour whose culture has no pops: `U`). Not run.
 
