@@ -1,4 +1,4 @@
-﻿# Cold War Project: migration acceptance rules F1 (ties) and F2 (saturation). Area doc: docs/agents/areas/migration.md.
+﻿﻿# Cold War Project: migration acceptance rules F1 (ties) and F2 (saturation). Area doc: docs/agents/areas/migration.md.
 # The engine scores a would-be migrant by acceptance in the target country (a gate: below max(30, restrictiveness) the
 # culture cannot move). Nothing in it knows empire, language or neighbours, so this adds them as acceptance, generically.
 #
@@ -84,10 +84,15 @@ cwp_mig_ties_pass = {
 
 # Country scope O, owner of scope:cwp_mig_ns, a state next to a homeland state of scope:cwp_mig_t. If T reaches that
 # state by land (no state-scope land-adjacency trigger exists; is_land_adjacent_to_state is country scope, so it tests all
-# of T) and O is not yet listed, remember O and tie O's primary cultures to T.
+# of T), O and T are on civil terms (no war, no rivalry either way, relations at least neutral) and O is not yet listed,
+# remember O and tie O's primary cultures to T. A tie lost to a war or a rivalry returns at the next yearly rebuild.
 cwp_mig_tie_neighbour = {
 	if = {
 		limit = {
+			NOT = { has_war_with = scope:cwp_mig_t }
+			NOT = { any_rival_country = { this = scope:cwp_mig_t } }
+			NOT = { any_rivaling_country = { this = scope:cwp_mig_t } }
+			NOT = { scope:cwp_mig_t.relations:this < relations_threshold:neutral }
 			scope:cwp_mig_t = {
 				NOT = { is_target_in_variable_list = { name = cwp_mig_nb target = prev } }
 				is_land_adjacent_to_state = scope:cwp_mig_ns
