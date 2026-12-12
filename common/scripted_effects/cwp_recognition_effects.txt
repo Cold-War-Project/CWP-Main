@@ -51,13 +51,16 @@ cwp_recognition_extend = {
 		limit = { NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = $RECOGNIZER$ } } }
 		add_to_variable_list = { name = cwp_recognized_by target = $RECOGNIZER$ }
 		change_relations = { country = $RECOGNIZER$ value = 20 }
+		# ?= : the former sovereign may no longer exist (an invalid object logged errors here, staging 11 Dec 2026).
+		clear_saved_scope = cwp_recognition_former_sovereign
+		var:cwp_former_sovereign ?= { save_scope_as = cwp_recognition_former_sovereign }
 		if = {
 			limit = {
-				has_variable = cwp_former_sovereign
-				NOT = { var:cwp_former_sovereign = $RECOGNIZER$ }
-				NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = var:cwp_former_sovereign } }
+				exists = scope:cwp_recognition_former_sovereign
+				NOT = { scope:cwp_recognition_former_sovereign = $RECOGNIZER$ }
+				NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = scope:cwp_recognition_former_sovereign } }
 			}
-			var:cwp_former_sovereign = {
+			scope:cwp_recognition_former_sovereign = {
 				change_relations = { country = $RECOGNIZER$ value = -20 }
 			}
 		}
@@ -66,9 +69,10 @@ cwp_recognition_extend = {
 
 # Country scope (the unrecognized state): recognition is won. Removes the former sovereign's claims.
 cwp_recognition_grant = {
+	clear_saved_scope = cwp_recognition_sovereign
+	var:cwp_former_sovereign ?= { save_scope_as = cwp_recognition_sovereign }
 	if = {
-		limit = { has_variable = cwp_former_sovereign }
-		var:cwp_former_sovereign = { save_scope_as = cwp_recognition_sovereign }
+		limit = { exists = scope:cwp_recognition_sovereign }
 		every_scope_state = {
 			state_region = { remove_claim = scope:cwp_recognition_sovereign }
 		}

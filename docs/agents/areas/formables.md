@@ -8,7 +8,7 @@ Formations live in `common/country_formation/00_major_formables.txt` (major form
 
 **Rule.** A formation that merges several nations (a pan-national union) needs a live pan-national current in the forming country and, for the unification play, in the initiator and in each target. A union for which the mod has no pan-national current is closed (not deleted) unless the game rule `all_formable_nations` is on. Same-nation reunification is not affected.
 
-**Where.** One scripted trigger, `cwp_pan_national_union_open` in `common/scripted_triggers/cwp_formation_triggers.txt`, country scope, with three yes/no parameters naming the currents that can back the union:
+**Where.** One scripted trigger, `cwp_pan_national_union_open` in `common/scripted_triggers/cwp_formation_triggers.txt`, country scope, with four yes/no parameters (PAN_LATIN since 11 Dec) naming the currents that can back the union:
 
 | Parameter | Passes when |
 |---|---|
@@ -29,7 +29,8 @@ Pan-national currents found in the mod (grep of `common/ideologies` and `common/
 | Pan-national, pan-Arab | ARA, LEV, MAG |
 | Pan-national, pan-African | WAU, EAU, MAL, SGA |
 | Pan-national, pan-German | SGF (Bavaria and Austria) |
-| Pan-national, closed (no current; `cwp_pan_national_union_closed`) | KUK, TRH, PTG, VNM (see below), UCA, GCO, SCA, IBE, PLC, UBD, CAU, ESF, BNL, MPH, PNS, ANT, WIN |
+| Pan-national, pan-Latin American (`PAN_LATIN`: `cwp_latam_pan_latin_current`, Latin America area) | PTG |
+| Pan-national, closed (no current; `cwp_pan_national_union_closed`) | KUK, TRH, VNM (see below), UCA, GCO, SCA, IBE, PLC, UBD, CAU, ESF, BNL, MPH, PNS, ANT, WIN |
 | Exempt: rule-of-cool restoration (Jack, 16 Nov 2026) | TWT |
 | Pan-national, already closed by `possible = { has_game_rule = all_formable_nations }` (left as they were) | TGC, ALP, IMP, ZAP, CUM, TAN, ABI, BYZ |
 | Not affected: one nation divided by partition, occupation or civil war | CHI, KOR, GER, HND (without Ceylon and Nepal), IDS (without Papua New Guinea), PAK, BGL, PAN, MUG, YEM, IRE, KUR |
@@ -40,7 +41,9 @@ Pan-national currents found in the mod (grep of `common/ideologies` and `common/
 
 **HND and IDS (second review).** Same-nation reunification covers only the nation divided: HND no longer lists `nepali` among its cultures or `STATE_CEYLON` among its states, and IDS no longer lists `melanesian` or `STATE_EASTERN_NEW_GUINEA`. Nepal, Ceylon and Papua New Guinea were separate sovereign nations, so taking them in would be a union of several nations.
 
-**PTG.** Its `possible` used to carry `has_game_rule = all_formable_nations`; that line is now the trigger's fallback.
+**PTG.** Its `possible` used to carry `has_game_rule = all_formable_nations`; that line is now the trigger's fallback. Jack (11 Dec 2026): Patria Grande may form, provided the player can see why (a pan-national movement, with toasts or pop-ups). So PTG and `dp_unify_latin_america` use `PAN_LATIN = yes`, which calls `cwp_latam_pan_latin_current`. That trigger lives in `common/scripted_triggers/cwp_latam_pan_latin_hook.txt`, owned by the Latin America area: until it replaces the stub (`always = no`) with the real current and its visibility layer (`cwp_pannat_`), PTG stays closed.
+
+**Design rule (Jack, 11 Dec 2026).** Ahistoric outcomes such as a union forming or the USSR thriving after a reform are fine when they are legible: content surfaces the cause (a movement, toasts, pop-ups). Gates here exist to require that cause, not to forbid the outcome.
 
 ## Not verified / open
 
