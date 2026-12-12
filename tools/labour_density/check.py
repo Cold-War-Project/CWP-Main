@@ -7,9 +7,9 @@ On the tree:
            buildings sit in band
   BAND     VA a 1,000 workers (1946 history PMs, automation off) in the class band x0.7-1.4 (calibrated rows and ROUNDING_EXEMPT buildings exempt,
            reported)
-  ADDON    every building with addon = yes has its class's pmg_labour_intensity_<class> group, ai_selection
-           most_profitable, and the add-on's throughput t <= 0.5 x its extra laborers / class headcount (part 2;
-           skipped while no group exists)
+  ADDON    every building with addon = yes has its class's pm_labour_intensive_<class> as the first PM of its automation
+           group (not the group's default), or a pmg_staffing_<building> group [that PM, pm_standard_staffing] defaulting
+           to pm_standard_staffing, and the add-on's throughput t <= 0.5 x its extra laborers / class headcount (part 2)
 With --base (the tree before the rule), the static model (every history block x its PM recipes, tools/start_history
 balance.Model):
   GOODS    world supply and building demand of every good within +-2% of --base (goods under 50 a week on both
@@ -67,30 +67,43 @@ def run(args):
         out.append(f"| {b.replace('building_', '')} | {x['cls']} | {x['kind']} | {x['jdef']:g} | {x['v']:.0f} | "
                    f"{lo:.0f}-{hi:.0f} | {', '.join(res) or 'ok'} |")
     # ADDON
-    groups = {c: f"pmg_labour_intensity_{c.lower()}" for c in "LMK"}
-    if any(g in data.pmg for g in groups.values()):
-        out.append("\n## Labour-intensive methods group\n")
+    pms = {c: f"pm_labour_intensive_{c.lower()}" for c in "LMK"}
+    if any(p in data.pm for p in pms.values()):
+        out.append("\n## Labour-intensive rung (rung -1 of the automation groups)\n")
         for b, c in sorted(classes.items()):
+            gl = data.groups(b)
+            has = [(g, gp) for g, gp in gl if any(p.startswith("pm_labour_intensive_") for p in gp)]
             if c["addon"] != "yes":
-                if any(g in data.bld[b]["pmgs"] for g in groups.values()):
-                    out.append(f"- FAIL {b}: has a labour-intensity group but addon = no"); fails += 1
+                if has:
+                    out.append(f"- FAIL {b}: has a labour-intensive rung but addon = no"); fails += 1
                 continue
-            g = groups[c["class"]]
-            if g not in data.bld[b]["pmgs"]:
-                out.append(f"- FAIL {b}: no {g}"); fails += 1
-        for c, g in groups.items():
-            if g not in data.pmg:
-                out.append(f"- FAIL {g} missing"); fails += 1
+            want = pms[c["class"]]
+            autos = [(g, gp) for g, gp in gl if "automation" in g]
+            if autos:
+                g, gp = autos[0]
+                if gp[:1] != [want]:
+                    out.append(f"- FAIL {b}: {g} does not start with {want}"); fails += 1
+                elif data.default_pm(gp) == want:
+                    out.append(f"- FAIL {b}: {g} defaults to the labour-intensive rung"); fails += 1
+                elif len(has) != 1:
+                    out.append(f"- FAIL {b}: {len(has)} groups with a labour-intensive rung"); fails += 1
+            else:
+                if len(has) != 1 or has[0][1] != [want, "pm_standard_staffing"]:
+                    out.append(f"- FAIL {b}: needs one group [{want}, pm_standard_staffing], has {has}"); fails += 1
+                elif data.default_pm(has[0][1]) != "pm_standard_staffing":
+                    out.append(f"- FAIL {b}: {has[0][0]} does not default to pm_standard_staffing"); fails += 1
+                elif (data.pmg_ai.get(has[0][0]) or "most_profitable") != "most_profitable":
+                    out.append(f"- FAIL {has[0][0]}: ai_selection {data.pmg_ai.get(has[0][0])}"); fails += 1
+        for c, p in pms.items():
+            if p not in data.pm:
+                out.append(f"- FAIL {p} missing"); fails += 1
                 continue
-            if (data.pmg_ai.get(g) or "most_profitable") != "most_profitable":
-                out.append(f"- FAIL {g}: ai_selection {data.pmg_ai.get(g)}"); fails += 1
-            for p in data.pmg[g][1:]:
-                d = data.pm[p]
-                lam = d["emp"].get("laborers", 0) / R.HEADCOUNT[c]
-                ok = d["thr"] <= 0.5 * lam + 1e-9 and not d["in"] and not d["out"] and not d["techs"]
-                out.append(f"- {g} {p}: +{d['emp'].get('laborers', 0):g} laborers (lambda {lam:.2f}), throughput "
-                           f"{d['thr']:g} (cap {0.5 * lam:.3f}){'' if ok else ' FAIL'}")
-                fails += 0 if ok else 1
+            d = data.pm[p]
+            lam = d["emp"].get("laborers", 0) / R.HEADCOUNT[c]
+            ok = d["thr"] <= 0.5 * lam + 1e-9 and not d["in"] and not d["out"] and not d["techs"]
+            out.append(f"- {p}: +{d['emp'].get('laborers', 0):g} laborers (lambda {lam:.2f}), throughput "
+                       f"{d['thr']:g} (cap {0.5 * lam:.3f}){'' if ok else ' FAIL'}")
+            fails += 0 if ok else 1
     # GOODS and JOBS against --base
     if args.base:
         td = extract_at(root, args.base)

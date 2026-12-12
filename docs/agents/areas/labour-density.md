@@ -1,7 +1,7 @@
 # Labour density: the factor-intensity rule
 
 Area: jobs per level and value added per worker of every market building that makes goods or services, and the
-"labor-intensive methods" add-on. Source: the 3 Dec 2026 economy audit (problem 8, P1-14, P2-1, open question 2), the
+"labor-intensive methods" rung (rung -1 of the automation groups). Source: the 3 Dec 2026 economy audit (problem 8, P1-14, P2-1, open question 2), the
 judged merge of proposals A and B, approved by Jack exactly as written on 4 Dec 2026 (audit notes on Forge, outside the
 repo: `followup/labour-density/labour-density-judged.md`). Branch `econ/labour-density`.
 
@@ -32,7 +32,8 @@ Every in-scope building has a **factor-intensity class** and a **skill tier** (`
    engineers. Later method rungs keep their own mix (they shift the mix at constant headcount); automation rungs cut
    headcount. Services and hotels keep their shopkeeper and clerk mix (tier `-`).
 6. **Wage channel** (part 2, below): each in-scope industry building (and logging, fishing) has its class's
-   `pmg_labour_intensity_<l|m|k>` group.
+   `pm_labour_intensive_<l|m|k>` as rung -1: the first PM of its automation group, or one of the two PMs of its
+   `pmg_staffing_<building>` group where it has no automation group.
 7. **Construction tier by class** (L medium, M high, K very_high) is a later, separate step (Jack's decision 7).
 
 Numbers per building (r, f, VA before and after) are in `python3 -m tools.labour_density plan`.
@@ -95,7 +96,8 @@ The BAND check also exempts `ROUNDING_EXEMPT` buildings (cement plants, whose ki
     scope, `building`, `class`, `kind`, `f` (4 decimals), so the companies tool can count.
 - Generated outputs are regenerated, never hand-merged. After merging a branch that changes PMs or history
   (e.g. `econ/steel-recipe`): take that branch's version of `common/production_methods` (keep
-  `14_labour_intensity.txt`, the addon's output), `common/history/buildings`, `tools/start_history/companies.tsv` and
+  `14_labour_intensity.txt`, the addon's output; the labour rung stays first in each automation group of
+  `common/production_method_groups`, and `pm_no_automation` keeps `is_default = yes`), `common/history/buildings`, `tools/start_history/companies.tsv` and
   `common/history/countries/zz_cwp_1946_start_companies.txt`,
   commit that as the new base (last: the merge of steel-recipe c0f7cfbca after CWP2 c7d9a43ed, 54d0190f4), then
   `apply --base <it> --write`, the automation rule v2 generator (`apply_rule.py`, economy audit notes; keep the 4
@@ -109,7 +111,8 @@ The BAND check also exempts `ROUNDING_EXEMPT` buildings (cement plants, whose ki
   owner's other blocks of that building (building-owned in this state, or country-owned), else the owner's
   financial district in the state. Bihar steel goes back to the HND financial district, as before the companies tool.
 - `check` runs the judged spec's static tests: class headcount on the default PMs, VA a worker in band (on the
-  --base weights), the add-on groups (`ai_selection = most_profitable`, t <= 0.5 lambda), world supply and building
+  --base weights), the labour rung (first PM of the automation group and not its default, or a staffing group defaulting to
+  `pm_standard_staffing`; t <= 0.5 lambda), world supply and building
   demand per good within +-2% of --base and jobs per country within +-5% (static model, `balance.Model`).
 
 **Script level thresholds** on rescaled buildings were divided by f (same output), rounded, at least 1; a `level >= 1`
@@ -150,12 +153,20 @@ per-type cap can be passed by up to PASS - 1. A per-good output credit would fix
 
 ## Part 2: labor-intensive methods (the wage channel)
 
-`addon --w0 W0` writes `common/production_method_groups/14_labour_intensity.txt`,
-`common/production_methods/14_labour_intensity.txt` and `localization/english/cwp/production_methods/cwp_labour_intensity_l_english.yml`
-and appends the class group to each in-scope building's groups. Three groups share the empty default
-`pm_standard_staffing` ("Standard Staffing", the history default); each has one `pm_labour_intensive_methods_<class>`
-("Labor-Intensive Methods"): +lambda x class headcount laborers and `building_throughput_add` t, no goods, no tech or
-law gate, `ai_selection = most_profitable`. t = dN x w* / M with w* = mult x W0 and M the class's market margin
+`addon --w0 W0` writes `common/production_methods/14_labour_intensity.txt` (`pm_labour_intensive_l/m/k`, one PM a
+class, shared by every group of the class, and `pm_standard_staffing`), `common/production_method_groups/14_labour_intensity.txt`
+(`pmg_staffing_<building>`) and `localization/english/cwp/production_methods/cwp_labour_intensity_l_english.yml`, and
+edits the hand-written files (rerunnable): the class's PM is put first in each automation group of an in-scope
+building (rung -1, ahead of `pm_no_automation`: the inverse of automation), and each in-scope building without an
+automation group (semiconductor fabs, plastic refineries, combustion, solar, wind and nuclear plants, logging camps,
+fishing wharves) gets a two-PM group `[labour rung, pm_standard_staffing]`. An automation group used by a building
+outside its class is an error (none is today; split it per building, `pmg_automation_<family>_<building>`).
+**Default:** the engine takes `is_default = yes` as a group's default and the first PM otherwise
+(`common/production_methods/_production_methods.info`). `pm_no_automation` and `pm_standard_staffing` carry
+`is_default = yes`, so history and new buildings still start without extra hands; the PM order is the order in the
+panel (rung -1 first). The labour PM has no unlock, `ai_value = -100000000` and, in the staffing groups, `ai_selection =
+most_profitable` (the automation groups have none, which is the same default). The PM is "Labor-Intensive Methods":
++lambda x class headcount laborers and `building_throughput_add` t, no goods, no tech or law gate. t = dN x w* / M with w* = mult x W0 and M the class's market margin
 (goods_sales - goods_cost, what throughput multiplies) a fully staffed level at throughput 1, net of economy of scale
 (`margins SAVE`; measured on the 1946.7.1 save of build dc2acf596, the post-rule economy). A building breaks even at
 t x its own margin / dN. Until the 2026-12 recalibration M was the base-price 1,500; on the measured margins that
@@ -180,7 +191,8 @@ labour-adding PM by 1 + 2 x the share of labour added (1 + 2 lambda at full clas
 x0.63; more where levels run fewer jobs or labour is scarce), and a PM producing no more base value gets the 0.75
 downgrade stickiness. So the add-on loses the AI comparison at any wage while standard staffing scores above zero; t
 sets an adopted add-on's real profit only. Making it AI-adoptable needs a lever outside t (the employment-change
-define, goods-based per-building add-ons, or dropping the AI-adoption gate): open decision.
+define, goods-based per-building add-ons, or dropping the AI-adoption gate): open decision. The rung carries
+`ai_value = -100000000`. The earlier `ai_value = 1` (below the engine's default of about 1000, see ai.md F6) only covered the case where standard staffing scores above zero. In a loss-making building the score is negative, and the engine's multipliers (0.75 stickiness, 1/(1+2 lambda)) pull a negative score toward zero, so the rung beat standard: 21 buildings by 1946.2.1, and 73-89 for CWP2's old add-on by late 1946. A large negative base keeps the rung's final score at most about -1.4e7, far below standard (max weekly deficit at start about 137k, standard near -2.5e5). Unconfirmed in game: that a negative `ai_value` parses and stays additive. The next load check counts rung buildings at 1946.2.1; it should be 0 (21 before).
 
 W0 = 0.0179 (salary_rate 179), measured (step 0(a), `calibrate`) on the 1946.10.1 save of build 30d24f7a2: the median
 over the 69 below-median GDP-per-head countries of each country's staff-weighted laborer wage. A worker's weekly wage
@@ -193,27 +205,11 @@ Engine probe (step 0(b)): see "Status".
 
 ## econ_bench
 
-`python3 -m tools.econ_bench labour <out dir | save>` and a REPORT.md section (`tools/econ_bench/labour.py`): jobs by
-sector and class, VA a 1,000 workers by class (poor and rich half), add-on adoption by class and GDP-per-head
-quartile, adoption and laborer wage per class for the major countries, and the turning point (first sample with
-adoption under 50% after 50% or more; the rule predicts K first, then M, then L). Evidence comes from the CWP2 runs
-to 1991 after landing (no A/B runs: Jack cancelled the econ measure runs on 3 Dec).
-
-**Part-2 adoption checks** (`labour.gates`, in the `labour` output and the REPORT.md section). Reported only since
-5 Dec 2026: part 2 is player-only, because the AI production-method score has no throughput term and applies the
-employment-change penalty, so the AI cannot be expected to adopt the add-on; the checks never fail a run.
-Countries are split by **laborer wage** (staff-weighted salary_rate / 10,000 over their in-scope buildings, the
-calibration's W0 measure) into quartiles; adoption is pooled per quartile (add-on levels / levels of the buildings
-with the group). Each run's samples are ordered by their parsed date, never by file name.
-
-| check | sample | noted when | former verdict |
-|---|---|---|---|
-| early flag | first on or after 1947.1.1 | L adoption in the top wage quartile above 25% | "part 2 failed: revert after the batch" |
-| 1950 gate | first on or after 1950.1.1 | L adoption in the bottom wage half under 70%; or L in the top quartile above 10%; or K not below L in any quartile (K strictly below L where L is adopted, 0 where L is 0) | FAIL |
-
-The early flag is the cheap check that the add-on does not spread to high-wage countries (the reason to revert part 2
-alone, keeping part 1); the 1950 gate was the judged spec's test of the wage channel. Neither is evaluated when a run
-has no sample on or after its date.
+The `labour` subcommand and its REPORT.md section (adoption by class and wage quartile, the early flag and the 1950
+gate) were removed with the separate add-on group: the labour rung is rung -1 of the automation ladder, and
+`tools/econ_bench/longterm.py` counts a level running it as rung 0 (not as automation adoption). Evidence for the
+rung's use comes from the long-term runs' building PM counts (`production_methods` in a sample, keys
+`pm_labour_intensive_<class>`).
 
 ## Planner-cap trade-off check (command economies)
 

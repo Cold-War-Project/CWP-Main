@@ -46,7 +46,8 @@ class Data:
         self.pm, self.pm_file = {}, {}
         for f, n in _blocks("production_methods", root):
             d = {"in": collections.Counter(), "out": collections.Counter(), "emp": collections.Counter(),
-                 "thr": 0.0, "techs": [], "other": []}
+                 "thr": 0.0, "techs": [], "other": [],
+                 "default": _get(n, "is_default") is not None and _get(n, "is_default").value == "yes"}
 
             def walk(nodes, path):
                 for c in nodes:
@@ -119,12 +120,22 @@ class Data:
     def groups(self, b):
         return [(g, self.pmg.get(g, [])) for g in self.bld[b]["pmgs"]]
 
+    def default_pm(self, gp):
+        """The group's default PM: the one with is_default = yes, else the first. Honoured only where part 2 puts a
+        PM ahead of the default (the automation and staffing groups): the rule's checks were sized on the first PM of
+        every other group, and some base groups carry an is_default PM the rule never counted (military aircraft)."""
+        if any(p.startswith("pm_labour_intensive_") for p in gp):
+            for p in gp:
+                if self.pm.get(p, {}).get("default"):
+                    return p
+        return gp[0]
+
     def effective(self, b, pms):
-        """The PM of each group: the first of `pms` in the group, else the group's first PM (the engine default)."""
+        """The PM of each group: the first of `pms` in the group, else the group's default PM."""
         out = []
         for g, gp in self.groups(b):
             sel = [p for p in pms if p in gp]
-            out += sel[:1] or gp[:1]
+            out += sel[:1] or ([self.default_pm(gp)] if gp else [])
         return out
 
     def combo_va(self, pms):
@@ -176,7 +187,7 @@ def history(root=".", ref=None):
 
 def reference_pms(data, rows, building, skip_automation=True):
     """The building's 1946 reference PM set: per group, the PM with the most history levels (the group's first PM
-    where history names none of it), automation groups at their first PM (no rung)."""
+    where history names none of it), automation groups at their default PM (no rung)."""
     count = collections.defaultdict(collections.Counter)
     for owner, state, b, lv, pms, *_ in rows:
         if b != building:
@@ -188,12 +199,12 @@ def reference_pms(data, rows, building, skip_automation=True):
         if not gp:
             continue
         if skip_automation and "automation" in g:
-            out.append(gp[0])
+            out.append(data.default_pm(gp))
             continue
         c = count.get(g)
         if c:
             best = max(gp, key=lambda p: (c.get(p, 0), -gp.index(p)))
             out.append(best)
         else:
-            out.append(gp[0])
+            out.append(data.default_pm(gp))
     return out

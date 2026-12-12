@@ -132,7 +132,7 @@ class Model:
         for g in self.blds.get(row_building, []):
             gp = self.groups.get(g, [])
             sel = [p for p in pms if p in gp]
-            out += sel[:1] or gp[:1]
+            out += sel[:1] or ([GD.default_pm(gp)] if gp else [])
         return out
 
     def recipe(self, building, pms):

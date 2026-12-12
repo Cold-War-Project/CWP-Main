@@ -149,20 +149,13 @@ python3 -m tools.econ_bench report ~/forge/econ-runs/<date>-<sha>
 python3 -m tools.econ_bench extract <save.v3>                      # one save as JSON
 python3 -m tools.econ_bench summary <out dir> <findings.md>        # one page for the team: findings + headline charts, HTML and PNG
 python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate; exit 1 when flagged
-python3 -m tools.econ_bench labour <out dir | save.v3> [--tags USA,JAP,...]   # labour-density metrics
 python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction in command economies
 ```
 
-- **Labour density (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `labour` give jobs by sector and by
-  factor-intensity class (L/M/K, `tools/labour_density/classes.tsv`), value added a 1,000 workers by class for the
-  poor and rich halves (the ladder L < M < K should hold in both), the labor-intensive methods add-on's adoption by
-  class and GDP-per-head quartile (the rule expects L adopted in the poor half and dropped in the top quartile, K
-  below L everywhere), adoption and laborer wage per class for the major countries, and the turning point per class
-  (K, then M, then L). Each building now also records `jobs`, `salary_staff` (salary_rate x staff; / jobs / 10,000 is
-  a laborer's weekly wage) and `labour_addon_levels`. See `labour-density.md`.
-  The add-on adoption checks (early flag, 1950 gate) are reported only and never fail a run: part 2 is
-  player-only because the AI's production-method score has no throughput term and applies the employment-change
-  penalty (decision of 5 Dec 2026).
+- **Labour density (econ/labour-density, 4 Dec 2026).** Each building records `jobs` and `salary_staff` (salary_rate x
+  staff; / jobs / 10,000 is a laborer's weekly wage). The `labour` subcommand and its REPORT.md section (jobs and value
+  added by factor-intensity class, labor-intensive adoption) were removed when the add-on group became rung -1 of the
+  automation groups; see `labour-density.md`. The long-term report counts a level on the labour rung as rung 0.
 
 - **Planner construction (econ/labour-density, 4 Dec 2026).** `REPORT.md` and `construction` give, per country and
   sample, the government (planner) queue's projects, levels and points a week, and total points a week, for RUS, PRC

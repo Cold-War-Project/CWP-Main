@@ -235,3 +235,13 @@ class Caps:
         """[(key, used, cap)] where a state's buildings exceed its map capacity."""
         used = self.usage(files, levels)
         return sorted((k, n, self.cap(k)) for k, n in used.items() if n > self.cap(k))
+
+
+def default_pm(gp):
+    """The PM a group runs on when history names none: the group's first PM, skipping the labour-intensive rung
+    (pm_labour_intensive_*), which is listed first in the automation and staffing groups but is never their default
+    (pm_no_automation and pm_standard_staffing carry is_default = yes). None for an empty group."""
+    for p in gp:
+        if not p.startswith("pm_labour_intensive_"):
+            return p
+    return gp[0] if gp else None
