@@ -20,6 +20,8 @@ je_cwp_red_scare = {
 		}
 	}
 
+	# The accuser is an opening gate only (no can_deactivate): it is left out of is_shown_when_inactive so the
+	# inactive entry shows the missing accuser as an unmet requirement.
 	possible = {
 		custom_tooltip = {
 			text = cwp_rs_candidate_tt
@@ -29,9 +31,14 @@ je_cwp_red_scare = {
 			text = cwp_rs_candidate_threat_tt
 			cwp_rs_threat_any = yes
 		}
+		custom_tooltip = {
+			text = cwp_rs_accuser_tt
+			cwp_rs_has_accuser_candidate = yes
+		}
 	}
 
 	immediate = {
+		cwp_rs_pick_accuser = yes
 		trigger_event = { id = cwp_rs.1 popup = yes }
 	}
 
@@ -44,6 +51,25 @@ je_cwp_red_scare = {
 	scripted_button = cwp_rs_ban_party_button
 
 	on_monthly_pulse = {
+		effect = {
+			# Re-pick when the accuser has died or left the country. While je_cwp_usa_mccarthyism does not hold him, also
+			# when he has lost political weight, or when he cannot be its demagogue and an interest group leader can.
+			if = {
+				limit = {
+					OR = {
+						cwp_rs_accuser_present = no
+						AND = {
+							NOT = { has_journal_entry = je_cwp_usa_mccarthyism }
+							OR = {
+								cwp_rs_accuser_still_relevant = no
+								cwp_rs_accuser_should_yield = yes
+							}
+						}
+					}
+				}
+				cwp_rs_pick_accuser = yes
+			}
+		}
 		random_events = {
 			120 = 0
 			10 = cwp_rs.2
