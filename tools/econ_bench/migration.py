@@ -3,34 +3,36 @@
 Two measures, both per country tag, summed over the save-to-save intervals of a run:
 
 (c) PRIMARY, stock-based (`stock_flows`, `window`): the change in the stock of people living outside their culture's home, with
-    each culture's own natural growth taken out. Between two consecutive saves, over the states whose owner tag is the same
-    in both saves (annexation, secession and border changes move stock without migration, so those states are left out of
-    every figure):
+    the host's natural growth taken out. Between two consecutive saves, over the states whose owner tag is the same in both
+    saves (annexation, secession and border changes move stock without migration, so those states are left out of every figure):
       - foreign stock of host D: pops in D's states whose culture heritage is not one of D's primary heritages, and whose
-        culture is not a HOMELAND culture of that state (common/history/states `add_homeland`; a long-resident minority is not
-        an immigrant);
-      - natural growth is taken out PER CULTURE: each culture's opening stock grows at that culture's own rate r_k, the growth of
-        the stock of k in the countries where k is a primary culture (that is the best available natural rate, it contains
-        the culture's own assimilation and emigration, and it removes the differential growth between a minority and its host).
-        Fallbacks when the culture's home countries hold under 100,000 people or under half of the culture's stock: the culture's
-        growth over all hosts together (it shows only movement between hosts), then its heritage's home growth, then the world's growth. The save
-        has no births or deaths per country, state or pop (only a pop's `partial_growth_wa`/`partial_growth_dn`
-        accumulators). popmon's derived birth and death rates are NOT used: their residual against observed change is
-        +-15-37M a decade for the PRC, which has no migration;
-      - immigration(D)[k] = foreign_stock_1[k] - foreign_stock_0[k] * (1 + r_k);   this is the origin culture -> destination
-        table, exact per culture;
-      - emigration: the immigration of culture k into all hosts is attributed to the countries that hold k as a PRIMARY culture,
-        split by their home stock of k; if no country holds k, to the countries holding its heritage as primary, split by
-        their home stock of the heritage; if none, it is counted as unattributed. Attributing by culture (not heritage) keeps
-        Brazil out of a Mexican outflow although every Latin American country shares one heritage group;
-      - net(C) = immigration(C) - emigration(C).
-    Confounds that remain, in the figures: assimilation and culture conversion (a foreign pop converting to the host culture
-    shrinks the foreign stock, so immigration is understated; r_k contains the origin's own conversions); a change of the
+        culture is not a HOMELAND culture of that state (the save's `cultures[].core_states`; a long-resident minority is not an
+        immigrant). Moves between cultures of one heritage group are invisible by design (inside Latin America, Arab states to
+        the Gulf, German-speaking states);
+      - natural growth follows LOCATION, not culture: each foreign culture's opening stock grows at the growth of the host's own
+        (primary-heritage) stock in the same states (Cantonese in Indonesia grew 32% while Cantonese worldwide grew 9%; a
+        culture's home rate would also contain the origin's own emigration, charging it twice). Fallbacks: the host's own-heritage
+        growth over the whole host (when that stock is at least 100,000 and a fifth of the host), then the host's total
+        growth, then the world's. The save has no births or deaths per country, state or pop (only a pop's
+        `partial_growth_wa`/`partial_growth_dn` accumulators). popmon's derived birth and death rates are NOT used: their residual
+        against observed change is +-15-37M a decade for the PRC, which has no migration;
+      - flow(D)[k] = foreign_stock_1[k] - foreign_stock_0[k] * (1 + host rate). A flow above a noise floor (1,000 people) is an INFLOW; a flow below minus the floor is ASSIMILATION/RETURN (the foreign stock shrank
+        against the host's growth: conversion into the host culture, or people leaving). Assimilation is reported per host (`assim`)
+        and is NOT netted into the host's immigration nor into any origin's emigration: arrived people who convert have still
+        arrived, and a shrinking stock cannot be told apart from conversion. Flows inside the floor are noise and net in as they are;
+      - immigration(D) = inflows + noise, by culture (the origin culture -> destination table, exact);
+      - emigration: the inflows of culture k into all hosts are attributed to the countries that hold k as a PRIMARY culture,
+        split by their home stock of k; if no country holds k, to the countries holding its heritage as primary (split by home
+        stock of the heritage). A holder is charged at most 25% of its home stock of the culture per gap; the excess, and
+        everything with no holder, goes to `_unattributed`. Attributing by culture (not heritage) keeps Brazil out of a Mexican
+        outflow although every Latin American country shares one heritage group;
+      - net(C) = immigration(C) - emigration(C). A run's net above 30% of the country's people is flagged by `window()` (`big`).
+    Confounds that remain, in the figures: return migration reads as assimilation and is missing from the net; a change of the
     country's primary cultures between two saves (`primary_changed`; the opening set is used at both ends); a minority that is
-    not a recorded homeland of its state and grows or converts differently from its home stock; a culture with no home stock
-    (its r_k falls back to the heritage or the world); stock held in states that were annexed and lost again in the same gap.
-    A pop id can be merged or split, so only culture-by-state totals are compared, never single pops.
-    Validation on b722 is in docs/agents/areas/population-monitor.md.
+    not a recorded homeland and converts or grows differently from the host's own stock; a culture that moves inside its homeland
+    boundary (an internal move across a homeland border looks like migration); a culture with no home holder (its emigration is
+    unattributed); stock held in states that changed owner twice inside a gap. A pop id can be merged or split, so only
+    culture-by-state totals are compared, never single pops. Validation on b722 is in docs/agents/areas/population-monitor.md.
 
 (b) CROSS-CHECK ONLY (`weekly_flows`): weekly net rate (in - out, from `last_week_pop_migration_statistics`) at the two ends of
     each interval, averaged, times the weeks in the interval. A save keeps one week; bursts shorter than the gap between saves
@@ -51,10 +53,11 @@ WHICH BLOCK IS THE LAST WEEK (checked on b722, 101 saves):
 
 USING IT FROM ANOTHER TOOL (the AAR tool):
   - scan_run() spawns worker processes: call it from a `if __name__ == "__main__":` guard.
-  - Culture heritage and homelands come from `load_game_data()`, which reads common/cultures and common/history/states. It raises
-    when the data is missing or empty. Pass `sha=<the run's build commit>` and `repo=<a git checkout>` to read them with `git show` (the
-    right data for that build), or `culture_dir=<common/cultures>` (with `common/history/states` as its sibling `../history/states`), or
-    export those two folders next to tools/econ_bench. With nothing passed it reads the checkout that holds this module.
+  - Homelands come from the saves themselves (`cultures[].core_states`, stored by scan_save). Culture HERITAGE is not in the save: it
+    comes from `load_game_data()`, which reads common/cultures and raises when it is missing or empty. Pass `sha=<the run's build
+    commit>` and `repo=<a git checkout>` to read it with `git show` (the right data for that build), or `culture_dir=<common/cultures>`,
+    or export common/cultures next to tools/econ_bench (the AAR tool's popmon_tree() exports only tools/econ_bench, so it must pass
+    one of these). With nothing passed it reads the checkout that holds this module. Call it BEFORE the slow scan.
   - `window()` and `stock_series()` rebuild the per-gap series each call; compute `stock_series(scans, gd)` and `weekly_flows(scans)` once
     and pass them as `series=` and `weekly=`.
 """
@@ -68,12 +71,16 @@ from pathlib import Path
 
 from .save import db_entries, field, fnum, read_text, sub_block, top_section
 
-SCHEMA = 2
+SCHEMA = 3
 LAST_WEEK_BLOCK = "last_week_pop_migration_statistics"   # the completed previous week; NOT "pop_migration_statistics" (current partial week)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CULTURE_SUBDIR, HOMELAND_SUBDIR = "common/cultures", "common/history/states"
 DAYS_PER_YEAR = 365.25
-MIN_HOME_STOCK = 100_000      # a culture's own growth needs at least this many people at home, else the heritage or the world rate is used
+MIN_OWN_STOCK = 100_000       # a host's own-heritage growth needs at least this many people (and a fifth of the host), else its total growth
+MIN_LOCAL_STOCK = 50_000      # the own-heritage stock in a culture's own states needs at least this many people, else the host-wide rate
+NOISE_SHARE = 0.0             # flows inside max(1,000, this share of the host's people) are noise and net in as they are. 0: a share above
+                              # 0.0001 lets many small, systematic shrinkages (older minorities assimilating) net in and drive hosts negative
+CHARGE_CAP = 0.25             # a holder is charged at most this share of its home stock of a culture per gap
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -104,22 +111,31 @@ def _parse_homelands(text: str, out: dict) -> None:
             out.setdefault(cur, set()).add(m.group(1))
 
 
-def load_game_data(repo: Path | str | None = None, sha: str | None = None, culture_dir: Path | str | None = None) -> dict:
-    """-> {"her": {culture: heritage}, "homelands": {state region: {cultures}}}. Raises when either is empty.
+def _git(repo: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    if r.returncode:
+        raise RuntimeError(f"migration: git {' '.join(args)} failed in {repo}: {r.stderr.decode('utf-8', 'replace').strip()}")
+    return r.stdout.decode("utf-8-sig", "replace")
 
-    sha (with repo, default: the checkout holding this module): read common/cultures and common/history/states of that commit with `git show`.
-    culture_dir: a folder of culture files (common/cultures); homelands are read from the sibling ../history/states.
-    Neither: the checkout holding this module."""
+
+def load_game_data(repo: Path | str | None = None, sha: str | None = None, culture_dir: Path | str | None = None) -> dict:
+    """-> {"her": {culture: heritage}, "homelands": {state region: {cultures}}}. Raises when the heritage data is missing or empty.
+
+    Heritage is needed (the save does not carry it). Homelands are only a fallback for scans without `core` (the saves' own
+    `cultures[].core_states` are used first), so an empty homeland map is not an error.
+    sha (with repo, default: the checkout holding this module; a subdirectory of a repo is fine): read common/cultures and
+    common/history/states of that commit with `git show`. culture_dir: a folder of culture files (common/cultures); the sibling
+    ../history/states is read for homelands if present. Neither: the checkout holding this module."""
     her, homelands = {}, {}
     if sha:
-        repo = Path(repo) if repo else REPO_ROOT
-        names = subprocess.run(["git", "-C", str(repo), "ls-tree", "-r", "--name-only", sha, "--", CULTURE_SUBDIR, HOMELAND_SUBDIR],
-                               capture_output=True, text=True, check=True).stdout.split("\n")
-        for n in filter(None, names):
-            if not n.endswith(".txt"):
-                continue
-            txt = subprocess.run(["git", "-C", str(repo), "show", f"{sha}:{n}"], capture_output=True, text=True, check=True).stdout.lstrip("\ufeff")
-            (_parse_heritage if n.startswith(CULTURE_SUBDIR) else _parse_homelands)(txt, her if n.startswith(CULTURE_SUBDIR) else homelands)
+        top = Path(_git(Path(repo) if repo else REPO_ROOT, "rev-parse", "--show-toplevel").strip())
+        for n in filter(None, _git(top, "ls-tree", "-r", "--name-only", sha, "--", CULTURE_SUBDIR, HOMELAND_SUBDIR).split("\n")):
+            if n.endswith(".txt"):
+                txt = _git(top, "show", f"{sha}:{n}")
+                if n.startswith(CULTURE_SUBDIR):
+                    _parse_heritage(txt, her)
+                else:
+                    _parse_homelands(txt, homelands)
     else:
         cdir = Path(culture_dir) if culture_dir else Path(repo or REPO_ROOT) / CULTURE_SUBDIR
         hdir = cdir.parent / "history" / "states"
@@ -131,8 +147,6 @@ def load_game_data(repo: Path | str | None = None, sha: str | None = None, cultu
             _parse_homelands(f.read_text(encoding="utf-8-sig", errors="replace"), homelands)
     if not her:
         raise ValueError("migration: no culture heritage data found (common/cultures empty or unreadable)")
-    if not homelands:
-        raise ValueError("migration: no state homeland data found (common/history/states `add_homeland` missing)")
     return {"her": her, "homelands": homelands}
 
 
@@ -161,6 +175,11 @@ def scan_save(path: str, text: str | None = None) -> dict:
         cul = re.search(r"\n\tcultures=\{([^}]*)\}", b)
         names = [cname.get(x, x) for x in (cul.group(1).split() if cul else [])]
         primary[tag] = sorted(set(primary.get(tag, [])) | set(names))
+    core = {}        # culture -> its homeland state regions (`cultures[].core_states`; script-added homelands included)
+    for _, b in db_entries(top_section(text, "cultures")):
+        t, cs = field(b, "type"), re.search(r"\n\tcore_states=\{([^}]*)\}", b)
+        if t and cs:
+            core[t] = sorted(cs.group(1).split())
     owner, region = {}, {}
     weekly = {}      # tag -> [in, out] of the last completed week
     partial = {}     # tag -> [in, out] of the current (partial) week, kept only to document the block difference
@@ -197,7 +216,7 @@ def scan_save(path: str, text: str | None = None) -> dict:
                 d[k] = d.get(k, 0) + wf + dp
         elif c0.isdigit() and line.endswith("={"):
             wf = dp = 0
-    return {"schema": SCHEMA, "date": date, "owner": owner, "region": region, "stock": stock, "primary": primary,
+    return {"schema": SCHEMA, "date": date, "owner": owner, "region": region, "core": core, "stock": stock, "primary": primary,
             "weekly": weekly, "partial": partial}
 
 
@@ -268,102 +287,112 @@ def scan_run(saves_dir: Path, cache: Path, jobs: int = 1, log=print) -> list:
 
 def stock_flows(s0: dict, s1: dict, gd: dict) -> dict:
     """Stock-based net migration per tag over one save interval. -> {tag: {...}}. See the module docstring for the method."""
-    her, homelands = gd["her"], gd["homelands"]
+    her = gd["her"]
+    # homelands: the saves' own core_states (both ends, so a state is exempt at both or neither); the history files only as a fallback
+    hl = {}
+    for sc in (s0, s1):
+        for cul, regs in (sc.get("core") or {}).items():
+            for r in regs:
+                hl.setdefault(r, set()).add(cul)
+    if not hl:
+        hl = gd.get("homelands") or {}
     stable = {sid: t for sid, t in s0["owner"].items() if s1["owner"].get(sid) == t}
     prim = {t: set(c) for t, c in s0["primary"].items() if c}
-
-    def stocks(s):
-        tot, nat, pop = {}, {}, {}      # tag -> {culture: n}: all, and the part that is homeland of its state; tag -> total
-        for sid, cs in s["stock"].items():
-            tag = stable.get(sid)
-            if tag is None:
-                continue
-            hl = homelands.get(s0["region"].get(sid, ""), ())
-            a, b = tot.setdefault(tag, {}), nat.setdefault(tag, {})
-            for cul, n in cs.items():
-                a[cul] = a.get(cul, 0) + n
-                pop[tag] = pop.get(tag, 0) + n
-                if cul in hl:
-                    b[cul] = b.get(cul, 0) + n
-        return tot, nat, pop
-    t0, n0, p0 = stocks(s0)
-    t1, n1, p1 = stocks(s1)
-    world = sum(p1.values()) / sum(p0.values()) - 1 if sum(p0.values()) else 0.0
-    # each culture's own growth: its stock in the countries that hold it as a primary culture
-    home0, home1, her0, her1 = {}, {}, {}, {}
-    for tag, cs in prim.items():
-        for cul in cs:
-            a, b = t0.get(tag, {}).get(cul, 0), t1.get(tag, {}).get(cul, 0)
-            home0[cul] = home0.get(cul, 0) + a
-            home1[cul] = home1.get(cul, 0) + b
-            h = her.get(cul, cul)
-            her0[h] = her0.get(h, 0) + a
-            her1[h] = her1.get(h, 0) + b
-
-    cw0, cw1 = {}, {}       # the culture's stock over all stable states of the world
-    for tag, cs in t0.items():
-        for cul, n in cs.items():
-            cw0[cul] = cw0.get(cul, 0) + n
-    for tag, cs in t1.items():
-        for cul, n in cs.items():
-            cw1[cul] = cw1.get(cul, 0) + n
-
-    def rate(cul):
-        """(growth, source). Home growth when the home countries hold at least half of the culture's people (a tiny home next to a large
-        diaspora, e.g. Liberia and the Afro-Americans of the USA, says nothing about the diaspora); else the culture's growth over
-        every host together (it can only show movement between hosts, never into or out of the world); else its heritage's home growth;
-        else the growth of the whole world's population."""
-        if home0.get(cul, 0) >= MIN_HOME_STOCK and home0[cul] >= 0.5 * cw0.get(cul, 0):
-            return home1[cul] / home0[cul] - 1, "home"
-        if cw0.get(cul, 0) >= MIN_HOME_STOCK:
-            return cw1.get(cul, 0) / cw0[cul] - 1, "culture-world"
-        h = her.get(cul, cul)
-        if her0.get(h, 0) >= MIN_HOME_STOCK:
-            return her1[h] / her0[h] - 1, "heritage"
-        return world, "world"
-    rates = {}
+    ph = {t: {her.get(c, c) for c in cs} for t, cs in prim.items()}
+    by_tag = {}                 # tag -> [sid]
+    for sid, t in stable.items():
+        by_tag.setdefault(t, []).append(sid)
+    world0 = world1 = 0
+    for sc, w in ((s0, 0), (s1, 1)):
+        n = sum(sum(sc["stock"].get(sid, {}).values()) for sid in stable)
+        if w == 0:
+            world0 = n
+        else:
+            world1 = n
+    world = world1 / world0 - 1 if world0 else 0.0
     out = {}
-    for tag, cs in prim.items():
-        if tag not in t0 or tag not in s1["primary"]:
+    flows = {}                  # culture -> {tag: inflow above the floor}
+    for tag, sids in by_tag.items():
+        if tag not in prim or tag not in s1["primary"]:
             continue
-        ph = {her.get(c, c) for c in cs}
-        by_cult, fb = {}, 0
-        a0, a1, na0, na1 = t0[tag], t1.get(tag, {}), n0.get(tag, {}), n1.get(tag, {})
-        for cul in set(a0) | set(a1):
-            if her.get(cul, cul) in ph:
-                continue
-            r = rates.get(cul)
-            if r is None:
-                r = rates[cul] = rate(cul)
-            f0, f1 = a0.get(cul, 0) - na0.get(cul, 0), a1.get(cul, 0) - na1.get(cul, 0)
-            d = f1 - f0 * (1 + r[0])
-            if d:
-                by_cult[cul] = d
-        home_p0 = sum(n for c, n in a0.items() if her.get(c, c) in ph)
-        out[tag] = {"imm": sum(by_cult.values()), "emig": 0.0, "pop0": p0.get(tag, 0), "pop1": p1.get(tag, 0), "home0": home_p0,
-                    "by_culture": by_cult, "primary_changed": sorted(cs) != sorted(s1["primary"].get(tag, [])),
-                    "states": sum(1 for t in stable.values() if t == tag)}
-    # emigration: each culture's net inflow into all hosts goes to the countries holding it as primary (by home stock), else its heritage
-    flow = {}
-    for f in out.values():
-        for cul, d in f["by_culture"].items():
-            flow[cul] = flow.get(cul, 0.0) + d
+        P = ph[tag]
+        own0, own1, pop0, pop1 = {}, {}, 0, 0
+        f0, f1 = {}, {}         # culture -> {sid: foreign stock excluding homeland of that state}
+        for sid in sids:
+            reg = hl.get(s0["region"].get(sid, ""), ())
+            for sc, own, f in ((s0, own0, f0), (s1, own1, f1)):
+                o = 0
+                for cul, n in sc["stock"].get(sid, {}).items():
+                    if her.get(cul, cul) in P:
+                        o += n
+                    elif cul not in reg:
+                        f.setdefault(cul, {})[sid] = f.get(cul, {}).get(sid, 0) + n
+                own[sid] = o
+            pop0 += sum(s0["stock"].get(sid, {}).values())
+            pop1 += sum(s1["stock"].get(sid, {}).values())
+        o0, o1 = sum(own0.values()), sum(own1.values())
+        if o0 >= MIN_OWN_STOCK and o0 >= 0.2 * pop0:
+            host = o1 / o0 - 1
+        elif pop0:
+            host = pop1 / pop0 - 1
+        else:
+            host = world
+        floor = max(1000.0, NOISE_SHARE * pop0)
+        inflow, assim, noise = {}, 0.0, 0.0
+        assim_c = {}
+        for cul in set(f0) | set(f1):
+            a, b = f0.get(cul, {}), f1.get(cul, {})
+            sset = set(a) | set(b)
+            l0, l1 = sum(own0[x] for x in sset), sum(own1[x] for x in sset)
+            r = l1 / l0 - 1 if l0 >= MIN_LOCAL_STOCK else host
+            d = sum(b.values()) - sum(a.values()) * (1 + r)
+            if d > floor:
+                inflow[cul] = d
+                flows.setdefault(cul, {})[tag] = d
+            elif d < -floor:
+                assim += d
+                assim_c[cul] = d
+            else:
+                noise += d
+        out[tag] = {"imm": sum(inflow.values()) + noise, "emig": 0.0, "assim": assim, "noise": noise, "host_rate": host,
+                    "pop0": pop0, "pop1": pop1, "by_culture": dict(inflow), "assim_by_culture": assim_c,
+                    "primary_changed": sorted(prim[tag]) != sorted(s1["primary"].get(tag, [])), "states": len(sids)}
+
+    def home(tag, cul):
+        return sum(sc_n for sid in by_tag.get(tag, ()) for c, sc_n in s0["stock"].get(sid, {}).items() if c == cul)
+    # emigration: each culture's inflows into all hosts go to the countries holding it as primary, by home stock (capped), else its heritage
+    homestock = {}
     unattributed = 0.0
-    for cul, d in flow.items():
-        owners = {t: t0.get(t, {}).get(cul, 0) for t in out if cul in prim[t]}
+    for cul, per_host in flows.items():
+        total = sum(per_host.values())
+        owners = {}
+        for t in out:
+            if cul in prim[t]:
+                k = (t, cul)
+                if k not in homestock:
+                    homestock[k] = home(t, cul)
+                owners[t] = homestock[k]
         if not sum(owners.values()):
             h = her.get(cul, cul)
-            owners = {t: sum(n for c, n in t0.get(t, {}).items() if her.get(c, c) == h) for t in out if any(her.get(c, c) == h for c in prim[t])}
+            owners = {}
+            for t in out:
+                if h in ph[t]:
+                    owners[t] = sum(n for sid in by_tag.get(t, ()) for c, n in s0["stock"].get(sid, {}).items() if her.get(c, c) == h)
         tot = sum(owners.values())
         if not tot:
-            unattributed += d
+            unattributed += total
             continue
         for t, w in owners.items():
-            out[t]["emig"] += d * w / tot
+            charge = total * w / tot
+            cap = CHARGE_CAP * w
+            if charge > cap:
+                unattributed += charge - cap
+                charge = cap
+            out[t]["emig"] += charge
     for f in out.values():
         f["net"] = f["imm"] - f["emig"]
-    out["_unattributed"] = {"imm": 0.0, "emig": 0.0, "net": 0.0, "unattributed": unattributed, "by_culture": {}, "primary_changed": False,
-                            "pop0": 0, "pop1": 0, "home0": 0, "states": 0}
+    out["_unattributed"] = {"imm": 0.0, "emig": 0.0, "net": 0.0, "assim": 0.0, "noise": 0.0, "unattributed": unattributed, "by_culture": {},
+                            "assim_by_culture": {}, "primary_changed": False, "pop0": 0, "pop1": 0, "states": 0, "host_rate": 0.0}
     return out
 
 
@@ -403,7 +432,7 @@ def window(scans: list, tags: list, date0: str, date1: str, gd: dict | None = No
     series = series if series is not None else stock_series(scans, gd or load_game_data())
     weekly = weekly if weekly is not None else weekly_flows(scans)
     lo, hi = _dnum(date0) - 0.5, _dnum(date1) + 0.5
-    r = {"c_net": 0.0, "c_imm": 0.0, "c_emig": 0.0, "b_net": 0.0, "years": 0.0, "origin": {}, "intervals": 0, "primary_changed": False}
+    r = {"c_net": 0.0, "c_imm": 0.0, "c_emig": 0.0, "c_assim": 0.0, "unattributed": 0.0, "b_net": 0.0, "years": 0.0, "origin": {}, "intervals": 0, "primary_changed": False}
     for (d0, d1, yrs, fl), (_, _, wk) in zip(series, weekly):
         if _dnum(d0) < lo or _dnum(d1) > hi:
             continue
@@ -415,10 +444,12 @@ def window(scans: list, tags: list, date0: str, date1: str, gd: dict | None = No
                 r["c_net"] += f["net"]
                 r["c_imm"] += f["imm"]
                 r["c_emig"] += f["emig"]
+                r["c_assim"] += f["assim"]
                 r["primary_changed"] |= f["primary_changed"]
                 for cul, n in f["by_culture"].items():
                     r["origin"][cul] = r["origin"].get(cul, 0.0) + n
             r["b_net"] += wk.get(t, 0.0)
+        r["unattributed"] += fl.get("_unattributed", {}).get("unattributed", 0.0)
     return r
 
 

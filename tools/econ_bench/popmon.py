@@ -257,6 +257,8 @@ def _work(args):
     path, dest = args
     try:
         d = extract_save(path)
+        st = Path(path).stat()
+        d["src"] = {"path": str(path), "size": st.st_size, "mtime": int(st.st_mtime)}
     except Exception as e:  # one bad save must not lose the run
         print(f"  {Path(path).name}: FAILED {type(e).__name__}: {e}", file=sys.stderr)
         return dest, None
@@ -318,7 +320,8 @@ def load_samples(arg: str, cache: Path, years=YEARS, jobs: int = 1, log=print):
         f = cache / f"{p.name.split('.v3')[0]}.popmon.json"
         if f.exists():
             d = json.loads(f.read_text())
-            if d.get("schema") == SCHEMA:
+            st = p.stat()
+            if d.get("schema") == SCHEMA and d.get("src") == {"path": str(p), "size": st.st_size, "mtime": int(st.st_mtime)}:
                 out[y] = d
                 continue
         todo.append((str(p), str(f)))
@@ -456,6 +459,7 @@ def analyse(samples: dict, hist: dict, curve_name: str = "fixed", uhist: dict | 
                 if w["intervals"]:
                     mp = (prev["pop"] + e["pop"]) / 2
                     e["mig"] = {"c_net": w["c_net"], "c_imm": w["c_imm"], "c_emig": w["c_emig"], "b_net": w["b_net"], "years": w["years"],
+                                "c_assim": w["c_assim"], "big": abs(w["c_net"]) > 0.3 * mp,
                                 "c_per_k": w["c_net"] / w["years"] / mp * 1000, "b_per_k": w["b_net"] / w["years"] / mp * 1000,
                                 "primary_changed": w["primary_changed"],
                                 "origin_top": sorted(w["origin"].items(), key=lambda kv: -kv[1])[:8]}
@@ -548,12 +552,14 @@ def render(res: dict, name: str, level: int = 2) -> str:
     if is_save:
         out.append(f"\n{h}# Migration\n")
         out.append("Per sample: own-culture pops abroad M / foreign-culture pops at home as % of population (both by culture, exact at the save) / "
-                   "STOCK-BASED net migration since the previous sample, M (per 1,000 a year). The stock-based figure is the change in foreign-heritage "
-                   "pops at home minus the change in own-heritage pops abroad, each opening stock grown at the growth of the country's own "
-                   "each culture's own growth (its growth in the countries holding it as primary), states that changed owner and homeland cultures left out, "
-                   "emigration attributed to the countries holding the culture as primary, summed over every save gap of the run "
-                   "(tools/econ_bench/migration.py). Assimilation understates immigration; `*` = the country's primary cultures changed in the window. "
-                   "n/a = no scans (facts.json) or no stable states.\n")
+                   "STOCK-BASED net migration since the previous sample, M (per 1,000 a year). Method (tools/econ_bench/migration.py): over every save gap "
+                   "of the run, in the states a country held at both ends, each foreign culture's stock (heritage group different from the country's primary "
+                   "cultures, and not a homeland culture of the state) is compared with its opening stock grown at the growth of the country's own people in the "
+                   "same states; a rise is immigration, a fall is assimilation or return and is not counted; each culture's immigration into all hosts is charged "
+                   "as emigration to the countries holding that culture as primary, split by their home stock. States that changed owner are left out. Moves "
+                   "inside one heritage group (Latin America, the Gulf, German-speaking states) are invisible by design. Assimilation and return are not "
+                   "migration, so a country that assimilates strongly reads low. `*` = the country's primary cultures changed in the window; `!` = the "
+                   "window's net is above 30% of the population (read as an artefact). n/a = no scans (facts.json source or no heritage data) or no stable states.\n")
         out.append("| entity | " + " | ".join(str(y) for y in ys) + " |\n|---|" + "---|" * len(ys))
         for r in rows:
             cells = []
@@ -563,7 +569,7 @@ def render(res: dict, name: str, level: int = 2) -> str:
                     cells.append("-")
                     continue
                 m = e.get("mig")
-                c = "n/a" if not m else f"{m['c_net'] / 1e6:+.2f}M ({m['c_per_k']:+.1f})" + ("*" if m["primary_changed"] else "")
+                c = "n/a" if not m else f"{m['c_net'] / 1e6:+.2f}M ({m['c_per_k']:+.1f})" + ("*" if m["primary_changed"] else "") + ("!" if m["big"] else "")
                 cells.append(f"n/a / n/a / {c}" if e["abroad_pop"] is None else f"{e['abroad_pop'] / 1e6:.1f} / {100 * e['foreign_pop'] / e['pop']:.0f}% / {c}")
             out.append(f"| {r['label']} | " + " | ".join(cells) + " |")
         out.append(f"\n{h}# Migration cross-check: weekly rate x gap, and the single last week x52\n")
@@ -632,9 +638,15 @@ def build(run_arg: str, out: Path | None = None, curve: str = "fixed", jobs: int
     scans = None
     if kind == "saves":
         # one migration cache per run (not per out dir): the scan is the slow part and is verified against each save's path, size and mtime
-        cache = Path(mig_cache).expanduser() if mig_cache else Path.home() / "forge/econ-runs/migration-cache" / name
-        scans = migration.scan_run(resolve_source(run_arg)[1], cache, jobs, log)
-        gd = migration.load_game_data(repo=repo, sha=build_sha, culture_dir=culture_dir)
+        # heritage data is loaded first: without it the slow scan would be wasted, and the migration columns read n/a instead of failing the run
+        try:
+            gd = migration.load_game_data(repo=repo, sha=build_sha, culture_dir=culture_dir)
+        except Exception as e:
+            log(f"popmon: migration skipped, no culture heritage data ({e})")
+            gd = None
+        if gd is not None:
+            cache = Path(mig_cache).expanduser() if mig_cache else Path.home() / "forge/econ-runs/migration-cache" / name
+            scans = migration.scan_run(resolve_source(run_arg)[1], cache, jobs, log)
     else:
         gd = None
     res = analyse(samples, load_history(), curve, load_history(URBAN_HIST_FILE), scans, gd)
