@@ -1065,6 +1065,128 @@ class Run:
                 out.append(row)
         return out
 
+    # -- automation fallback (the AI thread's check, tools/aar/automation_fallback.py)
+    AUTO_YEARS = (1960, 1970, 1980, 1990)
+    AUTO_FLOOR = 20  # eligible levels below which a country's share is too noisy to rank
+
+    def mod_tables_root(self):
+        """common/{production_method_groups,production_methods,buildings} of the run's build commit, exported into
+        scratch (atomic rename) for automation_fallback.py. -> path or raises."""
+        sha = self.row.get("sha")
+        if not sha:
+            raise ValueError("the catalog row has no build sha")
+        full = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"],
+                              capture_output=True, text=True)
+        if full.returncode != 0 or not full.stdout.strip():
+            raise ValueError(f"build {sha[:9]} is not in this repo")
+        sha = full.stdout.strip()[:12]
+        dest = SCRATCH / "modsrc" / sha
+        if (dest / ".complete").exists():
+            return dest
+        import shutil
+        tmp = dest.with_name(f"{sha}.tmp{os.getpid()}")
+        shutil.rmtree(tmp, ignore_errors=True)
+        subs = ["common/production_method_groups", "common/production_methods", "common/buildings"]
+        names = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", sha, "--", *subs],
+                               capture_output=True, text=True, check=True).stdout.split("\n")
+        for n in filter(None, names):
+            g = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:{n}"], capture_output=True, check=True)
+            (tmp / n).parent.mkdir(parents=True, exist_ok=True)
+            (tmp / n).write_bytes(g.stdout)
+        for sub in subs:
+            (tmp / sub).mkdir(parents=True, exist_ok=True)
+        (tmp / ".complete").write_text(sha)
+        if dest.exists() and not (dest / ".complete").exists():
+            dest.rename(dest.with_name(f"{sha}.partial{os.getpid()}"))
+        try:
+            tmp.rename(dest)
+        except OSError:  # another extract finished the same export first
+            shutil.rmtree(tmp, ignore_errors=True)
+            if not (dest / ".complete").exists():
+                raise
+        return dest
+
+    def automation(self):
+        """Per decade (save nearest 1 January of 1960/70/80/90, within 2 years): building levels whose owner has the first
+        automation rung's tech but which still run pm_no_automation. Never raises: errors go to "error"."""
+        out = {"years": [], "error": None, "script": "tools/aar/automation_fallback.py"}
+        def clean(msg):  # digests get posted: no local paths, bounded length
+            msg = msg.replace(str(HOME), "~").replace(str(SCRATCH), "<scratch>")
+            return msg if len(msg) <= 300 else msg[:297] + "..."
+        try:
+            root = self.mod_tables_root()
+        except subprocess.CalledProcessError as e:
+            out["error"] = clean(f"git {e.cmd[3] if len(e.cmd) > 3 else ''} failed (exit {e.returncode}) exporting the build's mod tables")
+            self.gaps.append(f"automation check unavailable: {out['error']}")
+            return out
+        except Exception as e:
+            out["error"] = clean(f"{type(e).__name__}: {e}")
+            self.gaps.append(f"automation check unavailable: {out['error']}")
+            return out
+        errs = []
+        try:
+            script = Path(__file__).with_name("automation_fallback.py")
+            import hashlib
+            skey = hashlib.sha1(script.read_bytes()).hexdigest()[:10]
+            cache = SCRATCH / self.row["run"].replace("/", "_") / "automation"
+            cache.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            out["error"] = clean(f"{type(e).__name__}: {e}")
+            self.gaps.append(f"automation check unavailable: {out['error']}")
+            return out
+        dated = [(dkey(os.path.basename(p)), p) for p in self.saves]
+        for y in self.AUTO_YEARS:
+            try:
+                near = [x for x in dated if abs(x[0][0] * 12 + x[0][1] - 1 - y * 12) <= 24]
+                if not near:
+                    errs.append(f"{y}: no save within 2 years")
+                    continue
+                d, path = min(near, key=lambda x: abs(x[0][0] * 12 + x[0][1] - 1 - y * 12))
+                cf = cache / f"{os.path.basename(path).split('.v3')[0]}-{root.name}-{skey}.json"
+                res = None
+                if cf.exists():
+                    try:
+                        res = json.load(open(cf))
+                        if not isinstance(res, dict) or "countries" not in res:
+                            res = None
+                    except ValueError:
+                        res = None
+                if res is None:
+                    print(f"aar: automation check {os.path.basename(path)} ...", file=sys.stderr)
+                    try:
+                        r = subprocess.run([sys.executable, "-I", str(script), str(root), path, "--json"],
+                                           capture_output=True, text=True, timeout=1800)
+                    except subprocess.TimeoutExpired:
+                        errs.append(f"{y}: the check timed out after 30 minutes")
+                        continue
+                    if r.returncode != 0:
+                        last = (r.stderr.strip().splitlines() or [""])[-1]
+                        errs.append(f"{y}: " + clean(f"exit {r.returncode}" + (f" (signal {-r.returncode})" if r.returncode < 0 else "")
+                                                     + (f": {last}" if last else "")))
+                        continue
+                    res = json.loads(r.stdout)
+                    try:  # a failed cache write only costs a rerun next time
+                        tmp = cf.with_name(f"{cf.stem}.tmp{os.getpid()}")
+                        json.dump(res, open(tmp, "w"))
+                        tmp.rename(cf)
+                    except OSError:
+                        pass
+                near_s = [x for x in self.S if abs(days_between(x["_date"], d)) <= 400]
+                smp = min(near_s, key=lambda x: abs(days_between(x["_date"], d))) if near_s else None
+                gp = sorted(t for t, c in (smp or {}).get("countries", {}).items() if c.get("rank") in ("superpower", "great_power"))
+                cs = [{"tag": c.get("tag") or "?", "fallen": round(c["fallen"], 1), "eligible": round(c["eligible"], 1),
+                       "share": round(c["fallen"] / c["eligible"], 3) if c["eligible"] else None} for c in res.get("countries", [])]
+                we, wf = res.get("world_eligible") or 0, res.get("world_fallen") or 0
+                out["years"].append({"decade": y, "save": dstr(d), "world_eligible": round(we, 1), "world_fallen": round(wf, 1),
+                                     "world_share": round(wf / we, 3) if we else None, "great_powers": gp,
+                                     "rank_sample": dstr(smp["_date"]) if smp else None, "countries": cs})
+            except Exception as e:  # never lose the extract over this section
+                errs.append(f"{y}: " + clean(f"{type(e).__name__}: {e}"))
+        if errs:
+            out["error"] = "; ".join(errs)
+            self.gaps.append(f"automation check failed for some saves: {out['error']}")
+        return out
+
     @staticmethod
     def mig_fields(m):
         """popmon's stock-based migration for the window ending at this sample (tools/econ_bench/migration.py):
@@ -1351,7 +1473,8 @@ class Run:
                 "divided": self.divided(), "economy": self.economy(), "population": self.population(), "population_error": getattr(self, "popmon_error", None),
                 "population_own_error": getattr(self, "own_scan_error", None),
                 "migration_error": getattr(self, "migration_error", None), "migration_totals": getattr(self, "mig_totals", []),
-                "migration_unattributed_m": getattr(self, "mig_unattributed_m", None), "gaps": self.gaps + STATIC_GAPS}
+                "migration_unattributed_m": getattr(self, "mig_unattributed_m", None), "automation": self.automation(),
+                "gaps": self.gaps + STATIC_GAPS}
 
 
 STATIC_GAPS = [
@@ -1387,7 +1510,7 @@ def fnum(x, scale=1.0, nd=1):
 IG_ABBR = {"trade_unions": "TU", "petty_bourgeoisie": "PB", "armed_forces": "AF", "rural_folk": "RF", "devout": "Dev",
            "landowners": "LO", "intelligentsia": "Int", "bureaucrats": "Bur", "industrialists": "Ind"}
 # section budgets in bytes, chosen so the whole digest lands near 40-45 KB
-BUDGET = {"pop": 8000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
+BUDGET = {"auto": 2200, "pop": 8000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
 
 
 class Digest:
@@ -1395,6 +1518,7 @@ class Digest:
         self.F, self.N = F, N
         self.tags = set()
         self.L = 0
+        self.scale = 1.0
 
     def t(self, t):
         if t:
@@ -1435,13 +1559,13 @@ class Digest:
         secs = []
         for name, fn in (("snap", self.sec_snap), ("blocs", self.sec_blocs), ("wars", self.sec_wars), ("bd", self.sec_bd),
                          ("gov", self.sec_gov), ("je", self.sec_je), ("div", self.sec_div), ("econ", self.sec_econ),
-                         ("pop", self.sec_pop)):
+                         ("pop", self.sec_pop), ("auto", self.sec_auto)):
             top = 8 if name in ("snap", "blocs") else 6  # these two have extra levels 6-7
             for lvl in range(top):
                 self.L, self.out = lvl, []
                 fn()
                 txt = "\n".join(self.out) + "\n"
-                if len(txt.encode()) <= BUDGET[name] or lvl == top - 1:
+                if len(txt.encode()) <= BUDGET[name] * self.scale or lvl == top - 1:
                     break
             secs.append(txt)
         legend = ["## Tag legend", "; ".join(f"{t}={self.N.clean(self.N.loc.get(t, t)) if t != 'RUS' else 'Soviet Union / Russia'}"
@@ -1816,6 +1940,33 @@ class Digest:
             self.w("Flagged border changes since 1946: " + "; ".join(notes[: [40, 30, 20, 15, 10, 8][L]]))
         self.w()
 
+    # 10
+    def sec_auto(self):
+        A = self.F.get("automation") or {}
+        L = self.L
+        self.w("## 10. Automation fallback (AI thread's check: building levels whose owner has the first automation rung's "
+               "technology but which still run pm_no_automation; share = those levels / all such eligible levels)")
+        ys = A.get("years") or []
+        if not ys:
+            self.w(f"**Automation check unavailable: {A.get('error') or 'no saves near 1960-1990'}.**")
+            self.w()
+            return
+        if A.get("error"):
+            self.w(f"**Automation check incomplete: {A['error']}.**")
+        top = [8, 8, 6, 5, 4, 3][L]
+        for y in ys:
+            by = {c["tag"]: c for c in y["countries"]}
+            gp = ", ".join(f"{self.t(t)} {round(100 * by[t]['share'])}%" if t in by and by[t]["share"] is not None
+                           else f"{self.t(t)} -" for t in y["great_powers"])
+            big = sorted((c for c in y["countries"] if c["eligible"] >= Run.AUTO_FLOOR and c["share"] is not None),
+                         key=lambda c: (-c["share"], -c["eligible"]))[:top]
+            ws = f"{round(100 * y['world_share'])}%" if y["world_share"] is not None else "-"
+            self.w(f"- {y['save']}: world {ws} ({y['world_fallen']:,.0f} of {y['world_eligible']:,.0f} levels); "
+                   f"great powers: {gp or '-'}; highest shares (eligible >= {Run.AUTO_FLOOR} levels): "
+                   + (", ".join(f"{self.t(c['tag'])} {round(100 * c['share'])}% of {c['eligible']:,.0f}" for c in big) or "-"))
+        self.w("'-' = no eligible levels (rung 1 not researched, or no such buildings).")
+        self.w()
+
     # 8
     def sec_econ(self):
         E = self.F["economy"]
@@ -1849,7 +2000,12 @@ class Digest:
 
 
 def make_digest(F, N):
-    txt = Digest(F, N).build()
+    for scale in (1.0, 0.9, 0.8, 0.7, 0.6):  # tighten every section before cutting the digest (gaps and legend come last)
+        D = Digest(F, N)
+        D.scale = scale
+        txt = D.build()
+        if len(txt.encode()) <= DIGEST_CAP:
+            break
     if len(txt.encode()) > DIGEST_CAP:
         b = txt.encode()[: DIGEST_CAP - 200].decode("utf-8", "ignore")
         txt = b[: b.rfind("\n")] + "\n\n[digest truncated at the 55 KB cap; see facts.json]\n"
@@ -1873,6 +2029,37 @@ POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "
             "natural_per_1000_observed_weekly_based", "arrivals_minus_attributed_departures_m", "foreign_stock_change_m",
             "attributed_departures_m", "migration_flags", "migration_window_from", "total_growth_per_1000", "curve", "popmon",
             "src_pop", "src_ref", "src_urban", "src_birth_death", "src_migration", "src_observed", "src_growth"]
+
+
+AUTO_CSV = AAR / "automation-fallback.csv"
+AUTO_COLS = ["run", "build", "decade", "save", "tag", "great_power", "fallen_levels", "eligible_levels", "share", "error"]
+
+
+def write_automation_csv(F):
+    """Cross-run automation-fallback monitor: per run, decade and country (tag WORLD for the total); re-extracting a run
+    replaces its rows. A run whose check failed gets one row with the error."""
+    import csv
+    run, build = F["meta"]["run"], str(F["meta"].get("sha") or "")[:9]
+    rows = []
+    if AUTO_CSV.exists():
+        rows = [{k: r.get(k, "") for k in AUTO_COLS} for r in csv.DictReader(open(AUTO_CSV)) if r["run"] != run]
+    A = F.get("automation") or {}
+    for y in A.get("years") or []:
+        rows.append({"run": run, "build": build, "decade": y["decade"], "save": y["save"], "tag": "WORLD", "great_power": "",
+                     "fallen_levels": y["world_fallen"], "eligible_levels": y["world_eligible"],
+                     "share": "" if y["world_share"] is None else y["world_share"], "error": ""})
+        for c in y["countries"]:
+            rows.append({"run": run, "build": build, "decade": y["decade"], "save": y["save"], "tag": c["tag"],
+                         "great_power": "yes" if c["tag"] in y["great_powers"] else "", "fallen_levels": c["fallen"],
+                         "eligible_levels": c["eligible"], "share": "" if c["share"] is None else c["share"], "error": ""})
+    if A.get("error"):
+        rows.append({k: "" for k in AUTO_COLS} | {"run": run, "build": build, "error": A["error"]})
+    tmp = AUTO_CSV.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=AUTO_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.rename(AUTO_CSV)
 
 
 def write_population_csv(F):
@@ -1956,6 +2143,7 @@ def cmd_extract(a):
     F = json.load(open(fj))
     txt, level = make_digest(F, N)
     write_population_csv(F)
+    write_automation_csv(F)
     names = [c["ruler"]["name"] for sn in F["snapshots"] for c in sn["countries"] if c.get("ruler")] + \
             [n for g in F["government_changes"] for n in g["ruler"]]
     bad = sorted({n for n in names if n and "Blank" in n})
