@@ -11,9 +11,8 @@
 #
 # Definitions (culture C, not primary in T). Native: C has a homeland state that T owns. Newcomer: neither primary nor native.
 # Family pool of C: the summed newcomer share of every newcomer culture of T that shares a heritage trait with C, C included.
-# A culture's newcomer share is its stock above its 1946 baseline (cwp_mig_base_<culture>, released as it assimilates), over T's
-# population, so settled minorities never count. A family is braked only with a present stock of at least min(0.1%, 10,000 people)
-# or a mass migration target for a member. Tied: C is in cwp_mig_tied.
+# A culture's newcomer share is its share above its 1946 share (cwp_mig_base_<culture>, ratcheted down as it assimilates and zeroed
+# when it is absent), so settled minorities never count, and their natural growth does not either. Tied: C is in cwp_mig_tied.
 #   native, tied               +30
 #   newcomer, untied           -60 while the pool is closed: entered at 3%, left below 2.5%
 #   newcomer, tied             +30, or -30 (net closure) once the pool is 8%, left below 7.5%
@@ -140,6 +139,7 @@ cwp_mig_saturation_pass = {
 		limit = { NOT = { has_variable = cwp_mig_base_set } }
 		cwp_mig_base_init = yes
 	}
+	cwp_mig_base_release_absent = yes
 	set_variable = { name = cwp_mig_newcomer_total value = 0 }
 	clear_variable_list = cwp_mig_done
 	clear_variable_list = cwp_mig_closed_new
@@ -171,13 +171,43 @@ cwp_mig_saturation_pass = {
 	cwp_mig_apply_backlash = yes
 }
 
-# Country scope T. Records every present culture's stock as its baseline (cwp_mig_base_<culture>), once.
+# Country scope T. Records every present culture's share as its baseline (cwp_mig_base_<culture>), once, and lists the cultures.
 cwp_mig_base_init = {
 	set_variable = cwp_mig_base_set
+	clear_variable_list = cwp_mig_baselined
 	every_scope_culture = {
 		save_temporary_scope_as = cwp_mig_x
-		scope:cwp_mig_t = { cwp_mig_base_init_dispatch = yes }
+		scope:cwp_mig_t = {
+			cwp_mig_base_init_dispatch = yes
+			add_to_variable_list = { name = cwp_mig_baselined target = scope:cwp_mig_x }
+		}
 	}
+}
+
+# Country scope T. A baselined culture that is no longer present loses its baseline (set to 0) and leaves the list, so one that vanishes and
+# returns counts as arrivals. The list is rebuilt through a second one; the present cultures are ratcheted by cwp_mig_base_one in the pass.
+cwp_mig_base_release_absent = {
+	clear_variable_list = cwp_mig_baselined_new
+	every_in_list = {
+		variable = cwp_mig_baselined
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = {
+			if = {
+				limit = { culture_percent_country = { target = scope:cwp_mig_x value > 0 } }
+				add_to_variable_list = { name = cwp_mig_baselined_new target = scope:cwp_mig_x }
+			}
+			else = {
+				cwp_mig_base_zero_dispatch = yes
+			}
+		}
+	}
+	clear_variable_list = cwp_mig_baselined
+	every_in_list = {
+		variable = cwp_mig_baselined_new
+		save_temporary_scope_as = cwp_mig_x
+		scope:cwp_mig_t = { add_to_variable_list = { name = cwp_mig_baselined target = scope:cwp_mig_x } }
+	}
+	clear_variable_list = cwp_mig_baselined_new
 }
 
 # Country scope T, scope:cwp_mig_c a culture. Runs the family of C unless one of its members was already handled this pass.
@@ -194,7 +224,6 @@ cwp_mig_family_once = {
 # near a line (2.5%), every culture that exists, because a closed family must also refuse waves of members not yet here.
 cwp_mig_family_run = {
 	set_variable = { name = cwp_mig_fam_pool value = 0 }
-	set_variable = { name = cwp_mig_fam_stock value = 0 }
 	set_variable = { name = cwp_mig_fam_noted value = 0 }
 	every_scope_culture = {
 		limit = {
@@ -205,38 +234,12 @@ cwp_mig_family_run = {
 			cwp_mig_is_newcomer = yes
 		}
 		save_temporary_scope_as = cwp_mig_x
-		# The pool counts only the excess over the culture's 1946 baseline (released as it assimilates), the stock is the whole presence.
+		# The pool counts only the excess over the culture's 1946 share (the baseline ratchets down as it assimilates).
 		scope:cwp_mig_t = {
+			set_variable = { name = cwp_mig_x_ex value = 0 }
 			cwp_mig_base_dispatch = yes
 			change_variable = { name = cwp_mig_fam_pool add = var:cwp_mig_x_ex }
-			change_variable = { name = cwp_mig_fam_stock add = cwp_mig_culture_share }
 		}
-	}
-	# Floor: a family is braked only if its present stock is at least min(0.1% of T, 10,000 people), or T has a mass migration target
-	# for a member now. Otherwise its pool counts as 0 (it can not close, and a closed one opens).
-	set_variable = { name = cwp_mig_floor value = { value = 10000 divide = total_population } }
-	if = {
-		limit = { var:cwp_mig_floor > 0.001 }
-		set_variable = { name = cwp_mig_floor value = 0.001 }
-	}
-	set_variable = { name = cwp_mig_fam_gap value = var:cwp_mig_fam_stock }
-	change_variable = { name = cwp_mig_fam_gap subtract = var:cwp_mig_floor }
-	if = {
-		limit = {
-			var:cwp_mig_fam_gap < 0
-			NOT = {
-				any_scope_state = {
-					is_mass_migration_target = yes
-					mass_migration_culture = {
-						OR = {
-							this = scope:cwp_mig_c
-							shares_heritage_trait_with_culture = scope:cwp_mig_c
-						}
-					}
-				}
-			}
-		}
-		set_variable = { name = cwp_mig_fam_pool value = 0 }
 	}
 	change_variable = { name = cwp_mig_newcomer_total add = var:cwp_mig_fam_pool }
 	if = {
