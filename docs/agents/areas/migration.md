@@ -137,9 +137,6 @@ Branch `econ/migration-ties` (on `econ/migration-rules`). Design and the evidenc
 `followup/long-term-economy/MIGRATION-UK.md` sections 3 and 6. Files: `common/scripted_effects/cwp_migration_ties_effects.txt`,
 `common/scripted_triggers/cwp_migration_ties_triggers.txt`, `common/on_actions/cwp_migration_ties_on_actions.txt`.
 
-Why: the engine's only culture-sensitive migration input is acceptance, and it knows nothing of empire, language or
-neighbours. So acceptance carries them, with one generic rule (no tag, culture name or date).
-
 Design: `JUDGED.md` in the audit notes (`followup/long-term-economy/migration-ties/`, 12 Dec 2026), built on plan A with two pieces of plan B.
 Rules are generic: no tag, culture name or date. Two cadences. Yearly (`on_yearly_pulse_country`, also once for every country at
 `on_game_started`, and by the monthly pass if the freshness flag `cwp_mig_tied_fresh` is missing): the tie list `cwp_mig_tied`
