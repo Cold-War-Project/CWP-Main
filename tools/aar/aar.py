@@ -998,6 +998,21 @@ class Run:
                 r["source"] = {"pop": "aar-scan", "urban": "aar-scan", "natural": "aar-scan"}
             return list(own.values())
         res, curve = pm
+        self.mig_totals = []
+        game_tag = {"IND": "HND", "IDN": "IDS", "NGA": "SOK", "IRN": "PER"}  # popmon keys -> the game tags used elsewhere
+        for x in res.get("rows", []):
+            if x.get("memo") or x["key"] == "INDIA_UNDIV":  # aggregates of other rows: would double count
+                continue
+            ys = sorted(x.get("by_year", {}).items(), key=lambda kv: int(kv[0]))
+            ws = [(y, e["mig"]) for y, e in ys if e.get("mig")]
+            if ws:
+                missing = [y for y, e in ys[1:] if not e.get("mig")]  # a window popmon could not measure (a save failed)
+                fl = "".join(sorted({c for _, m in ws for c in self.mig_fields(m)["mig_flags"]}))
+                self.mig_totals.append({"entity": game_tag.get(x["key"], x["key"]), "label": x.get("label"),
+                                        "total_m": round(sum(m["c_net"] for _, m in ws) / 1e6, 2), "flags": fl,
+                                        "first": ys[0][1].get("date"), "last": ys[-1][1].get("date"), "missing_windows": missing,
+                                        "by_window": [[y, round(m["c_net"] / 1e6, 2), self.mig_fields(m)["mig_flags"]] for y, m in ws]})
+        self.mig_unattributed_m = (res.get("migration") or {}).get("unattributed_m")
         keymap = {"USA": "USA", "RUS": "RUS", "PRC": "PRC", "HND": "IND", "GBR": "GBR", "FRA": "FRA", "GER": "GER",
                   "ITA": "ITA", "JAP": "JAP", "BRZ": "BRZ", "PAK": "PAK", "IDS": "IDN", "MEX": "MEX"}
         byk = {r["key"]: r for r in res.get("rows", [])}
@@ -1027,14 +1042,15 @@ class Run:
                        "birth_per_1000": round(e["birth_k"], 1) if e.get("birth_k") is not None else None,
                        "death_per_1000": round(e["death_k"], 1) if e.get("death_k") is not None else None,
                        "natural_per_1000": round(e["birth_k"] - e["death_k"], 1) if e.get("birth_k") is not None and e.get("death_k") is not None else None,
-                       "mig_in_per_1000": round(e["mig_in_k"], 1) if e.get("mig_in_k") is not None else None,
-                       "mig_out_per_1000": round(e["mig_out_k"], 1) if e.get("mig_out_k") is not None else None,
+                       **self.mig_fields(e.get("mig")),
+                       "mig_window_from": max((v.get("date") for k, v in byk[keymap[t]]["by_year"].items() if int(k) < y and v.get("date")),
+                                              key=dkey, default=None) if e.get("mig") else None,
                        "growth_per_1000": round(e["obs_growth_pct"] * 10, 1) if e.get("obs_growth_pct") is not None else None,
                        "observed_natural_per_1000": (o or {}).get("natural_per_1000") if single else None,
                        "curve": curve, "popmon": res.get("_src"),
                        "source": {"pop": "popmon", "ref": "popmon population_history.tsv" if e.get("hist") else "aar reference",
                                   "sol": "popmon (avgsoltrend)", "urban": "popmon proxy (100 - peasants/farmers/slaves share)",
-                                  "birth_death": f"popmon derived ({curve} curve)", "migration": "popmon weekly rate (one save's last completed week x 52; misses bursts between saves)",
+                                  "birth_death": f"popmon derived ({curve} curve)", "migration": "popmon/migration.py stock-based: arrivals minus attributed departures (assimilation and returns not netted) since the previous sample",
                                   "urban_work": "popmon (workplace)" if e.get("urban_work_pct") is not None else "none yet",
                                   "growth": "popmon (compound %/yr since previous decade sample, x10)",
                                   "observed_natural": "aar-scan (growth minus net migration, ~1 yr around sample)" if single
@@ -1048,6 +1064,19 @@ class Run:
                         row["lost"] = [self.N.state(x) for x in sorted(st for st in o0 if inn(o0, st) and not inn(o1, st))]
                 out.append(row)
         return out
+
+    @staticmethod
+    def mig_fields(m):
+        """popmon's stock-based migration for the window ending at this sample (tools/econ_bench/migration.py):
+        arrivals (foreign-culture stock growth) minus departures attributed to this country's cultures abroad.
+        Assimilation and return migration are not netted. Flags: * primary cultures changed, ! above 30% of the
+        population, ~ a save failed to scan (coverage below 97%)."""
+        if not m:
+            return {"arr_minus_dep_m": None, "arrivals_m": None, "departures_m": None, "mig_flags": ""}
+        fl = ("*" if m.get("primary_changed") else "") + ("!" if m.get("big") else "") + ("~" if (m.get("coverage") or 1) < 0.97 else "")
+        return {"arr_minus_dep_m": round(m["c_net"] / 1e6, 2) + 0.0, "arrivals_m": round(m["c_imm"] / 1e6, 2) + 0.0,
+                "departures_m": round(m["c_emig"] / 1e6, 2), "mig_flags": fl,
+                "mig_origin_top": [[k, round(v / 1e6, 2)] for k, v in (m.get("origin_top") or [])[:4]]}
 
     def popmon_curve(self):
         """NPops curve preset for popmon, from the build's defines: no POP_GROWTH defines = vanilla; the stack-1 slope
@@ -1119,6 +1148,25 @@ class Run:
             return fail(f"output unreadable ({e}); moved aside, the next extract reruns popmon")
         if d.get("source") != "save":
             return fail(f"read {d.get('source')} instead of saves (no urban, migration or levers)")
+        ms = d.get("migration")
+        if isinstance(ms, dict) and ms.get("status") != "ok" and not getattr(self, "_mig_retried", False):
+            # migration skipped or errored: rerun popmon once, keeping this result (population is fine) as the fallback
+            self._mig_retried = True
+            first = (dict(d, _src=src), curve)
+            j.rename(j.with_suffix(".skipped-mig"))
+            again = self.popmon()
+            if again is None:
+                self.popmon_error = None
+                self.gaps[:] = [g for g in self.gaps if not g.startswith("popmon unavailable")]
+                self.migration_error = (ms.get("reason") or ms.get("status") or "unknown").replace(str(HOME), "~") + " (rerun also failed)"
+                self.gaps.append(f"migration unavailable: {self.migration_error}")
+                return first
+            return again
+        if isinstance(ms, dict) and ms.get("status") != "ok":
+            self.migration_error = (ms.get("reason") or ms.get("status") or "unknown").replace(str(HOME), "~")
+            self.gaps.append(f"migration unavailable: {self.migration_error}")
+        elif not isinstance(ms, dict):
+            self.migration_error = "this popmon version has no stock-based migration"
         d["_src"] = src
         return d, curve
 
@@ -1301,7 +1349,9 @@ class Run:
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
                 "coups": self.coup_onsets,
                 "divided": self.divided(), "economy": self.economy(), "population": self.population(), "population_error": getattr(self, "popmon_error", None),
-                "population_own_error": getattr(self, "own_scan_error", None), "gaps": self.gaps + STATIC_GAPS}
+                "population_own_error": getattr(self, "own_scan_error", None),
+                "migration_error": getattr(self, "migration_error", None), "migration_totals": getattr(self, "mig_totals", []),
+                "migration_unattributed_m": getattr(self, "mig_unattributed_m", None), "gaps": self.gaps + STATIC_GAPS}
 
 
 STATIC_GAPS = [
@@ -1337,7 +1387,7 @@ def fnum(x, scale=1.0, nd=1):
 IG_ABBR = {"trade_unions": "TU", "petty_bourgeoisie": "PB", "armed_forces": "AF", "rural_folk": "RF", "devout": "Dev",
            "landowners": "LO", "intelligentsia": "Int", "bureaucrats": "Bur", "industrialists": "Ind"}
 # section budgets in bytes, chosen so the whole digest lands near 40-45 KB
-BUDGET = {"pop": 5000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
+BUDGET = {"pop": 8000, "snap": 13000, "blocs": 3800, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
 
 
 class Digest:
@@ -1682,8 +1732,9 @@ class Digest:
                    "for population, history reference, SoL, urban proxy, birth/death and migration; popmon entities aggregate tags "
                    "(GER = all German tags incl. DDR, so no separate DDR row; PRC = all Chinese tags). Cells marked * come from this "
                    "tool's own scan (tags popmon lacks). b/d = DERIVED births/deaths per 1000/yr (curve x recorded modifiers, not "
-                   "counted by the game); m = net migration per 1000/yr; n = observed natural change (growth minus net migration "
-                   "over ~1 yr, own scan; '-' for aggregated entities). Border notes count states held by the entity's tags.")
+                   "counted by the game); a = arrivals minus attributed departures (assimilation and returns not netted) since the "
+                   "previous sample, M (see the migration lines below). n (own-scan cells only) = growth minus a single week's net "
+                   "migration x 52, a rough weekly-based figure. Border notes count states held by the entity's tags.")
         elif rows:
             err = self.F.get("population_error")
             self.w(f"**popmon unavailable: {err}.** Showing this tool's own scan instead. n = natural change per 1000/yr "
@@ -1717,17 +1768,44 @@ class Digest:
                 c = ("*" if r.get("own") and pm else "") + f"{r['pop']:g}/{r['ref']:g}={r['ratio']}{flag}"
                 if L < 3:
                     c += f" u{round(r['urban'] * 100) if r['urban'] is not None else '-'} s{'-' if r['sol'] is None else format(r['sol'], 'g')}"
+                    if r.get("curve"):
+                        a = r.get("arr_minus_dep_m")
+                        c += f" a{'-' if a is None else format(round(a, 1) + 0.0, '+.1f') + r.get('mig_flags', '')}"
                 if L < 2:
                     if r.get("birth_per_1000") is not None:
-                        mi, mo = r.get("mig_in_per_1000"), r.get("mig_out_per_1000")
-                        mig = "-" if mi is None or mo is None else format(round(mi - mo, 1), "g")
-                        c += f" b{r['birth_per_1000']:g} d{r['death_per_1000']:g} m{mig}"
-                        nat = r.get("observed_natural_per_1000")
+                        c += f" b{r['birth_per_1000']:g} d{r['death_per_1000']:g}"
                     else:
                         nat = r.get("natural_per_1000")
-                    c += f" n{nat if nat is not None else '-'}"
+                        c += f" n{nat if nat is not None else '-'}"
                 cells.append(c)
             self.w(f"|{self.t(t)}|" + "|".join(cells) + "|")
+        me = self.F.get("migration_error")
+        mt = self.F.get("migration_totals") or []
+        if me:
+            self.w(f"**Migration unavailable: {me}.**")
+        elif mt:
+            big = sorted((x for x in mt if abs(x["total_m"]) >= 0.5), key=lambda x: -abs(x["total_m"]))
+            small = [self.t(x["entity"]) + x.get("flags", "") for x in mt if abs(x["total_m"]) < 0.5]
+            self.w("Migration, arrivals minus attributed departures (assimilation and returns not netted), M, "
+                   f"{mt[0]['first']} to {mt[0]['last']}, from popmon's stock-based measure (tools/econ_bench/migration.py): "
+                   + "; ".join(f"{self.t(x['entity'])} {x['total_m']:+.1f}{x.get('flags', '')}"
+                               + (f" [windows ending {', '.join(f'{y} {v:+.1f}{fl}' for y, v, fl in x['by_window'] if abs(v) >= 0.2 or fl)}]" if L < 3 else "")
+                               + (f" (windows not measured, ending {', '.join(x['missing_windows'])})" if x.get("missing_windows") else "")
+                               for x in big[: [30, 24, 18, 12, 10, 8][L]])
+                   + (f"; under 0.5M: {', '.join(small)}" if small else "") + ".")
+            miss = [f"{self.t(x['entity'])} ({', '.join(x['missing_windows'])})" for x in mt if x.get("missing_windows") and abs(x["total_m"]) < 0.5]
+            if miss:
+                self.w("Windows popmon could not measure (a save failed to scan; totals leave them out): " + "; ".join(miss) + ".")
+            ua = self.F.get("migration_unattributed_m")
+            self.w("Caveats: moves from a colony to its metropole inside one tag (GBR from the Caribbean, SPA from the Maghreb, USA from "
+                   "Puerto Rico) and moves inside one heritage group are invisible by design. The RUS and HND figures depend on the stock "
+                   "floor (economy thread: RUS 6.5M with a 1,000 floor, 1.75M with 10,000). Departures are charged by home stock where "
+                   "several countries share a culture, and are a lower bound: "
+                   + (f"{ua:.2f}M worldwide left cultures no country holds (unattributed). " if ua is not None else "cultures no country holds are unattributed. ")
+                   + "Return migration reads as assimilation. Flags: * primary cultures changed in the window, ! above 30% of the "
+                   "population (check the cause), ~ a save failed to scan. Each window runs from the previous sample to this one (the "
+                   "first is 1946-50, the last runs from the last decade sample to the final save and appears only in the totals). "
+                   "The weekly migration rate is not shown: a save holds one week and misses bursts.")
         notes = []
         for r in rows:
             if r.get("gained") or r.get("lost"):
@@ -1792,7 +1870,8 @@ def jsonable(o):
 POP_CSV = AAR / "population-monitor.csv"
 POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "reference_m", "ratio", "urban_share_proxy",
             "urban_share_workplace", "sol", "birth_per_1000_derived", "death_per_1000_derived", "natural_per_1000_derived",
-            "natural_per_1000_observed", "mig_in_per_1000", "mig_out_per_1000", "total_growth_per_1000", "curve", "popmon",
+            "natural_per_1000_observed_weekly_based", "arrivals_minus_attributed_departures_m", "foreign_stock_change_m",
+            "attributed_departures_m", "migration_flags", "migration_window_from", "total_growth_per_1000", "curve", "popmon",
             "src_pop", "src_ref", "src_urban", "src_birth_death", "src_migration", "src_observed", "src_growth"]
 
 
@@ -1812,8 +1891,10 @@ def write_population_csv(F):
                      "urban_share_proxy": v("urban"), "urban_share_workplace": v("urban_work"), "sol": r["sol"],
                      "birth_per_1000_derived": v("birth_per_1000"), "death_per_1000_derived": v("death_per_1000"),
                      "natural_per_1000_derived": v("natural_per_1000") if pmrow else "",
-                     "natural_per_1000_observed": v("observed_natural_per_1000") if pmrow else v("natural_per_1000"),
-                     "mig_in_per_1000": v("mig_in_per_1000"), "mig_out_per_1000": v("mig_out_per_1000"),
+                     "natural_per_1000_observed_weekly_based": "" if pmrow else v("natural_per_1000"),
+                     "arrivals_minus_attributed_departures_m": v("arr_minus_dep_m"), "foreign_stock_change_m": v("arrivals_m"),
+                     "attributed_departures_m": v("departures_m"), "migration_flags": v("mig_flags"),
+                     "migration_window_from": v("mig_window_from"),
                      "total_growth_per_1000": v("growth_per_1000"), "curve": v("curve"), "popmon": v("popmon"),
                      "src_pop": src.get("pop", ""), "src_ref": src.get("ref", "aar reference" if not pmrow else ""),
                      "src_urban": src.get("urban", ""), "src_birth_death": src.get("birth_death", "none"),
