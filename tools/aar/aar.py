@@ -741,20 +741,31 @@ class Run:
             ob, oa = self.owners(before), self.owners(after)
             eb, ea = set(before.get("existing_countries", [])), set(after.get("existing_countries", []))
             born = ea - eb
-            moves = defaultdict(list)
+            moves, skipped = defaultdict(list), defaultdict(list)
+            pset = set(parts)
+            # a tag born in the window that took states from a participant that vanished is that participant's
+            # successor (KOR from NRK/STK, PTG from ARG) and counts as a participant
+            gone_parts = {t for t in pset if t in eb and t not in ea}
+            pset |= {x for x in born if any(set(ob.get(st, [])) & gone_parts for st in oa if x in oa.get(st, []))}
             for st in set(ob) | set(oa):
                 b, a = set(ob.get(st, [])), set(oa.get(st, []))
                 gained, lost = a - b, b - a
                 if many:  # no play data and a big coalition: territory cannot be tied to this war
                     continue
-                if b != a and ((gained & principals) or ((lost & principals) and (gained & (set(parts) | born)))):
-                    moves[(",".join(sorted(b)) or "-", ",".join(sorted(a)) or "-")].append(st)
-            for (b, a), sts in moves.items():
+                if b != a and ((gained & principals) or ((lost & principals) and (gained & (pset | born)))):
+                    key = (",".join(sorted(b)) or "-", ",".join(sorted(a)) or "-")
+                    # credited only if a participant lost it and a participant gained it (rebels fold into their
+                    # country's tag); moves from or to a non-participant (e.g. another country's rebels) are not
+                    loser_ok = (lost & pset) or (not lost and b & pset)  # a share taken from a split state's owner
+                    (moves if loser_ok and (gained & pset) else skipped)[key].append(st)
+            for (b, a), sts in sorted(moves.items(), key=lambda kv: (-len(kv[1]), kv[0])):
                 notes.append({"states": sorted(sts), "from": b, "to": a})
+            not_credited_moves = [{"states": sorted(sts), "from": b, "to": a}
+                                  for (b, a), sts in sorted(skipped.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
             vanished = sorted(t for t in parts if t in eb and t not in ea)
             # a participant that vanished counts as a war outcome only if it is a principal or its states went to a
             # principal; others (e.g. occupation zones merged by an event) are listed apart, not credited to the war
-            takers = principals if not many else set(parts)
+            takers = (principals | (pset - set(parts))) if not many else set(parts)  # principals and their successor tags
             gone = [t for t in vanished if t in principals or
                     any((set(oa.get(st, [])) - set(ob.get(st, []))) & takers for st in ob if t in ob.get(st, []))]
             unrelated = [t for t in vanished if t not in gone]
@@ -764,6 +775,8 @@ class Run:
         res = {"state_changes": notes, "tags_gone": gone}
         if before and after and unrelated:
             res["tags_gone_not_attributed"] = unrelated
+        if before and after and not_credited_moves:
+            res["state_changes_not_credited"] = not_credited_moves
         # regime change of the target/initiator across the war (revolutions)
         g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
         if g0 and g1 and (self.base(ini) == self.base(tgt) or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
@@ -936,18 +949,32 @@ class Run:
         return dict(fam)
 
     def outcome_vars(self, tag, jtype, d0, d1):
-        """Country (or global) cwp_ variables/flags first set while the JE ran or by the next sample, whose name
-        starts with the JE's own prefix (cwp_<family>_<word> or cwp_<word>) and reads like an outcome."""
+        """cwp_ variables/flags first set while the JE ran or by the sample after it closed, named with the JE's own
+        prefix (cwp_<family>_<word>, cwp_<word>, or the entry's initials, e.g. german_question -> cwp_gq_) and reading
+        like an outcome (outcome, concluded, done, won, ...). Global JEs also list country-scoped hits (TAG:var)."""
         words = jtype.replace("je_cwp_", "").split("_")
         fam = words[0] in ("tmpl", "ebloc", "eur", "usa", "afr", "mena", "latam", "asia")
-        pre = "cwp_" + "_".join(words[:2] if fam else words[:1])
+        core = words[1:] if fam else words
+        pres = {"cwp_" + "_".join(words[:2] if fam else words[:1])}
+        if jtype in JE_VAR_PREFIX:
+            pres.add(JE_VAR_PREFIX[jtype])
+        elif len(core) > 1:  # initials (german_question -> cwp_gq_), only when the entry has no variables of its own name
+            base = "cwp_" + "_".join(words[:2] if fam else words[:1]) + "_"
+            if not any(v.startswith(base) for _, v in self._var_first):
+                ini = "".join(w[0] for w in core if w)
+                pres.add("cwp_" + ("_".join([words[0], ini]) if fam else ini) + "_")
+        rx = re.compile(r"(_|^)(outcome|done|won|failed|complete|completed|concluded|success|lost|ended|accepted|rejected|"
+                        r"joined|admitted|signed|ratified|result|proclaimed|unification|unitary)(_|$)")
         hits = []
         for (t, v), d in self._var_first.items():
-            if (t == tag or (t == "global" and tag is None)) and d0 <= d <= d1 and v.startswith(pre) and re.search(
-                    r"(_|^)(done|won|failed|complete|completed|concluded|success|lost|ended|accepted|rejected|joined|"
-                    r"admitted|signed|ratified|result)(_|$)", v):
+            if not (d0 <= d <= d1 and any(v.startswith(pr) for pr in pres) and rx.search(v)):
+                continue
+            if t == tag or (t == "global" and tag is None):
                 hits.append(v)
-        return sorted(set(hits))[:6]
+            elif tag is None and t != "global":
+                hits.append(f"{t}:{v}")
+        hits = sorted(set(hits), key=lambda v: (":" in v, v))  # the entry's own (global) variables first
+        return hits[:8] + ([f"+{len(hits) - 8} more"] if len(hits) > 8 else [])
 
     def var_first_seen(self, rx=None):
         rx = re.compile(rx) if rx else None
@@ -1776,6 +1803,13 @@ class Digest:
                     bits.append(f"+{len(o['state_changes']) - [6, 4, 3, 2, 2, 1][L]} more transfers")
                 if o["tags_gone"]:
                     bits.append("gone: " + ", ".join(self.t(x) for x in o["tags_gone"]))
+                if o.get("state_changes_not_credited"):
+                    nc = o["state_changes_not_credited"]
+                    def grp(c):
+                        more = f" +{len(c['states']) - 3}" if len(c["states"]) > 3 else ""
+                        return f"{', '.join(self.N.state(x) for x in c['states'][:3])}{more}: {c['from']}->{c['to']}"
+                    bits.append("not credited (a non-participant lost or gained it): " + "; ".join(grp(c) for c in nc[:3])
+                                + (f" +{len(nc) - 3} more" if len(nc) > 3 else ""))
                 if o.get("tags_gone_not_attributed"):
                     bits.append(("also gone during the war, not credited to it: " if L < 3 else "not credited: ")
                                 + ", ".join(self.t(x) for x in o["tags_gone_not_attributed"]))
@@ -1883,7 +1917,7 @@ class Digest:
                 items = []
                 for r in rs[:lim]:
                     end = "end" if r["active_at_end"] else r["last_seen"][:4]
-                    hint = f" {{{', '.join(v.replace('cwp_', '') for v in r['outcome_vars'])}}}" if r.get("outcome_vars") and L < 2 else ""
+                    hint = f" {{{', '.join(v.replace('cwp_', '') for v in r['outcome_vars'])}}}" if r.get("outcome_vars") and (L < 2 or r["type"] in GLOBAL_JE_SHOW) else ""
                     items.append(f"{self.t(r['country']) if r['country'] else 'global'} {r['first_seen'][:4]}-{end}{hint}")
                 more = f" +{len(rs) - lim} more" if len(rs) > lim else ""
                 self.w(f"- {t.replace('je_cwp_', '')} ({len(rs)}): " + "; ".join(items) + more)
@@ -2110,6 +2144,13 @@ def jsonable(o):
         return list(o)
     raise TypeError(type(o))
 
+
+# global JEs whose outcome hints stay in the digest at every budget level (structural outcomes worth reading)
+GLOBAL_JE_SHOW = {"je_cwp_german_question", "je_cwp_divided_peninsula", "je_cwp_two_koreas", "je_cwp_chinese_civil_war",
+                  "je_cwp_partition", "je_cwp_partition_mandate", "je_cwp_two_germanies", "je_cwp_cold_war", "je_cwp_die_wende",
+                  "je_cwp_winds_of_change"}
+# entries whose variables use a prefix that neither the name nor its initials give
+JE_VAR_PREFIX = {"je_cwp_divided_peninsula": "cwp_korea_", "je_cwp_two_koreas": "cwp_tkor_"}
 
 POP_CSV = AAR / "population-monitor.csv"
 POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "reference_m", "ratio", "urban_share_proxy",
