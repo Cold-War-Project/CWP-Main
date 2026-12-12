@@ -960,14 +960,39 @@ class Run:
 
     # -- 9. population vs history
     def population(self):
+        """Never raises: any failure falls back to the own-scan rows with the error recorded for section 9."""
+        try:
+            return self._population()
+        except Exception as e:
+            self.popmon_error = f"population merge failed: {type(e).__name__}: {e}"
+            self.gaps.append(f"population section: {self.popmon_error}; showing this tool's own scan")
+            try:
+                rows = self.population_own()
+            except Exception:
+                return []
+            for r in rows:
+                r["source"] = {"pop": "aar-scan", "urban": "aar-scan", "natural": "aar-scan", "growth": "aar-scan"}
+            return rows
+
+    def _population(self):
         """Population vs history. Single source: the economy thread's popmon (`python3 -m tools.econ_bench popmon`),
         which reads the saves nearest 1 January of each decade for population, its history reference, average SoL,
         the urbanization proxy, DERIVED birth and death rates (the build's NPops curve times the recorded modifiers) and
         migration. Run from the repo if it has popmon, else from AAR_POPMON_TREE (default
         ~/forge/worktrees/econ-bench-popmon). Falls back to this tool's own scan (population_own) for anything popmon
         lacks (tags it does not track, e.g. DDR; or no popmon at all). Each row names the source of each column."""
-        own = {(r["tag"], r["decade"]): r for r in self.population_own()}
-        pm = self.popmon()
+        try:
+            own = {(r["tag"], r["decade"]): r for r in self.population_own()}
+        except Exception as e:  # never lose the whole extract over the population section
+            own = {}
+            self.own_scan_error = f"{type(e).__name__}: {e}"
+            self.gaps.append(f"own population scan failed ({self.own_scan_error}): tags popmon lacks and the n column are missing")
+        try:
+            pm = self.popmon()
+        except Exception as e:
+            pm = None
+            self.popmon_error = f"{type(e).__name__}: {e}"
+            self.gaps.append(f"popmon unavailable ({self.popmon_error}); population section uses this tool's own scan")
         if not pm:
             for r in own.values():
                 r["source"] = {"pop": "aar-scan", "urban": "aar-scan", "natural": "aar-scan"}
@@ -1009,7 +1034,7 @@ class Run:
                        "curve": curve, "popmon": res.get("_src"),
                        "source": {"pop": "popmon", "ref": "popmon population_history.tsv" if e.get("hist") else "aar reference",
                                   "sol": "popmon (avgsoltrend)", "urban": "popmon proxy (100 - peasants/farmers/slaves share)",
-                                  "birth_death": f"popmon derived ({curve} curve)", "migration": "popmon (last week x 52)",
+                                  "birth_death": f"popmon derived ({curve} curve)", "migration": "popmon weekly rate (one save's last completed week x 52; misses bursts between saves)",
                                   "urban_work": "popmon (workplace)" if e.get("urban_work_pct") is not None else "none yet",
                                   "growth": "popmon (compound %/yr since previous decade sample, x10)",
                                   "observed_natural": "aar-scan (growth minus net migration, ~1 yr around sample)" if single
@@ -1044,29 +1069,56 @@ class Run:
         return "fixed"
 
     def popmon(self):
+        """Run popmon (cached per popmon sha, curve and save count). Every failure is recorded in self.popmon_error,
+        which section 9 prints at its head, and the section falls back to this tool's own scan."""
+        def fail(msg):
+            msg = msg.replace(str(HOME), "~")  # digests get posted: no home paths
+            self.popmon_error = msg
+            self.gaps.append(f"popmon unavailable ({msg}); population section uses this tool's own scan")
+            return None
         tree, src = self.popmon_tree()
         if not tree:
-            self.gaps.append("popmon not available: population section uses this tool's own scan")
-            return None
+            return fail("popmon not found on this checkout or branch " + os.environ.get("AAR_POPMON_BRANCH", "tools/econ-bench-popmon"))
         curve = self.popmon_curve()
         nsaves = len(glob.glob(os.path.join(self.outdir, "saves", "*.v3*")))
-        out = SCRATCH / self.row["run"].replace("/", "_") / f"popmon-{src}-{curve}-n{nsaves}"
+        tag = self.row["run"].replace("/", "_")
+        out = SCRATCH / tag / f"popmon-{src}-{curve}-n{nsaves}"
         j = out / "popmon.json"
         if not j.exists():
+            cmd = [sys.executable, "-m", "tools.econ_bench", "popmon", self.outdir, "--out", str(out), "--curve", curve]
+            try:
+                main = (Path(tree) / "tools/econ_bench/__main__.py").read_text()
+            except OSError:
+                main = ""
+            if "--build-sha" in main:
+                # popmon from ccb4b2884 reads heritage and homelands (common/cultures, common/history/states); the exported
+                # tools/ tree has none, so point it at the run's build commit in this repo (git objects are shared)
+                sha = self.row.get("sha")
+                if not sha:
+                    return fail("the catalog row has no build sha, which this popmon needs for culture data")
+                cmd += ["--build-sha", sha, "--repo", str(REPO)]
+            if "--mig-cache" in main:
+                cmd += ["--mig-cache", str(SCRATCH / tag / "popmon-migcache")]
             print(f"aar: popmon ({curve} curve) from {tree} ...", file=sys.stderr)
-            r = subprocess.run([sys.executable, "-m", "tools.econ_bench", "popmon", self.outdir, "--out", str(out),
-                                "--curve", curve], cwd=str(tree), capture_output=True, text=True)
+            try:
+                r = subprocess.run(cmd, cwd=str(tree), capture_output=True, text=True, timeout=3 * 3600)
+            except subprocess.TimeoutExpired:
+                return fail("timed out after 3 hours")
+            except OSError as e:
+                return fail(f"could not start: {e}")
+            if r.returncode < 0:
+                return fail(f"killed by signal {-r.returncode}")
             if r.returncode != 0 or not j.exists():
-                self.gaps.append(f"popmon failed ({r.stderr.strip()[-200:]}); population section uses this tool's own scan")
-                return None
+                lines = r.stderr.strip().splitlines()
+                err = next((x for x in reversed(lines) if re.search(r"Error|error|Exception|failed", x)), lines[-1] if lines else "no output")
+                return fail(f"exit {r.returncode}: {err[-300:]}")
         try:
             d = json.load(open(j))
-        except ValueError:
-            self.gaps.append(f"popmon output unreadable ({j}); population section uses this tool's own scan")
-            return None
+        except ValueError as e:
+            j.rename(j.with_suffix(".bad"))  # a truncated write must not stick: the next extract reruns popmon
+            return fail(f"output unreadable ({e}); moved aside, the next extract reruns popmon")
         if d.get("source") != "save":
-            self.gaps.append(f"popmon read {d.get('source')} not saves (no urban/migration/levers); population section uses this tool's own scan")
-            return None
+            return fail(f"read {d.get('source')} instead of saves (no urban, migration or levers)")
         d["_src"] = src
         return d, curve
 
@@ -1088,16 +1140,22 @@ class Run:
             return None, None
         dest = SCRATCH / "popmon-src" / sha
         if not (dest / "tools/econ_bench/popmon.py").exists():
-            dest.mkdir(parents=True, exist_ok=True)
-            # not git archive: .gitattributes marks tools/ export-ignore
+            # not git archive: .gitattributes marks tools/ export-ignore. Export into a temp dir and rename it into place,
+            # so an interrupted export is never reused.
+            tmp = dest.with_name(f"{sha}.tmp{os.getpid()}")
             ls = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", sha, "tools/econ_bench", "tools/__init__.py"],
                                 capture_output=True, text=True).stdout.split()
             for f in ls:
-                blob = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:{f}"], capture_output=True).stdout
-                (dest / f).parent.mkdir(parents=True, exist_ok=True)
-                (dest / f).write_bytes(blob)
-            if not (dest / "tools/econ_bench/popmon.py").exists():
+                g = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:{f}"], capture_output=True)
+                if g.returncode != 0:
+                    return None, None
+                (tmp / f).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / f).write_bytes(g.stdout)
+            if not (tmp / "tools/econ_bench/popmon.py").exists():
                 return None, None
+            if dest.exists():  # an empty or partial dir from an older export
+                dest.rename(dest.with_name(f"{sha}.partial{os.getpid()}"))
+            tmp.rename(dest)
         return dest, sha
 
     def population_own(self):
@@ -1242,7 +1300,8 @@ class Run:
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
                 "coups": self.coup_onsets,
-                "divided": self.divided(), "economy": self.economy(), "population": self.population(), "gaps": self.gaps + STATIC_GAPS}
+                "divided": self.divided(), "economy": self.economy(), "population": self.population(), "population_error": getattr(self, "popmon_error", None),
+                "population_own_error": getattr(self, "own_scan_error", None), "gaps": self.gaps + STATIC_GAPS}
 
 
 STATIC_GAPS = [
@@ -1625,8 +1684,18 @@ class Digest:
                    "tool's own scan (tags popmon lacks). b/d = DERIVED births/deaths per 1000/yr (curve x recorded modifiers, not "
                    "counted by the game); m = net migration per 1000/yr; n = observed natural change (growth minus net migration "
                    "over ~1 yr, own scan; '-' for aggregated entities). Border notes count states held by the entity's tags.")
-        else:
-            self.w("Source: this tool's own scan (popmon unavailable). Nat = natural change per 1000/yr (growth minus net migration).")
+        elif rows:
+            err = self.F.get("population_error")
+            self.w(f"**popmon unavailable: {err}.** Showing this tool's own scan instead. n = natural change per 1000/yr "
+                   "(growth minus net migration)." if err else
+                   "Source: this tool's own scan. n = natural change per 1000/yr (growth minus net migration).")
+        if self.F.get("population_own_error"):
+            self.w(f"**This tool's own population scan failed ({self.F['population_own_error']}):** tags popmon lacks and the n column are missing.")
+        if not rows:
+            errs = "; ".join(x for x in (self.F.get("population_error"), self.F.get("population_own_error")) if x) or "no population rows"
+            self.w(f"**Population section unavailable: {errs}.**")
+            self.w()
+            return
         self.w("Ratios outside 0.8-1.2 are flagged (!) with states gained/lost since 1946. Urban = share of pops not "
                "farmers/peasants (popmon also excludes slaves; proxy, rural laborers count as urban).")
         dec = sorted({r["decade"] for r in rows})
