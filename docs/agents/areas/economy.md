@@ -70,3 +70,7 @@ Sizing: each switching rung beats the one before it at every base rung where the
 `pm_trade_center` had two `state_modifiers` blocks. They are merged and the values are unchanged: trade capacity +10 and weekly trades +1 per staffed level, and migration pull +25% (`unscaled`). Whether trade capacity follows trade demand still needs a run that compares 1946 capacity with traded volume. No capacity number was rebalanced.
 
 The engine may have read only one of the two blocks, so the merge may switch the +25% migration pull on for the first time. Migration pull is not part of the trade function; whether trade centers keep it is Jack's call.
+
+## Planned-economy planner (fix/ai-command-economy-exit)
+
+The planner (`cwp_ai_planned_economy`) now builds through a short treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_borrow_knob`, default 1). `cwp_ai_plan_idle_glut_knob` (default 1) widens the planner's glut after a year of idle treasury, and `cwp_ai_plan_queue_knob` (default 1) scales the planner's project caps with the excess treasury and queues consumer goods first. Knobs live in `common/script_values/cwp_ai_plan_values.txt`; details in ai.md item 23.

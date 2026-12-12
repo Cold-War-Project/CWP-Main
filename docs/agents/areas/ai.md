@@ -305,6 +305,72 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     history's construction sectors are floor(total / 3) per country (same branch), so no country's full-use start
     cost rises. Ship maintenance (0.03% of a ship's cost a week in points) takes 10-34% of the cut start capacity in
     navy states (USA 11%, RUS 20%, GBR 19%, SWE 34%), against 2-16% before.
+23. AI exit from a planned economy (branch `fix/ai-command-economy-exit`; spec: reports `long-term-economy/ai-command-exit/JUDGED.md`).
+    Observer runs left the plan by a unions-plus-army coalition wobble (about 4% per coalition-year), which put the
+    1991 USSR anywhere from starved to booming. `cwp_ai_plan_holds` (`common/scripted_triggers/cwp_ai_plan_triggers.txt`)
+    is true for a planned communist party-state (command economy and `cwp_ideo_is_communist_party_state`) while no path
+    out is open (a path is a cause with strength above 0, below), and it is the `ai_will_do` of the five exit laws (interventionism, laissez-faire, agrarianism,
+    industry banned, cooperative ownership; the first, second and fifth have no other `ai_will_do`, agrarianism and
+    industry banned keep their literacy test as an OR beside it). AI only: the player, revolutions, coups,
+    `ai_impose_chance` and petitions are untouched, and the gate never forces an exit. Paths (`cwp_ai_plan_reform_open`;
+    stagnation alone and a coalition shift alone are not paths): reform agent alone (new, 11 Dec); R1 reform pressure AND sustained stagnation (pressure: a reformer, social democrat, neocommunist, market or
+    democratic socialist ruler, or a ruler who disapproves of the plan, or the perestroika JE carried by the leadership
+    (`cwp_ai_plan_reform_course_carried`: a ruler who does not strongly approve the plan, or, since the CWP2 merge of 11 Dec,
+    a powerful governing IG led by a reformer, `cwp_ebloc_reform_led_government`); stagnation, one yes/no however many
+    measures hold: the leaky lag counter at `cwp_ai_plan_lag_open` or more, 48 months inside the stagnation JE, or the
+    reform course's 15-year decline against the western leader `cwp_ebloc_fell_behind_var`). The JE counts for who carries
+    it, never for why it opened, so a decline never fills both halves of R1 (reports `ai-command-exit/RECONCILE.md`); R2 `cwp_ebloc_stagnation_decay`; R3 two crisis years in a row (legitimacy under 30 and radicals
+    at 20% or an opposition movement at 25%); R4 `cwp_tmpl_cs_independent_line` (a completed bloc split, any ruler);
+    R5 a communist overlord that has left planning; R6 the country is already enacting an exit law (so the AI never
+    drops a reform it began, and an overlord's imposition goes through). Cooperative ownership has no vanilla
+    `ai_will_do`; it is unlocked only by the council republic. Its +400 for a council republic now excludes a planned
+    party-state, which gets `cwp_ai_plan_coop_weight` = `cwp_ai_plan_coop_open_weight` (400) x `cwp_ai_plan_cause_strength`
+    (the strongest cause, not a sum): reform agent alone 0.5 (`cwp_ai_plan_agent_alone`; 0 restores the AND frame); R4 completed
+    split 0.75 (`cwp_ai_plan_split_strength`); R1, R2, R3 or R5, which includes a reform agent with decay, crisis or a reformed
+    overlord, 1.0; R6 and nothing: 0. Jack, 11 Dec: a reformed and ascendant USSR is an allowed divergence if the cause is sound
+    and visible, so a reform agent is a cause on its own, at half weight; the messages below name it. The other four exit laws
+    have no weight in vanilla, so for them the gate is the whole rule (they open on any path, at their own base rate).
+    Stagnation measure (`common/on_actions/cwp_ai_plan_on_actions.txt`, yearly, planned party-states only): an 8-slot
+    register of the world-GDP share in parts per 100,000 (`cwp_ai_plan_share_1..8`); a lag year is a share under
+    `cwp_ai_plan_lag_ratio` (0.88) of the share 8 years earlier; `cwp_ai_plan_lag` gains 1 on a lag year, loses 0.5
+    otherwise, 0..8. It cannot open before the ninth yearly pulse: that follows from the data, not from a date. Crisis
+    years are `cwp_ai_plan_crisis` (0..4). Attribution (read by the observer as country variables):
+    `cwp_ai_plan_path` (bits 1 R1, 2 R2, 4 R3, 8 R4, 16 R5, 32 a reform agent, which R1 always comes with; 32 alone is the agent alone; 64 the agent is the carried reform course, not a reform-current ruler; 0 closed),
+    `cwp_ai_plan_open_years`, `cwp_ai_plan_exit_bits` and `cwp_ai_plan_exit_cause`, set the first time an AI planned party-state
+    enacts an exit law (the start hook, with the monthly pulse as fallback); 0 bits there means the engine ignored the gate. Planner (`cwp_ai_planned_economy`), knobs in `common/script_values/cwp_ai_plan_values.txt`, the only
+    lines an arm commit changes: P1 `cwp_ai_plan_borrow_knob` (default 1) lets the planner keep feeding factory
+    projects through a treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_may_build`),
+    instead of stopping on `taking_loans = no`; `scaled_debt < 0.25` stays the hard stop and the sector backstop is
+    unchanged. P2 `cwp_ai_plan_idle_glut_knob` (default 1 since 11 Dec) widens the glut to 0.3 after a year at 1.5x the reserve limit
+    with income above zero (`cwp_ai_plan_idle_years`, kept for every AI command economy). R-a `cwp_ai_plan_queue_knob` (default 1):
+    "a command economy's idle treasury is its investment pool". Observer run effa7793b had the planned USSR hold 1.0-1.1B and queue
+    37-55 government projects (about a tenth of its sectors) while the reformed one spent 20M a week. While reserves are above the
+    limit and net income is above 0, the planner's monthly cap grows by `cwp_ai_plan_queue_scale` (1 + reserves - 1, at most 4;
+    the wasted-construction doubling counts toward it), and the per-type project cap climbs one generated tier (5/10/20/40) from
+    2x and two from 4x (`cwp_ai_plan_queue_type_mult`; at most 40). R-c: in the same case consumer goods are queued first, over
+    several passes, up to half the monthly cap, at the 30% glut. 0 restores the single pass at 1.5x. The factors in force are
+    country variables `cwp_ai_plan_cap_scale`, `cwp_ai_plan_cap_final`, `cwp_ai_plan_type_cap_final`. The pool itself is not
+    returned to command economies (vanilla design). `cwp_ai_plan_gate_knob` 0
+    switches the gate off. The proletarian IG ideology is not edited: while the gate holds `ai_will_do` is false, so the
+    IG law score is never weighed. Whether an enactment under way stops when `ai_will_do` turns false is unknown; R6
+    makes it harmless.
+    Legibility (`common/scripted_effects/cwp_ai_plan_effects.txt`, hooks in `cwp_ai_plan_on_actions.txt`; Jack: ahistoric divergence is
+    fine when its cause is visible): when a planned party-state, AI or player, starts enacting an exit law (`on_law_enactment_started`;
+    the monthly pulse is the fallback) it gets variable `cwp_ai_plan_reforming`, the visible modifier `cwp_ai_plan_reform_course`
+    ("Economic Reform", no effect) and the cause in `cwp_ai_plan_cause` (5 reformed overlord, 4 split, 3 crisis, 2 decay, 1 reform-current ruler
+    and stagnation, 9 reform course (JE) and stagnation, 6 reform-minded ruler alone, 7 reform JE alone, 8 none: the government chose it, 0 no enactment: the leadership
+    changed) and the kind of law in `cwp_ai_plan_exit_law` (1 cooperative, 2 interventionism, 3 agrarian or industry banned, 4 laissez-faire, 5 traditionalism). Traditionalism counts as an exit for the messages only (`cwp_ai_plan_enacting_reform`, `on_law_activated`); the gate, the AI weights and the attribution bits do not read it. Players are told through
+    `common/messages/cwp_ai_plan_messages.txt`, never an event (every popup is a choice): `cwp_plan_exit_started` and
+    `cwp_plan_exit_completed` (`on_law_activated` for any of the five exit laws or traditionalism, also after a regime change with no enactment, which is
+    what `cwp_ai_plan_was_planned`, kept monthly by planned party-states, is for) and `cwp_plan_exit_failed` (`on_law_enactment_fail`, or
+    the monthly pulse when an enactment ended some other way, so the text fits a failure and a cancellation). `cwp_ai_plan_was_planned` is dropped at the first monthly pulse after the country stops planning (unless a reform is under way), so a law activated long afterwards posts nothing. A toast goes to players in the reformer's camp, the rival camp's leader and
+    the reformer; a feed to any other player the country is diplomatically relevant to, or to every player when it is a great power or
+    more (the failure message is a feed only). The sentences come from `common/customizable_localization/cwp_ai_plan_custom_loc.txt`,
+    which reads the kept variables, not the live state, because a notice is read later. Counters `cwp_ai_plan_msg_started/_completed/_failed`
+    and a 24-month `cwp_ai_plan_exit_done` are for the observer and the reactions thread. The message texts have not been seen in a GUI screenshot yet (a notification desc runs 2-3 sentences against vanilla's 1-2): pending. Not built: the rival-camp reaction event
+    (`cwp_rx`: engage or press the advantage; same-camp states follow or hold the line); LEGIBLE-PLAN 3.5 sketches it, the reactions thread
+    owns the class, and the detector can read `cwp_ai_plan_exit_done` on a country with `cwp_cw_is_east_leader` or `cwp_cw_is_west_leader` camp. Probe P3 (`ai-command-exit/probe`) settles it; record the result here. Calibration and decision
+    rules for the 20-run check are in JUDGED.md section 5 and LEGIBLE-PLAN 1.3: any exit with `cwp_ai_plan_exit_bits = 0` blocks landing; RUS exits in 2-8 of 20 runs pass when each carries a bit and its start message fired; more than 8: set `cwp_ai_plan_agent_alone` to 0.25.
 
 22. Tax relief (branch `fix/ai-tax-cut`, 2026-12-10). The engine AI never cuts below its desired tax level (medium):
     in release run 43ec6372b, 67 of 135 countries changed tax level 1950-80, all among medium, high and very high,

@@ -1,0 +1,95 @@
+﻿# ---- knobs (fix/ai-command-economy-exit; arms flip these lines only) ----
+cwp_ai_plan_gate_knob = 1            # 0: gate off (cwp_ai_plan_holds always false)
+cwp_ai_plan_borrow_knob = 1          # P1 planner borrowing band; 0 = effa7793b behaviour
+cwp_ai_plan_idle_glut_knob = 1       # P2 idle-treasury glut widening; 1 = on (default on since the 11 Dec plan, LEGIBLE-PLAN 2.4 R-b)
+cwp_ai_plan_queue_knob = 1           # R-a planner project caps scale with excess treasury, consumer goods first; 0 = off
+cwp_ai_plan_agent_alone = 0.5        # cause strength of a reform agent alone (0 = needs stagnation too, the judge's AND frame; keep at or under 0.75)
+cwp_ai_plan_split_strength = 0.75    # cause strength of a completed bloc split (cwp_tmpl_cs_independent_line)
+cwp_ai_plan_coop_open_weight = 400   # cooperative ownership weight at full cause strength (vanilla +400 for a council republic)
+cwp_ai_plan_lag_open = 3             # leaky lag counter opens at this
+cwp_ai_plan_lag_ratio = 0.88         # lag year: world share < 0.88 x share 8 years ago
+
+# ---- readers with safe defaults (pattern of cwp_ebloc_values.txt) ----
+cwp_ai_plan_lag_value = { value = 0 if = { limit = { has_variable = cwp_ai_plan_lag } value = var:cwp_ai_plan_lag } }
+cwp_ai_plan_crisis_value = { value = 0 if = { limit = { has_variable = cwp_ai_plan_crisis } value = var:cwp_ai_plan_crisis } }
+
+# Share of world GDP in parts per 100,000. Divide first: no overflow, ~4 significant digits for the USSR (about 7,000-10,000).
+cwp_ai_plan_share_value = {
+	value = gdp
+	divide = { value = global_gdp divide = 100000 min = 1 }
+}
+
+# Cause strength, 0 to 1: the strongest cause that holds, not a sum (LEGIBLE-PLAN 1.3).
+#   1.0   a strong cause: reform agent and stagnation (R1), decay (R2), two crisis years (R3), a reformed overlord (R5)
+#   0.75  a completed bloc split (R4)
+#   0.5   a reform agent alone (the knob cwp_ai_plan_agent_alone)
+#   0     stagnation alone, a coalition shift alone, nothing: the exit stays shut
+# R6 (already enacting an exit law) keeps the gate open but adds no weight.
+cwp_ai_plan_cause_strength = {
+	value = 0
+	if = {
+		limit = { cwp_ai_plan_strong_cause = yes }
+		add = 1
+	}
+	else_if = {
+		limit = { has_modifier = cwp_tmpl_cs_independent_line }
+		add = cwp_ai_plan_split_strength
+	}
+	else_if = {
+		limit = { cwp_ai_plan_agent_alone > 0 cwp_ai_plan_pressure = yes }
+		add = cwp_ai_plan_agent_alone
+	}
+}
+
+# AI weight added to law_cooperative_ownership (council republics only reach that law): 400 x cause strength.
+# Gate off (knob 0): vanilla's flat +400 for a planned council republic.
+cwp_ai_plan_coop_weight = {
+	value = 0
+	if = {
+		limit = { cwp_ai_plan_party_state_planned = yes }
+		if = {
+			limit = { cwp_ai_plan_gate_knob < 1 has_law_or_variant = law_type:law_council_republic }
+			add = cwp_ai_plan_coop_open_weight
+		}
+		else_if = {
+			limit = { cwp_ai_plan_gate_knob >= 1 }
+			add = {
+				value = cwp_ai_plan_cause_strength
+				multiply = cwp_ai_plan_coop_open_weight
+			}
+		}
+	}
+}
+
+# R-a (LEGIBLE-PLAN 2.4): while the treasury is above its reserve limit the planner's monthly cap grows with it, 1 to 4 times.
+# The caller also tests net_total_income > 0.
+cwp_ai_plan_queue_scale = {
+	value = 1
+	if = {
+		limit = { cwp_ai_plan_queue_knob >= 1 scaled_gold_reserves > 1 }
+		add = {
+			value = scaled_gold_reserves
+			subtract = 1
+			max = 3
+		}
+	}
+}
+# The per-type project cap moves in the generated tiers (5/10/20/40): one tier up from a scale of 2, two from 4.
+cwp_ai_plan_queue_type_mult = {
+	value = 1
+	if = { limit = { cwp_ai_plan_queue_scale >= 4 } add = 3 }
+	else_if = { limit = { cwp_ai_plan_queue_scale >= 2 } add = 1 }
+}
+
+# Which paths are open (R6 excluded), for attribution: 1 R1, 2 R2, 4 R3, 8 R4, 16 R5, 32 a reform agent (R1 comes with it; 32 alone = agent alone),
+# 64 the agent is the carried reform course rather than a reform-current ruler. 0 = closed (64 never shows without 32).
+cwp_ai_plan_path_bits_value = {
+	value = 0
+	if = { limit = { cwp_ai_plan_pressure = yes cwp_ai_plan_stagnation = yes } add = 1 }
+	if = { limit = { has_modifier = cwp_ebloc_stagnation_decay } add = 2 }
+	if = { limit = { cwp_ai_plan_crisis_value >= 2 } add = 4 }
+	if = { limit = { has_modifier = cwp_tmpl_cs_independent_line } add = 8 }
+	if = { limit = { overlord ?= { cwp_cw_is_communist_state = yes NOT = { has_law_or_variant = law_type:law_command_economy } } } add = 16 }
+	if = { limit = { cwp_ai_plan_agent_alone > 0 cwp_ai_plan_pressure = yes } add = 32 }
+	if = { limit = { cwp_ai_plan_agent_alone > 0 cwp_ai_plan_reform_course_carried = yes cwp_ai_plan_reform_leadership = no } add = 64 }
+}
