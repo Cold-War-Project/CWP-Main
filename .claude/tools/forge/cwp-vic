@@ -40,6 +40,7 @@ OWNERPID="$FORGE/.vic3.lock.ownerpid"  # --owner-pid of the holder (0 if none); 
 USERDIR="$HOME/.local/share/Paradox Interactive/Victoria 3"
 CONTENT="$USERDIR/content_load.json"   # what the game mounts when started without the launcher
 ERRLOG="$USERDIR/logs/error.log"
+GAMEDIR="${VIC3_GAMEDIR:-$HOME/.steam/steam/steamapps/common/Victoria 3}"
 MAX_HOLD="${CWP_VIC_MAX_HOLD:-7200}"
 # The game runs as "./victoria3 -debug_mode" from its binaries folder; match both spellings.
 GAME_PAT='(^|/|\./)victoria3( |$)'
@@ -69,6 +70,14 @@ QUEUE="$FORGE/.vic3.queue"            # FIFO tickets: <order>-<pid>, content = n
 
 queue_clean() { local t; for t in "$QUEUE"/*; do [[ -e "$t" ]] || continue
   kill -0 "${t##*-}" 2>/dev/null || rm -f "$t"; done; }
+# Jack, 12 Dec 2026: runs to 1991 go after short work. The next to take the lock is the first ticket in queue order
+# whose note does not say "to 1991" (a ticket with no note yet counts: it is being written); only when no such ticket
+# waits does the first "to 1991" ticket go, and never one parked by cwp-runs-serve (prefix 8: a staging batch is ready).
+next_taker() { queue_clean; local t n first_long=""
+  for n in $(ls "$QUEUE" 2>/dev/null | sort); do t="$QUEUE/$n"; [[ -e "$t" ]] || continue
+    if grep -q "to 1991" "$t" 2>/dev/null; then [[ -z "$first_long" ]] && first_long=$n; else echo "$n"; return; fi
+  done
+  [[ -n "$first_long" && "$first_long" != 8* ]] && echo "$first_long"; }
 queue_first() { queue_clean; ls "$QUEUE" 2>/dev/null | sort | head -1; }
 
 cmd_lock() {
@@ -114,7 +123,7 @@ cmd_lock() {
           fi
         fi
       fi
-      if [[ "$(queue_first)" == "$ticket" ]] && ! holder_alive && flock -n "$LOCK" true 2>/dev/null; then
+      if [[ "$(next_taker)" == "$ticket" ]] && ! holder_alive && flock -n "$LOCK" true 2>/dev/null; then
         # Our turn: the child takes the flock on fd 9, records itself as holder and becomes a sleep that keeps
         # fd 9 open. Holder files are only written by whoever has the flock, so waiters never clobber them.
         # With --owner-pid, the holder gives the lock back as soon as that process (the runner) is gone,
@@ -173,9 +182,17 @@ cmd_job() {   # run a game job outside the Claude process tree, so it survives s
 cmd_queue() { queue_clean; local t; for t in $(ls "$QUEUE" 2>/dev/null | sort); do echo "  $t  $(cat "$QUEUE/$t")"; done; }
 
 write_content_load() {   # $1 = mod path or empty for vanilla
-  local mods='[]'
+  # CWP_VIC_DISABLED_DLC: "all", or DLC folder names under game/dlc (e.g. "dlc004_voice_of_the_people dlc010_ep1"),
+  # written to disabledDLC for a no-DLC startup check. Check the save header's dlcs={...} line for the effect.
+  local mods='[]' dlc='' d
   [[ -n "${1:-}" ]] && mods="[ { \"path\": \"$1\" } ]"
-  printf '{\n\t"enabledMods": %s,\n\t"enabledUGC": [],\n\t"disabledDLC": []\n}\n' "$mods" > "$CONTENT"
+  local want=${CWP_VIC_DISABLED_DLC:-}
+  [[ $want == all ]] && want=$(ls "$GAMEDIR/game/dlc" 2>/dev/null)
+  for d in $want; do
+    [[ -d "$GAMEDIR/game/dlc/$d" ]] || die "no DLC folder $GAMEDIR/game/dlc/$d"
+    dlc+="${dlc:+, }{ \"paths\": \"dlc/$d\" }"
+  done
+  printf '{\n\t"enabledMods": %s,\n\t"enabledUGC": [],\n\t"disabledDLC": [%s]\n}\n' "$mods" "$dlc" > "$CONTENT"
 }
 
 cmd_link() {
