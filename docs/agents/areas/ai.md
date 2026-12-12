@@ -325,7 +325,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     and subject strategies that add to it. Claims (`return_state`), autonomy, regime change and the other goals
     stay open, so intra-camp disputes over claimed land (Falklands, Football War, Ogaden) remain possible. No
     capital-specific rule: across camps, item 23 already zeroes conquests of non-homeland states, and a homeland
-    capital is a unification. Countries outside both camps are unaffected.
+    capital is a unification. Countries outside both camps are unaffected, and the rule lapses when the Cold War journal entry ends (`cwp_cw_active`).
 
 ## Workshop AI mods
 
