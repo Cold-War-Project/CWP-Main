@@ -62,7 +62,11 @@ def staffing_group(building):
 
 
 RETIRED_GROUP = re.compile(r"^[ \t]*pmg_labour_intensity_[lmk][ \t]*\r?\n", re.M)
-AI_VALUE = 1   # below the engine's default (~1000, see docs/agents/areas/labour-density.md): the AI does not pick the rung; player-only per D20
+# Large negative base, not a small positive one. The engine scores a PM as (ai_value + profit...) x 0.75 stickiness x 1/(1+2*lambda).
+# When the score is negative those multipliers shrink it toward zero, so in a loss-making building a small ai_value lets the rung win.
+# A negative score times the penalty multipliers goes toward zero, so the base must be far below any plausible deficit: the max weekly
+# deficit at start is about 137k (standard near -2.5e5), and the rung's final score is at most about -1.4e7. Player-only per D20.
+AI_VALUE = -100000000
 
 
 def numbers(w0):
