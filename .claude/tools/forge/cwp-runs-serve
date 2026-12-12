@@ -399,10 +399,22 @@ def age_cap():
             return "to 1991" in (q / name).read_text()
         except OSError:
             return False
+    # The last holder seen, remembered across ticks: a long run that has just finished leaves the lock free for a
+    # moment, and without this the next long run was fronted straight after it (11 Dec, 03:08) instead of a short one.
+    last_long = HOME / "forge" / "runs" / "last-holder-long"
     try:
+        holder_alive = (HOME / "forge" / ".vic3.lock.holder").read_text().strip()
+        holder_alive = bool(holder_alive) and os.path.exists(f"/proc/{int(holder_alive)}")
         holder_long = "to 1991" in (HOME / "forge" / ".vic3.lock.owner").read_text()
-    except OSError:
-        holder_long = False
+    except (OSError, ValueError):
+        holder_alive, holder_long = False, False
+    if holder_alive:
+        last_long.write_text("1\n" if holder_long else "0\n")
+    else:
+        try:
+            holder_long = last_long.read_text().strip() == "1"
+        except OSError:
+            holder_long = False
     long_fronted = any(n.startswith("0000") and is_long(n) for n in os.listdir(q))
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"([015])(\d+)-(\d+)", t)
