@@ -33,3 +33,10 @@ Per decade: sovereign and subject members of each bloc; at least 12 sovereign We
 - ~~Whether an identity with no `on_created` and no primary principle group can be founded by the AI.~~ It can (short Forge run, 10 Dec): the Non-Aligned type now gets foreign investment and construction as primary groups via `INJECT:` in `common/power_bloc_principle_groups/zz_vanilla_power_bloc_principle_groups.txt`, and needs a default statue hero and pedestal (same-name overwrites, see vanilla-updates.md).
 - Founding needs peace (`cwp_bloc_can_found_nonaligned`), and the camps are computed at game start: in the first test the Republic of China, at war and not yet tagged as a Western follower, founded a Non-Aligned bloc on 1946.1.9.
 - How high an empire bloc's cohesion runs under Imperial Decline (the prestige-share term can keep it high, which is why the dissolution rule also counts unpaid decline).
+
+## Tuning after run 3830bee51 (12 Dec 2026)
+
+- Empire decline worked: French empire bloc dissolved 1954, British 1958.
+- Western cohesion fell to 12-42 with 24-26 members: `cwp_superpower_bloc` now also has `power_bloc_cohesion_per_member_add = 2`, cancelling the per-member cost (national militia costs still apply).
+- No Non-Aligned bloc had a second member before 1968: +100 invite acceptance for a target outside both camps (`DIPLOMATIC_ACCEPTANCE_NONALIGNED_NEUTRAL`).
+- The USSR made Yugoslavia a protectorate in 1977 without a war: route under investigation.
