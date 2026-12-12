@@ -145,9 +145,25 @@ one `add_culture_acceptance_modifier` per culture, `days = 730` (renewed each ye
 
 | Rule | Condition | Multiplier |
 |---|---|---:|
-| F1 tie | C is primary in a country O with `is_subject_of` or a former-colony/sovereign link, either way (power-bloc membership is not a tie: market unification already lets bloc members' workers move by ordinary migration); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
+| F1 tie | C is primary in a country O with `is_subject_of` or a former-colony/sovereign link, either way (power-bloc membership is not a tie: market unification already lets bloc members' workers move by ordinary migration); or C is primary in a country O that shares a land border with T (neighbour tie, below); or C shares a language or heritage trait with a primary culture of T (`shares_*_trait_with_any_primary_culture`) | +30 |
 | F2 saturation, untied | `culture_percent_country` of C in T at least 0.03 / 0.06 | -30 / -60 |
 | F2 saturation, tied | at least 0.08 | none (+30 and -30 net to 0; one modifier per culture per pass) |
+
+Neighbour tie (added after run 9c483e0bd-b722, where Latin Americans went mostly to Italy and France: the engine has no distance term,
+so nothing pointed them at the USA). A culture's homeland country is already defined by this branch as the country where it is a primary
+culture (`every_primary_culture` of O), and the neighbour tie reuses that. T's pass runs `every_neighbouring_state` on T (the
+documented scopes are country, state, state_region, strategic_region; script docs 1.15.3 `effects.log`; vanilla uses it only from state scope, so country scope is
+engine-unconfirmed, U), keeps states with an owner other than T that T reaches by land (`is_land_adjacent_to_state`, "shares a land border with a target
+state, ignoring sea crossings", script docs `triggers.log`; vanilla uses it at country scope in `00_infamy_values.txt`), and ties each such owner's primary
+cultures through `cwp_mig_tie_neighbour`. `is_adjacent_to_country` was not used: it does not say land only (the land variant's text implies the plain one counts sea crossings),
+and the task wants land borders. Strait crossings are therefore not ties. Each neighbour owner is processed once per pass, through the list
+`cwp_mig_nb` on T (cleared each pass). Sharing a market or bloc is still not a tie.
+Cost: one state iteration over T's neighbours (a few to a few dozen states), a list lookup per state, and the land test only for the first state of each
+neighbour owner that passes it (about 3-8 land tests per country with a land frontier, none for islands), then the culture list of each distinct neighbour (1-3
+cultures). It is not a country-by-country pair test, so the yearly total over ~200 countries is a few thousand cheap checks next to the existing `every_country` tie loop.
+The tied culture still gets one modifier per pass through `cwp_mig_tied`, and at 8% or more it gets none (no brake for neighbour-tied cultures at 8%, by design of the +30/-30 net).
+Not shown to players (no tooltip or loc lists the ties; the modifier carries the engine's own acceptance text). The probe kit's `probe_read.py` reads the `cwp_mig_tied` list, so a border tie
+shows there with no change, but the kit has no arm that tests the border rule itself (it would need a country with a land neighbour whose culture has no pops: `U`). Not run.
 
 Former links read `cwp_former_sovereign` (set on the breakaway, holds the sovereign; owned by recognition),
 `cwp_former_colony` with `cwp_metropole` (decolonization, set on the colony) and the new `cwp_mig_former_overlord`,
