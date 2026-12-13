@@ -18,6 +18,28 @@ cwp_interstate_highway_events.1 = {
 
 	duration = 3
 
+	# Chosen here, not in option c, so the option's tooltip can show the obsession line.
+	immediate = {
+		remove_variable = cwp_highway_lg
+		# The largest primary culture, by comparing shares one by one (pattern of cwp_frag_save_top_bloc): the
+		# ordered iterator with order_by = "root.culture_percent_country(this)" picked a small culture in game.
+		set_local_variable = { name = cwp_highway_lgv value = -1 }
+		every_primary_culture = {
+			save_temporary_scope_as = cwp_highway_lc
+			set_local_variable = {
+				name = cwp_highway_lcv
+				value = "root.culture_percent_country(scope:cwp_highway_lc)"
+			}
+			if = {
+				limit = { local_var:cwp_highway_lcv > local_var:cwp_highway_lgv }
+				set_local_variable = { name = cwp_highway_lgv value = local_var:cwp_highway_lcv }
+				root = { set_variable = { name = cwp_highway_lg value = scope:cwp_highway_lc } }
+			}
+		}
+		var:cwp_highway_lg ?= { save_scope_as = cwp_highway_primary_culture }
+		remove_variable = cwp_highway_lg
+	}
+
 	option = {
 		name = cwp_interstate_highway_events.1.a
 
@@ -49,10 +71,6 @@ cwp_interstate_highway_events.1 = {
 	option = {
 		name = cwp_interstate_highway_events.1.c
 
-		ordered_primary_culture = {
-			order_by = "root.culture_percent_country(this)"
-			save_scope_as = cwp_highway_primary_culture
-		}
 		if = {
 			limit = {
 				exists = scope:cwp_highway_primary_culture
