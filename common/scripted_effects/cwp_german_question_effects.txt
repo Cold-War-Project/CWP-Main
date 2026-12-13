@@ -91,7 +91,26 @@ cwp_gq_absorb_zone = {
 				}
 			}
 		}
+		# Annexation removes the absorbed zone's decrees: remember which of its states had emergency relief and give
+		# it back under the core (the relief upkeep and its lapse rule then run on the core as usual).
+		c:$ZONE$ = {
+			every_scope_state = {
+				limit = { has_decree = decree_emergency_relief }
+				set_variable = cwp_gq_relief_carry_var
+			}
+		}
 		scope:$CORE$ = { annex_with_incorporation = c:$ZONE$ }
+		scope:$CORE$ = {
+			every_scope_state = {
+				limit = { has_variable = cwp_gq_relief_carry_var }
+				remove_variable = cwp_gq_relief_carry_var
+				if = {
+					limit = { NOT = { has_decree = decree_emergency_relief } }
+					add_decree = decree_emergency_relief
+				}
+			}
+			cwp_occupation_relief_update = yes
+		}
 	}
 }
 
