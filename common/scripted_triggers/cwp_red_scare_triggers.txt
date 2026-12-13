@@ -94,3 +94,97 @@ cwp_rs_blacklist_active = {
 cwp_rs_party_banned_active = {
 	has_modifier = cwp_rs_party_banned
 }
+
+# Character scope: a leader ideology anti-communist enough to drive a Red Scare. Hand-checked against the law
+# stances in common/ideologies (S- = strongly_disapprove, S+ = strongly_approve). Left out on purpose: libertarian
+# (opposes censorship and outlawed dissent), luddite (anti-industrial, not anti-communist), the civil-libertarian and
+# reformist ideologies, those with weak or no stance (positivist, kemalist, protectionist, republican_leader) and every
+# left or communist current.
+cwp_rs_is_anticommunist_leader = {
+	OR = {
+		has_ideology = ideology:ideology_market_liberal              # command_economy, cooperative_ownership, collectivized_agriculture S-
+		has_ideology = ideology:ideology_cwp_paternal_conservative   # council_republic, command_economy S-
+		has_ideology = ideology:ideology_cwp_gaullist                # council_republic S-, command/cooperative -
+		has_ideology = ideology:ideology_cwp_monarchic_modernizer    # council_republic, command_economy, collectivized_agriculture S-
+		has_ideology = ideology:ideology_corporatist_leader          # council_republic S-
+		has_ideology = ideology:ideology_royalist                    # council_republic S-
+		has_ideology = ideology:ideology_fascist                     # council_republic S-, outlawed_dissent S+
+		has_ideology = ideology:ideology_integralist                 # council_republic S-, state_atheism S-
+		has_ideology = ideology:ideology_authoritarian               # secret_police, outlawed_dissent S+
+		has_ideology = ideology:ideology_cwp_christian_democrat      # single_party_state, state_atheism S-
+		has_ideology = ideology:ideology_cwp_islamic_democrat        # single_party_state, state_atheism S-, council_republic -
+		has_ideology = ideology:ideology_traditionalist              # state_atheism S-: religious anti-communism
+		has_ideology = ideology:ideology_traditionalist_minoritarian # state_atheism S-: religious anti-communism
+		has_ideology = ideology:ideology_theocrat                    # state_atheism S-, council_republic -
+		has_ideology = ideology:ideology_ethno_nationalist           # theme: nationalist right
+		has_ideology = ideology:ideology_jingoist_leader             # theme: militant nationalism; McCarthy's template ideology
+	}
+}
+
+# Character scope (a character of the country): an anti-communist with political weight. The country's ruler,
+# the leader of a powerful interest group (is_powerful has the engine's 0.20/0.18 hysteresis), or a popular agitator.
+cwp_rs_is_relevant_accuser = {
+	cwp_rs_is_anticommunist_leader = yes
+	OR = {
+		is_ruler_of_own_country = yes
+		AND = {
+			is_interest_group_leader = yes
+			interest_group ?= { is_powerful = yes }
+		}
+		AND = {
+			has_role_of_type = agitator
+			popularity >= 25
+		}
+	}
+}
+
+# Such a character exists: the Red Scare needs someone to lead the charge.
+cwp_rs_has_accuser_candidate = {
+	any_scope_character = { cwp_rs_is_relevant_accuser = yes }
+}
+
+# The current accuser (var cwp_rs_accuser) is alive and still a character of this country (vanilla 01_coup.txt form).
+cwp_rs_accuser_present = {
+	var:cwp_rs_accuser ?= {
+		is_character_alive = yes
+		owner ?= root
+	}
+}
+
+# The current accuser keeps his place: as cwp_rs_is_relevant_accuser, but an agitator holds on down to popularity 15
+# (new picks need 25), so the name does not swap back and forth at the threshold.
+cwp_rs_accuser_still_relevant = {
+	cwp_rs_accuser_present = yes
+	var:cwp_rs_accuser ?= {
+		cwp_rs_is_anticommunist_leader = yes
+		OR = {
+			is_ruler_of_own_country = yes
+			AND = {
+				is_interest_group_leader = yes
+				interest_group ?= { is_powerful = yes }
+			}
+			AND = {
+				has_role_of_type = agitator
+				popularity >= 15
+			}
+		}
+	}
+}
+
+# The accuser cannot become je_cwp_usa_mccarthyism's demagogue (he is the ruler or an agitator), but an anti-communist
+# leader of a powerful interest group who does not head the country is available: hand the role to him.
+# The first line repeats cwp_usa_mcc_is_eligible_leader (cwp_usa_triggers.txt, which loads after this file); keep the two in step.
+cwp_rs_accuser_should_yield = {
+	NOT = {
+		var:cwp_rs_accuser ?= {
+			is_interest_group_leader = yes
+			is_ruler_of_own_country = no
+			interest_group ?= { is_marginal = no }
+		}
+	}
+	any_scope_character = {
+		is_interest_group_leader = yes
+		is_ruler_of_own_country = no
+		cwp_rs_is_relevant_accuser = yes
+	}
+}
