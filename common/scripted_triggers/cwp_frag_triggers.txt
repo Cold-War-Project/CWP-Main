@@ -595,11 +595,31 @@ cwp_frag_pocket_state = {
 	is_capital = no
 	NOT = { has_variable = cwp_frag_core_state }
 	NOT = { has_variable = cwp_frag_done_state }
-	state_region = { is_homeland = scope:cwp_frag_x }
-	culture_percent_state = {
-		target = scope:cwp_frag_x
-		value >= 0.5
+	OR = {
+		AND = {
+			# Step 4b of the collapse (root has cwp_frag_mixed_only): mixed states only.
+			root = { NOT = { has_variable = cwp_frag_mixed_only } }
+			state_region = { is_homeland = scope:cwp_frag_x }
+			culture_percent_state = {
+				target = scope:cwp_frag_x
+				value >= 0.5
+			}
+		}
+		# A mixed state of this people (cwp_frag_collapse_effect step 2), not one that already failed in step 4b.
+		AND = {
+			var:cwp_frag_mixed ?= scope:cwp_frag_x
+			NOT = { has_variable = cwp_frag_mixed_tried }
+		}
 	}
+}
+
+# State scope; root = the collapsing country. A mixed state (cwp_frag_collapse_effect step 2) not yet given away or
+# tried in step 4b, whose people the engine is not already fighting out (cwp_frag_engine_deciding).
+cwp_frag_mixed_untried = {
+	has_variable = cwp_frag_mixed
+	NOT = { has_variable = cwp_frag_done_state }
+	NOT = { has_variable = cwp_frag_mixed_tried }
+	var:cwp_frag_mixed ?= { cwp_frag_engine_deciding = no }
 }
 
 # State scope; root = the collapsing country. A leftover non-core state, not yet handled (cwp_frag_done_state), next
