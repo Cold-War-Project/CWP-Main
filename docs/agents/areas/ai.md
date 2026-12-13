@@ -389,6 +389,18 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     1958-61 secession win was a naval-invasion failure (no invasion by the USA in three years despite 15 fleets),
     passed to the military thread.
 
+24. Same-camp plays (branch `fix/ai-same-camp-plays`, stacked on item 23, 2026-12-12, AAR 8). In one run Britain
+    won a 1947 play against Belgium, which backed down, and took Flanders (Belgium's capital) and Belgium's
+    subject Rwanda; both were in the West. Trigger `cwp_ai_same_cold_war_camp = { TARGET = ... }`
+    (scripted_triggers/cwp_ai_triggers.txt) is true when root and the target share the cached Cold War camp
+    (`cwp_cw_west`/`cwp_cw_east`, set monthly by `cwp_cw_update_camps`; subjects follow their top overlord).
+    Inside a camp the AI's war-goal scores for `conquer_state`, `transfer_subject`, `make_subject` and
+    `annex_country` are 0, and the `conquer` secret goal scores 0 in the default strategy and in the expansion
+    and subject strategies that add to it. Claims (`return_state`), autonomy, regime change and the other goals
+    stay open, so intra-camp disputes over claimed land (Falklands, Football War, Ogaden) remain possible. No
+    capital-specific rule: across camps, item 23 already zeroes conquests of non-homeland states, and a homeland
+    capital is a unification. Countries outside both camps are unaffected, and the rule lapses when the Cold War journal entry ends (`cwp_cw_active`).
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
