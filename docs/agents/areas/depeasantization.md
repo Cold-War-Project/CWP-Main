@@ -43,7 +43,12 @@ already holding a full laborer qualification stock, so the gate was open for abo
 
 2. **Laborers** (`common/pop_types/laborers.txt`): `can_always_hire` removed; `qualifications` block:
    - peasant candidates: `16 x (0.2 + literacy)`, so the live rate is 0.0003 x 16 x (0.2 + L) x f of workforce a month
-     (f = 1 + g). At f = 1, L 0.45 gives 3.7% a year and L 0.08 gives 1.6%;
+     (f = 1 + g). **L is the engine's pop `literacy_rate`, the literate share of the pop's WORKFORCE, not of workforce
+     plus dependents; it runs about 1.5-2x the country literacy the design (JUDGED section 3.1) used.** Stage 2
+     measured the start values: HND (f 0.35, L 0.16) about 0.7% a year; PRC (0.40, 0.14) 0.8%; MEX (0.70, 0.57) 3.1%;
+     ITA (0.95, 0.71) 5.0%; RUS (1.00, 0.90) 6.4%, against the 3.7% the design assumed at L 0.45. The live rate is
+     about 1.2x the design in illiterate countries (HND, PRC) and 1.6-1.7x in literate ones (RUS, MEX, ITA). The fitted
+     growth per unit of multiplier is 0.19 + 0.93 L, matching the design form 0.2 + 1.0 L once L is per workforce;
    - every other pop: 1200 (0.0003 x 1200 = 0.36 of workforce a month at f = 1, so about 3 months to a full stock,
      about 11 months at f = 0.25; unemployed or demoted pops of other types re-enter laborer work over that time).
 
@@ -51,7 +56,10 @@ already holding a full laborer qualification stock, so the gate was open for abo
    `cwp_dp_start` = 3 and `cwp_dp_reset`; each monthly pulse counts `cwp_dp_start` down. At 1 it swaps `cwp_dp_reset` for
    `cwp_dp_refill`, and at 0 removes both. In the laborer block, peasants with `cwp_dp_reset` get RESET (add -3400, about
    -1.02 x workforce, removing the carried-over stock) and with `cwp_dp_refill` REFILL (`120 x 16 x (0.2 + L)`, one
-   pool-sized grant at f = 1: 0.0003 x 1920 x (0.2 + L), about 37% for L 0.45 and 16% for L 0.08, and it is scaled by the carrier multiplier, so a low-capacity state gets proportionally less). The block reads the two flags with `has_global_variable`,
+   pool-sized grant at f = 1: 0.0003 x 1920 x (0.2 + L), scaled by the carrier multiplier, so a low-capacity state gets
+   proportionally less; measured pool as stock / workforce: RUS 0.61 (design assumed about 0.37 at L 0.45), JAP 0.67,
+   ITA 0.64, MEX 0.32, PRC 0.08, HND 0.08; the pool is larger than the design by the same literacy-per-workforce
+   factor as the rate). The block reads the two flags with `has_global_variable`,
    the form the probe proved in a pop formula; no variable comparison is made in pop scope. The start value 3 makes the
    order of the monthly update and the pulse irrelevant and covers the February skip (the engine's 30-day update cycle
    gave about 10% of pops no update in February), so never shorten the reset to one month. A few pops can get two refill
@@ -100,6 +108,14 @@ stage-2 load check is the first run that loads the branch.
 | P-T | do the five tier keys scale growth? | **Pass, additive.** Median 1.000 (primary-culture pops over 1k), 0.998 (over 100k); the additive model beats the multiplicative one (1.019 against 1.262). |
 | P5 | new error lines | **Not a branch result.** The two lines were overlay artefacts (a never-read global, and the probe's `effect` replacing vanilla's `on_monthly_pulse` effect). |
 
+Stage-2 load check (12 saves, graded 13 Dec 2026): fit to ride Set C, no game-file fix needed.
+- Reset PASS (median 0.000 at 2.1 and 3.1). Refill PASS (per-state median 1.008, 93% of states within 0.7-1.3; about 6% of workforce got a double refill update, accepted).
+- Carrier T PASS: growth is proportional to 1 + mS + mT_tier for every tier and capacity level (measured over expected about 0.9 everywhere, not a carrier effect). Tier keys at 5/5 equal the law value exactly, today's speed. No country starts above level 5; if a later source raises the institution cap past 5 the tiers would overshoot.
+- Zero growth PASS (under 0.001%). Skilled seed PASS (machinists 0.996 against 0.997). Laborer unemployment in poor countries does not rise against the control, so R2 gives no case to raise the 1200.
+- Errors: no line names a branch file. Add `agitators_election_events.txt` (`agitator_scope`) to the known-flaky list beside `ip4_election_rigging`.
+- The 3-7 month Spearman of f against hires was a measurement artefact (the control scores 0.17; `employee_transfers` is a snapshot); nothing binds yet in any country (world peasant laborer stock 188M at 4.1, 196M at 7.1). It is replaced by the binding read in Set C reads below.
+- Calibration finding: the literacy-per-workforce point under "The rule", item 2.
+
 Findings that shaped the build:
 - **Tier stacking.** S and T add into one multiplier with the acceptance tier value (`1 + mS + tier`, floored at 0), so the
   tier stacks with a flat S. This refuted the original "S has no tier interaction" assumption and is why the carrier is T
@@ -110,9 +126,35 @@ Findings that shaped the build:
 
 ## Knobs (one at a time)
 
-- the laborer peasant 16 (range 12-20) for the peasant exit;
+- the laborer peasant 16 (range 12-20) for the peasant exit; the live rate is already 1.2-1.7x the design (item 2 of the rule); default is to ride at 16, and 12 with the refill 1440 is the move only if the pre-registered Set C trigger fires;
 - the tier bases (a flat -0.75 for the three undiscriminated tiers; to -0.90 with Schools +0.12 and Administration +0.06 there, and scale the two discriminated tiers by the same factor) if PRC or India drain too fast;
-- the refill 120 (1920 = 120 x 16; down to 0) if the early USSR/Japan drain is too fast.
+- the refill 120 (1920 = 120 x 16; down to 0; 1440 = 120 x 12 when F is 12) if the early USSR/Japan drain is too fast.
+
+### Pre-registered Set C trigger
+
+If the USSR is under 12% (subsistence share, as defined in JUDGED-2: subsisting peasants' workforce over the
+country's whole workforce, the `cwp_subs_pn` / `cwp_subs_tn` quantity, on the pass line "USSR 12-35% in 1980") in 1980
+or Mexico's agrarian share ((peasants + farmers) / workforce) is under 15% in 1970, cut F 16 -> 12 and the refill
+1920 -> 1440.
+
+## Set C reads
+
+- **Binding, by f group** (replaces the Spearman): peasants' laborer stock / workforce each year, the year it first
+  falls below 0.02, and net peasant workforce change (branch minus control) per decade on fixed states. Do not use
+  `employee_transfers` snapshots.
+- **Mexico (D24):** agrarian share ((peasants + farmers) / workforce) in 1950, 1960, 1970, 1980 and 1991 next to
+  peasants' laborer stock / workforce on the same dates, against 1daa (42% to 7% by 1970) and the control arm. Stock
+  near 0 while the share still falls fast: the rate is the lever (F 16 -> 12). Stock above 0.1 while the share
+  collapses: the gate is not binding and the cause is demand or the economy path, not this lever. Read MEX Schools and
+  Administration levels (3/3 at start) and SoL with it.
+- **Bound:** with hiring unlimited, the pool (about 13 points of total workforce) plus a carrier at 3-6% a year leaves
+  MEX peasants near 10% of workforce by 1970 at F 16, 14-15% at F 12. The lever can slow Mexico against 1daa but
+  cannot hold it near its historical 40% agricultural employment; if D24 needs that, it is not this lever.
+- **AI institution paths:** Schools and Administration for PRC, HND, BRZ, MEX, IDS and EGY under the +50/+30/+80
+  scores, read with lever 5 (command bureaucracy) and the budgets of `cwp_ai_state_affordable` countries; R4: is f near
+  1 everywhere by about 1980.
+- **Unstaffed jobs:** machinists, clerks and engineers unstaffed share in low-capacity states (R1, via econ_bench),
+  and unstaffed laborer jobs against the control (R2 and R5 over decades).
 
 ## Pass lines (4-run 1946-1991 batch)
 
