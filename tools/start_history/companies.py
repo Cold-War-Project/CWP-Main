@@ -242,15 +242,16 @@ def load_factors(root="."):
 
 def raise_claims(rows, root="."):
     """The start floor for every start firm, in raw levels: a firm's claims total at least MIN_START_LEVELS raw
-    levels (the engine's minimum), and its claims on its main (largest) claim's building total at least
-    round(MIN_START_LEVELS / f) raw, about MIN_START_LEVELS output-equivalent levels. A shortfall is added to the
-    firm's largest claim row; the company floor then fills that block from the same country, or the firm is dropped."""
+    levels (the engine's minimum), and its claims on its main building (the building of its first claim row in
+    companies.tsv) total at least round(MIN_START_LEVELS / f) raw, about MIN_START_LEVELS output-equivalent levels.
+    A shortfall is added to the firm's first claim row; the company floor then fills that block from the same
+    country, or the firm is dropped."""
     f = load_factors(root)
     by = {}
     for r in rows:
         by.setdefault(r["company"], []).append(r)
     for c, rs in by.items():
-        main = max(rs, key=lambda r: int(r["levels"]))
+        main = rs[0]   # the firm's main building is its first claim row (companies.tsv order)
         b = main["building"]
         have_b = sum(int(r["levels"]) for r in rs if r["building"] == b)
         have = sum(int(r["levels"]) for r in rs)
