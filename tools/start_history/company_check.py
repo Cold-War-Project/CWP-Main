@@ -9,6 +9,7 @@ Run from the repo root: python3 -m tools.start_history.company_check   (exit 1 o
 - Generics (company_cwp_basic_*): no building is in two generic cores, and every building a real firm has in its core
   is in a generic core unless it belongs to a group without generics (power, telecom, services, infrastructure).
 - No duplicate entries, and one building_types / extension_building_types block per type.
+- Prestige goods: at most 3 per base good (engine limit: 'Exceeding maximum amount of Prestige Goods per Goods').
 """
 import collections
 import glob
@@ -100,6 +101,15 @@ def main():
     for b in sorted(real_core - set(generic)):
         if not any(g in NO_GENERIC for g in chain(group.get(b))):
             errors.append(f"{b}: in a real firm's core but in no generic core")
+    per_good = collections.defaultdict(list)
+    for p in glob.glob("common/prestige_goods/*.txt"):
+        for k, b in blocks(read(p)):
+            m = re.search(r"base_good\s*=\s*(\w+)", b)
+            if m:
+                per_good[m.group(1)].append(k)
+    for good, keys in sorted(per_good.items()):
+        if len(keys) > 3:
+            errors.append(f"prestige goods: {len(keys)} for base good {good} (engine maximum 3)")
     for e in errors:
         print(e)
     print(f"company_check: {n} company types, {len(generic)} generic core buildings, {len(errors)} error(s)")
