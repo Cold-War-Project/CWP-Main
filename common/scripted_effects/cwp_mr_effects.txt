@@ -50,88 +50,93 @@
 #      the people; at least one primary culture always stays.
 # In every step, never add the minority stored by an open partition case. Then recalculate pop IG support.
 cwp_mr_take_local_culture = {
-	save_scope_as = cwp_mr_col
-	# a. Restore
-	every_in_list = {
-		variable = cwp_mr_local_primaries
-		limit = {
-			NOT = { is_primary_culture_of = scope:cwp_mr_col }
-			cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_col }
-			NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_col } }
-		}
-		save_temporary_scope_as = cwp_mr_add
-		scope:cwp_mr_col = { add_primary_culture = scope:cwp_mr_add }
-	}
-	# b. The capital state's own communities (the handover rule)
-	capital ?= {
-		save_scope_as = cwp_mr_capital
-		every_scope_culture = {
+	# One summary line: the engine would list each add once per step that could make it (staging hand-check 13 Dec:
+	# "becomes a Primary Culture" repeated up to three times).
+	custom_tooltip = cwp_mr_take_local_culture_tt
+	hidden_effect = {
+		save_scope_as = cwp_mr_col
+		# a. Restore
+		every_in_list = {
+			variable = cwp_mr_local_primaries
 			limit = {
-				has_homeland = scope:cwp_mr_capital
 				NOT = { is_primary_culture_of = scope:cwp_mr_col }
+				cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_col }
 				NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_col } }
-				scope:cwp_mr_capital = {
-					culture_percent_state = {
-						target = PREV
-						value >= 0.2
-					}
-				}
 			}
 			save_temporary_scope_as = cwp_mr_add
 			scope:cwp_mr_col = { add_primary_culture = scope:cwp_mr_add }
 		}
-	}
-	# c. The largest local community, if no primary culture is larger
-	ordered_scope_culture = {
-		limit = {
-			OR = {
-				AND = {
-					is_primary_culture_of = scope:cwp_mr_col
-					NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
-				}
-				AND = {
+		# b. The capital state's own communities (the handover rule)
+		capital ?= {
+			save_scope_as = cwp_mr_capital
+			every_scope_culture = {
+				limit = {
+					has_homeland = scope:cwp_mr_capital
 					NOT = { is_primary_culture_of = scope:cwp_mr_col }
-					NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
-					cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_col }
 					NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_col } }
-					NOT = { cwp_mr_would_be_partition_minority = { COUNTRY = scope:cwp_mr_col } }
+					scope:cwp_mr_capital = {
+						culture_percent_state = {
+							target = PREV
+							value >= 0.2
+						}
+					}
 				}
+				save_temporary_scope_as = cwp_mr_add
+				scope:cwp_mr_col = { add_primary_culture = scope:cwp_mr_add }
 			}
 		}
-		order_by = "scope:cwp_mr_col.culture_percent_country(this)"
-		position = 0
-		check_range_bounds = no
-		if = {
-			limit = { NOT = { is_primary_culture_of = scope:cwp_mr_col } }
-			save_temporary_scope_as = cwp_mr_add
-			scope:cwp_mr_col = { add_primary_culture = scope:cwp_mr_add }
-		}
-	}
-	# d. Drop the overlord's cultures (the handover rule)
-	if = {
-		limit = {
-			exists = scope:cwp_mr_former_overlord
-			exists = scope:cwp_mr_capital
-			any_primary_culture = {
-				NOT = { scope:cwp_mr_former_overlord = { country_has_primary_culture = PREV } }
-			}
-		}
-		every_primary_culture = {
+		# c. The largest local community, if no primary culture is larger
+		ordered_scope_culture = {
 			limit = {
-				scope:cwp_mr_former_overlord = { country_has_primary_culture = PREV }
-				NOT = { has_homeland = scope:cwp_mr_capital }
-				scope:cwp_mr_col = {
-					culture_percent_country = {
-						target = PREV
-						value < 0.5
+				OR = {
+					AND = {
+						is_primary_culture_of = scope:cwp_mr_col
+						NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
+					}
+					AND = {
+						NOT = { is_primary_culture_of = scope:cwp_mr_col }
+						NOT = { scope:cwp_mr_former_overlord ?= { country_has_primary_culture = PREV } }
+						cwp_mr_is_local_culture = { COUNTRY = scope:cwp_mr_col }
+						NOT = { cwp_mr_is_stored_partition_minority = { COUNTRY = scope:cwp_mr_col } }
+						NOT = { cwp_mr_would_be_partition_minority = { COUNTRY = scope:cwp_mr_col } }
 					}
 				}
 			}
-			save_temporary_scope_as = cwp_mr_remove
-			scope:cwp_mr_col = { remove_primary_culture = scope:cwp_mr_remove }
+			order_by = "scope:cwp_mr_col.culture_percent_country(this)"
+			position = 0
+			check_range_bounds = no
+			if = {
+				limit = { NOT = { is_primary_culture_of = scope:cwp_mr_col } }
+				save_temporary_scope_as = cwp_mr_add
+				scope:cwp_mr_col = { add_primary_culture = scope:cwp_mr_add }
+			}
 		}
+		# d. Drop the overlord's cultures (the handover rule)
+		if = {
+			limit = {
+				exists = scope:cwp_mr_former_overlord
+				exists = scope:cwp_mr_capital
+				any_primary_culture = {
+					NOT = { scope:cwp_mr_former_overlord = { country_has_primary_culture = PREV } }
+				}
+			}
+			every_primary_culture = {
+				limit = {
+					scope:cwp_mr_former_overlord = { country_has_primary_culture = PREV }
+					NOT = { has_homeland = scope:cwp_mr_capital }
+					scope:cwp_mr_col = {
+						culture_percent_country = {
+							target = PREV
+							value < 0.5
+						}
+					}
+				}
+				save_temporary_scope_as = cwp_mr_remove
+				scope:cwp_mr_col = { remove_primary_culture = scope:cwp_mr_remove }
+			}
+		}
+		recalculate_pop_ig_support = yes
 	}
-	recalculate_pop_ig_support = yes
 }
 
 ### Levers
