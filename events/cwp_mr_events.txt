@@ -267,3 +267,87 @@ cwp_mr.3 = {
 		default_option = yes
 	}
 }
+
+# Test shortcuts, fired only from the console as the overlord (staging GUI checks, docs/agents/areas/minority-rule.md).
+# "event cwp_mr.93": picks a direct subject under minority rule, or else imposes the overlord's culture on one colonial
+# administration (the culture part of da_change_culture), then opens the crisis cwp_mr.1 for it.
+# "event cwp_mr.94" / "event cwp_mr.95": show the toasts cwp_mr.2 / cwp_mr.3 for the colony .93 picked.
+cwp_mr.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { any_direct_subject = { cwp_mr_is_minority_rule = yes } }
+			random_direct_subject = {
+				limit = { cwp_mr_is_minority_rule = yes }
+				save_scope_as = cwp_mr_debug_col
+			}
+		}
+		else_if = {
+			limit = { any_direct_subject = { cwp_mr_is_colonial_administration = yes } }
+			random_direct_subject = {
+				limit = { cwp_mr_is_colonial_administration = yes }
+				save_scope_as = cwp_mr_debug_col
+			}
+			scope:cwp_mr_debug_col = {
+				every_primary_culture = {
+					save_temporary_scope_as = cwp_mr_debug_pc
+					scope:cwp_mr_debug_col = { remove_primary_culture = scope:cwp_mr_debug_pc }
+				}
+			}
+			every_primary_culture = {
+				save_temporary_scope_as = cwp_mr_debug_oc
+				scope:cwp_mr_debug_col = { add_primary_culture = scope:cwp_mr_debug_oc }
+			}
+		}
+		else = {
+			debug_log = "cwp_mr.93: no colonial administration among the direct subjects"
+		}
+		scope:cwp_mr_debug_col ?= {
+			debug_log = "cwp_mr.93: crisis set up for [THIS.GetCountry.GetNameNoFormatting]"
+			if = {
+				limit = { NOT = { cwp_mr_is_minority_rule = yes } }
+				debug_log = "cwp_mr.93: [THIS.GetCountry.GetNameNoFormatting] is not under minority rule, so cwp_mr.1 will not open; try again"
+			}
+			root = {
+				set_variable = { name = cwp_mr_debug_colony value = scope:cwp_mr_debug_col }
+				set_variable = { name = cwp_mr_crisis_colony value = scope:cwp_mr_debug_col }
+				trigger_event = { id = cwp_mr.1 popup = yes }
+			}
+		}
+	}
+}
+
+cwp_mr.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		var:cwp_mr_debug_colony ?= { save_scope_as = cwp_mr_debug_col }
+		scope:cwp_mr_debug_col ?= {
+			root = {
+				set_variable = { name = cwp_mr_toast_colony value = scope:cwp_mr_debug_col }
+				trigger_event = { id = cwp_mr.2 popup = yes }
+			}
+		}
+	}
+}
+
+cwp_mr.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		var:cwp_mr_debug_colony ?= { save_scope_as = cwp_mr_debug_col }
+		scope:cwp_mr_debug_col ?= {
+			root = {
+				set_variable = { name = cwp_mr_toast_colony value = scope:cwp_mr_debug_col }
+				trigger_event = { id = cwp_mr.3 popup = yes }
+			}
+		}
+	}
+}
