@@ -91,6 +91,31 @@ def check_script(path, text, top_keys):
         report(path, line, f"{depth} unclosed opening brace(s) at end of file")
 
 
+def check_je_bars(path, text):
+    """Journal list rows lay the native bar and the scripted bars side by side (vanilla gui/journal.gui,
+    type journal_entry): a JE with both overflows the row and clips its whole group. Vanilla never combines
+    them and never shows more than 3 scripted bars (docs/agents/je-gui-purposes.md, sections 6 and 7h)."""
+    # drop comments, but not a # inside a quoted string
+    clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+    depth, start, name = 0, 0, None
+    for m in re.finditer(r'([\w.:]+)\s*\??=\s*\{|\{|\}', clean):
+        if m.group(0).endswith('{'):
+            if depth == 0:
+                name, start = m.group(1), m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and name:
+                body = clean[start:m.end()]
+                bars = len(re.findall(r'\bscripted_progress_bar\s*\??=', body))
+                line = clean.count('\n', 0, start) + 1
+                if bars and re.search(r'\bprogressbar\s*\??=\s*yes\b', body):
+                    report(path, line, f"journal entry '{name}' has a native bar and a scripted bar (breaks the journal list row)")
+                if bars > 3:
+                    report(path, line, f"journal entry '{name}' has {bars} scripted bars (vanilla max 3)")
+                name = None
+
+
 def check_loc(path, text, loc_keys):
     lines = text.split('\n')
     first = next((l for l in lines if l.strip() and not l.strip().startswith('#')), '')
@@ -140,6 +165,8 @@ def main():
                     continue
                 keys = []
                 check_script(path, text, keys)
+                if os.path.dirname(r).startswith('common/journal_entries'):
+                    check_je_bars(path, text)
                 folder = os.path.dirname(r)
                 if folder.startswith(NO_DUP_CHECK) or ext == '.gui':
                     continue

@@ -11,7 +11,7 @@ Every organization is a **contextless journal entry** whose involved countries a
 | `common/scripted_effects/cwp_intl_org_effects.txt` | setup, join/leave, open/advance/close a proposal, cast and tally votes (state layout in the header) |
 | `common/scripted_triggers/cwp_intl_org_triggers.txt` | membership, can vote, proposal can open / would pass / passed |
 | `common/script_values/cwp_intl_org_values.txt` | per-organization vote weight `cwp_io_vote_weight_<org>`, Arkady's GDP plus prestige weight, "resolution in force" values |
-| `common/scripted_progress_bars/cwp_intl_org_bars.txt` | one support bar reused by every proposal JE |
+| `common/scripted_progress_bars/cwp_intl_org_bars.txt` | two bars reused by every proposal JE: the support tally and the voting period (`cwp_io_vote_period_bar`, 0 to 6 months; replaced the native bar on 2026-12-12, je-gui-purposes.md 7h). Both are set on the JE's monthly pulse, so a reopened vote shows the last vote's values for up to a month |
 | `common/journal_entry_groups/cwp_intl_org_groups.txt` | the "International Organizations" group |
 
 An organization is data:
