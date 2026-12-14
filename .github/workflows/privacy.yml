@@ -1,0 +1,28 @@
+name: Privacy check
+
+# Backstop for the local pre-push hook: scans what a push or PR adds (home paths, session
+# links, tokens, new emails). It cannot unpublish anything, so a red run means act now
+# (tell Jack; he decides about history). Rule: docs/agents/privacy.md
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan new commits
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$BASE" ]; then known="$BASE"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BEFORE" 2>/dev/null; then known="$BEFORE"
+          else known="origin/CWP2"; fi
+          export CWP_PRIVACY_KNOWN_REV="$known"
+          python3 -I .claude/tools/privacy_check.py --range "$known..$HEAD_SHA"

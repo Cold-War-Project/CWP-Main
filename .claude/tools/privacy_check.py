@@ -10,10 +10,19 @@ Usage:
   privacy_check.py --range A..B          commits in a git range
   privacy_check.py --tree [REF] [PATH..] every tracked file at REF (default HEAD), for audits
   privacy_check.py --pre-push REMOTE URL git pre-push hook mode (ref lines on stdin)
+  privacy_check.py --staged              what `git commit` is about to record (pre-commit hook)
+  privacy_check.py --identity            fail if this clone's commit identity is not a noreply address
+
+Hooks are wired by .claude/tools/privacy_setup.sh (core.hooksPath=.githooks).
+Extra private patterns (your own name, hostnames, webhook hosts) live OUTSIDE the repo, one
+regex per line, in $CWP_PRIVACY_EXTRA or ~/.config/cwp-privacy/extra.txt. Findings that are
+false positives go in .claude/tools/privacy_allow.txt (see its header).
 
 A line that must keep a match (rare, e.g. a doc that quotes a pattern) can carry the
 marker  privacy-ok  on the same line. Exit status: 0 clean, 1 findings, 2 usage error.
 """
+import fnmatch
+import os
 import re
 import subprocess
 import sys
@@ -30,6 +39,7 @@ LINE_PATTERNS = [
     ("AWS key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("password or secret", re.compile(r"(?i)\b(?:password|passwd|api_?key|secret_?key|auth_?token|access_?token)\b[\"']?\s*[:=]\s*[\"'][^\"'\s]{6,}")),
+    ("Discord webhook", re.compile(r"discord(?:app)?\.com/api/webhooks/\d+/\S+")),
     ("Slack token", re.compile(r"\bxox[abprs]-[0-9A-Za-z-]{10,}")),
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("private IP", re.compile(r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}\b")),
@@ -44,6 +54,46 @@ MEDIA_EXCLUDE = [f":(top,exclude,glob)**/*.{e}" for e in ("dds", "png", "tga", "
                                                        "fnt", "mesh", "anim", "wav", "ogg", "bank", "bin", "bmp", "pyc")]
 ALLOW_MARK = "privacy-ok"
 ZERO = "0" * 40
+ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "privacy_allow.txt")
+
+
+def load_allow():
+    """privacy_allow.txt: `path-glob  substring` per line (# comments). Matches a finding in that path whose hit contains the substring."""
+    rules = []
+    try:
+        for ln in open(ALLOW_FILE, encoding="utf-8"):
+            ln = ln.strip()
+            if ln and not ln.startswith("#"):
+                parts = ln.split(None, 1)
+                rules.append((parts[0], parts[1] if len(parts) > 1 else ""))
+    except OSError:
+        pass
+    return rules
+
+
+def allowed(path, hit, rules):
+    path = path.split(":")[0] if path.count(":") == 1 and not path.startswith("<") else path
+    return any(fnmatch.fnmatch(path, g) and sub in hit for g, sub in rules)
+
+
+def load_extra():
+    """Private patterns kept outside the repo so the public tree never contains them."""
+    f = os.environ.get("CWP_PRIVACY_EXTRA") or os.path.expanduser("~/.config/cwp-privacy/extra.txt")
+    out = []
+    try:
+        for ln in open(f, encoding="utf-8"):
+            ln = ln.strip()
+            if ln and not ln.startswith("#"):
+                try:
+                    out.append(("private pattern", re.compile(ln, re.I)))
+                except re.error:
+                    print(f"privacy_check: bad regex in {f}: {ln}", file=sys.stderr)
+    except OSError:
+        pass
+    return out
+
+
+LINE_PATTERNS += load_extra()
 
 
 def git(*args, check=True):
@@ -69,7 +119,48 @@ def line_hits(text):
 
 def known_emails():
     """Author emails already public in origin's history are not new exposure."""
-    return {e.lower() for e in git("log", "--remotes=origin", "--format=%ae%n%ce").split()}
+    known = os.environ.get("CWP_PRIVACY_KNOWN_REV")  # CI: history before the push, not the pushed branch itself
+    return {e.lower() for e in git("log", known or "--remotes=origin", "--format=%ae%n%ce").split()}
+
+
+def scan_diff(diff, short):
+    findings = []
+    path, header = None, False
+    for ln in diff.splitlines():
+        if ln.startswith("diff --git ") or ln.startswith("diff --cc ") or ln.startswith("diff --combined "):
+            path, header = None, True
+            continue
+        if header:
+            if ln.startswith("+++ "):
+                p = ln[4:].split("\t")[0].strip()
+                if p.startswith('"') and p.endswith('"'):
+                    p = p[1:-1]
+                path = p[2:] if p.startswith("b/") else None  # None: /dev/null (deleted file)
+            elif ln.startswith("@@"):
+                header = False
+            continue
+        if path is None or not ln.startswith("+") or SKIP_FILES.search(path):
+            continue
+        for name, hit in line_hits(ln[1:]):
+            findings.append((short, path, name, hit))
+    return findings
+
+
+def scan_staged():
+    diff = git("diff", "--cached", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "-U0",
+               "--src-prefix=a/", "--dst-prefix=b/", "--", ":/", *MEDIA_EXCLUDE)
+    return scan_diff(diff, "staged")
+
+
+def check_identity():
+    findings = []
+    for key in ("user.email",):
+        v = git("config", key, check=False).strip()
+        if not v:
+            findings.append(("config", key, "no commit identity", "run .claude/tools/privacy_setup.sh"))
+        elif not OK_EMAIL.search(v) and v.lower() not in known_emails():
+            findings.append(("config", key, "commit email is not a noreply address", v))
+    return findings
 
 
 def scan_commits(rev_args):
@@ -103,24 +194,7 @@ def scan_commits(rev_args):
             continue
         diff = git("show", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "--no-relative", "-U0",
                    "--src-prefix=a/", "--dst-prefix=b/", *(["--remerge-diff"] if parents > 1 else []), sha, "--", ":/", *MEDIA_EXCLUDE)
-        path, header = None, False
-        for ln in diff.splitlines():
-            if ln.startswith("diff --git ") or ln.startswith("diff --cc ") or ln.startswith("diff --combined "):
-                path, header = None, True
-                continue
-            if header:
-                if ln.startswith("+++ "):
-                    p = ln[4:].split("\t")[0].strip()
-                    if p.startswith('"') and p.endswith('"'):
-                        p = p[1:-1]
-                    path = p[2:] if p.startswith("b/") else None  # None: /dev/null (deleted file)
-                elif ln.startswith("@@"):
-                    header = False
-                continue
-            if path is None or not ln.startswith("+") or SKIP_FILES.search(path):
-                continue
-            for name, hit in line_hits(ln[1:]):
-                findings.append((short, path, name, hit))
+        findings += scan_diff(diff, short)
     return findings
 
 
@@ -158,6 +232,8 @@ def pre_push_revs():
 
 
 def report(findings, what):
+    rules = load_allow()
+    findings = [f for f in findings if not allowed(f[1], f[3], rules)]
     if not findings:
         print(f"privacy_check: {what}: clean")
         return 0
@@ -165,7 +241,8 @@ def report(findings, what):
     for where, path, name, hit in findings:
         print(f"  {where}  {path}  {name}: {hit[:120]}", file=sys.stderr)
     print("Fix: use $HOME or relative paths, drop session links/trailers, never commit keys. "
-          "Amend or rebase the local commits, then push again. See docs/agents/privacy.md.", file=sys.stderr)
+          "Amend or rebase the local commits, then push again. False positive: add it to "
+          ".claude/tools/privacy_allow.txt. See docs/agents/privacy.md.", file=sys.stderr)
     return 1
 
 
@@ -177,6 +254,10 @@ def main(argv):
     if argv[0] == "--tree":
         ref = argv[1] if len(argv) > 1 else "HEAD"
         return report(scan_tree(ref, argv[2:]), f"tree {ref}")
+    if argv[0] == "--staged":
+        return report(scan_staged(), "staged changes")
+    if argv[0] == "--identity":
+        return report(check_identity(), "commit identity")
     if argv[0] == "--pre-push":
         findings = []
         for revs in pre_push_revs():
