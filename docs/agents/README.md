@@ -37,6 +37,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |
 | `areas/goods.md` | Goods and their consumers: the rule that every good has a consumer in the era it is first produced (P1-8), the scan, and the known gaps |
+| `areas/fragmentation.md` | The two collapse entries: national integration (`je_cwp_frag_integration`, third-party states) and the national question (`je_cwp_frag_nations`, imperial states, which replaced the ebloc union crisis): how a state is classified and opens one, the eight breakdown signals, the collapse into data-built successors, interlocks, open calls and launch checks |
 | `areas/formables.md` | Formable nations: the pan-national union rule (`cwp_pan_national_union_open`), which formables it gates and the classification test, the EQA base name |
 | `areas/pan-national.md` | Pan-national movements made visible (`cwp_pannat_`): one contextless journal entry per current, map mode and toasts to every player; the registry of currents, the flavor-hook contract, how a region adds or takes over a current |
 

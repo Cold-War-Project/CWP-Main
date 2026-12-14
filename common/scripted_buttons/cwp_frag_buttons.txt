@@ -1,0 +1,385 @@
+﻿# Cold War Project: collapse-entry buttons (je_cwp_frag_integration, je_cwp_frag_nations). Country scope. The stage
+# checkboxes and revenue sharing serve both entries; the two forks are the third-party entry's, the federal
+# constitution and the union treaty the imperial entry's (each entry lists only its own).
+# Costs follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): the two constitutional acts are
+# domestic administration (bureaucracy), revenue sharing is a timed weekly expense. The two forks exclude each
+# other and are permanent (cwp_frag_fork_taken). Stage checkboxes come first.
+
+# Stage: no region in open revolt. Shown once a state of ours has been in revolt while the entry ran.
+cwp_frag_stage_order_button = {
+	name = "cwp_frag_stage_order_button"
+	desc = "cwp_frag_stage_order_button_desc"
+	autocomplete = yes
+
+	visible = {
+		has_variable = cwp_frag_revolt_seen
+	}
+
+	selected = {
+		has_variable = cwp_frag_stage_order
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_frag_stage_order }
+		}
+		custom_tooltip = {
+			text = cwp_frag_no_revolt_tt
+			NOT = {
+				any_scope_state = { is_in_revolt = yes }
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_frag_stage_order
+		add_modifier = {
+			name = cwp_frag_stage_order_reward
+			months = 24
+		}
+	}
+}
+
+# Stage: legitimacy restored to 40.
+cwp_frag_stage_legitimacy_button = {
+	name = "cwp_frag_stage_legitimacy_button"
+	desc = "cwp_frag_stage_legitimacy_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_frag_stage_legitimacy
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_frag_stage_legitimacy }
+		}
+		government_legitimacy >= 40
+	}
+
+	effect = {
+		set_variable = cwp_frag_stage_legitimacy
+		add_modifier = {
+			name = cwp_frag_stage_legitimacy_reward
+			months = 24
+		}
+	}
+}
+
+# Reorganize the states along linguistic lines: every bloc culture becomes a primary culture (its minority
+# movement disbands under the engine's own rule); secession slows. Blocs still count toward a collapse.
+cwp_frag_reorganize_button = {
+	name = "cwp_frag_reorganize_button"
+	desc = "cwp_frag_reorganize_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_frag_fork_taken }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_frag_bloc_not_primary_tt
+			any_scope_culture = {
+				cwp_frag_is_bloc = yes
+				NOT = { is_primary_culture_of = root }
+			}
+		}
+		government_legitimacy >= 30
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_frag_reorganize_price
+			months = 60
+		}
+		add_modifier = {
+			name = cwp_frag_linguistic_states
+			months = 60
+		}
+		custom_tooltip = cwp_frag_reorganize_cultures_tt
+		custom_tooltip = cwp_frag_reorganize_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_frag_fork_taken
+			every_scope_culture = {
+				limit = {
+					cwp_frag_is_bloc = yes
+					NOT = { is_primary_culture_of = root }
+				}
+				save_temporary_scope_as = cwp_frag_rc
+				root = { add_primary_culture = scope:cwp_frag_rc }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_country_is_established_democracy = yes }
+			add = 15
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law = law_type:law_multicultural
+					has_law = law_type:law_cultural_exclusion
+				}
+			}
+			add = 10
+		}
+	}
+}
+
+# Adopt a national language: primary bloc cultures lose primary status (never the core culture, never the last
+# primary culture; vanilla's bic_become_bengal_effect does the same). Legitimacy rises; those cultures can now form
+# secession movements. Only a government with legitimacy 40+ can impose it; the AI rarely does.
+cwp_frag_national_language_button = {
+	name = "cwp_frag_national_language_button"
+	desc = "cwp_frag_national_language_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_frag_fork_taken }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_frag_bloc_primary_tt
+			any_scope_culture = {
+				cwp_frag_is_bloc = yes
+				is_primary_culture_of = root
+			}
+		}
+		government_legitimacy >= 40
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_frag_language_price
+			months = 60
+		}
+		add_modifier = {
+			name = cwp_frag_national_language
+			months = 60
+		}
+		custom_tooltip = cwp_frag_language_cultures_tt
+		custom_tooltip = cwp_frag_national_language_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_frag_fork_taken
+			every_scope_culture = {
+				limit = {
+					cwp_frag_is_bloc = yes
+					is_primary_culture_of = root
+				}
+				save_temporary_scope_as = cwp_frag_lc
+				root = {
+					if = {
+						limit = {
+							NOT = { var:cwp_frag_core ?= scope:cwp_frag_lc }
+							any_primary_culture = { count >= 2 }
+						}
+						remove_primary_culture = scope:cwp_frag_lc
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 2
+		if = {
+			limit = {
+				OR = {
+					has_law = law_type:law_ethnostate
+					has_law = law_type:law_national_supremacy
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = { has_law = law_type:law_single_party_state }
+			add = 10
+		}
+	}
+}
+
+# Revenue sharing with the regions: a weekly expense for a higher standard of living in the bloc states.
+cwp_frag_revenue_sharing_button = {
+	name = "cwp_frag_revenue_sharing_button"
+	desc = "cwp_frag_revenue_sharing_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		in_default = no
+		custom_tooltip = {
+			text = cwp_frag_minority_movement_tt
+			any_political_movement = {
+				is_political_movement_type = movement_cultural_minority
+				political_movement_support >= 0.10
+			}
+		}
+		NOT = { has_modifier = cwp_frag_revenue_sharing_cost }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_frag_revenue_sharing_cost
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		custom_tooltip = cwp_frag_revenue_sharing_states_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = { has_variable = cwp_frag_bloc }
+				add_modifier = {
+					name = cwp_frag_revenue_sharing
+					months = 24
+				}
+			}
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 10
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Imperial entry. Adopt a federal constitution (irreversible): every recorded nation becomes a primary culture, so its
+# secession movement disbands under the engine's rule; but its republic can then declare sovereignty through
+# radicalism alone, and the republics can negotiate the dissolution of the state (cwp_frag.24).
+cwp_frag_federal_button = {
+	name = "cwp_frag_federal_button"
+	desc = "cwp_frag_federal_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_frag_reformed }
+	}
+
+	possible = {
+		government_legitimacy >= 30
+		custom_tooltip = {
+			text = cwp_frag_nation_not_primary_tt
+			any_in_list = {
+				variable = cwp_frag_nations
+				NOT = { is_primary_culture_of = root }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_frag_no_republic_revolt_tt
+			cwp_frag_nation_in_revolt = no
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_frag_federal_price
+			months = 60
+		}
+		add_modifier = {
+			name = cwp_frag_federation
+			months = 60
+		}
+		custom_tooltip = cwp_frag_federal_cultures_tt
+		custom_tooltip = cwp_frag_federal_button_je_tt
+		hidden_effect = {
+			cwp_frag_federal_reform = yes
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		# Soviet-bloc regional variant (lean levers harder): the ruler
+		if = {
+			limit = { cwp_ebloc_reformer_ruler = yes }
+			add = 15
+		}
+		# Soviet-bloc regional variant (lean levers harder): the reform course
+		if = {
+			limit = { has_journal_entry = je_cwp_ebloc_perestroika }
+			add = 10
+		}
+		if = {
+			limit = { cwp_country_is_established_democracy = yes }
+			add = 10
+		}
+		if = {
+			limit = {
+				OR = {
+					# Soviet-bloc regional variant (lean levers harder): a hardline ruler
+					cwp_ebloc_hardline_ruler = yes
+					ig:ig_armed_forces ?= { is_in_government = yes }
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+# Imperial entry. Sign a new union treaty (after the federal constitution): the centre gives up decree powers
+# (authority). Sovereign nations whose largest republic has few radicals withdraw their declarations; the Armed Forces
+# and the Bureaucratic Apparatus resent it, which feeds the coup system (it decides any putsch).
+cwp_frag_union_treaty_button = {
+	name = "cwp_frag_union_treaty_button"
+	desc = "cwp_frag_union_treaty_button_desc"
+
+	visible = {
+		has_variable = cwp_frag_reformed
+		NOT = { has_variable = cwp_frag_treaty_signed }
+	}
+
+	possible = {
+		government_legitimacy >= 40
+		custom_tooltip = {
+			text = cwp_frag_some_sovereign_tt
+			cwp_frag_none_sovereign = no
+		}
+		custom_tooltip = {
+			text = cwp_frag_no_secession_war_tt
+			cwp_frag_signal_3 = no
+		}
+		custom_tooltip = {
+			text = cwp_frag_no_coup_tt
+			cwp_coup_is_under_way = no
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_frag_treaty_price
+			months = 36
+		}
+		add_modifier = {
+			name = cwp_frag_union_treaty
+			months = 36
+		}
+		custom_tooltip = cwp_frag_treaty_opposed_tt
+		custom_tooltip = cwp_frag_union_treaty_button_je_tt
+		hidden_effect = {
+			cwp_frag_sign_treaty = yes
+		}
+	}
+
+	ai_chance = {
+		value = 50
+		# Soviet-bloc regional variant (lean levers harder): the ruler
+		if = {
+			limit = { cwp_ebloc_reformer_ruler = yes }
+			add = 20
+		}
+	}
+}
