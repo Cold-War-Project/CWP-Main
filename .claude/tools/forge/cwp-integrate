@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # cwp-integrate: build one combined test mod from local feature branches, test it, land what passed on CWP2.
 #
-# Work stays LOCAL on Forge until it has passed a real run (Jack, 2026-11-17): no new GitHub PRs, PR
-# comments or PR edits (other devs get emailed). Threads commit on local branches in ~/forge/CWP-Main's
-# worktrees and add the branch name to ~/forge/staging-queue.txt when it is ready to test.
+# One Forge session, the rest in the cloud (Jack, 2026-12-14): cloud threads push feature branches to origin and
+# the staging session queues them as origin/<branch> in ~/forge/staging-queue.txt; Forge-only branches are queued
+# by their local name. No PRs, PR comments or PR edits except for changes to dev or main/master.
 #
 #   cwp-integrate build [ITEM ...]    fresh ~/forge/worktrees/integration off origin/CWP2, then merge each ITEM in order.
-#                                     ITEM = local branch name, or a number = an already-open GitHub PR (read only).
+#                                     ITEM = local branch name, origin/<branch> (fetched), or a number = an already-open GitHub PR (read only).
 #                                     Default: the branches in ~/forge/staging-queue.txt, then open PRs into CWP2.
 #                                     A conflicting item is skipped (merge aborted) and reported.
 #   cwp-integrate report              the last build's table: item, branch, tested sha or conflict
@@ -40,7 +40,7 @@ resolve() {
     # Jack, 14 Dec 2026: cloud threads push feature branches to GitHub; the queue names them as origin/<branch>.
     local b=${it#origin/}
     git -C "$REPO" fetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2>/dev/null || return 1
-    echo "remote refs/remotes/origin/$b $it $(git -C "$REPO" log -1 --format=%s "refs/remotes/origin/$b")"
+    echo "remote origin/$b $it $(git -C "$REPO" log -1 --format=%s "refs/remotes/origin/$b")"
   else
     git -C "$REPO" rev-parse -q --verify "refs/heads/$it" >/dev/null || return 1
     echo "local $it $it $(git -C "$REPO" log -1 --format=%s "refs/heads/$it")"
