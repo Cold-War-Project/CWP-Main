@@ -32,7 +32,7 @@ USA = {
 	is_named_from_capital = yes        # optional
 	social_hierarchy = x               # optional
 	regnal_numbers = { Elizabeth = 2 } # optional; number the NEXT ruler of that name gets
-	dynamic_country_definition = yes   # vanilla's 99_dynamic.txt D01.. tags are not loaded here (replace_paths); the mod defines none (not yet confirmed whether the engine needs dynamic tags)
+	dynamic_country_definition = yes   # D00-D99 in cwp_dynamic_countries.txt (vanilla 99_dynamic.txt is not loaded: replace_paths); create_dynamic_country needs them
 }
 ```
 - **Tags are upper-case letters and digits only** (vanilla warns that anything else breaks civil wars). Three characters by convention.

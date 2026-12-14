@@ -103,7 +103,7 @@ Agreed with the USA/Africa thread (branch `feat/content-usa-afr`, 2 December 202
 Agreed with the Soviet bloc thread (branch `feat/ebloc-content`, 2 December 2026):
 
 - **Emergency rule (`er`) is open to any government type**, communist states included: low legitimacy plus high turmoil or a strong movement or insurgency, no democracy requirement. Its endings (normal politics restored, or emergency rule entrenched) are read from the same systems for every government type.
-- **Secessionist region (`sr`) does not open while the state's owner has `je_cwp_ebloc_union_crisis`** (`NOT = { has_journal_entry = je_cwp_ebloc_union_crisis }` on the owner). The union crisis handles republics leaving a federal communist state.
+- **Secessionist region (`sr`)** no longer excludes the union crisis, which was deleted on 12 December 2026 (the fragmentation branch removed the exclusion line in `cwp_tmpl_territory_triggers.txt` in the same commit). `sr` now coexists with both collapse entries (`je_cwp_frag_integration`, `je_cwp_frag_nations`): their autonomy and sovereignty events skip the `sr` culture, and a collapse ends `sr` by its own ownership outcome (`docs/agents/areas/fragmentation.md`).
 - **Communist schism (`cs`)**: a communist great power paired with another communist country that is outside its power bloc or has a different ruling ideology or leader, so Yugoslavia against the Soviet Union qualifies. The Soviet bloc thread flavors it with `cwp_tmpl_cs_flavor_ebloc`.
 - Landing: `sr` names their JE id, so `feat/asia-generalize` must land with or after `feat/ebloc-content`.
 

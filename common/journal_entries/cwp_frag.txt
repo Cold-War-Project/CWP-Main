@@ -1,0 +1,617 @@
+﻿# Cold War Project: the two collapse entries of a multinational state (docs/agents/areas/fragmentation.md).
+# je_cwp_frag_integration: a third-party state (borders drawn by a metropole, or a coalition of primary partners).
+# je_cwp_frag_nations: an imperial state (a core nation that rules other nations' homelands).
+# One engine (cwp_frag_), the measured kind (cwp_frag_kind) picks the entry and a few parameters.
+#
+# je_cwp_frag_integration
+# Pattern: competing checklists (2) plus territory on the map (8), no bar. Twist: "things going really wrong" is a
+# visible count of state-failure signals read from game systems (a loss of control plus three signs of failure),
+# and the government has one irreversible constitutional fork (reorganize the states along linguistic lines, or
+# adopt a national language).
+# Opened only by cwp_frag_open (common/scripted_effects/cwp_frag_effects.txt): no possible, no is_shown_when_inactive.
+# No tag, date or state-key checks. The engine decides secessions; the one scripted outcome effect is the collapse,
+# run by the owner's choice in cwp_frag.4 after the breakdown condition has held for six months.
+
+je_cwp_frag_integration = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_cold_war
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_frag_stage_order_button
+	scripted_button = cwp_frag_stage_legitimacy_button
+	scripted_button = cwp_frag_reorganize_button
+	scripted_button = cwp_frag_national_language_button
+	scripted_button = cwp_frag_revenue_sharing_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_frag_monthly = yes
+		}
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			cwp_frag_yearly_refresh = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_frozen
+				trigger = {
+					has_variable = cwp_frag_breakdown_months
+					var:cwp_frag_breakdown_months > 0
+					OR = {
+						cwp_frag_frozen = yes
+						has_variable = cwp_frag_mediation
+					}
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_failing
+				trigger = {
+					has_variable = cwp_frag_breakdown_months
+					var:cwp_frag_breakdown_months > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_control_lost
+				trigger = {
+					has_variable = cwp_frag_signals
+					cwp_frag_control_lost = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_signals
+				trigger = {
+					has_variable = cwp_frag_signals
+				}
+			}
+			desc = je_cwp_frag_integration_status_tension
+		}
+	}
+
+	# Bloc states of every open third-party case: red where in revolt, orange elsewhere.
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_frag_bloc
+				owner ?= { has_journal_entry = je_cwp_frag_integration }
+				is_in_revolt = yes
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_frag_bloc
+				owner ?= { has_journal_entry = je_cwp_frag_integration }
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# Balkanization: the collapse has run (cwp_frag.4 a or b). The second branch shows the breakdown checklist; it
+	# can only be true once the collapse has run, so the entry never ends before the owner has chosen.
+	outcome = {
+		header = je_cwp_frag_integration_balkanization_header
+		effect_header = je_cwp_frag_integration_balkanization_effect_header
+		conclusion_desc = je_cwp_frag_integration_balkanization_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_frag_collapsed_tt
+					has_variable = cwp_frag_collapsed
+				}
+				AND = {
+					# Loss of control: one of S3, S4, S7.
+					OR = {
+						custom_tooltip = {
+							text = cwp_frag_signal_3_tt
+							cwp_frag_signal_3 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_4_tt
+							cwp_frag_signal_4 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_7_tt
+							cwp_frag_signal_7 = yes
+						}
+					}
+					# Signs of state failure: three of S1, S2, S5, S6, S8.
+					calc_true_if = {
+						amount >= 3
+						custom_tooltip = {
+							text = cwp_frag_signal_1_tt
+							cwp_frag_signal_1 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_2_tt
+							cwp_frag_signal_2 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_5_tt
+							cwp_frag_signal_5 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_6_tt
+							cwp_frag_signal_6 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_8_tt
+							cwp_frag_signal_8 = yes
+						}
+					}
+					custom_tooltip = {
+						text = cwp_frag_six_months_tt
+						has_variable = cwp_frag_breakdown_months
+						var:cwp_frag_breakdown_months >= 6
+					}
+					hidden_trigger = {
+						has_variable = cwp_frag_collapsed
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+		}
+	}
+
+	# Secession: the engine did it. A country of a bloc culture holds a bloc region recorded at opening.
+	outcome = {
+		header = je_cwp_frag_integration_secession_header
+		effect_header = je_cwp_frag_integration_secession_effect_header
+		conclusion_desc = je_cwp_frag_integration_secession_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_frag_split_tt
+				cwp_frag_has_split = yes
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+		}
+	}
+
+	# National integration: five calm years.
+	outcome = {
+		header = je_cwp_frag_integration_integrated_header
+		effect_header = je_cwp_frag_integration_integrated_effect_header
+		conclusion_desc = je_cwp_frag_integration_integrated_desc
+		color = "gold_positive"
+		trigger = {
+			government_legitimacy >= 50
+			country_turmoil < 0.10
+			custom_tooltip = {
+				text = cwp_frag_no_strong_movement_tt
+				NOT = {
+					any_political_movement = {
+						is_political_movement_type = movement_cultural_minority
+						political_movement_support >= 0.10
+					}
+				}
+			}
+			has_any_secessionists_growing = no
+			custom_tooltip = {
+				text = cwp_frag_calm_tt
+				has_variable = cwp_frag_calm_months
+				var:cwp_frag_calm_months >= 60
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+			add_modifier = {
+				name = cwp_frag_integrated
+				years = 10
+			}
+		}
+	}
+
+	# No longer multicultural, or a subject. Communist states qualify like any other (decided 12 Dec 2026).
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_frag_integration_invalid_desc
+		trigger = {
+			OR = {
+				NOT = { has_variable = cwp_frag_multi }
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# je_cwp_frag_nations "The National Question": an imperial state (cwp_frag_kind = 2). Pattern: a per-nation tally
+# (declarations of sovereignty) plus territory on the map (8), no bar, with competing endings. Twist: the centre
+# against named nations, and a double-edged reform: the federal constitution makes the nations primary cultures (their
+# secession movements disband under the engine's rule), but their republics can then declare sovereignty through
+# radicalism and negotiate the dissolution of the state (cwp_frag.24) without any loss of control.
+# Opened only by cwp_frag_open. Nations are recorded at opening (cwp_frag_nations) and stay fixed.
+je_cwp_frag_nations = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_cold_war
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_frag_stage_order_button
+	scripted_button = cwp_frag_stage_legitimacy_button
+	scripted_button = cwp_frag_federal_button
+	scripted_button = cwp_frag_union_treaty_button
+	scripted_button = cwp_frag_revenue_sharing_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_frag_monthly = yes
+		}
+	}
+
+	on_yearly_pulse = {
+		effect = {
+			cwp_frag_yearly_refresh = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_frag_nations_status_negotiating
+				trigger = {
+					has_variable = cwp_frag_negotiation_months
+					var:cwp_frag_negotiation_months > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_frozen
+				trigger = {
+					has_variable = cwp_frag_breakdown_months
+					var:cwp_frag_breakdown_months > 0
+					OR = {
+						cwp_frag_frozen = yes
+						has_variable = cwp_frag_mediation
+					}
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_integration_status_failing
+				trigger = {
+					has_variable = cwp_frag_breakdown_months
+					var:cwp_frag_breakdown_months > 0
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_nations_status_treaty
+				trigger = {
+					has_variable = cwp_frag_treaty_signed
+					has_variable = cwp_frag_treaty_months
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_nations_status_control_lost
+				trigger = {
+					has_variable = cwp_frag_signals
+					cwp_frag_control_lost = yes
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_frag_nations_status_sovereignty
+				trigger = {
+					has_variable = cwp_frag_sov_count
+					has_variable = cwp_frag_nation_count
+				}
+			}
+			desc = je_cwp_frag_nations_status_open
+		}
+	}
+
+	# Republics of the recorded nations: red where in revolt, pink where the nation is sovereign (a color the mod
+	# defines in common/named_colors/cwp_cold_war_colors.txt), orange elsewhere.
+	map_color = {
+		if = {
+			limit = {
+				has_variable = cwp_frag_bloc
+				owner ?= { has_journal_entry = je_cwp_frag_nations }
+				is_in_revolt = yes
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_frag_sov_state
+				owner ?= { has_journal_entry = je_cwp_frag_nations }
+			}
+			value = "cwp_cw_red_movement"
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_frag_bloc
+				owner ?= { has_journal_entry = je_cwp_frag_nations }
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# Dissolution: the collapse has run, by the breakdown route (cwp_frag.4 a or b) or the negotiated route
+	# (cwp_frag.24 a). The display branches can only be true once the collapse has run.
+	outcome = {
+		header = je_cwp_frag_nations_dissolution_header
+		effect_header = je_cwp_frag_nations_dissolution_effect_header
+		conclusion_desc = je_cwp_frag_nations_dissolution_desc
+		color = "blue_negative"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_frag_nations_collapsed_tt
+					has_variable = cwp_frag_collapsed
+				}
+				AND = {
+					# Loss of control: one of S3, S4, S7.
+					OR = {
+						custom_tooltip = {
+							text = cwp_frag_signal_3_tt
+							cwp_frag_signal_3 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_4_tt
+							cwp_frag_signal_4 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_7_tt
+							cwp_frag_signal_7 = yes
+						}
+					}
+					# Signs of state failure: three of S1, S2, S5, S6, S9, S10.
+					calc_true_if = {
+						amount >= 3
+						custom_tooltip = {
+							text = cwp_frag_signal_1_tt
+							cwp_frag_signal_1 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_2_tt
+							cwp_frag_signal_2 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_5_tt
+							cwp_frag_signal_5 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_6_tt
+							cwp_frag_signal_6 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_9_tt
+							cwp_frag_signal_9 = yes
+						}
+						custom_tooltip = {
+							text = cwp_frag_signal_10_tt
+							cwp_frag_signal_10 = yes
+						}
+					}
+					custom_tooltip = {
+						text = cwp_frag_six_months_tt
+						has_variable = cwp_frag_breakdown_months
+						var:cwp_frag_breakdown_months >= 6
+					}
+					hidden_trigger = {
+						has_variable = cwp_frag_collapsed
+					}
+				}
+				AND = {
+					# The negotiated route.
+					custom_tooltip = {
+						text = cwp_frag_reformed_tt
+						has_variable = cwp_frag_reformed
+					}
+					custom_tooltip = {
+						text = cwp_frag_signal_9_tt
+						cwp_frag_signal_9 = yes
+					}
+					OR = {
+						government_legitimacy < 30
+						custom_tooltip = {
+							text = cwp_frag_signal_10_tt
+							cwp_frag_signal_10 = yes
+						}
+					}
+					custom_tooltip = {
+						text = cwp_frag_negotiation_months_tt
+						has_variable = cwp_frag_negotiation_months
+						var:cwp_frag_negotiation_months >= 3
+					}
+					hidden_trigger = {
+						has_variable = cwp_frag_collapsed
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+		}
+	}
+
+	# Secession: a recorded nation holds one of its republics as a country that broke away from us, and the question
+	# has settled for a year.
+	outcome = {
+		header = je_cwp_frag_nations_secession_header
+		effect_header = je_cwp_frag_nations_secession_effect_header
+		conclusion_desc = je_cwp_frag_nations_secession_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_frag_nations_split_tt
+				cwp_frag_has_split = yes
+			}
+			custom_tooltip = {
+				text = cwp_frag_split_settled_tt
+				has_variable = cwp_frag_split_months
+				var:cwp_frag_split_months >= 12
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_frag_returns_15_tt
+			cwp_frag_cleanup_cooldown = { YEARS = 15 }
+		}
+	}
+
+	# A new union treaty: three calm years after the treaty.
+	outcome = {
+		header = je_cwp_frag_nations_treaty_header
+		effect_header = je_cwp_frag_nations_treaty_effect_header
+		conclusion_desc = je_cwp_frag_nations_treaty_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_frag_treaty_signed_tt
+				has_variable = cwp_frag_treaty_signed
+			}
+			government_legitimacy >= 50
+			custom_tooltip = {
+				text = cwp_frag_none_sovereign_tt
+				cwp_frag_none_sovereign = yes
+			}
+			custom_tooltip = {
+				text = cwp_frag_no_radical_republic_tt
+				cwp_frag_republic_radical = no
+			}
+			has_any_secessionists_growing = no
+			has_any_secessionists_broken_out = no
+			custom_tooltip = {
+				text = cwp_frag_treaty_months_tt
+				has_variable = cwp_frag_treaty_months
+				var:cwp_frag_treaty_months >= 36
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+			add_modifier = {
+				name = cwp_frag_union_preserved
+				years = 10
+			}
+		}
+	}
+
+	# Held by force: two years of quiet under outlawed dissent and a powerful army. The question returns sooner.
+	outcome = {
+		header = je_cwp_frag_nations_force_header
+		effect_header = je_cwp_frag_nations_force_effect_header
+		conclusion_desc = je_cwp_frag_nations_force_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_frag_force_used_tt
+				has_variable = cwp_frag_force_used
+			}
+			has_law = law_type:law_outlawed_dissent
+			custom_tooltip = {
+				text = cwp_frag_army_powerful_tt
+				ig:ig_armed_forces ?= {
+					is_powerful = yes
+					is_insurrectionary = no
+				}
+			}
+			custom_tooltip = {
+				text = cwp_frag_no_nation_movement_tt
+				NOT = { cwp_frag_nation_movement = { V = 0.10 } }
+			}
+			custom_tooltip = {
+				text = cwp_frag_none_sovereign_tt
+				cwp_frag_none_sovereign = yes
+			}
+			radical_fraction = { value < 0.15 }
+			custom_tooltip = {
+				text = cwp_frag_force_months_tt
+				has_variable = cwp_frag_force_months
+				var:cwp_frag_force_months >= 24
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_frag_returns_10_tt
+			cwp_frag_cleanup_cooldown = { YEARS = 10 }
+		}
+	}
+
+	# The question subsides: five calm years with no nation sovereign.
+	outcome = {
+		header = je_cwp_frag_nations_subsides_header
+		effect_header = je_cwp_frag_nations_subsides_effect_header
+		conclusion_desc = je_cwp_frag_nations_subsides_desc
+		color = "gold_positive"
+		trigger = {
+			government_legitimacy >= 50
+			country_turmoil < 0.10
+			custom_tooltip = {
+				text = cwp_frag_no_strong_movement_tt
+				NOT = {
+					any_political_movement = {
+						is_political_movement_type = movement_cultural_minority
+						political_movement_support >= 0.10
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_frag_none_sovereign_tt
+				cwp_frag_none_sovereign = yes
+			}
+			has_any_secessionists_growing = no
+			custom_tooltip = {
+				text = cwp_frag_calm_tt
+				has_variable = cwp_frag_calm_months
+				var:cwp_frag_calm_months >= 60
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+			add_modifier = {
+				name = cwp_frag_integrated
+				years = 10
+			}
+		}
+	}
+
+	# No recorded nation still holds a republic of ours, or a subject.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_frag_nations_invalid_desc
+		trigger = {
+			OR = {
+				# custom_tooltip: the list scan reads scope-dependent homeland values, which the panel cannot localize.
+				custom_tooltip = {
+					text = cwp_frag_no_republic_tt
+					NOT = {
+						any_in_list = {
+							variable = cwp_frag_nations
+							cwp_frag_holds_homeland = yes
+						}
+					}
+				}
+				is_subject = yes
+			}
+		}
+		effect = {
+			cwp_frag_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = no
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
