@@ -112,6 +112,17 @@ def integration_free():
     return True
 
 
+def pinned(want):
+    """Runs to 1991 that keep their place (Jack, 12 Dec: an A/B for a major overhaul whose impact is unknown is
+    not fungible). Request ids in runs/pinned-requests.txt; their arms are bumped into band 0 at every (re)start,
+    where cwp-vic lets them take the game in queue order like short work."""
+    try:
+        ids = {l.split("#")[0].strip() for l in (RUNS / "pinned-requests.txt").read_text().splitlines()} - {""}
+    except OSError:
+        return False
+    return any(isinstance(sv, (list, tuple)) and sv[0] in ids for sv in (want.get("serves") or []))
+
+
 def bump_unit(token):
     """Move this job's lock ticket to the front: the ticket is named after the pid of a process in the unit."""
     for _ in range(12):
@@ -173,7 +184,7 @@ def start(steps, want):
     FAILS.pop(k, None)
     log(f"started {token}: {want['type']} {want.get('sha', '')[:9]} to {want.get('until')}"
         + (" [quick]" if want.get("quick") else ""))
-    if want.get("quick") or want["type"] == "batch" or want.get("econ_priority"):   # econ arms: Jack's econ-first rule
+    if want.get("quick") or want["type"] == "batch" or want.get("econ_priority") or pinned(want):   # econ arms: Jack's econ-first rule
         bump_unit(token)
     return token
 
@@ -439,7 +450,7 @@ def age_cap():
     long_fronted = any(n.startswith("0000") and is_long(n) for n in os.listdir(q))
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"([015])(\d+)-(\d+)", t)
-        if m and is_prio(t) and is_long(t) and (holder_long or long_fronted):
+        if m and is_prio(t) and is_long(t):   # 14 Dec: runs to 1991 are never fronted (defer_longs and pins decide)
             continue
         if m and is_prio(t) and not (m.group(1) == "0" and m.group(2).startswith("000")):
             long_fronted = long_fronted or is_long(t)
@@ -498,7 +509,7 @@ def defer_longs(p):
         except OSError:
             return ""
     names = sorted(os.listdir(q))
-    longs = [n for n in names if "to 1991" in note(n)]
+    longs = [n for n in names if "to 1991" in note(n) and not n.startswith("0")]   # band-0 runs to 1991 are pinned by staging
     shorts = [n for n in names if n not in longs and note(n)]
     b = next((s for s in (p or {}).get("steps", []) if s["type"] == "batch"), None)
     batch_ready = bool(b) and not batch_seen(b)
