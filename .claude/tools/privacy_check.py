@@ -14,6 +14,7 @@ Usage:
   privacy_check.py --identity            fail if this clone's commit identity is not a noreply address
 
 Hooks are wired by .claude/tools/privacy_setup.sh (core.hooksPath=.githooks).
+Your own published identity: `Name <email>` lines in $CWP_PRIVACY_IDENTITY or ~/.config/cwp-privacy/identity.txt.
 Extra private patterns (your own name, hostnames, webhook hosts) live OUTSIDE the repo, one
 regex per line, in $CWP_PRIVACY_EXTRA or ~/.config/cwp-privacy/extra.txt. Findings that are
 false positives go in .claude/tools/privacy_allow.txt (see its header).
@@ -99,6 +100,24 @@ def load_extra():
     return out
 
 
+def load_identities():
+    """Identities the owner chose to publish: `Name <email>` per line in $CWP_PRIVACY_IDENTITY or
+    ~/.config/cwp-privacy/identity.txt (outside the repo). Exempt from the name/email checks."""
+    f = os.environ.get("CWP_PRIVACY_IDENTITY") or os.path.expanduser("~/.config/cwp-privacy/identity.txt")
+    out = []
+    try:
+        for ln in open(f, encoding="utf-8"):
+            m = re.match(r"\s*(.*?)\s*<([^>]+)>\s*$", ln)
+            if m and not ln.lstrip().startswith("#"):
+                out.append((m.group(1).lower(), m.group(2).lower()))
+    except OSError:
+        pass
+    return out
+
+
+IDENTITIES = load_identities()
+ID_NAMES = {n for n, _ in IDENTITIES}
+ID_EMAILS = {e for _, e in IDENTITIES}
 LINE_PATTERNS += load_extra()
 
 
@@ -117,7 +136,9 @@ def line_hits(text):
     out = []
     for name, pat in LINE_PATTERNS:
         for m in pat.finditer(text):
-            if name == "email address" and OK_EMAIL.search(m.group(0)):
+            if name == "email address" and (OK_EMAIL.search(m.group(0)) or m.group(0).lower() in ID_EMAILS):
+                continue
+            if name == "private pattern" and m.group(0).lower() in ID_NAMES:
                 continue
             out.append((name, m.group(0)))
     return out
@@ -164,6 +185,8 @@ def check_identity():
         v = git("config", key, check=False).strip()
         if not v:
             findings.append(("config", key, "no commit identity", "run .claude/tools/privacy_setup.sh"))
+        elif (key == "user.email" and v.lower() in ID_EMAILS) or (key == "user.name" and v.lower() in ID_NAMES):
+            continue  # the owner's own configured identity
         elif key == "user.email" and not OK_EMAIL.search(v):
             findings.append(("config", key, "commit email is not a noreply address", v))
         elif key == "user.name" and not re.fullmatch(r"Claude(?: [\w.-]+)*|JackEPepper|github-actions\[bot\]", v):
@@ -187,10 +210,12 @@ def scan_commits(rev_args):
         meta = git("show", "-s", "--format=%ae%n%ce%n%an%n%cn%n%B", sha)
         ae, ce, an, cn, msg = meta.split("\n", 4)
         for who, nm in (("author", an), ("committer", cn)):
+            if nm.lower() in ID_NAMES:
+                continue
             for name, hit in line_hits(nm):
                 findings.append((short, f"<{who} name>", name, hit))
         for who, email in (("author", ae), ("committer", ce)):
-            if email and not OK_EMAIL.search(email) and email.lower() not in public:
+            if email and not OK_EMAIL.search(email) and email.lower() not in public and email.lower() not in ID_EMAILS:
                 findings.append((short, f"<{who} email>", f"{who} email", email))
         for name, pat in MESSAGE_PATTERNS:
             for m in pat.finditer(msg):
