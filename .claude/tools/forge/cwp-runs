@@ -100,7 +100,12 @@ def git(*args, check=True):
 
 
 def resolve(ref):
-    """Full sha of a commit-ish, or None."""
+    """Full sha of a commit-ish, or None. origin/<branch> is fetched first (Jack, 14 Dec 2026: cloud threads push
+    feature branches to GitHub and name them that way)."""
+    if isinstance(ref, str) and ref.startswith("origin/") and ref != "origin/" + BASE:
+        b = ref[len("origin/"):]
+        subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin", f"+refs/heads/{b}:refs/remotes/origin/{b}"],
+                       capture_output=True, timeout=120)
     r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
                        capture_output=True, text=True)
     return r.stdout.strip() or None

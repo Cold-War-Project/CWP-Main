@@ -21,7 +21,7 @@ REPO="${CWP_REPO:-$HOME/forge/CWP-Main}"
 WT="${CWP_INTEGRATION:-$HOME/forge/worktrees/integration}"
 LANDWT="$HOME/forge/worktrees/land"
 QUEUEF="${CWP_STAGING_QUEUE:-$HOME/forge/staging-queue.txt}"
-BRANCH="integration/local"
+BRANCH="${CWP_INTEGRATION_BRANCH:-integration/local}"   # a second build tree needs its own branch
 BASE="${CWP_BASE:-CWP2}"
 STATE="$WT/.integration"
 GH="gh -R Cold-War-Project/CWP-Main"
@@ -36,6 +36,11 @@ resolve() {
     [[ -z "$head" ]] && return 1
     git -C "$REPO" fetch -q origin "+refs/heads/$head:refs/remotes/origin/$head" 2>/dev/null || return 1
     echo "pr origin/$head #$it $title"
+  elif [[ "$it" == origin/* ]]; then
+    # Jack, 14 Dec 2026: cloud threads push feature branches to GitHub; the queue names them as origin/<branch>.
+    local b=${it#origin/}
+    git -C "$REPO" fetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2>/dev/null || return 1
+    echo "remote refs/remotes/origin/$b $it $(git -C "$REPO" log -1 --format=%s "refs/remotes/origin/$b")"
   else
     git -C "$REPO" rev-parse -q --verify "refs/heads/$it" >/dev/null || return 1
     echo "local $it $it $(git -C "$REPO" log -1 --format=%s "refs/heads/$it")"
