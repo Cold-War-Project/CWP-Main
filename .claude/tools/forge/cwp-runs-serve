@@ -184,7 +184,7 @@ def start(steps, want):
     FAILS.pop(k, None)
     log(f"started {token}: {want['type']} {want.get('sha', '')[:9]} to {want.get('until')}"
         + (" [quick]" if want.get("quick") else ""))
-    if want.get("quick") or want["type"] == "batch" or want.get("econ_priority") or pinned(want):   # econ arms: Jack's econ-first rule
+    if want.get("quick") or want["type"] == "batch" or want.get("econ_priority"):   # econ arms: Jack's econ-first rule
         bump_unit(token)
     return token
 
@@ -478,7 +478,11 @@ def age_cap():
                 log(f"priority ticket {t}: could not move it up: {e}")
     for t in sorted(os.listdir(q)):
         m = re.fullmatch(r"5(\d+)-(\d+)", t)
-        if not m or (is_prio(t) and is_long(t)):   # held-back long runs: the interleave above fronts them
+        try:
+            pin_pid = (RUNS / "pinned-ticket").read_text().strip()
+        except OSError:
+            pin_pid = ""
+        if not m or (is_prio(t) and is_long(t) and m.group(2) != pin_pid):   # runs to 1991 never age up, except the pinned one
             continue
         waited = time.time() - int(m.group(1)) / 1e9
         if waited > AGE_CAP_H * 3600:
@@ -491,6 +495,67 @@ def age_cap():
                 log(f"ticket {t} waited {waited / 3600:.1f} h: moved to the front")
             except OSError as e:
                 log(f"ticket {t}: could not move it up: {e}")
+
+
+def pin_one(q, names, note):
+    """One pinned run to 1991 at a time (coordinator for Jack, 14 Dec): the oldest waiting arm of a request listed in
+    runs/pinned-requests.txt gets a place right behind the short work queued at that moment, so later short work
+    queues behind it but what already waits goes first; its pid is written to runs/pinned-ticket, which cwp-vic
+    reads. While a pinned arm holds the game or is placed, no other one is. Returns the pinned pid or None."""
+    pin_file = RUNS / "pinned-ticket"
+    try:
+        ids = {l.split("#")[0].strip() for l in (RUNS / "pinned-requests.txt").read_text().splitlines()} - {""}
+    except OSError:
+        ids = set()
+    shas = set()
+    for rid in ids:
+        try:
+            r = json.loads((RUNS / "requests" / f"{rid}.json").read_text())
+        except (OSError, ValueError):
+            continue
+        for k in ("sha", "baseline_sha"):
+            if r.get(k):
+                shas.add(r[k][:9])
+    def is_pinned_note(text):
+        return "to 1991" in text and any(f"runs-{h} " in text for h in shas)
+    try:
+        holder = (HOME / "forge" / ".vic3.lock.owner").read_text()
+    except OSError:
+        holder = ""
+    try:
+        cur = pin_file.read_text().strip()
+    except OSError:
+        cur = ""
+    if cur and any(n.rsplit("-", 1)[-1] == cur for n in names):
+        return cur                                   # the placed arm is still waiting
+    if is_pinned_note(holder) or not shas:
+        if cur:
+            pin_file.write_text("")
+        return None                                  # a pinned arm is playing: the next one waits for it
+    cands = [n for n in names if is_pinned_note(note(n))]
+    if not cands:
+        if cur:
+            pin_file.write_text("")
+        return None
+    cand = min(cands, key=lambda n: re.sub(r"^\d", "", n))   # oldest by its own timestamp
+    shorts = [n for n in names if "to 1991" not in note(n) and note(n)]
+    m = re.fullmatch(r"(\d)(\d+)-(\d+)", cand)
+    if not m:
+        return None
+    if shorts:
+        last = re.fullmatch(r"(\d)(\d+)-(\d+)", shorts[-1])
+        new = f"{last.group(1)}{int(last.group(2)) + 1:0{len(last.group(2))}d}-{m.group(3)}" if last else cand
+    else:
+        new = f"5{m.group(2)}-{m.group(3)}"
+    try:
+        if new != cand:
+            os.rename(q / cand, q / new)
+        pin_file.write_text(m.group(3) + "\n")
+        log(f"pinned run to 1991 {cand} placed as {new} (behind the {len(shorts)} short tickets waiting)")
+    except OSError as e:
+        log(f"pinned run {cand}: could not place it: {e}")
+        return None
+    return m.group(3)
 
 
 def defer_longs(p):
@@ -509,7 +574,9 @@ def defer_longs(p):
         except OSError:
             return ""
     names = sorted(os.listdir(q))
-    longs = [n for n in names if "to 1991" in note(n) and not n.startswith("0")]   # band-0 runs to 1991 are pinned by staging
+    pin_pid = pin_one(q, names, note)
+    names = sorted(os.listdir(q))
+    longs = [n for n in names if "to 1991" in note(n) and n.rsplit("-", 1)[-1] != pin_pid]
     shorts = [n for n in names if n not in longs and note(n)]
     b = next((s for s in (p or {}).get("steps", []) if s["type"] == "batch"), None)
     batch_ready = bool(b) and not batch_seen(b)
