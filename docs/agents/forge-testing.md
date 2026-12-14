@@ -86,7 +86,7 @@ Only one game fits on the GPU (a CWP game uses about 5 GB RAM and 6+ GB VRAM), s
 
 ```bash
 cwp-integrate build                 # ~/forge/worktrees/integration = origin/CWP2 + branches in ~/forge/staging-queue.txt (+ old open PRs)
-cwp-integrate build feat/x fix/y    # or just these local branches (a number = an old open PR)
+cwp-integrate build feat/x fix/y    # or just these branches; origin/<branch> for pushed ones (a number = an old open PR)
 cwp-integrate report                # per-item merge result (merged @ sha / CONFLICT in <files>, skipped)
 export CWP_AGENT=integration
 cwp-vic lock "integration: <why>" && cwp-vic link ~/forge/worktrees/integration && cwp-vic launch

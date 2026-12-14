@@ -99,8 +99,26 @@ def git(*args, check=True):
     return r.stdout
 
 
+_FETCHED = set()
+
+
+def is_branch(b):
+    """A queueable branch: a local branch, or a pushed one named origin/<branch>."""
+    return bool(resolve(f"refs/heads/{b}") or (b.startswith("origin/") and resolve(f"refs/remotes/{b}")))
+
+
 def resolve(ref):
-    """Full sha of a commit-ish, or None."""
+    """Full sha of a commit-ish, or None. origin/<branch> is fetched first (Jack, 14 Dec 2026: cloud threads push
+    feature branches to GitHub and name them that way)."""
+    if isinstance(ref, str) and ref.startswith(("origin/", "refs/remotes/origin/")) and ref not in _FETCHED:
+        b = ref.split("origin/", 1)[1]
+        _FETCHED.add(ref)
+        if b != BASE:
+            try:
+                subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin",
+                                f"+refs/heads/{b}:refs/remotes/origin/{b}"], capture_output=True, timeout=120)
+            except subprocess.TimeoutExpired:
+                pass
     r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"],
                        capture_output=True, text=True)
     return r.stdout.strip() or None
@@ -817,9 +835,9 @@ def cmd_submit(a):
     mb, files = changed_files(sha)
     if mb is None:
         die(f"{a.branch} shares no history with {BASE_REF}")
-    is_branch = resolve(f"refs/heads/{a.branch}") is not None
+    is_branch = is_branch(a.branch)
     if not measure and not is_branch and files:
-        die(f"{a.branch} is not a local branch: smoke/observe requests ride the staging batch, which merges "
+        die(f"{a.branch} is not a local or origin/ branch: smoke/observe requests ride the staging batch, which merges "
             "local branches only (cwp-integrate build). Create a branch for it.")
     if measure and files and all(is_inert(f) for f in files):
         die("this branch changes no gameplay files, so both arms would be the same experiment; "
@@ -1229,7 +1247,7 @@ def plan(cat, inflight=None):
     # Quick probes (<= QUICK_YEARS game years, or --quick) don't wait behind long runs. With the integration
     # tree free they share a short batch of their own, which runs first; with a batch in flight each runs
     # solo (a detached tree of its branch head), since the tree is busy.
-    quick = [r for r in riders if is_quick(r) and resolve(f"refs/heads/{r['branch']}")]
+    quick = [r for r in riders if is_quick(r) and is_branch(r['branch'])]
     riders = [r for r in riders if r not in quick]
     quick = [r for r in quick if not flying(r["gh"], r["until"], quick=True)]   # already running solo
     staging_due = [br for br, _ in staging if not in_flight_batch(br, full_only=True)]
@@ -1237,7 +1255,7 @@ def plan(cat, inflight=None):
     # The integration tree goes to a quick batch only when no full batch is due (no staging branch or other
     # rider waiting), so probes never hold back a staging round and a quick build never holds a staging branch.
     if quick and not fly_batches and not staging_due and not [r for r in riders if r["until"] <= BATCH_CAP
-                                                              and resolve(f"refs/heads/{r['branch']}")]:
+                                                              and is_branch(r['branch'])]:
         qitems = list(dict.fromkeys(r["branch"] for r in quick))
         quick_steps.append({"type": "batch", "items": qitems, "until": max(r["until"] for r in quick),
                             "serves": [r["id"] for r in quick], "staging": [], "quick": True})
@@ -1254,7 +1272,7 @@ def plan(cat, inflight=None):
             seen.add(br)
     serves = []
     for r in fit:
-        if not resolve(f"refs/heads/{r['branch']}"):
+        if not is_branch(r['branch']):
             continue   # not a local branch (submit refuses these; an old request may still have one)
         if r["branch"] not in seen:
             items.append(r["branch"])

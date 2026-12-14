@@ -25,6 +25,7 @@ Run `.claude/tools/privacy_setup.sh` once per clone (cloud threads: first thing 
 - **pre-push** runs `.claude/tools/privacy_check.py` over everything the push would publish (added lines, commit messages, author and committer emails; an address already in origin's history is not new exposure) and refuses the push on a finding;
 - **CI** (`.github/workflows/privacy.yml`) runs the same scan on every push and PR as a backstop. It cannot unpublish anything: a red run means tell Jack at once;
 - `cwp-integrate land` also runs the check before pushing `CWP2`.
+- **Cloud sessions** (Jack, 2026-12-14: every thread except staging works in the cloud and pushes feature branches): run `.claude/tools/privacy_setup.sh` once in the clone before the first commit, so the same hooks guard every cloud push;
 
 On a finding, fix the local commits (amend or `git rebase`; they are not public yet) and push again. Never bypass with `--no-verify`. Manual runs, if you want one: `python3 -I .claude/tools/privacy_check.py` (unpushed commits), `--range A..B`, `--staged`, `--identity`, or `--tree [REF] [paths]` to audit files at a ref.
 
