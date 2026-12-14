@@ -22,7 +22,7 @@ Names of historical people in game content are content, not personal data.
 
 - as a git **pre-push hook** in the shared clone on Forge (`.git/hooks/pre-push` with its own copy of the checker), so every push from any worktree is checked once it is installed (octopus merges are refused, not checked). Install it, and re-install after any change to `privacy_check.py`, with `.claude/tools/forge/pre-push --install` from a worktree that has the file;
 - in `cwp-integrate land` before it pushes `CWP2` (it uses the installed copy; the installed `~/.local/bin/cwp-integrate` needs updating to get this step);
-- by hand before you queue a branch: `python3 -I .claude/tools/privacy_check.py` (unpushed commits on HEAD), `--range A..B`, or `--tree [REF] [paths]` to audit files at a ref.
+- by hand **before every `git push` from the cloud** (no Forge hook runs there, and a pushed feature branch is public at once; Jack, 2026-12-14) and before you queue a branch: `python3 -I .claude/tools/privacy_check.py` (unpushed commits on HEAD), `--range A..B`, or `--tree [REF] [paths]` to audit files at a ref.
 
 On a finding, fix the local commits (amend or `git rebase`; they are not public yet) and push again. If a line really must keep a match, for example a doc that quotes a pattern, put the marker `privacy-ok` on that line. Never bypass the hook with `--no-verify`.
 
