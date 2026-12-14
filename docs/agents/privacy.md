@@ -16,15 +16,23 @@
 
 Names of historical people in game content are content, not personal data.
 
-## The check
+## The check (automatic)
 
-`.claude/tools/privacy_check.py` scans what a push would publish: added lines, commit messages and author emails (an address already in origin's history is not new exposure). It runs:
+Run `.claude/tools/privacy_setup.sh` once per clone (cloud threads: first thing after cloning; worktrees share it). It sets `core.hooksPath=.githooks` and a noreply commit identity (`Claude <noreply@anthropic.com>`). After that nothing is checked by hand:
 
-- as a git **pre-push hook** in the shared clone on Forge (`.git/hooks/pre-push` with its own copy of the checker), so every push from any worktree is checked once it is installed (octopus merges are refused, not checked). Install it, and re-install after any change to `privacy_check.py`, with `.claude/tools/forge/pre-push --install` from a worktree that has the file;
-- in `cwp-integrate land` before it pushes `CWP2` (it uses the installed copy; the installed `~/.local/bin/cwp-integrate` needs updating to get this step);
-- by hand before you queue a branch: `python3 -I .claude/tools/privacy_check.py` (unpushed commits on HEAD), `--range A..B`, or `--tree [REF] [paths]` to audit files at a ref.
+- **pre-commit** scans the staged additions, so a leak is caught before it is in a commit at all;
+- **commit-msg** strips harness `Claude-Session:` trailers;
+- **pre-push** runs `.claude/tools/privacy_check.py` over everything the push would publish (added lines, commit messages, author and committer emails; an address already in origin's history is not new exposure) and refuses the push on a finding;
+- **CI** (`.github/workflows/privacy.yml`) runs the same scan on every push and PR as a backstop. It cannot unpublish anything: a red run means tell Jack at once;
+- `cwp-integrate land` also runs the check before pushing `CWP2`.
 
-On a finding, fix the local commits (amend or `git rebase`; they are not public yet) and push again. If a line really must keep a match, for example a doc that quotes a pattern, put the marker `privacy-ok` on that line. Never bypass the hook with `--no-verify`.
+On a finding, fix the local commits (amend or `git rebase`; they are not public yet) and push again. Never bypass with `--no-verify`. Manual runs, if you want one: `python3 -I .claude/tools/privacy_check.py` (unpushed commits), `--range A..B`, `--staged`, `--identity`, or `--tree [REF] [paths]` to audit files at a ref.
+
+**False positives:** add a narrow `<path-glob> <matched text>` line to `.claude/tools/privacy_allow.txt`, or put `privacy-ok` on the offending line. Never put a real secret or personal value in either: the repo is public.
+
+**Personal patterns stay out of the repo.** The public patterns cover paths, tokens, emails, session ids, Discord webhooks and private IPs. Anything specific to Jack (his name, Forge's hostname, usernames) goes one regex per line in `~/.config/cwp-privacy/extra.txt` on each machine (or the file named by `$CWP_PRIVACY_EXTRA`), never in the repo. Forge and Jack's own clones should have that file; cloud clones work without it.
+
+**Forge install (staging thread):** in the shared clone run `.claude/tools/privacy_setup.sh` (it supersedes the old per-clone `.git/hooks/pre-push` from `forge/pre-push --install`; that script is no longer needed), then create `~/.config/cwp-privacy/extra.txt`. The hook runs the checker of the branch being pushed, so check out a branch that has this file; CI is the cross-check against a branch weakening its own checker.
 
 ## Already public
 
