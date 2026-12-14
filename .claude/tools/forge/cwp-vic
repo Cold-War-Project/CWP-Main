@@ -75,9 +75,9 @@ queue_clean() { local t; for t in "$QUEUE"/*; do [[ -e "$t" ]] || continue
 # waits does the first "to 1991" ticket go, and never one parked by cwp-runs-serve (prefix 8: a staging batch is ready).
 next_taker() { queue_clean; local t n first_long=""
   for n in $(ls "$QUEUE" 2>/dev/null | sort); do t="$QUEUE/$n"; [[ -e "$t" ]] || continue
-    # A "to 1991" ticket pinned into band 0 by the staging session (an A/B for a major overhaul, Jack 12 Dec) takes
-    # its turn in queue order like short work; other runs to 1991 wait until nothing else is queued.
-    if grep -q "to 1991" "$t" 2>/dev/null && [[ "$n" != 0* ]]; then [[ -z "$first_long" ]] && first_long=$n; else echo "$n"; return; fi
+    # The one pinned run to 1991 (its pid in ~/forge/runs/pinned-ticket, placed by cwp-runs-serve: an A/B for a major
+    # overhaul, Jack 12 Dec) takes its turn in queue order like short work; other runs to 1991 wait until nothing else is queued.
+    if grep -q "to 1991" "$t" 2>/dev/null && [[ "${n##*-}" != "$(cat "$FORGE/runs/pinned-ticket" 2>/dev/null)" ]]; then [[ -z "$first_long" ]] && first_long=$n; else echo "$n"; return; fi
   done
   [[ -n "$first_long" && "$first_long" != 8* ]] && echo "$first_long"; }
 queue_first() { queue_clean; ls "$QUEUE" 2>/dev/null | sort | head -1; }
