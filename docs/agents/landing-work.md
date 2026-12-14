@@ -23,7 +23,7 @@ git push -u origin <area>/<topic>
 4. On Forge only (the staging session): a quick launch with `cwp-vic` if needed: main menu reached, no new lines in `cwp-vic errors`, canary clean ([forge-testing.md](forge-testing.md)).
 5. The crash-fix "do not undo" list in [rebuild-crash-fix.md](rebuild-crash-fix.md) checked.
 6. An independent subagent reviewed the branch and its findings are fixed or answered ([AGENTS.md](../../AGENTS.md), working rule 6). Say so in the queue note.
-7. `python3 -I .claude/tools/privacy_check.py` is clean ([privacy.md](privacy.md)) **before every `git push`**: no home paths, session trailers, tokens or new emails in your commits or messages. A pushed branch is public at once; there is no Forge pre-push hook in the cloud.
+7. The privacy hooks are installed in your clone (`.claude/tools/privacy_setup.sh`, [privacy.md](privacy.md); in a cloud session run it once before your first commit, since a pushed branch is public at once) and the push passed them.
 8. `python3 .claude/tools/check_doc_facts.py` passes; your area doc (`docs/agents/areas/<area>.md`) says what this branch adds, what is still missing and what was dropped.
 
 ## 3. Queue it for staging
