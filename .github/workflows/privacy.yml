@@ -25,4 +25,11 @@ jobs:
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BEFORE" 2>/dev/null; then known="$BEFORE"
           else known="origin/CWP2"; fi
           export CWP_PRIVACY_KNOWN_REV="$known"
-          python3 -I .claude/tools/privacy_check.py --range "$known..$HEAD_SHA"
+          # use the checker and allowlist from the BASE history, so a change cannot approve itself
+          mkdir /tmp/chk
+          git show "$known:.claude/tools/privacy_check.py" > /tmp/chk/privacy_check.py || cp .claude/tools/privacy_check.py /tmp/chk/
+          git show "$known:.claude/tools/privacy_allow.txt" > /tmp/chk/privacy_allow.txt 2>/dev/null || true
+          if git diff --name-only "$known..$HEAD_SHA" | grep -E '^\.claude/tools/privacy_(check\.py|allow\.txt)$'; then
+            echo "::warning::this change edits the privacy checker or allowlist; review it by hand"
+          fi
+          python3 -I /tmp/chk/privacy_check.py --range "$known..$HEAD_SHA"

@@ -18,7 +18,7 @@ Names of historical people in game content are content, not personal data.
 
 ## The check (automatic)
 
-Run `.claude/tools/privacy_setup.sh` once per clone (cloud threads: first thing after cloning; worktrees share it). It sets `core.hooksPath=.githooks` and a noreply commit identity (`Claude <noreply@anthropic.com>`). After that nothing is checked by hand:
+Run `.claude/tools/privacy_setup.sh` once per clone (cloud threads: first thing after cloning; worktrees share it). It copies the hooks and checker into the clone's git dir, points `core.hooksPath` there (so every branch and worktree is covered and a branch cannot weaken its own check; re-run it after pulling changes to the checker or allowlist) and sets a noreply commit identity (`Claude <noreply@anthropic.com>`). After that nothing is checked by hand:
 
 - **pre-commit** scans the staged additions, so a leak is caught before it is in a commit at all;
 - **commit-msg** strips harness `Claude-Session:` trailers;
@@ -28,11 +28,11 @@ Run `.claude/tools/privacy_setup.sh` once per clone (cloud threads: first thing 
 
 On a finding, fix the local commits (amend or `git rebase`; they are not public yet) and push again. Never bypass with `--no-verify`. Manual runs, if you want one: `python3 -I .claude/tools/privacy_check.py` (unpushed commits), `--range A..B`, `--staged`, `--identity`, or `--tree [REF] [paths]` to audit files at a ref.
 
-**False positives:** add a narrow `<path-glob> <matched text>` line to `.claude/tools/privacy_allow.txt`, or put `privacy-ok` on the offending line. Never put a real secret or personal value in either: the repo is public.
+**False positives:** add a narrow (two-token: glob plus matched text) `<path-glob> <matched text>` line to `.claude/tools/privacy_allow.txt`, or put `privacy-ok` on the offending line. Never put a real secret or personal value in either: the repo is public.
 
 **Personal patterns stay out of the repo.** The public patterns cover paths, tokens, emails, session ids, Discord webhooks and private IPs. Anything specific to Jack (his name, Forge's hostname, usernames) goes one regex per line in `~/.config/cwp-privacy/extra.txt` on each machine (or the file named by `$CWP_PRIVACY_EXTRA`), never in the repo. Forge and Jack's own clones should have that file; cloud clones work without it.
 
-**Forge install (staging thread):** in the shared clone run `.claude/tools/privacy_setup.sh` (it supersedes the old per-clone `.git/hooks/pre-push` from `forge/pre-push --install`; that script is no longer needed), then create `~/.config/cwp-privacy/extra.txt`. The hook runs the checker of the branch being pushed, so check out a branch that has this file; CI is the cross-check against a branch weakening its own checker.
+**Forge install (staging thread):** in the shared clone run `.claude/tools/privacy_setup.sh` (it supersedes the old per-clone `.git/hooks/pre-push` from `forge/pre-push --install`; that script is no longer needed; re-run after landing changes to `privacy_check.py` or `privacy_allow.txt`), then create `~/.config/cwp-privacy/extra.txt`.
 
 ## Already public
 

@@ -39,7 +39,8 @@ LINE_PATTERNS = [
     ("AWS key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("password or secret", re.compile(r"(?i)\b(?:password|passwd|api_?key|secret_?key|auth_?token|access_?token)\b[\"']?\s*[:=]\s*[\"'][^\"'\s]{6,}")),
-    ("Discord webhook", re.compile(r"discord(?:app)?\.com/api/webhooks/\d+/\S+")),
+    ("Discord webhook", re.compile(r"discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\S+")),
+    ("Slack webhook", re.compile(r"hooks\.slack\.com/services/\S+")),
     ("Slack token", re.compile(r"\bxox[abprs]-[0-9A-Za-z-]{10,}")),
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("private IP", re.compile(r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}\b")),
@@ -65,7 +66,10 @@ def load_allow():
             ln = ln.strip()
             if ln and not ln.startswith("#"):
                 parts = ln.split(None, 1)
-                rules.append((parts[0], parts[1] if len(parts) > 1 else ""))
+                if len(parts) == 2:
+                    rules.append((parts[0], parts[1]))
+                else:
+                    print(f"privacy_check: ignoring allow rule without matched text: {ln}", file=sys.stderr)
     except OSError:
         pass
     return rules
@@ -80,6 +84,8 @@ def load_extra():
     """Private patterns kept outside the repo so the public tree never contains them."""
     f = os.environ.get("CWP_PRIVACY_EXTRA") or os.path.expanduser("~/.config/cwp-privacy/extra.txt")
     out = []
+    if os.environ.get("CWP_PRIVACY_EXTRA") and not os.path.exists(f):
+        print(f"privacy_check: WARNING extra pattern file not found: {f}", file=sys.stderr)
     try:
         for ln in open(f, encoding="utf-8"):
             ln = ln.strip()
@@ -154,12 +160,17 @@ def scan_staged():
 
 def check_identity():
     findings = []
-    for key in ("user.email",):
+    for key in ("user.name", "user.email"):
         v = git("config", key, check=False).strip()
         if not v:
             findings.append(("config", key, "no commit identity", "run .claude/tools/privacy_setup.sh"))
-        elif not OK_EMAIL.search(v) and v.lower() not in known_emails():
+        elif key == "user.email" and not OK_EMAIL.search(v):
             findings.append(("config", key, "commit email is not a noreply address", v))
+        elif key == "user.name" and not re.fullmatch(r"Claude(?: [\w.-]+)*|JackEPepper|github-actions\[bot\]", v):
+            findings.append(("config", key, "commit name must be Claude (or a GitHub login)", v))
+        else:
+            for name, hit in line_hits(v):
+                findings.append(("config", key, name, hit))
     return findings
 
 
@@ -173,8 +184,11 @@ def scan_commits(rev_args):
         print(f"privacy_check: scanning {len(shas)} commits, this can take a minute or two", file=sys.stderr)
     for sha in shas:
         short = sha[:9]
-        meta = git("show", "-s", "--format=%ae%n%ce%n%B", sha)
-        ae, ce, msg = meta.split("\n", 2)
+        meta = git("show", "-s", "--format=%ae%n%ce%n%an%n%cn%n%B", sha)
+        ae, ce, an, cn, msg = meta.split("\n", 4)
+        for who, nm in (("author", an), ("committer", cn)):
+            for name, hit in line_hits(nm):
+                findings.append((short, f"<{who} name>", name, hit))
         for who, email in (("author", ae), ("committer", ce)):
             if email and not OK_EMAIL.search(email) and email.lower() not in public:
                 findings.append((short, f"<{who} email>", f"{who} email", email))
