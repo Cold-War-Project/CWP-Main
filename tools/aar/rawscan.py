@@ -3,7 +3,9 @@
 Per save, cached as JSON:
   countries: cid -> {tag, civil_war, prev (previous_definitions), last_cw (last_civil_war_date), vars (cwp_* country
              variables, including timed ones that carry a tick= line between flag and data)}
-  wars:      war id -> {start, peace, dead, play type, initiator, target, participants (cids)}
+  wars:      war id -> {start, peace, dead, play (diplomatic play id), play type, initiator, target, participants (cids)}
+  war_goals: goal id -> {type, holder, target, state, region (state region key), play, demand, status, method, progress}
+  blocs:     bloc id -> {status, founded, name / name_key, identity, leader, founder, cohesion, cwp_ modifiers}
 
 Rebels (civil_war=yes) share their country's definition; labels() names them "TAG~rebels".
 """
@@ -37,7 +39,9 @@ def scan(path: str) -> dict:
                           "cultures": sorted(cmap.get(x, x) for x in sub_block(b, "cultures").split()),
                           "prof": _prof(sub_block(b, "pop_statistics")), "states": [], "mig_in": 0, "mig_out": 0,
                           "bloc_core": field(b, "power_bloc_as_core")}
+    regions = {}
     for sid, b in db_entries(top_section(text, "states")):
+        regions[sid] = field(b, "region")
         c = countries.get(field(b, "country"))
         if not c:
             continue
@@ -52,6 +56,7 @@ def scan(path: str) -> dict:
         pl = plays.get(field(b, "diplomatic_play"), {})
         peace = field(b, "peace_date")
         wars[wid] = {"start": field(b, "start_date"), "peace": None if peace in (None, "1.1.1") else peace,
+                     "play": field(b, "diplomatic_play"),
                      "dead": "dead=yes" in b, "type": pl.get("type"), "initiator": pl.get("initiator"),
                      "target": pl.get("target"),
                      "participants": sorted(set(re.findall(r"\bcountry=(\d+)\s*violator", b)))}
@@ -65,7 +70,17 @@ def scan(path: str) -> dict:
                       "identity": field(b, "identity"), "leader": field(b, "leader"), "founder": field(b, "founder"),
                       "cohesion": float(coh) if coh is not None else None,
                       "modifiers": sorted(set(re.findall(r"modifier=(cwp_\w+)", b)))}
-    return {"v": 5, "date": date, "countries": countries, "wars": wars, "blocs": blocs}
+    goals = {}
+    for gid, b in db_entries(top_section(text, "war_goal_manager")):
+        tg = sub_block(b, "target")
+        goals[gid] = {"type": field(b, "type"), "holder": field(b, "holder"), "play": field(b, "diplomatic_play"),
+                      "target": (re.search(r"(?<![\w.])country=(\d+)", tg) or [None, None])[1],
+                      "state": (re.search(r"(?<![\w.])state=(\d+)", tg) or [None, None])[1], "demand": field(b, "demand_type"),
+                      "status": field(b, "status"), "method": field(b, "execution_method"),
+                      "progress": field(b, "enforcement_progress")}
+    for g in goals.values():
+        g["region"] = regions.get(g["state"]) if g["state"] else None
+    return {"v": 6, "date": date, "countries": countries, "wars": wars, "blocs": blocs, "war_goals": goals}
 
 
 # population_by_profession indexes pop types in alphabetical order of their keys (checked on a 1991 save:
@@ -101,9 +116,9 @@ def scan_all(saves: list, cache_dir: Path, workers: int = 3) -> list:
     """Scan every save (cached); returns the scans sorted by save order."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     jobs = [(p, cache_dir / (os.path.basename(p).split(".v3")[0] + ".json")) for p in saves]
-    def stale(o):  # v3 added primary cultures, v4/v5 power blocs (cohesion, status, cwp_ modifiers) and bloc_core
+    def stale(o):  # v3 primary cultures; v4/v5 power blocs (cohesion, status, cwp_ modifiers) and bloc_core; v6 war goals and war play ids
         try:
-            return json.load(open(o)).get("v", 1) < 5
+            return json.load(open(o)).get("v", 1) < 6
         except (OSError, ValueError):
             return True
     todo = [j for j in jobs if not j[1].exists() or stale(j[1])]

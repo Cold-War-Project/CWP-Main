@@ -585,10 +585,13 @@ class Run:
                 for k in ("initiator", "target"):
                     if w.get(k):
                         m[k] = L.get(w[k], w[k])
+                        m.setdefault(k + "_first", m[k])  # the play's target can change (a defender leader takes over)
                         if L.get(w[k], "").endswith("~rebels"):
                             m["rebel_ids"].add(w[k])
                 if w.get("type"):
                     m["type"] = w["type"]
+                if w.get("play") and w["play"] != "4294967295":
+                    m["play"] = w["play"]
                 if w.get("peace"):
                     m["peace"] = w["peace"]
                 m.setdefault("start", w.get("start"))
@@ -596,6 +599,21 @@ class Run:
                     if L.get(c, "").endswith("~rebels"):
                         m["rebel_ids"].add(c)
                         m.setdefault("rebel_tags", set()).add(L[c])
+        # war goals of each war's diplomatic play, latest status per goal over every save that shows it
+        by_play = {m["play"]: wid for wid, m in meta.items() if m.get("play")}
+        for r in self.R:
+            L = r["_labels"]
+            for gid, g in (r.get("war_goals") or {}).items():
+                wid = by_play.get(g.get("play"))
+                if wid is None:
+                    continue
+                goals = meta[wid].setdefault("goals", {})
+                rec = goals.setdefault(gid, {"type": g["type"], "holder": L.get(g["holder"], g["holder"]),
+                                             "target": L.get(g["target"], g["target"]) if g.get("target") else None,
+                                             "state": g.get("region"), "demand": g.get("demand"), "first_seen": dstr(r["_date"])})
+                rec["status"], rec["method"], rec["last_seen"] = g.get("status"), g.get("method"), dstr(r["_date"])
+                if g.get("status") == "executed" and "executed_by" not in rec:
+                    rec["executed_by"] = dstr(r["_date"])
         for s in self.S:
             for w in s["geo"].get("wars", []):
                 m = meta.setdefault(w["id"], {})
@@ -617,15 +635,24 @@ class Run:
             rec = {"id": wid, "start": e["start"], "first_seen": dstr(e["first_seen"]), "last_seen": dstr(e["last_seen"]),
                    "ongoing": ongoing, "peace_date": m.get("peace") or e.get("peace_date"), "initiator": ini, "target": tgt,
                    "type": ty, "participants": parts, "final_war_support": e["support"],
-                   "rebels": sorted(m.get("rebel_tags", ()))}
+                   "rebels": sorted(m.get("rebel_tags", ())),
+                   "target_first": m.get("target_first") if m.get("target_first") != tgt else None}
             rec["civil"] = bool(ty and re.search(r"revolution|civil_war|coup", ty)) or \
                 bool(ini and tgt and self.base(ini) == self.base(tgt))
             if not ongoing:
                 rec["rebel_result"] = self.rebel_result(m, e)
                 if not rec["peace_date"]:  # the save drops long-ended wars; a won civil war leaves last_civil_war_date
                     rec["peace_date"] = next((x["end"] for x in rec["rebel_result"] or [] if x.get("end")), None)
+            if m.get("goals"):
+                pd = rec["peace_date"]
+                for g in m["goals"].values():  # goals leave the save soon after peace: say what the last sighting means
+                    if g["status"] == "active" and not ongoing:
+                        g["fate"] = ("not enforced" if pd and dkey(g["last_seen"]) >= dkey(pd)
+                                     else "active at the last save before peace; fate unknown")
+                order = {"executed": 0, "active": 1, "discarded": 2}
+                rec["war_goals"] = sorted(m["goals"].values(), key=lambda g: (order.get(g["status"], 3), g["demand"] != "primary_demand"))
             if not ongoing:
-                rec["outcome"] = self.war_outcome(e, parts, ini, tgt)
+                rec["outcome"] = self.war_outcome(e, parts, ini, tgt, rec.get("war_goals") or [])
             out.append(rec)
         return sorted(out, key=lambda r: (dkey(r["start"] or "1946.1.1"), int(r["id"]) if str(r["id"]).isdigit() else 0))
 
@@ -726,10 +753,12 @@ class Run:
     def war_type(self, e):
         return self._war_meta.get(e["id"], {}).get("type")
 
-    def war_outcome(self, e, parts, ini, tgt):
+    def war_outcome(self, e, parts, ini, tgt, goals=()):
         """Territory that moved to/from the war's principals (play initiator/target; with no play data, the
         participants of a small war) or to a tag born during the war; participants that ceased to exist."""
         principals = {self.base(ini), self.base(tgt)} - {None}
+        # the sides of enforced war goals are principals too (a play's first target can be replaced as defender leader)
+        principals |= {self.base(x) for g in goals if g["status"] == "executed" for x in (g.get("holder"), g.get("target")) if x}
         parts = sorted({self.base(p) for p in parts})
         many = not principals and len(parts) > 6
         if not principals and not many:
@@ -777,6 +806,29 @@ class Run:
             res["tags_gone_not_attributed"] = unrelated
         if before and after and not_credited_moves:
             res["state_changes_not_credited"] = not_credited_moves
+        if before and after:  # overlord changes among the war's participants inside its window
+            pset_b = set(parts)
+            # subjects a goal of this war aimed at (transfer/make/liberate subject, regime change)
+            aimed = {self.base(g["target"]) for g in goals if g.get("target") and g["status"] != "discarded" and re.search(
+                r"subject|make_|regime_change|puppet|dominion|protectorate", g["type"] or "")}
+            s0 = {x["subject"]: (x["overlord"], x["type"]) for x in before.get("subjects", [])}
+            s1 = {x["subject"]: (x["overlord"], x["type"]) for x in after.get("subjects", [])}
+            def state(t, a, exists):
+                return f"{a[0]} {a[1]}" if a else ("independent" if exists else "not existing")
+            sub, sub_nc = [], []
+            for t in sorted(set(s0) | set(s1)):
+                a0, a1 = s0.get(t), s1.get(t)
+                if a0 == a1:
+                    continue
+                if not ({t, (a0 or ("",))[0], (a1 or ("",))[0]} & pset_b):
+                    continue
+                row = {"subject": t, "before": state(t, a0, t in eb), "after": state(t, a1, t in ea)}
+                moved_between = bool(a0 and a1 and a0[0] != a1[0] and a0[0] in pset_b and a1[0] in pset_b)
+                (sub if (t in aimed or t in principals or moved_between) else sub_nc).append(row)
+            if sub:
+                res["subject_changes"] = sub
+            if sub_nc:
+                res["subject_changes_not_credited"] = sub_nc
         # regime change of the target/initiator across the war (revolutions)
         g0, g1 = self.geo_before(e["first_seen"]), self.geo_after(e["last_seen"])
         if g0 and g1 and (self.base(ini) == self.base(tgt) or re.search(r"revolution|civil_war|coup", str(self.war_type(e)))):
@@ -908,6 +960,15 @@ class Run:
         if succ and ("ruler_ig" in diff or "government" not in diff):
             return "succession (JE)", f"{succ[0]} active for {t} in the interval"
         if r1 == "armed_forces" and "ruler_ig" in diff and dop1 in NONDEMO_DOP | {None}:
+            # an old predecessor and no coup-system flag (checked above) points to natural succession, not a coup
+            born = (g0.get("ruler") or {}).get("born")
+            try:  # age at the earlier sample, month precision (the change happened somewhere in the interval)
+                by, bm = (int(x) for x in born.split(".")[:2])
+                age = round((s0["_date"][0] * 12 + s0["_date"][1] - by * 12 - bm) / 12, 1)
+            except (AttributeError, ValueError, TypeError):
+                age = None
+            if age is not None and age >= 75:
+                return "succession/other", f"predecessor aged about {age}, no coup flag; new ruler from armed_forces"
             return "coup? (military ruler, inferred)", f"ruler IG now armed_forces, distribution of power {dop1}"
         if "government" in diff and dop0 != dop1:
             return "regime change (law)", f"distribution of power {dop0} -> {dop1}"
@@ -1569,7 +1630,8 @@ STATIC_GAPS = [
     "cwp_ outcome variables first set in that window as hints",
     "rulers/governments/JE owners come from the econ samples (about yearly), so changes are dated to a sample interval",
     "election/coup labels are inferred (same government type and an elective distribution of power -> election; "
-    "civil war in the interval -> revolution; armed-forces ruler under a non-elective law -> coup?)",
+    "civil war in the interval -> revolution; armed-forces ruler under a non-elective law -> coup?, unless the predecessor was 75 or older with no coup flag)",
+    "war goals come from the saves (latest status per goal); a goal still active at the last save before peace has an unknown fate",
     "GDP and money are in game units (weekly-flow based), not real dollars; compare ratios, not levels",
     "coup-system and other timed country variables come from a raw pass over every save (cwp-save-dump drops "
     "timed variables); a coup is dated by the first save showing its flag",
@@ -1770,6 +1832,7 @@ class Digest:
             lim = [99, 12, 8, 6, 4, 3][L]
             o = w.get("outcome") or {}
             quiet = not w["ongoing"] and not o.get("state_changes") and not o.get("tags_gone") and not o.get("government_changes") \
+                and not o.get("subject_changes") and not any(g["status"] == "executed" for g in w.get("war_goals") or []) \
                 and not any(rr["result"] == "rebels won" for rr in w.get("rebel_result") or [])
             if L >= 2 and quiet:
                 who = f"rev {Run.base(w['initiator'])}" if w["civil"] and Run.base(w["initiator"]) == Run.base(w["target"]) else (
@@ -1789,9 +1852,24 @@ class Digest:
             elif not ini:
                 kind = "sides not recorded"
             else:
-                kind = f"{self.t(w['initiator'])} vs {self.t(w['target'])}"
+                kind = f"{self.t(w['initiator'])} vs {self.t(w['target'])}" + (
+                    f" (play first aimed at {self.t(w['target_first'])})" if w.get("target_first") else "")
             end = "ONGOING at end" if w["ongoing"] else (f"peace {w['peace_date']}" if w["peace_date"] else f"last seen {w['last_seen']}")
             line = f"- #{w['id']} {w['start']} {end}: {kind} [{(w['type'] or '?').replace('dp_', '')}]; in: {ps}"
+            wg = [g for g in w.get("war_goals") or [] if g["status"] != "discarded"]
+            if L >= 3:  # tight budget: enforced goals only
+                wg = [g for g in wg if g["status"] == "executed"]
+            if wg:
+                def gtxt(g):
+                    st = {"executed": f"enforced by {g.get('executed_by')}"}.get(g["status"]) or g.get("fate") or \
+                        {"active": "open at last save"}.get(g["status"], g["status"] or "?")
+                    where = f" {self.N.state(g['state'].strip(chr(34)))}" if g.get("state") and g["type"] in (
+                        "conquer_state", "return_state", "cwp_ccw_liberation", "liberate_country", "transfer_subject") else ""
+                    h = self.t(g["holder"]) if g.get("holder") else "?"
+                    tg = self.t(g["target"]) if g.get("target") else "?"
+                    return f"{g['type']} {h}->{tg}{where} ({st})"
+                cap = [8, 6, 5, 3, 3, 2][L]
+                line += "; goals: " + "; ".join(gtxt(g) for g in wg[:cap]) + (f" +{len(wg) - cap} more" if len(wg) > cap else "")
             o = w.get("outcome")
             if o:
                 bits = []
@@ -1803,6 +1881,14 @@ class Digest:
                     bits.append(f"+{len(o['state_changes']) - [6, 4, 3, 2, 2, 1][L]} more transfers")
                 if o["tags_gone"]:
                     bits.append("gone: " + ", ".join(self.t(x) for x in o["tags_gone"]))
+                if o.get("subject_changes") and L < 3:
+                    sc = o["subject_changes"]
+                    bits.append("subjects: " + "; ".join(f"{self.t(c['subject'])} {c['before']} -> {c['after']}" for c in sc[:4])
+                                + (f" +{len(sc) - 4} more" if len(sc) > 4 else ""))
+                if o.get("subject_changes_not_credited") and L < 2:
+                    sn = o["subject_changes_not_credited"]
+                    bits.append("subject changes in the window, not credited: " + ", ".join(self.t(c["subject"]) for c in sn[:6])
+                                + (f" +{len(sn) - 6}" if len(sn) > 6 else ""))
                 if o.get("state_changes_not_credited"):
                     nc = o["state_changes_not_credited"]
                     def grp(c):
