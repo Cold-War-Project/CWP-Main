@@ -410,7 +410,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     such a target, in any camp; unrecognized countries and their subjects stay open. The `dominate` secret goal is
     off toward such a target outside root's Cold War camp unless it is root's own subject
     (`cwp_ai_no_hostile_domination`: in the default strategy's trigger and score, and in the four diplomatic
-    strategies that add to it). Inside a camp item 24 already zeroes the war goals; `dominate` there is unchanged.
+    strategies that add to it). Inside a camp item 24 already zeroes the war goals; `dominate` there is unchanged. After the Cold War journal entry ends no camp is shared, so the `dominate` rule then covers every recognized country.
     Satellites come from occupation and start data, coups and regime change, which stay open. Not taken: an
     exception for a target whose own regime is in root's camp under a rival overlord (a communist colony of a
     Western power); item 24 zeroes that case anyway, and it would reopen wars over colonies.
