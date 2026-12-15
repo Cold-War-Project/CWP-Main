@@ -352,7 +352,8 @@ cwp_partition.5 = {
 }
 
 # Partition has happened (dependency). Fired by the partition outcome of je_cwp_partition; formalizes an engine
-# result (a won secession, a release or a war), so it has one option.
+# result (a won secession, a release, a war, or the ruling power's partition plan, cwp_partition.7 a), so it has one
+# option.
 cwp_partition.6 = {
 	type = country_event
 	placement = root
@@ -389,7 +390,8 @@ cwp_partition.6 = {
 }
 
 # The partition plan (metropole). Fired by cwp_partition_plan_tick once the plan signals have held for six months
-# (cwp_partition_plan_signals: communal conflict, and a UN report, an announced withdrawal or five years of conflict).
+# (cwp_partition_plan_signals: the national question live, at peace, and a UN report, an announced withdrawal or two
+# years of the live question). Both options cost: a angers the majority, b the minority.
 # The ruling power chooses; the geography of option a comes from homelands and shares (cwp_partition_cede_state).
 cwp_partition.7 = {
 	type = country_event
@@ -409,6 +411,8 @@ cwp_partition.7 = {
 		var:cwp_partition_plan_dependency ?= {
 			is_subject_of = root
 			has_variable = cwp_partition_opened
+			is_at_war = no
+			has_any_secessionists_broken_out = no
 		}
 	}
 
@@ -433,11 +437,29 @@ cwp_partition.7 = {
 		default_option = yes
 		custom_tooltip = cwp_partition.7.a_tt
 		scope:cwp_partition_dep ?= {
-			remove_variable = cwp_partition_plan_pending
-			cwp_partition_carve = yes
+			add_modifier = {
+				name = cwp_partition_plan_opposed
+				months = 24
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_maj }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_maj
+					days = 730
+					multiplier = 3
+				}
+			}
+			hidden_effect = {
+				remove_variable = cwp_partition_plan_pending
+				cwp_partition_carve = yes
+			}
 		}
 		ai_chance = {
-			base = 10
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_partition_dep ?= { has_variable = cwp_partition_violence } }
+				add = 10
+			}
 			modifier = {
 				trigger = { scope:cwp_partition_dep ?= { has_modifier = cwp_partition_un_accepted } }
 				add = 15
@@ -451,27 +473,20 @@ cwp_partition.7 = {
 				add = 10
 			}
 			modifier = {
-				trigger = {
-					scope:cwp_partition_dep ?= {
-						has_variable = cwp_partition_conflict_months
-						var:cwp_partition_conflict_months >= 60
-					}
-				}
-				add = 10
-			}
-			modifier = {
 				trigger = { cwp_has_anticolonial_leaning_government = yes }
 				add = 10
 			}
 		}
 	}
 
-	# Keep the territory whole and hand power to a single government.
+	# Keep the territory under one administration.
 	option = {
 		name = cwp_partition.7.b
 		scope:cwp_partition_dep ?= {
-			remove_variable = cwp_partition_plan_pending
-			set_variable = { name = cwp_partition_plan_cd months = 60 }
+			hidden_effect = {
+				remove_variable = cwp_partition_plan_pending
+				set_variable = { name = cwp_partition_plan_cd months = 36 }
+			}
 			add_modifier = {
 				name = cwp_partition_plan_rejected
 				months = 24
@@ -489,10 +504,15 @@ cwp_partition.7 = {
 			base = 10
 			modifier = {
 				trigger = { cwp_has_imperialist_leaning_government = yes }
-				add = 15
+				add = 10
 			}
 			modifier = {
-				trigger = { scope:cwp_partition_dep ?= { NOT = { has_variable = cwp_partition_minority_organised } } }
+				trigger = {
+					scope:cwp_partition_dep ?= {
+						NOT = { has_variable = cwp_partition_minority_organised }
+						NOT = { has_variable = cwp_partition_violence }
+					}
+				}
 				add = 10
 			}
 		}
