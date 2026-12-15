@@ -507,3 +507,96 @@ cwp_partition.7 = {
 		}
 	}
 }
+
+# Debug only (staging launch checks of the partition plan; never fired by script).
+# "event cwp_partition.90 PAL" in a fresh 1946 game: opens the case if it is not open yet, then carries out the plan on
+# ROOT (the dependency) with cwp_partition_carve and logs what happened to debug.log. Checks: create_country with a
+# saved state scope, whether the new country comes out independent, which states it holds.
+cwp_partition.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_opened } }
+			cwp_partition_open = yes
+			if = {
+				limit = { has_variable = cwp_partition_opened }
+				debug_log = "cwp_partition debug: case opened by debug event"
+				debug_log_scopes = no
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_opened } }
+			debug_log = "cwp_partition debug: case could not open (no minority or no undivided homeland region)"
+			debug_log_scopes = no
+		}
+		else = {
+			random_in_list = {
+				variable = cwp_partition_minority
+				save_scope_as = cwp_partition_min
+				debug_log = "cwp_partition debug: minority culture (scope below)"
+				debug_log_scopes = yes
+			}
+			random_in_list = {
+				variable = cwp_partition_majority
+				save_scope_as = cwp_partition_maj
+			}
+			every_scope_state = {
+				limit = { cwp_partition_cede_state = yes }
+				debug_log = "cwp_partition debug: state to cede (scope below)"
+				debug_log_scopes = yes
+			}
+			cwp_partition_carve = yes
+			if = {
+				limit = { any_country = { var:cwp_partition_successor ?= root } }
+				debug_log = "cwp_partition debug: carve done"
+				debug_log_scopes = no
+				every_country = {
+					limit = { var:cwp_partition_successor ?= root }
+					debug_log = "cwp_partition debug: successor country (scope below)"
+					debug_log_scopes = yes
+					if = {
+						limit = { is_subject = yes }
+						debug_log = "cwp_partition debug: successor IS A SUBJECT"
+					}
+					else = {
+						debug_log = "cwp_partition debug: successor is independent"
+					}
+					every_scope_state = {
+						debug_log = "cwp_partition debug: successor holds state (scope below)"
+						debug_log_scopes = yes
+					}
+				}
+			}
+			else = {
+				debug_log = "cwp_partition debug: carve made no country (cooldown set)"
+				debug_log_scopes = no
+			}
+		}
+	}
+}
+
+# Debug only: "event cwp_partition.91 GBR" (the metropole) sends the partition plan popup (cwp_partition.7) about the
+# dependency its mandate entry tracks, for the GUI screenshot check. Logs if the metropole tracks none. No popup after
+# "plan popup sent" means cwp_partition.7's trigger failed (dependency at war, secession broken out, or case closed).
+cwp_partition.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = cwp_partition_dependency }
+			set_variable = { name = cwp_partition_plan_dependency value = var:cwp_partition_dependency months = 12 }
+			trigger_event = { id = cwp_partition.7 popup = yes }
+			debug_log = "cwp_partition debug: plan popup sent"
+			debug_log_scopes = no
+		}
+		else = {
+			debug_log = "cwp_partition debug: this country tracks no partition dependency"
+			debug_log_scopes = no
+		}
+	}
+}
