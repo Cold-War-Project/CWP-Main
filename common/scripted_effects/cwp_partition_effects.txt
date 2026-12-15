@@ -29,7 +29,7 @@
 #   cwp_partition_conflict_months       value: months as a subject with the national question live (cwp_partition_question_live; never reset)
 #   cwp_partition_plan_months           value: consecutive months the plan signals have held
 #   cwp_partition_plan_pending          timed flag (12 months): cwp_partition.7 sent to the metropole
-#   cwp_partition_plan_cd               timed flag (60 months): the metropole kept the territory whole
+#   cwp_partition_plan_cd               timed flag: no plan question (36 months after b, 60 after a failed carve)
 #   cwp_partition_plan_adopted          flag, permanent: the metropole adopted the partition plan
 #   cwp_partition_cede                  state flag, transient: a state the plan hands to the minority's country
 #   cwp_partition_successor             on the new country: the dependency it was partitioned from
@@ -414,7 +414,7 @@ cwp_partition_plan_tick = {
 			remove_variable = cwp_partition_plan_months
 			set_variable = { name = cwp_partition_plan_pending months = 12 }
 			overlord = {
-				set_variable = { name = cwp_partition_plan_dependency value = root }
+				set_variable = { name = cwp_partition_plan_dependency value = root months = 12 }
 				trigger_event = { id = cwp_partition.7 popup = yes }
 			}
 		}
@@ -480,6 +480,19 @@ cwp_partition_carve = {
 			}
 			set_variable = cwp_partition_plan_adopted
 			set_variable = cwp_partition_split
+			# The cost of the choice falls only when the territory is divided: the majority's anger.
+			add_modifier = {
+				name = cwp_partition_plan_opposed
+				months = 24
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_maj }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_maj
+					days = 730
+					multiplier = 3
+				}
+			}
 			debug_log = "cwp_partition plan carried out"
 			debug_log_scopes = no
 		}
@@ -493,6 +506,9 @@ cwp_partition_carve = {
 			limit = { has_variable = cwp_partition_cede }
 			remove_variable = cwp_partition_cede
 		}
+	}
+	else = {
+		set_variable = { name = cwp_partition_plan_cd months = 60 }
 	}
 }
 
