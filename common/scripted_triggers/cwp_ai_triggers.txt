@@ -178,3 +178,33 @@ cwp_ai_same_cold_war_camp = {
 		}
 	}
 }
+
+# Country scope (any) with a target country: the target is a recognized country, or a subject whose top overlord is
+# one. Subjugating it, or taking it as a subject from its overlord, would end or redistribute a recognized state's
+# sovereignty, which in the 1946-2046 setting happens through occupation, start data, coups and regime change, not
+# through wars of subjugation. In observer run 77f7142a7 (AAR 9) the USSR took the French zone of Germany from France
+# in a 1947-49 war and opened a war to make Switzerland a dominion in 1986. Mirrors vanilla
+# ai_country_is_valid_colonization_target (00_ai_triggers.txt), which tests the top overlord the same way.
+cwp_ai_recognized_sovereignty = {
+	$TARGET$ = {
+		OR = {
+			AND = {
+				is_subject = no
+				is_country_type = recognized
+			}
+			top_overlord ?= { is_country_type = recognized }
+		}
+	}
+}
+
+# Country scope (root, as in ai_strategies secret_goal_scores) with a target country: root should not hold the
+# dominate secret goal toward the target. True when the target is of recognized sovereignty
+# (cwp_ai_recognized_sovereignty), is not root's own subject, and is not in root's Cold War camp (the camp rule
+# cwp_ai_same_cold_war_camp keeps its own scores; after the Cold War layer ends no camps are shared, so the rule
+# covers every recognized country). Dominate toward one's own subjects (autonomy, loyalty) and toward unrecognized
+# countries and their subjects stays as in vanilla.
+cwp_ai_no_hostile_domination = {
+	cwp_ai_recognized_sovereignty = { TARGET = $TARGET$ }
+	NOT = { $TARGET$ = { is_subject_of = root } }
+	NOT = { cwp_ai_same_cold_war_camp = { TARGET = $TARGET$ } }
+}

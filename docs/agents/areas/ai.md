@@ -401,6 +401,20 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     capital-specific rule: across camps, item 23 already zeroes conquests of non-homeland states, and a homeland
     capital is a unification. Countries outside both camps are unaffected, and the rule lapses when the Cold War journal entry ends (`cwp_cw_active`).
 
+25. Subjugating recognized states (branch `claude/project-thread-7awm9s`, 2026-12-15, AAR 9 run 77f7142a7). The USSR
+    took the French zone of Germany from France in a 1947-49 `transfer_subject` war and opened a 1986 war to make
+    Switzerland a dominion; both scores came from the `dominate` secret goal plus `ai_subject_value`. Trigger
+    `cwp_ai_recognized_sovereignty = { TARGET = ... }` is true for a recognized country or a subject whose top
+    overlord is recognized (tested like vanilla `ai_country_is_valid_colonization_target`). The war-goal scores for
+    `transfer_subject` and `make_subject` (every subject kind: dominion, puppet, protectorate and so on) are 0 against
+    such a target, in any camp; unrecognized countries and their subjects stay open. The `dominate` secret goal is
+    off toward such a target outside root's Cold War camp unless it is root's own subject
+    (`cwp_ai_no_hostile_domination`: in the default strategy's trigger and score, and in the four diplomatic
+    strategies that add to it). Inside a camp item 24 already zeroes the war goals; `dominate` there is unchanged.
+    Satellites come from occupation and start data, coups and regime change, which stay open. Not taken: an
+    exception for a target whose own regime is in root's camp under a rival overlord (a communist colony of a
+    Western power); item 24 zeroes that case anyway, and it would reopen wars over colonies.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
