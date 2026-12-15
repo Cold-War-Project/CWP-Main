@@ -669,7 +669,7 @@ cwp_ai_planned_economy = {
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 		}
 		# Electricity first (econ/command-growth, lever 3): power plants for industrial states where power is dear,
-		# before the goods passes take the month's cap.
+		# ahead of the main goods passes (the consumer pass, when it runs, comes first).
 		cwp_ai_plan_power = yes
 		set_local_variable = { name = cwp_plan_passes value = 0 }
 		set_local_variable = { name = cwp_plan_last value = -1 }
@@ -734,6 +734,7 @@ cwp_ai_plan_power = {
 			any_scope_state = {
 				is_incorporated = yes
 				NOT = { has_variable = cwp_plan_power }
+				infrastructure > infrastructure_usage
 				sg:electricity ?= { state_goods_pricier > 0.25 }
 				cwp_ai_plan_state_industry_levels >= 20
 			}
@@ -742,6 +743,7 @@ cwp_ai_plan_power = {
 			limit = {
 				is_incorporated = yes
 				NOT = { has_variable = cwp_plan_power }
+				infrastructure > infrastructure_usage
 				sg:electricity ?= { state_goods_pricier > 0.25 }
 				cwp_ai_plan_state_industry_levels >= 20
 			}
@@ -961,9 +963,9 @@ cwp_ai_plan_industry = {
 
 # Social wage from surplus (econ/command-growth, lever 1). Under a command economy about 0.6 of the USSR's GDP was
 # state income other than tax (1946-91), and the surplus piled up in the treasury while SoL stayed flat. A command
-# economy with an idle treasury pays its surplus out as welfare, up to its pension level: a step (0-5) rises by 1 each
+# economy with an idle treasury pays its surplus out as welfare (not under old-age pensions, so never above the West): a step (0-5) rises by 1 each
 # year the treasury holds at least its reserve limit with income above spending, and falls by 1 in a year it holds
-# under half the limit or runs a deficit. cwp_social_wage (+0.1 welfare payments, +4% dependents' wage) applies with
+# under half the limit or runs a deficit, and drops to 0 when both hold or in default. cwp_social_wage (+0.1 welfare payments, +4% dependents' wage) applies with
 # multiplier step x social security level / 5: at most x5 (+0.5 welfare payments, +20% dependents' wage) at step 5
 # and level 5, and nothing without the institution. Player and AI alike. Leaving the command economy ends it. Yearly from cwp_ai_plan_yearly_pulse_country (root = country).
 cwp_social_wage_update = {
@@ -980,6 +982,21 @@ cwp_social_wage_update = {
 				clamp_variable = { name = cwp_social_wage_step max = 5 }
 			}
 			else = { set_variable = { name = cwp_social_wage_step value = 1 } }
+		}
+		# a treasury that is both low and in deficit, or in default, ends the social wage at once (review: one step a year
+		# kept most of it for years while a budget ran into debt)
+		else_if = {
+			limit = {
+				has_variable = cwp_social_wage_step
+				OR = {
+					in_default = yes
+					AND = {
+						scaled_gold_reserves < 0.5
+						net_total_income < 0
+					}
+				}
+			}
+			set_variable = { name = cwp_social_wage_step value = 0 }
 		}
 		else_if = {
 			limit = {
@@ -1006,6 +1023,8 @@ cwp_social_wage_update = {
 		limit = {
 			has_variable = cwp_social_wage_step
 			var:cwp_social_wage_step > 0
+			# never above the Western pension level: a command economy that enacts old-age pensions already pays it (review)
+			NOT = { has_law_or_variant = law_type:law_old_age_pension }
 			has_institution = institution_social_security
 			institution_investment_level = { institution = institution_social_security value >= 1 }
 		}
