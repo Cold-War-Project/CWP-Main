@@ -6,7 +6,7 @@ Prefix: the neutral `cwp_partition_` (the mechanism is general, not MENA's). Reg
 
 ## Rule it follows
 
-Jack, 2 December 2026: outcomes come from game systems; journal entries only guide or track. The tracker declares no war and changes no law. A partition happens through the engine (the minority's cultural secession movement, a government's vanilla release action, or a war) or, since 15 December 2026, through the ruling power's own choice in the partition plan event (below): script creates a country only after the plan's signals hold and the ruling power picks partition, with the geography taken from homelands and shares. This is the fragmentation precedent (`cwp_frag_`) and a change to this area's original rule (before: nothing created by script); **it needs Jack's sign-off**, asked in the MENA thread on 15 December.
+Jack, 2 December 2026: outcomes come from game systems; journal entries only guide or track. The tracker declares no war and changes no law. A partition happens through the engine (the minority's cultural secession movement, a government's vanilla release action, or a war) or, since 15 December 2026, through the ruling power's own choice in the partition plan event (below): script creates a country only after the plan's signals hold and the ruling power picks partition, with the geography taken from homelands and shares. This is the fragmentation precedent (`cwp_frag_`) and a change to this area's original rule (before: nothing created by script); Jack signed it off on 15 December 2026 ("Partition plan + stronger push").
 
 ## Dependencies on other threads (read only)
 
