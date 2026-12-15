@@ -63,7 +63,8 @@
 #   map color), cwp_frag_wol_owner (the country that applied the war of laws; the monthly pass removes the modifier
 #   once the state has another owner), cwp_frag_reached (flood fill; kept until the next measurement, read by
 #   cwp_frag_is_nation),
-#   cwp_frag_core_state, cwp_frag_pocket, cwp_frag_done_state (temporary, collapse).
+#   cwp_frag_core_state, cwp_frag_pocket, cwp_frag_done_state, cwp_frag_mixed (culture: a mixed state's people),
+#   cwp_frag_mixed_tried (temporary, collapse). Country flag cwp_frag_mixed_only (temporary, collapse step 4b).
 # Globals: cwp_frag_collapses (count), cwp_frag_collapse_list (rumps), for observer dumps.
 # Read only (owned elsewhere): cwp_former_colony (decolonization), recently_lost_war (on_lost_war),
 #   cwp_tmpl_er_active, cwp_tmpl_sr_opened, cwp_tmpl_sr_state (templates), cwp_coup_recent (coups),
@@ -120,6 +121,31 @@ cwp_frag_largest_culture = {
 				always = $ANY_HOMELAND$
 				has_homeland = scope:cwp_frag_ls
 			}
+		}
+		save_temporary_scope_as = cwp_frag_lc
+		set_local_variable = {
+			name = cwp_frag_lcv
+			value = "scope:cwp_frag_ls.culture_percent_state(scope:cwp_frag_lc)"
+		}
+		if = {
+			limit = { local_var:cwp_frag_lcv > local_var:cwp_frag_lgv }
+			set_local_variable = { name = cwp_frag_lgv value = local_var:cwp_frag_lcv }
+			root = { set_variable = { name = cwp_frag_lg value = scope:cwp_frag_lc } }
+		}
+	}
+}
+
+# State scope; root = the country; needs scope:cwp_frag_core_culture. Sets root's variable cwp_frag_lg to the culture
+# other than the core with the largest share of this state among cultures with a homeland here (unset if none). The
+# caller removes cwp_frag_lg after use.
+cwp_frag_largest_other_people = {
+	save_temporary_scope_as = cwp_frag_ls
+	root = { remove_variable = cwp_frag_lg }
+	set_local_variable = { name = cwp_frag_lgv value = -1 }
+	every_scope_culture = {
+		limit = {
+			NOT = { this = scope:cwp_frag_core_culture }
+			has_homeland = scope:cwp_frag_ls
 		}
 		save_temporary_scope_as = cwp_frag_lc
 		set_local_variable = {
@@ -953,7 +979,10 @@ cwp_frag_collapse_effect = {
 			make_independent = yes
 		}
 		# 2. The core: the capital, the core culture's homeland states (third-party kind only: an imperial nation's
-		# homeland covers its conquests), and states where it is the largest culture.
+		# homeland covers its conquests), and states where it is the largest culture, except mixed states (imperial
+		# kind, Jack 13 Dec 2026): the core is the largest group but under half, and another people with a homeland
+		# here holds 25% or more. A mixed state records that people (the largest such) in cwp_frag_mixed and goes
+		# with its successor (step 3, cwp_frag_pocket_state) or becomes its own country (step 4b).
 		every_scope_state = {
 			save_temporary_scope_as = cwp_frag_cs
 			if = {
@@ -972,7 +1001,42 @@ cwp_frag_collapse_effect = {
 				cwp_frag_largest_culture = { ANY_CULTURE = yes ANY_HOMELAND = yes }
 				if = {
 					limit = { root = { var:cwp_frag_lg ?= scope:cwp_frag_core_culture } }
-					set_variable = cwp_frag_core_state
+					root = { remove_variable = cwp_frag_lg }
+					if = {
+						limit = {
+							root = { cwp_frag_is_imperial = yes }
+							culture_percent_state = {
+								target = scope:cwp_frag_core_culture
+								value < 0.5
+							}
+						}
+						cwp_frag_largest_other_people = yes
+						if = {
+							limit = {
+								root = {
+									has_variable = cwp_frag_lg
+									# Not a people the nation rules keep with us: a primary culture leaves only as a
+									# recorded nation (a reformed state's nations are primary).
+									var:cwp_frag_lg ?= {
+										OR = {
+											NOT = { is_primary_culture_of = root }
+											cwp_frag_in_nations = yes
+										}
+									}
+								}
+								culture_percent_state = {
+									target = root.var:cwp_frag_lg
+									value >= 0.25
+								}
+							}
+							set_variable = { name = cwp_frag_mixed value = root.var:cwp_frag_lg }
+						}
+						root = { remove_variable = cwp_frag_lg }
+					}
+					if = {
+						limit = { NOT = { has_variable = cwp_frag_mixed } }
+						set_variable = cwp_frag_core_state
+					}
 				}
 				root = { remove_variable = cwp_frag_lg }
 			}
@@ -991,6 +1055,41 @@ cwp_frag_collapse_effect = {
 				debug_log_scopes = no
 			}
 			root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
+		}
+		# 4b. Mixed states that no successor of their people took become countries of that people. Only mixed states
+		# of that people join (cwp_frag_mixed_only, read by cwp_frag_pocket_state), contiguous ones together; the
+		# size floor applies; a people whose secession the engine is fighting out is skipped, as in step 3. Each
+		# state is tried once; one that makes no country stays with us (core state), so no other successor takes it.
+		set_variable = cwp_frag_mixed_only
+		while = {
+			limit = {
+				any_scope_state = { cwp_frag_mixed_untried = yes }
+			}
+			ordered_scope_state = {
+				limit = { cwp_frag_mixed_untried = yes }
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				save_temporary_scope_as = cwp_frag_ms
+				if = {
+					limit = { has_global_variable = cwp_frag_debug }
+					debug_log = "cwp_frag collapse: mixed state, trying a country of its people"
+				}
+				var:cwp_frag_mixed = {
+					save_temporary_scope_as = cwp_frag_x
+					root = { cwp_frag_make_successor = { RECOGNIZED = $RECOGNIZED$ } }
+				}
+				# Marked after the try, so the state can seed its own pocket; a tried state joins no later pocket.
+				scope:cwp_frag_ms = { set_variable = cwp_frag_mixed_tried }
+			}
+		}
+		remove_variable = cwp_frag_mixed_only
+		every_scope_state = {
+			limit = {
+				has_variable = cwp_frag_mixed
+				NOT = { has_variable = cwp_frag_done_state }
+			}
+			set_variable = cwp_frag_core_state
 		}
 		# 5. Leftovers next to a successor whose culture holds 20% or more go to it; the rest stay with the rump.
 		cwp_frag_hand_leftovers = yes
@@ -1086,20 +1185,38 @@ cwp_frag_collapse_effect = {
 				has_variable = cwp_frag_core_state
 				has_variable = cwp_frag_pocket
 				has_variable = cwp_frag_done_state
+				has_variable = cwp_frag_mixed
+				has_variable = cwp_frag_mixed_tried
 			}
 		}
 		remove_variable = cwp_frag_core_state
 		remove_variable = cwp_frag_pocket
 		remove_variable = cwp_frag_done_state
+		remove_variable = cwp_frag_mixed
+		remove_variable = cwp_frag_mixed_tried
 	}
 }
 
 # Root = the rump; needs scope:cwp_frag_x (the bloc culture). Seed, pocket (the RCW pocket loop), size floor, then
 # create_dynamic_country as rcw_spin_off_aligned_separatists does. A second pocket of the same culture beyond foreign
-# land is not merged; it stays a leftover.
+# land is not merged; it stays a leftover (step 4b can still make a mixed state a second country of the same people).
 cwp_frag_make_successor = {
 	ordered_scope_state = {
-		limit = { cwp_frag_pocket_state = yes }
+		# The seed (the new capital) is a state where the people holds a majority, if it has one; else a mixed state.
+		limit = {
+			cwp_frag_pocket_state = yes
+			OR = {
+				NOT = { has_variable = cwp_frag_mixed }
+				root = {
+					NOT = {
+						any_scope_state = {
+							cwp_frag_pocket_state = yes
+							NOT = { has_variable = cwp_frag_mixed }
+						}
+					}
+				}
+			}
+		}
 		order_by = state_population
 		position = 0
 		check_range_bounds = no
