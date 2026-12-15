@@ -501,8 +501,14 @@ cwp_indochina_peoples_war_pulse = {
 
 # Scope: none. Ends the people's war phase. $ATTACKER$ launched the offensive and gains momentum.
 cwp_indochina_end_peoples_war = {
-	remove_global_variable = cwp_indochina_peoples_war_phase
-	remove_global_variable = cwp_indochina_open_months
+	if = {
+		limit = { has_global_variable = cwp_indochina_peoples_war_phase }
+		remove_global_variable = cwp_indochina_peoples_war_phase
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_open_months }
+		remove_global_variable = cwp_indochina_open_months
+	}
 	every_country = {
 		limit = { has_modifier = cwp_indochina_peoples_war }
 		remove_modifier = cwp_indochina_peoples_war
@@ -518,17 +524,60 @@ cwp_indochina_end_peoples_war = {
 
 # Scope: none. Clears the phase variable and the war modifiers when the JE ends.
 cwp_indochina_cleanup = {
-	c:DAI ?= { remove_modifier = cwp_guerrilla_war }
-	remove_global_variable = cwp_indochina_peoples_war_phase
-	remove_global_variable = cwp_indochina_months
-	remove_global_variable = cwp_indochina_round_open
+	# Every removal is guarded: the cleanup also runs from the invalid outcome, when some of these were never set
+	# (staging, 15 Dec 2026: an unguarded remove_modifier on DAI logged 140-275 lines in 5 months).
+	c:DAI ?= {
+		if = {
+			limit = { has_modifier = cwp_guerrilla_war }
+			remove_modifier = cwp_guerrilla_war
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_viet_minh_resistance }
+			remove_modifier = cwp_indochina_viet_minh_resistance
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_liberated_zone_taxes }
+			remove_modifier = cwp_indochina_liberated_zone_taxes
+		}
+		if = {
+			limit = { has_modifier = cwp_indochina_currency_finance }
+			remove_modifier = cwp_indochina_currency_finance
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_peoples_war_phase }
+		remove_global_variable = cwp_indochina_peoples_war_phase
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_months }
+		remove_global_variable = cwp_indochina_months
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_round_open }
+		remove_global_variable = cwp_indochina_round_open
+	}
+	# A reopened journal entry starts a new war: no carried-over "war fought" (which would let the French-victory
+	# outcome fire at once) or month counter (review, 15 Dec 2026).
+	if = {
+		limit = { has_global_variable = cwp_indochina_war_fought }
+		remove_global_variable = cwp_indochina_war_fought
+	}
+	if = {
+		limit = { has_global_variable = cwp_indochina_open_months }
+		remove_global_variable = cwp_indochina_open_months
+	}
 	every_country = {
 		limit = { has_modifier = cwp_indochina_peoples_war }
 		remove_modifier = cwp_indochina_peoples_war
 	}
-	c:DAI ?= { remove_modifier = cwp_indochina_viet_minh_resistance }
-	c:DAI ?= { remove_modifier = cwp_indochina_liberated_zone_taxes }
-	c:DAI ?= { remove_modifier = cwp_indochina_currency_finance }
+	# The journal entry does not reopen in the same year (a guard against an open/close loop each month).
+	if = {
+		limit = { NOT = { has_global_variable = cwp_indochina_je_cooldown } }
+		set_global_variable = {
+			name = cwp_indochina_je_cooldown
+			months = 12
+		}
+	}
 }
 
 ### Algeria
