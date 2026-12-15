@@ -283,7 +283,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
 
 21. Soviet living standards (branch `fix/ai-soviet-consumer`, Jack approved 2026-12-04). A planned economy whose treasury
     sits at 1.5x its reserve limit or more (the excess decays) first runs a consumer-goods pass (groceries,
-    clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% under base, against
+    clothes, furniture, consumer electronics, automobiles) that accepts prices up to 30% (15% since item 25) under base, against
     10% for the other goods. 1960 3v3: the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22.
     Taxes and wages are left to the vanilla AI. The pass shares the month's caps with the main passes and is
     capped in output units like them (the labour-density bullet of "Command economies use idle construction"): `cwp_plan_cap` counts a level as its f and each
@@ -341,14 +341,14 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     lines an arm commit changes: P1 `cwp_ai_plan_borrow_knob` (default 1) lets the planner keep feeding factory
     projects through a treasury dip while `scaled_debt < 0.1` and the state is affordable (`cwp_ai_plan_may_build`),
     instead of stopping on `taking_loans = no`; `scaled_debt < 0.25` stays the hard stop and the sector backstop is
-    unchanged. P2 `cwp_ai_plan_idle_glut_knob` (default 1 since 11 Dec) widens the glut to 0.3 after a year at 1.5x the reserve limit
+    unchanged. P2 `cwp_ai_plan_idle_glut_knob` (default 1 from 11 Dec, 0 since item 25) widens the glut to 0.3 after a year at 1.5x the reserve limit
     with income above zero (`cwp_ai_plan_idle_years`, kept for every AI command economy). R-a `cwp_ai_plan_queue_knob` (default 1):
     "a command economy's idle treasury is its investment pool". Observer run effa7793b had the planned USSR hold 1.0-1.1B and queue
     37-55 government projects (about a tenth of its sectors) while the reformed one spent 20M a week. While reserves are above the
     limit and net income is above 0, the planner's monthly cap grows by `cwp_ai_plan_queue_scale` (1 + reserves - 1, at most 4;
     the wasted-construction doubling counts toward it), and the per-type project cap climbs one generated tier (5/10/20/40) from
     2x and two from 4x (`cwp_ai_plan_queue_type_mult`; at most 40). R-c: in the same case consumer goods are queued first, over
-    several passes, up to half the monthly cap, at the 30% glut. 0 restores the single pass at 1.5x. The factors in force are
+    several passes, up to half the monthly cap, at the 30% glut (15% since item 25). 0 restores the single pass at 1.5x. The factors in force are
     country variables `cwp_ai_plan_cap_scale`, `cwp_ai_plan_cap_final`, `cwp_ai_plan_type_cap_final`. The pool itself is not
     returned to command economies (vanilla design). `cwp_ai_plan_gate_knob` 0
     switches the gate off. The proletarian IG ideology is not edited: while the gate holds `ai_will_do` is false, so the
@@ -400,6 +400,29 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     stay open, so intra-camp disputes over claimed land (Falklands, Football War, Ogaden) remain possible. No
     capital-specific rule: across camps, item 23 already zeroes conquests of non-homeland states, and a homeland
     capital is a unification. Countries outside both camps are unaffected, and the rule lapses when the Cold War journal entry ends (`cwp_cw_active`).
+
+25. Command growth (branch `econ/command-growth`, 2026-12-15; judged plan `econ-longterm/JUDGED.md` levers 1-4, untested
+    in game). The planned USSR held about 0.6 of GDP as non-tax state income, built small plants (5.1 levels a plant in
+    1961 against the USA's 14.8), left electricity out of the plan and kept feeding gluts. Four rules, all generic:
+    - **Social wage** (`cwp_social_wage_update`, yearly from `cwp_ai_plan_yearly_pulse_country`, player and AI): a
+      command economy with an idle treasury pays its surplus out as welfare. Step `cwp_social_wage_step` (0-5) +1 a year
+      at `scaled_gold_reserves >= 1` and `net_total_income > 0`, -1 below 0.5 or in deficit; static modifier
+      `cwp_social_wage` (+0.1 welfare payments, +4% dependents' wage) at multiplier step x social security level / 5.
+      Leaving the command economy drops it. Rule in [institutions.md](institutions.md), "Social wage".
+    - **Concentration** (`cwp_ai_plan_industry`): the state search runs twice. Try 1 takes only states that already
+      hold the building type (all the old guards: half staffed, spare infrastructure, one project a state); try 2,
+      the new-plant search, runs only when try 1 queued nothing (local `cwp_plan_grew`).
+    - **Power** (`cwp_ai_plan_power`, called just before the main passes, inside the planner's gates): in incorporated
+      states with 20+ manufacturing levels (`cwp_ai_plan_state_industry_levels`) whose electricity sells over 25%
+      above base (`sg:electricity` `state_goods_pricier > 0.25`), by population, one level of the first of hydro,
+      nuclear and combustion plants that the state can build, whose main input (steel, uranium, coal) is not scarce
+      and whose type is under its per-type cap. Each state is tried once a month (state variable `cwp_plan_power`);
+      levels count against `cwp_plan_cap`. The `cwp_ai_plan_power_plant` calls (OUT, T5-T40) are generated by
+      `python3 -m tools.labour_density planner --write`.
+    - **No glut feeding**: `cwp_ai_plan_idle_glut_knob` 0, the consumer pass's glut tolerance 0.3 -> 0.15, and consumer
+      electronics planned only in the consumer pass. After 1979 the vanilla superpower strategy is the likely glut
+      builder; this fixes only the planner's share.
+    Not built: lever 5 (the planner's economy-of-scale cap in `law_command_economy`), stage 2 once plant size reaches 18.
 
 ## Workshop AI mods
 

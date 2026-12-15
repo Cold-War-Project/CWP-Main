@@ -15,6 +15,8 @@ text; every block must have at least one call. The consumer-goods pass shares cw
 with the main passes, so its calls get the same per-building caps (furniture and automobiles are planned only
 there and take their f from factors.tsv like the rest). Without --write, prints the table and exits 1 if the
 file is stale.
+The power pass cwp_ai_plan_power (econ/command-growth, lever 3) calls cwp_ai_plan_power_plant with BUILDING/INPUT and
+gets OUT and T5..T40 the same way (one level a state, so no PASS).
 """
 from __future__ import annotations
 
@@ -23,9 +25,10 @@ import re
 
 FILE = os.path.join("common", "scripted_effects", "cwp_ai_effects.txt")
 TYPE_CAPS = (5, 10, 20, 40)
-BLOCKS = ("cwp_ai_plan_all_goods", "cwp_ai_plan_consumer_goods")   # effects whose call lines are generated
+BLOCKS = ("cwp_ai_plan_all_goods", "cwp_ai_plan_consumer_goods", "cwp_ai_plan_power")   # effects whose call lines are generated
 OUT_OF_SCOPE = {"building_coal_mine", "building_iron_mine"}   # planned, not resized by the rule: f = 1
 CALL = re.compile(r"^(\s*)cwp_ai_plan_industry = \{ GOODS = (\S+) BUILDING = (\S+) INPUT = (\S+)(?: [^}]*)?\}[ \t]*$")
+POWER_CALL = re.compile(r"^(\s*)cwp_ai_plan_power_plant = \{ BUILDING = (\S+) INPUT = (\S+)(?: [^}]*)?\}[ \t]*$")
 
 
 def half_up_min1(x):
@@ -52,9 +55,22 @@ def rewrite(text, factors):
         elif inside and ln.startswith("}"):
             inside = None
         m = CALL.match(ln) if inside else None
-        if inside and not m and "cwp_ai_plan_industry" in ln:
+        pm = POWER_CALL.match(ln) if inside else None
+        if inside and not m and "cwp_ai_plan_industry =" in ln:
             raise SystemExit(f"planner: unrecognised call in {inside}: {ln.strip()}")
-        if m:
+        if inside and not pm and "cwp_ai_plan_power_plant =" in ln:
+            raise SystemExit(f"planner: unrecognised call in {inside}: {ln.strip()}")
+        if pm:
+            ind, b, inp = pm.groups()
+            if b not in factors:
+                raise SystemExit(f"planner: {b} is not in factors.tsv")
+            f = factors[b]
+            c = {k: v for k, v in caps(f).items() if k != "PASS"}
+            rows.append((inside, b, f, {**c, "PASS": "-"}))
+            seen[inside] += 1
+            ln = (f"{ind}cwp_ai_plan_power_plant = {{ BUILDING = {b} INPUT = {inp} "
+                  + " ".join(f"{k} = {fmt(v)}" for k, v in c.items()) + " }")
+        elif m:
             ind, goods, b, inp = m.groups()
             if b not in factors and b not in OUT_OF_SCOPE:
                 raise SystemExit(f"planner: {b} is not in factors.tsv nor OUT_OF_SCOPE")

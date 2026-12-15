@@ -136,12 +136,12 @@ per-building arguments, old / f rounded half up, at least 1 (consumer electronic
 computers f 0.46: 11/22/43/87 and 2; oil refineries f 5.18: 1/2/4/8). Mines and f = 1 buildings keep 5/10/20/40.
 The passes a month (1/2/4/8) are unchanged. The living-standards consumer-goods pass (`cwp_ai_plan_consumer_goods`,
 CWP2 "Living standards", run once first while the treasury sits at 1.5x its reserve limit with a surplus, glut
-tolerance 30%; with `cwp_ai_plan_queue_knob` on, from 1x the limit and over several passes up to half the cap, ai.md item 23) is capped the same way: it shares `cwp_plan_cap` and `cwp_plan_type_cap` with the main passes (it
+tolerance 15% (30% before ai.md item 25); with `cwp_ai_plan_queue_knob` on, from 1x the limit and over several passes up to half the cap, ai.md item 23) is capped the same way: it shares `cwp_plan_cap` and `cwp_plan_type_cap` with the main passes (it
 redirects the month's output units, it does not add to them) and its calls take the same per-building arguments
 (food and furniture f 2: counts 2, 3/5/10/20, 1 a pass; clothes f 1; consumer electronics as above; automobiles
 f 0.55: counts 0.55, 9/18/36/73, 2 a pass). Furniture and automobiles are planned only there; both have f in
 `factors.tsv`. `python3 -m tools.labour_density planner [--write]` generates the
-arguments of the calls in `cwp_ai_plan_all_goods` and `cwp_ai_plan_consumer_goods` from `factors.tsv` (rerunnable; without `--write` it exits 1 when
+arguments of the calls in `cwp_ai_plan_all_goods`, `cwp_ai_plan_consumer_goods` and the power pass `cwp_ai_plan_power` (OUT and the per-type caps; ai.md item 25) from `factors.tsv` (rerunnable; without `--write` it exits 1 when
 the file is stale; `apply --write` runs it). The cost-per-level question (a level's construction cost did not change)
 stays open with the construction-tier step. Known effects (review): the monthly cap keeps total output, not each
 good's share: a level of an f > 1 good uses f units, so in a cap-12 month the front of the list (food, steel, clothes,

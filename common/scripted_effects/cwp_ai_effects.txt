@@ -485,8 +485,9 @@ cwp_ai_command_construction_backstop = {
 # most one level per good (more for buildings with f under ~0.67). Electronics, computers, consumer
 # electronics and semiconductors are planned too (economy thread: in release run 43ec6372b the USSR had
 # no computer or electronics plant through 1970 against the USA's 145, so it never reached the
-# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is
-# left out (a local good, priced per state). Independent review 2026-11-20 shaped these gates.
+# computer-based office PMs); each waits for its technology (can_construct_building). Electricity is a
+# local good, priced per state, so it is not in the goods list: cwp_ai_plan_power builds plants state by state
+# where power is dear, ahead of the goods passes. Independent review 2026-11-20 shaped these gates.
 # Monthly from on_monthly_pulse_country (root = country).
 cwp_ai_planned_economy = {
 	if = {
@@ -613,16 +614,18 @@ cwp_ai_planned_economy = {
 		# glut tolerance: a good counts as glutted below 10% under base price
 		set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		# Living standards (Jack approved 2026-12-04): a planner sitting on idle money (1.5x its reserve limit, which decays above the
-		# limit) builds consumer goods first and accepts prices up to 30% under base for them. In the 1960 3v3
+		# limit) builds consumer goods first and accepts prices up to 15% under base for them. In the 1960 3v3
 		# the USSR kept ~500M idle with steel and tools glutted and SoL flat at 22. It shares the monthly cap
 		# with the passes below, so it redirects the idle-capacity spending to consumer goods, not adds to it.
+		# Tolerance 0.3 -> 0.15 (econ/command-growth, lever 4): at 30% the pass kept feeding gluts (USSR consumer
+		# electronics sold at 0.57-0.65 of base 1981-91); idle money now goes out as the social wage instead.
 		if = {
 			limit = {
 				scaled_gold_reserves >= 1.5
 				net_total_income > 0
 				cwp_ai_plan_queue_knob < 1
 			}
-			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			set_local_variable = { name = cwp_plan_glut value = 0.15 }
 			cwp_ai_plan_consumer_goods = yes
 			set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		}
@@ -635,7 +638,7 @@ cwp_ai_planned_economy = {
 				scaled_gold_reserves >= 1
 				net_total_income > 0
 			}
-			set_local_variable = { name = cwp_plan_glut value = 0.3 }
+			set_local_variable = { name = cwp_plan_glut value = 0.15 } # lever 4, as above
 			set_local_variable = { name = cwp_plan_half value = local_var:cwp_plan_cap }
 			change_local_variable = { name = cwp_plan_half divide = 2 }
 			set_local_variable = { name = cwp_plan_cpass value = 0 }
@@ -652,8 +655,9 @@ cwp_ai_planned_economy = {
 			}
 			set_local_variable = { name = cwp_plan_glut value = 0.1 }
 		}
-		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default on): after a full year of idle treasury the main
-		# passes accept goods up to 30% under base, as the consumer pass above does.
+		# P2 (ai.md item 23, knob cwp_ai_plan_idle_glut_knob, default off since econ/command-growth lever 4): after a full
+		# year of idle treasury the main passes accept goods up to 30% under base. Off: idle money no longer widens
+		# the glut tolerance.
 		if = {
 			limit = {
 				cwp_ai_plan_idle_glut_knob >= 1
@@ -664,6 +668,9 @@ cwp_ai_planned_economy = {
 			}
 			set_local_variable = { name = cwp_plan_glut value = 0.3 }
 		}
+		# Electricity first (econ/command-growth, lever 3): power plants for industrial states where power is dear,
+		# before the goods passes take the month's cap.
+		cwp_ai_plan_power = yes
 		set_local_variable = { name = cwp_plan_passes value = 0 }
 		set_local_variable = { name = cwp_plan_last value = -1 }
 		while = {
@@ -689,7 +696,8 @@ cwp_ai_plan_consumer_goods = {
 	cwp_ai_plan_industry = { GOODS = automobiles BUILDING = building_automobile_manufactories INPUT = engines OUT = 0.55 PASS = 2 T5 = 9 T10 = 18 T20 = 36 T40 = 73 }
 }
 
-# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy).
+# One pass over the planned goods, in priority order (called from cwp_ai_planned_economy). Consumer electronics is
+# planned only in the consumer pass (econ/command-growth, lever 4): in both lists it was planned twice a month.
 cwp_ai_plan_all_goods = {
 	cwp_ai_plan_industry = { GOODS = groceries BUILDING = building_food_industry INPUT = grain OUT = 2 PASS = 1 T5 = 3 T10 = 5 T20 = 10 T40 = 20 }
 	cwp_ai_plan_industry = { GOODS = steel BUILDING = building_steelworks INPUT = iron OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
@@ -705,11 +713,91 @@ cwp_ai_plan_all_goods = {
 	cwp_ai_plan_industry = { GOODS = tools BUILDING = building_tool_manufactories INPUT = wood OUT = 2.25 PASS = 1 T5 = 2 T10 = 4 T20 = 9 T40 = 18 }
 	cwp_ai_plan_industry = { GOODS = computers BUILDING = building_computer_manufactories INPUT = electronics OUT = 0.46 PASS = 2 T5 = 11 T10 = 22 T20 = 43 T40 = 87 }
 	cwp_ai_plan_industry = { GOODS = engines BUILDING = building_motor_industry INPUT = steel OUT = 0.72 PASS = 1 T5 = 7 T10 = 14 T20 = 28 T40 = 56 }
-	cwp_ai_plan_industry = { GOODS = consumer_electronics BUILDING = building_consumer_electronics_manufactories INPUT = electronics OUT = 0.4 PASS = 3 T5 = 13 T10 = 25 T20 = 50 T40 = 100 }
 	cwp_ai_plan_industry = { GOODS = semiconductors BUILDING = building_semiconductor_fabs INPUT = electronics OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
 	cwp_ai_plan_industry = { GOODS = paper BUILDING = building_paper_manufactories INPUT = wood OUT = 1 PASS = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
 	cwp_ai_plan_industry = { GOODS = explosives BUILDING = building_explosives_industry INPUT = chemicals OUT = 1.12 PASS = 1 T5 = 4 T10 = 9 T20 = 18 T40 = 36 }
 	cwp_ai_plan_industry = { GOODS = aluminum BUILDING = building_aluminum_refinery INPUT = bauxite OUT = 2.5 PASS = 1 T5 = 2 T10 = 4 T20 = 8 T40 = 16 }
+}
+
+# Electricity in the plan (econ/command-growth, lever 3). Electricity is priced per state, so the goods passes can't
+# see a shortage of it, and the USSR's combustion plants sold at 1.38-1.58x base 1976-91. A planner builds power before
+# industry: in each incorporated state with 20 or more manufacturing levels whose electricity sells more than 25% above
+# base, by population, one level of the first of hydro, nuclear and combustion plants the state can build, whose main
+# input is not scarce and whose type is under its per-type cap. Each state is tried once a month (the flag), so the
+# loop ends; levels count against cwp_plan_cap like the goods passes. Called from cwp_ai_planned_economy, so it keeps
+# its solvency gates. The cwp_ai_plan_power_plant calls are generated by
+# `python3 -m tools.labour_density planner --write` (OUT and the per-type caps, as for cwp_ai_plan_industry).
+cwp_ai_plan_power = {
+	while = {
+		limit = {
+			local_var:cwp_planned < local_var:cwp_plan_cap
+			any_scope_state = {
+				is_incorporated = yes
+				NOT = { has_variable = cwp_plan_power }
+				sg:electricity ?= { state_goods_pricier > 0.25 }
+				cwp_ai_plan_state_industry_levels >= 20
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				NOT = { has_variable = cwp_plan_power }
+				sg:electricity ?= { state_goods_pricier > 0.25 }
+				cwp_ai_plan_state_industry_levels >= 20
+			}
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			set_variable = { name = cwp_plan_power days = 25 } # tried this month, queued or not; gone by the next monthly pulse
+			set_local_variable = { name = cwp_plan_power_done value = 0 }
+			cwp_ai_plan_power_plant = { BUILDING = building_hydroelectric_power_plant INPUT = steel OUT = 1 T5 = 5 T10 = 10 T20 = 20 T40 = 40 }
+			cwp_ai_plan_power_plant = { BUILDING = building_nuclear_power_plant INPUT = uranium OUT = 0.5 T5 = 10 T10 = 20 T20 = 40 T40 = 80 }
+			cwp_ai_plan_power_plant = { BUILDING = building_combustion_plant INPUT = coal OUT = 0.57 T5 = 9 T10 = 18 T20 = 35 T40 = 70 }
+		}
+	}
+}
+
+# State scope, from cwp_ai_plan_power: queue one level of $BUILDING$ unless a plant was already queued in this state this
+# month (cwp_plan_power_done), if the state can build it, holds no project of the type, $INPUT$ (the default method's
+# main input: steel for dams, uranium, coal) is not scarce in the owner's market and the type is under the per-type cap
+# ($T5$/$T10$/$T20$/$T40$ by cwp_plan_type_cap, as in cwp_ai_plan_industry). A level counts $OUT$ against cwp_plan_cap.
+cwp_ai_plan_power_plant = {
+	if = {
+		limit = {
+			local_var:cwp_plan_power_done = 0
+			can_construct_building = $BUILDING$
+			NOT = {
+				any_scope_building = {
+					is_building_type = $BUILDING$
+					is_under_construction = yes
+				}
+			}
+			owner = {
+				market ?= { NOT = { mg:$INPUT$ ?= { market_goods_pricier > 0.5 } } }
+				OR = {
+					AND = {
+						local_var:cwp_plan_type_cap < 10
+						NOT = { any_scope_building = { count >= $T5$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap = 10
+						NOT = { any_scope_building = { count >= $T10$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap = 20
+						NOT = { any_scope_building = { count >= $T20$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+					AND = {
+						local_var:cwp_plan_type_cap >= 40
+						NOT = { any_scope_building = { count >= $T40$ is_building_type = $BUILDING$ is_under_construction = yes } }
+					}
+				}
+			}
+		}
+		start_building_construction = $BUILDING$
+		set_local_variable = { name = cwp_plan_power_done value = 1 }
+		change_local_variable = { name = cwp_planned add = $OUT$ }
+	}
 }
 
 # $GOODS$ not glutted in our market and its main input $INPUT$ not scarce -> queue up to $PASS$ levels of
@@ -802,13 +890,18 @@ cwp_ai_plan_industry = {
 				}
 			}
 		}
+		# Planned concentration (econ/command-growth, lever 2): a planner expands a working plant before it opens a
+		# new one. In 1961 the USSR averaged 5.1 levels a plant against the USA's 14.8, and most of the gap in economy
+		# of scale exists before any scale cap binds. Try 1 takes only states that already hold the type (same guards:
+		# the plant is at least half staffed, infrastructure to spare, one project a state); try 2, the new-plant
+		# search, runs only when try 1 queued nothing.
+		set_local_variable = { name = cwp_plan_grew value = 0 }
 		ordered_scope_state = {
 			limit = {
 				is_incorporated = yes
 				infrastructure > infrastructure_usage
 				can_construct_building = $BUILDING$
-				# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
-				# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
+				any_scope_building = { is_building_type = $BUILDING$ }
 				NOT = { has_variable = cwp_plan_$BUILDING$ }
 				NOT = {
 					any_scope_building = {
@@ -816,7 +909,6 @@ cwp_ai_plan_industry = {
 						is_under_construction = yes
 					}
 				}
-				# not where the existing plant of this type is already half empty
 				NOT = {
 					any_scope_building = {
 						is_building_type = $BUILDING$
@@ -829,9 +921,102 @@ cwp_ai_plan_industry = {
 			check_range_bounds = no
 			start_building_construction = $BUILDING$
 			set_variable = { name = cwp_plan_$BUILDING$ days = 25 } # gone by the next monthly pulse
+			set_local_variable = { name = cwp_plan_grew value = 1 }
+		}
+		if = {
+			limit = { local_var:cwp_plan_grew = 0 }
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					infrastructure > infrastructure_usage
+					can_construct_building = $BUILDING$
+					# one project per state, so the per-type cap counts levels, not stacked states (review). The flag
+					# also covers a level queued earlier this month (or this pass), in case it can't be seen yet.
+					NOT = { has_variable = cwp_plan_$BUILDING$ }
+					NOT = {
+						any_scope_building = {
+							is_building_type = $BUILDING$
+							is_under_construction = yes
+						}
+					}
+					# not where the existing plant of this type is already half empty
+					NOT = {
+						any_scope_building = {
+							is_building_type = $BUILDING$
+							occupancy < 0.5
+						}
+					}
+				}
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				start_building_construction = $BUILDING$
+				set_variable = { name = cwp_plan_$BUILDING$ days = 25 } # gone by the next monthly pulse
+			}
 		}
 		change_local_variable = { name = cwp_planned add = $OUT$ }
 		change_local_variable = { name = cwp_plan_n add = 1 }
+	}
+}
+
+# Social wage from surplus (econ/command-growth, lever 1). Under a command economy about 0.6 of the USSR's GDP was
+# state income other than tax (1946-91), and the surplus piled up in the treasury while SoL stayed flat. A command
+# economy with an idle treasury pays its surplus out as welfare, up to its pension level: a step (0-5) rises by 1 each
+# year the treasury holds at least its reserve limit with income above spending, and falls by 1 in a year it holds
+# under half the limit or runs a deficit. cwp_social_wage (+0.1 welfare payments, +4% dependents' wage) applies with
+# multiplier step x social security level / 5: at most x5 (+0.5 welfare payments, +20% dependents' wage) at step 5
+# and level 5, and nothing without the institution. Player and AI alike. Leaving the command economy ends it. Yearly from cwp_ai_plan_yearly_pulse_country (root = country).
+cwp_social_wage_update = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		if = {
+			limit = {
+				scaled_gold_reserves >= 1
+				net_total_income > 0
+			}
+			if = {
+				limit = { has_variable = cwp_social_wage_step }
+				change_variable = { name = cwp_social_wage_step add = 1 }
+				clamp_variable = { name = cwp_social_wage_step max = 5 }
+			}
+			else = { set_variable = { name = cwp_social_wage_step value = 1 } }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_social_wage_step
+				OR = {
+					scaled_gold_reserves < 0.5
+					net_total_income < 0
+				}
+			}
+			change_variable = { name = cwp_social_wage_step subtract = 1 }
+			clamp_variable = { name = cwp_social_wage_step min = 0 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_social_wage_step }
+		remove_variable = cwp_social_wage_step
+	}
+	# re-applied each year with the current step and social security level
+	if = {
+		limit = { has_modifier = cwp_social_wage }
+		remove_modifier = cwp_social_wage
+	}
+	if = {
+		limit = {
+			has_variable = cwp_social_wage_step
+			var:cwp_social_wage_step > 0
+			has_institution = institution_social_security
+			institution_investment_level = { institution = institution_social_security value >= 1 }
+		}
+		add_modifier = {
+			name = cwp_social_wage
+			multiplier = {
+				value = var:cwp_social_wage_step
+				multiply = "institution_investment_level(institution_social_security)"
+				divide = 5
+			}
+		}
 	}
 }
 
