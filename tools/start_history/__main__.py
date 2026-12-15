@@ -39,10 +39,18 @@ Run from the mod root (stdlib only):
                                                             # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
                                                             # real 1946 hydro, arc-steel and gas shares (shares.py)
-  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1]
+  python3 -m tools.start_history balance --save SAVE --save-rev REV [--clamp-rev REF] [--base REF] [--band 0.9,1.1] [--no-fill]
                                        [--write] [--report OUT.md]
   python3 -m tools.start_history balance --measure SAVE [--report OUT.md]
                                                             # 1946 start capacity: one world factor per good (balance.py)
+  python3 -m tools.start_history funding [--table TSV] [--band 0.9,1.1] [--base REF] [--force] [--write] [--report OUT.md]
+  python3 -m tools.start_history funding --measure SAVE --save-rev REV [--assume-own-market] [--table TSV]
+                                                            # bank levels sized to urban-center deposits per market (funding.py)
+  python3 -m tools.start_history refill --measure --save SAVE --save-rev REV --control CTL --control-rev CREV
+                                       [--table TSV] [--provisional] [--force]
+  python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--cap-scale 4] [--band 0.9,1.1]
+                                       [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
+                                                            # urban-center jobs back as industry per state (refill.py)
   python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
                                                             # trade centres sized from trade need + transit rights (trade.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
@@ -640,11 +648,12 @@ def main(argv=None):
     bl.add_argument("--save-rev", help="the commit whose history and recipes the save was made from")
     bl.add_argument("--measure", help="read this save only: producer prices and implied supply/demand")
     bl.add_argument("--band", default="0.9,1.1")
-    bl.add_argument("--goods", help="limit the rule to these goods (comma-separated)")
+    bl.add_argument("--goods", help="limit the rule, the market fill included, to these goods (comma-separated)")
     bl.add_argument("--clamp-rev", help="the history the 0.5-2x clamp is measured from (fixed across reruns, e.g. "
                     "the CWP2 commit before shares and balance); default --save-rev")
     for a in ("--base", "--report", "--json"):
         bl.add_argument(a)
+    bl.add_argument("--no-fill", action="store_true", help="skip rule 5, the market fill (balance.py docstring)")
     bl.add_argument("--write", action="store_true")
     tr = sub.add_parser("trade")
     tr.add_argument("--save", required=True, help="debug-mode 1946 new-game save (plain text)")
@@ -654,7 +663,52 @@ def main(argv=None):
     tr.add_argument("--json")
     tr.add_argument("--write", action="store_true")
     sub.add_parser("caps")
+    fu = sub.add_parser("funding")
+    fu.add_argument("--measure", help="read this debug-mode save and write the table (urban-center and bank levels)")
+    fu.add_argument("--table", default=None, help="funding_uc_1946.tsv: urban-center levels by method per country")
+    fu.add_argument("--band", default="0.9,1.1")
+    fu.add_argument("--uc-throughput", type=float, default=1.245, help="urban-center throughput at full staffing")
+    fu.add_argument("--bank-throughput", type=float, default=1.03)
+    fu.add_argument("--save-rev", help="with --measure: the commit the save was made from (its recipes and history)")
+    fu.add_argument("--assume-own-market", action="store_true",
+                    help="with --measure: when the save gives no market membership, write every country as its own market")
+    fu.add_argument("--force", action="store_true",
+                    help="run although static urbanization moved more than 10%% since the table's commit; with "
+                    "--measure: write although the save's bank levels are more than 15%% from the history at --save-rev")
+    for a in ("--base", "--report"):
+        fu.add_argument(a)
+    fu.add_argument("--write", action="store_true")
+    rf = sub.add_parser("refill")
+    rf.add_argument("--measure", action="store_true", help="read SAVE and CTL and write the table")
+    rf.add_argument("--save", help="with --measure: debug-mode save of --save-rev (plain text or .zst)")
+    rf.add_argument("--save-rev", help="with --measure: the commit the save was made from")
+    rf.add_argument("--control", help="with --measure: the control save (plain text or .zst)")
+    rf.add_argument("--control-rev", help="with --measure: the commit the control was made from")
+    rf.add_argument("--table", default=None, help="refill_1946.tsv: shortfall per state and start owner")
+    rf.add_argument("--provisional", action="store_true", help="with --measure: mark the table PROVISIONAL")
+    rf.add_argument("--force", action="store_true",
+                    help="with --measure: write although the save's (or control's) eligible levels are more than 15%% from "
+                    "REV's (CREV's) history, summed over owners")
+    rf.add_argument("--state-cap", type=float, default=0.25, help="a state grows by at most this share of its "
+                    "eligible employment")
+    rf.add_argument("--block-cap", type=float, default=0.5, help="a block grows by at most this share of its levels "
+                    "(at least 1)")
+    rf.add_argument("--cap-scale", type=float, default=4.0, help="need-scaled caps: where a state's target is a "
+                    "larger share of its eligible employment than --state-cap, the state cap rises to the target (at "
+                    "most this factor x --state-cap) and that state's block caps to this factor x --block-cap "
+                    "(1 = fixed caps)")
+    rf.add_argument("--band", default="0.9,1.1")
+    rf.add_argument("--majors", help="countries the report's majors table lists (default: none)")
+    for a in ("--report", "--json"):
+        rf.add_argument(a)
+    rf.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "refill":
+        from . import refill
+        return refill.cmd_refill(args)
+    if args.cmd == "funding":
+        from . import funding
+        return funding.cmd_funding(args)
     if args.cmd == "trade":
         from . import trade
         return trade.cmd_trade(args)

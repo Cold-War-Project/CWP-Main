@@ -150,6 +150,27 @@ def arable(root="."):
     return out
 
 
+def start_provinces(root="."):
+    """{STATE_X: {tag: provinces}}: who owns each state region at the 1946.1.1 start and with how many provinces,
+    from the create_state blocks of common/history/states (a state without owned_provinces counts 0)."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(root, "common/history/states/*.txt"))):
+        for top in parse_tree(_read(p)):
+            for s in (top.value if top.kind == "block" else []):
+                if s.kind != "block" or not s.key.startswith("s:"):
+                    continue
+                for cs in s.value:
+                    if cs.key != "create_state" or cs.kind != "block":
+                        continue
+                    f = {c.key: c for c in cs.value}
+                    tag = unq(f["country"].value).split(":")[-1] if "country" in f else None
+                    op = f.get("owned_provinces")
+                    if tag:
+                        d = out.setdefault(s.key[2:], {})
+                        d[tag] = d.get(tag, 0) + (len(op.value) if op is not None and op.kind == "list" else 0)
+    return out
+
+
 def state_shares(root="."):
     """{(STATE_X, tag): share of the state region's provinces} for split states, from common/history/states. The
     game splits a region's resource caps between split states by this share ("can only support N")."""

@@ -6,6 +6,7 @@ import statistics
 from pathlib import Path
 
 from . import benchmarks as B
+from . import funding as FD
 
 
 def load_runs(outdir: Path) -> dict:
@@ -136,6 +137,7 @@ def per_run_series(runs: dict) -> dict:
                              "usa_world_share": usa["gdp"] / world if usa and world else None,
                              "ranking": ranking, "defaults": defaults,
                              "world_subsistence_share": world_subsistence(cs),
+                             "funding": FD.world_view(years[year]),
                              "date": years[year]["date"]}
     return out
 
@@ -197,6 +199,7 @@ def aggregate(series: dict) -> dict:
                               "great_power_defaults": sorted({e for r in rs for e in B.GREAT_POWERS
                                                               if (v := r["entities"].get(e)) and v["in_default"]})}
         agg["rank_checks"][y] = {name: sum(1 for r in rs if fn(y, r["ranking"])) / len(rs) for name, fn in B.RANK_RULES}
+    agg["funding"] = FD.aggregate(series, years, summary)
     return agg
 
 
@@ -216,6 +219,7 @@ def compare(agg: dict) -> list[dict]:
                              "p25": s["p25"], "p75": s["p75"], "n": s["n"], "low": bd[0], "high": bd[1],
                              "verdict": verdict, "factor": off})
     rows += subsistence_gates(agg)
+    rows += FD.gate_rows(agg)
     for y, s in agg["usa_world_share"].items():
         bd = B.band(B.USA_WORLD_SHARE, None, y)
         if bd:

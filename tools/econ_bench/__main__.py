@@ -8,6 +8,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.econ_bench report <out dir>                        # aggregate, compare, chart
   python3 -m tools.econ_bench summary <out dir> <findings.md>         # one-page HTML + PNG for sharing
   python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate
+  python3 -m tools.econ_bench funding <out dir | save.v3> [--markets 20]        # deposits: urban centers and banks
   python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction, command economies
   python3 -m tools.econ_bench popmon <run dir | facts.json> [--out DIR] [--curve fixed] [--section] [--jobs N] [--build-sha SHA --repo DIR]   # population vs history
   python3 -m tools.econ_bench longterm --run <dir> [--run <dir>...] --control <dir> [--out DIR] [--mod-root DIR]   # long-term economy metrics
@@ -72,6 +73,9 @@ def main(argv=None):
     g.add_argument("src")
     g.add_argument("--limit", type=float, default=0.20)
     g.add_argument("--by", default="1947.1.1")
+    fd = sub.add_parser("funding", help="deposits supply and demand, implied price, staffing and bank profit; exit 1 when a gate fails")
+    fd.add_argument("src")
+    fd.add_argument("--markets", type=int, default=20)
     cs = sub.add_parser("construction", help="government-queue (planner) construction: projects, levels, points a week, command economies")
     cs.add_argument("src")
     cs.add_argument("--tags")
@@ -97,6 +101,9 @@ def main(argv=None):
     pm.add_argument("--section", action="store_true", help="print the markdown section instead of the output path")
     a = ap.parse_args(argv)
 
+    if a.cmd == "funding":
+        from . import funding
+        sys.exit(funding.main(a.src, a.markets))
     if a.cmd == "popmon":
         from . import popmon
         sys.exit(popmon.main(a))

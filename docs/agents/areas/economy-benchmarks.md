@@ -129,6 +129,32 @@ See [subsistence.md](subsistence.md). Per entity and for the world:
 - Side effects for the A/B (judge's D4, review S4): population, radicals and loyalists, Rural Folk clout, peasant
   wealth; with the probe build also peasant starvation share, peasant SoL bands, SoL gap and migration pull.
 
+## Funding (deposits)
+
+See [deposits.md](deposits.md). `tools/econ_bench/funding.py` runs inside every extract and stores a `funding` block in each sample: one entry per market (labeled with the market owner's tag) and one for the world. `REPORT.md` has a "Funding" section, and `python3 -m tools.econ_bench funding <out dir | save.v3>` prints it for one save or run folder and exits 1 when a gate fails.
+
+Metrics, per market and world, weekly:
+
+- Urban-center deposits output, bank deposits input, and `supply_demand` (output / input).
+- `price_ratio`: implied deposits price over base. It is sales / quantity over the urban centers whose only goods output is deposits (no transportation). The save stores no market price. `band`: floor (<= 0.26), cheap (<= 0.75), normal, dear (>= 1.25), very dear (>= 1.5), cap (>= 1.74); "no supply" for a market with a bank and no urban-center output.
+- Urban-center and bank levels, `employed` (pops whose workplace is the building), `capacity` (levels x the jobs of the active production methods, read from `common/production_methods`) and `staffing` (employed / capacity; the save's own `staffing` field over levels when pops or methods cannot be read).
+- Bank `profit_per_level` and `loss_share`: the share of bank levels in buildings with profit at or below 0.
+- Transportation output of urban centers against every other building, per market, and by building type for the world.
+- World only: the share of building sales from fixed-price goods (`fixed_price = yes` in `common/goods`), by good, as output x base price over all building sales; workers in urban centers by pop type (clergymen and clerks are the ones the change cuts); the median market's bank profit a level.
+
+Gates, judged at each run's first sample (`GATES` in `funding.py`). They also appear under "Off the historical range" through `aggregate.compare()`.
+
+| Gate | Target |
+|---|---|
+| World supply / demand | 0.9 to 1.1 |
+| The 20 largest markets by GDP that have a bank | price / base strictly between 0.75 and 1.25 in every one; where no urban center sells only deposits, the price that supply / demand implies is used |
+| Markets with a bank at the floor, at the cap, or with no supply | none |
+| Urban-center staffing, world | at least 0.9 |
+| Bank levels at a loss | under 15% |
+| Fixed-price goods other than gold, share of building sales | under 1% |
+
+A metric the save cannot give reads as none, and its gate is reported as not evaluated. A market with a bank whose urban centers all sell transportation has no price reading; it is listed and does not fail the gate. The field names the module relies on have not been checked against a real save yet; the `funding` output names where market membership and owners came from.
+
 ## Sources
 
 - Angus Maddison, *Contours of the World Economy, 1-2030 AD* (2007) and the Maddison historical statistics: GDP and GDP per capita in 1990 international dollars, anchor years 1950, 1973 and 1989 (via the Wikipedia tables "List of regions by past GDP (PPP)" and "... per capita"). Values for 1955, 1960, 1970 and 1980 are interpolated from the same series and are less certain.
@@ -149,6 +175,7 @@ python3 -m tools.econ_bench report ~/forge/econ-runs/<date>-<sha>
 python3 -m tools.econ_bench extract <save.v3>                      # one save as JSON
 python3 -m tools.econ_bench summary <out dir> <findings.md>        # one page for the team: findings + headline charts, HTML and PNG
 python3 -m tools.econ_bench arcgate <out dir | save.v3> [--limit 0.20] [--by 1947.1.1]   # steel-route gate; exit 1 when flagged
+python3 -m tools.econ_bench funding <out dir | save.v3> [--markets 20]        # deposits: urban centers and banks; exit 1 when a gate fails
 python3 -m tools.econ_bench construction <out dir | save.v3> [--tags RUS,PRC] [--focus-only]   # planner construction in command economies
 ```
 
