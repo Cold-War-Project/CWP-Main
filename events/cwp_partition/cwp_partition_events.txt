@@ -387,3 +387,114 @@ cwp_partition.6 = {
 		default_option = yes
 	}
 }
+
+# The partition plan (metropole). Fired by cwp_partition_plan_tick once the plan signals have held for six months
+# (cwp_partition_plan_signals: communal conflict, and a UN report, an announced withdrawal or five years of conflict).
+# The ruling power chooses; the geography of option a comes from homelands and shares (cwp_partition_cede_state).
+cwp_partition.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_partition.7.t
+	desc = cwp_partition.7.d
+	flavor = cwp_partition.7.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		var:cwp_partition_plan_dependency ?= {
+			is_subject_of = root
+			has_variable = cwp_partition_opened
+		}
+	}
+
+	immediate = {
+		var:cwp_partition_plan_dependency ?= {
+			save_scope_as = cwp_partition_dep
+			random_in_list = {
+				variable = cwp_partition_minority
+				save_scope_as = cwp_partition_min
+			}
+			random_in_list = {
+				variable = cwp_partition_majority
+				save_scope_as = cwp_partition_maj
+			}
+		}
+		remove_variable = cwp_partition_plan_dependency
+	}
+
+	# Divide the territory along the communities' homelands.
+	option = {
+		name = cwp_partition.7.a
+		default_option = yes
+		custom_tooltip = cwp_partition.7.a_tt
+		scope:cwp_partition_dep ?= {
+			remove_variable = cwp_partition_plan_pending
+			cwp_partition_carve = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scope:cwp_partition_dep ?= { has_modifier = cwp_partition_un_accepted } }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_partition_dep ?= { has_variable = cwp_partition_withdrawal_announced } }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_partition_dep ?= { has_variable = cwp_partition_minority_organised } }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_partition_dep ?= {
+						has_variable = cwp_partition_conflict_months
+						var:cwp_partition_conflict_months >= 60
+					}
+				}
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_has_anticolonial_leaning_government = yes }
+				add = 10
+			}
+		}
+	}
+
+	# Keep the territory whole and hand power to a single government.
+	option = {
+		name = cwp_partition.7.b
+		scope:cwp_partition_dep ?= {
+			remove_variable = cwp_partition_plan_pending
+			set_variable = { name = cwp_partition_plan_cd months = 60 }
+			add_modifier = {
+				name = cwp_partition_plan_rejected
+				months = 24
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_min }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_min
+					days = 730
+					multiplier = 3
+				}
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_partition_dep ?= { NOT = { has_variable = cwp_partition_minority_organised } } }
+				add = 10
+			}
+		}
+	}
+}
