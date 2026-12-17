@@ -219,7 +219,7 @@ Effective curve, per 1,000 a year (net in % a year), before modifiers:
 
 ### Transition term T (`cwp_demog_transition_rural` / `_urban`, `state_birth_rate_mult` 0.01 a unit)
 
-T = 18 - 60 x min(1, u / 0.20 + 0.5 x lack) x clamp((S - 22) / 3, 0, 1), in whole percent, times `cwp_demog_curve_variant`. Here:
+T = 18 - 60 x min(1, u / 0.15 + 0.5 x lack) x clamp((S - 22) / 3, 0, 1), in whole percent, times `cwp_demog_curve_variant`. Here:
 - **u** = U / (U + A): urban-centre levels (sum of state `total_urbanization` / 100) against arable land (sum of state `arable_land`). This is what script can read. It is not the share of people in urban work, popmon's workplace measure, which the game runs too high in rich countries (USA 91% in 1990 against the UN's 75%) and too low in poor ones (BRZ 25-51% against 74%). The fit reads u as 0.9 x the save's urban-centre count: `planned_cities` cuts urbanization per level by 10%, and the second cut, `hyperdense_urbanism`, is era 8, past 1991 (the scale is 1.0 before `planned_cities`).
 - **lack** = clamp((35 - R) / 20, 0, 1), where R = arable land per million people. This is the land-room interaction: a crowded country starts its transition at a lower urban share.
 - **S** = the country's `average_sol`.
@@ -239,7 +239,7 @@ So T is +18 in a rural or poor country and falls to -42 in an urban one past SoL
 | `cwp_demog_curve_variant` | 1 | 1 = F (T on, lever off). 0 = the capped tip's script terms (lever on, T off). The defines and literacy stay F's, so 0 is not the old tip in full. Under 0, lever 25 + room 7 takes the SoL 15 stratum to about 3.7%/yr. |
 | `cwp_demog_transition_base` | 18 | rural premium, percent |
 | `cwp_demog_transition_depth` | 60 | full cut, percent; T bottoms at base - depth |
-| `cwp_demog_transition_urban_full` | 0.20 (0.15 before 12 Dec; MEX-F-CHECK.md) | U/(U+A) at which the urban factor is 1 |
+| `cwp_demog_transition_urban_full` | 0.15 (0.20 was tried for Set C and reverted 17 Dec: see below) | U/(U+A) at which the urban factor is 1 |
 | `cwp_demog_transition_land_none` / `_land_full` / `_land_weight` | 35 / 15 / 0.5 | lack of land: 0 at R >= 35, 1 at R <= 15, weight 0.5 |
 | `cwp_demog_transition_sol_start` / `_sol_full` | 22 / 25 | SoL ramp |
 | `cwp_demog_room_strength` | 7 | land-room premium |
@@ -254,9 +254,9 @@ The search is `guard_search.py`, 5,760 variants with no per-country terms; `fina
 - USA/JAP/FRA/ITA 1981-91 growth >= +0.15%/yr;
 - no pop above 3.5%/yr.
 
-1991, M (vs history):
+**urban_full 0.20 reverted (17 Dec).** 0.20 was fitted on the vanilla-curve control paths, where the USA reached about 220M. In Set B, stack 1 (curve F at 0.15, build 53f03f6fd, 3 runs) already put the USA at 252-263M in 1990 against 250M, and RUS at 317-325M against 289M. A country-level delta replay of those runs at 0.20 gives USA 270-284M and RUS 345-356M, so 0.20 would overshoot. 0.15 stays.
 
-The fit rows below are urban_full 0.15 (the fit as first run). At 0.20 (adopted 12 Dec, D24): USA 245 (A) / 241 (B), FRA 62/58, ITA 62/64, GBR 87/60, fit score 0.657 vs 0.698; see population/MEX-F-CHECK.md and mex-f-check/grid3.out.
+1991, M (vs history):
 
 | | HND | BRZ | MEX | TUR | EGY | IDS | USA | JAP | GBR | FRA | ITA |
 |---|---|---|---|---|---|---|---|---|---|---|---|
