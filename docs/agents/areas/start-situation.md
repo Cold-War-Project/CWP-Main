@@ -31,6 +31,8 @@ python3 -m tools.start_history s4 --armies ARMIES.tsv --data DATA_DIR --referenc
 python3 -m tools.start_history s13-pred --save SAVE --reference REF --sources S6=JSON@PROBE,.. [--measured PROBE:T+T] [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv
 python3 -m tools.start_history s13-set [--set FILE] [--base REF] [--write]      # fixed rows in s13.tsv
 python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUT --armies TSV --navies TSV --bases TSV --names TSV [--floor-data PROBE_PACK] [--base REF] [--write] [--json OUT]
+python3 -m tools.start_history refill --measure --save SAVE --save-rev REV --control CTL --control-rev CREV [--table TSV] [--provisional] [--force]
+python3 -m tools.start_history refill [--table TSV] [--state-cap 0.25] [--block-cap 0.5] [--band 0.9,1.1] [--majors T,..] [--write] [--report OUT.md] [--json OUT.json]
 ```
 
 `--base REF` regenerates from the buildings files as committed at REF, with blame at REF: the way to re-run a slice
@@ -51,7 +53,9 @@ on a newer CWP2 instead of rebasing its output.
 - **Locks.** `locks.tsv` (other threads may append rows: tag, state, building, commit, mode, reason) plus the
   blame rule: a block whose data lines `git blame` gives to a commit other than the bulk generators (f61a8147b,
   15db926c9, c7999a7f7) is locked unless `overrides.tsv` names that commit for that building with a reason. Locks with a commit also close a state/owner pair to new rows when one of its rows carries that commit (the
-  Java enclaves). `floor` rows are kept as they are for now (growing them is not implemented). A slice
+  Java enclaves). A `floor` row lets a block grow but not shrink: `locks.check` returns *allowed* on the first
+  matching floor row. A pass that must not grow another thread's blocks cannot trust that answer, because a floor
+  row ahead of a tag lock shadows the lock (`refill` therefore treats floor rows as untouchable). A slice
   that re-sizes something another commit sized adds an override and says so. Note that a re-run on the tool's own
   output needs an override for the slice's commit; slices regenerate from current CWP2 instead of rebasing.
   **Locks carve-out (steel recipe, 3 Dec 2026):** an output-preserving recipe carry may touch a locked block, and
@@ -817,6 +821,17 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   SWE, USA and others; ferroalloys: SAF +10 from CAN -5 and others; oil: GBR -3, ITA -2 to CAN, IRQ, ROM, VNZ...). Pop-needs goods (buildings take under half of demand: clippers, commercial aircraft),
   professional services and goods with no 1946 consumer (computers, semiconductors, uranium, rare earths, lithium)
   are measured only. `balance --measure SAVE` prints the producer-price table of any save.
+- **Military goods** (`econ/balance-military`, 5 Dec 2026): `small_arms`, `ammunition` and `artillery` are in the
+  world rule with their own band, **1.0-1.1** (`MILITARY_BAND`; tanks, missiles and aircraft stay measured only).
+  Demand is the save's **orders** (every building's `input_goods` of the good: the army and naval logistics centres
+  and naval fortifications carry the army upkeep as a fixed order, not in the history; aircraft manufactories' input
+  moves with the static model), not the price-implied r. The save does not separate government orders further than
+  by building. Munitions plants make ammunition; small-arms manufactories make small arms and artillery, so they take
+  ONE joint factor: the smallest that lifts every good to 1.0, capped at 1.1 where both fit; when they conflict the
+  scarcer good's bottom wins (artillery then sits above 1.1). Clamp, map caps, locks, largest remainder and the
+  input feedback are the world rule's; the market fill still skips military goods; no per-country terms. The dry run
+  prints a military section with the factors and, per producer, each country's levels before -> after. The factors
+  depend on the save's date (army orders change through 1946), so write only from a settled save.
 - **Map capacity** (`gamedata.Caps`). No block ends above its state's capacity: the region's `capped_resources`
   or discovered `resource` amount for that building, or its `arable_land` for buildings whose group uses rural land
   (logging camps share it with farms, ranches and plantations; subsistence excluded). A split region gives each
@@ -856,11 +871,13 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   longer hit it. Because the save postdates CWP2's own balance, this is the next balance iteration for every good,
   not only steel's: against CWP2 oil rigs 349 -> 274 (CWP2's x1.28 came from a save before the refinery rule), coal
   mines 1,575 -> 1,331, aluminum, electronics, lead, chemicals and explosives down, cement up.
+- **Jobs the deposits recipes removed** are not this rule's business. The state refill (`refill.py`, below) gives
+  them back as industry after balance and its market fill, and counts the fill's levels against its target.
 - **Missing.** Ferroalloys stay at 0.75 predicted (2x clamp; demand doubled by steel's base recipe at 1 per level) and
   bauxite at 1.20 (0.5x clamp): map or recipe call. The band is world supply/demand: the save gives prices per
   world, so no per-market band is measured or enforced (market-level demand needs a per-market save reader). The
   excess goes only to existing blocks (no new blocks in states without one). The rule moves jobs: iron +1.3M, steel +0.7M, wood -1.3M, electronics -0.6M
-  (extraction F10 / heavy-industry M3 job densities). Staple, luxury and military goods are not balanced here:
+  (extraction F10 / heavy-industry M3 job densities). Luxury goods are not balanced here (tanks, missiles and aircraft stay measured only; small arms, ammunition and artillery are, see the military rule above):
   their gluts (grain 0.53, meat, sugar, fruit) are pop-needs and recipe questions (P1-1, P1-12). Natural gas has
   no save measure yet. Natural gas
   measured 1.30 in the previous build's save (no gas in the save the rule ran on); the next iteration would cut wells
@@ -869,6 +886,215 @@ Jack (3 Dec 2026): "The market should be in relative balance at the start of the
   CWP2 4ef80e186 refresh) and `caps`; a dry run on
   the previous build's save moves 221 blocks (gas x0.84, bauxite x0.88, aluminum x0.85, electronics x0.92, lead x0.92,
   wood x0.95, oil x1.05, sulfur x1.04). Rerun also when econ/recipe-value-shares (stacked here) changes recipes.
+
+## Bank funding: banks sized to urban-center deposits (`funding.py`, branch `econ/deposits-bank-funding`)
+
+`deposits` floats and is not traded ([deposits.md](deposits.md)), so each market starts with the banks its cities
+fund. `balance` leaves the good alone (untraded goods are out of its scope).
+
+- **`python3 -m tools.start_history funding [--table TSV] [--band 0.9,1.1] [--base REF] [--force] [--write] [--report OUT.md]`**.
+  Supply = urban-center levels by amenity method (the table `funding_uc_1946.tsv`; urban centers are not in the
+  history) x the method's deposits x the row's measured throughput at full staffing (save output / (nominal at the
+  save's recipes x staffing), clamped to 0.8-2.0). A row with staffing under 0.5, or without the figures, takes the
+  default 1.245; the report lists every clamped row with its raw throughput and what the clamp does to supply, and
+  every row at the default. Demand = the history's bank levels x the banking method's deposits x 1.03. A bank
+  block that names no banking method counts at the best method its owner's technology allows at start
+  (`best_method`). New blocks get `new_method` instead: the method most of the country's banks run in the table,
+  and `best_method` only where the table names none, so the two can differ (POL, AUS). The 1946.10.1 probe save
+  showed 36 of 60 unnamed levels on the post-war method and CZH's 10 on the traditional one; the rest is not
+  explained. `--write` names the method on every such block that is not locked, in
+  every market, including markets it does not resize. That is a method line only: the levels stay, the report lists
+  these blocks under "Methods named" apart from moved blocks, and they add no `overrides.tsv` row, because the
+  override rows record resizes. A locked block that names no method is left as it is and counted at the same best
+  method (listed in the report). Amounts are read from `06_urban.txt`.
+- **Sizing target.** The table's supply is the settled urban-center method mix of its source save, 1946.6.1, and
+  its `market` column is that save's market membership. Urban centers start on open-air markets and the country AI
+  moves them to arcades within months, so the first month is dearer than the target: on the 1946.2.1 save of
+  9f5a57acd world supply / demand was 0.83 (price 1.13, 13 of the 25 largest markets with a bank outside 0.75 to
+  1.25, 0% of bank levels at a loss), 0.94 on 1946.3.1 and 1.04 on 1946.4.1. Market membership on 1946.2.1 differs
+  from the table in 10 groupings (deposits.md). Do not re-size from a first-month save: banks sized to that mix (555
+  levels) would leave deposits cheap for the rest of the game.
+- **Placement follows urban-center supply.** A market inside the band is not touched at all. In a market outside
+  it, levels are added or removed one at a time, in order of urban-center supply share, until the market is inside
+  the band or as near as whole levels allow (a single level stays only at 0.75 or more). The result is not
+  guaranteed to be the fewest possible levels: banks go where the cities are. Each level of that change goes to the country furthest below its
+  share of the market's levels by urban-center supply (for a cut: taken from the one furthest above), and inside
+  the country to the state furthest from its share by state supply; ties go to the larger current count, then the
+  name. Levels that are not part of the change stay where they are, a block is removed only when it reaches 0 (the
+  plain comment lines directly above it go with it), and a new block is made only when the state that should gain
+  has none. The report's market table shows the blocks moved.
+- **Band search.** Only when that level-by-level placement still ends outside the band does a local search look
+  for a placement inside it: up to three one-level moves away, level count the same or one off. It is a repair,
+  not a global optimum. Blocks on different methods have
+  different demand per level, so moving a level from a post-war block to a traditional one can land inside the band
+  where no count of the first placement does. A gain goes only to a state with urban-center supply; locks and the
+  rules for new blocks hold. Of the placements it finds inside the band it takes the one with the fewest levels
+  changed against the history, then the ratio closest to 1.0, then the state names. The report lists these markets. Only
+  when no placement fits does the report say "no whole number fits the band". The result is a fixed point: a
+  rerun changes nothing.
+- **New blocks.** The state's supply must fund 0.75 of a level at one reference method per country: the method
+  the table says most of the country's banks run, else the best its technology allows. That is also the new
+  block's method, and it does not depend on the history, so a rerun reads the same. The owner needs
+  `economic_science` and no `law_industry_banned`; the state needs a `region_state` block that
+  `locks.check_container` allows (tag, state and commit locks, as the other passes call it). States that fund a
+  bank and may not hold a new block are listed.
+- **No state-level supply.** A country with rows per country only (the provisional table: "country mode"), or
+  with no urban-center supply in any state that could take its change, spreads the change over its blocks by
+  their current levels, never into one state; with country rows no block more than doubles and a new block is made
+  only if the market has supply and no bank block that can grow. The report names these countries.
+- **Writes come from state-level placement only.** The doubling cap is measured from the levels a run starts
+  with, so a rerun would double again (3 -> 6 -> 12). Changes placed that way are a dry estimate, listed as "not
+  placed (no state data)": `--write` is refused for a table with rows per country, and whenever a country without
+  state-level supply would grow. The rule also repeats on its own result until nothing moves (at most 20 rounds;
+  a market still moving then is noted).
+- **Locks.** `locks.tsv` rows and non-canonical blocks do not move and count in their country's total (ROC, PRC, the
+  Dutch enclaves on Java). The blame rule is not applied, as in `shares` and `balance`; `--write` appends one
+  `overrides.tsv` row per commit that last sized a changed block, slice **`FUND`**.
+- **Specs.** Only the countries of markets the pass moved get their spec set; a market it left alone leaves its
+  specs alone. `--write` sets the `building_banks` row of the spec that sizes each block: class **`fixed`**, the
+  total, the distribution that results in the explicit form `STATE_X:n STATE_Y:m` (the row's own distribution
+  stays where funding moved none of that spec's blocks, except `-`, which the refits would read as a state name,
+  and an explicit one whose levels would not add up to the new total),
+  and "; funding rule" after the hand-written reason (`strip`, 0 and the empty distribution `-` where no bank is
+  left). So a later S5-S10
+  refit neither rescales banks by its k nor moves them back. HND's blocks in the PAK states go to `specs/PAK.tsv`
+  (the virtual tag of `asia.py`). A spec without the row gets one; a country without a spec file (ROC, PRC) is
+  reported. Every row is read back with `war_damaged.load_spec`, and every file is rendered, before the first one
+  is written. The refits only touch buildings their spec lists, and they keep blocks the blame rule locks, so a
+  bank block funding wrote also stays unless the refit is given an override for the funding commit.
+- **Guards.** `--write` is refused while the table carries the `PROVISIONAL` marker, and every report from such a
+  table says so in its header. The committed table is measured from the 1946.6.1 save of e18cf82a5 (observer batch
+  `20261204-1243-1204124351-batch-059d`): one row per state, attributed to the owners at start. It is refreshed
+  from each calibration save. A measured table records its save's commit and each
+  country's static urbanization there (history levels x group urbanization, **`building_banks` left out**, because
+  this pass moves them and its own output must not make its table stale); the pass refuses to run when the tree is
+  more than 10% away (`--force` overrides and is reported).
+- **`funding --measure SAVE --save-rev REV [--assume-own-market] [--table TSV]`** writes the table from a
+  debug-mode save. REV is resolved to a full hash; the goods index, the nominal output and the urbanization record
+  are read at REV, not from the tree. It refuses to write when the save gives no market membership on states or
+  countries, or leaves more than 5% of the urban-center levels without one (`--assume-own-market` writes those
+  countries as their own markets; a smaller share is counted, printed and recorded), when urban centers exist and
+  their measured deposits output is 0, when more than a third of the urban-center rows have no usable throughput
+  or more than a third of the measured ones are outside the clamp, and when the save's bank levels by owner are
+  more than 15% from the history at REV (a wrong revision or a late save; `--force` overrides, any difference is
+  printed with both totals and the save's date). Urban centers on a method unknown at REV are left out, levels
+  and output. A save without region names gives country rows, said loudly: `--write` refuses such a table. The table's `#market-source` line says where market membership came from; `--measure` prints it with
+  "N countries in M markets" and every report repeats it. It reads the state's `region` name, the market owner
+  (`market_manager`, `owner`) and the `staffing` field. These were confirmed on the 1946.6.1 save: its urban-center
+  levels (7,653) and deposits output (342,366 a week) match an independent count. Without region names it falls
+  back to country rows, without market owners to `m<id>` market labels.
+- **Start owners.** The table describes the world at the 1946.1.1 start, not at the save's date. A state row
+  whose save owner does not own the region at start (a country released, or a state transferred, during play)
+  goes to the region's start owner from `common/history/states`; of several, the one with the most provinces
+  there. A save owner that owns part of the region at start keeps its row. The row takes the start owner's market
+  as the save reports it, and rows that end on the same tag and state are summed. `--measure` prints every such
+  row, the table keeps them as `# start owner:` lines and the report lists them. The bank comparison with the
+  history counts the save's banks by start owner too. On the 1946.6.1 save this gives Pakistan's states back to
+  HND and the Manchurian states to RUS.
+- Tests: `python3 .claude/tools/tests/test_start_history_funding.py` and
+  `python3 .claude/tools/tests/test_econ_bench_funding.py` (synthetic save and history; a `--write` run end to end
+  on a small synthetic repository; one test pins a provisional table's per-market result and skips on a measured
+  table).
+- **Run order with the state refill.** On the merged head: `balance --write`, then `refill --write`, then commit.
+  Then a load check (its 1946.4.1 save is the guard's) and a settled run (1946.6 or later). Then
+  `funding --measure <settled save> --save-rev <refill commit>`, `funding --write`, `companies --write`, and the
+  guard. Refill never moves banks. Its levels add urbanization, so the game places more urban centers and deposits
+  supply rises; funding follows that only when it is measured again on a save of the refilled tree.
+  - **Never run balance on refilled history without `--base` at the pre-refill commit.** Without `--base`, balance
+    rescales a refilled row, refill levels included, and keeps the refill note. The note's base no longer matches,
+    and refill then refuses to run until the history is regenerated from the pre-refill commit.
+  - **A stale market fill note.** A `--base` whose history already carries `balance: market fill +N` keeps that
+    note. Refill reads it as fill and subtracts its jobs from the need again. Regenerate from a base without fill
+    notes, or check that the notes match the run that wrote them.
+  - **The refill table is measured once**, from a save of the tree without refill levels (the pre-refill merged
+    head). `refill --measure` refuses a save whose history carries refill levels. A save of the refilled tree is
+    for funding and the guard, not for refill.
+
+## State refill: urban-center jobs back as industry (`refill.py`)
+
+The deposits recipes cut urban-center jobs to 0.08 of the control's (about 39M places). Most states absorb the
+workers on their farms. Where they cannot, `refill` gives the jobs back as levels of the industry the state already
+has. Judged design: `state-refill/judgment.md` in the project's deposits reports.
+
+- **Shortfall per state and start owner** (the table `refill_1946.tsv`). `static = max(0, uc_lost - farm_room)`
+  from the control save: urban-center employment x (1 - jobs a level at REV / jobs a level at CREV), and
+  subsistence levels x places a level (25,000, rice 62,500) - employed. `save = max(0, u_save - wf_save x rate_ctl)
+  + filled_rev + refilled_rev`: the save's unemployed above the control's rate in the same state, plus the jobs the
+  market fill already put into REV's history. It is 0 under max(10k, 1% of the workforce). `refilled_rev` is always
+  0: the table is measured once, from a save of the tree without refill levels, and `--measure` refuses a save whose
+  history carries refill levels. Re-measuring on a save of the refilled tree would not give a fixed point.
+  `need = min(static, save)`, so neither source alone makes a gap. `target = max(0, need - filled)`.
+- **Market fill.** `filled` is the last `balance: market fill +N` note of each block x its jobs a level, summed per
+  state and owner. A row the fill restored to its `--base` level has no note and counts 0. A row cut and then
+  filled past its base counts its full +N. The report also shows a static cross-check (jobs in the tree against
+  REV's history, per state).
+- **Which blocks grow.** The owner's existing canonical blocks under `bg_manufacturing` or `bg_urban_facilities`.
+  Never government-funded, subsistence, construction, urban-center, owner, company or bank types, any type with
+  deposits in a method, blocks whose main good is military, or blocks an `absorb` spec row sizes. No new type is
+  added to a state.
+- **The step rule.** States go in order of target, largest first. Each step adds one level to the block with the
+  largest `t_i - a_i`, where `t_i = target x E_i w_i / sum E_j w_j` (E: base employment), `w = clamp((1.1 - r) / 0.2,
+  0, 1)`, and r is the supply/demand of the block's main good. r is per market from the save, per state for local
+  goods, and for goods in balance's scope the larger of the market's and balance's predicted world ratio. r is
+  recomputed after each level, and the added levels' inputs count as demand in r. Hard limits: in a market (a state
+  for local goods), added output is at most max(0, 1.1 x demand - supply) on the measured demand. Added inputs do
+  not add room. For balance's goods, worldwide added output is at most the world room (1.1 x demand - supply). The
+  world figures use balance's own formula: the save's output x static supply now / static supply at REV.
+- **Caps.** A level goes in only while the remaining target is at least half its jobs. A block grows by at most
+  half its base levels (at least 1); a state by at most 25% of its eligible employment. Need-scaled caps
+  (`--cap-scale`, default 4 since 10 Dec 2026): where a state's target is more than 25% of its eligible employment,
+  its state cap rises to the target (at most 4 x 25%) and every block cap in it to 4 x half the base, so blocks with
+  market room take the share of blocks without. A state just over the threshold gets the full block caps too; the
+  state cap still bounds it by its target. Scaled states stop up to half a level under their target (reported as
+  cap). The remainder is not moved to other states. The report lists it by state and country with its reasons: cap, lock, w = 0, room, rounding or
+  no block. When the last step finds no block to grow, the reason joins the first stop of each free block. Each
+  block is checked in the order w = 0, cap, room, rounding, so "cap + w = 0" means some blocks hit their cap and the
+  others had a weight of 0.
+- **Locks.** `lock` and `floor` rows of `locks.tsv` both keep a block as it is: a floor row ahead of a tag lock
+  would shadow the lock in `locks.check`. Non-canonical blocks and pairs `check_container` closes stay too. No blame
+  rule. `--write` appends one `overrides.tsv` row per building and commit re-sized, slice **`REFILL`**.
+- **Stranded levels.** A block with a refill note can become ineligible: an absorb row is added, its type is
+  excluded, it is newly locked, or its base is 0. The report lists such blocks in their own section. On `--write`,
+  refill takes their refill levels off and drops the note, unless the block is locked. A locked one is only
+  reported. Its refill levels count as already added: against its state's target and state cap, in its market and
+  in the world room. Removal is not a full undo. The spec rows refill set stay class `fixed`, and the override rows
+  stay. Only regenerating from the pre-refill commit is a full undo.
+- **Notes, specs, ownership.** A grown block gets `refill +n from b (state need Xk, market fill Yk)` after its earlier
+  notes, and ownership by `emit.scale_ownership`. Each (spec tag, building) it changed gets class `fixed`, the new
+  total and the explicit `STATE_X:n` distribution over all the tag's states, with "; refill rule" after the reason
+  (HND's blocks in the PAK states go to PAK). Every spec row is read back and every file rendered before the first
+  write. `companies --write` follows.
+- **Rerun.** A block's base is the `b` of its last `refill +n from b`, so a rerun gives the same levels, and a smaller
+  need lowers them. Rerunning on its own output changes nothing. Refill refuses to run when a block's levels minus n
+  is not b (balance without `--base`, or a hand edit, re-sized it), or when a refill note has no `from b` (an old
+  format). Each case has its own message. On a locked block either case is reported as stranded, and its levels and
+  note are left as they are. Refill writes no note for +0 and drops an earlier refill note then, so no note pins a
+  base. `--measure` allows a +0 note, because it carries no refill levels.
+- **Deposits.** Banks and every type that touches deposits are excluded: bank rows and static deposits supply and
+  demand do not change. The report shows each country's urbanization drift against the funding table and the
+  predicted urban-center supply by market. Funding re-measures afterwards (run order in "Bank funding").
+- **`refill --measure`** reads SAVE (of REV) and CTL (of CREV), plain or `.zst`. The goods index and recipes come
+  from each save's own revision. It writes both saves with dates and full revisions, the per-market (and per-state,
+  for local goods) supply and demand of SAVE, the world figures balance's prediction needs, and one row per state
+  and start owner. It refuses when the owners' absolute differences between the save's eligible levels and REV's
+  history, summed, exceed 15% of the history's total. This is one aggregate figure, not a per-owner test. The
+  control gets the same check against CREV's history. `--force` overrides both. It also refuses a `--save-rev` or
+  `--control-rev` that is not a commit (the message names the option), an urban-center method of the control save
+  that is missing at REV or CREV (it would read 0 jobs and count a full loss), and a history at REV with refill
+  levels. `--provisional` marks the table, and `--write` is refused while it is marked.
+- **Committed table: PROVISIONAL.** Measured from the deposits-alone 1946.4.1 save of 9f5a57acd against the CWP2
+  control (batch 8299, 1946.9.1, 9c5ba426c). The control is 1.1% from CREV's history by the level check. The dry
+  run after the guards (`state-refill/refill-dry-2.md` in the project's deposits reports): need 3.5M jobs (static
+  5.9M, save 6.2M), 1.22M added in 166 levels, 2.28M left. By reason: cap + room + w = 0 1.81M, room + w = 0 0.22M,
+  w = 0 0.14M, cap + w = 0 88k, lock 22k. GBR: need 1.49M, 700k added in 95 levels, predicted rate 5.0% (save
+  7.3%, control 2.4%). The first dry run (`refill-dry-1.md`) placed 1.27M in 175 levels; the stricter market room
+  and balance's world formula account for the difference.
+- **Acceptance.** The start unemployment guard (`guard.py` in the econ audit's followup/start-balance-staples notes,
+  outside the repo) compares with a deposits-alone control at the same date, and only 1946.2.1, 3.1 and 4.1 exist.
+  So acceptance runs on the merged head's 1946.4.1 save, or a deposits-alone control at the settled date is run
+  first. GBR is the deciding major.
+- Tests: `python3 .claude/tools/tests/test_start_history_refill.py` (synthetic saves and history; a `--write` run,
+  its rerun and a refill then funding chain on a small synthetic repository).
 
 ## Labour density: levels / f (`tools/labour_density`, branch `econ/labour-density`)
 
@@ -898,6 +1124,182 @@ clamp f34652773): oil x1.04, ferroalloys x1.04, iron x1.01, bauxite x0.88 (clamp
 electronics x0.98, lead and tools x0.99 (30 blocks); idempotent.
 
 
+## Staples in the start-capacity rule (`balance.py`, branch `econ/start-balance-staples`)
+
+Coordinator (4 Dec 2026): staples are balanced like the other goods, by the same one-world-factor rule, clamp and
+procedure. In the 1946 saves the farm goods were glutted (world producer price of grain 0.47, meat 0.47, fruit 0.29,
+sugar 0.38), so private farms earned about 2.5 a year per employee, under the engine's hiring floor of 3
+(`BUILDING_DEFAULT_MIN_EARNINGS_TO_HIRE_EMPLOYEES`) (collective-farms fix 6).
+
+- **Scope** (`scope_goods`, `staple_goods`): the traded staple-category goods (grain, groceries, fabric, clothes,
+  furniture, paper, wood; not merchant marine, which the port rules size) plus the main goods of the history's rural
+  buildings (farms, ranches, plantations: meat, fruit, sugar, coffee, tea, tobacco, wine). `in_scope` and the
+  industrial list are unchanged. Liquor, military goods and the other luxuries stay measured only; services,
+  transportation and electricity are local.
+- **Why staples were left out, and the model fixes.** They were dropped as "pop-needs goods" (buildings under half
+  of demand) because three things decide their balance that the static model did not carry:
+  1. *Subsistence output.* Subsistence buildings are not in the history but sell into the market: 250k of the
+     world's 305k grain a week and 35k of 107k fabric in the 1946.9 save. The save's output is split into a
+     commercial part (moved by history x recipes, as before) and a subsistence part (kept), plus displacement: a level
+     the rule removes frees its workers (jobs a level x the building's staffing in that country in the save, employees
+     over the save's levels), who make the state's subsistence output per worker (the save's, per state and owner);
+     an added level takes them back. Subsistence buildings are labour-bound (3.2B slots, 0.8B employed), so the
+     per-worker rate is the margin. This also corrects wood and fabric, which the old model scaled with their
+     subsistence share included.
+  2. *Substitution.* Pops split a need over its goods by weight x market sell share, clamped to min/max_supply_share
+     (the rule in vanilla's `00_pop_needs.txt` header; the weights are the mod's own file). A good's non-building
+     demand moves with its share of every need it is in (need sizes from the save's pops: workforce + 0.5 x
+     dependents times the buy package of the pop's wealth; shares at base value; world level). It applies to every
+     good in a need, industrial ones included (natural gas, plastics, glass, refined fuel move slightly).
+  3. *Per-market demand* (`market_demand`). Demand at base is summed over markets, each market's output times the
+     ratio its own producer price implies (the world price where it has no single-output sale). The world
+     quantity-weighted price hid the big grain markets at the -75% floor (USA, FRA, HND 0.25-0.27, BRZ 0.29, RUS 0.34):
+     world grain reads 1.82, not 1.70. A market at the floor implies 2.0, a lower bound. This applies to every good.
+  The pop-needs exclusion still applies to goods outside the staples (clippers, commercial aircraft).
+- **Iteration changes** (every good): `--goods` limits which goods get a factor while the rest of the scope is
+  still predicted; a good back inside the band with a factor (moved there by others' factors) relaxes toward 1 as far
+  as the band allows; after ten rounds steps are damped (geometric mean) but "settled" is judged on the full step
+  (up to 60 rounds), because whole levels made plastics and copper oscillate.
+- **Run** (exact commands; rerun both after any merge that touches the history, recipes or this rule):
+  `python3 -m tools.start_history balance --save <1946.9.1 save of 9c5ba426c> --save-rev 9c5ba426c --clamp-rev f34652773 --base 5be6a2881 --write`,
+  then `python3 -m tools.start_history companies --write` and `caps`. The save is batch 8299's 1946.9.1 autosave
+  (`~/forge/observer/...-batch-8299/saves/1946.9.1.v3.zst`, decompressed; staging build 9c5ba426c, whose history,
+  recipes, buildings and pop needs equal CWP2 5be6a2881's, so no static carry). It is a full run: as a fresh save of
+  the tree it is also the next iteration for the industrial goods asked for above. `companies --write` moves no
+  levels (it re-splits three company grants inside their blocks: Unilever, Vale, Bombay Dyeing back to 5).
+  Idempotent: rerunning both gives the same history and a byte-identical report; 1,935 blocks.
+- **Result (static).** Clothes x0.74, groceries x0.70, furniture x0.94, paper x0.94, tobacco x0.81, tea x1.73;
+  grain, meat, fruit, sugar, coffee and fabric at the 0.5x clamp; wine 1.00. Predicted world supply/demand (save ->
+  after): grain 1.82 -> 1.56, meat 1.66 -> 1.26, fruit 1.90 -> 1.15, sugar 1.81 -> 1.16, coffee 1.31 -> 1.24, fabric
+  1.54 -> 1.32, groceries 1.51 -> 1.10, clothes 1.47 -> 1.10, tea 0.95 -> 0.90. Industrial goods: chemicals x0.88
+  (farms' fertilizer demand falls), natural gas x0.83, electronics x0.86, plastics x0.88, engines x0.94, wood x0.97,
+  coal x0.99, iron x1.10, ferroalloys x1.04, aluminium x1.02, bauxite x0.97 (clamp). Levels: grain farms 2,608 ->
+  1,410, ranches 1,850 -> 1,011, plantations 4,285 -> 2,968, food industry 2,220 -> 1,568, textiles 2,876 -> 2,153;
+  about 39M fewer job slots, 33M employed at the save's staffing (USA 5.7M, RUS 1.7M, GBR 1.5M, FRA 1.2M, BRZ 1.2M,
+  JAP 0.8M, HND 0.7M); PRC's blocks are locked (Chinese Civil War). Tables: the econ audit's
+  followup/start-balance-staples notes (outside this repo).
+- **Acceptance (grain farms, model_c's calculation).** At the world price (0.47 -> 0.58): 3.6-7.1 a year in USA, GBR,
+  FRA, RUS, PRC, HND, BRZ, JAP (1.9-3.1 before). At each market's own price, scaled by the world change: USA 3.4, GBR
+  7.0, RUS 4.9, PRC 6.0, HND 3.6, but **FRA 1.9, JAP 2.9, BRZ 0.7** (FRA and BRZ were negative before: the
+  chemical-agriculture PMs' inputs cost more than grain at the floor). Ranches and plantations clear 3 in every
+  market. **The subsistence ceiling closes most of the rest:** it is still cutting in 1946.9 (ROC, HND, PRC, PAK, IDS
+  at 8 steps with positive gaps), and at its equilibrium steps world subsistence grain falls 14% (40k a week), grain
+  1.56 -> 1.34 (price 0.74), and grain farms at market prices are 3.3-9.2 everywhere (BRZ 3.3, lowest). The tool holds
+  subsistence output at the save's level; this is a sensitivity, not part of the rule.
+- **Caveats.** (1) Grain is 82% subsistence, so the rule cannot move it much itself: with the substitution term off,
+  grain stays above its save ratio and simple farming earns ~2.2. Its price rise comes from cutting the other basic
+  foods, whose demand moves to grain; the save's cross-section shows flatter ratios between foods than weight x
+  share predicts, so this strength is the assumption to check in game. (2) Jobs: the released workers go to
+  subsistence where the state has some, else jobless (start-SoL risk). (3) Subsistence ceiling: subsistence sales
+  rise 11-16%, peasant wealth +1.3-1.8 levels; W_low +0.0-0.3 from fewer, poorer farm laborers (farm laborers are
+  4-47% of its workforce), up to +2.3 if farm wages follow earnings fully. Equilibrium steps change by -1 to +2
+  (JAP 7 -> 8-9, FRA 0 -> 1-2, PRC 12 -> 12-13, BRZ 12 -> 11-13, HND 10 -> 10-11), none in USA, GBR, RUS.
+- **Deposits (`econ/deposits-bank-funding`).** That branch leaves untraded goods (`tradeable = no`) out of `in_scope`.
+  No staple is untraded (the untraded goods are services, telecommunications, deposits and gold), and `scope_goods`
+  also drops any untraded good from the staples, so the two rules compose. The code merges cleanly; both branches
+  regenerate the history, so **whichever lands second merges the other, then reruns `balance` (command above, on a
+  fresh save if the first one changed the economy) and `companies --write`.** Collective farms are to be merged on top
+  of this branch to re-estimate their subsidy at these prices: same rerun.
+- **Merged with deposits (5 Dec 2026, merge of 9d9bfe995).** Generated history conflicts were taken from this
+  branch's side, then regenerated:
+  `balance --save <1946.4.1 save of 9f5a57acd (deposits first-month probe)> --save-rev 9f5a57acd --clamp-rev f34652773 --base 9d9bfe995 --write`,
+  then `companies --write`. `--base` is 9d9bfe995 because `balance` regenerates every file from the base's history,
+  and the merged tree's pre-balance history is deposits' own: this branch changed history only through `balance`,
+  and CWP2 5be6a2881 changed none since the merge base. With a balanced base the factors would compound. Bank blocks
+  come through unchanged from deposits (financial services is measured only, so `balance` never scales banks).
+  `funding` (dry) moves nothing on its table. The run is idempotent (byte-identical history and report on a rerun).
+  Result: 54.1M job slots cut (staples alone on the 1946.9.1 save: 39.4M). Groceries x0.52, wood x0.77, tools and
+  engines x0.84, tobacco x0.55. The other staples are at the 0.5 clamp, as before.
+- **The funding table is stale on the merged tree.** This rule's cuts lower static urbanization by 10-44% in 55
+  countries, and urban centers follow urbanization. So `funding` refuses to run without `--force` until
+  `funding_uc_1946.tsv` is measured again from a settled (about 1946.6) save of the merged tree. Then run `funding --write` and
+  `companies --write`. `balance` need not rerun for banks.
+- **Start-unemployment guard on the merged tree: fails statically for GBR.** Deposits alone measured GBR at 7.3% on
+  1946.4.1 (2.2M unemployed: Midlands, East Anglia, Lancashire, West Country, Wales). The merged rule releases 2.6M
+  more employed in Britain (static 15.6%, soft variant 11.3%; USA 11.0% / 5.8%). A per-market fill of short goods in
+  states with unemployment, tested outside the repo, leaves GBR at 13.7% / 9.3%. Tables and scripts: the econ
+  audit's followup/start-balance-staples/GUARD.md, "Merged tree". The fallback for GBR (a phased urban-center cut) is
+  the owner's call.
+- **Soft staples and the market fill (5 Dec 2026, coordinator's decision on the guard; review fixes the same day).**
+  The branch carries the soft rule (it was the fallback branch `econ/start-balance-staples-soft`) and a fifth rule,
+  the market fill, both in `balance.py` (module docstring, rules 4 and 5):
+  - *Soft staples*: a staple's supply stays at least x0.75 of `--clamp-rev`'s (`STAPLE_MIN_FACTOR`, not the 0.5
+    clamp), so its factor is at least 0.75 / moved_before (`staple_floor`; moved_before = static supply at `--base` /
+    at `--clamp-rev`, as the 0.5-2x clamp divides by it). No country's levels of a staple fall below 0.75 of its own
+    levels at `--clamp-rev` (its main producers' levels there, in the tree's level units) by rounding. The map-capacity
+    repair of blocks already over capacity can still cut further: FRA sugar 14 -> 8 and BHN meat 1 -> 0. A staple's
+    band reaches 1.3 at the top (`STAPLE_BAND_HI`). Because the floor is relative to `--clamp-rev`, a rerun on an
+    already balanced base does not compound it to 0.56. The floor is at most 1, world and per country: it only limits
+    a cut and never raises a country's levels (on a rerun FRA sugar, which the map-capacity repair had taken to 0.571
+    of its `--clamp-rev` levels, got a floor of 1.31 and sugar came out +2 before this cap). A dry rerun on the
+    balanced tree (`--base` the new tip, with or without the fill) moves a staple by 0-5 levels, all cuts toward
+    exactly 0.75 where whole levels and the one-level minimum left a country above it (meat -5; groceries, fruit,
+    sugar, tobacco -1; the rest 0); no staple goes below 0.75 of `--clamp-rev`. Of the other goods only cement
+    (243 -> 232, still within the 0.5 clamp: the first run's whole levels left it at 0.60 of `--clamp-rev`) and glass
+    (-1) move. Two fixes in the same change: the per-country floor's total is
+    spread by largest remainder from the floor total itself (rows scaled by the factor could not reach it, so CZH
+    groceries came out 89 for a floor of 90). And on a fresh base the floor moved a few levels where the labour-density
+    rounding left the tree above `--clamp-rev`'s fractional levels (NET groceries 58.0 -> 60).
+  - *Market fill* (`market_fill`, `fill_goods`): after the world factors, each market whose own supply of an
+    eligible good is under 0.9 of its own demand gets levels of the good's main producers back. A good is eligible
+    only if the world factors rule on it: in scope, not "measured only" (so no pop-needs or luxury good such as
+    consumer electronics, automobiles, clippers or tourism, whose price-implied demand a three-month save does not
+    pin down), and in `--goods` when that is given (`--goods` now limits the fill too). Its world factor must also be
+    no cut (>= 1), both in this run and cumulatively against `--clamp-rev` (factor x moved_before, as the clamp
+    counts it), not at the staple floor, and its world supply/demand before the fill not above the band's top, so the
+    fill never works against the world factors, this run's or an earlier run's: 9d9bfe995 already carries the
+    deposits branch's balance (aluminium and electronics x0.57, lead x0.60, copper x0.83, coal x0.84, explosives
+    x0.90, chemicals x0.91), which the fill had been undoing. Over all markets together the fill also stops before a
+    good's world supply/demand passes the band's top (`world_room`, in the good's own static output). Levels go on
+    existing, unlocked blocks in member states with workers out of work (the save's unemployed + those the factors
+    released there - those they hired - jobs already filled; a level needs half its jobs there), labour class L
+    first, then M, then K (`tools/labour_density/classes.tsv`; unclassed buildings, such as mines and oil rigs, are
+    not filled), within map capacity, one level at a time while it brings supply nearer to 0.9 x demand, at most
+    doubling the market's levels. Market supply counts every row's output of the good (main producer or not), as the
+    denominator at the save's history does. Fixed order (best class, market id, good), so it is deterministic; it
+    runs from `--base`, so a rerun writes the same tree. `--no-fill` skips it. History notes say `market fill +N`.
+    Known behaviours: the last level can overshoot 0.9 x demand by up to one level (furniture 1.12 in GUA's market),
+    and the world ratio after the fill is reported, not re-balanced. The fill can push goods it did not fill slightly
+    past their band through displacement and its producers' inputs (glass 1.0999 -> 1.1012; with the wider fill
+    before the cumulative test, glass 1.1013 and plastics 1.1011). The input demand of earlier fills' levels (paper
+    for furniture) is not counted, nor, in a market's supply, an earlier fill's levels of another good's producer
+    that also makes this good (a by-product row). A state needs half
+    a level's jobs out of work but the level takes all of them, so a budget can go up to half a level negative. A row
+    the world rule moved and the fill brings back to exactly its base level is not rewritten and has no note. Log
+    lines name a market by its owner's tag.
+  - *Iteration*: whole levels per country made goods near a band edge cycle for all 60 rounds (oil between 0.942,
+    inside, and 0.945, over 1.1; natural gas creeping to its next level and being cut back). A step that reverses a
+    good's last one now takes the mean of the last two rounds' factors, or holds when the good is inside the band and
+    within 0.5% (`SETTLE`) of its last factor. A good outside its band never counts as settled, however small its
+    step, unless it is held at its clamp (tools had settled at 1.1008), and the iteration keeps the factors of its
+    last evaluated round. It settles in 11 rounds; the log names the goods averaged, and if it does not settle, the
+    goods whose step reversed in the last 5 rounds.
+  - *Run*: the same command as the merge above (`balance --save <1946.4.1 save of 9f5a57acd> --save-rev 9f5a57acd
+    --clamp-rev f34652773 --base 9d9bfe995 --write`, then `companies --write`). Idempotent (rerun: clean tree,
+    byte-identical report); the 318 bank blocks equal 9d9bfe995's (urban centres have no history blocks). Known
+    limitation: no later save of a deposits build exists, so it reads the 1946.4.1 first-month probe (three months
+    in, not the settled ~1946.10 this rule asks for); some of the cut may be an unsettled-save artefact. Rerun on a
+    ~1946.9-10 save of the merged tree when one exists.
+  - *Result (static)*: 25.8M job slots cut against 9d9bfe995 (full staples on the merged tree: 54.1M; 25.5M before
+    the review fixes, 23.4M before the fill-scope fix). Staples at the floor (grain, meat, fruit, sugar, coffee,
+    tobacco x0.75; fabric, groceries x0.74, their floors relative to `--clamp-rev`), clothes x0.86; furniture, paper,
+    tea, wine 1.00; cement x0.58, glass x0.80, plastics x0.78, natural gas x0.82, engines x0.86, tools x0.88, oil x0.94,
+    steel x0.95. Eligible for the fill: ferroalloys, furniture, iron, refined fuel, sulfur, tea, wine (paper, at 0.99
+    of `--clamp-rev`'s supply, is out). It adds 17 levels, 105k jobs, in 9 market/good pairs (furniture 10 levels in
+    6 markets, refined fuel 7 in 3); 84 levels, 0.39M jobs, 39 pairs before the review fixes, whose explosives,
+    paper, chemicals, electronics and aluminium undid the earlier balance's cuts. GBR's market (the sterling bloc)
+    gets refined fuel +4 (9k jobs; explosives +14 and aluminium +2 are gone). At the floor, grain, fabric,
+    fruit, sugar and meat (1.73) stay above the band's 1.3 top, as do groceries 1.41, coffee 1.38 and tobacco 1.33.
+  - *Start-unemployment guard, static upper bound* (control = deposits alone, its 1946.4.1 save): GBR 11.3% against
+    7.3% (limit 9.3%: fails by 2.0 points; 11.0% before the review fixes, 9.4% before the fill-scope fix, accepted:
+    the fill is not tuned to the guard); USA 5.8%, JAP 4.5%, BRZ 3.2%, FRA 2.6%, RUS 1.4%, HND 0.5%, PRC 0.5% (all
+    pass). Upper bound: it counts
+    every released worker as unemployed unless the state has spare subsistence slots, and the farms the rule cuts
+    free arable land for subsistence. The in-game load check decides.
+- **Missing.** Per-market factors (the rule is one world factor; FRA, JAP and BRZ grain stay glutted at the clamp);
+  per-state substitution supply (`LOCAL_GOODS_SUBSTITUTION_SUPPLY_GDP_FACTOR`); the ceiling's equilibrium in the
+  subsistence term; grain, meat, coffee and fabric stay above the band at the clamp; liquor and pharmaceuticals (1.94)
+  are not in scope. The static prediction is unchecked in game until the load check and a run set read it.
 ## Trade capacity (start audit round 2, `python3 -m tools.start_history trade`, branch `fix/start-trade-capacity`)
 
 Trade capacity comes only from trade centre levels (+10 per staffed level, in the state that holds them); about one level
