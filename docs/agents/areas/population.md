@@ -256,7 +256,7 @@ The search is `guard_search.py`, 5,760 variants with no per-country terms; `fina
 
 **urban_full 0.20 reverted (17 Dec).** 0.20 was fitted on the vanilla-curve control paths, where the USA reached about 220M. In Set B, stack 1 (curve F at 0.15, build 53f03f6fd, 3 runs) already put the USA at 252-263M in 1990 against 250M, and RUS at 317-325M against 289M. A country-level delta replay of those runs at 0.20 gives USA 270-284M and RUS 345-356M, so 0.20 would overshoot. 0.15 stays.
 
-1991, M (vs history):
+1991, M (vs history), fit at urban_full 0.15:
 
 | | HND | BRZ | MEX | TUR | EGY | IDS | USA | JAP | GBR | FRA | ITA |
 |---|---|---|---|---|---|---|---|---|---|---|---|
