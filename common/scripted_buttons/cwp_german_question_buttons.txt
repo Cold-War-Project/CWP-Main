@@ -190,7 +190,10 @@ cwp_gq_marshall_aid_button = {
 			text = cwp_gq_needs_bizone_tt
 			has_global_variable = cwp_gq_bizone
 		}
-		NOT = { has_modifier = cwp_gq_marshall_aid_donor }
+		custom_tooltip = {
+			text = cwp_gq_marshall_aid_once_tt
+			NOT = { has_global_variable = cwp_gq_marshall_aid_done }
+		}
 	}
 
 	selected = {
@@ -219,6 +222,9 @@ cwp_gq_marshall_aid_button = {
 			}
 		}
 		custom_tooltip = cwp_gq_marshall_aid_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_marshall_aid_done
+		}
 	}
 
 	ai_chance = {
@@ -306,11 +312,14 @@ cwp_gq_self_government_button = {
 	}
 
 	possible = {
-		NOT = { has_modifier = cwp_gq_self_government }
+		custom_tooltip = {
+			text = cwp_gq_self_government_once_tt
+			NOT = { has_global_variable = cwp_gq_self_government_done }
+		}
 	}
 
 	selected = {
-		has_modifier = cwp_gq_self_government
+		has_global_variable = cwp_gq_self_government_done
 	}
 
 	effect = {
@@ -319,6 +328,9 @@ cwp_gq_self_government_button = {
 			months = 12
 		}
 		custom_tooltip = cwp_gq_self_government_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_self_government_done
+		}
 	}
 
 	ai_chance = {
@@ -484,31 +496,44 @@ cwp_gq_dismantling_button = {
 	}
 
 	possible = {
-		exists = c:DDR
-		cwp_gq_soviet_zone_held = yes
-		NOT = { has_modifier = cwp_gq_reparations }
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_gq_dismantling_lockout } }
+		OR = {
+			has_variable = cwp_stance_gq_dismantling
+			AND = {
+				exists = c:DDR
+				cwp_gq_soviet_zone_held = yes
+			}
+		}
 	}
 
 	selected = {
-		has_modifier = cwp_gq_reparations
+		has_variable = cwp_stance_gq_dismantling
 	}
 
 	effect = {
-		add_modifier = {
-			name = cwp_gq_reparations
-			days = short_modifier_time
+		if = {
+			limit = { has_variable = cwp_stance_gq_dismantling }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_gq_dismantling_stance_end = yes }
 		}
-		c:DDR = {
-			add_modifier = {
-				name = cwp_gq_dismantling
-				days = short_modifier_time
+		else = {
+			add_modifier = { name = cwp_gq_reparations }
+			c:DDR ?= {
+				add_modifier = { name = cwp_gq_dismantling }
+			}
+			custom_tooltip = cwp_gq_dismantling_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_gq_dismantling
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_gq_dismantling_used } }
+					set_variable = cwp_stance_gq_dismantling_used
+					every_country = {
+						limit = { cwp_gq_is_western_occupier = yes }
+						change_relations = { country = root value = -10 }
+					}
+				}
 			}
 		}
-		every_country = {
-			limit = { cwp_gq_is_western_occupier = yes }
-			change_relations = { country = root value = -10 }
-		}
-		custom_tooltip = cwp_gq_dismantling_je_tt
 	}
 
 	ai_chance = {
@@ -516,6 +541,11 @@ cwp_gq_dismantling_button = {
 		if = {
 			limit = { has_global_variable = cwp_gq_gdr_proclaimed }
 			add = -5
+		}
+		# The same button now ends the policy: the AI holds it until it lapses
+		if = {
+			limit = { has_variable = cwp_stance_gq_dismantling }
+			value = 0
 		}
 	}
 }
@@ -534,11 +564,14 @@ cwp_gq_antifascist_bloc_button = {
 			text = cwp_gq_needs_sed_tt
 			has_global_variable = cwp_gq_sed_formed
 		}
-		NOT = { has_modifier = cwp_gq_antifascist_bloc }
+		custom_tooltip = {
+			text = cwp_gq_antifascist_bloc_once_tt
+			NOT = { has_global_variable = cwp_gq_antifascist_bloc_done }
+		}
 	}
 
 	selected = {
-		has_modifier = cwp_gq_antifascist_bloc
+		has_global_variable = cwp_gq_antifascist_bloc_done
 	}
 
 	effect = {
@@ -547,6 +580,9 @@ cwp_gq_antifascist_bloc_button = {
 			days = short_modifier_time
 		}
 		custom_tooltip = cwp_gq_antifascist_bloc_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_gq_antifascist_bloc_done
+		}
 	}
 
 	ai_chance = {

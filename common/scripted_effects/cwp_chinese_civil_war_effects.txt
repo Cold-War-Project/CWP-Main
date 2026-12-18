@@ -177,6 +177,64 @@ cwp_ccw_front_line_settlement = {
 	set_global_variable = cwp_ccw_settled
 }
 
+# Standing stances of the civil war (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope: the donor.
+# Each _stance_end removes the benefit on the aided side and on the donor, then closes the stance (variable, price, lockout).
+cwp_ccw_soviet_aid_stance_end = {
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_soviet_aid }
+			remove_modifier = cwp_ccw_soviet_aid
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ccw_soviet_aid_arms }
+		remove_modifier = cwp_ccw_soviet_aid_arms
+	}
+	cwp_stance_close = { X = ccw_soviet_aid COST = cwp_ccw_soviet_aid_cost }
+}
+cwp_ccw_us_aid_stance_end = {
+	c:ROC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_us_aid }
+			remove_modifier = cwp_ccw_us_aid
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ccw_us_aid_arms }
+		remove_modifier = cwp_ccw_us_aid_arms
+	}
+	cwp_stance_close = { X = ccw_us_aid COST = cwp_ccw_us_aid_cost }
+}
+cwp_ccw_strait_patrol_stance_end = {
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_strait_patrolled }
+			remove_modifier = cwp_ccw_strait_patrolled
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_ccw_strait_patrol }
+		remove_modifier = cwp_ccw_strait_patrol
+	}
+	cwp_stance_close = { X = ccw_strait_patrol COST = cwp_ccw_strait_patrol_cost }
+}
+
+# Scope: none. Ends every standing stance of the civil war (cwp_ccw_cleanup calls it, so every outcome does).
+cwp_ccw_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_ccw_soviet_aid }
+		cwp_ccw_soviet_aid_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_ccw_us_aid }
+		cwp_ccw_us_aid_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_ccw_strait_patrol }
+		cwp_ccw_strait_patrol_stance_end = yes
+	}
+}
+
 # Scope: none. Removes every war-time modifier and variable when the JE ends.
 cwp_ccw_cleanup = {
 	remove_global_variable = cwp_ccw_active
@@ -206,24 +264,7 @@ cwp_ccw_cleanup = {
 		limit = { has_modifier = cwp_ccw_ceasefire }
 		remove_modifier = cwp_ccw_ceasefire
 	}
-	every_country = {
-		limit = { has_modifier = cwp_ccw_soviet_aid }
-		remove_modifier = cwp_ccw_soviet_aid
-	}
-	every_country = {
-		limit = { has_modifier = cwp_ccw_soviet_aid_cost }
-		remove_modifier = cwp_ccw_soviet_aid_cost
-		remove_modifier = cwp_ccw_soviet_aid_arms
-	}
-	every_country = {
-		limit = { has_modifier = cwp_ccw_us_aid }
-		remove_modifier = cwp_ccw_us_aid
-	}
-	every_country = {
-		limit = { has_modifier = cwp_ccw_us_aid_cost }
-		remove_modifier = cwp_ccw_us_aid_cost
-		remove_modifier = cwp_ccw_us_aid_arms
-	}
+	cwp_ccw_stances_end = yes
 	every_country = {
 		limit = { has_modifier = cwp_ccw_us_arms_embargo }
 		remove_modifier = cwp_ccw_us_arms_embargo
