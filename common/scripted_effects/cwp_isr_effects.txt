@@ -43,6 +43,9 @@
 #   cwp_isr_intervener         sent its army (cwp_isr.5 a); cwp_isr_intervener_fresh: timed, 6 months
 #   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts
 #   cwp_isr_offer_cd           timed, 36 months: an alternative site was offered
+#   cwp_stance_isr_white_paper on the holder: the White Paper stance is in force (see cwp_stance_effects.txt);
+#                              cwp_isr_white_paper_target: the seed owner that carries its modifier
+#   cwp_isr_airlifted          on a source country (permanent): its community was airlifted, once per country
 #   cwp_isr_airlift_from       on Israel: the country the airlift button takes a community from (monthly)
 #   cwp_isr_airlift_sephardic  on Israel: that community is Sephardi (else Ashkenazi)
 #   cwp_isr_stage_return       on Israel: the Law of Return stage is ticked
@@ -103,9 +106,48 @@ cwp_isr_open = {
 
 # Root = the holder. Every je_cwp_isr_mandate outcome.
 cwp_isr_mandate_close = {
+	cwp_isr_white_paper_stance_end = yes
 	remove_global_variable = cwp_isr_case_active
 	remove_modifier = cwp_isr_security_cost
 	remove_variable = cwp_isr_cost_m
+}
+
+# Root = the holder. The White Paper as a standing stance: the migration limits sit on the seed owner with no duration,
+# the weekly expense is renewed monthly. Safe to call when the stance is not in force.
+cwp_isr_white_paper_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_isr_white_paper }
+		var:cwp_isr_white_paper_target ?= {
+			if = {
+				limit = { has_modifier = cwp_isr_white_paper }
+				remove_modifier = cwp_isr_white_paper
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_isr_white_paper_target }
+			remove_variable = cwp_isr_white_paper_target
+		}
+		cwp_stance_close = { X = isr_white_paper COST = cwp_isr_white_paper_cost }
+	}
+}
+
+# Root = the holder; monthly, from je_cwp_isr_mandate. The stance lasts while the holder rules the seed and has not
+# announced the end of the Mandate, until default.
+cwp_isr_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_isr_white_paper }
+		if = {
+			limit = {
+				in_default = no
+				cwp_isr_rules_seed = yes
+				NOT = { has_global_variable = cwp_isr_withdrawn }
+			}
+			cwp_stance_renew_cost = { COST = cwp_isr_white_paper_cost TIER = cwp_cost_s }
+		}
+		else = {
+			cwp_isr_white_paper_stance_end = yes
+		}
+	}
 }
 
 # No scope needed. The entry moves to a new holder (hand-over, invalid outcome, re-open): the old holder's
@@ -726,7 +768,10 @@ cwp_isr_refresh_airlift = {
 	remove_variable = cwp_isr_airlift_from
 	remove_variable = cwp_isr_airlift_sephardic
 	ordered_country = {
-		limit = { cwp_isr_airlift_source = yes }
+		limit = {
+			cwp_isr_airlift_source = yes
+			NOT = { has_variable = cwp_isr_airlifted }
+		}
 		order_by = total_population
 		position = 0
 		save_scope_as = cwp_isr_al
@@ -751,6 +796,8 @@ cwp_isr_airlift = {
 	var:cwp_isr_airlift_from ?= { save_scope_as = cwp_isr_al }
 	if = {
 		limit = { exists = scope:cwp_isr_al }
+		# Once per source country: the monthly refresh skips it from now on.
+		scope:cwp_isr_al = { set_variable = cwp_isr_airlifted }
 		capital ?= {
 			if = {
 				limit = { state_is_eligible_as_mass_migration_target = yes }

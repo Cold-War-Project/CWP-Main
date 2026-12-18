@@ -23,7 +23,9 @@
 #   cwp_partition_un_referred           flag: set by the metropole's UN button
 #   cwp_partition_talks_held            flag, permanent: talks button or cwp_partition.1 b
 #   cwp_partition_calm_months           value: consecutive calm months after independence
-#   cwp_partition_escalation_cd         timed flag: no escalation event while set
+#   cwp_partition_escalation_cd         timed flag: no escalation event while set (the emergency stance renews it every month)
+#   cwp_stance_partition_emergency      flag: the emergency-regulations stance is in force (see cwp_stance_effects.txt)
+#   cwp_partition_talks_done            flag on the JE: the talks button was used (once per entry)
 #   cwp_partition_rising_seen           flag: cwp_partition.5 shown
 #   cwp_partition_outcome_partition / _unitary / _handoff   flags, permanent: for other threads
 #   cwp_partition_conflict_months       value: months as a subject with the national question live (cwp_partition_question_live; never reset)
@@ -34,6 +36,7 @@
 #   cwp_partition_cede                  state flag, transient: a state the plan hands to the minority's country
 #   cwp_partition_successor             on the new country: the dependency it was partitioned from
 # Variables on the metropole (M): cwp_partition_dependency (country), cwp_partition_mandate_opened (flag),
+#   cwp_stance_partition_garrison (flag: the garrison stance is in force),
 #   cwp_partition_un_dependency (country: the dependency referred to the UN, read by cwp_partition.4),
 #   cwp_partition_plan_dependency (country: the dependency cwp_partition.7 asks about).
 # Read only (owned elsewhere): cwp_colony, cwp_metropole (decolonization), cwp_io_member_un (intl orgs),
@@ -346,8 +349,78 @@ cwp_partition_maybe_escalate = {
 	}
 }
 
+# Root = D. Emergency regulations as a standing stance: the benefit holds with no duration (authority price and calmer
+# states in one modifier). Safe to call when the stance is not in force.
+cwp_partition_emergency_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_emergency }
+		cwp_stance_close = { X = partition_emergency COST = cwp_partition_emergency_regulations }
+	}
+}
+
+# Root = D. While the stance holds, escalation to the metropole stays paused (renewed for two months at a time, so it
+# ends by itself shortly after the stance). Never shortens a running pause.
+cwp_partition_pause_escalation = {
+	if = {
+		limit = { NOT = { has_variable = cwp_partition_escalation_cd } }
+		set_variable = { name = cwp_partition_escalation_cd months = 2 }
+	}
+}
+
+# Root = D. Monthly, from je_cwp_partition: the stance lapses with the communal violence (the occurrence).
+cwp_partition_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_emergency }
+		if = {
+			limit = { has_variable = cwp_partition_violence }
+			cwp_partition_pause_escalation = yes
+		}
+		else = {
+			cwp_partition_emergency_stance_end = yes
+		}
+	}
+}
+
+# Root = M. The garrison as a standing stance: the benefit sits on the dependency with no duration, the weekly expense
+# is renewed monthly. Safe to call when the stance is not in force.
+cwp_partition_garrison_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_garrison }
+		var:cwp_partition_dependency ?= {
+			if = {
+				limit = { has_modifier = cwp_partition_garrison }
+				remove_modifier = cwp_partition_garrison
+			}
+		}
+		cwp_stance_close = { X = partition_garrison COST = cwp_partition_garrison_cost }
+	}
+}
+
+# Root = M. Monthly, from je_cwp_partition_mandate: the stance lapses with the violence, the announced withdrawal or the
+# dependency leaving, or when the metropole is in default.
+cwp_partition_mandate_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_garrison }
+		if = {
+			limit = {
+				in_default = no
+				var:cwp_partition_dependency ?= {
+					is_subject_of = root
+					has_variable = cwp_partition_violence
+					NOT = { has_variable = cwp_partition_withdrawal_announced }
+				}
+			}
+			cwp_stance_renew_cost = { COST = cwp_partition_garrison_cost TIER = cwp_cost_m }
+		}
+		else = {
+			cwp_partition_garrison_stance_end = yes
+		}
+	}
+}
+
 # Root = D. Every je_cwp_partition outcome. Keeps the culture lists, regions and outcome flags for other threads.
 cwp_partition_close = {
+	cwp_partition_emergency_stance_end = yes
 	remove_variable = cwp_partition_opened
 	remove_variable = cwp_partition_violence
 	remove_variable = cwp_partition_flash_state
@@ -369,6 +442,7 @@ cwp_partition_close = {
 
 # Root = M. Every je_cwp_partition_mandate outcome; frees the metropole for a queued case.
 cwp_partition_mandate_close = {
+	cwp_partition_garrison_stance_end = yes
 	remove_modifier = cwp_partition_security_cost
 	remove_variable = cwp_partition_dependency
 	remove_variable = cwp_partition_mandate_opened

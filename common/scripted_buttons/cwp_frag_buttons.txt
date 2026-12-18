@@ -2,7 +2,8 @@
 # checkboxes and revenue sharing serve both entries; the two forks are the third-party entry's, the federal
 # constitution and the union treaty the imperial entry's (each entry lists only its own).
 # Costs follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): the two constitutional acts are
-# domestic administration (bureaucracy), revenue sharing is a timed weekly expense. The two forks exclude each
+# domestic administration (bureaucracy), revenue sharing is a standing stance with a weekly expense (toggle button;
+# stance effects in cwp_frag_effects.txt). The two forks exclude each
 # other and are permanent (cwp_frag_fork_taken). Stage checkboxes come first.
 
 # Stage: no region in open revolt. Shown once a state of ours has been in revolt while the entry ran.
@@ -211,7 +212,9 @@ cwp_frag_national_language_button = {
 	}
 }
 
-# Revenue sharing with the regions: a weekly expense for a higher standard of living in the bloc states.
+# Revenue sharing with the regions: a standing stance. A weekly expense for a higher standard of living in the bloc
+# states while it lasts; it lapses when no cultural minority movement keeps 5% support, the country defaults, or the
+# entry ends, and the player can end it. Adopting it needs a movement at 10%.
 cwp_frag_revenue_sharing_button = {
 	name = "cwp_frag_revenue_sharing_button"
 	desc = "cwp_frag_revenue_sharing_button_desc"
@@ -219,43 +222,55 @@ cwp_frag_revenue_sharing_button = {
 	visible = { always = yes }
 
 	possible = {
-		in_default = no
 		custom_tooltip = {
-			text = cwp_frag_minority_movement_tt
-			any_political_movement = {
-				is_political_movement_type = movement_cultural_minority
-				political_movement_support >= 0.10
-			}
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_frag_revenue_sharing_lockout }
 		}
-		NOT = { has_modifier = cwp_frag_revenue_sharing_cost }
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_frag_revenue_sharing_cost
-				months = 24
-				multiplier = cwp_cost_m
-			}
-		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		custom_tooltip = cwp_frag_revenue_sharing_states_tt
-		hidden_effect = {
-			every_scope_state = {
-				limit = { has_variable = cwp_frag_bloc }
-				add_modifier = {
-					name = cwp_frag_revenue_sharing
-					months = 24
+		OR = {
+			has_variable = cwp_stance_frag_revenue_sharing
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_frag_minority_movement_tt
+					any_political_movement = {
+						is_political_movement_type = movement_cultural_minority
+						political_movement_support >= 0.10
+					}
 				}
 			}
 		}
 	}
 
-	cooldown = { months = 24 }
+	selected = { has_variable = cwp_stance_frag_revenue_sharing }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_frag_revenue_sharing }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_frag_revenue_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_frag_revenue_sharing_states_tt
+			hidden_effect = {
+				set_variable = cwp_stance_frag_revenue_sharing
+				cwp_stance_renew_cost = { COST = cwp_frag_revenue_sharing_cost TIER = cwp_cost_m }
+				cwp_frag_revenue_sync = yes
+			}
+		}
+	}
 
 	ai_chance = {
 		value = 10
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_frag_revenue_sharing }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
 	}
 }
 
