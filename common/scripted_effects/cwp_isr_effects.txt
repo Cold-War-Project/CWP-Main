@@ -113,6 +113,9 @@ cwp_isr_refresh = {
 		scope:cwp_isr_seed_o = {
 			if = {
 				limit = { is_subject = yes }
+				# Marks the seed's owner as a dependency, so a later independence reads as the holder's
+				# release (cwp_isr_release_ends_mandate), not a revolt or a third party's conquest.
+				set_variable = { name = cwp_isr_holder_dependency months = 24 }
 				top_overlord = { save_scope_as = cwp_isr_new_holder }
 			}
 			else = {
@@ -237,6 +240,7 @@ cwp_isr_tick = {
 				scope:cwp_isr_seed_o = {
 					is_subject = no
 					has_variable = cwp_isr_case
+					has_variable = cwp_isr_holder_dependency
 				}
 				cwp_isr_release_ends_mandate = yes
 				NOT = { has_global_variable = cwp_isr_retry }
@@ -760,6 +764,9 @@ cwp_isr_on_become_independent = {
 			cwp_isr_release_ends_mandate = yes
 			global_var:cwp_isr_seed_owner ?= this
 			NOT = { global_var:cwp_isr_holder ?= this }
+			has_variable = cwp_isr_holder_dependency
+			NOT = { has_global_variable = cwp_isr_retry }
+			cwp_isr_may_proclaim = yes
 		}
 		debug_log = "cwp_isr: hook D, the holder released the seed's owner; the Mandate is laid down"
 		debug_log_scopes = yes
@@ -773,6 +780,13 @@ cwp_isr_on_become_independent = {
 			NOT = { cwp_isr_is_jewish_state = yes }
 			any_scope_state = { cwp_isr_seed_candidate = yes }
 			game_date >= 1947.6.1
+			# A release that ends the Mandate but cannot proclaim yet (war, retry) waits for the monthly tick.
+			NOT = {
+				AND = {
+					has_variable = cwp_isr_holder_dependency
+					cwp_isr_release_ends_mandate = yes
+				}
+			}
 		}
 		debug_log = "cwp_isr: hook D, the coast's owner became independent"
 		debug_log_scopes = yes
@@ -1048,7 +1062,7 @@ cwp_isr_set_tier = {
 # campaign decree, else our capital.
 cwp_isr_save_dest = {
 	ordered_scope_state = {
-		limit = { has_decree = decree_greener_grass_campaign }
+		limit = { state_has_decree_variant = { DECREE = decree_greener_grass_campaign } }
 		order_by = state_population
 		position = 0
 		save_scope_as = cwp_isr_dest
@@ -1409,7 +1423,7 @@ cwp_isr_national_values = {
 			1 = { set_variable = { name = cwp_isr_values_cd months = 15 } }
 		}
 		every_scope_state = {
-			limit = { has_decree = decree_promote_national_values }
+			limit = { state_has_decree_variant = { DECREE = decree_promote_national_values } }
 			every_scope_pop = {
 				limit = {
 					has_pop_religion = jewish
