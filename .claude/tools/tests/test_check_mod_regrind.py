@@ -46,6 +46,32 @@ MARKED = '''b_marked = {
 }
 '''
 
+NOR_GATE = '''b_nor = {
+	possible = { NOR = { has_variable = v_t } }
+	effect = { set_variable = { name = v_t months = 6 } }
+}
+'''
+GLOBAL_GATE = '''b_global = {
+	possible = { NOT = { has_global_variable = gv_t } }
+	effect = { set_global_variable = { name = gv_t months = 6 } }
+}
+'''
+JE_GATE = '''b_je = {
+	possible = { scope:journal_entry ?= { NOT = { has_variable = v_je } } }
+	effect = { scope:journal_entry ?= { set_variable = { name = v_je months = 6 } } }
+}
+'''
+NESTED = '''b_nested = {
+	possible = { NOT = { has_modifier = m_n } }
+	effect = { add_modifier = { name = m_n multiplier = { value = cwp_cost_s } months = 12 } }
+}
+'''
+NESTED_STANCE = '''b_nested_ok = {
+	possible = { NOT = { has_modifier = m_n } }
+	effect = { add_modifier = { name = m_n multiplier = { value = cwp_cost_s } } }
+}
+'''
+
 
 def hits(text):
     out = []
@@ -74,6 +100,21 @@ class Regrind(unittest.TestCase):
 
     def test_marker_clean(self):
         self.assertEqual(hits(MARKED), [])
+
+    def test_nor_gate_flagged(self):
+        self.assertEqual([h[0] for h in hits(NOR_GATE)], ['b_nor'])
+
+    def test_global_variable_gate_flagged(self):
+        self.assertEqual([h[0] for h in hits(GLOBAL_GATE)], ['b_global'])
+
+    def test_je_scoped_timed_variable_flagged(self):
+        self.assertEqual([h[0] for h in hits(JE_GATE)], ['b_je'])
+
+    def test_nested_brace_timed_modifier_flagged(self):
+        self.assertEqual([h[0] for h in hits(NESTED)], ['b_nested'])
+
+    def test_nested_brace_untimed_clean(self):
+        self.assertEqual(hits(NESTED_STANCE), [])
 
     def test_stale_baseline(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:

@@ -178,13 +178,19 @@ def check_button_regrind(path, text, hits):
         possible = _inner(body, 'possible')
         effect = _inner(body, 'effect')
         gates = set()
-        for neg in re.finditer(r'\bNOT\s*=\s*\{', possible):
-            seg = _inner(possible[neg.start():], 'NOT')
-            gates |= set(re.findall(r'has_(?:variable|modifier)\s*\??=\s*([\w.]+)', seg))
+        for neg in re.finditer(r'\b(?:NOT|NOR)\s*=\s*\{', possible):
+            seg = _inner(possible[neg.start():], neg.group(0).split()[0])
+            gates |= set(re.findall(r'has_(?:global_)?(?:variable|modifier)\s*\??=\s*([\w.]+)', seg))
         timed = set()
-        for t in re.finditer(r'\b(?:add_modifier|set_variable)\s*=\s*\{([^{}]*)\}', effect):
-            if re.search(r'\b(?:days|months|years)\b', t.group(1)):
-                n = re.search(r'\bname\s*=\s*([\w.]+)', t.group(1))
+        for t in re.finditer(r'\b(?:add_modifier|set_variable|set_global_variable)\s*=\s*\{', effect):
+            # balanced block, so nested braces (multiplier = { value = ... }) do not hide the timer
+            i, depth = t.end(), 1
+            while depth and i < len(effect):
+                depth += {'{': 1, '}': -1}.get(effect[i], 0)
+                i += 1
+            blk = effect[t.end():i - 1]
+            if re.search(r'\b(?:days|months|years)\s*=', blk):
+                n = re.search(r'\bname\s*=\s*([\w.]+)', blk)
                 if n:
                     timed.add(n.group(1))
         loop = {g for g in gates & timed if not g.endswith('_lockout')}
