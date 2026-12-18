@@ -436,7 +436,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       (a scripted effect nothing else calls; it also gives the variable checker its literal set), makes one country count
       as the player for tests; `effect remove_global_variable = cwp_ai_ptw_debug_player` ends it.
     - What playing to win changes in slice 1: every historical motive is off (`cwp_ai_motives_apply`).
-      `cwp_ai_rival_of_target` (root threatens scope:target_country) is defined for slice 2.
+      Slice 2 adds the rival rules below (`cwp_ai_rival_of = { TARGET }`: root threatens that player).
     - Motive framework (`cwp_ai_motive_triggers.txt`): a condition `cwp_ai_motive_<k>_condition` (laws, IGs,
       amendments, bloc or subject status; never a date; a tag only beside a condition that can end it), a flag
       `cwp_aim_<k>` cached monthly by `cwp_ai_motives_update` (`cwp_ai_monthly`, AI only) while the condition holds
@@ -477,13 +477,20 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       chose lenient AI behaviour (`cwp_ai_rival_hostile_to`).
       - Hostility: vanilla `harsh_ai_behavior_trigger` (same-name overwrite `00_ai_triggers.txt`) is also true toward a
         player the AI plays to win against, so vanilla's harsh terms (protect x0.75, antagonize/conquer/dominate up)
-        apply. Aggression toward that player +0.5 (+1 under high). Play support +50 for whoever opposes it
-        (`CWP_AI_PLAY_AGAINST_RIVAL_PLAYER`). Recklessness and infamy limits unchanged.
-      - Restraints lifted toward the player only: item 25 (`dominate` secret goal through `cwp_ai_no_hostile_domination`,
-        `transfer_subject`, `make_subject`) under standard or high aggression (`cwp_ai_may_subjugate_player`); item 23
-        (conquering non-homeland states) under high (`cwp_ai_may_conquer_player`). Item 24 (same camp) stays.
-      - Elite-controlled production, plantation economy and placate population are closed to a country playing to win;
-        its budget-funded construction target is x1.15 (debt and affordability rules unchanged).
+        apply (befriend, reconcile and protect down, antagonize, conquer and dominate up). Aggression toward that player
+        +0.5 (+1 under high). Play support +50 for the side opposing it when the player leads its side
+        (`scope:enemy_country`; not when it only backs a play) (`CWP_AI_PLAY_AGAINST_RIVAL_PLAYER`). Recklessness and
+        infamy limits unchanged.
+      - Restraints lifted toward the player only: item 25 under standard or high aggression: `dominate` secret goal
+        (`cwp_ai_no_hostile_domination`) and `make_subject` toward the player (`cwp_ai_may_subjugate_player`), and
+        `dominate` and `transfer_subject` toward a subject of the player (`cwp_ai_may_take_player_subject`: there the
+        target is the subject itself; its overlord or top overlord is the player); item 23 (conquering non-homeland
+        states) under high, keyed on the state's owner being the player (`cwp_ai_may_conquer_player`). Item 24 (same
+        camp) stays.
+      - Elite-controlled production, plantation economy and placate population are closed to a country on a player's
+        threat list (`cwp_ai_ptw`), and its budget-funded construction target is x1.15, applied before the
+        affordability cap and the debt multipliers. Both read `cwp_ai_ptw`, not the game rule, so `_all` still differs
+        from `_historical` only in the motives.
       - Marker: static modifier `cwp_ai_strategic_rival` ("Strategic Rival", no effect), refreshed with `cwp_ai_ptw`.
       - Defence priority (`defence`): sovereign and `cwp_ai_plan_holds` (planned communist party-state, no path out of the
         plan open: no reform-minded leadership or carried reform course, no stagnation or crisis path). Arms plants' AI
@@ -496,10 +503,13 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
         playing to win.
       - Arab-Israeli hostility (`arab_israel`; Jack 18 Dec: Israel should have to defend itself repeatedly from Arab
         interventions): an independent Arab-primary state (`cwp_isr_is_arab_state`) while a Jewish state
-        (`cwp_isr_is_jewish_state`) exists that is not cordial with it and not in its power bloc. Toward that state
+        (`cwp_isr_is_jewish_state`) holding land in Palestine (coastal plain or Palestine state; not the alternative
+        sites) exists that is not cordial with it and not in its power bloc. Toward that state
         only: aggression +1.5, antagonize +100, conquer +50, play support +75 for its opponents
         (`CWP_AI_PLAY_ARAB_ISRAEL`). Ends per target with cordial relations or a shared bloc. The first war is the Israel
-        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win.
+        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win. Open: the
+        flag can be set in the days before `cwp_isr.5` resolves, so an AI could open its own play before the event's war
+        (small risk; the Israel thread may want a gate).
 
 ## Workshop AI mods
 

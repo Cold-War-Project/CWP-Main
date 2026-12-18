@@ -31,15 +31,10 @@ cwp_ai_motives_apply = {
 # against it. Every rival rule below aims at the player alone, never at third countries.
 cwp_ai_rival_of = {
 	has_variable = cwp_ai_ptw
-	$TARGET$ = {
+	$TARGET$ ?= {
 		has_variable_list = cwp_ai_ptw_by
 		is_target_in_variable_list = { name = cwp_ai_ptw_by target = root }
 	}
-}
-
-# The same for scope:target_country (ai_strategies blocks).
-cwp_ai_rival_of_target = {
-	cwp_ai_rival_of = { TARGET = scope:target_country }
 }
 
 # Hostility toward the player (vanilla's harsh terms, 00_ai_triggers.txt), unless the player chose lenient AI.
@@ -48,8 +43,8 @@ cwp_ai_rival_hostile_to = {
 	cwp_ai_rival_of = { TARGET = $TARGET$ }
 }
 
-# A rival may take the player's subjects or make the player a subject (items 24-25 lifted toward the player only)
-# under standard or high AI aggression (Jack, 2026-12-18).
+# A rival may make the player a subject (item 25 lifted toward the player only) under standard or high AI
+# aggression (Jack, 2026-12-18).
 cwp_ai_may_subjugate_player = {
 	NOT = { has_game_rule = low_ai_aggression }
 	cwp_ai_rival_hostile_to = { TARGET = $TARGET$ }
@@ -93,4 +88,15 @@ cwp_ai_ptw_slot_candidate = {
 	NOT = { is_subject_of = root }
 	NOT = { root = { is_subject_of = prev } }
 	cwp_ai_threat_to_player >= cwp_ai_ptw_threshold
+}
+
+# A rival may take a subject of the player ($TARGET$ = the subject; item 25 lifted toward the player only) under
+# standard or high AI aggression. In transfer_subject and the dominate secret goal the target is the subject itself.
+cwp_ai_may_take_player_subject = {
+	NOT = { has_game_rule = low_ai_aggression }
+	$TARGET$ ?= { is_subject = yes }
+	OR = {
+		cwp_ai_rival_hostile_to = { TARGET = $TARGET$.overlord }
+		cwp_ai_rival_hostile_to = { TARGET = $TARGET$.top_overlord }
+	}
 }
