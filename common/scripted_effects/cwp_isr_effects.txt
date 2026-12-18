@@ -1,0 +1,890 @@
+﻿# Cold War Project: Israel. je_cwp_isr_mandate "The Palestine Question" (the holder of the coastal plain),
+# je_cwp_isr_ingathering (Israel), the first Arab-Israeli war and the alternative sites. Design and rules:
+# docs/agents/areas/israel.md. Israel is a recorded exception to the no-scripted-history rule (Jack, 18 Dec 2026):
+# a Jewish state is proclaimed by script at the latest when the backstop runs out.
+#
+# Months are counted from the game's start (1946.1): global_var:cwp_isr_month, raised by the global monthly pulse.
+# 1949.1.1 = 36 (the backstop), 1950.6.1 = 53 (its cap).
+#
+# Global variables:
+#   cwp_isr_month              value: months since 1946.1
+#   cwp_isr_backstop           value: month of the backstop (36, pushed by 12 at a time, capped at 53)
+#   cwp_isr_seed               state: the coastal-plain state not held by a Jewish state, the most populous (monthly)
+#   cwp_isr_seed_owner         country: its owner (monthly)
+#   cwp_isr_holder             country: the seed owner's top overlord, or the seed owner; owns je_cwp_isr_mandate
+#   cwp_isr_case_active        flag: je_cwp_isr_mandate is open
+#   cwp_isr_open_month         value: month the entry (last) opened
+#   cwp_isr_countdown          value: months until the proclamation (an announced end of the Mandate)
+#   cwp_isr_consent            flag: the holder agreed (countdown branches): Israel is recognized
+#   cwp_isr_withdrawn          flag: the holder has announced the end of the Mandate
+#   cwp_isr_partition_plan     flag: cwp_isr.3 b
+#   cwp_isr_referred / cwp_isr_reported   flags: the UN referral and the special committee's report
+#   cwp_isr_untenable_sent / cwp_isr_stay_used   flags: cwp_isr.8 sent, and its option b used
+#   cwp_isr_garrison_count     value: garrison reinforcements (at most 2)
+#   cwp_isr_dps_admitted       flag: the displaced persons admitted (once)
+#   cwp_isr_retry              timed flag: a failed proclamation waits a month
+#   cwp_isr_founded            flag: a Jewish state exists from this path (or already held the coast)
+#   cwp_isr_closed             flag: the Palestine path is closed (section 3: alternative sites)
+#   cwp_isr_site_palestine / _crimea / _amur / _suriname / _east_africa   flags: where the state was founded
+#   cwp_isr_from_country       country: the seed's owner when Israel was proclaimed
+#   cwp_isr_rump               country: the same, kept for the war (the Arab rump of Palestine)
+#   cwp_isr_war_leader         country: the first Arab state to send its army
+#   cwp_isr_war_seen           flag: an intervener has been at war with Israel
+#   cwp_isr_calm_months        value: consecutive months Israel has not been at war with an intervener
+#   cwp_isr_armistice_sent     flag: cwp_isr.7 sent
+#   cwp_isr_alt_done           flag: an alternative site has been accepted
+#   cwp_isr_debug              flag: debug events enabled (cwp_isr.99)
+# Country variables:
+#   cwp_isr_case               the seed owner when the entry opened (permanent): the partition tracker and the
+#                              decolonization hand-over read it (flag, not tag)
+#   cwp_isr_cost_m             the holder's security cost has moved to the 5% tier
+#   cwp_isr_intervener         sent its army (cwp_isr.5 a); cwp_isr_intervener_fresh: timed, 6 months
+#   cwp_isr_war_opener         started the war; cwp_isr_join_pending: joins the opener's war when it starts
+#   cwp_isr_offer_cd           timed, 36 months: an alternative site was offered
+#   cwp_isr_airlift_from       on Israel: the country the airlift button takes a community from (monthly)
+#   cwp_isr_airlift_sephardic  on Israel: that community is Sephardi (else Ashkenazi)
+#   cwp_isr_stage_return       on Israel: the Law of Return stage is ticked
+
+### Seed, holder, opening
+
+# No scope needed. Saves scope:cwp_isr_seed_s (the seed state), scope:cwp_isr_seed_o (its owner) and
+# scope:cwp_isr_new_holder (its top overlord, or itself), and the first two as globals.
+cwp_isr_refresh = {
+	remove_global_variable = cwp_isr_seed
+	remove_global_variable = cwp_isr_seed_owner
+	s:STATE_COASTAL_PLAIN = {
+		ordered_scope_state = {
+			limit = { cwp_isr_seed_candidate = yes }
+			order_by = state_population
+			position = 0
+			save_scope_as = cwp_isr_seed_s
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_isr_seed_s }
+		set_global_variable = { name = cwp_isr_seed value = scope:cwp_isr_seed_s }
+		scope:cwp_isr_seed_s = {
+			owner = { save_scope_as = cwp_isr_seed_o }
+		}
+		set_global_variable = { name = cwp_isr_seed_owner value = scope:cwp_isr_seed_o }
+		scope:cwp_isr_seed_o = {
+			if = {
+				limit = { is_subject = yes }
+				top_overlord = { save_scope_as = cwp_isr_new_holder }
+			}
+			else = {
+				save_scope_as = cwp_isr_new_holder
+			}
+		}
+	}
+}
+
+# No scope needed; after cwp_isr_refresh and with cwp_isr_can_open. Opens the entry on the holder.
+cwp_isr_open = {
+	set_global_variable = cwp_isr_case_active
+	if = {
+		limit = { NOT = { has_global_variable = cwp_isr_backstop } }
+		set_global_variable = { name = cwp_isr_backstop value = 36 }
+	}
+	set_global_variable = { name = cwp_isr_open_month value = global_var:cwp_isr_month }
+	global_var:cwp_isr_seed_owner ?= {
+		set_variable = cwp_isr_case
+	}
+	global_var:cwp_isr_holder ?= {
+		add_journal_entry = { type = je_cwp_isr_mandate }
+		trigger_event = { id = cwp_isr.1 days = 7 popup = yes }
+	}
+	debug_log = "cwp_isr: je_cwp_isr_mandate opened"
+	debug_log_scopes = no
+}
+
+# Root = the holder. Every je_cwp_isr_mandate outcome.
+cwp_isr_mandate_close = {
+	remove_global_variable = cwp_isr_case_active
+	remove_modifier = cwp_isr_security_cost
+	remove_variable = cwp_isr_cost_m
+}
+
+# No scope needed. Game start (on_game_started): the month count, the case flag on the seed owner before the
+# partition tracker's first yearly pulse, and the entry.
+cwp_isr_game_start = {
+	set_global_variable = { name = cwp_isr_month value = 0 }
+	cwp_isr_before_founding = yes
+}
+
+# No scope needed. The global monthly pulse.
+cwp_isr_monthly = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_isr_month } }
+		set_global_variable = { name = cwp_isr_month value = 0 }
+	}
+	change_global_variable = { name = cwp_isr_month add = 1 }
+	if = {
+		limit = { has_global_variable = cwp_isr_founded }
+		cwp_isr_after_founding = yes
+	}
+	else_if = {
+		limit = { NOT = { has_global_variable = cwp_isr_closed } }
+		cwp_isr_before_founding = yes
+	}
+}
+
+# No scope needed. Before a Jewish state exists.
+cwp_isr_before_founding = {
+	# F: a Jewish state already holds part of the coast: success with no creation.
+	if = {
+		limit = { cwp_isr_jewish_state_on_coast = yes }
+		cwp_isr_found_existing = yes
+	}
+	else = {
+		cwp_isr_refresh = yes
+		# I: the Jewish share has fallen under a tenth and there is no Israel: the path closes.
+		if = {
+			limit = { NOT = { exists = scope:cwp_isr_seed_s } }
+			debug_log = "cwp_isr: no seed state"
+			debug_log_scopes = no
+		}
+		else_if = {
+			limit = {
+				NOT = { exists = c:ISR }
+				scope:cwp_isr_seed_s = { cwp_isr_jewish_share_state < 0.10 }
+			}
+			set_global_variable = cwp_isr_closed
+			debug_log = "cwp_isr: path closed (Jewish share of the coast under 10%)"
+			debug_log_scopes = no
+		}
+		else_if = {
+			limit = { has_global_variable = cwp_isr_case_active }
+			cwp_isr_tick = yes
+		}
+		else = {
+			set_global_variable = { name = cwp_isr_holder value = scope:cwp_isr_new_holder }
+			if = {
+				limit = { cwp_isr_can_open = yes }
+				cwp_isr_open = yes
+			}
+		}
+	}
+}
+
+# No scope needed; after cwp_isr_refresh, while the entry is open.
+cwp_isr_tick = {
+	if = {
+		limit = {
+			NOT = { global_var:cwp_isr_holder ?= scope:cwp_isr_new_holder }
+		}
+		# The coast has a new ruler: a release, a transfer or a conquest (hook D, plan A). From 1947.6.1 an
+		# independent new owner faces the proclamation at once; before, the entry moves to it.
+		if = {
+			limit = {
+				game_date >= 1947.6.1
+				scope:cwp_isr_seed_o = { is_subject = no }
+			}
+			remove_global_variable = cwp_isr_consent
+			cwp_isr_proclaim = yes
+		}
+		else = {
+			set_global_variable = { name = cwp_isr_holder value = scope:cwp_isr_new_holder }
+			debug_log = "cwp_isr: the holder changed; the entry moves"
+			debug_log_scopes = no
+		}
+	}
+	else = {
+		cwp_isr_proclamation_check = yes
+	}
+}
+
+# No scope needed. The railroad: an announced end of the Mandate counts down; otherwise the backstop and its cap.
+# A seed owner at war waits up to 24 months past the backstop (H).
+cwp_isr_proclamation_check = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_retry }
+			cwp_isr_countdown_running = yes
+		}
+		if = {
+			limit = { global_var:cwp_isr_countdown > 0 }
+			change_global_variable = { name = cwp_isr_countdown add = -1 }
+		}
+		if = {
+			limit = {
+				global_var:cwp_isr_countdown <= 0
+				cwp_isr_may_proclaim = yes
+			}
+			cwp_isr_proclaim = yes
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_retry }
+			global_var:cwp_isr_month >= 53
+			cwp_isr_may_proclaim = yes
+		}
+		cwp_isr_proclaim = yes
+	}
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_retry }
+			global_var:cwp_isr_month >= global_var:cwp_isr_backstop
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_stay_used
+				cwp_isr_may_proclaim = yes
+			}
+			cwp_isr_proclaim = yes
+		}
+		else_if = {
+			limit = { NOT = { has_global_variable = cwp_isr_untenable_sent } }
+			set_global_variable = cwp_isr_untenable_sent
+			global_var:cwp_isr_holder ?= {
+				trigger_event = { id = cwp_isr.8 popup = yes }
+			}
+		}
+	}
+}
+
+# Push the backstop back a year (garrison, cwp_isr.3 c, cwp_isr.8 b), never past 1950.6.1 (month 53).
+cwp_isr_push_backstop = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_isr_backstop } }
+		set_global_variable = { name = cwp_isr_backstop value = 36 }
+	}
+	change_global_variable = { name = cwp_isr_backstop add = 12 }
+	if = {
+		limit = { global_var:cwp_isr_backstop > 53 }
+		set_global_variable = { name = cwp_isr_backstop value = 53 }
+	}
+}
+
+# The holder ends the Mandate: COUNTDOWN months to the proclamation; Israel is recognized; the security cost ends.
+cwp_isr_start_countdown = {
+	set_global_variable = cwp_isr_withdrawn
+	set_global_variable = cwp_isr_consent
+	set_global_variable = { name = cwp_isr_countdown value = $COUNTDOWN$ }
+	global_var:cwp_isr_holder ?= {
+		remove_modifier = cwp_isr_security_cost
+	}
+}
+
+### The proclamation (build spec 2.1)
+
+# No scope needed. Creates Israel on the seed (or gives the seed to an existing Israel), sets it up, transfers the
+# Jewish characters of the seed's owner, gives the rump independence after a withdrawal, ends the Palestine
+# Question and starts the war question. No population transfer is scripted.
+cwp_isr_proclaim = {
+	cwp_isr_refresh = yes
+	if = {
+		limit = {
+			exists = scope:cwp_isr_seed_s
+			NOT = { has_global_variable = cwp_isr_founded }
+		}
+		scope:cwp_isr_seed_o = { save_scope_as = cwp_isr_from }
+		global_var:cwp_isr_holder ?= { save_scope_as = cwp_isr_hold }
+		if = {
+			limit = { NOT = { exists = scope:cwp_isr_hold } }
+			scope:cwp_isr_new_holder = { save_scope_as = cwp_isr_hold }
+		}
+		debug_log = "cwp_isr: proclaiming the Jewish state"
+		debug_log_scopes = yes
+		if = {
+			limit = { NOT = { exists = c:ISR } }
+			create_country = {
+				tag = ISR
+				origin = scope:cwp_isr_from
+				state = scope:cwp_isr_seed_s
+			}
+		}
+		else = {
+			scope:cwp_isr_seed_s = { set_state_owner = c:ISR }
+		}
+		# Read the result back as the seed's owner (the fragmentation pattern).
+		if = {
+			limit = {
+				scope:cwp_isr_seed_s = {
+					owner ?= { c:ISR ?= this }
+				}
+			}
+			debug_log = "cwp_isr: Israel holds the seed"
+			debug_log_scopes = no
+			cwp_isr_setup_state = yes
+			cwp_isr_transfer_characters = yes
+			# B and A: after a withdrawal the rest of the Mandate becomes independent by agreement.
+			if = {
+				limit = {
+					has_global_variable = cwp_isr_withdrawn
+					scope:cwp_isr_from ?= {
+						is_subject_of = scope:cwp_isr_hold
+						any_scope_state = { is_capital = yes }
+					}
+				}
+				scope:cwp_isr_from = {
+					cwp_decolonization_negotiated_independence = { METROPOLE = scope:cwp_isr_hold }
+				}
+				debug_log = "cwp_isr: the rump becomes independent by agreement"
+				debug_log_scopes = no
+			}
+			if = {
+				limit = { has_global_variable = cwp_isr_partition_plan }
+				scope:cwp_isr_hold = {
+					change_relations = { country = c:ISR value = 30 }
+				}
+			}
+			set_global_variable = { name = cwp_isr_from_country value = scope:cwp_isr_from }
+			set_global_variable = { name = cwp_isr_rump value = scope:cwp_isr_from }
+			set_global_variable = cwp_isr_founded
+			set_global_variable = cwp_isr_site_palestine
+			remove_global_variable = cwp_isr_countdown
+			c:ISR = {
+				if = {
+					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
+					add_journal_entry = { type = je_cwp_isr_ingathering }
+				}
+			}
+			cwp_isr_announce = yes
+		}
+		else = {
+			set_global_variable = { name = cwp_isr_retry days = 30 }
+			debug_log = "cwp_isr: proclamation failed, the seed is not Israel's; retry in a month"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# No scope needed; needs scope:cwp_isr_from and scope:cwp_isr_hold. Israel's constitution, recognition, claims
+# and the new state's modifiers.
+cwp_isr_setup_state = {
+	c:ISR = {
+		if = {
+			limit = { is_subject = yes }
+			make_independent = yes
+		}
+		if = {
+			limit = { NOT = { country_has_primary_culture = cu:ashkenazi } }
+			add_primary_culture = cu:ashkenazi
+		}
+		if = {
+			limit = { NOT = { country_has_primary_culture = cu:sephardic } }
+			add_primary_culture = cu:sephardic
+		}
+		cwp_new_state_constitution = { METROPOLE = scope:cwp_isr_hold }
+		if = {
+			limit = { has_global_variable = cwp_isr_consent }
+			cwp_recognition_set_recognized = yes
+		}
+		else = {
+			cwp_recognition_mark_unrecognized = { SOVEREIGN = scope:cwp_isr_from }
+		}
+		set_variable = cwp_former_colony
+		if = {
+			limit = { NOT = { has_modifier = cwp_new_nation } }
+			add_modifier = {
+				name = cwp_new_nation
+				years = 10
+				is_decaying = yes
+			}
+		}
+		add_modifier = {
+			name = cwp_isr_haganah
+			months = 36
+		}
+	}
+	# Jerusalem's Jews stay in the rump (map rule, 3 Dec); Israel claims the hills (Jack's question 2, default).
+	s:STATE_PALESTINE = { add_claim = c:ISR }
+}
+
+# No scope needed; needs scope:cwp_isr_from. The Jewish characters of the seed's former owner go to Israel (not its
+# ruler: a country is never left without one); Ben-Gurion, or the most popular Labour politician, takes office.
+cwp_isr_transfer_characters = {
+	scope:cwp_isr_from ?= {
+		every_scope_character = {
+			limit = {
+				OR = {
+					has_culture = cu:ashkenazi
+					has_culture = cu:sephardic
+				}
+				is_ruler_of_own_country = no
+			}
+			transfer_character = c:ISR
+		}
+	}
+	c:ISR = {
+		if = {
+			limit = {
+				any_scope_character = { has_template = PAL_david_ben_gurion }
+			}
+			random_scope_character = {
+				limit = { has_template = PAL_david_ben_gurion }
+				set_character_as_ruler = yes
+			}
+		}
+		else_if = {
+			limit = {
+				any_scope_character = {
+					has_role = character_role_politician
+					this.interest_group ?= { is_interest_group_type = ig_trade_unions }
+				}
+			}
+			ordered_scope_character = {
+				limit = {
+					has_role = character_role_politician
+					this.interest_group ?= { is_interest_group_type = ig_trade_unions }
+				}
+				order_by = popularity
+				position = 0
+				set_character_as_ruler = yes
+			}
+		}
+	}
+	debug_log = "cwp_isr: characters transferred"
+	debug_log_scopes = no
+}
+
+# No scope needed. F: a Jewish state already holds part of the coast (an engine secession or release).
+cwp_isr_found_existing = {
+	set_global_variable = cwp_isr_founded
+	set_global_variable = cwp_isr_site_palestine
+	s:STATE_COASTAL_PLAIN = {
+		random_scope_state = {
+			limit = { owner ?= { cwp_isr_is_jewish_state = yes } }
+			owner = {
+				if = {
+					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
+					add_journal_entry = { type = je_cwp_isr_ingathering }
+				}
+			}
+		}
+	}
+	debug_log = "cwp_isr: a Jewish state already holds the coast"
+	debug_log_scopes = no
+}
+
+# No scope needed; needs scope:cwp_isr_from and scope:cwp_isr_hold. The proclamation event and the war question.
+cwp_isr_announce = {
+	c:ISR = { trigger_event = { id = cwp_isr.4 popup = yes } }
+	scope:cwp_isr_hold ?= {
+		if = {
+			limit = { NOT = { c:ISR ?= this } }
+			trigger_event = { id = cwp_isr.4 popup = yes }
+		}
+	}
+	every_country = {
+		limit = {
+			cwp_isr_intervention_candidate = yes
+			NOT = { scope:cwp_isr_hold ?= this }
+		}
+		trigger_event = { id = cwp_isr.4 popup = yes }
+	}
+	cwp_isr_pick_war_leader = yes
+	global_var:cwp_isr_war_leader ?= {
+		trigger_event = { id = cwp_isr.5 days = 3 popup = yes }
+	}
+	every_country = {
+		limit = {
+			cwp_isr_intervention_candidate = yes
+			NOT = { global_var:cwp_isr_war_leader ?= this }
+		}
+		trigger_event = { id = cwp_isr.5 days = 7 popup = yes }
+	}
+}
+
+# No scope needed; needs scope:cwp_isr_from. The Arab state that leads: in case D the independent rump, else the first
+# existing of Egypt, Jordan, Syria and Iraq, else the largest army among the neighbours.
+cwp_isr_pick_war_leader = {
+	remove_global_variable = cwp_isr_war_leader
+	if = {
+		limit = { scope:cwp_isr_from ?= { cwp_isr_is_arab_state = yes } }
+		set_global_variable = { name = cwp_isr_war_leader value = scope:cwp_isr_from }
+	}
+	else_if = {
+		limit = { c:EGY ?= { cwp_isr_is_arab_state = yes } }
+		set_global_variable = { name = cwp_isr_war_leader value = c:EGY }
+	}
+	else_if = {
+		limit = { c:EOT ?= { cwp_isr_is_arab_state = yes } }
+		set_global_variable = { name = cwp_isr_war_leader value = c:EOT }
+	}
+	else_if = {
+		limit = { c:SYR ?= { cwp_isr_is_arab_state = yes } }
+		set_global_variable = { name = cwp_isr_war_leader value = c:SYR }
+	}
+	else_if = {
+		limit = { c:IRQ ?= { cwp_isr_is_arab_state = yes } }
+		set_global_variable = { name = cwp_isr_war_leader value = c:IRQ }
+	}
+	else = {
+		ordered_country = {
+			limit = { cwp_isr_intervention_candidate = yes }
+			order_by = army_power_projection
+			position = 0
+			save_scope_as = cwp_isr_wl
+		}
+		if = {
+			limit = { exists = scope:cwp_isr_wl }
+			set_global_variable = { name = cwp_isr_war_leader value = scope:cwp_isr_wl }
+		}
+	}
+}
+
+# Root = an Arab state answering cwp_isr.5 a. The first to send its army opens the war (dp_conquer_state on the
+# coastal plain); the others join its war once it starts (cwp_isr_after_founding).
+cwp_isr_intervene = {
+	set_variable = cwp_isr_intervener
+	set_variable = { name = cwp_isr_intervener_fresh months = 6 }
+	s:STATE_COASTAL_PLAIN = { add_claim = root }
+	if = {
+		limit = {
+			NOT = { any_country = { has_variable = cwp_isr_war_opener } }
+			exists = s:STATE_COASTAL_PLAIN.region_state:ISR
+		}
+		set_variable = cwp_isr_war_opener
+		set_global_variable = { name = cwp_isr_war_leader value = root }
+		create_diplomatic_play = {
+			name = cwp_isr_war_play
+			type = dp_conquer_state
+			war = yes
+			target_state = s:STATE_COASTAL_PLAIN.region_state:ISR
+		}
+		debug_log = "cwp_isr: the war play is created"
+		debug_log_scopes = yes
+	}
+	else = {
+		set_variable = cwp_isr_join_pending
+	}
+}
+
+# No scope needed. After a Jewish state exists: the path closes if Israel is destroyed before 1965; late Arab
+# states join the war; the armistice question.
+cwp_isr_after_founding = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_isr_closed }
+			NOT = { exists = c:ISR }
+			game_date < 1965.1.1
+			NOT = { any_country = { cwp_isr_is_jewish_state = yes } }
+		}
+		set_global_variable = cwp_isr_closed
+		debug_log = "cwp_isr: Israel is gone; the path is closed"
+		debug_log_scopes = no
+	}
+	if = {
+		limit = { exists = c:ISR }
+		# Late joiners
+		every_country = {
+			limit = { has_variable = cwp_isr_join_pending }
+			save_scope_as = cwp_isr_joiner
+			if = {
+				limit = {
+					NOT = { has_war_with = c:ISR }
+					global_var:cwp_isr_war_leader ?= { has_war_with = c:ISR }
+				}
+				global_var:cwp_isr_war_leader = {
+					every_scope_war = {
+						limit = { is_war_participant = c:ISR }
+						join_war = { target = scope:cwp_isr_joiner side = PREV }
+					}
+				}
+				remove_variable = cwp_isr_join_pending
+			}
+			else_if = {
+				limit = { has_global_variable = cwp_isr_war_seen }
+				# The war is over or never came; nothing to join.
+				remove_variable = cwp_isr_join_pending
+			}
+		}
+		# The armistice: three months with Israel at war with no intervener.
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_isr_intervener
+					has_war_with = c:ISR
+				}
+			}
+			set_global_variable = cwp_isr_war_seen
+			set_global_variable = { name = cwp_isr_calm_months value = 0 }
+		}
+		else_if = {
+			limit = {
+				has_global_variable = cwp_isr_war_seen
+				NOT = { has_global_variable = cwp_isr_armistice_sent }
+			}
+			if = {
+				limit = { NOT = { has_global_variable = cwp_isr_calm_months } }
+				set_global_variable = { name = cwp_isr_calm_months value = 0 }
+			}
+			change_global_variable = { name = cwp_isr_calm_months add = 1 }
+			if = {
+				limit = { global_var:cwp_isr_calm_months >= 3 }
+				set_global_variable = cwp_isr_armistice_sent
+				c:ISR = { trigger_event = { id = cwp_isr.7 popup = yes } }
+			}
+		}
+	}
+}
+
+# Root = a country that has just become independent (on_become_independent). Hook D: it owns the seed and is not a
+# Jewish state. From 1947.6.1 the Jewish state is proclaimed now, unrecognized, against it; before, the monthly
+# pulse moves the entry to it.
+cwp_isr_on_become_independent = {
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_case_active
+			NOT = { has_global_variable = cwp_isr_founded }
+			NOT = { cwp_isr_is_jewish_state = yes }
+			any_scope_state = { cwp_isr_seed_candidate = yes }
+			game_date >= 1947.6.1
+		}
+		debug_log = "cwp_isr: hook D, the coast's owner became independent"
+		debug_log_scopes = yes
+		remove_global_variable = cwp_isr_consent
+		cwp_isr_proclaim = yes
+	}
+}
+
+### Ingathering of the Exiles (Israel)
+
+# Root = Israel. Monthly: the community the airlift button would bring (the largest eligible one).
+cwp_isr_refresh_airlift = {
+	remove_variable = cwp_isr_airlift_from
+	remove_variable = cwp_isr_airlift_sephardic
+	ordered_country = {
+		limit = { cwp_isr_airlift_source = yes }
+		order_by = total_population
+		position = 0
+		save_scope_as = cwp_isr_al
+	}
+	if = {
+		limit = { exists = scope:cwp_isr_al }
+		set_variable = { name = cwp_isr_airlift_from value = scope:cwp_isr_al }
+		if = {
+			limit = {
+				scope:cwp_isr_al = {
+					cwp_isr_sephardic_pop > { value = cwp_isr_ashkenazi_pop }
+				}
+			}
+			set_variable = cwp_isr_airlift_sephardic
+		}
+	}
+}
+
+# Root = Israel. The airlift: a mass migration of the community to our capital, or 50,000 pops if the capital
+# cannot receive one.
+cwp_isr_airlift = {
+	var:cwp_isr_airlift_from ?= { save_scope_as = cwp_isr_al }
+	if = {
+		limit = { exists = scope:cwp_isr_al }
+		capital ?= {
+			if = {
+				limit = { state_is_eligible_as_mass_migration_target = yes }
+				if = {
+					limit = { root = { has_variable = cwp_isr_airlift_sephardic } }
+					create_mass_migration = {
+						origin = scope:cwp_isr_al
+						culture = cu:sephardic
+					}
+				}
+				else = {
+					create_mass_migration = {
+						origin = scope:cwp_isr_al
+						culture = cu:ashkenazi
+					}
+				}
+			}
+			else_if = {
+				limit = { root = { has_variable = cwp_isr_airlift_sephardic } }
+				create_pop = {
+					culture = sephardic
+					size = 50000
+				}
+			}
+			else = {
+				create_pop = {
+					culture = ashkenazi
+					size = 50000
+				}
+			}
+		}
+	}
+}
+
+### Alternative sites (section 3)
+
+# No scope needed. Yearly (on_yearly_pulse): offers each eligible host its event, at most every 36 months per host.
+cwp_isr_offer_sites = {
+	if = {
+		limit = { cwp_isr_alt_open = yes }
+		if = {
+			limit = { game_date < 1965.1.1 }
+			every_country = {
+				limit = { cwp_isr_soviet_host = yes }
+				set_variable = { name = cwp_isr_offer_cd months = 36 }
+				trigger_event = { id = cwp_isr.20 popup = yes }
+			}
+		}
+		if = {
+			limit = { game_date < 1960.1.1 }
+			every_country = {
+				limit = { cwp_isr_freeland_host = yes }
+				set_variable = { name = cwp_isr_offer_cd months = 36 }
+				trigger_event = { id = cwp_isr.21 popup = yes }
+			}
+			every_country = {
+				limit = { cwp_isr_east_africa_host = yes }
+				set_variable = { name = cwp_isr_offer_cd months = 36 }
+				trigger_event = { id = cwp_isr.22 popup = yes }
+			}
+		}
+	}
+}
+
+# Founds Israel at an alternative site. STATE: the site (a state scope); HOST: the country that owns it;
+# OVERLORD: the country Israel becomes a subject of; PACT: the subject type; SITE: the global site flag.
+cwp_isr_found_alt = {
+	if = {
+		limit = {
+			cwp_isr_alt_open = yes
+			exists = $STATE$
+		}
+		if = {
+			limit = { NOT = { exists = c:ISR } }
+			create_country = {
+				tag = ISR
+				origin = $HOST$
+				state = $STATE$
+			}
+		}
+		else = {
+			$STATE$ = { set_state_owner = c:ISR }
+		}
+		if = {
+			limit = {
+				$STATE$ = { owner ?= { c:ISR ?= this } }
+			}
+			c:ISR = {
+				if = {
+					limit = { is_subject = yes }
+					make_independent = yes
+				}
+				if = {
+					limit = { NOT = { country_has_primary_culture = cu:ashkenazi } }
+					add_primary_culture = cu:ashkenazi
+				}
+				if = {
+					limit = { NOT = { country_has_primary_culture = cu:sephardic } }
+					add_primary_culture = cu:sephardic
+				}
+				cwp_recognition_set_recognized = yes
+				if = {
+					limit = { NOT = { has_modifier = cwp_new_nation } }
+					add_modifier = {
+						name = cwp_new_nation
+						years = 10
+						is_decaying = yes
+					}
+				}
+			}
+			$OVERLORD$ = {
+				create_diplomatic_pact = {
+					country = c:ISR
+					type = $PACT$
+				}
+			}
+			$STATE$ = {
+				state_region = {
+					add_homeland = cu:ashkenazi
+					add_homeland = cu:sephardic
+				}
+			}
+			set_global_variable = cwp_isr_alt_done
+			set_global_variable = cwp_isr_founded
+			set_global_variable = $SITE$
+			c:ISR = {
+				if = {
+					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
+					add_journal_entry = { type = je_cwp_isr_ingathering }
+				}
+			}
+			debug_log = "cwp_isr: Israel founded at an alternative site"
+			debug_log_scopes = yes
+		}
+		else = {
+			debug_log = "cwp_isr: alternative site founding failed"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+### Debug (cwp_isr.99)
+
+# No scope needed. Logs the Palestine Question's state.
+cwp_isr_debug_log = {
+	debug_log = "cwp_isr debug: state of the Palestine Question follows"
+	if = {
+		limit = { has_global_variable = cwp_isr_case_active }
+		debug_log = "cwp_isr debug: case active"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_countdown }
+		debug_log = "cwp_isr debug: countdown running"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_consent }
+		debug_log = "cwp_isr debug: consent"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_withdrawn }
+		debug_log = "cwp_isr debug: withdrawn"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_referred }
+		debug_log = "cwp_isr debug: referred"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_reported }
+		debug_log = "cwp_isr debug: reported"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_founded }
+		debug_log = "cwp_isr debug: founded"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_closed }
+		debug_log = "cwp_isr debug: closed"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_alt_done }
+		debug_log = "cwp_isr debug: alternative site taken"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_site_palestine }
+		debug_log = "cwp_isr debug: site palestine"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_site_crimea }
+		debug_log = "cwp_isr debug: site crimea"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_site_amur }
+		debug_log = "cwp_isr debug: site amur"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_site_suriname }
+		debug_log = "cwp_isr debug: site suriname"
+	}
+	if = {
+		limit = { has_global_variable = cwp_isr_site_east_africa }
+		debug_log = "cwp_isr debug: site east_africa"
+	}
+	global_var:cwp_isr_holder ?= {
+		debug_log = "cwp_isr debug: holder (scope below)"
+		debug_log_scopes = yes
+	}
+	global_var:cwp_isr_seed_owner ?= {
+		debug_log = "cwp_isr debug: seed owner (scope below)"
+		debug_log_scopes = yes
+	}
+	global_var:cwp_isr_war_leader ?= {
+		debug_log = "cwp_isr debug: war leader (scope below)"
+		debug_log_scopes = yes
+	}
+}

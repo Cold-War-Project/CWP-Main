@@ -1,0 +1,228 @@
+﻿# Cold War Project: Israel (docs/agents/areas/israel.md). Israel is a recorded exception to the no-scripted-history
+# rule (Jack, 18 Dec 2026): the Jewish state is proclaimed by script, at the latest when the backstop runs out.
+#   je_cwp_isr_mandate "The Palestine Question" (the holder of the coastal plain): pressure with a cost (pattern 9)
+#     plus missions and buttons (3) and map colouring (8); no bar. Opened by cwp_isr_open, closed by the founding of
+#     the Jewish state, the closure of the path, or a new holder.
+#   je_cwp_isr_ingathering "Ingathering of the Exiles" (Israel): a native bar on total population (pattern 11),
+#     goal twice the population at founding within ten years, with a Law of Return stage and an airlift button.
+
+je_cwp_isr_mandate = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_isr_refer_un_button
+	scripted_button = cwp_isr_white_paper_button
+	scripted_button = cwp_isr_admit_dps_button
+	scripted_button = cwp_isr_garrison_button
+	scripted_button = cwp_isr_withdraw_button
+
+	# The running security bill while we rule the coast and have not announced the end of the Mandate:
+	# 2% of weekly revenue, 5% once the question has been open two years.
+	on_monthly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					cwp_isr_rules_seed = yes
+					NOT = { has_global_variable = cwp_isr_withdrawn }
+				}
+				if = {
+					limit = {
+						NOT = { has_variable = cwp_isr_cost_m }
+						has_global_variable = cwp_isr_open_month
+						global_var:cwp_isr_month >= {
+							value = global_var:cwp_isr_open_month
+							add = 24
+						}
+					}
+					set_variable = cwp_isr_cost_m
+					remove_modifier = cwp_isr_security_cost
+				}
+				if = {
+					limit = { NOT = { has_modifier = cwp_isr_security_cost } }
+					if = {
+						limit = { has_variable = cwp_isr_cost_m }
+						add_modifier = {
+							name = cwp_isr_security_cost
+							months = 12
+							multiplier = cwp_cost_m
+						}
+					}
+					else = {
+						add_modifier = {
+							name = cwp_isr_security_cost
+							months = 12
+							multiplier = cwp_cost_s
+						}
+					}
+				}
+			}
+			else_if = {
+				limit = { has_modifier = cwp_isr_security_cost }
+				remove_modifier = cwp_isr_security_cost
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_isr_mandate_status_countdown
+				trigger = { cwp_isr_countdown_running = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_mandate_status_un
+				trigger = {
+					has_global_variable = cwp_isr_referred
+					NOT = { has_global_variable = cwp_isr_reported }
+				}
+			}
+			desc = je_cwp_isr_mandate_status_underground
+		}
+	}
+
+	# The coastal plain red, the hills of Palestine orange.
+	map_color = {
+		if = {
+			limit = { state_region = s:STATE_COASTAL_PLAIN }
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = { state_region = s:STATE_PALESTINE }
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# The Jewish state exists.
+	outcome = {
+		header = je_cwp_isr_mandate_founded_header
+		effect_header = je_cwp_isr_mandate_founded_effect_header
+		conclusion_desc = je_cwp_isr_mandate_founded_desc
+		color = "gold_positive"
+		trigger = {
+			OR = {
+				custom_tooltip = {
+					text = cwp_isr_founded_tt
+					has_global_variable = cwp_isr_founded
+				}
+				# Shown only: the backstop, read by the global monthly pulse (cwp_isr_proclamation_check).
+				custom_tooltip = {
+					text = cwp_isr_backstop_tt
+					always = no
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = cwp_isr_founded_result_tt
+			hidden_effect = { cwp_isr_mandate_close = yes }
+		}
+	}
+
+	# The Jewish community of the coast has dwindled and there is no Jewish state (I).
+	outcome = {
+		header = je_cwp_isr_mandate_closed_header
+		effect_header = je_cwp_isr_mandate_closed_effect_header
+		conclusion_desc = je_cwp_isr_mandate_closed_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_isr_closed_tt
+				has_global_variable = cwp_isr_closed
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_isr_mandate_close = yes }
+		}
+	}
+
+	# Someone else now holds the coast (G, D before 1947.6.1): the entry moves to them next month.
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_isr_mandate_invalid_desc
+		trigger = {
+			NOT = { global_var:cwp_isr_holder ?= root }
+		}
+		effect = {
+			cwp_isr_mandate_close = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_isr_ingathering = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_isr_stage_return_button
+	scripted_button = cwp_isr_airlift_button
+
+	current_value = {
+		value = total_population
+	}
+	goal_add_value = {
+		value = total_population
+	}
+	progressbar = yes
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_isr_refresh_airlift = yes
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_isr_ingathering_done_desc
+		color = "gold_positive"
+		trigger = {
+			scope:journal_entry = { is_goal_complete = yes }
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_isr_law_of_return
+				months = 60
+			}
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		conclusion_desc = je_cwp_isr_ingathering_timeout_desc
+		flags = { timeout }
+		effect = {
+			custom_tooltip = je_cwp_isr_ingathering_timeout_tt
+		}
+	}
+
+	# We are no longer a Jewish state.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+		effect = {
+			remove_variable = cwp_isr_airlift_from
+		}
+	}
+
+	timeout = 3650
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

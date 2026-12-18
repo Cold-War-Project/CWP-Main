@@ -1,0 +1,78 @@
+﻿# Cold War Project: Israel (docs/agents/areas/israel.md). Shares and populations read with the vanilla string-function
+# pattern (event_values.txt: "culture_percent_state(cu:japanese)"; ip4_je_values.txt: culture_percent_country).
+
+# State scope: the Ashkenazi and Sephardi share of the state's population (0-1).
+cwp_isr_jewish_share_state = {
+	value = "culture_percent_state(cu:ashkenazi)"
+	add = "culture_percent_state(cu:sephardic)"
+}
+
+# Country scope: Ashkenazi pops in the country.
+cwp_isr_ashkenazi_pop = {
+	value = "culture_percent_country(cu:ashkenazi)"
+	multiply = total_population
+}
+
+# Country scope: Sephardi pops in the country.
+cwp_isr_sephardic_pop = {
+	value = "culture_percent_country(cu:sephardic)"
+	multiply = total_population
+}
+
+# No scope needed: months until the backstop (global_var:cwp_isr_backstop is a month count from 1946.1, the game's
+# start; global_var:cwp_isr_month is the current month count).
+cwp_isr_backstop_months_left = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_backstop
+			has_global_variable = cwp_isr_month
+		}
+		value = global_var:cwp_isr_backstop
+		subtract = global_var:cwp_isr_month
+	}
+	min = 0
+}
+
+# Root = the country whose war support changes, scope:war = the war. Added to war_support_from_journal_entries
+# (zz_vanilla_script_values.txt). Only wars between Israel and an Arab state that intervened (cwp_isr.5 a).
+cwp_isr_war_support = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_founded
+			exists = c:ISR
+			scope:war = {
+				is_war_participant = c:ISR
+				any_war_participant = { has_variable = cwp_isr_intervener }
+			}
+		}
+		# Israel, while it holds its capital.
+		if = {
+			limit = {
+				c:ISR ?= this
+				capital ?= { controller ?= { this = root } }
+			}
+			add = {
+				value = 3
+				desc = "cwp_war_support_isr_survival"
+			}
+		}
+		# An intervener six months on that does not hold Israel's capital.
+		if = {
+			limit = {
+				has_variable = cwp_isr_intervener
+				NOT = { has_variable = cwp_isr_intervener_fresh }
+				c:ISR ?= {
+					capital ?= {
+						controller ?= { NOT = { this = root } }
+					}
+				}
+			}
+			add = {
+				value = -2
+				desc = "cwp_war_support_isr_no_command"
+			}
+		}
+	}
+}

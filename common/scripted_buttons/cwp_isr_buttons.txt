@@ -1,0 +1,384 @@
+﻿# Cold War Project: Israel buttons (docs/agents/areas/israel.md). Country scope; scope:journal_entry available.
+# Costs follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): the UN referral costs influence, the
+# displaced persons cost authority, the White Paper and the garrison are timed weekly expenses, the end of the Mandate
+# is free (it ends the running cost). Every button: cost, benefit, one line for the entry.
+
+### The holder (je_cwp_isr_mandate)
+
+# Refer the Mandate to the UN: influence for relations with the two powers; a special committee reports within a year.
+cwp_isr_refer_un_button = {
+	name = "cwp_isr_refer_un_button"
+	desc = "cwp_isr_refer_un_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_un_member_tt
+			has_variable = cwp_io_member_un
+		}
+		custom_tooltip = {
+			text = cwp_isr_dependency_tt
+			cwp_isr_seed_is_dependency = yes
+		}
+		custom_tooltip = {
+			text = cwp_isr_not_referred_tt
+			NOT = { has_global_variable = cwp_isr_referred }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_isr_un_referral
+			months = 12
+		}
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 10 }
+		}
+		if = {
+			limit = {
+				exists = c:RUS
+				NOT = { c:RUS ?= this }
+			}
+			change_relations = { country = c:RUS value = 10 }
+		}
+		custom_tooltip = cwp_isr_refer_un_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_isr_referred
+			random_list = {
+				1 = { trigger_event = { id = cwp_isr.3 days = 150 popup = yes } }
+				1 = { trigger_event = { id = cwp_isr.3 days = 180 popup = yes } }
+				1 = { trigger_event = { id = cwp_isr.3 days = 210 popup = yes } }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 20
+		if = {
+			limit = { game_date >= 1947.1.1 }
+			add = 60
+		}
+	}
+}
+
+# Enforce the White Paper: a weekly expense for Arab goodwill; immigration halved and Jewish fervor up for a year.
+cwp_isr_white_paper_button = {
+	name = "cwp_isr_white_paper_button"
+	desc = "cwp_isr_white_paper_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_rules_seed_tt
+			cwp_isr_rules_seed = yes
+		}
+		custom_tooltip = {
+			text = cwp_isr_not_withdrawn_tt
+			NOT = { has_global_variable = cwp_isr_withdrawn }
+		}
+		custom_tooltip = {
+			text = cwp_isr_white_paper_inactive_tt
+			NOT = { global_var:cwp_isr_seed_owner ?= { has_modifier = cwp_isr_white_paper } }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_white_paper_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_isr_white_paper_relations_tt
+		custom_tooltip = cwp_isr_white_paper_button_je_tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					cwp_isr_is_arab_state = yes
+					NOT = { this = root }
+				}
+				change_relations = { country = root value = 15 }
+			}
+			global_var:cwp_isr_seed_owner ?= {
+				add_modifier = {
+					name = cwp_isr_white_paper
+					months = 12
+				}
+				add_fervor_target_modifier = {
+					culture = cu:ashkenazi
+					days = 365
+					multiplier = 2
+				}
+				add_fervor_target_modifier = {
+					culture = cu:sephardic
+					days = 365
+					multiplier = 2
+				}
+			}
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 30
+		if = {
+			limit = { cwp_has_imperialist_leaning_government = yes }
+			add = 20
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Admit the Displaced Persons: authority for American goodwill; 100,000 Jewish immigrants arrive.
+cwp_isr_admit_dps_button = {
+	name = "cwp_isr_admit_dps_button"
+	desc = "cwp_isr_admit_dps_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_rules_seed_tt
+			cwp_isr_rules_seed = yes
+		}
+		custom_tooltip = {
+			text = cwp_isr_not_withdrawn_tt
+			NOT = { has_global_variable = cwp_isr_withdrawn }
+		}
+		custom_tooltip = {
+			text = cwp_isr_dps_once_tt
+			NOT = { has_global_variable = cwp_isr_dps_admitted }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_isr_dp_admission
+			months = 12
+		}
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 20 }
+		}
+		custom_tooltip = cwp_isr_admit_dps_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_isr_dps_admitted
+			global_var:cwp_isr_seed ?= {
+				create_pop = {
+					culture = ashkenazi
+					size = 100000
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { cwp_has_anticolonial_leaning_government = yes }
+			add = 20
+		}
+	}
+}
+
+# Reinforce the Garrison: a weekly expense for stronger defense; the proclamation comes a year later (at most twice,
+# never past 1950.6.1).
+cwp_isr_garrison_button = {
+	name = "cwp_isr_garrison_button"
+	desc = "cwp_isr_garrison_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_rules_seed_tt
+			cwp_isr_rules_seed = yes
+		}
+		custom_tooltip = {
+			text = cwp_isr_not_withdrawn_tt
+			NOT = { has_global_variable = cwp_isr_withdrawn }
+		}
+		custom_tooltip = {
+			text = cwp_isr_garrison_limit_tt
+			OR = {
+				NOT = { has_global_variable = cwp_isr_garrison_count }
+				global_var:cwp_isr_garrison_count < 2
+			}
+		}
+		NOT = { has_modifier = cwp_isr_garrison_cost }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_garrison_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		add_modifier = {
+			name = cwp_isr_garrison
+			months = 12
+		}
+		custom_tooltip = cwp_isr_garrison_button_je_tt
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_global_variable = cwp_isr_garrison_count } }
+				set_global_variable = { name = cwp_isr_garrison_count value = 0 }
+			}
+			change_global_variable = { name = cwp_isr_garrison_count add = 1 }
+			cwp_isr_push_backstop = yes
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { cwp_has_imperialist_leaning_government = yes }
+			add = 20
+		}
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Announce the End of the Mandate: free; the security cost ends, and the Jewish state is proclaimed in six months.
+cwp_isr_withdraw_button = {
+	name = "cwp_isr_withdraw_button"
+	desc = "cwp_isr_withdraw_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_rules_seed_tt
+			cwp_isr_rules_seed = yes
+		}
+		custom_tooltip = {
+			text = cwp_isr_not_withdrawn_tt
+			NOT = { has_global_variable = cwp_isr_withdrawn }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_isr_withdraw_button_je_tt
+		hidden_effect = {
+			cwp_isr_start_countdown = { COUNTDOWN = 6 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { has_global_variable = cwp_isr_reported }
+			add = 50
+		}
+		if = {
+			limit = { game_date >= 1948.3.1 }
+			add = 100
+		}
+	}
+}
+
+### Israel (je_cwp_isr_ingathering)
+
+# Stage: the Law of Return. Ticks once when Israel's migration law is open.
+cwp_isr_stage_return_button = {
+	name = "cwp_isr_stage_return_button"
+	desc = "cwp_isr_stage_return_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_isr_stage_return
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_isr_stage_return }
+		}
+		custom_tooltip = {
+			text = cwp_isr_open_migration_tt
+			OR = {
+				has_law = law_type:law_no_migration_controls
+				has_law = law_type:law_encourage_migration
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_isr_stage_return
+		add_modifier = {
+			name = cwp_isr_law_of_return
+			months = 24
+		}
+	}
+}
+
+# Airlift a Jewish Community: a weekly expense for American goodwill; a mass migration of a community in danger.
+cwp_isr_airlift_button = {
+	name = "cwp_isr_airlift_button"
+	desc = "cwp_isr_airlift_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_airlift_source_tt
+			has_variable = cwp_isr_airlift_from
+		}
+		NOT = { has_modifier = cwp_isr_airlift_cost }
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_airlift_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 10 }
+		}
+		if = {
+			limit = { has_variable = cwp_isr_airlift_sephardic }
+			custom_tooltip = cwp_isr_airlift_button_je_sephardic_tt
+		}
+		else = {
+			custom_tooltip = cwp_isr_airlift_button_je_tt
+		}
+		hidden_effect = {
+			cwp_isr_airlift = yes
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 40
+		multiply = cwp_ai_money_factor
+	}
+}
