@@ -35,7 +35,7 @@ A **flow** sits on a sending state: kind (1 exchange, 2 settlers, 3 flight, 4 ex
 
 Caps: 30 sender states at once (`global_var:cwp_mig_active`, recounted monthly); a hook starts only while the count leaves room for its batch (14, 22, 24: `cwp_mig_values.txt`), otherwise it waits for the next month. At most 8 sender states per side. No per-pop variables, no lists.
 
-**Ledger.** Each state stores its last owner (`cwp_mig_owner`). On a change `cwp_mig_prev` (24 months) and `cwp_mig_fresh` (6 months) are set, and a new country that has never been seen gets `cwp_mig_born` (3 months) and `cwp_mig_origin`; a released country gets only those two (not `cwp_mig_seen`, which would stop the ledger from setting them). A monthly sweep covers the case that `create_country` or `set_state_owner` does not fire `on_state_owner_change`, and gives a state with no ledger entry (a split state, also chained from `on_state_created`) an owner entry; if its owner has `cwp_mig_origin` it counts as a fresh state with that origin as `cwp_mig_prev`.
+**Ledger.** Each state stores its last owner (`cwp_mig_owner`). On a change `cwp_mig_prev` (24 months) and `cwp_mig_fresh` (6 months) are set, and a new country that has never been seen gets `cwp_mig_born` (kept until hook 1 runs, so a full flow cap only delays it) and `cwp_mig_origin`; a released country gets only those two (not `cwp_mig_seen`, which would stop the ledger from setting them). A monthly sweep covers the case that `create_country` or `set_state_owner` does not fire `on_state_owner_change`, and gives a state with no ledger entry (a split state, also chained from `on_state_created`) an owner entry; if its owner has `cwp_mig_origin` it counts as a fresh state with that origin as `cwp_mig_prev`.
 
 **Hooks.**
 
@@ -88,3 +88,5 @@ All switches are global variables set in `cwp_mig_on_start` (`cwp_mig_exc_palest
 - **Germany thread:** DDR phase B waves could add to `cwp_tg_republikflucht`; nothing is wired.
 - **History thread:** Hungary's German minority, Indonesian `dutch` (943k, probably too high), Angolan `portuguese` (51k, probably too low).
 - **Debug:** `set_global_variable = cwp_mig_debug` makes the hooks log. Console: `event cwp_mig.90 TAG` (hook 1) to `.93` (hook 4), `.94` all flows, `.95` test flow, `.96` run the India exception on PAK.
+
+Follow-up after the re-check (18 Dec): options a/b of `cwp_mig.4` read the round's own `cwp_mig_r_kin` / `cwp_mig_r_cu` (not the `cwp_mig_ev_*` inputs another popup can clear). Open, in-game check: if `on_country_formed` fires on `create_country`, it marks the new country `cwp_mig_seen` and hook 1 never runs for it (check with `cwp_mig.94` after the India split).

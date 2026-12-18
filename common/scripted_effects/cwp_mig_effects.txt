@@ -74,7 +74,7 @@ cwp_mig_note_owner_change = {
 		owner ?= {
 			if = {
 				limit = { NOT = { has_variable = cwp_mig_seen } }
-				set_variable = { name = cwp_mig_born months = 3 }
+				set_variable = cwp_mig_born
 				if = {
 					limit = { NOT = { has_variable = cwp_mig_origin } }
 					set_variable = { name = cwp_mig_origin value = scope:cwp_mig_changed_state.var:cwp_mig_prev months = 24 }
@@ -106,7 +106,7 @@ cwp_mig_mark_seen_target = {
 cwp_mig_note_released = {
 	scope:target ?= {
 		set_variable = { name = cwp_mig_origin value = root months = 24 }
-		set_variable = { name = cwp_mig_born months = 3 }
+		set_variable = cwp_mig_born
 		cwp_mig_exc_mark_country = yes
 	}
 }
@@ -472,6 +472,7 @@ cwp_mig_wave = {
 # the ledger's previous owner.
 cwp_mig_hook1 = {
 	set_variable = cwp_mig_part_done
+	remove_variable = cwp_mig_born
 	set_variable = { name = cwp_mig_h1_cd months = 60 }
 	save_scope_as = cwp_mig_n
 	clear_saved_scope = cwp_mig_o
@@ -1016,6 +1017,10 @@ cwp_mig_hook4 = {
 				cwp_mig_ev_clear = yes
 				set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_k }
 				set_variable = { name = cwp_mig_ev_cu value = scope:cwp_mig_c }
+				# Round inputs for options a/b of cwp_mig.4: kept apart from the ev_* event inputs, which another
+				# popup can clear before the option runs.
+				set_variable = { name = cwp_mig_r_kin value = scope:cwp_mig_k }
+				set_variable = { name = cwp_mig_r_cu value = scope:cwp_mig_c }
 				if = {
 					limit = { has_global_variable = cwp_mig_debug }
 					debug_log = "cwp_mig debug: hook 4 minority and kin (scopes below)"
@@ -1031,8 +1036,8 @@ cwp_mig_hook4 = {
 # Country scope N, option a of cwp_mig.4 (reads cwp_mig_ev_origin, the kin state K, and cwp_mig_ev_cu): the listed
 # states expel the community. Rung 5 (harsh citizenship) or 4, +1 at turmoil 0.15, 10 months.
 cwp_mig_expel_run = {
-	var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_k }
-	var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+	var:cwp_mig_r_kin ?= { save_scope_as = cwp_mig_k }
+	var:cwp_mig_r_cu ?= { save_scope_as = cwp_mig_cu_cur }
 	save_scope_value_as = { name = cwp_mig_round_sv value = var:cwp_mig_round }
 	if = {
 		limit = { exists = scope:cwp_mig_k }
@@ -1243,7 +1248,7 @@ cwp_mig_settler_loss_run = {
 
 # Country scope, option b of cwp_mig.4: the community stays under the state's law.
 cwp_mig_keep_run = {
-	var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+	var:cwp_mig_r_cu ?= { save_scope_as = cwp_mig_cu_cur }
 	save_scope_value_as = { name = cwp_mig_round_sv value = var:cwp_mig_round }
 	every_scope_state = {
 		limit = {
