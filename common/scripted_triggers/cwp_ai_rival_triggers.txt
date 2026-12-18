@@ -27,14 +27,38 @@ cwp_ai_motives_apply = {
 	NOT = { cwp_ai_plays_to_win = yes }
 }
 
-# root = AI country, scope:target_country = a country. True when root is on that player's threat list.
-# For later readers (hostility toward the player only, ai.md item 26 slice 2).
-cwp_ai_rival_of_target = {
+# root = AI country, $TARGET$ = a country. True when root is on that player's threat list, so root plays to win
+# against it. Every rival rule below aims at the player alone, never at third countries.
+cwp_ai_rival_of = {
 	has_variable = cwp_ai_ptw
-	scope:target_country = {
+	$TARGET$ = {
 		has_variable_list = cwp_ai_ptw_by
 		is_target_in_variable_list = { name = cwp_ai_ptw_by target = root }
 	}
+}
+
+# The same for scope:target_country (ai_strategies blocks).
+cwp_ai_rival_of_target = {
+	cwp_ai_rival_of = { TARGET = scope:target_country }
+}
+
+# Hostility toward the player (vanilla's harsh terms, 00_ai_triggers.txt), unless the player chose lenient AI.
+cwp_ai_rival_hostile_to = {
+	NOT = { has_game_rule = lenient_ai_behavior }
+	cwp_ai_rival_of = { TARGET = $TARGET$ }
+}
+
+# A rival may take the player's subjects or make the player a subject (items 24-25 lifted toward the player only)
+# under standard or high AI aggression (Jack, 2026-12-18).
+cwp_ai_may_subjugate_player = {
+	NOT = { has_game_rule = low_ai_aggression }
+	cwp_ai_rival_hostile_to = { TARGET = $TARGET$ }
+}
+
+# A rival may conquer the player's states that are not its own homelands (item 23 lifted) under high AI aggression.
+cwp_ai_may_conquer_player = {
+	has_game_rule = high_ai_aggression
+	cwp_ai_rival_hostile_to = { TARGET = $TARGET$ }
 }
 
 # Candidate scope, root = the player. Always a threat: at war with the player, a rivalry either way, or the

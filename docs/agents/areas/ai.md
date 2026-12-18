@@ -471,6 +471,36 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       cohort on elite-controlled production with a lower construction share of GDP than the baseline, dropping out
       when its government changes; with the debug player set to the USA, the USSR flagged and its motives off.
 
+    - Slice 2 (2026-12-18; Jack's calls the same day: Soviet defence priority mild and hardline-only, superpower
+      interventionism moderate, a rival may make the player a subject under standard aggression too, a visible marker).
+      Every rival rule aims at the player alone (`cwp_ai_rival_of = { TARGET }`), and none applies when the player
+      chose lenient AI behaviour (`cwp_ai_rival_hostile_to`).
+      - Hostility: vanilla `harsh_ai_behavior_trigger` (same-name overwrite `00_ai_triggers.txt`) is also true toward a
+        player the AI plays to win against, so vanilla's harsh terms (protect x0.75, antagonize/conquer/dominate up)
+        apply. Aggression toward that player +0.5 (+1 under high). Play support +50 for whoever opposes it
+        (`CWP_AI_PLAY_AGAINST_RIVAL_PLAYER`). Recklessness and infamy limits unchanged.
+      - Restraints lifted toward the player only: item 25 (`dominate` secret goal through `cwp_ai_no_hostile_domination`,
+        `transfer_subject`, `make_subject`) under standard or high aggression (`cwp_ai_may_subjugate_player`); item 23
+        (conquering non-homeland states) under high (`cwp_ai_may_conquer_player`). Item 24 (same camp) stays.
+      - Elite-controlled production, plantation economy and placate population are closed to a country playing to win;
+        its budget-funded construction target is x1.15 (debt and affordability rules unchanged).
+      - Marker: static modifier `cwp_ai_strategic_rival` ("Strategic Rival", no effect), refreshed with `cwp_ai_ptw`.
+      - Defence priority (`defence`): sovereign and `cwp_ai_plan_holds` (planned communist party-state, no path out of the
+        plan open: no reform-minded leadership or carried reform course, no stagnation or crisis path). Arms plants' AI
+        value x1.3, heavy industry x1.15 through `cwp_ai_subject_arms_factor` / `_heavy_factor`. Mild: planned economies
+        build mostly through the scripted planner, which does not read `ai_value`. Army size is the military thread's.
+        Off for a country playing to win.
+      - Containment / proletarian internationalism (`camp_leader`): the West or East camp leader. Protect secret goal
+        toward its own camp x1.5; play support +40 for its camp's side against the other camp, except in a play led by
+        the other camp leader (`CWP_AI_PLAY_CAMP_SOLIDARITY`; trigger `cwp_ai_other_cold_war_camp`). Kept for a country
+        playing to win.
+      - Arab-Israeli hostility (`arab_israel`; Jack 18 Dec: Israel should have to defend itself repeatedly from Arab
+        interventions): an independent Arab-primary state (`cwp_isr_is_arab_state`) while a Jewish state
+        (`cwp_isr_is_jewish_state`) exists that is not cordial with it and not in its power bloc. Toward that state
+        only: aggression +1.5, antagonize +100, conquer +50, play support +75 for its opponents
+        (`CWP_AI_PLAY_ARAB_ISRAEL`). Ends per target with cordial relations or a shared bloc. The first war is the Israel
+        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
