@@ -1,6 +1,8 @@
 ﻿# Cold War Project: communal partition tracker (je_cwp_partition on the dependency, je_cwp_partition_mandate on
-# its metropole). Nothing here creates, releases, transfers or annexes anything: partition, independence and
-# secession come from the engine (cultural secession, liberty desire, release actions, wars).
+# its metropole). Independence and secession come from the engine (cultural secession, liberty desire, release
+# actions, wars). One exception, on the fragmentation precedent (cwp_frag_): the partition plan (cwp_partition_carve)
+# creates a country, and only after its signals hold and the ruling power chooses it in cwp_partition.7; the
+# geography comes from homelands and shares, never from a state list.
 #
 # Variables on the dependency (D):
 #   cwp_partition_opened                flag, set first by the opener, cleared by cwp_partition_close
@@ -24,8 +26,16 @@
 #   cwp_partition_escalation_cd         timed flag: no escalation event while set
 #   cwp_partition_rising_seen           flag: cwp_partition.5 shown
 #   cwp_partition_outcome_partition / _unitary / _handoff   flags, permanent: for other threads
+#   cwp_partition_conflict_months       value: months as a subject with the national question live (cwp_partition_question_live; never reset)
+#   cwp_partition_plan_months           value: consecutive months the plan signals have held
+#   cwp_partition_plan_pending          timed flag (12 months): cwp_partition.7 sent to the metropole
+#   cwp_partition_plan_cd               timed flag: no plan question (36 months after b, 60 after a failed carve)
+#   cwp_partition_plan_adopted          flag, permanent: the metropole adopted the partition plan
+#   cwp_partition_cede                  state flag, transient: a state the plan hands to the minority's country
+#   cwp_partition_successor             on the new country: the dependency it was partitioned from
 # Variables on the metropole (M): cwp_partition_dependency (country), cwp_partition_mandate_opened (flag),
-#   cwp_partition_un_dependency (country: the dependency referred to the UN, read by cwp_partition.4).
+#   cwp_partition_un_dependency (country: the dependency referred to the UN, read by cwp_partition.4),
+#   cwp_partition_plan_dependency (country: the dependency cwp_partition.7 asks about).
 # Read only (owned elsewhere): cwp_colony, cwp_metropole (decolonization), cwp_io_member_un (intl orgs),
 # global cwp_tide_tier (decolonization), cwp_tmpl_sr_opened / cwp_tmpl_dt_opened (templates).
 
@@ -235,6 +245,8 @@ cwp_partition_monthly = {
 		}
 		# Communal violence raises the minority's fervor (AAR b66e35e3d: no minority movement formed in 40 years)
 		cwp_partition_violence_fervor = yes
+		# The partition plan: the ruling power is asked once the question is ripe (AAR 9, 20261214-1833)
+		cwp_partition_plan_tick = yes
 		# Metropole queue, escalation, the rising
 		cwp_partition_try_mandate = yes
 		cwp_partition_maybe_escalate = yes
@@ -348,6 +360,10 @@ cwp_partition_close = {
 	remove_variable = cwp_partition_plural
 	remove_variable = cwp_partition_split
 	remove_variable = cwp_partition_homeland_lost
+	remove_variable = cwp_partition_conflict_months
+	remove_variable = cwp_partition_plan_months
+	remove_variable = cwp_partition_plan_pending
+	remove_variable = cwp_partition_plan_cd
 	set_variable = cwp_partition_done
 }
 
@@ -356,4 +372,174 @@ cwp_partition_mandate_close = {
 	remove_modifier = cwp_partition_security_cost
 	remove_variable = cwp_partition_dependency
 	remove_variable = cwp_partition_mandate_opened
+	remove_variable = cwp_partition_plan_dependency
+}
+
+### Partition plan (15 Dec 2026, AAR 9, run 20261214-1833). In seven long runs no minority movement ever seceded, so
+### partition never happened. A ruling power facing communal war asks whether to divide the territory: the signals
+### (cwp_partition_plan_signals) decide when it is asked, the ruling power decides the answer (cwp_partition.7).
+### The geography comes from homelands and shares (cwp_partition_cede_state), never from a state list.
+
+# Root = D; needs scope:cwp_partition_min. Monthly: counts the months the national question is live under the
+# ruling power (cwp_partition_question_live) and asks the metropole once the plan signals have held for six
+# consecutive months and the metropole's mandate is about us.
+cwp_partition_plan_tick = {
+	if = {
+		limit = {
+			is_subject = yes
+			cwp_partition_question_live = yes
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_conflict_months } }
+			set_variable = { name = cwp_partition_conflict_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_conflict_months add = 1 }
+	}
+	if = {
+		limit = { cwp_partition_plan_signals = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_plan_months } }
+			set_variable = { name = cwp_partition_plan_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_plan_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_partition_plan_months >= 6
+				overlord ?= {
+					has_journal_entry = je_cwp_partition_mandate
+					var:cwp_partition_dependency ?= root
+					NOT = { has_variable = cwp_partition_plan_dependency }
+				}
+			}
+			remove_variable = cwp_partition_plan_months
+			set_variable = { name = cwp_partition_plan_pending months = 12 }
+			overlord = {
+				set_variable = { name = cwp_partition_plan_dependency value = root months = 12 }
+				trigger_event = { id = cwp_partition.7 popup = yes }
+			}
+		}
+	}
+	else = {
+		remove_variable = cwp_partition_plan_months
+	}
+}
+
+# Country scope = D (root may be the metropole: called from cwp_partition.7). The plan carried out
+# (cwp_partition.7 a): the minority's homeland states where it is a quarter or more of the people (never the capital) form a new country of the minority. Identity: a minority with a country already
+# defined for its homeland takes that definition (its name and flag, as a release would); any other founds a new
+# country, as the fragmentation collapse does. The new country is recognized (the partition is agreed).
+cwp_partition_carve = {
+	save_scope_as = cwp_partition_dep
+	random_in_list = {
+		variable = cwp_partition_minority
+		save_scope_as = cwp_partition_min
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_partition_min
+			any_scope_state = { cwp_partition_cede_state = yes }
+		}
+		every_scope_state = {
+			limit = { cwp_partition_cede_state = yes }
+			set_variable = cwp_partition_cede
+		}
+		ordered_scope_state = {
+			limit = { has_variable = cwp_partition_cede }
+			order_by = state_population
+			position = 0
+			save_scope_as = cwp_partition_seed
+		}
+		cwp_partition_found_successor = yes
+		# The new country is read as the seed's new owner (the fragmentation pattern), so a failed creation does nothing.
+		if = {
+			limit = {
+				scope:cwp_partition_seed ?= {
+					owner ?= { NOT = { this = scope:cwp_partition_dep } }
+				}
+			}
+			scope:cwp_partition_seed.owner = { save_scope_as = cwp_partition_new }
+			every_scope_state = {
+				limit = { has_variable = cwp_partition_cede }
+				set_state_owner = scope:cwp_partition_new
+			}
+			scope:cwp_partition_new = {
+				set_variable = { name = cwp_partition_successor value = scope:cwp_partition_dep }
+				if = {
+					limit = { scope:cwp_partition_dep = { has_variable = cwp_colony } }
+					set_variable = cwp_former_colony
+				}
+				cwp_recognition_set_recognized = yes
+				if = {
+					limit = { NOT = { has_modifier = cwp_new_nation } }
+					add_modifier = {
+						name = cwp_new_nation
+						years = 10
+						is_decaying = yes
+					}
+				}
+			}
+			set_variable = cwp_partition_plan_adopted
+			set_variable = cwp_partition_split
+			# The cost of the choice falls only when the territory is divided: the majority's anger.
+			add_modifier = {
+				name = cwp_partition_plan_opposed
+				months = 24
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_maj }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_maj
+					days = 730
+					multiplier = 3
+				}
+			}
+			debug_log = "cwp_partition plan carried out"
+			debug_log_scopes = no
+		}
+		else = {
+			# Nothing was created: wait as after a refusal, so the question is not asked again at once.
+			set_variable = { name = cwp_partition_plan_cd months = 60 }
+			debug_log = "cwp_partition plan: no country was created (seed still ours)"
+			debug_log_scopes = no
+		}
+		every_state = {
+			limit = { has_variable = cwp_partition_cede }
+			remove_variable = cwp_partition_cede
+		}
+	}
+	else = {
+		set_variable = { name = cwp_partition_plan_cd months = 60 }
+	}
+}
+
+# Country scope = D; needs scope:cwp_partition_dep, scope:cwp_partition_min, scope:cwp_partition_seed and the cwp_partition_cede state flags.
+# Identity table (data rule): one line per minority culture that has a country defined for its homeland
+# (country_definitions and a releasable entry), so the new state carries that name and flag, as a release would.
+# A line may be added for any culture that meets that test; it decides only name and flag, never whether or where a
+# partition happens. Every other minority, or one whose defined country already exists, founds a new country from
+# its culture (a second country of the same culture is accepted: the engine allows it after secessions too).
+cwp_partition_found_successor = {
+	if = {
+		limit = {
+			scope:cwp_partition_min = { this = cu:israelite }
+			NOT = { exists = c:ISR }
+		}
+		create_country = {
+			tag = ISR
+			origin = scope:cwp_partition_dep
+			state = scope:cwp_partition_seed
+		}
+	}
+	else = {
+		create_dynamic_country = {
+			origin = scope:cwp_partition_dep
+			culture = scope:cwp_partition_min
+			religion = scope:cwp_partition_min.religion
+			capital = scope:cwp_partition_seed
+			color = random
+			cede_state_trigger = {
+				has_variable = cwp_partition_cede
+			}
+		}
+	}
 }

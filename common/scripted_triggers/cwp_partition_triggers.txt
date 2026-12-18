@@ -200,3 +200,53 @@ cwp_partition_template_case_ours = {
 		}
 	}
 }
+
+### Partition plan (cwp_partition.7, 15 Dec 2026, AAR 9 run 20261214-1833: in seven long runs no minority movement
+### ever seceded, so the case never reached an end the engine could produce). The ruling power, not the script,
+### chooses between partition and a single state; the signals below decide only when it is asked.
+
+# State scope (a state of the dependency); needs scope:cwp_partition_min. A state the plan would give the minority:
+# in one of its owner's listed homeland regions, not the capital, and the minority a quarter or more of its people.
+# Reads the owner, not root, so it works from the metropole's event too.
+cwp_partition_cede_state = {
+	is_capital = no
+	cwp_partition_in_listed_region = yes
+	culture_percent_state = {
+		target = scope:cwp_partition_min
+		value >= 0.25
+	}
+}
+
+# Country scope (the dependency); needs scope:cwp_partition_min. The national question is live: communal
+# violence, an organised minority movement, or a minority whose fervor is at the level where the engine forms
+# cultural movements (10). AAR 9 (run da73): Palestine 1946-51 had none of the first two, but israelite fervor 12-14.
+cwp_partition_question_live = {
+	OR = {
+		has_variable = cwp_partition_violence
+		has_variable = cwp_partition_minority_organised
+		scope:cwp_partition_min ?= { culture_current_fervor >= 10 }
+	}
+}
+
+# Country scope (the dependency); needs scope:cwp_partition_min. The question is ripe for a plan: still a subject,
+# at peace and with no secession under way, the national question live, and either an outside body or the ruling
+# power has acted (the UN committee has reported, or withdrawal is announced), or the question has been live for
+# two years under the ruling power.
+cwp_partition_plan_signals = {
+	is_subject = yes
+	is_at_war = no
+	has_any_secessionists_broken_out = no
+	has_variable = cwp_partition_plural
+	cwp_partition_question_live = yes
+	OR = {
+		has_variable = cwp_partition_un_reported
+		has_variable = cwp_partition_withdrawal_announced
+		AND = {
+			has_variable = cwp_partition_conflict_months
+			var:cwp_partition_conflict_months >= 24
+		}
+	}
+	NOT = { has_variable = cwp_partition_plan_pending }
+	NOT = { has_variable = cwp_partition_plan_cd }
+	any_scope_state = { cwp_partition_cede_state = yes }
+}
