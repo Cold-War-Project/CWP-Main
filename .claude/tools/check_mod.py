@@ -16,6 +16,11 @@ Checks
      scripted ruler) and start laws the engine rejects at setup (disallowing_laws), when the targets include
      country or character history, character templates, laws, the starting law packages, the roster tool, or
      the whole mod (needs the vanilla game folder; skipped with a note without it)
+  7. No grind buttons (Jack, 2026-12-18; docs/agents/je-design-patterns.md "No grind buttons"): a scripted
+     button must not re-buy itself on a timer (a native cooldown, or a NOT has_variable / NOT has_modifier gate on
+     something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
+     are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
+     Known offenders wait in .claude/tools/grind_baseline.txt, which may only shrink (a stale line is a finding)
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -116,6 +121,121 @@ def check_je_bars(path, text):
                 name = None
 
 
+GRIND_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grind_baseline.txt')
+
+
+def _top_blocks(clean):
+    """Top-level 'key = { ... }' blocks of a comment-stripped script: (name, start, end)."""
+    depth, start, name = 0, 0, None
+    for m in re.finditer(r'([\w.:]+)\s*\??=\s*\{|\{|\}', clean):
+        if m.group(0).endswith('{'):
+            if depth == 0:
+                name, start = m.group(1), m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and name:
+                yield name, start, m.end()
+                name = None
+
+
+def _inner(body, key):
+    """Text inside every 'key = { ... }' found in body (concatenated)."""
+    out = []
+    for m in re.finditer(r'\b' + key + r'\s*\??=\s*\{', body):
+        i, depth = m.end(), 1
+        while depth and i < len(body):
+            depth += {'{': 1, '}': -1}.get(body[i], 0)
+            i += 1
+        out.append(body[m.end():i - 1])
+    return '\n'.join(out)
+
+
+def check_button_regrind(path, text, hits):
+    """Rule 7: a button that re-buys itself on a timer. Collects (button, path, line, message) in hits."""
+    clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+    for name, start, end in _top_blocks(clean):
+        # the marker is a comment, so look for it in the raw block
+        m = re.search(r'^' + re.escape(name) + r'\s*=\s*\{', text, re.M)
+        raw = ''
+        if m:
+            depth, j = 0, m.end() - 1
+            while j < len(text):
+                c = text[j]
+                if c == '#':
+                    j = text.find('\n', j)
+                    if j < 0:
+                        break
+                    continue
+                depth += {'{': 1, '}': -1}.get(c, 0)
+                j += 1
+                if depth == 0:
+                    break
+            raw = text[m.start():j]
+        if '# cwp-grind-ok:' in raw:
+            continue
+        body = clean[start:end]
+        possible = _inner(body, 'possible')
+        effect = _inner(body, 'effect')
+        gates = set()
+        for neg in re.finditer(r'\bNOT\s*=\s*\{', possible):
+            seg = _inner(possible[neg.start():], 'NOT')
+            gates |= set(re.findall(r'has_(?:variable|modifier)\s*\??=\s*([\w.]+)', seg))
+        timed = set()
+        for t in re.finditer(r'\b(?:add_modifier|set_variable)\s*=\s*\{([^{}]*)\}', effect):
+            if re.search(r'\b(?:days|months|years)\b', t.group(1)):
+                n = re.search(r'\bname\s*=\s*([\w.]+)', t.group(1))
+                if n:
+                    timed.add(n.group(1))
+        loop = {g for g in gates & timed if not g.endswith('_lockout')}
+        native = re.search(r'^\t?cooldown\s*=\s*\{', body[body.find('{') + 1:], re.M) is not None
+        if loop or native:
+            what = ', '.join(sorted(loop)) or 'cooldown'
+            msg = f"button '{name}' re-buys itself on a timer ({what})"
+            if re.search(r'\b(?:add_progress|set_bar_progress)\b', effect):
+                msg += " and pushes a bar"
+            hits.append((name, path, clean.count('\n', 0, start) + 1, msg))
+
+
+def check_bar_currency(bar_files, button_files):
+    """Rule 7: a scripted bar with no monthly/weekly progress that only buttons move."""
+    bars = {}
+    for path in bar_files:
+        _, text = read(path)
+        clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
+        for name, start, end in _top_blocks(clean):
+            if not re.search(r'\b(?:monthly_progress|weekly_progress)\b', clean[start:end]):
+                bars[name] = (path, clean.count('\n', 0, start) + 1)
+    if not bars:
+        return
+    moved_by_buttons, moved_elsewhere = set(), set()
+    for dp, dn, fn in os.walk(os.path.join(MOD, 'common')):
+        for f in fn:
+            if not f.endswith('.txt'):
+                continue
+            path = os.path.join(dp, f)
+            _, text = read(path)
+            names = set(re.findall(r'\bname\s*=\s*(\w+)', ' '.join(
+                re.findall(r'(?:add_progress|set_bar_progress)\s*=\s*\{[^{}]*\}', text))))
+            (moved_by_buttons if path in button_files else moved_elsewhere).update(names & set(bars))
+    for b in sorted(moved_by_buttons - moved_elsewhere):
+        report(bars[b][0], bars[b][1], f"bar '{b}' is moved only by buttons")
+
+
+def apply_grind_baseline(hits, full_run):
+    base = set()
+    if os.path.exists(GRIND_BASELINE):
+        with open(GRIND_BASELINE, encoding='utf-8') as f:
+            base = {l.strip() for l in f if l.strip() and not l.startswith('#')}
+    names = {h[0] for h in hits}
+    for name, path, line, msg in hits:
+        if name not in base:
+            report(path, line, msg)
+    if full_run:
+        for b in sorted(base - names):
+            findings.append(f".claude/tools/grind_baseline.txt: stale baseline entry '{b}' (no longer re-buys itself; delete the line)")
+
+
 def check_loc(path, text, loc_keys):
     lines = text.split('\n')
     first = next((l for l in lines if l.strip() and not l.strip().startswith('#')), '')
@@ -145,6 +265,7 @@ def main():
     folder_keys = defaultdict(dict)
     loc_keys = {}
     n_files = 0
+    grind_hits, button_files, bar_files = [], set(), []
     for target in targets:
         walker = os.walk(target) if os.path.isdir(target) else [(os.path.dirname(target), [], [os.path.basename(target)])]
         for dp, dn, fn in walker:
@@ -167,6 +288,11 @@ def main():
                 check_script(path, text, keys)
                 if os.path.dirname(r).startswith('common/journal_entries'):
                     check_je_bars(path, text)
+                if os.path.dirname(r).startswith('common/scripted_buttons'):
+                    check_button_regrind(path, text, grind_hits)
+                    button_files.add(path)
+                if os.path.dirname(r).startswith('common/scripted_progress_bars'):
+                    bar_files.append(path)
                 folder = os.path.dirname(r)
                 if folder.startswith(NO_DUP_CHECK) or ext == '.gui':
                     continue
@@ -178,6 +304,10 @@ def main():
                         report(path, line, f"duplicate key '{k}' in folder (also {seen[k]})")
                     else:
                         seen[k] = f"{r}:{line}"
+    full_buttons = not sys.argv[1:] or any(rel(t) in ('.', 'common', 'common/scripted_buttons') for t in targets)
+    apply_grind_baseline(grind_hits, full_buttons)
+    if bar_files:
+        check_bar_currency(bar_files, button_files)
     for f in findings:
         print(f)
     print(f"\n{n_files} files checked, {len(findings)} finding(s)", flush=True)

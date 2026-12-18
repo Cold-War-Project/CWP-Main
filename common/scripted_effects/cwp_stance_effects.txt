@@ -1,0 +1,32 @@
+﻿# Cold War Project: standing stances on journal entries (docs/agents/je-design-patterns.md, "No grind buttons").
+# A stance is a policy the country adopts once with one toggle button and keeps until it ends it, or until the
+# occurrence it answers (a war, a crisis, the journal entry) is over. Its benefit holds with no duration; its money
+# price is renewed every month from the journal entry's pulse at today's revenue. Country scope (the payer).
+#   cwp_stance_<x>          the stance is in force (no duration)
+#   cwp_stance_<x>_used     the first adoption happened (gates one-off effects; never cleared)
+#   cwp_stance_<x>_lockout  12 months after a stance ends, it cannot be adopted again
+
+# Renew a stance's money price for two more months at today's revenue. Remove first: a bare re-add is not known
+# to reset the timer (docs/agents/areas/fragmentation.md); remove-then-add is the shape already used by
+# cwp_mena_conf_refresh_breakdown and the Latin American credit embargo.
+cwp_stance_renew_cost = {
+	if = {
+		limit = { has_modifier = $COST$ }
+		remove_modifier = $COST$
+	}
+	add_modifier = { name = $COST$ months = 2 multiplier = $TIER$ }
+}
+
+# End a stance: its variable, its price modifier (or its benefit, if it has no money price) and the lockout.
+# Benefits that sit on other scopes are removed by the stance's own cwp_<x>_stance_end before it calls this.
+cwp_stance_close = {
+	if = {
+		limit = { has_variable = cwp_stance_$X$ }
+		remove_variable = cwp_stance_$X$
+	}
+	if = {
+		limit = { has_modifier = $COST$ }
+		remove_modifier = $COST$
+	}
+	set_variable = { name = cwp_stance_$X$_lockout months = 12 }
+}
