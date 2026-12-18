@@ -6,22 +6,50 @@ cwp_tmpl_ds_guidance_button = {
 	name = "cwp_tmpl_ds_guidance_button"
 	desc = "cwp_tmpl_ds_guidance_button_desc"
 
-	possible = {
-		OR = {
-			ig:ig_bureaucrats ?= { is_in_government = yes }
-			has_law = law_type:law_national_champions
-		}
-		NOT = { has_modifier = cwp_tmpl_ds_guidance }
+	selected = {
+		has_variable = cwp_stance_tmpl_ds_guidance
 	}
 
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ds_guidance
+			AND = {
+				OR = {
+					ig:ig_bureaucrats ?= { is_in_government = yes }
+					has_law = law_type:law_national_champions
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ds_guidance_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: pressing it again ends it (cwp_tmpl_ds_guidance_stance_end); the JE's ending ends it too.
 	effect = {
-		add_modifier = { name = cwp_tmpl_ds_guidance_price months = 24 }
-		add_modifier = { name = cwp_tmpl_ds_guidance months = 24 }
-		custom_tooltip = cwp_tmpl_ds_guidance_button_je_tt
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ds_guidance }
+			cwp_tmpl_ds_guidance_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_ds_guidance }
+			add_modifier = { name = cwp_tmpl_ds_guidance_price }
+			add_modifier = { name = cwp_tmpl_ds_guidance }
+			custom_tooltip = cwp_tmpl_ds_guidance_button_je_tt
+		}
 	}
 
 	ai_chance = {
-		value = 20
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ds_guidance }
+				NOT = { has_variable = cwp_stance_tmpl_ds_guidance_lockout }
+			}
+			add = 20
+		}
 	}
 }
 
@@ -29,24 +57,60 @@ cwp_tmpl_ds_infrastructure_button = {
 	name = "cwp_tmpl_ds_infrastructure_button"
 	desc = "cwp_tmpl_ds_infrastructure_button_desc"
 
-	possible = {
-		NOT = { has_law = law_type:law_isolationism }
-		is_at_war = no
-		NOT = { has_modifier = cwp_tmpl_ds_infrastructure }
+	selected = {
+		has_variable = cwp_stance_tmpl_ds_infrastructure
 	}
 
-	effect = {
-		hidden_effect = {
-			add_modifier = { name = cwp_tmpl_ds_infrastructure_cost months = 24 multiplier = cwp_cost_m }
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ds_infrastructure
+			AND = {
+				NOT = { has_law = law_type:law_isolationism }
+				is_at_war = no
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure_lockout }
+				}
+			}
 		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		add_modifier = { name = cwp_tmpl_ds_infrastructure months = 24 }
-		custom_tooltip = cwp_tmpl_ds_infrastructure_button_je_tt
+	}
+
+	# Standing stance: the price is renewed monthly by cwp_tmpl_ds_stance_pulse; war, isolationism, default or the
+	# JE's ending end it.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+			cwp_tmpl_ds_infrastructure_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_ds_infrastructure
+				cwp_stance_renew_cost = { COST = cwp_tmpl_ds_infrastructure_cost TIER = cwp_cost_m }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_ds_infrastructure }
+			custom_tooltip = cwp_tmpl_ds_infrastructure_button_je_tt
+		}
 	}
 
 	ai_chance = {
-		value = 10
-		multiply = cwp_ai_money_factor
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+				NOT = { has_variable = cwp_stance_tmpl_ds_infrastructure_lockout }
+			}
+			add = 10
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_ds_infrastructure
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
 	}
 }
 
@@ -68,10 +132,15 @@ cwp_tmpl_na_conference_button = {
 				relations:root >= relations_threshold:cordial
 			}
 		}
-		NOT = { has_modifier = cwp_tmpl_na_conference }
+		custom_tooltip = {
+			text = cwp_tmpl_na_conference_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_na_conference_held } }
+		}
 	}
 
+	# Once per journal entry: the summit is held once (the gate sits on the JE, which ends with the template).
 	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_na_conference_held } }
 		add_modifier = { name = cwp_tmpl_na_conference_price months = 12 }
 		add_modifier = { name = cwp_tmpl_na_conference months = 24 }
 		custom_tooltip = cwp_tmpl_na_conference_button_je_tt
@@ -82,34 +151,10 @@ cwp_tmpl_na_conference_button = {
 	}
 }
 
-cwp_tmpl_na_mediation_button = {
-	name = "cwp_tmpl_na_mediation_button"
-	desc = "cwp_tmpl_na_mediation_button_desc"
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_tmpl_na_both_leaders_neutral_tt
-			global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:neutral }
-			global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:neutral }
-		}
-		NOT = { has_modifier = cwp_tmpl_na_mediation_price }
-	}
-
-	effect = {
-		add_modifier = { name = cwp_tmpl_na_mediation_price months = 12 }
-		global_var:cwp_cw_west_leader ?= { change_relations = { country = root value = 10 } }
-		global_var:cwp_cw_east_leader ?= { change_relations = { country = root value = 10 } }
-		custom_tooltip = cwp_tmpl_na_mediation_button_je_tt
-	}
-
-	ai_chance = {
-		value = 10
-	}
-}
-
 # ---- cs ----
 # Stage checkbox: the split is in the open.
 cwp_tmpl_cs_split_open_button = {
+	# cwp-grind-ok: a stage checkbox, pressed once per journal entry (the variable is cleared only by cwp_tmpl_cs_cleanup)
 	name = "cwp_tmpl_cs_split_open_button"
 	desc = "cwp_tmpl_cs_split_open_button_desc"
 	autocomplete = yes
@@ -142,26 +187,59 @@ cwp_tmpl_cs_polemic_button = {
 	name = "cwp_tmpl_cs_polemic_button"
 	desc = "cwp_tmpl_cs_polemic_button_desc"
 
-	possible = {
-		custom_tooltip = {
-			text = cwp_tmpl_cs_relations_not_above_cordial_tt
-			var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:cordial }
-		}
-		NOT = { has_modifier = cwp_tmpl_cs_polemic }
+	selected = {
+		has_variable = cwp_stance_tmpl_cs_polemic
 	}
 
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_cs_polemic
+			AND = {
+				custom_tooltip = {
+					text = cwp_tmpl_cs_relations_not_above_cordial_tt
+					var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:cordial }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_cs_polemic_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the public polemics continue until the party ends them or the JE ends; the JE's yearly pulse
+	# erodes relations while they run. The first adoption alone worsens relations at once.
 	effect = {
-		add_modifier = { name = cwp_tmpl_cs_polemic_price months = 12 }
-		add_modifier = { name = cwp_tmpl_cs_polemic months = 24 }
-		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
-		custom_tooltip = cwp_tmpl_cs_polemic_button_je_tt
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_cs_polemic }
+			cwp_tmpl_cs_polemic_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_cs_polemic }
+			add_modifier = { name = cwp_tmpl_cs_polemic_price }
+			add_modifier = { name = cwp_tmpl_cs_polemic }
+			if = {
+				limit = { NOT = { has_variable = cwp_stance_tmpl_cs_polemic_used } }
+				set_variable = cwp_stance_tmpl_cs_polemic_used
+				var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
+			}
+			custom_tooltip = cwp_tmpl_cs_polemic_button_je_tt
+		}
 	}
 
 	ai_chance = {
-		value = 10
+		value = 0
 		if = {
-			limit = { cwp_tmpl_cs_rift = yes }
-			multiply = 3
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_cs_polemic }
+				NOT = { has_variable = cwp_stance_tmpl_cs_polemic_lockout }
+			}
+			add = 10
+			if = {
+				limit = { cwp_tmpl_cs_rift = yes }
+				multiply = 3
+			}
 		}
 	}
 }
@@ -175,10 +253,19 @@ cwp_tmpl_cs_delegation_button = {
 			text = cwp_tmpl_cs_relations_at_least_poor_tt
 			var:cwp_tmpl_cs_partner ?= { relations:root >= relations_threshold:poor }
 		}
-		NOT = { has_modifier = cwp_tmpl_cs_delegation_price }
+		custom_tooltip = {
+			text = cwp_tmpl_cs_delegation_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_cs_delegation_sent } }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_cs_no_polemic_tt
+			NOT = { has_variable = cwp_stance_tmpl_cs_polemic }
+		}
 	}
 
+	# Once per journal entry (the gate sits on the JE). Blocked while the polemics are in force.
 	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_cs_delegation_sent } }
 		add_modifier = { name = cwp_tmpl_cs_delegation_price months = 12 }
 		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 15 } }
 		custom_tooltip = cwp_tmpl_cs_delegation_button_je_tt

@@ -22,7 +22,54 @@ cwp_tmpl_ds_open = {
 	}
 }
 
+# Ends the Administrative Guidance stance (capacity price: bureaucracy; no money). Safe when it is not in force.
+cwp_tmpl_ds_guidance_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_guidance }
+		if = {
+			limit = { has_modifier = cwp_tmpl_ds_guidance }
+			remove_modifier = cwp_tmpl_ds_guidance
+		}
+		cwp_stance_close = { X = tmpl_ds_guidance COST = cwp_tmpl_ds_guidance_price }
+	}
+}
+
+# Ends the Infrastructure Program stance (money price: cwp_tmpl_ds_infrastructure_cost).
+cwp_tmpl_ds_infrastructure_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+		if = {
+			limit = { has_modifier = cwp_tmpl_ds_infrastructure }
+			remove_modifier = cwp_tmpl_ds_infrastructure
+		}
+		cwp_stance_close = { X = tmpl_ds_infrastructure COST = cwp_tmpl_ds_infrastructure_cost }
+	}
+}
+
+# Monthly, from the ds JE's pulse: the Infrastructure Program lapses in a war, under isolationism or in default
+# (valid = not at war, not isolationist) and otherwise renews its price at today's revenue.
+cwp_tmpl_ds_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					is_at_war = yes
+					has_law = law_type:law_isolationism
+				}
+			}
+			cwp_tmpl_ds_infrastructure_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_ds_infrastructure_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
 cwp_tmpl_ds_cleanup = {
+	cwp_tmpl_ds_guidance_stance_end = yes
+	cwp_tmpl_ds_infrastructure_stance_end = yes
 	remove_variable = cwp_tmpl_ds_opened
 	remove_variable = cwp_tmpl_ds_base
 	remove_variable = cwp_tmpl_ds_min
@@ -114,7 +161,20 @@ cwp_tmpl_cs_open = {
 	}
 }
 
+# Ends the open-letter polemics stance (capacity price: influence). Safe when it is not in force.
+cwp_tmpl_cs_polemic_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_cs_polemic }
+		if = {
+			limit = { has_modifier = cwp_tmpl_cs_polemic }
+			remove_modifier = cwp_tmpl_cs_polemic
+		}
+		cwp_stance_close = { X = tmpl_cs_polemic COST = cwp_tmpl_cs_polemic_price }
+	}
+}
+
 cwp_tmpl_cs_cleanup = {
+	cwp_tmpl_cs_polemic_stance_end = yes
 	remove_variable = cwp_tmpl_cs_opened
 	remove_variable = cwp_tmpl_cs_partner
 	remove_variable = cwp_tmpl_cs_min

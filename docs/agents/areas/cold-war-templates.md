@@ -93,6 +93,15 @@ Jack (10 December 2026): for key crises, regional variants of the templates may 
 
 **Germany:** `cwp_tmpl_dn_candidate` still excludes the `north_german` culture by default, but lifts the exclusion when either half carries a path switch (`cwp_tmpl_dn_has_path_switch`: `cwp_tmpl_dn_unify`, `_escalate` or a force switch), so Europe's switch decides when Germany enters the template and there is no gap between chapters; and the German question JEs (`je_cwp_german_question`, `je_cwp_two_germanies`, `je_cwp_die_wende`, all contextless) are in `cwp_tmpl_pair_in_bespoke_je`, so the two Germanies open the template only once no German JE involves both. Europe sets `cwp_tmpl_dn_unify` (and its tuning hooks) when it moves Germany onto the template. The 1985-91 case (West Germany western core, the GDR a non-core communist state, relations 50): relations 50 meet amicable (vanilla RELATIONS_THRESHOLD_AMICABLE = 50) and the two are not both core members of opposite camps, so the pair counts as aligned unless they belong to two different power blocs.
 
+## Buttons: no grind (18 December 2026)
+
+Rule: [je-design-patterns.md](../je-design-patterns.md) "No grind buttons". Per-target and per-occurrence template JEs, so once-gates sit on the JE (`scope:journal_entry ?= { set_variable = ... }`) and end with it.
+
+- **Standing stances** (toggle button, `cwp_stance_tmpl_<x>`, benefit with no duration, ended by pressing again, by the JE's cleanup effect or by default, then a 12-month lockout; money prices renewed monthly from the JE's pulse by `cwp_tmpl_<code>_stance_pulse`): `ds_guidance` (bureaucracy price), `ds_infrastructure` (cost_m; also lapses in a war or under isolationism), `cs_polemic` (influence price; the -20 on the partner only on first adoption; the existing yearly -5 reads the modifier), `dt_garrison`, `sr_army` (+0.10 radicals only on first adoption), `dn_fortify`, `ac_militia` (cost_m), `er_censor` (authority price; also ends when the emergency is lifted), `ac_legalize` (authority price). The two movement-scope benefits (`er_censored`, `ac_legal`, `ac_proscribed`) are put on radical or communist movements by the pulse, so later movements are covered, and removed when the stance ends.
+- **Once per JE:** `na_conference`, `cs_delegation` (also blocked while the polemics are in force), `dt_talks`, `dn_talks`.
+- **Deleted:** `na_mediation` (a relations farm; the outcomes read the leader and the camps).
+- **`cwp-grind-ok`:** `cs_split_open` (stage checkbox), `dn_reunification_war`, `dn_propose_union`, `dp_pork` (election campaign), `dp_rotation` (restive lead group), `er_lift`.
+
 ## Boundaries with other threads' journal entries
 
 Agreed with the USA/Africa thread (branch `feat/content-usa-afr`, 2 December 2026):
