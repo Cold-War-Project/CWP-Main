@@ -17,6 +17,8 @@
 #   cwp_isr_countdown          value: months until the proclamation (an announced end of the Mandate)
 #   cwp_isr_consent            flag: the holder agreed (countdown branches): Israel is recognized
 #   cwp_isr_withdrawn          flag: the holder has announced the end of the Mandate
+#   cwp_isr_from_was_independent  flag: the seed's owner was independent when the proclamation began (case D);
+#                              read by the war leader pick, then cleared
 #   cwp_isr_partition_plan     flag: cwp_isr.3 b
 #   cwp_isr_referred / cwp_isr_reported   flags: the UN referral and the special committee's report
 #   cwp_isr_untenable_sent / cwp_isr_stay_used   flags: cwp_isr.8 sent, and its option b used
@@ -81,6 +83,7 @@ cwp_isr_refresh = {
 
 # No scope needed; after cwp_isr_refresh and with cwp_isr_can_open. Opens the entry on the holder.
 cwp_isr_open = {
+	cwp_isr_reset_holder_state = yes
 	set_global_variable = cwp_isr_case_active
 	if = {
 		limit = { NOT = { has_global_variable = cwp_isr_backstop } }
@@ -103,6 +106,17 @@ cwp_isr_mandate_close = {
 	remove_global_variable = cwp_isr_case_active
 	remove_modifier = cwp_isr_security_cost
 	remove_variable = cwp_isr_cost_m
+}
+
+# No scope needed. The entry moves to a new holder (hand-over, invalid outcome, re-open): the old holder's
+# announcements, referral and countdown do not bind the new one.
+cwp_isr_reset_holder_state = {
+	remove_global_variable = cwp_isr_withdrawn
+	remove_global_variable = cwp_isr_countdown
+	remove_global_variable = cwp_isr_consent
+	remove_global_variable = cwp_isr_referred
+	remove_global_variable = cwp_isr_reported
+	remove_global_variable = cwp_isr_untenable_sent
 }
 
 # No scope needed. Game start (on_game_started): the month count, the case flag on the seed owner before the
@@ -179,11 +193,23 @@ cwp_isr_tick = {
 			limit = {
 				game_date >= 1947.6.1
 				scope:cwp_isr_seed_o = { is_subject = no }
+				NOT = { has_global_variable = cwp_isr_retry }
+				cwp_isr_may_proclaim = yes
 			}
-			remove_global_variable = cwp_isr_consent
+			cwp_isr_reset_holder_state = yes
 			cwp_isr_proclaim = yes
 		}
+		else_if = {
+			# Case H: the new independent owner is at war; the proclamation waits (up to 24 months past the backstop).
+			limit = {
+				game_date >= 1947.6.1
+				scope:cwp_isr_seed_o = { is_subject = no }
+			}
+			debug_log = "cwp_isr: the new holder is independent but at war or retrying; the proclamation waits"
+			debug_log_scopes = no
+		}
 		else = {
+			cwp_isr_reset_holder_state = yes
 			set_global_variable = { name = cwp_isr_holder value = scope:cwp_isr_new_holder }
 			debug_log = "cwp_isr: the holder changed; the entry moves"
 			debug_log_scopes = no
@@ -260,7 +286,13 @@ cwp_isr_push_backstop = {
 # The holder ends the Mandate: COUNTDOWN months to the proclamation; Israel is recognized; the security cost ends.
 cwp_isr_start_countdown = {
 	set_global_variable = cwp_isr_withdrawn
-	set_global_variable = cwp_isr_consent
+	# Only a holder whose subject holds the seed can consent; an independent owner is not the holder's to give.
+	if = {
+		limit = {
+			global_var:cwp_isr_holder ?= { cwp_isr_seed_is_dependency = yes }
+		}
+		set_global_variable = cwp_isr_consent
+	}
 	set_global_variable = { name = cwp_isr_countdown value = $COUNTDOWN$ }
 	global_var:cwp_isr_holder ?= {
 		remove_modifier = cwp_isr_security_cost
@@ -280,6 +312,14 @@ cwp_isr_proclaim = {
 			NOT = { has_global_variable = cwp_isr_founded }
 		}
 		scope:cwp_isr_seed_o = { save_scope_as = cwp_isr_from }
+		# Case D marker: read by cwp_isr_pick_war_leader, cleared there.
+		if = {
+			limit = { scope:cwp_isr_from = { is_subject = no } }
+			set_global_variable = cwp_isr_from_was_independent
+		}
+		else = {
+			remove_global_variable = cwp_isr_from_was_independent
+		}
 		global_var:cwp_isr_holder ?= { save_scope_as = cwp_isr_hold }
 		if = {
 			limit = { NOT = { exists = scope:cwp_isr_hold } }
@@ -307,6 +347,7 @@ cwp_isr_proclaim = {
 			}
 			debug_log = "cwp_isr: Israel holds the seed"
 			debug_log_scopes = no
+			set_global_variable = cwp_isr_founded
 			cwp_isr_setup_state = yes
 			cwp_isr_transfer_characters = yes
 			# B and A: after a withdrawal the rest of the Mandate becomes independent by agreement.
@@ -332,7 +373,6 @@ cwp_isr_proclaim = {
 			}
 			set_global_variable = { name = cwp_isr_from_country value = scope:cwp_isr_from }
 			set_global_variable = { name = cwp_isr_rump value = scope:cwp_isr_from }
-			set_global_variable = cwp_isr_founded
 			set_global_variable = cwp_isr_site_palestine
 			remove_global_variable = cwp_isr_countdown
 			c:ISR = {
@@ -476,6 +516,7 @@ cwp_isr_announce = {
 		trigger_event = { id = cwp_isr.4 popup = yes }
 	}
 	cwp_isr_pick_war_leader = yes
+	remove_global_variable = cwp_isr_from_was_independent
 	global_var:cwp_isr_war_leader ?= {
 		trigger_event = { id = cwp_isr.5 days = 3 popup = yes }
 	}
@@ -493,7 +534,10 @@ cwp_isr_announce = {
 cwp_isr_pick_war_leader = {
 	remove_global_variable = cwp_isr_war_leader
 	if = {
-		limit = { scope:cwp_isr_from ?= { cwp_isr_is_arab_state = yes } }
+		limit = {
+			has_global_variable = cwp_isr_from_was_independent
+			scope:cwp_isr_from ?= { cwp_isr_is_arab_state = yes }
+		}
 		set_global_variable = { name = cwp_isr_war_leader value = scope:cwp_isr_from }
 	}
 	else_if = {
