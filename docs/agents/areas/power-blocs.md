@@ -39,6 +39,6 @@ Per decade: sovereign and subject members of each bloc; at least 12 sovereign We
 - Empire decline worked: French empire bloc dissolved 1954, British 1958.
 - Western cohesion fell to 12-42 with 24-26 members: `cwp_superpower_bloc` now also has `power_bloc_cohesion_per_member_add = 2`, cancelling the per-member cost (national militia costs still apply).
 - No Non-Aligned bloc had a second member before 1968: +100 invite acceptance for a target outside both camps (`DIPLOMATIC_ACCEPTANCE_NONALIGNED_NEUTRAL`).
-- The USSR made Yugoslavia a protectorate in 1977 without a war: route under investigation.
+- The USSR made Yugoslavia a protectorate in 1977 without a war: a peacetime protectorate treaty article. CWP2 now carries the fix (2e19f6de6, `zz_vanilla_treaty_article_establish_protectorate.txt`): only unrecognized states can sign one.
 - Jack 12 Dec, national militia: the military treaty identity's militia cost is -2 (was -5) and only after 5 years in the bloc; leaders of a military treaty bloc may impose their army law (`cwp_bloc_military_treaty_leader`, AI `ai_impose_chance` on professional army and mass conscription), and members cannot newly enact national militia. Protectorate treaties with recognised states are refused.
 - Jack 12 Dec, two superpowers: the Eastern camp leader gets +6% prestige per other communist state, up to +90%, while the Cold War journal entry runs (`cwp_cw_communist_world_leader`). Superpower rank needs about 20x average prestige; the USSR ran at 8.5-14x, so it needs about 8-14 communist states to stay a superpower.
