@@ -88,6 +88,10 @@ Jack, 2026-12-18: "Never repeatedly hit a button on a set cycle in order to maxi
 
 A button has no native `cooldown`, no `_cd` variable and no `NOT = { has_modifier = X }` gate on a modifier its own effect adds with a duration. A repeatable button never calls `add_progress`. A button that answers a recurring event, or targets a new object each press, says so with a `# cwp-grind-ok: <reason>` comment in its block. `.claude/tools/check_mod.py` (rule 7) enforces this; `.claude/tools/grind_baseline.txt` lists the buttons not yet converted and may only shrink. The sweep that introduced the rule: project files `je-grind-sweep/judged.md`.
 
+## No buttons that duplicate the game's own actions
+
+Jack, 2026-12-18: "I don't want any buttons in journal entries which do the job of other buttons already in the game." A JE never offers its own version of an action the player already has: enacting a law, declaring independence or asking for autonomy, a diplomatic play or war goal, joining a war, a treaty or pact (including this mod's diplomatic actions, such as `cwp_cw_economic_aid`, `cwp_coup_covert_backing`, `cwp_extend_recognition`), recognition, a peace. The JE incorporates the built-in action instead, the way vanilla's Reconstruction and tsarpoints entries read laws: it names the action as a goal, may make it easier while its conditions hold (an enactment modifier, a play made selectable in the lens with the JE's conditions), and detects it (a monthly pulse, an outcome trigger, an on_action) to apply its reward once. If the AI would not take the action on its own, raise the AI weight in the built-in object under the JE's conditions (`cwp_je_ai_wants_law` for laws, the pact's or play's AI scores), never a button. A button stays only for an act the game has no action for. The sweep that applied this: project files `je-grind-sweep/dup-inventory.md`.
+
 ## What each panel element is for
 
 Every element of the journal entry panel serves the purpose it has in vanilla and no other (Jack, 2026-11-23): see [je-gui-purposes.md](je-gui-purposes.md). In particular, a scripted bar is never a currency that buttons spend, `flags = { historical }` only marks the real branch of a JE with several endings, and gold/blue outcome colors mean good/bad for the owner.
@@ -104,7 +108,7 @@ Owners: decolonization, Germany, Korea, China, minor content (constitutional tra
 |---|---|---|---|
 | `je_cwp_winds_of_change` | 1 bar, 8 buttons | Partly: driven by real events (independences, wars) | Keep as the one global bar, but show the count of new nations as a native `current_value` (11) so the tide is a visible tally |
 | `je_cwp_india_transfer_of_power` | 2 bars | Self-rule bar duplicates liberty desire | Read liberty desire directly; make partition **territorial** (8): each contested province state is a choice saved as `scope:target`, coloured on the map |
-| `je_cwp_indonesian_revolution` | 1 bar | Yes, mostly diplomacy flags | **Mission, then a button** (3): win UN referral, US pressure on the Netherlands and a ceasefire, then convene the Round Table conference |
+| `je_cwp_indonesian_revolution` | 1 bar | Yes, mostly diplomacy flags | **Mission, then a button** (3): win UN referral, US pressure on the Netherlands and a ceasefire, then the Round Table follows when the war ends in a peace |
 | `je_cwp_indochina_war` | 1 bar (13 drivers) | Yes, it is a war | **Territory** (8): outcomes from occupied states (Tonkin, the delta, Dien Bien Phu's state) and war support, no bar |
 | `je_cwp_algerian_question` | 2 bars | Keep one (insurgency) | **Character-bound** (7): the settlers' and generals' revolt as an Armed Forces IG turning radical; a strongman character who can end it either way |
 | `je_cwp_gold_coast` | 1 bar | Yes | **Condition checklist** (1): a new constitution, elections won by the nationalist party, the leader released from prison; then request independence (3) |
