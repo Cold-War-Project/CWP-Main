@@ -78,8 +78,7 @@
 #   cwp_isr_gate_watch / cwp_isr_gates_opened / cwp_isr_gates_due   cwp_isr.36 (a closed country opens)
 #   cwp_isr_wave_from          on Israel, timed 60 days: the source whose wave awaits cwp_isr.45 (blocks the scheduler)
 #   cwp_isr_gates_from         on Israel, timed 60 days: the country for cwp_isr.36
-#   cwp_isr_absorb_state       on Israel: state where arrivals settle (Found a Development Town); else the capital
-#   cwp_isr_devtown_target     on Israel: the next development town (monthly, for the button tooltip)
+#   cwp_isr_values_cd          on Israel, timed 9-15 months: the yearly national-values pass (cwp_isr_national_values)
 #   cwp_isr_visa_from          on Israel: the Exit Visas target (monthly)
 #   cwp_isr_amidar             on Israel, timed 12 months: permanent housing (cwp_isr.50 b)
 #   cwp_isr_camps_seen / cwp_isr_tzena_seen / cwp_isr_camp_count   on Israel: absorption stages and status
@@ -232,6 +231,22 @@ cwp_isr_tick = {
 		# The coast has a new ruler: a release, a transfer or a conquest (hook D, plan A). From 1947.6.1 an
 		# independent new owner faces the proclamation at once; before, the entry moves to it.
 		if = {
+			# The holder released its dependency that owned the seed (the monthly twin of hook D): it lays down the
+			# Mandate, recognized.
+			limit = {
+				scope:cwp_isr_seed_o = {
+					is_subject = no
+					has_variable = cwp_isr_case
+				}
+				cwp_isr_release_ends_mandate = yes
+				NOT = { has_global_variable = cwp_isr_retry }
+				cwp_isr_may_proclaim = yes
+			}
+			cwp_isr_reset_holder_state = yes
+			set_global_variable = cwp_isr_consent
+			cwp_isr_proclaim = yes
+		}
+		else_if = {
 			limit = {
 				game_date >= 1947.6.1
 				scope:cwp_isr_seed_o = { is_subject = no }
@@ -719,19 +734,39 @@ cwp_isr_after_founding = {
 		# Arab tension (the AI thread reads it) and the aliyah scheduler.
 		cwp_isr_tension_monthly = yes
 		c:ISR = {
+			cwp_isr_reserves_monthly = yes
 			if = {
 				limit = { cwp_isr_is_jewish_state = yes }
 				cwp_isr_aliyah_monthly = yes
+				cwp_isr_national_values = yes
 			}
 		}
 	}
 }
 
 # Root = a country that has just become independent (on_become_independent). Hook D: it owns the seed and is not a
-# Jewish state. From 1947.6.1 the Jewish state is proclaimed now, unrecognized, against it; before, the monthly
+# Jewish state. If it was the holder's subject and the UN committee has reported (or the entry is a year old), the
+# release is the holder laying down the Mandate: recognized proclamation now. Otherwise, from 1947.6.1 the Jewish state is proclaimed now, unrecognized, against it; before, the monthly
 # pulse moves the entry to it.
 cwp_isr_on_become_independent = {
 	if = {
+		# The holder released its dependency that owns the seed: it lays down the Mandate (recognized, the
+		# independent rump is the new state's neighbour; no negotiated-independence step is needed).
+		limit = {
+			has_global_variable = cwp_isr_case_active
+			NOT = { has_global_variable = cwp_isr_founded }
+			NOT = { cwp_isr_is_jewish_state = yes }
+			any_scope_state = { cwp_isr_seed_candidate = yes }
+			cwp_isr_release_ends_mandate = yes
+			global_var:cwp_isr_seed_owner ?= this
+			NOT = { global_var:cwp_isr_holder ?= this }
+		}
+		debug_log = "cwp_isr: hook D, the holder released the seed's owner; the Mandate is laid down"
+		debug_log_scopes = yes
+		set_global_variable = cwp_isr_consent
+		cwp_isr_proclaim = yes
+	}
+	else_if = {
 		limit = {
 			has_global_variable = cwp_isr_case_active
 			NOT = { has_global_variable = cwp_isr_founded }
@@ -1009,17 +1044,17 @@ cwp_isr_set_tier = {
 	debug_log_scopes = no
 }
 
-# Country scope (Israel). Saves scope:cwp_isr_dest: the absorption state (Found a Development Town) while we own it,
-# else our capital.
+# Country scope (Israel). Saves scope:cwp_isr_dest: our most populous state with the greener grass (migration)
+# campaign decree, else our capital.
 cwp_isr_save_dest = {
-	if = {
-		limit = {
-			has_variable = cwp_isr_absorb_state
-			var:cwp_isr_absorb_state ?= { owner ?= { c:ISR ?= this } }
-		}
-		var:cwp_isr_absorb_state = { save_scope_as = cwp_isr_dest }
+	ordered_scope_state = {
+		limit = { has_decree = decree_greener_grass_campaign }
+		order_by = state_population
+		position = 0
+		save_scope_as = cwp_isr_dest
 	}
-	else = {
+	if = {
+		limit = { NOT = { exists = scope:cwp_isr_dest } }
 		capital ?= { save_scope_as = cwp_isr_dest }
 	}
 }
@@ -1238,25 +1273,6 @@ cwp_isr_absorption_monthly = {
 		set_variable = cwp_isr_camps_seen
 		trigger_event = { id = cwp_isr.50 popup = yes }
 	}
-	# The next development town: our least populous state, not the capital if we have another.
-	remove_variable = cwp_isr_devtown_target
-	ordered_scope_state = {
-		limit = { is_capital = no }
-		order_by = {
-			value = 0
-			subtract = this.state_population
-		}
-		position = 0
-		save_scope_as = cwp_isr_dt
-	}
-	if = {
-		limit = { NOT = { exists = scope:cwp_isr_dt } }
-		capital ?= { save_scope_as = cwp_isr_dt }
-	}
-	if = {
-		limit = { exists = scope:cwp_isr_dt }
-		set_variable = { name = cwp_isr_devtown_target value = scope:cwp_isr_dt }
-	}
 }
 
 ## Security (3)
@@ -1359,21 +1375,65 @@ cwp_isr_war_tracker = {
 	}
 }
 
-# Country scope (Israel). Call up the reserves (the button and cwp_isr.61 a): cwp_cost_m for 6 months.
-cwp_isr_call_reserves = {
-	hidden_effect = {
-		add_modifier = {
-			name = cwp_isr_reserves_cost
-			months = 6
-			multiplier = cwp_cost_m
+# Country scope (Israel; cwp_isr_after_founding). The reserves follow the army: cwp_isr_reserves stands while any
+# formation is mobilized (the game's own mobilization action), and goes when none is.
+cwp_isr_reserves_monthly = {
+	if = {
+		limit = {
+			any_military_formation = { is_mobilized = yes }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_isr_reserves } }
+			add_modifier = { name = cwp_isr_reserves }
 		}
 	}
-	custom_tooltip = cwp_cost_m_6m_tt
-	add_modifier = {
-		name = cwp_isr_reserves
-		months = 6
+	else_if = {
+		limit = { has_modifier = cwp_isr_reserves }
+		remove_modifier = cwp_isr_reserves
 	}
-	custom_tooltip = cwp_isr_reserves_button_je_tt
+}
+
+# Country scope (Israel; cwp_isr_after_founding). Every 9-15 months (staggered like the source recount): in each of
+# our states with the promote national values decree, 10% of the Jewish pops of other cultures take an Israeli
+# culture (Ashkenazi for European cultures, Sephardi for the others). Form from 06_iberia.txt (change_pop_culture).
+cwp_isr_national_values = {
+	if = {
+		limit = { NOT = { has_variable = cwp_isr_values_cd } }
+		random_list = {
+			1 = { set_variable = { name = cwp_isr_values_cd months = 9 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 10 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 11 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 12 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 13 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 14 } }
+			1 = { set_variable = { name = cwp_isr_values_cd months = 15 } }
+		}
+		every_scope_state = {
+			limit = { has_decree = decree_promote_national_values }
+			every_scope_pop = {
+				limit = {
+					has_pop_religion = jewish
+					NOT = { has_pop_culture = ashkenazi }
+					NOT = { has_pop_culture = sephardic }
+				}
+				if = {
+					limit = {
+						culture ?= { has_discrimination_trait_group = heritage_group_european }
+					}
+					change_pop_culture = {
+						target = cu:ashkenazi
+						value = 0.1
+					}
+				}
+				else = {
+					change_pop_culture = {
+						target = cu:sephardic
+						value = 0.1
+					}
+				}
+			}
+		}
+	}
 }
 
 # Country scope (Israel; the Border Security entry's monthly pulse). Raids (cwp_isr.60) and the crisis (cwp_isr.61).
