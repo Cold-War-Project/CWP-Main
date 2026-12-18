@@ -50,7 +50,7 @@ Three entries on Israel: Ingathering (aliyah), Immigrant Absorption, Border Secu
 
 ### `je_cwp_isr_ingathering` "Ingathering of the Exiles" (Israel)
 
-Native bar (pattern 11) on `var:cwp_isr_jewish_now` (`root.var:` form), goal twice the Jewish population at activation (`goal_add_value = cwp_isr_jewish_pop`; `cwp_isr_jewish_goal` stored in `immediate` for the debug log); no timeout. Gold when doubled (legitimacy +5 for 60 m); hidden invalid if Israel stops being a Jewish state. Buttons: Law of Return (stage, unchanged); Airlift a Jewish Community (unchanged price; target now the largest source with `cwp_isr_wave_open`, refreshed monthly; `cwp_isr_airlift_source` and its USSR pick are gone); Pay for Exit Visas (target `cwp_isr_visa_from`, the largest source with a refusal; `cwp_cost_m` 12 m; +10 relations with it; `.40` again now with +50 AI and one tier up below target; cd 24; AI 30 x money); Campaign for Soviet Jewry (a communist state with 500k+ Jewish pops, at peace; influence -10% 24 m via `cwp_isr_soviet_campaign`; +10 USA; cd 48).
+Native bar (pattern 11) on `var:cwp_isr_jewish_now` (`root.var:` form), goal twice the Jewish population at activation (`goal_add_value = cwp_isr_jewish_pop`); no timeout. Gold when doubled (legitimacy +5 for 60 m); hidden invalid if Israel stops being a Jewish state. Buttons: Law of Return (stage, unchanged); Airlift a Jewish Community (unchanged price; target now the largest source with `cwp_isr_wave_open`, refreshed monthly; `cwp_isr_airlift_source` and its USSR pick are gone); Pay for Exit Visas (target `cwp_isr_visa_from`, the largest source with a refusal; `cwp_cost_m` 12 m; +10 relations with it; `.40` again now with +50 AI and one tier up below target; cd 24; AI 30 x money); Campaign for Soviet Jewry (a communist state with 500k+ Jewish pops, at peace; influence -10% 24 m via `cwp_isr_soviet_campaign`; +10 USA; cd 48).
 
 ### `je_cwp_isr_absorption` "Immigrant Absorption" (Israel)
 
@@ -81,7 +81,7 @@ Read these; do not recompute. Full list in the header of `cwp_isr_effects.txt` (
 | Name | Kind | Meaning |
 |---|---|---|
 | `cwp_isr_is_arab_state`, `cwp_isr_is_jewish_state` | scripted triggers (country) | unchanged names |
-| `var:cwp_isr_tension_v` | country var on each Arab state, 0-100, monthly | script value `cwp_isr_tension`: intervener +30, adjacent to Israel +15, relations under poor +20, `cwp_isr_raids` +10 (no longer set by `.60`), `cwp_isr_reprisal_target` +15, `cwp_isr_after_war` +10, water dispute and adjacent +10, Israel's reserves called up -20, truce with Israel -30, relations cordial+ -40, `cwp_isr_nahal` -5, `cwp_isr_withdrawal_calm` -15; clamped |
+| `var:cwp_isr_tension_v` | country var on each Arab state, 0-100, monthly | script value `cwp_isr_tension`: intervener +30, adjacent to Israel +15, relations under poor +20, `cwp_isr_reprisal_target` +15, `cwp_isr_after_war` +10, water dispute and adjacent +10, Israel's reserves called up -20, truce with Israel -30, relations cordial+ -40, `cwp_isr_nahal` -5, `cwp_isr_withdrawal_calm` -15, a great-power guarantee (`cwp_isr_guarantee`) -10; clamped |
 | `global_var:cwp_isr_border_tension` | value | highest tension; 30 = raids, 60 = crisis |
 | `global_var:cwp_isr_tension_leader` | country | the state with that tension |
 | `global_var:cwp_isr_arab_wars` | value | war counter (+1 at each war's start) |
