@@ -16,7 +16,7 @@ No Eritrean or Kikuyu culture exists, so those movements cannot be represented.
 
 | Culture | Fervor | Evidence |
 |---|---|---|
-| israelite | 15 | Yishuv: Jewish Agency, Haganah, Palmach; Jewish Resistance Movement revolt against the Mandate 1945-46 |
+| ashkenazi | 15 | Yishuv: Jewish Agency, Haganah, Palmach; Jewish Resistance Movement revolt against the Mandate 1945-46 |
 | sephardic | 15 | Mizrahi/Sephardi Jews of Palestine in the same Yishuv institutions and militias |
 | javan | 15 | Republic of Indonesia at war with the Dutch since 1945 (TKR/TRI, pemuda militias) |
 | sumatran | 15 | Republic of Indonesia: Sumatra under the Republic, fighting the returning Dutch |

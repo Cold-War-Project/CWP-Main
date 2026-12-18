@@ -12,7 +12,7 @@ Province placement from `map_data/provinces.png` geometry and vanilla's hub name
 
 | State | Key, id | Provinces | Homelands | 1946 pops |
 |---|---|---|---|---|
-| Galilee, the coast, Gaza, the Negev | `STATE_COASTAL_PLAIN`, **406** | x365E8F x605060 x60D060 x0EC997 x136A0C xE0D060 | arab, israelite | 1.25M, Jews about 43% |
+| Galilee, the coast, Gaza, the Negev | `STATE_COASTAL_PLAIN`, **406** | x365E8F x605060 x60D060 x0EC997 x136A0C xE0D060 | arab, ashkenazi, sephardic | 1.25M, Jews about 43% |
 | Jerusalem, Samaria, the Hebron hills | `STATE_PALESTINE`, **2011** | xC9CBC0 xE05060 | arab | 0.59M, Jews about 19% (Jerusalem) |
 
 - **The ids are swapped on purpose.** Vanilla's binary `gfx/map/spline_network/spline_network.splnet` keys hub nodes by state id x 100 (nodes 40600-40604, the port anchor at 40603). Vanilla 406's port anchor (x605060), farm (x60D060) and wood (x365E8F) nodes lie in the coastal state, so it keeps id 406; the landlocked hills get the new id 2011, which has no spline nodes (its city and mine nodes, 40600 and 40602, now sit in id 406's numbering but in the hills' provinces). The splnet cannot be edited by script. Watch error.log for `travel_network_definition`, spline and `hq.cpp` lines on the first launch.
@@ -30,7 +30,7 @@ Province placement from `map_data/provinces.png` geometry and vanilla's hub name
 |---|---|---|
 | `STATE_COASTAL_PLAIN` | independent, Arab primary culture | Coastal Palestine |
 | | any other (the Mandate, Israel, others) | Galilee, Coast and Negev |
-| `STATE_PALESTINE` | Hebrew (israelite) primary culture | Judea and Samaria |
+| `STATE_PALESTINE` | ashkenazi or sephardic primary culture (key `STATE_PALESTINE_jewish`) | Judea and Samaria |
 | | independent Arab owner governing from elsewhere | West Bank |
 | | any other (the Mandate, a Palestinian state) | Palestine |
 
@@ -38,4 +38,4 @@ Province placement from `map_data/provinces.png` geometry and vanilla's hub name
 
 - Tool inputs still describe the single state and would undo the split if regenerated: `tools/mining/cwp2_resources.csv`, `tools/arable/regions.json`, `tools/start_history/s2.tsv` and `specs/PAL.tsv` (`tools/state_traits/spec.json` is updated).
 - ISR's releasable has `ai_will_do = { always = no }`: an AI government never releases Israel; partition then comes only from secession or war.
-- About 110,000 Jews in Jerusalem sit outside the israelite homeland (the hills state is Arab homeland only), a design choice.
+- About 110,000 Jews in Jerusalem sit outside the Jewish (ashkenazi and sephardic) homeland (the hills state is Arab homeland only), a design choice.

@@ -58,3 +58,12 @@ No long run so far has produced a partition: in AARs 1, 2, 5, 6, 7 and 9 Palesti
 - **Movement push** (`REPLACE:movement_cultural_minority` in `common/political_movements/zz_vanilla_cultural_political_movements.txt`, marked `CWP`): while a case records communal violence, the named minority's pops support its movement x1.5 and the movement gets radicalism +0.1 ("Communal violence").
 - In Palestine: the coastal state (Jews about 43%) is ceded, the hills and Jerusalem stay with the dependency; ISR takes the coast, Galilee, Gaza and the Negev, as on the 2 Dec map. Wars that follow come from claims and normal diplomacy.
 - Unverified until a launch: `create_country` with `state` set to a saved state scope; whether a country created from a subject is independent; `this = root.culture` inside `pop_support_weight` (root should be the pop); `this = cu:israelite` on a saved culture scope.
+
+## Palestine handed to the Israel entry (18 Dec 2026)
+
+Jack (18 Dec 2026): Israel gets its own journal entry, `je_cwp_isr_mandate` ([israel.md](israel.md)), as a recorded exception to the no-scripted-history rule, and Palestine's Jews are vanilla `ashkenazi` and `sephardic` (the mod's `israelite` culture is gone). What changed here:
+
+- `cwp_partition_candidate` skips a country with `cwp_isr_case` (set on the coastal plain's owner at game start, before this tracker's first yearly pulse); `je_cwp_partition` ends as hidden invalid on the same flag. A flag, not a tag: whichever country owns the coast when the Israel entry opens carries it.
+- The partition plan's successor table is gone: `cwp_partition_found_successor` always founds a dynamic country of the minority's culture (no culture had a defined country left once `israelite` went).
+- `cwp_has_own_decolonization_path` (decolonization's trigger) also holds for a country with `cwp_isr_case` while the global `cwp_isr_case_active` is set, so Transfer Power cannot release Palestine whole while the Palestine Question runs. **Decolonization owner:** this is a one-line read of the Israel entry's flags; nothing else in your files changed.
+- The tracker stays general (India/Pakistan, Cyprus, any future case); none of its rules mention Palestine.
