@@ -428,6 +428,8 @@ cwp_mig.95 = {
 	orphan = yes
 
 	immediate = {
+		# Turns the detectors' debug logging on for the rest of the session.
+		set_global_variable = cwp_mig_debug
 		save_scope_as = cwp_mig_o
 		random_primary_culture = { save_scope_as = cwp_mig_cu_s }
 		ordered_country = {
@@ -443,8 +445,10 @@ cwp_mig.95 = {
 		if = {
 			limit = { exists = scope:cwp_mig_h }
 			capital ?= {
+				# KIND 4 (expulsion): a test flow must not be stopped by kind 3's monthly host-score test, which ends
+				# the flow at once when the largest neighbour is not a richer host (Poland's is the USSR).
 				cwp_mig_flow_start = {
-					KIND = 3
+					KIND = 4
 					MODE = 4
 					RUNG = 4
 					MONTHS = 3
@@ -452,7 +456,13 @@ cwp_mig.95 = {
 					ADJ = 1
 				}
 			}
-			debug_log = "cwp_mig debug 95: test flow started from the capital (scope below)"
+			if = {
+				limit = { capital ?= { has_variable = cwp_mig_flow } }
+				debug_log = "cwp_mig debug 95: test flow started from the capital (scope below)"
+			}
+			else = {
+				debug_log = "cwp_mig debug 95: FLOW NOT STARTED from the capital (cap full or state already flowing)"
+			}
 			capital ?= { debug_log_scopes = yes }
 		}
 	}

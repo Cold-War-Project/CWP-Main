@@ -1,4 +1,4 @@
-# Area notes: scripted mass migrations (`cwp_mig_`)
+﻿# Area notes: scripted mass migrations (`cwp_mig_`)
 
 Built 18 December 2026 from a judged spec (two independent plans and a judge) and Jack's rulings of the same day, then revised the same day after two independent reviews (review-fixes). **Nothing here has been run in game.** Files:
 
@@ -71,7 +71,7 @@ All switches are global variables set in `cwp_mig_on_start` (`cwp_mig_exc_palest
 
 ## Unknowns to check in game
 
-1. `move_partial_pop` across countries (no same-country-only example is in the mod). Test: `event cwp_mig.95 TAG`. Also unverified: `on_state_created` with Root = state (as the Palestine names file assumes), `owner.var:` in a value, `popup = yes` without `days`. Fallback in `cwp_mig_flow_step`: `create_pop` at the destination plus `kill_population_in_state` at the origin.
+1. `move_partial_pop` across countries (no same-country-only example is in the mod). Test (observer: `tag TAG` first, else the event runs on the player country): `event cwp_mig.95 TAG` starts a 3-month kind-4 test flow (5% a month of the capital's primary culture to the largest neighbour) and turns detector logging on; it logs FLOW NOT STARTED when the cap or an existing flow stops it. Staging 18 Dec: cross-country `move_partial_pop` works (Israel's `.83`); the first `.95` was kind 3 and was ended at the first step by the host-score test, and the start effect hung on `on_game_started_after_lobby` (now `on_game_started`, plus a once-only start in the monthly effect for older saves). Also unverified: `on_state_created` with Root = state (as the Palestine names file assumes), `owner.var:` in a value, `popup = yes` without `days`. Fallback in `cwp_mig_flow_step`: `create_pop` at the destination plus `kill_population_in_state` at the origin.
 2. `on_state_owner_change` for `create_country` and `set_state_owner`: the monthly sweep covers it; confirm with `cwp_mig.94`.
 3. State access and `?=` on `s:KEY.region_state:TAG` in `common/history/global`; `cwp_mig_on_start` repeats the start flags if it fails.
 4. A culture, religion or state stored in a variable and read back with `var:x = { save_scope_as }` (flow record, `cwp_mig_dest_s`). Fallback: store the key and resolve it.

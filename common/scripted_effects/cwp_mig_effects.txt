@@ -146,7 +146,14 @@ cwp_mig_flow_start = {
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_mig_flow }
-			global_var:cwp_mig_active < cwp_mig_flow_cap
+			OR = {
+				NOT = { has_global_variable = cwp_mig_active }
+				global_var:cwp_mig_active < cwp_mig_flow_cap
+			}
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_mig_active } }
+			set_global_variable = { name = cwp_mig_active value = 0 }
 		}
 		set_variable = cwp_mig_flow
 		set_variable = { name = cwp_mig_kind value = $KIND$ }
@@ -1080,6 +1087,11 @@ cwp_mig_expel_run = {
 # No scope (on_monthly_pulse). Order: safety sweep (also gives a split state its ledger entry), the exceptions' ledger,
 # recount and step, the exceptions' starts (before the hooks, so that the cap cannot take them), hook 1, 2, 3, 4.
 cwp_mig_monthly_effect = {
+	# A save started before this module existed never ran the start effect: run it once now.
+	if = {
+		limit = { NOT = { has_global_variable = cwp_mig_initialized } }
+		cwp_mig_on_start = yes
+	}
 	every_state = {
 		limit = {
 			exists = owner
@@ -1141,6 +1153,7 @@ cwp_mig_monthly_effect = {
 
 # No scope (on_game_started_after_lobby).
 cwp_mig_on_start = {
+	set_global_variable = cwp_mig_initialized
 	set_global_variable = { name = cwp_mig_active value = 0 }
 	# Jack's exceptions, 18 Dec 2026: the switches (the cases are in the EXCEPTIONS section). cwp_mig_exc_palestine is
 	# 0: the Israel thread and Jack own it.
