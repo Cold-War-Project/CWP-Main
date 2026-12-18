@@ -1,0 +1,73 @@
+﻿# Historical motives (docs/agents/areas/ai.md item 26; Jack, 2026-12-18: AI weights are where the mod scripts
+# history, so the AI follows its regime's real-life aims while the political conditions behind them hold).
+# Each motive has a condition (_condition: laws, interest groups, amendments, bloc or subject status; never a date)
+# and a cached flag cwp_aim_<motive>, set monthly by cwp_ai_motives_update (cwp_ai_effects.txt) for AI countries
+# whose condition holds and which do not play to win (cwp_ai_motives_apply, cwp_ai_rival_triggers.txt).
+# Strategy files read the flag through cwp_ai_motive_<motive>. Magnitudes: script_values/cwp_ai_motive_values.txt.
+
+# Armed neutrality: a sovereign country outside every power bloc with a standing policy of neutrality, either the
+# pledge of the end-of-occupation journal entry or one of the period's neutral traditions (Switzerland, Sweden,
+# Ireland, Finland). No Cold War camp test: the camp cache puts non-bloc countries cordial with the USA in the West.
+cwp_ai_motive_neutral_condition = {
+	is_subject = no
+	is_in_power_bloc = no
+	OR = {
+		has_variable = cwp_occ_neutrality_var
+		AND = {
+			exists = c:SWI
+			this = c:SWI
+		}
+		AND = {
+			exists = c:SWE
+			this = c:SWE
+		}
+		AND = {
+			exists = c:IRE
+			this = c:IRE
+		}
+		AND = {
+			exists = c:FIN
+			this = c:FIN
+		}
+	}
+}
+
+# Pacifist constitution: a law in force carries the Article 9 renunciation of war (or its Ashida reading).
+cwp_ai_motive_pacifist_condition = {
+	any_active_law = {
+		OR = {
+			has_amendment = amendment_type:cwp_amendment_article_9
+			has_amendment = amendment_type:cwp_amendment_article_9_ashida
+		}
+	}
+}
+
+# Patrimonial elite: a landed oligarchy holds power without industrialists, the intelligentsia or the unions in
+# government, under a narrow franchise. Such governments kept rents from land and trade and did not industrialise.
+cwp_ai_motive_patrimonial_condition = {
+	is_subject = no
+	has_radical_leftist_government = no
+	NOT = { cwp_ai_is_bloc_leading_superpower = yes }
+	NOR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_cooperative_ownership
+	}
+	OR = {
+		has_law_or_variant = law_type:law_autocracy
+		has_law_or_variant = law_type:law_oligarchy
+		has_law_or_variant = law_type:law_landed_voting
+		has_law_or_variant = law_type:law_elder_council
+	}
+	exists = ig:ig_landowners
+	ig:ig_landowners ?= {
+		is_powerful = yes
+		is_in_government = yes
+	}
+	NOT = { ig:ig_industrialists ?= { is_in_government = yes } }
+	NOT = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+	NOT = { ig:ig_trade_unions ?= { is_in_government = yes } }
+}
+
+cwp_ai_motive_neutral = { has_variable = cwp_aim_neutral }
+cwp_ai_motive_pacifist = { has_variable = cwp_aim_pacifist }
+cwp_ai_motive_patrimonial = { has_variable = cwp_aim_patrimonial }

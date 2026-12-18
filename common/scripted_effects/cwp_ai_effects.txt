@@ -1055,3 +1055,114 @@ cwp_ai_tax_relief = {
 		set_variable = { name = cwp_tax_relief_cooldown months = 12 }
 	}
 }
+
+# Rivals play to win (docs/agents/areas/ai.md item 26). Player scope (root): rebuilds this player's threat list
+# monthly and flags each country on it (cwp_ai_ptw, 13 months, renewed while it stays on the list).
+cwp_ai_ptw_update = {
+	clear_variable_list = cwp_ai_ptw_by
+	if = {
+		limit = { NOT = { has_game_rule = cwp_ai_rivals_historical } }
+		every_country = {
+			limit = {
+				is_ai = yes
+				NOT = { this = root }
+				cwp_ai_ptw_core = yes
+			}
+			cwp_ai_ptw_mark = yes
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 0 }
+			cwp_ai_ptw_slot = { POSITION = 0 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 1 }
+			cwp_ai_ptw_slot = { POSITION = 1 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 2 }
+			cwp_ai_ptw_slot = { POSITION = 2 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 3 }
+			cwp_ai_ptw_slot = { POSITION = 3 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 4 }
+			cwp_ai_ptw_slot = { POSITION = 4 }
+		}
+	}
+}
+
+# Player scope (root): flags the candidate at $POSITION$ by threat score, if there is one.
+cwp_ai_ptw_slot = {
+	ordered_country = {
+		limit = {
+			is_ai = yes
+			NOT = { this = root }
+			cwp_ai_ptw_slot_candidate = yes
+		}
+		order_by = cwp_ai_threat_to_player
+		position = $POSITION$
+		check_range_bounds = no
+		cwp_ai_ptw_mark = yes
+	}
+}
+
+# Candidate scope, root = the player.
+cwp_ai_ptw_mark = {
+	remove_variable = cwp_ai_ptw
+	set_variable = {
+		name = cwp_ai_ptw
+		months = 13
+	}
+	save_temporary_scope_as = cwp_ptw_cand
+	root = {
+		add_to_variable_list = {
+			name = cwp_ai_ptw_by
+			target = scope:cwp_ptw_cand
+		}
+	}
+}
+
+# Historical motives (docs/agents/areas/ai.md item 26). AI country scope, monthly: caches each motive whose
+# condition holds while the country does not play to win; drops it otherwise.
+cwp_ai_motives_update = {
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_neutral_condition = yes
+		}
+		set_variable = cwp_aim_neutral
+	}
+	else = {
+		remove_variable = cwp_aim_neutral
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_pacifist_condition = yes
+		}
+		set_variable = cwp_aim_pacifist
+	}
+	else = {
+		remove_variable = cwp_aim_pacifist
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_patrimonial_condition = yes
+		}
+		set_variable = cwp_aim_patrimonial
+	}
+	else = {
+		remove_variable = cwp_aim_patrimonial
+	}
+	# A former player's threat list
+	if = {
+		limit = {
+			has_variable_list = cwp_ai_ptw_by
+			cwp_ai_counts_as_player = no
+		}
+		clear_variable_list = cwp_ai_ptw_by
+	}
+}
