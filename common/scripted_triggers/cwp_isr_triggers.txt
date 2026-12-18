@@ -1,0 +1,176 @@
+﻿# Cold War Project: Israel (je_cwp_isr_mandate "The Palestine Question", je_cwp_isr_ingathering, the alternative sites).
+# Israel is a recorded exception to the no-scripted-history rule (Jack, 18 Dec 2026): docs/agents/areas/israel.md.
+# Variable contract: header of common/scripted_effects/cwp_isr_effects.txt. No trigger reads PAL's primary culture.
+
+# Country scope: a Jewish state (ashkenazi or sephardic primary).
+cwp_isr_is_jewish_state = {
+	OR = {
+		country_has_primary_culture = cu:ashkenazi
+		country_has_primary_culture = cu:sephardic
+	}
+}
+
+# Country scope: an independent country of Arab primary culture.
+cwp_isr_is_arab_state = {
+	is_subject = no
+	country_has_primary_culture = cu:arab
+}
+
+# State scope: a coastal-plain state not held by a Jewish state (a candidate for the seed of the Jewish state).
+cwp_isr_seed_candidate = {
+	state_region = s:STATE_COASTAL_PLAIN
+	owner ?= {
+		NOT = { cwp_isr_is_jewish_state = yes }
+	}
+}
+
+# No scope needed: a Jewish state holds part of the coastal plain.
+cwp_isr_jewish_state_on_coast = {
+	s:STATE_COASTAL_PLAIN = {
+		any_scope_state = {
+			owner ?= { cwp_isr_is_jewish_state = yes }
+		}
+	}
+}
+
+# No scope needed: the entry may open (checked at game start and monthly, after cwp_isr_refresh saved the seed).
+cwp_isr_can_open = {
+	NOT = { has_global_variable = cwp_isr_founded }
+	NOT = { has_global_variable = cwp_isr_closed }
+	NOT = { has_global_variable = cwp_isr_case_active }
+	NOT = { cwp_isr_jewish_state_on_coast = yes }
+	global_var:cwp_isr_seed ?= {
+		cwp_isr_jewish_share_state >= 0.15
+	}
+	global_var:cwp_isr_holder ?= {
+		NOT = { has_journal_entry = je_cwp_isr_mandate }
+	}
+}
+
+# Country scope (the holder): we rule the seed, directly or through a subject.
+cwp_isr_rules_seed = {
+	global_var:cwp_isr_seed_owner ?= {
+		OR = {
+			this = root
+			top_overlord ?= { this = root }
+		}
+	}
+}
+
+# Country scope (the holder): the seed is held by one of our subjects (a dependency: the UN referral is open).
+cwp_isr_seed_is_dependency = {
+	global_var:cwp_isr_seed_owner ?= {
+		is_subject = yes
+		top_overlord ?= { this = root }
+	}
+}
+
+# No scope needed: a countdown to the proclamation runs (an announced end of the Mandate).
+cwp_isr_countdown_running = {
+	has_global_variable = cwp_isr_countdown
+}
+
+# Country scope: a host where a Jewish community could be resettled by airlift (je_cwp_isr_ingathering): 20,000 or
+# more Ashkenazi or Sephardi Jews, and an intervener in the war against us, a government that excludes minorities,
+# or a communist state.
+cwp_isr_airlift_source = {
+	NOT = { this = root }
+	exists = capital
+	OR = {
+		cwp_isr_ashkenazi_pop >= 20000
+		cwp_isr_sephardic_pop >= 20000
+	}
+	OR = {
+		has_variable = cwp_isr_intervener
+		has_law = law_type:law_cultural_exclusion
+		has_law = law_type:law_ethnostate
+		has_law = law_type:law_national_supremacy
+		cwp_cw_is_communist_state = yes
+	}
+}
+
+# No scope needed: the alternative sites may be offered (section 3 of the build spec).
+cwp_isr_alt_open = {
+	has_global_variable = cwp_isr_closed
+	NOT = { has_global_variable = cwp_isr_alt_done }
+	NOT = {
+		any_country = { cwp_isr_is_jewish_state = yes }
+	}
+}
+
+# Country scope: a host offered an alternative site within the last 36 months.
+cwp_isr_offer_cooling = {
+	has_variable = cwp_isr_offer_cd
+}
+
+# Country scope: the Crimea/Birobidzhan host (cwp_isr.20).
+cwp_isr_soviet_host = {
+	OR = {
+		has_state_in_state_region = STATE_CRIMEA
+		has_state_in_state_region = STATE_AMUR
+	}
+	cwp_cw_is_communist_state = yes
+	cwp_isr_ashkenazi_pop >= 500000
+	is_at_war = no
+	NOT = { has_law = law_type:law_ethnostate }
+	NOT = { has_law = law_type:law_national_supremacy }
+	NOT = { cwp_isr_offer_cooling = yes }
+}
+
+# Country scope: the Suriname host (cwp_isr.21): the owner of the Dutch part of Guiana.
+cwp_isr_freeland_host = {
+	s:STATE_GUAYANA.region_state:NET ?= { owner ?= { this = root } }
+	cwp_country_is_established_democracy = yes
+	is_at_war = no
+	NOT = { cwp_isr_offer_cooling = yes }
+}
+
+# Country scope: the East Africa host (cwp_isr.22): the overlord of the Rift Valley's owner, while it is a subject.
+cwp_isr_east_africa_host = {
+	is_at_war = no
+	# Imperialist-leaning governments make the offer; others only while the colony is not in revolt against them.
+	OR = {
+		cwp_has_imperialist_leaning_government = yes
+		NOT = {
+			s:STATE_RIFT_VALLEY = {
+				any_scope_state = { owner ?= { has_war_with = root } }
+			}
+		}
+	}
+	NOT = { cwp_isr_offer_cooling = yes }
+	s:STATE_RIFT_VALLEY = {
+		any_scope_state = {
+			owner ?= {
+				is_subject = yes
+				top_overlord ?= { this = root }
+			}
+		}
+	}
+}
+
+# No scope needed. The proclamation may happen: the seed's owner is at peace, or the backstop is 24 months past (H).
+cwp_isr_may_proclaim = {
+	OR = {
+		global_var:cwp_isr_seed_owner ?= { is_at_war = no }
+		global_var:cwp_isr_month >= {
+			value = global_var:cwp_isr_backstop
+			add = 24
+		}
+	}
+}
+
+# Country scope: an Arab state asked whether to send its army (cwp_isr.4, cwp_isr.5): independent, Arab, and a
+# neighbour of Israel or of the Arab rump of Palestine (or the rump itself).
+cwp_isr_intervention_candidate = {
+	cwp_isr_is_arab_state = yes
+	exists = c:ISR
+	NOT = { c:ISR ?= this }
+	OR = {
+		is_adjacent_to_country = c:ISR
+		global_var:cwp_isr_rump ?= this
+		AND = {
+			has_global_variable = cwp_isr_rump
+			is_adjacent_to_country = global_var:cwp_isr_rump
+		}
+	}
+}

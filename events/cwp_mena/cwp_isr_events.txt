@@ -1,0 +1,815 @@
+﻿namespace = cwp_isr
+
+# Cold War Project: Israel (docs/agents/areas/israel.md). Israel is a recorded exception to the no-scripted-history
+# rule (Jack, 18 Dec 2026). Fired by common/scripted_effects/cwp_isr_effects.txt and the buttons in
+# common/scripted_buttons/cwp_isr_buttons.txt. Every event re-derives its scopes from globals in immediate.
+
+# The Palestine Question opens (the holder). Fired by cwp_isr_open.
+cwp_isr.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.1.t
+	desc = cwp_isr.1.d
+	flavor = cwp_isr.1.f
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_isr_case_active
+		global_var:cwp_isr_holder ?= root
+	}
+
+	# Seek a negotiated settlement.
+	option = {
+		name = cwp_isr.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_isr_settlement
+			months = 6
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Uphold the White Paper.
+	option = {
+		name = cwp_isr.1.b
+		custom_tooltip = cwp_isr_white_paper_button_je_tt
+		hidden_effect = {
+			global_var:cwp_isr_seed_owner ?= {
+				add_modifier = {
+					name = cwp_isr_white_paper
+					months = 12
+				}
+				add_fervor_target_modifier = {
+					culture = cu:ashkenazi
+					days = 365
+					multiplier = 2
+				}
+				add_fervor_target_modifier = {
+					culture = cu:sephardic
+					days = 365
+					multiplier = 2
+				}
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The Special Committee Reports (the holder). Fired by the UN referral button, 150-210 days later.
+cwp_isr.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.3.t
+	desc = cwp_isr.3.d
+	flavor = cwp_isr.3.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_isr_case_active
+		NOT = { has_global_variable = cwp_isr_founded }
+		NOT = { has_global_variable = cwp_isr_withdrawn }
+	}
+
+	immediate = {
+		set_global_variable = cwp_isr_reported
+	}
+
+	# Lay down the Mandate.
+	option = {
+		name = cwp_isr.3.a
+		default_option = yes
+		custom_tooltip = cwp_isr_withdraw_button_je_tt
+		hidden_effect = {
+			cwp_isr_start_countdown = { COUNTDOWN = 6 }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Carry out the partition plan.
+	option = {
+		name = cwp_isr.3.b
+		custom_tooltip = cwp_isr_withdraw_button_je_tt
+		custom_tooltip = cwp_isr.3.b_tt
+		hidden_effect = {
+			set_global_variable = cwp_isr_partition_plan
+			cwp_isr_start_countdown = { COUNTDOWN = 6 }
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+
+	# Remain in Palestine.
+	option = {
+		name = cwp_isr.3.c
+		custom_tooltip = cwp_isr_garrison_button_je_tt
+		hidden_effect = {
+			cwp_isr_push_backstop = yes
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_has_imperialist_leaning_government = yes }
+				add = 20
+			}
+		}
+	}
+}
+
+# The State of Israel Is Proclaimed (Israel, the former holder, the Arab neighbours). Fired by cwp_isr_proclaim.
+# One option: it only records what has happened.
+cwp_isr.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.4.t
+	desc = cwp_isr.4.d
+	flavor = cwp_isr.4.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:ISR
+	}
+
+	immediate = {
+		c:ISR = { save_scope_as = cwp_isr_new }
+	}
+
+	option = {
+		name = cwp_isr.4.a
+		default_option = yes
+	}
+}
+
+# The Arab States Intervene (each independent Arab neighbour of Israel or the rump). Fired by cwp_isr_announce.
+cwp_isr.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.5.t
+	desc = cwp_isr.5.d
+	flavor = cwp_isr.5.f
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:ISR
+		cwp_isr_is_arab_state = yes
+		NOT = { has_war_with = c:ISR }
+	}
+
+	immediate = {
+		c:ISR = { save_scope_as = cwp_isr_new }
+		global_var:cwp_isr_war_leader ?= { save_scope_as = cwp_isr_leader }
+		if = {
+			limit = { NOT = { exists = scope:cwp_isr_leader } }
+			save_scope_as = cwp_isr_leader
+		}
+	}
+
+	# Send the army.
+	option = {
+		name = cwp_isr.5.a
+		default_option = yes
+		custom_tooltip = cwp_isr.5.a_tt
+		hidden_effect = {
+			cwp_isr_intervene = yes
+		}
+		ai_chance = {
+			base = 80
+			modifier = {
+				trigger = {
+					OR = {
+						cwp_has_imperialist_leaning_government = yes
+						global_var:cwp_isr_holder ?= {
+							save_temporary_scope_as = cwp_isr_old_holder
+							root = {
+								any_scope_treaty = {
+									binds = scope:cwp_isr_old_holder
+									any_scope_article = { has_type = alliance }
+								}
+							}
+						}
+					}
+				}
+				add = -40
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				add = -30
+			}
+		}
+	}
+
+	# Stay out.
+	option = {
+		name = cwp_isr.5.b
+		trigger = {
+			NOT = { scope:cwp_isr_leader ?= root }
+		}
+		change_relations = { country = scope:cwp_isr_leader value = -10 }
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	# Stay out (the leader itself).
+	option = {
+		name = cwp_isr.5.b
+		trigger = {
+			scope:cwp_isr_leader ?= root
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Armistice Agreements (Israel). Fired once Israel has been at war with no intervener for three months.
+cwp_isr.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.7.t
+	desc = cwp_isr.7.d
+	flavor = cwp_isr.7.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	# Sign the armistice.
+	option = {
+		name = cwp_isr.7.a
+		default_option = yes
+		custom_tooltip = cwp_isr.7.a_tt
+		hidden_effect = {
+			every_country = {
+				limit = { has_variable = cwp_isr_intervener }
+				change_relations = { country = root value = 10 }
+			}
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	# Refuse to sign.
+	option = {
+		name = cwp_isr.7.b
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_mobilized_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		add_modifier = {
+			name = cwp_isr_mobilized
+			months = 24
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The Mandate Is Untenable (the holder). Fired when the backstop is reached and no countdown runs.
+cwp_isr.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.8.t
+	desc = cwp_isr.8.d
+	flavor = cwp_isr.8.f
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_isr_case_active
+		NOT = { has_global_variable = cwp_isr_founded }
+		NOT = { has_global_variable = cwp_isr_countdown }
+	}
+
+	# Lay down the Mandate.
+	option = {
+		name = cwp_isr.8.a
+		default_option = yes
+		trigger = { cwp_isr_seed_is_dependency = yes }
+		custom_tooltip = cwp_isr.8.a_tt
+		hidden_effect = {
+			cwp_isr_start_countdown = { COUNTDOWN = 3 }
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	# Stay.
+	option = {
+		name = cwp_isr.8.b
+		custom_tooltip = cwp_isr_garrison_button_je_tt
+		custom_tooltip = cwp_isr.8.b_tt
+		hidden_effect = {
+			set_global_variable = cwp_isr_stay_used
+			cwp_isr_push_backstop = yes
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# Hidden: the proclamation (hook D and debug). The monthly pulse calls cwp_isr_proclaim directly.
+cwp_isr.9 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_isr_founded } }
+			cwp_isr_proclaim = yes
+		}
+	}
+}
+
+### Alternative sites (build spec section 3). Offered yearly by cwp_isr_offer_sites once the Palestine path is closed.
+
+# A Jewish Republic (the owner of Crimea or the Amur).
+cwp_isr.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.20.t
+	desc = cwp_isr.20.d
+	flavor = cwp_isr.20.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_isr_alt_open = yes
+	}
+
+	# In Crimea.
+	option = {
+		name = cwp_isr.20.a
+		trigger = { has_state_in_state_region = STATE_CRIMEA }
+		custom_tooltip = cwp_isr.20.a_tt
+		hidden_effect = {
+			random_scope_state = {
+				limit = { state_region = s:STATE_CRIMEA }
+				save_scope_as = cwp_isr_site
+			}
+			cwp_isr_found_alt = {
+				STATE = scope:cwp_isr_site
+				HOST = root
+				OVERLORD = root
+				PACT = puppet
+				SITE = cwp_isr_site_crimea
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { state_is_eligible_as_mass_migration_target = yes }
+					create_mass_migration = {
+						origin = root
+						culture = cu:ashkenazi
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	# In Birobidzhan.
+	option = {
+		name = cwp_isr.20.b
+		trigger = { has_state_in_state_region = STATE_AMUR }
+		custom_tooltip = cwp_isr.20.b_tt
+		hidden_effect = {
+			random_scope_state = {
+				limit = { state_region = s:STATE_AMUR }
+				save_scope_as = cwp_isr_site
+			}
+			cwp_isr_found_alt = {
+				STATE = scope:cwp_isr_site
+				HOST = root
+				OVERLORD = root
+				PACT = puppet
+				SITE = cwp_isr_site_amur
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { state_is_eligible_as_mass_migration_target = yes }
+					create_mass_migration = {
+						origin = root
+						culture = cu:ashkenazi
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# Refuse.
+	option = {
+		name = cwp_isr.20.c
+		default_option = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The Freeland League Plan (the owner of the Dutch part of Guiana).
+cwp_isr.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.21.t
+	desc = cwp_isr.21.d
+	flavor = cwp_isr.21.f
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_isr_alt_open = yes
+		has_state_in_state_region = STATE_GUAYANA
+	}
+
+	# Grant a charter.
+	option = {
+		name = cwp_isr.21.a
+		custom_tooltip = cwp_isr.21.a_tt
+		hidden_effect = {
+			random_scope_state = {
+				limit = { state_region = s:STATE_GUAYANA }
+				save_scope_as = cwp_isr_site
+			}
+			cwp_isr_found_alt = {
+				STATE = scope:cwp_isr_site
+				HOST = root
+				OVERLORD = root
+				PACT = protectorate
+				SITE = cwp_isr_site_suriname
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { owner ?= { c:ISR ?= this } }
+					create_pop = {
+						culture = ashkenazi
+						size = 30000
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { has_variable = cwp_io_member_un }
+				add = 10
+			}
+		}
+	}
+
+	# Refuse.
+	option = {
+		name = cwp_isr.21.b
+		default_option = yes
+		ai_chance = {
+			base = 75
+		}
+	}
+}
+
+# The East Africa Offer (the overlord of the Rift Valley's owner).
+cwp_isr.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.22.t
+	desc = cwp_isr.22.d
+	flavor = cwp_isr.22.f
+
+	event_image = { video = "middleeast_jungle_expedition" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_isr_alt_open = yes
+	}
+
+	immediate = {
+		s:STATE_RIFT_VALLEY = {
+			random_scope_state = {
+				limit = {
+					owner ?= {
+						is_subject = yes
+						top_overlord ?= root
+					}
+				}
+				save_scope_as = cwp_isr_site
+				owner = { save_scope_as = cwp_isr_site_owner }
+			}
+		}
+	}
+
+	# Offer the highlands.
+	option = {
+		name = cwp_isr.22.a
+		trigger = { exists = scope:cwp_isr_site }
+		custom_tooltip = cwp_isr.22.a_tt
+		hidden_effect = {
+			cwp_isr_found_alt = {
+				STATE = scope:cwp_isr_site
+				HOST = scope:cwp_isr_site_owner
+				OVERLORD = root
+				PACT = protectorate
+				SITE = cwp_isr_site_east_africa
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { owner ?= { c:ISR ?= this } }
+					create_pop = {
+						culture = ashkenazi
+						size = 30000
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# Refuse.
+	option = {
+		name = cwp_isr.22.b
+		default_option = yes
+		ai_chance = {
+			base = 90
+		}
+	}
+}
+
+### Debug (hidden; .90-.98 need cwp_isr.99 first, which sets the debug flag). Console: "event cwp_isr.99 GBR".
+
+# Open the entry now.
+cwp_isr.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			cwp_isr_refresh = yes
+			if = {
+				limit = {
+					exists = scope:cwp_isr_new_holder
+					NOT = { has_global_variable = cwp_isr_case_active }
+				}
+				set_global_variable = { name = cwp_isr_holder value = scope:cwp_isr_new_holder }
+				if = {
+					limit = { cwp_isr_can_open = yes }
+					cwp_isr_open = yes
+				}
+				else = {
+					debug_log = "cwp_isr debug: the entry cannot open (cwp_isr_can_open fails)"
+					debug_log_scopes = no
+				}
+			}
+			else = {
+				debug_log = "cwp_isr debug: no seed, or the entry is already open"
+				debug_log_scopes = no
+			}
+		}
+		else = {
+			debug_log = "cwp_isr debug: run cwp_isr.99 first"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# The referral is done; the special committee reports next month.
+cwp_isr.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			set_global_variable = cwp_isr_referred
+			global_var:cwp_isr_holder ?= {
+				trigger_event = { id = cwp_isr.3 days = 30 popup = yes }
+			}
+			debug_log = "cwp_isr debug: report due in 30 days"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# The end of the Mandate is announced with a one-month countdown.
+cwp_isr.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			cwp_isr_start_countdown = { COUNTDOWN = 1 }
+			debug_log = "cwp_isr debug: countdown 1"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Proclaim now (unrecognized unless a countdown branch set consent).
+cwp_isr.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			trigger_event = { id = cwp_isr.9 }
+		}
+	}
+}
+
+# Case D: the holder releases the seed's owner whole (the hook fires from on_become_independent).
+cwp_isr.94 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			global_var:cwp_isr_seed_owner ?= {
+				if = {
+					limit = { is_subject = yes }
+					make_independent = yes
+					debug_log = "cwp_isr debug: the seed owner is made independent"
+					debug_log_scopes = yes
+				}
+			}
+		}
+	}
+}
+
+# Case E: the seed's owner takes the holder's primary culture (the entry must not react).
+cwp_isr.95 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			global_var:cwp_isr_holder ?= {
+				random_primary_culture = { save_scope_as = cwp_isr_holder_culture }
+			}
+			global_var:cwp_isr_seed_owner ?= {
+				if = {
+					limit = { exists = scope:cwp_isr_holder_culture }
+					add_primary_culture = scope:cwp_isr_holder_culture
+					debug_log = "cwp_isr debug: the seed owner took the holder's culture"
+					debug_log_scopes = no
+				}
+			}
+		}
+	}
+}
+
+# Israel is annexed by its former owner (the path closes on the next monthly pulse).
+cwp_isr.96 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			global_var:cwp_isr_from_country ?= {
+				annex = c:ISR
+				debug_log = "cwp_isr debug: Israel annexed"
+				debug_log_scopes = no
+			}
+		}
+	}
+}
+
+# Offer the Crimea/Birobidzhan event to the owners of those states.
+cwp_isr.97 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			every_country = {
+				limit = {
+					OR = {
+						has_state_in_state_region = STATE_CRIMEA
+						has_state_in_state_region = STATE_AMUR
+					}
+				}
+				trigger_event = { id = cwp_isr.20 popup = yes }
+			}
+		}
+	}
+}
+
+# Offer the Suriname event to the owner of the Dutch part of Guiana.
+cwp_isr.98 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			s:STATE_GUAYANA.region_state:NET ?= {
+				owner = { trigger_event = { id = cwp_isr.21 popup = yes } }
+			}
+		}
+	}
+}
+
+# Log every cwp_isr_ global and enable the debug events. Called as the overlord of the Rift Valley's owner (GBR),
+# it also offers East Africa.
+cwp_isr.99 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_global_variable = cwp_isr_debug
+		cwp_isr_debug_log = yes
+		if = {
+			limit = {
+				s:STATE_RIFT_VALLEY = {
+					any_scope_state = {
+						owner ?= { top_overlord ?= root }
+					}
+				}
+			}
+			trigger_event = { id = cwp_isr.22 popup = yes }
+		}
+	}
+}
