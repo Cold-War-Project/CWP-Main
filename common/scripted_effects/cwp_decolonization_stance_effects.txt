@@ -180,11 +180,13 @@ cwp_indochina_reinforce_stance_end = {
 	}
 }
 
-# Country scope: the PRC.
-cwp_indochina_prc_aid_stance_end = {
-	if = {
-		limit = { has_modifier = cwp_indochina_chinese_aid }
-		remove_modifier = cwp_indochina_chinese_aid
+# Scope: none. Ends the Chinese aid benefits of the Indochina war (the aid treaty itself is the game's and stays).
+cwp_indochina_prc_aid_end = {
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_indochina_chinese_aid }
+			remove_modifier = cwp_indochina_chinese_aid
+		}
 	}
 	c:DAI ?= {
 		if = {
@@ -192,11 +194,10 @@ cwp_indochina_prc_aid_stance_end = {
 			remove_modifier = cwp_foreign_military_aid
 		}
 	}
-	cwp_stance_close = { X = indochina_prc_aid COST = cwp_indochina_chinese_aid_cost }
 }
 
-# Scope: none. Called by je_cwp_indochina_war every month. The two stances lapse when France and the Viet Minh are no
-# longer at war (the occurrence), or when the payer defaults.
+# Scope: none. Called by je_cwp_indochina_war every month. The reinforcement stance lapses when France and the Viet Minh
+# are no longer at war (the occurrence), or when the payer defaults. Chinese aid is the PRC-DAI treaty.
 cwp_indochina_stances_pulse = {
 	every_country = {
 		limit = { has_variable = cwp_stance_indochina_reinforce }
@@ -209,22 +210,38 @@ cwp_indochina_stances_pulse = {
 		}
 		else = { cwp_indochina_reinforce_stance_end = yes }
 	}
-	every_country = {
-		limit = { has_variable = cwp_stance_indochina_prc_aid }
-		if = {
-			limit = {
-				c:FRA ?= { has_war_with = c:DAI }
-				in_default = no
+	# Chinese arms and advisers go through the game's own treaties: a money transfer or military assistance article from
+	# the PRC to the Viet Minh. While one holds in the war, the DAI carries Foreign Military Aid and Beijing the dearer
+	# arms (both refreshed monthly); the first time pays +20 relations. The AI PRC signs the treaty itself.
+	if = {
+		limit = { cwp_indochina_chinese_aid_flows = yes }
+		c:PRC ?= {
+			if = {
+				limit = { has_modifier = cwp_indochina_chinese_aid }
+				remove_modifier = cwp_indochina_chinese_aid
 			}
-			cwp_stance_renew_cost = { COST = cwp_indochina_chinese_aid_cost TIER = cwp_cost_s }
-			c:DAI ?= {
-				if = {
-					limit = { NOT = { has_modifier = cwp_foreign_military_aid } }
-					add_modifier = { name = cwp_foreign_military_aid }
-				}
-			}
+			add_modifier = { name = cwp_indochina_chinese_aid months = 2 }
 		}
-		else = { cwp_indochina_prc_aid_stance_end = yes }
+		c:DAI ?= {
+			if = {
+				limit = { has_modifier = cwp_foreign_military_aid }
+				remove_modifier = cwp_foreign_military_aid
+			}
+			add_modifier = { name = cwp_foreign_military_aid months = 2 }
+		}
+		if = {
+			limit = { NOT = { has_global_variable = cwp_indochina_prc_aid_first } }
+			set_global_variable = cwp_indochina_prc_aid_first
+			c:DAI ?= { change_relations = { country = c:PRC value = 20 } }
+		}
+	}
+	else_if = {
+		limit = {
+			exists = c:FRA
+			exists = c:DAI
+			c:FRA = { has_war_with = c:DAI }
+		}
+		cwp_aid_treaty_ai_sign = { DONOR = c:PRC TARGET = c:DAI }
 	}
 }
 
@@ -234,10 +251,7 @@ cwp_indochina_stances_end_all = {
 		limit = { has_variable = cwp_stance_indochina_reinforce }
 		cwp_indochina_reinforce_stance_end = yes
 	}
-	every_country = {
-		limit = { has_variable = cwp_stance_indochina_prc_aid }
-		cwp_indochina_prc_aid_stance_end = yes
-	}
+	cwp_indochina_prc_aid_end = yes
 }
 
 ### Algeria

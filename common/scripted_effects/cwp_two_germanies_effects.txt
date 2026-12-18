@@ -37,15 +37,116 @@ cwp_tg_freikauf_stance_end = {
 	cwp_stance_close = { X = tg_freikauf COST = cwp_tg_freikauf_cost }
 }
 
-# Soviet Union: the savings of the withdrawal end (the withdrawal itself is a state the Wende reads and stays).
-cwp_tg_withdraw_savings_end = {
+# Scope: none. Moscow's guarantee of the GDR is the game's own treaty: a money transfer or military assistance article
+# from the Soviet Union to the GDR (cwp_aid_treaty_flows). Called every month by the pulses of the two Germanies and of
+# Die Wende. A guarantee that was once in force and has been missing for two months is the Sinatra Doctrine
+# (cwp_tg_support_withdrawn, which the Wende reads); a treaty that returns is the Brezhnev Doctrine. A Soviet Union that
+# never signs one counts as still standing behind the GDR. The AI Soviet Union signs once (and again after a
+# withdrawal when its own house is quiet) and withdraws when it lives worse than the US under detente or has many radicals.
+cwp_tg_support_sync = {
 	if = {
-		limit = { has_variable = cwp_stance_tg_withdraw }
-		cwp_stance_close = { X = tg_withdraw COST = cwp_tg_support_savings }
-	}
-	else_if = {
-		limit = { has_modifier = cwp_tg_support_savings }
-		remove_modifier = cwp_tg_support_savings
+		limit = {
+			exists = c:RUS
+			exists = c:DDR
+		}
+		if = {
+			limit = { cwp_aid_treaty_flows = { DONOR = c:RUS TARGET = c:DDR } }
+			if = {
+				limit = { NOT = { has_global_variable = cwp_tg_support_seen } }
+				set_global_variable = cwp_tg_support_seen
+			}
+			if = {
+				limit = { has_global_variable = cwp_tg_support_gap }
+				remove_global_variable = cwp_tg_support_gap
+			}
+			if = {
+				limit = { has_global_variable = cwp_tg_support_withdrawn }
+				remove_global_variable = cwp_tg_support_withdrawn
+				c:RUS = {
+					if = {
+						limit = { has_modifier = cwp_tg_support_withdrawn }
+						remove_modifier = cwp_tg_support_withdrawn
+					}
+				}
+				if = {
+					limit = { NOT = { has_global_variable = cwp_tg_reaffirm_used } }
+					set_global_variable = cwp_tg_reaffirm_used
+					c:RUS = { change_relations = { country = c:DDR value = 20 } }
+				}
+			}
+			# The AI Soviet Union withdraws its guarantee when it lives worse than the US under detente, or at home
+			# the radicals are many
+			if = {
+				limit = {
+					c:RUS = {
+						is_player = no
+						OR = {
+							AND = {
+								exists = c:USA
+								average_sol < c:USA.average_sol
+								c:USA = { "relations(c:RUS)" >= 20 }
+							}
+							radical_fraction = { value >= 0.2 }
+						}
+					}
+				}
+				random = {
+					chance = 4
+					c:RUS = {
+						random_scope_treaty = {
+							limit = {
+								binds = c:DDR
+								any_scope_article = {
+									OR = {
+										has_type = money_transfer
+										has_type = military_assistance
+									}
+									source_country = c:RUS
+								}
+							}
+							withdraw = {
+								country = c:RUS
+								apply_break_penalties = yes
+							}
+						}
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { has_global_variable = cwp_tg_support_seen }
+			if = {
+				limit = { NOT = { has_global_variable = cwp_tg_support_withdrawn } }
+				if = {
+					limit = { NOT = { has_global_variable = cwp_tg_support_gap } }
+					set_global_variable = { name = cwp_tg_support_gap value = 0 }
+				}
+				change_global_variable = { name = cwp_tg_support_gap add = 1 }
+				if = {
+					limit = { global_var:cwp_tg_support_gap >= 2 }
+					remove_global_variable = cwp_tg_support_gap
+					set_global_variable = cwp_tg_support_withdrawn
+					c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
+					if = {
+						limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
+						set_global_variable = cwp_tg_withdraw_used
+						c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
+					}
+				}
+			}
+			# The AI Soviet Union stands behind the GDR again when its radicals are few
+			else_if = {
+				limit = { c:RUS = { radical_fraction = { value < 0.1 } } }
+				random = {
+					chance = 4
+					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR }
+				}
+			}
+		}
+		# No guarantee was ever signed: the AI Soviet Union signs the first one
+		else = {
+			cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR }
+		}
 	}
 }
 
@@ -62,9 +163,5 @@ cwp_tg_stances_end = {
 	every_country = {
 		limit = { has_variable = cwp_stance_tg_freikauf }
 		cwp_tg_freikauf_stance_end = yes
-	}
-	every_country = {
-		limit = { has_variable = cwp_stance_tg_withdraw }
-		cwp_tg_withdraw_savings_end = yes
 	}
 }
