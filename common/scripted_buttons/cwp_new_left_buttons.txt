@@ -40,45 +40,66 @@ cwp_nl_dissolve_button = {
 	}
 }
 
-# Riot police onto the campuses and the squares
+# Riot police onto the campuses and the squares. A standing policy of the protest phase: it holds until the player
+# ends it or the protests harden into armed struggle (or the entry ends).
 cwp_nl_riot_police_button = {
-	# cwp-grind-ok: a response to the protest phase; it needs the riot-police law, and the order modifier lasts as long as the cooldown
 	name = "cwp_nl_riot_police_button"
 	desc = "cwp_nl_riot_police_button_desc"
 
 	visible = {
 		NOT = { has_variable = cwp_nl_armed_phase }
-		NOT = { has_modifier = cwp_nl_riot_police }
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_nl_riot_police_law_tt
-			cwp_nl_has_riot_police = yes
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_nl_riot_police_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_nl_riot_police
+			AND = {
+				NOT = { has_modifier = cwp_nl_riot_police }
+				custom_tooltip = {
+					text = cwp_nl_riot_police_law_tt
+					cwp_nl_has_riot_police = yes
+				}
+			}
 		}
 	}
 
-	cooldown = { months = 12 }
+	selected = { has_variable = cwp_stance_nl_riot_police }
 
 	effect = {
-		add_modifier = {
-			name = cwp_nl_police_order
-			months = 12
+		if = {
+			limit = { has_variable = cwp_stance_nl_riot_police }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_nl_riot_police_stance_end = yes }
 		}
-		add_modifier = {
-			name = cwp_nl_riot_police
-			months = 12
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
+		else = {
+			add_modifier = { name = cwp_nl_police_order }
+			add_modifier = { name = cwp_nl_riot_police }
+			hidden_effect = {
+				set_variable = cwp_stance_nl_riot_police
+				if = {
+					limit = { scope:journal_entry ?= { NOT = { has_variable = cwp_stance_nl_riot_police_used } } }
+					scope:journal_entry ?= { set_variable = cwp_stance_nl_riot_police_used }
+					ig:ig_intelligentsia ?= {
+						add_modifier = {
+							name = cwp_choice_grievance
+							years = 2
+						}
+					}
+				}
 			}
 		}
 	}
 
 	ai_chance = {
 		value = 30
+		if = {
+			limit = { has_variable = cwp_stance_nl_riot_police }
+			value = 0
+		}
 	}
 }
 
@@ -130,92 +151,117 @@ cwp_nl_social_pact_button = {
 
 ############ Phase 2: armed struggle ############
 
-# Special police powers against the armed groups (Italy's Legge Reale, West Germany's anti-terror laws)
+# Special police powers against the armed groups (Italy's Legge Reale, West Germany's anti-terror laws). A standing
+# policy of the armed phase: it holds until the player ends it or the entry ends.
 cwp_nl_emergency_powers_button = {
-	# cwp-grind-ok: a response to the armed phase; it needs the riot-police law, and the powers last as long as the cooldown
 	name = "cwp_nl_emergency_powers_button"
 	desc = "cwp_nl_emergency_powers_button_desc"
 
 	visible = {
 		has_variable = cwp_nl_armed_phase
-		NOT = { has_modifier = cwp_nl_special_police }
 	}
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_nl_riot_police_law_tt
-			cwp_nl_has_riot_police = yes
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_nl_emergency_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_nl_emergency
+			custom_tooltip = {
+				text = cwp_nl_riot_police_law_tt
+				cwp_nl_has_riot_police = yes
+			}
 		}
 	}
 
-	cooldown = { months = 24 }
+	selected = { has_variable = cwp_stance_nl_emergency }
 
 	effect = {
-		add_modifier = {
-			name = cwp_nl_emergency_powers
-			months = 24
+		if = {
+			limit = { has_variable = cwp_stance_nl_emergency }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_nl_emergency_stance_end = yes }
 		}
-		add_modifier = {
-			name = cwp_nl_special_police
-			months = 24
-		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_choice_grievance
-				years = 2
+		else = {
+			add_modifier = { name = cwp_nl_emergency_powers }
+			add_modifier = { name = cwp_nl_special_police }
+			hidden_effect = {
+				set_variable = cwp_stance_nl_emergency
+				if = {
+					limit = { scope:journal_entry ?= { NOT = { has_variable = cwp_stance_nl_emergency_used } } }
+					scope:journal_entry ?= { set_variable = cwp_stance_nl_emergency_used }
+					ig:ig_intelligentsia ?= {
+						add_modifier = {
+							name = cwp_choice_grievance
+							years = 2
+						}
+					}
+				}
 			}
 		}
 	}
 
 	ai_chance = {
 		value = 40
+		if = {
+			limit = { has_variable = cwp_stance_nl_emergency }
+			value = 0
+		}
 	}
 }
 
-# Talks with the Communist opposition (the historic compromise). Only where a mass Communist party exists.
+# Talks with the Communist opposition (the historic compromise). Only where a mass Communist party exists. A standing
+# policy of the armed phase: the talks stay open until the player ends them or the entry ends.
 cwp_nl_compromise_button = {
-	# cwp-grind-ok: a response to the armed phase; it needs a Communist party and union leaders open to talks, and the talks last as long as the cooldown
 	name = "cwp_nl_compromise_button"
 	desc = "cwp_nl_compromise_button_desc"
 
 	visible = {
 		has_variable = cwp_nl_armed_phase
-		NOT = { has_modifier = cwp_nl_unions_consulted }
 		cwp_nl_has_communist_party = yes
 	}
 
 	possible = {
-		ig:ig_trade_unions ?= {
-			leader ?= {
-				OR = {
-					has_ideology = ideology:ideology_cwp_neocommunist
-					has_ideology = ideology:ideology_cwp_democratic_socialist
-				}
-			}
-		}
 		custom_tooltip = {
-			text = cwp_nl_centre_right_in_government_tt
-			any_interest_group = {
-				is_in_government = yes
-				cwp_nl_ig_is_centre_right = yes
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_nl_compromise_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_nl_compromise
+			AND = {
+				ig:ig_trade_unions ?= {
+					leader ?= {
+						OR = {
+							has_ideology = ideology:ideology_cwp_neocommunist
+							has_ideology = ideology:ideology_cwp_democratic_socialist
+						}
+					}
+				}
+				custom_tooltip = {
+					text = cwp_nl_centre_right_in_government_tt
+					any_interest_group = {
+						is_in_government = yes
+						cwp_nl_ig_is_centre_right = yes
+					}
+				}
 			}
 		}
 	}
 
-	cooldown = { months = 12 }
+	selected = { has_variable = cwp_stance_nl_compromise }
 
 	effect = {
-		add_modifier = {
-			name = cwp_nl_compromise_talks
-			months = 12
+		if = {
+			limit = { has_variable = cwp_stance_nl_compromise }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_nl_compromise_stance_end = yes }
 		}
-		add_modifier = {
-			name = cwp_nl_unions_consulted
-			months = 12
-		}
-		custom_tooltip = cwp_nl_compromise_button_je_tt
-		hidden_effect = {
-			set_variable = cwp_nl_compromise_talks
+		else = {
+			add_modifier = { name = cwp_nl_compromise_talks }
+			add_modifier = { name = cwp_nl_unions_consulted }
+			custom_tooltip = cwp_nl_compromise_button_je_tt
+			hidden_effect = { set_variable = cwp_stance_nl_compromise }
 		}
 	}
 
@@ -230,6 +276,10 @@ cwp_nl_compromise_button = {
 				}
 			}
 			add = 30
+		}
+		if = {
+			limit = { has_variable = cwp_stance_nl_compromise }
+			value = 0
 		}
 	}
 }

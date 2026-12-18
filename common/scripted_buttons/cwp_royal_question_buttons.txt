@@ -1,7 +1,7 @@
 ﻿# Cold War Project: Belgium's Royal Question. Country scope = BEL.
 
 cwp_rq_campaign_return_button = {
-	# cwp-grind-ok: a capped referendum campaign: the campaign total is limited to three presses, not pumped on a cycle
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and there is no timer
 	name = "cwp_rq_campaign_return_button"
 	desc = "cwp_rq_campaign_return_button_desc"
 
@@ -10,14 +10,25 @@ cwp_rq_campaign_return_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_rq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_rq_campaign_var }
-				var:cwp_rq_campaign_var < 9
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_return_presses }
+					var:cwp_rq_return_presses < 3
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_return_presses } }
+					set_variable = { name = cwp_rq_return_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_return_presses add = 1 }
+			}
+		}
 		if = {
 			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
 			set_variable = { name = cwp_rq_campaign_var value = 0 }
@@ -25,14 +36,16 @@ cwp_rq_campaign_return_button = {
 		change_variable = { name = cwp_rq_campaign_var add = 3 }
 		custom_tooltip = cwp_rq_campaign_return_tt
 		ig:ig_trade_unions ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
 			add_modifier = {
 				name = cwp_rq_campaigned_against
 				years = 1
 			}
 		}
 	}
-
-	cooldown = { months = 3 }
 
 	ai_chance = {
 		value = 0
@@ -44,7 +57,7 @@ cwp_rq_campaign_return_button = {
 }
 
 cwp_rq_campaign_against_button = {
-	# cwp-grind-ok: a capped referendum campaign: the campaign total is limited to three presses, not pumped on a cycle
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and there is no timer
 	name = "cwp_rq_campaign_against_button"
 	desc = "cwp_rq_campaign_against_button_desc"
 
@@ -53,14 +66,25 @@ cwp_rq_campaign_against_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_rq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_rq_campaign_var }
-				var:cwp_rq_campaign_var > -9
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_against_presses }
+					var:cwp_rq_against_presses < 3
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_against_presses } }
+					set_variable = { name = cwp_rq_against_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_against_presses add = 1 }
+			}
+		}
 		if = {
 			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
 			set_variable = { name = cwp_rq_campaign_var value = 0 }
@@ -68,14 +92,16 @@ cwp_rq_campaign_against_button = {
 		change_variable = { name = cwp_rq_campaign_var add = -3 }
 		custom_tooltip = cwp_rq_campaign_against_tt
 		ig:ig_devout ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
 			add_modifier = {
 				name = cwp_rq_campaigned_against
 				years = 1
 			}
 		}
 	}
-
-	cooldown = { months = 3 }
 
 	ai_chance = {
 		value = 0

@@ -145,6 +145,15 @@ cwp_eur_erp_sync_programme = {
 	}
 }
 
+# Country scope: end the member's counterpart-fund policy (docs/agents/je-design-patterns.md, "No grind buttons").
+cwp_eur_counterpart_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_eur_counterpart_funds }
+		remove_modifier = cwp_eur_counterpart_funds
+	}
+	cwp_stance_close = { X = eur_erp_counterpart COST = cwp_eur_counterpart_admin }
+}
+
 # No scope, monthly in the programme: each member's tranche, if Washington's conditions hold.
 cwp_eur_erp_pay_tranches = {
 	every_country = {
@@ -172,6 +181,14 @@ cwp_eur_erp_pay_tranches = {
 			set_variable = cwp_eur_erp_terms_sent
 			trigger_event = { id = cwp_eur_erp.3 popup = yes }
 		}
+		# The counterpart funds are the aid's: the policy ends when the aid stops.
+		if = {
+			limit = {
+				has_variable = cwp_stance_eur_erp_counterpart
+				NOT = { has_modifier = cwp_eur_erp_aid }
+			}
+			cwp_eur_counterpart_stance_end = yes
+		}
 	}
 }
 
@@ -188,6 +205,10 @@ cwp_eur_erp_remove_cost = {
 # No scope: the journal entry concluded (any outcome).
 cwp_eur_erp_conclude = {
 	cwp_eur_erp_remove_cost = yes
+	every_country = {
+		limit = { has_variable = cwp_stance_eur_erp_counterpart }
+		cwp_eur_counterpart_stance_end = yes
+	}
 	set_global_variable = cwp_eur_erp_concluded
 	remove_global_variable = cwp_eur_erp_open
 }

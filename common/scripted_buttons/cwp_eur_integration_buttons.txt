@@ -254,9 +254,9 @@ cwp_eur_erp_walkout_button = {
 
 ########## European Recovery Program: the programme ##########
 
-# A member invests the local-currency counterpart of the aid in coal, steel and power.
+# A member invests the local-currency counterpart of the aid in coal, steel and power. A standing policy: it holds
+# while the aid is paid, until the member ends it or the programme ends.
 cwp_eur_erp_counterpart_button = {
-	# cwp-grind-ok: a response to Marshall aid: it needs the running aid modifier, and the funds last as long as the cooldown
 	name = "cwp_eur_erp_counterpart_button"
 	desc = "cwp_eur_erp_counterpart_button_desc"
 	visible = {
@@ -269,21 +269,39 @@ cwp_eur_erp_counterpart_button = {
 	}
 	possible = {
 		custom_tooltip = {
-			text = cwp_eur_erp_counterpart_needs_aid_tt
-			has_modifier = cwp_eur_erp_aid
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_eur_erp_counterpart_lockout }
 		}
-		in_default = no
+		OR = {
+			has_variable = cwp_stance_eur_erp_counterpart
+			custom_tooltip = {
+				text = cwp_eur_erp_counterpart_needs_aid_tt
+				has_modifier = cwp_eur_erp_aid
+			}
+		}
 	}
+	selected = { has_variable = cwp_stance_eur_erp_counterpart }
 	effect = {
-		add_modifier = { name = cwp_eur_counterpart_admin months = 24 }
-		add_modifier = { name = cwp_eur_counterpart_funds months = 24 }
+		if = {
+			limit = { has_variable = cwp_stance_eur_erp_counterpart }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_eur_counterpart_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_eur_counterpart_admin }
+			add_modifier = { name = cwp_eur_counterpart_funds }
+			hidden_effect = { set_variable = cwp_stance_eur_erp_counterpart }
+		}
 	}
-	cooldown = { months = 24 }
 	ai_chance = {
 		value = 25
 		if = {
 			limit = { any_scope_state = { devastation >= 0.3 } }
 			add = 10
+		}
+		if = {
+			limit = { has_variable = cwp_stance_eur_erp_counterpart }
+			value = 0
 		}
 	}
 }

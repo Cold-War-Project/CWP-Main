@@ -15,6 +15,7 @@ cwp_rs_loyalty_review_button = {
 		OR = {
 			has_variable = cwp_stance_rs_loyalty
 			AND = {
+				exists = ig:ig_bureaucrats
 				scope:journal_entry = {
 					custom_tooltip = {
 						text = cwp_rs_fear_20_tt
@@ -36,11 +37,7 @@ cwp_rs_loyalty_review_button = {
 		else = {
 			add_modifier = { name = cwp_rs_loyalty_programme }
 			ig:ig_bureaucrats ?= {
-				if = {
-					limit = { has_modifier = cwp_rs_loyalty_review }
-					remove_modifier = cwp_rs_loyalty_review
-				}
-				add_modifier = { name = cwp_rs_loyalty_review }
+				add_modifier = { name = cwp_rs_loyalty_review_standing }
 			}
 			hidden_effect = { set_variable = cwp_stance_rs_loyalty }
 		}
@@ -55,6 +52,11 @@ cwp_rs_loyalty_review_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_loyalty }
 			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
 		}
 	}
 }
@@ -74,6 +76,7 @@ cwp_rs_investigate_unions_button = {
 		OR = {
 			has_variable = cwp_stance_rs_unions
 			AND = {
+				exists = ig:ig_trade_unions
 				ig:ig_trade_unions ?= { is_marginal = no }
 				scope:journal_entry = {
 					custom_tooltip = {
@@ -96,11 +99,7 @@ cwp_rs_investigate_unions_button = {
 		else = {
 			add_modifier = { name = cwp_rs_investigations }
 			ig:ig_trade_unions ?= {
-				if = {
-					limit = { has_modifier = cwp_rs_unions_investigated }
-					remove_modifier = cwp_rs_unions_investigated
-				}
-				add_modifier = { name = cwp_rs_unions_investigated }
+				add_modifier = { name = cwp_rs_unions_investigated_standing }
 			}
 			ig:ig_industrialists ?= {
 				if = {
@@ -128,6 +127,11 @@ cwp_rs_investigate_unions_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_unions }
 			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
 		}
 	}
 }
@@ -147,6 +151,7 @@ cwp_rs_blacklist_button = {
 		OR = {
 			has_variable = cwp_stance_rs_blacklist
 			AND = {
+				exists = ig:ig_intelligentsia
 				scope:journal_entry = {
 					custom_tooltip = {
 						text = cwp_rs_fear_30_tt
@@ -168,11 +173,7 @@ cwp_rs_blacklist_button = {
 		else = {
 			add_modifier = { name = cwp_rs_blacklist_drive }
 			ig:ig_intelligentsia ?= {
-				if = {
-					limit = { has_modifier = cwp_rs_blacklisted }
-					remove_modifier = cwp_rs_blacklisted
-				}
-				add_modifier = { name = cwp_rs_blacklisted }
+				add_modifier = { name = cwp_rs_blacklisted_standing }
 			}
 			ig:ig_devout ?= {
 				if = {
@@ -194,13 +195,18 @@ cwp_rs_blacklist_button = {
 		if = {
 			limit = { has_variable = cwp_stance_rs_blacklist }
 			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
 		}
 	}
 }
 
 # Stand up for due process: rein in the investigators.
 cwp_rs_defend_liberties_button = {
-	# cwp-grind-ok: ends the loyalty review, the union investigations and the blacklist, so it needs one of them in force and cannot be repeated until the player adopts one again
+	# cwp-grind-ok: a response to a measure in force (adopted by the player or imposed by an event); it ends the measures it answers and needs one in force
 	name = "cwp_rs_defend_liberties_button"
 	desc = "cwp_rs_defend_liberties_button_desc"
 
@@ -234,17 +240,14 @@ cwp_rs_defend_liberties_button = {
 				years = 2
 			}
 		}
-		scope:journal_entry = {
-			add_progress = { value = 4 name = cwp_rs_fear_bar }
-		}
+		# The accusers' fury feeds the fear next month: the journal entry's pulse moves the bar, not this button.
+		hidden_effect = { set_variable = cwp_rs_defended_fear_var }
 	}
-
-	cooldown = { months = 12 }
 
 	ai_chance = {
 		value = 4
 		if = {
-			limit = { cwp_rs_measures_in_force >= 3 }
+			limit = { cwp_rs_measures_in_force >= 2 }
 			add = 10
 		}
 	}

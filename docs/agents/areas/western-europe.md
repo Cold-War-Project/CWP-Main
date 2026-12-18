@@ -19,6 +19,8 @@ Built 2026-12-02 for Jack's "nominal but high-quality content through 1991" brie
 
 No scripted progress bars. Native bars: ERP months, CSCE months.
 
+Grind-rule notes (Dec 2026): the ERP counterpart-fund button is a standing policy (`cwp_stance_eur_erp_counterpart`) that ends when the member's aid stops, by the member, or with the programme. The referendum campaign buttons (Italian constitutional, Newfoundland, Royal Question, France) have no cooldown; each side is capped at three presses (France: two) by a press counter on the journal entry (`cwp_iq_republic_presses`, `cwp_nf_smallwood_presses` and siblings), not by the net campaign variable.
+
 ## Hooks for other areas
 
 - Set: `cwp_eur_erp_begun`, `cwp_eur_erp_recovered`, `cwp_eur_eec_founded`, `cwp_eur_helsinki` (globals); `cwp_eur_junta`, `cwp_eur_popular_front`, `cwp_eur_left_excluded`, `cwp_eur_erp_suspended` (country).

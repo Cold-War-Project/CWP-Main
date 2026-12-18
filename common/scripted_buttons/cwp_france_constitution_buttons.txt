@@ -129,7 +129,7 @@ cwp_fra_tripartisme_button = {
 }
 
 cwp_fra_campaign_yes_button = {
-	# cwp-grind-ok: a capped referendum campaign: the campaign total is limited to two presses, not pumped on a cycle
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (two a side, on the journal entry), and there is no timer
 	name = "cwp_fra_campaign_yes_button"
 	desc = "cwp_fra_campaign_yes_button_desc"
 
@@ -138,14 +138,25 @@ cwp_fra_campaign_yes_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_iq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_fra_campaign_var }
-				var:cwp_fra_campaign_var < 8
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_fra_yes_presses }
+					var:cwp_fra_yes_presses < 2
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_fra_yes_presses } }
+					set_variable = { name = cwp_fra_yes_presses value = 0 }
+				}
+				change_variable = { name = cwp_fra_yes_presses add = 1 }
+			}
+		}
 		hidden_effect = {
 			if = {
 				limit = { NOT = { has_variable = cwp_fra_campaign_var } }
@@ -155,13 +166,15 @@ cwp_fra_campaign_yes_button = {
 		}
 		custom_tooltip = cwp_fra_campaign_yes_tt
 		# Price: the executive's political capital; benefit: the parties rally behind the government.
+		if = {
+			limit = { has_modifier = cwp_fra_referendum_campaign }
+			remove_modifier = cwp_fra_referendum_campaign
+		}
 		add_modifier = {
 			name = cwp_fra_referendum_campaign
 			months = 6
 		}
 	}
-
-	cooldown = { months = 4 }
 
 	ai_chance = { value = 15 }
 }
