@@ -432,8 +432,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       relations. N: low aggression 0, standard 2, high 4; harsh +1 and threshold 30; lenient 0. A flagged country
       carries `cwp_ai_ptw` (2 months, renewed each month on the list, so it lapses a month after the country leaves every list); the player keeps the list `cwp_ai_ptw_by`
       (multiplayer: the union of the players' lists). Observer runs have no player, so nothing is flagged; the
-      console global `cwp_ai_ptw_debug_player` (`effect set_global_variable = { name = cwp_ai_ptw_debug_player value = c:USA }`)
-      makes one country count as the player for tests.
+      global `cwp_ai_ptw_debug_player`, set from the console with `effect c:USA = { cwp_ai_ptw_debug_set_player = yes }`
+      (a scripted effect nothing else calls; it also gives the variable checker its literal set), makes one country count
+      as the player for tests; `effect remove_global_variable = cwp_ai_ptw_debug_player` ends it.
     - What playing to win changes in slice 1: every historical motive is off (`cwp_ai_motives_apply`).
       `cwp_ai_rival_of_target` (root threatens scope:target_country) is defined for slice 2.
     - Motive framework (`cwp_ai_motive_triggers.txt`): a condition `cwp_ai_motive_<k>_condition` (laws, IGs,
@@ -450,11 +451,14 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       natural borders closed; conquer/dominate score additions in the other diplomatic and subject strategies x0.
       Ends with the amendment. The army side (Ashida-era forces) is the military thread's.
     - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
-      cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government,
-      and no industrialists, intelligentsia or unions in government; literacy under 50% (keeps Franco's Spain out:
-      its technocrats industrialised it) and not a Middle Eastern oil producer (the rentier monarchies built from oil
-      revenue). Expected 1946 cohort: Honduras, Nicaragua, El Salvador, Haiti (review estimate; the first run should
-      list it). Elite-controlled production opens outside Asia
+      cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
+      the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
+      traditional monarchies), no industrialists, intelligentsia or unions in government, literacy under 50% (keeps
+      Franco's Spain out: its technocrats industrialised it), and no oil rig (the rentier monarchies of the Gulf and
+      Brunei built from oil revenue). Army-led regimes (Somoza's Nicaragua) and revolutionary governments are left to
+      a later praetorian motive. Staging hand check of the first version (09c753fa4, landowners merely in government,
+      Middle East oil only): 13 countries (AFH BRU DCR ELS ETH HAI HON IDS LIB MLD OMA ROC TIB); the leading-IG test
+      and the wider oil test are meant to drop BRU, IDS and ROC. Elite-controlled production opens outside Asia
       and gets +200, budget-funded construction x0.8, and no x1.25
       development-strategy lift. Ends when the coalition or franchise changes.
     - Not verified in game: that `is_player` is false for every country in observer mode (the first run must show 0
