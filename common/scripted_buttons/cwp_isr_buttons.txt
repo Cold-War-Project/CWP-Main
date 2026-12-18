@@ -4,7 +4,8 @@
 # is free (it ends the running cost). Every button: cost, benefit, one line for the entry.
 # No grind (docs/agents/je-design-patterns.md): the White Paper is a standing stance (toggle button; stance_end and pulse
 # in cwp_isr_effects.txt); the airlift is once per source country. Israel is a recorded exception to the
-# no-scripted-history rule; its behaviour is unchanged.
+# no-scripted-history rule. The White Paper now lasts until the Mandate ends (the 1939 policy held to 1948); the AI
+# drops it once the UN committee has reported.
 
 ### The holder (je_cwp_isr_mandate)
 
@@ -160,6 +161,11 @@ cwp_isr_white_paper_button = {
 			value = 0
 			if = {
 				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+			# The special committee has reported: the Mandate heads for its end, and the open door that follows
+			if = {
+				limit = { has_global_variable = cwp_isr_reported }
 				add = 50
 			}
 		}
@@ -368,7 +374,6 @@ cwp_isr_stage_return_button = {
 # Airlift a Jewish Community: a weekly expense for American goodwill; a mass migration of a community in danger. Once
 # per source country (cwp_isr_airlifted, set on it by cwp_isr_airlift; the monthly refresh skips airlifted countries).
 cwp_isr_airlift_button = {
-	# cwp-grind-ok: one community per operation (the cost modifier only serializes operations); each source country is airlifted at most once
 	name = "cwp_isr_airlift_button"
 	desc = "cwp_isr_airlift_button_desc"
 
@@ -379,24 +384,26 @@ cwp_isr_airlift_button = {
 			text = cwp_isr_airlift_source_tt
 			has_variable = cwp_isr_airlift_from
 		}
-		NOT = { has_modifier = cwp_isr_airlift_cost }
 	}
 
 	effect = {
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_isr_airlift_cost
-				months = 12
+				months = 24
 				multiplier = cwp_cost_m
 			}
 		}
-		custom_tooltip = cwp_cost_m_12m_tt
+		custom_tooltip = cwp_cost_m_24m_tt
+		# American goodwill for the first operation only
 		if = {
 			limit = {
 				exists = c:USA
 				NOT = { c:USA ?= this }
+				NOT = { has_global_variable = cwp_isr_airlift_us_credited }
 			}
 			change_relations = { country = c:USA value = 10 }
+			hidden_effect = { set_global_variable = cwp_isr_airlift_us_credited }
 		}
 		if = {
 			limit = { has_variable = cwp_isr_airlift_sephardic }
@@ -410,8 +417,13 @@ cwp_isr_airlift_button = {
 		}
 	}
 
+	# The AI keeps the old rhythm: no new operation while the last one is being paid for
 	ai_chance = {
 		value = 40
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_modifier = cwp_isr_airlift_cost }
+			value = 0
+		}
 	}
 }

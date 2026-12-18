@@ -330,6 +330,7 @@ cwp_partition_maybe_escalate = {
 			has_variable = cwp_partition_violence
 			NOT = { has_variable = cwp_partition_withdrawal_announced }
 			NOT = { has_variable = cwp_partition_escalation_cd }
+			NOT = { has_variable = cwp_stance_partition_emergency }
 			OR = {
 				has_any_secessionists_growing = yes
 				any_scope_state = {
@@ -358,8 +359,8 @@ cwp_partition_emergency_stance_end = {
 	}
 }
 
-# Root = D. While the stance holds, escalation to the metropole stays paused (renewed for two months at a time, so it
-# ends by itself shortly after the stance). Never shortens a running pause.
+# Root = D. While the stance holds, escalation to the metropole stays paused (cwp_partition_maybe_escalate also checks the
+# stance itself; the timed flag keeps the minority-rule crisis from stacking, and ends shortly after the stance). Never shortens a running pause.
 cwp_partition_pause_escalation = {
 	if = {
 		limit = { NOT = { has_variable = cwp_partition_escalation_cd } }
@@ -377,6 +378,8 @@ cwp_partition_stance_pulse = {
 		}
 		else = {
 			cwp_partition_emergency_stance_end = yes
+			# A calm month is no reason to lock the regulations out: violence flickers
+			remove_variable = cwp_stance_partition_emergency_lockout
 		}
 	}
 }
@@ -414,6 +417,17 @@ cwp_partition_mandate_stance_pulse = {
 		}
 		else = {
 			cwp_partition_garrison_stance_end = yes
+			# The violence flickers: a calm month leaves no lockout (default, withdrawal and a lost dependency still do)
+			if = {
+				limit = {
+					in_default = no
+					var:cwp_partition_dependency ?= {
+						is_subject_of = root
+						NOT = { has_variable = cwp_partition_withdrawal_announced }
+					}
+				}
+				remove_variable = cwp_stance_partition_garrison_lockout
+			}
 		}
 	}
 }

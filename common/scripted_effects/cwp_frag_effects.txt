@@ -308,6 +308,14 @@ cwp_frag_revenue_sync = {
 		}
 		remove_modifier = cwp_frag_revenue_sharing
 	}
+	# A bloc state that seceded or was ceded keeps no modifier under an owner without the stance
+	every_state = {
+		limit = {
+			has_modifier = cwp_frag_revenue_sharing
+			NOT = { owner ?= { has_variable = cwp_stance_frag_revenue_sharing } }
+		}
+		remove_modifier = cwp_frag_revenue_sharing
+	}
 }
 
 cwp_frag_revenue_stance_end = {
@@ -317,23 +325,24 @@ cwp_frag_revenue_stance_end = {
 			limit = { has_modifier = cwp_frag_revenue_sharing }
 			remove_modifier = cwp_frag_revenue_sharing
 		}
+		every_state = {
+			limit = {
+				has_modifier = cwp_frag_revenue_sharing
+				NOT = { owner ?= { has_variable = cwp_stance_frag_revenue_sharing } }
+			}
+			remove_modifier = cwp_frag_revenue_sharing
+		}
 		cwp_stance_close = { X = frag_revenue_sharing COST = cwp_frag_revenue_sharing_cost }
 	}
 }
 
-# Root = C. Monthly, first thing in cwp_frag_monthly: the price is renewed while a cultural minority movement keeps 5%
-# support (hysteresis against the 10% needed to adopt) and the country is not in default.
+# Root = C. Monthly, first thing in cwp_frag_monthly: the price is renewed while the country is not in default; the
+# stance otherwise lapses with the journal entry (the 10% movement is the adoption condition only).
 cwp_frag_stance_pulse = {
 	if = {
 		limit = { has_variable = cwp_stance_frag_revenue_sharing }
 		if = {
-			limit = {
-				in_default = no
-				any_political_movement = {
-					is_political_movement_type = movement_cultural_minority
-					political_movement_support >= 0.05
-				}
-			}
+			limit = { in_default = no }
 			cwp_stance_renew_cost = { COST = cwp_frag_revenue_sharing_cost TIER = cwp_cost_m }
 			cwp_frag_revenue_sync = yes
 		}

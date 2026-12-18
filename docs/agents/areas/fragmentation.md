@@ -61,7 +61,7 @@ Pattern: competing checklists (2) plus territory (8), no bar; modelled on vanill
 |---|---|---|---|---|
 | Reorganize the States | a bloc culture is not primary; no fork yet; legitimacy 30+ | bureaucracy -5%, 60 months | every bloc culture becomes primary (its minority movement disbands under the engine's rule); secession progress -25%, 60 months | blocs still count toward a break-up |
 | Adopt a National Language | a bloc culture is primary; no fork yet; legitimacy 40+ | bureaucracy -5%, 60 months | legitimacy +5, 60 months; primary bloc cultures lose primary status, never the core or the last primary culture | speakers of these languages can now form secession movements |
-| Share Revenue with the Regions (standing stance, toggle button) | not in default; a cultural-minority movement at 10% to adopt, 5% to keep | `cwp_cost_m`, renewed monthly while in force (`cwp_frag_stance_pulse`) | standard of living +1 in bloc states while in force (`cwp_frag_revenue_sync` follows the bloc marks) | none |
+| Share Revenue with the Regions (standing stance, toggle button) | not in default; a cultural-minority movement at 10% to adopt; it lapses with the journal entry or default | `cwp_cost_m`, renewed monthly while in force (`cwp_frag_stance_pulse`) | standard of living +1 in bloc states while in force (`cwp_frag_revenue_sync` follows the bloc marks and strips the modifier from states the holder no longer owns) | none |
 
 AI: Reorganize 10 (+15 established democracy, +10 multicultural or cultural-exclusion citizenship); National language 2 (+10 ethnostate or national supremacy, +10 single-party state); Revenue sharing 10 times `cwp_ai_money_factor`.
 
