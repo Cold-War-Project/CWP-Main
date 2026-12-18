@@ -1,0 +1,346 @@
+﻿# Cold War Project: decolonization standing stances (docs/agents/je-design-patterns.md, "No grind buttons").
+# Each stance: cwp_stance_<x> on the holder (no duration), the benefit with no duration, the money price renewed
+# monthly by the journal entry's pulse (cwp_stance_renew_cost), and cwp_<x>_stance_end, which removes the benefit
+# and calls cwp_stance_close (12-month lockout). Holders are found with every_country: the payer can be a donor
+# that is not involved in the journal entry (the USA and the PRC in Indochina).
+#   woc_funds, woc_hold, woc_campaign       je_cwp_winds_of_change
+#   indonesia_guerrilla                     je_cwp_indonesian_revolution
+#   indochina_reinforce, _us_aid, _prc_aid  je_cwp_indochina_war
+#   algeria_pacification, algeria_constantine  je_cwp_algerian_question
+
+# Country scope (the holder). Renew a money price at the holder's own revenue: the tier is saved in the holder's
+# scope first because a bare script value in add_modifier reads the effect's root, not the scope iterated
+# (see the Marshall pressure button). COST = the price modifier, TIER = cwp_cost_s|m|l.
+cwp_decol_stance_renew = {
+	save_scope_value_as = {
+		name = cwp_stance_cost
+		value = $TIER$
+	}
+	cwp_stance_renew_cost = { COST = $COST$ TIER = scope:cwp_stance_cost }
+}
+
+### The Winds of Change
+
+# Country scope: the metropole. Colonial Development and Welfare.
+cwp_woc_funds_stance_end = {
+	every_direct_subject = {
+		limit = { has_modifier = cwp_colonial_development_funds_subject }
+		remove_modifier = cwp_colonial_development_funds_subject
+	}
+	cwp_stance_close = { X = woc_funds COST = cwp_colonial_development_funds }
+}
+
+# Country scope: the metropole. The emergency.
+cwp_woc_hold_stance_end = {
+	every_direct_subject = {
+		limit = { has_modifier = cwp_colonial_repression }
+		remove_modifier = cwp_colonial_repression
+	}
+	cwp_stance_close = { X = woc_hold COST = cwp_colonial_repression_metropole }
+}
+
+# Country scope: the colony. The non-cooperation campaign (authority price and benefit share one modifier).
+cwp_woc_campaign_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_nationalist_campaign }
+		remove_modifier = cwp_nationalist_campaign
+	}
+	cwp_stance_close = { X = woc_campaign COST = cwp_woc_non_cooperation }
+}
+
+# Scope: none. Called by je_cwp_winds_of_change every month. A stance lapses when the colonies it acts on are
+# gone, or when its holder defaults; the money price is renewed otherwise.
+cwp_woc_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_funds }
+		if = {
+			limit = {
+				cwp_has_tracked_colonies = yes
+				in_default = no
+			}
+			cwp_decol_stance_renew = { COST = cwp_colonial_development_funds TIER = cwp_cost_s }
+			every_direct_subject = {
+				limit = {
+					cwp_is_tracked_colony = yes
+					NOT = { has_modifier = cwp_colonial_development_funds_subject }
+				}
+				add_modifier = { name = cwp_colonial_development_funds_subject }
+			}
+		}
+		else = { cwp_woc_funds_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_hold }
+		if = {
+			limit = {
+				cwp_has_tracked_colonies = yes
+				ig:ig_armed_forces ?= { is_marginal = no }
+				in_default = no
+			}
+			cwp_decol_stance_renew = { COST = cwp_colonial_repression_metropole TIER = cwp_cost_m }
+			every_direct_subject = {
+				limit = {
+					cwp_is_tracked_colony = yes
+					NOT = { has_modifier = cwp_colonial_repression }
+				}
+				add_modifier = { name = cwp_colonial_repression }
+			}
+		}
+		else = { cwp_woc_hold_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_campaign }
+		if = {
+			limit = {
+				OR = {
+					cwp_is_tracked_colony = no
+					is_subject = no
+					in_default = yes
+				}
+			}
+			cwp_woc_campaign_stance_end = yes
+		}
+	}
+	# A colony that became independent keeps nothing of its metropole's policies.
+	every_country = {
+		limit = {
+			is_subject = no
+			OR = {
+				has_modifier = cwp_colonial_development_funds_subject
+				has_modifier = cwp_colonial_repression
+			}
+		}
+		if = {
+			limit = { has_modifier = cwp_colonial_development_funds_subject }
+			remove_modifier = cwp_colonial_development_funds_subject
+		}
+		if = {
+			limit = { has_modifier = cwp_colonial_repression }
+			remove_modifier = cwp_colonial_repression
+		}
+	}
+}
+
+# Scope: none. When the Winds of Change ends.
+cwp_woc_stances_end_all = {
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_funds }
+		cwp_woc_funds_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_hold }
+		cwp_woc_hold_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_woc_campaign }
+		cwp_woc_campaign_stance_end = yes
+	}
+}
+
+### Indonesia
+
+# Country scope: the Republic. The people's war (authority price and defense benefit share one modifier).
+cwp_indonesia_guerrilla_stance_end = {
+	cwp_stance_close = { X = indonesia_guerrilla COST = cwp_guerrilla_mobilization }
+}
+
+# Scope: none. Called by je_cwp_indonesian_revolution every month. The talks gate is per war: it is cleared when
+# the Netherlands and the Republic are no longer at war, so the next war can have its own talks.
+cwp_indonesia_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_indonesia_guerrilla }
+		if = {
+			limit = {
+				OR = {
+					NOT = { c:NET ?= { has_war_with = prev } }
+					in_default = yes
+				}
+			}
+			cwp_indonesia_guerrilla_stance_end = yes
+		}
+	}
+	c:NET ?= {
+		if = {
+			limit = {
+				has_variable = cwp_indonesia_talks
+				NOT = { c:IDS ?= { has_war_with = prev } }
+			}
+			remove_variable = cwp_indonesia_talks
+		}
+	}
+}
+
+# Scope: none. When the journal entry ends.
+cwp_indonesia_stances_end_all = {
+	every_country = {
+		limit = { has_variable = cwp_stance_indonesia_guerrilla }
+		cwp_indonesia_guerrilla_stance_end = yes
+	}
+	c:NET ?= {
+		if = {
+			limit = { has_variable = cwp_indonesia_talks }
+			remove_variable = cwp_indonesia_talks
+		}
+	}
+}
+
+### Indochina
+
+# Country scope: France.
+cwp_indochina_reinforce_stance_end = {
+	cwp_stance_close = { X = indochina_reinforce COST = cwp_indochina_expeditionary_corps }
+	if = {
+		limit = { has_modifier = cwp_indochina_reinforced_garrisons }
+		remove_modifier = cwp_indochina_reinforced_garrisons
+	}
+}
+
+# Country scope: the USA.
+cwp_indochina_us_aid_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_indochina_american_aid }
+		remove_modifier = cwp_indochina_american_aid
+	}
+	cwp_stance_close = { X = indochina_us_aid COST = cwp_indochina_american_aid_cost }
+}
+
+# Country scope: the PRC.
+cwp_indochina_prc_aid_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_indochina_chinese_aid }
+		remove_modifier = cwp_indochina_chinese_aid
+	}
+	c:DAI ?= {
+		if = {
+			limit = { has_modifier = cwp_foreign_military_aid }
+			remove_modifier = cwp_foreign_military_aid
+		}
+	}
+	cwp_stance_close = { X = indochina_prc_aid COST = cwp_indochina_chinese_aid_cost }
+}
+
+# Scope: none. Called by je_cwp_indochina_war every month. All three lapse when France and the Viet Minh are no
+# longer at war (the occurrence), or when the payer defaults.
+cwp_indochina_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_reinforce }
+		if = {
+			limit = {
+				c:DAI ?= { has_war_with = prev }
+				in_default = no
+			}
+			cwp_decol_stance_renew = { COST = cwp_indochina_expeditionary_corps TIER = cwp_cost_m }
+		}
+		else = { cwp_indochina_reinforce_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_us_aid }
+		if = {
+			limit = {
+				c:FRA ?= { has_war_with = c:DAI }
+				in_default = no
+			}
+			cwp_decol_stance_renew = { COST = cwp_indochina_american_aid_cost TIER = cwp_cost_s }
+		}
+		else = { cwp_indochina_us_aid_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_prc_aid }
+		if = {
+			limit = {
+				c:FRA ?= { has_war_with = c:DAI }
+				in_default = no
+			}
+			cwp_decol_stance_renew = { COST = cwp_indochina_chinese_aid_cost TIER = cwp_cost_s }
+			c:DAI ?= {
+				if = {
+					limit = { NOT = { has_modifier = cwp_foreign_military_aid } }
+					add_modifier = { name = cwp_foreign_military_aid }
+				}
+			}
+		}
+		else = { cwp_indochina_prc_aid_stance_end = yes }
+	}
+}
+
+# Scope: none. When the journal entry ends (called from cwp_indochina_cleanup).
+cwp_indochina_stances_end_all = {
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_reinforce }
+		cwp_indochina_reinforce_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_us_aid }
+		cwp_indochina_us_aid_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_indochina_prc_aid }
+		cwp_indochina_prc_aid_stance_end = yes
+	}
+}
+
+### Algeria
+
+# Country scope: France.
+cwp_algeria_pacification_stance_end = {
+	every_state = {
+		limit = {
+			has_modifier = cwp_colonial_policing
+			OR = {
+				state_region = s:STATE_ALGIERS
+				state_region = s:STATE_ORAN
+				state_region = s:STATE_CONSTANTINE
+			}
+		}
+		remove_modifier = cwp_colonial_policing
+	}
+	cwp_stance_close = { X = algeria_pacification COST = cwp_algeria_pacification }
+}
+
+# Country scope: France.
+cwp_algeria_constantine_stance_end = {
+	every_state = {
+		limit = {
+			has_modifier = cwp_colonial_development
+			OR = {
+				state_region = s:STATE_ALGIERS
+				state_region = s:STATE_ORAN
+				state_region = s:STATE_CONSTANTINE
+			}
+		}
+		remove_modifier = cwp_colonial_development
+	}
+	cwp_stance_close = { X = algeria_constantine COST = cwp_algeria_constantine_plan }
+}
+
+# Scope: none. Called by je_cwp_algerian_question every month. Both end only with the journal entry or a default.
+cwp_algeria_stances_pulse = {
+	every_country = {
+		limit = { has_variable = cwp_stance_algeria_pacification }
+		if = {
+			limit = { in_default = no }
+			cwp_decol_stance_renew = { COST = cwp_algeria_pacification TIER = cwp_cost_m }
+		}
+		else = { cwp_algeria_pacification_stance_end = yes }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_algeria_constantine }
+		if = {
+			limit = { in_default = no }
+			cwp_decol_stance_renew = { COST = cwp_algeria_constantine_plan TIER = cwp_cost_m }
+		}
+		else = { cwp_algeria_constantine_stance_end = yes }
+	}
+}
+
+# Scope: none. When the journal entry ends.
+cwp_algeria_stances_end_all = {
+	every_country = {
+		limit = { has_variable = cwp_stance_algeria_pacification }
+		cwp_algeria_pacification_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_algeria_constantine }
+		cwp_algeria_constantine_stance_end = yes
+	}
+}
