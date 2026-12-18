@@ -1,0 +1,197 @@
+﻿# Cold War Project: scripted mass migrations, triggers (docs/agents/areas/mass-migrations.md).
+
+# Country scope: the citizenship law excludes minorities (common/laws/00_citizenship.txt).
+cwp_mig_exclusionary_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_ethnostate
+		has_law_or_variant = law_type:law_national_supremacy
+		has_law_or_variant = law_type:law_racial_segregation
+		has_law_or_variant = law_type:law_cultural_exclusion
+	}
+}
+
+# Country scope: the harshest two.
+cwp_mig_harsh_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_ethnostate
+		has_law_or_variant = law_type:law_national_supremacy
+	}
+}
+
+# Country scope: people cannot leave (closed-borders law, or the Wall, a modifier set by cwp_two_germanies_buttons.txt).
+cwp_mig_origin_closed = {
+	OR = {
+		has_law_or_variant = law_type:law_closed_borders
+		has_modifier = cwp_tg_wall
+	}
+}
+
+# State scope.
+cwp_mig_state_tension = {
+	turmoil >= cwp_mig_turmoil_hot
+}
+
+# Country scope (host H; reads scope:cwp_mig_o): H is in the other Cold War camp than the origin.
+cwp_mig_opposite_camp = {
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_mig_o = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_mig_o = { cwp_cw_in_west = yes }
+		}
+	}
+}
+
+# Country scope (host H; reads scope:cwp_mig_o and scope:cwp_mig_cu): a host that can take the refugees.
+cwp_mig_host_ok = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_mig_o }
+	NOT = { has_war_with = scope:cwp_mig_o }
+	NOT = { has_law_or_variant = law_type:law_closed_borders }
+	average_sol > scope:cwp_mig_o.average_sol
+}
+
+# Culture scope (reads scope:cwp_mig_s, a state, and scope:cwp_mig_n, its owner): a minority of that state.
+cwp_mig_is_minority_here = {
+	NOT = { is_primary_culture_of = scope:cwp_mig_n }
+	save_temporary_scope_as = cwp_mig_cand
+	scope:cwp_mig_s = {
+		culture_percent_state = {
+			target = scope:cwp_mig_cand
+			value >= cwp_mig_minority_share
+		}
+		population_by_culture = {
+			target = scope:cwp_mig_cand
+			value >= cwp_mig_minority_people
+		}
+	}
+}
+
+# State scope (reads scope:cwp_mig_x_src and scope:cwp_mig_x_dst, countries, and scope:cwp_mig_line_v, 1 culture or
+# 2 religion): at least 5% of the state belong to the other side of the line.
+cwp_mig_wrong_side_here = {
+	save_temporary_scope_as = cwp_mig_probe_state
+	trigger_if = {
+		limit = { scope:cwp_mig_line_v = 2 }
+		religion_percent_state = {
+			target = scope:cwp_mig_x_dst.religion
+			value >= 0.05
+		}
+	}
+	trigger_else = {
+		scope:cwp_mig_x_dst = {
+			any_primary_culture = {
+				NOT = { is_primary_culture_of = scope:cwp_mig_x_src }
+				save_temporary_scope_as = cwp_mig_probe
+				scope:cwp_mig_probe_state = {
+					culture_percent_state = {
+						target = scope:cwp_mig_probe
+						value >= 0.05
+					}
+				}
+			}
+		}
+	}
+}
+
+# Pop scope (reads scope:cwp_mig_mode_v and the saved scopes of cwp_mig_flow_step): this pop leaves in the flow.
+# Modes: 1 the destination's primary cultures, 2 the destination's religion family, 3 elites of culture cu,
+# 4 culture cu (or cu2), 5 religion rel, 6 rel or rel2, 7 soldiers, officers and officials of any culture.
+cwp_mig_pop_matches = {
+	NOT = { is_pop_type = slaves }
+	trigger_if = {
+		limit = { scope:cwp_mig_mode_v = 1 }
+		culture = {
+			is_primary_culture_of = scope:cwp_mig_dst_c
+			NOT = { is_primary_culture_of = scope:cwp_mig_src_c }
+		}
+	}
+	trigger_else_if = {
+		limit = { scope:cwp_mig_mode_v = 2 }
+		has_state_religion = no
+		religion = { shares_heritage_trait_with_state_religion = scope:cwp_mig_dst_c }
+	}
+	trigger_else_if = {
+		limit = { scope:cwp_mig_mode_v = 3 }
+		culture = { this = scope:cwp_mig_cu_s }
+		OR = {
+			is_pop_type = officers
+			is_pop_type = soldiers
+			is_pop_type = bureaucrats
+			is_pop_type = aristocrats
+			is_pop_type = capitalists
+			is_pop_type = clergymen
+			strata >= upper
+		}
+	}
+	trigger_else_if = {
+		limit = { scope:cwp_mig_mode_v = 4 }
+		culture = {
+			OR = {
+				this = scope:cwp_mig_cu_s
+				AND = {
+					exists = scope:cwp_mig_cu2_s
+					this = scope:cwp_mig_cu2_s
+				}
+			}
+		}
+	}
+	trigger_else_if = {
+		limit = { scope:cwp_mig_mode_v = 5 }
+		religion = { this = scope:cwp_mig_rel_s }
+	}
+	trigger_else_if = {
+		limit = { scope:cwp_mig_mode_v = 6 }
+		religion = {
+			OR = {
+				this = scope:cwp_mig_rel_s
+				AND = {
+					exists = scope:cwp_mig_rel2_s
+					this = scope:cwp_mig_rel2_s
+				}
+			}
+		}
+	}
+	trigger_else = {
+		OR = {
+			is_pop_type = officers
+			is_pop_type = soldiers
+			is_pop_type = bureaucrats
+		}
+	}
+}
+
+# State scope: a minority of the state's owner lives here (reads nothing; saves scope:cwp_mig_s for the culture test).
+# The owner must be saved as scope:cwp_mig_n by the caller.
+cwp_mig_state_has_minority = {
+	save_temporary_scope_as = cwp_mig_s
+	any_scope_culture = { cwp_mig_is_minority_here = yes }
+}
+
+# Culture scope (reads scope:cwp_mig_c, the colony): a settler culture of the metropole that is not primary in the
+# colony and has at least the minimum number of people there.
+cwp_mig_is_settler_culture = {
+	NOT = { is_primary_culture_of = scope:cwp_mig_c }
+	save_temporary_scope_as = cwp_mig_cand
+	scope:cwp_mig_c = { cwp_mig_cand_total >= cwp_mig_minority_people }
+}
+
+# Country scope K (reads scope:cwp_mig_n, scope:cwp_mig_s and scope:cwp_mig_c): the kin state of the minority.
+cwp_mig_is_kin_state = {
+	is_country_alive = yes
+	NOT = { this = scope:cwp_mig_n }
+	country_has_primary_culture = scope:cwp_mig_c
+	save_temporary_scope_as = cwp_mig_kin
+	OR = {
+		scope:cwp_mig_s = {
+			has_variable = cwp_mig_prev
+			var:cwp_mig_prev ?= scope:cwp_mig_kin
+		}
+		scope:cwp_mig_n = { has_war_with = scope:cwp_mig_kin }
+		has_truce_with = scope:cwp_mig_n
+		has_variable = recently_lost_war
+	}
+}
