@@ -422,6 +422,11 @@ cwp_isr_proclaim = {
 				# One-off arrivals (Palestine only): the displaced persons camps, then the Jews of Yemen.
 				trigger_event = { id = cwp_isr.30 days = 30 popup = yes }
 				trigger_event = { id = cwp_isr.31 days = 180 popup = yes }
+				# The scheduler must not ask Yemen before cwp_isr.31 has moved its Jews.
+				if = {
+					limit = { exists = c:YEM }
+					c:YEM = { set_variable = { name = cwp_isr_wave_cd months = 7 } }
+				}
 			}
 			cwp_isr_announce = yes
 		}
@@ -776,6 +781,7 @@ cwp_isr_refresh_airlift = {
 	ordered_country = {
 		limit = {
 			has_variable = cwp_isr_refusals
+			NOT = { has_variable = cwp_isr_wave_cd }
 			exists = capital
 			has_variable = cwp_isr_jewish_now
 			var:cwp_isr_jewish_now >= 20000
@@ -863,7 +869,15 @@ cwp_isr_aliyah_monthly = {
 			cwp_isr_wave_category = yes
 			NOT = { has_variable = cwp_isr_count_fresh }
 		}
-		set_variable = { name = cwp_isr_count_fresh months = 12 }
+		random_list = {
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 9 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 10 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 11 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 12 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 13 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 14 } }
+			1 = { set_variable = { name = cwp_isr_count_fresh months = 15 } }
+		}
 		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
 		if = {
 			limit = {
@@ -1124,8 +1138,19 @@ cwp_isr_note_arrival = {
 		limit = {
 			cwp_isr_is_jewish_state = yes
 			NOT = { has_journal_entry = je_cwp_isr_absorption }
+			NOT = { has_journal_entry = je_cwp_isr_absorption_2 }
 		}
-		add_journal_entry = { type = je_cwp_isr_absorption }
+		if = {
+			limit = { has_variable = cwp_isr_absorption_done }
+			# The first entry concluded: a later wave opens the second (once).
+			if = {
+				limit = { NOT = { has_variable = cwp_isr_absorption_done_2 } }
+				add_journal_entry = { type = je_cwp_isr_absorption_2 }
+			}
+		}
+		else = {
+			add_journal_entry = { type = je_cwp_isr_absorption }
+		}
 	}
 }
 
@@ -1369,6 +1394,7 @@ cwp_isr_security_monthly = {
 			has_global_variable = cwp_isr_border_tension
 			global_var:cwp_isr_border_tension >= 30
 			has_global_variable = cwp_isr_tension_leader
+			NOT = { has_variable = cwp_isr_raid_cd }
 			NOT = { cwp_isr_at_war_with_arab = yes }
 		}
 		random = {

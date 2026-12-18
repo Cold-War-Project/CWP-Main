@@ -728,7 +728,13 @@ cwp_isr.31 = {
 		cwp_isr_save_dest = yes
 		c:YEM = { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
 		if = {
-			limit = { c:YEM = { var:cwp_isr_jewish_now >= 20000 } }
+			limit = {
+				c:YEM = {
+					var:cwp_isr_jewish_now >= 20000
+					NOT = { has_variable = cwp_isr_wave_open }
+					NOT = { has_variable = cwp_isr_pending_tier }
+				}
+			}
 			c:YEM = { save_scope_as = cwp_isr_yem }
 		}
 		else = {
@@ -972,6 +978,8 @@ cwp_isr.40 = {
 		}
 		hidden_effect = {
 			cwp_isr_set_tier = yes
+			remove_variable = cwp_isr_refusals
+			remove_variable = cwp_isr_gates_opened
 			set_variable = { name = cwp_isr_wave_open months = 24 }
 			if = {
 				limit = { cwp_isr_big_communist = yes }
@@ -994,7 +1002,7 @@ cwp_isr.40 = {
 			}
 			modifier = {
 				trigger = { cwp_isr_big_communist = yes }
-				add = -40
+				factor = 0.3
 			}
 			modifier = {
 				trigger = {
@@ -1008,11 +1016,11 @@ cwp_isr.40 = {
 			}
 			modifier = {
 				trigger = { has_law = law_type:law_closed_borders }
-				add = -30
+				factor = 0.5
 			}
 			modifier = {
 				trigger = { has_war_with = c:ISR }
-				add = -30
+				factor = 0.5
 			}
 			modifier = {
 				trigger = { has_variable = cwp_isr_visa_boost }
@@ -1392,6 +1400,7 @@ cwp_isr.60 = {
 
 	immediate = {
 		global_var:cwp_isr_tension_leader = { save_scope_as = cwp_isr_src }
+		set_variable = { name = cwp_isr_raid_cd months = 12 }
 	}
 
 	# Order a reprisal raid.
@@ -1436,7 +1445,6 @@ cwp_isr.60 = {
 					months = 12
 				}
 			}
-			scope:cwp_isr_src = { set_variable = { name = cwp_isr_raids months = 12 } }
 		}
 		ai_chance = {
 			base = 50
@@ -1518,7 +1526,7 @@ cwp_isr.61 = {
 							owner ?= { c:ISR ?= this }
 						}
 					}
-					add_claim = c:ISR
+					state_region = { add_claim = c:ISR }
 				}
 			}
 		}
@@ -1553,6 +1561,19 @@ cwp_isr.63 = {
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
 
 	duration = 3
+
+	immediate = {
+		ordered_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				NOT = { c:ISR ?= this }
+				"relations(c:ISR)" >= relations_threshold:cordial
+			}
+			order_by = prestige
+			position = 0
+			save_scope_as = cwp_isr_gp
+		}
+	}
 
 	# Withdraw for guarantees.
 	option = {
