@@ -28,7 +28,7 @@ Nominal Cold War content, branch `feat/content-usa-afr` (2 Dec 2026). Built from
 
 | JE | Opens when | Ends when |
 |---|---|---|
-| `je_cwp_afr_minority_rule` "Minority Rule" | exclusionary citizenship law (segregation or ethnostate) and primary cultures under half the population (`cwp_afr_is_minority_rule`, the minority-rule government types' test), no universal suffrage, civil-rights movement >= 25% | majority rule by law, or the law falls without elections; hidden invalid when the primary cultures reach half the population. Native bar: countries embargoing us. Bush-war modifier scales with free majority-rule neighbors |
+| `je_cwp_afr_minority_rule` "Minority Rule" | exclusionary citizenship law (segregation or ethnostate) and primary cultures under half the population (`cwp_afr_is_minority_rule`, the minority-rule government types' test), no universal suffrage, civil-rights movement >= 25% | majority rule by law, or the law falls without elections; hidden invalid when the primary cultures reach half the population. Native bar: countries embargoing us. Bush-war modifier scales with free majority-rule neighbors. Constitutional talks, total strategy and extended national service are standing stances (price renewed by the JE pulse; the stance ends when prisoners are no longer released, no frontline neighbor remains or the bush war ends). The proxy-war offensive is a standing stance until the civil war ends |
 | `je_cwp_afr_proxy_war` "A Proxy War" (shared, see below) | a civil war being fought against the country while a camp intervenes | the civil war is over; the government's camp at that moment picks the ending. Four decisions let either camp support a government or arm insurgents |
 
 ### Template flavor hooks
