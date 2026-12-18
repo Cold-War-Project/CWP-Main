@@ -34,7 +34,7 @@ Paths are relative to the mod root (a cloud clone, or a worktree under `~/forge/
 
 Three mechanisms, in order of preference:
 
-**A. `replace_paths` (in `.metadata/metadata.json`).** Vanilla files in a listed folder are not loaded at all, so the mod must define everything that folder needs, and database keywords must not be used there (nothing exists to replace). About 65 folders are replaced, nearly every database under `common/`, most of `common/history/`, some map and portrait `gfx/`, and `map_data`. Read the live list in `metadata.json` (a copy is in the reference map). Do not add a path without the user's agreement, because it deletes all vanilla content of that folder at once.
+**A. `replace_paths` (in `.metadata/metadata.json`).** Vanilla files in a listed folder are not loaded at all, so the mod must define everything that folder needs, and database keywords must not be used there (nothing exists to replace). Nearly every database under `common/` is replaced, as are most of `common/history/`, some map and portrait `gfx/`, and `map_data`. Read the live list in `metadata.json` (a copy is in the reference map). Do not add a path without the user's agreement, because it deletes all vanilla content of that folder at once.
 
 **B. Database keywords** in folders that are not replaced. Written as a prefix on the entry key, at top level of a file:
 
@@ -115,7 +115,7 @@ The guides were written for a small add-on mod on top of vanilla, without sight 
 
 The user has authorised sub-agents (the Agent tool) in this project. Start them without asking first when the work fits the table below. The reason is context, not speed alone: this mod's work means searching megabytes of reference and long logs, and a sub-agent returns the answer while the search itself stays out of the main conversation.
 
-Set the model on every call (`model` parameter), because a sub-agent otherwise inherits the parent's model, usually Opus. Jack's tiers (2026-11-28, 2026-12-12): Haiku for rote lookups and scraping, Sonnet for routine research and edits, Opus only for design, judging and review.
+Set the model on every call (`model` parameter), because a sub-agent otherwise inherits the parent's model, usually Opus. Jack's tiers (2026-12-18): Haiku for rote lookups, inventories and scraping; Sonnet for routine research, edits and plan drafts; Opus only for judging design and the final review of major content.
 
 | Work | Agent type | Model | What it returns |
 |---|---|---|---|
@@ -124,7 +124,7 @@ Set the model on every call (`model` parameter), because a sub-agent otherwise i
 | Historical research for a content task (design guide step 2) | `general-purpose` | `sonnet` | A research brief: facts with certainty marks, quotations with sources |
 | error.log triage on a long log | `general-purpose` | `sonnet` | Lines grouped by cause with counts, the mod file and line behind each, a proposed fix; lines on the ignore list in `.claude/reference/debugging.md` left out |
 | Batch edits or building several independent objects, where each agent owns a separate set of files | `general-purpose` | `sonnet` | The files written and what could not be verified |
-| Design of major content (size L and up): two `Plan` agents drafting independently, then a judge. Required. | `Plan` (drafts), `general-purpose` told not to edit (judge) | `opus` | Each draft: object list, file list, order of work, risks. The judge: which plan wins and why, scored against `AGENTS.md`'s design rules |
+| Design of genuinely major content (size L and up): two `Plan` agents drafting independently, then a judge. Required. | `Plan` (drafts), `general-purpose` told not to edit (judge) | `sonnet` drafts, `opus` judge | Each draft: object list, file list, order of work, risks. The judge: which plan wins and why, scored against `AGENTS.md`'s design rules |
 | A risky restructuring | `Plan` | `opus` | Object list, file list, order of work, risks |
 | Independent review of finished work before reporting or queuing it (required): scopes, key references, loc, the design rules, the checklists in content guide ch. 11 and modding guide ch. 14 | `general-purpose`, told not to edit | `opus` for major content and shared files, `sonnet` for small fixes | Findings with path and line, at most five nits |
 

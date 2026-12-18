@@ -13,7 +13,6 @@ Forge (the staging session's machine) and Windows (the original setup, still use
 | Game logs | `~/.local/share/Paradox Interactive/Victoria 3/logs/` | `Documents/Paradox Interactive/Victoria 3/logs/` |
 | Backups | git: commit before bulk edits | `Documents/Paradox Interactive/Victoria 3/_cold_war_backups/<yyyy-mm-dd>_<label>/` |
 
-
 Other paths are relative to the mod root:
 
 | What | Where |
@@ -23,7 +22,6 @@ Other paths are relative to the mod root:
 | Modding guide: **how to write** script (16 chapters, engine reference, tools) | `Claude-Vic3-Modding-Guide/` in the mod root, entry point `README.md` |
 | Content design guide: **what to build** for a historical topic (11 chapters, vanilla models, templates, example mod) | `Claude-Vic3-Content-Design-Guide/` in the mod root, entry point `README.md` |
 | `script_docs` output that the modding guide's reference is built from | `<user folder>/docs/*.log` (Windows: `Documents/Paradox Interactive/Victoria 3/docs/`) |
-
 
 ## Folders under `replace_paths`
 
@@ -40,6 +38,7 @@ Check the live list in `metadata.json` before relying on this copy.
 
 ## Guide lookups
 
+The content design guide's worked example mod is `Claude-Vic3-Content-Design-Guide/examples/great_stink/`.
 
 Paths in the first block are relative to `Claude-Vic3-Modding-Guide/`, in the second to `Claude-Vic3-Content-Design-Guide/`.
 
@@ -76,7 +75,6 @@ The generated reference files are large (`triggers.md` is 200 KB, the modifier l
 
 `.claude/reference/` stays in use beside them: `vanilla-fields.md` is the only per-folder field census, and `debugging.md` holds this mod's log triage and the list of log lines to ignore.
 
-
 ## Guide tools
 
 Run from the mod root. All are standard-library Python.
@@ -84,12 +82,11 @@ Run from the mod root. All are standard-library Python.
 | Command | Use here |
 |---|---|
 | `python ".claude/tools/check_mod.py" <paths>` | The standard static check, written for this mod (knows the no-BOM files and the `replace` localization folder). |
-| `python3 .claude/tools/check_doc_facts.py [--fix]` | Recomputes the facts the guides state (counts, empty replaced folders, the `replace_paths` list above) and flags the stale ones. Run before every PR (CI workflow ready in `.claude/tools/ci/doc-facts.yml`). |
+| `python3 .claude/tools/check_doc_facts.py [--fix]` | Recomputes the facts the guides state (counts, empty replaced folders, the `replace_paths` list above) and flags the stale ones. Run before queuing. Not in CI yet (`.claude/tools/ci/doc-facts.yml` waits to be copied to `.github/workflows/`). |
 | `python "Claude-Vic3-Content-Design-Guide/tools/check_content.py" .` | Cross-references content: modifiers, events, buttons, bars, variables, text keys. On the whole mod it prints about 10,000 lines, nearly all from the stubbed vanilla events and journal entries the mod carries. Filter the output to the prefix or event namespace being built, e.g. pipe it through `grep cwp_berlin`. |
 | `python "Claude-Vic3-Modding-Guide/tools/check_mod.py" .` | Adds `metadata.json` and folder-layout checks. Expect false positives: duplicate keys in `localization/english/replace/` (intended), the three no-BOM files, empty metadata fields. |
 | `python "Claude-Vic3-Modding-Guide/tools/add_bom.py" <files>` | Adds a BOM to new `.txt` / `.yml` files, which the Write tool cannot do. **Named files only**, see rule 4. `--check` only reports. |
 | `build_reference.py`, `build_vanilla_reference.py` (modding guide), `build_design_reference.py` (content guide), `.claude/tools/vanilla_census.py` | Regenerate the references after a game patch. `build_reference.py` needs fresh `script_docs` output first (console command, in debug mode). |
-
 
 ## Area guides index
 
