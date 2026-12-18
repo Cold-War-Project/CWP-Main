@@ -1,5 +1,7 @@
-﻿# Cold War Project: the divided-nation template's reunification play, opened only by the revisionist half's own
-# button (cwp_tmpl_dn_reunification_war_button). It escalates and ends as plays do; no effect here ends it.
+﻿# Cold War Project: the divided-nation template's reunification play, started from the diplomacy lens by the
+# revisionist half against the other half once escalation is on and tension is at a crisis point (the conditions
+# of je_cwp_tmpl_divided_nation, formerly a journal entry button). It escalates and ends as plays do; no effect
+# here ends it. The AI's appetite is cwp_tmpl_reunify_country in common/ai_strategies/00_default_strategy.txt.
 # Shape of the Korea area's dp_cwp_korean_war.
 
 dp_cwp_tmpl_reunification = {
@@ -15,16 +17,57 @@ dp_cwp_tmpl_reunification = {
 	target_can_add_war_goals = no
 
 	selectable_in_lens = {
-		always = no
+		cwp_tmpl_dn_escalation_on = yes
+		cwp_tmpl_dn_is_revisionist = yes
 	}
 
 	possible = {
-		always = yes
+		cwp_tmpl_dn_escalation_on = yes
+		cwp_tmpl_dn_is_revisionist = yes
+		NOT = { has_modifier = cwp_tmpl_dn_war_price }
+		is_at_war = no
+		is_subject = no
+		is_diplomatic_play_committed_participant = no
+		custom_tooltip = {
+			text = cwp_tmpl_dn_target_is_other_half_tt
+			var:cwp_tmpl_dn_other ?= scope:target_country
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_war_block_tt
+			NOT = { has_variable = cwp_tmpl_dn_war_block }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_no_truce_tt
+			scope:target_country = { NOT = { has_truce_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_tension_75_tt
+			cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_other_free_tt
+			scope:target_country = {
+				is_subject = no
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				exists = capital
+			}
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_no_civil_war_tt
+			cwp_tmpl_in_civil_war = no
+		}
 	}
 
 	on_weekly_pulse = {}
 
-	on_war_begins = {}
+	# Price and fervor of declaring the war (formerly the button's effect).
+	on_war_begins = {
+		scope:initiator = {
+			add_modifier = { name = cwp_tmpl_dn_war_price months = 12 }
+			add_modifier = { name = cwp_tmpl_dn_war_fervor months = 12 }
+		}
+	}
 
 	on_war_end = {}
 }

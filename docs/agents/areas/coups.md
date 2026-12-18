@@ -72,7 +72,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 
 **Plotter fits the sponsor** (`cwp_coup_fits_sponsor = { SPONSOR = ... }`, character scope): a Western sponsor never backs a communist (`cwp_party_state_communist_leader`: Marxist-Leninist, neocommunist, market socialist, Maoist, communist, vanguardist); an Eastern sponsor never backs a fascist or integralist (`ideology_fascist`, `ideology_integralist`); a sponsor outside both camps backs anyone. `cwp_coup_can_be_sponsored` reads `ROOT` as the sponsor (the action's actor, the button's owner) and so filters both the action's `possible` and JE7's button; `cwp_coup_begin_sponsored_plot` filters with `var:coup_sponsor`. The East rule is deliberately narrow: an Armed Forces officer of no stated far-right ideology stays acceptable, as with the Soviet-backed officers of the period.
 
-JE7's covert action button (`cwp_latam_int_covert_button`) is unchanged: it keeps its money cost, sets `coup_sponsor` and calls `cwp_coup_begin_sponsored_plot`; both bars read `coup_sponsor`, so it behaves like the pact without the resistance malus.
+JE7 (`je_cwp_latam_intervention`) has no covert action button since 2026-12-18: the foreign intervention uses this action. Its monthly pulse sees the target carrying `coup_sponsor` = the JE holder and, once, sets `cwp_latam_int_acted`, applies `cwp_latam_covert_cost` (12 months, cost_s) and gives the Armed Forces `cwp_latam_hawks_satisfied`. The action's AI is unchanged (the action limits targets to a lower country rank, so a target of equal rank cannot be sponsored).
 
 ## DLC audit (3 Dec 2026)
 

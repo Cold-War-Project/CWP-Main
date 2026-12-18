@@ -413,7 +413,6 @@ je_cwp_indonesian_revolution = {
 
 	scripted_button = cwp_indonesia_police_action_button
 	scripted_button = cwp_indonesia_talks_button
-	scripted_button = cwp_indonesia_round_table_button
 	scripted_button = cwp_indonesia_guerrilla_button
 	scripted_button = cwp_indonesia_marshall_pressure_button
 
@@ -426,6 +425,52 @@ je_cwp_indonesian_revolution = {
 			triggered_desc = {
 				desc = je_cwp_indonesian_revolution_status_truce
 			}
+		}
+	}
+
+	# The Round Table: the war has been fought, the Republic holds its core and The Hague has been pressed, and the
+	# war ends by the game's own peace with the Netherlands still holding Indonesian states. Sovereignty over the
+	# rest passes to the Republic, as at the Hague conference of 1949.
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_indonesia_round_table_desc
+		trigger = {
+			cwp_indonesia_round_table_ready = yes
+			custom_tooltip = {
+				text = cwp_indonesia_peace_made_tt
+				c:NET ?= { NOT = { has_war_with = c:IDS } }
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_independent_tt
+				c:IDS ?= { is_subject = no }
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_dutch_still_hold_tt
+				cwp_dutch_hold_indonesia = yes
+			}
+		}
+		effect = {
+			cwp_indonesia_transfer_sovereignty = yes
+			c:IDS ?= {
+				change_relations = {
+					country = c:NET
+					value = 30
+				}
+			}
+			c:NET ?= {
+				add_modifier = {
+					name = cwp_end_of_empire
+					years = 5
+					is_decaying = yes
+				}
+				if = {
+					limit = { has_modifier = cwp_indonesia_police_action }
+					remove_modifier = cwp_indonesia_police_action
+				}
+			}
+			cwp_indonesia_independence_effects = yes
 		}
 	}
 
@@ -446,23 +491,7 @@ je_cwp_indonesian_revolution = {
 			}
 		}
 		effect = {
-			remove_global_variable = cwp_indonesia_active
-			cwp_indonesia_stances_end_all = yes
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
-			c:IDS = {
-				set_variable = cwp_former_colony
-				if = {
-					limit = { NOT = { has_modifier = cwp_new_nation } }
-					add_modifier = {
-						name = cwp_new_nation
-						years = 10
-						is_decaying = yes
-					}
-				}
-			}
-			change_global_variable = { name = cwp_tide_new_independences add = 1 }
-			c:NET ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
-			c:IDS ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
+			cwp_indonesia_independence_effects = yes
 		}
 	}
 
@@ -565,7 +594,6 @@ je_cwp_indochina_war = {
 	scripted_button = cwp_indochina_french_offensive_button
 	scripted_button = cwp_indochina_negotiate_button
 	scripted_button = cwp_indochina_general_offensive_button
-	scripted_button = cwp_indochina_american_aid_button
 	scripted_button = cwp_indochina_chinese_aid_button
 
 	status_desc = {
