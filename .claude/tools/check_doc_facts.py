@@ -3,7 +3,7 @@
 
 The guides keep most statements general on purpose (Jack, 2026-11-16: "we don't need to be super
 correct"). The few precise facts agents rely on (which replaced folders are empty, what the mod
-does not have yet, the replace_paths list in CLAUDE.md) are registered here so drift is caught. Each such fact is registered below with the text it is anchored
+does not have yet, the replace_paths list in docs/agents/reference-map.md) are registered here so drift is caught. Each such fact is registered below with the text it is anchored
 to and a function that recomputes it. Run from the mod root:
 
     python3 .claude/tools/check_doc_facts.py          # report stale facts, exit 1 if any
@@ -103,8 +103,8 @@ FACTS = [
 
 
 def check_claude_md_replace_paths():
-    """CLAUDE.md lists the replace_paths by prefix; compare with metadata.json."""
-    s = open(mod("CLAUDE.md"), encoding="utf-8").read()
+    """docs/agents/reference-map.md lists the replace_paths by prefix; compare with metadata.json."""
+    s = open(mod("docs/agents/reference-map.md"), encoding="utf-8").read()
     sec = s[s.index("Currently replaced:"):s.index("Check the live list")]
     listed = set()
     for line in sec.splitlines():
@@ -116,9 +116,9 @@ def check_claude_md_replace_paths():
     live = set(replace_paths())
     out = []
     if live - listed:
-        out.append(f"CLAUDE.md: replace_paths missing from the list: {sorted(live - listed)}")
+        out.append(f"reference-map.md: replace_paths missing from the list: {sorted(live - listed)}")
     if listed - live:
-        out.append(f"CLAUDE.md: listed but not in metadata.json: {sorted(listed - live)}")
+        out.append(f"reference-map.md: listed but not in metadata.json: {sorted(listed - live)}")
     return out
 
 

@@ -116,7 +116,7 @@ Reproduce: `for b in master dev cwp_rebuild; do git ls-tree -r --name-only origi
 4. #5 Germany and #6 Korea (M each): #6 after #775 merges.
 5. Then #4 nuclear weapons, #12 generic situations, #8 India, #9 sovietization.
 
-Each upgrade should start with a short design note in `docs/agents/areas/` that names its vanilla exemplar and the 1.15 systems it uses, run past the advisor, and then go in as one feature per PR.
+Each upgrade should start with a short design note in `docs/agents/areas/` that names its vanilla exemplar and the 1.15 systems it uses, and then go in as one feature per PR.
 
 ## Follow-up (2026-11-17)
 

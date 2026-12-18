@@ -6,7 +6,7 @@ Read this when triaging logs, verifying a change, or looking up what exists in t
 
 1. **Static check** (seconds, no game needed): `python ".claude/tools/check_mod.py"` or with paths, e.g. `python ".claude/tools/check_mod.py" common/buildings localization`. Finds missing BOMs, unbalanced braces, malformed or duplicate localization lines, duplicate keys within a database folder. A clean run only means the files parse. (On Forge `python` links to `python3`; use `python3` if `python` is missing.)
 2. **Reference check**: every key the change references exists in the mod (Grep the key in `common/`), every loc key exists, every icon path exists in mod or vanilla (Glob).
-3. **Game launch**: on Forge, do it yourself under the shared lock (`cwp-vic lock` / `link` / `launch`, see `docs/agents/forge-testing.md`); on Windows without game access, ask the user and say the change is untested. Load to the main menu, read the error log (see "Logs"); then start a **new game** as the affected country and read it again. History, laws, buildings and tech changes only show on a new game; unpause a few months before reading again.
+3. **Game launch**: a cloud thread queues its branch and the staging session launches it on Forge under the shared lock (`cwp-vic lock` / `link` / `launch`, see `docs/agents/forge-testing.md`); on Windows without game access, ask the user and say the change is untested. Load to the main menu, read the error log (see "Logs"); then start a **new game** as the affected country and read it again. History, laws, buildings and tech changes only show on a new game; unpause a few months before reading again.
 4. **Observer run** for anything touching economy balance, AI, events or journal entries: several in-game years, then read `error.log` again. Many script errors only fire when the code path runs.
 
 ## Logs (Forge: `~/.local/share/Paradox Interactive/Victoria 3/logs/`; Windows: `Documents/Paradox Interactive/Victoria 3/logs/`)
@@ -92,7 +92,7 @@ Console commands (from vanilla docs and `Claude-Vic3-Modding-Guide/reference/wik
 
 ### Authoritative engine lists: `script_docs`
 
-The modding guide's `Claude-Vic3-Modding-Guide/reference/` (effects, triggers, event targets, modifiers, on_actions) is built from 1.15.1 `script_docs` output; use it first. To refresh it after a patch, run `script_docs` in the console yourself (under the `cwp-vic` lock), then the guide's `build_reference.py`. The output folder on Linux has not been confirmed (probably `<user folder>/docs/`). Fallbacks, in order: vanilla usage (grep the vanilla folder), `.claude/reference/vanilla-script-tokens.md`, the vanilla `.md` files.
+The modding guide's `Claude-Vic3-Modding-Guide/reference/` (effects, triggers, event targets, modifiers, on_actions) is built from 1.15.1 `script_docs` output; use it first. To refresh it after a patch, the staging session runs `script_docs` in the console (under the `cwp-vic` lock), then the guide's `build_reference.py`. The output folder on Linux has not been confirmed (probably `<user folder>/docs/`). Fallbacks, in order: vanilla usage (grep the vanilla folder), `.claude/reference/vanilla-script-tokens.md`, the vanilla `.md` files.
 
 ## Reference files in this folder
 
