@@ -454,11 +454,12 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
       the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
       traditional monarchies), no industrialists, intelligentsia or unions in government, literacy under 50% (keeps
-      Franco's Spain out: its technocrats industrialised it), and no oil rig (the rentier monarchies of the Gulf and
-      Brunei built from oil revenue). Army-led regimes (Somoza's Nicaragua) and revolutionary governments are left to
+      Franco's Spain out: its technocrats industrialised it), and no oil rig (the Gulf rentier monarchies built from oil
+      revenue). Brunei stays in: it has no rig at the start, and a sultanate living on oil and trade rents without
+      industry is what the motive describes. Army-led regimes (Somoza's Nicaragua) and revolutionary governments are left to
       a later praetorian motive. Staging hand check of the first version (09c753fa4, landowners merely in government,
       Middle East oil only): 13 countries (AFH BRU DCR ELS ETH HAI HON IDS LIB MLD OMA ROC TIB); the leading-IG test
-      and the wider oil test are meant to drop BRU, IDS and ROC. Elite-controlled production opens outside Asia
+      and the wider oil test dropped IDS, ROC and MLD (f3cc6449f): AFH BRU DCR ELS ETH HAI HON LIB OMA TIB. Elite-controlled production opens outside Asia
       and gets +200, budget-funded construction x0.8, and no x1.25
       development-strategy lift. Ends when the coalition or franchise changes.
     - Not verified in game: that `is_player` is false for every country in observer mode (the first run must show 0
