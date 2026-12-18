@@ -4,17 +4,18 @@ Jack's design (2026-12-02). In 1946 every democracy votes under a universal fran
 
 ## Mechanics
 
-- **Base:** every country gets +150% political strength for Business Interests and +50% for Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`) through `INJECT:base_values` in `common/static_modifiers/zzz_cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
+- **Base:** every country gets +50% political strength for Business Interests (`interest_group_ig_industrialists_pol_str_mult`; was +150%, and Landowners +50%, until 2026-12-18) through `INJECT:base_values` in `common/static_modifiers/zzz_cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
 - **Why not Political Strength from Wealth** (Jack's first idea): `state_political_strength_from_wealth_mult` multiplies every pop's political strength alike, and in 1946 votes add almost nothing, so clout shares did not move at all from +0% to +150% (probe run 20261202-1159-...-b99287374). Pop-type multipliers on capitalists and aristocrats barely help either, since they are a small part of Business Interests' base. IG-level multipliers act directly on clout.
 - **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight). Net Business / Landowners bonus:
 
 | Law | Institution | Business | Landowners | Other |
 |---|---|---|---|---|
-| Unregulated Lobbying | none | +150% | +50% | radicals and loyalists from SoL change +10% |
-| Regulated Lobbying | -10% / -5% per level | +100% at level 5 | +25% | |
-| Banned Lobbying | -95% / -25% flat, -10% / -4% per level | +5% at level 5 | +5% | |
-| Corporatized Lobbying | +10% / +5% per level, Business +15% flat | +215% at level 5 | +75% | not with a command economy |
+| Unregulated Lobbying | none | +50% | none | radicals and loyalists from SoL change +10% |
+| Regulated Lobbying | -10% / -5% per level | none at level 5 | -25% | |
+| Banned Lobbying | -95% / -25% flat, -10% / -4% per level | -95% at level 5 | -45% | |
+| Corporatized Lobbying | +10% / +5% per level, Business +15% flat | +115% at level 5 | +25% | not with a command economy |
 
+- **Wealth curve restored (2026-12-18, Jack).** `common/buy_packages` had a flattened wealth-to-political-strength curve since April 2023 (linear, 150 at wealth 99; a wealth-40 pop had about 18 times a wealth-12 worker's strength). It now carries vanilla 1.15.3's values (wealth 40 = 130, wealth 99 = 1500; about 93 to 1), so Business Interests and Landowners gain clout as their pops get richer. The lobbying base was cut to fit; the comparison with vanilla is in the project's politics-strength catalog. Clout readings below predate this change.
 - **1946 starts** (`00_starting_law_packages.txt`): Unregulated everywhere except Banned for the Soviet-style packages (level 3; the Chinese Communist base area level 1) and Corporatized for the fascist-corporatist package (level 3).
 - **IG stances:** plutocratic and organized-employers ideologies favour Unregulated/Corporatized; proletarian, liberal, statist, small-proprietor and agrarian ideologies favour Regulated (proletarian and statist also Banned).
 - Likely to move into the Institutions law category (Jack, 2026-12-02); relocating is the `law_group_category` line.
