@@ -318,7 +318,9 @@ cwp_tg_freikauf_button = {
 	}
 }
 
-# Soviet Union: let the GDR stand or fall on its own
+# Soviet Union: let the GDR stand or fall on its own. The savings are a standing stance (renewed monthly from the
+# journal entry's pulse); the withdrawal itself stays until Moscow reaffirms its support. The GDR's event fires on the
+# first withdrawal only, and a 12-month lockout follows the end of the savings.
 cwp_tg_withdraw_support_button = {
 	name = "cwp_tg_withdraw_support_button"
 	desc = "cwp_tg_withdraw_support_button_desc"
@@ -330,22 +332,22 @@ cwp_tg_withdraw_support_button = {
 
 	possible = {
 		exists = c:DDR
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_tg_withdraw_lockout } }
 	}
 
 	effect = {
 		add_modifier = { name = cwp_tg_support_withdrawn }
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_support_savings
-				months = 24
-				multiplier = cwp_cost_m
-			}
-		}
-		custom_tooltip = cwp_save_m_24m_tt
+		custom_tooltip = cwp_save_m_standing_tt
 		custom_tooltip = cwp_tg_withdraw_support_je_tt
 		hidden_effect = {
+			set_variable = cwp_stance_tg_withdraw
+			cwp_stance_renew_cost = { COST = cwp_tg_support_savings TIER = cwp_cost_m }
 			set_global_variable = cwp_tg_support_withdrawn
-			c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
+			if = {
+				limit = { NOT = { has_variable = cwp_stance_tg_withdraw_used } }
+				set_variable = cwp_stance_tg_withdraw_used
+				c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
+			}
 		}
 	}
 
@@ -366,7 +368,7 @@ cwp_tg_withdraw_support_button = {
 	}
 }
 
-# Soviet Union: stand behind the GDR again
+# Soviet Union: stand behind the GDR again. The relations gain comes with the first reaffirmation only.
 cwp_tg_reaffirm_support_button = {
 	name = "cwp_tg_reaffirm_support_button"
 	desc = "cwp_tg_reaffirm_support_button_desc"
@@ -389,16 +391,19 @@ cwp_tg_reaffirm_support_button = {
 			}
 		}
 		custom_tooltip = cwp_cost_s_24m_tt
-		change_relations = { country = c:DDR value = 20 }
+		if = {
+			limit = { NOT = { has_variable = cwp_tg_reaffirm_used } }
+			change_relations = { country = c:DDR value = 20 }
+			hidden_effect = { set_variable = cwp_tg_reaffirm_used }
+		}
 		if = {
 			limit = { has_modifier = cwp_tg_support_withdrawn }
 			remove_modifier = cwp_tg_support_withdrawn
 		}
-		if = {
-			limit = { has_modifier = cwp_tg_support_savings }
-			remove_modifier = cwp_tg_support_savings
+		hidden_effect = {
+			cwp_tg_withdraw_savings_end = yes
+			remove_global_variable = cwp_tg_support_withdrawn
 		}
-		hidden_effect = { remove_global_variable = cwp_tg_support_withdrawn }
 	}
 
 	ai_chance = {

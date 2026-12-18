@@ -71,6 +71,31 @@ NESTED_STANCE = '''b_nested_ok = {
 	effect = { add_modifier = { name = m_n multiplier = { value = cwp_cost_s } } }
 }
 '''
+VISIBLE_GATE = '''b_visible = {
+	visible = { NOT = { has_modifier = m_v } }
+	effect = { add_modifier = { name = m_v months = 120 } }
+}
+'''
+NO_SPACE_NOT = '''b_nospace = {
+	possible = { NOT={ has_modifier = m_s } }
+	effect = { add_modifier = { name = m_s months = 12 } }
+}
+'''
+HIDDEN_ADD = '''b_hidden = {
+	possible = { NOT = { has_modifier = m_h } }
+	effect = { cwp_add_timed = { MOD = m_h } }
+}
+'''
+HIDDEN_GATE = '''b_hgate = {
+	possible = { cwp_not_running = yes }
+	effect = { add_modifier = { name = m_g months = 12 } }
+}
+'''
+HIDDEN_BOTH = '''b_both = {
+	possible = { cwp_not_running_g = yes }
+	effect = { cwp_add_nested = yes }
+}
+'''
 
 
 def hits(text):
@@ -115,6 +140,46 @@ class Regrind(unittest.TestCase):
 
     def test_nested_brace_untimed_clean(self):
         self.assertEqual(hits(NESTED_STANCE), [])
+
+    def test_gate_in_visible_flagged(self):
+        self.assertEqual([h[0] for h in hits(VISIBLE_GATE)], ['b_visible'])
+
+    def test_not_without_spaces_flagged(self):
+        self.assertEqual([h[0] for h in hits(NO_SPACE_NOT)], ['b_nospace'])
+
+    def test_timed_add_in_scripted_effect_flagged(self):
+        check_mod._SCRIPTS.clear()
+        check_mod._SCRIPTS['cwp_add_timed'] = 'add_modifier = { name = $MOD$ months = 12 }'
+        try:
+            self.assertEqual([h[0] for h in hits(HIDDEN_ADD)], ['b_hidden'])
+        finally:
+            check_mod._SCRIPTS.clear()
+
+    def test_gate_in_scripted_trigger_flagged(self):
+        check_mod._SCRIPTS.clear()
+        check_mod._SCRIPTS['cwp_not_running'] = 'NOT = { has_modifier = m_g }'
+        try:
+            self.assertEqual([h[0] for h in hits(HIDDEN_GATE)], ['b_hgate'])
+        finally:
+            check_mod._SCRIPTS.clear()
+
+    def test_two_levels_of_expansion(self):
+        check_mod._SCRIPTS.clear()
+        check_mod._SCRIPTS['cwp_not_running_g'] = 'NOT = { has_modifier = m_n2 }'
+        check_mod._SCRIPTS['cwp_add_nested'] = 'cwp_add_inner = yes'
+        check_mod._SCRIPTS['cwp_add_inner'] = 'add_modifier = { name = m_n2 months = 6 }'
+        try:
+            self.assertEqual([h[0] for h in hits(HIDDEN_BOTH)], ['b_both'])
+        finally:
+            check_mod._SCRIPTS.clear()
+
+    def test_scripted_effect_without_gate_clean(self):
+        check_mod._SCRIPTS.clear()
+        check_mod._SCRIPTS['cwp_add_timed'] = 'add_modifier = { name = $MOD$ months = 12 }'
+        try:
+            self.assertEqual(hits(HIDDEN_ADD.replace('NOT = { has_modifier = m_h }', 'always = yes')), [])
+        finally:
+            check_mod._SCRIPTS.clear()
 
     def test_stale_baseline(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:

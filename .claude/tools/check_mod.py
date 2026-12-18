@@ -151,6 +151,55 @@ def _inner(body, key):
     return '\n'.join(out)
 
 
+_SCRIPTS = {}
+
+
+def _script_defs():
+    """Scripted effects and triggers of the mod: name -> comment-stripped body (cached)."""
+    if not _SCRIPTS:
+        for sub in ('scripted_effects', 'scripted_triggers'):
+            d = os.path.join(MOD, 'common', sub)
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if f.endswith('.txt'):
+                    _, t = read(os.path.join(d, f))
+                    c = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', t)
+                    for n, a, b in _top_blocks(c):
+                        _SCRIPTS[n] = c[c.index('{', a) + 1:b - 1]
+    return _SCRIPTS
+
+
+def _block_at(text, i):
+    """Text inside the braces whose '{' is the first one at or after i, and the index after its '}'."""
+    i = text.index('{', i) + 1
+    j, depth = i, 1
+    while depth and j < len(text):
+        depth += {'{': 1, '}': -1}.get(text[j], 0)
+        j += 1
+    return text[i:j - 1], j
+
+
+def _expand(text, defs, levels=2):
+    """Inline calls to scripted effects/triggers (name = yes, or name = { PARAM = value }), $PARAM$ substituted."""
+    for _ in range(levels):
+        out, pos, changed = [], 0, False
+        for m in re.finditer(r'\b([A-Za-z_]\w*)\s*\??=\s*(yes\b|\{)', text):
+            if m.start() < pos or m.group(1) not in defs:
+                continue
+            if m.group(2) == '{':
+                args, end = _block_at(text, m.end() - 1)
+            else:
+                args, end = '', m.end()
+            body = defs[m.group(1)]
+            for k, v in re.findall(r'(\w+)\s*=\s*([\w.:@|]+)', args):
+                body = body.replace('$' + k + '$', v)
+            out += [text[pos:m.start()], body]
+            pos, changed = end, True
+        text = ''.join(out) + text[pos:]
+        if not changed:
+            break
+    return text
+
+
 def check_button_regrind(path, text, hits):
     """Rule 7: a button that re-buys itself on a timer. Collects (button, path, line, message) in hits."""
     clean = re.sub(r'("[^"\n]*")|#[^\n]*', lambda m: m.group(1) or '', text)
@@ -175,20 +224,18 @@ def check_button_regrind(path, text, hits):
         if '# cwp-grind-ok:' in raw:
             continue
         body = clean[start:end]
-        possible = _inner(body, 'possible')
-        effect = _inner(body, 'effect')
+        defs = _script_defs()
+        # gates sit in possible and visible; scripted triggers and effects are expanded one or two levels
+        possible = _expand(_inner(body, 'possible') + '\n' + _inner(body, 'visible'), defs)
+        effect = _expand(_inner(body, 'effect'), defs)
         gates = set()
-        for neg in re.finditer(r'\b(?:NOT|NOR)\s*=\s*\{', possible):
-            seg = _inner(possible[neg.start():], neg.group(0).split()[0])
+        for neg in re.finditer(r'\b(NOT|NOR)\s*=\s*\{', possible):
+            seg, _ = _block_at(possible, neg.start())
             gates |= set(re.findall(r'has_(?:global_)?(?:variable|modifier)\s*\??=\s*([\w.]+)', seg))
         timed = set()
         for t in re.finditer(r'\b(?:add_modifier|set_variable|set_global_variable)\s*=\s*\{', effect):
             # balanced block, so nested braces (multiplier = { value = ... }) do not hide the timer
-            i, depth = t.end(), 1
-            while depth and i < len(effect):
-                depth += {'{': 1, '}': -1}.get(effect[i], 0)
-                i += 1
-            blk = effect[t.end():i - 1]
+            blk, _ = _block_at(effect, t.start())
             if re.search(r'\b(?:days|months|years)\s*=', blk):
                 n = re.search(r'\bname\s*=\s*([\w.]+)', blk)
                 if n:
