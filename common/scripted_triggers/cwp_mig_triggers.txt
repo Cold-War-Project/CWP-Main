@@ -98,7 +98,7 @@ cwp_mig_wrong_side_here = {
 }
 
 # Pop scope (reads scope:cwp_mig_mode_v and the saved scopes of cwp_mig_flow_step): this pop leaves in the flow.
-# Modes: 1 the destination's primary cultures, 2 the destination's religion family, 3 elites of culture cu,
+# Modes: 1 the destination's primary cultures, 2 the destination's state religion (or the explicit second religion rel2), 3 elites of culture cu,
 # 4 culture cu (or cu2), 5 religion rel, 6 rel or rel2, 7 soldiers, officers and officials of any culture.
 cwp_mig_pop_matches = {
 	NOT = { is_pop_type = slaves }
@@ -112,7 +112,15 @@ cwp_mig_pop_matches = {
 	trigger_else_if = {
 		limit = { scope:cwp_mig_mode_v = 2 }
 		has_state_religion = no
-		religion = { shares_heritage_trait_with_state_religion = scope:cwp_mig_dst_c }
+		religion = {
+			OR = {
+				this = scope:cwp_mig_dst_c.religion
+				AND = {
+					exists = scope:cwp_mig_rel2_s
+					this = scope:cwp_mig_rel2_s
+				}
+			}
+		}
 	}
 	trigger_else_if = {
 		limit = { scope:cwp_mig_mode_v = 3 }
@@ -189,6 +197,11 @@ cwp_mig_is_kin_state = {
 		scope:cwp_mig_s = {
 			has_variable = cwp_mig_prev
 			var:cwp_mig_prev ?= scope:cwp_mig_kin
+		}
+		# A start-flag state with no recorded former owner: any country whose primary culture is the minority's.
+		scope:cwp_mig_s = {
+			has_variable = cwp_mig_start_changed
+			NOT = { has_variable = cwp_mig_prev }
 		}
 		scope:cwp_mig_n = { has_war_with = scope:cwp_mig_kin }
 		has_truce_with = scope:cwp_mig_n

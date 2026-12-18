@@ -7,18 +7,21 @@
 #                  or permanent from the start flag); cwp_mig_fresh (6 months) a change of owner; cwp_mig_start_changed
 #                  start flag (history/global/cwp_mig_start_1946.txt); cwp_mig_listed: batched into a cwp_mig.4;
 #                  cwp_mig_was_cap: capital of a country that holds Formosa (EXC-3); cwp_mig_guardable: a "guarantee"
-#                  option may lower this flow.
+#                  option may lower this flow; cwp_mig_exc_covered: an exception owns this state, general hook 4 skips it;
+#                  cwp_mig_listed: value = the round (cwp_mig_round of the owner) that batched it.
 #   Flow record:   cwp_mig_flow (flag), _kind (1 exchange, 2 settlers, 3 flight, 4 expulsion), _mode (see
 #                  cwp_mig_pop_matches), _rung (1-9), _months (left), _cu, _cu2 (cultures), _rel, _rel2 (religions),
 #                  _dest_c (country), _dest_s (state, optional), _adj (1: prefer a neighbouring state), _sender (owner
 #                  when started), _state_path (flag: flight by state, EXC-3; ignores closed borders), _exc (flag).
-# Country:         cwp_mig_seen, _born (3 months), _origin (24 months), _part_done, _settler_done, _fc_seen,
-#                  _exc_settler, _was_communist, _takeover (months left), _flight_done, _wave_cd (3 months), _recv_cd
-#                  (12), _expel_cd (60), _3c_n (states used by path 3c), _tw_done (EXC-3 done), _h1_base, _ev_* (event
-#                  inputs: _ev_origin country, _ev_cu, _ev_rel, _ev_kind, _ev_k).
-# Global:          cwp_mig_active, cwp_mig_debug, cwp_mig_exc_palestine (0 = OFF, 1 = ON; owned by the Israel thread and
-#                  Jack),
-#                  cwp_mig_exc_sakhalin, cwp_mig_exc_kaliningrad_ddr, cwp_mig_exc_taiwan (ON at start).
+# Country:         cwp_mig_seen, _born (3 months), _origin (24 months), _part_done (hook 1 ran, permanent), _h1_cd (60
+#                  months after hook 1: hook 4 skips the country), _settler_done, _fc_seen, _exc_settler (an exception
+#                  country for hook 2), _was_communist, _takeover (months left), _flight_done, _wave_cd (3 months),
+#                  _recv_cd (12), _expel_cd (60), _round (hook 4 batches), _3c_n (states used by path 3c, 12 months),
+#                  _tw_done, _tw_pending (EXC-3), _h1_base, _ev_* (event inputs: _ev_origin country, _ev_cu, _ev_rel,
+#                  _ev_kind; cleared by cwp_mig_ev_clear before each trigger and after each event).
+# Global:          cwp_mig_active, cwp_mig_debug, and the exception switches (ON at start unless noted):
+#                  cwp_mig_exc_india, _algeria, _indonesia, _portuguese_africa, _taiwan, _sakhalin, _kaliningrad_ddr,
+#                  and cwp_mig_exc_palestine (0 = OFF, 1 = ON; owned by the Israel thread and Jack).
 
 # ---- helpers -----------------------------------------------------------------------------------------------------
 
@@ -48,9 +51,19 @@ cwp_mig_rung_up = {
 
 # ---- ledger ------------------------------------------------------------------------------------------------------
 
-# State scope. Body of the on_state_owner_change chain and of the monthly safety sweep.
+# State scope. Body of the on_state_owner_change and on_state_created chains and of the monthly safety sweep. A state
+# without a ledger entry (a split state) whose owner has cwp_mig_origin is a fresh state of a newborn country.
 cwp_mig_note_owner_change = {
 	if = {
+		limit = {
+			NOT = { has_variable = cwp_mig_owner }
+			exists = owner
+			owner = { has_variable = cwp_mig_origin }
+		}
+		set_variable = { name = cwp_mig_prev value = owner.var:cwp_mig_origin months = 24 }
+		set_variable = { name = cwp_mig_fresh months = 6 }
+	}
+	else_if = {
 		limit = {
 			has_variable = cwp_mig_owner
 			NOT = { var:cwp_mig_owner ?= owner }
@@ -67,6 +80,7 @@ cwp_mig_note_owner_change = {
 					set_variable = { name = cwp_mig_origin value = scope:cwp_mig_changed_state.var:cwp_mig_prev months = 24 }
 				}
 				set_variable = cwp_mig_seen
+				cwp_mig_exc_mark_country = yes
 			}
 		}
 		cwp_mig_flight_by_state = yes
@@ -87,12 +101,31 @@ cwp_mig_mark_seen_target = {
 	scope:target ?= { set_variable = cwp_mig_seen }
 }
 
-# Root = releaser, scope:target = released country.
+# Root = releaser, scope:target = released country. Only the origin and the birth marker: hook 1 needs cwp_mig_born, and
+# cwp_mig_seen would stop the owner-change ledger from ever setting it.
 cwp_mig_note_released = {
 	scope:target ?= {
 		set_variable = { name = cwp_mig_origin value = root months = 24 }
-		set_variable = cwp_mig_seen
+		set_variable = { name = cwp_mig_born months = 3 }
+		cwp_mig_exc_mark_country = yes
 	}
+}
+
+# Country scope. Clears the event inputs on the country the event is fired at.
+cwp_mig_ev_clear = {
+	cwp_mig_rm = { V = cwp_mig_ev_origin }
+	cwp_mig_rm = { V = cwp_mig_ev_cu }
+	cwp_mig_rm = { V = cwp_mig_ev_rel }
+	cwp_mig_rm = { V = cwp_mig_ev_kind }
+}
+
+# No scope. Clears the saved scopes that cwp_mig_flow_start reads as optional parameters, so that a hook starts with none.
+cwp_mig_clear_params = {
+	clear_saved_scope = cwp_mig_cu_s
+	clear_saved_scope = cwp_mig_cu2_s
+	clear_saved_scope = cwp_mig_rel_s
+	clear_saved_scope = cwp_mig_rel2_s
+	clear_saved_scope = cwp_mig_dest_s
 }
 
 # Root = the winner of a civil war.
@@ -106,8 +139,9 @@ cwp_mig_civil_war_won = {
 # ---- flows -------------------------------------------------------------------------------------------------------
 
 # State scope (the sender). Parameters: KIND MODE RUNG MONTHS DEST_C ADJ. The caller may save scope:cwp_mig_cu_s,
-# _cu2_s, _rel_s, _rel2_s and _dest_s first; all five are cleared at the end. A full cap leaves the caller's source
-# flag in place, and the detector retries next month.
+# _cu2_s, _rel_s, _rel2_s and _dest_s first (every hook starts with cwp_mig_clear_params, so an absent one is absent);
+# all five are cleared at the end. A full cap leaves the caller's source flag in place, and the detector retries next
+# month.
 cwp_mig_flow_start = {
 	if = {
 		limit = {
@@ -168,6 +202,7 @@ cwp_mig_notify_receiver = {
 		if = {
 			limit = { NOT = { has_variable = cwp_mig_recv_cd } }
 			set_variable = { name = cwp_mig_recv_cd months = 12 }
+			cwp_mig_ev_clear = yes
 			set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_note_o }
 			set_variable = { name = cwp_mig_ev_kind value = scope:cwp_mig_flow_kind_v }
 			if = {
@@ -178,7 +213,7 @@ cwp_mig_notify_receiver = {
 				limit = { exists = scope:cwp_mig_rel_s }
 				set_variable = { name = cwp_mig_ev_rel value = scope:cwp_mig_rel_s }
 			}
-			trigger_event = { id = cwp_mig.3 }
+			trigger_event = { id = cwp_mig.3 popup = yes }
 		}
 	}
 }
@@ -205,6 +240,18 @@ cwp_mig_flow_stop = {
 
 # State scope, monthly: moves one month's share of the group.
 cwp_mig_flow_step = {
+	# Flight (kind 3, not by state): the host score is tested again each month.
+	clear_saved_scope = cwp_mig_o
+	clear_saved_scope = cwp_mig_cu
+	if = {
+		limit = {
+			var:cwp_mig_kind = 3
+			NOT = { has_variable = cwp_mig_state_path }
+			has_variable = cwp_mig_cu
+		}
+		owner ?= { save_scope_as = cwp_mig_o }
+		var:cwp_mig_cu = { save_scope_as = cwp_mig_cu }
+	}
 	if = {
 		limit = {
 			OR = {
@@ -217,6 +264,11 @@ cwp_mig_flow_step = {
 					OR = {
 						owner ?= { cwp_mig_origin_closed = yes }
 						var:cwp_mig_dest_c ?= { has_law_or_variant = law_type:law_closed_borders }
+						AND = {
+							exists = scope:cwp_mig_o
+							exists = scope:cwp_mig_cu
+							var:cwp_mig_dest_c ?= { cwp_mig_host_score <= 0 }
+						}
 					}
 				}
 			}
@@ -225,10 +277,7 @@ cwp_mig_flow_step = {
 	}
 	else = {
 		clear_saved_scope = cwp_mig_dst
-		clear_saved_scope = cwp_mig_cu_s
-		clear_saved_scope = cwp_mig_cu2_s
-		clear_saved_scope = cwp_mig_rel_s
-		clear_saved_scope = cwp_mig_rel2_s
+		cwp_mig_clear_params = yes
 		save_scope_as = cwp_mig_src
 		owner ?= { save_scope_as = cwp_mig_src_c }
 		var:cwp_mig_dest_c = { save_scope_as = cwp_mig_dst_c }
@@ -301,6 +350,14 @@ cwp_mig_flow_step = {
 		change_variable = { name = cwp_mig_months add = -1 }
 		change_global_variable = { name = cwp_mig_active add = 1 }
 	}
+	cwp_mig_clear_params = yes
+	clear_saved_scope = cwp_mig_o
+	clear_saved_scope = cwp_mig_cu
+	clear_saved_scope = cwp_mig_dst
+	clear_saved_scope = cwp_mig_dst_c
+	clear_saved_scope = cwp_mig_src
+	clear_saved_scope = cwp_mig_src_c
+	clear_saved_scope = cwp_mig_mode_v
 }
 
 # State scope. Parameter R: the monthly share (the ladder in the area doc).
@@ -415,8 +472,10 @@ cwp_mig_wave = {
 # the ledger's previous owner.
 cwp_mig_hook1 = {
 	set_variable = cwp_mig_part_done
+	set_variable = { name = cwp_mig_h1_cd months = 60 }
 	save_scope_as = cwp_mig_n
 	clear_saved_scope = cwp_mig_o
+	cwp_mig_clear_params = yes
 	if = {
 		limit = { has_variable = cwp_partition_successor }
 		var:cwp_partition_successor ?= { save_scope_as = cwp_mig_o }
@@ -425,37 +484,26 @@ cwp_mig_hook1 = {
 		limit = { has_variable = cwp_mig_origin }
 		var:cwp_mig_origin ?= { save_scope_as = cwp_mig_o }
 	}
-	# EXC-2a: Algeria is a settler case (hook 2), not a partition.
-	if = {
-		limit = { c:ALD ?= this }
-		set_variable = cwp_mig_exc_settler
-	}
+	# The exceptions (EXCEPTIONS section): Algeria is a settler case, Palestine is on hold, India has its own rows.
+	cwp_mig_exc_mark_country = yes
+	clear_saved_scope = cwp_mig_hold
+	clear_saved_scope = cwp_mig_exc_done
+	cwp_mig_exc_hook1_hold = yes
 	if = {
 		limit = {
 			exists = scope:cwp_mig_o
 			scope:cwp_mig_o = { is_country_alive = yes }
 			NOT = { has_variable = cwp_mig_exc_settler }
 			NOT = { var:cwp_metropole ?= scope:cwp_mig_o }
-			# EXC-1b: the Palestine hold. Off until Jack and the Israel thread set cwp_mig_exc_palestine.
-			NOT = {
-				AND = {
-					OR = {
-						c:ISR ?= this
-						c:ISR ?= scope:cwp_mig_o
-					}
-					NOT = { global_var:cwp_mig_exc_palestine = 1 }
-				}
-			}
+			NOT = { exists = scope:cwp_mig_hold }
 		}
-		scope:cwp_mig_o = { set_variable = cwp_mig_part_done }
+		scope:cwp_mig_o = {
+			set_variable = cwp_mig_part_done
+			set_variable = { name = cwp_mig_h1_cd months = 60 }
+		}
+		cwp_mig_exc_hook1_dispatch = yes
 		if = {
-			limit = {
-				c:PAK ?= this
-				c:HND ?= scope:cwp_mig_o
-			}
-			cwp_mig_exc_india = yes
-		}
-		else = {
+			limit = { NOT = { exists = scope:cwp_mig_exc_done } }
 			cwp_mig_hook1_general = yes
 		}
 		cwp_mig_hook1_events = yes
@@ -565,15 +613,17 @@ cwp_mig_hook1_events = {
 	if = {
 		limit = { has_variable = cwp_mig_ev1_pending }
 		remove_variable = cwp_mig_ev1_pending
+		cwp_mig_ev_clear = yes
 		set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_o }
-		trigger_event = { id = cwp_mig.1 }
+		trigger_event = { id = cwp_mig.1 popup = yes }
 	}
 	scope:cwp_mig_o ?= {
 		if = {
 			limit = { has_variable = cwp_mig_ev1_pending }
 			remove_variable = cwp_mig_ev1_pending
+			cwp_mig_ev_clear = yes
 			set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_n }
-			trigger_event = { id = cwp_mig.1 }
+			trigger_event = { id = cwp_mig.1 popup = yes }
 		}
 	}
 }
@@ -583,6 +633,7 @@ cwp_mig_hook1_events = {
 # Country scope C: waits one month after cwp_former_colony appears, so that the handover has dropped the metropole's
 # culture from C's primary cultures.
 cwp_mig_hook2 = {
+	cwp_mig_exc_mark_country = yes
 	if = {
 		limit = { NOT = { has_variable = cwp_mig_fc_seen } }
 		set_variable = cwp_mig_fc_seen
@@ -594,9 +645,9 @@ cwp_mig_hook2 = {
 }
 
 cwp_mig_hook2_run = {
-	set_variable = cwp_mig_settler_done
 	save_scope_as = cwp_mig_c
 	clear_saved_scope = cwp_mig_m
+	cwp_mig_clear_params = yes
 	if = {
 		limit = {
 			has_variable = cwp_metropole
@@ -611,6 +662,16 @@ cwp_mig_hook2_run = {
 			var:cwp_mig_origin ?= { is_country_alive = yes }
 		}
 		var:cwp_mig_origin = { save_scope_as = cwp_mig_m }
+	}
+	# A known exception country without a living origin waits (the ledger may not have the origin yet).
+	if = {
+		limit = {
+			OR = {
+				exists = scope:cwp_mig_m
+				NOT = { has_variable = cwp_mig_exc_settler }
+			}
+		}
+		set_variable = cwp_mig_settler_done
 	}
 	if = {
 		limit = { exists = scope:cwp_mig_m }
@@ -628,8 +689,9 @@ cwp_mig_hook2_run = {
 					var:cwp_mig_kind = 2
 				}
 			}
+			cwp_mig_ev_clear = yes
 			set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_m }
-			trigger_event = { id = cwp_mig.2 }
+			trigger_event = { id = cwp_mig.2 popup = yes }
 		}
 	}
 }
@@ -659,10 +721,7 @@ cwp_mig_settler_flow = {
 			global_var:cwp_mig_active < cwp_mig_flow_cap
 		}
 		scope:cwp_mig_cu_cur = { save_scope_as = cwp_mig_cu_s }
-		if = {
-			limit = { owner ?= { c:ALD ?= this } }
-			cu:sephardic = { save_scope_as = cwp_mig_cu2_s }
-		}
+		cwp_mig_exc_settler_second_culture = yes
 		cwp_mig_flow_start = {
 			KIND = 2
 			MODE = 4
@@ -722,7 +781,10 @@ cwp_mig_hook3_edge = {
 			cwp_cw_is_communist_state = no
 			has_variable = cwp_mig_was_communist
 		}
+		# The regime fell: the window closes with it (phase B stops; running flows stop at host score 0).
 		remove_variable = cwp_mig_was_communist
+		cwp_mig_rm = { V = cwp_mig_takeover }
+		cwp_mig_rm = { V = cwp_mig_flight_done }
 	}
 }
 
@@ -742,6 +804,7 @@ cwp_mig_hook3_tick = {
 
 cwp_mig_hook3_flow = {
 	save_scope_as = cwp_mig_o
+	cwp_mig_clear_params = yes
 	clear_saved_scope = cwp_mig_cu
 	clear_saved_scope = cwp_mig_h
 	ordered_primary_culture = {
@@ -823,88 +886,66 @@ cwp_mig_hook3_send = {
 }
 
 # State scope, on a change of owner. A state taken by a communist owner from one that is not: its elites go to the old
-# owner, rung 4 x 12, war allowed (the Nationalist officials reach Formosa this way). At most 8 states per old owner.
+# owner, rung 4 x 12, war allowed (the Nationalist officials reach Formosa this way). At most 8 states per old owner in
+# 12 months; the counter counts flows that started. The exceptions (EXC-3) hook in at three points and are not capped.
 cwp_mig_flight_by_state = {
 	if = {
 		limit = {
 			has_variable = cwp_mig_prev
-			NOT = { has_variable = cwp_mig_flow }
 			owner ?= { cwp_cw_is_communist_state = yes }
 			var:cwp_mig_prev ?= {
 				is_country_alive = yes
 				cwp_cw_is_communist_state = no
-				OR = {
-					NOT = { has_variable = cwp_mig_3c_n }
-					var:cwp_mig_3c_n < 8
-				}
 			}
 		}
 		save_scope_as = cwp_mig_3c_state
-		var:cwp_mig_prev = {
-			save_scope_as = cwp_mig_p
-			if = {
-				limit = { has_variable = cwp_mig_3c_n }
-				change_variable = { name = cwp_mig_3c_n add = 1 }
-			}
-			else = {
-				set_variable = { name = cwp_mig_3c_n value = 1 }
-			}
-		}
-		clear_saved_scope = cwp_mig_cu_s
-		clear_saved_scope = cwp_mig_dest_s
-		ordered_scope_culture = {
-			limit = { is_primary_culture_of = scope:cwp_mig_p }
-			order_by = "scope:cwp_mig_3c_state.culture_percent_state(this)"
-			position = 0
-			check_range_bounds = no
-			save_scope_as = cwp_mig_cu_s
-		}
+		var:cwp_mig_prev = { save_scope_as = cwp_mig_p }
 		if = {
-			limit = { exists = scope:cwp_mig_cu_s }
-			# EXC-3 (Taiwan): the old owner still holds Formosa, so the retreat has a destination.
-			if = {
-				limit = { has_global_variable = cwp_mig_exc_taiwan }
+			limit = {
+				NOT = { has_variable = cwp_mig_flow }
 				scope:cwp_mig_p = {
-					random_scope_state = {
-						limit = { state_region = s:STATE_FORMOSA }
-						save_scope_as = cwp_mig_dest_s
+					OR = {
+						NOT = { has_variable = cwp_mig_3c_n }
+						var:cwp_mig_3c_n < 8
 					}
 				}
 			}
-			cwp_mig_flow_start = {
-				KIND = 3
-				MODE = 3
-				RUNG = 4
-				MONTHS = 12
-				DEST_C = scope:cwp_mig_p
-				ADJ = 1
+			cwp_mig_clear_params = yes
+			ordered_scope_culture = {
+				limit = { is_primary_culture_of = scope:cwp_mig_p }
+				order_by = "scope:cwp_mig_3c_state.culture_percent_state(this)"
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_mig_cu_s
 			}
 			if = {
-				limit = { has_variable = cwp_mig_flow }
-				set_variable = cwp_mig_state_path
+				limit = { exists = scope:cwp_mig_cu_s }
+				cwp_mig_exc_flight_dest = yes
+				cwp_mig_flow_start = {
+					KIND = 3
+					MODE = 3
+					RUNG = 4
+					MONTHS = 12
+					DEST_C = scope:cwp_mig_p
+					ADJ = 1
+				}
 				if = {
-					limit = { has_variable = cwp_mig_dest_s }
-					set_variable = { name = cwp_mig_rung value = 6 }
-					set_variable = cwp_mig_exc
+					limit = { has_variable = cwp_mig_flow }
+					set_variable = cwp_mig_state_path
+					cwp_mig_exc_flight_mark = yes
+					scope:cwp_mig_p = {
+						if = {
+							limit = { has_variable = cwp_mig_3c_n }
+							change_variable = { name = cwp_mig_3c_n add = 1 }
+						}
+						else = {
+							set_variable = { name = cwp_mig_3c_n value = 1 months = 12 }
+						}
+					}
 				}
 			}
 		}
-		# EXC-3: once, when the old owner loses its capital region, soldiers and officials leave all its mainland states.
-		if = {
-			limit = {
-				has_variable = cwp_mig_was_cap
-				has_global_variable = cwp_mig_exc_taiwan
-				global_var:cwp_mig_active < cwp_mig_room_hook3
-				scope:cwp_mig_p = {
-					NOT = { has_variable = cwp_mig_tw_done }
-					any_scope_state = { state_region = s:STATE_FORMOSA }
-				}
-			}
-			scope:cwp_mig_p = {
-				set_variable = cwp_mig_tw_done
-				cwp_mig_exc_taiwan_army = yes
-			}
-		}
+		cwp_mig_exc_flight_check = yes
 	}
 }
 
@@ -913,7 +954,6 @@ cwp_mig_flight_by_state = {
 # Country scope N: a state it holds changed hands recently (cwp_mig_fresh) or carries the start flag.
 cwp_mig_hook4 = {
 	save_scope_as = cwp_mig_n
-	cwp_mig_exc_start_states = yes
 	if = {
 		limit = {
 			NOT = { has_variable = cwp_mig_expel_cd }
@@ -928,6 +968,7 @@ cwp_mig_hook4 = {
 					has_variable = cwp_mig_fresh
 					has_variable = cwp_mig_start_changed
 				}
+				NOT = { has_variable = cwp_mig_exc_covered }
 				NOT = { has_variable = cwp_mig_listed }
 				NOT = { has_variable = cwp_mig_flow }
 				cwp_mig_state_has_minority = yes
@@ -944,23 +985,23 @@ cwp_mig_hook4 = {
 				limit = { cwp_mig_is_kin_state = yes }
 				save_scope_as = cwp_mig_k
 			}
-			# EXC-4b: the Kaliningrad transports went to the Soviet zone.
-			if = {
-				limit = {
-					has_global_variable = cwp_mig_exc_kaliningrad_ddr
-					exists = c:DDR
-					scope:cwp_mig_s = { state_region = s:STATE_EAST_PRUSSIA }
-				}
-				c:DDR = { save_scope_as = cwp_mig_k }
-			}
 			if = {
 				limit = { exists = scope:cwp_mig_k }
+				if = {
+					limit = { has_variable = cwp_mig_round }
+					change_variable = { name = cwp_mig_round add = 1 }
+				}
+				else = {
+					set_variable = { name = cwp_mig_round value = 1 }
+				}
+				save_scope_value_as = { name = cwp_mig_round_sv value = var:cwp_mig_round }
 				every_scope_state = {
 					limit = {
 						OR = {
 							has_variable = cwp_mig_fresh
 							has_variable = cwp_mig_start_changed
 						}
+						NOT = { has_variable = cwp_mig_exc_covered }
 						NOT = { has_variable = cwp_mig_listed }
 						NOT = { has_variable = cwp_mig_flow }
 						culture_percent_state = {
@@ -968,10 +1009,11 @@ cwp_mig_hook4 = {
 							value >= cwp_mig_minority_share
 						}
 					}
-					set_variable = cwp_mig_listed
+					set_variable = { name = cwp_mig_listed value = scope:cwp_mig_round_sv }
 					cwp_mig_rm = { V = cwp_mig_start_changed }
 				}
 				set_variable = { name = cwp_mig_expel_cd months = 60 }
+				cwp_mig_ev_clear = yes
 				set_variable = { name = cwp_mig_ev_origin value = scope:cwp_mig_k }
 				set_variable = { name = cwp_mig_ev_cu value = scope:cwp_mig_c }
 				if = {
@@ -980,7 +1022,7 @@ cwp_mig_hook4 = {
 					scope:cwp_mig_c = { debug_log_scopes = yes }
 					scope:cwp_mig_k = { debug_log_scopes = yes }
 				}
-				trigger_event = { id = cwp_mig.4 }
+				trigger_event = { id = cwp_mig.4 popup = yes }
 			}
 		}
 	}
@@ -991,70 +1033,65 @@ cwp_mig_hook4 = {
 cwp_mig_expel_run = {
 	var:cwp_mig_ev_origin ?= { save_scope_as = cwp_mig_k }
 	var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+	save_scope_value_as = { name = cwp_mig_round_sv value = var:cwp_mig_round }
 	if = {
 		limit = { exists = scope:cwp_mig_k }
 		every_scope_state = {
 			limit = {
 				has_variable = cwp_mig_listed
-				NOT = { has_variable = cwp_mig_flow }
+				var:cwp_mig_listed = scope:cwp_mig_round_sv
 			}
+			cwp_mig_clear_params = yes
 			scope:cwp_mig_cu_cur ?= { save_scope_as = cwp_mig_cu_s }
-			cwp_mig_flow_start = {
-				KIND = 4
-				MODE = 4
-				RUNG = 4
-				MONTHS = 10
-				DEST_C = scope:cwp_mig_k
-				ADJ = 0
-			}
 			if = {
-				limit = { has_variable = cwp_mig_flow }
-				if = {
-					limit = { owner ?= { cwp_mig_harsh_citizenship = yes } }
-					cwp_mig_rung_up = yes
+				limit = { NOT = { has_variable = cwp_mig_flow } }
+				cwp_mig_flow_start = {
+					KIND = 4
+					MODE = 4
+					RUNG = 4
+					MONTHS = 10
+					DEST_C = scope:cwp_mig_k
+					ADJ = 0
 				}
 				if = {
-					limit = { turmoil >= cwp_mig_turmoil_warm }
-					cwp_mig_rung_up = yes
+					limit = { has_variable = cwp_mig_flow }
+					if = {
+						limit = { owner ?= { cwp_mig_harsh_citizenship = yes } }
+						cwp_mig_rung_up = yes
+					}
+					if = {
+						limit = { turmoil >= cwp_mig_turmoil_warm }
+						cwp_mig_rung_up = yes
+					}
 				}
 			}
+			remove_variable = cwp_mig_listed
 		}
 	}
 }
 
 # ---- driver ---------------------------------------------------------------------------------------------------------
 
-# No scope (on_monthly_pulse). Order: safety sweep, recount and step, hook 1, 2, 3, 4.
+# No scope (on_monthly_pulse). Order: safety sweep (also gives a split state its ledger entry), the exceptions' ledger,
+# recount and step, the exceptions' starts (before the hooks, so that the cap cannot take them), hook 1, 2, 3, 4.
 cwp_mig_monthly_effect = {
 	every_state = {
 		limit = {
-			has_variable = cwp_mig_owner
-			NOT = { var:cwp_mig_owner ?= owner }
+			exists = owner
+			OR = {
+				NOT = { has_variable = cwp_mig_owner }
+				NOT = { var:cwp_mig_owner ?= owner }
+			}
 		}
 		cwp_mig_note_owner_change = yes
 	}
-	# EXC-3: remember which state is the capital of a non-communist country that holds Formosa.
-	every_state = {
-		limit = {
-			has_global_variable = cwp_mig_exc_taiwan
-			state_region = s:STATE_FORMOSA
-		}
-		owner ?= {
-			if = {
-				limit = { cwp_cw_is_communist_state = no }
-				every_scope_state = {
-					limit = { has_variable = cwp_mig_was_cap }
-					remove_variable = cwp_mig_was_cap
-				}
-				capital ?= { set_variable = cwp_mig_was_cap }
-			}
-		}
-	}
+	cwp_mig_exc_ledger = yes
 	set_global_variable = { name = cwp_mig_active value = 0 }
 	every_state = {
 		limit = { has_variable = cwp_mig_flow }
 		cwp_mig_flow_step = yes
 	}
+	cwp_mig_exc_monthly = yes
 	if = {
 		limit = { global_var:cwp_mig_active < cwp_mig_room_hook1 }
 		every_country = {
@@ -1084,12 +1121,13 @@ cwp_mig_monthly_effect = {
 	every_country = {
 		limit = {
 			NOT = { has_variable = cwp_mig_born }
-			NOT = { has_variable = cwp_mig_part_done }
+			NOT = { has_variable = cwp_mig_h1_cd }
 			any_scope_state = {
 				OR = {
 					has_variable = cwp_mig_fresh
 					has_variable = cwp_mig_start_changed
 				}
+				NOT = { has_variable = cwp_mig_exc_covered }
 			}
 		}
 		cwp_mig_hook4 = yes
@@ -1099,7 +1137,12 @@ cwp_mig_monthly_effect = {
 # No scope (on_game_started_after_lobby).
 cwp_mig_on_start = {
 	set_global_variable = { name = cwp_mig_active value = 0 }
-	# Jack's exceptions, 18 Dec 2026. cwp_mig_exc_palestine stays unset: the Israel thread and Jack own it.
+	# Jack's exceptions, 18 Dec 2026: the switches (the cases are in the EXCEPTIONS section). cwp_mig_exc_palestine is
+	# 0: the Israel thread and Jack own it.
+	set_global_variable = cwp_mig_exc_india
+	set_global_variable = cwp_mig_exc_algeria
+	set_global_variable = cwp_mig_exc_indonesia
+	set_global_variable = cwp_mig_exc_portuguese_africa
 	set_global_variable = cwp_mig_exc_sakhalin
 	set_global_variable = cwp_mig_exc_kaliningrad_ddr
 	set_global_variable = cwp_mig_exc_taiwan
@@ -1118,40 +1161,6 @@ cwp_mig_on_start = {
 	}
 	# The start flags (common/history/global/cwp_mig_start_1946.txt) again, in case state access fails there.
 	cwp_mig_start_flags = yes
-}
-
-# No scope. Idempotent: sets a flag only where the history file did not.
-cwp_mig_start_flags = {
-	if = {
-		limit = { exists = s:STATE_ISTRIA.region_state:YUG }
-		s:STATE_ISTRIA.region_state:YUG = {
-			if = {
-				limit = { NOT = { has_variable = cwp_mig_start_changed } }
-				set_variable = cwp_mig_start_changed
-				set_variable = { name = cwp_mig_prev value = c:ITA }
-			}
-		}
-	}
-	if = {
-		limit = { exists = s:STATE_SAKHALIN.region_state:RUS }
-		s:STATE_SAKHALIN.region_state:RUS = {
-			if = {
-				limit = { NOT = { has_variable = cwp_mig_start_changed } }
-				set_variable = cwp_mig_start_changed
-				set_variable = { name = cwp_mig_prev value = c:JAP }
-			}
-		}
-	}
-	if = {
-		limit = { exists = s:STATE_EAST_PRUSSIA.region_state:RUS }
-		s:STATE_EAST_PRUSSIA.region_state:RUS = {
-			if = {
-				limit = { NOT = { has_variable = cwp_mig_start_changed } }
-				set_variable = cwp_mig_start_changed
-				set_variable = { name = cwp_mig_prev value = c:GER }
-			}
-		}
-	}
 }
 
 # ---- event option effects ---------------------------------------------------------------------------------------------
@@ -1217,11 +1226,30 @@ cwp_mig_screen_run = {
 	}
 }
 
+# Country scope, option b of cwp_mig.2: the states the settlers leave lose their skilled people and build more slowly.
+cwp_mig_settler_loss_run = {
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_mig_flow
+			var:cwp_mig_kind = 2
+		}
+		add_modifier = {
+			name = cwp_mig_settlers_lost
+			months = 24
+			is_decaying = yes
+		}
+	}
+}
+
 # Country scope, option b of cwp_mig.4: the community stays under the state's law.
 cwp_mig_keep_run = {
 	var:cwp_mig_ev_cu ?= { save_scope_as = cwp_mig_cu_cur }
+	save_scope_value_as = { name = cwp_mig_round_sv value = var:cwp_mig_round }
 	every_scope_state = {
-		limit = { has_variable = cwp_mig_listed }
+		limit = {
+			has_variable = cwp_mig_listed
+			var:cwp_mig_listed = scope:cwp_mig_round_sv
+		}
 		if = {
 			limit = { exists = scope:cwp_mig_cu_cur }
 			add_radicals_in_state = {
@@ -1229,19 +1257,140 @@ cwp_mig_keep_run = {
 				culture = scope:cwp_mig_cu_cur
 			}
 		}
+		remove_variable = cwp_mig_listed
 	}
 }
 
 # ---- EXCEPTIONS (Jack, 18 Dec 2026) ---------------------------------------------------------------------------------
 # "Build a general system where possible, but where things get a little spicy, the closer to 1946 they are, ask me for
-# an exception... the top two definitely need a little bit of scripting." Each exception is a named case below; its
-# switch is in the area doc. Case exceptions: EXC-1a India, EXC-2a Algeria, EXC-2b Indonesia, EXC-2c Portuguese
-# Africa, EXC-3 Taiwan, EXC-4a Sakhalin, EXC-4b Kaliningrad (in cwp_mig_hook4). EXC-1b (Palestine) is a hold, OFF.
+# an exception... the top two definitely need a little bit of scripting." Every tag and state key of the system is in
+# this section, behind a global switch set in cwp_mig_on_start; the general code above calls these effects and tests
+# no tag. Cases and switches (area doc): EXC-1a India (_india), EXC-1b Palestine (_palestine, a hold, OFF), EXC-2a Algeria
+# (_algeria), EXC-2b Indonesia (_indonesia), EXC-2c Portuguese Africa (_portuguese_africa), EXC-3 Taiwan (_taiwan), EXC-4a
+# Sakhalin (_sakhalin), EXC-4b Kaliningrad (_kaliningrad_ddr, in the start flags).
+
+# No scope. The start flags (common/history/global/cwp_mig_start_1946.txt) again where state access failed there, the
+# former owner of each, and the exception markers. Idempotent.
+cwp_mig_start_flags = {
+	if = {
+		limit = { exists = s:STATE_ISTRIA.region_state:YUG }
+		s:STATE_ISTRIA.region_state:YUG = {
+			if = {
+				limit = { NOT = { has_variable = cwp_mig_start_changed } }
+				set_variable = cwp_mig_start_changed
+			}
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_mig_prev }
+					exists = c:ITA
+				}
+				set_variable = { name = cwp_mig_prev value = c:ITA }
+			}
+		}
+	}
+	if = {
+		limit = { exists = s:STATE_SAKHALIN.region_state:RUS }
+		s:STATE_SAKHALIN.region_state:RUS = {
+			if = {
+				limit = { NOT = { has_variable = cwp_mig_start_changed } }
+				set_variable = cwp_mig_start_changed
+			}
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_mig_prev }
+					exists = c:JAP
+				}
+				set_variable = { name = cwp_mig_prev value = c:JAP }
+			}
+			# EXC-4a: the exception starts this one; general hook 4 leaves it alone.
+			if = {
+				limit = { has_global_variable = cwp_mig_exc_sakhalin }
+				set_variable = cwp_mig_exc_covered
+			}
+		}
+	}
+	if = {
+		limit = { exists = s:STATE_EAST_PRUSSIA.region_state:RUS }
+		s:STATE_EAST_PRUSSIA.region_state:RUS = {
+			if = {
+				limit = { NOT = { has_variable = cwp_mig_start_changed } }
+				set_variable = cwp_mig_start_changed
+			}
+			# EXC-4b: the Kaliningrad transports went to the Soviet zone. With the switch off, no former owner is
+			# recorded and the general kin search finds a country whose primary culture is the minority's.
+			if = {
+				limit = {
+					has_global_variable = cwp_mig_exc_kaliningrad_ddr
+					NOT = { has_variable = cwp_mig_prev }
+					exists = c:DDR
+				}
+				set_variable = { name = cwp_mig_prev value = c:DDR }
+			}
+		}
+	}
+}
+
+# Country scope. A country that the exceptions know by tag gets its marker where it is first noticed (the ledger, a
+# release, hook 1 and 2), independent of the cap. EXC-2a: Algeria is a settler case (hook 2), not a partition.
+cwp_mig_exc_mark_country = {
+	if = {
+		limit = {
+			has_global_variable = cwp_mig_exc_algeria
+			c:ALD ?= this
+			NOT = { has_variable = cwp_mig_exc_settler }
+		}
+		set_variable = cwp_mig_exc_settler
+	}
+}
+
+# Country scope N (reads scope:cwp_mig_o). EXC-1b: the Palestine hold, off until Jack and the Israel thread set
+# cwp_mig_exc_palestine to 1. Saves scope:cwp_mig_hold when the pair holds Israel.
+cwp_mig_exc_hook1_hold = {
+	if = {
+		limit = {
+			exists = scope:cwp_mig_o
+			NOT = { global_var:cwp_mig_exc_palestine = 1 }
+			OR = {
+				c:ISR ?= this
+				c:ISR ?= scope:cwp_mig_o
+			}
+		}
+		save_scope_value_as = { name = cwp_mig_hold value = 1 }
+	}
+}
+
+# Country scope N (reads scope:cwp_mig_o). EXC-1a: PAK born from HND runs the India rows in place of the general flows
+# and saves scope:cwp_mig_exc_done.
+cwp_mig_exc_hook1_dispatch = {
+	if = {
+		limit = {
+			has_global_variable = cwp_mig_exc_india
+			c:PAK ?= this
+			c:HND ?= scope:cwp_mig_o
+		}
+		save_scope_value_as = { name = cwp_mig_exc_done value = 1 }
+		cwp_mig_exc_india = yes
+	}
+}
+
+# State scope (owner = the colony). EXC-2a: the Sephardi of Algeria leave with the French (Jack's ruling 6).
+cwp_mig_exc_settler_second_culture = {
+	if = {
+		limit = {
+			has_global_variable = cwp_mig_exc_algeria
+			owner ?= { has_variable = cwp_mig_exc_settler }
+		}
+		cu:sephardic = { save_scope_as = cwp_mig_cu2_s }
+	}
+}
 
 # State scope (owner = the colony; reads scope:cwp_mig_m): settler exits sized per history, after the general size.
 cwp_mig_exc_settler_size = {
 	if = {
-		limit = { owner ?= { c:ALD ?= this } }
+		limit = {
+			has_global_variable = cwp_mig_exc_algeria
+			owner ?= { has_variable = cwp_mig_exc_settler }
+		}
 		# EXC-2a: the French of Algeria, 1962: rung 9 x 7 months (about 89%).
 		set_variable = { name = cwp_mig_rung value = 9 }
 		set_variable = { name = cwp_mig_months value = 7 }
@@ -1249,6 +1398,7 @@ cwp_mig_exc_settler_size = {
 	}
 	else_if = {
 		limit = {
+			has_global_variable = cwp_mig_exc_indonesia
 			owner ?= { c:IDS ?= this }
 			scope:cwp_mig_m = { c:NET ?= this }
 		}
@@ -1256,6 +1406,7 @@ cwp_mig_exc_settler_size = {
 	}
 	else_if = {
 		limit = {
+			has_global_variable = cwp_mig_exc_portuguese_africa
 			owner ?= {
 				OR = {
 					c:OVM ?= this
@@ -1382,6 +1533,7 @@ cwp_mig_exc_india_row = {
 	if = {
 		limit = { exists = s:$KEY$.region_state:$OWN$ }
 		s:$KEY$.region_state:$OWN$ = {
+			cwp_mig_clear_params = yes
 			rel:$REL1$ = { save_scope_as = cwp_mig_rel_s }
 			rel:$REL2$ = { save_scope_as = cwp_mig_rel2_s }
 			cwp_mig_flow_start = {
@@ -1405,6 +1557,7 @@ cwp_mig_exc_india_row_fixed = {
 			exists = s:$DKEY$.region_state:$DOWN$
 		}
 		s:$KEY$.region_state:$OWN$ = {
+			cwp_mig_clear_params = yes
 			rel:$REL1$ = { save_scope_as = cwp_mig_rel_s }
 			rel:$REL2$ = { save_scope_as = cwp_mig_rel2_s }
 			s:$DKEY$.region_state:$DOWN$ = { save_scope_as = cwp_mig_dest_s }
@@ -1451,7 +1604,7 @@ cwp_mig_exc_taiwan_army = {
 }
 
 cwp_mig_exc_taiwan_army_flow = {
-	clear_saved_scope = cwp_mig_dest_s
+	cwp_mig_clear_params = yes
 	owner ?= {
 		save_scope_as = cwp_mig_tw_c
 		random_scope_state = {
@@ -1477,25 +1630,36 @@ cwp_mig_exc_taiwan_army_flow = {
 	}
 }
 
-# Country scope N (hook 4, before the general rule). EXC-4a: the Japanese of southern Sakhalin, rung 9 x 24 months
-# (about 99%), to Japan, with no option to keep them. Needs the start flag and the switch.
+# No scope, monthly, after the flows have stepped and before the hooks (so that the cap cannot take them). EXC-3: the
+# deferred army exit; EXC-4a: the Sakhalin start.
+cwp_mig_exc_monthly = {
+	cwp_mig_exc_start_states = yes
+	if = {
+		limit = { has_global_variable = cwp_mig_exc_taiwan }
+		every_country = {
+			limit = {
+				has_variable = cwp_mig_tw_pending
+				global_var:cwp_mig_active < cwp_mig_room_hook3
+			}
+			remove_variable = cwp_mig_tw_pending
+			set_variable = cwp_mig_tw_done
+			cwp_mig_exc_taiwan_army = yes
+		}
+	}
+}
+
+# No scope. EXC-4a: the Japanese of southern Sakhalin, rung 9 x 24 months (about 99%), to Japan, with no option to keep
+# them and no cooldown or event for the sender. The start flags mark the state cwp_mig_exc_covered while the switch is on.
 cwp_mig_exc_start_states = {
 	if = {
-		limit = {
-			has_global_variable = cwp_mig_exc_sakhalin
-			global_var:cwp_mig_active < cwp_mig_room_hook3
-			any_scope_state = {
-				state_region = s:STATE_SAKHALIN
-				has_variable = cwp_mig_start_changed
-				NOT = { has_variable = cwp_mig_flow }
-			}
-		}
-		random_scope_state = {
+		limit = { has_global_variable = cwp_mig_exc_sakhalin }
+		every_state = {
 			limit = {
-				state_region = s:STATE_SAKHALIN
+				has_variable = cwp_mig_exc_covered
 				has_variable = cwp_mig_start_changed
 				NOT = { has_variable = cwp_mig_flow }
 			}
+			cwp_mig_clear_params = yes
 			clear_saved_scope = cwp_mig_k
 			cu:japanese = { save_scope_as = cwp_mig_cu_s }
 			var:cwp_mig_prev ?= { save_scope_as = cwp_mig_k }
@@ -1513,9 +1677,80 @@ cwp_mig_exc_start_states = {
 					limit = { has_variable = cwp_mig_flow }
 					set_variable = cwp_mig_exc
 					remove_variable = cwp_mig_start_changed
+					remove_variable = cwp_mig_exc_covered
 				}
 			}
 		}
+	}
+	else = {
+		every_state = {
+			limit = { has_variable = cwp_mig_exc_covered }
+			remove_variable = cwp_mig_exc_covered
+		}
+	}
+}
+
+# No scope, monthly, before the flows step. EXC-3: remember which state is the capital of a non-communist country that
+# holds Formosa.
+cwp_mig_exc_ledger = {
+	if = {
+		limit = { has_global_variable = cwp_mig_exc_taiwan }
+		every_state = {
+			limit = { state_region = s:STATE_FORMOSA }
+			owner ?= {
+				if = {
+					limit = { cwp_cw_is_communist_state = no }
+					every_scope_state = {
+						limit = { has_variable = cwp_mig_was_cap }
+						remove_variable = cwp_mig_was_cap
+					}
+					capital ?= { set_variable = cwp_mig_was_cap }
+				}
+			}
+		}
+	}
+}
+
+# State scope (reads scope:cwp_mig_p, the old owner). EXC-3: the old owner still holds Formosa, so the retreat has a
+# destination state.
+cwp_mig_exc_flight_dest = {
+	if = {
+		limit = { has_global_variable = cwp_mig_exc_taiwan }
+		scope:cwp_mig_p = {
+			random_scope_state = {
+				limit = { state_region = s:STATE_FORMOSA }
+				save_scope_as = cwp_mig_dest_s
+			}
+		}
+	}
+}
+
+# State scope, after cwp_mig_flow_start. EXC-3: a retreat to Formosa runs at rung 6.
+cwp_mig_exc_flight_mark = {
+	if = {
+		limit = {
+			has_global_variable = cwp_mig_exc_taiwan
+			has_variable = cwp_mig_dest_s
+		}
+		set_variable = { name = cwp_mig_rung value = 6 }
+		set_variable = cwp_mig_exc
+	}
+}
+
+# State scope (the state just taken; reads scope:cwp_mig_p, the old owner). EXC-3: once, when the old owner loses its
+# capital region, mark it so that the army exit runs when there is room (cwp_mig_exc_monthly).
+cwp_mig_exc_flight_check = {
+	if = {
+		limit = {
+			has_global_variable = cwp_mig_exc_taiwan
+			has_variable = cwp_mig_was_cap
+			scope:cwp_mig_p = {
+				NOT = { has_variable = cwp_mig_tw_done }
+				NOT = { has_variable = cwp_mig_tw_pending }
+				any_scope_state = { state_region = s:STATE_FORMOSA }
+			}
+		}
+		scope:cwp_mig_p = { set_variable = cwp_mig_tw_pending }
 	}
 }
 
