@@ -103,5 +103,136 @@ cwp_nl_riot_police_button = {
 	}
 }
 
+cwp_nl_emergency_powers_button = {
+	name = "cwp_nl_emergency_powers_button"
+	desc = "cwp_nl_emergency_powers_button_desc"
+
+	visible = {
+		has_variable = cwp_nl_armed_phase
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_nl_emergency_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_nl_emergency
+			custom_tooltip = {
+				text = cwp_nl_riot_police_law_tt
+				cwp_nl_has_riot_police = yes
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_nl_emergency }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_nl_emergency }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_nl_emergency_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_nl_emergency_powers }
+			add_modifier = { name = cwp_nl_special_police }
+			hidden_effect = {
+				set_variable = cwp_stance_nl_emergency
+				if = {
+					limit = { scope:journal_entry ?= { NOT = { has_variable = cwp_stance_nl_emergency_used } } }
+					scope:journal_entry ?= { set_variable = cwp_stance_nl_emergency_used }
+					ig:ig_intelligentsia ?= {
+						add_modifier = {
+							name = cwp_choice_grievance
+							years = 2
+						}
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 40
+		if = {
+			limit = { has_variable = cwp_stance_nl_emergency }
+			value = 0
+		}
+	}
+}
+
+# Talks with the Communist opposition (the historic compromise). Only where a mass Communist party exists. A standing
+# policy of the armed phase: the talks stay open until the player ends them or the entry ends.
+cwp_nl_compromise_button = {
+	name = "cwp_nl_compromise_button"
+	desc = "cwp_nl_compromise_button_desc"
+
+	visible = {
+		has_variable = cwp_nl_armed_phase
+		cwp_nl_has_communist_party = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_nl_compromise_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_nl_compromise
+			AND = {
+				ig:ig_trade_unions ?= {
+					leader ?= {
+						OR = {
+							has_ideology = ideology:ideology_cwp_neocommunist
+							has_ideology = ideology:ideology_cwp_democratic_socialist
+						}
+					}
+				}
+				custom_tooltip = {
+					text = cwp_nl_centre_right_in_government_tt
+					any_interest_group = {
+						is_in_government = yes
+						cwp_nl_ig_is_centre_right = yes
+					}
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_nl_compromise }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_nl_compromise }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_nl_compromise_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_nl_compromise_talks }
+			add_modifier = { name = cwp_nl_unions_consulted }
+			custom_tooltip = cwp_nl_compromise_button_je_tt
+			hidden_effect = { set_variable = cwp_stance_nl_compromise }
+		}
+	}
+
+	ai_chance = {
+		value = 30
+		if = {
+			limit = {
+				any_interest_group = {
+					is_in_government = yes
+					is_strongest_ig_in_government = yes
+					cwp_nl_ig_is_centre_right = yes
+				}
+			}
+			add = 30
+		}
+		if = {
+			limit = { has_variable = cwp_stance_nl_compromise }
+			value = 0
+		}
+	}
+}
+
 # The social pact (worker protections) is no button: the law panel is the action and je_cwp_new_left notices it
 # (cwp_nl_watch_social_pact in common/scripted_effects/cwp_new_left_effects.txt).

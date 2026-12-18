@@ -25,7 +25,15 @@ cwp_cw_economic_aid = {
 
 	possible = {
 		NOT = { has_war_with = scope:target_country }
-		country_rank >= scope:target_country.country_rank   # equal ranks allowed: the Marshall Plan reached France and Britain
+		# A donor outranks the recipient. The one exception is the Western leader aiding an aid-situation target
+		# (France, the Nationalists, the western zones), which the journal entries read.
+		OR = {
+			country_rank > scope:target_country.country_rank
+			AND = {
+				cwp_cw_is_west_leader = yes
+				scope:target_country = { cwp_cw_aid_situation = yes }
+			}
+		}
 	}
 
 	pact = {
@@ -107,7 +115,10 @@ cwp_cw_economic_aid = {
 			# The aid theatres the journal entries read (China Aid Act, aid to France in Indochina, the Marshall
 			# Plan for the western zones of Germany): the historical donors pay.
 			if = {
-				limit = { scope:target = { cwp_cw_aid_situation = yes } }
+				limit = {
+					cwp_cw_is_west_leader = yes
+					scope:target = { cwp_cw_aid_situation = yes }
+				}
 				add = 60
 			}
 		}
@@ -115,7 +126,14 @@ cwp_cw_economic_aid = {
 			is_at_war = no
 			scaled_debt <= 0.25
 			net_fixed_income > 0
-			num_income_transfer_pacts < 4
+			# The Western leader's aid theatres (France, the Nationalists, the western zones) are exempt from the cap.
+			OR = {
+				num_income_transfer_pacts < 4
+				AND = {
+					cwp_cw_is_west_leader = yes
+					scope:target = { cwp_cw_aid_situation = yes }
+				}
+			}
 			scope:target = {
 				OR = {
 					cwp_cw_communist_revolution_under_way = yes

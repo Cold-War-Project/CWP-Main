@@ -64,13 +64,27 @@ cwp_eur_tr_watch_suffrage = {
 				}
 				legitimacy < 30
 			}
-			add_modifier = {
-				name = cwp_eur_recall_authority
-				months = 24
-			}
-			add_modifier = {
-				name = cwp_eur_recall_statesman
-				months = 24
+			# The recall pays once per journal entry (cleared in cwp_eur_tr_cleanup), so starting, cancelling and
+			# restarting the vote does not farm it.
+			if = {
+				limit = { NOT = { has_variable = cwp_eur_tr_recall_paid } }
+				set_variable = cwp_eur_tr_recall_paid
+				if = {
+					limit = { has_modifier = cwp_eur_recall_authority }
+					remove_modifier = cwp_eur_recall_authority
+				}
+				add_modifier = {
+					name = cwp_eur_recall_authority
+					months = 24
+				}
+				if = {
+					limit = { has_modifier = cwp_eur_recall_statesman }
+					remove_modifier = cwp_eur_recall_statesman
+				}
+				add_modifier = {
+					name = cwp_eur_recall_statesman
+					months = 24
+				}
 			}
 			set_variable = cwp_eur_reform_launched
 			set_variable = { name = cwp_eur_reform_young months = 12 }
@@ -80,6 +94,10 @@ cwp_eur_tr_watch_suffrage = {
 				cwp_eur_tr_head_of_state_open = yes
 				cwp_eur_tr_cabinet_not_fascist = yes
 				ig:ig_armed_forces ?= { ig_approval > -10 }
+			}
+			if = {
+				limit = { has_modifier = cwp_eur_reform_admin }
+				remove_modifier = cwp_eur_reform_admin
 			}
 			add_modifier = {
 				name = cwp_eur_reform_admin
@@ -94,14 +112,19 @@ cwp_eur_tr_watch_suffrage = {
 
 # The officers' constituent elections and the nationalization of the banks go through the law panel too. The
 # nationalizations count only while Communist-led trade unions sit in the cabinet: that is the left's own program.
-# Each reward is paid once per enactment (a year's cooldown, as the buttons had). Called from je_cwp_eur_prec.
+# Each reward is paid once per journal entry (the variables have no duration and are cleared in cwp_eur_prec_cleanup),
+# so starting, cancelling and restarting a vote does not pay twice. Called from je_cwp_eur_prec.
 cwp_eur_prec_watch_laws = {
 	if = {
 		limit = {
 			is_enacting_law = law_type:law_universal_suffrage
 			NOT = { has_variable = cwp_eur_prec_suffrage_seen }
 		}
-		set_variable = { name = cwp_eur_prec_suffrage_seen months = 12 }
+		set_variable = cwp_eur_prec_suffrage_seen
+		if = {
+			limit = { has_modifier = cwp_eur_constituent_admin }
+			remove_modifier = cwp_eur_constituent_admin
+		}
 		add_modifier = {
 			name = cwp_eur_constituent_admin
 			months = 12
@@ -117,18 +140,30 @@ cwp_eur_prec_watch_laws = {
 				cwp_eur_ig_is_ml_led = yes
 			}
 		}
-		set_variable = { name = cwp_eur_prec_nationalize_seen months = 12 }
+		set_variable = cwp_eur_prec_nationalize_seen
+		if = {
+			limit = { has_modifier = cwp_eur_nationalize_admin }
+			remove_modifier = cwp_eur_nationalize_admin
+		}
 		add_modifier = {
 			name = cwp_eur_nationalize_admin
 			months = 12
 		}
 		ig:ig_trade_unions ?= {
+			if = {
+				limit = { has_modifier = cwp_choice_concession }
+				remove_modifier = cwp_choice_concession
+			}
 			add_modifier = {
 				name = cwp_choice_concession
 				months = 24
 			}
 		}
 		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_modifier = cwp_choice_grievance }
+				remove_modifier = cwp_choice_grievance
+			}
 			add_modifier = {
 				name = cwp_choice_grievance
 				months = 24
@@ -147,6 +182,7 @@ cwp_eur_prec_watch_laws = {
 # The transition is over, whichever way: clear its working variables.
 cwp_eur_tr_cleanup = {
 	remove_variable = cwp_eur_reform_launched
+	remove_variable = cwp_eur_tr_recall_paid
 	remove_variable = cwp_eur_reform_young
 	remove_variable = cwp_eur_tr_in_campaign
 	remove_variable = cwp_eur_tr_elections
