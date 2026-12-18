@@ -23,14 +23,19 @@ je_cwp_probe_sit_a = {
 	scripted_progress_bar = cwp_probe_sit_a_bar
 
 	immediate = {
-		change_global_variable = { name = cwp_probe_p1_a_opens add = 1 }
+		cwp_probe_inc = { VAR = cwp_probe_p1_a_opens }
 		set_global_variable = { name = cwp_probe_p1_a_open_month value = global_var:cwp_probe_month }
 		# A stale bar on re-entry would start above 0
 		if = {
 			limit = { scope:journal_entry = { scripted_bar_progress = { name = cwp_probe_sit_a_bar value > 0.5 } } }
-			change_global_variable = { name = cwp_probe_p1_stale_bar add = 1 }
+			cwp_probe_inc = { VAR = cwp_probe_p1_stale_bar }
 		}
 		set_global_variable = cwp_probe_p3_a_active
+		if = {
+			limit = { has_global_variable = cwp_probe_p2_handoff_pending }
+			cwp_probe_inc = { VAR = cwp_probe_p2_same_day_handoffs }
+			remove_global_variable = cwp_probe_p2_handoff_pending
+		}
 		debug_log = "cwp_probe P1: chapter A opened"
 	}
 
@@ -51,9 +56,21 @@ je_cwp_probe_sit_a = {
 			change_global_variable = { name = cwp_probe_p1_last_a_months subtract = global_var:cwp_probe_p1_a_open_month }
 			if = {
 				limit = { global_var:cwp_probe_p1_last_a_months < 2 }
-				change_global_variable = { name = cwp_probe_p1_short_visits add = 1 }
+				cwp_probe_inc = { VAR = cwp_probe_p1_short_visits }
 			}
 			remove_global_variable = cwp_probe_p3_a_active
+			# M4: a fresh bar has about as many points as months open on every visit
+			if = {
+				limit = { global_var:cwp_probe_p1_a_opens = 1 }
+				set_global_variable = { name = cwp_probe_p1_bar_at_close_v1 value = "scope:journal_entry.scripted_bar_progress(cwp_probe_sit_a_bar)" }
+			}
+			else_if = {
+				limit = { global_var:cwp_probe_p1_a_opens = 2 }
+				set_global_variable = { name = cwp_probe_p1_bar_at_close_v2 value = "scope:journal_entry.scripted_bar_progress(cwp_probe_sit_a_bar)" }
+			}
+			else = {
+				set_global_variable = { name = cwp_probe_p1_bar_at_close_v3 value = "scope:journal_entry.scripted_bar_progress(cwp_probe_sit_a_bar)" }
+			}
 			set_global_variable = { name = cwp_probe_p1_a_close_month value = global_var:cwp_probe_month }
 			if = {
 				limit = { global_var:cwp_probe_p1_a_opens < 3 }
@@ -83,7 +100,7 @@ je_cwp_probe_sit_b = {
 	should_show_when_not_involved = { always = no }
 
 	immediate = {
-		change_global_variable = { name = cwp_probe_p1_b_opens add = 1 }
+		cwp_probe_inc = { VAR = cwp_probe_p1_b_opens }
 		set_global_variable = { name = cwp_probe_p1_b_open_month value = global_var:cwp_probe_month }
 	}
 
@@ -94,21 +111,23 @@ je_cwp_probe_sit_b = {
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = { always = yes }
 		effect = {
-			change_global_variable = { name = cwp_probe_p2_first_outcome add = 1 }
+			cwp_probe_inc = { VAR = cwp_probe_p2_first_outcome }
 			set_global_variable = { name = cwp_probe_p2_b_close_month value = global_var:cwp_probe_month }
-			# same-tick hand-off: A is added again from inside B's outcome
+			# same-tick hand-off: A is added again from inside B's outcome; A's immediate counts it if this
+			# one-day marker is still there (M3)
+			set_global_variable = { name = cwp_probe_p2_handoff_pending days = 1 }
 			add_contextless_journal_entry = je_cwp_probe_sit_a
 			if = {
 				limit = { has_global_variable = cwp_probe_p1_a_open_month }
 				if = {
 					limit = { global_var:cwp_probe_p1_a_open_month = global_var:cwp_probe_month }
-					change_global_variable = { name = cwp_probe_p2_same_tick_handoffs add = 1 }
+					cwp_probe_inc = { VAR = cwp_probe_p2_same_tick_handoffs }
 				}
 			}
 			debug_log = "cwp_probe P2: chapter B first outcome"
 		}
 		effect_all_involved = {
-			change_global_variable = { name = cwp_probe_p2_all_involved_runs add = 1 }
+			cwp_probe_inc = { VAR = cwp_probe_p2_all_involved_runs }
 			if = {
 				limit = { c:USA ?= this }
 				set_global_variable = cwp_probe_p2_this_was_usa
@@ -135,7 +154,7 @@ je_cwp_probe_sit_b = {
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = { always = yes }
 		effect = {
-			change_global_variable = { name = cwp_probe_p2_second_outcome add = 1 }
+			cwp_probe_inc = { VAR = cwp_probe_p2_second_outcome }
 			add_contextless_journal_entry = je_cwp_probe_sit_a
 			debug_log = "cwp_probe P2: chapter B second outcome"
 		}
@@ -161,6 +180,7 @@ je_cwp_probe_sit_ext = {
 		trigger = { global_var:cwp_probe_month >= 4 }
 		effect = {
 			set_global_variable = cwp_probe_p4_ext_done
+			set_global_variable = { name = cwp_probe_p4_ext_fresh days = 2 }
 			set_global_variable = { name = cwp_probe_p4_ext_close_month value = global_var:cwp_probe_month }
 		}
 	}
@@ -184,6 +204,11 @@ je_cwp_probe_sit_master = {
 		trigger = { has_global_variable = cwp_probe_p4_ext_done }
 		effect = {
 			set_global_variable = { name = cwp_probe_p4_master_saw_month value = global_var:cwp_probe_month }
+			set_global_variable = { name = cwp_probe_p4_master_within_2_days value = 0 }
+			if = {
+				limit = { has_global_variable = cwp_probe_p4_ext_fresh }
+				set_global_variable = { name = cwp_probe_p4_master_within_2_days value = 1 }
+			}
 			add_contextless_journal_entry = je_cwp_probe_sit_master_ccw
 			debug_log = "cwp_probe P4: master read the external chapter's flag"
 		}
