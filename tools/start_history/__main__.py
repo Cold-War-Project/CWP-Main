@@ -53,6 +53,8 @@ Run from the mod root (stdlib only):
                                                             # urban-center jobs back as industry per state (refill.py)
   python3 -m tools.start_history trade --save SAVE --base REF [--transit TSV] [--write] [--report OUT.md] [--json OUT.json]
                                                             # trade centres sized from trade need + transit rights (trade.py)
+  python3 -m tools.start_history command-admin --save SAVE [--save-has-provision] [--write]
+                                                            # command-economy start offices (command_admin.py)
   python3 -m tools.start_history caps                       # no state above its map capacity (capped resources, arable land)
   python3 -m tools.start_history devastation --probe SAVE --pre-ref REV [--base REF] [--write] [--report OUT.md] [--json OUT.json]
   python3 -m tools.start_history s13 --pred PRED.tsv --save SAVE --reference REF --data DIR --pred-data OUTDIR
@@ -702,7 +704,15 @@ def main(argv=None):
     for a in ("--report", "--json"):
         rf.add_argument(a)
     rf.add_argument("--write", action="store_true")
+    ca = sub.add_parser("command-admin")
+    ca.add_argument("--save", required=True, help="1946 start save (first autosave; plain text or .zst)")
+    ca.add_argument("--save-has-provision", action="store_true",
+                    help="the save was made with this provision in the history: subtract the levels it added")
+    ca.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "command-admin":
+        from . import command_admin
+        return command_admin.cmd_command_admin(args)
     if args.cmd == "refill":
         from . import refill
         return refill.cmd_refill(args)
