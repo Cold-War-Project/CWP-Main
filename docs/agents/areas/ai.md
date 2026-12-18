@@ -507,7 +507,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
         sites) exists that is not cordial with it and not in its power bloc. Toward that state
         only: aggression +1.5, antagonize +100, conquer +50, play support +75 for its opponents
         (`CWP_AI_PLAY_ARAB_ISRAEL`). Ends per target with cordial relations or a shared bloc. The first war is the Israel
-        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win. Open: the
+        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win. All four terms
+        scale with the Israel thread's border tension on the Arab state (`var:cwp_isr_tension_v`, 0-100; contract in
+        israel.md): x(0.5 + tension/100), x1 while unset (`cwp_ai_motive_arab_israel_tension`). Open: the
         flag can be set in the days before `cwp_isr.5` resolves, so an AI could open its own play before the event's war
         (small risk; the Israel thread may want a gate).
 
