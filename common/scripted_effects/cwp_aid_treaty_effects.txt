@@ -1,13 +1,17 @@
 ﻿# Cold War Project: communist-side aid through the game's own treaties. See cwp_aid_treaty_triggers.txt.
 
 # Scope: none. The AI donor signs the aid treaty itself (the engine's treaty AI has no per-situation weight to
-# raise): an in-force treaty with a military assistance article from DONOR to TARGET, when none exists yet. A player
-# donor signs it through the diplomacy panel.
+# raise): a treaty with a military assistance article from DONOR to TARGET, when none flows yet, rolled monthly at
+# CHANCE percent (halved when the donor runs a deficit or is deep in debt; the old button's ai_chance). The treaty
+# carries a binding period of 5 years (binding_period), so the engine's treaty AI cannot drop it at once. KEY names the
+# flag cwp_aid_declined_<KEY> that on_country_withdrawn_from_treaty sets when the recipient withdraws: the AI does
+# not sign again after that. A player donor signs it through the diplomacy panel.
 cwp_aid_treaty_ai_sign = {
 	if = {
 		limit = {
 			exists = $DONOR$
 			exists = $TARGET$
+			NOT = { has_global_variable = cwp_aid_declined_$KEY$ }
 			$DONOR$ = {
 				is_player = no
 				is_at_war = no
@@ -15,15 +19,27 @@ cwp_aid_treaty_ai_sign = {
 			}
 			NOT = { cwp_aid_treaty_flows = { DONOR = $DONOR$ TARGET = $TARGET$ } }
 		}
-		create_treaty = {
-			first_country = $DONOR$
-			second_country = $TARGET$
-			is_draft = no
-			articles_to_create = {
-				{
-					article = military_assistance
-					source_country = $DONOR$
-					target_country = $TARGET$
+		random = {
+			chance = $CHANCE$
+			modifier = {
+				factor = 0.5
+				$DONOR$ = { net_total_income < 0 }
+			}
+			modifier = {
+				factor = 0.5
+				$DONOR$ = { scaled_debt > 0.75 }
+			}
+			create_treaty = {
+				first_country = $DONOR$
+				second_country = $TARGET$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = military_assistance
+						source_country = $DONOR$
+						target_country = $TARGET$
+					}
 				}
 			}
 		}

@@ -39,10 +39,13 @@ cwp_tg_freikauf_stance_end = {
 
 # Scope: none. Moscow's guarantee of the GDR is the game's own treaty: a money transfer or military assistance article
 # from the Soviet Union to the GDR (cwp_aid_treaty_flows). Called every month by the pulses of the two Germanies and of
-# Die Wende. A guarantee that was once in force and has been missing for two months is the Sinatra Doctrine
-# (cwp_tg_support_withdrawn, which the Wende reads); a treaty that returns is the Brezhnev Doctrine. A Soviet Union that
-# never signs one counts as still standing behind the GDR. The AI Soviet Union signs once (and again after a
-# withdrawal when its own house is quiet) and withdraws when it lives worse than the US under detente or has many radicals.
+# Die Wende. The Sinatra Doctrine (cwp_tg_support_withdrawn, which the Wende reads) is Moscow's own withdrawal from
+# that treaty: cwp_tg_treaty_withdrawn (common/on_actions/cwp_tg_treaty_on_actions.txt) sets cwp_tg_rus_withdrew when
+# the Soviet Union leaves a treaty with the GDR, and the pulse counts it only while no aid treaty flows. A treaty that
+# vanishes otherwise (the GDR withdrew, a requirement failed) is not a Soviet decision: an AI Soviet Union signs again,
+# unless the GDR withdrew. A treaty that returns after the Doctrine is the Brezhnev Doctrine. A Soviet Union that never
+# signs one counts as still standing behind the GDR. The AI Soviet Union signs the first one by chance each month, and
+# withdraws when it lives worse than the US under detente or has many radicals.
 cwp_tg_support_sync = {
 	if = {
 		limit = {
@@ -56,8 +59,8 @@ cwp_tg_support_sync = {
 				set_global_variable = cwp_tg_support_seen
 			}
 			if = {
-				limit = { has_global_variable = cwp_tg_support_gap }
-				remove_global_variable = cwp_tg_support_gap
+				limit = { has_global_variable = cwp_tg_rus_withdrew }
+				remove_global_variable = cwp_tg_rus_withdrew
 			}
 			if = {
 				limit = { has_global_variable = cwp_tg_support_withdrawn }
@@ -75,7 +78,8 @@ cwp_tg_support_sync = {
 				}
 			}
 			# The AI Soviet Union withdraws its guarantee when it lives worse than the US under detente, or at home
-			# the radicals are many
+			# the radicals are many. Only a treaty that holds aid articles alone is left: one that bundles an alliance
+			# or access stays.
 			if = {
 				limit = {
 					c:RUS = {
@@ -103,7 +107,17 @@ cwp_tg_support_sync = {
 									}
 									source_country = c:RUS
 								}
+								NOT = {
+									any_scope_article = {
+										NOR = {
+											has_type = money_transfer
+											has_type = military_assistance
+										}
+									}
+								}
 							}
+							# Also set here: the engine fires the on_action itself, but the pulse must not depend on it
+							set_global_variable = cwp_tg_rus_withdrew
 							withdraw = {
 								country = c:RUS
 								apply_break_penalties = yes
@@ -115,37 +129,41 @@ cwp_tg_support_sync = {
 		}
 		else_if = {
 			limit = { has_global_variable = cwp_tg_support_seen }
+			# Moscow left the treaty: the Sinatra Doctrine
 			if = {
-				limit = { NOT = { has_global_variable = cwp_tg_support_withdrawn } }
-				if = {
-					limit = { NOT = { has_global_variable = cwp_tg_support_gap } }
-					set_global_variable = { name = cwp_tg_support_gap value = 0 }
+				limit = {
+					has_global_variable = cwp_tg_rus_withdrew
+					NOT = { has_global_variable = cwp_tg_support_withdrawn }
 				}
-				change_global_variable = { name = cwp_tg_support_gap add = 1 }
+				set_global_variable = cwp_tg_support_withdrawn
+				c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
 				if = {
-					limit = { global_var:cwp_tg_support_gap >= 2 }
-					remove_global_variable = cwp_tg_support_gap
-					set_global_variable = cwp_tg_support_withdrawn
-					c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
-					if = {
-						limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
-						set_global_variable = cwp_tg_withdraw_used
-						c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
-					}
+					limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
+					set_global_variable = cwp_tg_withdraw_used
+					c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
 				}
 			}
-			# The AI Soviet Union stands behind the GDR again when its radicals are few
+			# The AI Soviet Union stands behind the GDR again: after the Doctrine when its radicals are few, after a
+			# treaty lost for other reasons at once (never when the GDR withdrew)
 			else_if = {
-				limit = { c:RUS = { radical_fraction = { value < 0.1 } } }
-				random = {
-					chance = 4
-					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR }
+				limit = {
+					OR = {
+						AND = {
+							has_global_variable = cwp_tg_support_withdrawn
+							c:RUS = { radical_fraction = { value < 0.1 } }
+						}
+						AND = {
+							NOT = { has_global_variable = cwp_tg_support_withdrawn }
+							NOT = { has_global_variable = cwp_tg_rus_withdrew }
+						}
+					}
 				}
+				cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR KEY = ddr CHANCE = 25 }
 			}
 		}
 		# No guarantee was ever signed: the AI Soviet Union signs the first one
 		else = {
-			cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR }
+			cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR KEY = ddr CHANCE = 25 }
 		}
 	}
 }

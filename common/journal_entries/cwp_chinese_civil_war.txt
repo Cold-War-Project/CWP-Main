@@ -75,8 +75,8 @@ je_cwp_chinese_civil_war = {
 	on_monthly_pulse = {
 		effect = {
 			# Soviet aid goes through the game's own treaties: a money transfer or military assistance article from
-			# the Soviet Union to the PRC. While one holds in the war, the Communists carry Soviet Aid and Moscow
-			# the dearer arms (both refreshed monthly); the first time pays the Kwantung stocks and +20 relations.
+			# the Soviet Union to the PRC. While one holds in the war, the Communists carry Soviet Aid (refreshed monthly);
+			# the article prices the arms for Moscow itself. The first time pays the Kwantung stocks and +20 relations.
 			if = {
 				limit = { cwp_ccw_soviet_aid_flows = yes }
 				c:PRC ?= {
@@ -85,13 +85,6 @@ je_cwp_chinese_civil_war = {
 						remove_modifier = cwp_ccw_soviet_aid
 					}
 					add_modifier = { name = cwp_ccw_soviet_aid months = 2 }
-				}
-				c:RUS ?= {
-					if = {
-						limit = { has_modifier = cwp_ccw_soviet_aid_arms }
-						remove_modifier = cwp_ccw_soviet_aid_arms
-					}
-					add_modifier = { name = cwp_ccw_soviet_aid_arms months = 2 }
 				}
 				if = {
 					limit = { NOT = { has_global_variable = cwp_ccw_soviet_aid_first } }
@@ -104,11 +97,18 @@ je_cwp_chinese_civil_war = {
 					}
 				}
 			}
-			# The AI Soviet Union signs the treaty itself once the war is on (the engine's treaty AI has no weight
-			# a journal entry can raise).
+			# The AI Soviet Union signs the treaty itself while the war runs (the engine's treaty AI has no weight a
+			# journal entry can raise): the old button's chance each month, doubled while the Communists are behind;
+			# never again once the PRC withdrew.
 			else_if = {
 				limit = { cwp_ccw_war_running = yes }
-				cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:PRC }
+				if = {
+					limit = { global_var:cwp_ccw_balance < 0 }
+					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:PRC KEY = prc CHANCE = 30 }
+				}
+				else = {
+					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:PRC KEY = prc CHANCE = 15 }
+				}
 			}
 			# American aid goes through the game's own Economic Aid pact (cwp_cw_economic_aid) from the USA to the
 			# Nationalists; while it runs and the war goes on, the Nationalists carry American Aid (refreshed monthly).

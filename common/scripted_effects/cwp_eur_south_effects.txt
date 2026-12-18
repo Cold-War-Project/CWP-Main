@@ -46,109 +46,100 @@ cwp_eur_prec_count_elections = {
 	}
 }
 
-# The law panel is the player's action: a vote on universal suffrage that the regime itself can live with (a head of state
-# who allows it, a cabinet that is not fascist, an army that tolerates it) is the regime's own reform, de la ley a la ley;
-# a discredited military regime can also recall a statesman to lead the change. A vote without those conditions is the
-# opposition's democratic rupture, and no reform is marked. Called from the monthly pulse of je_cwp_eur_transition.
+# The law panel is the player's action, and the journal entry's lever is the enactment (Jack, 18 Dec 2026): while the
+# country enacts universal suffrage and the regime can live with it (a head of state who allows it, a cabinet that is not
+# fascist, an army that tolerates it: its own reform, de la ley a la ley; or a discredited military regime that recalls a
+# statesman to lead the change), cwp_eur_political_reform speeds the vote. A vote without those conditions is the
+# opposition's democratic rupture and gets no help. The lever is given once per enactment: cwp_eur_tr_lever stays while
+# the vote runs and is cleared when it ends, so a retried vote gets the bonus again; the reform mark
+# (cwp_eur_reform_launched) is set with the first one. Called from the monthly pulse of je_cwp_eur_transition.
 cwp_eur_tr_watch_suffrage = {
 	if = {
 		limit = {
 			is_enacting_law = law_type:law_universal_suffrage
-			NOT = { has_variable = cwp_eur_reform_launched }
+			NOT = { has_variable = cwp_eur_tr_lever }
+			OR = {
+				AND = {
+					OR = {
+						has_variable = cwp_eur_junta
+						cwp_eur_military_regime = yes
+					}
+					legitimacy < 30
+				}
+				AND = {
+					cwp_eur_tr_head_of_state_open = yes
+					cwp_eur_tr_cabinet_not_fascist = yes
+					ig:ig_armed_forces ?= { ig_approval > -10 }
+				}
+			}
 		}
+		add_enactment_modifier = { name = cwp_eur_political_reform }
+		set_variable = cwp_eur_tr_lever
 		if = {
-			limit = {
-				OR = {
-					has_variable = cwp_eur_junta
-					cwp_eur_military_regime = yes
-				}
-				legitimacy < 30
-			}
-			# The recall pays once per journal entry (cleared in cwp_eur_tr_cleanup), so starting, cancelling and
-			# restarting the vote does not farm it.
-			if = {
-				limit = { NOT = { has_variable = cwp_eur_tr_recall_paid } }
-				set_variable = cwp_eur_tr_recall_paid
-				if = {
-					limit = { has_modifier = cwp_eur_recall_authority }
-					remove_modifier = cwp_eur_recall_authority
-				}
-				add_modifier = {
-					name = cwp_eur_recall_authority
-					months = 24
-				}
-				if = {
-					limit = { has_modifier = cwp_eur_recall_statesman }
-					remove_modifier = cwp_eur_recall_statesman
-				}
-				add_modifier = {
-					name = cwp_eur_recall_statesman
-					months = 24
-				}
-			}
-			set_variable = cwp_eur_reform_launched
-			set_variable = { name = cwp_eur_reform_young months = 12 }
-		}
-		else_if = {
-			limit = {
-				cwp_eur_tr_head_of_state_open = yes
-				cwp_eur_tr_cabinet_not_fascist = yes
-				ig:ig_armed_forces ?= { ig_approval > -10 }
-			}
-			if = {
-				limit = { has_modifier = cwp_eur_reform_admin }
-				remove_modifier = cwp_eur_reform_admin
-			}
-			add_modifier = {
-				name = cwp_eur_reform_admin
-				months = 12
-			}
-			add_enactment_modifier = { name = cwp_eur_political_reform }
+			limit = { NOT = { has_variable = cwp_eur_reform_launched } }
 			set_variable = cwp_eur_reform_launched
 			set_variable = { name = cwp_eur_reform_young months = 12 }
 		}
 	}
+	else_if = {
+		limit = {
+			has_variable = cwp_eur_tr_lever
+			NOT = { is_enacting_law = law_type:law_universal_suffrage }
+		}
+		remove_variable = cwp_eur_tr_lever
+	}
 }
 
-# The officers' constituent elections and the nationalization of the banks go through the law panel too. The
-# nationalizations count only while Communist-led trade unions sit in the cabinet: that is the left's own program.
-# Each reward is paid once per journal entry (the variables have no duration and are cleared in cwp_eur_prec_cleanup),
-# so starting, cancelling and restarting a vote does not pay twice. Called from je_cwp_eur_prec.
+# The officers' constituent elections and the nationalization of the banks go through the law panel too, and the
+# enactment is the lever. Universal suffrage (the constituent elections) is sped by cwp_eur_constituent; a command economy
+# by cwp_eur_nationalize while Communist-led trade unions sit in the cabinet: that is the left's own program. Both are
+# given once per enactment (the lever variables stay while the vote runs and are cleared when it ends), so a retried vote
+# gets them again. The nationalization's political price is paid once per journal entry when the law is in force: the
+# unions are conceded something, the industrialists have a grievance and a part of them turns radical. Called from
+# je_cwp_eur_prec.
 cwp_eur_prec_watch_laws = {
 	if = {
 		limit = {
 			is_enacting_law = law_type:law_universal_suffrage
-			NOT = { has_variable = cwp_eur_prec_suffrage_seen }
+			NOT = { has_variable = cwp_eur_prec_suffrage_lever }
 		}
-		set_variable = cwp_eur_prec_suffrage_seen
-		if = {
-			limit = { has_modifier = cwp_eur_constituent_admin }
-			remove_modifier = cwp_eur_constituent_admin
-		}
-		add_modifier = {
-			name = cwp_eur_constituent_admin
-			months = 12
-		}
+		set_variable = cwp_eur_prec_suffrage_lever
 		add_enactment_modifier = { name = cwp_eur_constituent }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_eur_prec_suffrage_lever
+			NOT = { is_enacting_law = law_type:law_universal_suffrage }
+		}
+		remove_variable = cwp_eur_prec_suffrage_lever
 	}
 	if = {
 		limit = {
 			is_enacting_law = law_type:law_command_economy
-			NOT = { has_variable = cwp_eur_prec_nationalize_seen }
+			NOT = { has_variable = cwp_eur_prec_nationalize_lever }
 			ig:ig_trade_unions ?= {
 				is_in_government = yes
 				cwp_eur_ig_is_ml_led = yes
 			}
 		}
+		set_variable = cwp_eur_prec_nationalize_lever
 		set_variable = cwp_eur_prec_nationalize_seen
-		if = {
-			limit = { has_modifier = cwp_eur_nationalize_admin }
-			remove_modifier = cwp_eur_nationalize_admin
+		add_enactment_modifier = { name = cwp_eur_nationalize }
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_eur_prec_nationalize_lever
+			NOT = { is_enacting_law = law_type:law_command_economy }
 		}
-		add_modifier = {
-			name = cwp_eur_nationalize_admin
-			months = 12
+		remove_variable = cwp_eur_prec_nationalize_lever
+	}
+	if = {
+		limit = {
+			has_variable = cwp_eur_prec_nationalize_seen
+			NOT = { has_variable = cwp_eur_prec_nationalize_paid }
+			has_law_or_variant = law_type:law_command_economy
 		}
+		set_variable = cwp_eur_prec_nationalize_paid
 		ig:ig_trade_unions ?= {
 			if = {
 				limit = { has_modifier = cwp_choice_concession }
@@ -182,7 +173,7 @@ cwp_eur_prec_watch_laws = {
 # The transition is over, whichever way: clear its working variables.
 cwp_eur_tr_cleanup = {
 	remove_variable = cwp_eur_reform_launched
-	remove_variable = cwp_eur_tr_recall_paid
+	remove_variable = cwp_eur_tr_lever
 	remove_variable = cwp_eur_reform_young
 	remove_variable = cwp_eur_tr_in_campaign
 	remove_variable = cwp_eur_tr_elections
@@ -206,8 +197,10 @@ cwp_eur_tr_end_regime = {
 }
 
 cwp_eur_prec_cleanup = {
-	remove_variable = cwp_eur_prec_suffrage_seen
+	remove_variable = cwp_eur_prec_suffrage_lever
+	remove_variable = cwp_eur_prec_nationalize_lever
 	remove_variable = cwp_eur_prec_nationalize_seen
+	remove_variable = cwp_eur_prec_nationalize_paid
 	remove_variable = cwp_eur_prec_in_campaign
 	remove_variable = cwp_eur_prec_elections
 	remove_variable = cwp_eur_army_takeover
