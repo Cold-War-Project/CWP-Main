@@ -415,6 +415,62 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     exception for a target whose own regime is in root's camp under a rival overlord (a communist colony of a
     Western power); item 24 zeroes that case anyway, and it would reopen wars over colonies.
 
+26. Historical motives and rivals who play to win (branch `claude/project-thread-ipanep`, 2026-12-18, slice 1).
+    Jack (18 Dec): AI weights are exempt from the no-scripted-history rule and are where the mod should script history
+    most: the AI acts on its country's real-life motives, and a country held back for political reasons stays held
+    back while those conditions hold. Exception: the player's rivals and strongest threats don't hobble themselves
+    with such weights; they play to win, tied to the AI aggression rule. Design: two competing plans and a judge
+    (project files `ai-rp-weights/`: brief, plan-A, plan-B, judged.md, which lists later slices and open calls).
+    - Game rule `cwp_ai_rivals` (`common/game_rules/cwp_ai_game_rules.txt`): `_historical` (nobody plays to win),
+      `_threats` (default), `_all` (no AI follows motives; the observer A/B switch). Vanilla `ai_aggression` and
+      AI-behaviour rules still apply (game_rules is not in replace_paths).
+    - Who plays to win (`cwp_ai_rival_triggers.txt`, `cwp_ai_rival_values.txt`): each player rebuilds its list monthly
+      (`cwp_ai_ptw_player_monthly` -> `cwp_ai_ptw_update`, player = root). Always: at war with the player, a rivalry
+      pact either way, or the other Cold War camp's leader while the player is in a camp. Plus the top N major powers
+      by `cwp_ai_threat_to_player` (adjacent 30, poor relations 20, other side of a play 40; x their GDP over the
+      player's, 0.25-2; x1.25 great power) scoring at least 50, outside the player's bloc and camp and its subject
+      relations. N: low aggression 0, standard 2, high 4; harsh +1 and threshold 30; lenient 0. A flagged country
+      carries `cwp_ai_ptw` (2 months, renewed each month on the list, so it lapses a month after the country leaves every list); the player keeps the list `cwp_ai_ptw_by`
+      (multiplayer: the union of the players' lists). Observer runs have no player, so nothing is flagged; the
+      global `cwp_ai_ptw_debug_player`, set from the console with `effect c:USA = { cwp_ai_ptw_debug_set_player = yes }`
+      (a scripted effect nothing else calls; it also gives the variable checker its literal set), makes one country count
+      as the player for tests; `effect remove_global_variable = cwp_ai_ptw_debug_player` ends it.
+    - What playing to win changes in slice 1: every historical motive is off (`cwp_ai_motives_apply`).
+      `cwp_ai_rival_of_target` (root threatens scope:target_country) is defined for slice 2.
+    - Motive framework (`cwp_ai_motive_triggers.txt`): a condition `cwp_ai_motive_<k>_condition` (laws, IGs,
+      amendments, bloc or subject status; never a date; a tag only beside a condition that can end it), a flag
+      `cwp_aim_<k>` cached monthly by `cwp_ai_motives_update` (`cwp_ai_monthly`, AI only) while the condition holds
+      and the country doesn't play to win, read by `cwp_ai_motive_<k>`; knobs in `cwp_ai_motive_values.txt`.
+    - Armed neutrality (`neutral`): not a subject, not in a power bloc, and the end-of-occupation neutrality pledge
+      (`cwp_occ_neutrality_var`) or Switzerland, Sweden, Ireland, Finland. No camp test (the camp cache puts
+      non-bloc countries cordial with the USA in the West). Aggression x0.1 (replaces vanilla's Swiss-only term),
+      armed isolationism weight +500. Aggression adds up across strategies, so every diplomatic and subject strategy
+      with an aggression block scales its own the same way (x0.1 neutral, x0 pacifist). Ends when it joins a bloc or becomes a subject.
+    - Pacifist constitution (`pacifist`): a law in force carries `cwp_amendment_article_9` or its Ashida variant.
+      Aggression x0 in every strategy; no conquer secret goal; dominate only toward its own subjects; territorial expansion and restore
+      natural borders closed; conquer/dominate score additions in the other diplomatic and subject strategies x0.
+      Ends with the amendment. The army side (Ashida-era forces) is the military thread's.
+    - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
+      cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
+      the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
+      traditional monarchies), no industrialists, intelligentsia or unions in government, literacy under 50% (keeps
+      Franco's Spain out: its technocrats industrialised it), and no oil rig (the Gulf rentier monarchies built from oil
+      revenue). Brunei stays in: it has no rig at the start, and a sultanate living on oil and trade rents without
+      industry is what the motive describes. Army-led regimes (Somoza's Nicaragua) and revolutionary governments are left to
+      a later praetorian motive. Staging hand check of the first version (09c753fa4, landowners merely in government,
+      Middle East oil only): 13 countries (AFH BRU DCR ELS ETH HAI HON IDS LIB MLD OMA ROC TIB); the leading-IG test
+      and the wider oil test dropped IDS, ROC and MLD (f3cc6449f): AFH BRU DCR ELS ETH HAI HON LIB OMA TIB. Elite-controlled production opens outside Asia
+      and gets +200, budget-funded construction x0.8, and no x1.25
+      development-strategy lift. Ends when the coalition or franchise changes.
+    - Not verified in game: that `is_player` is false for every country in observer mode (the first run must show 0
+      `cwp_ai_ptw`); which side of a rivalry pact `has_diplomatic_pact` sees (both are tested); whether re-setting a
+      timed variable restarts it (the mark removes it first); how a zero total aggression behaves (the possible
+      gates carry pacifism anyway); whether admin strategies go to the highest weight or by weighted chance.
+    - Measure (one run shows mechanism only): 0 `cwp_ai_ptw` in a plain observer run; Japan flagged pacifist while
+      Article 9 stands and starting no plays; the neutrals on armed isolationism starting no plays; the patrimonial
+      cohort on elite-controlled production with a lower construction share of GDP than the baseline, dropping out
+      when its government changes; with the debug player set to the USA, the USSR flagged and its motives off.
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
