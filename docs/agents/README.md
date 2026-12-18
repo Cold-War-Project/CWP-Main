@@ -6,6 +6,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 |---|---|
 | [plan.md](plan.md) | You need the current status or a standing decision from the porting phase (one page) |
 | [repo-layout.md](repo-layout.md) | You need to find something |
+| [reference-map.md](reference-map.md) | Forge and Windows paths, the `replace_paths` list, which guide file answers which lookup, the guide tools, the area-guide index |
 | [worktrees.md](worktrees.md) | Starting work: branches, your worktree, reading dev and master |
 | [forge-testing.md](forge-testing.md) | Launching the game, error.log, observer runs, performance, baselines |
 | [run-requests.md](run-requests.md) | You need a test run (smoke, observe or A/B measure): request it with `cwp-runs` instead of queueing your own game |
