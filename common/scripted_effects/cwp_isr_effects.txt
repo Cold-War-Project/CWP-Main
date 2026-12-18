@@ -32,10 +32,22 @@
 #   cwp_isr_rump               country: the same, kept for the war (the Arab rump of Palestine)
 #   cwp_isr_war_leader         country: the first Arab state to send its army
 #   cwp_isr_war_seen           flag: an intervener has been at war with Israel
-#   cwp_isr_calm_months        value: consecutive months Israel has not been at war with an intervener
-#   cwp_isr_armistice_sent     flag: cwp_isr.7 sent
+#   cwp_isr_calm_months        value: consecutive months since Israel was last at war with an Arab state
+#   cwp_isr_armistice_sent     flag: cwp_isr.7 sent for the last war (cleared when a new war begins)
 #   cwp_isr_alt_done           flag: an alternative site has been accepted
 #   cwp_isr_debug              flag: debug events enabled (cwp_isr.99)
+# Nation-building globals (build spec of 18 Dec 2026). CONTRACT WITH THE AI THREAD (Arab war weights): the names and
+# meanings marked [AI] are read there; do not rename them without telling that thread.
+#   cwp_isr_border_tension     [AI] value 0-100: the highest cwp_isr_tension_v of any Arab state (monthly).
+#                              Thresholds: 30 raids (cwp_isr.60), 60 crisis (cwp_isr.61, Call Up the Reserves)
+#   cwp_isr_tension_leader     [AI] country: the Arab state with that tension (unset if none)
+#   cwp_isr_arab_wars          [AI] value: wars between Israel and Arab states so far (+1 when a war begins)
+#   cwp_isr_war_active         [AI] flag: Israel is at war with an Arab state (cleared after 3 calm months)
+#   cwp_isr_last_war_month     [AI] value: last month (cwp_isr_month) Israel was at war with an Arab state
+#   cwp_isr_founded_month      value: month the first Jewish state was founded
+#   cwp_isr_water_dispute      [AI] timed flag, 36 months: the National Water Carrier (+10 tension, adjacent states)
+#   cwp_isr_guarantee          [AI] timed flag, 24 months: a great power guarantees Israel (cwp_isr.61 b)
+#   cwp_isr_comm_wave_done     flag: a communist state with 500,000+ Jews has let a wave go (the late fallback)
 # Country variables:
 #   cwp_isr_case               the seed owner when the entry opened (permanent): the partition tracker and the
 #                              decolonization hand-over read it (flag, not tag)
@@ -46,6 +58,36 @@
 #   cwp_isr_airlift_from       on Israel: the country the airlift button takes a community from (monthly)
 #   cwp_isr_airlift_sephardic  on Israel: that community is Sephardi (else Ashkenazi)
 #   cwp_isr_stage_return       on Israel: the Law of Return stage is ticked
+# Nation-building country variables.
+#   cwp_isr_tension_v          [AI] on each cwp_isr_is_arab_state country: value 0-100, script value cwp_isr_tension
+#                              (monthly). Read it rather than recomputing.
+#   cwp_isr_intervener         [AI] fought Israel in any war (set at war start by cwp_isr_war_tracker, or cwp_isr.5 a)
+#   cwp_isr_in_war             at war with Israel now; cwp_isr_last_belligerent: fought the last war (cwp_isr.7, .63)
+#   cwp_isr_after_war          [AI] timed, 120 months: fought a war with Israel that has ended (+10 tension)
+#   cwp_isr_raids / cwp_isr_reprisal_target   timed, 12 months: cwp_isr.60 b / a against it (+10 / +15 tension)
+#   cwp_isr_nahal              timed, 24 months: Israel has border settlements facing it (-5 tension)
+#   cwp_isr_withdrawal_calm    timed, 24 months: cwp_isr.63 a (-15 tension)
+#   cwp_isr_jewish_now         value: Jewish-religion pops (cwp_isr_jewish_pop): Israel monthly, wave sources yearly
+#                              (cwp_isr_count_fresh, timed 12 months) and after every move
+#   cwp_isr_wave_cd            timed, 60 months: a source was asked for a wave (cwp_isr.40)
+#   cwp_isr_pending_tier       on a source: its share tier, 4 high .. 1 low (cwp_isr_set_tier)
+#   cwp_isr_stage_tier         on a source: a staged wave's second half is due (cwp_isr.47)
+#   cwp_isr_wave_open          timed, 24 months: let a wave go (the airlift button's target)
+#   cwp_isr_refusals           value: waves refused (cwp_isr.40 b); 2+ = pent-up tier
+#   cwp_isr_visa_boost         timed, 2 months: Pay for Exit Visas (+50 AI, +1 tier below target)
+#   cwp_isr_gate_watch / cwp_isr_gates_opened / cwp_isr_gates_due   cwp_isr.36 (a closed country opens)
+#   cwp_isr_wave_from          on Israel, timed 60 days: the source whose wave awaits cwp_isr.45 (blocks the scheduler)
+#   cwp_isr_gates_from         on Israel, timed 60 days: the country for cwp_isr.36
+#   cwp_isr_absorb_state       on Israel: state where arrivals settle (Found a Development Town); else the capital
+#   cwp_isr_devtown_target     on Israel: the next development town (monthly, for the button tooltip)
+#   cwp_isr_visa_from          on Israel: the Exit Visas target (monthly)
+#   cwp_isr_amidar             on Israel, timed 12 months: permanent housing (cwp_isr.50 b)
+#   cwp_isr_camps_seen / cwp_isr_tzena_seen / cwp_isr_camp_count   on Israel: absorption stages and status
+#   cwp_isr_dp_second_large / _small   on Israel: the second half of the displaced persons (75,000 / 30,000) is due
+#   cwp_isr_waiting_cd         on Israel, timed 36 months: cwp_isr.61 sent
+#   cwp_isr_reparations_asked / cwp_isr_reparations_cd   on Israel: the reparations offer (once; 36 months after a no)
+#   cwp_isr_water_built        on Israel: the National Water Carrier is built (once)
+# State variables: cwp_isr_arrivals (timed, 24 months: arrivals settled here; transit camps can open).
 
 ### Seed, holder, opening
 
@@ -376,10 +418,10 @@ cwp_isr_proclaim = {
 			set_global_variable = cwp_isr_site_palestine
 			remove_global_variable = cwp_isr_countdown
 			c:ISR = {
-				if = {
-					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
-					add_journal_entry = { type = je_cwp_isr_ingathering }
-				}
+				cwp_isr_start_nation_building = yes
+				# One-off arrivals (Palestine only): the displaced persons camps, then the Jews of Yemen.
+				trigger_event = { id = cwp_isr.30 days = 30 popup = yes }
+				trigger_event = { id = cwp_isr.31 days = 180 popup = yes }
 			}
 			cwp_isr_announce = yes
 		}
@@ -522,10 +564,7 @@ cwp_isr_found_existing = {
 		random_scope_state = {
 			limit = { owner ?= { cwp_isr_is_jewish_state = yes } }
 			owner = {
-				if = {
-					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
-					add_journal_entry = { type = je_cwp_isr_ingathering }
-				}
+				cwp_isr_start_nation_building = yes
 			}
 		}
 	}
@@ -670,31 +709,14 @@ cwp_isr_after_founding = {
 				remove_variable = cwp_isr_join_pending
 			}
 		}
-		# The armistice: three months with Israel at war with no intervener.
-		if = {
-			limit = {
-				any_country = {
-					has_variable = cwp_isr_intervener
-					has_war_with = c:ISR
-				}
-			}
-			set_global_variable = cwp_isr_war_seen
-			set_global_variable = { name = cwp_isr_calm_months value = 0 }
-		}
-		else_if = {
-			limit = {
-				has_global_variable = cwp_isr_war_seen
-				NOT = { has_global_variable = cwp_isr_armistice_sent }
-			}
+		# Repeated wars (build spec 3.2): any war between Israel and an Arab state counts.
+		cwp_isr_war_tracker = yes
+		# Arab tension (the AI thread reads it) and the aliyah scheduler.
+		cwp_isr_tension_monthly = yes
+		c:ISR = {
 			if = {
-				limit = { NOT = { has_global_variable = cwp_isr_calm_months } }
-				set_global_variable = { name = cwp_isr_calm_months value = 0 }
-			}
-			change_global_variable = { name = cwp_isr_calm_months add = 1 }
-			if = {
-				limit = { global_var:cwp_isr_calm_months >= 3 }
-				set_global_variable = cwp_isr_armistice_sent
-				c:ISR = { trigger_event = { id = cwp_isr.7 popup = yes } }
+				limit = { cwp_isr_is_jewish_state = yes }
+				cwp_isr_aliyah_monthly = yes
 			}
 		}
 	}
@@ -721,13 +743,20 @@ cwp_isr_on_become_independent = {
 
 ### Ingathering of the Exiles (Israel)
 
-# Root = Israel. Monthly: the community the airlift button would bring (the largest eligible one).
+# Root = Israel (the Ingathering entry's monthly pulse). The community the airlift button would bring: the largest
+# source that let a wave go in the last 24 months (cwp_isr_wave_open, set by cwp_isr.40 a). The target of the Exit Visas
+# button: the largest source that has refused a wave.
 cwp_isr_refresh_airlift = {
 	remove_variable = cwp_isr_airlift_from
 	remove_variable = cwp_isr_airlift_sephardic
 	ordered_country = {
-		limit = { cwp_isr_airlift_source = yes }
-		order_by = total_population
+		limit = {
+			has_variable = cwp_isr_wave_open
+			exists = capital
+			has_variable = cwp_isr_jewish_now
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+		order_by = { value = var:cwp_isr_jewish_now }
 		position = 0
 		save_scope_as = cwp_isr_al
 	}
@@ -742,6 +771,23 @@ cwp_isr_refresh_airlift = {
 			}
 			set_variable = cwp_isr_airlift_sephardic
 		}
+	}
+	remove_variable = cwp_isr_visa_from
+	ordered_country = {
+		limit = {
+			has_variable = cwp_isr_refusals
+			exists = capital
+			has_variable = cwp_isr_jewish_now
+			var:cwp_isr_jewish_now >= 20000
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+		order_by = { value = var:cwp_isr_jewish_now }
+		position = 0
+		save_scope_as = cwp_isr_vf
+	}
+	if = {
+		limit = { exists = scope:cwp_isr_vf }
+		set_variable = { name = cwp_isr_visa_from value = scope:cwp_isr_vf }
 	}
 }
 
@@ -781,6 +827,553 @@ cwp_isr_airlift = {
 					size = 50000
 				}
 			}
+		}
+	}
+}
+
+### Nation-building (build spec of 18 Dec 2026: aliyah, absorption, security)
+
+# Country scope (a newly founded Jewish state). The Jewish population count and the Ingathering and Border Security
+# entries. Called by cwp_isr_proclaim, cwp_isr_found_existing and cwp_isr_found_alt.
+cwp_isr_start_nation_building = {
+	set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+	if = {
+		limit = { NOT = { has_global_variable = cwp_isr_founded_month } }
+		set_global_variable = { name = cwp_isr_founded_month value = global_var:cwp_isr_month }
+	}
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
+		add_journal_entry = { type = je_cwp_isr_ingathering }
+	}
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_isr_security } }
+		add_journal_entry = { type = je_cwp_isr_security }
+	}
+}
+
+## Aliyah (1.1-1.4)
+
+# Country scope (Israel), every month while Israel is a Jewish state (cwp_isr_after_founding). Counts Jews in Israel
+# (monthly) and in every possible source (yearly), watches closed countries for cwp_isr.36, and asks one source a month (cwp_isr.40).
+cwp_isr_aliyah_monthly = {
+	set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+	# Sources are recounted once a year (pop iteration is the expensive part); a move recounts its source at once.
+	every_country = {
+		limit = {
+			cwp_isr_wave_category = yes
+			NOT = { has_variable = cwp_isr_count_fresh }
+		}
+		set_variable = { name = cwp_isr_count_fresh months = 12 }
+		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+		if = {
+			limit = {
+				var:cwp_isr_jewish_now >= 200000
+				OR = {
+					cwp_cw_is_communist_state = yes
+					has_law = law_type:law_closed_borders
+				}
+			}
+			set_variable = cwp_isr_gate_watch
+		}
+	}
+	# The gates open: a watched country is neither communist nor closed any more (one a month).
+	random_country = {
+		limit = {
+			has_variable = cwp_isr_gate_watch
+			NOT = { cwp_cw_is_communist_state = yes }
+			NOT = { has_law = law_type:law_closed_borders }
+		}
+		remove_variable = cwp_isr_gate_watch
+		if = {
+			limit = {
+				exists = capital
+				NOT = { cwp_isr_is_jewish_state = yes }
+			}
+			save_scope_as = cwp_isr_gates
+			c:ISR = {
+				set_variable = { name = cwp_isr_gates_from value = scope:cwp_isr_gates days = 60 }
+				trigger_event = { id = cwp_isr.36 popup = yes }
+			}
+			debug_log = "cwp_isr aliyah: the gates open (scope below)"
+			debug_log_scopes = yes
+		}
+	}
+	# One source a month, and none while a decision on the last wave is pending (cwp_isr_wave_from on Israel).
+	if = {
+		limit = { NOT = { has_variable = cwp_isr_wave_from } }
+		if = {
+			limit = {
+				any_country = {
+					has_variable = cwp_isr_gates_due
+					exists = capital
+				}
+			}
+			random_country = {
+				limit = {
+					has_variable = cwp_isr_gates_due
+					exists = capital
+				}
+				save_scope_as = cwp_isr_next
+			}
+		}
+		else = {
+			ordered_country = {
+				limit = {
+					cwp_isr_wave_source = yes
+					NOT = { has_variable = cwp_isr_wave_cd }
+				}
+				order_by = { value = var:cwp_isr_jewish_now }
+				position = 0
+				save_scope_as = cwp_isr_next
+			}
+		}
+		if = {
+			limit = { exists = scope:cwp_isr_next }
+			scope:cwp_isr_next = { cwp_isr_ask_wave = yes }
+		}
+	}
+}
+
+# Country scope (a source). Asks its government about a wave (cwp_isr.40); five years before it is asked again.
+cwp_isr_ask_wave = {
+	remove_variable = cwp_isr_gates_due
+	set_variable = { name = cwp_isr_wave_cd months = 60 }
+	trigger_event = { id = cwp_isr.40 popup = yes }
+	debug_log = "cwp_isr aliyah: wave asked of [THIS.GetCountry.GetNameNoFormatting], Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0]"
+	debug_log_scopes = no
+}
+
+# Country scope (a source, cwp_isr.40 a). The share tier, read at decision time (1.3), stored as
+# var:cwp_isr_pending_tier: 4 high (0.9), 3 pent-up (0.6), 2 mid (0.3), 1 low (0.15). Israel far above its target
+# drops one tier; far below it, the Exit Visas button raises one.
+cwp_isr_set_tier = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_isr_jewish_now }
+				var:cwp_isr_jewish_now < 60000
+				cwp_isr_wave_push = yes
+			}
+		}
+		set_variable = { name = cwp_isr_pending_tier value = 4 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = {
+					has_variable = cwp_isr_refusals
+					var:cwp_isr_refusals >= 2
+				}
+				has_variable = cwp_isr_gates_opened
+			}
+		}
+		set_variable = { name = cwp_isr_pending_tier value = 3 }
+	}
+	else_if = {
+		limit = { cwp_isr_big_communist = yes }
+		set_variable = { name = cwp_isr_pending_tier value = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_isr_pending_tier value = 2 }
+	}
+	if = {
+		limit = {
+			cwp_isr_jewish_vs_target > 1.15
+			var:cwp_isr_pending_tier > 1
+		}
+		change_variable = { name = cwp_isr_pending_tier add = -1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_isr_visa_boost
+			cwp_isr_jewish_vs_target < 0.85
+			var:cwp_isr_pending_tier < 4
+		}
+		change_variable = { name = cwp_isr_pending_tier add = 1 }
+	}
+	debug_log = "cwp_isr aliyah: [THIS.GetCountry.GetNameNoFormatting] lets a wave go, tier [THIS.GetCountry.MakeScope.Var('cwp_isr_pending_tier').GetValue|0]"
+	debug_log_scopes = no
+}
+
+# Country scope (Israel). Saves scope:cwp_isr_dest: the absorption state (Found a Development Town) while we own it,
+# else our capital.
+cwp_isr_save_dest = {
+	if = {
+		limit = {
+			has_variable = cwp_isr_absorb_state
+			var:cwp_isr_absorb_state ?= { owner ?= { c:ISR ?= this } }
+		}
+		var:cwp_isr_absorb_state = { save_scope_as = cwp_isr_dest }
+	}
+	else = {
+		capital ?= { save_scope_as = cwp_isr_dest }
+	}
+}
+
+# Country scope (a source); scope:cwp_isr_dest saved. Moves SHARE (a literal) of every Jewish-religion pop of the
+# source to the destination. The moved pops keep their culture and arrive unemployed. Logs before and after.
+cwp_isr_move_jews = {
+	if = {
+		limit = { exists = scope:cwp_isr_dest }
+		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+		c:ISR ?= { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
+		debug_log = "cwp_isr move before: source [THIS.GetCountry.GetNameNoFormatting] Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0], share $SHARE$"
+		debug_log_scopes = no
+		c:ISR ?= {
+			debug_log = "cwp_isr move before: Israel Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0]"
+			debug_log_scopes = no
+		}
+		# Primary path: move_partial_pop (engine docs; no use in the repo yet: hand check 1).
+		every_scope_state = {
+			every_scope_pop = {
+				limit = { has_pop_religion = jewish }
+				move_partial_pop = {
+					state = scope:cwp_isr_dest
+					population_ratio = $SHARE$
+				}
+			}
+		}
+		# Fallback (a), ready to swap in if move_partial_pop fails at hand check 1: comment out the block above and
+		# uncomment this one. Whole pops move (move_pop) until the share is reached; one pop of overshoot allowed.
+		#set_local_variable = {
+		#	name = cwp_isr_to_move
+		#	value = {
+		#		value = cwp_isr_jewish_pop
+		#		multiply = $SHARE$
+		#	}
+		#}
+		#while = {
+		#	limit = {
+		#		local_var:cwp_isr_to_move > 0
+		#		any_scope_state = { any_scope_pop = { has_pop_religion = jewish } }
+		#	}
+		#	random_scope_state = {
+		#		limit = { any_scope_pop = { has_pop_religion = jewish } }
+		#		random_scope_pop = {
+		#			limit = { has_pop_religion = jewish }
+		#			change_local_variable = {
+		#				name = cwp_isr_to_move
+		#				subtract = total_size
+		#			}
+		#			move_pop = scope:cwp_isr_dest
+		#		}
+		#	}
+		#}
+		# Fallback (b), if neither works: create_pop of the counted size at the destination
+		# (scope:cwp_isr_dest = { create_pop = { culture = ashkenazi size = <count> } }) and, only if the culture or
+		# religion filter works, kill_population_percent_in_state = { percent = $SHARE$ religion = rel:jewish } in
+		# each source state; otherwise accept the duplication (docs/agents/areas/israel.md).
+		scope:cwp_isr_dest = {
+			set_variable = { name = cwp_isr_arrivals months = 24 }
+		}
+		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+		c:ISR ?= { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
+		debug_log = "cwp_isr move after: source [THIS.GetCountry.GetNameNoFormatting] Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0]"
+		debug_log_scopes = no
+		c:ISR ?= {
+			debug_log = "cwp_isr move after: Israel Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0]"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Country scope (a source with var:cwp_isr_pending_tier); scope:cwp_isr_dest saved. The whole share of its tier.
+cwp_isr_move_tier_full = {
+	if = {
+		limit = { var:cwp_isr_pending_tier >= 4 }
+		cwp_isr_move_jews = { SHARE = 0.9 }
+	}
+	else_if = {
+		limit = { var:cwp_isr_pending_tier >= 3 }
+		cwp_isr_move_jews = { SHARE = 0.6 }
+	}
+	else_if = {
+		limit = { var:cwp_isr_pending_tier >= 2 }
+		cwp_isr_move_jews = { SHARE = 0.3 }
+	}
+	else = {
+		cwp_isr_move_jews = { SHARE = 0.15 }
+	}
+}
+
+# Country scope (a source with var:cwp_isr_pending_tier); scope:cwp_isr_dest saved. Half the share of its tier (the
+# staged option, cwp_isr.45 b, now and again on what is left a year later in cwp_isr.47).
+cwp_isr_move_tier_half = {
+	if = {
+		limit = { var:cwp_isr_pending_tier >= 4 }
+		cwp_isr_move_jews = { SHARE = 0.45 }
+	}
+	else_if = {
+		limit = { var:cwp_isr_pending_tier >= 3 }
+		cwp_isr_move_jews = { SHARE = 0.3 }
+	}
+	else_if = {
+		limit = { var:cwp_isr_pending_tier >= 2 }
+		cwp_isr_move_jews = { SHARE = 0.15 }
+	}
+	else = {
+		cwp_isr_move_jews = { SHARE = 0.075 }
+	}
+}
+
+# Country scope (Israel). After arrivals: the Jewish count and the Immigrant Absorption entry (re-added by a later
+# wave once concluded).
+cwp_isr_note_arrival = {
+	set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+	if = {
+		limit = {
+			cwp_isr_is_jewish_state = yes
+			NOT = { has_journal_entry = je_cwp_isr_absorption }
+		}
+		add_journal_entry = { type = je_cwp_isr_absorption }
+	}
+}
+
+# Country scope (Israel); scope:cwp_isr_dest saved. SIZE Ashkenazi displaced persons arrive (cwp_isr.30, .47).
+cwp_isr_create_dps = {
+	scope:cwp_isr_dest ?= {
+		create_pop = {
+			culture = ashkenazi
+			size = $SIZE$
+		}
+		set_variable = { name = cwp_isr_arrivals months = 24 }
+	}
+	cwp_isr_note_arrival = yes
+}
+
+# Country scope (Israel); scope:cwp_isr_dest saved. SIZE Yemenite Jews (sephardic pops) arrive when Yemen has too few
+# Jewish pops to move (cwp_isr.31).
+cwp_isr_create_yemenites = {
+	scope:cwp_isr_dest ?= {
+		create_pop = {
+			culture = sephardic
+			size = $SIZE$
+		}
+		set_variable = { name = cwp_isr_arrivals months = 24 }
+	}
+	cwp_isr_note_arrival = yes
+}
+
+## Absorption (2)
+
+# Country scope (Israel; the Immigrant Absorption entry's monthly pulse). Transit camps open in arrival states with 10%
+# or more unemployment and close when it falls or relief comes; the development-town target for the button tooltip.
+cwp_isr_absorption_monthly = {
+	every_scope_state = {
+		if = {
+			limit = {
+				cwp_isr_state_has_camp = yes
+				OR = {
+					state_unemployment_rate < 0.1
+					cwp_isr_state_has_relief = yes
+				}
+			}
+			remove_modifier = cwp_isr_maabarot
+			remove_modifier = cwp_isr_maabarot_housing
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_isr_arrivals
+				NOT = { cwp_isr_state_has_camp = yes }
+				state_unemployment_rate >= 0.1
+				NOT = { cwp_isr_state_has_relief = yes }
+			}
+			if = {
+				limit = { owner ?= { has_variable = cwp_isr_amidar } }
+				add_modifier = { name = cwp_isr_maabarot_housing }
+			}
+			else = {
+				add_modifier = { name = cwp_isr_maabarot }
+			}
+		}
+		else_if = {
+			limit = {
+				has_modifier = cwp_isr_maabarot
+				owner ?= { has_variable = cwp_isr_amidar }
+			}
+			remove_modifier = cwp_isr_maabarot
+			add_modifier = { name = cwp_isr_maabarot_housing }
+		}
+	}
+	set_variable = {
+		name = cwp_isr_camp_count
+		value = {
+			value = 0
+			every_scope_state = {
+				limit = { cwp_isr_state_has_camp = yes }
+				add = 1
+			}
+		}
+	}
+	if = {
+		limit = {
+			cwp_isr_has_camps = yes
+			NOT = { has_variable = cwp_isr_camps_seen }
+		}
+		set_variable = cwp_isr_camps_seen
+		trigger_event = { id = cwp_isr.50 popup = yes }
+	}
+	# The next development town: our least populous state, not the capital if we have another.
+	remove_variable = cwp_isr_devtown_target
+	ordered_scope_state = {
+		limit = { is_capital = no }
+		order_by = {
+			value = 0
+			subtract = this.state_population
+		}
+		position = 0
+		save_scope_as = cwp_isr_dt
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_isr_dt } }
+		capital ?= { save_scope_as = cwp_isr_dt }
+	}
+	if = {
+		limit = { exists = scope:cwp_isr_dt }
+		set_variable = { name = cwp_isr_devtown_target value = scope:cwp_isr_dt }
+	}
+}
+
+## Security (3)
+
+# No scope needed; Israel exists. Writes each Arab state's tension (var:cwp_isr_tension_v) and the globals the AI
+# thread reads: cwp_isr_border_tension (the highest), cwp_isr_tension_leader (that country).
+cwp_isr_tension_monthly = {
+	every_country = {
+		limit = {
+			has_variable = cwp_isr_tension_v
+			NOT = { cwp_isr_is_arab_state = yes }
+		}
+		remove_variable = cwp_isr_tension_v
+	}
+	every_country = {
+		limit = { cwp_isr_is_arab_state = yes }
+		set_variable = { name = cwp_isr_tension_v value = cwp_isr_tension }
+	}
+	set_global_variable = { name = cwp_isr_border_tension value = 0 }
+	remove_global_variable = cwp_isr_tension_leader
+	ordered_country = {
+		limit = {
+			cwp_isr_is_arab_state = yes
+			has_variable = cwp_isr_tension_v
+		}
+		order_by = { value = var:cwp_isr_tension_v }
+		position = 0
+		save_scope_as = cwp_isr_tl
+	}
+	if = {
+		limit = { exists = scope:cwp_isr_tl }
+		set_global_variable = { name = cwp_isr_tension_leader value = scope:cwp_isr_tl }
+		set_global_variable = { name = cwp_isr_border_tension value = scope:cwp_isr_tl.var:cwp_isr_tension_v }
+	}
+}
+
+# No scope needed; Israel exists. Counts wars between Israel and Arab states (cwp_isr_arab_wars), marks the
+# belligerents, and after three calm months sends the armistice (cwp_isr.7) and, from the second war, After the War
+# (cwp_isr.63).
+cwp_isr_war_tracker = {
+	if = {
+		limit = { cwp_isr_at_war_with_arab = yes }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_isr_war_active } }
+			set_global_variable = cwp_isr_war_active
+			if = {
+				limit = { NOT = { has_global_variable = cwp_isr_arab_wars } }
+				set_global_variable = { name = cwp_isr_arab_wars value = 0 }
+			}
+			change_global_variable = { name = cwp_isr_arab_wars add = 1 }
+			remove_global_variable = cwp_isr_armistice_sent
+			every_country = {
+				limit = { has_variable = cwp_isr_last_belligerent }
+				remove_variable = cwp_isr_last_belligerent
+			}
+			debug_log = "cwp_isr: a war between Israel and an Arab state begins"
+			debug_log_scopes = no
+		}
+		set_global_variable = cwp_isr_war_seen
+		set_global_variable = { name = cwp_isr_calm_months value = 0 }
+		set_global_variable = { name = cwp_isr_last_war_month value = global_var:cwp_isr_month }
+		every_country = {
+			limit = {
+				cwp_isr_is_arab_state = yes
+				has_war_with = c:ISR
+				NOT = { has_variable = cwp_isr_in_war }
+			}
+			set_variable = cwp_isr_in_war
+			set_variable = cwp_isr_intervener
+			set_variable = { name = cwp_isr_intervener_fresh months = 6 }
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_isr_war_active }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_isr_calm_months } }
+			set_global_variable = { name = cwp_isr_calm_months value = 0 }
+		}
+		change_global_variable = { name = cwp_isr_calm_months add = 1 }
+		if = {
+			limit = { global_var:cwp_isr_calm_months >= 3 }
+			remove_global_variable = cwp_isr_war_active
+			set_global_variable = cwp_isr_armistice_sent
+			every_country = {
+				limit = { has_variable = cwp_isr_in_war }
+				remove_variable = cwp_isr_in_war
+				set_variable = cwp_isr_last_belligerent
+				set_variable = { name = cwp_isr_after_war months = 120 }
+			}
+			c:ISR = {
+				trigger_event = { id = cwp_isr.7 popup = yes }
+				if = {
+					limit = { global_var:cwp_isr_arab_wars >= 2 }
+					trigger_event = { id = cwp_isr.63 days = 3 popup = yes }
+				}
+			}
+			debug_log = "cwp_isr: the war has ended; armistice"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Country scope (Israel). Call up the reserves (the button and cwp_isr.61 a): cwp_cost_m for 6 months.
+cwp_isr_call_reserves = {
+	hidden_effect = {
+		add_modifier = {
+			name = cwp_isr_reserves_cost
+			months = 6
+			multiplier = cwp_cost_m
+		}
+	}
+	custom_tooltip = cwp_cost_m_6m_tt
+	add_modifier = {
+		name = cwp_isr_reserves
+		months = 6
+	}
+	custom_tooltip = cwp_isr_reserves_button_je_tt
+}
+
+# Country scope (Israel; the Border Security entry's monthly pulse). Raids (cwp_isr.60) and the crisis (cwp_isr.61).
+cwp_isr_security_monthly = {
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_border_tension
+			global_var:cwp_isr_border_tension >= 60
+			is_at_war = no
+			NOT = { has_variable = cwp_isr_waiting_cd }
+			has_global_variable = cwp_isr_tension_leader
+		}
+		set_variable = { name = cwp_isr_waiting_cd months = 36 }
+		trigger_event = { id = cwp_isr.61 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_isr_border_tension
+			global_var:cwp_isr_border_tension >= 30
+			has_global_variable = cwp_isr_tension_leader
+			NOT = { cwp_isr_at_war_with_arab = yes }
+		}
+		random = {
+			chance = 10
+			trigger_event = { id = cwp_isr.60 popup = yes }
 		}
 	}
 }
@@ -877,10 +1470,7 @@ cwp_isr_found_alt = {
 			set_global_variable = cwp_isr_founded
 			set_global_variable = $SITE$
 			c:ISR = {
-				if = {
-					limit = { NOT = { has_journal_entry = je_cwp_isr_ingathering } }
-					add_journal_entry = { type = je_cwp_isr_ingathering }
-				}
+				cwp_isr_start_nation_building = yes
 			}
 			debug_log = "cwp_isr: Israel founded at an alternative site"
 			debug_log_scopes = yes
