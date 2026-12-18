@@ -2,7 +2,7 @@
 
 Total-overhaul mod for **Victoria 3 1.15.3** (built on 1.15.1; the guides' [GAME] and [STATS] marks still refer to 1.15.1). Campaign runs **1946.1.1 to 2046.1.1** (`common/defines/cwp_defines.txt`). Almost every vanilla database is replaced with Cold War content: own goods, buildings, production methods, laws, technologies (eras `era_1`..`era_12`), countries, cultures, combat units, ships, history.
 
-**Agents: read [`AGENTS.md`](AGENTS.md) and [`docs/agents/`](docs/agents/README.md) first** (branches, worktrees, testing on Forge, PRs). This file holds the rules for writing mod script.
+`AGENTS.md` (imported below) covers how agents work here: cloud threads, staging, landing, design rules. [`docs/agents/README.md`](docs/agents/README.md) says which further doc to read for which task; read only those. This file holds the rules for writing mod script.
 
 @AGENTS.md
 
@@ -89,7 +89,7 @@ Naming: new mod-only files are prefixed `cwp_`; files in `replace_paths` folders
 3. Copy structure from a working example in the mod (or vanilla), then change content. Do not invent structure.
 4. Look up every engine name you write (rule 2) as you write it, not afterwards.
 5. After editing, run `python ".claude/tools/check_mod.py" <paths you touched>` (BOM, brace balance, loc syntax, duplicate keys), then check by hand that every new key has loc and every referenced key exists in the mod (`Grep` it). For content, also run the content checker (see "Guide tools on this mod").
-6. Launch the game and read `logs/error.log`; fix what the change introduced. On Forge, do it yourself with `cwp-vic` under the shared lock ([docs/agents/forge-testing.md](docs/agents/forge-testing.md)). Where the game cannot be run (Windows session without game access), ask the user, say plainly that the change is untested in game, and name anything that rests on a guide statement marked [WIKI] or [VERIFY].
+6. Get a game launch and read `logs/error.log`; fix what the change introduced. A cloud thread pushes its branch and asks the coordinator to queue it, and the staging session launches it and sends back the new lines ([docs/agents/landing-work.md](docs/agents/landing-work.md)). The staging session on Forge launches with `cwp-vic` under the shared lock ([docs/agents/forge-testing.md](docs/agents/forge-testing.md)). Until a launch has run, say plainly that the change is untested in game, and name anything that rests on a guide statement marked [WIKI] or [VERIFY].
 7. Before reporting or queuing the work, have an independent subagent review it (`AGENTS.md` working rule 6).
 
 Research, bulk lookups, log triage and batch edits can be handed to sub-agents at any of these steps; the review cannot be skipped. See "Sub-agents".
@@ -179,22 +179,24 @@ Run from the mod root. All are standard-library Python.
 
 ## Sub-agents
 
-The user has authorised sub-agents (the Agent tool) in this project. Start them without asking first when the work fits the table below. The reason is context, not speed alone: this mod's work means searching megabytes of reference, the whole vanilla folder and long logs, and a sub-agent returns the answer while the search itself stays out of the main conversation.
+The user has authorised sub-agents (the Agent tool) in this project. Start them without asking first when the work fits the table below. The reason is context, not speed alone: this mod's work means searching megabytes of reference and long logs, and a sub-agent returns the answer while the search itself stays out of the main conversation.
 
-| Work | Agent type | What it returns |
-|---|---|---|
-| Vanilla research: how vanilla builds a feature, a model of the same shape, every use of a key across vanilla or the mod | `Explore` | Paths with line numbers and the structure worth copying |
-| Bulk name checks: a list of effects, triggers, links or modifier types to confirm in the guide reference | `Explore` | Per name: exists or not, scopes, usage line, where found |
-| Historical research for a content task (design guide step 2) | `general-purpose` | A research brief: facts with certainty marks, quotations with sources |
-| Design of major content (size L and up): **required**, several `Plan` agents drafting independently, then a judge | `Plan` (drafts), `general-purpose` told not to edit (judge) | Each draft: object list, file list, order of work, risks. The judge: which plan wins and why, scored against `AGENTS.md`'s design rules |
-| A risky restructuring | `Plan` | Object list, file list, order of work, risks |
-| error.log triage on a long log | `general-purpose` | Lines grouped by cause with counts, the mod file and line behind each, a proposed fix; lines on the ignore list in `.claude/reference/debugging.md` left out |
-| Independent review of finished work (**required** before reporting it or queuing it): scopes, key references, loc, the design rules, the checklists in content guide ch. 11 and modding guide ch. 14 | `general-purpose`, told not to edit | Findings with path and line |
-| Batch edits or building several independent objects, where each agent owns a separate set of files | `general-purpose` | The files written and what could not be verified |
+Set the model on every call (`model` parameter), because a sub-agent otherwise inherits the parent's model, usually Opus. Jack's tiers (2026-11-28, 2026-12-12): Haiku for rote lookups and scraping, Sonnet for routine research and edits, Opus only for design, judging and review.
 
-The two **required** rows are Jack's rule (2026-11-19): no agent grades its own work (`AGENTS.md`, working rule 6). Brief the reviewer with the goal, the diff and the rules, not your conclusion, so it reads the work fresh. Planners for major content each get the same brief and do not see each other's drafts; the judge gets the brief and all drafts, unlabelled by author.
+| Work | Agent type | Model | What it returns |
+|---|---|---|---|
+| Bulk name checks: a list of effects, triggers, links or modifier types to confirm in the guide reference; file inventories; log or save scraping | `Explore` | `haiku` | Per name: exists or not, scopes, usage line, where found |
+| Vanilla research: how vanilla builds a feature, a model of the same shape, every use of a key across vanilla or the mod | `Explore` | `sonnet` | Paths with line numbers and the structure worth copying |
+| Historical research for a content task (design guide step 2) | `general-purpose` | `sonnet` | A research brief: facts with certainty marks, quotations with sources |
+| error.log triage on a long log | `general-purpose` | `sonnet` | Lines grouped by cause with counts, the mod file and line behind each, a proposed fix; lines on the ignore list in `.claude/reference/debugging.md` left out |
+| Batch edits or building several independent objects, where each agent owns a separate set of files | `general-purpose` | `sonnet` | The files written and what could not be verified |
+| Design of major content (size L and up): two `Plan` agents drafting independently, then a judge. Required. | `Plan` (drafts), `general-purpose` told not to edit (judge) | `opus` | Each draft: object list, file list, order of work, risks. The judge: which plan wins and why, scored against `AGENTS.md`'s design rules |
+| A risky restructuring | `Plan` | `opus` | Object list, file list, order of work, risks |
+| Independent review of finished work before reporting or queuing it (required): scopes, key references, loc, the design rules, the checklists in content guide ch. 11 and modding guide ch. 14 | `general-purpose`, told not to edit | `opus` for major content and shared files, `sonnet` for small fixes | Findings with path and line, at most five nits |
 
-Run independent agents in parallel, in one message. Do the work directly when it is one or two searches, when the next step depends on having read the material yourself, or when it turns on a decision the user has to make.
+The two required rows are Jack's rule (2026-11-19): no agent grades its own work (`AGENTS.md`, working rule 6). Brief the reviewer with the goal, the diff and the rules, not your conclusion, so it reads the work fresh. Planners for major content each get the same brief and do not see each other's drafts; the judge gets the brief and both drafts, unlabelled by author. One review round is enough unless the fixes were large (working rule 6).
+
+Run independent agents in parallel, in one message, and no more than three at once. Do the work directly when it is one or two searches, when the next step depends on having read the material yourself, or when it turns on a decision the user has to make.
 
 **Brief every agent completely.** It starts with none of this conversation and may not have this file in view. Each prompt gives:
 

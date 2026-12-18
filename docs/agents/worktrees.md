@@ -4,7 +4,7 @@
 
 | Branch | Use |
 |---|---|
-| `CWP2` | **Working branch.** Base for all work, target of all PRs. Created 2026-11-16 from `cwp_rebuild` plus the ports that passed the combined test. Upper case. |
+| `CWP2` | **Working branch.** Base for all work; staging lands tested branches on it. Created 2026-11-16 from `cwp_rebuild` plus the ports that passed the combined test. Upper case. |
 | `cwp_rebuild` | Maddie96's rebuild (people call it "CWP_Rebuild"). The base `CWP2` grew from; no new PRs. |
 | `dev` | Read-only porting source (MVP, game 1.13). |
 | `master` | Default branch on GitHub; last release (2024). Read-only reference until release. |
@@ -13,26 +13,15 @@
 
 Fetch by name (`git fetch origin CWP2 cwp_rebuild dev master`). Push only your own work branch (`git push -u origin <branch>`, after `python3 -I .claude/tools/privacy_check.py`); never push `CWP2`, `dev`, `main` or `master`. Only `cwp-integrate land` (the staging session) pushes tested commits to `CWP2`, and pull requests are only for changes to `dev` or `main`/`master` (Jack, 2026-12-14).
 
-## Worktrees on Forge
+## Worktrees on Forge (staging session only)
 
-The main checkout `~/forge/CWP-Main` stays on `CWP2` with a clean tree; nobody edits there. Each area has its own worktree off `CWP2`:
+Cloud threads skip this section: they work in their own clone and push a branch. The main checkout `~/forge/CWP-Main` stays on `CWP2` with a clean tree; nobody edits there. Each area has its own worktree off `CWP2`:
 
 ```bash
 cd ~/forge/CWP-Main
 git fetch origin CWP2
 git worktree add -b <area>/<topic> ~/forge/worktrees/<area> origin/CWP2
 ```
-
-| Worktree | Branch |
-|---|---|
-| `~/forge/worktrees/politics` | `port/politics` |
-| `~/forge/worktrees/history-setup` | `port/history-setup` |
-| `~/forge/worktrees/economy` | `port/economy` |
-| `~/forge/worktrees/military` | `port/military` |
-| `~/forge/worktrees/tech` | `port/tech` |
-| `~/forge/worktrees/events-logic` | `port/events-logic` |
-| `~/forge/worktrees/gui-art` | `port/gui-art` |
-| `~/forge/worktrees/agent-docs` | `docs/agent-infra` |
 
 Rules:
 
