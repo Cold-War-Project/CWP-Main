@@ -1,7 +1,7 @@
 ﻿# Cold War Project: cwp_latam_ module, buttons of the intervention JE.
 # Costs follow the JE costs rule (docs/agents/je-design-patterns.md): influence for diplomatic acts, money as a
 # timed weekly expense (cost-only modifiers in cwp_latam_modifiers.txt, sized by cwp_cost_s/m/l), arms as the
-# donor's military goods cost. Cooldowns are variables on the pressing country (<button>_cd).
+# donor's military goods cost. Pressure is a standing stance; arming the exiles is once per file.
 # Withdrawals and stand-downs are free by rule.
 
 ### JE7 je_cwp_latam_intervention (country JE; root = a camp leader of either camp; target in var:cwp_latam_int_target)
@@ -17,49 +17,59 @@ cwp_latam_int_pressure_button = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_latam_int_not_amicable_tt
-			var:cwp_latam_int_target ?= { relations:root < relations_threshold:amicable }
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_latam_int_pressure_lockout }
 		}
-		custom_tooltip = {
-			text = cwp_latam_int_not_at_war_tt
-			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
-		}
-		custom_tooltip = {
-			text = cwp_button_cooldown_tt
-			NOT = { has_variable = cwp_latam_int_pressure_button_cd }
+		OR = {
+			has_variable = cwp_stance_latam_int_pressure
+			AND = {
+				custom_tooltip = {
+					text = cwp_latam_int_not_amicable_tt
+					var:cwp_latam_int_target ?= { relations:root < relations_threshold:amicable }
+				}
+				custom_tooltip = {
+					text = cwp_latam_int_not_at_war_tt
+					var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+				}
+			}
 		}
 	}
 
+	selected = { has_variable = cwp_stance_latam_int_pressure }
+
 	effect = {
-		hidden_effect = {
-			set_variable = {
-				name = cwp_latam_int_pressure_button_cd
-				months = 12
-			}
-			set_variable = cwp_latam_int_acted
+		if = {
+			limit = { has_variable = cwp_stance_latam_int_pressure }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_latam_int_pressure_stance_end = yes }
 		}
-		add_modifier = {
-			name = cwp_latam_int_pressure
-			months = 12
-		}
-		custom_tooltip = {
-			text = cwp_latam_int_pressure_button_je_tt
-			var:cwp_latam_int_target ?= {
-				add_modifier = {
-					name = cwp_latam_int_isolated
-					months = 12
+		else = {
+			add_modifier = { name = cwp_latam_int_pressure }
+			custom_tooltip = {
+				text = cwp_latam_int_pressure_button_je_tt
+				var:cwp_latam_int_target ?= {
+					add_modifier = { name = cwp_latam_int_isolated }
 				}
+			}
+			hidden_effect = {
+				set_variable = cwp_stance_latam_int_pressure
+				set_variable = cwp_latam_int_acted
 			}
 		}
 	}
 
 	ai_chance = {
 		value = 10
+		if = {
+			limit = { has_variable = cwp_stance_latam_int_pressure }
+			value = 0
+		}
 	}
 }
 
 # Covert action: money to disaffected officers in the target country.
 cwp_latam_int_covert_button = {
+	# cwp-grind-ok: each press opens a new sponsored plot in the coup system, which runs one plot per target at a time
 	name = "cwp_latam_int_covert_button"
 	desc = "cwp_latam_int_covert_button_desc"
 
@@ -163,17 +173,14 @@ cwp_latam_int_exiles_button = {
 			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
 		}
 		custom_tooltip = {
-			text = cwp_button_cooldown_tt
-			NOT = { has_variable = cwp_latam_int_exiles_button_cd }
+			text = cwp_latam_int_exiles_done_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_latam_int_exiles_done } }
 		}
 	}
 
 	effect = {
 		hidden_effect = {
-			set_variable = {
-				name = cwp_latam_int_exiles_button_cd
-				months = 24
-			}
+			scope:journal_entry ?= { set_variable = cwp_latam_int_exiles_done }
 			set_variable = cwp_latam_int_acted
 			add_modifier = {
 				name = cwp_latam_exile_arms_cost

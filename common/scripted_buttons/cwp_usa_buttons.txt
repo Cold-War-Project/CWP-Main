@@ -1,10 +1,11 @@
 ﻿# Cold War Project: area A (cwp_usa_ prefix), scripted buttons. Every button is a lever on game state; none is an outcome gate.
 # Prices, benefits and gates follow the je-costs plan (2026-11-28): money as a timed weekly expense (cwp_cost_s/m/l)
 # on the act's own cost modifier, capacity as a -5%/-10% modifier, a political price as IG approval.
-# Cooldowns are <button>_cd variables; a NOT has_modifier gate replaces the cooldown where both last as long.
+# Standing programmes are toggles with a running cost; once-per-file acts gate on a variable of the journal entry.
 
 ### McCarthyism
 cwp_usa_mcc_censure_button = {
+	# cwp-grind-ok: a response to the demagogue's rise; it needs his popularity under 25 or hearings under way
 	name = "cwp_usa_mcc_censure_button"
 	desc = "cwp_usa_mcc_censure_button_desc"
 
@@ -85,17 +86,14 @@ cwp_usa_mcc_embrace_button = {
 			var:cwp_usa_mcc_ig ?= { is_in_government = yes }
 		}
 		custom_tooltip = {
-			text = cwp_button_cooldown_tt
-			NOT = { has_variable = cwp_usa_mcc_embrace_cd }
+			text = cwp_usa_mcc_embrace_done_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_usa_mcc_embraced } }
 		}
 	}
 
 	effect = {
 		hidden_effect = {
-			set_variable = {
-				name = cwp_usa_mcc_embrace_cd
-				months = 24
-			}
+			scope:journal_entry ?= { set_variable = cwp_usa_mcc_embraced }
 		}
 		# The demagogue's own interest group gains; the Intelligentsia resent it unless he leads them.
 		if = {
@@ -247,37 +245,51 @@ cwp_usa_gs_poverty_button = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_usa_gs_reformers_in_government_tt
-			OR = {
-				ig:ig_trade_unions ?= { is_in_government = yes }
-				ig:ig_intelligentsia ?= { is_in_government = yes }
-			}
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_usa_gs_poverty_lockout }
 		}
-		custom_tooltip = {
-			text = cwp_usa_gs_no_programme_tt
-			NOT = { has_modifier = cwp_usa_gs_poverty_programme }
+		OR = {
+			has_variable = cwp_stance_usa_gs_poverty
+			custom_tooltip = {
+				text = cwp_usa_gs_reformers_in_government_tt
+				OR = {
+					ig:ig_trade_unions ?= { is_in_government = yes }
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+				}
+			}
 		}
 	}
 
+	selected = { has_variable = cwp_stance_usa_gs_poverty }
+
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_usa_gs_poverty_cost
-				months = 24
-				multiplier = cwp_cost_m
+		if = {
+			limit = { has_variable = cwp_stance_usa_gs_poverty }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_usa_gs_poverty_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_usa_gs_poverty_programme }
+			custom_tooltip = cwp_usa_gs_poverty_button_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_usa_gs_poverty
+				cwp_stance_renew_cost = { COST = cwp_usa_gs_poverty_cost TIER = cwp_cost_m }
 			}
 		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		add_modifier = {
-			name = cwp_usa_gs_poverty_programme
-			months = 24
-		}
-		custom_tooltip = cwp_usa_gs_poverty_button_je_tt
 	}
 
 	ai_chance = {
 		value = 10
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_usa_gs_poverty }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
 	}
 }
 
@@ -369,6 +381,7 @@ cwp_usa_sf_controls_button = {
 
 ### Arms control: one button that always offers the next treaty to the other camp's leader.
 cwp_usa_arms_propose_button = {
+	# cwp-grind-ok: each press opens the next treaty in the sequence and none can be offered while one is pending
 	name = "cwp_usa_arms_propose_button"
 	desc = "cwp_usa_arms_propose_button_desc"
 

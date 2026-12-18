@@ -40,6 +40,30 @@ je_cwp_energy_crisis = {
 	on_monthly_pulse = {
 		effect = {
 			change_variable = { name = cwp_ec_months add = 1 }
+			# Standing measures. They lapse when the fuel price is back under +25% (the adoption threshold is +50%, so a
+			# measure that works does not end itself at once) or when an event has replaced their modifier with a timed one.
+			if = {
+				limit = {
+					has_variable = cwp_stance_ec_conservation
+					OR = {
+						NOT = { has_modifier = cwp_ec_conservation }
+						NOT = { cwp_ec_fuel_pricier = { PCT = 0.25 } }
+					}
+				}
+				cwp_ec_conservation_stance_end = yes
+			}
+			if = {
+				limit = { has_variable = cwp_stance_ec_price_controls }
+				if = {
+					limit = {
+						has_modifier = cwp_ec_price_controls
+						cwp_ec_fuel_pricier = { PCT = 0.25 }
+						in_default = no
+					}
+					cwp_stance_renew_cost = { COST = cwp_ec_subsidy_cost TIER = cwp_cost_l }
+				}
+				else = { cwp_ec_price_controls_stance_end = yes }
+			}
 			if = {
 				limit = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
 				set_variable = { name = cwp_ec_eased_months value = 0 }

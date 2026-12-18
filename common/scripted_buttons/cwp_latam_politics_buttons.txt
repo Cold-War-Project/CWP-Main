@@ -48,6 +48,7 @@ cwp_latam_land_stage_survey_button = {
 
 # Survey the estates: cadastre, title deeds and the census of idle land the reform law needs.
 cwp_latam_land_registry_button = {
+	# cwp-grind-ok: once per JE; survey_begun hides the button after the first press, the modifier gate only blocks a double press
 	name = "cwp_latam_land_registry_button"
 	desc = "cwp_latam_land_registry_button_desc"
 
@@ -145,7 +146,7 @@ cwp_latam_land_compensate_button = {
 
 # ---- JE2 Populism in Power
 
-# A wage increase by decree, over the heads of the employers.
+# A wage increase by decree, over the heads of the employers. A standing policy: it holds until it is ended.
 cwp_latam_pop_wage_decree_button = {
 	name = "cwp_latam_pop_wage_decree_button"
 	desc = "cwp_latam_pop_wage_decree_button_desc"
@@ -153,22 +154,41 @@ cwp_latam_pop_wage_decree_button = {
 	visible = { always = yes }
 
 	possible = {
-		ig:ig_trade_unions ?= { is_in_government = yes }
-		NOT = { has_modifier = cwp_latam_wage_decree }
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_latam_wage_decree_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_latam_wage_decree
+			ig:ig_trade_unions ?= { is_in_government = yes }
+		}
 	}
 
+	selected = { has_variable = cwp_stance_latam_wage_decree }
+
 	effect = {
-		add_modifier = {
-			name = cwp_latam_wage_decree
-			months = 12
+		if = {
+			limit = { has_variable = cwp_stance_latam_wage_decree }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_latam_pop_wage_stance_end = yes }
 		}
-		ig:ig_trade_unions ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 1
+		else = {
+			add_modifier = { name = cwp_latam_wage_decree }
+			custom_tooltip = cwp_latam_pop_wage_decree_button_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_latam_wage_decree
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_latam_wage_decree_used } }
+					set_variable = cwp_stance_latam_wage_decree_used
+					ig:ig_trade_unions ?= {
+						add_modifier = {
+							name = cwp_choice_concession
+							years = 1
+						}
+					}
+				}
 			}
 		}
-		custom_tooltip = cwp_latam_pop_wage_decree_button_je_tt
 	}
 
 	ai_chance = {
@@ -177,10 +197,14 @@ cwp_latam_pop_wage_decree_button = {
 			limit = { ig:ig_armed_forces ?= { ig_approval < 0 } }
 			add = 5
 		}
+		if = {
+			limit = { has_variable = cwp_stance_latam_wage_decree }
+			value = 0
+		}
 	}
 }
 
-# A state plan for heavy industry, paid for from the treasury.
+# A state plan for heavy industry, paid for from the treasury. A standing programme with a running cost.
 cwp_latam_pop_plan_button = {
 	name = "cwp_latam_pop_plan_button"
 	desc = "cwp_latam_pop_plan_button_desc"
@@ -188,45 +212,69 @@ cwp_latam_pop_plan_button = {
 	visible = { always = yes }
 
 	possible = {
-		OR = {
-			has_law_or_variant = law_type:law_interventionism
-			has_law_or_variant = law_type:law_national_champions
-			has_law_or_variant = law_type:law_command_economy
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_latam_pop_plan_lockout }
 		}
-		in_default = no
-		NOT = { has_modifier = cwp_latam_pop_plan }
+		OR = {
+			has_variable = cwp_stance_latam_pop_plan
+			AND = {
+				OR = {
+					has_law_or_variant = law_type:law_interventionism
+					has_law_or_variant = law_type:law_national_champions
+					has_law_or_variant = law_type:law_command_economy
+				}
+				in_default = no
+			}
+		}
 	}
 
+	selected = { has_variable = cwp_stance_latam_pop_plan }
+
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_latam_plan_cost
-				months = 24
-				multiplier = cwp_cost_m
+		if = {
+			limit = { has_variable = cwp_stance_latam_pop_plan }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_latam_pop_plan_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_latam_pop_plan }
+			custom_tooltip = cwp_latam_pop_plan_button_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_latam_pop_plan
+				cwp_stance_renew_cost = { COST = cwp_latam_plan_cost TIER = cwp_cost_m }
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_latam_pop_plan_used } }
+					set_variable = cwp_stance_latam_pop_plan_used
+					ig:ig_trade_unions ?= {
+						add_modifier = {
+							name = cwp_choice_concession
+							years = 2
+						}
+					}
+				}
 			}
 		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		add_modifier = {
-			name = cwp_latam_pop_plan
-			months = 24
-		}
-		ig:ig_trade_unions ?= {
-			add_modifier = {
-				name = cwp_choice_concession
-				years = 2
-			}
-		}
-		custom_tooltip = cwp_latam_pop_plan_button_je_tt
 	}
 
 	ai_chance = {
 		value = 5
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_latam_pop_plan }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
 	}
 }
 
 # Retire the most ambitious general and promote loyal officers.
 cwp_latam_pop_officers_button = {
+	# cwp-grind-ok: a response to a plot; each press removes a different disloyal general and needs one to exist
 	name = "cwp_latam_pop_officers_button"
 	desc = "cwp_latam_pop_officers_button_desc"
 

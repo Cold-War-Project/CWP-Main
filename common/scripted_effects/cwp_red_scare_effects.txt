@@ -11,6 +11,51 @@ cwp_rs_move_fear = {
 	}
 }
 
+# The three measures the player adopts as standing stances (docs/agents/je-design-patterns.md, "No grind buttons").
+# Country scope. Each end removes the benefit and the price on every scope, then the variable, and starts the lockout.
+cwp_rs_loyalty_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_loyalty_programme }
+		remove_modifier = cwp_rs_loyalty_programme
+	}
+	ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review }
+	cwp_stance_close = { X = rs_loyalty COST = cwp_rs_loyalty_programme }
+}
+cwp_rs_unions_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_investigations }
+		remove_modifier = cwp_rs_investigations
+	}
+	ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated }
+	ig:ig_industrialists ?= { remove_modifier = cwp_rs_business_reassured }
+	cwp_stance_close = { X = rs_unions COST = cwp_rs_investigations }
+}
+cwp_rs_blacklist_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_blacklist_drive }
+		remove_modifier = cwp_rs_blacklist_drive
+	}
+	ig:ig_intelligentsia ?= { remove_modifier = cwp_rs_blacklisted }
+	ig:ig_devout ?= { remove_modifier = cwp_rs_morals_upheld }
+	cwp_stance_close = { X = rs_blacklist COST = cwp_rs_blacklist_drive }
+}
+# Ends every measure held as a stance. Called by every outcome after the ending has read what is in force, and by the
+# defend-liberties button.
+cwp_rs_end_stances = {
+	if = {
+		limit = { has_variable = cwp_stance_rs_loyalty }
+		cwp_rs_loyalty_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_rs_unions }
+		cwp_rs_unions_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_rs_blacklist }
+		cwp_rs_blacklist_stance_end = yes
+	}
+}
+
 # Shared ending for the two good outcomes: a clean recovery if nothing repressive is left in force.
 cwp_rs_conclude = {
 	set_variable = cwp_rs_done_var
@@ -27,6 +72,7 @@ cwp_rs_conclude = {
 			years = 5
 		}
 	}
+	cwp_rs_end_stances = yes
 	trigger_event = { id = cwp_rs.20 popup = yes }
 }
 
