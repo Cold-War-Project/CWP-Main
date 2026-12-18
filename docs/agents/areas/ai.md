@@ -1,4 +1,4 @@
-﻿# AI behaviour: failure modes and fixes
+# AI behaviour: failure modes and fixes
 
 Long-running loop (Jack, 2026-11-17): find where the AI acts far from what a rational actor in
 its position would do, given its regime, interest groups and goals, then fix it through AI
@@ -430,7 +430,7 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       by `cwp_ai_threat_to_player` (adjacent 30, poor relations 20, other side of a play 40; x their GDP over the
       player's, 0.25-2; x1.25 great power) scoring at least 50, outside the player's bloc and camp and its subject
       relations. N: low aggression 0, standard 2, high 4; harsh +1 and threshold 30; lenient 0. A flagged country
-      carries `cwp_ai_ptw` (13 months, renewed each month on the list); the player keeps the list `cwp_ai_ptw_by`
+      carries `cwp_ai_ptw` (2 months, renewed each month on the list, so it lapses a month after the country leaves every list); the player keeps the list `cwp_ai_ptw_by`
       (multiplayer: the union of the players' lists). Observer runs have no player, so nothing is flagged; the
       console global `cwp_ai_ptw_debug_player` (`effect set_global_variable = { name = cwp_ai_ptw_debug_player value = c:USA }`)
       makes one country count as the player for tests.
@@ -443,15 +443,19 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - Armed neutrality (`neutral`): not a subject, not in a power bloc, and the end-of-occupation neutrality pledge
       (`cwp_occ_neutrality_var`) or Switzerland, Sweden, Ireland, Finland. No camp test (the camp cache puts
       non-bloc countries cordial with the USA in the West). Aggression x0.1 (replaces vanilla's Swiss-only term),
-      armed isolationism weight +500. Ends when it joins a bloc or becomes a subject.
+      armed isolationism weight +500. Aggression adds up across strategies, so every diplomatic and subject strategy
+      with an aggression block scales its own the same way (x0.1 neutral, x0 pacifist). Ends when it joins a bloc or becomes a subject.
     - Pacifist constitution (`pacifist`): a law in force carries `cwp_amendment_article_9` or its Ashida variant.
-      Aggression x0; no conquer secret goal; dominate only toward its own subjects; territorial expansion and restore
+      Aggression x0 in every strategy; no conquer secret goal; dominate only toward its own subjects; territorial expansion and restore
       natural borders closed; conquer/dominate score additions in the other diplomatic and subject strategies x0.
       Ends with the amendment. The army side (Ashida-era forces) is the military thread's.
     - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
       cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government,
-      and no industrialists, intelligentsia or unions in government. Elite-controlled production opens outside Asia
-      and gets +200 (not for Middle Eastern oil producers), budget-funded construction x0.8, and no x1.25
+      and no industrialists, intelligentsia or unions in government; literacy under 50% (keeps Franco's Spain out:
+      its technocrats industrialised it) and not a Middle Eastern oil producer (the rentier monarchies built from oil
+      revenue). Expected 1946 cohort: Honduras, Nicaragua, El Salvador, Haiti (review estimate; the first run should
+      list it). Elite-controlled production opens outside Asia
+      and gets +200, budget-funded construction x0.8, and no x1.25
       development-strategy lift. Ends when the coalition or franchise changes.
     - Not verified in game: that `is_player` is false for every country in observer mode (the first run must show 0
       `cwp_ai_ptw`); which side of a rivalry pact `has_diplomatic_pact` sees (both are tested); whether re-setting a
