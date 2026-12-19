@@ -1,0 +1,83 @@
+﻿# Cold War Project: client entry after a backed rebel victory (events/cwp_cold_war/cwp_client_events.txt).
+# Design and tuning: docs/agents/areas/cold-war.md, "Client entry after a backed rebel victory".
+
+# Country scope, monthly, a revolutionary or secessionist country still fighting its government. Records which camp
+# leader backs it (country variable cwp_cl_backer, and cwp_cl_fought when the backer is on its side in the war or play
+# rather than by a mission). The record is kept for the end of the war: the aid missions that show the backing expire
+# after 24 months, a civil war can outlast them. The first backer found stays; with two, the one that shares the
+# rebels' ideology is chosen (communist rebels: the East).
+cwp_cl_track_backing = {
+	civil_war_origin_country ?= { save_scope_as = cwp_cl_gov }
+	save_scope_as = cwp_cl_rebels
+	if = {
+		limit = { NOT = { has_variable = cwp_cl_backer } }
+		if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				global_var:cwp_cw_east_leader ?= { cwp_cl_east_backs_rebels = yes }
+			}
+			global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_cl_found }
+		}
+		else_if = {
+			limit = { global_var:cwp_cw_west_leader ?= { cwp_cl_west_backs_rebels = yes } }
+			global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_cl_found }
+		}
+		else_if = {
+			limit = { global_var:cwp_cw_east_leader ?= { cwp_cl_east_backs_rebels = yes } }
+			global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_cl_found }
+		}
+		if = {
+			limit = { exists = scope:cwp_cl_found }
+			set_variable = { name = cwp_cl_backer value = scope:cwp_cl_found }
+		}
+	}
+	# Whether the backer fought for the rebels is re-read each month (a mission can be followed by troops).
+	if = {
+		limit = { has_variable = cwp_cl_backer }
+		var:cwp_cl_backer ?= {
+			if = {
+				limit = { cwp_cl_backer_fought = yes }
+				scope:cwp_cl_rebels = { set_variable = cwp_cl_fought }
+			}
+		}
+	}
+}
+
+# Country scope (root of on_civil_war_won, the side that won). A winner that was backed by a camp leader while it
+# fought gets the offer two days later. The backing record is moved to cwp_cl_pending and cleared, so a country
+# that wins twice is judged on each war alone.
+cwp_cl_on_rebel_victory = {
+	if = {
+		limit = { has_variable = cwp_cl_backer }
+		set_variable = { name = cwp_cl_pending value = var:cwp_cl_backer }
+		remove_variable = cwp_cl_backer
+		if = {
+			limit = { has_variable = cwp_cl_fought }
+			set_variable = cwp_cl_pending_fought
+			remove_variable = cwp_cl_fought
+		}
+		save_scope_as = cwp_cl_new
+		var:cwp_cl_pending ?= { save_scope_as = cwp_cl_backer }
+		trigger_event = { id = cwp_clients.1 days = 2 }
+	}
+}
+
+# Country scope (the new regime), saved scope cwp_cl_backer. The regime joins the backer's power bloc.
+cwp_cl_enter_bloc = {
+	cwp_record_ending_global = { JE = client_entry END = joined }
+	join_power_bloc = scope:cwp_cl_backer
+	change_relations = { country = scope:cwp_cl_backer value = 40 }
+}
+
+# Country scope (the new regime), saved scope cwp_cl_backer. The regime signs a defence pact with the backer.
+cwp_cl_enter_pact = {
+	cwp_record_ending_global = { JE = client_entry END = joined }
+	create_diplomatic_pact = { country = scope:cwp_cl_backer type = defensive_pact }
+	change_relations = { country = scope:cwp_cl_backer value = 30 }
+}
+
+# Country scope (the new regime), saved scope cwp_cl_backer. The regime stays non-aligned: the backer is snubbed.
+cwp_cl_decline = {
+	cwp_record_ending_global = { JE = client_entry END = declined }
+	change_relations = { country = scope:cwp_cl_backer value = -25 }
+}
