@@ -993,6 +993,15 @@ def cmd_done(a):
     reevaluate(cat)
     with runs_lock():
         clear_started(cat)
+    # Yield log (code tested per Forge minute, Jack 18 Dec 2026). Must not block cataloguing, so failures only warn.
+    yield_tool = Path(__file__).resolve().parent / "cwp-yield"
+    if not yield_tool.exists():
+        yield_tool = Path(shutil.which("cwp-yield") or "")
+    if yield_tool.is_file():
+        try:
+            subprocess.run([sys.executable, str(yield_tool), "update"], timeout=600, check=False)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"cwp-runs: cwp-yield update failed: {e}", file=sys.stderr)
     cmd_notify()
 
 
