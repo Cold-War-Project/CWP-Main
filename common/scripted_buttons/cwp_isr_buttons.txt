@@ -254,49 +254,7 @@ cwp_isr_garrison_button = {
 	}
 }
 
-# Announce the End of the Mandate: free; the security cost ends, and the Jewish state is proclaimed in six months.
-cwp_isr_withdraw_button = {
-	name = "cwp_isr_withdraw_button"
-	desc = "cwp_isr_withdraw_button_desc"
-
-	visible = { always = yes }
-
-	possible = {
-		custom_tooltip = {
-			text = cwp_isr_rules_seed_tt
-			cwp_isr_rules_seed = yes
-		}
-		custom_tooltip = {
-			text = cwp_isr_not_withdrawn_tt
-			NOT = { has_global_variable = cwp_isr_withdrawn }
-		}
-		custom_tooltip = {
-			text = cwp_isr_seed_is_dependency_tt
-			cwp_isr_seed_is_dependency = yes
-		}
-	}
-
-	effect = {
-		custom_tooltip = cwp_isr_withdraw_button_je_tt
-		hidden_effect = {
-			cwp_isr_start_countdown = { COUNTDOWN = 6 }
-		}
-	}
-
-	ai_chance = {
-		value = 0
-		if = {
-			limit = { has_global_variable = cwp_isr_reported }
-			add = 50
-		}
-		if = {
-			limit = { game_date >= 1948.3.1 }
-			add = 100
-		}
-	}
-}
-
-### Israel (je_cwp_isr_ingathering)
+### Israel (je_cwp_isr_ingathering). Waves of immigration themselves come from the scheduler (cwp_isr_aliyah_monthly).
 
 # Stage: the Law of Return. Ticks once when Israel's migration law is open.
 cwp_isr_stage_return_button = {
@@ -336,7 +294,8 @@ cwp_isr_stage_return_button = {
 	}
 }
 
-# Airlift a Jewish Community: a weekly expense for American goodwill; a mass migration of a community in danger.
+# Airlift a Jewish Community: a weekly expense for American goodwill; an engine-sized mass migration from the largest
+# community whose government let a wave go in the last 24 months (cwp_isr_refresh_airlift).
 cwp_isr_airlift_button = {
 	name = "cwp_isr_airlift_button"
 	desc = "cwp_isr_airlift_button_desc"
@@ -383,6 +342,413 @@ cwp_isr_airlift_button = {
 
 	ai_chance = {
 		value = 40
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Pay for Exit Visas: a weekly expense and goodwill for the government that refused a wave; it reconsiders now
+# (cwp_isr.40 with +50 AI, and one tier higher while we are well below the target population).
+cwp_isr_visas_button = {
+	name = "cwp_isr_visas_button"
+	desc = "cwp_isr_visas_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_visa_target_tt
+			has_variable = cwp_isr_visa_from
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_visas_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		var:cwp_isr_visa_from ?= {
+			change_relations = { country = root value = 10 }
+		}
+		custom_tooltip = cwp_isr_visas_button_je_tt
+		hidden_effect = {
+			var:cwp_isr_visa_from ?= {
+				set_variable = { name = cwp_isr_visa_boost months = 2 }
+				set_variable = { name = cwp_isr_wave_cd months = 60 }
+				trigger_event = { id = cwp_isr.40 popup = yes }
+			}
+		}
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 30
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# Campaign for Soviet Jewry: influence for American goodwill; a large communist community's exit becomes likelier
+# (cwp_isr.40 AI +40 while the state is cordial with the United States).
+cwp_isr_soviet_button = {
+	name = "cwp_isr_soviet_button"
+	desc = "cwp_isr_soviet_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_soviet_jews_tt
+			any_country = { cwp_isr_big_communist = yes }
+		}
+		is_at_war = no
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_isr_soviet_campaign
+			months = 24
+		}
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 10 }
+		}
+		custom_tooltip = cwp_isr_soviet_button_je_tt
+	}
+
+	cooldown = { months = 48 }
+
+	ai_chance = {
+		value = 20
+	}
+}
+
+### Israel (je_cwp_isr_absorption)
+
+# Stage: Transit Camps Closed. Ticks once the camps that opened are all gone.
+cwp_isr_stage_camps_button = {
+	name = "cwp_isr_stage_camps_button"
+	desc = "cwp_isr_stage_camps_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_isr_stage_camps
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_isr_stage_camps }
+		}
+		custom_tooltip = {
+			text = cwp_isr_camps_seen_tt
+			has_variable = cwp_isr_camps_seen
+		}
+		custom_tooltip = {
+			text = cwp_isr_no_camps_tt
+			NOT = { cwp_isr_has_camps = yes }
+		}
+	}
+
+	effect = {
+		set_variable = cwp_isr_stage_camps
+		add_modifier = {
+			name = cwp_isr_camps_closed
+			months = 24
+		}
+	}
+}
+
+# Stage: Austerity Ended. Ticks once rationing, introduced, has run out.
+cwp_isr_stage_tzena_button = {
+	name = "cwp_isr_stage_tzena_button"
+	desc = "cwp_isr_stage_tzena_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_isr_stage_tzena
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_isr_stage_tzena }
+		}
+		custom_tooltip = {
+			text = cwp_isr_tzena_seen_tt
+			has_variable = cwp_isr_tzena_seen
+		}
+		custom_tooltip = {
+			text = cwp_isr_no_tzena_tt
+			NOT = { has_modifier = cwp_isr_tzena }
+		}
+	}
+
+	effect = {
+		set_variable = cwp_isr_stage_tzena
+		add_modifier = {
+			name = cwp_isr_austerity_ended
+			months = 24
+		}
+	}
+}
+
+# Introduce Austerity: bureaucracy and living standards for savings while the budget or the camps demand it.
+cwp_isr_tzena_button = {
+	name = "cwp_isr_tzena_button"
+	desc = "cwp_isr_tzena_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_tzena_need_tt
+			OR = {
+				cwp_isr_has_camps = yes
+				net_total_income < 0
+				scaled_debt >= 0.25
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_isr_tzena
+			months = 24
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_tzena_savings
+				months = 24
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_save_m_24m_tt
+		custom_tooltip = cwp_isr_tzena_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_isr_tzena_seen
+		}
+	}
+
+	cooldown = { months = 36 }
+
+	ai_chance = {
+		value = 20
+		if = {
+			limit = { net_total_income < 0 }
+			add = 40
+		}
+	}
+}
+
+# Accept German Reparations: legitimacy (the Herut protests) for an offer to the German state (cwp_isr.51), which pays
+# us for five years if it signs. Once; again 36 months after a refusal.
+cwp_isr_reparations_button = {
+	name = "cwp_isr_reparations_button"
+	desc = "cwp_isr_reparations_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_german_state_tt
+			c:GER ?= {
+				OR = {
+					cwp_gq_is_frg = yes
+					is_subject = no
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_isr_german_peace_tt
+			NOT = { c:GER ?= { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_isr_german_relations_tt
+			exists = c:GER
+			"relations(c:GER)" >= relations_threshold:neutral
+		}
+		custom_tooltip = {
+			text = cwp_isr_reparations_open_tt
+			NOT = { has_variable = cwp_isr_reparations_asked }
+			NOT = { has_variable = cwp_isr_reparations_signed }
+			NOT = { has_variable = cwp_isr_reparations_cd }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_isr_herut_protest
+			months = 24
+		}
+		custom_tooltip = cwp_isr_reparations_button_je_tt
+		custom_tooltip = cwp_save_m_60m_tt
+		hidden_effect = {
+			set_variable = cwp_isr_reparations_asked
+			c:GER ?= { trigger_event = { id = cwp_isr.51 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+# Build the National Water Carrier: a weekly expense for 20 years of farm output; the Arab neighbours object (global
+# cwp_isr_water_dispute, 36 months, raises their tension). Once.
+cwp_isr_water_button = {
+	name = "cwp_isr_water_button"
+	desc = "cwp_isr_water_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_owns_coast_tt
+			any_scope_state = { state_region = s:STATE_COASTAL_PLAIN }
+		}
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_isr_water_population_tt
+			total_population >= 1500000
+		}
+		custom_tooltip = {
+			text = cwp_isr_water_once_tt
+			NOT = { has_variable = cwp_isr_water_built }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_water_cost
+				months = 48
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_48m_tt
+		add_modifier = {
+			name = cwp_isr_water_carrier
+			months = 240
+		}
+		custom_tooltip = cwp_isr_water_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_isr_water_built
+			set_global_variable = { name = cwp_isr_water_dispute days = 1095 }
+		}
+	}
+
+	ai_chance = {
+		value = 40
+		multiply = cwp_ai_money_factor
+	}
+}
+
+### Israel (je_cwp_isr_security)
+
+# Stage: Defence Service Law. Ticks once mass conscription is law.
+cwp_isr_stage_defence_button = {
+	name = "cwp_isr_stage_defence_button"
+	desc = "cwp_isr_stage_defence_button_desc"
+	autocomplete = yes
+
+	visible = { always = yes }
+
+	selected = {
+		has_variable = cwp_isr_stage_defence
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = cwp_isr_stage_defence }
+		}
+		custom_tooltip = {
+			text = cwp_isr_mass_conscription_tt
+			has_law = law_type:law_mass_conscription
+		}
+	}
+
+	effect = {
+		set_variable = cwp_isr_stage_defence
+		add_modifier = {
+			name = cwp_isr_defence_service
+			months = 24
+		}
+	}
+}
+
+# Found Border Settlements (Nahal): a weekly expense for farms and conscripts in a border state; the Arab states across
+# that border lose 5 tension for two years.
+cwp_isr_nahal_button = {
+	name = "cwp_isr_nahal_button"
+	desc = "cwp_isr_nahal_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_isr_border_state_tt
+			any_scope_state = {
+				cwp_isr_border_state = yes
+				NOT = { has_modifier = cwp_isr_nahal }
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_nahal_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		random_scope_state = {
+			limit = {
+				cwp_isr_border_state = yes
+				NOT = { has_modifier = cwp_isr_nahal }
+			}
+			add_modifier = {
+				name = cwp_isr_nahal
+				months = 24
+			}
+			hidden_effect = {
+				every_neighbouring_state = {
+					limit = {
+						owner ?= { cwp_isr_is_arab_state = yes }
+					}
+					owner = { set_variable = { name = cwp_isr_nahal months = 24 } }
+				}
+			}
+		}
+		custom_tooltip = cwp_isr_nahal_button_je_tt
+	}
+
+	cooldown = { months = 24 }
+
+	ai_chance = {
+		value = 30
 		multiply = cwp_ai_money_factor
 	}
 }

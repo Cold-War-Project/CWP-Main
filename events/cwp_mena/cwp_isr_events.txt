@@ -94,7 +94,7 @@ cwp_isr.3 = {
 	option = {
 		name = cwp_isr.3.a
 		default_option = yes
-		custom_tooltip = cwp_isr_withdraw_button_je_tt
+		custom_tooltip = cwp_isr_end_mandate_tt
 		hidden_effect = {
 			cwp_isr_start_countdown = { COUNTDOWN = 6 }
 		}
@@ -106,7 +106,7 @@ cwp_isr.3 = {
 	# Carry out the partition plan.
 	option = {
 		name = cwp_isr.3.b
-		custom_tooltip = cwp_isr_withdraw_button_je_tt
+		custom_tooltip = cwp_isr_end_mandate_tt
 		custom_tooltip = cwp_isr.3.b_tt
 		hidden_effect = {
 			set_global_variable = cwp_isr_partition_plan
@@ -252,7 +252,8 @@ cwp_isr.5 = {
 	}
 }
 
-# Armistice Agreements (Israel). Fired once Israel has been at war with no intervener for three months.
+# Armistice Agreements (Israel). Fired by cwp_isr_war_tracker three months after any war with Arab states ends
+# (repeatable: once per war).
 cwp_isr.7 = {
 	type = country_event
 	placement = root
@@ -274,7 +275,7 @@ cwp_isr.7 = {
 		custom_tooltip = cwp_isr.7.a_tt
 		hidden_effect = {
 			every_country = {
-				limit = { has_variable = cwp_isr_intervener }
+				limit = { has_variable = cwp_isr_last_belligerent }
 				change_relations = { country = root value = 10 }
 			}
 		}
@@ -595,6 +596,1257 @@ cwp_isr.22 = {
 		default_option = yes
 		ai_chance = {
 			base = 90
+		}
+	}
+}
+
+### Nation-building (build spec of 18 Dec 2026). Aliyah: .30 .31 .36 .40 .45 .46 .47; absorption: .50 .51;
+### security: .60 .61 .63 (and the armistice, .7, after every war).
+
+# The Displaced Persons Camps (Israel). Fired by cwp_isr_proclaim, a month after the founding.
+cwp_isr.30 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.30.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_isr.30.d_admitted
+				trigger = { has_global_variable = cwp_isr_dps_admitted }
+			}
+			triggered_desc = {
+				desc = cwp_isr.30.d
+			}
+		}
+	}
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_isr_is_jewish_state = yes
+		NOT = { has_variable = cwp_isr_dps_done }
+	}
+
+	immediate = {
+		set_variable = cwp_isr_dps_done
+		cwp_isr_save_dest = yes
+	}
+
+	# Bring them now.
+	option = {
+		name = cwp_isr.30.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_dp_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		if = {
+			limit = { has_global_variable = cwp_isr_dps_admitted }
+			custom_tooltip = cwp_isr.30.a_small_tt
+			hidden_effect = { cwp_isr_create_dps = { SIZE = 60000 } }
+		}
+		else = {
+			custom_tooltip = cwp_isr.30.a_tt
+			hidden_effect = { cwp_isr_create_dps = { SIZE = 150000 } }
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt > 0.75
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt <= 0.75
+					net_total_income < 0
+				}
+				factor = 0.5
+			}
+		}
+	}
+
+	# Bring them as housing allows: half now, half in a year.
+	option = {
+		name = cwp_isr.30.b
+		custom_tooltip = cwp_isr.30.b_tt
+		hidden_effect = {
+			if = {
+				limit = { has_global_variable = cwp_isr_dps_admitted }
+				cwp_isr_create_dps = { SIZE = 30000 }
+				set_variable = cwp_isr_dp_second_small
+			}
+			else = {
+				cwp_isr_create_dps = { SIZE = 75000 }
+				set_variable = cwp_isr_dp_second_large
+			}
+			trigger_event = { id = cwp_isr.47 days = 365 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The Jews of Yemen (Israel). Fired by cwp_isr_proclaim, six months after the founding. Moves Yemen's Jewish pops
+# when Yemen (or the owner of Aden) has 20,000 or more, else creates the community.
+cwp_isr.31 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.31.t
+	desc = cwp_isr.31.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:YEM
+		cwp_isr_is_jewish_state = yes
+	}
+
+	immediate = {
+		cwp_isr_save_dest = yes
+		c:YEM = { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
+		if = {
+			limit = {
+				c:YEM = {
+					var:cwp_isr_jewish_now >= 20000
+					NOT = { has_variable = cwp_isr_wave_open }
+					NOT = { has_variable = cwp_isr_pending_tier }
+				}
+			}
+			c:YEM = { save_scope_as = cwp_isr_yem }
+		}
+		else = {
+			s:STATE_YEMEN = {
+				every_scope_state = {
+					limit = {
+						owner ?= {
+							NOT = { c:YEM ?= this }
+							NOT = { cwp_isr_is_jewish_state = yes }
+						}
+					}
+					owner = { set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop } }
+				}
+				random_scope_state = {
+					limit = {
+						owner ?= {
+							NOT = { cwp_isr_is_jewish_state = yes }
+							has_variable = cwp_isr_jewish_now
+							var:cwp_isr_jewish_now >= 20000
+						}
+					}
+					owner = { save_scope_as = cwp_isr_yem }
+				}
+			}
+		}
+	}
+
+	# Fly them out from Aden.
+	option = {
+		name = cwp_isr.31.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_yemen_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_isr.31.a_tt
+		hidden_effect = {
+			if = {
+				limit = { exists = scope:cwp_isr_yem }
+				scope:cwp_isr_yem = { cwp_isr_move_jews = { SHARE = 0.9 } }
+				cwp_isr_note_arrival = yes
+			}
+			else = {
+				cwp_isr_create_yemenites = { SIZE = 45000 }
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt > 0.75
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt <= 0.75
+					net_total_income < 0
+				}
+				factor = 0.5
+			}
+		}
+	}
+
+	# Let them come overland.
+	option = {
+		name = cwp_isr.31.b
+		custom_tooltip = cwp_isr.31.b_tt
+		hidden_effect = {
+			if = {
+				limit = { exists = scope:cwp_isr_yem }
+				scope:cwp_isr_yem = { cwp_isr_move_jews = { SHARE = 0.45 } }
+				cwp_isr_note_arrival = yes
+			}
+			else = {
+				cwp_isr_create_yemenites = { SIZE = 20000 }
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The Gates Open (Israel). Fired by cwp_isr_aliyah_monthly when a watched country with 200,000 or more Jews stops being
+# communist and drops closed borders. The scheduler asks it next month, at the pent-up tier.
+cwp_isr.36 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.36.t
+	desc = cwp_isr.36.d
+
+	event_image = { video = "europenorthamerica_judaism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_isr_gates_from
+		cwp_isr_is_jewish_state = yes
+	}
+
+	immediate = {
+		var:cwp_isr_gates_from = {
+			save_scope_as = cwp_isr_src
+			set_variable = cwp_isr_gates_opened
+			set_variable = cwp_isr_gates_due
+			remove_variable = cwp_isr_wave_cd
+		}
+		cwp_isr_save_dest = yes
+	}
+
+	# Fund an absorption basket.
+	option = {
+		name = cwp_isr.36.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_basket_cost
+				months = 24
+				multiplier = cwp_cost_l
+			}
+		}
+		custom_tooltip = cwp_cost_l_24m_tt
+		scope:cwp_isr_dest ?= {
+			add_modifier = {
+				name = cwp_isr_absorption_basket
+				months = 24
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt > 0.75
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt <= 0.75
+					net_total_income < 0
+				}
+				factor = 0.5
+			}
+		}
+	}
+
+	# Seek loan guarantees abroad.
+	option = {
+		name = cwp_isr.36.b
+		add_modifier = {
+			name = cwp_isr_loan_guarantees
+			months = 24
+		}
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_loan_savings
+				months = 24
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_save_s_24m_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Emigration to Israel (a source country). Fired by the aliyah scheduler (cwp_isr_ask_wave), at most once in five
+# years per country, and by the Pay for Exit Visas button.
+cwp_isr.40 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.40.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_isr.40.d_push
+				trigger = { cwp_isr_wave_push = yes }
+			}
+			triggered_desc = {
+				desc = cwp_isr.40.d_communist
+				trigger = { cwp_cw_is_communist_state = yes }
+			}
+			triggered_desc = {
+				desc = cwp_isr.40.d
+			}
+		}
+	}
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:ISR
+		c:ISR = { cwp_isr_is_jewish_state = yes }
+		NOT = { c:ISR ?= this }
+		NOT = { cwp_isr_is_jewish_state = yes }
+	}
+
+	immediate = {
+		c:ISR = { save_scope_as = cwp_isr_new }
+		save_scope_as = cwp_isr_src
+	}
+
+	# Issue the exit permits.
+	option = {
+		name = cwp_isr.40.a
+		default_option = yes
+		custom_tooltip = cwp_isr.40.a_tt
+		change_relations = { country = c:ISR value = 15 }
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 10 }
+		}
+		hidden_effect = {
+			cwp_isr_set_tier = yes
+			remove_variable = cwp_isr_refusals
+			remove_variable = cwp_isr_gates_opened
+			set_variable = { name = cwp_isr_wave_open months = 24 }
+			if = {
+				limit = { cwp_isr_big_communist = yes }
+				set_global_variable = cwp_isr_comm_wave_done
+			}
+			c:ISR = {
+				set_variable = { name = cwp_isr_wave_from value = scope:cwp_isr_src days = 60 }
+				trigger_event = { id = cwp_isr.45 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { cwp_isr_wave_push = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = { NOT = { cwp_cw_is_communist_state = yes } }
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_isr_big_communist = yes }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = {
+					cwp_isr_big_communist = yes
+					exists = c:USA
+					NOT = { c:USA ?= this }
+					"relations(c:USA)" >= relations_threshold:cordial
+					c:ISR = { has_modifier = cwp_isr_soviet_campaign }
+				}
+				add = 40
+			}
+			modifier = {
+				trigger = { has_law = law_type:law_closed_borders }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { has_war_with = c:ISR }
+				factor = 0.5
+			}
+			modifier = {
+				trigger = { has_variable = cwp_isr_visa_boost }
+				add = 50
+			}
+			# Late fallback (the 1989-91 wave): no large communist community has been let go by month 516 (1991).
+			modifier = {
+				trigger = {
+					cwp_isr_big_communist = yes
+					NOT = { has_global_variable = cwp_isr_comm_wave_done }
+					global_var:cwp_isr_month >= 516
+				}
+				add = 200
+			}
+		}
+	}
+
+	# Close the borders.
+	option = {
+		name = cwp_isr.40.b
+		custom_tooltip = cwp_isr.40.b_tt
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_isr_refusals } }
+				set_variable = { name = cwp_isr_refusals value = 0 }
+			}
+			change_variable = { name = cwp_isr_refusals add = 1 }
+			c:ISR = {
+				set_variable = { name = cwp_isr_closed_from value = scope:cwp_isr_src days = 60 }
+				trigger_event = { id = cwp_isr.46 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Aliyah from a source (Israel). Fired by cwp_isr.40 a.
+cwp_isr.45 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.45.t
+	desc = cwp_isr.45.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_isr_wave_from
+	}
+
+	immediate = {
+		var:cwp_isr_wave_from = { save_scope_as = cwp_isr_src }
+	}
+
+	# Bring them all now.
+	option = {
+		name = cwp_isr.45.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_wave_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		custom_tooltip = cwp_isr.45.a_tt
+		hidden_effect = {
+			cwp_isr_save_dest = yes
+			scope:cwp_isr_src = { cwp_isr_move_tier_full = yes }
+			cwp_isr_note_arrival = yes
+			remove_variable = cwp_isr_wave_from
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt > 0.75
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt <= 0.75
+					net_total_income < 0
+				}
+				factor = 0.5
+			}
+		}
+	}
+
+	# Bring them in stages: half the share now, the same ratio of those left a year later (about 70% instead of 90%
+	# of the share arrive).
+	option = {
+		name = cwp_isr.45.b
+		custom_tooltip = cwp_isr.45.b_tt
+		hidden_effect = {
+			cwp_isr_save_dest = yes
+			scope:cwp_isr_src = {
+				cwp_isr_move_tier_half = yes
+				set_variable = { name = cwp_isr_stage_tier value = var:cwp_isr_pending_tier }
+				trigger_event = { id = cwp_isr.47 days = 365 }
+			}
+			cwp_isr_note_arrival = yes
+			remove_variable = cwp_isr_wave_from
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# A source closes its borders (Israel). Fired by cwp_isr.40 b.
+cwp_isr.46 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.46.t
+	desc = cwp_isr.46.d
+
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_isr_closed_from
+	}
+
+	immediate = {
+		var:cwp_isr_closed_from = { save_scope_as = cwp_isr_src }
+	}
+
+	# Raise it at the United Nations.
+	option = {
+		name = cwp_isr.46.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_isr_un_appeal
+			months = 6
+		}
+		change_relations = { country = scope:cwp_isr_src value = -10 }
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 5 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Wait.
+	option = {
+		name = cwp_isr.46.b
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# Hidden: the second stage of a staged wave (root = the source; cwp_isr.45 b), or the second half of the displaced
+# persons (root = Israel; cwp_isr.30 b). A year after the first.
+cwp_isr.47 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_variable = cwp_isr_stage_tier
+				exists = c:ISR
+				c:ISR = { cwp_isr_is_jewish_state = yes }
+			}
+			set_variable = { name = cwp_isr_pending_tier value = var:cwp_isr_stage_tier }
+			remove_variable = cwp_isr_stage_tier
+			c:ISR = { cwp_isr_save_dest = yes }
+			cwp_isr_move_tier_half = yes
+			c:ISR = { cwp_isr_note_arrival = yes }
+		}
+		if = {
+			limit = { has_variable = cwp_isr_dp_second_large }
+			remove_variable = cwp_isr_dp_second_large
+			cwp_isr_save_dest = yes
+			cwp_isr_create_dps = { SIZE = 75000 }
+		}
+		else_if = {
+			limit = { has_variable = cwp_isr_dp_second_small }
+			remove_variable = cwp_isr_dp_second_small
+			cwp_isr_save_dest = yes
+			cwp_isr_create_dps = { SIZE = 30000 }
+		}
+	}
+}
+
+# The Transit Camps (Israel). Fired by cwp_isr_absorption_monthly the first time camps open.
+cwp_isr.50 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.50.t
+	desc = cwp_isr.50.d
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	# Tents and tin huts will do.
+	option = {
+		name = cwp_isr.50.a
+		default_option = yes
+		custom_tooltip = cwp_isr.50.a_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Build permanent housing.
+	option = {
+		name = cwp_isr.50.b
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_amidar_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		custom_tooltip = cwp_isr.50.b_tt
+		hidden_effect = {
+			set_variable = { name = cwp_isr_amidar months = 12 }
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt > 0.75
+				}
+				factor = 0.25
+			}
+			modifier = {
+				trigger = {
+					in_default = no
+					scaled_debt <= 0.75
+					net_total_income < 0
+				}
+				factor = 0.5
+			}
+		}
+	}
+}
+
+# A Reparations Agreement (the German state). Fired by the Accept German Reparations button.
+cwp_isr.51 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.51.t
+	desc = cwp_isr.51.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:ISR
+		NOT = { c:ISR ?= this }
+	}
+
+	immediate = {
+		c:ISR = { save_scope_as = cwp_isr_new }
+	}
+
+	# Sign.
+	option = {
+		name = cwp_isr.51.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_reparations_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		change_relations = { country = c:ISR value = 20 }
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 20 }
+		}
+		custom_tooltip = cwp_isr.51.a_tt
+		hidden_effect = {
+			c:ISR = {
+				add_modifier = {
+					name = cwp_isr_reparations
+					months = 60
+					multiplier = cwp_cost_m
+				}
+				remove_variable = cwp_isr_reparations_asked
+				set_variable = cwp_isr_reparations_signed
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = {
+					exists = c:USA
+					NOT = { c:USA ?= this }
+					"relations(c:USA)" >= relations_threshold:cordial
+				}
+				add = 20
+			}
+		}
+	}
+
+	# Decline.
+	option = {
+		name = cwp_isr.51.b
+		change_relations = { country = c:ISR value = -10 }
+		hidden_effect = {
+			c:ISR = {
+				remove_variable = cwp_isr_reparations_asked
+				set_variable = { name = cwp_isr_reparations_cd months = 36 }
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Infiltration across the Armistice Lines (Israel). Fired by cwp_isr_security_monthly (10% a month while border tension
+# is 30 or more and Israel is not at war with an Arab state). The source is the tension leader.
+cwp_isr.60 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.60.t
+	desc = cwp_isr.60.d
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_isr_tension_leader
+	}
+
+	immediate = {
+		global_var:cwp_isr_tension_leader = { save_scope_as = cwp_isr_src }
+		set_variable = { name = cwp_isr_raid_cd months = 12 }
+	}
+
+	# Order a reprisal raid.
+	option = {
+		name = cwp_isr.60.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_isr_reprisal
+			months = 12
+		}
+		change_infamy = 3
+		change_relations = { country = scope:cwp_isr_src value = -20 }
+		custom_tooltip = cwp_isr.60.a_tt
+		hidden_effect = {
+			scope:cwp_isr_src = { set_variable = { name = cwp_isr_reprisal_target months = 12 } }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Keep to the armistice.
+	option = {
+		name = cwp_isr.60.b
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 10 }
+		}
+		custom_tooltip = cwp_isr.60.b_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = {
+					any_neighbouring_state = {
+						owner ?= { this = scope:cwp_isr_src }
+					}
+				}
+				add_modifier = {
+					name = cwp_isr_border_raids
+					months = 12
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The Waiting Period (Israel). Fired by cwp_isr_security_monthly while border tension is 60 or more and Israel is at
+# peace, at most every 36 months. Israel declares no war: the AI thread owns the Arab war weights.
+cwp_isr.61 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.61.t
+	desc = cwp_isr.61.d
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_isr_tension_leader
+		is_at_war = no
+	}
+
+	immediate = {
+		global_var:cwp_isr_tension_leader = { save_scope_as = cwp_isr_src }
+		ordered_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				NOT = { c:ISR ?= this }
+				"relations(c:ISR)" >= relations_threshold:cordial
+			}
+			order_by = prestige
+			position = 0
+			save_scope_as = cwp_isr_gp
+		}
+	}
+
+	# Call up the reserves.
+	option = {
+		name = cwp_isr.61.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_isr_mobilization_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		add_modifier = {
+			name = cwp_isr_mobilization_plans
+			months = 6
+		}
+		custom_tooltip = cwp_isr.61.a_tt
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Seek a guarantee.
+	option = {
+		name = cwp_isr.61.b
+		trigger = { exists = scope:cwp_isr_gp }
+		add_modifier = {
+			name = cwp_isr_guarantee_appeal
+			months = 12
+		}
+		change_relations = { country = scope:cwp_isr_gp value = 15 }
+		custom_tooltip = cwp_isr.61.b_tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_isr_guarantee days = 730 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# Strike first: a claim and readiness, no declaration of war.
+	option = {
+		name = cwp_isr.61.c
+		custom_tooltip = cwp_isr.61.c_tt
+		hidden_effect = {
+			scope:cwp_isr_src = {
+				random_scope_state = {
+					limit = {
+						any_neighbouring_state = {
+							owner ?= { c:ISR ?= this }
+						}
+					}
+					state_region = { add_claim = c:ISR }
+				}
+			}
+		}
+		add_modifier = {
+			name = cwp_isr_first_strike
+			months = 3
+		}
+		change_infamy = 5
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = -30 }
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# After the War (Israel). Fired by cwp_isr_war_tracker with the armistice, from the second war on.
+cwp_isr.63 = {
+	type = country_event
+	placement = root
+
+	title = cwp_isr.63.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_isr.63.d
+				trigger = { exists = scope:cwp_isr_gp }
+			}
+			triggered_desc = {
+				desc = cwp_isr.63.d_none
+				trigger = { always = yes }
+			}
+		}
+	}
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	immediate = {
+		ordered_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				NOT = { c:ISR ?= this }
+				"relations(c:ISR)" >= relations_threshold:cordial
+			}
+			order_by = prestige
+			position = 0
+			save_scope_as = cwp_isr_gp
+		}
+	}
+
+	# Withdraw for guarantees.
+	option = {
+		name = cwp_isr.63.a
+		default_option = yes
+		custom_tooltip = cwp_isr.63.a_tt
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = 20 }
+		}
+		hidden_effect = {
+			every_country = {
+				limit = { has_variable = cwp_isr_last_belligerent }
+				set_variable = { name = cwp_isr_withdrawal_calm months = 24 }
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Keep the buffer.
+	option = {
+		name = cwp_isr.63.b
+		add_modifier = {
+			name = cwp_isr_buffer
+			months = 24
+		}
+		if = {
+			limit = {
+				exists = c:USA
+				NOT = { c:USA ?= this }
+			}
+			change_relations = { country = c:USA value = -10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+### Nation-building debug (hidden; need cwp_isr.99 first). Console: "event cwp_isr.8x <TAG>".
+
+# Clear every wave cooldown and count, and run the aliyah scheduler now.
+cwp_isr.80 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			every_country = {
+				limit = {
+					OR = {
+						has_variable = cwp_isr_wave_cd
+						has_variable = cwp_isr_count_fresh
+					}
+				}
+				remove_variable = cwp_isr_wave_cd
+				remove_variable = cwp_isr_count_fresh
+			}
+			c:ISR = {
+				remove_variable = cwp_isr_wave_from
+				cwp_isr_aliyah_monthly = yes
+			}
+			debug_log = "cwp_isr debug: cooldowns cleared, scheduler run"
+			debug_log_scopes = no
+		}
+	}
+}
+
+# Ask ROOT for a wave now (cwp_isr.40).
+cwp_isr.81 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+			c:ISR = { remove_variable = cwp_isr_wave_from }
+			cwp_isr_ask_wave = yes
+		}
+	}
+}
+
+# The displaced persons camps (cwp_isr.30) to Israel now.
+cwp_isr.82 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			c:ISR = {
+				remove_variable = cwp_isr_dps_done
+				trigger_event = { id = cwp_isr.30 popup = yes }
+			}
+		}
+	}
+}
+
+# Move probe (hand check 1): 10% of ROOT's Jewish pops to Israel's capital, logged before and after for both.
+cwp_isr.83 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+				NOT = { c:ISR ?= this }
+			}
+			c:ISR = {
+				capital ?= { save_scope_as = cwp_isr_dest }
+			}
+			cwp_isr_move_jews = { SHARE = 0.1 }
+			c:ISR = { cwp_isr_note_arrival = yes }
+		}
+	}
+}
+
+# The reparations agreement (cwp_isr.51) to the German state now.
+cwp_isr.84 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:GER
+				exists = c:ISR
+			}
+			c:GER = { trigger_event = { id = cwp_isr.51 popup = yes } }
+		}
+	}
+}
+
+# Tension 80 on ROOT (an Arab state), then the Waiting Period (cwp_isr.61) to Israel.
+cwp_isr.85 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			set_variable = { name = cwp_isr_tension_v value = 80 }
+			set_global_variable = { name = cwp_isr_border_tension value = 80 }
+			set_global_variable = { name = cwp_isr_tension_leader value = root }
+			c:ISR = {
+				remove_variable = cwp_isr_waiting_cd
+				trigger_event = { id = cwp_isr.61 popup = yes }
+			}
+		}
+	}
+}
+
+# Infiltration (cwp_isr.60) to Israel now, ROOT as the source.
+cwp_isr.86 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				exists = c:ISR
+			}
+			set_global_variable = { name = cwp_isr_tension_leader value = root }
+			c:ISR = { trigger_event = { id = cwp_isr.60 popup = yes } }
+		}
+	}
+}
+
+# Log the aliyah and tension state: Israel's Jewish pop and its target, every source's count and tier, every Arab
+# state's tension, the war counter.
+cwp_isr.87 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_isr_debug }
+			set_global_variable = { name = cwp_isr_dbg_target value = cwp_isr_jewish_target }
+			debug_log = "cwp_isr debug: month [GetGlobalVariable('cwp_isr_month').GetValue|0], Jewish target [GetGlobalVariable('cwp_isr_dbg_target').GetValue|0], border tension [GetGlobalVariable('cwp_isr_border_tension').GetValue|0], Arab wars [GetGlobalVariable('cwp_isr_arab_wars').GetValue|0]"
+			debug_log_scopes = no
+			remove_global_variable = cwp_isr_dbg_target
+			if = {
+				limit = { has_global_variable = cwp_isr_armistice_sent }
+				debug_log = "cwp_isr debug: the armistice for the last war has been sent"
+				debug_log_scopes = no
+			}
+			c:ISR ?= {
+				debug_log = "cwp_isr debug: Israel Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0]"
+				debug_log_scopes = no
+			}
+			every_country = {
+				limit = { has_variable = cwp_isr_jewish_now }
+				debug_log = "cwp_isr debug: [THIS.GetCountry.GetNameNoFormatting] Jewish pop [THIS.GetCountry.MakeScope.Var('cwp_isr_jewish_now').GetValue|0], last tier [THIS.GetCountry.MakeScope.Var('cwp_isr_pending_tier').GetValue|0], refusals [THIS.GetCountry.MakeScope.Var('cwp_isr_refusals').GetValue|0]"
+				debug_log_scopes = no
+			}
+			every_country = {
+				limit = { has_variable = cwp_isr_tension_v }
+				debug_log = "cwp_isr debug: [THIS.GetCountry.GetNameNoFormatting] tension [THIS.GetCountry.MakeScope.Var('cwp_isr_tension_v').GetValue|0]"
+				debug_log_scopes = no
+			}
+		}
+	}
+}
+
+# ROOT drops closed borders (tests cwp_isr.36 on the next monthly pulse).
+cwp_isr.88 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_debug
+				has_law = law_type:law_closed_borders
+			}
+			activate_law = law_type:law_migration_controls
+			debug_log = "cwp_isr debug: closed borders dropped"
+			debug_log_scopes = yes
 		}
 	}
 }
