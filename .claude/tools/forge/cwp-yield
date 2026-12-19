@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""cwp-yield: how much code each Forge minute tests (Jack, 18 Dec 2026: "test 100x more code per computer minute").
+
+Reads what cwp-runs already keeps (catalog, started steps, requests) plus each run folder, and logs one row per
+finished run to ~/forge/runs/yield.jsonl:
+
+  forge_min        minutes the run held the game: BUILD.txt written (lock taken, tree built) to the end marker
+  play_min         minutes of play (perf.csv elapsed)
+  purpose          train (a batch), probe (solo to <= 1950), measure (solo arm of a measure request), solo
+  request_ids      the requests the step served (from started/<token>.json)
+  items            per tested branch: sha, gameplay files, raw and capped lines, changed entry points
+  tier             loaded (played into 1947 with an end marker), measured (served a measure request), or none
+  exercised        entry points a harness fired in this run (from <outdir>/exercised.json when present)
+
+Lines are counted against the item's merge-base with CWP2, over every path the game reads (localization and GUI
+included: they are load-tested too). Capped lines count at most CAP lines per file, so one generated history
+file can't dominate. An entry point is a top-level key (event, JE, decision, scripted effect/trigger, on_action,
+button, script value...) added or changed in a folder the game runs script from.
+
+  cwp-yield update               log runs not yet in yield.jsonl (cwp-runs done calls this; idempotent)
+  cwp-yield report [--weeks N]   weekly table: Forge hours, branches, files, capped lines, entry points per minute
+  cwp-yield report --json        the same as JSON
+  cwp-yield row <outdir>         one run's row, printed, not logged
+
+Read-only towards runs and the game: never takes the lock, never touches run folders.
+Docs: docs/agents/run-requests.md ("Measuring yield").
+"""
+import argparse
+import datetime as dt
+import fcntl
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+_here = Path(__file__).resolve().parent
+_loader = importlib.machinery.SourceFileLoader("cwp_runs", str(_here / "cwp-runs"))
+_spec = importlib.util.spec_from_loader("cwp_runs", _loader)
+R = importlib.util.module_from_spec(_spec)
+_loader.exec_module(R)
+
+RUNS, REPO, BASE_REF = R.RUNS, R.REPO, R.BASE_REF
+YIELD = RUNS / "yield.jsonl"
+CACHE = RUNS / "yield-cache.json"
+CAP = int(os.environ.get("CWP_YIELD_LINE_CAP", 500))
+END_MARKERS = ("errors_end.txt", "CRASH", "FAILED", "DISKFULL")
+# Folders whose top-level keys are things the game runs or fires: what a harness can exercise.
+ENTRY_DIRS = ("events/", "common/journal_entries/", "common/decisions/", "common/scripted_effects/",
+              "common/scripted_triggers/", "common/on_actions/", "common/scripted_buttons/",
+              "common/character_interactions/", "common/diplomatic_actions/", "common/script_values/",
+              "common/scripted_progress_bars/", "common/political_movements/", "common/decrees/")
+TOPKEY = re.compile(r"^\+?([A-Za-z_][\w.:]*)\s*=\s*\{")
+HUNK = re.compile(r"^@@ [^@]* @@ ?(.*)$")
+
+
+def git(*args):
+    r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def load_cache():
+    try:
+        return json.loads(CACHE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def base_for(sha, t0):
+    """The commit the tested item is measured against: its merge-base with CWP2 as CWP2 stood when the run started.
+    The catalog's base_sha is no use here: cwp-runs recomputes it against today's CWP2 on every re-index, and once a
+    branch has landed that is the branch itself (an empty diff). Tries, in order: the origin/CWP2 reflog at the run's
+    start (Forge's clone keeps it), then the CWP2 first-parent merge that brought the item in (its first parent).
+    None if neither gives a base different from the item: the item is then counted as unknown, never as 0 lines."""
+    tries = []
+    if t0:
+        stamp = dt.datetime.fromtimestamp(t0, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
+        b = (git("rev-parse", "--verify", "-q", f"{BASE_REF}@{{{stamp}}}") or "").strip()
+        if b:
+            tries.append(b)
+    landed = (git("rev-list", "--first-parent", "--ancestry-path", "--reverse", f"{sha}..{BASE_REF}") or "").split()
+    if landed:
+        parents = (git("rev-list", "--parents", "-n", "1", landed[0]) or "").split()
+        if len(parents) >= 3:   # a merge: its first parent is CWP2 just before the item landed
+            tries.append(parents[1])
+    else:
+        tries.append(BASE_REF)   # not landed (yet): today's CWP2 is a fair base
+    for b in tries:
+        mb = (git("merge-base", b, sha) or "").strip()
+        if mb and mb != sha:
+            return mb
+    return None
+
+
+def item_stats(sha, t0, cache):
+    """Diff of one tested commit against base_for(): files, lines, entry points. Cached by (sha, base)."""
+    bkey = f"base:{sha}:{int(t0 // 3600) if t0 else ''}"   # base lookups are slow (rev-list); cache per hour
+    if bkey in cache:
+        base = cache[bkey]
+    else:
+        # None when the commit isn't in this clone (a local branch never fetched) or has no usable base
+        base = base_for(sha, t0) if git("cat-file", "-e", f"{sha}^{{commit}}") is not None else None
+        cache[bkey] = base
+    if not base:
+        return None
+    key = f"{sha}:{base}"
+    if key in cache:
+        return cache[key]
+    out = {"base": base, "files": 0, "lines": 0, "lines_capped": 0, "entry_points": []}
+    numstat = git("diff", "--numstat", "--no-renames", base, sha) or ""
+    files = []
+    for line in numstat.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 3 or R.is_nogame(parts[2]):
+            continue
+        a, d = (int(x) if x.isdigit() else 0 for x in parts[:2])
+        files.append(parts[2])
+        out["files"] += 1
+        out["lines"] += a + d
+        out["lines_capped"] += min(a + d, CAP)
+    entry = set()
+    ep_files = [f for f in files if f.startswith(ENTRY_DIRS)]
+    if ep_files:
+        diff = git("diff", "-U0", "--no-renames", base, sha, "--", *ep_files) or ""
+        cur = header_key = None
+        first_line = False
+
+        def add(name):
+            if name not in ("namespace",):
+                entry.add(f"{cur.split('/')[1] if cur.startswith('common/') else 'events'}:{name}")
+
+        for line in diff.splitlines():
+            if line.startswith("+++ "):
+                cur = line[6:] if line.startswith("+++ b/") else None
+                continue
+            if cur is None or line.startswith("--- "):
+                continue
+            m = HUNK.match(line)
+            if m:   # git's funcname: the nearest earlier line starting with a letter, i.e. the enclosing top-level key
+                k = TOPKEY.match(m.group(1))
+                header_key, first_line = (k.group(1) if k else None), True
+                continue
+            if line[:1] not in "+-":
+                continue
+            body = line[1:].lstrip("\ufeff")
+            # The header names the block the hunk is INSIDE only if the hunk starts on an indented line or a
+            # closing brace; a hunk that starts at column 0 begins a new key (or follows the named one).
+            if first_line and header_key and body[:1] in ("\t", " ", "}"):
+                add(header_key)
+            first_line = False
+            if line.startswith("+"):
+                k = TOPKEY.match(body)
+                if k:
+                    add(k.group(1))
+    out["entry_points"] = sorted(entry)
+    cache[key] = out
+    return out
+
+
+def mtime(p):
+    try:
+        return p.stat().st_mtime
+    except OSError:
+        return None
+
+
+def play_minutes(outdir):
+    try:
+        rows = (outdir / "perf.csv").read_text().splitlines()[1:]
+        return round(max(int(r.split(",")[1]) for r in rows if r.count(",") >= 1) / 60, 1)
+    except (OSError, ValueError):
+        return None
+
+
+def started_index():
+    """outdir -> started step (token, request ids served, items)."""
+    idx = {}
+    for f in (RUNS / "started").glob("*.json"):
+        try:
+            j = json.loads(f.read_text())
+        except ValueError:
+            continue
+        if j.get("outdir"):
+            idx[j["outdir"].rstrip("/")] = j
+    return idx
+
+
+def build_row(cat_row, started, requests, cache):
+    out = Path(cat_row["outdir"])
+    t0 = mtime(out / "BUILD.txt")
+    t1 = max((m for m in (mtime(out / f) for f in END_MARKERS) if m), default=None)
+    st = started.get(cat_row["outdir"].rstrip("/")) or {}
+    step = st.get("step") or {}
+    # serves: request ids for batches and solos, [id, arm] pairs for measure arms
+    req_ids = []
+    for s in step.get("serves") or []:
+        rid = s[0] if isinstance(s, (list, tuple)) and s else s
+        if isinstance(rid, str) and rid not in req_ids:
+            req_ids.append(rid)
+    kinds = {requests[r].get("kind") for r in req_ids if r in requests}
+    years = cat_row.get("years_reached") or 0
+    until = step.get("until") or years
+    if cat_row.get("kind") == "batch":
+        purpose = "train"
+    elif "measure" in kinds or step.get("type") == "arm":
+        purpose = "measure"
+    elif until and until <= 1950:
+        purpose = "probe"
+    else:
+        purpose = "solo"
+    status = cat_row.get("status")
+    # Loaded: the game ran the code for at least a year. A crash later still loaded it (cwp-observe writes the end
+    # error capture after a crash too); "failed" and "stalled" games never really ran.
+    played = status in ("ok", "partial", "crash") and years >= 1947
+    tier = "measured" if played and purpose == "measure" else ("loaded" if played else "none")
+    items = []
+    for m in cat_row.get("members") or []:
+        sha = m.get("tested_sha")
+        s = item_stats(sha, t0, cache) if sha else None
+        items.append({"branch": m.get("branch") or "", "sha": sha,
+                      **({k: s[k] for k in ("files", "lines", "lines_capped")} if s else {"unknown": True}),
+                      "entry_points": len(s["entry_points"]) if s else 0})
+    exercised = []
+    try:
+        exercised = json.loads((out / "exercised.json").read_text()).get("ok", [])
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"run": cat_row["run"], "outdir": cat_row["outdir"], "started": dt.datetime.fromtimestamp(t0).isoformat(
+            timespec="seconds") if t0 else cat_row.get("started"),
+            "forge_min": round((t1 - t0) / 60, 1) if t0 and t1 and t1 > t0 else None,
+            "play_min": play_minutes(out), "purpose": purpose, "status": status, "years_reached": years,
+            "request_ids": req_ids, "tier": tier, "items": items, "exercised": exercised}
+
+
+def logged():
+    done = set()
+    if YIELD.exists():
+        for line in YIELD.read_text().splitlines():
+            try:
+                done.add(json.loads(line)["outdir"])
+            except (ValueError, KeyError):
+                pass
+    return done
+
+
+def load_requests():
+    reqs = {}
+    for f in (RUNS / "requests").glob("*.json"):
+        try:
+            j = json.loads(f.read_text())
+            reqs[j["id"]] = j
+        except (ValueError, KeyError):
+            pass
+    return reqs
+
+
+def cmd_update(a):
+    # Own lock (not cwp-runs' runs_lock: slow git diffs must not hold up cwp-runs). Two overlapping updates would
+    # otherwise both log the same runs.
+    with open(RUNS / "yield.lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        cat = R.load_catalog()
+        done = logged()
+        started, requests, cache = started_index(), load_requests(), load_cache()
+        new = 0
+        # A run killed mid-write can leave a line without its newline: start on a fresh line.
+        if YIELD.exists() and YIELD.stat().st_size and not YIELD.read_bytes().endswith(b"\n"):
+            with open(YIELD, "a") as f:
+                f.write("\n")
+        with open(YIELD, "a") as f:
+            for outdir, row in sorted(cat.items(), key=lambda kv: kv[1].get("started") or ""):
+                # Observer runs only: econ_bench runs (econ-only measure arms) hold the game too but have no
+                # BUILD.txt or end marker; their hours are missing from forge_h (see the report's note).
+                if outdir in done or row.get("source") != "observer":
+                    continue
+                if not any((Path(outdir) / m).exists() for m in END_MARKERS) and row.get("status") != "partial":
+                    continue
+                f.write(json.dumps(build_row(row, started, requests, cache), separators=(",", ":")) + "\n")
+                f.flush()
+                new += 1
+                if new % 25 == 0:
+                    R.write_json(CACHE, cache)
+        R.write_json(CACHE, cache)
+    print(f"cwp-yield: {new} new run(s) logged in {YIELD}")
+
+
+def week_of(iso):
+    try:
+        d = dt.date.fromisoformat(iso[:10])
+    except (TypeError, ValueError):
+        return None
+    return (d - dt.timedelta(days=d.weekday())).isoformat()
+
+
+def cmd_report(a):
+    by_outdir = {}
+    if YIELD.exists():
+        for line in YIELD.read_text().splitlines():
+            try:
+                r = json.loads(line)
+                by_outdir[r["outdir"]] = r   # newest row per run wins
+            except (ValueError, KeyError, TypeError):
+                pass
+    rows = list(by_outdir.values())
+    weeks = defaultdict(lambda: {"forge_min": 0.0, "runs": 0, "by_purpose": defaultdict(float),
+                                 "tested": {}, "exercised": set(), "unknown_items": 0, "no_minutes": 0,
+                                 "play_only": 0})
+    for r in rows:
+        w = week_of(r.get("started"))
+        if not w:
+            continue
+        W = weeks[w]
+        W["runs"] += 1
+        m = r.get("forge_min")
+        if m is None and r.get("play_min") is not None:
+            m = r["play_min"]
+            W["play_only"] += 1
+        if m is None:
+            W["no_minutes"] += 1
+            m = 0
+        W["forge_min"] += m
+        W["by_purpose"][r.get("purpose")] += m
+        if r.get("tier") in ("loaded", "measured"):
+            for it in r.get("items", []):
+                if it.get("unknown"):
+                    W["unknown_items"] += 1
+                    continue
+                # Each branch counts once a week, at its largest tested diff, however many runs or commits carried it
+                # (a branch re-tested at three heads would otherwise count its lines three times).
+                bk = it.get("branch") or it["sha"]
+                if bk not in W["tested"] or it["lines_capped"] > W["tested"][bk]["lines_capped"]:
+                    W["tested"][bk] = it
+        W["exercised"].update(r.get("exercised") or [])
+    out = []
+    now = dt.datetime.now()
+    for w in sorted(weeks)[-a.weeks:]:
+        W = weeks[w]
+        t = list(W["tested"].values())
+        mins = W["forge_min"]
+        per = (lambda x: round(x / mins, 3) if mins else None)
+        branches = set(W["tested"])
+        cap = sum(it["lines_capped"] for it in t)
+        week_h = min(168.0, max(0.0, (now - dt.datetime.fromisoformat(w)).total_seconds() / 3600))
+        out.append({"week": w, "runs": W["runs"], "forge_h": round(W["forge_min"] / 60, 1),
+                    "by_purpose_h": {k: round(v / 60, 1) for k, v in sorted(W["by_purpose"].items(), key=str)},
+                    "branches_loaded": len(branches),
+                    "files": sum(it["files"] for it in t), "lines": sum(it["lines"] for it in t),
+                    "lines_capped": cap, "entry_points_loaded": sum(it["entry_points"] for it in t),
+                    "entry_points_exercised": len(W["exercised"]),
+                    "capped_lines_per_min": per(cap), "branches_per_h": per(len(branches) * 60),
+                    "exercised_per_min": per(len(W["exercised"])),
+                    # hours of the week so far that no observer run held the game. Upper bound: econ_bench runs,
+                    # GUI batches and hand checks also hold it and are not logged here.
+                    "unbooked_h": round(max(0.0, week_h - W["forge_min"] / 60), 1),
+                    "unknown_items": W["unknown_items"], "runs_without_minutes": W["no_minutes"],
+                    "runs_play_minutes_only": W["play_only"]})
+    if a.json:
+        print(json.dumps(out, indent=1))
+        return
+    hdr = ("week", "runs", "forge_h", "unbooked_h", "branches", "files", "capped_lines", "lines/min", "branches/h", "EP loaded",
+           "EP run", "EP run/min")
+    print("  ".join(f"{h:>12}" for h in hdr))
+    for o in out:
+        vals = (o["week"], o["runs"], o["forge_h"], o["unbooked_h"], o["branches_loaded"], o["files"], o["lines_capped"],
+                o["capped_lines_per_min"], o["branches_per_h"], o["entry_points_loaded"], o["entry_points_exercised"],
+                o["exercised_per_min"])
+        print("  ".join(f"{v:>12}" for v in vals))
+    for o in out:
+        print(f"{o['week']} hours by purpose: {o['by_purpose_h']}"
+              + (f"; {o['unknown_items']} tested commit(s) not measurable (not in this clone, or no base found)" if o["unknown_items"] else "")
+              + (f"; {o['runs_without_minutes']} run(s) without minutes" if o["runs_without_minutes"] else "")
+              + (f"; {o['runs_play_minutes_only']} run(s) counted by play minutes only" if o["runs_play_minutes_only"] else ""))
+    print("forge_h counts observer runs only; econ_bench runs, GUI batches and hand checks are not in it, so unbooked_h "
+          "is an upper bound.")
+
+
+def cmd_row(a):
+    cat = R.load_catalog()
+    row = cat.get(a.outdir.rstrip("/")) or cat.get(a.outdir)
+    if not row:
+        sys.exit(f"cwp-yield: {a.outdir} is not in the catalog (run cwp-runs done first)")
+    cache = load_cache()
+    print(json.dumps(build_row(row, started_index(), load_requests(), cache), indent=1))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="cwp-yield", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("update")
+    rp = sub.add_parser("report")
+    rp.add_argument("--weeks", type=int, default=6)
+    rp.add_argument("--json", action="store_true")
+    rw = sub.add_parser("row")
+    rw.add_argument("outdir")
+    a = ap.parse_args(argv)
+    {"update": cmd_update, "report": cmd_report, "row": cmd_row}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
