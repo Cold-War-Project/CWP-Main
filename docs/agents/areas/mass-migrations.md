@@ -10,7 +10,7 @@ Built 18 December 2026 from a judged spec (two independent plans and a judge) an
 | `common/on_actions/cwp_mig_on_actions.txt` | chains only, onto start, monthly pulse, owner change, state created, formed, revolution, civil war won, release |
 | `common/static_modifiers/cwp_mig_modifiers.txt` | nine modifiers (money only in `cwp_mig_resettlement_cost`) |
 | `common/history/global/cwp_mig_start_1946.txt` | start flags for Istria, Sakhalin, East Prussia (East Prussia's former owner is set under its switch by `cwp_mig_start_flags`; `c:GER` does not exist at the start) |
-| `events/cwp_mig/cwp_mig_events.txt` | `cwp_mig.1`-`.4` and the hidden debug events `.90`-`.96` |
+| `events/cwp_mig/cwp_mig_events.txt` | `cwp_mig.1`-`.4`, the hidden follow-up `.5` (runs `.4` option a outside the popup tooltip dry run) and the hidden debug events `.90`-`.96` |
 | `localization/english/cwp/migration/cwp_mig_l_english.yml` | event, tooltip and modifier text |
 
 ## Rule and the owner's ruling
