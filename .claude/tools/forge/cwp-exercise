@@ -30,8 +30,8 @@ it rests on: test-throughput/harness-spec.md in the project files.
         erroring, with the error lines). `run` calls it at the end.
 
 Errors on a needs-context event that was fired directly, or reached without the scopes its real path saves, are
-labelled "possible harness artefact". cwp-observe runs plan + run on integration trees (trains) unless
-CWP_EXERCISE=0, and on any tree with CWP_EXERCISE=1. Docs: docs/agents/run-requests.md ("Exercise harness").
+labelled "possible harness artefact". cwp-observe runs plan + run on trains (trees with .integration/prs.tsv)
+unless CWP_EXERCISE is set to anything but 1, and on any tree with CWP_EXERCISE=1. Docs: docs/agents/run-requests.md ("Exercise harness").
 """
 import argparse
 import hashlib
@@ -615,6 +615,9 @@ def cmd_run(a):
 
         def stop(why):
             problems.append(why)
+            if not game_alive() and not (out / "EXERCISE_CRASH").exists():
+                (out / "EXERCISE_CRASH").write_text(f"{why}; last lines sent:\n"
+                                                    + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
             g.note("STOPPED: " + why)
             save_state()
             cmd_attribute(argparse.Namespace(dir=str(out)))
@@ -634,8 +637,9 @@ def cmd_run(a):
         after = errlog_size()
         if before > 0 and not (0 <= after < before):
             return stop(f"console did not take Log.ClearErrorLog (error.log {before} -> {after} bytes)")
-        if before <= 0:
-            g.note("error.log was empty: cannot check that the console opened")
+        if before <= 0:   # nothing to shrink: the console cannot be confirmed, so nothing will count as clean
+            problems.append("console not confirmed (error.log was empty before the first clear)")
+            g.note(problems[-1])
         clear_rotated()
         # 2. Baseline window: the same build, no commands.
         if not g.window(months, limit):
@@ -672,7 +676,10 @@ def cmd_run(a):
         save_state()
         clear_rotated()
         (out / "errors_exercise_immediate.txt").write_text(errors_now())
+        bad = [c["cmd"] for c in state["sent"] if c["rc"] and "fires" not in c]
         g.note(f"sent {len(state['sent'])} console line(s), {sum(1 for c in state['sent'] if c['rc'])} failed to type")
+        if bad:   # a failed tag, clear or observe line puts every later line in doubt
+            problems.append("failed to type: " + ", ".join(bad[:5]))
         if not game_alive():
             (out / "EXERCISE_CRASH").write_text("game died while firing; last lines sent:\n"
                                                 + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
@@ -799,7 +806,7 @@ def cmd_attribute(a):
         elif key_at and reached_by.get(key_at):
             buckets["helper reached by several fired keys (not blamed)"].append(b)
             continue
-        if blame is None and not key_at:   # no location: a fired entry point named in the text
+        if blame is None and not k[0]:   # no script location at all: a fired entry point named in the text
             for w in re.findall(r"[A-Za-z_][\w.]*", b):
                 if names.get(w.rstrip(".")):
                     blame = names[w.rstrip(".")]
