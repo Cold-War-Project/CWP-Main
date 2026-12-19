@@ -6,7 +6,8 @@ Victoria 3 total conversion set 1946 to 2046, targeting game **1.15.3** (see [do
 
 ## Ground truth
 
-- **Integration branch: `CWP2`** (it will become `dev` after the merge). Branch from it, one coherent slice per branch, and keep rebasing on it. Never push to `CWP2`, `dev` or `master`; maintainers land tested work.
+- **Integration branch: `CWP2`** (to be merged into `dev`, then `master`). Branch from it, one coherent slice per branch, and keep rebasing on it. Never push to `CWP2`, `dev` or `master`; maintainers land tested work.
+- **Handing work over.** Push your branch (to a fork if you can't push here) and open a draft pull request against `CWP2`. In its description say what it changes, which shared files it touches (working rule 2), which screens need an in-game check, what is untested in game, and which independent review it had (working rule 6).
 - **House rules for script are in [`CLAUDE.md`](CLAUDE.md)** and `.claude/rules/<area>.md`: never edit vanilla, verify every name against 1.15, BOM and line endings, `cwp_` prefix, every key needs its loc and references.
 - **The rebuild fixed a crash to desktop.** Before changing override structure (`replace_paths`, `zz_vanilla_*.txt`, same-name overwrites), read [docs/agents/rebuild-crash-fix.md](docs/agents/rebuild-crash-fix.md).
 - **Game testing.** A change is done when a game launch shows no new error.log lines over the baseline. If you cannot launch the game (a cloud session has no install), run the static checks (`check_mod.py`, the content checker, `check_doc_facts.py`), say plainly that the change is untested in game, and name what a launch must check. Maintainers test every branch in game before it lands.
@@ -33,14 +34,14 @@ The setting is **1946 to 2046**. Countries, formables and other content that did
 
 ## Working rules
 
-1. One coherent slice per branch, named `<area>/<topic>`, `feat/<topic>` or `fix/<topic>`.
-2. Shared files (`.metadata/metadata.json`, `zz_vanilla_*.txt`, `common/on_actions`, shared loc) have one writer at a time; say so when you hand the branch over.
+1. One coherent slice per branch, named `<area>/<topic>`, `feat/<topic>`, `fix/<topic>` or `docs/<topic>`.
+2. Shared files (`.metadata/metadata.json`, `zz_vanilla_*.txt`, `common/on_actions`, shared loc) have one writer at a time; say so in your pull request.
 3. **Port Cold War changes, not rewrites.** Where the rebuild re-enabled a vanilla system that `dev` had rewritten, vanilla 1.15 is the base; port only the real Cold War changes on top (see [plan.md](docs/agents/plan.md)).
 4. Maintainers decide goals, `replace_paths` changes, dropping whole features, and what lands. Everything that can be undone, agents decide and report.
 5. Ambiguous? Continue on the reading you think most likely if the step can be undone, and say which reading you chose. Ask about anything else on the issue or pull request.
-6. **No agent grades its own work.** Before you report finished work (a change, a branch, a design) or hand it over, have an independent subagent check it: give it the goal, the diff and the rules, not your verdict, and tell it not to edit. Fix what it finds or say why not, and mention the review in your report. One review round is the norm (re-review only when the fixes changed the design or a lot of code, never more than twice); the reviewer reports at most five style nits.
+6. **No agent grades its own work.** Before you report finished work (a change, a branch, a design) or hand it over, have an independent subagent check it: give it the goal, the diff and the rules, not your verdict, and tell it not to edit. Fix what it finds or say why not, and mention the review in your report. One review round is the norm (re-review only when the fixes changed the design or a lot of code, never more than twice); the reviewer reports at most five style nits. The review at hand-over covers landing, and review and plan subagents do not spawn reviewers themselves.
    Major content (size L and up in content design guide chapter 01: a situation, a journal entry chain, a new system) starts with two plans drafted independently; a judge agent that wrote neither picks the better one and may fold in a strong point from the other. Briefing: "Sub-agents" in [`CLAUDE.md`](CLAUDE.md).
-7. **Docs follow the repo in the same branch.** A branch that changes content updates every fact it changes in `.claude/rules/`, `CLAUDE.md` and `docs/agents/`. Run `python3 .claude/tools/check_doc_facts.py` before handing over (`--fix` rewrites stale numbers).
+7. **Docs follow the repo in the same branch.** A branch that changes content updates every fact it changes in `.claude/rules/`, `CLAUDE.md` and `docs/agents/`. Run `python3 .claude/tools/check_doc_facts.py` before handing over (`--fix` rewrites stale numbers). Prefer stating a fact as a command that produces it over a hard-coded number; when you add a hard number the docs depend on, register it in that script.
 8. **Area notes go in `docs/agents/areas/<area>.md`, not in the shared guides.** `.claude/rules/*.md`, `CLAUDE.md` and this file are shared by everyone, so edits there collide. Change them only for a wrong fact or a rule for everyone, in a small branch of its own.
 9. Write down what you learn: area decisions in `docs/agents/areas/<area>.md`, engine facts in the guides, mod conventions in `.claude/rules/`.
 

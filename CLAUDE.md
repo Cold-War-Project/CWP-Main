@@ -26,7 +26,7 @@ Paths are relative to the mod root. The vanilla game folder (read only) and the 
 5. **Every key needs its other halves.** A new object usually needs: localization (`localization/english/cwp/...`), an icon path that exists, and every reference it makes (technology, building, goods, law...) must resolve to something defined in the mod, not in vanilla.
 6. **No Victorian leftovers.** References to vanilla-only content (1836 countries, journal entries, techs, buildings, laws, DLC flavour) are removed or remapped to mod content, not kept alive.
 7. **Clean error.log is the acceptance test.** A change is not done until a game launch shows no new lines. See `.claude/reference/debugging.md` for the triage workflow and the list of engine-side lines to ignore.
-8. **Back up before bulk edits** (more than a handful of files, or any scripted rewrite): commit first. Make bulk-edit scripts rerunnable and keep them in the scratchpad, not in the mod.
+8. **Back up before bulk edits** (more than a handful of files, or any scripted rewrite): in git, commit first; in a mod folder outside git, copy into `_cold_war_backups/`. Make bulk-edit scripts rerunnable and keep them in the scratchpad, not in the mod.
 9. **Binary map files are off limits** (`provinces.png`, `heightmap.*`, `rivers.png`, `nodes.dat`, `*.bin`). They are edited in the in-game map editor. Text map data is fine.
 10. **Ask before deleting whole entries or files** that other content may reference, and remove the references with them (list entries, loc, history, on_actions).
 
@@ -141,6 +141,7 @@ Run independent agents in parallel, in one message, and no more than three at on
 
 **Writing is the risky part.** Commit before sub-agents edit and `git diff` what they changed.
 
+- Back up first (rule 8) whenever sub-agents will edit.
 - One writer per file. Files that many objects share are edited by the main session only: shared localization files, `zz_vanilla_*.txt`, `common/on_actions`, `.metadata/metadata.json`. Have the agents return the lines to add.
 - Sub-agents do not delete files or entries (rule 10 needs the user) and do not run `add_bom.py` on a folder.
 

@@ -10,7 +10,7 @@ paths:
 **Core design rule (AGENTS.md):** no event fires *because* a date arrived. Events react to simulation state (bars, laws, interest groups, characters, wars, economy); a date may only be one gate among those conditions.
 ## Event files
 
-- **Popup events should offer a real choice** (Jack, 2026-11-18). Aim for vanilla's spread: of 2,313 visible vanilla 1.15.1 events, 53% have two options, 23% three and 18% one (median 2, mean 2.2). Options need different consequences but need not be good; a choice between two bad options is fine. One option is acceptable when the event only formalizes something that has already happened (a state proclaimed, a treaty signed); it is not acceptable for "X happened, so now Y happens" when Y is a decision the player could plausibly make. Information-only events belong in a notification or a journal entry update, not a popup.
+- **Popup events should offer a real choice**. Aim for vanilla's spread: of 2,313 visible vanilla 1.15.1 events, 53% have two options, 23% three and 18% one (median 2, mean 2.2). Options need different consequences but need not be good; a choice between two bad options is fine. One option is acceptable when the event only formalizes something that has already happened (a state proclaimed, a treaty signed); it is not acceptable for "X happened, so now Y happens" when Y is a decision the player could plausibly make. Information-only events belong in a notification or a journal entry update, not a popup.
 
 - One `namespace = name` line at the top; every event id is `name.<number>`. A file may declare several namespaces. Ids must be unique across the whole game, mod included.
 - Vanilla 1.15 uses only two types: `country_event` (root = country, nearly all events) and `state_event` (root = state, a handful).
@@ -98,4 +98,4 @@ on_some_action = {
 
 ## Testing
 
-- Test in game (maintainers: `cwp-vic` on Forge, `docs/agents/forge-testing.md`). Console: `event <id> [TAG]` fires an event, `testevent <id> [TAG]` checks it (`Claude-Vic3-Modding-Guide/reference/wiki/console_commands.md`). Orphan and missing-loc lines show in `cwp-vic errors` at the main menu.
+- Test in game (maintainers: `cwp-vic` on Forge, `docs/agents/forge-testing.md`). Console: `event <id> [TAG]` fires an event, `testevent <id> [TAG]` checks it (`Claude-Vic3-Modding-Guide/reference/wiki/console_commands.md`). Orphan and missing-loc lines show in error.log at the main menu.

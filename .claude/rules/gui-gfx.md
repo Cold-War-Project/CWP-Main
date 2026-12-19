@@ -11,7 +11,7 @@ paths:
 
 # GUI, graphics, audio
 
-**Check every on-screen change in the real GUI** (Jack, 2026-11-18): get an in-game screenshot (maintainers book one with `cwp-gui-batch`, `docs/agents/forge-testing.md`) and read it before the change lands, so nothing overflows or overlaps.
+**Check every on-screen change in the real GUI**: get an in-game screenshot (maintainers book one with `cwp-gui-batch`, `docs/agents/forge-testing.md`) and read it before the change lands, so nothing overflows or overlaps.
 
 ## What the mod ships
 
@@ -24,7 +24,7 @@ Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fl
 
 ## Textures and icons
 
-- Format: `.dds` (vanilla also reads `.png`/`.tga` in places; stay with `.dds`). Agents can inspect, size-check, crop and convert images (`python3` with Pillow on Forge) and see them in game (`vic-shot`), but do not draw new art. When art is missing, point the entry at an existing placeholder (`gfx/interface/icons/invention_icons/invention_placeholder.dds`) and list the placeholders in the PR. A replacement texture must keep vanilla's dimensions.
+- Format: `.dds` (vanilla also reads `.png`/`.tga` in places; stay with `.dds`). Agents can inspect, size-check, crop and convert images (`python3` with Pillow) and see them in game (`vic-shot`), but do not draw new art. When art is missing, point the entry at an existing placeholder (`gfx/interface/icons/invention_icons/invention_placeholder.dds`) and list the placeholders in the PR. A replacement texture must keep vanilla's dimensions.
 - Paths in script are relative to the game root, forward slashes, quoted: `"gfx/interface/icons/goods_icons/steel.dds"`. A mod file at the same relative path as a vanilla texture replaces it. **A path that exists in neither the mod nor vanilla logs an error and shows a blank or pink square:** check with Glob in both trees before writing a path. Vanilla also includes `game/dlc/*/gfx`; search there too.
 - Vanilla icon folders (`gfx/interface/icons/`): `building_icons` (+`backgrounds`), `goods_icons`, `production_method_icons`, `invention_icons`, `law_icons`, `institution_icons`, `ig_icons`, `ig_trait_icons`, `ideology_icons`, `character_trait_icons`, `event_icons`, `timed_modifier_icons`, `state_trait_icons`, `decree`, `war_goals`, `military_icons`, `ships`, `company_icons`, `religion_icons`, `pops_icons`, `politics_icons`, `diplomatic_action_icons`, `diplomatic_treaties_articles_icons`, `principles_icons`, `generic_icons`, and more.
 - Event pictures are videos referenced by name: `event_image = { video = "unspecific_automobile" }`; names are aliases in `gfx/media_aliases/media_aliases.txt` (the `.bk2` files are in `gfx/event_pictures`). Use an existing alias.

@@ -11,7 +11,7 @@ Linux (Steam defaults; the maintainers' test machine "Forge" uses these) and Win
 | This mod (working dir) | your clone, linked into the game's `mod` folder (maintainers on Forge: `~/forge/worktrees/<area>`) | `Documents/Paradox Interactive/Victoria 3/mod/Cold War Project - Rebuild` |
 | Vanilla game files (READ ONLY) | `~/.steam/steam/steamapps/common/Victoria 3/game` | `<Steam library>/steamapps/common/Victoria 3/game` |
 | Game logs | `~/.local/share/Paradox Interactive/Victoria 3/logs/` | `Documents/Paradox Interactive/Victoria 3/logs/` |
-| Backups | git: commit before bulk edits | git: commit before bulk edits |
+| Backups | git: commit before bulk edits | git: commit first; a mod folder outside git: `Documents/Paradox Interactive/Victoria 3/_cold_war_backups/<yyyy-mm-dd>_<label>/` |
 
 Other paths are relative to the mod root:
 

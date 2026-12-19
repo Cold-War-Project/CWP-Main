@@ -1,6 +1,6 @@
 ﻿# Maintainers' workflow (project-internal)
 
-This file is for the project maintainers' own agent sessions: the Claude Code threads of the Cold War Project, their coordinator session, and the one staging session on the test machine "Forge". Outside contributors don't need it. It adds to `AGENTS.md` and `CLAUDE.md` and overrides them where the two differ. "Jack" is the project lead (GitHub `JackEPepper`).
+This file is for the project maintainers' own agent sessions: the Claude Code threads of the Cold War Project, their coordinator session, and the one staging session on the test machine "Forge". Outside contributors don't need it. It adds to `AGENTS.md` and `CLAUDE.md`; where they differ from this file, this file wins. "Jack" is the project lead.
 
 ## Sessions and branches
 
@@ -15,15 +15,16 @@ This file is for the project maintainers' own agent sessions: the Claude Code th
 ## Decisions
 
 - **Jack decides** goals, `replace_paths` changes, dropping whole features and merges into `master`. Calls only Jack can make go to him through the coordinator. Landing on `CWP2` needs no approval once a branch passed a real staging run on Forge. (The advisor thread was retired on 2026-12-18.)
-- Where `AGENTS.md` and `CLAUDE.md` say "maintainers", read Jack (decisions) or staging (testing and landing). Where they say "hand the branch over", it means ask the coordinator to queue it.
+- Where `AGENTS.md` and `CLAUDE.md` say "maintainers", read Jack (decisions) or staging (testing and landing). Where they say "hand the branch over" or "open a draft pull request against `CWP2`", push the branch and ask the coordinator to queue it instead (no PR). Where they say "ask on the issue or pull request", ask the coordinator.
 - Provenance of the shared design rules, all Jack's: rule of cool and no date-forced outcomes (2026-11-16); legible deviations, journal entry variety (with the dev team), established terms, real event choices and the GUI check (2026-11-18); independent review (2026-11-19); nothing personal on GitHub (2026-11-20).
 
-## Sub-agent models (Jack, 2026-12-18)
+## Sub-agents (Jack)
 
-Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design and the final review of major content and shared files.
+Jack has authorised sub-agents in this project: start them without asking when the work fits the table in `CLAUDE.md`. Major content gets two independent plans (three only if Jack asks). Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design, risky restructuring plans and the final review of major content and shared files (model tiers: Jack, 2026-12-18).
 
 ## Forge paths and tools
 
 - Mod: a worktree under `~/forge/worktrees/<area>` (main checkout `~/forge/CWP-Main`, kept clean on `CWP2`). Vanilla: `~/.steam/steam/steamapps/common/Victoria 3/game`. Logs: `~/.local/share/Paradox Interactive/Victoria 3/logs/`; `cwp-vic errors` reads a whole rotated session oldest first.
+- The doc-facts CI job (`.claude/tools/ci/doc-facts.yml`) is not installed yet: copying it to `.github/workflows/` needs a token with the `workflow` scope.
 - Workshop packages: `.claude/tools/forge/cwp-package` (a `git archive` of a commit, which leaves the agent folders out).
 - Maintainer-only docs: [forge-testing.md](forge-testing.md), [run-requests.md](run-requests.md), [worktrees.md](worktrees.md) (Forge section), [landing-work.md](landing-work.md) (staging queue and landing).
