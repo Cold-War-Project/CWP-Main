@@ -320,12 +320,21 @@ cwp_union_pick_lead = {
 		position = 0
 		save_scope_as = cwp_union_country
 	}
-	ordered_country = {
-		limit = { cwp_union_can_lead = { U = $U$ } }
-		order_by = cwp_union_score_value
-		position = 1
-		check_range_bounds = no
-		save_scope_as = cwp_union_runner_up
+	# Guarded by a count: position 1 on a one-state list logs "Given position was bigger than the list" even with
+	# check_range_bounds = no (staging, 19 Dec 2026).
+	if = {
+		limit = {
+			any_country = {
+				cwp_union_can_lead = { U = $U$ }
+				count >= 2
+			}
+		}
+		ordered_country = {
+			limit = { cwp_union_can_lead = { U = $U$ } }
+			order_by = cwp_union_score_value
+			position = 1
+			save_scope_as = cwp_union_runner_up
+		}
 	}
 	scope:cwp_union_country = {
 		set_variable = cwp_union_lead_$U$
