@@ -83,6 +83,67 @@ cwp_ai_motive_patrimonial_condition = {
 	NOT = { any_scope_building = { is_building_type = building_oil_rig } }
 }
 
+# Defence priority: a planned communist party-state with no path out of the plan open (cwp_ai_plan_holds: no
+# reform-minded leadership, no reform course carried, no crisis), the hardline leadership that put heavy industry
+# and the armed forces first. Mild by Jack's call (2026-12-18), since it pulls against GDP maximisation.
+cwp_ai_motive_defence_condition = {
+	is_subject = no
+	cwp_ai_plan_holds = yes
+}
+
+# Containment / proletarian internationalism: the leader of a Cold War camp backs its camp's clients against the
+# other camp (Jack, 2026-12-18: moderate, never aimed at the other camp leader itself). Not switched off for a
+# country playing to win: backing proxies against the player's side is part of playing to win.
+cwp_ai_motive_camp_leader_condition = {
+	has_global_variable = cwp_cw_active
+	OR = {
+		cwp_cw_is_west_leader = yes
+		cwp_cw_is_east_leader = yes
+	}
+}
+
+# Superpower restraint (ai.md item 27): a Cold War camp leader avoids a direct clash with the other camp's leader and
+# its core clients (no US-Soviet war in 1946-91; Hungary 1956, Prague 1968 and Afghanistan saw no Western entry,
+# Greece 1946-49 and Korea no direct Soviet one). Switched off for a country playing to win (cwp_ai_motives_apply).
+cwp_ai_motive_superpower_restraint_condition = {
+	cwp_ai_motive_camp_leader_condition = yes
+}
+
+# Arab-Israeli hostility (Jack, 2026-12-18: Israel should have to defend itself repeatedly from Arab interventions):
+# an independent Arab state (cwp_isr_is_arab_state, Israel thread) while a Jewish state exists that it has not
+# reconciled with. Read per target through cwp_ai_motive_arab_israel_against. Not switched off for a country playing
+# to win. The first war (1948 pattern) is the Israel thread's event cwp_isr.5; this motive keeps the later ones possible.
+cwp_ai_motive_arab_israel_condition = {
+	cwp_isr_is_arab_state = yes
+	any_country = {
+		cwp_ai_motive_arab_israel_target = yes
+	}
+}
+
+# Candidate scope, root = the Arab state: a Jewish state in Palestine that root has not reconciled with (cordial relations or one
+# power bloc ends the hostility toward it, as peace treaties and the American alignment did for Egypt and Jordan).
+cwp_ai_motive_arab_israel_target = {
+	cwp_isr_is_jewish_state = yes
+	# In Palestine: not a Jewish state at an alternative site (Crimea, Birobidzhan, the Freeland sites)
+	any_scope_state = {
+		OR = {
+			state_region = s:STATE_COASTAL_PLAIN
+			state_region = s:STATE_PALESTINE
+		}
+	}
+	relations:root < relations_threshold:cordial
+	NOT = { is_in_same_power_bloc = root }
+}
+
+# root = AI country, $TARGET$ = a country: root holds the motive and the target is an unreconciled Jewish state.
+cwp_ai_motive_arab_israel_against = {
+	has_variable = cwp_aim_arab_israel
+	$TARGET$ = { cwp_ai_motive_arab_israel_target = yes }
+}
+
 cwp_ai_motive_neutral = { has_variable = cwp_aim_neutral }
+cwp_ai_motive_defence = { has_variable = cwp_aim_defence }
+cwp_ai_motive_camp_leader = { has_variable = cwp_aim_camp_leader }
+cwp_ai_motive_superpower_restraint = { has_variable = cwp_aim_superpower_restraint }
 cwp_ai_motive_pacifist = { has_variable = cwp_aim_pacifist }
 cwp_ai_motive_patrimonial = { has_variable = cwp_aim_patrimonial }

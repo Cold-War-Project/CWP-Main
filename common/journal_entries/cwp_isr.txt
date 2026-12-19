@@ -3,8 +3,13 @@
 #   je_cwp_isr_mandate "The Palestine Question" (the holder of the coastal plain): pressure with a cost (pattern 9)
 #     plus missions and buttons (3) and map colouring (8); no bar. Opened by cwp_isr_open, closed by the founding of
 #     the Jewish state, the closure of the path, or a new holder.
-#   je_cwp_isr_ingathering "Ingathering of the Exiles" (Israel): a native bar on total population (pattern 11),
-#     goal twice the population at founding within ten years, with a Law of Return stage and an airlift button.
+#   je_cwp_isr_ingathering "Ingathering of the Exiles" (Israel): a native bar on the Jewish population (pattern 11),
+#     goal twice the Jewish population at founding, no timeout; a Law of Return stage, the airlift, Exit Visas and Soviet
+#     Jewry buttons. The waves themselves come from the scheduler (cwp_isr_aliyah_monthly) and cwp_isr.40-.47.
+#   je_cwp_isr_absorption "Immigrant Absorption" (Israel, added by the first arrivals): pressure with a cost (pattern 9)
+#     from transit camps in arrival states, plus buttons (1 and 3); no bar. Re-added by a later wave.
+#   je_cwp_isr_security "Border Security" (Israel, from the founding): per-Arab-state tension on the map (8), raids and
+#     crises by event, two buttons and a stage; no bar. Israel declares no war: the AI thread owns Arab war weights.
 
 je_cwp_isr_mandate = {
 	icon = "gfx/interface/icons/event_icons/event_military.dds"
@@ -17,7 +22,6 @@ je_cwp_isr_mandate = {
 	scripted_button = cwp_isr_white_paper_button
 	scripted_button = cwp_isr_admit_dps_button
 	scripted_button = cwp_isr_garrison_button
-	scripted_button = cwp_isr_withdraw_button
 
 	# The running security bill while we rule the coast and have not announced the end of the Mandate:
 	# 2% of weekly revenue, 5% once the question has been open two years.
@@ -167,12 +171,19 @@ je_cwp_isr_ingathering = {
 
 	scripted_button = cwp_isr_stage_return_button
 	scripted_button = cwp_isr_airlift_button
+	scripted_button = cwp_isr_visas_button
+	scripted_button = cwp_isr_soviet_button
 
+	immediate = {
+		set_variable = { name = cwp_isr_jewish_now value = cwp_isr_jewish_pop }
+	}
+
+	# The Jewish population (pops of Jewish religion), counted monthly by cwp_isr_aliyah_monthly and after each arrival.
 	current_value = {
-		value = total_population
+		value = root.var:cwp_isr_jewish_now
 	}
 	goal_add_value = {
-		value = total_population
+		value = cwp_isr_jewish_pop
 	}
 	progressbar = yes
 
@@ -198,16 +209,6 @@ je_cwp_isr_ingathering = {
 		}
 	}
 
-	outcome = {
-		header = JOURNAL_ENTRY_TIMEOUT
-		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
-		conclusion_desc = je_cwp_isr_ingathering_timeout_desc
-		flags = { timeout }
-		effect = {
-			custom_tooltip = je_cwp_isr_ingathering_timeout_tt
-		}
-	}
-
 	# We are no longer a Jewish state.
 	outcome = {
 		conclusion_desc = je_standard_failure_conclusion_desc
@@ -220,10 +221,346 @@ je_cwp_isr_ingathering = {
 		}
 	}
 
-	timeout = 3650
 	transferable = no
 	can_deactivate = no
 	can_revolution_inherit = yes
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_isr_absorption = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_isr_stage_camps_button
+	scripted_button = cwp_isr_stage_tzena_button
+	scripted_button = cwp_isr_tzena_button
+	scripted_button = cwp_isr_reparations_button
+	scripted_button = cwp_isr_water_button
+
+	# The entry stays at least a year, so the newcomers of the wave that opened it are counted.
+	immediate = {
+		set_variable = { name = cwp_isr_absorption_young months = 12 }
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_isr_absorption_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_isr_absorption_status_camps
+				trigger = {
+					cwp_isr_has_camps = yes
+					has_variable = cwp_isr_camp_count
+					var:cwp_isr_camp_count >= 1
+				}
+			}
+			desc = je_cwp_isr_absorption_status_none
+		}
+	}
+
+	# Transit camps in red, other arrival states in orange.
+	map_color = {
+		if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				cwp_isr_state_has_camp = yes
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				has_variable = cwp_isr_arrivals
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_isr_absorption_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_isr_absorption_year_tt
+				NOT = { has_variable = cwp_isr_absorption_young }
+			}
+			custom_tooltip = {
+				text = cwp_isr_no_camps_tt
+				NOT = { cwp_isr_has_camps = yes }
+			}
+			custom_tooltip = {
+				text = cwp_isr_no_unemployment_tt
+				NOT = { any_scope_state = { state_unemployment_rate >= 0.1 } }
+			}
+			average_sol >= 10
+			custom_tooltip = {
+				text = cwp_isr_no_tzena_tt
+				NOT = { has_modifier = cwp_isr_tzena }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_isr_absorbed
+				months = 60
+			}
+			set_variable = cwp_isr_absorption_done
+		}
+	}
+
+	# We are no longer a Jewish state.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+# A second Immigrant Absorption entry: a later wave after the first has concluded (same text as the first).
+je_cwp_isr_absorption_2 = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_isr_stage_camps_button
+	scripted_button = cwp_isr_stage_tzena_button
+	scripted_button = cwp_isr_tzena_button
+	scripted_button = cwp_isr_reparations_button
+	scripted_button = cwp_isr_water_button
+
+	# The entry stays at least a year, so the newcomers of the wave that opened it are counted.
+	immediate = {
+		set_variable = { name = cwp_isr_absorption_young months = 12 }
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_isr_absorption_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_isr_absorption_status_camps
+				trigger = {
+					cwp_isr_has_camps = yes
+					has_variable = cwp_isr_camp_count
+					var:cwp_isr_camp_count >= 1
+				}
+			}
+			desc = je_cwp_isr_absorption_status_none
+		}
+	}
+
+	# Transit camps in red, other arrival states in orange.
+	map_color = {
+		if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				cwp_isr_state_has_camp = yes
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				owner ?= { c:ISR ?= this }
+				has_variable = cwp_isr_arrivals
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_isr_absorption_done_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_isr_absorption_year_tt
+				NOT = { has_variable = cwp_isr_absorption_young }
+			}
+			custom_tooltip = {
+				text = cwp_isr_no_camps_tt
+				NOT = { cwp_isr_has_camps = yes }
+			}
+			custom_tooltip = {
+				text = cwp_isr_no_unemployment_tt
+				NOT = { any_scope_state = { state_unemployment_rate >= 0.1 } }
+			}
+			average_sol >= 10
+			custom_tooltip = {
+				text = cwp_isr_no_tzena_tt
+				NOT = { has_modifier = cwp_isr_tzena }
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_isr_absorbed
+				months = 60
+			}
+			set_variable = cwp_isr_absorption_done_2
+		}
+	}
+
+	# We are no longer a Jewish state.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
+	weight = 90
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_isr_security = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_cwp_decolonization
+	context = country
+
+	activation_description = { always = yes }
+
+	scripted_button = cwp_isr_stage_defence_button
+	scripted_button = cwp_isr_nahal_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_isr_security_monthly = yes
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_isr_security_status_war
+				trigger = { cwp_isr_at_war_with_arab = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_security_status_crisis
+				trigger = {
+					has_global_variable = cwp_isr_border_tension
+					global_var:cwp_isr_border_tension >= 60
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_isr_security_status_raids
+				trigger = {
+					has_global_variable = cwp_isr_border_tension
+					global_var:cwp_isr_border_tension >= 30
+				}
+			}
+			desc = je_cwp_isr_security_status_quiet
+		}
+	}
+
+	# States of Arab countries at 60 tension or more in red, 30 or more in orange (var:cwp_isr_tension_v, monthly).
+	map_color = {
+		if = {
+			limit = {
+				owner ?= {
+					has_variable = cwp_isr_tension_v
+					var:cwp_isr_tension_v >= 60
+				}
+			}
+			value = "forest_of_bayonets_fire_red"
+		}
+		else_if = {
+			limit = {
+				owner ?= {
+					has_variable = cwp_isr_tension_v
+					var:cwp_isr_tension_v >= 30
+				}
+			}
+			value = "forest_of_bayonets_ember_orange"
+		}
+	}
+
+	# Peace with our neighbours: every adjacent Arab state cordial, ten years after the last war (or the founding).
+	outcome = {
+		header = je_cwp_isr_security_peace_header
+		effect_header = je_cwp_isr_security_peace_effect_header
+		conclusion_desc = je_cwp_isr_security_peace_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_isr_palestine_site_tt
+				has_global_variable = cwp_isr_site_palestine
+			}
+			custom_tooltip = {
+				text = cwp_isr_neighbours_cordial_tt
+				NOT = {
+					any_country = {
+						cwp_isr_is_arab_state = yes
+						is_adjacent_to_country = root
+						"relations(c:ISR)" < relations_threshold:cordial
+					}
+				}
+			}
+			custom_tooltip = {
+				text = cwp_isr_decade_of_peace_tt
+				has_global_variable = cwp_isr_founded_month
+				global_var:cwp_isr_month >= {
+					value = global_var:cwp_isr_founded_month
+					add = 120
+				}
+				OR = {
+					NOT = { has_global_variable = cwp_isr_last_war_month }
+					global_var:cwp_isr_month >= {
+						value = global_var:cwp_isr_last_war_month
+						add = 120
+					}
+				}
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_isr_peace
+				months = 60
+			}
+		}
+	}
+
+	# We are no longer a Jewish state.
+	outcome = {
+		conclusion_desc = je_standard_failure_conclusion_desc
+		flags = { hidden invalid_outcome }
+		trigger = {
+			NOT = { cwp_isr_is_jewish_state = yes }
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	progressbar = no
 	weight = 90
 	should_be_pinned_by_default_uninvolved_or_context = yes
 }

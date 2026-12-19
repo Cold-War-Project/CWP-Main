@@ -1,0 +1,914 @@
+#!/usr/bin/env python3
+"""cwp-exercise: fire the entry points a train changed, inside the train's own game, and blame errors by script location.
+
+Jack, 19 Dec 2026 (throughput plan, decision D1): test builds may force ENTRY (fire events, add journal entries
+from the console); nothing here ships to players and the mod still forces no outcomes. Spec and the E0-E2 findings
+it rests on: test-throughput/harness-spec.md in the project files.
+
+  cwp-exercise plan --tree WT --out DIR [--item BRANCH=SHA ...] [--all] [--max-commands N]
+        Generator, no game needed. Members are the tree's .integration/prs.tsv rows ("merged @ sha"), or --item, or
+        the tree's HEAD. For each member: top-level keys added or changed against its merge-base with origin/CWP2
+        (events, journal entries, scripted effects/triggers, on_actions, ...). Events and JEs are fired directly
+        when they read no scope they don't save themselves; an event that does ("needs context") is fired through
+        the nearest parent event or JE whose chain saves what it reads; scripted effects/triggers and other keys
+        with no console route are fired through a caller that can be fired. Anything else is listed "not
+        exercisable" with the reason. Writes DIR/exercise-plan.json (targets, commands, and a map of script ranges
+        used later for attribution) and DIR/exercise-commands.txt.
+  cwp-exercise run DIR
+        Runner, Forge only, inside a running observer game that holds the lock: cwp-observe calls it once the run has
+        reached its end year and its own errors are saved, so forced events never touch the observer run's results.
+        Clears error.log (checking the console took it), lets the game run a baseline window
+        (CWP_EXERCISE_WINDOW_MONTHS game months, default 2), pauses, types the commands into the console with
+        vic-key (`tag X`, `event id`, `add_journal_entry je`), returns to observer, unpauses for the same window
+        so the AI answers the events, then captures error.log again. Trims commands to CWP_EXERCISE_DEADLINE (the
+        lock's end). Checks the game is alive after each phase (EXERCISE_CRASH if not) and marks the result
+        unverified when the console, pause or window could not be confirmed. The game is left running at speed 5.
+  cwp-exercise attribute DIR
+        Maps each error in the exercise window to the top-level key whose lines hold its `Script location`
+        (or, failing that, an entry point its text names). Errors also seen in the baseline window are baseline.
+        Writes DIR/exercised.json (read by cwp-yield) and DIR/exercise-report.md (per branch: changed, fired,
+        erroring, with the error lines). `run` calls it at the end.
+
+Errors on a needs-context event that was fired directly, or reached without the scopes its real path saves, are
+labelled "possible harness artefact". cwp-observe runs plan + run on trains (trees with .integration/prs.tsv)
+unless CWP_EXERCISE is set to anything but 1, and on any tree with CWP_EXERCISE=1. Docs: docs/agents/run-requests.md ("Exercise harness").
+"""
+import argparse
+import hashlib
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from collections import defaultdict, deque
+from pathlib import Path
+
+BASE = os.environ.get("CWP_BASE", "CWP2")
+BASE_REF = f"origin/{BASE}"
+DEFAULT_TAGS = [t for t in os.environ.get("CWP_EXERCISE_TAGS", "USA RUS").split() if t]
+# Folders the game runs script from (same list as cwp-yield's ENTRY_DIRS).
+ENTRY_DIRS = ("events/", "common/journal_entries/", "common/decisions/", "common/scripted_effects/",
+              "common/scripted_triggers/", "common/on_actions/", "common/scripted_buttons/",
+              "common/character_interactions/", "common/diplomatic_actions/", "common/script_values/",
+              "common/scripted_progress_bars/", "common/political_movements/", "common/decrees/")
+FIREABLE = ("events", "journal_entries")
+# Keys whose blocks run when something calls them by name: a caller that runs reaches them.
+CALLABLE = ("scripted_effects", "scripted_triggers", "script_values")
+# Kinds a caller runs when it runs: an event it fires, effects/triggers/values it calls. Not on_actions (the
+# engine calls them), buttons (a JE that lists one does not press it), JEs or decisions.
+RUNS_WHEN_CALLED = ("events",) + CALLABLE
+KEYWORD = re.compile(r"^(?:REPLACE|TRY_REPLACE|REPLACE_OR_CREATE|INJECT|TRY_INJECT|INJECT_OR_CREATE):")
+# Scopes the engine gives a journal entry's own blocks.
+JE_PROVIDED = {"journal_entry"}
+MAX_TAGS = 3          # tags an entry point names that are tried before the defaults
+PARENT_DEPTH = 3      # how far up the caller graph a needs-context event or a callable looks for a route
+REACH_DEPTH = 4       # how far down a fired entry point's calls errors are blamed on it
+
+
+# ---------------------------------------------------------------- script parsing
+
+TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|#[^\n]*|[{}]|[<>!?=]+|[^\s{}<>!?="#]+|\n')
+
+
+def parse_blocks(text):
+    """Top-level `key = { ... }` blocks of a Paradox script file: [(key, start_line, end_line, words)].
+    words: the tokens inside the block in order (words, operators, quoted strings, inner braces; comments dropped),
+    so moving an effect into or out of an `if` counts as a change."""
+    blocks = []
+    line = 1
+    depth = 0
+    cur = None
+    pending = []   # depth-0 tokens since the last block: key, operator
+    for m in TOKEN.finditer(text.lstrip("\ufeff")):
+        t = m.group(0)
+        if t == "\n":
+            line += 1
+            continue
+        if t[0] == "#":
+            continue
+        if t[0] == '"':
+            line += t.count("\n")
+            if depth and cur is not None:
+                cur[3].append(t)   # kept for change detection; never read as a scope
+            continue
+        if t == "{":
+            if depth == 0:
+                if len(pending) >= 2 and re.fullmatch(r"[<>!?=]+", pending[-1]) and not re.fullmatch(r"[<>!?=]+", pending[-2]):
+                    cur = [pending[-2], line, line, []]
+                else:
+                    cur = None
+                pending = []
+            elif cur is not None:
+                cur[3].append("{")
+            depth += 1
+            continue
+        if t == "}":
+            if depth > 1 and cur is not None:
+                cur[3].append("}")
+            depth -= 1
+            if depth <= 0:
+                if cur is not None and depth == 0:
+                    cur[2] = line
+                    blocks.append(tuple(cur))
+                cur = None
+                depth = 0
+            continue
+        if depth == 0:
+            pending = (pending + [t])[-2:]
+        elif cur is not None:
+            cur[3].append(t)
+    return blocks
+
+
+def block_facts(words):
+    """What a block saves, reads and names. Reads/saves are scope names; refs every bare word (for the call graph)."""
+    saves, reads = set(), set()
+    n = len(words)
+    for i, w in enumerate(words):
+        if w in ("save_scope_as", "save_temporary_scope_as") and i + 2 < n and words[i + 1] == "=":
+            saves.add(words[i + 2].strip('"'))
+        elif w in ("save_scope_value_as", "save_temporary_scope_value_as"):
+            for j in range(i + 1, min(n - 2, i + 14)):
+                if words[j] == "name" and words[j + 1] == "=":
+                    saves.add(words[j + 2].strip('"'))
+                    break
+        elif w.startswith("scope:") and "$" not in w:
+            reads.add(w[6:].split(".", 1)[0])
+    return saves, reads, {w for w in words if w[0] not in '"{}'}
+
+
+def kind_of(path):
+    return path.split("/")[1] if path.startswith("common/") else "events"
+
+
+def is_entry_file(path):
+    return path.startswith(ENTRY_DIRS) and path.endswith(".txt")
+
+
+class Index:
+    """Every top-level key under ENTRY_DIRS in a tree: where it is, what it saves, reads and calls."""
+
+    def __init__(self, tree):
+        self.tree = Path(tree)
+        self.keys = {}                       # "kind:name" -> info
+        self.by_name = defaultdict(list)     # name -> ["kind:name", ...]
+        self.files = defaultdict(list)       # path -> [(start, end, "kind:name")]
+        for d in ENTRY_DIRS:
+            root = self.tree / d
+            if not root.is_dir():
+                continue
+            for f in sorted(root.rglob("*.txt")):
+                rel = f.relative_to(self.tree).as_posix()
+                try:
+                    text = f.read_text(encoding="utf-8-sig", errors="replace")
+                except OSError:
+                    continue
+                self.add_file(rel, text)
+        self._saves = {}
+        self.callers = defaultdict(set)
+        for ep in self.keys:
+            for callee in self.calls(ep):
+                self.callers[callee].add(ep)
+
+    def add_file(self, rel, text):
+        kind = kind_of(rel)
+        for key, start, end, words in parse_blocks(text):
+            if key == "namespace" or key.startswith("@"):
+                continue
+            name = KEYWORD.sub("", key)
+            ep = f"{kind}:{name}"
+            saves, reads, refs = block_facts(words)
+            etype = None
+            if kind == "events":
+                for i, w in enumerate(words[:-2]):
+                    if w == "type" and words[i + 1] == "=":
+                        etype = words[i + 2]
+                        break
+            if ep in self.keys:   # a later file overrides an earlier one (game load order); keep the last
+                old = self.keys[ep]
+                self.files[old["file"]] = [r for r in self.files[old["file"]] if r[2] != ep]
+            self.keys[ep] = {"file": rel, "start": start, "end": end, "saves": saves, "reads": reads,
+                             "refs": refs, "type": etype, "name": name, "kind": kind}
+            if ep not in self.by_name[name]:
+                self.by_name[name].append(ep)
+            self.files[rel].append((start, end, ep))
+
+    def calls(self, ep):
+        """Keys that run when this block runs: events it names, effects/triggers/values it calls."""
+        out = set()
+        for w in self.keys[ep]["refs"]:
+            for c in self.by_name.get(w, ()):
+                if c != ep and c.split(":", 1)[0] in RUNS_WHEN_CALLED:
+                    out.add(c)
+        return out
+
+    def deep_saves(self, ep, _seen=None):
+        """Scopes a block saves itself or through the scripted effects it calls (an effect such as
+        cwp_isr_save_dest saves for its caller)."""
+        if ep in self._saves:
+            return self._saves[ep]
+        seen = _seen or set()
+        seen.add(ep)
+        out = set(self.keys[ep]["saves"])
+        for c in self.calls(ep):
+            if c.startswith("scripted_effects:") and c not in seen:
+                out |= self.deep_saves(c, seen)
+        if _seen is None:
+            self._saves[ep] = out
+        return out
+
+    def missing(self, ep):
+        info = self.keys[ep]
+        provided = JE_PROVIDED if info["kind"] == "journal_entries" else set()
+        return info["reads"] - self.deep_saves(ep) - provided
+
+    def direct_ok(self, ep):
+        """(fireable from the console with its root a country, reason if not)."""
+        info = self.keys.get(ep)
+        if not info:
+            return False, "not found in the tree"
+        if info["kind"] not in FIREABLE:
+            return False, f"no console route for {info['kind']}"
+        if info["kind"] == "events" and info["type"] not in (None, "country_event"):
+            return False, f"event type {info['type']} (console route needs a country root)"
+        return True, ""
+
+    def route(self, ep):
+        """How to run ep: ("direct", ep, []) / ("via", parent, missing) / (None, reason, missing)."""
+        ok, why = self.direct_ok(ep)
+        miss = self.missing(ep) if ep in self.keys else set()
+        if ok and (not miss or self.keys[ep]["kind"] == "journal_entries"):
+            return "direct", ep, sorted(miss)
+        # Walk up the callers for a fireable block whose path (it and the blocks in between) saves what ep reads.
+        seen = {ep}
+        q = deque([(ep, 0, set())])
+        while q:
+            node, depth, saved = q.popleft()
+            if depth >= PARENT_DEPTH:
+                continue
+            for p in sorted(self.callers.get(node, ())):
+                if p in seen:
+                    continue
+                seen.add(p)
+                ps = saved | self.deep_saves(p) | (JE_PROVIDED if self.keys[p]["kind"] == "journal_entries" else set())
+                pok, _ = self.direct_ok(p)
+                if pok and miss <= ps and (not self.missing(p) or self.keys[p]["kind"] == "journal_entries"):
+                    return "via", p, sorted(miss)
+                q.append((p, depth + 1, ps))
+        if ok:   # needs context and no parent gives it: fire it bare, flagged
+            return "direct", ep, sorted(miss)
+        return None, (why if not miss else f"{why}; reads scope:{', scope:'.join(sorted(miss))} and no fireable "
+                      f"caller within {PARENT_DEPTH} steps saves it"), sorted(miss)
+
+    def reach(self, ep, depth=REACH_DEPTH):
+        """Keys a fired ep may run: the events it fires and effects/triggers/values it calls, transitively."""
+        out = set()
+        q = deque([(ep, 0)])
+        while q:
+            node, d = q.popleft()
+            if d >= depth:
+                continue
+            for c in self.calls(node):
+                if c in out:
+                    continue
+                out.add(c)
+                q.append((c, d + 1))
+        return out
+
+    def tags_named(self, ep, start_tags):
+        info = self.keys[ep]
+        found = []
+        for w in sorted(info["refs"]):
+            for m in re.finditer(r"\bc:([A-Z][A-Z0-9]{2})\b", w):
+                if m.group(1) in start_tags and m.group(1) not in found:
+                    found.append(m.group(1))
+        return found
+
+
+def start_tags(tree):
+    tags = set()
+    root = Path(tree) / "common/history/states"
+    for f in root.rglob("*.txt") if root.is_dir() else ():
+        tags.update(re.findall(r"country\s*=\s*c:([A-Z][A-Z0-9]{2})\b", f.read_text(encoding="utf-8-sig", errors="replace")))
+    return tags
+
+
+# ---------------------------------------------------------------- git: members and their changed keys
+
+def git(tree, *args):
+    r = subprocess.run(["git", "-C", str(tree), *args], capture_output=True, text=True, errors="replace")
+    return r.stdout if r.returncode == 0 else None
+
+
+def members_of(tree, items):
+    """[(label, sha)] tested in this tree."""
+    if items:
+        out = []
+        for it in items:
+            label, _, ref = it.partition("=")
+            sha = (git(tree, "rev-parse", "--verify", "-q", f"{ref or label}^{{commit}}") or "").strip()
+            if not sha:
+                sys.exit(f"cwp-exercise: {ref or label} is not a commit in {tree}")
+            out.append((label, sha))
+        return out
+    prs = Path(tree) / ".integration/prs.tsv"
+    if prs.exists():
+        out = []
+        for line in prs.read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 3 and parts[2].startswith("merged @ "):
+                sha = (git(tree, "rev-parse", "--verify", "-q", parts[2][9:].strip() + "^{commit}") or "").strip()
+                if sha:
+                    out.append((parts[1] if parts[1] not in ("", "-") else parts[0], sha))
+        return out
+    head = (git(tree, "rev-parse", "HEAD") or "").strip()
+    branch = (git(tree, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    return [(branch if branch and branch != "HEAD" else head[:9], head)] if head else []
+
+
+def changed_keys(tree, sha, base_ref=BASE_REF):
+    """(base, {"kind:name", ...}): keys added or changed by sha against its merge-base with origin/CWP2."""
+    base = (git(tree, "merge-base", base_ref, sha) or "").strip()
+    if not base or base == sha:
+        return base or None, set()
+    files = [f for f in (git(tree, "diff", "--name-only", "--no-renames", "--diff-filter=AMR", base, sha) or "").splitlines()
+             if is_entry_file(f)]
+    out = set()
+    for f in files:
+        new = {KEYWORD.sub("", k): tuple(w) for k, _, _, w in parse_blocks(git(tree, "show", f"{sha}:{f}") or "")}
+        old = {KEYWORD.sub("", k): tuple(w) for k, _, _, w in parse_blocks(git(tree, "show", f"{base}:{f}") or "")}
+        kind = kind_of(f)
+        for k, w in new.items():
+            if k != "namespace" and not k.startswith("@") and old.get(k) != w:
+                out.add(f"{kind}:{k}")
+    return base, out
+
+
+# ---------------------------------------------------------------- plan
+
+def cmd_plan(a):
+    tree = Path(a.tree).resolve()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    idx = Index(tree)
+    stags = start_tags(tree)
+    defaults = [t for t in DEFAULT_TAGS if not stags or t in stags]
+    members = []
+    changed = defaultdict(set)   # ep -> member labels
+    if a.all:
+        for ep, info in idx.keys.items():
+            if info["kind"] in FIREABLE:
+                changed[ep].add("all")
+        members.append({"label": "all", "sha": (git(tree, "rev-parse", "HEAD") or "").strip(), "base": None,
+                        "changed": sorted(changed)})
+    else:
+        for label, sha in members_of(tree, a.item):
+            base, keys = changed_keys(tree, sha, a.base)
+            members.append({"label": label, "sha": sha, "base": base, "changed": sorted(keys)})
+            for k in keys:
+                changed[k].add(label)
+    targets = {}
+    not_ex = {}
+    for ep in sorted(changed):
+        if ep not in idx.keys:   # changed on the branch but not in the tree (a later member replaced the file)
+            not_ex[ep] = "not in the built tree"
+            continue
+        how, via, miss = idx.route(ep)
+        if how is None:
+            not_ex[ep] = via
+            continue
+        named = idx.tags_named(via, stags)
+        if not named:
+            named = idx.tags_named(ep, stags)
+        # needs_context: scopes ep reads that nothing on its fired path saves (so its errors may be harness artefacts)
+        targets[ep] = {"how": how, "fire": via, "needs_context": miss if how == "direct" else [],
+                       "reads_from_parent": miss if how == "via" else [], "members": sorted(changed[ep]),
+                       "tags": (named[:MAX_TAGS] + [t for t in defaults if t not in named[:MAX_TAGS]]) or defaults}
+    # Fire list: one console command per (fired key, tag); first every key in its first tag, then more tags while
+    # the budget lasts. A key fired for several targets is fired once per tag.
+    fire_tags = defaultdict(list)
+    for ep, t in targets.items():
+        for tg in t["tags"]:
+            if tg not in fire_tags[t["fire"]]:
+                fire_tags[t["fire"]].append(tg)
+    order = sorted(fire_tags)
+    if a.all:   # a different slice each time the budget can't cover everything (seed: today's date by default)
+        order.sort(key=lambda f: hashlib.sha1(f"{a.seed}:{f}".encode()).hexdigest())
+    picks = []
+    rounds = max((len(v) for v in fire_tags.values()), default=0)
+    for r in range(rounds):
+        for f in order:
+            if r < len(fire_tags[f]) and len(picks) < a.max_commands:
+                picks.append((fire_tags[f][r], f))
+    dropped = sum(len(v) for v in fire_tags.values()) - len(picks)
+    by_tag = defaultdict(list)
+    for tg, f in picks:
+        by_tag[tg].append(f)
+    commands = []
+    for tg in sorted(by_tag, key=lambda x: (x not in defaults, x)):
+        commands.append({"cmd": f"tag {tg}", "tag": tg})
+        for f in by_tag[tg]:
+            info = idx.keys[f]
+            c = f"event {info['name']}" if info["kind"] == "events" else f"add_journal_entry {info['name']}"
+            commands.append({"cmd": c, "tag": tg, "fires": f})
+    # Ranges for attribution: every file holding a changed key, a fired key, or a key a fired key reaches.
+    reach = {}
+    for f in {f for _, f in picks}:
+        reach[f] = sorted(idx.reach(f))
+    want_files = {idx.keys[e]["file"] for e in list(changed) + list(fire_tags) + [r for rs in reach.values() for r in rs]
+                  if e in idx.keys}
+    for m in members:
+        if m["base"]:
+            want_files.update(f for f in (git(tree, "diff", "--name-only", "--no-renames", m["base"], m["sha"]) or "").splitlines()
+                              if is_entry_file(f))
+    ranges = {f: [[s, e, ep] for s, e, ep in sorted(idx.files.get(f, []))] for f in sorted(want_files)}
+    plan = {"tree": str(tree), "head": (git(tree, "rev-parse", "HEAD") or "").strip(), "base_ref": a.base,
+            "made": dt.datetime.now().isoformat(timespec="seconds"), "members": members, "targets": targets,
+            "not_exercisable": not_ex, "commands": commands, "reach": reach, "ranges": ranges,
+            "dropped_for_budget": dropped, "max_commands": a.max_commands, "default_tags": defaults}
+    (out / "exercise-plan.json").write_text(json.dumps(plan, indent=1))
+    (out / "exercise-commands.txt").write_text("".join(c["cmd"] + "\n" for c in commands))
+    fired_cmds = sum(1 for c in commands if "fires" in c)
+    print(f"cwp-exercise plan: {len(members)} member(s), {len(changed)} changed key(s): {len(targets)} exercisable "
+          f"({sum(1 for t in targets.values() if t['how'] == 'via')} through a parent or caller, "
+          f"{sum(1 for t in targets.values() if t['how'] == 'direct' and t['needs_context'])} fired without their "
+          f"context), {len(not_ex)} not; {fired_cmds} fire command(s) in {len(by_tag)} tag(s)"
+          + (f", {dropped} dropped for the --max-commands budget" if dropped else "")
+          + f"; {time.time() - t0:.0f} s -> {out / 'exercise-plan.json'}")
+
+
+# ---------------------------------------------------------------- runner (Forge)
+
+USERDIR = Path.home() / ".local/share/Paradox Interactive/Victoria 3"
+SAVES = USERDIR / "save games"
+ERRDIR = USERDIR / "logs"
+
+
+def sh(*cmd, timeout=60):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 127
+
+
+def newest_save():
+    saves = [p for p in SAVES.glob("autosave*.v3")] if SAVES.is_dir() else []
+    return max(saves, key=lambda p: p.stat().st_mtime, default=None)
+
+
+def save_date(p):
+    """Game date of a save as (y, m, d), from its header (as cwp-observe reads it)."""
+    try:
+        with open(p, "rb") as f:
+            head = f.read(4000)
+        m = re.search(rb"game_date=(\d+)\.(\d+)\.(\d+)", head)
+        if not m:
+            with open(p, "rb") as f:
+                m = re.search(rb"(?m)^date=(\d+)\.(\d+)\.(\d+)", f.read(4_000_000))
+        return tuple(int(x) for x in m.groups()) if m else None
+    except OSError:
+        return None
+
+
+def add_months(d, n):
+    y, m, day = d
+    m += n
+    return (y + (m - 1) // 12, (m - 1) % 12 + 1, day)
+
+
+class Game:
+    def __init__(self, log, progress, probe):
+        self.log = log
+        self.progress = progress
+        self.probe = probe        # seconds without a new autosave that mean "paused"; raised from observed gaps
+        self.gaps = []
+
+    def note(self, msg):
+        line = f"{time.strftime('%H:%M:%S')} {msg}"
+        print(line, file=self.log, flush=True)
+        # progress.txt: cwp-runs treats a folder touched in the last 20 min as a run still going
+        with open(self.progress, "a") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} exercise: {msg}\n")
+
+    def key(self, *keys):
+        return sh("vic-key", *keys)
+
+    def type(self, text):
+        return sh("vic-key", "--type", text)
+
+    def new_save_within(self, since, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            p = newest_save()
+            if p and p.stat().st_mtime > since:
+                return p
+            time.sleep(2)
+        return None
+
+    def set_running(self, want):
+        """Toggle pause until autosaves come (running) or stop for the probe time (paused). 3 tries.
+        The probe is at least 2.5 times the slowest autosave gap seen in the baseline window: a late-game month at
+        speed 5 can take over 30 s, and a too-short probe would read a running game as paused."""
+        probe = max([self.probe] + [round(2.5 * g) for g in self.gaps])
+        for attempt in range(3):
+            t = time.time()
+            got = self.new_save_within(t, probe)
+            if bool(got) == want:
+                self.note(f"game {'running' if want else 'paused'} (attempt {attempt + 1})")
+                return True
+            self.key("space")
+            time.sleep(1)
+        t = time.time()
+        ok = bool(self.new_save_within(t, probe)) == want
+        self.note(f"game {'running' if want else 'paused'}: {'ok' if ok else 'COULD NOT CONFIRM'}")
+        return ok
+
+    def window(self, months, limit):
+        """Let the game run `months` game months (by autosave dates), at most `limit` seconds."""
+        p = newest_save()
+        d0 = save_date(p) if p else None
+        end = time.time() + limit
+        if not d0:
+            self.note(f"no autosave date; running {limit // 4} s instead of {months} months")
+            time.sleep(limit // 4)
+            return False
+        target = add_months(d0, months)
+        last_m = p.stat().st_mtime
+        while time.time() < end:
+            p = newest_save()
+            d = save_date(p) if p else None
+            if p and p.stat().st_mtime > last_m:
+                self.gaps.append(p.stat().st_mtime - last_m)
+                last_m = p.stat().st_mtime
+            if d and d >= target:
+                self.note(f"window {d0} -> {d}")
+                return True
+            time.sleep(3)
+        self.note(f"window timed out after {limit} s (from {d0}, wanted {target})")
+        return False
+
+    def console(self, cmds, per_cmd_sleep):
+        sent = []
+        self.key("grave")
+        time.sleep(1)
+        for i, c in enumerate(cmds):
+            if i and i % 25 == 0:
+                self.note(f"console line {i} of {len(cmds)}")
+            t = time.time()
+            rc = self.type(c["cmd"])
+            rc = rc or self.key("Return")
+            time.sleep(per_cmd_sleep)
+            sent.append({**c, "rc": rc, "seconds": round(time.time() - t, 2)})
+        self.key("grave")
+        time.sleep(1)
+        return sent
+
+
+def errors_now():
+    r = subprocess.run(["cwp-vic", "errors"], capture_output=True, text=True, errors="replace")
+    return r.stdout
+
+
+def clear_rotated():
+    for p in ERRDIR.glob("error.[0-9].log"):
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+
+def game_alive():
+    r = subprocess.run(["cwp-vic", "status"], capture_output=True, text=True, errors="replace")
+    return "game:    pid" in r.stdout
+
+
+def errlog_size():
+    try:
+        return (ERRDIR / "error.log").stat().st_size
+    except OSError:
+        return -1
+
+
+def cmd_run(a):
+    out = Path(a.dir)
+    plan = json.loads((out / "exercise-plan.json").read_text())
+    months = int(os.environ.get("CWP_EXERCISE_WINDOW_MONTHS", 2))
+    limit = int(os.environ.get("CWP_EXERCISE_WINDOW_SECONDS", 300))
+    probe = int(os.environ.get("CWP_EXERCISE_PAUSE_PROBE", 45))
+    per = float(os.environ.get("CWP_EXERCISE_CMD_SLEEP", 1.0))
+    per_line = float(os.environ.get("CWP_EXERCISE_LINE_SECONDS", 3.0))   # budget estimate per console line
+    deadline = float(os.environ.get("CWP_EXERCISE_DEADLINE") or 0)       # epoch s; cwp-observe sets it from the lock hold
+    t_start = time.time()
+    problems = []
+    state = {"date": None, "sent": [], "verified": False, "problems": problems}
+
+    def save_state():
+        (out / "exercise-sent.json").write_text(json.dumps(state, indent=1))
+
+    with open(out / "exercise-run.log", "a") as log:
+        g = Game(log, out / "progress.txt", probe)
+        cmds = plan["commands"]
+        g.note(f"start: {sum(1 for c in cmds if 'fires' in c)} fire command(s)")
+
+        def stop(why):
+            problems.append(why)
+            if not game_alive() and not (out / "EXERCISE_CRASH").exists():
+                (out / "EXERCISE_CRASH").write_text(f"{why}; last lines sent:\n"
+                                                    + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
+            g.note("STOPPED: " + why)
+            save_state()
+            cmd_attribute(argparse.Namespace(dir=str(out)))
+
+        if not any("fires" in c for c in cmds):
+            g.note("nothing to fire")
+            state["verified"] = True
+            save_state()
+            cmd_attribute(argparse.Namespace(dir=str(out)))
+            return
+        if not game_alive():
+            return stop("game not running at the start")
+        # 1. Clear the log while the game runs (the caller kept the run's own errors first), checking the console
+        #    took it: if error.log did not shrink, typed text went to the game as hotkeys, so stop here.
+        before = errlog_size()
+        g.console([{"cmd": "Log.ClearErrorLog"}], per)
+        after = errlog_size()
+        if before > 0 and not (0 <= after < before):
+            return stop(f"console did not take Log.ClearErrorLog (error.log {before} -> {after} bytes)")
+        if before <= 0:   # nothing to shrink: the console cannot be confirmed, so nothing will count as clean
+            problems.append("console not confirmed (error.log was empty before the first clear)")
+            g.note(problems[-1])
+        clear_rotated()
+        # 2. Baseline window: the same build, no commands.
+        if not g.window(months, limit):
+            problems.append("baseline window did not run out by game date")
+        (out / "errors_exercise_baseline.txt").write_text(errors_now())
+        if not game_alive():
+            return stop("game died in the baseline window")
+        # Trim to the lock: what is left of the hold after the windows and pause checks, at per_line s a line.
+        if deadline:
+            spare = deadline - time.time() - limit - 6 * max([probe] + [2.5 * x for x in g.gaps]) - 120
+            fits = int(spare // per_line)
+            n_fire = sum(1 for c in cmds if "fires" in c)
+            if fits < n_fire:
+                kept, n = [], 0
+                for c in cmds:
+                    if "fires" in c:
+                        if n >= max(fits, 0):
+                            continue
+                        n += 1
+                    kept.append(c)
+                # drop a `tag X` line left with no fire command after it
+                cmds = [c for i, c in enumerate(kept) if "fires" in c or (i + 1 < len(kept) and "fires" in kept[i + 1])]
+                problems.append(f"lock time: fired {n} of {n_fire} commands")
+                g.note(problems[-1])
+                if n == 0:
+                    return stop("no lock time left for any command")
+        # 3. Pause, clear, fire every command, back to observer.
+        if not g.set_running(False):
+            problems.append("pause not confirmed before firing")
+        p = newest_save()
+        d = save_date(p) if p else None
+        state["date"] = ".".join(map(str, d)) if d else None
+        state["sent"] = g.console([{"cmd": "Log.ClearErrorLog"}] + cmds + [{"cmd": "observe"}], per)
+        save_state()
+        clear_rotated()
+        (out / "errors_exercise_immediate.txt").write_text(errors_now())
+        bad = [c["cmd"] for c in state["sent"] if c["rc"] and "fires" not in c]
+        g.note(f"sent {len(state['sent'])} console line(s), {sum(1 for c in state['sent'] if c['rc'])} failed to type")
+        if bad:   # a failed tag, clear or observe line puts every later line in doubt
+            problems.append("failed to type: " + ", ".join(bad[:5]))
+        if not game_alive():
+            (out / "EXERCISE_CRASH").write_text("game died while firing; last lines sent:\n"
+                                                + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
+            return stop("game died while firing (see EXERCISE_CRASH)")
+        # 4. Unpause at speed 5 so the AI answers the events, then read the window. The game is left running.
+        g.key("5")
+        running = g.set_running(True)
+        g.key("5")
+        if not running:
+            problems.append("game did not unpause after the commands")
+        elif not g.window(months, limit):
+            problems.append("exercise window did not run out by game date")
+        (out / "errors_exercise.txt").write_text(errors_now())
+        if not game_alive():
+            (out / "EXERCISE_CRASH").write_text("game died in the window after firing; last lines sent:\n"
+                                                + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
+            problems.append("game died in the window after firing (see EXERCISE_CRASH)")
+        state["verified"] = not problems or all(x.startswith("lock time") for x in problems)
+        save_state()
+        g.note(f"done in {time.time() - t_start:.0f} s" + (f"; problems: {'; '.join(problems)}" if problems else ""))
+    cmd_attribute(argparse.Namespace(dir=str(out)))
+
+
+# ---------------------------------------------------------------- attribution
+
+LOC = re.compile(r"((?:events|common)/[^\s:\"']+?\.txt):(\d+)")
+LOC2 = re.compile(r"file:\s*((?:events|common)/\S+?\.txt)\s+line:\s*(\d+)")
+
+
+def error_blocks(text):
+    blocks = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith("[") or not blocks:
+            blocks.append(line)
+        else:
+            blocks[-1] += "\n" + line
+    return blocks
+
+
+def err_key(block):
+    """(location, message) with the timestamp dropped: the same error seen twice is the same key."""
+    body = re.sub(r"^\[[0-9:]+\]", "", block)
+    m = LOC.search(body) or LOC2.search(body)
+    return (f"{m.group(1)}:{m.group(2)}" if m else ""), re.sub(r"\s+", " ", body)
+
+
+def locate(ranges, path, line):
+    best = None
+    for s, e, ep in ranges.get(path, ()):
+        if s <= line <= e and (best is None or e - s < best[1] - best[0]):
+            best = (s, e, ep)
+    return best[2] if best else None
+
+
+def cmd_attribute(a):
+    out = Path(a.dir)
+    plan = json.loads((out / "exercise-plan.json").read_text())
+    ranges = plan["ranges"]
+    targets = plan["targets"]
+    sent, fire_date, run_state = [], None, {}
+    try:
+        j = json.loads((out / "exercise-sent.json").read_text())
+        if isinstance(j, list):
+            sent = j
+        else:
+            sent, fire_date, run_state = j.get("sent") or [], j.get("date"), j
+    except (OSError, ValueError):
+        pass
+    # verified: the console took the first clear, the game unpaused after the commands, the window ran out by game
+    # date and the game was alive at the end. Without it nothing counts as clean or exercised.
+    verified = bool(run_state.get("verified", True)) if run_state else bool(sent)
+    fired = [c for c in sent if c.get("fires") and c.get("rc") == 0]
+    fired_keys = {c["fires"] for c in fired}
+    fired_targets = {ep for ep, t in targets.items() if t["fire"] in fired_keys}
+    reached_by = defaultdict(set)   # key -> fired keys whose calls reach it
+    for f in fired_keys:
+        for r in plan["reach"].get(f, []):
+            reached_by[r].add(f)
+    names = {ep.split(":", 1)[1]: ep for ep in fired_targets}
+    member_files = defaultdict(set)
+    for m in plan["members"]:
+        for ep in m["changed"]:
+            for f, rs in ranges.items():
+                if any(r[2] == ep for r in rs):
+                    member_files[f].add(m["label"])
+
+    def read(name):
+        try:
+            return (out / name).read_text(errors="replace")
+        except OSError:
+            return ""
+
+    baseline = {err_key(b) for b in error_blocks(read("errors_exercise_baseline.txt"))}
+    # The log is not cleared between the immediate capture and the end of the window: the window's text starts with
+    # the immediate text. Count each error once.
+    imm, win = read("errors_exercise_immediate.txt"), read("errors_exercise.txt")
+    if imm and win.startswith(imm):
+        win = win[len(imm):]
+    window = error_blocks(imm) + error_blocks(win)
+    errors = defaultdict(list)          # changed entry point -> error blocks
+    on_parents = defaultdict(list)      # fired key that is not a changed entry point -> blocks
+    buckets = defaultdict(list)
+    for b in window:
+        k = err_key(b)
+        if k in baseline:
+            buckets["baseline (also in the no-command window)"].append(b)
+            continue
+        key_at = None
+        if k[0]:
+            path, line = k[0].rsplit(":", 1)
+            key_at = locate(ranges, path, int(line))
+        # Blame, narrowest first: the changed key the error sits in, if it was fired or fired through a parent;
+        # else the fired key it sits in; else the one fired key whose calls reach it. An error in a helper that
+        # several fired keys reach is not blamed on any of them.
+        blame = None
+        if key_at in fired_targets:
+            blame = key_at
+        elif key_at in fired_keys:
+            blame = key_at
+        elif key_at and len(reached_by.get(key_at, ())) == 1:
+            blame = next(iter(reached_by[key_at]))
+        elif key_at and reached_by.get(key_at):
+            buckets["helper reached by several fired keys (not blamed)"].append(b)
+            continue
+        if blame is None and not k[0]:   # no script location at all: a fired entry point named in the text
+            for w in re.findall(r"[A-Za-z_][\w.]*", b):
+                if names.get(w.rstrip(".")):
+                    blame = names[w.rstrip(".")]
+                    break
+        if blame in targets:
+            errors[blame].append(b)
+        elif blame:
+            on_parents[blame].append(b)
+        elif k[0] and k[0].rsplit(":", 1)[0] in member_files:
+            buckets["member files, not reached from a fired key: " + ", ".join(sorted(member_files[k[0].rsplit(':', 1)[0]]))].append(b)
+        else:
+            buckets["baseline/other (no tested member's file)"].append(b)
+    tag_of = defaultdict(list)
+    for c in fired:
+        tag_of[c["fires"]].append(c["tag"])
+    year = (fire_date or "1946").split(".")[0]
+    ok, fired_eps, fired_via = [], [], []
+    for ep in sorted(fired_targets):
+        t = targets[ep]
+        if t["how"] == "via":   # its caller was fired; whether it ran is unknown unless an error shows it did
+            fired_via.append(ep)
+            continue
+        for tg in tag_of[t["fire"]]:
+            entry = f"{ep}@{tg}@{year}"
+            fired_eps.append(entry)
+            if ep not in errors and verified:
+                ok.append(entry)
+    artefact = sorted(ep for ep in errors if targets.get(ep, {}).get("needs_context"))
+    res = {"verified": verified, "problems": run_state.get("problems", []) if run_state else [],
+           "date": fire_date, "ok": ok, "fired": fired_eps if verified else [], "fired_unverified": [] if verified else fired_eps,
+           "fired_via": fired_via,
+           "errors": {ep: v for ep, v in sorted(errors.items())},
+           "errors_on_unchanged_fired_keys": {k: v for k, v in sorted(on_parents.items())},
+           "possible_harness_artefact": artefact,
+           "not_exercisable": plan["not_exercisable"],
+           "not_fired": sorted(ep for ep in targets if ep not in fired_targets),
+           "other_errors": {k: len(v) for k, v in buckets.items()}}
+    (out / "exercised.json").write_text(json.dumps(res, indent=1))
+
+    def lines(blocks):
+        seen, outl = set(), []
+        for b in blocks:
+            k = err_key(b)
+            if k not in seen:
+                seen.add(k)
+                outl.append("  - `" + re.sub(r"\s+", " ", re.sub(r"^\[[0-9:]+\]\[[^\]]*\]:\s*", "", b))[:300] + "`")
+        return outl
+
+    L = [f"# Exercise harness: {plan['head'][:9]} ({len(fired)} fire commands sent, game date {fire_date or '?'})", ""]
+    if not verified:
+        L += ["**Not verified:** " + "; ".join(res["problems"] or ["no commands were sent"])
+              + ". Nothing below counts as clean; errors listed did happen.", ""]
+    for m in plan["members"]:
+        mine = list(m["changed"])
+        f_ = [ep for ep in mine if ep in fired_targets]
+        e_ = [ep for ep in mine if ep in errors]
+        L += [f"## {m['label']} @ {m['sha'][:9]}", "",
+              f"Changed entry points {len(mine)}, fired {sum(1 for ep in f_ if targets[ep]['how'] == 'direct')}, "
+              f"caller fired {sum(1 for ep in f_ if targets[ep]['how'] == 'via')}, erroring {len(e_)}, "
+              f"not exercisable {sum(1 for ep in mine if ep in plan['not_exercisable'])}.", ""]
+        for ep in e_:
+            t = targets.get(ep, {})
+            tag = " (possible harness artefact: fired without scope:" + ", scope:".join(t["needs_context"]) + ")" \
+                if t.get("needs_context") else ""
+            via = f" via {t['fire']}" if t.get("how") == "via" else ""
+            L.append(f"- **{ep}**{via}{tag}: {len(errors[ep])} error(s)")
+            L += lines(errors[ep])
+        nx = [ep for ep in mine if ep in plan["not_exercisable"]]
+        if nx:
+            L += ["", "Not exercisable:"] + [f"- {ep}: {plan['not_exercisable'][ep]}" for ep in nx]
+        L.append("")
+    if on_parents:
+        L += ["## Errors in unchanged keys fired as parents or callers", ""]
+        for k, v in sorted(on_parents.items()):
+            L.append(f"- **{k}**: {len(v)} error(s)")
+            L += lines(v)
+        L.append("")
+    if buckets:
+        L += ["## Other errors in the window", ""] + [f"- {k}: {len(v)}" for k, v in sorted(buckets.items())]
+    (out / "exercise-report.md").write_text("\n".join(L) + "\n")
+    print(f"cwp-exercise attribute: {'verified' if verified else 'NOT VERIFIED'}; {len(fired_eps)} fired, {len(ok)} clean, "
+          f"{len(errors)} with errors ({len(artefact)} possible harness artefacts) -> {out / 'exercise-report.md'}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="cwp-exercise", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan")
+    p.add_argument("--tree", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--item", action="append", default=[], help="BRANCH=SHA (repeatable); default: the tree's members")
+    p.add_argument("--base", default=BASE_REF, help=f"diff each member against its merge-base with this (default {BASE_REF})")
+    p.add_argument("--all", action="store_true", help="every event and JE in the tree, not only changed ones")
+    p.add_argument("--seed", default=dt.date.today().isoformat(), help="with --all: which slice the budget takes")
+    p.add_argument("--max-commands", type=int, default=int(os.environ.get("CWP_EXERCISE_MAX_COMMANDS", 300)))
+    r = sub.add_parser("run")
+    r.add_argument("dir")
+    t = sub.add_parser("attribute")
+    t.add_argument("dir")
+    a = ap.parse_args(argv)
+    {"plan": cmd_plan, "run": cmd_run, "attribute": cmd_attribute}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

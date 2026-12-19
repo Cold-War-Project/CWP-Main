@@ -1,8 +1,10 @@
-# Formable nations
+﻿# Formable nations
 
 Formations live in `common/country_formation/00_major_formables.txt` (major formables with unification and leadership plays) and `00_formable_countries.txt` (minor formables). The major formables' unification plays are in `common/diplomatic_plays/cwp_diplomatic_plays.txt`, except `dp_unify_arabia`, `dp_unify_india`, `dp_unify_indonesia` and `dp_unify_china`, whose live copies are the `REPLACE:` entries in `zz_vanilla_diplomatic_plays.txt`.
 
 ## Pan-national unions need a pan-national movement (Dec 2026)
+
+**Update 19 Dec 2026.** PTG, ARA, WAU and EAU no longer use `cwp_pan_national_union_open`: they open only while their movement is awake, with candidacy from the union's journal entry ([major-unions.md](major-unions.md)). The `all_formable_nations` leg of every gate is now `cwp_formable_sandbox`: human players only, so observer runs and AI countries behave as under the plausible rule (Jack, 19 Dec 2026). The text below describes the remaining users of the gate.
 
 **Why.** A 1946-1991 observer run (AAR 1991 run b66e35e3d) had Argentina form Patria Grande in 1964 through `dp_unify_latin_america`, annexing Argentina, Bolivia, Colombia, Ecuador, Peru, Paraguay and Uruguay. The play was gated only by `can_form_nation`, and every formable had `ai_will_do = { always = yes }`, so the AI pursued every union it was culturally eligible for. Real unions of sovereign states with different nations (the United Arab Republic, the Mali Federation, Senegambia) came from a pan-national movement in power on both sides.
 

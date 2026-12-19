@@ -1,0 +1,113 @@
+﻿# Proxy wars and superpower restraint (docs/agents/areas/ai.md item 27). Read by ai_strategies/00_default_strategy.txt.
+
+# Country scope: a revolutionary or secessionist country fighting for communism, by its laws or by the movement that
+# raised it (vanilla stores the movement type in civil_war_type_var at a revolution only, so communist secessionists
+# are found by their laws; the camp flag lags a month).
+cwp_ai_cw_communist_rebels = {
+	OR = {
+		is_revolutionary = yes
+		is_secessionist = yes
+	}
+	OR = {
+		cwp_cw_is_communist_state = yes
+		var:civil_war_type_var ?= movement_type:movement_cwp_orthodox_communist
+		var:civil_war_type_var ?= movement_type:movement_cwp_peasant_revolutionary
+		var:civil_war_type_var ?= movement_type:movement_communist
+	}
+}
+
+# Any scope, $GOV$ = a government, $REB$ = a country: REB is a revolutionary or secessionist country that rose against GOV.
+cwp_ai_cw_pair = {
+	$REB$ = {
+		OR = {
+			is_revolutionary = yes
+			is_secessionist = yes
+		}
+		civil_war_origin_country ?= $GOV$
+	}
+}
+
+# diplomatic_play_support: the side being weighed (scope:country) is the play's target. Vanilla tests the flag both as
+# `scope:is_initiator = no` and as `exists = scope:is_initiator`, so both readings count.
+cwp_ai_play_side_is_target = {
+	OR = {
+		NOT = { exists = scope:is_initiator }
+		scope:is_initiator = no
+	}
+}
+
+# root = AI country, $TARGET$ = a country: the target leads the other Cold War camp.
+cwp_ai_other_camp_leader = {
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			$TARGET$ = { cwp_cw_is_east_leader = yes }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			$TARGET$ = { cwp_cw_is_west_leader = yes }
+		}
+	}
+}
+
+# root = AI country, $TARGET$ = a country: a core member of the other camp (bloc member or subject of its leader,
+# cwp_cw_core from cwp_cw_update_camps).
+cwp_ai_other_camp_core = {
+	cwp_ai_other_cold_war_camp = { TARGET = $TARGET$ }
+	$TARGET$ = { has_variable = cwp_cw_core }
+}
+
+# root = AI country, $TARGET$ = a country: root's own subject, or a core member of root's camp.
+cwp_ai_own_camp_core = {
+	OR = {
+		$TARGET$ = { is_subject_of = root }
+		AND = {
+			cwp_ai_same_cold_war_camp = { TARGET = $TARGET$ }
+			$TARGET$ = { has_variable = cwp_cw_core }
+		}
+	}
+}
+
+# root = AI country, $TARGET$ = a country: root holds the superpower restraint motive and the target is the other camp's
+# leader, a subject of it, or a core member of the other camp. Plays root would open against it lead straight to a
+# direct war with the other superpower, since the overlord or bloc leader heads the target's side.
+cwp_ai_restrained_against = {
+	cwp_ai_motive_superpower_restraint = yes
+	OR = {
+		cwp_ai_other_camp_leader = { TARGET = $TARGET$ }
+		cwp_ai_other_camp_leader = { TARGET = $TARGET$.top_overlord }
+		cwp_ai_other_camp_core = { TARGET = $TARGET$ }
+	}
+}
+
+# Country scope, root = AI country: an independent unrecognized de facto state that broke away from root, or from a
+# country sharing a primary culture with root that no longer borders it (a successor state: the PRC once the ROC
+# holds only Taiwan), and that borders root. Tibet and East Turkestan for a Chinese state, Azerbaijan and Kurdistan for
+# Iran; later secessionist breakaways through cwp_recognition_mark_unrecognized. A Jewish state is left to the Israel
+# thread's weights. Never for a colonial metropole: colonial wars belong to decolonization.
+cwp_ai_reabsorbable_country = {
+	is_country_type = unrecognized
+	is_subject = no
+	has_variable = cwp_former_sovereign
+	NOT = { cwp_isr_is_jewish_state = yes }
+	has_strategic_land_adjacency = root
+	var:cwp_former_sovereign ?= {
+		OR = {
+			this = root
+			AND = {
+				NOT = { has_strategic_land_adjacency = prev }
+				any_primary_culture = {
+					root = { country_has_primary_culture = prev }
+				}
+			}
+		}
+	}
+	root = {
+		NOT = { cwp_is_colonial_metropole_tag = yes }
+	}
+}
+
+# State scope, root = AI country: land of such a country (cwp_ai_reabsorbable_country).
+cwp_ai_reabsorbable_state = {
+	owner ?= { cwp_ai_reabsorbable_country = yes }
+}

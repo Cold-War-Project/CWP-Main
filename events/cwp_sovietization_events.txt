@@ -60,6 +60,25 @@ cwp_sov.2 = {
 
 	immediate = {
 		overlord ?= { save_scope_as = cwp_sov_occupier }
+		# The party that took the state (#858): the same rule the party-state government uses afterwards.
+		# Only an IG with a party can lead the single legal party; Organized Labor is the fallback, the working-class
+		# party the journal entry already treats as the communists' vehicle.
+		cwp_party_state_pick_lead_ig = yes
+		if = {
+			limit = { scope:cwp_party_state_lead_ig ?= { has_party = yes } }
+			scope:cwp_party_state_lead_ig = { save_scope_as = cwp_sov_party_ig }
+		}
+		else_if = {
+			limit = {
+				any_active_party = { always = yes }
+				ig:ig_trade_unions ?= {
+					is_marginal = no
+					is_insurrectionary = no
+					has_party = yes
+				}
+			}
+			ig:ig_trade_unions = { save_scope_as = cwp_sov_party_ig }
+		}
 	}
 
 	option = {
@@ -70,8 +89,24 @@ cwp_sov.2 = {
 			remove_variable = cwp_sov_control_current_var
 		}
 		custom_tooltip = cwp_sov_journal_ends_tt
+		# Vanilla's own hook: law_single_party_state's on_activate makes this IG's party the only legal one.
+		if = {
+			limit = { exists = scope:cwp_sov_party_ig }
+			custom_tooltip = cwp_sov_party_ig_tt
+			hidden_effect = {
+				set_variable = {
+					name = sps_dominant_party_ig_var
+					value = scope:cwp_sov_party_ig
+				}
+			}
+		}
 		activate_law = law_type:law_council_republic
 		activate_law = law_type:law_single_party_state
+		# The law's on_activate reads and clears it; clear it here too in case the law did not activate.
+		if = {
+			limit = { has_variable = sps_dominant_party_ig_var }
+			remove_variable = sps_dominant_party_ig_var
+		}
 		add_modifier = {
 			name = cwp_sov_peoples_republic
 			years = 5
