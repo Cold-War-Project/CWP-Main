@@ -553,6 +553,25 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       Somaliland and Fezzan unions and colonial wars (decolonization); client bloc entry after a backed rebel wins
       (Cold War); an intervention decision using `join_war` (its behaviour in a revolution war is unverified);
       regional irredentism motive once claims exist.
+28. Clients beyond the 1946 map (branch `claude/project-thread-ipanep`, 2026-12-19; Eastern Bloc outcome-odds plan,
+    item "communism never spreads past the 1946 map"; AAR fresh read B4). The East had no tool for state clients:
+    fraternal support funds communists against a government, and economic aid is West-only.
+    - New diplomatic action `cwp_cw_technical_assistance` (`cwp_cold_war_client_actions.txt`, loc
+      `cwp_cw_client_l_english.yml`): an Eastern-camp major power to a non-communist, non-core government
+      (requires approval). Mirrors economic aid (income transfer 25% of the target's tax income, capped at 3% of the
+      donor's; 12-month minimum), communist appeal +25% in the target, weekly marker `cwp_cw_east_client`. AI: the
+      East leader proposes mostly to non-bloc governments cool toward the West leader; targets accept more when on
+      poor terms with the West leader, less when in the West camp or patrimonial (item 26).
+    - Client weights (`cwp_ai_camp_client`): a camp leader protects (x`cwp_ai_motive_camp_protect`) and backs in
+      plays (+40, `CWP_AI_PLAY_CLIENT`) the states it aids outside its camp (`cwp_cw_east_client` for the East,
+      `cwp_cw_aid_recipient` for the West) against the other camp; not in civil wars; the restraint against the other
+      camp's core (item 27) is waived for a client (Suez 1956), the one against the other leader is not. A recipient of
+      technical assistance counts as Eastern-backed in the proxy-war triggers and map tooltip, and the East's
+      arms-to-insurgents decision never targets it.
+    - East arms-to-insurgents decision (`cwp_afr_decisions.txt`): ai_chance +5 when a target's insurgents are
+      communists fighting it now (the target is still picked at random among eligible governments).
+    - Not built: the Cold War camp cache counts only communist states as East, so a Soviet client stays
+      non-aligned (Cold War thread's call); PRC's late command economy (econ thread).
 
 ## Workshop AI mods
 

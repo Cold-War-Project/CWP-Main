@@ -1,0 +1,154 @@
+﻿# Cold War Project: technical assistance, the Eastern camp's tool for state clients outside its camp (docs/agents/areas/ai.md
+# item 28). Mirrors Western economic aid (cwp_cold_war_actions.txt): a non-aligned government takes Soviet-bloc money,
+# dams, steelworks and advisers (Egypt, Syria, Iraq, India, Indonesia, Ghana, Guinea in our timeline). State socialism
+# gains ground in the recipient, so communist movements there gain appeal. The marker variable cwp_cw_east_client lets
+# the AI treat the recipient as a client (ai_strategies/00_default_strategy.txt).
+
+cwp_cw_technical_assistance = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = yes
+
+	selectable = {
+		NOT = { is_country_type = decentralized }
+		is_revolutionary = no
+		cwp_cw_in_east = yes
+		is_subject = no
+		country_rank >= rank_value:major_power
+	}
+
+	potential = {
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+			is_revolutionary = no
+			NOT = { cwp_cw_is_communist_state = yes }
+			# Not a member or subject of a camp leader's bloc: clients are won among the non-aligned.
+			NOT = { has_variable = cwp_cw_core }
+		}
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		country_rank > scope:target_country.country_rank
+	}
+
+	pact = {
+		cost = 50
+		is_two_sided_pact = no
+		show_in_outliner = yes
+		forced_duration = 12
+
+		second_modifier = {
+			country_cwp_cw_communist_appeal_mult = 0.25
+		}
+
+		weekly_effect = {
+			scope:target_country = {
+				set_variable = { name = cwp_cw_east_client days = 14 }
+			}
+		}
+
+		# A quarter of the recipient's tax income, capped at 3% of the donor's (as Western economic aid).
+		income_transfer = 0.25
+		max_paying_country_income_to_transfer = 0.03
+		second_country_gets_income_transfer = yes
+		income_transfer_based_on_second_country = yes
+		income_transfer_to_pops = {
+			allow_non_fully_accepted = yes
+			upper_strata_pops = { value = 0.1 }
+			middle_strata_pops = { value = 0.3 }
+			lower_strata_pops = { value = 0.6 }
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_cw_target_not_communist_tt
+					scope:target_country = { NOT = { cwp_cw_is_communist_state = yes } }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
+					NOT = { has_war_with = scope:target_country }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				in_default = no
+			}
+		}
+	}
+
+	ai = {
+		max_influence_spending_fraction = 0.25
+		evaluation_chance = {
+			value = 0.05
+			if = {
+				limit = { cwp_cw_is_east_leader = yes }
+				add = 0.35
+			}
+		}
+		propose_score = {
+			value = 10
+			# Governments on bad terms with the West's leader were the ones that turned east (Egypt after the
+			# Aswan loan was withdrawn, Iraq after 1958).
+			if = {
+				limit = {
+					scope:target = {
+						global_var:cwp_cw_west_leader ?= { relations:prev < relations_threshold:cordial }
+					}
+				}
+				add = 30
+			}
+			if = {
+				limit = { scope:target = { is_in_power_bloc = no } }
+				add = 10
+			}
+		}
+		will_propose = {
+			is_at_war = no
+			scaled_debt <= 0.25
+			net_fixed_income > 0
+			num_income_transfer_pacts < 4
+			scope:target = {
+				is_subject = no
+				NOT = { cwp_cw_in_west = yes }
+				NOT = { cwp_ai_motive_patrimonial = yes }
+				country_rank < root.country_rank
+			}
+		}
+		will_break = {
+			OR = {
+				scaled_debt > 0.5
+				net_fixed_income < 0
+				scope:target = { cwp_cw_in_west = yes }
+			}
+		}
+		accept_score = {
+			value = 10
+			if = {
+				limit = { cwp_cw_in_west = yes }
+				add = -60
+			}
+			if = {
+				limit = {
+					global_var:cwp_cw_west_leader ?= { relations:prev < relations_threshold:neutral }
+				}
+				add = 30
+			}
+			if = {
+				limit = { scope:target.relations:root < relations_threshold:neutral }
+				add = -30
+			}
+			# Regimes of landowners and clergy feared Soviet advisers (Saudi Arabia, Iran under the Shah).
+			if = {
+				limit = { cwp_ai_motive_patrimonial = yes }
+				add = -40
+			}
+		}
+	}
+}
