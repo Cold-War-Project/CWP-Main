@@ -5,9 +5,17 @@
 # Takes the game lock, starts a new game in observer mode at max speed, and every ~2 minutes copies the
 # newest autosave and dumps it with cwp-save-dump (journal entries, bars, wars, cwp_ flags, key tags).
 # Stops at END_YEAR, writes errors + per-PR attribution + perf CSV, unlocks. Clicks assume 1920x1080.
+# Exercise harness (cwp-exercise): on a train (integration tree), or any tree with CWP_EXERCISE=1, the game
+# fires the entry points the members changed once the run has reached END_YEAR and its errors are saved, then
+# blames the new errors by script location (exercise-report.md, exercised.json). CWP_EXERCISE=0 turns it off.
 set -u
 WT=$(readlink -f "${1:?usage: cwp-observe <worktree> [end_year] [outdir]}"); END=${2:-1956}
-export CWP_VIC_MAX_HOLD=${CWP_VIC_MAX_HOLD:-$(( (END - 1946) * 480 + 3600 ))}   # hold long enough for the whole run: late game runs ~7 min a game-year (240 s/yr cut a 1991 run at 1980, 4 Dec)
+EXERCISE=${CWP_EXERCISE:-}
+if [[ -z "$EXERCISE" ]]; then [[ -f "$WT/.integration/prs.tsv" || "$WT" == *integration* ]] && EXERCISE=1 || EXERCISE=0; fi
+command -v cwp-exercise >/dev/null || EXERCISE=0
+# hold long enough for the whole run: late game runs ~7 min a game-year (240 s/yr cut a 1991 run at 1980, 4 Dec);
+# the exercise step adds up to ~25 min (300 console lines at ~2 s, two windows, pause checks)
+export CWP_VIC_MAX_HOLD=${CWP_VIC_MAX_HOLD:-$(( (END - 1946) * 480 + 3600 + (EXERCISE == 1 ? 1500 : 0) ))}
 cwp-vic lock --owner-pid $$ --wait "${CWP_OBSERVE_WAIT:-14400}" ${CWP_OBSERVE_PRIORITY:+--priority} "observer: shared run $(basename "$WT") to $END" || exit 1
 trap 'cwp-vic unlock >/dev/null' EXIT
 # vic-shot leaves a PNG per call in the 1.5 GB /run/user tmpfs; a full tmpfs breaks every screenshot (21 Nov).
@@ -27,6 +35,8 @@ OUT=${3:-$HOME/forge/observer/$(date +%Y%m%d-%H%M)-$SHA}; mkdir -p "$OUT/saves"
   [[ -f "$WT/.integration/prs.tsv" ]] && { echo "PRs (number, branch, merge result):"; cut -f1-3 "$WT/.integration/prs.tsv"; }
 } > "$OUT/BUILD.txt"
 export DISPLAY=:0 CWP_AGENT=${CWP_AGENT:-observer}
+# The exercise plan only reads the tree: make it while the game loads.
+EXPLAN=""; (( EXERCISE == 1 )) && { cwp-exercise plan --tree "$WT" --out "$OUT" > "$OUT/exercise.out" 2>&1 & EXPLAN=$!; }
 U="$HOME/.local/share/Paradox Interactive/Victoria 3"; SAVES="$U/save games"
 cwp-vic link "$WT" >/dev/null && cwp-vic launch > "$OUT/launch.out" 2>&1
 # Desktop popups (e.g. "Unlock Keyring" after a re-login) steal focus and swallow the clicks below.
@@ -99,7 +109,17 @@ while (( SECONDS - t0 < MAXS )); do
   (( ${d%%.*} >= END )) && break
 done
 vic-shot > "$OUT/final_shot.txt"
-cwp-vic errors > "$OUT/errors_end.txt" 2> "$OUT/canary_end.txt"
+# errors_end.txt is the end marker cwp-runs looks for: write it only after the exercise step, which clears error.log.
+cwp-vic errors > "$OUT/errors_end.part" 2> "$OUT/canary_end.txt"
+if (( EXERCISE == 1 )); then
+  [[ -n "$EXPLAN" ]] && wait "$EXPLAN"
+  if [[ -e "$OUT/CRASH" || -e "$OUT/FAILED" || -e "$OUT/DISKFULL" ]] || ! cwp-vic status | grep -q "game:    pid"; then
+    echo "$(date +%T) exercise skipped: the run did not end cleanly" >> "$OUT/exercise.out"
+  elif [[ -s "$OUT/exercise-plan.json" ]]; then
+    cwp-exercise run "$OUT" >> "$OUT/exercise.out" 2>&1
+  fi
+fi
+mv "$OUT/errors_end.part" "$OUT/errors_end.txt"
 command -v cwp-integrate >/dev/null && [[ "$WT" == *integration* ]] && cwp-integrate attribute "$OUT/errors_end.txt" > "$OUT/attribution.txt" 2>&1
 kill $PERF 2>/dev/null; cp "$(ls -t ~/forge/perf/*.csv | head -1)" "$OUT/perf.csv" 2>/dev/null
 # Per-area error greps (whole session), so each area thread reads only its own lines.

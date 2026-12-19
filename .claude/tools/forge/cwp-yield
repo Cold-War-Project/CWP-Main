@@ -10,7 +10,7 @@ finished run to ~/forge/runs/yield.jsonl:
   request_ids      the requests the step served (from started/<token>.json)
   items            per tested branch: sha, gameplay files, raw and capped lines, changed entry points
   tier             loaded (played into 1947 with an end marker), measured (served a measure request), or none
-  exercised        entry points a harness fired in this run (from <outdir>/exercised.json when present)
+  exercised        entry points cwp-exercise ran in this run (from <outdir>/exercised.json when present)
 
 Lines are counted against the item's merge-base with CWP2, over every path the game reads (localization and GUI
 included: they are load-tested too). Capped lines count at most CAP lines per file, so one generated history
@@ -226,7 +226,10 @@ def build_row(cat_row, started, requests, cache):
                       "entry_points": len(s["entry_points"]) if s else 0})
     exercised = []
     try:
-        exercised = json.loads((out / "exercised.json").read_text()).get("ok", [])
+        j = json.loads((out / "exercised.json").read_text())
+        # cwp-exercise: "fired" = entry points fired directly (ep@TAG@year), "errors" = every entry point an error
+        # was blamed on (those reached through a parent included: an error proves they ran)
+        exercised = sorted(set(j.get("fired") or j.get("ok", [])) | set(j.get("errors") or {}))
     except (OSError, ValueError, AttributeError):
         pass
     return {"run": cat_row["run"], "outdir": cat_row["outdir"], "started": dt.datetime.fromtimestamp(t0).isoformat(
@@ -334,7 +337,7 @@ def cmd_report(a):
                 bk = it.get("branch") or it["sha"]
                 if bk not in W["tested"] or it["lines_capped"] > W["tested"][bk]["lines_capped"]:
                     W["tested"][bk] = it
-        W["exercised"].update(r.get("exercised") or [])
+        W["exercised"].update(e.split("@", 1)[0] for e in r.get("exercised") or [])   # distinct entry points, any tag
     out = []
     now = dt.datetime.now()
     for w in sorted(weeks)[-a.weeks:]:
