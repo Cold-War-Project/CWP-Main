@@ -78,6 +78,48 @@ ai_strategy_default = {
 				value = -200
 			}
 		}
+		# CWP AI (ai.md item 26): a rival playing to win backs whoever opposes the player
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_RIVAL_PLAYER"
+				value = 50
+			}
+		}
+		# CWP historical motive: Arab-Israeli hostility (ai.md item 26). Backs whoever opposes an unreconciled Jewish state.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_motive_arab_israel_against = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_ARAB_ISRAEL"
+				value = cwp_ai_motive_arab_israel_play_support_scaled
+			}
+		}
+		# CWP historical motive: containment / proletarian internationalism (ai.md item 26). A camp leader backs its
+		# camp against the other camp, but not in a play led by the other camp's leader.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+				scope:enemy_country = {
+					NOR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CAMP_SOLIDARITY"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
 	}
 
 	# Added to base neutrality in diplomatic plays
@@ -1120,7 +1162,26 @@ ai_strategy_default = {
 			add = 1
 		}
 
+		# CWP AI (ai.md item 26): a rival playing to win is more aggressive toward the player, more so under high
+		# aggression. Recklessness and infamy limits are unchanged: threatening, not suicidal.
+		if = {
+			limit = { cwp_ai_rival_hostile_to = { TARGET = scope:target_country } }
+			add = 0.5
+			if = {
+				limit = { has_game_rule = high_ai_aggression }
+				add = 0.5
+			}
+		}
+
 		# ---- CWP historical motives (docs/agents/areas/ai.md item 26)
+		# Arab-Israeli hostility
+		if = {
+			limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+			add = {
+				value = cwp_ai_motive_arab_israel_aggression
+				multiply = cwp_ai_motive_arab_israel_tension
+			}
+		}
 		# Armed neutrality (was: Switzerland only)
 		if = {
 			limit = { cwp_ai_motive_neutral = yes }
@@ -1291,6 +1352,12 @@ ai_strategy_default = {
 					value = gdp
 					divide = 1575000 # 1500000 x0.35 x3 (cost per point; same share of GDP)
 				}
+			}
+			# CWP AI: a country playing to win against a player builds more from the budget (ai.md item 26); the
+			# affordability cap below and the debt multipliers after this block still apply
+			if = {
+				limit = { has_variable = cwp_ai_ptw }
+				multiply = 1.15
 			}
 			# In default or borrowing past a quarter of the credit limit, the budget terms may claim about a
 			# quarter of income, not all of it (institutions thread, 2026-11-20): the PRC spent 0.9-1.2x its
@@ -2308,6 +2375,15 @@ ai_strategy_default = {
 					limit = { is_in_same_power_bloc = scope:target_country }
 					multiply = 2.5
 				}
+
+				# CWP historical motive: containment / proletarian internationalism (ai.md item 26)
+				if = {
+					limit = {
+						cwp_ai_motive_camp_leader = yes
+						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					}
+					multiply = cwp_ai_motive_camp_protect
+				}
 			}
 		}
 		antagonize = {
@@ -2447,6 +2523,15 @@ ai_strategy_default = {
 				else_if = {	# AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the rival of the power struggle
 					limit = { country_is_power_struggle_rival = { TARGET = scope:target_country } }
 					multiply = 2
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_antagonize
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
 				}
 			}
 		}
@@ -2626,6 +2711,15 @@ ai_strategy_default = {
 				if = {
 					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
 					multiply = 0
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_conquer
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
 				}
 			}
 		}
@@ -2949,6 +3043,8 @@ ai_strategy_default = {
 					scope:target_state ?= {
 						NOT = { is_homeland_of_country_cultures = root }
 					}
+					# A rival playing to win under high aggression may conquer the player's states (ai.md item 26)
+					NOT = { cwp_ai_may_conquer_player = { TARGET = scope:target_state.owner } }
 				}
 				multiply = 0
 			}
@@ -3011,7 +3107,11 @@ ai_strategy_default = {
 			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
 			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
-				limit = { cwp_ai_recognized_sovereignty = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may take the player's subjects (ai.md item 26)
+					NOT = { cwp_ai_may_take_player_subject = { TARGET = scope:target_country } }
+				}
 				multiply = 0
 			}
 
@@ -3040,7 +3140,11 @@ ai_strategy_default = {
 			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
 			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
-				limit = { cwp_ai_recognized_sovereignty = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may subjugate the player (ai.md item 26)
+					NOT = { cwp_ai_may_subjugate_player = { TARGET = scope:target_country } }
+				}
 				multiply = 0
 			}
 
