@@ -8,7 +8,101 @@ cwp_nuc_can_start_programme = {
 	NOT = { cwp_is_nuclear_power = yes }
 	NOT = { has_variable = cwp_nuc_programme_var }
 	is_subject = no
-	country_rank >= rank_value:major_power
+	cwp_nuc_is_large_state = yes
+}
+
+# Scale to afford a programme (reactors, separation plants, a laboratory): a major power by rank, or simply a very
+# populous state. Rank alone was the wrong test: it lets a rich medium power in and keeps a 600M-strong poor one out.
+cwp_nuc_is_large_state = {
+	OR = {
+		country_rank >= rank_value:major_power
+		total_population >= 100000000
+	}
+}
+
+# A nuclear power in our bloc: its umbrella (and its non-proliferation discipline) covers us.
+cwp_nuc_in_nuclear_power_bloc = {
+	is_in_power_bloc = yes
+	any_country = {
+		NOT = { this = root }
+		cwp_is_nuclear_power = yes
+		is_in_same_power_bloc = root
+	}
+}
+
+# Sheltered by treaty or bloc rather than by mood: an alliance, a defensive pact or a guarantee from a nuclear
+# power, or membership of its bloc. (cwp_nuc_has_nuclear_protector also counts good relations.)
+cwp_nuc_under_nuclear_protection = {
+	OR = {
+		cwp_nuc_in_nuclear_power_bloc = yes
+		any_country = {
+			NOT = { this = root }
+			cwp_is_nuclear_power = yes
+			any_scope_treaty = {
+				binds = root
+				any_scope_article = {
+					OR = {
+						has_type = alliance
+						has_type = defensive_pact
+						AND = {
+							has_type = guarantee_independence
+							NOT = { source_country = root }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Why a bomb: the security motive any country can have, whatever its rank. One of
+# - at war, or in a declared rivalry, with a nuclear power;
+# - a nuclear power on our border that is not in our bloc and on bad terms;
+# - a large neighbour (a major power or a very populous state) outside our bloc on bad terms: the Sino-Indian case,
+#   where the neighbour is hostile before it is nuclear;
+# - a continental giant (200M+) with a nuclear power outside its bloc on bad terms, wherever that power is
+#   (China facing American nuclear threats over Korea and the Taiwan Strait);
+# - a bloc leader facing a nuclear power outside its bloc: the leader of a rival camp that will not shelter under
+#   another camp's bomb (Britain and France, the first decade of the Cold War).
+cwp_nuc_has_security_motive = {
+	OR = {
+		any_country = {
+			NOT = { this = root }
+			cwp_is_nuclear_power = yes
+			OR = {
+				has_war_with = root
+				has_diplomatic_pact = { who = root type = rivalry }
+				root = { has_diplomatic_pact = { who = prev type = rivalry } }
+			}
+		}
+		any_country = {
+			NOT = { this = root }
+			cwp_is_nuclear_power = yes
+			is_adjacent_to_country = root
+			NOT = { is_in_same_power_bloc = root }
+			relations:root <= relations_threshold:poor
+		}
+		any_country = {
+			NOT = { this = root }
+			cwp_nuc_is_large_state = yes
+			is_adjacent_to_country = root
+			NOT = { is_in_same_power_bloc = root }
+			relations:root <= relations_threshold:poor
+		}
+		AND = {
+			is_power_bloc_leader = yes
+			cwp_nuc_faces_outside_nuclear_power = yes
+		}
+		AND = {
+			total_population >= 200000000
+			any_country = {
+				NOT = { this = root }
+				cwp_is_nuclear_power = yes
+				NOT = { is_in_same_power_bloc = root }
+				relations:root <= relations_threshold:poor
+			}
+		}
+	}
 }
 
 # A nuclear power outside our power bloc: the threat that drives a programme (bloc rivalry, not day-to-day relations).

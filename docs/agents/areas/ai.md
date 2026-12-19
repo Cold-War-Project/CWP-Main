@@ -449,7 +449,11 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - Pacifist constitution (`pacifist`): a law in force carries `cwp_amendment_article_9` or its Ashida variant.
       Aggression x0 in every strategy; no conquer secret goal; dominate only toward its own subjects; territorial expansion and restore
       natural borders closed; conquer/dominate score additions in the other diplomatic and subject strategies x0.
-      Ends with the amendment. The army side (Ashida-era forces) is the military thread's.
+      Ends with the amendment. The army side (Ashida-era forces) is the military thread's. Since 19 Dec 2026 the
+      motive also holds when the constitution was adopted while the army law was no longer `law_disarmed_nation`
+      (the amendment can only attach to its parent law): `cwp_jap_adopt_constitution` then sets
+      `cwp_jap_article_9_var` and the condition reads it; no law is forced. The nuclear decision reads the motive
+      (x0.01).
     - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
       cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
       the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
@@ -601,3 +605,17 @@ Probe (test branch, 2026-11-21, 138 AI countries, always-possible one-shot butto
 No hard threshold: the weight acts as a probability per AI evaluation, and evaluations are frequent soon
 after a journal entry appears and rare later. A button the AI is meant to press needs ai_chance >= 10
 (about 93% within a year), >= 25 to be near-certain; 1-5 fires early or rarely at all.
+
+## Who builds the bomb (19 Dec 2026)
+
+`cwp_nuc_start_programme_decision` (`common/decisions/cwp_nuclear_decisions.txt`, triggers in `cwp_nuclear_triggers.txt`).
+Observer runs: rank (`major_power`, `great_power`) let rich Japan, Italy and Patria Grande in and kept the PRC (minor power by
+rank with 600M-1.4B people) and India out. Now: **shown** to a non-subject large state (`cwp_nuc_is_large_state`: major power
+or 100M+ people); **possible** with a security motive (`cwp_nuc_has_security_motive`: at war or in rivalry with a nuclear
+power; a nuclear power or a large power on our border, outside our bloc and on bad terms; a 200M+ country facing an outside
+nuclear power on bad terms; a bloc leader facing an outside nuclear power); the AI weights drop every rank test (the +20
+branch needs a large state, the +10 branch only 200M people). AI brakes (weights may encode motives): pacifist motive x0.01
+(measured above: weight 1 still fires within a few years, so x0.05 of +20 would not have been enough), non-leader sheltered
+by alliance, defensive pact, guarantee or bloc of a nuclear power (and under 200M) x0.05, any state in a nuclear power's bloc
+x0.3 (non-proliferation). Targets (`outcome-targets.tsv`): `sys_prc_bomb_1970`, `sys_ind_bomb_1991`, `sys_jap_bomb`,
+`sys_ahistoric_bomb`. Untested in game; the check is a run that dumps who starts a programme and when.

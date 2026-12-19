@@ -10,6 +10,10 @@ cwp_nuc_start_programme_decision = {
 			text = cwp_nuc_bomb_exists_tt
 			any_country = { cwp_is_nuclear_power = yes }
 		}
+		custom_tooltip = {
+			text = cwp_nuc_security_motive_tt
+			cwp_nuc_has_security_motive = yes
+		}
 	}
 
 	when_taken = {
@@ -24,10 +28,12 @@ cwp_nuc_start_programme_decision = {
 
 	ai_chance = {
 		value = 0
-		# Bomb programmes follow bloc leadership and threat, not rank (the rank checks proved unreliable):
+		# Bomb programmes follow bloc leadership and threat, not rank (rank kept the 600M-strong PRC and India out and
+		# let Japan, Italy and Patria Grande in): the decision needs scale (cwp_nuc_is_large_state) and a security
+		# motive (cwp_nuc_has_security_motive), and the AI weights below encode the real brakes (norm, umbrella).
 		# - a bloc leader facing a nuclear power outside its bloc that is not on good terms builds at once (USSR 1945);
 		# - a bloc leader facing only friendly nuclear powers sometimes wants an independent deterrent (Britain, France);
-		# - a great power outside every bloc facing a hostile nuclear power may build (China after the split, India),
+		# - a large state outside every bloc facing a hostile nuclear power may build (China after the split, India),
 		#   unless a friendly nuclear power protects it (cwp_nuc_has_nuclear_protector);
 		# - bloc members and everyone else leave it to their bloc leader.
 		if = {
@@ -52,7 +58,7 @@ cwp_nuc_start_programme_decision = {
 		else_if = {
 			limit = {
 				is_in_power_bloc = no
-				country_rank >= rank_value:great_power
+				cwp_nuc_is_large_state = yes
 				NOT = { cwp_nuc_has_nuclear_protector = yes }
 				any_country = {
 					NOT = { this = root }
@@ -64,10 +70,10 @@ cwp_nuc_start_programme_decision = {
 		}
 		# A continental giant threatened by a nuclear power outside its bloc builds even under an ally's umbrella:
 		# China decided in January 1955, after American nuclear threats over Korea and the Taiwan Strait, while still
-		# allied to Moscow; India followed China's test. The population floor keeps medium allies (Italy) out.
+		# allied to Moscow; India followed China's test. The population floor keeps medium allies (Italy) out; rank
+		# does not matter (China was a minor power by rank in every observer run).
 		else_if = {
 			limit = {
-				country_rank >= rank_value:great_power
 				is_power_bloc_leader = no
 				total_population >= 200000000
 				any_country = {
@@ -78,6 +84,28 @@ cwp_nuc_start_programme_decision = {
 				}
 			}
 			add = 10
+		}
+		# Real brakes, as AI motives (AI weights may encode them). Measured: a weight of 1 still fires within a few
+		# years (ai.md, "Scripted button ai_chance"), so a pacifist constitution takes the chance to about nothing.
+		# - Article 9 or its Ashida reading in force (cwp_ai_motive_pacifist): Japan's nuclear allergy;
+		# - a non-leader sheltered by treaty or bloc under a nuclear power's umbrella: allies did not build
+		#   (a continental giant of 200M+ keeps its own judgement, as China did under Moscow's umbrella);
+		# - non-proliferation discipline inside a nuclear power's bloc (a leader whose bloc holds a bomb is damped too).
+		if = {
+			limit = { cwp_ai_motive_pacifist = yes }
+			multiply = 0.01
+		}
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				total_population < 200000000
+				cwp_nuc_under_nuclear_protection = yes
+			}
+			multiply = 0.05
+		}
+		if = {
+			limit = { cwp_nuc_in_nuclear_power_bloc = yes }
+			multiply = 0.3
 		}
 		# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954).
 		if = {
