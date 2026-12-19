@@ -177,6 +177,12 @@ Expected: about 3-4 times the run's regular coups, close to but still under the 
 4. The arrest tiers (`cwp_coup_btn_arrest`).
 5. The plot bar's sponsor term; the pact's `second_modifier` (-0.25).
 
+## Outcome-variance changes (19 Dec 2026)
+
+From the regime diagnosis (outcome-variance thread, Findings 1 and 2). No tags, no dates; every rule reads game state.
+
+1. **Officers' revolution** (`cwp_coup.1` option `e`, `events/cwp_coup/cwp_coup_events.txt`). Offered when the country has `law_monarchy`, the monarch governs (`cwp_country_has_parliamentary_crown = no`), the crown is the country's own (`cwp_crown_is_dominion_realm = no`) and the plotter is alive. It activates `law_presidential_republic`, seats the plotter (as the strongman option does), runs `cwp_crown_depose` (royal family exiled, pretender remembered) and exiles the old monarch if he is no longer ruler; the Armed Forces get a concession, the groups that approve the monarchy a grievance (5 years). AI weight (motives, exempt): base 3, +12 for a republican, nationalist, socialist, Kemalist, Ba'athist or Gaullist plotter, x0 for a plotter whose ideology approves the monarchy (`cwp_ai_approves_monarchy`), +4 against a discredited crown, x0.3 when the Armed Forces approve (0 or more) and legitimacy is 50 or more, so a crown that holds the army's loyalty mostly survives. Parliamentary crowns (Thailand, Greece, Scandinavia) and shared-crown realms never see the option.
+
 ## Files
 
 New: `common/journal_entries/cwp_coup.txt`, `common/scripted_progress_bars/cwp_coup_bars.txt`, `common/scripted_buttons/cwp_coup_buttons.txt`, `common/diplomatic_actions/cwp_coup_actions.txt`, `gfx/interface/icons/lens_toolbar_icons/cwp_coup_covert_backing.dds`, `localization/english/cwp/coup/cwp_coup_race_l_english.yml`, `localization/english/replace/cwp_coup_replace_l_english.yml` (vanilla coup reasons 2 and 3). Coup system files: `common/on_actions/cwp_coup_on_actions.txt`, `common/scripted_triggers/cwp_coup_triggers.txt`, `common/script_values/cwp_coup_values.txt`, `common/scripted_effects/cwp_coup_effects.txt`, `common/static_modifiers/cwp_coup_modifiers.txt`, `events/cwp_coup/cwp_coup_events.txt`, `common/customizable_localization/cwp_coup_flavor.txt`, `localization/english/cwp/coup/cwp_coup_l_english.yml`. Overwrites: the table above and [vanilla-updates.md](vanilla-updates.md).
