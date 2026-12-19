@@ -210,8 +210,9 @@ cwp_union_advance = {
 				cwp_union_fade = { U = $U$ }
 			}
 		}
-		# A rival claim: the engine's leadership play settles it. When that play ends, whoever the engine no longer
-		# lists as a candidate gives way; a claim that no leadership play took up within two years lapses.
+		# A rival claim. A human rival is a candidate and can fight the engine's leadership play; when that play ends,
+		# whoever the engine no longer lists as a candidate gives way. Otherwise the claim is settled after a year by
+		# cwp_union_contest (the AI never starts the leadership play).
 		else_if = {
 			limit = { any_country = { has_variable = cwp_union_rival_$U$ } }
 			if = {
@@ -225,12 +226,7 @@ cwp_union_advance = {
 			}
 			else_if = {
 				limit = { NOT = { any_country = { has_variable = cwp_union_rival_clock_$U$ } } }
-				every_country = {
-					limit = { has_variable = cwp_union_rival_$U$ }
-					remove_variable = cwp_union_rival_$U$
-					save_scope_as = cwp_union_country
-				}
-				cwp_union_notify = { KIND = lapse }
+				cwp_union_contest = { U = $U$ }
 			}
 		}
 		# The end: no state still rallies, or twelve years without a proclamation; never during the union's own plays.
@@ -440,6 +436,92 @@ cwp_union_settle_rivalry = {
 	}
 }
 
+# No scope: settle a rival claim the leadership play did not take up. The lead keeps the banner unless the rival
+# wins a weighted draw: 2 to 1 for the lead, shifted one step towards the rival for each of a larger economy and
+# a stronger army. A rival that wins takes the banner; one that loses withdraws its claim.
+cwp_union_contest = {
+	random_country = {
+		limit = { has_variable = cwp_union_rival_$U$ }
+		save_scope_as = cwp_union_rival
+	}
+	random_country = {
+		limit = { has_variable = cwp_union_lead_$U$ }
+		save_scope_as = cwp_union_holder
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_union_rival
+			exists = scope:cwp_union_holder
+		}
+		set_local_variable = { name = cwp_union_edge value = 0 }
+		if = {
+			limit = { scope:cwp_union_rival.gdp > scope:cwp_union_holder.gdp }
+			change_local_variable = { name = cwp_union_edge add = 1 }
+		}
+		if = {
+			limit = { scope:cwp_union_rival.army_power_projection > scope:cwp_union_holder.army_power_projection }
+			change_local_variable = { name = cwp_union_edge add = 1 }
+		}
+		if = {
+			limit = { local_var:cwp_union_edge = 0 }
+			random_list = {
+				1 = { set_local_variable = cwp_union_rival_wins }
+				2 = {}
+			}
+		}
+		else_if = {
+			limit = { local_var:cwp_union_edge = 1 }
+			random_list = {
+				1 = { set_local_variable = cwp_union_rival_wins }
+				1 = {}
+			}
+		}
+		else = {
+			random_list = {
+				2 = { set_local_variable = cwp_union_rival_wins }
+				1 = {}
+			}
+		}
+	}
+	if = {
+		limit = { has_local_variable = cwp_union_rival_wins }
+		scope:cwp_union_holder = {
+			remove_variable = cwp_union_lead_$U$
+			set_variable = { name = cwp_union_excluded_$U$ years = 5 }
+			if = {
+				limit = { has_modifier = cwp_union_lead_mod }
+				remove_modifier = cwp_union_lead_mod
+			}
+		}
+		scope:cwp_union_rival = {
+			remove_variable = cwp_union_rival_$U$
+			set_variable = cwp_union_lead_$U$
+			add_modifier = { name = cwp_union_lead_mod }
+			save_scope_as = cwp_union_country
+		}
+		set_global_variable = { name = cwp_union_leader_$U$ value = scope:cwp_union_country }
+		set_global_variable = { name = cwp_union_cur_leader value = scope:cwp_union_country }
+		cwp_union_count = { KIND = lead U = $U$ }
+		cwp_union_notify = { KIND = lead }
+	}
+	else = {
+		every_country = {
+			limit = { has_variable = cwp_union_rival_$U$ }
+			remove_variable = cwp_union_rival_$U$
+			save_scope_as = cwp_union_country
+		}
+		cwp_union_notify = { KIND = lapse }
+	}
+	if = {
+		limit = { exists = scope:cwp_union_rival }
+		clear_saved_scope = cwp_union_rival
+	}
+	if = {
+		limit = { exists = scope:cwp_union_holder }
+		clear_saved_scope = cwp_union_holder
+	}
+}
+
 # No scope: the union is proclaimed (the engine formed c:<U>). Counts it, damps every other union, rewards the
 # proclaiming state and ends the drive without a fade.
 cwp_union_proclaimed = {
@@ -616,31 +698,31 @@ cwp_union_set_stance_awake = {
 	}
 }
 
-# Country scope: claim the awake union's leadership (cwp_union.12). The claim lapses after two years unless a
-# leadership play takes it up.
+# Country scope: claim the awake union's leadership (cwp_union.12). After a year an AI claim is settled by
+# cwp_union_contest; a human claimant can fight the leadership play instead.
 cwp_union_claim_awake = {
 	if = {
 		limit = { has_global_variable = cwp_union_awake_PTG }
 		set_variable = cwp_union_rival_PTG
-		set_variable = { name = cwp_union_rival_clock_PTG years = 2 }
+		set_variable = { name = cwp_union_rival_clock_PTG years = 1 }
 		cwp_union_count = { KIND = rival U = PTG }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_ARA }
 		set_variable = cwp_union_rival_ARA
-		set_variable = { name = cwp_union_rival_clock_ARA years = 2 }
+		set_variable = { name = cwp_union_rival_clock_ARA years = 1 }
 		cwp_union_count = { KIND = rival U = ARA }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_WAU }
 		set_variable = cwp_union_rival_WAU
-		set_variable = { name = cwp_union_rival_clock_WAU years = 2 }
+		set_variable = { name = cwp_union_rival_clock_WAU years = 1 }
 		cwp_union_count = { KIND = rival U = WAU }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_EAU }
 		set_variable = cwp_union_rival_EAU
-		set_variable = { name = cwp_union_rival_clock_EAU years = 2 }
+		set_variable = { name = cwp_union_rival_clock_EAU years = 1 }
 		cwp_union_count = { KIND = rival U = EAU }
 	}
 }
