@@ -67,18 +67,43 @@ cwp_union_roll = {
 		limit = { cwp_union_fervent = { U = $U$ } }
 		change_local_variable = { name = cwp_union_stir add = 0.2 }
 	}
-	# Monthly chance in percent x 100 (the outer roll is 1%): H / 12 x 100 = H x 8.333.
+	# Monthly chance = H x stirring x damper x rule / 1200. The engine rounds a fractional chance down (staging, 19 Dec
+	# 2026: chance = 0.13 never fired), so the roll is nested: three or two outer 10% rolls, then q percent, with
+	# q = monthly chance x 100000 = 83.33 x H x stirring x damper x rule (about 7 to 370).
 	set_local_variable = { name = cwp_union_p value = cwp_union_h_$U$ }
 	change_local_variable = { name = cwp_union_p multiply = local_var:cwp_union_stir }
 	change_local_variable = { name = cwp_union_p multiply = cwp_union_world_damp }
 	change_local_variable = { name = cwp_union_p multiply = cwp_union_rule_mult }
-	change_local_variable = { name = cwp_union_p multiply = 8.333 }
-	save_scope_value_as = { name = cwp_union_p value = local_var:cwp_union_p }
-	random = {
-		chance = 1
+	change_local_variable = { name = cwp_union_p multiply = 83.333 }
+	if = {
+		limit = { local_var:cwp_union_p < 100 }
+		save_scope_value_as = { name = cwp_union_p value = local_var:cwp_union_p }
 		random = {
-			chance = scope:cwp_union_p
-			cwp_union_awaken = { U = $U$ CUR = $CUR$ }
+			chance = 10
+			random = {
+				chance = 10
+				random = {
+					chance = 10
+					random = {
+						chance = scope:cwp_union_p
+						cwp_union_awaken = { U = $U$ CUR = $CUR$ }
+					}
+				}
+			}
+		}
+	}
+	else = {
+		change_local_variable = { name = cwp_union_p divide = 10 }
+		save_scope_value_as = { name = cwp_union_p value = local_var:cwp_union_p }
+		random = {
+			chance = 10
+			random = {
+				chance = 10
+				random = {
+					chance = scope:cwp_union_p
+					cwp_union_awaken = { U = $U$ CUR = $CUR$ }
+				}
+			}
 		}
 	}
 }
