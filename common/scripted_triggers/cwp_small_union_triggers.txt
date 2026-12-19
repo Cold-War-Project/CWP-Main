@@ -1,0 +1,79 @@
+﻿# Cold War Project: unions of small newly independent states (cwp_small_union_). Design: docs/agents/areas/small-unions.md.
+# Rule: a newly independent state whose primary culture is also the primary culture of a larger independent
+# neighbour that also emerged from colonial or occupation tutelage may be offered a union by agreement.
+# Distinct from the major pan-national unions (cwp_union_, wars and a journal entry): this is a consent between
+# two governments and needs no war.
+
+# Country scope. The small state: sovereign, inside its window after independence, free to be asked.
+cwp_small_union_seeker = {
+	has_variable = cwp_small_union_window
+	NOT = { has_variable = cwp_small_union_cooldown }
+	is_subject = no
+	is_at_war = no
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_variable = cwp_small_union_year }
+}
+
+# Country scope, a country that came out of colonial rule, occupation or a release (permanent mark).
+cwp_small_union_emerged = {
+	OR = {
+		has_variable = cwp_small_union_emerged
+		has_variable = cwp_former_colony
+	}
+}
+
+# Country scope, scope:cwp_su_small set. A partner for it: an independent neighbour that is at least as large, shares
+# a primary culture, emerged from tutelage too, and is not an enemy, a rival or a state the small one is bound to.
+cwp_small_union_partner = {
+	NOT = { this = scope:cwp_su_small }
+	is_subject = no
+	is_at_war = no
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_variable = cwp_small_union_cooldown }
+	cwp_small_union_emerged = yes
+	is_adjacent_to_country = scope:cwp_su_small
+	NOT = { has_war_with = scope:cwp_su_small }
+	NOT = { has_truce_with = scope:cwp_su_small }
+	NOT = { has_diplomatic_pact = { who = scope:cwp_su_small type = rivalry } }
+	NOT = { scope:cwp_su_small = { has_diplomatic_pact = { who = prev type = rivalry } } }
+	total_population >= scope:cwp_su_small.total_population
+	any_primary_culture = {
+		save_temporary_scope_as = cwp_su_culture
+		scope:cwp_su_small = { country_has_primary_culture = scope:cwp_su_culture }
+	}
+}
+
+# Country scope, root = the other government. Same family of regime: both monarchies, both republics, both one-party
+# or council states, or both under authoritarian rule (AI motive only).
+cwp_small_union_same_regime = {
+	OR = {
+		AND = {
+			has_law = law_type:law_monarchy
+			root = { has_law = law_type:law_monarchy }
+		}
+		AND = {
+			OR = {
+				has_law = law_type:law_presidential_republic
+				has_law = law_type:law_parliamentary_republic
+			}
+			root = {
+				OR = {
+					has_law = law_type:law_presidential_republic
+					has_law = law_type:law_parliamentary_republic
+				}
+			}
+		}
+		AND = {
+			has_law = law_type:law_council_republic
+			root = { has_law = law_type:law_council_republic }
+		}
+		AND = {
+			has_law = law_type:law_autocracy
+			root = { has_law = law_type:law_autocracy }
+		}
+	}
+}
