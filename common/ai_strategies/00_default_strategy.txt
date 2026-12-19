@@ -125,6 +125,23 @@ ai_strategy_default = {
 				value = cwp_ai_motive_camp_play_support
 			}
 		}
+		# CWP clients (ai.md item 28): a camp leader backs a state it aids outside its camp against the other camp
+		# (Suez 1956: Soviet threats for Egypt). Not in civil wars, which have their own terms.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_camp_client = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CLIENT"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
 		# CWP superpower restraint (ai.md item 27): a camp leader does not back a side led by the other camp's
 		# leader, unless it defends its own subject or camp core as the target. In 7 observer runs to 1991 the
 		# USA and USSR fought each other directly in 3, every time through a play over a subject.
@@ -152,6 +169,8 @@ ai_strategy_default = {
 				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
 				cwp_ai_other_camp_core = { TARGET = scope:enemy_country }
 				NOT = { cwp_ai_own_camp_core = { TARGET = scope:country } }
+				# A client it aids may be backed against the other camp's core (Suez 1956), not against its leader.
+				NOT = { cwp_ai_camp_client = { TARGET = scope:country } }
 			}
 			add = {
 				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
@@ -2564,6 +2583,11 @@ ai_strategy_default = {
 						cwp_ai_motive_camp_leader = yes
 						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
 					}
+					multiply = cwp_ai_motive_camp_protect
+				}
+				# CWP clients (ai.md item 28): a camp leader also protects the states it aids outside its camp.
+				if = {
+					limit = { cwp_ai_camp_client = { TARGET = scope:target_country } }
 					multiply = cwp_ai_motive_camp_protect
 				}
 			}
