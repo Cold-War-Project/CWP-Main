@@ -122,7 +122,7 @@ cwp_isr.3 = {
 		name = cwp_isr.3.c
 		custom_tooltip = cwp_isr_garrison_button_je_tt
 		hidden_effect = {
-			cwp_isr_push_backstop = yes
+			trigger_event = { id = cwp_isr.49 }
 		}
 		ai_chance = {
 			base = 15
@@ -347,7 +347,7 @@ cwp_isr.8 = {
 		custom_tooltip = cwp_isr.8.b_tt
 		hidden_effect = {
 			set_global_variable = cwp_isr_stay_used
-			cwp_isr_push_backstop = yes
+			trigger_event = { id = cwp_isr.49 }
 		}
 		ai_chance = {
 			base = 20
@@ -394,27 +394,10 @@ cwp_isr.20 = {
 		name = cwp_isr.20.a
 		trigger = { has_state_in_state_region = STATE_CRIMEA }
 		custom_tooltip = cwp_isr.20.a_tt
+		# The founding runs in a hidden follow-up event (cwp_isr.52): in the tooltip dry run Israel does not exist yet.
 		hidden_effect = {
-			random_scope_state = {
-				limit = { state_region = s:STATE_CRIMEA }
-				save_scope_as = cwp_isr_site
-			}
-			cwp_isr_found_alt = {
-				STATE = scope:cwp_isr_site
-				HOST = root
-				OVERLORD = root
-				PACT = puppet
-				SITE = cwp_isr_site_crimea
-			}
-			scope:cwp_isr_site ?= {
-				if = {
-					limit = { state_is_eligible_as_mass_migration_target = yes }
-					create_mass_migration = {
-						origin = root
-						culture = cu:ashkenazi
-					}
-				}
-			}
+			set_variable = { name = cwp_isr_alt_pick value = 1 }
+			trigger_event = { id = cwp_isr.52 }
 		}
 		ai_chance = {
 			base = 20
@@ -426,27 +409,10 @@ cwp_isr.20 = {
 		name = cwp_isr.20.b
 		trigger = { has_state_in_state_region = STATE_AMUR }
 		custom_tooltip = cwp_isr.20.b_tt
+		# The founding runs in a hidden follow-up event (cwp_isr.52): in the tooltip dry run Israel does not exist yet.
 		hidden_effect = {
-			random_scope_state = {
-				limit = { state_region = s:STATE_AMUR }
-				save_scope_as = cwp_isr_site
-			}
-			cwp_isr_found_alt = {
-				STATE = scope:cwp_isr_site
-				HOST = root
-				OVERLORD = root
-				PACT = puppet
-				SITE = cwp_isr_site_amur
-			}
-			scope:cwp_isr_site ?= {
-				if = {
-					limit = { state_is_eligible_as_mass_migration_target = yes }
-					create_mass_migration = {
-						origin = root
-						culture = cu:ashkenazi
-					}
-				}
-			}
+			set_variable = { name = cwp_isr_alt_pick value = 2 }
+			trigger_event = { id = cwp_isr.52 }
 		}
 		ai_chance = {
 			base = 30
@@ -487,27 +453,10 @@ cwp_isr.21 = {
 	option = {
 		name = cwp_isr.21.a
 		custom_tooltip = cwp_isr.21.a_tt
+		# The founding runs in a hidden follow-up event (cwp_isr.52): in the tooltip dry run Israel does not exist yet.
 		hidden_effect = {
-			random_scope_state = {
-				limit = { state_region = s:STATE_GUAYANA }
-				save_scope_as = cwp_isr_site
-			}
-			cwp_isr_found_alt = {
-				STATE = scope:cwp_isr_site
-				HOST = root
-				OVERLORD = root
-				PACT = protectorate
-				SITE = cwp_isr_site_suriname
-			}
-			scope:cwp_isr_site ?= {
-				if = {
-					limit = { owner ?= { c:ISR ?= this } }
-					create_pop = {
-						culture = ashkenazi
-						size = 30000
-					}
-				}
-			}
+			set_variable = { name = cwp_isr_alt_pick value = 3 }
+			trigger_event = { id = cwp_isr.52 }
 		}
 		ai_chance = {
 			base = 25
@@ -567,23 +516,10 @@ cwp_isr.22 = {
 		name = cwp_isr.22.a
 		trigger = { exists = scope:cwp_isr_site }
 		custom_tooltip = cwp_isr.22.a_tt
+		# The founding runs in a hidden follow-up event (cwp_isr.52): in the tooltip dry run Israel does not exist yet.
 		hidden_effect = {
-			cwp_isr_found_alt = {
-				STATE = scope:cwp_isr_site
-				HOST = scope:cwp_isr_site_owner
-				OVERLORD = root
-				PACT = protectorate
-				SITE = cwp_isr_site_east_africa
-			}
-			scope:cwp_isr_site ?= {
-				if = {
-					limit = { owner ?= { c:ISR ?= this } }
-					create_pop = {
-						culture = ashkenazi
-						size = 30000
-					}
-				}
-			}
+			set_variable = { name = cwp_isr_alt_pick value = 4 }
+			trigger_event = { id = cwp_isr.52 }
 		}
 		ai_chance = {
 			base = 10
@@ -597,6 +533,118 @@ cwp_isr.22 = {
 		ai_chance = {
 			base = 90
 		}
+	}
+}
+
+# Hidden: pushes the Mandate backstop back a year (cwp_isr.3 c and .8 b), outside the popup's tooltip evaluation (the
+# push sets the backstop global and reads it back).
+cwp_isr.49 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_isr_push_backstop = yes
+	}
+}
+
+# Hidden: the founding at an alternative site (cwp_isr.20 a/b, .21 a, .22 a; root = the offering country). The option
+# leaves var:cwp_isr_alt_pick (1 Crimea, 2 the Amur, 3 Guiana, 4 the Rift Valley); the popup's tooltip dry run cannot
+# run the founding (Israel does not exist in it).
+cwp_isr.52 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_isr_alt_pick
+	}
+
+	immediate = {
+		if = {
+			limit = { var:cwp_isr_alt_pick < 3 }
+			if = {
+				limit = { var:cwp_isr_alt_pick = 1 }
+				random_scope_state = {
+					limit = { state_region = s:STATE_CRIMEA }
+					save_scope_as = cwp_isr_site
+				}
+				cwp_isr_found_alt = {
+					STATE = scope:cwp_isr_site
+					HOST = root
+					OVERLORD = root
+					PACT = puppet
+					SITE = cwp_isr_site_crimea
+				}
+			}
+			else = {
+				random_scope_state = {
+					limit = { state_region = s:STATE_AMUR }
+					save_scope_as = cwp_isr_site
+				}
+				cwp_isr_found_alt = {
+					STATE = scope:cwp_isr_site
+					HOST = root
+					OVERLORD = root
+					PACT = puppet
+					SITE = cwp_isr_site_amur
+				}
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { state_is_eligible_as_mass_migration_target = yes }
+					create_mass_migration = {
+						origin = root
+						culture = cu:ashkenazi
+					}
+				}
+			}
+		}
+		else = {
+			if = {
+				limit = { var:cwp_isr_alt_pick = 3 }
+				random_scope_state = {
+					limit = { state_region = s:STATE_GUAYANA }
+					save_scope_as = cwp_isr_site
+				}
+				cwp_isr_found_alt = {
+					STATE = scope:cwp_isr_site
+					HOST = root
+					OVERLORD = root
+					PACT = protectorate
+					SITE = cwp_isr_site_suriname
+				}
+			}
+			else = {
+				s:STATE_RIFT_VALLEY = {
+					random_scope_state = {
+						limit = {
+							owner ?= {
+								is_subject = yes
+								top_overlord ?= root
+							}
+						}
+						save_scope_as = cwp_isr_site
+						owner = { save_scope_as = cwp_isr_site_owner }
+					}
+				}
+				cwp_isr_found_alt = {
+					STATE = scope:cwp_isr_site
+					HOST = scope:cwp_isr_site_owner
+					OVERLORD = root
+					PACT = protectorate
+					SITE = cwp_isr_site_east_africa
+				}
+			}
+			scope:cwp_isr_site ?= {
+				if = {
+					limit = { owner ?= { c:ISR ?= this } }
+					create_pop = {
+						culture = ashkenazi
+						size = 30000
+					}
+				}
+			}
+		}
+		remove_variable = cwp_isr_alt_pick
 	}
 }
 
@@ -976,19 +1024,10 @@ cwp_isr.40 = {
 			}
 			change_relations = { country = c:USA value = 10 }
 		}
+		# The work runs in a hidden follow-up event: the engine evaluates an option's effects for its tooltip while the
+		# popup is open, and there a variable the option has just set (cwp_isr_pending_tier) cannot be read back.
 		hidden_effect = {
-			cwp_isr_set_tier = yes
-			remove_variable = cwp_isr_refusals
-			remove_variable = cwp_isr_gates_opened
-			set_variable = { name = cwp_isr_wave_open months = 24 }
-			if = {
-				limit = { cwp_isr_big_communist = yes }
-				set_global_variable = cwp_isr_comm_wave_done
-			}
-			c:ISR = {
-				set_variable = { name = cwp_isr_wave_from value = scope:cwp_isr_src days = 60 }
-				trigger_event = { id = cwp_isr.45 popup = yes }
-			}
+			trigger_event = { id = cwp_isr.48 }
 		}
 		ai_chance = {
 			base = 50
@@ -1059,6 +1098,33 @@ cwp_isr.40 = {
 	}
 }
 
+# Hidden: the work of cwp_isr.40 option a (root = the source), outside the popup's tooltip evaluation. Sets the share
+# tier, then asks Israel to bring the wave (cwp_isr.45).
+cwp_isr.48 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = c:ISR
+	}
+
+	immediate = {
+		save_scope_as = cwp_isr_src
+		cwp_isr_set_tier = yes
+		remove_variable = cwp_isr_refusals
+		remove_variable = cwp_isr_gates_opened
+		set_variable = { name = cwp_isr_wave_open months = 24 }
+		if = {
+			limit = { cwp_isr_big_communist = yes }
+			set_global_variable = cwp_isr_comm_wave_done
+		}
+		c:ISR = {
+			set_variable = { name = cwp_isr_wave_from value = scope:cwp_isr_src days = 60 }
+			trigger_event = { id = cwp_isr.45 popup = yes }
+		}
+	}
+}
+
 # Aliyah from a source (Israel). Fired by cwp_isr.40 a.
 cwp_isr.45 = {
 	type = country_event
@@ -1079,6 +1145,7 @@ cwp_isr.45 = {
 
 	immediate = {
 		var:cwp_isr_wave_from = { save_scope_as = cwp_isr_src }
+		cwp_isr_save_dest = yes
 	}
 
 	# Bring them all now.
@@ -1095,7 +1162,6 @@ cwp_isr.45 = {
 		custom_tooltip = cwp_cost_s_12m_tt
 		custom_tooltip = cwp_isr.45.a_tt
 		hidden_effect = {
-			cwp_isr_save_dest = yes
 			scope:cwp_isr_src = { cwp_isr_move_tier_full = yes }
 			cwp_isr_note_arrival = yes
 			remove_variable = cwp_isr_wave_from
@@ -1130,7 +1196,6 @@ cwp_isr.45 = {
 		name = cwp_isr.45.b
 		custom_tooltip = cwp_isr.45.b_tt
 		hidden_effect = {
-			cwp_isr_save_dest = yes
 			scope:cwp_isr_src = {
 				cwp_isr_move_tier_half = yes
 				set_variable = { name = cwp_isr_stage_tier value = var:cwp_isr_pending_tier }

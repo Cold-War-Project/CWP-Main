@@ -103,6 +103,10 @@ The path closes (`cwp_isr_closed`) when Israel was founded and no longer exists 
 
 The spec's "imperialist-leaning or no colonial war" condition for `.22` reduces to "at peace" here (the host must be at peace anyway).
 
+## Popup dry runs
+
+- A popup option's effects (hidden_effect included) are evaluated for its tooltip, where a variable the option just set cannot be read back and ISR may not exist. So `cwp_isr.40` a (set_tier read its own tier back: ~2,900 errors) works through hidden `.48`; `.3` c / `.8` b (backstop push) through `.49`; the alternative-site foundings `.20` a/b, `.21` a, `.22` a through `.52` (option leaves `cwp_isr_alt_pick`). `.45` saves `cwp_isr_dest` in its immediate. Other options only set variables or read ones that exist when the popup opens.
+
 ## Hand-offs
 
 - **Communal partition tracker** ([communal-partition.md](communal-partition.md)): skips and invalidates on `cwp_isr_case`; its israelite/ISR successor branch is gone.
