@@ -89,4 +89,4 @@ create_building = {
 - Countries that do not exist at start should have no `history/countries` file with state-dependent effects; `c:TAG ?=` protects against the country being absent.
 - Subject relationships are pacts in `history/diplomacy` (`type = puppet/dominion/protectorate/colony/...`, the pact key, which is the subject type's `diplomatic_action`). A pact the game cannot maintain is logged ("cannot be maintained and will break soon"): check ranks and country types against `common/subject_types`.
 - Bulk edits to history are scripted (`python3`, script in the scratchpad), committed in your worktree first, and must keep each file's BOM and line endings.
-- After changing history, the test is a **new game**, not a loaded save: `cwp-vic lock` / `link` / `launch`, start any country, read `cwp-vic errors` (`docs/agents/forge-testing.md`).
+- After changing history, the test is a **new game**, not a loaded save: start any country and read error.log (maintainers: `cwp-vic lock` / `link` / `launch`, `cwp-vic errors`, `docs/agents/forge-testing.md`).

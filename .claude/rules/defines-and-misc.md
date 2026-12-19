@@ -65,6 +65,6 @@ Vanilla ships `game/tools/scripted_tests/*.txt` (format in its `scripted_tests.m
 ## Mod metadata (`.metadata/metadata.json`)
 
 JSON (no BOM). Holds `name`, `id`, `version`, `supported_game_version`, `tags`, and `game_custom_data.replace_paths`. Rules:
-- `replace_paths` entries are folder paths relative to the game root, no trailing slash. Adding one removes every vanilla file in that folder (not subfolders); removing one brings them all back. Either is Jack's decision (`AGENTS.md`); read `docs/agents/rebuild-crash-fix.md` first.
+- `replace_paths` entries are folder paths relative to the game root, no trailing slash. Adding one removes every vanilla file in that folder (not subfolders); removing one brings them all back. Either is a maintainers' decision (`AGENTS.md`); read `docs/agents/rebuild-crash-fix.md` first.
 - Keep the JSON valid (commas, quotes); a broken file makes the launcher drop the mod.
 - `supported_game_version` is empty; if set, use the `1.15.*` form.
