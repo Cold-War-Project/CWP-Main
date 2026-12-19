@@ -512,6 +512,47 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
         israel.md): x(0.5 + tension/100), x1 while unset (`cwp_ai_motive_arab_israel_tension`). Open: the
         flag can be set in the days before `cwp_isr.5` resolves, so an AI could open its own play before the event's war
         (small risk; the Israel thread may want a gate).
+27. Proxy wars, superpower restraint and breakaway reabsorption (branch `claude/project-thread-ipanep`, 2026-12-19,
+    slice 3; AAR fresh read 19 Dec, routing items B1 and B6; spec `ai-rp-weights/slice3/judged.md` in project files).
+    In 7 runs to 1991 no superpower backed a side in a Third World civil war, the USA and USSR fought each other
+    directly in 3 (each from a play over a subject), and Tibet and East Turkestan survived every time.
+    - Superpower restraint motive (`superpower_restraint`, flag `cwp_aim_superpower_restraint`): a camp leader, off
+      for a country playing to win. Play support -150 for a side whose primary is the other camp's leader (unless
+      root defends its own subject or camp core as the target), else -80 against the other camp's core
+      (`cwp_cw_core`) unless the side is root's own core, and -100 where the other leader already opposes the side
+      (`CWP_AI_PLAY_SUPERPOWER_RESTRAINT`; the defence exemption also covers this last term, so Korea 1950 stays
+      open). Plays it would open itself: conquer secret goal, `conquer_state` and `regime_change` x0 against the other
+      leader, its subjects or its camp core (`cwp_ai_restrained_against`), `liberate_subject` x0 against a subject
+      of the other leader. Camp solidarity (item 26) no longer applies to civil-war plays, which have their own terms.
+    - Civil-war sides for camp leaders (`camp_leader` motive, kept for rivals; trigger file
+      `cwp_ai_proxy_triggers.txt`): +50 for a government of its camp against rebels of the other kind, or against any
+      secessionists (`CWP_AI_PLAY_CW_GOVERNMENT`); East +60 for communist revolutionaries against a government outside
+      the East (`_CW_REBELS_EAST`); West +30 for non-communist revolutionaries against a communist government
+      (`_CW_REBELS_WEST`); +40 where the camp already aids that side through the proxy-war decisions
+      (`CWP_AI_PLAY_PROXY_PLEDGE`, civil-war plays only). Rebels are read by `civil_war_origin_country` and their movement type
+      (`var:civil_war_type_var`, set for revolutions only), since the camp flag lags a month. CWP makes revolutionaries
+      against a recognized government recognized (`cwp_recognition_on_revolution_start`) while secessionists are unrecognized, so vanilla's -25/-50/-100 for
+      backing an unrecognized power still applies to secessions only. `strategic_region_scores` +150 for a camp
+      leader in a region with a rebel country (indirect: 1.15 interest comes from involvement). The Chinese civil
+      war is fought between existing countries (its own journal entry), so these terms do not reach it.
+    - Breakaway reabsorption (`cwp_ai_reabsorbable_country` / `_state`): an independent unrecognized country
+      bordering root whose `cwp_former_sovereign` is root, or shares a primary culture with root and no longer borders
+      the breakaway (a successor: the PRC once the ROC holds only Taiwan); never a Jewish state (Israel thread's
+      weights) and never for a colonial metropole. Unverified: whether the PRC still qualifies once the ROC no
+      longer exists (a dead former sovereign); the ROC itself is usually in the West camp with TIB and XIN, so the
+      camp zero (item 24) keeps it from reabsorbing them. Conquer secret goal +150, and item 23's non-homeland zero becomes x0.7 for those states. Covers
+      ROC/PRC toward TIB and XIN and Iran toward AZR and KUR (on top of Iran's history secret goals); later
+      secessionist breakaways get it through `cwp_recognition_mark_unrecognized`.
+    - Observer log (`cwp_ai_proxy_log`, monthly): globals `cwp_ai_cw_wars`, `_split`, `_rebels_unrecognized`,
+      `cwp_ai_cw_west_gov/_west_reb/_east_gov/_east_reb` (leader at war with the rebels / the government, once per
+      war) and `cwp_ai_direct_wars` (plus a debug_log line). Targets: West leader on the government's side in about
+      half of camp-split civil wars, East leader with communist rebels in a quarter to a third (under 10% against a
+      West core government), both leaders opposite under 5%, direct war under 1 in 10 runs, Tibet and East Turkestan
+      absorbed by 1960 in 60-70% of runs.
+    - Not built (other threads or later): claims for Kashmir, Ogaden, Shatt al-Arab, Aksai Chin (start situation);
+      Somaliland and Fezzan unions and colonial wars (decolonization); client bloc entry after a backed rebel wins
+      (Cold War); an intervention decision using `join_war` (its behaviour in a revolution war is unverified);
+      regional irredentism motive once claims exist.
 
 ## Workshop AI mods
 
