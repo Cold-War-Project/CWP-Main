@@ -78,7 +78,7 @@ cwp_union_roll = {
 		chance = 1
 		random = {
 			chance = scope:cwp_union_p
-			cwp_union_awaken = { U = $U$ }
+			cwp_union_awaken = { U = $U$ CUR = $CUR$ }
 		}
 	}
 }
@@ -94,9 +94,20 @@ cwp_union_awaken = {
 	set_global_variable = { name = cwp_union_stall_$U$ value = 0 }
 	set_global_variable = { name = cwp_union_successions_$U$ value = 0 }
 	cwp_union_count = { KIND = awake U = $U$ }
-	ordered_country = {
+	# The toast names a state where the current is organized, else any sphere state (not always the largest).
+	random_country = {
 		limit = { cwp_union_in_sphere = { U = $U$ } }
-		order_by = gdp
+		weight = {
+			base = 1
+			modifier = {
+				var:cwp_pannat_tier_$CUR$ ?= 1
+				add = 4
+			}
+			modifier = {
+				var:cwp_pannat_tier_$CUR$ ?= 2
+				add = 9
+			}
+		}
 		save_scope_as = cwp_union_country
 	}
 	cwp_union_notify = { KIND = awaken }
@@ -153,6 +164,14 @@ cwp_union_advance = {
 				}
 			}
 			if = {
+				limit = { has_global_variable = cwp_union_leader_$U$ }
+				remove_global_variable = cwp_union_leader_$U$
+			}
+			if = {
+				limit = { has_global_variable = cwp_union_cur_leader }
+				remove_global_variable = cwp_union_cur_leader
+			}
+			if = {
 				limit = {
 					global_var:cwp_union_successions_$U$ < 1
 					any_country = { cwp_union_can_lead = { U = $U$ } }
@@ -167,7 +186,7 @@ cwp_union_advance = {
 			}
 		}
 		# A rival claim: the engine's leadership play settles it. When that play ends, whoever the engine no longer
-		# lists as a candidate gives way; a claim that no leadership play took up within three years lapses.
+		# lists as a candidate gives way; a claim that no leadership play took up within two years lapses.
 		else_if = {
 			limit = { any_country = { has_variable = cwp_union_rival_$U$ } }
 			if = {
@@ -236,6 +255,15 @@ cwp_union_advance = {
 # (0 to 2), up to 30 for the economy and 15 for the army relative to the largest rallied state, plus luck
 # (0, 10, 20 or 30), so an unlikely state can raise the banner. A runner-up within 70% may contest it.
 cwp_union_pick_lead = {
+	# A new pick starts without claimants: at most the lead and one rival are ever candidates.
+	every_country = {
+		limit = { has_variable = cwp_union_rival_$U$ }
+		remove_variable = cwp_union_rival_$U$
+		if = {
+			limit = { has_variable = cwp_union_rival_clock_$U$ }
+			remove_variable = cwp_union_rival_clock_$U$
+		}
+	}
 	ordered_country = {
 		limit = { cwp_union_can_lead = { U = $U$ } }
 		order_by = gdp
@@ -364,7 +392,7 @@ cwp_union_settle_rivalry = {
 			save_scope_as = cwp_union_country
 		}
 		set_global_variable = { name = cwp_union_leader_$U$ value = scope:cwp_union_country }
-	set_global_variable = { name = cwp_union_cur_leader value = scope:cwp_union_country }
+		set_global_variable = { name = cwp_union_cur_leader value = scope:cwp_union_country }
 		cwp_union_count = { KIND = lead U = $U$ }
 		cwp_union_notify = { KIND = lead }
 	}
@@ -554,31 +582,31 @@ cwp_union_set_stance_awake = {
 	}
 }
 
-# Country scope: claim the awake union's leadership (cwp_union.12). The claim lapses after three years unless a
+# Country scope: claim the awake union's leadership (cwp_union.12). The claim lapses after two years unless a
 # leadership play takes it up.
 cwp_union_claim_awake = {
 	if = {
 		limit = { has_global_variable = cwp_union_awake_PTG }
 		set_variable = cwp_union_rival_PTG
-		set_variable = { name = cwp_union_rival_clock_PTG years = 3 }
+		set_variable = { name = cwp_union_rival_clock_PTG years = 2 }
 		cwp_union_count = { KIND = rival U = PTG }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_ARA }
 		set_variable = cwp_union_rival_ARA
-		set_variable = { name = cwp_union_rival_clock_ARA years = 3 }
+		set_variable = { name = cwp_union_rival_clock_ARA years = 2 }
 		cwp_union_count = { KIND = rival U = ARA }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_WAU }
 		set_variable = cwp_union_rival_WAU
-		set_variable = { name = cwp_union_rival_clock_WAU years = 3 }
+		set_variable = { name = cwp_union_rival_clock_WAU years = 2 }
 		cwp_union_count = { KIND = rival U = WAU }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_EAU }
 		set_variable = cwp_union_rival_EAU
-		set_variable = { name = cwp_union_rival_clock_EAU years = 3 }
+		set_variable = { name = cwp_union_rival_clock_EAU years = 2 }
 		cwp_union_count = { KIND = rival U = EAU }
 	}
 }
@@ -588,18 +616,22 @@ cwp_union_count_accession_awake = {
 	if = {
 		limit = { has_global_variable = cwp_union_awake_PTG }
 		cwp_union_count = { KIND = accession U = PTG }
+		set_global_variable = { name = cwp_union_stall_PTG value = 0 }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_ARA }
 		cwp_union_count = { KIND = accession U = ARA }
+		set_global_variable = { name = cwp_union_stall_ARA value = 0 }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_WAU }
 		cwp_union_count = { KIND = accession U = WAU }
+		set_global_variable = { name = cwp_union_stall_WAU value = 0 }
 	}
 	else_if = {
 		limit = { has_global_variable = cwp_union_awake_EAU }
 		cwp_union_count = { KIND = accession U = EAU }
+		set_global_variable = { name = cwp_union_stall_EAU value = 0 }
 	}
 }
 
