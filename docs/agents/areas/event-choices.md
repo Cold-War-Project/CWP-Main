@@ -2,7 +2,7 @@
 
 ## The rule (Jack, 2026-11-18)
 
-An event that pops up should usually give the player a real choice, and two costly options are fine. This is **aspirational, not absolute**: an event that only formalizes something that has already happened (an independence day, an admission, a proclamation, a treaty signed, a war's result) can keep a single option. Never write "X happened, so Y happens" where the player could plausibly have done something else.
+An event that pops up should usually give the player a real choice, and two costly options are fine. This is **aspirational, not absolute** (Jack, 2026-12-19: events may be a choice of lesser evils, or simply a benefit; both are fine, and no event needs to offer a real trade-off): an event that only formalizes something that has already happened (an independence day, an admission, a proclamation, a treaty signed, a war's result) can keep a single option. Never write "X happened, so Y happens" where the player could plausibly have done something else.
 
 ## What vanilla does (Victoria 3 1.15.1)
 

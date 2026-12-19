@@ -29,6 +29,13 @@ New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/c
 |---|---|---|
 | No scripted history (Jack, 2 Dec 2026: outcomes come from game systems; journal entries only guide or track) | **Israel** (Jack, 18 Dec 2026): a custom journal entry (`je_cwp_isr_mandate`) may railroad, creating the Jewish state by script on the coastal plain at the latest by a backstop date (1949.1.1, pushed back at most to 1950.6.1), and researched alternative sites (Crimea or Birobidzhan, Suriname, the East Africa highlands) can host it if the Palestine path closes. Palestine's Jews are vanilla `ashkenazi` and `sephardic`. Every other rule (JE costs, loc style, war support through the script value, no DLC) still applies. Design: [areas/israel.md](areas/israel.md) | In eight long runs Israel never formed (Britain released Palestine whole, or made it English-primary); Jack: "otherwise it's just not going to work" |
 
+## Loosened to guidelines (Jack, 2026-12-19)
+
+- JE button rules (cost + benefit + one-line effect, no grind buttons, no duplicate buttons) are guidelines, not hard rules. `check_mod.py` rule 7 (grind) now prints warnings and never fails the run.
+- Events may be a choice of lesser evils or just a benefit; a real choice is the usual aim, not a requirement.
+- Costs can be extremely varied. The "Costs, benefits and stages" tables (influence, bureaucracy, authority, timed % of weekly revenue) say how a cost applies when that kind of cost is used, not that every button needs one.
+- Microstates: no rule against pushing toward merging them was found in the repo docs or checks (searched AGENTS.md, CLAUDE.md, `.claude/`, `docs/agents/`); merging microstates long-term is fine and no guidance should discourage it.
+
 ## Factual corrections
 
 Each file was audited line by line against the branch and vanilla 1.15.1 on 2026-11-16. The audit found drift, not bad guidance: most of the rules held up. Main corrections:
