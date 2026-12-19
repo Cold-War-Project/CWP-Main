@@ -113,8 +113,12 @@ cwp_handover_check = {
 			cwp_handover_install_local_ruler = yes
 		}
 		# A country that is no longer administered but still reads a governor's government type (also when its ruler
-		# is already local) is moved off it, whoever rules.
-		cwp_handover_reform_government = yes
+		# is already local) is moved off it, whoever rules. Not a crown-system realm (cwp_gg_var): its crown has its own
+		# government hooks.
+		if = {
+			limit = { NOT = { exists = var:cwp_gg_var } }
+			cwp_handover_reform_government = yes
+		}
 	}
 }
 
@@ -551,8 +555,12 @@ cwp_handover_reform_government = {
 			is_subject = no
 			cwp_handover_governor_government = yes
 			NOT = { has_variable = cwp_handover_reformed_var }
+			NOT = { exists = var:cwp_gg_var }
+			# Only a country that came out of an overlord's administration (not a native state that happens to read the type).
+			exists = var:cwp_handover_former_overlord_var
 		}
 		set_variable = cwp_handover_reformed_var	# one attempt only: no loop if the type does not change
+		cwp_handover_save_citizenship = yes
 		if = {
 			limit = {
 				has_law = law_type:law_monarchy
@@ -608,7 +616,53 @@ cwp_handover_reform_government = {
 			deactivate_law = law_type:law_theocracy
 			activate_law = law_type:law_theocracy
 		}
+		cwp_handover_restore_citizenship = yes
 		cwp_handover_first_election = yes
+	}
+}
+
+# Country scope: the re-activation above deactivates a governance law, and law_monarchy's and law_theocracy's
+# on_deactivate may change the citizenship law (when subjecthood is active). The citizenship law is saved before and
+# put back after (cwp_handover_reform_government, 15 Dec 2026 review).
+cwp_handover_save_citizenship = {
+	if = { limit = { has_law = law_type:law_subjecthood } set_variable = cwp_handover_cit_subjecthood }
+	else_if = { limit = { has_law = law_type:law_ethnostate } set_variable = cwp_handover_cit_ethnostate }
+	else_if = { limit = { has_law = law_type:law_national_supremacy } set_variable = cwp_handover_cit_supremacy }
+	else_if = { limit = { has_law = law_type:law_racial_segregation } set_variable = cwp_handover_cit_segregation }
+	else_if = { limit = { has_law = law_type:law_cultural_exclusion } set_variable = cwp_handover_cit_exclusion }
+	else_if = { limit = { has_law = law_type:law_multicultural } set_variable = cwp_handover_cit_multicultural }
+}
+
+cwp_handover_restore_citizenship = {
+	if = {
+		limit = { has_variable = cwp_handover_cit_subjecthood }
+		remove_variable = cwp_handover_cit_subjecthood
+		if = { limit = { NOT = { has_law = law_type:law_subjecthood } } activate_law = law_type:law_subjecthood }
+	}
+	else_if = {
+		limit = { has_variable = cwp_handover_cit_ethnostate }
+		remove_variable = cwp_handover_cit_ethnostate
+		if = { limit = { NOT = { has_law = law_type:law_ethnostate } } activate_law = law_type:law_ethnostate }
+	}
+	else_if = {
+		limit = { has_variable = cwp_handover_cit_supremacy }
+		remove_variable = cwp_handover_cit_supremacy
+		if = { limit = { NOT = { has_law = law_type:law_national_supremacy } } activate_law = law_type:law_national_supremacy }
+	}
+	else_if = {
+		limit = { has_variable = cwp_handover_cit_segregation }
+		remove_variable = cwp_handover_cit_segregation
+		if = { limit = { NOT = { has_law = law_type:law_racial_segregation } } activate_law = law_type:law_racial_segregation }
+	}
+	else_if = {
+		limit = { has_variable = cwp_handover_cit_exclusion }
+		remove_variable = cwp_handover_cit_exclusion
+		if = { limit = { NOT = { has_law = law_type:law_cultural_exclusion } } activate_law = law_type:law_cultural_exclusion }
+	}
+	else_if = {
+		limit = { has_variable = cwp_handover_cit_multicultural }
+		remove_variable = cwp_handover_cit_multicultural
+		if = { limit = { NOT = { has_law = law_type:law_multicultural } } activate_law = law_type:law_multicultural }
 	}
 }
 

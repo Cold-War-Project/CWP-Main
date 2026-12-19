@@ -1,6 +1,6 @@
 ﻿# Cold War Project: unions of small newly independent states (cwp_small_union_). Design: docs/agents/areas/small-unions.md.
 # Rule: a newly independent state whose primary culture is also the primary culture of a larger independent
-# neighbour that also emerged from colonial or occupation tutelage may be offered a union by agreement.
+# neighbour that also emerged from colonial tutelage may be offered a union by agreement.
 # Distinct from the major pan-national unions (cwp_union_, wars and a journal entry): this is a consent between
 # two governments and needs no war.
 
@@ -14,13 +14,46 @@ cwp_small_union_seeker = {
 	is_revolutionary = no
 	is_secessionist = no
 	NOT = { has_variable = cwp_small_union_year }
+	cwp_small_union_not_divided = yes
 }
 
-# Country scope, a country that came out of colonial rule, occupation or a release (permanent mark).
+# Country scope, a country that came out of colonial rule or a protectorate (permanent mark). Occupation releases and
+# secessions do not count (15 Dec 2026 review): they would let divided nations and seceders rejoin their parents.
 cwp_small_union_emerged = {
 	OR = {
 		has_variable = cwp_small_union_emerged
 		has_variable = cwp_former_colony
+	}
+}
+
+# Country scope. Not one half of a divided nation or of the German question: those are settled by their own chapters.
+cwp_small_union_not_divided = {
+	NOT = { has_variable = cwp_tmpl_dn_other }
+	NOT = { is_involved_in_journal_entry = je_cwp_tmpl_divided_nation }
+	NOT = { is_involved_in_journal_entry = je_cwp_german_question }
+	NOT = { is_involved_in_journal_entry = je_cwp_two_germanies }
+	NOT = { is_involved_in_journal_entry = je_cwp_die_wende }
+}
+
+# Country scope, scope:cwp_su_small set. Both in the same Cold War camp (cached camp variables), or both outside both.
+cwp_small_union_same_camp = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			scope:cwp_su_small = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			scope:cwp_su_small = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_east = no
+			cwp_cw_in_west = no
+			scope:cwp_su_small = {
+				cwp_cw_in_east = no
+				cwp_cw_in_west = no
+			}
+		}
 	}
 }
 
@@ -35,6 +68,11 @@ cwp_small_union_partner = {
 	is_secessionist = no
 	NOT = { has_variable = cwp_small_union_cooldown }
 	cwp_small_union_emerged = yes
+	cwp_small_union_not_divided = yes
+	cwp_small_union_same_camp = yes
+	# Not the state the small one seceded from (cwp_small_union_on_new_country records it), nor the reverse.
+	NOT = { scope:cwp_su_small.var:cwp_su_seceded_from ?= this }
+	NOT = { var:cwp_su_seceded_from ?= scope:cwp_su_small }
 	is_adjacent_to_country = scope:cwp_su_small
 	NOT = { has_war_with = scope:cwp_su_small }
 	NOT = { has_truce_with = scope:cwp_su_small }

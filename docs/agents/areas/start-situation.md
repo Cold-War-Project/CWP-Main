@@ -1344,12 +1344,11 @@ Rule: **a claim a government actually asserted over territory another country he
 
 | Claim | Where | Source note |
 |---|---|---|
-| SML on `STATE_OROMIA` (Ogaden) | start data | Somali Youth League and the Greater Somalia programme, 1946-48; Britain administered the Ogaden until 1948 |
-| IRQ on `STATE_KHUZESTAN` | start data | Arab nationalist claim to Arabistan and the Shatt al-Arab; asserted from the 1930s-40s, strongest later (1969, 1980). **Unsure** it was official policy in 1946 |
+| SML on `STATE_OROMIA` (Ogaden) | start data | Somali Youth League and the Greater Somalia programme, 1946-48; Britain administered the Ogaden until 1948. The Ogaden is not a separate state region here: the claim is on the whole Oromia state, which contains Ethiopia's capital region, so it is broader than the real claim. **Flag** (kept) |
 | ROC and PRC on `STATE_EASTERN_HIMALAYAS` (NEFA) | start data | China never accepted the McMahon Line (Simla 1914); asserted in 1950s-62. The Bhutanese and Tibetan provinces in that state carry the claim too |
 | ROC and PRC on `STATE_NGARI` (Aksai Chin) | start data | Aksai Chin is not a separate state region; by pixel position it lies in Ngari (held by TIB at start, 1946), not in `STATE_KASHMIR`. The claim is on the whole state: broader than the real claim. **Flag** |
 | ROC and PRC on `STATE_LHASA` | start data | China claimed Tibet throughout 1913-50; added with Ngari so the claim is not on the western state alone |
 | HND on `STATE_KASHMIR` | `cwp_india_partition_effect` (`common/scripted_effects/cwp_decolonization_effects.txt`) | Instrument of Accession, Oct 1947. HND owns the state when this runs, so the claim matters only after a holder change. **Unverified in game** that a claim on an owned state is kept |
 | PAK on `STATE_KASHMIR` | already there (same effect) | existing |
 
-Not done: IND/HND on Aksai Chin (no separate state, India's claim came in the 1950s); a Somali claim on Kenya's northern frontier (`STATE_KENYA`), Djibouti and Ethiopia beyond the Ogaden; an Iraqi claim on Kuwait (1961); Kashmir states in the 14 other princely cases (this map has no separate princely states, so the rule leaves only Kashmir).
+Not done: an Iraqi claim on `STATE_KHUZESTAN` (Arabistan: the Arab nationalist claim was not asserted officially in 1946, it fails the stated rule; dropped 19 Dec 2026); IND/HND on Aksai Chin (no separate state, India's claim came in the 1950s); a Somali claim on Kenya's northern frontier (`STATE_KENYA`), Djibouti and Ethiopia beyond the Ogaden; an Iraqi claim on Kuwait (1961); Kashmir states in the 14 other princely cases (this map has no separate princely states, so the rule leaves only Kashmir).
