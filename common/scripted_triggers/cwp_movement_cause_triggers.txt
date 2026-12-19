@@ -1,0 +1,59 @@
+﻿# Cold War Project: a readable cause before a movement can break into open revolt or secession.
+# Area notes: docs/agents/areas/fragmentation.md (secession), docs/agents/areas/cold-war.md (revolution).
+# Every test reads state (fervor, radicalism, support, pacts, occupation, legitimacy, armed forces clout); no tag or date.
+# Thresholds are script values in common/script_values/cwp_movement_cause_values.txt.
+
+# Political movement scope: the cultural-minority movement may press for secession. It needs one of
+#   - a national struggle already under way (culture fervor at the armed-struggle level of fervor-1946.md),
+#   - a radical movement (radicalism and support both high),
+#   - a kin backer (support_separatism pact against the owner),
+#   - a weak owner (in default, legitimacy low, or under enemy occupation).
+# Otherwise the movement stays and presses its law agenda (autonomy, citizenship, acceptance) but cannot secede.
+cwp_minority_secession_has_cause = {
+	save_temporary_scope_as = cwp_msc_movement
+	OR = {
+		culture ?= { culture_current_fervor >= cwp_msc_fervor_threshold }
+		AND = {
+			political_movement_radicalism >= cwp_msc_radicalism_threshold
+			political_movement_support >= cwp_msc_support_threshold
+		}
+		owner ?= {
+			save_temporary_scope_as = cwp_msc_owner
+			OR = {
+				in_default = yes
+				government_legitimacy < cwp_msc_weak_legitimacy
+				enemy_occupation > 0.05
+				any_scope_diplomatic_pact = {
+					is_diplomatic_action_type = support_separatism
+					second_country = prev
+					"diplomatic_pact_other_country(scope:cwp_msc_owner)" = {
+						country_has_primary_culture = scope:cwp_msc_movement.culture
+					}
+				}
+			}
+		}
+	}
+}
+
+# Political movement scope: an ideological movement (orthodox communist, peasant revolutionary) may go to open revolt.
+# Needs support of 10% (the caller's floor) and one of: a sponsor (fraternal support pact), war with the owner losing
+# its grip (at war and legitimacy below the weak line, or occupation), very high support, or low legitimacy.
+cwp_revolution_has_cause = {
+	OR = {
+		political_movement_support >= cwp_rev_mass_support_threshold
+		owner ?= {
+			OR = {
+				government_legitimacy < cwp_rev_low_legitimacy
+				enemy_occupation > 0.05
+				AND = {
+					is_at_war = yes
+					government_legitimacy < cwp_rev_war_legitimacy
+				}
+				any_scope_diplomatic_pact = {
+					is_diplomatic_action_type = cwp_cw_fraternal_support
+					second_country = prev
+				}
+			}
+		}
+	}
+}

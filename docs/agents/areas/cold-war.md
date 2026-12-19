@@ -1,4 +1,4 @@
-# The Cold War (global)
+﻿# The Cold War (global)
 
 Design note for the global communism-versus-capitalism layer: one journal entry group, like vanilla's Great Game, that wraps the whole world and shows on the map who is winning. Thread started 2026-11-18 from Jack's brief; branch `feat/cold-war-global`, worktree `~/forge/worktrees/cold-war`.
 
@@ -124,7 +124,7 @@ What follows the end (a unipolar moment, a multipolar order) is a later JE.
 ## Open questions
 
 - Should Britain and France with their empires count as Western core from 1946, or outer ring until NATO? (Current: outer ring.)
-- The base revolution threshold (10% support) belongs to the politics area; slice 2 proposes a change there.
+- The base revolution threshold (10% support) belongs to the politics area. Done 19 Dec 2026, see "Revolution causes" below.
 
 ## Files
 
@@ -139,3 +139,7 @@ Problem (aar-history-review 1.2, B4): revolutions won with a camp leader's help 
 - **Event `cwp_clients.1`** (text names the backer and says whether it fought or supplied the rebels; wording differs if the ideologies do not match): join the backer's power bloc (`join_power_bloc`, +40 relations), a `defensive_pact` (+30), or stay non-aligned (-25 relations, the default). The backer gets a news event (`cwp_clients.2/.3/.4`). AI weights encode motives (exempt from the history rules): ideology match with the backer (communist to the East, anti-communist to the West) +35 on the bloc; threat from the other camp (its leader or inner ring on a strategic border) +15 bloc / +14 pact; dependence (the backer fought for the rebels, small state) +10/+5; major powers lean to non-alignment (Yugoslavia, China type), as do states with the neutral motive.
 - **Record**: `cwp_end_client_entry__joined` (bloc or pact) and `__declined`, targets 55-75 and 25-45 cases (outcome-targets.tsv). Rules only, no tags or dates; the offer opens whenever any country meets it.
 - **Not verified in game** (no launch in the cloud): that `on_civil_war_won` root is the winning rebel country carrying the pre-war variables (vanilla's own handler reads `civil_war_type_var` there, which sits on the uprising country, so this is the working assumption); that `is_diplomatic_play_ally_of` is true for a leader that joined the rebels' side; delayed `trigger_event` keeps saved scopes; `create_diplomatic_pact type = defensive_pact` from the new regime to the backer. GUI check: the event window (`cwp_clients.1`, long desc plus flavor line) and the three news events.
+
+## Revolution causes (19 December 2026)
+
+Observer runs showed the same small peasant states revolting (Sri Lanka 4/7, Rwanda 4/7, East Turkestan 4/7, Malawi 3/7, Buganda 3/7) because `movement_cwp_orthodox_communist` and `movement_cwp_peasant_revolutionary` revolted at 10% support, while larger states never did. `revolution.possible` in `common/political_movements/cwp_cold_war_movements.txt` now needs 10% support and `cwp_revolution_has_cause` (`common/scripted_triggers/cwp_movement_cause_triggers.txt`): support of 25% or more, or an owner with a fraternal support pact on it, under enemy occupation, with legitimacy under 30, or at war with legitimacy under 50. The revolution weight is multiplied by `cwp_revolution_army_factor` (`common/script_values/cwp_movement_cause_values.txt`): x0.5 when the Armed Forces' clout is 0.15 or more, x0.25 at 0.30 or more. No tags or dates; sponsored and crisis-driven revolutions stay possible and each cause is readable in the pacts, war and legitimacy a player can see. Thresholds are script values for tuning. Not run in game: whether peasant states' legitimacy sits under 30 often (it would keep the old pattern) is the first thing to read from the next observer batch.
