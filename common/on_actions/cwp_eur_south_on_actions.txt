@@ -6,7 +6,11 @@ on_game_started = {
 }
 
 on_law_activated = {
-	on_actions = { cwp_eur_south_on_law_activated }
+	on_actions = { cwp_eur_south_on_law_activated cwp_eur_south_on_monarchy_in_stage }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_eur_south_on_enactment_started }
 }
 
 on_monthly_pulse_country = {
@@ -53,6 +57,44 @@ cwp_eur_south_on_law_activated = {
 				set_variable = cwp_eur_junta
 			}
 		}
+	}
+}
+
+# Root = law, owner = country. The monarchy law came into force during the constitutional stage (the enactment the
+# stage steers): the crown gets its constitution, the amendment that lets parliament govern. Nothing is added to a
+# crown that was already there.
+cwp_eur_south_on_monarchy_in_stage = {
+	trigger = {
+		type = law_type:law_monarchy
+		owner = {
+			has_variable = cwp_eur_tr_constitutional
+			cwp_crown_amendment = no
+		}
+	}
+	effect = {
+		owner = {
+			cwp_add_start_amendment = {
+				AMENDMENT = cwp_amendment_constitutional_monarchy
+				LAWGROUP = lawgroup_governance_principles
+				IG = ig_intelligentsia
+			}
+		}
+	}
+}
+
+# Root = country (the law's owner). The constitutional stage of the transition journal entry steers the governance
+# law the vanilla way: the enactment of the crown or the parliamentary republic gets an enactment modifier. It is added
+# whoever starts the enactment (the AI, through cwp_eur_tr_wants_law, or the player in the law panel).
+cwp_eur_south_on_enactment_started = {
+	trigger = {
+		has_variable = cwp_eur_tr_constitutional
+		OR = {
+			is_enacting_law = law_type:law_monarchy
+			is_enacting_law = law_type:law_parliamentary_republic
+		}
+	}
+	effect = {
+		add_enactment_modifier = { name = cwp_eur_constitution_enactment }
 	}
 }
 

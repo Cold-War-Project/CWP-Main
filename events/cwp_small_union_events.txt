@@ -1,0 +1,183 @@
+﻿namespace = cwp_small_union
+
+# Cold War Project: unions of small newly independent states (docs/agents/areas/small-unions.md).
+# .1 goes to the small state (propose a union or stay sovereign), .2 to the larger neighbour (accept, refuse or ask for
+# time). Both are choices for the player; the AI weighs shared culture, a shared decolonization, similar regimes and
+# the gap in size. Nothing forces a union.
+
+cwp_small_union.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_small_union.1.t
+	desc = cwp_small_union.1.d
+	flavor = cwp_small_union.1.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		is_subject = no
+		is_at_war = no
+		exists = var:cwp_su_partner
+		var:cwp_su_partner ?= {
+			is_country_alive = yes
+			is_subject = no
+			is_at_war = no
+		}
+	}
+
+	immediate = {
+		var:cwp_su_partner ?= { save_scope_as = cwp_su_partner }
+		set_variable = { name = cwp_small_union_cooldown years = 1 }
+	}
+
+	option = { # propose the union
+		name = cwp_small_union.1.a
+		default_option = yes
+		scope:cwp_su_partner = {
+			set_variable = { name = cwp_su_suitor value = root }
+			trigger_event = { id = cwp_small_union.2 days = 7 popup = yes }
+		}
+		ai_chance = {
+			base = 60
+			modifier = { # both emerged from the same tutelage in the same years
+				trigger = { scope:cwp_su_partner = { has_variable = cwp_small_union_window } }
+				add = 10
+			}
+			modifier = {
+				trigger = { scope:cwp_su_partner = { cwp_small_union_same_regime = yes } }
+				add = 10
+			}
+			modifier = { # a poor, thin state gains most from joining
+				trigger = { gdp < scope:cwp_su_partner.gdp }
+				add = 5
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_su_partner)" >= relations_threshold:cordial }
+				add = 10
+			}
+		}
+	}
+
+	option = { # stay sovereign
+		name = cwp_small_union.1.b
+		add_modifier = {
+			name = cwp_small_union_sovereign
+			years = 5
+		}
+		set_variable = { name = cwp_small_union_cooldown years = 3 }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_su_partner = { cwp_small_union_same_regime = no } }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_su_partner)" < relations_threshold:amicable }
+				add = 10
+			}
+		}
+	}
+}
+
+cwp_small_union.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_small_union.2.t
+	desc = cwp_small_union.2.d
+	flavor = cwp_small_union.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		is_at_war = no
+		exists = var:cwp_su_suitor
+		var:cwp_su_suitor ?= {
+			is_country_alive = yes
+			is_subject = no
+			is_at_war = no
+		}
+	}
+
+	immediate = {
+		var:cwp_su_suitor ?= { save_scope_as = cwp_su_small }
+	}
+
+	option = { # accept: the small state joins
+		name = cwp_small_union.2.a
+		default_option = yes
+		cwp_small_union_complete = yes
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { has_variable = cwp_small_union_window }
+				add = 15
+			}
+			modifier = {
+				trigger = { scope:cwp_su_small = { cwp_small_union_same_regime = yes } }
+				add = 10
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_su_small)" >= relations_threshold:cordial }
+				add = 10
+			}
+			modifier = { # a much smaller state is easy to absorb; a near-equal one costs more politically
+				trigger = { total_population >= scope:cwp_su_small.total_population }
+				add = 5
+			}
+			modifier = { # a government under internal strain has no wish to import another's troubles
+				trigger = { has_modifier = cwp_new_nation }
+				add = -10
+			}
+		}
+	}
+
+	option = { # refuse
+		name = cwp_small_union.2.b
+		scope:cwp_su_small = {
+			add_modifier = {
+				name = cwp_small_union_rebuffed
+				years = 3
+			}
+			set_variable = { name = cwp_small_union_cooldown years = 4 }
+		}
+		change_relations = {
+			country = scope:cwp_su_small
+			value = -15
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { scope:cwp_su_small = { cwp_small_union_same_regime = no } }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_su_small)" < relations_threshold:amicable }
+				add = 10
+			}
+		}
+	}
+
+	option = { # ask for time: a commission first, the question returns within six months
+		name = cwp_small_union.2.c
+		scope:cwp_su_small = {
+			set_variable = { name = cwp_small_union_cooldown months = 6 }
+		}
+		change_relations = {
+			country = scope:cwp_su_small
+			value = 15
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+}

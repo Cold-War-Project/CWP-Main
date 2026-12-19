@@ -300,3 +300,18 @@ Rule (imperial kind, collapse only; nothing about qualification or the entry cha
 
 1946 effect (static parse, CWP2 4489ce4c7 pops; this branch's older pop file still has Bosnia 52% Bosniak, so test on CWP2 plus this branch): Bosnia only (own Bosniak country). Kazak is a Soviet primary culture today, so Akmolinsk stays Russian until the history branch. With the history branch's Russian-only USSR, Akmolinsk (Russian 41%, Kazakh 30%) goes to Kazakhstan. States where a non-core people is already the largest group were leftovers before and stay so (Istria to Croatia, Vilnius to Lithuania).
 
+
+## Cause before a minority secession (19 December 2026)
+
+Observer runs (7) showed the same small secession wars again and again: Loango/Kongo 7/7, Antilles 6/7, Puerto Rico 5/7, Georgians 5/7, New Caledonia 4/7, Swazi/Zulu 4/7. All come from the engine's `movement_cultural_minority` in directly held colonies or split-ownership states, which the subject-based decolonization system never reaches, so secession was their only exit. Real odds are about 1-10% a run each (target: none above ~15% of runs; `sys_repeat_insurgencies`).
+
+Rule (`common/political_movements/zz_vanilla_cultural_political_movements.txt`, `secession.possible`, scripted trigger `cwp_minority_secession_has_cause` in `common/scripted_triggers/cwp_movement_cause_triggers.txt`, thresholds in `common/script_values/cwp_movement_cause_values.txt`): the movement still forms and presses its laws, but it can only secede when one of these holds, for any country and culture:
+
+- the culture's fervor is 15 or more (the armed-struggle level of [fervor-1946.md](fervor-1946.md): Kurds, Ukrainians, Baltics, Uighurs qualify from the start);
+- the movement's radicalism is 0.6 or more and its support 0.2 or more;
+- a kin backer holds a `support_separatism` pact against the owner;
+- the owner is weak: in default, legitimacy under 30, or under enemy occupation.
+
+Start data (b): the six cultures (`kongo`, `afro_antillean`, `caribeno`, `georgian`, `melanesian`, `zulu`) have no seed in `cwp_culture_fervor.txt`, so they start at the baseline 5 as the fervor rule requires; nothing contradicts the rule, and no homeland, pop or acceptance value was changed. They reached the movement threshold (fervor 10) by engine drift, and, with the old rule, secession had no further test.
+
+Not verified (no game here): how fast fervor drifts, and the radicalism scale (read as 0-1, as `cwp_mr_movement_pressure` does; if it is really 0-100, a threshold of 0.6 is almost always true and the radicalism clause stops discriminating, so only fervor, backer and weak owner would be doing the work). Check with one dump of fervor, `political_movement_radicalism` and support for the six cultures in 1950, 1960, 1970. If the six still recur, tighten the `cwp_msc_` thresholds, not tags. Autonomy or incorporation as the "press instead" outcome is left to the movement's own law agenda (vanilla); a decolonization exit for directly held colonies stays a follow-up (diag-recurring finding 4, option 1).

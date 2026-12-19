@@ -150,3 +150,74 @@ cwp_usa_gs_rich_economy = {
 	gdp_per_capita_ranking >= 1
 	gdp_per_capita_ranking <= 50
 }
+
+# A month of welfare expansion (je_cwp_usa_great_society's bar): reformers govern, nothing in the law or the budget
+# works against it, and the economy is not in a slump.
+cwp_usa_gs_expanding = {
+	OR = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_intelligentsia ?= { is_in_government = yes }
+	}
+	NOT = { has_law_or_variant = law_type:law_laissez_faire }
+	in_default = no
+	is_at_war = no
+	NOT = {
+		any_scope_state = {
+			is_incorporated = yes
+			state_unemployment_rate >= 0.1
+			count >= 3
+		}
+	}
+}
+
+# A month of retrenchment: the programme's bar falls back.
+cwp_usa_gs_retrenching = {
+	OR = {
+		has_law_or_variant = law_type:law_laissez_faire
+		in_default = yes
+		AND = {
+			ig:ig_trade_unions ?= { is_in_government = no }
+			ig:ig_intelligentsia ?= { is_in_government = no }
+		}
+	}
+}
+
+# A real fuel price spike (je_cwp_usa_stagflation): fuel in our market has been 50% or more over base for six months,
+# after a time in the last three years when it was within 25% of base. A fuel-poor market that was never ordinary
+# does not count (tracked monthly by cwp_usa_sf_fuel_watch in cwp_usa_on_actions.txt).
+cwp_usa_sf_fuel_spike = {
+	has_variable = cwp_usa_sf_fuel_ordinary_var
+	has_variable = cwp_usa_sf_spike_months
+	var:cwp_usa_sf_spike_months >= 6
+	cwp_ec_fuel_pricier = { PCT = 0.5 }
+}
+
+# Prices rising across the household basket, not fuel alone: two of groceries, clothes, services and electricity
+# at least 15% over base in the capital's market (the stand-in for inflation, which the game does not model).
+cwp_usa_sf_prices_rising = {
+	market_capital ?= {
+		market = {
+			OR = {
+				AND = {
+					mg:groceries ?= { market_goods_pricier > 0.15 }
+					OR = {
+						mg:clothes ?= { market_goods_pricier > 0.15 }
+						mg:services ?= { market_goods_pricier > 0.15 }
+						mg:electricity ?= { market_goods_pricier > 0.15 }
+					}
+				}
+				AND = {
+					mg:clothes ?= { market_goods_pricier > 0.15 }
+					OR = {
+						mg:services ?= { market_goods_pricier > 0.15 }
+						mg:electricity ?= { market_goods_pricier > 0.15 }
+					}
+				}
+				AND = {
+					mg:services ?= { market_goods_pricier > 0.15 }
+					mg:electricity ?= { market_goods_pricier > 0.15 }
+				}
+			}
+		}
+	}
+}

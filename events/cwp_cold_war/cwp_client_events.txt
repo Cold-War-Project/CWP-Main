@@ -1,0 +1,222 @@
+﻿namespace = cwp_clients
+
+# Cold War Project: client entry after a backed rebel victory. Fired by cwp_cl_on_rebel_victory
+# (common/scripted_effects/cwp_client_effects.txt) two days after a revolution or secession ends with the rebels in
+# power, when a camp leader backed them during the war. Root = the new regime, scope:cwp_cl_backer = the backer,
+# scope:cwp_cl_new = root. The cwp_cl_pending variables hold the record of the backing.
+
+cwp_clients.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_clients.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { cwp_cl_ideology_match = yes }
+				desc = cwp_clients.1.d_match
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_clients.1.d_mismatch
+			}
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = cwp_cl_pending_fought }
+				desc = cwp_clients.1.f_fought
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = cwp_clients.1.f_aid
+			}
+		}
+	}
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	trigger = {
+		cwp_cl_offer_valid = yes
+	}
+
+	immediate = {
+		var:cwp_cl_pending ?= { save_scope_as = cwp_cl_backer } # re-read the record two days on
+	}
+
+	after = {
+		if = {
+			limit = { has_variable = cwp_cl_pending }
+			remove_variable = cwp_cl_pending
+		}
+		if = {
+			limit = { has_variable = cwp_cl_pending_fought }
+			remove_variable = cwp_cl_pending_fought
+		}
+	}
+
+	# Join the backer's power bloc.
+	option = {
+		name = cwp_clients.1.a
+		trigger = {
+			is_in_power_bloc = no
+			scope:cwp_cl_backer = { is_power_bloc_leader = yes }
+		}
+		cwp_cl_enter_bloc = yes
+		scope:cwp_cl_backer = { trigger_event = { id = cwp_clients.2 } }
+		ai_chance = {
+			base = 10
+			# Ideology: the revolution was made in the backer's name (communists with the East, anti-communists with the West).
+			modifier = {
+				trigger = { cwp_cl_ideology_match = yes }
+				add = 35
+			}
+			# Threat: the other camp is on its border.
+			modifier = {
+				trigger = { cwp_cl_other_camp_threat = yes }
+				add = 15
+			}
+			# Dependence: the backer's forces fought for the rebels, or the state is too small to stand alone.
+			modifier = {
+				trigger = { has_variable = cwp_cl_pending_fought }
+				add = 10
+			}
+			modifier = {
+				trigger = { country_rank < rank_value:major_power }
+				add = 5
+			}
+			# A regime that backer's ideology does not match is wary of the embrace.
+			modifier = {
+				trigger = { cwp_cl_ideology_match = no }
+				add = -8
+			}
+		}
+	}
+
+	# A defence pact, without the bloc.
+	option = {
+		name = cwp_clients.1.b
+		trigger = {
+			can_create_treaty = {
+				first_country = root
+				second_country = scope:cwp_cl_backer
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{ article = defensive_pact }
+				}
+			}
+		}
+		cwp_cl_enter_pact = yes
+		scope:cwp_cl_backer = { trigger_event = { id = cwp_clients.3 } }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { cwp_cl_ideology_match = yes }
+				add = 6
+			}
+			modifier = {
+				trigger = { cwp_cl_other_camp_threat = yes }
+				add = 14
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cl_pending_fought }
+				add = 6
+			}
+		}
+	}
+
+	# Stay non-aligned.
+	option = {
+		name = cwp_clients.1.c
+		default_option = yes
+		cwp_cl_decline = yes
+		scope:cwp_cl_backer = { trigger_event = { id = cwp_clients.4 } }
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_cl_ideology_match = no }
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_ai_motive_neutral = yes }
+				add = 30
+			}
+			# Strong, self-reliant states resist a patron (Yugoslavia, China).
+			modifier = {
+				trigger = { country_rank >= rank_value:major_power }
+				add = 15
+			}
+		}
+	}
+}
+
+# News to the backer: the new regime entered its bloc.
+cwp_clients.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_clients.2.t
+	desc = cwp_clients.2.d
+	flavor = cwp_clients.2.f
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	trigger = { exists = scope:cwp_cl_new }
+	option = {
+		name = cwp_clients.2.a
+		default_option = yes
+	}
+}
+
+# News to the backer: a defence pact.
+cwp_clients.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_clients.3.t
+	desc = cwp_clients.3.d
+	flavor = cwp_clients.3.f
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	trigger = { exists = scope:cwp_cl_new }
+	option = {
+		name = cwp_clients.3.a
+		default_option = yes
+	}
+}
+
+# News to the backer: the new regime stays non-aligned.
+cwp_clients.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = cwp_clients.4.t
+	desc = cwp_clients.4.d
+	flavor = cwp_clients.4.f
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	trigger = { exists = scope:cwp_cl_new }
+	option = {
+		name = cwp_clients.4.a
+		default_option = yes
+	}
+}
