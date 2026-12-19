@@ -1,4 +1,4 @@
-﻿﻿# The Cold War (global)
+# The Cold War (global)
 
 Design note for the global communism-versus-capitalism layer: one journal entry group, like vanilla's Great Game, that wraps the whole world and shows on the map who is winning. Thread started 2026-11-18 from Jack's brief; branch `feat/cold-war-global`, worktree `~/forge/worktrees/cold-war`.
 

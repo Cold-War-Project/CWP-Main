@@ -103,9 +103,26 @@ cwp_coup_pressure = {
 		limit = { has_modifier = cwp_coup_broken_promise }
 		add = 1
 	}
-	# A communist insurgency is under way.
+	# A communist insurgency is under way; any other revolt or secession brewing or fought counts the same (the
+	# insurgency coups: Thailand, Algiers 1958, Pakistan 1958, Burma 1962).
 	if = {
 		limit = { cwp_cw_communist_revolution_under_way = yes }
+		add = 1
+	}
+	else_if = {
+		limit = { any_civil_war = { always = yes } }
+		add = 1
+	}
+	# A new state (independent less than 10 years, cwp_coup_new_state, cwp_coup_on_actions.txt): weak institutions and
+	# an army that is the strongest national body (Syria 1949, Pakistan 1958, Burma 1962, Africa in the 1960s).
+	if = {
+		limit = { has_variable = cwp_coup_new_state }
+		add = 1
+	}
+	# The army already rules: military regimes are the likeliest to fall to a coup, from within the officer corps
+	# (counter-coups: Syria 1949-54, Iraq 1963-68, Bolivia, Benin, Nigeria 1966).
+	if = {
+		limit = { cwp_coup_army_rules = yes }
 		add = 1
 	}
 	# Damping: an electoral democracy (broad franchise, no successful coup in 20 years), graded by legitimacy.
@@ -176,54 +193,5 @@ cwp_coup_infamy_5 = {
 	if = {
 		limit = { has_variable = cwp_coup_lied }
 		multiply = 1.5
-	}
-}
-
-# Country scope: the rank of the highest-ranked general (admiral) the country has, at least 1. commander_coup_strength
-# (ip4_je_values.txt) measures a plotter against it, not against the sum of all ranks: the vanilla term gave a full +5 to
-# the lone general of a tiny army and almost nothing to the generals of a large one.
-cwp_coup_top_army_commander_rank = {
-	value = 0
-	ordered_scope_character = {
-		limit = {
-			has_role_of_type = general
-			exists = commander_rank
-		}
-		order_by = commander_rank
-		max = 1
-		add = this.commander_rank
-	}
-	min = 1
-}
-
-cwp_coup_top_navy_commander_rank = {
-	value = 0
-	ordered_scope_character = {
-		limit = {
-			has_role_of_type = admiral
-			exists = commander_rank
-		}
-		order_by = commander_rank
-		max = 1
-		add = this.commander_rank
-	}
-	min = 1
-}
-
-# Civilian control: extra coup resistance in an established democracy (country_coup_resistance, ip4_je_values.txt).
-# +2 in a consolidated democracy (broad franchise, no executive monarch, no successful coup in 20 years, legitimacy 60 or more), +1 in an
-# electoral democracy at legitimacy 50-59.
-cwp_coup_civilian_control = {
-	value = 0
-	if = {
-		limit = { cwp_coup_consolidated_democracy = yes }
-		add = 2
-	}
-	else_if = {
-		limit = {
-			cwp_coup_electoral_democracy = yes
-			government_legitimacy >= 50
-		}
-		add = 1
 	}
 }
