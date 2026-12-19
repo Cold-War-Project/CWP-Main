@@ -1,0 +1,20 @@
+﻿# Cold War Project: outcome ledger (cwp_record_ending). Design and targets: docs/agents/areas/outcome-variance.md.
+# Every mainline journal entry calls this in each of its endings so after-action reports can count which ending
+# each run reached and compare the counts with the target shares (docs/agents/areas/outcome-targets.tsv).
+# JE = the journal entry key without je_cwp_ (e.g. chinese_civil_war); END = the ending id from outcome-targets.tsv.
+# The global counter cwp_end_<JE>__<END> (double underscore between the two) is read from the save by tools/aar.
+
+# Country scope (a journal entry outcome, an event): counts the ending and marks the country that reached it.
+cwp_record_ending = {
+	cwp_record_ending_global = { JE = $JE$ END = $END$ }
+	set_variable = cwp_end_$JE$__$END$
+}
+
+# No scope needed: counts the ending only. For contextless journal entries and effects outside a country scope.
+cwp_record_ending_global = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_end_$JE$__$END$ } }
+		set_global_variable = { name = cwp_end_$JE$__$END$ value = 0 }
+	}
+	change_global_variable = { name = cwp_end_$JE$__$END$ add = 1 }
+}
