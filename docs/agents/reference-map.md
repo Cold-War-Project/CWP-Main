@@ -4,14 +4,14 @@ Lookup tables moved out of `CLAUDE.md` on 2026-12-18, so they are read only when
 
 ## Paths
 
-Forge (the staging session's machine) and Windows (the original setup, still used by human devs). Cloud threads have neither: their clone is the mod root, and there is no game install (see `AGENTS.md`, "Vanilla files in the cloud").
+Linux (Steam defaults; the maintainers' test machine "Forge" uses these) and Windows. A session without a game install (a cloud clone) has neither: its clone is the mod root (see `AGENTS.md`, "Vanilla files without a game install").
 
-| What | Forge | Windows |
+| What | Linux | Windows |
 |---|---|---|
-| This mod (working dir) | your worktree, `~/forge/worktrees/<area>` (git; main checkout `~/forge/CWP-Main`) | `Documents/Paradox Interactive/Victoria 3/mod/Cold War Project - Rebuild` |
-| Vanilla game files (READ ONLY) | `~/.steam/steam/steamapps/common/Victoria 3/game` | `F:/SteamLibrary/steamapps/common/Victoria 3/game` |
+| This mod (working dir) | your clone, linked into the game's `mod` folder (maintainers on Forge: `~/forge/worktrees/<area>`) | `Documents/Paradox Interactive/Victoria 3/mod/Cold War Project - Rebuild` |
+| Vanilla game files (READ ONLY) | `~/.steam/steam/steamapps/common/Victoria 3/game` | `<Steam library>/steamapps/common/Victoria 3/game` |
 | Game logs | `~/.local/share/Paradox Interactive/Victoria 3/logs/` | `Documents/Paradox Interactive/Victoria 3/logs/` |
-| Backups | git: commit before bulk edits | `Documents/Paradox Interactive/Victoria 3/_cold_war_backups/<yyyy-mm-dd>_<label>/` |
+| Backups | git: commit before bulk edits | git: commit before bulk edits |
 
 Other paths are relative to the mod root:
 

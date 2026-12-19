@@ -23,6 +23,8 @@ The two guide folders were not changed.
 
 New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/cwp-vic`, `.claude/tools/forge/cwp-package`. `CLAUDE.md` now imports `AGENTS.md`.
 
+**Split for outside contributors (2026-12-19).** `AGENTS.md` and `CLAUDE.md` now hold only what every contributor follows. The maintainers' internal workflow (Forge, the staging session, the coordinator, Jack's decision rights, sub-agent model tiers, Forge paths, the provenance of each design rule) moved to `docs/agents/maintainers.md`, which project sessions read and outside contributors skip. `.claude/rules/` lines that sent every agent to `cwp-vic` now say the Forge tools are for maintainers.
+
 ## Exceptions to the design rules
 
 | Rule | Exception | Why |

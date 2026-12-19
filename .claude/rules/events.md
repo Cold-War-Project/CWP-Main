@@ -98,4 +98,4 @@ on_some_action = {
 
 ## Testing
 
-- Test in game on Forge with `cwp-vic` (`docs/agents/forge-testing.md`). Console: `event <id> [TAG]` fires an event, `testevent <id> [TAG]` checks it (`Claude-Vic3-Modding-Guide/reference/wiki/console_commands.md`). Orphan and missing-loc lines show in `cwp-vic errors` at the main menu.
+- Test in game (maintainers: `cwp-vic` on Forge, `docs/agents/forge-testing.md`). Console: `event <id> [TAG]` fires an event, `testevent <id> [TAG]` checks it (`Claude-Vic3-Modding-Guide/reference/wiki/console_commands.md`). Orphan and missing-loc lines show in `cwp-vic errors` at the main menu.
