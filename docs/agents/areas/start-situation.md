@@ -535,6 +535,15 @@ corrected pops (rule: indigenous or long-settled and about 10% or more of the 19
 homelands that branch had added for KUBAN and ROSTOV ukrainian, TOBOLSK tatar, DZUNGARIA mongol and UZBEKIA kazak were
 dropped, 23 qualifying ones added (`homelands.md` in the start-audit-2 notes). Per-block before/after: `pops-1946.md`.
 
+**Homelands without pops (19 Dec 2026).** The same rule applies in reverse: a homeland whose culture has no start pops in the
+state *because of* the post-war repatriation or the 1941-44 deportations is dropped, since the engine's cultural-minority
+movement otherwise fights a `dp_secession` for it (all 7 observer runs had a Japanese-rebel war against the USA over West
+Micronesia). Dropped: `japanese` in STATE_WEST_MICRONESIA, `tatar` in STATE_CRIMEA, `mongol` (Kalmyks) in STATE_KALMYKIA. A scan
+of every `add_homeland` against the start pops found other zero-pop homelands, left alone on purpose because their zero is a
+label or map choice, not a post-war removal (`patagonian` on Brazilian and Paraguayan states, Armenians and Kurds in eastern
+Turkey, `uzbek` in Akmolinsk, Manchu in Amur and Trans-Baikal and similar): they are outside this rule and are a separate
+audit.
+
 ## Fleets (S3, branch `history/start-fleets`)
 
 `python3 -m tools.start_history fleets` (`fleets.py`) writes `common/history/military_formations/cwp_1946_fleets_<group>.txt`
