@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of check_mod.py rule 7 (no grind buttons), on fixture strings.
+"""Self-test of check_mod.py rule 7 (grind buttons, warning only), on fixture strings.
 
     python3 .claude/tools/tests/test_check_mod_regrind.py
 """
@@ -107,6 +107,7 @@ def hits(text):
 class Regrind(unittest.TestCase):
     def setUp(self):
         check_mod.findings.clear()
+        check_mod.warnings.clear()
 
     def test_modifier_rebuy_flagged(self):
         h = hits(REBUY)
@@ -191,8 +192,9 @@ class Regrind(unittest.TestCase):
         finally:
             check_mod.GRIND_BASELINE = old
             os.unlink(f.name)
-        self.assertEqual(len(check_mod.findings), 1)
-        self.assertIn("stale baseline entry 'b_gone'", check_mod.findings[0])
+        self.assertEqual(len(check_mod.findings), 0)   # grind is a warning, never a failure
+        self.assertEqual(len(check_mod.warnings), 1)
+        self.assertIn("stale baseline entry 'b_gone'", check_mod.warnings[0])
 
     def test_bar_moved_only_by_buttons(self):
         with tempfile.TemporaryDirectory() as d:

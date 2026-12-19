@@ -16,11 +16,12 @@ Checks
      scripted ruler) and start laws the engine rejects at setup (disallowing_laws), when the targets include
      country or character history, character templates, laws, the starting law packages, the roster tool, or
      the whole mod (needs the vanilla game folder; skipped with a note without it)
-  7. No grind buttons (Jack, 2026-12-18; docs/agents/je-design-patterns.md "No grind buttons"): a scripted
-     button must not re-buy itself on a timer (a native cooldown, or a NOT has_variable / NOT has_modifier gate on
+  7. Grind buttons, a WARNING only (guideline, Jack 2026-12-19; docs/agents/je-design-patterns.md "Grind
+     buttons"; warnings never fail the run): a scripted
+     button should not re-buy itself on a timer (a native cooldown, or a NOT has_variable / NOT has_modifier gate on
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.
-     Known offenders wait in .claude/tools/grind_baseline.txt, which may only shrink (a stale line is a finding)
+     Known offenders may be listed in .claude/tools/grind_baseline.txt to silence the warning (a stale line is a warning)
 
 It does not know game semantics. A clean run means "parses", not "works"; the game's error.log is the real test.
 """
@@ -43,6 +44,7 @@ TOKEN = re.compile(r'#[^\n]*|"(?:[^"\\\n]|\\.)*"|[{}]|[^\s{}"#]+')
 LOC_LINE = re.compile(r'^ +([A-Za-z0-9_.\-\']+):\d* +"(.*)"\s*(#.*)?$')
 
 findings = []
+warnings = []   # advisory only: printed, never fail the run (grind buttons are a guideline, Jack 2026-12-19)
 
 
 def rel(p):
@@ -51,6 +53,10 @@ def rel(p):
 
 def report(path, line, msg):
     findings.append(f"{rel(path)}:{line}: {msg}")
+
+
+def warn(path, line, msg):
+    warnings.append(f"{rel(path)}:{line}: warning: {msg}")
 
 
 def read(path):
@@ -283,10 +289,10 @@ def apply_grind_baseline(hits, full_run):
     names = {h[0] for h in hits}
     for name, path, line, msg in hits:
         if name not in base:
-            report(path, line, msg)
+            warn(path, line, msg)
     if full_run:
         for b in sorted(base - names):
-            findings.append(f".claude/tools/grind_baseline.txt: stale baseline entry '{b}' (no longer re-buys itself; delete the line)")
+            warnings.append(f".claude/tools/grind_baseline.txt: warning: stale baseline entry '{b}' (no longer re-buys itself; delete the line)")
 
 
 def check_loc(path, text, loc_keys):
@@ -361,9 +367,9 @@ def main():
     apply_grind_baseline(grind_hits, full_buttons)
     if bar_files:
         check_bar_currency(bar_files, button_files)
-    for f in findings:
+    for f in findings + warnings:
         print(f)
-    print(f"\n{n_files} files checked, {len(findings)} finding(s)", flush=True)
+    print(f"\n{n_files} files checked, {len(findings)} finding(s), {len(warnings)} warning(s)", flush=True)
     ladder_rc = 0
     econ = ('common/production_methods', 'common/production_method_groups', 'common/buildings', 'common/goods',
             'common/technology')
