@@ -1094,6 +1094,32 @@ class Run:
                 break
         return out
 
+    ENDING = re.compile(r"^cwp_end_(.+?)__(.+)$")
+
+    def ending_counts(self):
+        """Outcome ledger (cwp_record_ending, docs/agents/areas/outcome-variance.md): global counters
+        cwp_end_<JE>__<END> in the last dump that has them, with first-seen dates, and the countries holding the
+        matching country variable. {"ledger": False} when the build predates the ledger."""
+        out, ledger = {}, False
+        for d in reversed(self.D):
+            gv = d.get("global_cwp_variables", {}) or {}
+            hits = {k: v for k, v in gv.items() if self.ENDING.match(k)}
+            if hits:
+                ledger = True
+                for k, v in hits.items():
+                    je, end = self.ENDING.match(k).groups()
+                    val = v.get("value", v) if isinstance(v, dict) else v
+                    first = self._var_first.get(("global", k))
+                    out.setdefault(je, {})[end] = {"count": val, "first_seen": dstr(first) if first else None, "countries": []}
+                break
+        for (scope, v), when in sorted(self._var_first.items(), key=lambda kv: dkey(dstr(kv[1]))):
+            m = self.ENDING.match(v)
+            if scope != "global" and m:
+                je, end = m.groups()
+                out.setdefault(je, {}).setdefault(end, {"count": None, "first_seen": None, "countries": []})["countries"].append(
+                    {"tag": scope, "first_seen": dstr(when)})
+        return {"ledger": ledger, "endings": out, "targets": load_targets(self.row.get("sha"))}
+
     def notable_flags(self):
         start = self.D[0]["_date"] if self.D else None
         rx = re.compile(r"done|won|fail|complete|conclu|split|fired|released|crisis|independ|reunif|unif|founded|"
@@ -1634,7 +1660,7 @@ class Run:
         return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "bloc_series": self.bloc_series(), "wars": wars, "wars_between_saves": wbs,
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
-                "coups": self.coup_onsets, "union_counts": self.union_counts(),
+                "coups": self.coup_onsets, "union_counts": self.union_counts(), "ending_counts": self.ending_counts(),
                 "divided": self.divided(), "economy": self.economy(), "population": self.population(), "population_error": getattr(self, "popmon_error", None),
                 "population_own_error": getattr(self, "own_scan_error", None),
                 "migration_error": getattr(self, "migration_error", None), "migration_totals": getattr(self, "mig_totals", []),
@@ -1676,7 +1702,7 @@ def fnum(x, scale=1.0, nd=1):
 IG_ABBR = {"trade_unions": "TU", "petty_bourgeoisie": "PB", "armed_forces": "AF", "rural_folk": "RF", "devout": "Dev",
            "landowners": "LO", "intelligentsia": "Int", "bureaucrats": "Bur", "industrialists": "Ind"}
 # section budgets in bytes, chosen so the whole digest lands near 40-45 KB
-BUDGET = {"auto": 2200, "pop": 8000, "snap": 13000, "blocs": 4600, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200}
+BUDGET = {"auto": 2200, "pop": 8000, "snap": 11500, "blocs": 4600, "wars": 5000, "bd": 4300, "gov": 4000, "je": 5000, "div": 2800, "econ": 3200, "ends": 3000}
 
 
 class Digest:
@@ -1724,7 +1750,7 @@ class Digest:
         head.append("")
         secs = []
         for name, fn in (("snap", self.sec_snap), ("blocs", self.sec_blocs), ("wars", self.sec_wars), ("bd", self.sec_bd),
-                         ("gov", self.sec_gov), ("je", self.sec_je), ("div", self.sec_div), ("econ", self.sec_econ),
+                         ("gov", self.sec_gov), ("je", self.sec_je), ("ends", self.sec_ends), ("div", self.sec_div), ("econ", self.sec_econ),
                          ("pop", self.sec_pop), ("auto", self.sec_auto)):
             top = 8 if name in ("snap", "blocs") else 6  # these two have extra levels 6-7
             for lvl in range(top):
@@ -2175,6 +2201,60 @@ class Digest:
             self.w("Flagged border changes since 1946: " + "; ".join(notes[: [40, 30, 20, 15, 10, 8][L]]))
         self.w()
 
+    # 11
+    def sec_ends(self):
+        """Ending counts vs targets (outcome ledger). Levels: 0 every mainline JE with its targets; 1 drop the notes;
+        2 only JEs this run reached plus targets the cross-run share misses; 3+ the cross-run misses only."""
+        E = self.F.get("ending_counts") or {}
+        L = self.L
+        self.w("## 11. Ending counts vs targets (outcome ledger; targets from docs/agents/areas/outcome-targets.tsv)")
+        tg = E.get("targets") or {}
+        if not E.get("ledger"):
+            self.w("**No ledger in this build (cwp_record_ending landed after it); endings are inferred in section 6 only.**")
+            self.w()
+            return
+        ends = E.get("endings") or {}
+        rows = tg.get("rows") or []
+        by_je = defaultdict(list)
+        for r in rows:
+            if r["kind"] == "je":
+                by_je[r["key"]].append(r)
+        cross = ending_shares(self.F["meta"]["run"])
+        if L < 3:
+            self.w("This run (count; countries with first year). Target = share of runs, or of concluded cases where marked 'cases'.")
+            for je in sorted(set(by_je) | set(ends)):
+                got = ends.get(je, {})
+                if L >= 2 and not got:
+                    continue
+                parts = []
+                for r in [x for x in by_je.get(je, []) if x["end_id"] != "open"] or [{"end_id": e, "lo": "?", "hi": "?", "unit": "?", "historical": "0", "note": ""} for e in got]:
+                    e = got.get(r["end_id"])
+                    if not e and L >= 1:
+                        continue
+                    h = "*" if r.get("historical") == "1" else ""
+                    cs = ", ".join(f"{self.t(c['tag'])} {c['first_seen'][:4]}" for c in (e or {}).get("countries", [])[:6])
+                    cnt = (e or {}).get("count")
+                    parts.append(f"{r['end_id']}{h} {cnt if cnt is not None else 0}" + (f" [{cs}]" if cs else "")
+                                 + f" (target {r['lo']}-{r['hi']}% {r['unit']})")
+                extra = [e for e in got if e not in {r["end_id"] for r in by_je.get(je, [])}]
+                if extra:
+                    parts.append("not in targets: " + ", ".join(f"{e} {got[e]['count']}" for e in extra))
+                if parts:
+                    self.w(f"- {je}: " + "; ".join(parts))
+            self.w("(* = historical ending.)")
+        if cross:
+            miss = [c for c in cross if c["flag"] != "ok"]
+            self.w(f"### Running shares across {cross[0]['runs']} ledger runs (flag when beyond 1.64 standard errors of the range)")
+            for c in (miss if L >= 1 else cross)[: [60, 40, 25, 20, 15, 10][L]]:
+                self.w(f"- {c['je']}.{c['end']}: {c['share']:.0%} of {c['n']} {c['unit']} vs {c['lo']}-{c['hi']}% -> {c['flag']}")
+            if L >= 1:
+                self.w(f"({len(cross) - len(miss)} endings within range not listed.)")
+        sysrows = [r for r in rows if r["kind"] == "sys"]
+        if sysrows and L < 2:
+            self.w("### World-state checks for the narrative (measure from the sections above; not computed here)")
+            self.w("; ".join(f"{r['key']} {r['lo']}-{r['hi']}%" for r in sysrows))
+        self.w()
+
     # 10
     def sec_auto(self):
         A = self.F.get("automation") or {}
@@ -2271,6 +2351,106 @@ POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "
             "natural_per_1000_observed_weekly_based", "arrivals_minus_attributed_departures_m", "foreign_stock_change_m",
             "attributed_departures_m", "migration_flags", "migration_window_from", "total_growth_per_1000", "curve", "popmon",
             "src_pop", "src_ref", "src_urban", "src_birth_death", "src_migration", "src_observed", "src_growth"]
+
+
+TARGETS_PATH = "docs/agents/areas/outcome-targets.tsv"
+
+
+def load_targets(sha):
+    """Target shares from the run's build commit (falls back to this checkout's copy). Columns: kind key end_id lo hi
+    unit historical horizon note."""
+    txt, src = None, None
+    if sha:
+        try:
+            txt = subprocess.run(["git", "-C", str(REPO), "show", f"{sha}:{TARGETS_PATH}"], capture_output=True, text=True,
+                                 timeout=60, check=True).stdout
+            src = f"build {str(sha)[:9]}"
+        except (subprocess.SubprocessError, OSError):
+            txt = None
+    if txt is None and (REPO / TARGETS_PATH).exists():
+        txt, src = (REPO / TARGETS_PATH).read_text(encoding="utf-8-sig"), "tools checkout"
+    if not txt:
+        return {"source": None, "rows": []}
+    lines = [ln.split("\t") for ln in txt.splitlines() if ln.strip()]
+    head = lines[0]
+    return {"source": src, "rows": [dict(zip(head, ln)) for ln in lines[1:] if len(ln) >= len(head) - 1]}
+
+
+ENDS_CSV = AAR / "ending-counts.csv"
+ENDS_COLS = ["run", "build", "kind", "je", "end", "count", "countries", "first_seen"]
+
+
+def write_endings_csv(F):
+    """Cross-run ending monitor: one row per (run, JE, ending) reached; a ledger run with no endings still gets a
+    marker row (kind=run) so it counts in the denominators. Re-extracting a run replaces its rows."""
+    import csv
+    E = F.get("ending_counts") or {}
+    if not E.get("ledger"):
+        return
+    run, build = F["meta"]["run"], str(F["meta"].get("sha") or "")[:9]
+    rows = []
+    if ENDS_CSV.exists():
+        rows = [{k: r.get(k, "") for k in ENDS_COLS} for r in csv.DictReader(open(ENDS_CSV)) if r["run"] != run]
+    rows.append({k: "" for k in ENDS_COLS} | {"run": run, "build": build, "kind": "run"})
+    for je, es in sorted((E.get("endings") or {}).items()):
+        for end, e in sorted(es.items()):
+            rows.append({"run": run, "build": build, "kind": "je", "je": je, "end": end, "count": e.get("count") or len(e.get("countries") or []),
+                         "countries": " ".join(c["tag"] for c in e.get("countries") or []), "first_seen": e.get("first_seen") or ""})
+    AAR.mkdir(parents=True, exist_ok=True)
+    tmp = ENDS_CSV.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=ENDS_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.rename(ENDS_CSV)
+
+
+def ending_shares(current_run, targets=None):
+    """Running shares per target ending over every ledger run in ending-counts.csv (the current run included once
+    write_endings_csv has run). Unit 'runs': runs reaching the ending / ledger runs. Unit 'cases': the ending's count
+    / all endings counted for that JE. Flag: 'low' or 'high' when the share is beyond 1.64 * sqrt(p(1-p)/n) of the
+    nearest edge p, else 'ok'. Targets come from this checkout unless given."""
+    import csv
+    import math
+    if not ENDS_CSV.exists():
+        return []
+    rs = list(csv.DictReader(open(ENDS_CSV)))
+    runs = sorted({r["run"] for r in rs if r["kind"] == "run"})
+    if not runs:
+        return []
+    reach = defaultdict(set)
+    cnt, tot = Counter(), Counter()
+    for r in rs:
+        if r["kind"] != "je":
+            continue
+        reach[(r["je"], r["end"])].add(r["run"])
+        cnt[(r["je"], r["end"])] += int(float(r["count"] or 0))
+    trs = [t for t in (targets or load_targets(None))["rows"] if t["kind"] == "je" and t["end_id"] != "open" and not t["end_id"].startswith("(")]
+    for t in trs:  # case denominators: every concluded case of the JE, i.e. the sum over its target endings
+        tot[t["key"]] += cnt[(t["key"], t["end_id"])]
+    out = []
+    for t in trs:
+        k = (t["key"], t["end_id"])
+        if t["unit"] == "cases":
+            n = tot[t["key"]]
+            share = cnt[k] / n if n else None
+        else:
+            n = len(runs)
+            share = len(reach[k]) / n
+        if share is None:
+            continue
+        try:
+            lo, hi = float(t["lo"]) / 100, float(t["hi"]) / 100
+        except ValueError:
+            continue
+        flag = "ok"
+        if share < lo and lo - share > 1.64 * math.sqrt(max(lo * (1 - lo), 1e-4) / n):
+            flag = "low"
+        elif share > hi and share - hi > 1.64 * math.sqrt(max(hi * (1 - hi), 1e-4) / n):
+            flag = "high"
+        out.append({"je": t["key"], "end": t["end_id"], "share": share, "n": n, "unit": t["unit"], "lo": t["lo"], "hi": t["hi"],
+                    "flag": flag, "runs": len(runs)})
+    return out
 
 
 AUTO_CSV = AAR / "automation-fallback.csv"
@@ -2383,6 +2563,7 @@ def cmd_extract(a):
     fj = out / "facts.json"
     json.dump(F, open(fj, "w"), default=jsonable, indent=1)
     F = json.load(open(fj))
+    write_endings_csv(F)
     txt, level = make_digest(F, N)
     write_population_csv(F)
     write_automation_csv(F)
