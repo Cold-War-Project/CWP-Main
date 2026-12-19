@@ -1073,6 +1073,27 @@ class Run:
         self._var_first = first
         self.coup_onsets = onsets
 
+    UNION_COUNT = re.compile(r"^cwp_union_count_([a-z]+)_([A-Z0-9]+)$")
+
+    def union_counts(self):
+        """Major-union run counters (cwp_union_count_<KIND>_<U>, global variables set by the major-unions branch):
+        value in the last dump that has them and the date each first appeared. {} when the build has no unions."""
+        out = {}
+        for d in reversed(self.D):
+            gv = d.get("global_cwp_variables", {}) or {}
+            hits = {k: v for k, v in gv.items() if self.UNION_COUNT.match(k)}
+            if hits:
+                for k, v in hits.items():
+                    kind, u = self.UNION_COUNT.match(k).groups()
+                    try:
+                        val = v["value"] if isinstance(v, dict) else v
+                    except (KeyError, TypeError):
+                        val = v
+                    first = self._var_first.get(("global", k))
+                    out.setdefault(u, {})[kind] = {"count": val, "first_seen": dstr(first) if first else None}
+                break
+        return out
+
     def notable_flags(self):
         start = self.D[0]["_date"] if self.D else None
         rx = re.compile(r"done|won|fail|complete|conclu|split|fired|released|crisis|independ|reunif|unif|founded|"
@@ -1613,7 +1634,7 @@ class Run:
         return {"meta": meta, "snapshots": self.snapshots(), "blocs": self.blocs(), "bloc_series": self.bloc_series(), "wars": wars, "wars_between_saves": wbs,
                 "births_deaths": self.births_deaths(), "government_changes": gc,
                 "journal_entries": self.journal_entries(), "notable_flags": self.notable_flags(),
-                "coups": self.coup_onsets,
+                "coups": self.coup_onsets, "union_counts": self.union_counts(),
                 "divided": self.divided(), "economy": self.economy(), "population": self.population(), "population_error": getattr(self, "popmon_error", None),
                 "population_own_error": getattr(self, "own_scan_error", None),
                 "migration_error": getattr(self, "migration_error", None), "migration_totals": getattr(self, "mig_totals", []),
@@ -2007,6 +2028,12 @@ class Digest:
                     items.append(f"{self.t(r['country']) if r['country'] else 'global'} {r['first_seen'][:4]}-{end}{hint}")
                 more = f" +{len(rs) - lim} more" if len(rs) > lim else ""
                 self.w(f"- {t.replace('je_cwp_', '')} ({len(rs)}): " + "; ".join(items) + more)
+        uc = self.F.get("union_counts") or {}
+        if uc:
+            self.w("### Major unions (run counters: awake/lead/proclaimed/fade/accession, with first date)")
+            for u, ks in sorted(uc.items()):
+                self.w(f"- {u}: " + "; ".join(f"{k} {v['count']}" + (f" (from {v['first_seen']})" if v.get("first_seen") else "")
+                                              for k, v in sorted(ks.items())))
         fl = self.F["notable_flags"]
         start = fl[0]["first_seen"] if fl else None
         agg = {}

@@ -15,6 +15,7 @@ Run these from a checkout root:
 
 ## Where things live
 
+- **Major unions:** when the build has the major-unions branch, facts.json has `union_counts` (global `cwp_union_count_<kind>_<U>` values) and the digest a "Major unions" list for the Eclectic outcomes section.
 - **Outputs:** `~/forge/runs/aar/<run>/facts.json` and `digest.md`.
 - **State:** `~/forge/runs/aar/state.json` has two maps, `delivered` (run → url, at) and `skipped` (run → reason, at).
 - **Inputs, all read-only:**
