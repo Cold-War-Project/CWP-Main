@@ -15,11 +15,14 @@ it rests on: test-throughput/harness-spec.md in the project files.
         exercisable" with the reason. Writes DIR/exercise-plan.json (targets, commands, and a map of script ranges
         used later for attribution) and DIR/exercise-commands.txt.
   cwp-exercise run DIR
-        Runner, Forge only, inside a running observer game that holds the lock (cwp-observe calls it right after
-        the game starts). Captures what error.log held so far, clears it, lets the game run a baseline window
+        Runner, Forge only, inside a running observer game that holds the lock: cwp-observe calls it once the run has
+        reached its end year and its own errors are saved, so forced events never touch the observer run's results.
+        Clears error.log (checking the console took it), lets the game run a baseline window
         (CWP_EXERCISE_WINDOW_MONTHS game months, default 2), pauses, types the commands into the console with
         vic-key (`tag X`, `event id`, `add_journal_entry je`), returns to observer, unpauses for the same window
-        so the AI answers the events, then captures error.log again. The game is left running at speed 5.
+        so the AI answers the events, then captures error.log again. Trims commands to CWP_EXERCISE_DEADLINE (the
+        lock's end). Checks the game is alive after each phase (EXERCISE_CRASH if not) and marks the result
+        unverified when the console, pause or window could not be confirmed. The game is left running at speed 5.
   cwp-exercise attribute DIR
         Maps each error in the exercise window to the top-level key whose lines hold its `Script location`
         (or, failing that, an entry point its text names). Errors also seen in the baseline window are baseline.
@@ -71,7 +74,8 @@ TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|#[^\n]*|[{}]|[<>!?=]+|[^\s{}<>!?="#]+|\
 
 def parse_blocks(text):
     """Top-level `key = { ... }` blocks of a Paradox script file: [(key, start_line, end_line, words)].
-    words: the bare words inside the block (strings and comments dropped), in order."""
+    words: the tokens inside the block in order (words, operators, quoted strings, inner braces; comments dropped),
+    so moving an effect into or out of an `if` counts as a change."""
     blocks = []
     line = 1
     depth = 0
@@ -86,6 +90,8 @@ def parse_blocks(text):
             continue
         if t[0] == '"':
             line += t.count("\n")
+            if depth and cur is not None:
+                cur[3].append(t)   # kept for change detection; never read as a scope
             continue
         if t == "{":
             if depth == 0:
@@ -94,9 +100,13 @@ def parse_blocks(text):
                 else:
                     cur = None
                 pending = []
+            elif cur is not None:
+                cur[3].append("{")
             depth += 1
             continue
         if t == "}":
+            if depth > 1 and cur is not None:
+                cur[3].append("}")
             depth -= 1
             if depth <= 0:
                 if cur is not None and depth == 0:
@@ -118,15 +128,15 @@ def block_facts(words):
     n = len(words)
     for i, w in enumerate(words):
         if w in ("save_scope_as", "save_temporary_scope_as") and i + 2 < n and words[i + 1] == "=":
-            saves.add(words[i + 2])
+            saves.add(words[i + 2].strip('"'))
         elif w in ("save_scope_value_as", "save_temporary_scope_value_as"):
-            for j in range(i + 1, min(n - 2, i + 12)):
+            for j in range(i + 1, min(n - 2, i + 14)):
                 if words[j] == "name" and words[j + 1] == "=":
-                    saves.add(words[j + 2])
+                    saves.add(words[j + 2].strip('"'))
                     break
         elif w.startswith("scope:") and "$" not in w:
             reads.add(w[6:].split(".", 1)[0])
-    return saves, reads, set(words)
+    return saves, reads, {w for w in words if w[0] not in '"{}'}
 
 
 def kind_of(path):
@@ -158,14 +168,14 @@ class Index:
                 self.add_file(rel, text)
         self._saves = {}
         self.callers = defaultdict(set)
-        for ep, info in self.keys.items():
+        for ep in self.keys:
             for callee in self.calls(ep):
                 self.callers[callee].add(ep)
 
     def add_file(self, rel, text):
         kind = kind_of(rel)
         for key, start, end, words in parse_blocks(text):
-            if key in ("namespace",) or key.startswith("@"):
+            if key == "namespace" or key.startswith("@"):
                 continue
             name = KEYWORD.sub("", key)
             ep = f"{kind}:{name}"
@@ -524,7 +534,7 @@ class Game:
         if not d0:
             self.note(f"no autosave date; running {limit // 4} s instead of {months} months")
             time.sleep(limit // 4)
-            return
+            return False
         target = add_months(d0, months)
         last_m = p.stat().st_mtime
         while time.time() < end:
@@ -535,15 +545,18 @@ class Game:
                 last_m = p.stat().st_mtime
             if d and d >= target:
                 self.note(f"window {d0} -> {d}")
-                return
+                return True
             time.sleep(3)
         self.note(f"window timed out after {limit} s (from {d0}, wanted {target})")
+        return False
 
     def console(self, cmds, per_cmd_sleep):
         sent = []
         self.key("grave")
         time.sleep(1)
-        for c in cmds:
+        for i, c in enumerate(cmds):
+            if i and i % 25 == 0:
+                self.note(f"console line {i} of {len(cmds)}")
             t = time.time()
             rc = self.type(c["cmd"])
             rc = rc or self.key("Return")
@@ -567,6 +580,18 @@ def clear_rotated():
             pass
 
 
+def game_alive():
+    r = subprocess.run(["cwp-vic", "status"], capture_output=True, text=True, errors="replace")
+    return "game:    pid" in r.stdout
+
+
+def errlog_size():
+    try:
+        return (ERRDIR / "error.log").stat().st_size
+    except OSError:
+        return -1
+
+
 def cmd_run(a):
     out = Path(a.dir)
     plan = json.loads((out / "exercise-plan.json").read_text())
@@ -574,39 +599,100 @@ def cmd_run(a):
     limit = int(os.environ.get("CWP_EXERCISE_WINDOW_SECONDS", 300))
     probe = int(os.environ.get("CWP_EXERCISE_PAUSE_PROBE", 45))
     per = float(os.environ.get("CWP_EXERCISE_CMD_SLEEP", 1.0))
+    per_line = float(os.environ.get("CWP_EXERCISE_LINE_SECONDS", 3.0))   # budget estimate per console line
+    deadline = float(os.environ.get("CWP_EXERCISE_DEADLINE") or 0)       # epoch s; cwp-observe sets it from the lock hold
     t_start = time.time()
+    problems = []
+    state = {"date": None, "sent": [], "verified": False, "problems": problems}
+
+    def save_state():
+        (out / "exercise-sent.json").write_text(json.dumps(state, indent=1))
+
     with open(out / "exercise-run.log", "a") as log:
         g = Game(log, out / "progress.txt", probe)
         cmds = plan["commands"]
         g.note(f"start: {sum(1 for c in cmds if 'fires' in c)} fire command(s)")
+
+        def stop(why):
+            problems.append(why)
+            g.note("STOPPED: " + why)
+            save_state()
+            cmd_attribute(argparse.Namespace(dir=str(out)))
+
         if not any("fires" in c for c in cmds):
             g.note("nothing to fire")
-            (out / "exercise-sent.json").write_text(json.dumps({"date": None, "sent": []}))
+            state["verified"] = True
+            save_state()
             cmd_attribute(argparse.Namespace(dir=str(out)))
             return
-        # The caller has already kept the run's own errors (cwp-observe writes errors_end before this).
-        # 1. Clear the log while the game runs, then a baseline window: the same build, no commands.
+        if not game_alive():
+            return stop("game not running at the start")
+        # 1. Clear the log while the game runs (the caller kept the run's own errors first), checking the console
+        #    took it: if error.log did not shrink, typed text went to the game as hotkeys, so stop here.
+        before = errlog_size()
         g.console([{"cmd": "Log.ClearErrorLog"}], per)
+        after = errlog_size()
+        if before > 0 and not (0 <= after < before):
+            return stop(f"console did not take Log.ClearErrorLog (error.log {before} -> {after} bytes)")
+        if before <= 0:
+            g.note("error.log was empty: cannot check that the console opened")
         clear_rotated()
-        g.window(months, limit)
+        # 2. Baseline window: the same build, no commands.
+        if not g.window(months, limit):
+            problems.append("baseline window did not run out by game date")
         (out / "errors_exercise_baseline.txt").write_text(errors_now())
-        # 2. Pause, clear, fire every command, back to observer.
-        g.set_running(False)
+        if not game_alive():
+            return stop("game died in the baseline window")
+        # Trim to the lock: what is left of the hold after the windows and pause checks, at per_line s a line.
+        if deadline:
+            spare = deadline - time.time() - limit - 6 * max([probe] + [2.5 * x for x in g.gaps]) - 120
+            fits = int(spare // per_line)
+            n_fire = sum(1 for c in cmds if "fires" in c)
+            if fits < n_fire:
+                kept, n = [], 0
+                for c in cmds:
+                    if "fires" in c:
+                        if n >= max(fits, 0):
+                            continue
+                        n += 1
+                    kept.append(c)
+                # drop a `tag X` line left with no fire command after it
+                cmds = [c for i, c in enumerate(kept) if "fires" in c or (i + 1 < len(kept) and "fires" in kept[i + 1])]
+                problems.append(f"lock time: fired {n} of {n_fire} commands")
+                g.note(problems[-1])
+                if n == 0:
+                    return stop("no lock time left for any command")
+        # 3. Pause, clear, fire every command, back to observer.
+        if not g.set_running(False):
+            problems.append("pause not confirmed before firing")
         p = newest_save()
         d = save_date(p) if p else None
-        sent = g.console([{"cmd": "Log.ClearErrorLog"}] + cmds + [{"cmd": "observe"}], per)
+        state["date"] = ".".join(map(str, d)) if d else None
+        state["sent"] = g.console([{"cmd": "Log.ClearErrorLog"}] + cmds + [{"cmd": "observe"}], per)
+        save_state()
         clear_rotated()
         (out / "errors_exercise_immediate.txt").write_text(errors_now())
-        (out / "exercise-sent.json").write_text(json.dumps({"date": ".".join(map(str, d)) if d else None,
-                                                            "sent": sent}, indent=1))
-        g.note(f"sent {len(sent)} console line(s), {sum(1 for c in sent if c['rc'])} failed to type")
-        # 3. Unpause at speed 5 so the AI answers the events, then read the window. The game is left running.
+        g.note(f"sent {len(state['sent'])} console line(s), {sum(1 for c in state['sent'] if c['rc'])} failed to type")
+        if not game_alive():
+            (out / "EXERCISE_CRASH").write_text("game died while firing; last lines sent:\n"
+                                                + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
+            return stop("game died while firing (see EXERCISE_CRASH)")
+        # 4. Unpause at speed 5 so the AI answers the events, then read the window. The game is left running.
         g.key("5")
-        g.set_running(True)
+        running = g.set_running(True)
         g.key("5")
-        g.window(months, limit)
+        if not running:
+            problems.append("game did not unpause after the commands")
+        elif not g.window(months, limit):
+            problems.append("exercise window did not run out by game date")
         (out / "errors_exercise.txt").write_text(errors_now())
-        g.note(f"done in {time.time() - t_start:.0f} s")
+        if not game_alive():
+            (out / "EXERCISE_CRASH").write_text("game died in the window after firing; last lines sent:\n"
+                                                + "".join(c["cmd"] + "\n" for c in state["sent"][-5:]))
+            problems.append("game died in the window after firing (see EXERCISE_CRASH)")
+        state["verified"] = not problems or all(x.startswith("lock time") for x in problems)
+        save_state()
+        g.note(f"done in {time.time() - t_start:.0f} s" + (f"; problems: {'; '.join(problems)}" if problems else ""))
     cmd_attribute(argparse.Namespace(dir=str(out)))
 
 
@@ -648,28 +734,26 @@ def cmd_attribute(a):
     plan = json.loads((out / "exercise-plan.json").read_text())
     ranges = plan["ranges"]
     targets = plan["targets"]
-    sent, fire_date = [], None
+    sent, fire_date, run_state = [], None, {}
     try:
         j = json.loads((out / "exercise-sent.json").read_text())
-        sent, fire_date = (j, None) if isinstance(j, list) else (j.get("sent") or [], j.get("date"))
+        if isinstance(j, list):
+            sent = j
+        else:
+            sent, fire_date, run_state = j.get("sent") or [], j.get("date"), j
     except (OSError, ValueError):
         pass
+    # verified: the console took the first clear, the game unpaused after the commands, the window ran out by game
+    # date and the game was alive at the end. Without it nothing counts as clean or exercised.
+    verified = bool(run_state.get("verified", True)) if run_state else bool(sent)
     fired = [c for c in sent if c.get("fires") and c.get("rc") == 0]
     fired_keys = {c["fires"] for c in fired}
-    # Who a key's errors belong to: itself if it was fired; the targets fired through it; keys a fired key reaches.
-    owners = defaultdict(set)
-    for ep, t in targets.items():
-        if t["fire"] in fired_keys:
-            owners[ep].add(ep)
-            owners[t["fire"]].add(ep)
+    fired_targets = {ep for ep, t in targets.items() if t["fire"] in fired_keys}
+    reached_by = defaultdict(set)   # key -> fired keys whose calls reach it
     for f in fired_keys:
         for r in plan["reach"].get(f, []):
-            for ep, t in targets.items():
-                if t["fire"] == f:
-                    owners[r].add(ep)
-    names = {}
-    for ep in targets:
-        names[ep.split(":", 1)[1]] = ep
+            reached_by[r].add(f)
+    names = {ep.split(":", 1)[1]: ep for ep in fired_targets}
     member_files = defaultdict(set)
     for m in plan["members"]:
         for ep in m["changed"]:
@@ -684,29 +768,46 @@ def cmd_attribute(a):
             return ""
 
     baseline = {err_key(b) for b in error_blocks(read("errors_exercise_baseline.txt"))}
-    window = error_blocks(read("errors_exercise_immediate.txt")) + error_blocks(read("errors_exercise.txt"))
-    errors = defaultdict(list)
+    # The log is not cleared between the immediate capture and the end of the window: the window's text starts with
+    # the immediate text. Count each error once.
+    imm, win = read("errors_exercise_immediate.txt"), read("errors_exercise.txt")
+    if imm and win.startswith(imm):
+        win = win[len(imm):]
+    window = error_blocks(imm) + error_blocks(win)
+    errors = defaultdict(list)          # changed entry point -> error blocks
+    on_parents = defaultdict(list)      # fired key that is not a changed entry point -> blocks
     buckets = defaultdict(list)
     for b in window:
         k = err_key(b)
         if k in baseline:
             buckets["baseline (also in the no-command window)"].append(b)
             continue
-        who = set()
         key_at = None
         if k[0]:
             path, line = k[0].rsplit(":", 1)
             key_at = locate(ranges, path, int(line))
-            if key_at:
-                who = owners.get(key_at, set())
-        if not who:   # no location inside a fired chain: a fired entry point named in the text
+        # Blame, narrowest first: the changed key the error sits in, if it was fired or fired through a parent;
+        # else the fired key it sits in; else the one fired key whose calls reach it. An error in a helper that
+        # several fired keys reach is not blamed on any of them.
+        blame = None
+        if key_at in fired_targets:
+            blame = key_at
+        elif key_at in fired_keys:
+            blame = key_at
+        elif key_at and len(reached_by.get(key_at, ())) == 1:
+            blame = next(iter(reached_by[key_at]))
+        elif key_at and reached_by.get(key_at):
+            buckets["helper reached by several fired keys (not blamed)"].append(b)
+            continue
+        if blame is None and not key_at:   # no location: a fired entry point named in the text
             for w in re.findall(r"[A-Za-z_][\w.]*", b):
-                if names.get(w) and names[w] in owners.get(names[w], set()):
-                    who = {names[w]}
+                if names.get(w.rstrip(".")):
+                    blame = names[w.rstrip(".")]
                     break
-        if who:
-            for ep in sorted(who):
-                errors[ep].append(b)
+        if blame in targets:
+            errors[blame].append(b)
+        elif blame:
+            on_parents[blame].append(b)
         elif k[0] and k[0].rsplit(":", 1)[0] in member_files:
             buckets["member files, not reached from a fired key: " + ", ".join(sorted(member_files[k[0].rsplit(':', 1)[0]]))].append(b)
         else:
@@ -715,33 +816,49 @@ def cmd_attribute(a):
     for c in fired:
         tag_of[c["fires"]].append(c["tag"])
     year = (fire_date or "1946").split(".")[0]
-    ok, fired_eps = [], []
-    for ep, t in sorted(targets.items()):
-        if t["fire"] not in fired_keys:
+    ok, fired_eps, fired_via = [], [], []
+    for ep in sorted(fired_targets):
+        t = targets[ep]
+        if t["how"] == "via":   # its caller was fired; whether it ran is unknown unless an error shows it did
+            fired_via.append(ep)
             continue
         for tg in tag_of[t["fire"]]:
             entry = f"{ep}@{tg}@{year}"
             fired_eps.append(entry)
-            if ep not in errors and t["how"] == "direct":
+            if ep not in errors and verified:
                 ok.append(entry)
     artefact = sorted(ep for ep in errors if targets.get(ep, {}).get("needs_context"))
-    res = {"ok": ok, "fired": fired_eps,
+    res = {"verified": verified, "problems": run_state.get("problems", []) if run_state else [],
+           "date": fire_date, "ok": ok, "fired": fired_eps if verified else [], "fired_unverified": [] if verified else fired_eps,
+           "fired_via": fired_via,
            "errors": {ep: v for ep, v in sorted(errors.items())},
+           "errors_on_unchanged_fired_keys": {k: v for k, v in sorted(on_parents.items())},
            "possible_harness_artefact": artefact,
-           "via": sorted(ep for ep, t in targets.items() if t["how"] == "via" and t["fire"] in fired_keys),
            "not_exercisable": plan["not_exercisable"],
-           "not_fired": sorted(ep for ep, t in targets.items() if t["fire"] not in fired_keys),
+           "not_fired": sorted(ep for ep in targets if ep not in fired_targets),
            "other_errors": {k: len(v) for k, v in buckets.items()}}
     (out / "exercised.json").write_text(json.dumps(res, indent=1))
-    # Report per member
+
+    def lines(blocks):
+        seen, outl = set(), []
+        for b in blocks:
+            k = err_key(b)
+            if k not in seen:
+                seen.add(k)
+                outl.append("  - `" + re.sub(r"\s+", " ", re.sub(r"^\[[0-9:]+\]\[[^\]]*\]:\s*", "", b))[:300] + "`")
+        return outl
+
     L = [f"# Exercise harness: {plan['head'][:9]} ({len(fired)} fire commands sent, game date {fire_date or '?'})", ""]
+    if not verified:
+        L += ["**Not verified:** " + "; ".join(res["problems"] or ["no commands were sent"])
+              + ". Nothing below counts as clean; errors listed did happen.", ""]
     for m in plan["members"]:
-        mine = [ep for ep in m["changed"]]
-        f_ = [ep for ep in mine if ep in targets and targets[ep]["fire"] in fired_keys]
+        mine = list(m["changed"])
+        f_ = [ep for ep in mine if ep in fired_targets]
         e_ = [ep for ep in mine if ep in errors]
         L += [f"## {m['label']} @ {m['sha'][:9]}", "",
-              f"Changed entry points {len(mine)}, fired {len(f_)} "
-              f"({sum(1 for ep in f_ if targets[ep]['how'] == 'via')} through a parent or caller), erroring {len(e_)}, "
+              f"Changed entry points {len(mine)}, fired {sum(1 for ep in f_ if targets[ep]['how'] == 'direct')}, "
+              f"caller fired {sum(1 for ep in f_ if targets[ep]['how'] == 'via')}, erroring {len(e_)}, "
               f"not exercisable {sum(1 for ep in mine if ep in plan['not_exercisable'])}.", ""]
         for ep in e_:
             t = targets.get(ep, {})
@@ -749,22 +866,22 @@ def cmd_attribute(a):
                 if t.get("needs_context") else ""
             via = f" via {t['fire']}" if t.get("how") == "via" else ""
             L.append(f"- **{ep}**{via}{tag}: {len(errors[ep])} error(s)")
-            seen = set()
-            for b in errors[ep]:
-                k = err_key(b)
-                if k in seen:
-                    continue
-                seen.add(k)
-                L.append("  - `" + re.sub(r"\s+", " ", re.sub(r"^\[[0-9:]+\]\[[^\]]*\]:\s*", "", b))[:300] + "`")
+            L += lines(errors[ep])
         nx = [ep for ep in mine if ep in plan["not_exercisable"]]
         if nx:
             L += ["", "Not exercisable:"] + [f"- {ep}: {plan['not_exercisable'][ep]}" for ep in nx]
         L.append("")
+    if on_parents:
+        L += ["## Errors in unchanged keys fired as parents or callers", ""]
+        for k, v in sorted(on_parents.items()):
+            L.append(f"- **{k}**: {len(v)} error(s)")
+            L += lines(v)
+        L.append("")
     if buckets:
         L += ["## Other errors in the window", ""] + [f"- {k}: {len(v)}" for k, v in sorted(buckets.items())]
     (out / "exercise-report.md").write_text("\n".join(L) + "\n")
-    print(f"cwp-exercise attribute: {len(fired_eps)} fired, {len(ok)} clean, {len(errors)} with errors "
-          f"({len(artefact)} possible harness artefacts) -> {out / 'exercise-report.md'}")
+    print(f"cwp-exercise attribute: {'verified' if verified else 'NOT VERIFIED'}; {len(fired_eps)} fired, {len(ok)} clean, "
+          f"{len(errors)} with errors ({len(artefact)} possible harness artefacts) -> {out / 'exercise-report.md'}")
 
 
 def main(argv=None):

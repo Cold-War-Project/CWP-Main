@@ -11,13 +11,19 @@
 set -u
 WT=$(readlink -f "${1:?usage: cwp-observe <worktree> [end_year] [outdir]}"); END=${2:-1956}
 EXERCISE=${CWP_EXERCISE:-}
-if [[ -z "$EXERCISE" ]]; then [[ -f "$WT/.integration/prs.tsv" || "$WT" == *integration* ]] && EXERCISE=1 || EXERCISE=0; fi
+if [[ -z "$EXERCISE" ]]; then
+  if [[ -f "$WT/.integration/prs.tsv" ]]; then EXERCISE=1; else EXERCISE=0; fi
+fi
+[[ "$EXERCISE" == 1 ]] || EXERCISE=0
 command -v cwp-exercise >/dev/null || EXERCISE=0
 # hold long enough for the whole run: late game runs ~7 min a game-year (240 s/yr cut a 1991 run at 1980, 4 Dec);
-# the exercise step adds up to ~25 min (300 console lines at ~2 s, two windows, pause checks)
-export CWP_VIC_MAX_HOLD=${CWP_VIC_MAX_HOLD:-$(( (END - 1946) * 480 + 3600 + (EXERCISE == 1 ? 1500 : 0) ))}
+# the exercise step adds up to ~45 min late game (300 console lines at ~3 s, two windows, pause checks); it trims
+# its commands to CWP_EXERCISE_DEADLINE so it never outlives the hold
+export CWP_VIC_MAX_HOLD=${CWP_VIC_MAX_HOLD:-$(( (END - 1946) * 480 + 3600 + (EXERCISE == 1 ? 2700 : 0) ))}
 cwp-vic lock --owner-pid $$ --wait "${CWP_OBSERVE_WAIT:-14400}" ${CWP_OBSERVE_PRIORITY:+--priority} "observer: shared run $(basename "$WT") to $END" || exit 1
-trap 'cwp-vic unlock >/dev/null' EXIT
+export CWP_EXERCISE_DEADLINE=$(( $(date +%s) + CWP_VIC_MAX_HOLD - 300 ))
+# A kill during the exercise step must still leave the run's own end capture as errors_end.txt (the end marker).
+trap '[[ -n "${OUT:-}" && -f "$OUT/errors_end.part" ]] && mv "$OUT/errors_end.part" "$OUT/errors_end.txt"; cwp-vic unlock >/dev/null' EXIT
 # vic-shot leaves a PNG per call in the 1.5 GB /run/user tmpfs; a full tmpfs breaks every screenshot (21 Nov).
 find "${XDG_RUNTIME_DIR:-/tmp}/vic" -maxdepth 1 -name 'shot-*.png' -mmin +120 -delete 2>/dev/null
 # Disk guard: a run writes 1-3 GB (save copies, dumps) and the game's own autosaves fail on a full disk.
@@ -115,11 +121,13 @@ if (( EXERCISE == 1 )); then
   [[ -n "$EXPLAN" ]] && wait "$EXPLAN"
   if [[ -e "$OUT/CRASH" || -e "$OUT/FAILED" || -e "$OUT/DISKFULL" ]] || ! cwp-vic status | grep -q "game:    pid"; then
     echo "$(date +%T) exercise skipped: the run did not end cleanly" >> "$OUT/exercise.out"
+  elif ! [[ "${d:-}" =~ ^[0-9]+ ]] || (( ${d%%.*} < END )); then
+    echo "$(date +%T) exercise skipped: the run stopped at ${d:-no date} before $END (time limit)" >> "$OUT/exercise.out"
   elif [[ -s "$OUT/exercise-plan.json" ]]; then
     cwp-exercise run "$OUT" >> "$OUT/exercise.out" 2>&1
   fi
 fi
-mv "$OUT/errors_end.part" "$OUT/errors_end.txt"
+mv "$OUT/errors_end.part" "$OUT/errors_end.txt" && touch "$OUT/errors_end.txt"   # mtime = end of the game's use (cwp-yield's Forge minutes)
 command -v cwp-integrate >/dev/null && [[ "$WT" == *integration* ]] && cwp-integrate attribute "$OUT/errors_end.txt" > "$OUT/attribution.txt" 2>&1
 kill $PERF 2>/dev/null; cp "$(ls -t ~/forge/perf/*.csv | head -1)" "$OUT/perf.csv" 2>/dev/null
 # Per-area error greps (whole session), so each area thread reads only its own lines.

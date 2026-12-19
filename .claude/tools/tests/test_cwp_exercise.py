@@ -169,6 +169,45 @@ class ExerciseTest(unittest.TestCase):
         rep = (d / "exercise-report.md").read_text()
         self.assertIn("possible harness artefact", rep)
 
+    def test_brace_move_is_a_change(self):
+        a = X.parse_blocks("k = {\n\tif = { limit = { a = yes } } b = yes\n}\n")[0][3]
+        b = X.parse_blocks("k = {\n\tif = { limit = { a = yes } b = yes }\n}\n")[0][3]
+        c = X.parse_blocks('k = {\n\tname = "y"  # comment\n\tif = { limit = { a = yes } } b = yes\n}\n')[0][3]
+        self.assertNotEqual(a, b)
+        self.assertNotEqual(a, c)
+        self.assertEqual(a, X.parse_blocks("k = { # moved\n  if = { limit = { a = yes } }\n b = yes }")[0][3])
+
+    def attribute(self, name, window, immediate="", baseline="", verified=True):
+        d = Path(self.tmp.name) / name
+        d.mkdir(exist_ok=True)
+        (d / "exercise-plan.json").write_text(json.dumps(self.plan))
+        sent = [dict(c, rc=0) for c in self.plan["commands"]]
+        (d / "exercise-sent.json").write_text(json.dumps({"date": "1952.3.1", "sent": sent, "verified": verified,
+                                                          "problems": [] if verified else ["test"]}))
+        (d / "errors_exercise.txt").write_text(window)
+        (d / "errors_exercise_immediate.txt").write_text(immediate)
+        (d / "errors_exercise_baseline.txt").write_text(baseline)
+        with contextlib.redirect_stdout(io.StringIO()):
+            X.cmd_attribute(argparse.Namespace(dir=str(d)))
+        return json.loads((d / "exercised.json").read_text())
+
+    def test_immediate_not_counted_twice(self):
+        imm = "[10:00:00][x.cpp:1]: Script system error!\n  Error: e\n  Script location: events/cwp_t.txt:18\n"
+        j = self.attribute("dup", imm + "[10:00:05][x.cpp:1]: later\n  Script location: events/cwp_t.txt:17\n", imm)
+        self.assertEqual(len(j["errors"]["events:cwp_t.3"]), 2)
+
+    def test_parent_error_not_blamed_on_child(self):
+        # an error inside cwp_t.1 (fired as itself and as cwp_t.2's parent) is cwp_t.1's, not cwp_t.2's
+        j = self.attribute("par", "[10:00:00][x.cpp:1]: e\n  Script location: events/cwp_t.txt:8\n")
+        self.assertEqual(list(j["errors"]), ["events:cwp_t.1"])
+        self.assertIn("events:cwp_t.2", j["fired_via"])
+        self.assertNotIn("events:cwp_t.2", " ".join(j["fired"]))
+
+    def test_unverified_counts_nothing_clean(self):
+        j = self.attribute("unv", "", verified=False)
+        self.assertEqual((j["ok"], j["fired"]), ([], []))
+        self.assertTrue(j["fired_unverified"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
