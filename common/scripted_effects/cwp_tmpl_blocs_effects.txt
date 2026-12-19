@@ -76,21 +76,78 @@ cwp_tmpl_na_cleanup = {
 }
 
 # ---- cs: the yearly pulse looks for a communist great power the country is at odds with ----
+# The regime's independent base (cwp_tmpl_cs_independence: its own armed struggle, its own army, a neighbour outside
+# the Eastern camp) sets how likely it is to be drawn into the patron's bloc (the pull) and to quarrel openly (the
+# opening chance). A regime installed by occupation scores low and is pulled in or stays quiet; one that won its own war
+# scores high and mostly stays out and quarrels. Chances, not outcomes (19 Dec 2026).
 cwp_tmpl_try_open_cs = {
+	cwp_tmpl_cs_bloc_pull = yes
 	if = {
 		limit = {
 			cwp_tmpl_cs_candidate = yes
 			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_communist_schism N = 3 }
 			any_country = { cwp_tmpl_cs_partner = yes }
 		}
-		random = {
-			chance = 10
-			random_country = {
-				limit = { cwp_tmpl_cs_partner = yes }
-				save_scope_as = cwp_tmpl_target
-			}
-			cwp_tmpl_cs_open = yes
+		if = {
+			limit = { cwp_tmpl_cs_independence >= 5 }
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 14 }
 		}
+		else_if = {
+			limit = { cwp_tmpl_cs_independence >= 3 }
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 10 }
+		}
+		else = {
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 4 }
+		}
+	}
+}
+
+cwp_tmpl_cs_try_open_chance = {
+	random = {
+		chance = $CHANCE$
+		random_country = {
+			limit = { cwp_tmpl_cs_partner = yes }
+			save_scope_as = cwp_tmpl_target
+		}
+		cwp_tmpl_cs_open = yes
+	}
+}
+
+# Country scope: a communist state outside a communist bloc leader's bloc, not itself a great power, is drawn into
+# that bloc (the patron's pull) with a yearly chance that falls with its independent base: 25% under a score of 3,
+# 12% at 3-4, 4% from 5. No pull while the schism entry is open or its cooldown runs.
+cwp_tmpl_cs_bloc_pull = {
+	if = {
+		limit = {
+			cwp_tmpl_cs_candidate = yes
+			is_subject = no
+			country_rank < rank_value:great_power
+			any_country = { cwp_tmpl_cs_pull_partner = yes }
+		}
+		if = {
+			limit = { cwp_tmpl_cs_independence >= 5 }
+			cwp_tmpl_cs_pull_chance = { CHANCE = 4 }
+		}
+		else_if = {
+			limit = { cwp_tmpl_cs_independence >= 3 }
+			cwp_tmpl_cs_pull_chance = { CHANCE = 12 }
+		}
+		else = {
+			cwp_tmpl_cs_pull_chance = { CHANCE = 25 }
+		}
+	}
+}
+
+cwp_tmpl_cs_pull_chance = {
+	random = {
+		chance = $CHANCE$
+		random_country = {
+			limit = { cwp_tmpl_cs_pull_partner = yes }
+			save_scope_as = cwp_tmpl_pull_partner
+		}
+		join_power_bloc = scope:cwp_tmpl_pull_partner
+		scope:cwp_tmpl_pull_partner = { change_relations = { country = root value = 30 } }
+		debug_log = "cwp_tmpl cs pulled into bloc [THIS.GetCountry.GetNameNoFormatting]"
 	}
 }
 
@@ -122,4 +179,18 @@ cwp_tmpl_cs_cleanup = {
 	remove_variable = cwp_tmpl_cs_split_open
 	remove_variable = cwp_tmpl_cs_overture_seen
 	set_variable = { name = cwp_tmpl_cs_done years = 15 }
+}
+
+# Country scope = the winner of a civil war. A communist regime that won by its own armed struggle (no backer fought
+# for the rebels: the client-entry record cwp_cl_fought / cwp_cl_pending_fought is absent) has an independent base.
+# Supplied by a backer, still its own army; fought for by a backer, installed.
+cwp_tmpl_cs_mark_own_revolution = {
+	if = {
+		limit = {
+			cwp_cw_is_communist_state = yes
+			NOT = { has_variable = cwp_cl_fought }
+			NOT = { has_variable = cwp_cl_pending_fought }
+		}
+		set_variable = cwp_armed_resistance_base
+	}
 }

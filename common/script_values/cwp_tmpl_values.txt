@@ -56,3 +56,30 @@ cwp_tmpl_dn_tension_step = {
 		add = 0.5
 	}
 }
+
+# cs: how far the regime stands on its own base (country scope, the smaller communist state). Read by the opening
+# chance, the bloc pull and the AI weights of the schism template (docs/agents/areas/cold-war-templates.md,
+# "Independent base"). A rule, not a tag: any communist regime scores the same way.
+#   +3 it rose by its own armed struggle (cwp_armed_resistance_base: start data under the resistance rule, or set
+#      when a communist rebel side won its civil war without a backer fighting for it)
+#   +1 its armed forces sit in the government (the army is its own, not a garrison of the patron)
+#   +2 a neighbour belongs to the Western camp; +1 instead if a neighbour stands outside the Eastern camp
+cwp_tmpl_cs_independence = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_armed_resistance_base }
+		add = 3
+	}
+	if = {
+		limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+		add = 1
+	}
+	if = {
+		limit = { any_country = { is_adjacent_to_country = prev has_variable = cwp_cw_west } }
+		add = 2
+	}
+	else_if = {
+		limit = { any_country = { is_adjacent_to_country = prev NOT = { has_variable = cwp_cw_east } } }
+		add = 1
+	}
+}
