@@ -18,6 +18,7 @@ Scale (as seen from 1946, not hindsight): near-certain 85-95%, likely 60-80%, co
 
 - `cwp_record_ending = { JE = <key> END = <id> }` (country scope): global counter `cwp_end_<key>__<id>` (double underscore) plus the same-named variable on the country. Hidden from tooltips.
 - `cwp_record_ending_global = { ... }`: the counter only, for contextless journal entries.
+- `client_entry` endings (`joined`, `declined`; `cwp_client_effects.txt`) use the global form only: counters `cwp_end_client_entry__joined` and `__declined`, no country variable.
 
 `<key>` is the journal entry key without `je_cwp_`. Each concluded case records exactly one ending, as the first line of the outcome's `effect` or, where an event or scripted effect decides the result, there (Newfoundland referendum events; coup `strike` in `cwp_coup_strike_now` plus `strike_won` / `strike_lost` in `cwp_coup_succeed` / `cwp_coup_fail`, and `uncovered` also in `cwp_coup_arrest_succeeds`; unions `proclaimed` / `faded` in `cwp_union_effects.txt` with `JE = union_$U$`). The coup's `void` outcome records only when the plot was neither resolved nor rolling, so it does not double-count.
 

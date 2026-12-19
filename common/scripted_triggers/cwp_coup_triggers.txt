@@ -1,4 +1,4 @@
-﻿# Cold War Project: the worldwide coup system (cwp_coup.*, je_cwp_coup). Country scope unless noted.
+﻿﻿# Cold War Project: the worldwide coup system (cwp_coup.*, je_cwp_coup). Country scope unless noted.
 # Stable API: docs/agents/areas/coups.md. Every condition reads game state; nothing is gated by date, tag or region.
 
 # One switch for player countries: coups reach players and AI alike, as in vanilla. Set to always = no to spare
@@ -212,9 +212,17 @@ cwp_coup_regime_discredited = {
 	}
 }
 
-# An electoral democracy: a broad franchise and no successful coup in 20 years (cwp_coup_past_coup). The pressure is
-# damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more).
+# An executive monarchy: the monarch governs (a crown that merely reigns is not one). Whatever the franchise, it is not
+# an electoral democracy for the coup system (a census-voting kingdom like the 1946 Egypt and Iraq).
+cwp_coup_executive_monarchy = {
+	has_law = law_type:law_monarchy
+	cwp_country_has_parliamentary_crown = no
+}
+
+# An electoral democracy: a broad franchise, no executive monarch and no successful coup in 20 years (cwp_coup_past_coup).
+# The pressure is damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more).
 cwp_coup_electoral_democracy = {
+	NOT = { cwp_coup_executive_monarchy = yes }
 	OR = {
 		has_law_or_variant = law_type:law_universal_suffrage
 		has_law_or_variant = law_type:law_census_voting
@@ -244,7 +252,8 @@ cwp_coup_regime_unelected = {
 
 # The army has weight in politics. Clout is a share of all political strength, and where nobody votes the officer corps is
 # the one organised body outside the court, so clout understates it. A floor of 5% (the 1946 setup clout of the armies of
-# Turkey, Syria, Libya and Ethiopia is 4-8%); 2% where the regime is unelected (Egypt and Iraq start at 2.7-2.8%, the
+# Turkey, Syria, Libya and Ethiopia is 4-8%); 2% where the regime is unelected or an executive monarchy (Egypt and Iraq
+# start at 2.7-2.8% with a monarch who governs and census voting, so cwp_coup_regime_unelected is false for them; the
 # Free Officers' kind of army); or powerful.
 cwp_coup_army_has_weight = {
 	OR = {
@@ -255,7 +264,10 @@ cwp_coup_army_has_weight = {
 			}
 		}
 		AND = {
-			cwp_coup_regime_unelected = yes
+			OR = {
+				cwp_coup_regime_unelected = yes
+				cwp_coup_executive_monarchy = yes
+			}
 			ig:ig_armed_forces ?= { ig_clout >= 0.02 }
 		}
 		AND = { # an army that has overthrown a government before counts, whatever its clout
