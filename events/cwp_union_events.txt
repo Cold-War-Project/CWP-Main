@@ -1,0 +1,445 @@
+﻿namespace = cwp_union
+
+# Cold War Project: major pan-national unions (docs/agents/areas/major-unions.md). One union's movement is awake at a
+# time; every event reads it through the cwp_union_awake_* wrappers and names it with GetCustom('cwp_union_name').
+
+# Peaceful accession (vanilla italian_unification.2): the lead absorbs a friendly neighbour that rallied.
+# Fired by the journal entry's monthly pulse.
+cwp_union.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.2.t
+	desc = cwp_union.2.d
+	flavor = cwp_union.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_union_awake_is_lead = yes
+		is_at_war = no
+		any_country = {
+			cwp_union_accession_target = yes
+		}
+	}
+
+	immediate = {
+		random_country = {
+			limit = { cwp_union_accession_target = yes }
+			save_scope_as = cwp_union_other
+		}
+	}
+
+	option = {
+		name = cwp_union.2.a
+		default_option = yes
+		create_incident = {
+			country = scope:cwp_union_other
+			value = 10
+		}
+		annex_with_incorporation = scope:cwp_union_other
+		hidden_effect = {
+			cwp_union_count_accession_awake = yes
+			ROOT = { save_scope_as = cwp_union_country }
+			cwp_union_notify = { KIND = accession }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+	option = {
+		name = cwp_union.2.b
+		change_relations = {
+			country = scope:cwp_union_other
+			value = 20
+		}
+		scope:cwp_union_other = {
+			set_variable = { name = cwp_union_no_accession years = 5 }
+		}
+		ai_chance = {
+			base = 0
+		}
+	}
+}
+
+# A player's state that rallied is offered accession by the lead: a real choice, never forced.
+cwp_union.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.3.t
+	desc = cwp_union.3.d
+	flavor = cwp_union.3.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		is_player = yes
+		is_at_war = no
+		cwp_union_awake_stance = { STANCE = 1 }
+		cwp_union_awake_is_lead = no
+		NOT = { has_variable = cwp_union_no_accession }
+		global_var:cwp_union_cur_leader ?= {
+			is_country_alive = yes
+			is_at_war = no
+			is_adjacent_to_country = root
+			relations:root >= relations_threshold:cordial
+		}
+	}
+
+	immediate = {
+		global_var:cwp_union_cur_leader = { save_scope_as = cwp_union_lead }
+	}
+
+	option = {
+		name = cwp_union.3.a
+		scope:cwp_union_lead = {
+			annex_with_incorporation = root
+		}
+		hidden_effect = {
+			cwp_union_count_accession_awake = yes
+			scope:cwp_union_lead = { save_scope_as = cwp_union_country }
+			cwp_union_notify = { KIND = accession }
+		}
+		ai_chance = {
+			base = 0
+		}
+	}
+	option = {
+		name = cwp_union.3.b
+		default_option = yes
+		ai_chance = {
+			base = 1
+		}
+		change_relations = {
+			country = scope:cwp_union_lead
+			value = -10
+		}
+		set_variable = { name = cwp_union_no_accession years = 2 }
+	}
+}
+
+# The great powers answer the union once a lead emerges.
+cwp_union.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.4.t
+	desc = cwp_union.4.d
+	flavor = cwp_union.4.f
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		global_var:cwp_union_cur_leader ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		global_var:cwp_union_cur_leader = { save_scope_as = cwp_union_lead }
+	}
+
+	option = {
+		name = cwp_union.4.a
+		add_modifier = {
+			name = cwp_union_diplomacy_cost
+			months = 12
+		}
+		scope:cwp_union_lead = {
+			add_modifier = {
+				name = cwp_union_backed
+				years = 5
+			}
+		}
+		change_relations = {
+			country = scope:cwp_union_lead
+			value = 20
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_union_lead = { relations:root >= relations_threshold:cordial } }
+				add = 25
+			}
+		}
+	}
+	option = {
+		name = cwp_union.4.b
+		add_modifier = {
+			name = cwp_union_diplomacy_cost
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_union.4.b_tt
+			every_country = {
+				limit = {
+					cwp_union_awake_in_sphere = yes
+					cwp_union_awake_stance = { STANCE = 2 }
+				}
+				add_modifier = {
+					name = cwp_union_contained
+					years = 5
+				}
+			}
+		}
+		change_relations = {
+			country = scope:cwp_union_lead
+			value = -20
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_union_lead = { relations:root <= relations_threshold:cold } }
+				add = 25
+			}
+		}
+	}
+	option = {
+		name = cwp_union.4.c
+		default_option = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The drive fades (formalizes what happened).
+cwp_union.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.5.t
+	desc = cwp_union.5.d
+	flavor = cwp_union.5.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_union.5.a
+		default_option = yes
+	}
+}
+
+# The union is proclaimed (formalizes what happened).
+cwp_union.6 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.6.t
+	desc = cwp_union.6.d
+	flavor = cwp_union.6.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_union.6.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_union_legacy
+			years = 10
+		}
+	}
+}
+
+# Stance: fired by the journal entry's immediate when the union's movement awakens.
+cwp_union.10 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.10.t
+	desc = cwp_union.10.d
+	flavor = cwp_union.10.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_union_awake_in_sphere = yes
+	}
+
+	option = {
+		name = cwp_union.10.a
+		default_option = yes
+		cwp_union_set_stance_awake = { STANCE = 1 }
+		add_modifier = {
+			name = cwp_union_rally
+			years = 10
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_union_awake_organized = yes }
+				add = 60
+			}
+		}
+	}
+	option = {
+		name = cwp_union.10.b
+		cwp_union_set_stance_awake = { STANCE = 2 }
+		add_modifier = {
+			name = cwp_union_hold
+			years = 10
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					OR = {
+						ig:ig_landowners ?= { is_powerful = yes }
+						ig:ig_devout ?= { is_powerful = yes }
+					}
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# Stance revisited: after a change of government, a congress or the lead's agitation, or a stalled drive.
+cwp_union.11 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.11.t
+	desc = cwp_union.11.d
+	flavor = cwp_union.11.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_union_awake_in_sphere = yes
+		cwp_union_awake_is_lead = no
+	}
+
+	option = {
+		name = cwp_union.11.a
+		default_option = yes
+		cwp_union_set_stance_awake = { STANCE = 1 }
+		add_modifier = {
+			name = cwp_union_rally
+			years = 10
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { cwp_union_awake_stance = { STANCE = 1 } }
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_union_awake_organized = yes }
+				add = 50
+			}
+			modifier = {
+				trigger = { has_modifier = cwp_union_radicals_abroad }
+				add = 25
+			}
+		}
+	}
+	option = {
+		name = cwp_union.11.b
+		cwp_union_set_stance_awake = { STANCE = 2 }
+		add_modifier = {
+			name = cwp_union_hold
+			years = 10
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_union_awake_stance = { STANCE = 2 } }
+				add = 25
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						ig:ig_landowners ?= { is_powerful = yes }
+						ig:ig_devout ?= { is_powerful = yes }
+					}
+				}
+				add = 30
+			}
+		}
+	}
+}
+
+# Rival claim: the runner-up of the lead pick may contest the banner. The engine's leadership play settles it.
+cwp_union.12 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_union.12.t
+	desc = cwp_union.12.d
+	flavor = cwp_union.12.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_union_awake_stance = { STANCE = 1 }
+		cwp_union_awake_is_lead = no
+		global_var:cwp_union_cur_leader ?= { is_country_alive = yes }
+	}
+
+	immediate = {
+		global_var:cwp_union_cur_leader = { save_scope_as = cwp_union_lead }
+	}
+
+	option = {
+		name = cwp_union.12.a
+		cwp_union_claim_awake = yes
+		change_relations = {
+			country = scope:cwp_union_lead
+			value = -30
+		}
+		hidden_effect = {
+			ROOT = { save_scope_as = cwp_union_country }
+			cwp_union_notify = { KIND = rival }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_union_lead = { relations:root <= relations_threshold:neutral } }
+				add = 30
+			}
+		}
+	}
+	option = {
+		name = cwp_union.12.b
+		default_option = yes
+		change_relations = {
+			country = scope:cwp_union_lead
+			value = 20
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}

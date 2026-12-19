@@ -1,0 +1,641 @@
+﻿# Cold War Project: major pan-national unions (cwp_union_). Design and variables: docs/agents/areas/major-unions.md.
+# A union's movement awakens by a monthly roll fed by the pan-national tracker's state (cwp_pannat_*, read only);
+# only one union is awake at a time (global cwp_union_slot). Its sphere states take a stance, a lead emerges and
+# becomes the formation candidate, and the engine's own unification and leadership plays do the rest. The union
+# fades after 12 years without a proclamation. U = formation tag, CUR = pan-national current, PLAY / LPLAY = the
+# unification and leadership plays.
+
+# No scope: the monthly pass (common/on_actions/cwp_union_on_actions.txt).
+cwp_union_pulse = {
+	cwp_union_declare_counters = yes
+	cwp_union_tick = { U = PTG CUR = latin PLAY = dp_unify_latin_america LPLAY = dp_leadership_latin_america }
+	cwp_union_tick = { U = ARA CUR = arab PLAY = dp_unify_arabia LPLAY = dp_leadership_arabia }
+	cwp_union_tick = { U = WAU CUR = african PLAY = dp_unify_west_africa LPLAY = dp_leadership_west_africa }
+	cwp_union_tick = { U = EAU CUR = african PLAY = dp_unify_east_africa LPLAY = dp_leadership_east_africa }
+}
+
+# No scope.
+cwp_union_tick = {
+	if = {
+		limit = { has_global_variable = cwp_union_awake_$U$ }
+		if = {
+			limit = { exists = c:$U$ }
+			cwp_union_proclaimed = { U = $U$ }
+		}
+		else = {
+			cwp_union_advance = { U = $U$ CUR = $CUR$ PLAY = $PLAY$ LPLAY = $LPLAY$ }
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = cwp_union_slot }
+			NOT = { has_global_variable = cwp_union_cd_$U$ }
+			NOT = { exists = c:$U$ }
+			NOT = { has_game_rule = cwp_union_frequency_off }
+			any_country = {
+				cwp_union_in_sphere = { U = $U$ }
+				count >= 2
+			}
+		}
+		cwp_union_roll = { U = $U$ CUR = $CUR$ }
+	}
+}
+
+# No scope: the awakening roll. Stirring = 0.2 (two or more sovereign sphere states) + 0.6 while the current is
+# live + 0.2 for each government of the current beyond the first (at most 0.4) + 0.2 if a sphere culture is fervent.
+cwp_union_roll = {
+	set_local_variable = { name = cwp_union_stir value = 0.2 }
+	if = {
+		limit = { has_global_variable = cwp_pannat_$CUR$_live }
+		change_local_variable = { name = cwp_union_stir add = 0.6 }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_pannat_$CUR$_n2
+			global_var:cwp_pannat_$CUR$_n2 >= 2
+		}
+		change_local_variable = { name = cwp_union_stir add = 0.2 }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_pannat_$CUR$_n2
+			global_var:cwp_pannat_$CUR$_n2 >= 3
+		}
+		change_local_variable = { name = cwp_union_stir add = 0.2 }
+	}
+	if = {
+		limit = { cwp_union_fervent = { U = $U$ } }
+		change_local_variable = { name = cwp_union_stir add = 0.2 }
+	}
+	# Monthly chance in percent x 100 (the outer roll is 1%): H / 12 x 100 = H x 8.333.
+	set_local_variable = { name = cwp_union_p value = cwp_union_h_$U$ }
+	change_local_variable = { name = cwp_union_p multiply = local_var:cwp_union_stir }
+	change_local_variable = { name = cwp_union_p multiply = cwp_union_world_damp }
+	change_local_variable = { name = cwp_union_p multiply = cwp_union_rule_mult }
+	change_local_variable = { name = cwp_union_p multiply = 8.333 }
+	save_scope_value_as = { name = cwp_union_p value = local_var:cwp_union_p }
+	random = {
+		chance = 1
+		random = {
+			chance = scope:cwp_union_p
+			cwp_union_awaken = { U = $U$ }
+		}
+	}
+}
+
+# No scope: the union's movement awakens. The journal entry activates in every sphere state (its possible reads
+# cwp_union_awake_<U>), and its immediate sends the stance event.
+cwp_union_awaken = {
+	set_global_variable = cwp_union_slot
+	set_global_variable = cwp_union_awake_$U$
+	set_global_variable = { name = cwp_union_last value = cwp_union_id_$U$ }
+	set_global_variable = { name = cwp_union_stage_$U$ value = 1 }
+	set_global_variable = { name = cwp_union_months_$U$ value = 0 }
+	set_global_variable = { name = cwp_union_stall_$U$ value = 0 }
+	set_global_variable = { name = cwp_union_successions_$U$ value = 0 }
+	cwp_union_count = { KIND = awake U = $U$ }
+	ordered_country = {
+		limit = { cwp_union_in_sphere = { U = $U$ } }
+		order_by = gdp
+		save_scope_as = cwp_union_country
+	}
+	cwp_union_notify = { KIND = awaken }
+}
+
+# No scope: the monthly pass of an awake union.
+cwp_union_advance = {
+	change_global_variable = { name = cwp_union_months_$U$ add = 1 }
+	# Stage 1, stirring: after six months a lead emerges from the states that rallied, or the moment passes.
+	if = {
+		limit = {
+			global_var:cwp_union_stage_$U$ = 1
+			global_var:cwp_union_months_$U$ >= 6
+		}
+		if = {
+			limit = { any_country = { cwp_union_can_lead = { U = $U$ } } }
+			cwp_union_pick_lead = { U = $U$ CUR = $CUR$ }
+			set_global_variable = { name = cwp_union_stage_$U$ value = 3 }
+			# The great powers answer once per awakening.
+			every_country = {
+				limit = {
+					country_rank >= rank_value:great_power
+					NOT = { cwp_union_sphere_culture_$U$ = yes }
+				}
+				trigger_event = { id = cwp_union.4 days = 14 popup = yes }
+			}
+		}
+		else = {
+			cwp_union_fade = { U = $U$ }
+		}
+	}
+	# Stage 3, gathering: the lead holds the banner; the engine's plays and peaceful accession do the work.
+	else_if = {
+		limit = { global_var:cwp_union_stage_$U$ = 3 }
+		# Torch passed: a lead that falls (gone, a subject, out of the sphere, or turned against the union) hands the
+		# banner on once; a second fall ends the drive.
+		if = {
+			limit = {
+				NOT = {
+					any_country = {
+						has_variable = cwp_union_lead_$U$
+						cwp_union_in_sphere = { U = $U$ }
+						var:cwp_union_stance_$U$ ?= 1
+					}
+				}
+			}
+			every_country = {
+				limit = { has_variable = cwp_union_lead_$U$ }
+				remove_variable = cwp_union_lead_$U$
+				set_variable = { name = cwp_union_excluded_$U$ years = 5 }
+				if = {
+					limit = { has_modifier = cwp_union_lead_mod }
+					remove_modifier = cwp_union_lead_mod
+				}
+			}
+			if = {
+				limit = {
+					global_var:cwp_union_successions_$U$ < 1
+					any_country = { cwp_union_can_lead = { U = $U$ } }
+					NOT = { cwp_union_play_running = { PLAY = $PLAY$ LPLAY = $LPLAY$ } }
+				}
+				change_global_variable = { name = cwp_union_successions_$U$ add = 1 }
+				cwp_union_pick_lead = { U = $U$ CUR = $CUR$ }
+			}
+			else_if = {
+				limit = { NOT = { cwp_union_play_running = { PLAY = $PLAY$ LPLAY = $LPLAY$ } } }
+				cwp_union_fade = { U = $U$ }
+			}
+		}
+		# A rival claim: the engine's leadership play settles it. When that play ends, whoever the engine no longer
+		# lists as a candidate gives way; a claim that no leadership play took up within three years lapses.
+		else_if = {
+			limit = { any_country = { has_variable = cwp_union_rival_$U$ } }
+			if = {
+				limit = { any_diplomatic_play = { is_diplomatic_play_type = $LPLAY$ } }
+				set_global_variable = cwp_union_lplay_on_$U$
+			}
+			else_if = {
+				limit = { has_global_variable = cwp_union_lplay_on_$U$ }
+				remove_global_variable = cwp_union_lplay_on_$U$
+				cwp_union_settle_rivalry = { U = $U$ }
+			}
+			else_if = {
+				limit = { NOT = { any_country = { has_variable = cwp_union_rival_clock_$U$ } } }
+				every_country = {
+					limit = { has_variable = cwp_union_rival_$U$ }
+					remove_variable = cwp_union_rival_$U$
+					save_scope_as = cwp_union_country
+				}
+				cwp_union_notify = { KIND = lapse }
+			}
+		}
+		# The end: no state still rallies, or twelve years without a proclamation; never during the union's own plays.
+		if = {
+			limit = {
+				has_global_variable = cwp_union_awake_$U$
+				NOT = { cwp_union_play_running = { PLAY = $PLAY$ LPLAY = $LPLAY$ } }
+				OR = {
+					NOT = {
+						any_country = {
+							cwp_union_in_sphere = { U = $U$ }
+							var:cwp_union_stance_$U$ ?= 1
+						}
+					}
+					global_var:cwp_union_months_$U$ >= 144
+				}
+			}
+			cwp_union_fade = { U = $U$ }
+		}
+		# A stalled drive: every four years without a play, the rallied states reconsider (support can bleed away).
+		else_if = {
+			limit = { has_global_variable = cwp_union_awake_$U$ }
+			if = {
+				limit = { cwp_union_play_running = { PLAY = $PLAY$ LPLAY = $LPLAY$ } }
+				set_global_variable = { name = cwp_union_stall_$U$ value = 0 }
+			}
+			else = {
+				change_global_variable = { name = cwp_union_stall_$U$ add = 1 }
+			}
+			if = {
+				limit = { global_var:cwp_union_stall_$U$ >= 48 }
+				set_global_variable = { name = cwp_union_stall_$U$ value = 0 }
+				every_country = {
+					limit = {
+						cwp_union_in_sphere = { U = $U$ }
+						var:cwp_union_stance_$U$ ?= 1
+						NOT = { has_variable = cwp_union_lead_$U$ }
+					}
+					trigger_event = { id = cwp_union.11 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# No scope: pick the lead among the states that rallied. Score: 20 per tier of the pan-national current
+# (0 to 2), up to 30 for the economy and 15 for the army relative to the largest rallied state, plus luck
+# (0, 10, 20 or 30), so an unlikely state can raise the banner. A runner-up within 70% may contest it.
+cwp_union_pick_lead = {
+	ordered_country = {
+		limit = { cwp_union_can_lead = { U = $U$ } }
+		order_by = gdp
+		save_scope_as = cwp_union_top_gdp
+	}
+	ordered_country = {
+		limit = { cwp_union_can_lead = { U = $U$ } }
+		order_by = army_power_projection
+		save_scope_as = cwp_union_top_army
+	}
+	every_country = {
+		limit = { cwp_union_can_lead = { U = $U$ } }
+		set_variable = { name = cwp_union_score value = 0 }
+		if = {
+			limit = { var:cwp_pannat_tier_$CUR$ ?= 1 }
+			change_variable = { name = cwp_union_score add = 20 }
+		}
+		if = {
+			limit = { var:cwp_pannat_tier_$CUR$ ?= 2 }
+			change_variable = { name = cwp_union_score add = 40 }
+		}
+		if = {
+			limit = { scope:cwp_union_top_gdp.gdp > 0 }
+			change_variable = {
+				name = cwp_union_score
+				add = {
+					value = gdp
+					divide = scope:cwp_union_top_gdp.gdp
+					multiply = 30
+				}
+			}
+		}
+		if = {
+			limit = { scope:cwp_union_top_army.army_power_projection > 0 }
+			change_variable = {
+				name = cwp_union_score
+				add = {
+					value = army_power_projection
+					divide = scope:cwp_union_top_army.army_power_projection
+					multiply = 15
+				}
+			}
+		}
+		random_list = {
+			1 = {}
+			1 = { change_variable = { name = cwp_union_score add = 10 } }
+			1 = { change_variable = { name = cwp_union_score add = 20 } }
+			1 = { change_variable = { name = cwp_union_score add = 30 } }
+		}
+	}
+	ordered_country = {
+		limit = { cwp_union_can_lead = { U = $U$ } }
+		order_by = cwp_union_score_value
+		position = 0
+		save_scope_as = cwp_union_country
+	}
+	ordered_country = {
+		limit = { cwp_union_can_lead = { U = $U$ } }
+		order_by = cwp_union_score_value
+		position = 1
+		check_range_bounds = no
+		save_scope_as = cwp_union_runner_up
+	}
+	scope:cwp_union_country = {
+		set_variable = cwp_union_lead_$U$
+		add_modifier = { name = cwp_union_lead_mod }
+	}
+	set_global_variable = { name = cwp_union_leader_$U$ value = scope:cwp_union_country }
+	set_global_variable = { name = cwp_union_cur_leader value = scope:cwp_union_country }
+	cwp_union_count = { KIND = lead U = $U$ }
+	save_scope_value_as = {
+		name = cwp_union_bar
+		value = {
+			value = scope:cwp_union_country.var:cwp_union_score
+			multiply = 0.7
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_union_runner_up
+			scope:cwp_union_runner_up = { var:cwp_union_score >= scope:cwp_union_bar }
+		}
+		scope:cwp_union_runner_up = { trigger_event = { id = cwp_union.12 days = 30 popup = yes } }
+	}
+	every_country = {
+		limit = { has_variable = cwp_union_score }
+		remove_variable = cwp_union_score
+	}
+	if = {
+		limit = { exists = scope:cwp_union_runner_up }
+		clear_saved_scope = cwp_union_runner_up
+	}
+	clear_saved_scope = cwp_union_top_gdp
+	clear_saved_scope = cwp_union_top_army
+	cwp_union_notify = { KIND = lead }
+}
+
+# No scope: the union's leadership play has ended. If the engine dropped the lead as a candidate and kept the rival,
+# the rival takes the banner; otherwise the rival's claim ends.
+cwp_union_settle_rivalry = {
+	if = {
+		limit = {
+			any_country = {
+				has_variable = cwp_union_lead_$U$
+				NOT = { is_unification_candidate = $U$ }
+			}
+			any_country = {
+				has_variable = cwp_union_rival_$U$
+				is_unification_candidate = $U$
+			}
+		}
+		every_country = {
+			limit = { has_variable = cwp_union_lead_$U$ }
+			remove_variable = cwp_union_lead_$U$
+			set_variable = { name = cwp_union_excluded_$U$ years = 5 }
+			if = {
+				limit = { has_modifier = cwp_union_lead_mod }
+				remove_modifier = cwp_union_lead_mod
+			}
+		}
+		random_country = {
+			limit = { has_variable = cwp_union_rival_$U$ }
+			remove_variable = cwp_union_rival_$U$
+			set_variable = cwp_union_lead_$U$
+			add_modifier = { name = cwp_union_lead_mod }
+			save_scope_as = cwp_union_country
+		}
+		set_global_variable = { name = cwp_union_leader_$U$ value = scope:cwp_union_country }
+	set_global_variable = { name = cwp_union_cur_leader value = scope:cwp_union_country }
+		cwp_union_count = { KIND = lead U = $U$ }
+		cwp_union_notify = { KIND = lead }
+	}
+	else = {
+		every_country = {
+			limit = { has_variable = cwp_union_rival_$U$ }
+			remove_variable = cwp_union_rival_$U$
+			save_scope_as = cwp_union_country
+		}
+		cwp_union_notify = { KIND = lapse }
+	}
+}
+
+# No scope: the union is proclaimed (the engine formed c:<U>). Counts it, damps every other union, rewards the
+# proclaiming state and ends the drive without a fade.
+cwp_union_proclaimed = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_union_formed_count } }
+		set_global_variable = { name = cwp_union_formed_count value = 0 }
+	}
+	change_global_variable = { name = cwp_union_formed_count add = 1 }
+	cwp_union_count = { KIND = proclaimed U = $U$ }
+	c:$U$ = { trigger_event = { id = cwp_union.6 popup = yes } }
+	cwp_union_cleanup = { U = $U$ }
+}
+
+# No scope: the drive fades. Tells the lead and the rallied states, frees the slot and rests the union 15 to 25 years.
+cwp_union_fade = {
+	cwp_union_count = { KIND = fade U = $U$ }
+	every_country = {
+		limit = {
+			cwp_union_in_sphere = { U = $U$ }
+			OR = {
+				has_variable = cwp_union_lead_$U$
+				var:cwp_union_stance_$U$ ?= 1
+			}
+		}
+		trigger_event = { id = cwp_union.5 popup = yes }
+	}
+	if = {
+		limit = { has_global_variable = cwp_union_leader_$U$ }
+		global_var:cwp_union_leader_$U$ ?= {
+			if = {
+				limit = { is_country_alive = yes }
+				save_scope_as = cwp_union_country
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_union_country } }
+		ordered_country = {
+			limit = { cwp_union_sphere_culture_$U$ = yes }
+			order_by = gdp
+			save_scope_as = cwp_union_country
+		}
+	}
+	cwp_union_notify = { KIND = fade }
+	random_list = {
+		1 = { set_global_variable = { name = cwp_union_cd_$U$ years = 15 } }
+		1 = { set_global_variable = { name = cwp_union_cd_$U$ years = 20 } }
+		1 = { set_global_variable = { name = cwp_union_cd_$U$ years = 25 } }
+	}
+	cwp_union_cleanup = { U = $U$ }
+}
+
+# No scope: clear every trace of an awakening.
+cwp_union_cleanup = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_union_stance_$U$
+				has_variable = cwp_union_lead_$U$
+				has_variable = cwp_union_rival_$U$
+				has_variable = cwp_union_excluded_$U$
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_union_excluded_$U$ }
+			remove_variable = cwp_union_excluded_$U$
+		}
+		if = {
+			limit = { has_variable = cwp_union_rival_clock_$U$ }
+			remove_variable = cwp_union_rival_clock_$U$
+		}
+		if = {
+			limit = { has_variable = cwp_union_congress_$U$ }
+			remove_variable = cwp_union_congress_$U$
+		}
+		if = {
+			limit = { has_variable = cwp_union_stance_$U$ }
+			remove_variable = cwp_union_stance_$U$
+		}
+		if = {
+			limit = { has_variable = cwp_union_lead_$U$ }
+			remove_variable = cwp_union_lead_$U$
+		}
+		if = {
+			limit = { has_variable = cwp_union_rival_$U$ }
+			remove_variable = cwp_union_rival_$U$
+		}
+		if = {
+			limit = { has_modifier = cwp_union_lead_mod }
+			remove_modifier = cwp_union_lead_mod
+		}
+		if = {
+			limit = { has_modifier = cwp_union_rally }
+			remove_modifier = cwp_union_rally
+		}
+		if = {
+			limit = { has_modifier = cwp_union_hold }
+			remove_modifier = cwp_union_hold
+		}
+	}
+	remove_global_variable = cwp_union_awake_$U$
+	remove_global_variable = cwp_union_slot
+	remove_global_variable = cwp_union_stage_$U$
+	remove_global_variable = cwp_union_months_$U$
+	remove_global_variable = cwp_union_stall_$U$
+	remove_global_variable = cwp_union_successions_$U$
+	if = {
+		limit = { has_global_variable = cwp_union_leader_$U$ }
+		remove_global_variable = cwp_union_leader_$U$
+	}
+	if = {
+		limit = { has_global_variable = cwp_union_lplay_on_$U$ }
+		remove_global_variable = cwp_union_lplay_on_$U$
+	}
+	if = {
+		limit = { has_global_variable = cwp_union_cur_leader }
+		remove_global_variable = cwp_union_cur_leader
+	}
+}
+
+# No scope: run counter cwp_union_count_<KIND>_<U>, save-readable for tools/aar.
+cwp_union_count = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_union_count_$KIND$_$U$ } }
+		set_global_variable = { name = cwp_union_count_$KIND$_$U$ value = 0 }
+	}
+	change_global_variable = { name = cwp_union_count_$KIND$_$U$ add = 1 }
+}
+
+# No scope; scope:cwp_union_country saved. Sends toast cwp_union_<KIND> to every player and clears the scope.
+cwp_union_notify = {
+	if = {
+		limit = { exists = scope:cwp_union_country }
+		every_country = {
+			limit = { is_player = yes }
+			post_notification = cwp_union_$KIND$
+		}
+		clear_saved_scope = cwp_union_country
+	}
+}
+
+# Country scope (a sphere state): set the stance (1 rally, 2 hold) and its modifier.
+cwp_union_set_stance = {
+	set_variable = { name = cwp_union_stance_$U$ value = $STANCE$ }
+	if = {
+		limit = { has_modifier = cwp_union_rally }
+		remove_modifier = cwp_union_rally
+	}
+	if = {
+		limit = { has_modifier = cwp_union_hold }
+		remove_modifier = cwp_union_hold
+	}
+	set_variable = { name = cwp_union_reconsidered years = 5 }
+}
+
+# ---- Wrappers over the awake union for events and buttons.
+# Country scope: set stance STANCE (1 rally, 2 hold) towards the awake union.
+cwp_union_set_stance_awake = {
+	if = {
+		limit = { has_global_variable = cwp_union_awake_PTG }
+		cwp_union_set_stance = { U = PTG STANCE = $STANCE$ }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_ARA }
+		cwp_union_set_stance = { U = ARA STANCE = $STANCE$ }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_WAU }
+		cwp_union_set_stance = { U = WAU STANCE = $STANCE$ }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_EAU }
+		cwp_union_set_stance = { U = EAU STANCE = $STANCE$ }
+	}
+}
+
+# Country scope: claim the awake union's leadership (cwp_union.12). The claim lapses after three years unless a
+# leadership play takes it up.
+cwp_union_claim_awake = {
+	if = {
+		limit = { has_global_variable = cwp_union_awake_PTG }
+		set_variable = cwp_union_rival_PTG
+		set_variable = { name = cwp_union_rival_clock_PTG years = 3 }
+		cwp_union_count = { KIND = rival U = PTG }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_ARA }
+		set_variable = cwp_union_rival_ARA
+		set_variable = { name = cwp_union_rival_clock_ARA years = 3 }
+		cwp_union_count = { KIND = rival U = ARA }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_WAU }
+		set_variable = cwp_union_rival_WAU
+		set_variable = { name = cwp_union_rival_clock_WAU years = 3 }
+		cwp_union_count = { KIND = rival U = WAU }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_EAU }
+		set_variable = cwp_union_rival_EAU
+		set_variable = { name = cwp_union_rival_clock_EAU years = 3 }
+		cwp_union_count = { KIND = rival U = EAU }
+	}
+}
+
+# No scope: count a peaceful accession to the awake union.
+cwp_union_count_accession_awake = {
+	if = {
+		limit = { has_global_variable = cwp_union_awake_PTG }
+		cwp_union_count = { KIND = accession U = PTG }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_ARA }
+		cwp_union_count = { KIND = accession U = ARA }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_WAU }
+		cwp_union_count = { KIND = accession U = WAU }
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_union_awake_EAU }
+		cwp_union_count = { KIND = accession U = EAU }
+	}
+}
+
+# No scope; never runs its body. Reads the run counters (read only by tools/aar from saves) so the game's variable
+# checker sees both halves (the pannat pattern, cwp_pannat_declare_counters).
+cwp_union_declare_counters = {
+	if = {
+		limit = {
+			always = no
+			OR = {
+				has_global_variable = cwp_union_count_awake_PTG
+				has_global_variable = cwp_union_count_lead_PTG
+				has_global_variable = cwp_union_count_rival_PTG
+				has_global_variable = cwp_union_count_accession_PTG
+				has_global_variable = cwp_union_count_proclaimed_PTG
+				has_global_variable = cwp_union_count_fade_PTG
+				has_global_variable = cwp_union_count_awake_ARA
+				has_global_variable = cwp_union_count_lead_ARA
+				has_global_variable = cwp_union_count_rival_ARA
+				has_global_variable = cwp_union_count_accession_ARA
+				has_global_variable = cwp_union_count_proclaimed_ARA
+				has_global_variable = cwp_union_count_fade_ARA
+				has_global_variable = cwp_union_count_awake_WAU
+				has_global_variable = cwp_union_count_lead_WAU
+				has_global_variable = cwp_union_count_rival_WAU
+				has_global_variable = cwp_union_count_accession_WAU
+				has_global_variable = cwp_union_count_proclaimed_WAU
+				has_global_variable = cwp_union_count_fade_WAU
+				has_global_variable = cwp_union_count_awake_EAU
+				has_global_variable = cwp_union_count_lead_EAU
+				has_global_variable = cwp_union_count_rival_EAU
+				has_global_variable = cwp_union_count_accession_EAU
+				has_global_variable = cwp_union_count_proclaimed_EAU
+				has_global_variable = cwp_union_count_fade_EAU
+			}
+		}
+		change_global_variable = { name = cwp_union_count_awake_PTG add = 0 }
+	}
+}

@@ -1,0 +1,248 @@
+﻿# Cold War Project: major pan-national unions (cwp_union_). Design: docs/agents/areas/major-unions.md.
+# U is the formation tag (PTG, ARA, WAU, EAU). Country scope unless noted.
+
+# ---- Sphere cultures: copies of each formation's culture list in common/country_formation/00_major_formables.txt
+# (and of the pannat registry's _reach lists). Keep in sync.
+cwp_union_sphere_culture_PTG = {
+	OR = {
+		country_has_primary_culture = cu:north_andean
+		country_has_primary_culture = cu:andean
+		country_has_primary_culture = cu:south_andean
+		country_has_primary_culture = cu:platinean
+		country_has_primary_culture = cu:patagonian
+	}
+}
+cwp_union_sphere_culture_ARA = {
+	country_has_primary_culture = cu:arab
+}
+cwp_union_sphere_culture_WAU = {
+	OR = {
+		country_has_primary_culture = cu:maghrebi
+		country_has_primary_culture = cu:fulani
+		country_has_primary_culture = cu:akan
+		country_has_primary_culture = cu:mossi
+		country_has_primary_culture = cu:hausa
+		country_has_primary_culture = cu:yoruba
+	}
+}
+cwp_union_sphere_culture_EAU = {
+	OR = {
+		country_has_primary_culture = cu:shona
+		country_has_primary_culture = cu:chewa
+		country_has_primary_culture = cu:hutu
+		country_has_primary_culture = cu:luba
+		country_has_primary_culture = cu:mongo
+		country_has_primary_culture = cu:kongo
+		country_has_primary_culture = cu:nilotes
+	}
+}
+
+# A sovereign state of the union's sphere: takes part in the union's journal entry.
+cwp_union_in_sphere = {
+	cwp_union_sphere_culture_$U$ = yes
+	is_subject = no
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	is_secessionist = no
+}
+
+# A formation candidate for union U (can_be_formation_candidate). Candidacy comes from the union's journal entry
+# (the lead, or a rival claimant), never from rank, so no AI can start the unification play while the union is
+# dormant: the unification war goal needs the sole candidate (vanilla war_goal_types/27_unification.txt). A human
+# player under the all-formable-nations rule keeps the sandbox.
+cwp_union_is_candidate = {
+	OR = {
+		has_variable = cwp_union_lead_$U$
+		has_variable = cwp_union_rival_$U$
+		AND = {
+			cwp_formable_sandbox = yes
+			country_rank >= rank_value:minor_power
+		}
+	}
+}
+
+# The union may be formed, and its unification play started or aimed at this country: the union is awake and the
+# country belongs to its sphere (any sphere state may be a target, not only those where the current governs: Jack,
+# 19 Dec 2026). The human sandbox also opens it.
+cwp_union_open = {
+	OR = {
+		cwp_formable_sandbox = yes
+		custom_tooltip = {
+			text = cwp_union_open_tt
+			has_global_variable = cwp_union_awake_$U$
+			cwp_union_in_sphere = { U = $U$ }
+		}
+	}
+}
+
+# No scope: some sphere state's primary culture is fervent (fervor 20 or more).
+cwp_union_fervent = {
+	any_country = {
+		cwp_union_in_sphere = { U = $U$ }
+		country_fervor_primary_culture >= 20
+	}
+}
+
+# A sphere state that rallied to the union and may lead it.
+cwp_union_can_lead = {
+	cwp_union_in_sphere = { U = $U$ }
+	var:cwp_union_stance_$U$ ?= 1
+	NOT = { has_variable = cwp_union_excluded_$U$ }
+}
+
+# No scope: a unification or leadership play for the union is running (the fade waits for it to end).
+cwp_union_play_running = {
+	any_diplomatic_play = {
+		OR = {
+			is_diplomatic_play_type = $PLAY$
+			is_diplomatic_play_type = $LPLAY$
+		}
+	}
+}
+
+# ---- The awake union (only one is awake at a time, global cwp_union_slot). Events and buttons of the shared
+# library use these wrappers, since an event cannot take parameters.
+# Country scope: a sovereign state of the awake union's sphere.
+cwp_union_awake_in_sphere = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			cwp_union_in_sphere = { U = PTG }
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			cwp_union_in_sphere = { U = ARA }
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			cwp_union_in_sphere = { U = WAU }
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			cwp_union_in_sphere = { U = EAU }
+		}
+	}
+}
+# Country scope: the lead of the awake union.
+cwp_union_awake_is_lead = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			has_variable = cwp_union_lead_PTG
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			has_variable = cwp_union_lead_ARA
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			has_variable = cwp_union_lead_WAU
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			has_variable = cwp_union_lead_EAU
+		}
+	}
+}
+# Country scope: the rival claimant of the awake union.
+cwp_union_awake_is_rival = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			has_variable = cwp_union_rival_PTG
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			has_variable = cwp_union_rival_ARA
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			has_variable = cwp_union_rival_WAU
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			has_variable = cwp_union_rival_EAU
+		}
+	}
+}
+# Country scope: holds stance STANCE (1 rally, 2 hold) towards the awake union.
+cwp_union_awake_stance = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			var:cwp_union_stance_PTG ?= $STANCE$
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			var:cwp_union_stance_ARA ?= $STANCE$
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			var:cwp_union_stance_WAU ?= $STANCE$
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			var:cwp_union_stance_EAU ?= $STANCE$
+		}
+	}
+}
+# Country scope: the awake union's pan-national current is organized here (tracker tier 1 or 2).
+cwp_union_awake_organized = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			has_variable = cwp_pannat_tier_latin
+			var:cwp_pannat_tier_latin >= 1
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			has_variable = cwp_pannat_tier_arab
+			var:cwp_pannat_tier_arab >= 1
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			has_variable = cwp_pannat_tier_african
+			var:cwp_pannat_tier_african >= 1
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			has_variable = cwp_pannat_tier_african
+			var:cwp_pannat_tier_african >= 1
+		}
+	}
+}
+# Country scope: belongs to the awake union's sphere by culture (sovereign or not).
+cwp_union_awake_in_sphere_culture = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_union_awake_PTG
+			cwp_union_sphere_culture_PTG = yes
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_ARA
+			cwp_union_sphere_culture_ARA = yes
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_WAU
+			cwp_union_sphere_culture_WAU = yes
+		}
+		AND = {
+			has_global_variable = cwp_union_awake_EAU
+			cwp_union_sphere_culture_EAU = yes
+		}
+	}
+}
+
+# Country scope, ROOT = the lead: a neighbour that may join peacefully (cwp_union.2; vanilla italian_unification.2).
+cwp_union_accession_target = {
+	NOT = { this = root }
+	cwp_union_awake_in_sphere = yes
+	cwp_union_awake_stance = { STANCE = 1 }
+	cwp_union_awake_is_rival = no
+	is_adjacent_to_country = root
+	is_player = no
+	is_at_war = no
+	country_rank <= root.country_rank
+	relations:root >= relations_threshold:cordial
+	NOT = { has_variable = cwp_union_no_accession }
+}
