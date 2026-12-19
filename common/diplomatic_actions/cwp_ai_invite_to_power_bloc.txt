@@ -411,11 +411,60 @@ REPLACE:invite_to_power_bloc = {
 					has_variable = cwp_bloc_postimperial_var
 					scope:actor = { cwp_bloc_is_superpower_led = yes }
 					cwp_bloc_same_camp_as = { LEADER = scope:actor }
-					"relations(scope:actor)" >= relations_threshold:cordial
+					# neutral, not cordial (19 Dec 2026): France's relations with the USA cooled after 1954 in AAR 7
+					"relations(scope:actor)" >= relations_threshold:neutral
 				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_POSTIMPERIAL"
 					value = 100
+				}
+			}
+
+			# CWP: a front-line state looks to the Western superpower (power blocs, 19 Dec 2026). A non-communist state
+			# that borders the Eastern leader's bloc (satellites count through their overlord) and is on poor terms
+			# with the Eastern leader wants the protection of a superpower-led Western bloc; one under no threat
+			# (relations above poor) gets nothing, so neutrals stay free. In the 1991 runs Turkey and Greece never
+			# joined the US-led bloc.
+			if = {
+				limit = {
+					scope:actor = {
+						cwp_cw_is_west_leader = yes
+						cwp_bloc_is_superpower_led = yes
+					}
+					NOT = { cwp_cw_is_communist_state = yes }
+					global_var:cwp_cw_east_leader ?= { is_in_power_bloc = yes }
+					neighbors_power_bloc = global_var:cwp_cw_east_leader.power_bloc
+					global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:poor }
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_FRONT_LINE"
+					value = 25
+					if = {
+						limit = { global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:cold } }
+						add = 25
+					}
+				}
+			}
+
+			# CWP: a bloc that no Cold War camp leader leads draws members from near home (power blocs, 19 Dec 2026):
+			# in the 1991 runs a Japan-led bloc gathered Palestine, Transjordan, Iraq, Libya, Lebanon and Algeria.
+			# A target that is neither the leader's neighbour nor in a strategic region where the leader has an
+			# interest marker turns it down. The Non-Aligned bloc recruits across continents by design.
+			if = {
+				limit = {
+					NOT = { is_in_same_power_bloc = scope:actor }
+					exists = capital
+					scope:actor = {
+						NOT = { cwp_cw_is_west_leader = yes }
+						NOT = { cwp_cw_is_east_leader = yes }
+						power_bloc ?= { NOT = { has_identity = identity:identity_cwp_non_aligned } }
+						NOT = { is_adjacent_to_country = scope:target_country }
+						NOT = { has_interest_marker_in_region = scope:target_country.capital.region }
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_FAR_FROM_HOME"
+					value = -75
 				}
 			}
 

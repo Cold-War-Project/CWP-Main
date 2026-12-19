@@ -149,6 +149,18 @@ cwp_cw_update_camps = {
 							is_in_power_bloc = no
 						}
 					}
+					# Ties to the camp leader that outlast a cool spell (alliance, recent release from its occupation,
+					# a broken-up empire bloc): power blocs, 19 Dec 2026. Matches cwp_bloc_camp_follower.
+					AND = {
+						cwp_bloc_tied_to_camp_leader = { LEADER = scope:cw_west }
+						OR = {
+							is_in_power_bloc = no
+							AND = {
+								is_power_bloc_leader = yes
+								power_bloc ?= { NOT = { has_identity = identity:identity_cwp_non_aligned } }
+							}
+						}
+					}
 				}
 			}
 			set_variable = cwp_cw_west
@@ -172,6 +184,12 @@ cwp_cw_update_camps = {
 		remove_variable = cwp_cw_east
 		remove_variable = cwp_cw_west
 		remove_variable = cwp_cw_core
+		# Power blocs (19 Dec 2026): remember the occupying power for 20 years after release, whatever path ends
+		# the occupation (cwp_bloc_tied_to_camp_leader).
+		if = {
+			limit = { is_subject_type = subject_type_military_occupation }
+			set_variable = { name = cwp_bloc_occupier value = overlord years = 20 }
+		}
 		if = {
 			limit = { cwp_cw_is_communist_state = yes }
 			set_variable = cwp_cw_east

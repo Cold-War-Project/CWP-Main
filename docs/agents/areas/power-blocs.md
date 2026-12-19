@@ -42,3 +42,14 @@ Per decade: sovereign and subject members of each bloc; at least 12 sovereign We
 - The USSR made Yugoslavia a protectorate in 1977 without a war: a peacetime protectorate treaty article. CWP2 now carries the fix (2e19f6de6, `zz_vanilla_treaty_article_establish_protectorate.txt`): only unrecognized states can sign one.
 - Jack 12 Dec, national militia: the military treaty identity's militia cost is -2 (was -5) and only after 5 years in the bloc; leaders of a military treaty bloc may impose their army law (`cwp_bloc_military_treaty_leader`, AI `ai_impose_chance` on professional army and mass conscription), and members cannot newly enact national militia. Protectorate treaties with recognised states are refused.
 - Jack 12 Dec, two superpowers: the Eastern camp leader gets +6% prestige per other communist state, up to +90%, while the Cold War journal entry runs (`cwp_cw_communist_world_leader`). Superpower rank needs about 20x average prestige; the USSR ran at 8.5-14x, so it needs about 8-14 communist states to stay a superpower.
+
+## Tuning after the history review (19 Dec 2026)
+
+The 1991 runs without this branch had empire blocs alive at the end in 7/7, no Britain, France, Canada or Turkey in the US-led bloc, and a Japan-led bloc gathering Arab states in 5/7. The plan, its target shares and the open choice for Britain and France are in the power-blocs thread's plan doc.
+
+- `cwp_bloc_tied_to_camp_leader`: an alliance or defensive pact with a camp leader, release from its military occupation within 20 years (`cwp_bloc_occupier`, set monthly on occupied subjects by `cwp_cw_update_camps`; needs neutral relations and no `cwp_occ_neutrality_var`), or a broken-up empire bloc within 10 years. Such a country counts as a camp follower (so founds no bloc of any kind) and is cached as Western by pass 1.
+- The post-imperial +100 toward the camp leader's bloc needs neutral relations, not cordial.
+- Front line: a non-communist state bordering the Eastern leader's bloc gets +25 toward a superpower-led Western bloc at poor relations with the Eastern leader, +50 at cold.
+- Far from home: a bloc led by neither camp leader, other than the Non-Aligned bloc, gets -75 from a joining target that is not the leader's neighbour and lies in no strategic region where the leader has an interest marker.
+- Canada, Australia and New Zealand are British dominions with no exit in the mod, so they reach the US-led bloc only through Britain.
+- Unverified in game: `neighbors_power_bloc` on a global-variable chain, `has_interest_marker_in_region` on `capital.region`, `relations:prev` inside a global-variable scope in a script value.

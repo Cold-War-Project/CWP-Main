@@ -50,6 +50,45 @@ cwp_bloc_camp_follower = {
 				relations:prev >= relations_threshold:cordial
 			}
 		}
+		# Ties that outlast a cool spell in relations (power blocs, 19 Dec 2026): Japan founded a bloc of its own
+		# once its occupation ended and its relations with the USA slipped below cordial, and France founded an
+		# ideological union after its empire bloc broke up.
+		AND = {
+			has_global_variable = cwp_cw_west_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_west_leader }
+		}
+		AND = {
+			has_global_variable = cwp_cw_east_leader
+			cwp_bloc_tied_to_camp_leader = { LEADER = global_var:cwp_cw_east_leader }
+		}
+	}
+}
+
+# Country scope: bound to $LEADER$, a Cold War camp leader, by more than present goodwill, and on its side of the
+# divide: an alliance or defensive pact with it; release from its military occupation within the last 20 years
+# (cwp_bloc_occupier, set monthly by cwp_cw_update_camps) while relations are at least neutral and without a
+# neutrality pledge; or the break-up of its own empire bloc within the last 10 years (cwp_bloc_postimperial_var).
+cwp_bloc_tied_to_camp_leader = {
+	$LEADER$ ?= { NOT = { this = prev } }
+	cwp_bloc_same_camp_as = { LEADER = $LEADER$ }
+	OR = {
+		any_scope_treaty = {
+			binds = $LEADER$
+			any_scope_article = {
+				OR = {
+					has_type = alliance
+					has_type = defensive_pact
+				}
+			}
+		}
+		AND = {
+			is_subject = no
+			has_variable = cwp_bloc_occupier
+			var:cwp_bloc_occupier ?= $LEADER$
+			NOT = { has_variable = cwp_occ_neutrality_var }
+			$LEADER$ ?= { relations:prev >= relations_threshold:neutral }
+		}
+		has_variable = cwp_bloc_postimperial_var
 	}
 }
 
