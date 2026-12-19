@@ -1118,6 +1118,12 @@ class Run:
                 je, end = m.groups()
                 out.setdefault(je, {}).setdefault(end, {"count": None, "first_seen": None, "countries": []})["countries"].append(
                     {"tag": scope, "first_seen": dstr(when)})
+        if not ledger and self.row.get("sha"):  # a ledger build that reached no ending still counts in the denominators
+            try:
+                ledger = subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"{self.row['sha']}:{LEDGER_PATH}"],
+                                        capture_output=True, timeout=60).returncode == 0
+            except (subprocess.SubprocessError, OSError):
+                pass
         return {"ledger": ledger, "endings": out, "targets": load_targets(self.row.get("sha"))}
 
     def notable_flags(self):
@@ -2215,11 +2221,13 @@ class Digest:
             return
         ends = E.get("endings") or {}
         rows = tg.get("rows") or []
+        if not rows:
+            self.w("**Targets file not found (neither at the build commit nor in the tools checkout); counts only.**")
         by_je = defaultdict(list)
         for r in rows:
             if r["kind"] == "je":
                 by_je[r["key"]].append(r)
-        cross = ending_shares(self.F["meta"]["run"])
+        cross = ending_shares(tg if tg.get("rows") else None)
         if L < 3:
             self.w("This run (count; countries with first year). Target = share of runs, or of concluded cases where marked 'cases'.")
             for je in sorted(set(by_je) | set(ends)):
@@ -2354,6 +2362,7 @@ POP_COLS = ["run", "build", "decade", "sample", "tag", "entity", "game_pop_m", "
 
 
 TARGETS_PATH = "docs/agents/areas/outcome-targets.tsv"
+LEDGER_PATH = "common/scripted_effects/cwp_outcome_ledger.txt"
 
 
 def load_targets(sha):
@@ -2405,7 +2414,7 @@ def write_endings_csv(F):
     tmp.rename(ENDS_CSV)
 
 
-def ending_shares(current_run, targets=None):
+def ending_shares(targets=None):
     """Running shares per target ending over every ledger run in ending-counts.csv (the current run included once
     write_endings_csv has run). Unit 'runs': runs reaching the ending / ledger runs. Unit 'cases': the ending's count
     / all endings counted for that JE. Flag: 'low' or 'high' when the share is beyond 1.64 * sqrt(p(1-p)/n) of the
