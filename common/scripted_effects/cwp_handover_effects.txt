@@ -112,6 +112,9 @@ cwp_handover_check = {
 			}
 			cwp_handover_install_local_ruler = yes
 		}
+		# A country that is no longer administered but still reads a governor's government type (also when its ruler
+		# is already local) is moved off it, whoever rules.
+		cwp_handover_reform_government = yes
 	}
 }
 
@@ -190,41 +193,11 @@ cwp_handover_fit_ruler_to_transfer = {
 	}
 }
 
-# Country scope (saved as scope:cwp_handover_country), whose ruler is a governor and which is no longer under
-# direct rule. The successor comes from the interest group that holds power (Jack's politics paradigm, Dec 2026),
-# historical figures first: its leader if local and historical, else its most popular local historical politician
-# or general, else its leader if local, else its most popular local politician or general, else a new character
-# of a main primary culture created in it. A hereditary government keeps a local heir.
-cwp_handover_install_local_ruler = {
-	ruler = {
-		save_scope_as = cwp_handover_governor
-		set_variable = cwp_handover_replaced_var	# guards against a second install if the handover does not take
-	}
-	# The interest group that holds power: the strongest in government, or the strongest at all.
+# Country scope, with scope:cwp_handover_country and scope:cwp_handover_power_ig saved: the earlier deterministic pick,
+# now the fallback of the weighted draw. The power group's leader if local and historical, else its most popular local
+# historical politician or general, else its leader if local, else its most popular local politician or general.
+cwp_handover_pick_fallback = {
 	if = {
-		limit = { any_interest_group = { is_in_government = yes } }
-		ordered_interest_group = {
-			limit = { is_in_government = yes }
-			order_by = ig_clout
-			save_scope_as = cwp_handover_power_ig
-		}
-	}
-	else = {
-		ordered_interest_group = {
-			order_by = ig_clout
-			save_scope_as = cwp_handover_power_ig
-		}
-	}
-	# The successor.
-	if = {
-		limit = {
-			government_transfer_of_power = hereditary
-			heir ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } }
-		}
-		heir = { save_scope_as = cwp_handover_successor }
-		set_variable = { name = cwp_handover_heir_var months = 2 }
-	}
-	else_if = {
 		limit = {
 			scope:cwp_handover_power_ig ?= {
 				leader ?= {
@@ -301,6 +274,151 @@ cwp_handover_install_local_ruler = {
 			}
 		}
 	}
+}
+
+# Country scope, with scope:cwp_handover_country saved. The weighted draw of the successor (19 Dec 2026; AAR 1991
+# runs: Cariappa ruled India 23-31 years in 7/7 runs and Beom-seok Lee led Korea first in 7/7, because the old pick
+# took the strongest group in government, the governor's own Armed Forces, and its leader). Two nested draws with
+# whole-number weights (the engine rounds fractional chances down):
+#  1. the group: 55 the strongest civilian group (cwp_handover_ig_weight, which counts a group that supports a
+#     political movement 1.5 times), 30 a civilian group drawn by that weight, 15 any group drawn by that weight (the
+#     Armed Forces and the governor's own group can still come up, rarely);
+#  2. within the group: 65 its leader (+15 when the leader's popularity is 25 or more, +10 for a historical figure),
+#     35 a member drawn by popularity (historical figures x3).
+# Odds for a typical set of groups: the leader of the strongest civilian group about 45-55%, no one over about 65%.
+# Sets scope:cwp_handover_pick_ig and scope:cwp_handover_successor when a candidate exists.
+cwp_handover_pick_successor = {
+	random_list = {
+		55 = {
+			trigger = { any_interest_group = { cwp_handover_ig_civilian_candidate = yes } }
+			ordered_interest_group = {
+				limit = { cwp_handover_ig_civilian_candidate = yes }
+				order_by = cwp_handover_ig_weight
+				save_scope_as = cwp_handover_pick_ig
+			}
+		}
+		30 = {
+			trigger = { any_interest_group = { cwp_handover_ig_civilian_candidate = yes } }
+			random_interest_group = {
+				limit = { cwp_handover_ig_civilian_candidate = yes }
+				weight = { value = cwp_handover_ig_weight }
+				save_scope_as = cwp_handover_pick_ig
+			}
+		}
+		15 = {
+			trigger = { any_interest_group = { cwp_handover_ig_has_candidate = yes } }
+			random_interest_group = {
+				limit = { cwp_handover_ig_has_candidate = yes }
+				weight = { value = cwp_handover_ig_weight }
+				save_scope_as = cwp_handover_pick_ig
+			}
+		}
+	}
+	scope:cwp_handover_pick_ig ?= { cwp_handover_pick_in_ig = yes }
+}
+
+# Interest group scope, with scope:cwp_handover_country saved: the second draw of cwp_handover_pick_successor.
+cwp_handover_pick_in_ig = {
+	random_list = {
+		65 = {
+			trigger = { leader ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } } }
+			modifier = {
+				if = {
+					limit = { leader ?= { popularity >= 25 } }
+					add = 15
+				}
+				if = {
+					limit = { leader ?= { is_historical = yes } }
+					add = 10
+				}
+			}
+			leader = { save_scope_as = cwp_handover_successor }
+		}
+		35 = {
+			trigger = {
+				any_scope_character = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					is_historical = yes
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+			}
+			random_scope_character = {
+				limit = {
+					cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country }
+					is_historical = yes
+					OR = {
+						has_role = character_role_politician
+						has_role = character_role_general
+					}
+				}
+				weight = {
+					base = 3
+					modifier = {
+						popularity >= 10
+						add = 3
+					}
+					modifier = {
+						popularity >= 25
+						add = 6
+					}
+					modifier = {
+						popularity < -10
+						add = -2
+					}
+				}
+				save_scope_as = cwp_handover_successor
+			}
+		}
+	}
+}
+
+# Country scope (saved as scope:cwp_handover_country), whose ruler is a governor and which is no longer under
+# direct rule. The successor is drawn by cwp_handover_pick_successor. Only when that finds no candidate (no group
+# has a local leader or a local historical figure) does the earlier deterministic order apply
+# (cwp_handover_pick_fallback: the strongest group that holds power, historical figures first), and then a new
+# character of a main primary culture. A hereditary government keeps a local heir. The occupier's or
+# administration's own group leaves the government and the successor's joins it, and the government type is
+# re-formed (cwp_handover_reform_government).
+cwp_handover_install_local_ruler = {
+	ruler = {
+		save_scope_as = cwp_handover_governor
+		set_variable = cwp_handover_replaced_var	# guards against a second install if the handover does not take
+		interest_group ?= { save_scope_as = cwp_handover_governor_ig }
+	}
+	# The interest group that holds power: the strongest in government, or the strongest at all (the fallback pick).
+	if = {
+		limit = { any_interest_group = { is_in_government = yes } }
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			save_scope_as = cwp_handover_power_ig
+		}
+	}
+	else = {
+		ordered_interest_group = {
+			order_by = ig_clout
+			save_scope_as = cwp_handover_power_ig
+		}
+	}
+	# The successor.
+	if = {
+		limit = {
+			government_transfer_of_power = hereditary
+			heir ?= { cwp_handover_can_succeed = { COUNTRY = scope:cwp_handover_country } }
+		}
+		heir = { save_scope_as = cwp_handover_successor }
+		set_variable = { name = cwp_handover_heir_var months = 2 }
+	}
+	else = {
+		cwp_handover_pick_successor = yes
+		if = {
+			limit = { NOT = { exists = scope:cwp_handover_successor } }
+			cwp_handover_pick_fallback = yes
+		}
+	}
 	# The governor stops leading any interest group. cwp_handover_check retires the governor next month,
 	# so the handover event can still give the name.
 	scope:cwp_handover_governor = {
@@ -346,6 +464,7 @@ cwp_handover_install_local_ruler = {
 			set_variable = cwp_handover_successor_var	# the crown system leaves this ruler in place (cwp_crown_effects.txt)
 			set_character_as_ruler = yes
 			cwp_handover_fit_ruler_to_transfer = yes
+			interest_group ?= { save_scope_as = cwp_handover_ruling_ig }
 		}
 		set_variable = { name = cwp_handover_ruler_var value = scope:cwp_handover_successor }
 	}
@@ -366,12 +485,20 @@ cwp_handover_install_local_ruler = {
 			limit = { NOT = { exists = scope:cwp_handover_culture } }
 			random_primary_culture = { save_scope_as = cwp_handover_culture }
 		}
+		# The new ruler belongs to the group the draw picked, else to the strongest group that holds power.
+		if = {
+			limit = { exists = scope:cwp_handover_pick_ig }
+			scope:cwp_handover_pick_ig = { save_scope_as = cwp_handover_ruling_ig }
+		}
+		else = {
+			scope:cwp_handover_power_ig = { save_scope_as = cwp_handover_ruling_ig }
+		}
 		# create_character is resolved after this effect, so the new ruler is recorded in on_created.
 		create_character = {
 			ruler = yes
 			age = 50
 			culture = scope:cwp_handover_culture
-			interest_group = scope:cwp_handover_power_ig
+			interest_group = scope:cwp_handover_ruling_ig
 			on_created = {
 				set_variable = cwp_handover_successor_var
 				cwp_handover_fit_ruler_to_transfer = yes
@@ -379,8 +506,122 @@ cwp_handover_install_local_ruler = {
 			}
 		}
 	}
+	# The government is re-formed around the successor's group: it joins the government, and the group of the governor
+	# (the occupier's or the administration's own, usually the Armed Forces) leaves it, so the ruling set reflects the
+	# local groups and not the governor's. Elections, where the country has a franchise, then decide the rest.
+	scope:cwp_handover_ruling_ig ?= {
+		if = {
+			limit = { is_in_government = no }
+			add_ruling_interest_group = yes
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_handover_governor_ig
+			exists = scope:cwp_handover_ruling_ig
+			NOT = { scope:cwp_handover_governor_ig ?= scope:cwp_handover_ruling_ig }
+		}
+		scope:cwp_handover_governor_ig = {
+			if = {
+				limit = { is_in_government = yes }
+				remove_ruling_interest_group = yes
+			}
+		}
+	}
+	cwp_handover_reform_government = yes
+	cwp_handover_first_election = yes
 	if = {
 		limit = { is_player = yes }
 		trigger_event = { id = cwp_handover.1 days = 1 popup = yes }
+	}
+}
+
+# Country scope: at independence the country leaves the governor's government type and holds its first elections.
+# The government type follows the laws and is re-read only when a law changes (AAR 1991 runs: India stayed
+# gov_cwp_dominion_governor_general, a dictatorial type with no elections, for 30 years after independence, because
+# the transfer of power changed no law). A country that is no longer a subject and still reads a governor type
+# (cwp_handover_governor_government) gets the remedy once: a realm that keeps the crown of its former overlord and
+# has no monarch of its own shares that crown (cwp_shared_crown_var, so it reads gov_cwp_dominion, whose Prime
+# Minister is elected), then its governance law is re-activated so the type is chosen again (a crown's amendment is
+# kept). Then, where there is a franchise, an election is called in three months. Rule-based, no tags. Not run for a
+# subject (it is still administered) or a country whose type has already changed.
+cwp_handover_reform_government = {
+	if = {
+		limit = {
+			is_subject = no
+			cwp_handover_governor_government = yes
+			NOT = { has_variable = cwp_handover_reformed_var }
+		}
+		set_variable = cwp_handover_reformed_var	# one attempt only: no loop if the type does not change
+		if = {
+			limit = {
+				has_law = law_type:law_monarchy
+				NOT = { has_variable = cwp_shared_crown_var }
+				NOT = { exists = var:cwp_monarch_var }
+				exists = var:cwp_handover_former_overlord_var
+				var:cwp_handover_former_overlord_var ?= { has_law = law_type:law_monarchy }
+			}
+			set_variable = { name = cwp_shared_crown_var value = var:cwp_handover_former_overlord_var }
+		}
+		if = {
+			limit = { has_law = law_type:law_monarchy }
+			if = {
+				limit = { any_active_law = { has_amendment = amendment_type:cwp_amendment_constitutional_monarchy } }
+				set_variable = cwp_handover_keep_amendment
+			}
+			deactivate_law = law_type:law_monarchy
+			activate_law = law_type:law_monarchy
+			if = {
+				limit = { has_variable = cwp_handover_keep_amendment }
+				remove_variable = cwp_handover_keep_amendment
+				cwp_add_start_amendment = {
+					AMENDMENT = cwp_amendment_constitutional_monarchy
+					LAWGROUP = lawgroup_governance_principles
+					IG = ig_intelligentsia
+				}
+			}
+		}
+		# Any other governance law: the same re-activation, so the type is chosen again (a military governor's type on
+		# a republic or a corporate state, say).
+		else_if = {
+			limit = { has_law = law_type:law_parliamentary_republic }
+			deactivate_law = law_type:law_parliamentary_republic
+			activate_law = law_type:law_parliamentary_republic
+		}
+		else_if = {
+			limit = { has_law = law_type:law_presidential_republic }
+			deactivate_law = law_type:law_presidential_republic
+			activate_law = law_type:law_presidential_republic
+		}
+		else_if = {
+			limit = { has_law = law_type:law_council_republic }
+			deactivate_law = law_type:law_council_republic
+			activate_law = law_type:law_council_republic
+		}
+		else_if = {
+			limit = { has_law = law_type:law_corporate_state }
+			deactivate_law = law_type:law_corporate_state
+			activate_law = law_type:law_corporate_state
+		}
+		else_if = {
+			limit = { has_law = law_type:law_theocracy }
+			deactivate_law = law_type:law_theocracy
+			activate_law = law_type:law_theocracy
+		}
+		cwp_handover_first_election = yes
+	}
+}
+
+# Country scope: the first election after independence, where there is a franchise and none was called in the last
+# five years. The ruling set is then decided by the voters, not by the governor's government.
+cwp_handover_first_election = {
+	if = {
+		limit = {
+			is_subject = no
+			country_has_voting_franchise = yes
+			NOT = { has_variable = cwp_handover_election_var }
+		}
+		set_variable = { name = cwp_handover_election_var years = 5 }
+		call_election = { months = 3 }
 	}
 }
