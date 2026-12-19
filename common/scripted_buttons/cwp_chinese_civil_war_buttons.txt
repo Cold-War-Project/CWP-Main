@@ -136,21 +136,14 @@ cwp_ccw_currency_reform_button = {
 		custom_tooltip = cwp_ccw_currency_reform_button_je_tt
 	}
 
-	# A reform is a gamble taken when the war is going badly (the gold yuan, August 1948).
+	# A reform the government tries while it can still matter (the gold yuan, August 1948), at any balance short of a
+	# Communist lead of 25; possible already requires no default and debt under half the ceiling (odds proposal,
+	# 19 Dec 2026, lever 2: 5 below +10 left the Nationalists almost never stabilizing)
 	ai_chance = {
 		value = 0
 		if = {
-			limit = {
-				global_var:cwp_ccw_balance >= 10
-				global_var:cwp_ccw_balance < 25
-			}
+			limit = { global_var:cwp_ccw_balance < 25 }
 			add = 25
-		}
-		# A government that is winning can also afford to stabilize (the review: otherwise hyperinflation never ends
-		# while the Nationalists lead); possible already requires no default and debt under half the ceiling
-		if = {
-			limit = { global_var:cwp_ccw_balance < 10 }
-			add = 5
 		}
 	}
 }
@@ -836,6 +829,12 @@ cwp_ccw_soviet_withdrawal_button = {
 			limit = { has_modifier = cwp_ccw_manchurian_garrison }
 			add = 50
 		}
+		# Good relations with the Nationalist government (the 1945 Sino-Soviet treaty) bring an earlier handover, which
+		# reaches the Nationalists before the PLA is established (lever 4)
+		if = {
+			limit = { c:ROC ?= { relations:root >= relations_threshold:cordial } }
+			add = 25
+		}
 	}
 }
 
@@ -856,14 +855,12 @@ cwp_ccw_soviet_aid_button = {
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_ccw_soviet_aid_cost
-				months = 24
 				multiplier = cwp_cost_s
 			}
 		}
-		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_cost_s_ongoing_tt
 		add_modifier = {
 			name = cwp_ccw_soviet_aid_arms
-			months = 24
 		}
 		change_relations = { country = c:PRC value = 20 }
 		custom_tooltip = cwp_ccw_soviet_aid_button_je_tt
@@ -871,7 +868,6 @@ cwp_ccw_soviet_aid_button = {
 			c:PRC = {
 				add_modifier = {
 					name = cwp_ccw_soviet_aid
-					months = 24
 				}
 			}
 			if = {
@@ -887,6 +883,16 @@ cwp_ccw_soviet_aid_button = {
 		if = {
 			limit = { global_var:cwp_ccw_balance < 0 }
 			add = 15
+		}
+		# Mirror of the end button's AI, so the AI does not start and end the stance in a loop
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt >= 0.5
+				}
+			}
+			multiply = 0
 		}
 		multiply = cwp_ai_money_factor
 	}
@@ -923,8 +929,25 @@ cwp_ccw_marshall_mission_button = {
 		}
 	}
 
+	# Mediation while a coalition still looks possible (the balance within 15 either way, the Nationalist government
+	# short of legitimacy); an anti-communist administration prefers to arm the Nationalists (lever 3)
 	ai_chance = {
-		value = 50
+		value = 20
+		if = {
+			limit = {
+				global_var:cwp_ccw_balance > -15
+				global_var:cwp_ccw_balance < 15
+			}
+			add = 30
+		}
+		if = {
+			limit = { c:ROC ?= { government_legitimacy < 50 } }
+			add = 15
+		}
+		if = {
+			limit = { cwp_ccw_us_anticommunist_govt = yes }
+			multiply = 0.3
+		}
 	}
 }
 
@@ -949,14 +972,12 @@ cwp_ccw_us_aid_button = {
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_ccw_us_aid_cost
-				months = 24
 				multiplier = cwp_cost_s
 			}
 		}
-		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_cost_s_ongoing_tt
 		add_modifier = {
 			name = cwp_ccw_us_aid_arms
-			months = 24
 		}
 		change_relations = { country = c:ROC value = 20 }
 		custom_tooltip = cwp_ccw_us_aid_button_je_tt
@@ -964,14 +985,19 @@ cwp_ccw_us_aid_button = {
 			c:ROC = {
 				add_modifier = {
 					name = cwp_ccw_us_aid
-					months = 24
 				}
 			}
 		}
 	}
 
+	# By motive, not by order (odds proposal, 19 Dec 2026, lever 3): an anti-communist administration arms the
+	# Nationalists first; otherwise Washington tries mediation before it takes sides. Aid rises as the Nationalists lose.
 	ai_chance = {
 		value = 10
+		if = {
+			limit = { cwp_ccw_us_anticommunist_govt = yes }
+			add = 20
+		}
 		if = {
 			limit = { global_var:cwp_ccw_balance >= 0 }
 			add = 15
@@ -980,7 +1006,120 @@ cwp_ccw_us_aid_button = {
 			limit = { global_var:cwp_ccw_balance >= 25 }
 			add = 15
 		}
+		if = {
+			limit = {
+				# ...while mediation is still on offer (the Marshall Mission needs the people's war phase)
+				has_global_variable = cwp_ccw_peoples_war_phase
+				NOT = { has_global_variable = cwp_ccw_marshall_done }
+				NOT = { cwp_ccw_us_anticommunist_govt = yes }
+			}
+			multiply = 0.3
+		}
+		# Mirror of the end button's AI, so the AI does not start and end the stance in a loop
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt >= 0.5
+					AND = {
+						global_var:cwp_ccw_balance >= 40
+						NOT = { cwp_ccw_us_anticommunist_govt = yes }
+					}
+				}
+			}
+			multiply = 0
+		}
 		multiply = cwp_ai_money_factor
+	}
+}
+
+# Aid is a standing stance held until the donor ends it (no-grind rule; odds proposal, 19 Dec 2026, lever 3). The AI
+# cuts its losses when it cannot pay; Washington also when its side is clearly beaten (the China White Paper, August
+# 1949). A standing stance keeps the weekly cost set when it began (cwp_cost_s at the press).
+cwp_ccw_soviet_aid_end_button = {
+	name = "cwp_ccw_soviet_aid_end_button"
+	desc = "cwp_ccw_soviet_aid_end_button_desc"
+
+	visible = {
+		c:RUS ?= this
+		has_modifier = cwp_ccw_soviet_aid_cost
+	}
+
+	possible = {
+		always = yes
+	}
+
+	effect = {
+		remove_modifier = cwp_ccw_soviet_aid_cost
+		remove_modifier = cwp_ccw_soviet_aid_arms
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = -20 }
+		}
+		custom_tooltip = cwp_ccw_soviet_aid_end_button_je_tt
+		hidden_effect = {
+			c:PRC ?= { remove_modifier = cwp_ccw_soviet_aid }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt >= 0.5
+				}
+			}
+			add = 25
+		}
+	}
+}
+
+cwp_ccw_us_aid_end_button = {
+	name = "cwp_ccw_us_aid_end_button"
+	desc = "cwp_ccw_us_aid_end_button_desc"
+
+	visible = {
+		c:USA ?= this
+		has_modifier = cwp_ccw_us_aid_cost
+	}
+
+	possible = {
+		always = yes
+	}
+
+	effect = {
+		remove_modifier = cwp_ccw_us_aid_cost
+		remove_modifier = cwp_ccw_us_aid_arms
+		if = {
+			limit = { exists = c:ROC }
+			change_relations = { country = c:ROC value = -20 }
+		}
+		custom_tooltip = cwp_ccw_us_aid_end_button_je_tt
+		hidden_effect = {
+			c:ROC ?= { remove_modifier = cwp_ccw_us_aid }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt >= 0.5
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = {
+				global_var:cwp_ccw_balance >= 40
+				NOT = { cwp_ccw_us_anticommunist_govt = yes }
+			}
+			add = 20
+		}
 	}
 }
 
