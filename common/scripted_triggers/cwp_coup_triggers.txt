@@ -222,15 +222,43 @@ cwp_coup_consolidated_democracy = {
 	cwp_coup_electoral_democracy = yes
 }
 
-# Channel 2: a strong army (clout 10% or more, or powerful) that does not rule faces a discredited government, outside a
-# consolidated democracy (the Free Officers pattern). Works whether or not the army sits in the government.
-cwp_coup_ambitious_army = {
-	ig:ig_armed_forces ?= {
-		OR = {
-			ig_clout >= 0.1
-			is_powerful = yes
+# An unelected regime: no voting franchise, or a monarchy without universal or census suffrage.
+cwp_coup_regime_unelected = {
+	OR = {
+		country_has_voting_franchise = no
+		AND = {
+			has_law_or_variant = law_type:law_monarchy
+			NOR = {
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_census_voting
+			}
 		}
 	}
+}
+
+# The army has weight in politics. Clout is a share of all political strength, and where nobody votes the officer corps is
+# the one organised body outside the court, so clout understates it. A floor of 5% (the 1946 setup clout of the armies of
+# Turkey, Syria, Libya and Ethiopia is 4-8%); 2% where the regime is unelected (Egypt and Iraq start at 2.7-2.8%, the
+# Free Officers' kind of army); or powerful.
+cwp_coup_army_has_weight = {
+	OR = {
+		ig:ig_armed_forces ?= {
+			OR = {
+				ig_clout >= 0.05
+				is_powerful = yes
+			}
+		}
+		AND = {
+			cwp_coup_regime_unelected = yes
+			ig:ig_armed_forces ?= { ig_clout >= 0.02 }
+		}
+	}
+}
+
+# Channel 2: an army with weight (cwp_coup_army_has_weight) that does not rule faces a discredited government, outside a
+# consolidated democracy (the Free Officers pattern). Works whether or not the army sits in the government.
+cwp_coup_ambitious_army = {
+	cwp_coup_army_has_weight = yes
 	NOT = { cwp_coup_army_rules = yes }
 	cwp_coup_regime_discredited = yes
 	NOT = { cwp_coup_consolidated_democracy = yes }
