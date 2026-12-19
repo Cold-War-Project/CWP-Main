@@ -172,3 +172,52 @@ cwp_coup_infamy_5 = {
 		multiply = 1.5
 	}
 }
+
+# Country scope: the rank of the highest-ranked general (admiral) the country has, at least 1. commander_coup_strength
+# (ip4_je_values.txt) measures a plotter against it, not against the sum of all ranks: the vanilla term gave a full +5 to
+# the lone general of a tiny army and almost nothing to the generals of a large one.
+cwp_coup_top_army_commander_rank = {
+	value = 0
+	ordered_scope_character = {
+		limit = {
+			has_role_of_type = general
+			exists = commander_rank
+		}
+		order_by = commander_rank
+		max = 1
+		add = this.commander_rank
+	}
+	min = 1
+}
+
+cwp_coup_top_navy_commander_rank = {
+	value = 0
+	ordered_scope_character = {
+		limit = {
+			has_role_of_type = admiral
+			exists = commander_rank
+		}
+		order_by = commander_rank
+		max = 1
+		add = this.commander_rank
+	}
+	min = 1
+}
+
+# Civilian control: extra coup resistance in an established democracy (country_coup_resistance, ip4_je_values.txt).
+# +2 in a consolidated democracy (broad franchise, no successful coup in 20 years, legitimacy 60 or more), +1 in an
+# electoral democracy at legitimacy 50-59.
+cwp_coup_civilian_control = {
+	value = 0
+	if = {
+		limit = { cwp_coup_consolidated_democracy = yes }
+		add = 2
+	}
+	else_if = {
+		limit = {
+			cwp_coup_electoral_democracy = yes
+			government_legitimacy >= 50
+		}
+		add = 1
+	}
+}
