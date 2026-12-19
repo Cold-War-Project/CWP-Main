@@ -17,7 +17,7 @@ Checks
      country or character history, character templates, laws, the starting law packages, the roster tool, or
      the whole mod (needs the vanilla game folder; skipped with a note without it)
   7. Grind buttons, a WARNING only (guideline, Jack 2026-12-19; docs/agents/je-design-patterns.md "Grind
-     buttons"; warnings never fail the run): a scripted
+     buttons"; warnings never fail the run, but break it only in very strong extenuating circumstances): a scripted
      button should not re-buy itself on a timer (a native cooldown, or a NOT has_variable / NOT has_modifier gate on
      something its own effect sets with a duration; *_lockout names and blocks marked '# cwp-grind-ok: <reason>'
      are exempt), and a scripted bar with no monthly/weekly progress must not be moved only by buttons.

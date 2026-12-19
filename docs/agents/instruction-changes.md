@@ -34,7 +34,7 @@ New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/c
 
 ## Loosened to guidelines (Jack, 2026-12-19)
 
-- JE button rules (cost + benefit + one-line effect, no grind buttons, no duplicate buttons) are guidelines, not hard rules. `check_mod.py` rule 7 (grind) now prints warnings and never fails the run.
+- JE button rules (cost + benefit + one-line effect, no grind buttons, no duplicate buttons) are guidelines, not hard rules. `check_mod.py` rule 7 (grind) now prints warnings and never fails the run. The grind and duplicate-button guidelines stay strong: violate only in very strong extenuating circumstances (Jack, 2026-12-19, later).
 - Events may be a choice of lesser evils or just a benefit; a real choice is the usual aim, not a requirement.
 - Costs can be extremely varied. The "Costs, benefits and stages" tables (influence, bureaucracy, authority, timed % of weekly revenue) say how a cost applies when that kind of cost is used, not that every button needs one.
 - Microstates: no rule against pushing toward merging them was found in the repo docs or checks (searched AGENTS.md, CLAUDE.md, `.claude/`, `docs/agents/`); merging microstates long-term is fine and no guidance should discourage it.
