@@ -1,4 +1,4 @@
-﻿# The Chinese Civil War
+﻿﻿# The Chinese Civil War
 
 Design brief for `je_cwp_chinese_civil_war` (Jack, 2026-11-17: port the 2023 master content, raise it to DLC quality, model it on vanilla's `je_the_first_carlist_war`, slow the war so it does not end quickly, all endings reachable from the simulation).
 
@@ -41,10 +41,10 @@ One contextless JE in `je_group_global_international_situations`, involving `PRC
 | Who | Button | Gate | Effect |
 |---|---|---|---|
 | RUS | Withdraw from Manchuria | RUS holds a Manchurian state | First use strips the Japanese-built industry (RUS construction bonus 5 y, Manchurian states lose throughput 10 y). Each state passes to the Chinese side that controls more of its neighboring states (`cwp_ccw_handover_lean`; tie-break the bar, at exactly zero the ROC). The event chooses only what happens to the captured Japanese arms: left to the PRC (Kwantung arsenals) or shipped home (US relations up) |
-| RUS | Send material aid | PRC at war with ROC, no aid running | `cwp_ccw_soviet_aid` on PRC 24 months, influence cost on RUS; renewable |
+| RUS | Send material aid / End material aid | PRC at war with ROC, no aid running / aid running | Standing stance (since 19 Dec 2026): `cwp_ccw_soviet_aid` on PRC and a weekly cost on RUS until RUS ends it or the war ends. AI ends it in default or with debt at half the ceiling or more, and does not start it then |
 | USA | Mediate (Marshall Mission) | People's war phase, once | An offer (cwp_ccw.12) to both Chinas. The ceasefire (`cwp_ccw_ceasefire`: occupation and combat width down further) starts only when both accept (cwp_ccw.18); a refusing ROC gets a 12-month US arms embargo. It holds until one side breaks it. AI: accept 80 / refuse 15 base, +40 to accept for the side behind on the bar, +45 to refuse only for a side ahead by 15+ (both accept in about 75% of 1946 games). Raised 2026-12-06: with the old 60/25 weights the ceasefire held in ~9 of 33 December runs and the ROC was gone by 1948 in 6 of 33 (0 of 25 before the consent rework) |
 | PRC, ROC | Break the ceasefire | Ceasefire in force | Ends it; AI weight rises with its lead on the bar |
-| USA | China aid | No embargo, no aid running | `cwp_ccw_us_aid` on ROC 24 months, influence cost on USA; renewable |
+| USA | China aid / End aid to China | No embargo, no aid running / aid running | Standing stance (since 19 Dec 2026): `cwp_ccw_us_aid` on ROC and a weekly cost on USA until the USA ends it or the war ends. AI ends it in default or with debt at half the ceiling or more, or at bar >= 40 unless the administration is anti-communist, and does not start it then. Running aid persists through a ceasefire or an embargo |
 | USA | Patrol the Taiwan Strait | ROC has retreated to Taiwan | PRC naval invasions -75% while the patrol holds |
 | PRC | Land reform in the liberated areas | Once | Bar factor, conscription bonus |
 | PRC, ROC | Strategic offensive | People's war phase, bar >= 25 (PRC) or <= -25 (ROC), no ceasefire | Ends the phase: momentum for the attacker, a last stand for the defender; cwp_ccw.4 then offers the attacker an all-in option and the defender a reserve or a withdrawal (`cwp_ccw_offensive_by`) |
@@ -138,3 +138,14 @@ The start-situation rebalance (~/forge/notes/start-audit, plans/judge.md 2.4) lo
 - Port Arthur and Dalian: the 1945 treaty lease stays Soviet at the handover (`cwp_ccw_manchuria_handover` gives the three provinces at the southern tip of the Liaodong peninsula back to RUS as a split state with `cwp_ccw_naval_lease`; that state is not a Manchurian state for any CCW trigger). Its later fate is left to diplomacy.
 - Why Formosa never survived: of the December runs that reach the 1950s, 58 ended in Communist victory, 4 divided, 0 strait standoffs. After the retreat the ROC's war support slid to 0 over 1-3 years (default, devastation, the duration drain) and it capitulated while still holding mainland states, so the annex goal took Formosa with them. Fix: the strait term adds +25 below 30 war support while the ROC holds its refuge, so the mainland is lost state by state through the occupation timers and the war ends through the strait question.
 - Regional power holders (`cwp_rph_`, general, own files): state modifier `cwp_regional_power_holder` (tax collection and conscription -50%), set at game start on the ROC's Shanxi, Ningxia, Qinghai and Yunnan (Sichuan left out: its provincial government was under central control by 1946, Governor Zhang Qun; Liu Wenhui's Xikang has no state of its own); removed when the state changes hands. `cwp_rph_battle_victory_factor` (hooked into REPLACE:battle_victory_score) triples the ground a won battle takes in such a province once its owner has lost a quarter of its territory. The disintegration modifier and the defector event cwp_ccw.14 are kept for now; decide after runs whether the regional mechanic replaces them.
+
+## Odds retune (19 December 2026)
+
+Jack approved target ending shares for 1946 observer runs: Communist victory 75-80% (ROC on Formosa in about 5 of 6 of those), divided 8-12%, Nationalist victory 7-11% (/mnt/project-files/early-key-cases/odds-proposal.md, project files, not in the repo). Judged from ordinary backfill and AAR runs as they accumulate, not a dedicated batch. Levers 1-4 of that proposal:
+
+1. Hyperinflation moves the bar +1 a month only in default or with debt at half the ceiling or more; otherwise +0.5 (`cwp_ccw_bar_hyperinflation_contained`).
+2. Currency reform AI 25 at any bar below +25 (was 25 at +10..+25, 5 below).
+3. US policy by motive: `cwp_ccw_us_anticommunist_govt` (Red Scare JE, or Defense Establishment / Business Interests strongest in government). China aid AI +20 with it, x0.3 without it while the Marshall Mission is still on offer; Marshall AI 20, +30 with the bar within +/-15, +15 with ROC legitimacy below 50, x0.3 with it. Both aid lines are standing stances with end buttons (no-grind rule).
+4. Manchuria mirror: -0.5 a month while the ROC holds a Manchurian state (`cwp_ccw_bar_manchurian_nra`); the Soviet withdrawal AI +25 while ROC-RUS relations are cordial or better.
+
+Lever 5 (retiring Propose an Armistice for vanilla negotiated peace with a Soviet restraint stance) waits for the `cn` situation's C1 fix, which removes the annex goal.
