@@ -170,12 +170,34 @@ cwp_coup_defuse = {
 	}
 }
 
+# A realm of the shared British crown (Ceylon, Burma, Pakistan, the dominions) has no local monarch for the plotters to
+# keep or depose, and a junta or strongman under its crown law falls to gov_cwp_dominion_governor_general (the governor-
+# general rules, dictatorial): the coup would install the crown's own type. The plotters take the realm out of the
+# shared crown instead, into a presidential republic, so that the vanilla government step below seats the plotters'
+# leader as in any republic and cwp_coup.1 then chooses the regime as elsewhere. Country scope; runs before
+# ip4_coup_victory_effect.
+cwp_coup_leave_shared_crown = {
+	activate_law = law_type:law_presidential_republic
+	cwp_crown_depose = yes # the governor-general is recalled
+	if = {
+		limit = { has_variable = cwp_shared_crown_var }
+		remove_variable = cwp_shared_crown_var
+	}
+}
+
 # The officers take power. Vanilla's victory effect, then the system's own sponsor branch (vanilla's branch tests the
 # retired orchestrate_coup pact and stays inert).
 cwp_coup_succeed = {
 	cwp_record_ending = { JE = coup END = strike_won }
 	cwp_coup_save_scopes = yes
 	custom_tooltip = pronunciamento_victory_tt
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			cwp_crown_is_dominion_realm = yes
+		}
+		cwp_coup_leave_shared_crown = yes
+	}
 	ip4_coup_victory_effect = yes
 	hidden_effect = {
 		set_variable = { name = cwp_coup_recent years = 2 }
