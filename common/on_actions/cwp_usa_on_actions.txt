@@ -8,7 +8,7 @@ on_monthly_pulse_country = {
 
 # Stagflation needs a price shock, not a poor fuel market (India, Germany and the occupation zones start 50% over
 # base for want of supply). Each month: fuel within 25% of base marks the market as ordinary (a variable that lapses
-# after three years) and resets the spike counter; fuel 50% or more over base counts a month of spike.
+# after three years) and fuel 50% or more over base counts a month of spike, and any month below that resets the counter (consecutive months).
 cwp_usa_sf_fuel_watch = {
 	trigger = {
 		is_subject = no
@@ -21,11 +21,14 @@ cwp_usa_sf_fuel_watch = {
 		if = {
 			limit = { NOT = { cwp_ec_fuel_pricier = { PCT = 0.25 } } }
 			set_variable = { name = cwp_usa_sf_fuel_ordinary_var months = 36 }
-			set_variable = { name = cwp_usa_sf_spike_months value = 0 }
 		}
-		else_if = {
+		# Spike months must be consecutive: any month below 50% over base resets the counter.
+		if = {
 			limit = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
 			change_variable = { name = cwp_usa_sf_spike_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_usa_sf_spike_months value = 0 }
 		}
 	}
 }

@@ -8,7 +8,63 @@ cwp_nuc_can_start_programme = {
 	NOT = { cwp_is_nuclear_power = yes }
 	NOT = { has_variable = cwp_nuc_programme_var }
 	is_subject = no
-	cwp_nuc_is_large_state = yes
+	OR = {
+		cwp_nuc_is_large_state = yes
+		cwp_nuc_has_existential_route = yes
+	}
+}
+
+# Second route for a small or medium state (Israel, Pakistan, South Africa): scale is replaced by an existential
+# threat plus a minimal capacity to build. Any non-subject state can meet it; no tag, no date.
+cwp_nuc_has_existential_route = {
+	cwp_nuc_has_existential_threat = yes
+	cwp_nuc_has_minimal_capacity = yes
+}
+
+# Existential threat: at war or in rivalry with a neighbour that is nuclear or at least 3x our population, or
+# hostile rivals (war or rivalry) on two or more borders. Rivalry is mutual-or-declared either way, as in the
+# security motive. A bare bad relation does not count, so Japan, Italy and Patria Grande do not qualify without
+# an actual rivalry or war (and Japan's pacifist damper is in the AI weight).
+cwp_nuc_has_existential_threat = {
+	OR = {
+		any_country = {
+			NOT = { this = root }
+			is_adjacent_to_country = root
+			OR = {
+				cwp_is_nuclear_power = yes
+				total_population >= {
+					value = root.total_population
+					multiply = 3
+				}
+			}
+			OR = {
+				has_war_with = root
+				has_diplomatic_pact = { who = root type = rivalry }
+				root = { has_diplomatic_pact = { who = prev type = rivalry } }
+			}
+		}
+		# Surrounded: war or rivalry with at least two neighbours.
+		any_country = {
+			count >= 2
+			NOT = { this = root }
+			is_adjacent_to_country = root
+			OR = {
+				has_war_with = root
+				has_diplomatic_pact = { who = root type = rivalry }
+				root = { has_diplomatic_pact = { who = prev type = rivalry } }
+			}
+		}
+	}
+}
+
+# Minimal means to build: a civil reactor programme (cwp_civnuc_established_var), a university town for a laboratory,
+# or an economy that is not small (5M GDP is the mod's usual "not a small market" line).
+cwp_nuc_has_minimal_capacity = {
+	OR = {
+		has_variable = cwp_civnuc_established_var
+		cwp_nuc_has_laboratory = yes
+		gdp >= 5000000
+	}
 }
 
 # Scale to afford a programme (reactors, separation plants, a laboratory): a major power by rank, or simply a very
@@ -58,8 +114,8 @@ cwp_nuc_under_nuclear_protection = {
 # Why a bomb: the security motive any country can have, whatever its rank. One of
 # - at war, or in a declared rivalry, with a nuclear power;
 # - a nuclear power on our border that is not in our bloc and on bad terms;
-# - a large neighbour (a major power or a very populous state) outside our bloc on bad terms: the Sino-Indian case,
-#   where the neighbour is hostile before it is nuclear;
+# - a large neighbour (a major power or a very populous state) at least 2x our size, outside our bloc, on bad terms
+#   and in rivalry or war with us: the Sino-Indian case, where the neighbour is hostile before it is nuclear;
 # - a continental giant (200M+) with a nuclear power outside its bloc on bad terms, wherever that power is
 #   (China facing American nuclear threats over Korea and the Taiwan Strait);
 # - a bloc leader facing a nuclear power outside its bloc: the leader of a rival camp that will not shelter under
@@ -82,12 +138,23 @@ cwp_nuc_has_security_motive = {
 			NOT = { is_in_same_power_bloc = root }
 			relations:root <= relations_threshold:poor
 		}
+		# A large neighbour at least 2x our population, outside our bloc, on bad terms and in rivalry or war with us
+		# (bad terms alone made Bangladesh, Vietnam and Nigeria candidates; see sys_ahistoric_bomb).
 		any_country = {
 			NOT = { this = root }
 			cwp_nuc_is_large_state = yes
 			is_adjacent_to_country = root
 			NOT = { is_in_same_power_bloc = root }
 			relations:root <= relations_threshold:poor
+			total_population >= {
+				value = root.total_population
+				multiply = 2
+			}
+			OR = {
+				has_war_with = root
+				has_diplomatic_pact = { who = root type = rivalry }
+				root = { has_diplomatic_pact = { who = prev type = rivalry } }
+			}
 		}
 		AND = {
 			is_power_bloc_leader = yes

@@ -452,8 +452,9 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       Ends with the amendment. The army side (Ashida-era forces) is the military thread's. Since 19 Dec 2026 the
       motive also holds when the constitution was adopted while the army law was no longer `law_disarmed_nation`
       (the amendment can only attach to its parent law): `cwp_jap_adopt_constitution` then sets
-      `cwp_jap_article_9_var` and the condition reads it; no law is forced. The nuclear decision reads the motive
-      (x0.01).
+      `cwp_jap_article_9_var` and the condition reads it; no law is forced. Like the amendment's own record, the variable
+      persists (nothing removes it; the amendment likewise outlives a later army-law change only while its law stands, and
+      the variable exists for the case where it could never attach). The nuclear decision reads the motive (x0.01).
     - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
       cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
       the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
@@ -619,3 +620,13 @@ branch needs a large state, the +10 branch only 200M people). AI brakes (weights
 by alliance, defensive pact, guarantee or bloc of a nuclear power (and under 200M) x0.05, any state in a nuclear power's bloc
 x0.3 (non-proliferation). Targets (`outcome-targets.tsv`): `sys_prc_bomb_1970`, `sys_ind_bomb_1991`, `sys_jap_bomb`,
 `sys_ahistoric_bomb`. Untested in game; the check is a run that dumps who starts a programme and when.
+
+Fix-up (19 Dec 2026): the large-state gate shut out Israel, Pakistan and South Africa, so `cwp_nuc_can_start_programme` has a
+second route, `cwp_nuc_has_existential_route` (any non-subject state): an existential threat (war or rivalry with an adjacent
+nuclear or 3x-larger neighbour, or war/rivalry with two neighbours) plus minimal capacity (`cwp_civnuc_established_var`, a
+level-4 university, or GDP 5M). It also satisfies the decision's `possible`. AI weight +8 (moderate, not subject to the
+history rule), with the same brakes; Japan is damped by the pacifist motive, and Italy and Patria Grande need an actual
+rivalry or war, not just poor relations. The third security-motive clause now needs the large neighbour to be at least 2x
+our population and in rivalry or war with us (poor relations alone could have made Bangladesh, Vietnam or Nigeria proliferate).
+**Watch `sys_ahistoric_bomb`** in observer runs: a bomb outside USA RUS GBR FRA PRC IND ISR PAK SAF means one of these
+clauses is too loose; tighten rivalry or capacity first. Untested in game.
