@@ -1,15 +1,6 @@
 ﻿# Cold War Project: SLICE 0 ENGINE PROBES (probe branch only, never landed). Called from cwp_probe_sit_monthly_pulse
 # (no root). Month 1 is the first monthly pulse of a 1946 game. Design: docs/agents/areas/situations-probes.md.
 
-# B1 (review): every counter is set to 0 before its first change.
-cwp_probe_inc = {
-	if = {
-		limit = { NOT = { has_global_variable = $VAR$ } }
-		set_global_variable = { name = $VAR$ value = 0 }
-	}
-	change_global_variable = { name = $VAR$ add = 1 }
-}
-
 # P1-P4: open the probe chapters once.
 cwp_probe_sit_framework_pulse = {
 	if = {
@@ -31,34 +22,28 @@ cwp_probe_sit_framework_pulse = {
 
 # P3: does the involved USA (and RUS) carry chapter A's +777 authority while A is open, and does an uninvolved FRA?
 cwp_probe_sit_p3_record = {
-	if = {
-		limit = { NOT = { has_global_variable = cwp_probe_p3_baseline_done } }
-		set_global_variable = cwp_probe_p3_baseline_done
-		c:USA ?= { if = { limit = { authority >= 700 } set_global_variable = cwp_probe_p3_usa_high_at_baseline } }
-		c:RUS ?= { if = { limit = { authority >= 700 } set_global_variable = cwp_probe_p3_rus_high_at_baseline } }
-	}
 	set_global_variable = { name = cwp_probe_p3_a_open value = 0 }
 	if = {
 		limit = { has_global_variable = cwp_probe_p3_a_active }
 		set_global_variable = { name = cwp_probe_p3_a_open value = 1 }
-		cwp_probe_inc = { VAR = cwp_probe_p3_a_open_months }
+		change_global_variable = { name = cwp_probe_p3_a_open_months add = 1 }
 	}
 	c:USA ?= {
 		if = {
 			limit = { authority >= 700 }
-			cwp_probe_inc = { VAR = cwp_probe_p3_usa_high_months }
+			change_global_variable = { name = cwp_probe_p3_usa_high_months add = 1 }
 		}
 	}
 	c:RUS ?= {
 		if = {
 			limit = { authority >= 700 }
-			cwp_probe_inc = { VAR = cwp_probe_p3_rus_high_months }
+			change_global_variable = { name = cwp_probe_p3_rus_high_months add = 1 }
 		}
 	}
 	c:FRA ?= {
 		if = {
 			limit = { authority >= 700 }
-			cwp_probe_inc = { VAR = cwp_probe_p3_fra_high_months }
+			change_global_variable = { name = cwp_probe_p3_fra_high_months add = 1 }
 		}
 	}
 }
@@ -72,15 +57,6 @@ cwp_probe_sit_p7_pulse = {
 			NOT = { has_global_variable = cwp_probe_p7_done }
 		}
 		set_global_variable = cwp_probe_p7_done
-		set_global_variable = { name = cwp_probe_p7_war_running_month_3 value = 0 }
-		if = {
-			limit = {
-				exists = c:PRC
-				exists = c:ROC
-				c:PRC = { has_war_with = c:ROC }
-			}
-			set_global_variable = { name = cwp_probe_p7_war_running_month_3 value = 1 }
-		}
 		random_diplomatic_play = {
 			limit = { is_diplomatic_play_type = dp_cwp_chinese_civil_war }
 			set_global_variable = cwp_probe_p7_play_found
@@ -103,7 +79,7 @@ cwp_probe_sit_p7_pulse = {
 				exists = c:ROC
 				c:PRC = { has_war_with = c:ROC }
 			}
-			cwp_probe_inc = { VAR = cwp_probe_p7_war_months_after }
+			change_global_variable = { name = cwp_probe_p7_war_months_after add = 1 }
 		}
 		set_global_variable = { name = cwp_probe_p7_roc_exists value = 0 }
 		if = {
@@ -122,8 +98,6 @@ cwp_probe_sit_p7_pulse = {
 # cwp_postwar_settlement_triggers.txt and cwp_postwar_settlement_events.txt). Records the month each Korea is free
 # and whether either superpower holds a defensive pact with it.
 cwp_probe_sit_p10_record = {
-	c:NRK ?= { cwp_probe_sit_p10_steps = { TAG = nrk } }
-	c:STK ?= { cwp_probe_sit_p10_steps = { TAG = stk } }
 	c:NRK ?= {
 		if = {
 			limit = {
@@ -161,43 +135,11 @@ cwp_probe_sit_p10_record = {
 	}
 }
 
-# Root = a Korea. The month each step of the occupation exit first holds, and whether a request was refused.
-cwp_probe_sit_p10_steps = {
-	if = {
-		limit = {
-			is_subject = yes
-			NOT = { has_global_variable = cwp_probe_p10_$TAG$_gate_month }
-			cwp_occ_request_gate = yes
-		}
-		set_global_variable = { name = cwp_probe_p10_$TAG$_gate_month value = global_var:cwp_probe_month }
-	}
-	if = {
-		limit = {
-			is_subject = yes
-			NOT = { has_global_variable = cwp_probe_p10_$TAG$_ready_month }
-			cwp_occ_request_ready = yes
-		}
-		set_global_variable = { name = cwp_probe_p10_$TAG$_ready_month value = global_var:cwp_probe_month }
-	}
-	if = {
-		limit = {
-			NOT = { has_global_variable = cwp_probe_p10_$TAG$_sent_month }
-			has_variable = cwp_occ_pending_var
-		}
-		set_global_variable = { name = cwp_probe_p10_$TAG$_sent_month value = global_var:cwp_probe_month }
-	}
-	if = {
-		limit = { has_variable = cwp_occ_refused_var }
-		set_global_variable = cwp_probe_p10_$TAG$_refused
-	}
-}
-
 # P6, P8, P11, P12, P13: a Korean war with per-state goals only.
-# Month M0: the first month both Koreas are free (or month 32, 1948.8, when they are freed by script: forced = 1).
+# Month M0: both Koreas free for 2 months (or month 36, 1949.1, when they are freed by script: forced = 1).
 #   P12: create_treaty USA-STK defensive pact, is_draft = no.
 # M0+1: NRK opens dp_cwp_probe_state_goals on STK, war = yes, goals on Seoul (STK part) and Yangho; Busan is not
-#   listed. STK holds goals on Seoul (NRK part) and Pyongyang; Sariwon is not listed, so either side can test survival.
-#   P11: the last-state guard holds Busan for the war's first 6 months.
+#   listed. STK holds goals on the North's three states. P11: the last-state guard holds Busan for 9 months.
 # M0+3: P8: GBR joins on STK's side by join_war from event cwp_probe_sit.1.
 cwp_probe_sit_korea_pulse = {
 	if = {
@@ -214,7 +156,7 @@ cwp_probe_sit_korea_pulse = {
 					c:NRK = { is_subject = no }
 					c:STK = { is_subject = no }
 				}
-				global_var:cwp_probe_month >= 32
+				global_var:cwp_probe_month >= 36
 			}
 		}
 		set_global_variable = { name = cwp_probe_kr_m0 value = global_var:cwp_probe_month }
@@ -224,19 +166,14 @@ cwp_probe_sit_korea_pulse = {
 				limit = { is_subject = yes }
 				make_independent = yes
 				set_global_variable = { name = cwp_probe_kr_forced value = 1 }
-				set_global_variable = { name = cwp_probe_p10_nrk_free_month value = -1 }
 			}
-			# m8: keep the divided-nation template's own reunification war out of the probe
-			set_variable = { name = cwp_tmpl_dn_war_block months = 60 }
 		}
 		c:STK = {
 			if = {
 				limit = { is_subject = yes }
 				make_independent = yes
 				set_global_variable = { name = cwp_probe_kr_forced value = 1 }
-				set_global_variable = { name = cwp_probe_p10_stk_free_month value = -1 }
 			}
-			set_variable = { name = cwp_tmpl_dn_war_block months = 60 }
 		}
 		# P12: relations at the time, then the treaty
 		if = {
@@ -278,7 +215,6 @@ cwp_probe_sit_korea_pulse = {
 				global_var:cwp_probe_month > global_var:cwp_probe_kr_m0
 				exists = c:NRK
 				exists = c:STK
-				NOT = { c:NRK = { has_war_with = c:STK } }
 			}
 			set_global_variable = cwp_probe_kr_war_opened
 			set_global_variable = { name = cwp_probe_kr_war_month value = global_var:cwp_probe_month }
@@ -298,6 +234,11 @@ cwp_probe_sit_korea_pulse = {
 						holder = c:STK
 						type = cwp_ccw_liberation
 						target_state = s:STATE_SEOUL.region_state:NRK
+					}
+					add_war_goal = {
+						holder = c:STK
+						type = cwp_ccw_liberation
+						target_state = s:STATE_SARIWON.region_state:NRK
 					}
 					add_war_goal = {
 						holder = c:STK
@@ -328,13 +269,13 @@ cwp_probe_sit_korea_war_record = {
 			c:NRK = { has_war_with = c:STK }
 		}
 		set_global_variable = { name = cwp_probe_kr_war_running value = 1 }
-		cwp_probe_inc = { VAR = cwp_probe_kr_war_months }
+		change_global_variable = { name = cwp_probe_kr_war_months add = 1 }
 	}
-	# P11: the guard lifts after 6 months
+	# P11: the guard lifts after 9 months
 	if = {
 		limit = {
 			has_global_variable = cwp_probe_guard_on
-			global_var:cwp_probe_kr_war_age >= 6
+			global_var:cwp_probe_kr_war_age >= 9
 		}
 		remove_global_variable = cwp_probe_guard_on
 	}
@@ -343,19 +284,19 @@ cwp_probe_sit_korea_war_record = {
 			has_global_variable = cwp_probe_guard_on
 			s:STATE_BUSAN = { any_scope_state = { owner ?= c:STK NOT = { controller ?= c:STK } } }
 		}
-		cwp_probe_inc = { VAR = cwp_probe_p11_busan_lost_under_guard }
+		change_global_variable = { name = cwp_probe_p11_busan_lost_under_guard add = 1 }
 	}
 	if = {
 		limit = {
 			s:STATE_BUSAN = { any_scope_state = { owner ?= c:STK controller ?= c:NRK } }
 		}
-		cwp_probe_inc = { VAR = cwp_probe_p11_busan_nrk_controlled_months }
+		change_global_variable = { name = cwp_probe_p11_busan_nrk_controlled_months add = 1 }
 	}
 	if = {
 		limit = {
 			s:STATE_YANGHO = { any_scope_state = { controller ?= c:NRK } }
 		}
-		cwp_probe_inc = { VAR = cwp_probe_p11_yangho_nrk_controlled_months }
+		change_global_variable = { name = cwp_probe_p11_yangho_nrk_controlled_months add = 1 }
 	}
 	# P8: GBR joins by event two months into the war
 	if = {
@@ -376,11 +317,7 @@ cwp_probe_sit_korea_war_record = {
 					is_war_participant = c:GBR
 				}
 			}
-			cwp_probe_inc = { VAR = cwp_probe_p8_gbr_in_war_months }
-			if = {
-				limit = { NOT = { has_global_variable = cwp_probe_p8_gbr_first_war_age } }
-				set_global_variable = { name = cwp_probe_p8_gbr_first_war_age value = global_var:cwp_probe_kr_war_age }
-			}
+			change_global_variable = { name = cwp_probe_p8_gbr_in_war_months add = 1 }
 		}
 		if = {
 			limit = {
@@ -389,11 +326,7 @@ cwp_probe_sit_korea_war_record = {
 					is_war_participant = c:USA
 				}
 			}
-			cwp_probe_inc = { VAR = cwp_probe_p13_usa_in_war_months }
-			if = {
-				limit = { NOT = { has_global_variable = cwp_probe_p13_usa_first_war_age } }
-				set_global_variable = { name = cwp_probe_p13_usa_first_war_age value = global_var:cwp_probe_kr_war_age }
-			}
+			change_global_variable = { name = cwp_probe_p13_usa_in_war_months add = 1 }
 		}
 		if = {
 			limit = {
@@ -402,7 +335,7 @@ cwp_probe_sit_korea_war_record = {
 					is_war_participant = c:RUS
 				}
 			}
-			cwp_probe_inc = { VAR = cwp_probe_p13_rus_in_war_months }
+			change_global_variable = { name = cwp_probe_p13_rus_in_war_months add = 1 }
 		}
 	}
 	# P6: who exists and who owns what, every month (the last value is the result)
@@ -420,11 +353,6 @@ cwp_probe_sit_korea_war_record = {
 		limit = { s:STATE_YANGHO = { any_scope_state = { owner ?= c:NRK } } }
 		set_global_variable = { name = cwp_probe_p6_yangho_owner_nrk value = 1 }
 	}
-	set_global_variable = { name = cwp_probe_p6_sariwon_owner_nrk value = 0 }
-	if = {
-		limit = { s:STATE_SARIWON = { any_scope_state = { owner ?= c:NRK } } }
-		set_global_variable = { name = cwp_probe_p6_sariwon_owner_nrk value = 1 }
-	}
 	set_global_variable = { name = cwp_probe_p6_pyongyang_owner_stk value = 0 }
 	if = {
 		limit = { s:STATE_PYONGYANG = { any_scope_state = { owner ?= c:STK } } }
@@ -441,7 +369,6 @@ cwp_probe_sit_p14_pulse = {
 			exists = c:FRA
 		}
 		c:FRA = { cwp_probe_sit_p14_levels = { WHEN = before } }
-		c:ITA ?= { cwp_probe_sit_p14_levels = { WHEN = control_before } }
 	}
 	if = {
 		limit = {
@@ -461,17 +388,12 @@ cwp_probe_sit_p14_pulse = {
 			exists = c:FRA
 		}
 		c:FRA = { cwp_probe_sit_p14_levels = { WHEN = after } }
-		c:ITA ?= { cwp_probe_sit_p14_levels = { WHEN = control_after } }
 	}
 }
 
 # Root = country. Sets cwp_probe_p14_<WHEN>_level to the highest threshold the communist movement passes.
 cwp_probe_sit_p14_levels = {
 	set_global_variable = { name = cwp_probe_p14_$WHEN$_level value = 0 }
-	if = {
-		limit = { any_political_movement = { is_political_movement_type = movement_communist political_movement_support >= 0.02 } }
-		set_global_variable = { name = cwp_probe_p14_$WHEN$_level value = 2 }
-	}
 	if = {
 		limit = { any_political_movement = { is_political_movement_type = movement_communist political_movement_support >= 0.05 } }
 		set_global_variable = { name = cwp_probe_p14_$WHEN$_level value = 5 }
