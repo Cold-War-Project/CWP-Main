@@ -33,6 +33,13 @@ cwp_bloc_imperial_update = {
 				}
 			}
 		}
+		# The Atlantic choice (Jack 19 Dec 2026): a Western empire leader under Eastern threat may give up its empire
+		# bloc for the Western superpower's bloc (cwp_bloc.3). Asked at most once every three years.
+		if = {
+			limit = { cwp_bloc_atlantic_choice_possible = yes }
+			set_variable = { name = cwp_bloc_atlantic_cooldown years = 3 }
+			trigger_event = { id = cwp_bloc.3 popup = yes }
+		}
 		# The dissolution clock: two years at tier 3 or above in which the bloc is either near collapse (cohesion
 		# under 25%) or left to decline with too little paid to hold it (net Imperial Decline of 35 or more).
 		if = {
@@ -84,4 +91,25 @@ cwp_bloc_empire_dissolved = {
 	}
 	set_variable = { name = cwp_bloc_postimperial_var years = 10 }
 	power_bloc = { destroy_power_bloc = yes }
+}
+
+# The Atlantic choice taken (cwp_bloc.3 option a), in the empire leader's scope. Tells the sovereign members, records
+# the end of the empire bloc like a dissolution (10 years of cwp_bloc_postimperial_var: no new bloc, a pull toward the
+# camp leader's bloc), dissolves it and joins the Western leader's bloc a day later (cwp_bloc.4); subjects follow.
+cwp_bloc_atlantic_join = {
+	save_scope_as = cwp_bloc_empire_leader
+	every_country = {
+		limit = {
+			is_in_same_power_bloc = scope:cwp_bloc_empire_leader
+			NOT = { this = scope:cwp_bloc_empire_leader }
+			is_subject = no
+		}
+		trigger_event = { id = cwp_bloc.2 }
+	}
+	if = {
+		limit = { is_power_bloc_leader = yes }
+		set_variable = { name = cwp_bloc_postimperial_var years = 10 }
+		power_bloc ?= { destroy_power_bloc = yes }
+		trigger_event = { id = cwp_bloc.4 days = 1 }
+	}
 }

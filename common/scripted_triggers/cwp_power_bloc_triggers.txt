@@ -140,3 +140,31 @@ cwp_bloc_can_found_nonaligned = {
 	cwp_bloc_can_be_nonaligned = yes
 	is_at_war = no
 }
+
+# Country scope: may take the Atlantic choice (cwp_bloc.3; Jack 19 Dec 2026): lead a colonial-empire bloc, stand on the
+# Western side of the divide with the Western camp leader leading a superpower-led bloc, be on at least neutral terms
+# with that leader and at peace with it, have an army the alliance accepts (no national militia), and feel the Eastern
+# threat: cold or worse relations with the Eastern leader, or 15 or more countries in the Eastern camp.
+cwp_bloc_atlantic_choice_possible = {
+	is_power_bloc_leader = yes
+	power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+	has_global_variable = cwp_cw_active
+	NOT = { has_variable = cwp_bloc_atlantic_cooldown }
+	global_var:cwp_cw_west_leader ?= {
+		NOT = { this = prev }
+		cwp_bloc_is_superpower_led = yes
+		relations:prev >= relations_threshold:neutral
+		NOT = { is_diplomatic_play_enemy_of = prev }
+		NOT = { has_war_with = prev }
+	}
+	cwp_bloc_same_camp_as = { LEADER = global_var:cwp_cw_west_leader }
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { has_law_or_variant = law_type:law_national_militia }
+	OR = {
+		global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:cold }
+		AND = {
+			has_global_variable = cwp_cw_east_count
+			global_var:cwp_cw_east_count >= 15
+		}
+	}
+}

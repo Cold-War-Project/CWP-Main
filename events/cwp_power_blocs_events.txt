@@ -51,3 +51,106 @@ cwp_bloc.2 = {
 		default_option = yes
 	}
 }
+
+# The Atlantic choice (Jack 19 Dec 2026). Root = a Western colonial-empire bloc leader under Eastern threat
+# (cwp_bloc_atlantic_choice_possible, asked from cwp_bloc_imperial_update at most every three years). It may give up
+# its empire bloc and join the Western superpower's bloc with its subjects, or keep its own association. The AI leans
+# toward joining as the Eastern threat and the anti-colonial tide grow, and away from it when relations with the
+# Western leader are cool; holdouts face Imperial Decline as before.
+cwp_bloc.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_bloc.3.t
+	desc = cwp_bloc.3.d
+	flavor = cwp_bloc.3.f
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		is_power_bloc_leader = yes
+		power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+		exists = global_var:cwp_cw_west_leader
+	}
+
+	immediate = {
+		global_var:cwp_cw_west_leader = { save_scope_as = cwp_bloc_atlantic_leader }
+	}
+
+	option = {
+		name = cwp_bloc.3.a
+		custom_tooltip = cwp_bloc.3.a_tt
+		hidden_effect = { cwp_bloc_atlantic_join = yes }
+		# Odds per ask (sized 19 Dec 2026 for Britain-like cases: about 35% early, so about 70% by the third ask):
+		# the Eastern threat, the anti-colonial tide and a weak empire bloc push toward the alliance.
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:hostile } }
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+				}
+				add = 5
+			}
+			modifier = {
+				trigger = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 3
+				}
+				add = 10
+			}
+			modifier = {
+				trigger = { power_bloc ?= { current_cohesion_percentage < 0.5 } }
+				add = 5
+			}
+			modifier = {
+				trigger = { scope:cwp_bloc_atlantic_leader = { relations:prev >= relations_threshold:friendly } }
+				add = 5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_bloc.3.b
+		default_option = yes
+		custom_tooltip = cwp_bloc.3.b_tt
+		# A power that values its own standing (great-power rank) or keeps the Western leader at arm's length holds out.
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { scope:cwp_bloc_atlantic_leader = { relations:prev < relations_threshold:cordial } }
+				add = 15
+			}
+			modifier = {
+				trigger = { country_rank >= rank_value:great_power }
+				add = 5
+			}
+		}
+	}
+}
+
+# A day after the Atlantic choice: the former empire leader joins the Western leader's bloc, if that leader still
+# leads a superpower-led bloc and is still on the same side of the divide.
+cwp_bloc.4 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		is_in_power_bloc = no
+		global_var:cwp_cw_west_leader ?= { cwp_bloc_is_superpower_led = yes }
+		cwp_bloc_same_camp_as = { LEADER = global_var:cwp_cw_west_leader }
+	}
+
+	immediate = {
+		join_power_bloc = global_var:cwp_cw_west_leader
+	}
+}
