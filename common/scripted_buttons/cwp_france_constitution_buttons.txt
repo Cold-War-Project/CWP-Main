@@ -129,6 +129,7 @@ cwp_fra_tripartisme_button = {
 }
 
 cwp_fra_campaign_yes_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (two a side, on the journal entry), and each press scales the price with the counter (no timer)
 	name = "cwp_fra_campaign_yes_button"
 	desc = "cwp_fra_campaign_yes_button_desc"
 
@@ -137,14 +138,25 @@ cwp_fra_campaign_yes_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_iq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_fra_campaign_var }
-				var:cwp_fra_campaign_var < 8
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_fra_yes_presses }
+					var:cwp_fra_yes_presses < 2
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_fra_yes_presses } }
+					set_variable = { name = cwp_fra_yes_presses value = 0 }
+				}
+				change_variable = { name = cwp_fra_yes_presses add = 1 }
+			}
+		}
 		hidden_effect = {
 			if = {
 				limit = { NOT = { has_variable = cwp_fra_campaign_var } }
@@ -152,15 +164,27 @@ cwp_fra_campaign_yes_button = {
 			}
 			change_variable = { name = cwp_fra_campaign_var add = 4 }
 		}
+		# The campaign grows with each press: the price modifiers scale with the press counter
+		save_scope_value_as = { name = cwp_press_n value = scope:journal_entry.var:cwp_fra_yes_presses }
 		custom_tooltip = cwp_fra_campaign_yes_tt
 		# Price: the executive's political capital; benefit: the parties rally behind the government.
+		if = {
+			limit = { has_modifier = cwp_fra_referendum_campaign }
+			remove_modifier = cwp_fra_referendum_campaign
+		}
 		add_modifier = {
 			name = cwp_fra_referendum_campaign
 			months = 6
+			multiplier = scope:cwp_press_n
 		}
 	}
 
-	cooldown = { months = 4 }
-
-	ai_chance = { value = 15 }
+	ai_chance = {
+		value = 15
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { has_modifier = cwp_fra_referendum_campaign }
+			value = 0
+		}
+	}
 }

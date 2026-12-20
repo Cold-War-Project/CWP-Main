@@ -756,8 +756,40 @@ REPLACE:je_state_and_revolution = {
 		}
 	}
 
+	# Cold War Project: the command economy is enacted in the law panel and this entry is its lever (Jack, 18 Dec 2026):
+	# while the country enacts it, cwp_sr_command_economy speeds the vote, once per enactment (the variable stays while
+	# the vote runs and is cleared when it ends, so a retried vote gets the bonus again).
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_state_and_revolution_cwp_status_enacting
+				trigger = { is_enacting_law = law_type:law_command_economy }
+			}
+			triggered_desc = {
+				desc = je_state_and_revolution_cwp_status_law
+				trigger = { has_law_or_variant = law_type:law_command_economy }
+			}
+			desc = je_state_and_revolution_cwp_status_plan
+		}
+	}
+
 	on_monthly_pulse = {
 		effect = {
+			if = {
+				limit = {
+					is_enacting_law = law_type:law_command_economy
+					NOT = { has_variable = cwp_sr_command_economy_lever }
+				}
+				set_variable = cwp_sr_command_economy_lever
+				add_enactment_modifier = { name = cwp_sr_command_economy }
+			}
+			else_if = {
+				limit = {
+					has_variable = cwp_sr_command_economy_lever
+					NOT = { is_enacting_law = law_type:law_command_economy }
+				}
+				remove_variable = cwp_sr_command_economy_lever
+			}
 			set_variable = { name = state_and_revolution_lower_strata_loyalist_fraction_var value = state_and_revolution_lower_strata_loyalist_fraction }
 			set_variable = { name = state_and_revolution_lower_strata_below_expected_sol_var value = state_and_revolution_lower_strata_below_expected_sol_fraction }
 			set_variable = { name = state_and_revolution_economic_current_var value = "scope:journal_entry.scripted_bar_progress(je_state_and_revolution_economic_bar)" }

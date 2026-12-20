@@ -3601,6 +3601,26 @@ ai_strategy_default = {
 		annex_country = {
 			value = 0
 
+			# CWP: the revisionist half of a divided nation (dp_cwp_tmpl_reunification, war goal
+			# cwp_tmpl_reunify_country, kind annex_country; wargoal_scores are keyed by kind). Eager at crisis
+			# tension (75), more so at 90; far less eager against a much stronger other half.
+			if = {
+				limit = {
+					cwp_tmpl_dn_is_revisionist = yes
+					cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+					root.var:cwp_tmpl_dn_other ?= scope:target_country
+				}
+				add = 100
+				if = {
+					limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 90 } }
+					add = 50
+				}
+				if = {
+					limit = { scope:target_country = { army_power_projection > root.army_power_projection } }
+					multiply = 0.3
+				}
+			}
+
 			if = {
 				limit = {
 					OR = {
@@ -3642,9 +3662,13 @@ ai_strategy_default = {
 				multiply = 0.0
 			}
 
-			# CWP AI: no annexation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			# CWP AI: no annexation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8),
+			# except the other half of a divided nation that this half's reunification play targets.
 			if = {
-				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					NOT = { root.var:cwp_tmpl_dn_other ?= scope:target_country }
+				}
 				multiply = 0
 			}
 

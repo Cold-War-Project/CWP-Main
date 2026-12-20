@@ -22,7 +22,6 @@ je_cwp_latam_intervention = {
 	}
 
 	scripted_button = cwp_latam_int_pressure_button
-	scripted_button = cwp_latam_int_covert_button
 	scripted_button = cwp_latam_int_exiles_button
 
 	on_monthly_pulse = {
@@ -46,6 +45,27 @@ je_cwp_latam_intervention = {
 			}
 			else = {
 				set_variable = { name = cwp_latam_int_rival_months value = 0 }
+			}
+			# Covert action goes through the game's own diplomatic action "Sponsor a Coup"
+			# (cwp_coup_covert_backing), which marks the target with coup_sponsor. The first time we
+			# are the sponsor, the officers' approval and the cost of covert operations follow.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_latam_int_acted }
+					var:cwp_latam_int_target ?= { var:coup_sponsor ?= root }
+				}
+				set_variable = cwp_latam_int_acted
+				add_modifier = {
+					name = cwp_latam_covert_cost
+					months = 12
+					multiplier = cwp_cost_s
+				}
+				ig:ig_armed_forces ?= {
+					add_modifier = {
+						name = cwp_latam_hawks_satisfied
+						months = 12
+					}
+				}
 			}
 		}
 	}
@@ -102,7 +122,7 @@ je_cwp_latam_intervention = {
 		}
 		effect = {
 			cwp_record_ending = { JE = latam_intervention END = threat_passed }
-			# Standing is earned only if we acted (any of the three buttons); a threat that passed by itself pays nothing.
+			# Standing is earned only if we acted (any of the two buttons or the coup action); a threat that passed by itself pays nothing.
 			if = {
 				limit = { has_variable = cwp_latam_int_acted }
 				add_modifier = {

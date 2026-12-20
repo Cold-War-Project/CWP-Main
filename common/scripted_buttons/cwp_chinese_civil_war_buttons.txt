@@ -668,7 +668,7 @@ cwp_ccw_propose_armistice_button = {
 		add_modifier = { name = cwp_ccw_armistice_offer months = 6 }
 		custom_tooltip = cwp_ccw_propose_armistice_button_je_tt
 		hidden_effect = {
-			set_global_variable = { name = cwp_ccw_armistice_cd months = 12 }
+			set_global_variable = cwp_ccw_armistice_cd
 			if = {
 				limit = { c:PRC ?= this }
 				set_global_variable = cwp_ccw_armistice_by_prc
@@ -838,66 +838,6 @@ cwp_ccw_soviet_withdrawal_button = {
 	}
 }
 
-cwp_ccw_soviet_aid_button = {
-	name = "cwp_ccw_soviet_aid_button"
-	desc = "cwp_ccw_soviet_aid_button_desc"
-
-	visible = {
-		c:RUS ?= this
-	}
-
-	possible = {
-		cwp_ccw_war_running = yes
-		c:PRC ?= { NOT = { has_modifier = cwp_ccw_soviet_aid } }
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_ccw_soviet_aid_cost
-				multiplier = cwp_cost_s
-			}
-		}
-		custom_tooltip = cwp_cost_s_ongoing_tt
-		add_modifier = {
-			name = cwp_ccw_soviet_aid_arms
-		}
-		change_relations = { country = c:PRC value = 20 }
-		custom_tooltip = cwp_ccw_soviet_aid_button_je_tt
-		hidden_effect = {
-			c:PRC = {
-				add_modifier = {
-					name = cwp_ccw_soviet_aid
-				}
-			}
-			if = {
-				limit = { NOT = { has_global_variable = cwp_ccw_kwantung_given } }
-				set_global_variable = cwp_ccw_kwantung_given
-				c:PRC = { add_modifier = { name = cwp_ccw_kwantung_arsenals years = 5 is_decaying = yes } }
-			}
-		}
-	}
-
-	ai_chance = {
-		value = 15
-		if = {
-			limit = { global_var:cwp_ccw_balance < 0 }
-			add = 15
-		}
-		# Mirror of the end button's AI, so the AI does not start and end the stance in a loop
-		if = {
-			limit = {
-				OR = {
-					in_default = yes
-					scaled_debt >= 0.5
-				}
-			}
-			multiply = 0
-		}
-		multiply = cwp_ai_money_factor
-	}
-}
-
 ### United States
 
 cwp_ccw_marshall_mission_button = {
@@ -951,178 +891,6 @@ cwp_ccw_marshall_mission_button = {
 	}
 }
 
-cwp_ccw_us_aid_button = {
-	name = "cwp_ccw_us_aid_button"
-	desc = "cwp_ccw_us_aid_button_desc"
-
-	visible = {
-		c:USA ?= this
-	}
-
-	possible = {
-		cwp_ccw_war_running = yes
-		custom_tooltip = {
-			text = cwp_ccw_no_ceasefire_tt
-			NOT = { has_global_variable = cwp_ccw_ceasefire }
-		}
-		c:ROC ?= { NOT = { has_modifier = cwp_ccw_us_aid } }
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_ccw_us_aid_cost
-				multiplier = cwp_cost_s
-			}
-		}
-		custom_tooltip = cwp_cost_s_ongoing_tt
-		add_modifier = {
-			name = cwp_ccw_us_aid_arms
-		}
-		change_relations = { country = c:ROC value = 20 }
-		custom_tooltip = cwp_ccw_us_aid_button_je_tt
-		hidden_effect = {
-			c:ROC = {
-				add_modifier = {
-					name = cwp_ccw_us_aid
-				}
-			}
-		}
-	}
-
-	# By motive, not by order (odds proposal, 19 Dec 2026, lever 3): an anti-communist administration arms the
-	# Nationalists first; otherwise Washington tries mediation before it takes sides. Aid rises as the Nationalists lose.
-	ai_chance = {
-		value = 10
-		if = {
-			limit = { cwp_ccw_us_anticommunist_govt = yes }
-			add = 20
-		}
-		if = {
-			limit = { global_var:cwp_ccw_balance >= 0 }
-			add = 15
-		}
-		if = {
-			limit = { global_var:cwp_ccw_balance >= 25 }
-			add = 15
-		}
-		if = {
-			limit = {
-				# ...while mediation is still on offer (the Marshall Mission needs the people's war phase)
-				has_global_variable = cwp_ccw_peoples_war_phase
-				NOT = { has_global_variable = cwp_ccw_marshall_done }
-				NOT = { cwp_ccw_us_anticommunist_govt = yes }
-			}
-			multiply = 0.3
-		}
-		# Mirror of the end button's AI, so the AI does not start and end the stance in a loop
-		if = {
-			limit = {
-				OR = {
-					in_default = yes
-					scaled_debt >= 0.5
-					AND = {
-						global_var:cwp_ccw_balance >= 40
-						NOT = { cwp_ccw_us_anticommunist_govt = yes }
-					}
-				}
-			}
-			multiply = 0
-		}
-		multiply = cwp_ai_money_factor
-	}
-}
-
-# Aid is a standing stance held until the donor ends it (no-grind rule; odds proposal, 19 Dec 2026, lever 3). The AI
-# cuts its losses when it cannot pay; Washington also when its side is clearly beaten (the China White Paper, August
-# 1949). A standing stance keeps the weekly cost set when it began (cwp_cost_s at the press).
-cwp_ccw_soviet_aid_end_button = {
-	name = "cwp_ccw_soviet_aid_end_button"
-	desc = "cwp_ccw_soviet_aid_end_button_desc"
-
-	visible = {
-		c:RUS ?= this
-		has_modifier = cwp_ccw_soviet_aid_cost
-	}
-
-	possible = {
-		always = yes
-	}
-
-	effect = {
-		remove_modifier = cwp_ccw_soviet_aid_cost
-		remove_modifier = cwp_ccw_soviet_aid_arms
-		if = {
-			limit = { exists = c:PRC }
-			change_relations = { country = c:PRC value = -20 }
-		}
-		custom_tooltip = cwp_ccw_soviet_aid_end_button_je_tt
-		hidden_effect = {
-			c:PRC ?= { remove_modifier = cwp_ccw_soviet_aid }
-		}
-	}
-
-	ai_chance = {
-		value = 0
-		if = {
-			limit = {
-				OR = {
-					in_default = yes
-					scaled_debt >= 0.5
-				}
-			}
-			add = 25
-		}
-	}
-}
-
-cwp_ccw_us_aid_end_button = {
-	name = "cwp_ccw_us_aid_end_button"
-	desc = "cwp_ccw_us_aid_end_button_desc"
-
-	visible = {
-		c:USA ?= this
-		has_modifier = cwp_ccw_us_aid_cost
-	}
-
-	possible = {
-		always = yes
-	}
-
-	effect = {
-		remove_modifier = cwp_ccw_us_aid_cost
-		remove_modifier = cwp_ccw_us_aid_arms
-		if = {
-			limit = { exists = c:ROC }
-			change_relations = { country = c:ROC value = -20 }
-		}
-		custom_tooltip = cwp_ccw_us_aid_end_button_je_tt
-		hidden_effect = {
-			c:ROC ?= { remove_modifier = cwp_ccw_us_aid }
-		}
-	}
-
-	ai_chance = {
-		value = 0
-		if = {
-			limit = {
-				OR = {
-					in_default = yes
-					scaled_debt >= 0.5
-				}
-			}
-			add = 25
-		}
-		if = {
-			limit = {
-				global_var:cwp_ccw_balance >= 40
-				NOT = { cwp_ccw_us_anticommunist_govt = yes }
-			}
-			add = 20
-		}
-	}
-}
-
 cwp_ccw_strait_patrol_button = {
 	name = "cwp_ccw_strait_patrol_button"
 	desc = "cwp_ccw_strait_patrol_button_desc"
@@ -1132,10 +900,18 @@ cwp_ccw_strait_patrol_button = {
 		cwp_ccw_roc_retreated = yes
 	}
 
+	# Once per civil war; the patrol and its price run their 60 months past the end of the journal entry
 	possible = {
 		exists = c:PRC
 		cwp_ccw_roc_holds_formosa = yes
-		c:PRC ?= { NOT = { has_modifier = cwp_ccw_strait_patrolled } }
+		custom_tooltip = {
+			text = cwp_ccw_strait_patrol_once_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_ccw_patrol_done } }
+		}
+	}
+
+	selected = {
+		has_modifier = cwp_ccw_strait_patrol
 	}
 
 	effect = {
@@ -1153,6 +929,7 @@ cwp_ccw_strait_patrol_button = {
 		}
 		custom_tooltip = cwp_ccw_strait_patrol_button_je_tt
 		hidden_effect = {
+			scope:journal_entry ?= { set_variable = cwp_ccw_patrol_done }
 			c:PRC = {
 				add_modifier = {
 					name = cwp_ccw_strait_patrolled

@@ -2,6 +2,10 @@
 # Costs follow docs/agents/je-design-patterns.md ("Costs, benefits and stages"): the UN referral costs influence, the
 # displaced persons cost authority, the White Paper and the garrison are timed weekly expenses, the end of the Mandate
 # is free (it ends the running cost). Every button: cost, benefit, one line for the entry.
+# No grind (docs/agents/je-design-patterns.md): the White Paper is a standing stance (toggle button; stance_end and pulse
+# in cwp_isr_effects.txt); the airlift is once per source country. Israel is a recorded exception to the
+# no-scripted-history rule. The White Paper now lasts until the Mandate ends (the 1939 policy held to 1948); the AI
+# drops it once the UN committee has reported.
 
 ### The holder (je_cwp_isr_mandate)
 
@@ -66,7 +70,8 @@ cwp_isr_refer_un_button = {
 	}
 }
 
-# Enforce the White Paper: a weekly expense for Arab goodwill; immigration halved and Jewish fervor up for a year.
+# Enforce the White Paper: a standing stance. A weekly expense for Arab goodwill; immigration is halved while it
+# lasts. It ends with the Mandate, or when the player ends it. Jewish fervor rises for a year on the first adoption.
 cwp_isr_white_paper_button = {
 	name = "cwp_isr_white_paper_button"
 	desc = "cwp_isr_white_paper_button_desc"
@@ -75,58 +80,74 @@ cwp_isr_white_paper_button = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_isr_rules_seed_tt
-			cwp_isr_rules_seed = yes
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_isr_white_paper_lockout }
 		}
-		custom_tooltip = {
-			text = cwp_isr_not_withdrawn_tt
-			NOT = { has_global_variable = cwp_isr_withdrawn }
-		}
-		custom_tooltip = {
-			text = cwp_isr_white_paper_inactive_tt
-			NOT = { global_var:cwp_isr_seed_owner ?= { has_modifier = cwp_isr_white_paper } }
+		OR = {
+			has_variable = cwp_stance_isr_white_paper
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_isr_rules_seed_tt
+					cwp_isr_rules_seed = yes
+				}
+				custom_tooltip = {
+					text = cwp_isr_not_withdrawn_tt
+					NOT = { has_global_variable = cwp_isr_withdrawn }
+				}
+			}
 		}
 	}
+
+	selected = { has_variable = cwp_stance_isr_white_paper }
 
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_isr_white_paper_cost
-				months = 12
-				multiplier = cwp_cost_s
-			}
+		if = {
+			limit = { has_variable = cwp_stance_isr_white_paper }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_isr_white_paper_stance_end = yes }
 		}
-		custom_tooltip = cwp_cost_s_12m_tt
-		custom_tooltip = cwp_isr_white_paper_relations_tt
-		custom_tooltip = cwp_isr_white_paper_button_je_tt
-		hidden_effect = {
-			every_country = {
-				limit = {
-					cwp_isr_is_arab_state = yes
-					NOT = { this = root }
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			custom_tooltip = cwp_isr_white_paper_relations_tt
+			custom_tooltip = cwp_isr_white_paper_button_je_tt
+			hidden_effect = {
+				set_variable = { name = cwp_isr_white_paper_target value = global_var:cwp_isr_seed_owner }
+				global_var:cwp_isr_seed_owner ?= {
+					if = {
+						limit = { has_modifier = cwp_isr_white_paper }
+						remove_modifier = cwp_isr_white_paper
+					}
+					add_modifier = { name = cwp_isr_white_paper }
 				}
-				change_relations = { country = root value = 15 }
-			}
-			global_var:cwp_isr_seed_owner ?= {
-				add_modifier = {
-					name = cwp_isr_white_paper
-					months = 12
-				}
-				add_fervor_target_modifier = {
-					culture = cu:ashkenazi
-					days = 365
-					multiplier = 2
-				}
-				add_fervor_target_modifier = {
-					culture = cu:sephardic
-					days = 365
-					multiplier = 2
+				set_variable = cwp_stance_isr_white_paper
+				cwp_stance_renew_cost = { COST = cwp_isr_white_paper_cost TIER = cwp_cost_s }
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_isr_white_paper_used } }
+					set_variable = cwp_stance_isr_white_paper_used
+					every_country = {
+						limit = {
+							cwp_isr_is_arab_state = yes
+							NOT = { this = root }
+						}
+						change_relations = { country = root value = 15 }
+					}
+					global_var:cwp_isr_seed_owner ?= {
+						add_fervor_target_modifier = {
+							culture = cu:ashkenazi
+							days = 365
+							multiplier = 2
+						}
+						add_fervor_target_modifier = {
+							culture = cu:sephardic
+							days = 365
+							multiplier = 2
+						}
+					}
 				}
 			}
 		}
 	}
-
-	cooldown = { months = 24 }
 
 	ai_chance = {
 		value = 30
@@ -135,6 +156,19 @@ cwp_isr_white_paper_button = {
 			add = 20
 		}
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_isr_white_paper }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+			# The special committee has reported: the Mandate heads for its end, and the open door that follows
+			if = {
+				limit = { has_global_variable = cwp_isr_reported }
+				add = 50
+			}
+		}
 	}
 }
 
@@ -196,6 +230,7 @@ cwp_isr_admit_dps_button = {
 # Reinforce the Garrison: a weekly expense for stronger defense; the proclamation comes a year later (at most twice,
 # never past 1950.6.1).
 cwp_isr_garrison_button = {
+	# cwp-grind-ok: capped one-shot (cwp_isr_garrison_count < 2, only before the backstop); each use is a decision to delay the proclamation
 	name = "cwp_isr_garrison_button"
 	desc = "cwp_isr_garrison_button_desc"
 
@@ -292,8 +327,10 @@ cwp_isr_stage_return_button = {
 }
 
 # Airlift a Jewish Community: a weekly expense for American goodwill; an engine-sized mass migration from the largest
-# community whose government let a wave go in the last 24 months (cwp_isr_refresh_airlift).
+# community whose government let a wave go in the last 24 months (cwp_isr_refresh_airlift). Once per source country
+# (cwp_isr_airlifted, set on it by cwp_isr_airlift; the monthly refresh skips airlifted countries).
 cwp_isr_airlift_button = {
+	# cwp-grind-ok: each press airlifts a different source country (once per country, cwp_isr_airlifted)
 	name = "cwp_isr_airlift_button"
 	desc = "cwp_isr_airlift_button_desc"
 
@@ -304,24 +341,26 @@ cwp_isr_airlift_button = {
 			text = cwp_isr_airlift_source_tt
 			has_variable = cwp_isr_airlift_from
 		}
-		NOT = { has_modifier = cwp_isr_airlift_cost }
 	}
 
 	effect = {
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_isr_airlift_cost
-				months = 12
+				months = 24
 				multiplier = cwp_cost_m
 			}
 		}
-		custom_tooltip = cwp_cost_m_12m_tt
+		custom_tooltip = cwp_cost_m_24m_tt
+		# American goodwill for the first operation only
 		if = {
 			limit = {
 				exists = c:USA
 				NOT = { c:USA ?= this }
+				NOT = { has_global_variable = cwp_isr_airlift_us_credited }
 			}
 			change_relations = { country = c:USA value = 10 }
+			hidden_effect = { set_global_variable = cwp_isr_airlift_us_credited }
 		}
 		if = {
 			limit = { has_variable = cwp_isr_airlift_sephardic }
@@ -335,17 +374,21 @@ cwp_isr_airlift_button = {
 		}
 	}
 
-	cooldown = { months = 24 }
-
+	# The AI keeps the old rhythm: no new operation while the last one is being paid for
 	ai_chance = {
 		value = 40
 		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_modifier = cwp_isr_airlift_cost }
+			value = 0
+		}
 	}
 }
 
 # Pay for Exit Visas: a weekly expense and goodwill for the government that refused a wave; it reconsiders now
 # (cwp_isr.40 with +50 AI, and one tier higher while we are well below the target population).
 cwp_isr_visas_button = {
+	# cwp-grind-ok: once per government (cwp_isr_visas_asked on the target); each press answers a different refusal
 	name = "cwp_isr_visas_button"
 	desc = "cwp_isr_visas_button_desc"
 
@@ -375,12 +418,12 @@ cwp_isr_visas_button = {
 			var:cwp_isr_visa_from ?= {
 				set_variable = { name = cwp_isr_visa_boost months = 2 }
 				set_variable = { name = cwp_isr_wave_cd months = 60 }
+				set_variable = cwp_isr_visas_asked
 				trigger_event = { id = cwp_isr.40 popup = yes }
 			}
+			remove_variable = cwp_isr_visa_from
 		}
 	}
-
-	cooldown = { months = 24 }
 
 	ai_chance = {
 		value = 30
@@ -402,6 +445,14 @@ cwp_isr_soviet_button = {
 			any_country = { cwp_isr_big_communist = yes }
 		}
 		is_at_war = no
+		scope:journal_entry = {
+			NOT = {
+				custom_tooltip = {
+					text = cwp_isr_soviet_once_tt
+					has_variable = cwp_isr_soviet_campaigned
+				}
+			}
+		}
 	}
 
 	effect = {
@@ -417,9 +468,8 @@ cwp_isr_soviet_button = {
 			change_relations = { country = c:USA value = 10 }
 		}
 		custom_tooltip = cwp_isr_soviet_button_je_tt
+		scope:journal_entry = { set_variable = cwp_isr_soviet_campaigned }
 	}
-
-	cooldown = { months = 48 }
 
 	ai_chance = {
 		value = 20
@@ -514,6 +564,14 @@ cwp_isr_tzena_button = {
 	visible = { always = yes }
 
 	possible = {
+		scope:journal_entry = {
+			NOT = {
+				custom_tooltip = {
+					text = cwp_isr_tzena_once_tt
+					has_variable = cwp_isr_tzena_used
+				}
+			}
+		}
 		custom_tooltip = {
 			text = cwp_isr_tzena_need_tt
 			OR = {
@@ -541,9 +599,8 @@ cwp_isr_tzena_button = {
 		hidden_effect = {
 			set_variable = cwp_isr_tzena_seen
 		}
+		scope:journal_entry = { set_variable = cwp_isr_tzena_used }
 	}
-
-	cooldown = { months = 36 }
 
 	ai_chance = {
 		value = 20
@@ -555,7 +612,7 @@ cwp_isr_tzena_button = {
 }
 
 # Accept German Reparations: legitimacy (the Herut protests) for an offer to the German state (cwp_isr.51), which pays
-# us for five years if it signs. Once; again 36 months after a refusal.
+# us for five years if it signs. Once: a refusal closes the offer (cwp_isr_reparations_refused).
 cwp_isr_reparations_button = {
 	name = "cwp_isr_reparations_button"
 	desc = "cwp_isr_reparations_button_desc"
@@ -585,7 +642,7 @@ cwp_isr_reparations_button = {
 			text = cwp_isr_reparations_open_tt
 			NOT = { has_variable = cwp_isr_reparations_asked }
 			NOT = { has_variable = cwp_isr_reparations_signed }
-			NOT = { has_variable = cwp_isr_reparations_cd }
+			NOT = { has_variable = cwp_isr_reparations_refused }
 		}
 	}
 
@@ -697,6 +754,7 @@ cwp_isr_stage_defence_button = {
 # Found Border Settlements (Nahal): a weekly expense for farms and conscripts in a border state; the Arab states across
 # that border lose 5 tension for two years.
 cwp_isr_nahal_button = {
+	# cwp-grind-ok: each press founds settlements in a different border state (the settlement stays, no timer)
 	name = "cwp_isr_nahal_button"
 	desc = "cwp_isr_nahal_button_desc"
 
@@ -726,10 +784,7 @@ cwp_isr_nahal_button = {
 				cwp_isr_border_state = yes
 				NOT = { has_modifier = cwp_isr_nahal }
 			}
-			add_modifier = {
-				name = cwp_isr_nahal
-				months = 24
-			}
+			add_modifier = { name = cwp_isr_nahal }
 			hidden_effect = {
 				every_neighbouring_state = {
 					limit = {
@@ -741,8 +796,6 @@ cwp_isr_nahal_button = {
 		}
 		custom_tooltip = cwp_isr_nahal_button_je_tt
 	}
-
-	cooldown = { months = 24 }
 
 	ai_chance = {
 		value = 30

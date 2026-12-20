@@ -180,25 +180,36 @@ cwp_at_usia_button = {
 	}
 
 	possible = {
-		exists = c:AUS
-		NOT = { has_modifier = cwp_at_usia }
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_at_usia_lockout } }
+		OR = {
+			has_variable = cwp_stance_at_usia
+			cwp_at_usia_valid = yes
+		}
 	}
 
 	selected = {
-		has_modifier = cwp_at_usia
+		has_variable = cwp_stance_at_usia
 	}
 
 	effect = {
-		add_modifier = {
-			name = cwp_at_usia
-			days = short_modifier_time
+		if = {
+			limit = { has_variable = cwp_stance_at_usia }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_at_usia_stance_end = yes }
 		}
-		c:AUS = {
-			add_modifier = {
-				name = cwp_at_usia_loss
-				days = short_modifier_time
+		else = {
+			add_modifier = { name = cwp_at_usia }
+			c:AUS ?= {
+				add_modifier = { name = cwp_at_usia_loss }
 			}
-			change_relations = { country = root value = -10 }
+			hidden_effect = {
+				set_variable = cwp_stance_at_usia
+				if = {
+					limit = { NOT = { has_variable = cwp_stance_at_usia_used } }
+					set_variable = cwp_stance_at_usia_used
+					c:AUS ?= { change_relations = { country = root value = -10 } }
+				}
+			}
 		}
 	}
 
@@ -207,6 +218,11 @@ cwp_at_usia_button = {
 		if = {
 			limit = { has_variable = cwp_at_consent }
 			add = -1
+		}
+		# The same button now ends the policy: the AI holds it until the occupation ends
+		if = {
+			limit = { has_variable = cwp_stance_at_usia }
+			value = 0
 		}
 	}
 }
@@ -233,13 +249,6 @@ cwp_saar_statute_button = {
 		add_modifier = {
 			name = cwp_saar_statute_diplomacy
 			months = 12
-		}
-		if = {
-			limit = { c:FRA ?= this }
-			c:GER = { change_relations = { country = root value = 20 } }
-		}
-		else = {
-			c:FRA = { change_relations = { country = root value = 20 } }
 		}
 		custom_tooltip = cwp_saar_statute_button_tt
 		hidden_effect = { set_variable = cwp_saar_agreed }

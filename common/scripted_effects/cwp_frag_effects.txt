@@ -290,6 +290,68 @@ cwp_frag_flood_fill = {
 	}
 }
 
+# Root = C. Revenue sharing as a standing stance (cwp_stance_effects.txt): the benefit sits on each bloc state with no
+# duration. Sync adds it to bloc states that lack it and removes it from states that are no longer marked as bloc
+# (the marks are redrawn). Safe to call when the stance is not in force.
+cwp_frag_revenue_sync = {
+	every_scope_state = {
+		limit = {
+			has_variable = cwp_frag_bloc
+			NOT = { has_modifier = cwp_frag_revenue_sharing }
+		}
+		add_modifier = { name = cwp_frag_revenue_sharing }
+	}
+	every_scope_state = {
+		limit = {
+			has_modifier = cwp_frag_revenue_sharing
+			NOT = { has_variable = cwp_frag_bloc }
+		}
+		remove_modifier = cwp_frag_revenue_sharing
+	}
+	# A bloc state that seceded or was ceded keeps no modifier under an owner without the stance
+	every_state = {
+		limit = {
+			has_modifier = cwp_frag_revenue_sharing
+			NOT = { owner ?= { has_variable = cwp_stance_frag_revenue_sharing } }
+		}
+		remove_modifier = cwp_frag_revenue_sharing
+	}
+}
+
+cwp_frag_revenue_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_frag_revenue_sharing }
+		every_scope_state = {
+			limit = { has_modifier = cwp_frag_revenue_sharing }
+			remove_modifier = cwp_frag_revenue_sharing
+		}
+		every_state = {
+			limit = {
+				has_modifier = cwp_frag_revenue_sharing
+				NOT = { owner ?= { has_variable = cwp_stance_frag_revenue_sharing } }
+			}
+			remove_modifier = cwp_frag_revenue_sharing
+		}
+		cwp_stance_close = { X = frag_revenue_sharing COST = cwp_frag_revenue_sharing_cost }
+	}
+}
+
+# Root = C. Monthly, first thing in cwp_frag_monthly: the price is renewed while the country is not in default; the
+# stance otherwise lapses with the journal entry (the 10% movement is the adoption condition only).
+cwp_frag_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_frag_revenue_sharing }
+		if = {
+			limit = { in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_frag_revenue_sharing_cost TIER = cwp_cost_m }
+			cwp_frag_revenue_sync = yes
+		}
+		else = {
+			cwp_frag_revenue_stance_end = yes
+		}
+	}
+}
+
 # Root = C. Marks the bloc states (map color, revenue sharing). Clears the marks on our states first.
 cwp_frag_mark_blocs = {
 	every_scope_state = {
@@ -707,6 +769,7 @@ cwp_frag_imp_monthly = {
 
 # Root = C. Monthly, from either journal entry.
 cwp_frag_monthly = {
+	cwp_frag_stance_pulse = yes
 	# The imperial entry's own tally first, so S9 reads this month's count.
 	if = {
 		limit = { cwp_frag_is_imperial = yes }
@@ -877,6 +940,7 @@ cwp_frag_engine_push = {
 
 # Root = C. Every ending. Keeps cwp_frag_state_1, the regions and the culture list (loc on the concluded entry).
 cwp_frag_cleanup = {
+	cwp_frag_revenue_stance_end = yes
 	remove_variable = cwp_frag_opened
 	remove_variable = cwp_frag_signals
 	remove_variable = cwp_frag_breakdown_months

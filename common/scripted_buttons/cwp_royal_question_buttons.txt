@@ -1,6 +1,7 @@
 ﻿# Cold War Project: Belgium's Royal Question. Country scope = BEL.
 
 cwp_rq_campaign_return_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
 	name = "cwp_rq_campaign_return_button"
 	desc = "cwp_rq_campaign_return_button_desc"
 
@@ -9,29 +10,45 @@ cwp_rq_campaign_return_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_rq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_rq_campaign_var }
-				var:cwp_rq_campaign_var < 9
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_return_presses }
+					var:cwp_rq_return_presses < 3
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_return_presses } }
+					set_variable = { name = cwp_rq_return_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_return_presses add = 1 }
+			}
+		}
 		if = {
 			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
 			set_variable = { name = cwp_rq_campaign_var value = 0 }
 		}
 		change_variable = { name = cwp_rq_campaign_var add = 3 }
+		# The campaign grows with each press: the price modifiers scale with the press counter
+		save_scope_value_as = { name = cwp_press_n value = scope:journal_entry.var:cwp_rq_return_presses }
 		custom_tooltip = cwp_rq_campaign_return_tt
 		ig:ig_trade_unions ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
 			add_modifier = {
 				name = cwp_rq_campaigned_against
 				years = 1
+				multiplier = scope:cwp_press_n
 			}
 		}
 	}
-
-	cooldown = { months = 3 }
 
 	ai_chance = {
 		value = 0
@@ -39,10 +56,16 @@ cwp_rq_campaign_return_button = {
 			limit = { ig:ig_devout ?= { is_in_government = yes } }
 			add = 20
 		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_rq_campaigned_against } }
+			value = 0
+		}
 	}
 }
 
 cwp_rq_campaign_against_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
 	name = "cwp_rq_campaign_against_button"
 	desc = "cwp_rq_campaign_against_button_desc"
 
@@ -51,29 +74,45 @@ cwp_rq_campaign_against_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_rq_campaign_cap_tt
-			OR = {
-				NOT = { has_variable = cwp_rq_campaign_var }
-				var:cwp_rq_campaign_var > -9
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_rq_against_presses }
+					var:cwp_rq_against_presses < 3
+				}
 			}
 		}
 	}
 
 	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_rq_against_presses } }
+					set_variable = { name = cwp_rq_against_presses value = 0 }
+				}
+				change_variable = { name = cwp_rq_against_presses add = 1 }
+			}
+		}
 		if = {
 			limit = { NOT = { has_variable = cwp_rq_campaign_var } }
 			set_variable = { name = cwp_rq_campaign_var value = 0 }
 		}
 		change_variable = { name = cwp_rq_campaign_var add = -3 }
+		# The campaign grows with each press: the price modifiers scale with the press counter
+		save_scope_value_as = { name = cwp_press_n value = scope:journal_entry.var:cwp_rq_against_presses }
 		custom_tooltip = cwp_rq_campaign_against_tt
 		ig:ig_devout ?= {
+			if = {
+				limit = { has_modifier = cwp_rq_campaigned_against }
+				remove_modifier = cwp_rq_campaigned_against
+			}
 			add_modifier = {
 				name = cwp_rq_campaigned_against
 				years = 1
+				multiplier = scope:cwp_press_n
 			}
 		}
 	}
-
-	cooldown = { months = 3 }
 
 	ai_chance = {
 		value = 0
@@ -83,6 +122,11 @@ cwp_rq_campaign_against_button = {
 				ig:ig_devout ?= { is_in_government = no }
 			}
 			add = 20
+		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_rq_campaigned_against } }
+			value = 0
 		}
 	}
 }

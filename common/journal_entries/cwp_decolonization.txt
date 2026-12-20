@@ -113,6 +113,7 @@ je_cwp_winds_of_change = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_decolonization_monthly_update = yes
+			cwp_woc_stances_pulse = yes
 			scope:journal_entry = {
 				set_bar_progress = { name = cwp_woc_new_nations_bar value = cwp_woc_new_nations_share }
 			}
@@ -402,6 +403,7 @@ je_cwp_indonesian_revolution = {
 					add_modifier = { name = cwp_guerrilla_war }
 				}
 			}
+			cwp_indonesia_stances_pulse = yes
 			# Months of actual fighting: the Round Table needs the war to have been fought.
 			if = {
 				limit = { c:NET ?= { has_war_with = c:IDS } }
@@ -410,15 +412,25 @@ je_cwp_indonesian_revolution = {
 					set_global_variable = { name = cwp_indonesia_war_months value = 0 }
 				}
 				change_global_variable = { name = cwp_indonesia_war_months add = 1 }
+				# The Dutch did not win: their war support fell below 30 while the war ran (the Round Table needs it).
+				if = {
+					limit = {
+						c:NET ?= {
+							any_scope_war = {
+								is_war_participant = c:IDS
+								has_war_support = { target = c:NET value < 30 }
+							}
+						}
+					}
+					set_global_variable = cwp_indonesia_dutch_war_weary
+				}
 			}
 		}
 	}
 
 	scripted_button = cwp_indonesia_police_action_button
 	scripted_button = cwp_indonesia_talks_button
-	scripted_button = cwp_indonesia_round_table_button
 	scripted_button = cwp_indonesia_guerrilla_button
-	scripted_button = cwp_indonesia_diplomacy_button
 	scripted_button = cwp_indonesia_marshall_pressure_button
 
 	status_desc = {
@@ -430,6 +442,57 @@ je_cwp_indonesian_revolution = {
 			triggered_desc = {
 				desc = je_cwp_indonesian_revolution_status_truce
 			}
+		}
+	}
+
+	# The Round Table: the war has been fought, the Republic holds its core and The Hague has been pressed, and the
+	# war ends by the game's own peace in which the Dutch did not win (their war support fell below 30 during the war),
+	# with the Netherlands still holding Indonesian states. Sovereignty over the
+	# rest passes to the Republic, as at the Hague conference of 1949.
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_indonesia_round_table_desc
+		trigger = {
+			cwp_indonesia_round_table_ready = yes
+			custom_tooltip = {
+				text = cwp_indonesia_peace_made_tt
+				c:NET ?= { NOT = { has_war_with = c:IDS } }
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_independent_tt
+				c:IDS ?= { is_subject = no }
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_dutch_war_weary_tt
+				has_global_variable = cwp_indonesia_dutch_war_weary
+			}
+			custom_tooltip = {
+				text = cwp_indonesia_dutch_still_hold_tt
+				cwp_dutch_hold_indonesia = yes
+			}
+		}
+		effect = {
+			cwp_indonesia_transfer_sovereignty = yes
+			c:IDS ?= {
+				change_relations = {
+					country = c:NET
+					value = 30
+				}
+			}
+			c:NET ?= {
+				add_modifier = {
+					name = cwp_end_of_empire
+					years = 5
+					is_decaying = yes
+				}
+				if = {
+					limit = { has_modifier = cwp_indonesia_police_action }
+					remove_modifier = cwp_indonesia_police_action
+				}
+			}
+			cwp_indonesia_independence_effects = yes
 		}
 	}
 
@@ -451,22 +514,7 @@ je_cwp_indonesian_revolution = {
 		}
 		effect = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = independence }
-			remove_global_variable = cwp_indonesia_active
-			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
-			c:IDS = {
-				set_variable = cwp_former_colony
-				if = {
-					limit = { NOT = { has_modifier = cwp_new_nation } }
-					add_modifier = {
-						name = cwp_new_nation
-						years = 10
-						is_decaying = yes
-					}
-				}
-			}
-			change_global_variable = { name = cwp_tide_new_independences add = 1 }
-			c:NET ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
-			c:IDS ?= { trigger_event = { id = cwp_indonesia.10 popup = yes } }
+			cwp_indonesia_independence_effects = yes
 		}
 	}
 
@@ -488,6 +536,7 @@ je_cwp_indonesian_revolution = {
 		effect = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = restoration }
 			remove_global_variable = cwp_indonesia_active
+			cwp_indonesia_stances_end_all = yes
 			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
 			set_global_variable = {
 				name = cwp_indonesia_je_cooldown
@@ -519,6 +568,7 @@ je_cwp_indonesian_revolution = {
 		effect = {
 			cwp_record_ending_global_first = { JE = indonesian_revolution END = void }
 			remove_global_variable = cwp_indonesia_active
+			cwp_indonesia_stances_end_all = yes
 			c:IDS ?= { remove_modifier = cwp_guerrilla_war }
 		}
 	}
@@ -569,8 +619,6 @@ je_cwp_indochina_war = {
 	scripted_button = cwp_indochina_french_offensive_button
 	scripted_button = cwp_indochina_negotiate_button
 	scripted_button = cwp_indochina_general_offensive_button
-	scripted_button = cwp_indochina_american_aid_button
-	scripted_button = cwp_indochina_chinese_aid_button
 
 	status_desc = {
 		first_valid = {
@@ -593,6 +641,7 @@ je_cwp_indochina_war = {
 
 	on_monthly_pulse = {
 		effect = {
+			cwp_indochina_stances_pulse = yes
 			if = {
 				limit = { has_global_variable = cwp_indochina_peoples_war_phase }
 				cwp_indochina_peoples_war_pulse = yes
@@ -906,6 +955,7 @@ je_cwp_algerian_question = {
 
 	on_monthly_pulse = {
 		effect = {
+			cwp_algeria_stances_pulse = yes
 			if = {
 				limit = {
 					NOT = { has_global_variable = cwp_algeria_crisis_fired }
@@ -932,6 +982,7 @@ je_cwp_algerian_question = {
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = evian }
 			remove_global_variable = cwp_algeria_active
+			cwp_algeria_stances_end_all = yes
 			cwp_algeria_independence_effect = yes
 			c:ALD ?= { cwp_recognition_set_recognized = yes }   # Evian: independence by agreement
 			c:FRA = {
@@ -978,6 +1029,7 @@ je_cwp_algerian_question = {
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = fln_win }
 			remove_global_variable = cwp_algeria_active
+			cwp_algeria_stances_end_all = yes
 			cwp_algeria_independence_effect = yes
 			# Won on the ground without a settlement: born unrecognized, France the former sovereign.
 			c:ALD ?= { cwp_recognition_mark_unrecognized = { SOVEREIGN = c:FRA } }
@@ -1020,6 +1072,7 @@ je_cwp_algerian_question = {
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = french_held }
 			remove_global_variable = cwp_algeria_active
+			cwp_algeria_stances_end_all = yes
 			set_global_variable = {
 				name = cwp_algeria_je_cooldown
 				years = 10
@@ -1047,6 +1100,7 @@ je_cwp_algerian_question = {
 		effect = {
 			cwp_record_ending_global_first = { JE = algerian_question END = void }
 			remove_global_variable = cwp_algeria_active
+			cwp_algeria_stances_end_all = yes
 		}
 	}
 
