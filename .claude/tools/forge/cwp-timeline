@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""cwp-timeline: a live timeline of Forge game runs (past, running, queued, planned), colour coded by purpose.
+
+  cwp-timeline serve [--port 8787] [--bind 0.0.0.0]   web page + JSON feed, rebuilt from the run files on demand
+  cwp-timeline json  [--days 30]                       print the feed once (for checks and snapshots)
+
+Read only: it never takes the game lock, starts, stops or moves anything, and writes no file. It reads
+~/forge/runs (started/, requests/, catalog.jsonl, plan-latest.json written by cwp-runs-serve), the run
+folders (BUILD.txt, progress.txt, end markers, meta.json), the game lock owner note and the game queue.
+The page (cwp-timeline.html) is looked up next to this script, then in ~/forge/CWP-Main/.claude/tools/forge/.
+Times in the feed are Unix milliseconds; the page shows them in the viewer's time zone.
+"""
+import argparse, datetime, glob, http.server, json, os, re, statistics, subprocess, sys, threading, time
+from pathlib import Path
+
+HOME = Path.home()
+FORGE = HOME / "forge"
+RUNS = FORGE / "runs"
+QUEUE = FORGE / ".vic3.queue"
+START_YEAR = 1946
+END_MARKERS = ("errors_end.txt", "CRASH", "FAILED", "DISKFULL")
+PURPOSES = ["staging", "probe", "measure", "observe", "long", "econ", "other"]
+TZ_OFFSETS = {"EST": -5, "EDT": -4, "UTC": 0, "GMT": 0}
+
+
+# ---------- small readers (every one tolerates missing or half-written files) ----------
+
+def read_json(p):
+    try:
+        return json.loads(Path(p).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def mtime(p):
+    try:
+        return Path(p).stat().st_mtime
+    except OSError:
+        return None
+
+
+def ms(t):
+    return None if t is None else int(t * 1000)
+
+
+def parse_time(s):
+    """ISO with offset ('2026-12-18T14:34:43-05:00') or catalog style ('2026-12-18 14:58:47 EST') -> epoch s."""
+    if not s or not isinstance(s, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(s).timestamp()
+    except ValueError:
+        pass
+    m = re.match(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([A-Z]{3,4})$", s.strip())
+    if m and m.group(3) in TZ_OFFSETS:
+        tz = datetime.timezone(datetime.timedelta(hours=TZ_OFFSETS[m.group(3)]))
+        return datetime.datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}").replace(tzinfo=tz).timestamp()
+    return None
+
+
+def last_game_year(outdir):
+    """Game date of the newest dumped autosave in progress.txt, as a fractional year."""
+    try:
+        with open(Path(outdir) / "progress.txt", "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 4096))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        m = re.search(r"\b(19\d\d|20\d\d)\.(\d{1,2})\.(\d{1,2})\b", line)
+        if m:
+            return int(m.group(1)) + (int(m.group(2)) - 1) / 12 + (int(m.group(3)) - 1) / 365
+    return None
+
+
+def unit_active(token):
+    """True/False from systemd; None when systemd can't be asked (then nothing is dropped on its account)."""
+    try:
+        p = subprocess.run(["systemctl", "--user", "is-active", f"cwp-job-runs-{token}"],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    state = p.stdout.strip()
+    if state in ("active", "activating", "reloading"):
+        return True
+    if state in ("inactive", "failed", "deactivating"):
+        return False
+    return None
+
+
+def pid_alive(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+# ---------- duration model ----------
+
+def minutes_per_year(y):
+    # Speed 5 on Forge: ~121 game days a real minute over 1946-56, ~54 over 1980-90 (run 4c7bb910d-6b31).
+    return 3.0 + 3.8 * min(1.0, max(0.0, (y - START_YEAR) / 39))
+
+
+def play_minutes(y0, y1):
+    t, y = 0.0, y0
+    while y < y1:
+        step = min(0.25, y1 - y)
+        t += minutes_per_year(y + step / 2) * step
+        y += step
+    return t
+
+
+def overhead_minutes(purpose):
+    # launch to a running 1946 game ~5 min, end capture ~3 min, the exercise step on trains up to ~15 min
+    return 8 + (12 if purpose in ("staging", "probe") else 0)
+
+
+# ---------- classification ----------
+
+def step_purpose(st):
+    t = st.get("type")
+    until = st.get("until") or 0
+    if t in ("batch", "wait-batch"):
+        return "probe" if st.get("quick") else "staging"
+    if st.get("econ_only"):
+        return "econ"
+    if st.get("quick") or until <= START_YEAR + 2:
+        return "probe"
+    if until >= 1985:
+        return "long"
+    return "measure" if t == "arm" else "observe"
+
+
+def serves_ids(st):
+    out = []
+    for s in st.get("serves") or []:
+        if isinstance(s, (list, tuple)) and s:
+            out.append((s[0], s[1] if len(s) > 1 else ""))
+        elif isinstance(s, str):
+            out.append((s, ""))
+    return out
+
+
+def req_info(rid, side, reqs):
+    r = reqs.get(rid) or {}
+    return {"id": rid, "side": side, "thread": r.get("thread") or "", "kind": r.get("kind") or "",
+            "branch": r.get("branch") or "", "note": (r.get("note") or "")[:300], "until": r.get("until")}
+
+
+def short(name):
+    """Thread names are short words, but some requests carry a thread's long id: keep its ends."""
+    return name if len(name) <= 24 else name[:6] + "…" + name[-5:]
+
+
+def step_label(st, purpose, requests):
+    until = st.get("until")
+    threads = sorted({short(r["thread"]) for r in requests if r["thread"]}) or ([short(st["thread"])] if st.get("thread") else [])
+    who = ", ".join(threads)
+    if st.get("type") in ("batch", "wait-batch"):
+        n = len(st.get("items") or [])
+        name = "Probe batch" if purpose == "probe" else "Staging batch"
+        return f"{name}{f' to {until}' if until else ''} · {n} item{'s' if n != 1 else ''}"
+    side = next((r["side"] for r in requests if r["side"] and r["side"] != "solo"), "")
+    kind = {"econ": "econ_bench", "measure": "measure", "long": "run", "probe": "probe", "observe": "observe"}.get(purpose, "run")
+    return " ".join(x for x in [who or (st.get("sha") or "")[:9], kind, side, f"to {until}" if until else ""] if x)
+
+
+# ---------- the feed ----------
+
+class Builder:
+    def __init__(self, days=30, now=None):
+        self.days = days
+        self.now = now or time.time()
+        self.reqs = {}
+        for f in glob.glob(str(RUNS / "requests" / "*.json")):
+            r = read_json(f)
+            if isinstance(r, dict) and r.get("id"):
+                self.reqs[r["id"]] = r
+        self.started = []
+        for f in sorted(glob.glob(str(RUNS / "started" / "*.json"))):
+            r = read_json(f)
+            if isinstance(r, dict) and r.get("token") and isinstance(r.get("step"), dict):
+                self.started.append(r)
+        self.catalog = {}
+        try:
+            with open(RUNS / "catalog.jsonl") as f:
+                for line in f:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if row.get("outdir"):
+                        self.catalog[row["outdir"]] = row   # newest row for a folder wins
+        except OSError:
+            pass
+
+    # times and state of one run folder
+    def folder_state(self, outdir, econ):
+        d = Path(outdir)
+        if econ:   # econ_bench writes meta.json (with wall_minutes of its last session) at the end
+            end = mtime(d / "meta.json")
+            meta = read_json(d / "meta.json") if end else None
+            if end and isinstance(meta, dict) and isinstance(meta.get("wall_minutes"), (int, float)):
+                return end - meta["wall_minutes"] * 60, end, "ended"
+            if end or not d.exists():
+                return None, end, ("ended" if end else "none")
+            # still playing: its start is not recorded, so the time it took the game lock stands in
+            lk = self.lock
+            return (lk["since"] / 1000 if lk["held"] and lk["since"] and not lk["note"].startswith("observer:")
+                    else mtime(d)), None, "open"
+        begin = mtime(d / "BUILD.txt")
+        for m in END_MARKERS:
+            t = mtime(d / m)
+            if t:
+                return begin, t, {"errors_end.txt": "ended", "CRASH": "crash", "DISKFULL": "failed"}.get(m, "failed")
+        return begin, None, ("open" if begin else "none")
+
+    def finished_status(self, outdir, state, until):
+        row = self.catalog.get(outdir)
+        if row and row.get("status"):
+            return row["status"], row.get("years_reached")
+        if state in ("crash", "failed"):
+            return state, None
+        y = last_game_year(outdir)
+        return ("partial" if (y and until and y < until - 0.5) else "ok"), (int(y) if y else None)
+
+    def build(self):
+        now = self.now
+        since = now - self.days * 86400
+        items, by_token, seen_outdirs = [], {}, set()
+        self.lock = self.read_lock()
+
+        for rec in self.started:
+            st = rec["step"]
+            outdir = rec.get("outdir") or ""
+            seen_outdirs.add(outdir)
+            purpose = step_purpose(st)
+            econ = bool(st.get("econ_only"))
+            requests = [req_info(rid, side, self.reqs) for rid, side in serves_ids(st)]
+            queued_at = parse_time(rec.get("started_at"))
+            begin, end, state = self.folder_state(outdir, econ)
+            row = self.catalog.get(outdir) or {}
+            if not begin and row.get("started"):
+                begin = parse_time(row["started"])
+            it = {"id": rec["token"], "purpose": purpose, "label": step_label(st, purpose, requests),
+                  "kind": st.get("type"), "until": st.get("until"), "sha": (st.get("sha") or row.get("sha") or "")[:9],
+                  "items": list(st.get("items") or []), "staging": list(st.get("staging") or []),
+                  "requests": requests, "run": Path(outdir).name, "queued_at": ms(queued_at),
+                  "start": ms(begin), "end": ms(end), "closed": rec.get("closed")}
+            if end:
+                it["status"], it["years_reached"] = self.finished_status(outdir, state, st.get("until"))
+                it["phase"] = "past"
+                if not econ and row.get("nudges"):
+                    it["nudges"] = row["nudges"]
+            elif rec.get("closed"):
+                if not begin:
+                    continue   # dropped before it ever got the game
+                it["status"], it["years_reached"] = self.finished_status(outdir, "failed", st.get("until"))
+                it["phase"] = "past"
+                it["end"] = ms(mtime(Path(outdir) / "progress.txt") or mtime(outdir) or begin)
+            elif begin:
+                active = unit_active(rec["token"])
+                last = mtime(Path(outdir) / "progress.txt") or begin
+                if active is False and now - last > 1800:
+                    it.update(phase="past", status="lost", end=ms(last), years_reached=None)
+                else:
+                    it.update(phase="running", status="running")
+                    it["year"] = None if econ else last_game_year(outdir)
+                    it["last_progress"] = ms(last)
+            else:
+                if unit_active(rec["token"]) is False and queued_at and now - queued_at > 6 * 3600:
+                    continue   # its job never got going; cwp-runs will close it
+                it.update(phase="queued", status="queued")
+            if it["phase"] == "past" and (it["end"] or 0) < since * 1000:
+                continue
+            items.append(it)
+            by_token[rec["token"]] = it
+
+        # Catalogued runs nobody started through `cwp-runs start` (older runs, econ_bench batches, hand runs)
+        for outdir, row in self.catalog.items():
+            if outdir in seen_outdirs:
+                continue
+            econ = row.get("source") == "econ_bench"
+            begin = parse_time(row.get("started"))
+            _, end, state = self.folder_state(outdir, econ)
+            end = end or mtime(Path(outdir) / "progress.txt") or mtime(outdir)
+            if not begin or not end or end < since:
+                continue
+            yr = row.get("years_reached")
+            purpose = "econ" if econ else ("staging" if row.get("kind") == "batch" else
+                                           "long" if (yr or 0) >= 1985 else "observe")
+            members = [m.get("branch") for m in row.get("members") or [] if m.get("branch")]
+            items.append({"id": row.get("run") or Path(outdir).name, "purpose": purpose, "phase": "past",
+                          "label": f"{'econ_bench' if econ else row.get('kind') or 'run'} {Path(outdir).name}",
+                          "kind": row.get("kind"), "until": None, "sha": (row.get("sha") or "")[:9],
+                          "items": members, "staging": [], "requests": [], "run": Path(outdir).name,
+                          "queued_at": None, "start": ms(begin), "end": ms(max(end, begin)),
+                          "status": row.get("status") or "ok", "years_reached": yr, "uncatalogued_start": True})
+
+        lock = self.lock_state(items)
+        self.order_queue(items, by_token, lock)
+        self.add_plan(items, by_token)
+        scale = self.calibrate(items)
+        self.estimate(items, scale, lock)
+        return {"generated_at": ms(now), "days": self.days, "purposes": PURPOSES, "scale": round(scale, 3),
+                "lock": lock, "plan_at": self.plan_at, "items": items}
+
+    def read_lock(self):
+        note = ""
+        try:
+            note = (FORGE / ".vic3.lock.owner").read_text().strip()
+        except OSError:
+            pass
+        holder = None
+        try:
+            holder = (FORGE / ".vic3.lock.holder").read_text().strip()
+        except OSError:
+            pass
+        held = bool(holder) and pid_alive(holder)
+        since = mtime(FORGE / ".vic3.lock.owner") if held else None
+        return {"held": held, "note": note[:300], "since": ms(since), "holder": holder}
+
+    def lock_state(self, items):
+        lk = self.lock
+        held, note, since, holder = lk["held"], lk["note"], (lk["since"] or 0) / 1000 or None, lk["holder"]
+        running = [i for i in items if i["phase"] == "running"]
+        if held and not running and not note.startswith("observer:"):
+            # a hand check, GUI batch or other session holds the game
+            items.append({"id": "lock-" + str(holder), "purpose": "other", "phase": "running", "status": "running",
+                          "label": re.sub(r"\s*\(requested .*$", "", note)[:120] or "game lock held",
+                          "kind": "lock", "until": None, "sha": "", "items": [], "staging": [], "requests": [],
+                          "run": "", "queued_at": None, "start": ms(since), "end": None, "year": None})
+        return {"held": held, "note": note, "since": ms(since)}
+
+    def order_queue(self, items, by_token, lock):
+        """Queue position from the game queue: a ticket's pid belongs to its job's systemd unit."""
+        tickets = []
+        try:
+            tickets = sorted(os.listdir(QUEUE))
+        except OSError:
+            pass
+        pos = 0
+        for t in tickets:
+            pid = t.rsplit("-", 1)[-1]
+            if not pid_alive(pid):
+                continue
+            pos += 1
+            try:
+                cg = Path(f"/proc/{pid}/cgroup").read_text()
+            except OSError:
+                cg = ""
+            m = re.search(r"cwp-job-runs-([\w-]+)\.service", cg)
+            it = by_token.get(m.group(1)) if m else None
+            if it and it["phase"] == "queued":
+                it["queue_pos"] = pos
+                it["parked"] = t.startswith("8")
+                continue
+            try:
+                note = (QUEUE / t).read_text().strip()
+            except OSError:
+                continue
+            qm = re.search(r"\(queued ([^)]*)\)", note)
+            label = re.sub(r"\s*\(queued .*$", "", note)
+            if m and it:
+                continue   # a run already shown as running or past
+            items.append({"id": "ticket-" + t, "purpose": "other", "phase": "queued", "status": "queued",
+                          "label": label[:120] or "waiting for the game", "kind": "ticket", "until": None, "sha": "",
+                          "items": [], "staging": [], "requests": [], "run": "", "start": None, "end": None,
+                          "queued_at": ms(parse_time(qm.group(1)) if qm else mtime(QUEUE / t)),
+                          "queue_pos": pos, "parked": t.startswith("8")})
+
+    def add_plan(self, items, by_token):
+        self.plan_at = None
+        p = read_json(RUNS / "plan-latest.json")
+        if not isinstance(p, dict):
+            return
+        at = parse_time(p.get("at"))
+        if not at or self.now - at > 1800:   # the dispatcher writes it every minute; older means it is not running
+            return
+        self.plan_at = ms(at)
+        for n, st in enumerate(p.get("steps") or [], 1):
+            purpose = step_purpose(st)
+            requests = [req_info(rid, side, self.reqs) for rid, side in serves_ids(st)]
+            items.append({"id": f"plan-{n}", "purpose": purpose, "phase": "planned", "status": "planned",
+                          "label": step_label(st, purpose, requests) + (" (after the batch in flight)" if st.get("type") == "wait-batch" else ""),
+                          "kind": st.get("type"), "until": st.get("until") or (1952 if st.get("type") == "wait-batch" else None),
+                          "sha": (st.get("sha") or "")[:9], "items": list(st.get("items") or []),
+                          "staging": list(st.get("staging") or []), "requests": requests, "run": "",
+                          "queued_at": None, "start": None, "end": None, "plan_pos": n})
+
+    def calibrate(self, items):
+        ratios = []
+        for it in sorted((i for i in items if i["phase"] == "past" and i["status"] == "ok" and i.get("until")
+                          and i.get("start") and i.get("end") and i["purpose"] != "econ"),
+                         key=lambda i: i["end"], reverse=True)[:30]:
+            yr = it.get("years_reached") or it["until"]
+            pred = play_minutes(START_YEAR, yr) + overhead_minutes(it["purpose"])
+            ratios.append(((it["end"] - it["start"]) / 60000) / pred)
+        return min(2.5, max(0.5, statistics.median(ratios))) if len(ratios) >= 3 else 1.0
+
+    def estimate(self, items, scale, lock):
+        now = self.now
+        cursor = now
+        for it in items:
+            if it["phase"] != "running":
+                continue
+            if not it.get("until") or not it.get("start"):
+                it["est_end"] = None
+                continue
+            y = it.get("year") or START_YEAR
+            left = play_minutes(y, it["until"]) * scale + (8 if it.get("year") else overhead_minutes(it["purpose"])) * scale
+            it["est_end"] = ms(now + left * 60)
+            it["progress"] = round(max(0.0, min(1.0, (y - START_YEAR) / max(1, it["until"] - START_YEAR))), 3)
+            cursor = max(cursor, now + left * 60)
+        waiting = [i for i in items if i["phase"] == "queued"]
+        waiting.sort(key=lambda i: (i.get("queue_pos") or 999, i.get("queued_at") or 0))
+        waiting += sorted((i for i in items if i["phase"] == "planned"), key=lambda i: i["plan_pos"])
+        for it in waiting:
+            dur = (play_minutes(START_YEAR, it["until"]) + overhead_minutes(it["purpose"])) * scale if it.get("until") else 20
+            it["est_start"] = ms(cursor)
+            it["est_end"] = ms(cursor + dur * 60)
+            cursor += dur * 60
+
+
+# ---------- web ----------
+
+def page_path():
+    for p in (Path(__file__).resolve().parent / "cwp-timeline.html",
+              FORGE / "CWP-Main" / ".claude" / "tools" / "forge" / "cwp-timeline.html"):
+        if p.exists():
+            return p
+    return None
+
+
+class Cache:
+    def __init__(self, days, ttl=15):
+        self.days, self.ttl, self.at, self.body, self.lock = days, ttl, 0, b"", threading.Lock()
+
+    def get(self):
+        with self.lock:
+            if time.time() - self.at > self.ttl:
+                try:
+                    self.body = json.dumps(Builder(self.days).build(), separators=(",", ":")).encode()
+                except Exception as e:   # serve the error, keep the server up
+                    self.body = json.dumps({"error": repr(e)[:500]}).encode()
+                self.at = time.time()
+            return self.body
+
+
+def serve(a):
+    cache = Cache(a.days)
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def send(self, code, body, ctype):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = self.path.split("?", 1)[0]
+            if path in ("/", "/index.html"):
+                p = page_path()
+                if not p:
+                    return self.send(500, b"cwp-timeline.html not found next to cwp-timeline", "text/plain")
+                return self.send(200, p.read_bytes(), "text/html; charset=utf-8")
+            if path == "/api/timeline.json":
+                return self.send(200, cache.get(), "application/json")
+            self.send(404, b"not found", "text/plain")
+
+        def log_message(self, *args):
+            pass
+
+    srv = http.server.ThreadingHTTPServer((a.bind, a.port), H)
+    print(f"cwp-timeline on http://{a.bind}:{a.port}/  (Ctrl-C to stop)", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("serve")
+    s.add_argument("--port", type=int, default=int(os.environ.get("CWP_TIMELINE_PORT", "8787")))
+    s.add_argument("--bind", default=os.environ.get("CWP_TIMELINE_BIND", "0.0.0.0"))
+    s.add_argument("--days", type=int, default=30)
+    j = sub.add_parser("json")
+    j.add_argument("--days", type=int, default=30)
+    a = ap.parse_args()
+    if a.cmd == "serve":
+        return serve(a)
+    print(json.dumps(Builder(a.days).build(), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

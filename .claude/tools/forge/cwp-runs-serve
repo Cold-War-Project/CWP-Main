@@ -61,10 +61,17 @@ def started_records():
 def plan():
     rc, out = sh("cwp-runs plan --json 2>/dev/null", timeout=300)
     try:
-        return json.loads(out[out.index("{"):])
+        p = json.loads(out[out.index("{"):])
     except (ValueError, json.JSONDecodeError):
         log(f"plan failed rc={rc}: {out[-300:]}")
         return None
+    try:   # the latest plan, for the cwp-timeline page (read only there)
+        tmp = RUNS / ".plan-latest.json.tmp"
+        tmp.write_text(json.dumps({"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), **p}))
+        os.replace(tmp, RUNS / "plan-latest.json")
+    except OSError:
+        pass
+    return p
 
 
 def unit_active(token):
