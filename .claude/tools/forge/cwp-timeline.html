@@ -140,6 +140,7 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ 
 const fmtTime = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
 const fmtFull = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const fmtShort = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const fmtHour = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 function dur(ms) {
   if (ms == null || !isFinite(ms)) return "";
@@ -151,7 +152,7 @@ function dur(ms) {
 function color(p) { return `var(--p-${PURPOSE[p] ? p : "other"})`; }
 
 const SNAPSHOT = (() => { const el = document.getElementById("snapshot"); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
-let data = null, now = Date.now(), span = 48 * HOUR, viewEnd = null, follow = true, selected = null, hidden = new Set(), query = "", lastOk = 0;
+let loadError = "", data = null, now = Date.now(), span = 48 * HOUR, viewEnd = null, follow = true, selected = null, hidden = new Set(), query = "", lastOk = 0;
 
 // ---------- data ----------
 async function load() {
@@ -162,14 +163,17 @@ async function load() {
     if (d.error) throw new Error(d.error);
     data = d; now = d.generated_at || Date.now(); lastOk = Date.now();
   } catch (e) {
-    $("updated").innerHTML = `<span class="dot stale"></span>Could not refresh: ${esc(e.message || e)}`;
-    if (!data) return;
+    loadError = String(e.message || e);
+    if (data) renderHeader();
+    else $("updated").innerHTML = `<span class="dot stale"></span>Could not load: ${esc(loadError)}`;
+    return;
   }
+  loadError = "";
   render();
 }
 
 function itemSpan(it) {
-  const s = it.start ?? it.est_start ?? it.queued_at;
+  const s = it.start ?? it.est_start ?? it.end ?? it.queued_at;
   let e = it.end ?? it.est_end;
   if (it.phase === "running") e = Math.max(it.est_end || 0, now);
   if (e == null) e = s + 20 * 60e3;
@@ -186,10 +190,10 @@ function matches(it) {
 // ---------- render ----------
 function render() {
   if (!data) return;
-  const items = data.items.filter(it => it.start != null || it.est_start != null || it.queued_at != null);
+  const items = data.items.filter(it => it.phase === "past" ? (it.start != null && it.end != null) : (it.start != null || it.est_start != null || it.queued_at != null));
   if (follow) viewEnd = now + span * 0.3;
   const t1 = viewEnd, t0 = t1 - span;
-  renderHeader(items);
+  renderHeader();
   renderCards(items);
   renderLegend(items);
   renderTimeline(items.filter(matches), t0, t1);
@@ -197,11 +201,12 @@ function render() {
   renderDetail();
 }
 
-function renderHeader(items) {
+function renderHeader() {
   const age = Date.now() - lastOk;
   const when = fmtFull.format(new Date(data.generated_at));
   $("updated").innerHTML = SNAPSHOT
     ? `<span class="dot stale"></span>Snapshot of ${esc(when)}`
+    : loadError ? `<span class="dot stale"></span>Could not refresh (${esc(loadError)}); showing ${esc(fmtHour.format(new Date(data.generated_at)))}`
     : `<span class="dot${age > 120e3 ? " stale" : ""}"></span>Updated ${esc(fmtHour.format(new Date(data.generated_at)))} · refreshes every 30 s`;
   const b = $("banner");
   if (SNAPSHOT) {
@@ -251,6 +256,7 @@ function renderLegend(items) {
 
 let geom = null;
 function renderTimeline(items, t0, t1) {
+  if (dragX == null) hideTip();
   const svg = $("svg");
   const W = $("tl").clientWidth || 1000, L = 150, R = 12, TOP = 50, ROW = 22, GAP = 10;
   const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
@@ -286,8 +292,10 @@ function renderTimeline(items, t0, t1) {
     if (t < t0) continue;
     const midnight = d.getHours() === 0;
     if (midnight) {
+      const dayPx = (W - L - R) / (span / (24 * HOUR)), every = dayPx >= 90 ? 1 : dayPx >= 45 ? 2 : 7;
+      const dayN = Math.round(t / (24 * HOUR));
       s += `<line x1="${x(t)}" x2="${x(t)}" y1="2" y2="${H}" stroke="var(--axis)" stroke-width="1"/>`;
-      s += `<text class="day-label" x="${x(t) + 4}" y="13">${esc(fmtDay.format(d))}</text>`;
+      if (dayN % every === 0) s += `<text class="day-label" x="${x(t) + 4}" y="13">${esc(every === 1 ? fmtDay.format(d) : fmtShort.format(d))}</text>`;
     } else if (stepH < 24 && d.getHours() % stepH === 0) {
       s += `<line x1="${x(t)}" x2="${x(t)}" y1="${TOP - 8}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`;
       s += `<text class="axis-label" x="${x(t)}" y="${TOP - 12}" text-anchor="middle">${esc(fmtHour.format(d))}</text>`;
@@ -395,7 +403,7 @@ function renderDetail() {
     ["Purpose", `<span class="sw" style="background:${color(it.purpose)}"></span>${esc(PURPOSE[it.purpose]?.name || it.purpose)}`],
     ["When", esc(whenLine(it))],
   ];
-  if (it.queued_at) rows.push(["Asked for the game", esc(fmtFull.format(new Date(it.queued_at))) + (it.start ? ` · waited ${esc(dur(it.start - it.queued_at))}` : "")]);
+  if (it.queued_at) rows.push(["Booked", esc(fmtFull.format(new Date(it.queued_at))) + (it.start ? ` · waited ${esc(dur(it.start - it.queued_at))}` : "")]);
   if (it.queue_pos) rows.push(["Game queue", `position ${esc(it.queue_pos)}${it.parked ? " (a run to 1991, parked behind short work)" : ""}`]);
   if (it.plan_pos) rows.push(["Plan", `step ${esc(it.plan_pos)} of the dispatcher's plan (not started yet)`]);
   if (it.until) rows.push(["Runs to", esc(it.until) + (it.years_reached ? ` · reached ${esc(it.years_reached)}` : it.year ? ` · now in ${esc(Math.floor(it.year))}` : "")]);
@@ -442,18 +450,22 @@ let dragX = null, dragEnd = null, dragMoved = false;
 $("svg").addEventListener("pointerdown", e => { if (e.button !== 0) return; dragX = e.clientX; dragEnd = viewEnd; dragMoved = false; });
 addEventListener("pointermove", e => {
   if (dragX == null || !geom) return;
+  if (e.buttons === 0) { endDrag(); return; }
   const dx = e.clientX - dragX;
   if (Math.abs(dx) > 3) { dragMoved = true; $("svg").classList.add("drag"); hideTip(); }
   if (!dragMoved) return;
   follow = false;
   viewEnd = dragEnd - dx / (geom.W - geom.L - geom.R) * span;
-  renderTimeline(data.items.filter(it => (it.start != null || it.est_start != null || it.queued_at != null) && matches(it)), viewEnd - span, viewEnd);
+  renderTimeline(data.items.filter(it => (it.phase === "past" ? it.start != null && it.end != null : it.start != null || it.est_start != null || it.queued_at != null) && matches(it)), viewEnd - span, viewEnd);
 });
-addEventListener("pointerup", () => {
+function endDrag() {
   if (dragX == null) return;
   const moved = dragMoved; dragX = null; $("svg").classList.remove("drag");
   if (moved) { render(); setTimeout(() => { dragMoved = false; }, 0); }
-});
+}
+addEventListener("pointerup", endDrag);
+addEventListener("pointercancel", endDrag);
+addEventListener("blur", endDrag);
 addEventListener("resize", () => render());
 
 load();
