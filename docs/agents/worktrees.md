@@ -11,7 +11,7 @@
 | `rebuild` | Earlier rebuild attempt off master. Ignore. |
 | `<area>/<topic>`, `feat/<topic>`, `fix/<topic>`, `docs/<topic>` | Work branches. Cloud threads push them to `origin` (Jack, 2026-12-14); Forge-only branches live in `~/forge/CWP-Main`. Tested via the staging queue (`origin/<branch>` or the local name), then landed on `CWP2` ([landing-work.md](landing-work.md)). |
 
-Fetch by name (`git fetch origin CWP2 cwp_rebuild dev master`). Push only your own work branch (`git push -u origin <branch>`, after `python3 -I .claude/tools/privacy_check.py`); never push `CWP2`, `dev`, `main` or `master`. Only `cwp-integrate land` (the staging session) pushes tested commits to `CWP2`, and pull requests are only for changes to `dev` or `main`/`master` (Jack, 2026-12-14).
+Fetch by name (`git fetch origin CWP2 cwp_rebuild dev master`). Push only your own work branch (`git push -u origin <branch>`, after `python3 -I .claude/tools/privacy_check.py`); never push `CWP2`, `dev`, `main` or `master`. Only `cwp-integrate land` (the staging session) pushes tested commits to `CWP2`, Outside contributors open a draft pull request against `CWP2` (`AGENTS.md`, "Handing work over"); the maintainers' own threads open none except for changes to `dev` or `main`/`master` ([maintainers.md](maintainers.md)).
 
 ## Worktrees on Forge (staging session only)
 

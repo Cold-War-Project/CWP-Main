@@ -29,7 +29,7 @@ cwp_coup_pressure = {
 	}
 	# Ambition: an army with weight in politics.
 	if = {
-		limit = { ig:ig_armed_forces ?= { ig_clout >= 0.1 } }
+		limit = { cwp_coup_army_has_weight = yes }
 		add = 1
 	}
 	if = {
@@ -40,16 +40,7 @@ cwp_coup_pressure = {
 	if = {
 		limit = {
 			NOT = { cwp_coup_army_rules = yes }
-			OR = {
-				country_has_voting_franchise = no
-				AND = {
-					has_law_or_variant = law_type:law_monarchy
-					NOR = {
-						has_law_or_variant = law_type:law_universal_suffrage
-						has_law_or_variant = law_type:law_census_voting
-					}
-				}
-			}
+			cwp_coup_regime_unelected = yes
 		}
 		add = 1
 	}
@@ -96,9 +87,15 @@ cwp_coup_pressure = {
 		limit = { has_variable = coup_sponsor }
 		add = 2
 	}
-	# The coup trap: a recent successful coup makes the next one more likely (Londregan and Poole 1990).
+	# The coup trap: a recent successful coup makes the next one more likely (Londregan and Poole 1990). The start
+	# variable cwp_coup_tradition (a successful coup in the 15 years before 1946, common/history/global) counts the same.
 	if = {
-		limit = { has_variable = cwp_coup_trap }
+		limit = {
+			OR = {
+				has_variable = cwp_coup_trap
+				has_variable = cwp_coup_tradition
+			}
+		}
 		add = 1
 	}
 	# The new rulers broke their promise of elections (cwp_coup.5 b).
@@ -106,9 +103,27 @@ cwp_coup_pressure = {
 		limit = { has_modifier = cwp_coup_broken_promise }
 		add = 1
 	}
-	# A communist insurgency is under way.
+	# A communist insurgency is under way; any other revolt or secession counts the same (the insurgency coups:
+	# Thailand, Algiers 1958, Pakistan 1958, Burma 1962). Opens plots only while it brews: a fought civil war puts the
+	# country at war, which shuts cwp_coup_can_start_plot.
 	if = {
 		limit = { cwp_cw_communist_revolution_under_way = yes }
+		add = 1
+	}
+	else_if = {
+		limit = { any_civil_war = { always = yes } }
+		add = 1
+	}
+	# A new state (independent less than 10 years, cwp_coup_new_state, cwp_coup_on_actions.txt): weak institutions and
+	# an army that is the strongest national body (Syria 1949, Pakistan 1958, Burma 1962, Africa in the 1960s).
+	if = {
+		limit = { has_variable = cwp_coup_new_state }
+		add = 1
+	}
+	# The army already rules: military regimes are the likeliest to fall to a coup, from within the officer corps
+	# (counter-coups: Syria 1949-54, Iraq 1963-68, Bolivia, Benin, Nigeria 1966).
+	if = {
+		limit = { cwp_coup_army_rules = yes }
 		add = 1
 	}
 	# Damping: an electoral democracy (broad franchise, no successful coup in 20 years), graded by legitimacy.

@@ -78,6 +78,249 @@ ai_strategy_default = {
 				value = -200
 			}
 		}
+		# CWP AI (ai.md item 26): a rival playing to win backs whoever opposes the player
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_RIVAL_PLAYER"
+				value = 50
+			}
+		}
+		# CWP historical motive: Arab-Israeli hostility (ai.md item 26). Backs whoever opposes an unreconciled Jewish state.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_motive_arab_israel_against = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_ARAB_ISRAEL"
+				value = cwp_ai_motive_arab_israel_play_support_scaled
+			}
+		}
+		# CWP historical motive: containment / proletarian internationalism (ai.md item 26). A camp leader backs its
+		# camp against the other camp, but not in a play led by the other camp's leader.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				# Civil wars have their own terms below (ai.md item 27)
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+				scope:enemy_country = {
+					NOR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CAMP_SOLIDARITY"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP clients (ai.md item 28): a camp leader backs a state it aids outside its camp against the other camp
+		# (Suez 1956: Soviet threats for Egypt). Not in civil wars, which have their own terms.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_camp_client = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CLIENT"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP superpower restraint (ai.md item 27): a camp leader does not back a side led by the other camp's
+		# leader, unless it defends its own subject or camp core as the target. In 7 observer runs to 1991 the
+		# USA and USSR fought each other directly in 3, every time through a play over a subject.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_leader = { TARGET = scope:enemy_country }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_leader
+			}
+		}
+		# ...nor against a core member of the other camp, unless the side is its own subject or camp core.
+		else_if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_core = { TARGET = scope:enemy_country }
+				NOT = { cwp_ai_own_camp_core = { TARGET = scope:country } }
+				# A client it aids may be backed against the other camp's core (Suez 1956), not against its leader.
+				NOT = { cwp_ai_camp_client = { TARGET = scope:country } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_core
+			}
+		}
+		# ...and stays out where the other camp's leader already stands on the opposite side, unless it defends its own
+		# subject or camp core as the target (Korea 1950). Not stacked on the first term.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_other_camp_leader = { TARGET = scope:enemy_country } }
+				NOT = { cwp_ai_other_camp_core = { TARGET = scope:enemy_country } }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+				OR = {
+					global_var:cwp_cw_west_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+					global_var:cwp_cw_east_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_engaged
+			}
+		}
+		# CWP proxy wars (ai.md item 27): a camp leader backs a government of its camp against rebels of the other
+		# kind (the West against communist rebels: Greece, Malaya, Vietnam; the East against anti-communist ones:
+		# Hungary, Afghanistan), and any government of its camp against secessionists. Rebels are known by
+		# civil_war_origin_country (cwp_ai_cw_pair). The Chinese civil war is fought between existing countries and
+		# has its own journal entry.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_cw_pair = {
+					GOV = scope:country
+					REB = scope:enemy_country
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { cwp_ai_cw_communist_rebels = yes }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+					}
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_GOVERNMENT"
+				value = cwp_ai_cw_gov_support
+			}
+		}
+		# The East's leader backs communist revolutionaries against a government outside the East (Vietnam, Laos,
+		# Angola). Revolutions only: CWP makes revolutionaries against a recognized government recognized, while
+		# secessionists are unrecognized and carry vanilla's penalty for backing an unrecognized power.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_east_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { cwp_ai_cw_communist_rebels = yes }
+				scope:enemy_country = { NOT = { cwp_cw_in_east = yes } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_EAST"
+				value = cwp_ai_cw_rebel_east
+			}
+		}
+		# The West's leader backs non-communist revolutionaries against a communist government (rarely: Afghanistan,
+		# Nicaragua through proxies; Hungary 1956 no).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_west_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+				scope:enemy_country = { cwp_cw_is_communist_state = yes }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_WEST"
+				value = cwp_ai_cw_rebel_west
+			}
+		}
+		# Aid, then arms, then troops: the camp leader backs a side its camp already supports through the proxy-war
+		# decisions (cwp_afr_decisions.txt; the variables sit on the government).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_east }
+					}
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_east }
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_PROXY_PLEDGE"
+				value = cwp_ai_cw_pledge
+			}
+		}
 	}
 
 	# Added to base neutrality in diplomatic plays
@@ -1120,7 +1363,26 @@ ai_strategy_default = {
 			add = 1
 		}
 
+		# CWP AI (ai.md item 26): a rival playing to win is more aggressive toward the player, more so under high
+		# aggression. Recklessness and infamy limits are unchanged: threatening, not suicidal.
+		if = {
+			limit = { cwp_ai_rival_hostile_to = { TARGET = scope:target_country } }
+			add = 0.5
+			if = {
+				limit = { has_game_rule = high_ai_aggression }
+				add = 0.5
+			}
+		}
+
 		# ---- CWP historical motives (docs/agents/areas/ai.md item 26)
+		# Arab-Israeli hostility
+		if = {
+			limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+			add = {
+				value = cwp_ai_motive_arab_israel_aggression
+				multiply = cwp_ai_motive_arab_israel_tension
+			}
+		}
 		# Armed neutrality (was: Switzerland only)
 		if = {
 			limit = { cwp_ai_motive_neutral = yes }
@@ -1291,6 +1553,12 @@ ai_strategy_default = {
 					value = gdp
 					divide = 1575000 # 1500000 x0.35 x3 (cost per point; same share of GDP)
 				}
+			}
+			# CWP AI: a country playing to win against a player builds more from the budget (ai.md item 26); the
+			# affordability cap below and the debt multipliers after this block still apply
+			if = {
+				limit = { has_variable = cwp_ai_ptw }
+				multiply = 1.15
 			}
 			# In default or borrowing past a quarter of the credit limit, the budget terms may claim about a
 			# quarter of income, not all of it (institutions thread, 2026-11-20): the PRC spent 0.9-1.2x its
@@ -2308,6 +2576,20 @@ ai_strategy_default = {
 					limit = { is_in_same_power_bloc = scope:target_country }
 					multiply = 2.5
 				}
+
+				# CWP historical motive: containment / proletarian internationalism (ai.md item 26)
+				if = {
+					limit = {
+						cwp_ai_motive_camp_leader = yes
+						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					}
+					multiply = cwp_ai_motive_camp_protect
+				}
+				# CWP clients (ai.md item 28): a camp leader also protects the states it aids outside its camp.
+				if = {
+					limit = { cwp_ai_camp_client = { TARGET = scope:target_country } }
+					multiply = cwp_ai_motive_camp_protect
+				}
 			}
 		}
 		antagonize = {
@@ -2448,6 +2730,15 @@ ai_strategy_default = {
 					limit = { country_is_power_struggle_rival = { TARGET = scope:target_country } }
 					multiply = 2
 				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_antagonize
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
+				}
 			}
 		}
 		conquer = {
@@ -2512,6 +2803,13 @@ ai_strategy_default = {
 				if = {
 					limit = { scope:target_country = { any_scope_state = { root = { has_claim = prev } } } }
 					add = 200
+				}
+
+				# CWP AI (ai.md item 27): reabsorb a breakaway de facto state on our border (cwp_ai_reabsorbable_state).
+				# In 7 runs to 1991 Tibet and East Turkestan survived every time (Chinese rule 1950-51 in history).
+				if = {
+					limit = { scope:target_country = { cwp_ai_reabsorbable_country = yes } }
+					add = cwp_ai_reabsorb_conquer
 				}
 
 				#if = {
@@ -2626,6 +2924,22 @@ ai_strategy_default = {
 				if = {
 					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
 					multiply = 0
+				}
+
+				# CWP superpower restraint (ai.md item 27): no conquest goal toward the other superpower, its subjects
+				# or its camp core.
+				if = {
+					limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+					multiply = 0
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_conquer
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
 				}
 			}
 		}
@@ -2949,7 +3263,27 @@ ai_strategy_default = {
 					scope:target_state ?= {
 						NOT = { is_homeland_of_country_cultures = root }
 					}
+					# A rival playing to win under high aggression may conquer the player's states (ai.md item 26)
+					NOT = { cwp_ai_may_conquer_player = { TARGET = scope:target_state.owner } }
+					# A breakaway de facto state on our border may be reabsorbed (ai.md item 27)
+					NOT = { scope:target_state ?= { cwp_ai_reabsorbable_state = yes } }
 				}
+				multiply = 0
+			}
+			else_if = {
+				limit = {
+					scope:target_state ?= {
+						NOT = { is_homeland_of_country_cultures = root }
+						cwp_ai_reabsorbable_state = yes
+					}
+				}
+				multiply = cwp_ai_reabsorb_factor
+			}
+
+			# CWP superpower restraint (ai.md item 27): no state conquests from the other superpower, its subjects or
+			# its camp core (in 3 of 7 runs to 1991 such plays became direct US-Soviet wars).
+			if = {
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
 				multiply = 0
 			}
 
@@ -3011,7 +3345,11 @@ ai_strategy_default = {
 			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
 			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
-				limit = { cwp_ai_recognized_sovereignty = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may take the player's subjects (ai.md item 26)
+					NOT = { cwp_ai_may_take_player_subject = { TARGET = scope:target_country } }
+				}
 				multiply = 0
 			}
 
@@ -3040,7 +3378,11 @@ ai_strategy_default = {
 			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
 			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
-				limit = { cwp_ai_recognized_sovereignty = { TARGET = scope:target_country } }
+				limit = {
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may subjugate the player (ai.md item 26)
+					NOT = { cwp_ai_may_subjugate_player = { TARGET = scope:target_country } }
+				}
 				multiply = 0
 			}
 
@@ -3124,6 +3466,13 @@ ai_strategy_default = {
 					}
 				}
 				add = 100
+			}
+
+			# CWP superpower restraint (ai.md item 27): no regime change against the other superpower, its subjects or its
+			# camp core (a play against a Soviet satellite is a play against the USSR).
+			if = {
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+				multiply = 0
 			}
 		}
 
@@ -3345,6 +3694,47 @@ ai_strategy_default = {
 				multiply = 1.5
 			}
 
+			# Major pan-national unions (docs/agents/areas/major-unions.md): only the lead of the awake union wages its
+			# unification war (backstop to the engine's sole-candidate rule), and it prefers peaceful accession of the
+			# states that rallied.
+			if = {
+				limit = {
+					scope:target_country = {
+						OR = {
+							cwp_union_sphere_culture_PTG = yes
+							cwp_union_sphere_culture_ARA = yes
+							cwp_union_sphere_culture_WAU = yes
+							cwp_union_sphere_culture_EAU = yes
+						}
+					}
+					NOR = {
+						AND = {
+							has_variable = cwp_union_lead_PTG
+							scope:target_country = { cwp_union_sphere_culture_PTG = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_ARA
+							scope:target_country = { cwp_union_sphere_culture_ARA = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_WAU
+							scope:target_country = { cwp_union_sphere_culture_WAU = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_EAU
+							scope:target_country = { cwp_union_sphere_culture_EAU = yes }
+						}
+					}
+				}
+				multiply = 0
+			}
+			if = {
+				limit = {
+					scope:target_country = { cwp_union_awake_stance = { STANCE = 1 } }
+				}
+				multiply = 0.5
+			}
+
 			if = {
 				limit = { lenient_ai_behavior_trigger = yes }
 				multiply = 0.0
@@ -3393,6 +3783,16 @@ ai_strategy_default = {
 				add = 1
 				min = 0.5
 				max = 2.0
+			}
+
+			# CWP superpower restraint (ai.md item 27): no play to free a subject of the other camp's leader.
+			if = {
+				limit = {
+					cwp_ai_motive_superpower_restraint = yes
+					scope:target_country = { is_subject = yes }
+					cwp_ai_other_camp_leader = { TARGET = scope:target_country.top_overlord }
+				}
+				multiply = 0
 			}
 
 			min = 0
@@ -3637,6 +4037,22 @@ ai_strategy_default = {
 		# Monroe Doctrine
 
 		# Conquest of Algeria
+
+		# CWP proxy wars (ai.md item 27): a camp leader projects power into a region with a civil war under way.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				scope:region = {
+					any_scope_country = {
+						OR = {
+							is_revolutionary = yes
+							is_secessionist = yes
+						}
+					}
+				}
+			}
+			add = cwp_ai_cw_region_interest
+		}
 
 		# Ensure we maintain interests in colonies
 		if = {

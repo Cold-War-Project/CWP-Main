@@ -272,6 +272,7 @@ je_cwp_usa_civil_rights = {
 			has_law_or_variant = law_type:law_independent_judiciary
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = civil_rights_act }
 			hidden_effect = { set_variable = cwp_usa_cr_done_var }
 			add_modifier = {
 				name = cwp_usa_cr_civil_rights_act
@@ -324,6 +325,7 @@ je_cwp_usa_civil_rights = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = massive_resistance }
 			hidden_effect = { set_variable = cwp_usa_cr_done_var }
 			add_modifier = {
 				name = cwp_usa_cr_long_hot_summer
@@ -353,6 +355,7 @@ je_cwp_usa_civil_rights = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = void }
 			set_variable = cwp_usa_cr_done_var
 		}
 	}
@@ -365,6 +368,7 @@ je_cwp_usa_civil_rights = {
 			country_has_voting_franchise = no
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_civil_rights END = void }
 			set_variable = cwp_usa_cr_done_var
 		}
 	}
@@ -427,15 +431,23 @@ je_cwp_usa_great_society = {
 	}
 
 	immediate = {
+		set_variable = { name = cwp_usa_gs_months_var value = 0 }
 		trigger_event = { id = cwp_usa.20 popup = yes }
 	}
 
+	# An absolute, slow goal: months of sustained welfare expansion (cwp_usa_gs_expanding), not a rise in living
+	# standards, which postwar recovery alone supplies within months. 216 months is 18 years of unbroken expansion,
+	# 9 with the anti-poverty programme always in force; a change of government or a recession stalls or reverses it.
 	current_value = {
-		value = root.average_sol
+		value = 0
+		if = {
+			limit = { has_variable = cwp_usa_gs_months_var }
+			add = var:cwp_usa_gs_months_var
+		}
 	}
 
 	goal_add_value = {
-		add = 2
+		add = 216
 	}
 
 	progressbar = yes
@@ -459,6 +471,21 @@ je_cwp_usa_great_society = {
 				}
 				else = { cwp_usa_gs_poverty_stance_end = yes }
 			}
+			if = {
+				limit = { cwp_usa_gs_expanding = yes }
+				change_variable = { name = cwp_usa_gs_months_var add = 1 }
+				if = {
+					limit = { has_modifier = cwp_usa_gs_poverty_programme }
+					change_variable = { name = cwp_usa_gs_months_var add = 1 }
+				}
+			}
+			else_if = {
+				limit = {
+					cwp_usa_gs_retrenching = yes
+					var:cwp_usa_gs_months_var > 0
+				}
+				change_variable = { name = cwp_usa_gs_months_var add = -1 }
+			}
 		}
 		random_events = {
 			100 = 0
@@ -466,7 +493,7 @@ je_cwp_usa_great_society = {
 		}
 	}
 
-	# Living standards rise by the goal, with health insurance for the old and poor and a funded social security system.
+	# The programme has run its course, with health insurance for the old and poor and a funded social security system.
 	outcome = {
 		header = je_cwp_usa_great_society_built_header
 		effect_header = je_cwp_usa_great_society_built_effect_header
@@ -702,21 +729,21 @@ je_cwp_usa_stagflation = {
 
 	activation_description = { always = yes }
 
+	# A sustained price shock after ordinary times, with prices rising across the basket and high unemployment:
+	# the 1970s combination, not a poor fuel market (cwp_usa_sf_fuel_spike, cwp_usa_sf_prices_rising).
 	is_shown_when_inactive = {
 		NOT = { has_law_or_variant = law_type:law_command_economy }
-		OR = {
-			has_journal_entry = je_cwp_energy_crisis
-			cwp_ec_fuel_pricier = { PCT = 0.5 }
-		}
+		cwp_usa_sf_fuel_spike = yes
 	}
 
 	possible = {
 		custom_tooltip = {
 			text = cwp_usa_sf_oil_shock_tt
-			OR = {
-				has_journal_entry = je_cwp_energy_crisis
-				cwp_ec_fuel_pricier = { PCT = 0.5 }
-			}
+			cwp_usa_sf_fuel_spike = yes
+		}
+		custom_tooltip = {
+			text = cwp_usa_sf_prices_tt
+			cwp_usa_sf_prices_rising = yes
 		}
 		custom_tooltip = {
 			text = cwp_usa_sf_unemployment_tt
@@ -940,6 +967,7 @@ je_cwp_usa_arms_control = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_arms_control END = detente }
 			hidden_effect = { set_variable = cwp_usa_arms_done_var }
 			add_modifier = {
 				name = cwp_usa_arms_detente
@@ -963,6 +991,7 @@ je_cwp_usa_arms_control = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = usa_arms_control END = collapse }
 			hidden_effect = { set_variable = cwp_usa_arms_done_var }
 			add_modifier = {
 				name = cwp_usa_arms_collapse
@@ -987,6 +1016,9 @@ je_cwp_usa_arms_control = {
 				cwp_usa_rival_is_nuclear = no
 				cwp_usa_rival_exists = no
 			}
+		}
+		effect = {
+			cwp_record_ending = { JE = usa_arms_control END = void }
 		}
 	}
 

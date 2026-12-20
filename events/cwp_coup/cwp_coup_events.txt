@@ -112,6 +112,114 @@ cwp_coup.1 = {
 		}
 	}
 
+	# The officers' revolution: the plotters abolish the crown. Only where the monarch governs (a crown that merely
+	# reigns is not what the officers overthrow) and the crown is the country's own (not a shared realm).
+	option = {
+		name = cwp_coup.1.e
+		trigger = {
+			has_law = law_type:law_monarchy
+			cwp_country_has_parliamentary_crown = no
+			cwp_crown_is_dominion_realm = no
+			exists = scope:cwp_coup_leader
+			scope:cwp_coup_leader = { is_character_alive = yes }
+		}
+		cwp_crown_save_monarch_scope = { NAME = cwp_coup_old_monarch }
+		activate_law = law_type:law_presidential_republic
+		if = {
+			limit = {
+				exists = scope:cwp_coup_leader
+				scope:cwp_coup_leader = {
+					is_character_alive = yes
+					is_ruler_of_own_country = no
+					owner ?= root
+				}
+			}
+			scope:cwp_coup_leader = { set_character_as_ruler = yes }
+		}
+		cwp_crown_depose = yes # the royal family goes into exile and the pretender is remembered (cwp_crown_effects.txt)
+		if = {
+			limit = {
+				exists = scope:cwp_coup_old_monarch
+				scope:cwp_coup_old_monarch = {
+					is_ruler_of_own_country = no
+					is_in_exile_pool = no
+				}
+			}
+			# cwp_crown_depose remembers the pretender only when the monarch has left the throne by then; do the same here
+			set_variable = { name = cwp_crown_pretender_var value = scope:cwp_coup_old_monarch }
+			scope:cwp_coup_old_monarch = { exile_character = yes }
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+		every_interest_group = {
+			limit = {
+				NOT = { is_interest_group_type = ig_armed_forces }
+				law_stance = {
+					law = law_type:law_monarchy
+					value >= approve
+				}
+			}
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		# AI: weighed by the plotter's own politics (motives, exempt from the no-forcing rule). A plotter of a
+		# republican, nationalist or socialist bent favours it; a royalist never takes the crown; the rest are
+		# middling, readier against a discredited crown and warier when the army is content.
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = {
+					scope:cwp_coup_leader ?= {
+						OR = {
+							has_ideology = ideology:ideology_republican_leader
+							has_ideology = ideology:ideology_radical
+							has_ideology = ideology:ideology_positivist
+							has_ideology = ideology:ideology_jingoist_leader
+							has_ideology = ideology:ideology_ethno_nationalist
+							has_ideology = ideology:ideology_sovereignist_leader
+							has_ideology = ideology:ideology_cwp_kemalist
+							has_ideology = ideology:ideology_cwp_baathist
+							has_ideology = ideology:ideology_cwp_gaullist
+							has_ideology = ideology:ideology_cwp_pan_africanist
+							has_socialist_ideology = yes
+							cwp_ai_approves_presidential_republic = yes
+							cwp_ai_approves_parliamentary_republic = yes
+						}
+					}
+				}
+				add = 12
+			}
+			modifier = {
+				trigger = {
+					scope:cwp_coup_leader ?= { cwp_ai_approves_monarchy = yes }
+				}
+				factor = 0
+			}
+			modifier = { # a discredited crown
+				trigger = {
+					OR = {
+						cwp_coup_regime_discredited = yes
+						government_legitimacy < 40
+					}
+				}
+				add = 4
+			}
+			modifier = { # the army is content with the crown it serves
+				trigger = {
+					ig:ig_armed_forces ?= { ig_approval >= 0 }
+					government_legitimacy >= 50
+				}
+				factor = 0.3
+			}
+		}
+	}
+
 	after = {
 		hidden_effect = { cwp_coup_clear_vars = yes }
 	}

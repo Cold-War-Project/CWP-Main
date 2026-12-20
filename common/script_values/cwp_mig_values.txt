@@ -1,0 +1,62 @@
+﻿# Cold War Project: scripted mass migrations, caps and thresholds in one place (docs/agents/areas/mass-migrations.md).
+# Rung shares are literal in cwp_mig_flow_step (population_ratio taking a script value is undocumented).
+
+# Sender states at once; hooks start flows only while the active count leaves room for their batch.
+cwp_mig_flow_cap = 30
+cwp_mig_room_hook1 = 14
+cwp_mig_room_hook2 = 22
+cwp_mig_room_hook3 = 24
+
+# Turmoil (the fraction of radicals) that counts as tension.
+cwp_mig_turmoil_hot = 0.20
+cwp_mig_turmoil_warm = 0.15
+cwp_mig_turmoil_mild = 0.10
+
+# Smallest group that is a minority worth a flow, as a share of a state and in people.
+cwp_mig_minority_share = 0.08
+cwp_mig_minority_people = 20000
+
+# Country scope: Dutch people in the country (EXC-2b sizes the Indonesian exit from this).
+cwp_mig_dutch_total = {
+	value = "culture_percent_country(cu:dutch)"
+	multiply = total_population
+}
+
+# Country scope (reads scope:cwp_mig_cand, a culture): that culture's people in the country.
+cwp_mig_cand_total = {
+	value = "culture_percent_country(scope:cwp_mig_cand)"
+	multiply = total_population
+}
+
+# Country scope (host H; reads scope:cwp_mig_o and scope:cwp_mig_cu): hook 3's host score.
+cwp_mig_host_score = {
+	value = 0
+	if = {
+		limit = { country_has_primary_culture = scope:cwp_mig_cu }
+		add = 2
+	}
+	if = {
+		limit = {
+			cwp_mig_opposite_camp = yes
+			culture_percent_country = {
+				target = scope:cwp_mig_cu
+				value >= 0.01
+			}
+		}
+		add = 1
+	}
+	# Asylum host (Jack, 18 Dec 2026): the opposite camp, with or without a kin community.
+	if = {
+		limit = { cwp_mig_opposite_camp = yes }
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_no_migration_controls
+				has_law_or_variant = law_type:law_encourage_migration
+			}
+		}
+		add = 1
+	}
+}

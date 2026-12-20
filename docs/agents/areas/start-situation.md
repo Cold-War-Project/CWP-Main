@@ -535,6 +535,15 @@ corrected pops (rule: indigenous or long-settled and about 10% or more of the 19
 homelands that branch had added for KUBAN and ROSTOV ukrainian, TOBOLSK tatar, DZUNGARIA mongol and UZBEKIA kazak were
 dropped, 23 qualifying ones added (`homelands.md` in the start-audit-2 notes). Per-block before/after: `pops-1946.md`.
 
+**Homelands without pops (19 Dec 2026).** The same rule applies in reverse: a homeland whose culture has no start pops in the
+state *because of* the post-war repatriation or the 1941-44 deportations is dropped, since the engine's cultural-minority
+movement otherwise fights a `dp_secession` for it (all 7 observer runs had a Japanese-rebel war against the USA over West
+Micronesia). Dropped: `japanese` in STATE_WEST_MICRONESIA, `tatar` in STATE_CRIMEA, `mongol` (Kalmyks) in STATE_KALMYKIA. A scan
+of every `add_homeland` against the start pops found other zero-pop homelands, left alone on purpose because their zero is a
+label or map choice, not a post-war removal (`patagonian` on Brazilian and Paraguayan states, Armenians and Kurds in eastern
+Turkey, `uzbek` in Akmolinsk, Manchu in Amur and Trans-Baikal and similar): they are outside this rule and are a separate
+audit.
+
 ## Fleets (S3, branch `history/start-fleets`)
 
 `python3 -m tools.start_history fleets` (`fleets.py`) writes `common/history/military_formations/cwp_1946_fleets_<group>.txt`
@@ -1328,3 +1337,18 @@ vanilla's own use of the article.
 ## Western Allied relations at the 1946 start (`common/history/diplomacy/00_relations.txt`)
 
 Rule (every country): every pair among the sovereign 1946 countries that fought the Axis in the West or were occupied Allied governments restored in 1944-45 starts at relations 40 or more: GBR, USA, FRA, CAN, AST, NZL, SAF, BEL, NET, LUX, NOR, DEN, GRE (78 pairs). The vanilla cordial threshold is `RELATIONS_THRESHOLD_CORDIAL = 20`, which is also the cutoff `cwp_cw_update_camps` uses (`relations:prev >= relations_threshold:cordial` against the US leader), so 40 leaves a margin of 20 for the first months' decay. Two reasons: the AI should not open diplomatic plays between wartime allies (an AAR saw Britain take Belgium's capital state in a 1947 play), and GBR/FRA must count as West from month one. Existing values at or above 40 are kept (GBR-USA 100, USA-NOR 60, USA-DEN 50 and so on); BEL, NET and LUX with USA, FRA, CAN, AST and NZL were 30 and are raised to 40; every other missing pair is set to 40. No pair in the list has a known 1946 tension, so none is exempt. Not in the rule: Soviet relations (US-USSR stays 0), ITA, POR, ICL and TUR (the earlier US pass), Poland and Yugoslavia (restored governments, but Soviet-aligned by 1946), and Brazil and Mexico (Allied but not Western-front or occupied governments). Each new pair is set once, in the first tag's block, as vanilla does; the old both-way pairs agree. Not run in the game. Pair list and values: `start-audit-2/relations.md` outside the repo.
+
+## Territorial claims at the 1946 start (19 Dec 2026, branch local/claims)
+
+Rule: **a claim a government actually asserted over territory another country held, at or soon after independence.** Claims are start data (`add_claim` in `common/history/states/00_states.txt`, inside the claimed state's block) when the claimant exists at 1946.1.1, and are added at creation when the claimant is created later. Why: the AI weights of the AI thread (slice 3, and the slice 4 regional irredentism motive) read claims, and the history review of the after-action reports found no Indo-Pakistani, Ogaden or Iran-Iraq wars because nothing licensed them. A claim only licenses; it forces nothing.
+
+| Claim | Where | Source note |
+|---|---|---|
+| SML on `STATE_OROMIA` (Ogaden) | start data | Somali Youth League and the Greater Somalia programme, 1946-48; Britain administered the Ogaden until 1948. The Ogaden is not a separate state region here: the claim is on the whole Oromia state, which contains Ethiopia's capital region, so it is broader than the real claim. **Flag** (kept) |
+| ROC and PRC on `STATE_EASTERN_HIMALAYAS` (NEFA) | start data | China never accepted the McMahon Line (Simla 1914); asserted in 1950s-62. The Bhutanese and Tibetan provinces in that state carry the claim too |
+| ROC and PRC on `STATE_NGARI` (Aksai Chin) | start data | Aksai Chin is not a separate state region; by pixel position it lies in Ngari (held by TIB at start, 1946), not in `STATE_KASHMIR`. The claim is on the whole state: broader than the real claim. **Flag** |
+| ROC and PRC on `STATE_LHASA` | start data | China claimed Tibet throughout 1913-50; added with Ngari so the claim is not on the western state alone |
+| HND on `STATE_KASHMIR` | `cwp_india_partition_effect` (`common/scripted_effects/cwp_decolonization_effects.txt`) | Instrument of Accession, Oct 1947. HND owns the state when this runs, so the claim matters only after a holder change. **Unverified in game** that a claim on an owned state is kept |
+| PAK on `STATE_KASHMIR` | already there (same effect) | existing |
+
+Not done: an Iraqi claim on `STATE_KHUZESTAN` (Arabistan: the Arab nationalist claim was not asserted officially in 1946, it fails the stated rule; dropped 19 Dec 2026); IND/HND on Aksai Chin (no separate state, India's claim came in the 1950s); a Somali claim on Kenya's northern frontier (`STATE_KENYA`), Djibouti and Ethiopia beyond the Ogaden; an Iraqi claim on Kuwait (1961); Kashmir states in the 14 other princely cases (this map has no separate princely states, so the rule leaves only Kashmir).

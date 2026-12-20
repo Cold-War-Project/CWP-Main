@@ -1115,6 +1115,15 @@ cwp_ai_ptw_mark = {
 		name = cwp_ai_ptw
 		months = 2
 	}
+	# Visible marker, no effect (Jack, 2026-12-18): the country plays to win against a player
+	if = {
+		limit = { has_modifier = cwp_ai_strategic_rival }
+		remove_modifier = cwp_ai_strategic_rival
+	}
+	add_modifier = {
+		name = cwp_ai_strategic_rival
+		months = 2
+	}
 	save_temporary_scope_as = cwp_ptw_cand
 	root = {
 		add_to_variable_list = {
@@ -1167,6 +1176,41 @@ cwp_ai_motives_update = {
 	else = {
 		remove_variable = cwp_aim_patrimonial
 	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_defence_condition = yes
+		}
+		set_variable = cwp_aim_defence
+	}
+	else = {
+		remove_variable = cwp_aim_defence
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_superpower_restraint_condition = yes
+		}
+		set_variable = cwp_aim_superpower_restraint
+	}
+	else = {
+		remove_variable = cwp_aim_superpower_restraint
+	}
+	# Kept for a country playing to win (cwp_ai_motive_triggers.txt)
+	if = {
+		limit = { cwp_ai_motive_arab_israel_condition = yes }
+		set_variable = cwp_aim_arab_israel
+	}
+	else = {
+		remove_variable = cwp_aim_arab_israel
+	}
+	if = {
+		limit = { cwp_ai_motive_camp_leader_condition = yes }
+		set_variable = cwp_aim_camp_leader
+	}
+	else = {
+		remove_variable = cwp_aim_camp_leader
+	}
 	# A former player's threat list
 	if = {
 		limit = {
@@ -1175,4 +1219,127 @@ cwp_ai_motives_update = {
 		}
 		clear_variable_list = cwp_ai_ptw_by
 	}
+}
+
+# Proxy-war observer log (docs/agents/areas/ai.md item 27). Counters start at 0 (cwp_ai_proxy_log_init, game start).
+# Any country scope, monthly. Global counters for the AAR
+# extractor: civil wars, the camp leaders' side in each (counted once per war and side), and direct wars between the
+# two camp leaders.
+cwp_ai_proxy_log = {
+	if = {
+		limit = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			is_at_war = yes
+			exists = civil_war_origin_country
+		}
+		save_temporary_scope_as = cwp_ai_log_reb
+		civil_war_origin_country = { save_temporary_scope_as = cwp_ai_log_gov }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_cw_logged } }
+			set_variable = cwp_ai_cw_logged
+			change_global_variable = { name = cwp_ai_cw_wars add = 1 }
+			if = {
+				limit = { is_country_type = unrecognized }
+				change_global_variable = { name = cwp_ai_cw_rebels_unrecognized add = 1 }
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							cwp_ai_cw_communist_rebels = yes
+							scope:cwp_ai_log_gov = { NOT = { cwp_cw_is_communist_state = yes } }
+						}
+						AND = {
+							NOT = { cwp_ai_cw_communist_rebels = yes }
+							scope:cwp_ai_log_gov = { cwp_cw_is_communist_state = yes }
+						}
+					}
+				}
+				change_global_variable = { name = cwp_ai_cw_split add = 1 }
+			}
+		}
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_gov }
+				change_global_variable = { name = cwp_ai_cw_west_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_reb }
+				change_global_variable = { name = cwp_ai_cw_west_reb add = 1 }
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_gov }
+				change_global_variable = { name = cwp_ai_cw_east_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_reb }
+				change_global_variable = { name = cwp_ai_cw_east_reb add = 1 }
+			}
+		}
+	}
+	# The war is over: clear the marks, so a reused tag's next civil war counts again.
+	else_if = {
+		limit = { has_variable = cwp_ai_cw_logged }
+		remove_variable = cwp_ai_cw_logged
+		remove_variable = cwp_ai_cw_seen_west_gov
+		remove_variable = cwp_ai_cw_seen_west_reb
+		remove_variable = cwp_ai_cw_seen_east_gov
+		remove_variable = cwp_ai_cw_seen_east_reb
+	}
+	# Direct war between the two camp leaders, counted once per war from the West leader's side.
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= { has_war_with = root }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_ai_direct_war_on } }
+				set_variable = cwp_ai_direct_war_on
+				change_global_variable = { name = cwp_ai_direct_wars add = 1 }
+				debug_log = "cwp_ai: direct war between the two camp leaders"
+				debug_log_scopes = yes
+			}
+		}
+		else = {
+			remove_variable = cwp_ai_direct_war_on
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ai_direct_war_on }
+		remove_variable = cwp_ai_direct_war_on
+	}
+}
+
+# Game start: the proxy-war log counters (cwp_ai_proxy_log).
+cwp_ai_proxy_log_init = {
+	set_global_variable = { name = cwp_ai_cw_wars value = 0 }
+	set_global_variable = { name = cwp_ai_cw_split value = 0 }
+	set_global_variable = { name = cwp_ai_cw_rebels_unrecognized value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_reb value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_reb value = 0 }
+	set_global_variable = { name = cwp_ai_direct_wars value = 0 }
 }
