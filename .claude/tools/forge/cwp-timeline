@@ -28,7 +28,7 @@ TZ_OFFSETS = {"EST": -5, "EDT": -4, "UTC": 0, "GMT": 0}
 def read_json(p):
     try:
         return json.loads(Path(p).read_text())
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
 
 
@@ -122,7 +122,7 @@ def job_token(pid):
 def as_year(v):
     try:
         y = int(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return y if START_YEAR <= y <= 2100 else None
 
@@ -240,11 +240,13 @@ class Builder:
                 return (FORGE / name).read_text().strip()
             except OSError:
                 return ""
-        note, holder = txt(".vic3.lock.owner"), txt(".vic3.lock.holder")
+        note, holder, owner = txt(".vic3.lock.owner"), txt(".vic3.lock.holder"), txt(".vic3.lock.ownerpid")
         held = pid_alive(holder)
+        # The holder itself runs in its own scope; the runner that asked for the lock (--owner-pid: cwp-observe,
+        # econ_bench) runs in its job's unit, so its cgroup names the token.
+        token = (job_token(owner) or job_token(holder)) if held else None
         return {"held": held, "note": note[:300] if held else "", "holder": holder,
-                "since": mtime(FORGE / ".vic3.lock.owner") if held else None,
-                "token": job_token(holder) if held else None}
+                "since": mtime(FORGE / ".vic3.lock.owner") if held else None, "token": token}
 
     def read_queue(self):
         """Game queue tickets in the order cwp-vic serves them (next_taker): short work first, then the
@@ -318,7 +320,7 @@ class Builder:
             final = isinstance(meta, dict) and meta.get("status") == "done"
             if end and (final or (rec.get("closed") and not holds and not ticket)):
                 wall = meta.get("wall_minutes") if isinstance(meta, dict) else None
-                begin = end - wall * 60 if isinstance(wall, (int, float)) else end
+                begin = end - max(0, wall) * 60 if isinstance(wall, (int, float)) else end
                 it.update(phase="past", start=ms(begin), end=ms(end),
                           status=row.get("status") or ("ok" if final else "partial"),
                           years_reached=row.get("years_reached") or (meta.get("last_year") if isinstance(meta, dict) else None))
@@ -392,9 +394,15 @@ class Builder:
                 items.append(it)
 
         self.add_lock_holder(items)
-        self.add_tickets(items)
-        self.add_plan(items, open_serves)
-        scale = self.calibrate(items)
+        for part in (lambda: self.add_tickets(items), lambda: self.add_plan(items, open_serves)):
+            try:
+                part()
+            except Exception:   # a bad queue note or plan step costs that part of the page, not the page
+                pass
+        try:
+            scale = self.calibrate(items)
+        except Exception:
+            scale = 1.0
         self.estimate(items, scale)
         lock = {k: self.lock[k] for k in ("held", "note")}
         lock["since"] = ms(self.lock["since"])
@@ -408,7 +416,7 @@ class Builder:
             end = mtime(d / "meta.json")
             meta = read_json(d / "meta.json") if end else None
             wall = meta.get("wall_minutes") if isinstance(meta, dict) else None
-            begin = parse_time(row.get("started")) or (end - wall * 60 if end and isinstance(wall, (int, float)) else None)
+            begin = parse_time(row.get("started")) or (end - max(0, wall) * 60 if end and isinstance(wall, (int, float)) else None)
         else:
             end, _ = self.observer_end(d)
             end = end or mtime(d / "progress.txt")
@@ -458,12 +466,18 @@ class Builder:
         if not at or self.now - at > 1800:   # the dispatcher writes it every minute; older means it is not planning
             return
         self.plan_at = ms(at)
-        for st in p.get("steps") or []:
-            if not isinstance(st, dict):
+        for st in p.get("steps") if isinstance(p.get("steps"), list) else []:
+            try:
+                self.plan_step(items, st, open_serves)
+            except Exception:
                 continue
+
+    def plan_step(self, items, st, open_serves):
+            if not isinstance(st, dict):
+                return
             ids = [rid for rid, _ in serves_ids(st)]
             if ids and all(rid in open_serves for rid in ids):
-                continue   # started since the plan was written
+                return   # started since the plan was written
             purpose = step_purpose(st)
             requests = [req_info(rid, side, self.reqs) for rid, side in serves_ids(st)]
             wait = st.get("type") == "wait-batch"
