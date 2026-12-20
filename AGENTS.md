@@ -28,7 +28,7 @@ Victoria 3 total conversion set 1946 to 2046, targeting game **1.15.3** (see [do
 
 **Player-visible prose uses established terms** from the academic, historical and strategic literature ("containment", "salami tactics", "positive neutralism"), or a real period slogan or quotation. Avoid invented, AI-sounding phrases such as "Containment holds", "The Tide Rises" or "China at the Crossroads". When no established term exists, describe the situation plainly.
 
-**Popup events offer a real choice.** Aim for vanilla's spread (of 2,313 visible vanilla 1.15.1 events, 53% have two options, 23% three, 18% one). Options need different consequences but need not be good. One option is acceptable only when the event formalizes something that already happened. Details: [docs/agents/loc-style.md](docs/agents/loc-style.md) and `.claude/rules/events.md`.
+**Popup events should usually offer a real choice** (a guideline, loosened 2026-12-19: an event may be a choice between lesser evils or just a benefit). Aim for vanilla's spread (of 2,313 visible vanilla 1.15.1 events, 53% have two options, 23% three, 18% one). Options need different consequences but need not be good; a plain benefit is fine too. One option is acceptable only when the event formalizes something that already happened. Details: [docs/agents/loc-style.md](docs/agents/loc-style.md) and `.claude/rules/events.md`.
 
 ## What belongs in the mod
 
