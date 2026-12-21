@@ -101,7 +101,7 @@ The path closes (`cwp_isr_closed`) when Israel was founded and no longer exists 
 | `.21` The Freeland League Plan | owner of `STATE_GUAYANA` `region_state:NET` | established democracy, at peace, before 1960 | a Grant a charter (25, +10 UN member) / b Refuse (75) | protectorate; 30,000 ashkenazi pops; "Freeland" |
 | `.22` The East Africa Offer | top overlord of a subject owning `STATE_RIFT_VALLEY` | at peace, before 1960 | a Offer the highlands (10) / b Refuse (90) | protectorate; 30,000 ashkenazi pops; "Jewish Colony of East Africa"; local unrest left to the engine |
 
-The spec's "imperialist-leaning or no colonial war" condition for `.22` reduces to "at peace" here (the host must be at peace anyway).
+The spec's "imperialist-leaning or no colonial war" condition for `.22` is checked in `cwp_isr_east_africa_host`; the host must also be at peace.
 
 ## Popup dry runs
 

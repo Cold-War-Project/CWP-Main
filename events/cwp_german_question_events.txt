@@ -786,11 +786,18 @@ cwp_german_question.22 = {
 	trigger = {
 		c:DDR ?= this
 		exists = c:GER
+		NOT = { has_global_variable = cwp_gq_frg_sovereign }
+		NOT = { has_global_variable = cwp_gq_concluded }
 	}
 
 	# Agree: Germany is united and neutral, and the player goes on as the united Germany (.23).
 	option = {
 		name = cwp_german_question.22.a
+		# the Federal Republic may become sovereign, or the question close, while the popup waits
+		trigger = {
+			NOT = { has_global_variable = cwp_gq_frg_sovereign }
+			NOT = { has_global_variable = cwp_gq_concluded }
+		}
 		custom_tooltip = cwp_dw_gdr_ends_tt
 		if = {
 			limit = { c:GER ?= { is_player = no } }
@@ -808,6 +815,10 @@ cwp_german_question.22 = {
 	option = {
 		name = cwp_german_question.22.b
 		default_option = yes
+		trigger = {
+			NOT = { has_global_variable = cwp_gq_frg_sovereign }
+			NOT = { has_global_variable = cwp_gq_concluded }
+		}
 		custom_tooltip = cwp_gq_note_refused_tt
 		add_modifier = {
 			name = cwp_gq_note_refused
@@ -817,8 +828,22 @@ cwp_german_question.22 = {
 		c:GER ?= { change_relations = { country = root value = -20 } }
 		cwp_gq_shift_bar = { BAR = cwp_gq_western_bar VALUE = 5 }
 		cwp_gq_shift_bar = { BAR = cwp_gq_soviet_bar VALUE = -10 }
+		hidden_effect = {
+			c:GER ?= { trigger_event = { id = cwp_german_question.24 popup = yes } }
+		}
 		ai_chance = {
 			base = 0
+		}
+	}
+
+	# The note lapsed while the popup waited: nothing left to answer.
+	option = {
+		name = cwp_german_question.22.c
+		trigger = {
+			OR = {
+				has_global_variable = cwp_gq_frg_sovereign
+				has_global_variable = cwp_gq_concluded
+			}
 		}
 	}
 }
@@ -827,6 +852,12 @@ cwp_german_question.22 = {
 cwp_german_question.23 = {
 	type = country_event
 	hidden = yes
+
+	trigger = {
+		exists = c:DDR
+		NOT = { has_global_variable = cwp_gq_frg_sovereign }
+		NOT = { has_global_variable = cwp_gq_concluded }
+	}
 
 	immediate = {
 		cwp_gq_neutral_unification = yes
@@ -837,5 +868,25 @@ cwp_german_question.23 = {
 			}
 			trigger_event = { id = cwp_german_question.20 days = 1 popup = yes }
 		}
+	}
+}
+
+# Notification to the Federal Republic: a human GDR has refused the note that Bonn accepted (.22 b).
+cwp_german_question.24 = {
+	type = country_event
+	placement = root
+
+	title = cwp_german_question.24.t
+	desc = cwp_german_question.24.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_german_question.24.a
+		default_option = yes
 	}
 }
