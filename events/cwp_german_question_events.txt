@@ -427,14 +427,24 @@ cwp_german_question.12 = {
 
 	option = {
 		name = cwp_german_question.12.b
-		cwp_gq_neutral_unification = yes
-		hidden_effect = {
-			every_country = {
-				limit = {
-					NOT = { this = root }
-					cwp_gq_is_occupier = yes
+		# A human GDR is asked first (.22, which unites Germany through .23); an AI GDR joins at once.
+		if = {
+			limit = { c:DDR ?= { is_player = yes } }
+			custom_tooltip = cwp_gq_gdr_must_agree_tt
+			hidden_effect = {
+				c:DDR ?= { trigger_event = { id = cwp_german_question.22 popup = yes } }
+			}
+		}
+		else = {
+			cwp_gq_neutral_unification = yes
+			hidden_effect = {
+				every_country = {
+					limit = {
+						NOT = { this = root }
+						cwp_gq_is_occupier = yes
+					}
+					trigger_event = { id = cwp_german_question.20 days = 1 popup = yes }
 				}
-				trigger_event = { id = cwp_german_question.20 days = 1 popup = yes }
 			}
 		}
 		# Who takes the Note: a government with Communists in it, or one not tied to the West. A government of the
@@ -755,5 +765,77 @@ cwp_german_question.21 = {
 	option = {
 		name = cwp_german_question.21.a
 		default_option = yes
+	}
+}
+
+# The Stalin Note: the Federal Republic has accepted, and a human GDR answers (fired by .12 b). An AI GDR is never asked.
+cwp_german_question.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_german_question.22.t
+	desc = cwp_german_question.22.d
+	flavor = cwp_german_question.22.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		c:DDR ?= this
+		exists = c:GER
+	}
+
+	# Agree: Germany is united and neutral, and the player goes on as the united Germany (.23).
+	option = {
+		name = cwp_german_question.22.a
+		custom_tooltip = cwp_dw_gdr_ends_tt
+		if = {
+			limit = { c:GER ?= { is_player = no } }
+			custom_tooltip = cwp_gq_continue_as_germany_tt
+		}
+		hidden_effect = {
+			c:GER ?= { trigger_event = { id = cwp_german_question.23 } }
+		}
+		ai_chance = {
+			base = 100
+		}
+	}
+
+	# Refuse Moscow's own proposal: the note has failed, as when Bonn rejects it, and the two states go their ways.
+	option = {
+		name = cwp_german_question.22.b
+		default_option = yes
+		custom_tooltip = cwp_gq_note_refused_tt
+		add_modifier = {
+			name = cwp_gq_note_refused
+			days = normal_modifier_time
+		}
+		c:RUS ?= { change_relations = { country = root value = -40 } }
+		c:GER ?= { change_relations = { country = root value = -20 } }
+		cwp_gq_shift_bar = { BAR = cwp_gq_western_bar VALUE = 5 }
+		cwp_gq_shift_bar = { BAR = cwp_gq_soviet_bar VALUE = -10 }
+		ai_chance = {
+			base = 0
+		}
+	}
+}
+
+# Hidden: Germany is united as a neutral state after a human GDR has agreed (.22 a). Root = the Federal Republic.
+cwp_german_question.23 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_gq_neutral_unification = yes
+		every_country = {
+			limit = {
+				NOT = { this = root }
+				cwp_gq_is_occupier = yes
+			}
+			trigger_event = { id = cwp_german_question.20 days = 1 popup = yes }
+		}
 	}
 }

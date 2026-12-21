@@ -29,7 +29,7 @@ One contextless JE in `je_group_global_international_situations`, involving `PRC
 | Term | When | Per beat |
 |---|---|---|
 | People's war | `cwp_ccw_peoples_war_phase` | +5 for both, the occupation penalty cancelled, and +10 more while below 50 (Carlist value). Six shared runs on 2026-11-17 with 1946 armies all ended by 1948, two by Nationalist annexation during this phase |
-| The strait | ROC controls Formosa and no mainland state | ROC: cancels the occupation penalty, +2. Lapses by itself once the PRC controls Formosa, so a landing that holds ends the war through the annex war goal |
+| The strait | ROC controls Formosa, and has retreated there (ROC only) or holds no mainland state (both sides, 21 Dec) | cancels the occupation penalty, +2, +10 more below 50, +25 more below 30 (below 15 while the retreated ROC still holds mainland states). Lapses by itself once the PRC controls Formosa, so a landing that holds ends the war through the annex war goal |
 | Losing the war | decisive phase, bar >= 25 (ROC, while it still holds mainland) or <= -25 (PRC) | enemy occupation x -1, x -2 at +/-40 |
 
 **People's war phase** (global `cwp_ccw_peoples_war_phase`, from the start). PRC and ROC carry `cwp_ccw_peoples_war`: combat width -50% (vanilla's Carlist value) and occupation -50%, kept separate from the Indochina JE's `cwp_indochina_peoples_war` because the PRC can be in both wars. The phase ends only when the side the bar favours launches its strategic offensive (bar at +25 for the PRC, -25 for the ROC; vanilla's royal-expedition pattern, without its date fallback). The attacker gets `cwp_ccw_offensive_momentum`, the defender `cwp_ccw_last_stand`, both scaled by the bar. Every month the bar stays within +/-15 adds one to `cwp_ccw_exhaustion`; at 24 (two years of deadlock) either side may propose an armistice even with healthy war support.
@@ -151,3 +151,20 @@ Jack approved target ending shares for 1946 observer runs: Communist victory 75-
 4. Manchuria mirror: -0.5 a month while the ROC holds a Manchurian state (`cwp_ccw_bar_manchurian_nra`); the Soviet withdrawal AI +25 while ROC-RUS relations are cordial or better.
 
 Lever 5 (retiring Propose an Armistice for vanilla negotiated peace with a Soviet restraint stance) waits for the `cn` situation's C1 fix, which removes the annex goal.
+
+## Outcome flip and repair (21 December 2026)
+
+**What happened.** 15 of 15 long runs on CWP2 of 11 December ended in Communist victory; on 77897af2d (19 December, before the odds retune) 9 of 10 ended without a PRC. Between the two, the only civil war change is `feat/china-1946` (165435ed, 9c7b27d6, landed 14 December). Its strait term gave a retreated ROC +25 war support a beat below 30 while it still held the mainland, so the ROC could no longer capitulate and the PRC still could. The annex goal is mirrored (`mirror_war_goal = yes`), and the duration drain grows by 0.05 a beat every month, so a war one side cannot lose ends with the other side annexed. This reading fits the runs but no save or dated war-support curve was checked. The same branch moved both capitals (Chongqing, Yan'an) and gave the ROC the regional holders; their share is unknown.
+
+**Repair** (untested in game):
+
+- **The loss of the mainland** (`cwp_ccw_mainland_pulse`, event cwp_ccw.19). When a retreated ROC falls below 25 war support, which is where it used to slide into capitulation, it loses the mainland states it still owns to the PRC and fights on from Formosa; the strait question follows. It is the old capitulation without Formosa, read from war support, not from a date or the balance. The retreat button's tooltip says so.
+- The +25 recovery starts at 15, not 30, while the retreated ROC holds mainland states.
+- With nothing left of the ROC on the mainland the strait term holds for the PRC too, so it cannot be annexed by an island government that never landed.
+- The PRC keeps its "winning" term from +10 (not +25) once the ROC has fled offshore.
+- The Retreat's AI weight drops `cwp_ai_money_factor` (x0.05 in default kept a bankrupt ROC on the mainland until it lost Formosa too).
+- After the loss of the mainland, `cwp_ccw_roc_holds_mainland` counts owned states only, and the settlement ignores Nationalist stragglers (`cwp_ccw_mainland_fallen`).
+
+The retune's levers are unchanged: it was calibrated on runs without the broken term, so it can be judged only from runs with this repair. A toy model (guessed stress and AI rates; it matches the 11 December runs but gives only about half Nationalist endings for 77897af2d, where 9 of 10 were seen) gives Communist mainland about 84%, Nationalist about 9%, divided about 6%; treat it as plus or minus 15 points.
+
+**Watch in the next runs:** the date and ending (`cwp_end_chinese_civil_war__*`); whether event 19 fires and mainland control really passes to the PRC mid-war (`set_state_owner` between belligerents has not been seen in a run); PRC and ROC war support by year after the retreat; whether the war is ever still running in 1956. An armistice can be proposed only once per war (`cwp_ccw_armistice_cd` has no expiry since the no-grind change), so a refused one leaves a deadlock without a negotiated way out; if divided China stays under 8%, start there.

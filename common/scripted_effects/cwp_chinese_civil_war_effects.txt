@@ -55,6 +55,43 @@ cwp_ccw_peoples_war_pulse = {
 	}
 }
 
+# Scope: none. Monthly: the loss of the mainland. A government that has retreated offshore and whose war support breaks
+# (below 25) would have capitulated, and the annexation goal would have taken its refuge with the rest. It gives up the
+# mainland states it still owns instead and stays in the war on Formosa; the strait question follows. Nothing here reads
+# a date or the balance: war support is the engine's own measure of a side that can fight no longer.
+cwp_ccw_mainland_pulse = {
+	if = {
+		limit = {
+			cwp_ccw_war_running = yes
+			cwp_ccw_roc_retreated = yes
+			cwp_ccw_roc_holds_formosa = yes
+			cwp_ccw_roc_holds_mainland = yes
+			c:ROC = {
+				any_scope_war = {
+					is_war_participant = c:PRC
+					has_war_support = { target = c:ROC value < 25 }
+				}
+			}
+		}
+		every_state = {
+			limit = {
+				owner ?= c:ROC
+				cwp_ccw_is_mainland_state = yes
+			}
+			add_to_temporary_list = cwp_ccw_lost_mainland
+		}
+		every_in_list = {
+			list = cwp_ccw_lost_mainland
+			set_state_owner = c:PRC
+		}
+		set_global_variable = cwp_ccw_mainland_fallen
+		c:PRC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:ROC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:USA ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:RUS ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+	}
+}
+
 # Scope: none. Monthly: put the strait question to the PRC.
 cwp_ccw_strait_question = {
 	if = {
@@ -121,6 +158,14 @@ cwp_ccw_front_line_settlement = {
 			owner = { cwp_ccw_is_belligerent = yes }
 			controller = { cwp_ccw_is_belligerent = yes }
 			NOT = { controller = owner }
+			# after the loss of the mainland, Nationalist stragglers on it hold nothing
+			NOT = {
+				AND = {
+					has_global_variable = cwp_ccw_mainland_fallen
+					controller ?= c:ROC
+					cwp_ccw_is_mainland_state = yes
+				}
+			}
 		}
 		add_to_temporary_list = cwp_ccw_transfer_states
 	}
@@ -230,6 +275,7 @@ cwp_ccw_cleanup = {
 	remove_global_variable = cwp_ccw_ceasefire
 	remove_global_variable = cwp_ccw_marshall_yes
 	remove_global_variable = cwp_ccw_offensive_by
+	remove_global_variable = cwp_ccw_mainland_fallen
 	# The wartime inflation and the wartime reforms end with the war (quality sweep 2026-12-10)
 	every_country = {
 		limit = { has_modifier = cwp_ccw_hyperinflation }

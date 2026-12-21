@@ -104,3 +104,7 @@ Colonies under minority rule (count `debug_log` lines and `cwp_mr_minority_rule`
 ## Console test shortcuts (staging GUI check, 13 Dec 2026)
 
 Play as a colonial overlord. `event cwp_mr.93` picks a direct subject under minority rule, or imposes the overlord's cultures on one colonial administration, and opens the crisis `cwp_mr.1` for it; `event cwp_mr.94` and `event cwp_mr.95` then show the toasts `cwp_mr.2` and `cwp_mr.3` for that colony. Setting `cwp_mr_crisis_colony` by hand opens nothing unless the colony passes `cwp_mr_is_minority_rule` (the event's trigger); `.93` logs when its pick does not pass, so run it again. The subject panel's "Admit Local Leaders" action shows on that colony once `.93` has run.
+
+## The price in the popup (2026-12-21)
+
+`cwp_mr_emergency` works out which emergency this is (`scope:cwp_mr_emergency_nth`) before it moves `cwp_mr_emergencies_declared`, so the tooltip of `cwp_mr.1` b shows the price charged (2%, 5%, then 10%). A popup's tooltip cannot read back a variable the same effect sets.

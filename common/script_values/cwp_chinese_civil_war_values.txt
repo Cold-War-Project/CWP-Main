@@ -47,14 +47,17 @@ cwp_china_war_support = {
 				}
 			}
 		}
-		# The strait: the Nationalists on Formosa cannot be forced to capitulate without a landing
+		# The strait: the Nationalists on Formosa cannot be forced to capitulate without a landing. Once they hold nothing
+		# on the mainland the water protects both sides alike, so the PRC cannot be worn down to capitulation either.
 		if = {
 			limit = {
-				c:ROC = this
 				cwp_ccw_roc_holds_formosa = yes
 				OR = {
 					NOT = { cwp_ccw_roc_holds_mainland = yes }
-					cwp_ccw_roc_retreated = yes
+					AND = {
+						c:ROC = this
+						cwp_ccw_roc_retreated = yes
+					}
 				}
 			}
 			add = {
@@ -75,10 +78,20 @@ cwp_china_war_support = {
 			# December 2026 runs: 58 Communist victories, 0 strait standoffs. After the retreat the ROC's war support still
 			# slid (default, devastation, the duration drain) to 0 over 1-3 years and it capitulated with mainland states
 			# left, so the annexation took Formosa with them. A government that has moved behind the sea is not forced to
-			# capitulate while it holds its refuge: below 30 it recovers hard, and the mainland is lost state by state
-			# through the occupation timers instead.
+			# capitulate while it holds its refuge. While it still holds mainland states the recovery starts only below 15:
+			# under 25 the mainland is lost first (cwp_ccw_mainland_pulse). At 30 for both cases (12 to 21 December 2026) the
+			# Nationalists could not lose the war at all while the Communists still could, and 9 of 10 runs on 77897af2d
+			# ended without a PRC.
 			if = {
-				limit = { scope:war = { has_war_support = { target = root value < 30 } } }
+				limit = {
+					OR = {
+						scope:war = { has_war_support = { target = root value < 15 } }
+						AND = {
+							NOT = { cwp_ccw_roc_holds_mainland = yes }
+							scope:war = { has_war_support = { target = root value < 30 } }
+						}
+					}
+				}
 				add = {
 					value = 25
 					desc = "cwp_ccw_war_support_strait"
@@ -86,7 +99,9 @@ cwp_china_war_support = {
 			}
 		}
 		# Decisive phase: the side the balance favours by 25 or more keeps its will to fight (victory is in sight), so its
-		# own casualties do not make it sue for peace in the middle of its offensive (observer 2026-11-18)
+		# own casualties do not make it sue for peace in the middle of its offensive (observer 2026-11-18). An enemy
+		# government that has fled offshore counts as winning from 10 points on (the retreat's own gate), or the strait
+		# term above would hold up only the side that is losing.
 		if = {
 			limit = {
 				NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
@@ -94,6 +109,11 @@ cwp_china_war_support = {
 					AND = {
 						c:PRC = this
 						global_var:cwp_ccw_balance >= 25
+					}
+					AND = {
+						c:PRC = this
+						cwp_ccw_roc_retreated = yes
+						global_var:cwp_ccw_balance >= 10
 					}
 					AND = {
 						c:ROC = this

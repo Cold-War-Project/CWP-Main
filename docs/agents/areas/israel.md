@@ -169,3 +169,7 @@ Nation-building (build spec of 18 Dec 2026):
 - The ruler of the seed's owner is not transferred even if Jewish (a country is never left without a ruler).
 - The spec's `cwp_isr_site = palestine` is a set of flags (`cwp_isr_site_palestine`, `_crimea`, `_amur`, `_suriname`, `_east_africa`): variables cannot hold strings.
 - Fresh loc review (Haiku/Sonnet per tiers) still to do before landing.
+
+## No root in the pulses (2026-12-21)
+
+`cwp_isr_offer_sites` and the monthly state machine run from on_actions with no root. The triggers that compare a country with the scoped one (`cwp_isr_rules_seed`, `cwp_isr_seed_is_dependency`, `cwp_isr_freeland_host`, `cwp_isr_east_africa_host`) save it as `scope:cwp_isr_self`; before this, `cwp_isr.21` and `.22` never fired.

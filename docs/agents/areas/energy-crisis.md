@@ -26,3 +26,5 @@ Every power building is placeable by rule, never by a per-state list of its own:
 - A new power building group must set one of the two rules itself, because the shared parent `bg_power` is empty and gives it neither.
 
 This is what makes the mission's nuclear step reachable: before it, no nuclear plant could be placed at all. A nuclear level costs `construction_cost_monument` (2,500) against 800 for a combustion or hydro level, so one reactor level is about the same outlay as the three hydro levels the mission accepts instead. The reactor ladder and its numbers are in [tech.md](tech.md), "Civil nuclear power".
+
+`cwp_ec_conclude` also clears `cwp_ec_diversify_var` (2026-12-21), so a later crisis offers the programme again.
