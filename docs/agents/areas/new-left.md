@@ -31,8 +31,8 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
 
 - Buttons:
   - `cwp_nl_dissolve_button`: snap election. Price: bureaucracy. Benefit: legitimacy.
-  - `cwp_nl_riot_police_button`: needs dedicated or militarized police. Price: authority. Benefit: lower turmoil.
-  - `cwp_nl_social_pact_button`: starts worker protections with an enactment modifier. Price: bureaucracy.
+  - `cwp_nl_riot_police_button`: a standing policy (`cwp_stance_nl_riot_police`) that needs dedicated or militarized police. Price: authority. Benefit: lower turmoil. It ends by the player, when the protests turn armed, or with the JE; the intelligentsia's grievance fires once per JE (`cwp_stance_nl_riot_police_used` on the JE).
+  - No social-pact button (it duplicated the law panel). Enacting `law_worker_protections` in the law panel while the protests are peaceful is the social pact: the monthly pulse (`cwp_nl_watch_social_pact`) adds the `cwp_nl_social_accord` enactment modifier (+0.15) once per enactment (variable `cwp_nl_social_pact_lever` stays while the vote runs, is cleared when it ends and in `cwp_nl_cleanup`, so a retried vote gets the bonus again). The bureaucracy cost (`cwp_nl_social_talks`) and the pulse's union concession are gone (review 6): the reform outcome already concedes the unions when the reform stands. The JE description tells the player to enact worker protections in the law panel. The AI is steered by `cwp_je_ai_wants_law` (common/scripted_triggers/cwp_je_ai_law_triggers.txt), which adds the petition weight to the law while the JE is active.
 - Events:
   - `cwp_nl.1` the universities are occupied (on activation).
   - `cwp_nl.2` a general strike (25% a month, once).
@@ -50,8 +50,8 @@ Built 2026-12-02 on branch `feat/new-left` (stacked on `feat/western-europe`). J
 
 - On entry: `cwp_nl_armed_phase` is set and the modifier `cwp_nl_armed_struggle` ("Left-Wing Terrorism") is added. The status line names it "Years of Lead" only for ITA (`je_cwp_new_left_status_armed_ITA`).
 - Buttons:
-  - `cwp_nl_emergency_powers_button`: special police powers. Price: authority.
-  - `cwp_nl_compromise_button`: talks with the Communists. Visible only where `cwp_nl_has_communist_party`: an ML or neo-communist leader at the head of the Trade Unions or Intelligentsia, or a `py:communist_party`.
+  - `cwp_nl_emergency_powers_button`: special police powers, a standing policy (`cwp_stance_nl_emergency`) that ends by the player or with the JE. Price: authority.
+  - `cwp_nl_compromise_button`: talks with the Communists, a standing policy (`cwp_stance_nl_compromise`, which the historic-compromise outcome and the kidnapping event read) that ends by the player or with the JE. Visible only where `cwp_nl_has_communist_party`: an ML or neo-communist leader at the head of the Trade Unions or Intelligentsia, or a `py:communist_party`.
 - Events:
   - `cwp_nl.3` Eurocommunism (any phase). Fires after an Eastern-camp shock (`cwp_nl_eastern_camp_shock`: the German question's `cwp_gq_uprising` or the Sino-Soviet split `cwp_asia_sss_split`), or where `cwp_eur_left_excluded` (set by `je_cwp_eur_cold_war_election`'s centrism outcome) is more than 15 years old. The government welcomes the party's new course (attraction modifier `cwp_nl_eurocommunism` on the party IG) or treats it as Moscow's party; no leader's ideology is changed by script.
   - `cwp_nl.4` a statesman kidnapped while the talks are open. The hostage is the leader of the strongest governing interest group. The firmness option risks his death (`kill_character`, 60%).

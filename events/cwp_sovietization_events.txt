@@ -5,7 +5,15 @@ cwp_sov.1 = {
 	placement = root
 
 	title = cwp_sov.1.t
-	desc = cwp_sov.1.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sov.1.d.neighbour
+				trigger = { cwp_iq_under_soviet_pressure = no }
+			}
+			desc = cwp_sov.1.d
+		}
+	}
 	flavor = cwp_sov.1.f
 
 	event_image = { video = "ip5_soviet_deliberation" }
@@ -15,7 +23,7 @@ cwp_sov.1 = {
 	duration = 3
 
 	immediate = {
-		overlord ?= { save_scope_as = cwp_sov_occupier }
+		cwp_sov_save_patron = yes
 	}
 
 	option = { # Govern through the coalition for now
@@ -59,7 +67,26 @@ cwp_sov.2 = {
 	duration = 3
 
 	immediate = {
-		overlord ?= { save_scope_as = cwp_sov_occupier }
+		cwp_sov_save_patron = yes
+		# The party that took the state (#858): the same rule the party-state government uses afterwards.
+		# Only an IG with a party can lead the single legal party; Organized Labor is the fallback, the working-class
+		# party the journal entry already treats as the communists' vehicle.
+		cwp_party_state_pick_lead_ig = yes
+		if = {
+			limit = { scope:cwp_party_state_lead_ig ?= { has_party = yes } }
+			scope:cwp_party_state_lead_ig = { save_scope_as = cwp_sov_party_ig }
+		}
+		else_if = {
+			limit = {
+				any_active_party = { always = yes }
+				ig:ig_trade_unions ?= {
+					is_marginal = no
+					is_insurrectionary = no
+					has_party = yes
+				}
+			}
+			ig:ig_trade_unions = { save_scope_as = cwp_sov_party_ig }
+		}
 	}
 
 	option = {
@@ -68,10 +95,27 @@ cwp_sov.2 = {
 		hidden_effect = {
 			set_variable = cwp_sov_settled_var
 			remove_variable = cwp_sov_control_current_var
+			remove_variable = cwp_sov_low_control_months_var
 		}
 		custom_tooltip = cwp_sov_journal_ends_tt
+		# Vanilla's own hook: law_single_party_state's on_activate makes this IG's party the only legal one.
+		if = {
+			limit = { exists = scope:cwp_sov_party_ig }
+			custom_tooltip = cwp_sov_party_ig_tt
+			hidden_effect = {
+				set_variable = {
+					name = sps_dominant_party_ig_var
+					value = scope:cwp_sov_party_ig
+				}
+			}
+		}
 		activate_law = law_type:law_council_republic
 		activate_law = law_type:law_single_party_state
+		# The law's on_activate reads and clears it; clear it here too in case the law did not activate.
+		if = {
+			limit = { has_variable = sps_dominant_party_ig_var }
+			remove_variable = sps_dominant_party_ig_var
+		}
 		add_modifier = {
 			name = cwp_sov_peoples_republic
 			years = 5
@@ -79,6 +123,19 @@ cwp_sov.2 = {
 		if = {
 			limit = { is_subject_type = subject_type_military_occupation }
 			change_subject_type = subject_type_puppet
+		}
+		# Taken without an occupier: the new people's republic becomes a satellite of the power next door.
+		else_if = {
+			limit = {
+				is_subject = no
+				exists = scope:cwp_sov_occupier
+			}
+			scope:cwp_sov_occupier = {
+				create_diplomatic_pact = {
+					country = root
+					type = puppet
+				}
+			}
 		}
 		ai_chance = { base = 10 }
 	}
@@ -88,6 +145,7 @@ cwp_sov.2 = {
 		hidden_effect = {
 			set_variable = cwp_sov_settled_var
 			remove_variable = cwp_sov_control_current_var
+			remove_variable = cwp_sov_low_control_months_var
 		}
 		custom_tooltip = cwp_sov_journal_ends_tt
 		activate_law = law_type:law_council_republic
@@ -98,6 +156,19 @@ cwp_sov.2 = {
 		if = {
 			limit = { is_subject_type = subject_type_military_occupation }
 			change_subject_type = subject_type_puppet
+		}
+		# Taken without an occupier: the new people's republic becomes a satellite of the power next door.
+		else_if = {
+			limit = {
+				is_subject = no
+				exists = scope:cwp_sov_occupier
+			}
+			scope:cwp_sov_occupier = {
+				create_diplomatic_pact = {
+					country = root
+					type = puppet
+				}
+			}
 		}
 		overlord ?= {
 			change_relations = { country = root value = -10 }
@@ -126,7 +197,7 @@ cwp_sov.3 = {
 	}
 
 	immediate = {
-		overlord ?= { save_scope_as = cwp_sov_occupier }
+		cwp_sov_save_patron = yes
 	}
 
 	option = { # Call in the occupation troops
@@ -183,6 +254,20 @@ cwp_sov.3 = {
 			modifier = {
 				trigger = { cwp_iq_under_soviet_pressure = no }
 				add = 20
+			}
+			# The occupier is busy elsewhere, the government has lost its standing, or the communists are already
+			# out of the cabinet: conceding becomes a real option (Hungary 1956 before the second intervention).
+			modifier = {
+				trigger = { scope:cwp_sov_occupier ?= { is_at_war = yes } }
+				add = 15
+			}
+			modifier = {
+				trigger = { government_legitimacy < 50 }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_sov_communist_led_ig_in_government = no }
+				add = 10
 			}
 		}
 	}

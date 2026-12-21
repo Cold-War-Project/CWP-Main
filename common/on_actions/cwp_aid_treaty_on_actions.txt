@@ -1,0 +1,53 @@
+﻿# Cold War Project: communist aid treaties (docs/agents/areas/germany.md, chinese-civil-war.md, decolonization.md).
+# Chained into the code on_actions, so no shared file changes. Root = Treaty, scope:withdrawing_country,
+# scope:non_withdrawing_country (on_actions.md; the vanilla on_action fires when no binding period holds, the broke one
+# while it does: the scripted aid treaties carry a binding period of 5 years).
+
+on_country_withdrawn_from_treaty = {
+	on_actions = { cwp_aid_treaty_withdrawn }
+}
+
+on_country_broke_treaty = {
+	on_actions = { cwp_aid_treaty_withdrawn }
+}
+
+cwp_aid_treaty_withdrawn = {
+	effect = {
+		# The Soviet Union leaves a treaty with the GDR: Moscow's own decision, the Sinatra Doctrine once no aid treaty
+		# is left (cwp_tg_support_sync)
+		if = {
+			limit = {
+				exists = c:RUS
+				exists = c:DDR
+				scope:withdrawing_country ?= c:RUS
+				scope:non_withdrawing_country ?= c:DDR
+			}
+			set_global_variable = cwp_tg_rus_withdrew
+		}
+		# A recipient that withdraws is not offered the treaty again by the AI donor (cwp_aid_treaty_ai_sign)
+		if = {
+			limit = {
+				exists = c:PRC
+				scope:withdrawing_country ?= c:PRC
+				scope:non_withdrawing_country ?= c:RUS
+			}
+			set_global_variable = cwp_aid_declined_prc
+		}
+		if = {
+			limit = {
+				exists = c:DAI
+				scope:withdrawing_country ?= c:DAI
+				scope:non_withdrawing_country ?= c:PRC
+			}
+			set_global_variable = cwp_aid_declined_dai
+		}
+		if = {
+			limit = {
+				exists = c:DDR
+				scope:withdrawing_country ?= c:DDR
+				scope:non_withdrawing_country ?= c:RUS
+			}
+			set_global_variable = cwp_aid_declined_ddr
+		}
+	}
+}

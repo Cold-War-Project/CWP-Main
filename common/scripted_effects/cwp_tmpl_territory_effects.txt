@@ -59,7 +59,34 @@ cwp_tmpl_dt_open = {
 }
 
 # Journal entry outcome scope (root = owner, scope:target = the state).
+# Ends the garrison stance (money price: cwp_tmpl_dt_garrison_cost). Safe when it is not in force.
+cwp_tmpl_dt_garrison_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dt_garrison }
+		if = {
+			limit = { has_modifier = cwp_tmpl_dt_garrison }
+			remove_modifier = cwp_tmpl_dt_garrison
+		}
+		cwp_stance_close = { X = tmpl_dt_garrison COST = cwp_tmpl_dt_garrison_cost }
+	}
+}
+
+# Monthly, from the dt JE's pulse: the garrison renews its price at today's revenue; default ends it.
+cwp_tmpl_dt_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dt_garrison }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_dt_garrison_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_dt_garrison_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
 cwp_tmpl_dt_cleanup = {
+	cwp_tmpl_dt_garrison_stance_end = yes
 	remove_variable = cwp_tmpl_dt_opened
 	scope:target ?= { set_variable = { name = cwp_tmpl_dt_done years = 10 } }
 	remove_variable = cwp_tmpl_dt_claimant
@@ -162,7 +189,34 @@ cwp_tmpl_secession_start_effect = {
 }
 
 # Journal entry outcome scope (root = owner, scope:target = the state).
+# Ends the army deployment stance (money price: cwp_tmpl_sr_army_cost). Safe when it is not in force.
+cwp_tmpl_sr_army_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_sr_army }
+		if = {
+			limit = { has_modifier = cwp_tmpl_sr_army }
+			remove_modifier = cwp_tmpl_sr_army
+		}
+		cwp_stance_close = { X = tmpl_sr_army COST = cwp_tmpl_sr_army_cost }
+	}
+}
+
+# Monthly, from the sr JE's pulse: the deployment renews its price at today's revenue; default ends it.
+cwp_tmpl_sr_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_sr_army }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_sr_army_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_sr_army_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
 cwp_tmpl_sr_cleanup = {
+	cwp_tmpl_sr_army_stance_end = yes
 	scope:target ?= {
 		remove_variable = cwp_tmpl_sr_target
 		set_variable = { name = cwp_tmpl_sr_done years = 10 }
@@ -264,7 +318,34 @@ cwp_tmpl_dn_open_side = {
 }
 
 # Journal entry outcome scope (root = this side).
+# Ends the demarcation line stance (money price: cwp_tmpl_dn_fortify_cost). Safe when it is not in force.
+cwp_tmpl_dn_fortify_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dn_fortify }
+		if = {
+			limit = { has_modifier = cwp_tmpl_dn_fortify }
+			remove_modifier = cwp_tmpl_dn_fortify
+		}
+		cwp_stance_close = { X = tmpl_dn_fortify COST = cwp_tmpl_dn_fortify_cost }
+	}
+}
+
+# Monthly, from the dn JE's pulse: the fortification renews its price at today's revenue; default ends it.
+cwp_tmpl_dn_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_dn_fortify }
+		if = {
+			limit = { in_default = yes }
+			cwp_tmpl_dn_fortify_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_dn_fortify_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
 cwp_tmpl_dn_cleanup = {
+	cwp_tmpl_dn_fortify_stance_end = yes
 	remove_variable = cwp_tmpl_dn_opened
 	# cwp_tmpl_dn_other is kept: the JE's text reads it after the JE ends; the next opening overwrites it.
 	remove_variable = cwp_tmpl_dn_capital
@@ -487,21 +568,3 @@ cwp_tmpl_dn_escalation_tick = {
 	}
 }
 
-# Root = the revisionist half; starts the reunification war (as the Korea area's cwp_korea_start_war_effect does),
-# so no back-down can hand over a whole country: the war decides, and the annexation goal is enforced only by
-# capitulation (mirrored for the defender).
-cwp_tmpl_dn_start_reunification_play = {
-	var:cwp_tmpl_dn_other ?= {
-		save_scope_as = cwp_tmpl_dn_rival
-		capital ?= { save_scope_as = cwp_tmpl_dn_rival_capital }
-	}
-	if = {
-		limit = { exists = scope:cwp_tmpl_dn_rival_capital }
-		create_diplomatic_play = {
-			name = cwp_tmpl_dn_reunification_play_name
-			type = dp_cwp_tmpl_reunification
-			war = yes
-			target_state = scope:cwp_tmpl_dn_rival_capital
-		}
-	}
-}

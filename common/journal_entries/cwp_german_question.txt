@@ -21,7 +21,6 @@ je_cwp_german_question = {
 	scripted_button = cwp_gq_stage_recovery_complete_button
 	scripted_button = cwp_gq_merge_zones_button
 	scripted_button = cwp_gq_join_trizone_button
-	scripted_button = cwp_gq_marshall_aid_button
 	scripted_button = cwp_gq_currency_reform_button
 	scripted_button = cwp_gq_self_government_button
 	scripted_button = cwp_gq_central_government_button
@@ -98,6 +97,46 @@ je_cwp_german_question = {
 
 	on_monthly_pulse = {
 		effect = {
+			# The Marshall Plan for Germany is the game's own Economic Aid pact (cwp_cw_economic_aid) from the USA
+			# to a western zone or the Federal Republic: while it runs the recipient carries Marshall Plan Aid
+			# (refreshed monthly) and the donor the standing it earns.
+			every_country = {
+				limit = {
+					exists = c:USA
+					cwp_gq_is_west_german = yes
+					has_diplomatic_pact = { who = c:USA type = cwp_cw_economic_aid is_initiator = no }
+				}
+				if = {
+					limit = { has_modifier = cwp_gq_marshall_aid }
+					remove_modifier = cwp_gq_marshall_aid
+				}
+				add_modifier = { name = cwp_gq_marshall_aid months = 2 }
+			}
+			# The donor modifier is added once per month, not once per recipient.
+			if = {
+				limit = {
+					exists = c:USA
+					any_country = {
+						cwp_gq_is_west_german = yes
+						has_diplomatic_pact = { who = c:USA type = cwp_cw_economic_aid is_initiator = no }
+					}
+				}
+				c:USA = {
+					if = {
+						limit = { has_modifier = cwp_gq_marshall_aid_donor }
+						remove_modifier = cwp_gq_marshall_aid_donor
+					}
+					add_modifier = { name = cwp_gq_marshall_aid_donor months = 2 }
+				}
+			}
+			# Standing stance: reparations dismantling lapses with the occurrence it answers
+			every_country = {
+				limit = {
+					has_variable = cwp_stance_gq_dismantling
+					NOT = { cwp_gq_dismantling_valid = yes }
+				}
+				cwp_gq_dismantling_stance_end = yes
+			}
 			scope:journal_entry = {
 				every_scope_je_involved = {
 					cwp_note_war_damage = yes
@@ -328,6 +367,8 @@ je_cwp_german_question = {
 			cwp_gq_all_german_conditions = yes
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = all_german }
 			set_global_variable = cwp_gq_concluded
 			cwp_gq_save_frg_core = yes
 			scope:cwp_gq_frg_core ?= {
@@ -351,6 +392,8 @@ je_cwp_german_question = {
 			}
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = two_states }
 			custom_tooltip = cwp_gq_outcome_two_states_result_tt
 			set_global_variable = cwp_gq_concluded
 		}
@@ -369,6 +412,8 @@ je_cwp_german_question = {
 			}
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = neutral }
 			custom_tooltip = cwp_gq_outcome_neutral_result_tt
 			set_global_variable = cwp_gq_concluded
 		}
@@ -388,6 +433,8 @@ je_cwp_german_question = {
 			}
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = united_west }
 			custom_tooltip = cwp_gq_outcome_west_result_tt
 			set_global_variable = cwp_gq_concluded
 		}
@@ -407,6 +454,8 @@ je_cwp_german_question = {
 			}
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = united_east }
 			custom_tooltip = cwp_gq_outcome_east_result_tt
 			set_global_variable = cwp_gq_concluded
 		}
@@ -423,6 +472,8 @@ je_cwp_german_question = {
 			}
 		}
 		effect = {
+			cwp_gq_stances_end = yes
+			cwp_record_ending_global = { JE = german_question END = void }
 			set_global_variable = cwp_gq_concluded
 		}
 	}

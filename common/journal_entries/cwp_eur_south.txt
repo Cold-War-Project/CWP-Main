@@ -1,11 +1,12 @@
 ﻿# Cold War Project: Western and Southern Europe, south part (cwp_eur_): the Transition to Democracy (a global
 # template other threads hook into: docs/agents/areas/western-europe.md, "Hook") and the revolutionary process
 # that follows an army takeover of a dictatorship (Portugal's PREC is the model).
-# Design: docs/agents/areas/western-europe.md. Buttons: common/scripted_buttons/cwp_eur_south_buttons.txt.
+# Design: docs/agents/areas/western-europe.md. No buttons: the law panel is the player's action, the monthly pulse
+# notices it (cwp_eur_tr_watch_suffrage, cwp_eur_prec_watch_laws in common/scripted_effects/cwp_eur_south_effects.txt).
 # Events: events/cwp_europe/cwp_eur_south_events.txt.
 
 ############################################################
-# Transition to Democracy. Pattern: mission, then a button (vanilla 08_tsarpoints.txt reform pool,
+# Transition to Democracy. Pattern: mission through the law panel (vanilla 08_tsarpoints.txt reform pool,
 # 06_spain_provisional_government.txt), with a failure list. Twist: "de la ley a la ley", the regime's own
 # law-making votes the regime out. Generic and tag-free: a dictatorship whose founders are gone, or a military regime
 # that lost a war or its legitimacy (cwp_eur_tr_eligible says who; see the area doc's "Hook").
@@ -51,7 +52,19 @@ je_cwp_eur_transition = {
 		}
 		# cwp_eur_tr_opening carries one tooltip line per opening.
 		cwp_eur_tr_opening = yes
-		NOT = { has_law = law_type:law_universal_suffrage }
+		# Suffrage alone does not end the regime: while the governance law is still the regime's the entry can
+		# (re)open for the constitutional stage.
+		custom_tooltip = {
+			text = cwp_eur_tr_not_democratic_tt
+			OR = {
+				NOT = { has_law = law_type:law_universal_suffrage }
+				cwp_eur_tr_constitution_due = yes
+			}
+		}
+		custom_tooltip = {
+			text = cwp_eur_tr_not_stalled_tt
+			NOT = { has_variable = cwp_eur_tr_stalled }
+		}
 		NOT = { has_modifier = cwp_eur_bunker }
 		custom_tooltip = {
 			text = cwp_eur_not_communist_state_tt
@@ -59,11 +72,12 @@ je_cwp_eur_transition = {
 		}
 	}
 
-	scripted_button = cwp_eur_political_reform_button
-	scripted_button = cwp_eur_recall_statesman_button
-
 	status_desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_eur_transition_status_constitution
+				trigger = { has_variable = cwp_eur_tr_constitutional }
+			}
 			triggered_desc = {
 				desc = je_cwp_eur_transition_status_reform
 				trigger = { has_variable = cwp_eur_reform_launched }
@@ -84,6 +98,8 @@ je_cwp_eur_transition = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_eur_tr_count_elections = yes
+			cwp_eur_tr_watch_suffrage = yes
+			cwp_eur_tr_constitutional_stage = yes
 			# A reform that failed in the legislature (and was not stopped by the army) can be tried again.
 			if = {
 				limit = {
@@ -127,9 +143,18 @@ je_cwp_eur_transition = {
 				has_variable = cwp_eur_tr_elections
 				var:cwp_eur_tr_elections >= 1
 			}
-			NOT = { has_law = law_type:law_secret_police }
+			# The secret police need not be repealed if democracy has survived a second election (Huntington's
+			# two-turnover test): the law the AI would otherwise have to remove first must not hold the entry open.
+			custom_tooltip = {
+				text = cwp_eur_tr_police_tt
+				OR = {
+					NOT = { has_law = law_type:law_secret_police }
+					var:cwp_eur_tr_elections >= 2
+				}
+			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_transition END = consolidation }
 			add_modifier = {
 				name = cwp_eur_transition_consensus
 				years = 5
@@ -169,6 +194,7 @@ je_cwp_eur_transition = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_transition END = bunker }
 			add_modifier = {
 				name = cwp_eur_bunker
 				years = 5
@@ -191,12 +217,49 @@ je_cwp_eur_transition = {
 				text = cwp_eur_tr_no_reform_tt
 				NOT = { has_variable = cwp_eur_reform_launched }
 			}
+			custom_tooltip = {
+				text = cwp_eur_tr_parliamentary_tt
+				cwp_eur_tr_constitution_settled = yes
+			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_transition END = rupture }
 			custom_tooltip = je_cwp_eur_transition_rupture_tt
 			hidden_effect = {
 				cwp_eur_tr_end_regime = yes
 				cwp_eur_tr_cleanup = yes
+			}
+		}
+	}
+
+	# Immobilismo: the reform, or the constitutional stage after it, has run out its clock (ten years from the launch,
+	# five from suffrage) with the regime's laws still standing. The entry closes, and may open again after five
+	# years (cwp_eur_tr_stalled), instead of sitting open to the end of the game. The clock is a timed country
+	# variable, so no date decides anything: only that the process has not moved.
+	outcome = {
+		header = je_cwp_eur_transition_stalled_header
+		effect_header = je_cwp_eur_transition_stalled_effect_header
+		conclusion_desc = je_cwp_eur_transition_stalled_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_eur_tr_stalled_clock_tt
+				OR = {
+					has_variable = cwp_eur_reform_launched
+					has_variable = cwp_eur_tr_constitutional
+				}
+				NOT = { has_variable = cwp_eur_tr_clock }
+			}
+			NOT = { is_enacting_law = law_type:law_universal_suffrage }
+			NOT = { is_enacting_law = law_type:law_monarchy }
+			NOT = { is_enacting_law = law_type:law_parliamentary_republic }
+			cwp_eur_tr_constitution_settled = no
+		}
+		effect = {
+			cwp_record_ending = { JE = eur_transition END = stalled }
+			hidden_effect = {
+				cwp_eur_tr_cleanup = yes
+				set_variable = { name = cwp_eur_tr_stalled months = 60 }
 			}
 		}
 	}
@@ -215,6 +278,7 @@ je_cwp_eur_transition = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_transition END = void }
 			cwp_eur_tr_cleanup = yes
 		}
 	}
@@ -264,9 +328,6 @@ je_cwp_eur_prec = {
 		trigger_event = { id = cwp_eur_por.1 popup = yes }
 	}
 
-	scripted_button = cwp_eur_constituent_elections_button
-	scripted_button = cwp_eur_nationalize_banks_button
-
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
@@ -284,6 +345,7 @@ je_cwp_eur_prec = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_eur_prec_count_elections = yes
+			cwp_eur_prec_watch_laws = yes
 		}
 		events = {
 			cwp_eur_por.2
@@ -315,6 +377,7 @@ je_cwp_eur_prec = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_prec END = democracy }
 			add_modifier = {
 				name = cwp_eur_prec_constitution
 				years = 5
@@ -345,6 +408,7 @@ je_cwp_eur_prec = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_prec END = peoples_republic }
 			remove_modifier = cwp_portugal_carnation
 			hidden_effect = { cwp_eur_prec_cleanup = yes }
 		}
@@ -377,6 +441,7 @@ je_cwp_eur_prec = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_prec END = counter_coup }
 			add_modifier = {
 				name = cwp_eur_junta_rule
 				years = 10
@@ -404,6 +469,7 @@ je_cwp_eur_prec = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_prec END = stalemate }
 			remove_modifier = cwp_portugal_carnation
 			hidden_effect = { cwp_eur_prec_cleanup = yes }
 		}
@@ -419,6 +485,7 @@ je_cwp_eur_prec = {
 			}
 		}
 		effect = {
+			cwp_record_ending = { JE = eur_prec END = void }
 			cwp_eur_prec_cleanup = yes
 		}
 	}

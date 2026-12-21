@@ -1,6 +1,6 @@
 ﻿# Cold War Project: the Red Scare. Country scope; scope:journal_entry = je_cwp_red_scare.
 
-# Screen every civil servant for "disloyalty".
+# Screen every civil servant for "disloyalty". A standing programme: it holds until it is ended.
 cwp_rs_loyalty_review_button = {
 	name = "cwp_rs_loyalty_review_button"
 	desc = "cwp_rs_loyalty_review_button_desc"
@@ -8,38 +8,60 @@ cwp_rs_loyalty_review_button = {
 	visible = { always = yes }
 
 	possible = {
-		scope:journal_entry = {
-			custom_tooltip = {
-				text = cwp_rs_fear_20_tt
-				"scripted_bar_progress(cwp_rs_fear_bar)" >= 20
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_rs_loyalty_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_rs_loyalty
+			AND = {
+				exists = ig:ig_bureaucrats
+				scope:journal_entry = {
+					custom_tooltip = {
+						text = cwp_rs_fear_20_tt
+						"scripted_bar_progress(cwp_rs_fear_bar)" >= 20
+					}
+				}
 			}
 		}
 	}
+
+	selected = { has_variable = cwp_stance_rs_loyalty }
 
 	effect = {
-		add_modifier = {
-			name = cwp_rs_loyalty_programme
-			years = 2
+		if = {
+			limit = { has_variable = cwp_stance_rs_loyalty }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_rs_loyalty_stance_end = yes }
 		}
-		ig:ig_bureaucrats ?= {
-			add_modifier = {
-				name = cwp_rs_loyalty_review
-				years = 2
+		else = {
+			add_modifier = { name = cwp_rs_loyalty_programme }
+			ig:ig_bureaucrats ?= {
+				add_modifier = { name = cwp_rs_loyalty_review_standing }
 			}
-		}
-		scope:journal_entry = {
-			add_progress = { value = -8 name = cwp_rs_fear_bar }
+			hidden_effect = { set_variable = cwp_stance_rs_loyalty }
 		}
 	}
-
-	cooldown = { months = 6 }
 
 	ai_chance = {
 		value = 10
+		if = {
+			limit = { cwp_rs_measures_in_force >= 2 }
+			value = 0
+		}
+		if = {
+			limit = { has_variable = cwp_stance_rs_loyalty }
+			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
+		}
 	}
 }
 
-# Investigate the unions and make their officers swear they are not communists.
+# Investigate the unions and make their officers swear they are not communists. A standing programme.
 cwp_rs_investigate_unions_button = {
 	name = "cwp_rs_investigate_unions_button"
 	desc = "cwp_rs_investigate_unions_button_desc"
@@ -47,40 +69,48 @@ cwp_rs_investigate_unions_button = {
 	visible = { always = yes }
 
 	possible = {
-		ig:ig_trade_unions ?= {
-			is_marginal = no
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_rs_unions_lockout }
 		}
-		scope:journal_entry = {
-			custom_tooltip = {
-				text = cwp_rs_fear_30_tt
-				"scripted_bar_progress(cwp_rs_fear_bar)" >= 30
+		OR = {
+			has_variable = cwp_stance_rs_unions
+			AND = {
+				exists = ig:ig_trade_unions
+				ig:ig_trade_unions ?= { is_marginal = no }
+				scope:journal_entry = {
+					custom_tooltip = {
+						text = cwp_rs_fear_30_tt
+						"scripted_bar_progress(cwp_rs_fear_bar)" >= 30
+					}
+				}
 			}
 		}
 	}
+
+	selected = { has_variable = cwp_stance_rs_unions }
 
 	effect = {
-		add_modifier = {
-			name = cwp_rs_investigations
-			years = 3
+		if = {
+			limit = { has_variable = cwp_stance_rs_unions }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_rs_unions_stance_end = yes }
 		}
-		ig:ig_trade_unions ?= {
-			add_modifier = {
-				name = cwp_rs_unions_investigated
-				years = 3
+		else = {
+			add_modifier = { name = cwp_rs_investigations }
+			ig:ig_trade_unions ?= {
+				add_modifier = { name = cwp_rs_unions_investigated_standing }
 			}
-		}
-		ig:ig_industrialists ?= {
-			add_modifier = {
-				name = cwp_rs_business_reassured
-				years = 3
+			ig:ig_industrialists ?= {
+				if = {
+					limit = { has_modifier = cwp_rs_business_reassured }
+					remove_modifier = cwp_rs_business_reassured
+				}
+				add_modifier = { name = cwp_rs_business_reassured }
 			}
-		}
-		scope:journal_entry = {
-			add_progress = { value = -6 name = cwp_rs_fear_bar }
+			hidden_effect = { set_variable = cwp_stance_rs_unions }
 		}
 	}
-
-	cooldown = { months = 12 }
 
 	ai_chance = {
 		value = 8
@@ -90,10 +120,23 @@ cwp_rs_investigate_unions_button = {
 			}
 			multiply = 0.25
 		}
+		if = {
+			limit = { cwp_rs_measures_in_force >= 2 }
+			value = 0
+		}
+		if = {
+			limit = { has_variable = cwp_stance_rs_unions }
+			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
+		}
 	}
 }
 
-# Blacklist "fellow travellers" in film, radio, the press and the universities.
+# Blacklist "fellow travellers" in film, radio, the press and the universities. A standing practice.
 cwp_rs_blacklist_button = {
 	name = "cwp_rs_blacklist_button"
 	desc = "cwp_rs_blacklist_button_desc"
@@ -101,45 +144,69 @@ cwp_rs_blacklist_button = {
 	visible = { always = yes }
 
 	possible = {
-		scope:journal_entry = {
-			custom_tooltip = {
-				text = cwp_rs_fear_30_tt
-				"scripted_bar_progress(cwp_rs_fear_bar)" >= 30
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_rs_blacklist_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_rs_blacklist
+			AND = {
+				exists = ig:ig_intelligentsia
+				scope:journal_entry = {
+					custom_tooltip = {
+						text = cwp_rs_fear_30_tt
+						"scripted_bar_progress(cwp_rs_fear_bar)" >= 30
+					}
+				}
 			}
 		}
 	}
+
+	selected = { has_variable = cwp_stance_rs_blacklist }
 
 	effect = {
-		add_modifier = {
-			name = cwp_rs_blacklist_drive
-			years = 3
+		if = {
+			limit = { has_variable = cwp_stance_rs_blacklist }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_rs_blacklist_stance_end = yes }
 		}
-		ig:ig_intelligentsia ?= {
-			add_modifier = {
-				name = cwp_rs_blacklisted
-				years = 3
+		else = {
+			add_modifier = { name = cwp_rs_blacklist_drive }
+			ig:ig_intelligentsia ?= {
+				add_modifier = { name = cwp_rs_blacklisted_standing }
 			}
-		}
-		ig:ig_devout ?= {
-			add_modifier = {
-				name = cwp_rs_morals_upheld
-				years = 3
+			ig:ig_devout ?= {
+				if = {
+					limit = { has_modifier = cwp_rs_morals_upheld }
+					remove_modifier = cwp_rs_morals_upheld
+				}
+				add_modifier = { name = cwp_rs_morals_upheld }
 			}
-		}
-		scope:journal_entry = {
-			add_progress = { value = -5 name = cwp_rs_fear_bar }
+			hidden_effect = { set_variable = cwp_stance_rs_blacklist }
 		}
 	}
-
-	cooldown = { months = 12 }
 
 	ai_chance = {
 		value = 6
+		if = {
+			limit = { cwp_rs_measures_in_force >= 2 }
+			value = 0
+		}
+		if = {
+			limit = { has_variable = cwp_stance_rs_blacklist }
+			value = 0
+			# End the measure once the fear has gone.
+			if = {
+				limit = { scope:journal_entry ?= { "scripted_bar_progress(cwp_rs_fear_bar)" <= 15 } }
+				add = 30
+			}
+		}
 	}
 }
 
 # Stand up for due process: rein in the investigators.
 cwp_rs_defend_liberties_button = {
+	# cwp-grind-ok: a response to a measure in force (adopted by the player or imposed by an event); it ends the measures it answers and needs one in force
 	name = "cwp_rs_defend_liberties_button"
 	desc = "cwp_rs_defend_liberties_button_desc"
 
@@ -147,8 +214,12 @@ cwp_rs_defend_liberties_button = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_rs_any_measure_tt
-			cwp_rs_measures_in_force >= 1
+			text = cwp_rs_defend_measure_tt
+			OR = {
+				cwp_rs_loyalty_review_active = yes
+				cwp_rs_unions_investigated_active = yes
+				cwp_rs_blacklist_active = yes
+			}
 		}
 	}
 
@@ -162,23 +233,21 @@ cwp_rs_defend_liberties_button = {
 		}
 		ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review }
 		ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated }
+		cwp_rs_end_stances = yes
 		ig:ig_armed_forces ?= {
 			add_modifier = {
 				name = cwp_rs_soft_on_communism
 				years = 2
 			}
 		}
-		scope:journal_entry = {
-			add_progress = { value = 4 name = cwp_rs_fear_bar }
-		}
+		# The accusers' fury feeds the fear next month: the journal entry's pulse moves the bar, not this button.
+		hidden_effect = { set_variable = { name = cwp_rs_defended_fear_var days = 35 } }
 	}
-
-	cooldown = { months = 12 }
 
 	ai_chance = {
 		value = 4
 		if = {
-			limit = { cwp_rs_measures_in_force >= 3 }
+			limit = { cwp_rs_measures_in_force >= 2 }
 			add = 10
 		}
 	}

@@ -1,0 +1,280 @@
+﻿# Cold War Project: Israel (je_cwp_isr_mandate "The Palestine Question", je_cwp_isr_ingathering, the alternative sites).
+# Israel is a recorded exception to the no-scripted-history rule (Jack, 18 Dec 2026): docs/agents/areas/israel.md.
+# Variable contract: header of common/scripted_effects/cwp_isr_effects.txt. No trigger reads PAL's primary culture.
+# The AI thread reads cwp_isr_is_arab_state and cwp_isr_is_jewish_state: keep their names.
+
+# Country scope: a Jewish state (ashkenazi or sephardic primary).
+cwp_isr_is_jewish_state = {
+	OR = {
+		country_has_primary_culture = cu:ashkenazi
+		country_has_primary_culture = cu:sephardic
+	}
+}
+
+# Country scope: an independent country of Arab primary culture.
+cwp_isr_is_arab_state = {
+	is_subject = no
+	country_has_primary_culture = cu:arab
+}
+
+# State scope: a coastal-plain state not held by a Jewish state (a candidate for the seed of the Jewish state).
+cwp_isr_seed_candidate = {
+	state_region = s:STATE_COASTAL_PLAIN
+	owner ?= {
+		NOT = { cwp_isr_is_jewish_state = yes }
+	}
+}
+
+# No scope needed: a Jewish state holds part of the coastal plain.
+cwp_isr_jewish_state_on_coast = {
+	s:STATE_COASTAL_PLAIN = {
+		any_scope_state = {
+			owner ?= { cwp_isr_is_jewish_state = yes }
+		}
+	}
+}
+
+# No scope needed: the entry may open (checked at game start and monthly, after cwp_isr_refresh saved the seed).
+cwp_isr_can_open = {
+	NOT = { has_global_variable = cwp_isr_founded }
+	NOT = { has_global_variable = cwp_isr_closed }
+	NOT = { has_global_variable = cwp_isr_case_active }
+	NOT = { cwp_isr_jewish_state_on_coast = yes }
+	global_var:cwp_isr_seed ?= {
+		cwp_isr_jewish_share_state >= 0.15
+	}
+	global_var:cwp_isr_holder ?= {
+		NOT = { has_journal_entry = je_cwp_isr_mandate }
+	}
+}
+
+# Country scope (the holder): we rule the seed, directly or through a subject.
+cwp_isr_rules_seed = {
+	global_var:cwp_isr_seed_owner ?= {
+		OR = {
+			this = root
+			top_overlord ?= { this = root }
+		}
+	}
+}
+
+# Country scope (the holder): the seed is held by one of our subjects (a dependency: the UN referral is open).
+cwp_isr_seed_is_dependency = {
+	global_var:cwp_isr_seed_owner ?= {
+		is_subject = yes
+		top_overlord ?= { this = root }
+	}
+}
+
+# No scope needed: the Mandate entry runs and a release of the seed's owner ends it: the UN committee has reported, or
+# the entry has been open 12 months.
+cwp_isr_release_ends_mandate = {
+	has_global_variable = cwp_isr_case_active
+	OR = {
+		has_global_variable = cwp_isr_reported
+		AND = {
+			has_global_variable = cwp_isr_open_month
+			global_var:cwp_isr_month >= {
+				value = global_var:cwp_isr_open_month
+				add = 12
+			}
+		}
+	}
+}
+
+# No scope needed: a countdown to the proclamation runs (an announced end of the Mandate).
+cwp_isr_countdown_running = {
+	has_global_variable = cwp_isr_countdown
+}
+
+# No scope needed: the alternative sites may be offered (section 3 of the build spec).
+cwp_isr_alt_open = {
+	has_global_variable = cwp_isr_closed
+	NOT = { has_global_variable = cwp_isr_alt_done }
+	NOT = {
+		any_country = { cwp_isr_is_jewish_state = yes }
+	}
+}
+
+# Country scope: a host offered an alternative site within the last 36 months.
+cwp_isr_offer_cooling = {
+	has_variable = cwp_isr_offer_cd
+}
+
+# Country scope: the Crimea/Birobidzhan host (cwp_isr.20).
+cwp_isr_soviet_host = {
+	OR = {
+		has_state_in_state_region = STATE_CRIMEA
+		has_state_in_state_region = STATE_AMUR
+	}
+	cwp_cw_is_communist_state = yes
+	cwp_isr_ashkenazi_pop >= 500000
+	is_at_war = no
+	NOT = { has_law = law_type:law_ethnostate }
+	NOT = { has_law = law_type:law_national_supremacy }
+	NOT = { cwp_isr_offer_cooling = yes }
+}
+
+# Country scope: the Suriname host (cwp_isr.21): the owner of the Dutch part of Guiana.
+cwp_isr_freeland_host = {
+	s:STATE_GUAYANA.region_state:NET ?= { owner ?= { this = root } }
+	cwp_country_is_established_democracy = yes
+	is_at_war = no
+	NOT = { cwp_isr_offer_cooling = yes }
+}
+
+# Country scope: the East Africa host (cwp_isr.22): the overlord of the Rift Valley's owner, while it is a subject.
+cwp_isr_east_africa_host = {
+	is_at_war = no
+	# Imperialist-leaning governments make the offer; others only while the colony is not in revolt against them.
+	OR = {
+		cwp_has_imperialist_leaning_government = yes
+		NOT = {
+			s:STATE_RIFT_VALLEY = {
+				any_scope_state = { owner ?= { has_war_with = root } }
+			}
+		}
+	}
+	NOT = { cwp_isr_offer_cooling = yes }
+	s:STATE_RIFT_VALLEY = {
+		any_scope_state = {
+			owner ?= {
+				is_subject = yes
+				top_overlord ?= { this = root }
+			}
+		}
+	}
+}
+
+# No scope needed. The proclamation may happen: the seed's owner is at peace, or the backstop is 24 months past (H).
+cwp_isr_may_proclaim = {
+	OR = {
+		global_var:cwp_isr_seed_owner ?= { is_at_war = no }
+		global_var:cwp_isr_month >= {
+			value = global_var:cwp_isr_backstop
+			add = 24
+		}
+	}
+}
+
+# Country scope: an Arab state asked whether to send its army (cwp_isr.4, cwp_isr.5): independent, Arab, and a
+# neighbour of Israel or of the Arab rump of Palestine (or the rump itself).
+cwp_isr_intervention_candidate = {
+	cwp_isr_is_arab_state = yes
+	exists = c:ISR
+	NOT = { c:ISR ?= this }
+	OR = {
+		is_adjacent_to_country = c:ISR
+		global_var:cwp_isr_rump ?= this
+		AND = {
+			has_global_variable = cwp_isr_rump
+			is_adjacent_to_country = global_var:cwp_isr_rump
+		}
+	}
+}
+
+### Aliyah (je_cwp_isr_ingathering; the scheduler in cwp_isr_aliyah_monthly)
+
+# Country scope: a government that excludes minorities (the three exclusionary citizenship laws).
+cwp_isr_exclusionary = {
+	OR = {
+		has_law = law_type:law_cultural_exclusion
+		has_law = law_type:law_ethnostate
+		has_law = law_type:law_national_supremacy
+	}
+}
+
+# Country scope: a kind of country whose Jews the aliyah scheduler asks about (cheap; checked before the Jewish
+# population is counted). Communist, capital in the Middle East or Africa, an intervener against Israel, an
+# exclusionary government, closed borders (watched for cwp_isr.36), or gates opened by cwp_isr.36. France, the Benelux,
+# the United States and Britain are none of these and stay out.
+cwp_isr_wave_category = {
+	exists = capital
+	NOT = { c:ISR ?= this }
+	NOT = { cwp_isr_is_jewish_state = yes }
+	OR = {
+		cwp_cw_is_communist_state = yes
+		capital ?= { is_in_geographic_region = geographic_region_middle_east }
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+		has_variable = cwp_isr_intervener
+		cwp_isr_exclusionary = yes
+		has_law = law_type:law_closed_borders
+		has_variable = cwp_isr_gates_opened
+	}
+}
+
+# Country scope: a source of a wave of immigration (cwp_isr.40): 20,000 or more Jewish pops (counted monthly into
+# var:cwp_isr_jewish_now) and a source kind (closed borders alone is not one: a closed country is only watched).
+cwp_isr_wave_source = {
+	cwp_isr_wave_category = yes
+	has_variable = cwp_isr_jewish_now
+	var:cwp_isr_jewish_now >= 20000
+	OR = {
+		cwp_cw_is_communist_state = yes
+		capital ?= { is_in_geographic_region = geographic_region_middle_east }
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+		has_variable = cwp_isr_intervener
+		cwp_isr_exclusionary = yes
+		has_variable = cwp_isr_gates_opened
+	}
+}
+
+# Country scope: a communist state with 500,000 or more Jewish pops (the Soviet case: low tier, Soviet Jewry campaign).
+cwp_isr_big_communist = {
+	cwp_cw_is_communist_state = yes
+	has_variable = cwp_isr_jewish_now
+	var:cwp_isr_jewish_now >= 500000
+}
+
+# Country scope: a source that pushes its Jews out (high tier): an intervener, at war with Israel, or exclusionary.
+cwp_isr_wave_push = {
+	OR = {
+		has_variable = cwp_isr_intervener
+		AND = {
+			exists = c:ISR
+			has_war_with = c:ISR
+		}
+		cwp_isr_exclusionary = yes
+	}
+}
+
+### Absorption (je_cwp_isr_absorption)
+
+# State scope: a transit-camp modifier is on the state.
+cwp_isr_state_has_camp = {
+	OR = {
+		has_modifier = cwp_isr_maabarot
+		has_modifier = cwp_isr_maabarot_housing
+	}
+}
+
+# State scope: relief that clears the camps (an emergency relief or public housing decree).
+cwp_isr_state_has_relief = {
+	OR = {
+		has_decree = decree_emergency_relief
+		has_decree = decree_cwp_public_housing
+	}
+}
+
+# Country scope (Israel): at least one of our states has transit camps.
+cwp_isr_has_camps = {
+	any_scope_state = { cwp_isr_state_has_camp = yes }
+}
+
+### Security (je_cwp_isr_security)
+
+# No scope needed: Israel is at war with an Arab state.
+cwp_isr_at_war_with_arab = {
+	exists = c:ISR
+	any_country = {
+		cwp_isr_is_arab_state = yes
+		has_war_with = c:ISR
+	}
+}
+
+# State scope (Israel's): borders a state owned by an Arab state (the Nahal button's target).
+cwp_isr_border_state = {
+	any_neighbouring_state = {
+		owner ?= { cwp_isr_is_arab_state = yes }
+	}
+}

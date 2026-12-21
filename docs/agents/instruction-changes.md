@@ -8,9 +8,9 @@ The two guide folders were not changed.
 
 | Before | Now | Why |
 |---|---|---|
-| "Claude cannot run the game; ask the user to launch it and read error.log" (`CLAUDE.md` workflow step 6, `debugging.md`) | Agents launch and test themselves on Forge with `cwp-vic` under a shared lock. Asking the user stays the fallback on Windows. | Forge has the game installed for agents. |
+| "Claude cannot run the game; ask the user to launch it and read error.log" (`CLAUDE.md` workflow step 6, `debugging.md`) | The staging session launches and tests on Forge with `cwp-vic` under a shared lock; cloud threads queue their branch for it (since 2026-12-14). Asking the user stays the fallback on Windows. | Forge has the game installed; one Forge session saves its RAM. |
 | "The mod folder is not a git repository"; back up by copying folders into `_cold_war_backups/` (`CLAUDE.md` rule 8, sub-agents section, `debugging.md`) | In a git worktree, commit before bulk edits and review with `git diff`. Folder copies only for Windows sessions outside git. | Work happens in git worktrees, one per area. |
-| Windows paths only (`Documents/...`, `F:/SteamLibrary/...`) | Forge and Windows paths side by side in `CLAUDE.md`. | Both setups are in use. |
+| Windows paths only (`Documents/...`, `F:/SteamLibrary/...`) | Forge and Windows paths side by side in `docs/agents/reference-map.md` (moved out of `CLAUDE.md` on 2026-12-18). | Both setups are in use. |
 | Acceptance test: error.log "expected to reach zero" (`debugging.md`) | No new lines over the `cwp_rebuild` baseline in `docs/agents/forge-testing.md`. | The branch is far from zero; zero is the long-range goal, not the gate for each PR. |
 | `gui-gfx.md`: "No `gui/` folder. Creating one is a deliberate step: ask first." | The gui-art port adds small new `gui/` files; still no copies of whole vanilla windows. | Jack asked for the UI from dev to be ported. |
 | "Claude cannot author or meaningfully edit image files" (`gui-gfx.md`) | Agents can inspect, size-check, crop, convert and screenshot images, but still do not draw new art. Replacement textures keep vanilla's dimensions. | Forge has Pillow and in-game screenshots. |
@@ -18,10 +18,26 @@ The two guide folders were not changed.
 | Workshop upload: "leave the agent folders out if a clean package matters" | They are `export-ignore` in `.gitattributes`; `.claude/tools/forge/cwp-package` builds the package with `git archive`. | Makes the clean package the default, not a manual step. |
 | `localization/english/CWP/` and `cwp/` both in use | Everything in `cwp/` (separate PR `fix/loc-folder-case`). | Folders that differ only in case merge into one on Windows and stay split on Linux. |
 | Worktrees were left in place after their branch landed | A thread removes its own worktree with `git worktree remove` once its branch is on `CWP2` and no run needs it; branches stay (`AGENTS.md` working rule 1, `landing-work.md`). | About 70 idle 2 GB worktrees filled Forge's shared disk and stopped the test queue (coordinator, 2026-11-26). |
-| Sub-agent review and planning were optional ("can be handed to sub-agents") | Required: an independent subagent checks every piece of work before it is reported or queued, and major content starts with several independent plans and a judge agent that picks one (`AGENTS.md` working rule 6, `CLAUDE.md` "Sub-agents"). | An agent shouldn't grade its own work (Jack, 2026-11-19). |
+| Sub-agent review and planning were optional ("can be handed to sub-agents") | Required: an independent subagent checks every piece of work before it is reported or queued, and major content starts with two independent plans and a judge agent that picks one (several before 2026-12-18) (`AGENTS.md` working rule 6, `CLAUDE.md` "Sub-agents"). | An agent shouldn't grade its own work (Jack, 2026-11-19). |
 | Every change reaches `CWP2` through a reviewed GitHub PR | Cloud threads push feature branches to `origin`; the one Forge session (staging) tests them and lands tested commits on `CWP2` with `cwp-integrate land`; PRs, PR comments and edits only for changes to `dev` or `main`/`master`. | Other devs get an email per PR event (Jack, 2026-11-17); one Forge session, the rest in the cloud (Jack, 2026-12-14). |
 
 New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/cwp-vic`, `.claude/tools/forge/cwp-package`. `CLAUDE.md` now imports `AGENTS.md`.
+
+**Split for outside contributors (2026-12-19).** `AGENTS.md` and `CLAUDE.md` now hold only what every contributor follows. The maintainers' internal workflow (Forge, the staging session, the coordinator, Jack's decision rights, sub-agent model tiers, Forge paths, the provenance of each design rule) moved to `docs/agents/maintainers.md`, which project sessions read and outside contributors skip. `.claude/rules/` lines that sent every agent to `cwp-vic` now say the Forge tools are for maintainers.
+
+## Exceptions to the design rules
+
+| Rule | Exception | Why |
+|---|---|---|
+| No scripted history (Jack, 2 Dec 2026: outcomes come from game systems; journal entries only guide or track) | **Israel** (Jack, 18 Dec 2026): a custom journal entry (`je_cwp_isr_mandate`) may railroad, creating the Jewish state by script on the coastal plain at the latest by a backstop date (1949.1.1, pushed back at most to 1950.6.1), and researched alternative sites (Crimea or Birobidzhan, Suriname, the East Africa highlands) can host it if the Palestine path closes. Palestine's Jews are vanilla `ashkenazi` and `sephardic`. Every other rule (JE costs, loc style, war support through the script value, no DLC) still applies. Design: [areas/israel.md](areas/israel.md) | In eight long runs Israel never formed (Britain released Palestine whole, or made it English-primary); Jack: "otherwise it's just not going to work" |
+| Mass migrations (Jack, 18 Dec 2026: "Build a general system where possible, but where things get a little spicy, the closer to 1946 they are, ask me for an exception... the top two definitely need a little bit of scripting") | **Scripted mass migrations** (`cwp_mig_`): a general flow system with named exceptions in one section of `cwp_mig_effects.txt`: India's partition exchange, the settler exits of Algeria, Indonesia and Portuguese Africa, the Nationalist retreat to Taiwan, Sakhalin and Kaliningrad. Switches and numbers: [areas/mass-migrations.md](areas/mass-migrations.md). Palestine stays off | The early cases are the best known and the engine's own migration cannot reach their size or direction |
+
+## Loosened to guidelines (Jack, 2026-12-19)
+
+- JE button rules (cost + benefit + one-line effect, no grind buttons, no duplicate buttons) are guidelines, not hard rules. `check_mod.py` rule 7 (grind) now prints warnings and never fails the run. The grind and duplicate-button guidelines stay strong: violate only in very strong extenuating circumstances (Jack, 2026-12-19, later).
+- Events may be a choice of lesser evils or just a benefit; a real choice is the usual aim, not a requirement.
+- Costs can be extremely varied. The "Costs, benefits and stages" tables (influence, bureaucracy, authority, timed % of weekly revenue) say how a cost applies when that kind of cost is used, not that every button needs one.
+- Microstates: no rule against pushing toward merging them was found in the repo docs or checks (searched AGENTS.md, CLAUDE.md, `.claude/`, `docs/agents/`); merging microstates long-term is fine and no guidance should discourage it.
 
 ## Factual corrections
 

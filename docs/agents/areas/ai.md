@@ -415,6 +415,169 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     exception for a target whose own regime is in root's camp under a rival overlord (a communist colony of a
     Western power); item 24 zeroes that case anyway, and it would reopen wars over colonies.
 
+26. Historical motives and rivals who play to win (branch `claude/project-thread-ipanep`, 2026-12-18, slice 1).
+    Jack (18 Dec): AI weights are exempt from the no-scripted-history rule and are where the mod should script history
+    most: the AI acts on its country's real-life motives, and a country held back for political reasons stays held
+    back while those conditions hold. Exception: the player's rivals and strongest threats don't hobble themselves
+    with such weights; they play to win, tied to the AI aggression rule. Design: two competing plans and a judge
+    (project files `ai-rp-weights/`: brief, plan-A, plan-B, judged.md, which lists later slices and open calls).
+    - Game rule `cwp_ai_rivals` (`common/game_rules/cwp_ai_game_rules.txt`): `_historical` (nobody plays to win),
+      `_threats` (default), `_all` (no AI follows motives; the observer A/B switch). Vanilla `ai_aggression` and
+      AI-behaviour rules still apply (game_rules is not in replace_paths).
+    - Who plays to win (`cwp_ai_rival_triggers.txt`, `cwp_ai_rival_values.txt`): each player rebuilds its list monthly
+      (`cwp_ai_ptw_player_monthly` -> `cwp_ai_ptw_update`, player = root). Always: at war with the player, a rivalry
+      pact either way, or the other Cold War camp's leader while the player is in a camp. Plus the top N major powers
+      by `cwp_ai_threat_to_player` (adjacent 30, poor relations 20, other side of a play 40; x their GDP over the
+      player's, 0.25-2; x1.25 great power) scoring at least 50, outside the player's bloc and camp and its subject
+      relations. N: low aggression 0, standard 2, high 4; harsh +1 and threshold 30; lenient 0. A flagged country
+      carries `cwp_ai_ptw` (2 months, renewed each month on the list, so it lapses a month after the country leaves every list); the player keeps the list `cwp_ai_ptw_by`
+      (multiplayer: the union of the players' lists). Observer runs have no player, so nothing is flagged; the
+      global `cwp_ai_ptw_debug_player`, set from the console with `effect c:USA = { cwp_ai_ptw_debug_set_player = yes }`
+      (a scripted effect nothing else calls; it also gives the variable checker its literal set), makes one country count
+      as the player for tests; `effect remove_global_variable = cwp_ai_ptw_debug_player` ends it.
+    - What playing to win changes in slice 1: every historical motive is off (`cwp_ai_motives_apply`).
+      Slice 2 adds the rival rules below (`cwp_ai_rival_of = { TARGET }`: root threatens that player).
+    - Motive framework (`cwp_ai_motive_triggers.txt`): a condition `cwp_ai_motive_<k>_condition` (laws, IGs,
+      amendments, bloc or subject status; never a date; a tag only beside a condition that can end it), a flag
+      `cwp_aim_<k>` cached monthly by `cwp_ai_motives_update` (`cwp_ai_monthly`, AI only) while the condition holds
+      and the country doesn't play to win, read by `cwp_ai_motive_<k>`; knobs in `cwp_ai_motive_values.txt`.
+    - Armed neutrality (`neutral`): not a subject, not in a power bloc, and the end-of-occupation neutrality pledge
+      (`cwp_occ_neutrality_var`) or Switzerland, Sweden, Ireland, Finland. No camp test (the camp cache puts
+      non-bloc countries cordial with the USA in the West). Aggression x0.1 (replaces vanilla's Swiss-only term),
+      armed isolationism weight +500. Aggression adds up across strategies, so every diplomatic and subject strategy
+      with an aggression block scales its own the same way (x0.1 neutral, x0 pacifist). Ends when it joins a bloc or becomes a subject.
+    - Pacifist constitution (`pacifist`): a law in force carries `cwp_amendment_article_9` or its Ashida variant.
+      Aggression x0 in every strategy; no conquer secret goal; dominate only toward its own subjects; territorial expansion and restore
+      natural borders closed; conquer/dominate score additions in the other diplomatic and subject strategies x0.
+      Ends with the amendment. The army side (Ashida-era forces) is the military thread's. Since 19 Dec 2026 the
+      motive also holds when the constitution was adopted while the army law was no longer `law_disarmed_nation`
+      (the amendment can only attach to its parent law): `cwp_jap_adopt_constitution` then sets
+      `cwp_jap_article_9_var` and the condition reads it; no law is forced. Like the amendment's own record, the variable
+      persists (nothing removes it; the amendment likewise outlives a later army-law change only while its law stands, and
+      the variable exists for the case where it could never attach). The nuclear decision reads the motive (x0.01).
+    - Patrimonial elite (`patrimonial`): sovereign, not radical-left, not the bloc-leading superpower, no command or
+      cooperative economy, autocracy/oligarchy/landed voting/elder council, landowners powerful and in government and
+      the landed elite leading it (landowners, or the devout with them, the strongest IG in government: the
+      traditional monarchies), no industrialists, intelligentsia or unions in government, literacy under 50% (keeps
+      Franco's Spain out: its technocrats industrialised it), and no oil rig (the Gulf rentier monarchies built from oil
+      revenue). Brunei stays in: it has no rig at the start, and a sultanate living on oil and trade rents without
+      industry is what the motive describes. Army-led regimes (Somoza's Nicaragua) and revolutionary governments are left to
+      a later praetorian motive. Staging hand check of the first version (09c753fa4, landowners merely in government,
+      Middle East oil only): 13 countries (AFH BRU DCR ELS ETH HAI HON IDS LIB MLD OMA ROC TIB); the leading-IG test
+      and the wider oil test dropped IDS, ROC and MLD (f3cc6449f): AFH BRU DCR ELS ETH HAI HON LIB OMA TIB. Elite-controlled production opens outside Asia
+      and gets +200, budget-funded construction x0.8, and no x1.25
+      development-strategy lift. Ends when the coalition or franchise changes.
+    - Not verified in game: that `is_player` is false for every country in observer mode (the first run must show 0
+      `cwp_ai_ptw`); which side of a rivalry pact `has_diplomatic_pact` sees (both are tested); whether re-setting a
+      timed variable restarts it (the mark removes it first); how a zero total aggression behaves (the possible
+      gates carry pacifism anyway); whether admin strategies go to the highest weight or by weighted chance.
+    - Measure (one run shows mechanism only): 0 `cwp_ai_ptw` in a plain observer run; Japan flagged pacifist while
+      Article 9 stands and starting no plays; the neutrals on armed isolationism starting no plays; the patrimonial
+      cohort on elite-controlled production with a lower construction share of GDP than the baseline, dropping out
+      when its government changes; with the debug player set to the USA, the USSR flagged and its motives off.
+
+    - Slice 2 (2026-12-18; Jack's calls the same day: Soviet defence priority mild and hardline-only, superpower
+      interventionism moderate, a rival may make the player a subject under standard aggression too, a visible marker).
+      Every rival rule aims at the player alone (`cwp_ai_rival_of = { TARGET }`), and none applies when the player
+      chose lenient AI behaviour (`cwp_ai_rival_hostile_to`).
+      - Hostility: vanilla `harsh_ai_behavior_trigger` (same-name overwrite `00_ai_triggers.txt`) is also true toward a
+        player the AI plays to win against, so vanilla's harsh terms (protect x0.75, antagonize/conquer/dominate up)
+        apply (befriend, reconcile and protect down, antagonize, conquer and dominate up). Aggression toward that player
+        +0.5 (+1 under high). Play support +50 for the side opposing it when the player leads its side
+        (`scope:enemy_country`; not when it only backs a play) (`CWP_AI_PLAY_AGAINST_RIVAL_PLAYER`). Recklessness and
+        infamy limits unchanged.
+      - Restraints lifted toward the player only: item 25 under standard or high aggression: `dominate` secret goal
+        (`cwp_ai_no_hostile_domination`) and `make_subject` toward the player (`cwp_ai_may_subjugate_player`), and
+        `dominate` and `transfer_subject` toward a subject of the player (`cwp_ai_may_take_player_subject`: there the
+        target is the subject itself; its overlord or top overlord is the player); item 23 (conquering non-homeland
+        states) under high, keyed on the state's owner being the player (`cwp_ai_may_conquer_player`). Item 24 (same
+        camp) stays.
+      - Elite-controlled production, plantation economy and placate population are closed to a country on a player's
+        threat list (`cwp_ai_ptw`), and its budget-funded construction target is x1.15, applied before the
+        affordability cap and the debt multipliers. Both read `cwp_ai_ptw`, not the game rule, so `_all` still differs
+        from `_historical` only in the motives.
+      - Marker: static modifier `cwp_ai_strategic_rival` ("Strategic Rival", no effect), refreshed with `cwp_ai_ptw`.
+      - Defence priority (`defence`): sovereign and `cwp_ai_plan_holds` (planned communist party-state, no path out of the
+        plan open: no reform-minded leadership or carried reform course, no stagnation or crisis path). Arms plants' AI
+        value x1.3, heavy industry x1.15 through `cwp_ai_subject_arms_factor` / `_heavy_factor`. Mild: planned economies
+        build mostly through the scripted planner, which does not read `ai_value`. Army size is the military thread's.
+        Off for a country playing to win.
+      - Containment / proletarian internationalism (`camp_leader`): the West or East camp leader. Protect secret goal
+        toward its own camp x1.5; play support +40 for its camp's side against the other camp, except in a play led by
+        the other camp leader (`CWP_AI_PLAY_CAMP_SOLIDARITY`; trigger `cwp_ai_other_cold_war_camp`). Kept for a country
+        playing to win.
+      - Arab-Israeli hostility (`arab_israel`; Jack 18 Dec: Israel should have to defend itself repeatedly from Arab
+        interventions): an independent Arab-primary state (`cwp_isr_is_arab_state`) while a Jewish state
+        (`cwp_isr_is_jewish_state`) holding land in Palestine (coastal plain or Palestine state; not the alternative
+        sites) exists that is not cordial with it and not in its power bloc. Toward that state
+        only: aggression +1.5, antagonize +100, conquer +50, play support +75 for its opponents
+        (`CWP_AI_PLAY_ARAB_ISRAEL`). Ends per target with cordial relations or a shared bloc. The first war is the Israel
+        thread's event `cwp_isr.5`; this keeps later interventions possible. Kept for a country playing to win. All four terms
+        scale with the Israel thread's border tension on the Arab state (`var:cwp_isr_tension_v`, 0-100; contract in
+        israel.md): x(0.5 + tension/100), x1 while unset (`cwp_ai_motive_arab_israel_tension`). Open: the
+        flag can be set in the days before `cwp_isr.5` resolves, so an AI could open its own play before the event's war
+        (small risk; the Israel thread may want a gate).
+27. Proxy wars, superpower restraint and breakaway reabsorption (branch `claude/project-thread-ipanep`, 2026-12-19,
+    slice 3; AAR fresh read 19 Dec, routing items B1 and B6; spec `ai-rp-weights/slice3/judged.md` in project files).
+    In 7 runs to 1991 no superpower backed a side in a Third World civil war, the USA and USSR fought each other
+    directly in 3 (each from a play over a subject), and Tibet and East Turkestan survived every time.
+    - Superpower restraint motive (`superpower_restraint`, flag `cwp_aim_superpower_restraint`): a camp leader, off
+      for a country playing to win. Play support -150 for a side whose primary is the other camp's leader (unless
+      root defends its own subject or camp core as the target), else -80 against the other camp's core
+      (`cwp_cw_core`) unless the side is root's own core, and -100 where the other leader already opposes the side
+      (`CWP_AI_PLAY_SUPERPOWER_RESTRAINT`; the defence exemption also covers this last term, so Korea 1950 stays
+      open). Plays it would open itself: conquer secret goal, `conquer_state` and `regime_change` x0 against the other
+      leader, its subjects or its camp core (`cwp_ai_restrained_against`), `liberate_subject` x0 against a subject
+      of the other leader. Camp solidarity (item 26) no longer applies to civil-war plays, which have their own terms.
+    - Civil-war sides for camp leaders (`camp_leader` motive, kept for rivals; trigger file
+      `cwp_ai_proxy_triggers.txt`): +50 for a government of its camp against rebels of the other kind, or against any
+      secessionists (`CWP_AI_PLAY_CW_GOVERNMENT`); East +60 for communist revolutionaries against a government outside
+      the East (`_CW_REBELS_EAST`); West +30 for non-communist revolutionaries against a communist government
+      (`_CW_REBELS_WEST`); +40 where the camp already aids that side through the proxy-war decisions
+      (`CWP_AI_PLAY_PROXY_PLEDGE`, civil-war plays only). Rebels are read by `civil_war_origin_country` and their movement type
+      (`var:civil_war_type_var`, set for revolutions only), since the camp flag lags a month. CWP makes revolutionaries
+      against a recognized government recognized (`cwp_recognition_on_revolution_start`) while secessionists are unrecognized, so vanilla's -25/-50/-100 for
+      backing an unrecognized power still applies to secessions only. `strategic_region_scores` +150 for a camp
+      leader in a region with a rebel country (indirect: 1.15 interest comes from involvement). The Chinese civil
+      war is fought between existing countries (its own journal entry), so these terms do not reach it.
+    - Breakaway reabsorption (`cwp_ai_reabsorbable_country` / `_state`): an independent unrecognized country
+      bordering root whose `cwp_former_sovereign` is root, or shares a primary culture with root and no longer borders
+      the breakaway (a successor: the PRC once the ROC holds only Taiwan); never a Jewish state (Israel thread's
+      weights) and never for a colonial metropole. Unverified: whether the PRC still qualifies once the ROC no
+      longer exists (a dead former sovereign); the ROC itself is usually in the West camp with TIB and XIN, so the
+      camp zero (item 24) keeps it from reabsorbing them. Conquer secret goal +150, and item 23's non-homeland zero becomes x0.7 for those states. Covers
+      ROC/PRC toward TIB and XIN and Iran toward AZR and KUR (on top of Iran's history secret goals); later
+      secessionist breakaways get it through `cwp_recognition_mark_unrecognized`.
+    - Observer log (`cwp_ai_proxy_log`, monthly): globals `cwp_ai_cw_wars`, `_split`, `_rebels_unrecognized`,
+      `cwp_ai_cw_west_gov/_west_reb/_east_gov/_east_reb` (leader at war with the rebels / the government, once per
+      war) and `cwp_ai_direct_wars` (plus a debug_log line). Targets: West leader on the government's side in about
+      half of camp-split civil wars, East leader with communist rebels in a quarter to a third (under 10% against a
+      West core government), both leaders opposite under 5%, direct war under 1 in 10 runs, Tibet and East Turkestan
+      absorbed by 1960 in 60-70% of runs.
+    - Not built (other threads or later): claims for Kashmir, Ogaden, Shatt al-Arab, Aksai Chin (start situation);
+      Somaliland and Fezzan unions and colonial wars (decolonization); client bloc entry after a backed rebel wins
+      (Cold War); an intervention decision using `join_war` (its behaviour in a revolution war is unverified);
+      regional irredentism motive once claims exist.
+28. Clients beyond the 1946 map (branch `claude/project-thread-ipanep`, 2026-12-19; Eastern Bloc outcome-odds plan,
+    item "communism never spreads past the 1946 map"; AAR fresh read B4). The East had no tool for state clients:
+    fraternal support funds communists against a government, and economic aid is West-only.
+    - New diplomatic action `cwp_cw_technical_assistance` (`cwp_cold_war_client_actions.txt`, loc
+      `cwp_cw_client_l_english.yml`): an Eastern-camp major power to a non-communist, non-core government
+      (requires approval). Mirrors economic aid (income transfer 25% of the target's tax income, capped at 3% of the
+      donor's; 12-month minimum), communist appeal +25% in the target, weekly marker `cwp_cw_east_client`. AI: the
+      East leader proposes mostly to non-bloc governments cool toward the West leader; targets accept more when on
+      poor terms with the West leader, less when in the West camp or patrimonial (item 26).
+    - Client weights (`cwp_ai_camp_client`): a camp leader protects (x`cwp_ai_motive_camp_protect`) and backs in
+      plays (+40, `CWP_AI_PLAY_CLIENT`) the states it aids outside its camp (`cwp_cw_east_client` for the East,
+      `cwp_cw_aid_recipient` for the West) against the other camp; not in civil wars; the restraint against the other
+      camp's core (item 27) is waived for a client (Suez 1956), the one against the other leader is not. A recipient of
+      technical assistance counts as Eastern-backed in the proxy-war triggers and map tooltip, and the East's
+      arms-to-insurgents decision never targets it.
+    - East arms-to-insurgents decision (`cwp_afr_decisions.txt`): ai_chance +5 when a target's insurgents are
+      communists fighting it now (the target is still picked at random among eligible governments).
+    - Not built: the Cold War camp cache counts only communist states as East, so a Soviet client stays
+      non-aligned (Cold War thread's call); PRC's late command economy (econ thread).
+
 ## Workshop AI mods
 
 - Anbeeld's Revision of AI (MIT, last for 1.3.6) switches off vanilla money spending, tax changes
@@ -443,3 +606,27 @@ Probe (test branch, 2026-11-21, 138 AI countries, always-possible one-shot butto
 No hard threshold: the weight acts as a probability per AI evaluation, and evaluations are frequent soon
 after a journal entry appears and rare later. A button the AI is meant to press needs ai_chance >= 10
 (about 93% within a year), >= 25 to be near-certain; 1-5 fires early or rarely at all.
+
+## Who builds the bomb (19 Dec 2026)
+
+`cwp_nuc_start_programme_decision` (`common/decisions/cwp_nuclear_decisions.txt`, triggers in `cwp_nuclear_triggers.txt`).
+Observer runs: rank (`major_power`, `great_power`) let rich Japan, Italy and Patria Grande in and kept the PRC (minor power by
+rank with 600M-1.4B people) and India out. Now: **shown** to a non-subject large state (`cwp_nuc_is_large_state`: major power
+or 100M+ people); **possible** with a security motive (`cwp_nuc_has_security_motive`: at war or in rivalry with a nuclear
+power; a nuclear power or a large power on our border, outside our bloc and on bad terms; a 200M+ country facing an outside
+nuclear power on bad terms; a bloc leader facing an outside nuclear power); the AI weights drop every rank test (the +20
+branch needs a large state, the +10 branch only 200M people). AI brakes (weights may encode motives): pacifist motive x0.01
+(measured above: weight 1 still fires within a few years, so x0.05 of +20 would not have been enough), non-leader sheltered
+by alliance, defensive pact, guarantee or bloc of a nuclear power (and under 200M) x0.05, any state in a nuclear power's bloc
+x0.3 (non-proliferation). Targets (`outcome-targets.tsv`): `sys_prc_bomb_1970`, `sys_ind_bomb_1991`, `sys_jap_bomb`,
+`sys_ahistoric_bomb`. Untested in game; the check is a run that dumps who starts a programme and when.
+
+Fix-up (19 Dec 2026): the large-state gate shut out Israel, Pakistan and South Africa, so `cwp_nuc_can_start_programme` has a
+second route, `cwp_nuc_has_existential_route` (any non-subject state): an existential threat (war or rivalry with an adjacent
+nuclear or 3x-larger neighbour, or war/rivalry with two neighbours) plus minimal capacity (`cwp_civnuc_established_var`, a
+level-4 university, or GDP 5M). It also satisfies the decision's `possible`. AI weight +8 (moderate, not subject to the
+history rule), with the same brakes; Japan is damped by the pacifist motive, and Italy and Patria Grande need an actual
+rivalry or war, not just poor relations. The third security-motive clause now needs the large neighbour to be at least 2x
+our population and in rivalry or war with us (poor relations alone could have made Bangladesh, Vietnam or Nigeria proliferate).
+**Watch `sys_ahistoric_bomb`** in observer runs: a bomb outside USA RUS GBR FRA PRC IND ISR PAK SAF means one of these
+clauses is too loose; tighten rivalry or capacity first. Untested in game.

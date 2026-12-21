@@ -1,0 +1,63 @@
+﻿# Rivals play to win (docs/agents/areas/ai.md item 26). Candidate scope, root = the player.
+
+# How threatening the candidate is to the player: neighbour, poor relations, on the other side of a play, then
+# scaled by its GDP against the player's (x0.25 to x2) and x1.25 for a great power.
+cwp_ai_threat_to_player = {
+	value = 0
+	if = {
+		limit = { has_strategic_adjacency = root }
+		add = 30
+	}
+	if = {
+		limit = { relations:root <= relations_threshold:poor }
+		add = 20
+	}
+	if = {
+		limit = { is_diplomatic_play_enemy_of = root }
+		add = 40
+	}
+	multiply = {
+		value = gdp
+		divide = {
+			value = root.gdp
+			min = 1
+		}
+		min = 0.25
+		max = 2
+	}
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		multiply = 1.25
+	}
+}
+
+# Score a candidate needs for a slot: 50, 30 when the AI is harsh toward the player.
+cwp_ai_ptw_threshold = {
+	value = 50
+	if = {
+		limit = { has_game_rule = harsh_ai_behavior }
+		value = 30
+	}
+}
+
+# Slots for the strongest threats beyond war, rivalry and the other camp's leader, by AI aggression:
+# low 0, standard 2, high 4; harsh +1; lenient 0.
+cwp_ai_ptw_slots = {
+	value = 2
+	if = {
+		limit = { has_game_rule = low_ai_aggression }
+		value = 0
+	}
+	else_if = {
+		limit = { has_game_rule = high_ai_aggression }
+		value = 4
+	}
+	if = {
+		limit = { has_game_rule = harsh_ai_behavior }
+		add = 1
+	}
+	if = {
+		limit = { has_game_rule = lenient_ai_behavior }
+		value = 0
+	}
+}

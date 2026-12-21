@@ -143,7 +143,8 @@ LAUNCHER_SETTINGS = Path.home() / ".steam/steam/steamapps/common/Victoria 3/laun
 # Same list as tools/econ_bench/aggregate.py BUILD_CHANGES; add each new update to both.
 # The moment is when Steam INSTALLED the update (appmanifest LastUpdated), not when it downloaded it: saves
 # written between the 20:25 download and the 22:22:51 install still say 1.15.1.
-BUILD_CHANGES = [("1.15.2", 1795231371.0)]   # 2026-11-20 22:22:51 EST
+BUILD_CHANGES = [("1.15.2", 1795231371.0),   # 2026-11-20 22:22:51 EST
+                 ("1.15.3", 1796230078.0)]   # 2026-12-02 11:47:58 EST (appmanifest LastUpdated)
 FIRST_VERSION = "1.15.1"
 _version = None
 
@@ -835,8 +836,8 @@ def cmd_submit(a):
     mb, files = changed_files(sha)
     if mb is None:
         die(f"{a.branch} shares no history with {BASE_REF}")
-    is_branch = is_branch(a.branch)
-    if not measure and not is_branch and files:
+    on_branch = is_branch(a.branch)
+    if not measure and not on_branch and files:
         die(f"{a.branch} is not a local or origin/ branch: smoke/observe requests ride the staging batch, which merges "
             "local branches only (cwp-integrate build). Create a branch for it.")
     if measure and files and all(is_inert(f) for f in files):
@@ -993,6 +994,15 @@ def cmd_done(a):
     reevaluate(cat)
     with runs_lock():
         clear_started(cat)
+    # Yield log (code tested per Forge minute, Jack 18 Dec 2026). Must not block cataloguing, so failures only warn.
+    yield_tool = Path(__file__).resolve().parent / "cwp-yield"
+    if not yield_tool.exists():
+        yield_tool = Path(shutil.which("cwp-yield") or "")
+    if yield_tool.is_file():
+        try:
+            subprocess.run([sys.executable, str(yield_tool), "update"], timeout=600, check=False)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"cwp-runs: cwp-yield update failed: {e}", file=sys.stderr)
     cmd_notify()
 
 

@@ -69,7 +69,7 @@ ai_strategy_cwp_example = {
 Rules of thumb:
 - New content the AI should use needs a non-zero weight **and** to be reachable by the AI's planner (a building in a group listed in `building_group_weights`; a company with `ai_will_do`; a treaty article with `evaluation_chance`). Content without them is player-only.
 - AI script values run very often. Avoid nested list iterators (`every_scope_state` inside `every_country`) in `ai_value`, `weight`, role spawn targets and pulse triggers.
-- Tune with observer runs on Forge (`cwp-vic`, see `docs/agents/forge-testing.md`, "Observer runs") and read `ai.log`, `debug.log` and the error log in the user folder; behaviour claims without a run are guesses.
+- Tune with observer runs (maintainers: `cwp-vic` on Forge, `docs/agents/forge-testing.md`, "Observer runs") and read `ai.log`, `debug.log` and the error log in the user folder; behaviour claims without a run are guesses.
 
 ## Defines
 

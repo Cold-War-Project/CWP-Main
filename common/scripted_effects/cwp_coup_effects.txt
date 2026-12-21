@@ -80,6 +80,17 @@ cwp_coup_begin_plot = {
 		limit = { has_variable = cwp_coup_resolved }
 		remove_variable = cwp_coup_resolved
 	}
+	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
+	je:je_cwp_coup ?= {
+		if = {
+			limit = { has_variable = cwp_coup_pay_done }
+			remove_variable = cwp_coup_pay_done
+		}
+		if = {
+			limit = { has_variable = cwp_coup_rotate_done }
+			remove_variable = cwp_coup_rotate_done
+		}
+	}
 	# Stale markers from a plot whose events were cancelled must not pick the next plotter.
 	every_scope_character = {
 		limit = { has_variable = golpista_var }
@@ -170,13 +181,55 @@ cwp_coup_defuse = {
 	}
 }
 
+# A realm of the shared British crown (Ceylon, Burma, Pakistan, the dominions) has no local monarch for the plotters to
+# keep or depose, and a junta or strongman under its crown law falls to gov_cwp_dominion_governor_general (the governor-
+# general rules, dictatorial): the coup would install the crown's own type. The plotters take the realm out of the
+# shared crown instead, into a presidential republic, so that the vanilla government step below seats the plotters'
+# leader as in any republic and cwp_coup.1 then chooses the regime as elsewhere. Country scope; runs before
+# ip4_coup_victory_effect.
+cwp_coup_leave_shared_crown = {
+	activate_law = law_type:law_presidential_republic
+	cwp_crown_depose = yes # the governor-general is recalled
+	if = {
+		limit = { has_variable = cwp_shared_crown_var }
+		remove_variable = cwp_shared_crown_var
+	}
+}
+
 # The officers take power. Vanilla's victory effect, then the system's own sponsor branch (vanilla's branch tests the
 # retired orchestrate_coup pact and stays inert).
 cwp_coup_succeed = {
+	cwp_record_ending = { JE = coup END = strike_won }
 	cwp_coup_save_scopes = yes
 	custom_tooltip = pronunciamento_victory_tt
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			cwp_crown_is_dominion_realm = yes
+		}
+		cwp_coup_leave_shared_crown = yes
+	}
 	ip4_coup_victory_effect = yes
 	hidden_effect = {
+		# Save-readable record for the AAR: the number of successful coups here, and the years of the first and the last.
+		# The two year variables are also read here (has_variable), so the variable checker does not report them as set
+		# but never used: only save readers consume them.
+		if = {
+			limit = { has_variable = cwp_coup_count }
+			change_variable = { name = cwp_coup_count add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_coup_count value = 1 }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_coup_first_year } }
+			set_variable = { name = cwp_coup_first_year value = year }
+		}
+		if = {
+			limit = { has_variable = cwp_coup_last_year }
+			remove_variable = cwp_coup_last_year
+		}
+		set_variable = { name = cwp_coup_last_year value = year }
 		set_variable = { name = cwp_coup_recent years = 2 }
 		set_variable = { name = cwp_coup_cooldown years = 3 } # Countercoups come quickly; the trap raises the pressure after
 		set_variable = { name = cwp_coup_trap years = 10 } # Londregan and Poole 1990: one coup makes the next more likely
@@ -241,6 +294,7 @@ cwp_coup_succeed = {
 # overwrite dropped the setters). Cleanup runs
 # in cwp_coup.3's after, because that event still reads the scopes.
 cwp_coup_fail = {
+	cwp_record_ending = { JE = coup END = strike_lost }
 	custom_tooltip = pronunciamento_crushed_tt
 	ROOT = { save_scope_as = coup_country } # For the notification
 	post_notification = failed_coup_in_country
@@ -310,6 +364,13 @@ cwp_coup_fail = {
 	hidden_effect = {
 		set_variable = { name = cwp_coup_cooldown years = 3 }
 		set_variable = { name = cwp_coup_resolved days = 30 } # Closes a JE that outlived the plot (01_coup.txt)
+		if = { # Record for the AAR: crushed coups here
+			limit = { has_variable = cwp_coup_failed_count }
+			change_variable = { name = cwp_coup_failed_count add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_coup_failed_count value = 1 }
+		}
 	}
 	# Exposure: proof if the evidence had reached 50 before the officers moved (cwp_coup_strike_now), else suspicion.
 	if = {
@@ -418,6 +479,17 @@ cwp_coup_open_plot = {
 		limit = { has_variable = cwp_coup_resolved }
 		remove_variable = cwp_coup_resolved
 	}
+	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
+	je:je_cwp_coup ?= {
+		if = {
+			limit = { has_variable = cwp_coup_pay_done }
+			remove_variable = cwp_coup_pay_done
+		}
+		if = {
+			limit = { has_variable = cwp_coup_rotate_done }
+			remove_variable = cwp_coup_rotate_done
+		}
+	}
 	# Stale markers from a plot whose events were cancelled must not pick the next plotter.
 	every_scope_character = {
 		limit = { has_variable = golpista_var }
@@ -451,6 +523,17 @@ cwp_coup_open_sponsored_plot = {
 		limit = { has_variable = cwp_coup_resolved }
 		remove_variable = cwp_coup_resolved
 	}
+	# A new plot in a journal entry that outlived the last one: its once-per-plot acts are available again
+	je:je_cwp_coup ?= {
+		if = {
+			limit = { has_variable = cwp_coup_pay_done }
+			remove_variable = cwp_coup_pay_done
+		}
+		if = {
+			limit = { has_variable = cwp_coup_rotate_done }
+			remove_variable = cwp_coup_rotate_done
+		}
+	}
 	$CHARACTER$ = {
 		set_variable = golpista_var
 		save_scope_as = golpista_general
@@ -481,6 +564,7 @@ cwp_coup_strike_now = {
 				days = 30
 			}
 		}
+		cwp_record_ending = { JE = coup END = strike } # Once per strike: the plot is live only until this marker is set
 		set_variable = { name = cwp_coup_resolved days = 30 } # The journal entry closes silently; the roll cleans up
 		trigger_event = { id = cwp_coup.13 popup = yes }
 	}
@@ -488,6 +572,7 @@ cwp_coup_strike_now = {
 
 # The ringleaders are arrested (cwp_coup_btn_arrest): the plot is uncovered (cwp_coup.12).
 cwp_coup_arrest_succeeds = {
+	cwp_record_ending = { JE = coup END = uncovered }
 	set_variable = { name = cwp_coup_end_uncovered days = 30 }
 	set_variable = { name = cwp_coup_resolved days = 30 }
 	trigger_event = { id = cwp_coup.12 popup = yes }
@@ -574,9 +659,28 @@ cwp_coup_clear_plot_vars = {
 		limit = { has_variable = cwp_coup_informant }
 		remove_variable = cwp_coup_informant
 	}
+	# The loyalty investigation ends with the plot (no lockout: the next plot is a new occurrence)
+	cwp_coup_investigate_stance_clear = yes
+}
+
+# Country scope (the government). End the loyalty investigation by choice or lapse: its modifier, the variable and the lockout.
+cwp_coup_investigate_stance_end = {
+	cwp_stance_close = { X = coup_investigate COST = cwp_coup_investigation }
+}
+
+# Country scope. End the loyalty investigation because the plot is over: no lockout.
+cwp_coup_investigate_stance_clear = {
 	if = {
-		limit = { has_variable = cwp_coup_rotate_cd }
-		remove_variable = cwp_coup_rotate_cd
+		limit = { has_variable = cwp_stance_coup_investigate }
+		remove_variable = cwp_stance_coup_investigate
+	}
+	if = {
+		limit = { has_variable = cwp_stance_coup_investigate_lockout }
+		remove_variable = cwp_stance_coup_investigate_lockout
+	}
+	if = {
+		limit = { has_modifier = cwp_coup_investigation }
+		remove_modifier = cwp_coup_investigation
 	}
 }
 

@@ -7,6 +7,7 @@
 # je_cwp_latam_debt_crisis. The orthodox exit is the IMF's own button (je_cwp_imf), not duplicated here.
 
 cwp_latam_debt_austerity_button = {
+	# Once per debt crisis (cwp_latam_austerity_used on the journal entry)
 	name = "cwp_latam_debt_austerity_button"
 	desc = "cwp_latam_debt_austerity_button_desc"
 
@@ -25,11 +26,12 @@ cwp_latam_debt_austerity_button = {
 		}
 		custom_tooltip = {
 			text = cwp_latam_debt_no_austerity_tt
-			NOT = { ig:ig_trade_unions ?= { has_modifier = cwp_latam_austerity_resented } }
+			scope:journal_entry ?= { NOT = { has_variable = cwp_latam_austerity_used } }
 		}
 	}
 
 	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_latam_austerity_used } }
 		hidden_effect = {
 			add_modifier = {
 				name = cwp_latam_austerity_savings
@@ -95,7 +97,7 @@ cwp_latam_debt_moratorium_button = {
 	desc = "cwp_latam_debt_moratorium_button_desc"
 
 	visible = {
-		NOT = { has_modifier = cwp_latam_moratorium }
+		scope:journal_entry ?= { NOT = { has_variable = cwp_latam_moratorium_used } }
 	}
 
 	possible = {
@@ -110,6 +112,7 @@ cwp_latam_debt_moratorium_button = {
 	}
 
 	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_latam_moratorium_used } }
 		add_modifier = { name = cwp_latam_moratorium months = 120 }
 		hidden_effect = {
 			add_modifier = {
@@ -149,30 +152,47 @@ cwp_latam_nat_nationalism_button = {
 
 	possible = {
 		custom_tooltip = {
-			text = cwp_latam_nat_nationalist_government_tt
-			OR = {
-				cwp_latam_left_in_government = yes
-				ruler ?= {
-					OR = {
-						has_ideology = ideology:ideology_corporatist_leader
-						has_ideology = ideology:ideology_cwp_gaullist
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_latam_nat_nationalism_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_latam_nat_nationalism
+			custom_tooltip = {
+				text = cwp_latam_nat_nationalist_government_tt
+				OR = {
+					cwp_latam_left_in_government = yes
+					ruler ?= {
+						OR = {
+							has_ideology = ideology:ideology_corporatist_leader
+							has_ideology = ideology:ideology_cwp_gaullist
+						}
 					}
 				}
 			}
 		}
-		custom_tooltip = {
-			text = cwp_latam_nat_no_campaign_tt
-			NOT = { has_modifier = cwp_latam_economic_nationalism }
-		}
 	}
 
+	selected = { has_variable = cwp_stance_latam_nat_nationalism }
+
 	effect = {
-		add_modifier = { name = cwp_latam_economic_nationalism months = 12 }
-		custom_tooltip = cwp_latam_nat_nationalism_button_je_tt
+		if = {
+			limit = { has_variable = cwp_stance_latam_nat_nationalism }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_latam_nat_nationalism_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_latam_economic_nationalism }
+			custom_tooltip = cwp_latam_nat_nationalism_button_je_tt
+			hidden_effect = { set_variable = cwp_stance_latam_nat_nationalism }
+		}
 	}
 
 	ai_chance = {
 		value = 8
+		if = {
+			limit = { has_variable = cwp_stance_latam_nat_nationalism }
+			value = 0
+		}
 	}
 }
 

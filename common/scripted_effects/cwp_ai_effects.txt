@@ -1106,3 +1106,291 @@ cwp_ai_tax_relief = {
 		set_variable = { name = cwp_tax_relief_cooldown months = 12 }
 	}
 }
+
+# Rivals play to win (docs/agents/areas/ai.md item 26). Player scope (root): rebuilds this player's threat list
+# monthly and flags each country on it (cwp_ai_ptw, 2 months, renewed while it stays on the list).
+cwp_ai_ptw_update = {
+	clear_variable_list = cwp_ai_ptw_by
+	if = {
+		limit = { NOT = { has_game_rule = cwp_ai_rivals_historical } }
+		every_country = {
+			limit = {
+				is_ai = yes
+				NOT = { this = root }
+				cwp_ai_ptw_core = yes
+			}
+			cwp_ai_ptw_mark = yes
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 0 }
+			cwp_ai_ptw_slot = { POSITION = 0 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 1 }
+			cwp_ai_ptw_slot = { POSITION = 1 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 2 }
+			cwp_ai_ptw_slot = { POSITION = 2 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 3 }
+			cwp_ai_ptw_slot = { POSITION = 3 }
+		}
+		if = {
+			limit = { cwp_ai_ptw_slots > 4 }
+			cwp_ai_ptw_slot = { POSITION = 4 }
+		}
+	}
+}
+
+# Player scope (root): flags the candidate at $POSITION$ by threat score, if there is one.
+cwp_ai_ptw_slot = {
+	ordered_country = {
+		limit = {
+			is_ai = yes
+			NOT = { this = root }
+			cwp_ai_ptw_slot_candidate = yes
+		}
+		order_by = cwp_ai_threat_to_player
+		position = $POSITION$
+		check_range_bounds = no
+		cwp_ai_ptw_mark = yes
+	}
+}
+
+# Candidate scope, root = the player.
+cwp_ai_ptw_mark = {
+	remove_variable = cwp_ai_ptw
+	set_variable = {
+		name = cwp_ai_ptw
+		months = 2
+	}
+	# Visible marker, no effect (Jack, 2026-12-18): the country plays to win against a player
+	if = {
+		limit = { has_modifier = cwp_ai_strategic_rival }
+		remove_modifier = cwp_ai_strategic_rival
+	}
+	add_modifier = {
+		name = cwp_ai_strategic_rival
+		months = 2
+	}
+	save_temporary_scope_as = cwp_ptw_cand
+	root = {
+		add_to_variable_list = {
+			name = cwp_ai_ptw_by
+			target = scope:cwp_ptw_cand
+		}
+	}
+}
+
+# Rivals play to win, observer tests only (ai.md item 26). Nothing in the mod calls this. From the console:
+# effect c:USA = { cwp_ai_ptw_debug_set_player = yes }   makes that country count as a player for the threat list;
+# effect remove_global_variable = cwp_ai_ptw_debug_player   ends it.
+cwp_ai_ptw_debug_set_player = {
+	set_global_variable = {
+		name = cwp_ai_ptw_debug_player
+		value = this
+	}
+}
+
+# Historical motives (docs/agents/areas/ai.md item 26). AI country scope, monthly: caches each motive whose
+# condition holds while the country does not play to win; drops it otherwise.
+cwp_ai_motives_update = {
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_neutral_condition = yes
+		}
+		set_variable = cwp_aim_neutral
+	}
+	else = {
+		remove_variable = cwp_aim_neutral
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_pacifist_condition = yes
+		}
+		set_variable = cwp_aim_pacifist
+	}
+	else = {
+		remove_variable = cwp_aim_pacifist
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_patrimonial_condition = yes
+		}
+		set_variable = cwp_aim_patrimonial
+	}
+	else = {
+		remove_variable = cwp_aim_patrimonial
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_defence_condition = yes
+		}
+		set_variable = cwp_aim_defence
+	}
+	else = {
+		remove_variable = cwp_aim_defence
+	}
+	if = {
+		limit = {
+			cwp_ai_motives_apply = yes
+			cwp_ai_motive_superpower_restraint_condition = yes
+		}
+		set_variable = cwp_aim_superpower_restraint
+	}
+	else = {
+		remove_variable = cwp_aim_superpower_restraint
+	}
+	# Kept for a country playing to win (cwp_ai_motive_triggers.txt)
+	if = {
+		limit = { cwp_ai_motive_arab_israel_condition = yes }
+		set_variable = cwp_aim_arab_israel
+	}
+	else = {
+		remove_variable = cwp_aim_arab_israel
+	}
+	if = {
+		limit = { cwp_ai_motive_camp_leader_condition = yes }
+		set_variable = cwp_aim_camp_leader
+	}
+	else = {
+		remove_variable = cwp_aim_camp_leader
+	}
+	# A former player's threat list
+	if = {
+		limit = {
+			has_variable_list = cwp_ai_ptw_by
+			cwp_ai_counts_as_player = no
+		}
+		clear_variable_list = cwp_ai_ptw_by
+	}
+}
+
+# Proxy-war observer log (docs/agents/areas/ai.md item 27). Counters start at 0 (cwp_ai_proxy_log_init, game start).
+# Any country scope, monthly. Global counters for the AAR
+# extractor: civil wars, the camp leaders' side in each (counted once per war and side), and direct wars between the
+# two camp leaders.
+cwp_ai_proxy_log = {
+	if = {
+		limit = {
+			OR = {
+				is_revolutionary = yes
+				is_secessionist = yes
+			}
+			is_at_war = yes
+			exists = civil_war_origin_country
+		}
+		save_temporary_scope_as = cwp_ai_log_reb
+		civil_war_origin_country = { save_temporary_scope_as = cwp_ai_log_gov }
+		if = {
+			limit = { NOT = { has_variable = cwp_ai_cw_logged } }
+			set_variable = cwp_ai_cw_logged
+			change_global_variable = { name = cwp_ai_cw_wars add = 1 }
+			if = {
+				limit = { is_country_type = unrecognized }
+				change_global_variable = { name = cwp_ai_cw_rebels_unrecognized add = 1 }
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							cwp_ai_cw_communist_rebels = yes
+							scope:cwp_ai_log_gov = { NOT = { cwp_cw_is_communist_state = yes } }
+						}
+						AND = {
+							NOT = { cwp_ai_cw_communist_rebels = yes }
+							scope:cwp_ai_log_gov = { cwp_cw_is_communist_state = yes }
+						}
+					}
+				}
+				change_global_variable = { name = cwp_ai_cw_split add = 1 }
+			}
+		}
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_gov }
+				change_global_variable = { name = cwp_ai_cw_west_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_west_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_west_reb }
+				change_global_variable = { name = cwp_ai_cw_west_reb add = 1 }
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_reb
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_gov } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_gov }
+				change_global_variable = { name = cwp_ai_cw_east_gov add = 1 }
+			}
+			if = {
+				limit = {
+					has_war_with = scope:cwp_ai_log_gov
+					NOT = { scope:cwp_ai_log_reb = { has_variable = cwp_ai_cw_seen_east_reb } }
+				}
+				scope:cwp_ai_log_reb = { set_variable = cwp_ai_cw_seen_east_reb }
+				change_global_variable = { name = cwp_ai_cw_east_reb add = 1 }
+			}
+		}
+	}
+	# The war is over: clear the marks, so a reused tag's next civil war counts again.
+	else_if = {
+		limit = { has_variable = cwp_ai_cw_logged }
+		remove_variable = cwp_ai_cw_logged
+		remove_variable = cwp_ai_cw_seen_west_gov
+		remove_variable = cwp_ai_cw_seen_west_reb
+		remove_variable = cwp_ai_cw_seen_east_gov
+		remove_variable = cwp_ai_cw_seen_east_reb
+	}
+	# Direct war between the two camp leaders, counted once per war from the West leader's side.
+	if = {
+		limit = { cwp_cw_is_west_leader = yes }
+		if = {
+			limit = {
+				global_var:cwp_cw_east_leader ?= { has_war_with = root }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_ai_direct_war_on } }
+				set_variable = cwp_ai_direct_war_on
+				change_global_variable = { name = cwp_ai_direct_wars add = 1 }
+				debug_log = "cwp_ai: direct war between the two camp leaders"
+				debug_log_scopes = yes
+			}
+		}
+		else = {
+			remove_variable = cwp_ai_direct_war_on
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_ai_direct_war_on }
+		remove_variable = cwp_ai_direct_war_on
+	}
+}
+
+# Game start: the proxy-war log counters (cwp_ai_proxy_log).
+cwp_ai_proxy_log_init = {
+	set_global_variable = { name = cwp_ai_cw_wars value = 0 }
+	set_global_variable = { name = cwp_ai_cw_split value = 0 }
+	set_global_variable = { name = cwp_ai_cw_rebels_unrecognized value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_west_reb value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_gov value = 0 }
+	set_global_variable = { name = cwp_ai_cw_east_reb value = 0 }
+	set_global_variable = { name = cwp_ai_direct_wars value = 0 }
+}

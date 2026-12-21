@@ -1,0 +1,102 @@
+﻿# Rivals play to win (docs/agents/areas/ai.md item 26; Jack, 2026-12-18): the AI countries that threaten a player
+# drop the historical motives that hold them back. Game rule cwp_ai_rivals (common/game_rules/cwp_ai_game_rules.txt).
+# The list is rebuilt monthly by each player (cwp_ai_ptw_update, cwp_ai_effects.txt); a flagged country carries the
+# variable cwp_ai_ptw and each player keeps the list cwp_ai_ptw_by of the countries that threaten it.
+
+# A player, or the country named by the global cwp_ai_ptw_debug_player (observer tests only, set from the console with
+# effect c:USA = { cwp_ai_ptw_debug_set_player = yes }, cwp_ai_effects.txt)
+cwp_ai_counts_as_player = {
+	OR = {
+		is_player = yes
+		global_var:cwp_ai_ptw_debug_player ?= this
+	}
+}
+
+# Country scope. This AI country plays to win: its historical motives are off.
+cwp_ai_plays_to_win = {
+	OR = {
+		has_game_rule = cwp_ai_rivals_all
+		AND = {
+			has_game_rule = cwp_ai_rivals_threats
+			has_variable = cwp_ai_ptw
+		}
+	}
+}
+
+cwp_ai_motives_apply = {
+	NOT = { cwp_ai_plays_to_win = yes }
+}
+
+# root = AI country, $TARGET$ = a country. True when root is on that player's threat list, so root plays to win
+# against it. Every rival rule below aims at the player alone, never at third countries.
+cwp_ai_rival_of = {
+	has_variable = cwp_ai_ptw
+	$TARGET$ ?= {
+		has_variable_list = cwp_ai_ptw_by
+		is_target_in_variable_list = { name = cwp_ai_ptw_by target = root }
+	}
+}
+
+# Hostility toward the player (vanilla's harsh terms, 00_ai_triggers.txt), unless the player chose lenient AI.
+cwp_ai_rival_hostile_to = {
+	NOT = { has_game_rule = lenient_ai_behavior }
+	cwp_ai_rival_of = { TARGET = $TARGET$ }
+}
+
+# A rival may make the player a subject (item 25 lifted toward the player only) under standard or high AI
+# aggression (Jack, 2026-12-18).
+cwp_ai_may_subjugate_player = {
+	NOT = { has_game_rule = low_ai_aggression }
+	cwp_ai_rival_hostile_to = { TARGET = $TARGET$ }
+}
+
+# A rival may conquer the player's states that are not its own homelands (item 23 lifted) under high AI aggression.
+cwp_ai_may_conquer_player = {
+	has_game_rule = high_ai_aggression
+	cwp_ai_rival_hostile_to = { TARGET = $TARGET$ }
+}
+
+# Candidate scope, root = the player. Always a threat: at war with the player, a rivalry either way, or the
+# leader of the other Cold War camp while the player is in a camp.
+cwp_ai_ptw_core = {
+	OR = {
+		has_war_with = root
+		has_diplomatic_pact = { who = root type = rivalry }
+		root = { has_diplomatic_pact = { who = prev type = rivalry } }
+		AND = {
+			has_global_variable = cwp_cw_active
+			OR = {
+				AND = {
+					cwp_cw_is_east_leader = yes
+					root = { cwp_cw_in_west = yes }
+				}
+				AND = {
+					cwp_cw_is_west_leader = yes
+					root = { cwp_cw_in_east = yes }
+				}
+			}
+		}
+	}
+}
+
+# Candidate scope, root = the player. May take one of the "strongest threats" slots (cwp_ai_ptw_slots).
+cwp_ai_ptw_slot_candidate = {
+	country_rank >= rank_value:major_power
+	NOT = { cwp_ai_ptw_core = yes }
+	NOT = { is_in_same_power_bloc = root }
+	NOT = { cwp_ai_same_cold_war_camp = { TARGET = root } }
+	NOT = { is_subject_of = root }
+	NOT = { root = { is_subject_of = prev } }
+	cwp_ai_threat_to_player >= cwp_ai_ptw_threshold
+}
+
+# A rival may take a subject of the player ($TARGET$ = the subject; item 25 lifted toward the player only) under
+# standard or high AI aggression. In transfer_subject and the dominate secret goal the target is the subject itself.
+cwp_ai_may_take_player_subject = {
+	NOT = { has_game_rule = low_ai_aggression }
+	$TARGET$ ?= { is_subject = yes }
+	OR = {
+		cwp_ai_rival_hostile_to = { TARGET = $TARGET$.overlord }
+		cwp_ai_rival_hostile_to = { TARGET = $TARGET$.top_overlord }
+	}
+}

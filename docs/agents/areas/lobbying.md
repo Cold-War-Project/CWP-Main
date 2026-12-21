@@ -4,17 +4,18 @@ Jack's design (2026-12-02). In 1946 every democracy votes under a universal fran
 
 ## Mechanics
 
-- **Base:** every country gets +150% political strength for Business Interests and +50% for Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`) through `INJECT:base_values` in `common/static_modifiers/zzz_cwp_lobbying_modifiers.txt` (INJECT on base_values verified in game, 2026-12-02).
-- **Why not Political Strength from Wealth** (Jack's first idea): `state_political_strength_from_wealth_mult` multiplies every pop's political strength alike, and in 1946 votes add almost nothing, so clout shares did not move at all from +0% to +150% (probe run 20261202-1159-...-b99287374). Pop-type multipliers on capitalists and aristocrats barely help either, since they are a small part of Business Interests' base. IG-level multipliers act directly on clout.
-- **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight). Net Business / Landowners bonus:
+- **Base:** every country gets +150% political strength for Business Interests and +50% for Rural Landowners (`interest_group_ig_industrialists_pol_str_mult`, `interest_group_ig_landowners_pol_str_mult`; cut to Business +50% only on 2026-12-18, restored by Jack on 2026-12-20) written into the `modifier` of every lobbying law (2026-12-21). Until then it sat in `INJECT:base_values` in `common/static_modifiers/zzz_cwp_lobbying_modifiers.txt`; vanilla never puts IG modifiers in base_values and nothing showed that route working, the 2026-12-02 check only proved that INJECT reached a state modifier, and Jack found Business clout still very low, so the bonus moved onto the laws, where vanilla applies IG political strength modifiers and the law tooltip shows them. A country with no lobbying law gets no base.
+- **Why not Political Strength from Wealth** (Jack's first idea): `state_political_strength_from_wealth_mult` multiplies every pop's political strength alike, and in 1946 votes add almost nothing, so clout shares did not move at all from +0% to +150% (historical probe, 2026-12-02; probe run 20261202-1159-...-b99287374). Pop-type multipliers on capitalists and aristocrats barely help either, since they are a small part of Business Interests' base. IG-level multipliers act directly on clout.
+- **Law group** `lawgroup_lobbying` (`common/laws/cwp_lobbying.txt`), institution `institution_lobbying` (Lobbying Oversight). Net Business / Landowners multiplier:
 
 | Law | Institution | Business | Landowners | Other |
 |---|---|---|---|---|
 | Unregulated Lobbying | none | +150% | +50% | radicals and loyalists from SoL change +10% |
 | Regulated Lobbying | -10% / -5% per level | +100% at level 5 | +25% | |
-| Banned Lobbying | -95% / -25% flat, -10% / -4% per level | +5% at level 5 | +5% | |
-| Corporatized Lobbying | +10% / +5% per level, Business +15% flat | +215% at level 5 | +75% | not with a command economy |
+| Banned Lobbying | -95% / -25% flat (law modifier: base less this), -10% / -4% per level | +5% at level 5 | +5% | |
+| Corporatized Lobbying | +10% / +5% per level, Business +15% flat (on top of the base in the law modifier) | +215% at level 5 | +75% | not with a command economy |
 
+- **Wealth curve restored (2026-12-18, Jack).** `common/buy_packages` had a flattened wealth-to-political-strength curve since April 2023 (linear, 150 at wealth 99; a wealth-40 pop had about 18 times a wealth-12 worker's strength). It now carries vanilla 1.15.3's values (wealth 12 = 1.4, wealth 40 = 130, wealth 99 = 1500, so a wealth-40 pop has about 93 times a wealth-12 worker's strength), so Business Interests and Landowners gain clout as their pops get richer. The lobbying base was cut to fit on 2026-12-18, then restored to Business +150% / Landowners +50% on 2026-12-20 (Jack) with the vanilla curve kept; the full comparison with vanilla is in the project files at politics-strength/catalog-cwp2-vs-vanilla.md (not in the repo). Clout readings below predate this change.
 - **1946 starts** (`00_starting_law_packages.txt`): Unregulated everywhere except Banned for the Soviet-style packages (level 3; the Chinese Communist base area level 1) and Corporatized for the fascist-corporatist package (level 3).
 - **IG stances:** plutocratic and organized-employers ideologies favour Unregulated/Corporatized; proletarian, liberal, statist, small-proprietor and agrarian ideologies favour Regulated (proletarian and statist also Banned).
 - Likely to move into the Institutions law category (Jack, 2026-12-02); relocating is the `law_group_category` line.

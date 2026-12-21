@@ -222,16 +222,53 @@ cwp_tmpl_cs.1 = {
 		default_option = yes
 		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = -20 } }
 		add_modifier = { name = cwp_tmpl_cs_own_road months = 24 }
+		# AI weights encode motives: the more the regime stands on its own base, the likelier it quarrels in the open;
+		# a patron that is already pressing it (a diplomatic play, relations already poor) pushes it the same way.
 		ai_chance = {
-			base = 60
+			base = 20
+			modifier = { cwp_tmpl_cs_independence >= 5 add = 45 }
+			modifier = { cwp_tmpl_cs_independence >= 3 cwp_tmpl_cs_independence < 5 add = 30 }
+			modifier = { cwp_tmpl_cs_independence >= 1 cwp_tmpl_cs_independence < 3 add = 10 }
+			modifier = {
+				var:cwp_tmpl_cs_partner ?= { is_diplomatic_play_enemy_of = root }
+				add = 20
+			}
+			modifier = {
+				var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:poor }
+				add = 10
+			}
 		}
 	}
 
 	option = {
 		name = cwp_tmpl_cs.1.b
 		var:cwp_tmpl_cs_partner ?= { change_relations = { country = root value = 10 } }
+		# Taking the patron's line draws the regime into its bloc when that partner leads one, whatever its own base
+		# (the same pull as the yearly one); the base only sets how likely the AI is to choose this.
+		if = {
+			limit = {
+				country_rank < rank_value:great_power
+				var:cwp_tmpl_cs_partner ?= {
+					is_power_bloc_leader = yes
+					NOT = { is_in_same_power_bloc = root }
+				}
+			}
+			var:cwp_tmpl_cs_partner ?= { save_scope_as = cwp_tmpl_pull_partner }
+			join_power_bloc = scope:cwp_tmpl_pull_partner
+		}
 		ai_chance = {
-			base = 40
+			base = 80
+			modifier = { cwp_tmpl_cs_independence >= 5 add = -45 }
+			modifier = { cwp_tmpl_cs_independence >= 3 cwp_tmpl_cs_independence < 5 add = -30 }
+			modifier = { cwp_tmpl_cs_independence >= 1 cwp_tmpl_cs_independence < 3 add = -10 }
+			modifier = {
+				var:cwp_tmpl_cs_partner ?= { is_diplomatic_play_enemy_of = root }
+				add = -10
+			}
+			modifier = {
+				var:cwp_tmpl_cs_partner ?= { relations:root <= relations_threshold:poor }
+				add = -5
+			}
 		}
 	}
 }

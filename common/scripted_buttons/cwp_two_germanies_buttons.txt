@@ -69,23 +69,35 @@ cwp_tg_stasi_button = {
 	}
 
 	possible = {
-		NOT = { has_modifier = cwp_tg_stasi }
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_tg_stasi_lockout } }
 	}
 
 	selected = {
-		has_modifier = cwp_tg_stasi
+		has_variable = cwp_stance_tg_stasi
 	}
 
 	effect = {
-		add_modifier = {
-			name = cwp_tg_stasi
-			months = 24
+		if = {
+			limit = { has_variable = cwp_stance_tg_stasi }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_tg_stasi_stance_end = yes }
 		}
-		custom_tooltip = cwp_tg_legitimacy_24_je_tt
+		else = {
+			add_modifier = { name = cwp_tg_stasi }
+			custom_tooltip = cwp_tg_legitimacy_standing_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_tg_stasi
+			}
+		}
 	}
 
 	ai_chance = {
 		value = 5
+		# The same button now ends the policy: the AI holds it until the journal entry ends
+		if = {
+			limit = { has_variable = cwp_stance_tg_stasi }
+			value = 0
+		}
 	}
 }
 
@@ -99,27 +111,28 @@ cwp_tg_consumer_socialism_button = {
 	}
 
 	possible = {
-		NOT = { has_modifier = cwp_tg_consumer_socialism }
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_tg_consumer_socialism_lockout } }
 	}
 
 	selected = {
-		has_modifier = cwp_tg_consumer_socialism
+		has_variable = cwp_stance_tg_consumer_socialism
 	}
 
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_consumer_socialism_cost
-				months = 24
-				multiplier = cwp_cost_m
+		if = {
+			limit = { has_variable = cwp_stance_tg_consumer_socialism }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_tg_consumer_socialism_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tg_consumer_socialism }
+			custom_tooltip = cwp_tg_legitimacy_standing_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_tg_consumer_socialism
+				cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
 			}
 		}
-		custom_tooltip = cwp_cost_m_24m_tt
-		add_modifier = {
-			name = cwp_tg_consumer_socialism
-			months = 24
-		}
-		custom_tooltip = cwp_tg_legitimacy_24_je_tt
 	}
 
 	ai_chance = {
@@ -131,6 +144,15 @@ cwp_tg_consumer_socialism_button = {
 			add = 5
 		}
 		multiply = cwp_ai_money_factor
+		# The same button now ends the policy: the AI holds it, and drops it when heavily indebted
+		if = {
+			limit = { has_variable = cwp_stance_tg_consumer_socialism }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
 	}
 }
 
@@ -231,7 +253,7 @@ cwp_tg_basic_treaty_button = {
 		change_relations = { country = c:DDR value = 20 }
 		custom_tooltip = cwp_tg_basic_treaty_button_tt
 		hidden_effect = {
-			set_global_variable = { name = cwp_tg_basic_treaty_offered days = very_short_modifier_time }
+			set_global_variable = cwp_tg_basic_treaty_offered
 			c:DDR = { trigger_event = { id = cwp_two_germanies.3 days = 7 popup = yes } }
 		}
 	}
@@ -251,31 +273,32 @@ cwp_tg_freikauf_button = {
 	}
 
 	possible = {
-		exists = c:DDR
-		NOT = { has_modifier = cwp_tg_freikauf }
+		custom_tooltip = { text = cwp_stance_lockout_tt NOT = { has_variable = cwp_stance_tg_freikauf_lockout } }
+		OR = {
+			has_variable = cwp_stance_tg_freikauf
+			exists = c:DDR
+		}
 	}
 
 	selected = {
-		has_modifier = cwp_tg_freikauf
+		has_variable = cwp_stance_tg_freikauf
 	}
 
 	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_freikauf_cost
-				months = 24
-				multiplier = cwp_cost_s
+		if = {
+			limit = { has_variable = cwp_stance_tg_freikauf }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_tg_freikauf_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			add_modifier = { name = cwp_tg_freikauf }
+			c:DDR ?= {
+				add_modifier = { name = cwp_tg_freikauf_income }
 			}
-		}
-		custom_tooltip = cwp_cost_s_24m_tt
-		add_modifier = {
-			name = cwp_tg_freikauf
-			months = 24
-		}
-		c:DDR = {
-			add_modifier = {
-				name = cwp_tg_freikauf_income
-				months = 24
+			hidden_effect = {
+				set_variable = cwp_stance_tg_freikauf
+				cwp_stance_renew_cost = { COST = cwp_tg_freikauf_cost TIER = cwp_cost_s }
 			}
 		}
 	}
@@ -283,99 +306,15 @@ cwp_tg_freikauf_button = {
 	ai_chance = {
 		value = 3
 		multiply = cwp_ai_money_factor
-	}
-}
-
-# Soviet Union: let the GDR stand or fall on its own
-cwp_tg_withdraw_support_button = {
-	name = "cwp_tg_withdraw_support_button"
-	desc = "cwp_tg_withdraw_support_button_desc"
-
-	visible = {
-		c:RUS ?= this
-		NOT = { has_global_variable = cwp_tg_support_withdrawn }
-	}
-
-	possible = {
-		exists = c:DDR
-	}
-
-	effect = {
-		add_modifier = { name = cwp_tg_support_withdrawn }
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_support_savings
-				months = 24
-				multiplier = cwp_cost_m
+		# The same button now ends the policy: the AI holds it, and drops it when heavily indebted
+		if = {
+			limit = { has_variable = cwp_stance_tg_freikauf }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
 			}
 		}
-		custom_tooltip = cwp_save_m_24m_tt
-		custom_tooltip = cwp_tg_withdraw_support_je_tt
-		hidden_effect = {
-			set_global_variable = cwp_tg_support_withdrawn
-			c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
-		}
-	}
-
-	ai_chance = {
-		value = 0
-		if = {
-			limit = {
-				exists = c:USA
-				average_sol < c:USA.average_sol
-				c:USA = { "relations(c:RUS)" >= 20 }
-			}
-			add = 2
-		}
-		if = {
-			limit = { radical_fraction = { value >= 0.2 } }
-			add = 5
-		}
-	}
-}
-
-# Soviet Union: stand behind the GDR again
-cwp_tg_reaffirm_support_button = {
-	name = "cwp_tg_reaffirm_support_button"
-	desc = "cwp_tg_reaffirm_support_button_desc"
-
-	visible = {
-		c:RUS ?= this
-		has_global_variable = cwp_tg_support_withdrawn
-	}
-
-	possible = {
-		exists = c:DDR
-	}
-
-	effect = {
-		hidden_effect = {
-			add_modifier = {
-				name = cwp_tg_support_cost
-				months = 24
-				multiplier = cwp_cost_s
-			}
-		}
-		custom_tooltip = cwp_cost_s_24m_tt
-		change_relations = { country = c:DDR value = 20 }
-		if = {
-			limit = { has_modifier = cwp_tg_support_withdrawn }
-			remove_modifier = cwp_tg_support_withdrawn
-		}
-		if = {
-			limit = { has_modifier = cwp_tg_support_savings }
-			remove_modifier = cwp_tg_support_savings
-		}
-		hidden_effect = { remove_global_variable = cwp_tg_support_withdrawn }
-	}
-
-	ai_chance = {
-		value = 0
-		if = {
-			limit = { radical_fraction = { value < 0.1 } }
-			add = 2
-		}
-		multiply = cwp_ai_money_factor
 	}
 }
 

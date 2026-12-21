@@ -13,8 +13,72 @@ cwp_mena_conf_refresh_breakdown = {
 	}
 }
 
+# Standing stances (cwp_stance_effects.txt): each benefit holds with no duration; the army's weekly expense is renewed
+# monthly by cwp_mena_conf_stance_pulse. Each _stance_end is safe to call when its stance is not in force.
+cwp_mena_conf_offices_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_mena_conf_offices }
+		if = {
+			limit = { has_modifier = cwp_mena_conf_offices }
+			remove_modifier = cwp_mena_conf_offices
+		}
+		cwp_stance_close = { X = mena_conf_offices COST = cwp_mena_conf_offices_cost }
+	}
+}
+cwp_mena_conf_army_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_mena_conf_army }
+		if = {
+			limit = { has_modifier = cwp_mena_conf_army }
+			remove_modifier = cwp_mena_conf_army
+		}
+		cwp_stance_close = { X = mena_conf_army COST = cwp_mena_conf_army_cost }
+	}
+}
+cwp_mena_conf_peacekeepers_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_mena_conf_peacekeepers }
+		if = {
+			limit = { has_modifier = cwp_mena_conf_peacekeepers }
+			remove_modifier = cwp_mena_conf_peacekeepers
+		}
+		cwp_stance_close = { X = mena_conf_peacekeepers COST = cwp_mena_conf_peacekeepers_cost }
+	}
+}
+
+# Monthly, from the JE. The army stance lasts while the pact is broken down or we are at war, and until default; the
+# peacekeepers while the pact is broken down. The offices stance lasts as long as the JE.
+cwp_mena_conf_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_mena_conf_army }
+		if = {
+			limit = {
+				in_default = no
+				OR = {
+					has_variable = cwp_mena_confessional_breakdown
+					is_at_war = yes
+				}
+			}
+			cwp_stance_renew_cost = { COST = cwp_mena_conf_army_cost TIER = cwp_cost_m }
+		}
+		else = {
+			cwp_mena_conf_army_stance_end = yes
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_stance_mena_conf_peacekeepers
+			NOT = { has_variable = cwp_mena_confessional_breakdown }
+		}
+		cwp_mena_conf_peacekeepers_stance_end = yes
+	}
+}
+
 # Every ending: clear the JE's variables and the breakdown modifier. The JE cannot reopen for 20 years.
 cwp_mena_conf_conclude = {
+	cwp_mena_conf_offices_stance_end = yes
+	cwp_mena_conf_army_stance_end = yes
+	cwp_mena_conf_peacekeepers_stance_end = yes
 	if = {
 		limit = { has_variable = cwp_mena_confessional_breakdown }
 		remove_variable = cwp_mena_confessional_breakdown

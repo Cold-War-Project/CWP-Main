@@ -22,7 +22,54 @@ cwp_tmpl_ds_open = {
 	}
 }
 
+# Ends the Administrative Guidance stance (capacity price: bureaucracy; no money). Safe when it is not in force.
+cwp_tmpl_ds_guidance_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_guidance }
+		if = {
+			limit = { has_modifier = cwp_tmpl_ds_guidance }
+			remove_modifier = cwp_tmpl_ds_guidance
+		}
+		cwp_stance_close = { X = tmpl_ds_guidance COST = cwp_tmpl_ds_guidance_price }
+	}
+}
+
+# Ends the Infrastructure Program stance (money price: cwp_tmpl_ds_infrastructure_cost).
+cwp_tmpl_ds_infrastructure_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+		if = {
+			limit = { has_modifier = cwp_tmpl_ds_infrastructure }
+			remove_modifier = cwp_tmpl_ds_infrastructure
+		}
+		cwp_stance_close = { X = tmpl_ds_infrastructure COST = cwp_tmpl_ds_infrastructure_cost }
+	}
+}
+
+# Monthly, from the ds JE's pulse: the Infrastructure Program lapses in a war, under isolationism or in default
+# (valid = not at war, not isolationist) and otherwise renews its price at today's revenue.
+cwp_tmpl_ds_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_ds_infrastructure }
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					is_at_war = yes
+					has_law = law_type:law_isolationism
+				}
+			}
+			cwp_tmpl_ds_infrastructure_stance_end = yes
+		}
+		else = {
+			cwp_stance_renew_cost = { COST = cwp_tmpl_ds_infrastructure_cost TIER = cwp_cost_m }
+		}
+	}
+}
+
 cwp_tmpl_ds_cleanup = {
+	cwp_tmpl_ds_guidance_stance_end = yes
+	cwp_tmpl_ds_infrastructure_stance_end = yes
 	remove_variable = cwp_tmpl_ds_opened
 	remove_variable = cwp_tmpl_ds_base
 	remove_variable = cwp_tmpl_ds_min
@@ -76,21 +123,80 @@ cwp_tmpl_na_cleanup = {
 }
 
 # ---- cs: the yearly pulse looks for a communist great power the country is at odds with ----
+# The regime's independent base (cwp_tmpl_cs_independence: its own armed struggle, its own army, a neighbour outside
+# the Eastern camp) sets how likely it is to be drawn into the patron's bloc (the pull) and to quarrel openly (the
+# opening chance). A regime installed by occupation scores low and is pulled in or stays quiet; one that won its own war
+# scores high and mostly stays out and quarrels. Chances, not outcomes (19 Dec 2026).
 cwp_tmpl_try_open_cs = {
+	cwp_tmpl_cs_bloc_pull = yes
 	if = {
 		limit = {
 			cwp_tmpl_cs_candidate = yes
 			cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_communist_schism N = 3 }
 			any_country = { cwp_tmpl_cs_partner = yes }
 		}
-		random = {
-			chance = 10
-			random_country = {
-				limit = { cwp_tmpl_cs_partner = yes }
-				save_scope_as = cwp_tmpl_target
-			}
-			cwp_tmpl_cs_open = yes
+		if = {
+			limit = { cwp_tmpl_cs_independence >= 5 }
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 14 }
 		}
+		else_if = {
+			limit = { cwp_tmpl_cs_independence >= 3 }
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 10 }
+		}
+		else = {
+			cwp_tmpl_cs_try_open_chance = { CHANCE = 4 }
+		}
+	}
+}
+
+cwp_tmpl_cs_try_open_chance = {
+	random = {
+		chance = $CHANCE$
+		random_country = {
+			limit = { cwp_tmpl_cs_partner = yes }
+			save_scope_as = cwp_tmpl_target
+		}
+		cwp_tmpl_cs_open = yes
+	}
+}
+
+# Country scope: an AI communist state in no power bloc, not itself a great power, is drawn into
+# that bloc (the patron's pull) with a yearly chance that falls with its independent base: 25% under a score of 3,
+# 12% at 3-4, 4% from 5. No pull while the schism entry is open or its cooldown runs.
+cwp_tmpl_cs_bloc_pull = {
+	if = {
+		limit = {
+			cwp_tmpl_cs_candidate = yes
+			is_ai = yes # a player answers the patron through cwp_tmpl_cs.1, never by a silent roll
+			is_subject = no
+			is_in_power_bloc = no
+			country_rank < rank_value:great_power
+			any_country = { cwp_tmpl_cs_pull_partner = yes }
+		}
+		if = {
+			limit = { cwp_tmpl_cs_independence >= 5 }
+			cwp_tmpl_cs_pull_chance = { CHANCE = 4 }
+		}
+		else_if = {
+			limit = { cwp_tmpl_cs_independence >= 3 }
+			cwp_tmpl_cs_pull_chance = { CHANCE = 12 }
+		}
+		else = {
+			cwp_tmpl_cs_pull_chance = { CHANCE = 25 }
+		}
+	}
+}
+
+cwp_tmpl_cs_pull_chance = {
+	random = {
+		chance = $CHANCE$
+		random_country = {
+			limit = { cwp_tmpl_cs_pull_partner = yes }
+			save_scope_as = cwp_tmpl_pull_partner
+		}
+		join_power_bloc = scope:cwp_tmpl_pull_partner
+		scope:cwp_tmpl_pull_partner = { change_relations = { country = root value = 30 } }
+		debug_log = "cwp_tmpl cs pulled into bloc [THIS.GetCountry.GetNameNoFormatting]"
 	}
 }
 
@@ -114,7 +220,20 @@ cwp_tmpl_cs_open = {
 	}
 }
 
+# Ends the open-letter polemics stance (capacity price: influence). Safe when it is not in force.
+cwp_tmpl_cs_polemic_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_tmpl_cs_polemic }
+		if = {
+			limit = { has_modifier = cwp_tmpl_cs_polemic }
+			remove_modifier = cwp_tmpl_cs_polemic
+		}
+		cwp_stance_close = { X = tmpl_cs_polemic COST = cwp_tmpl_cs_polemic_price }
+	}
+}
+
 cwp_tmpl_cs_cleanup = {
+	cwp_tmpl_cs_polemic_stance_end = yes
 	remove_variable = cwp_tmpl_cs_opened
 	remove_variable = cwp_tmpl_cs_partner
 	remove_variable = cwp_tmpl_cs_min
@@ -122,4 +241,19 @@ cwp_tmpl_cs_cleanup = {
 	remove_variable = cwp_tmpl_cs_split_open
 	remove_variable = cwp_tmpl_cs_overture_seen
 	set_variable = { name = cwp_tmpl_cs_done years = 15 }
+}
+
+# Country scope = the winner of a civil war. A communist regime that won by its own armed struggle (no backer fought
+# for the rebels: the client-entry record cwp_cl_fought / cwp_cl_pending_fought is absent) has an independent base.
+# Supplied by a backer, still its own army; fought for by a backer, installed.
+cwp_tmpl_cs_mark_own_revolution = {
+	if = {
+		limit = {
+			cwp_cw_is_communist_state = yes
+			has_variable = civil_war_target_var # set by vanilla on the uprising country only: a government that crushes a revolt is not marked
+			NOT = { has_variable = cwp_cl_fought }
+			NOT = { has_variable = cwp_cl_pending_fought }
+		}
+		set_variable = cwp_armed_resistance_base
+	}
 }

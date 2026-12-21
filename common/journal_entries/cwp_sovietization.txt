@@ -1,7 +1,10 @@
-﻿# Cold War Project: the road to a people's democracy in the Soviet-occupied countries.
-# Nothing is scheduled: control grows with the occupier, communist-led groups and Organized Labor in government
-# and the police, and shrinks with the clout of non-communist groups and independent courts; resistance grows
-# with radicals. A crown slows control slightly but never blocks it. Either can win, and the occupier can leave.
+﻿# Cold War Project: the road to a people's democracy in the Soviet-occupied countries, and in countries beside a
+# council-republic great power with communist ministers in the cabinet (cwp_sov_in_soviet_orbit).
+# Nothing is scheduled: control grows with the occupier (troops +2, control commission or puppet +1, none 0),
+# communist-led groups and Organized Labor in government and the police, and shrinks with the clout of
+# non-communist groups and independent courts; resistance grows with radicals. A crown slows control slightly but
+# never blocks it. Four endings: control complete; pluralism survives (control under 40 for 24 months); the
+# occupier leaves or the communists leave the cabinet first; or an uprising forces free elections (cwp_sov.3).
 
 je_cwp_peoples_democracy = {
 	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
@@ -22,7 +25,8 @@ je_cwp_peoples_democracy = {
 
 	immediate = {
 		set_variable = { name = cwp_sov_control_current_var value = 25 }
-		overlord ?= { save_scope_as = cwp_sov_occupier }
+		set_variable = { name = cwp_sov_low_control_months_var value = 0 }
+		cwp_sov_save_patron = yes
 		trigger_event = { id = cwp_sov.1 days = 9 popup = yes }
 	}
 
@@ -38,6 +42,18 @@ je_cwp_peoples_democracy = {
 	on_monthly_pulse = {
 		effect = {
 			set_variable = { name = cwp_sov_control_current_var value = "scope:journal_entry.scripted_bar_progress(cwp_sov_control_bar)" }
+			# Months in a row with control under 40 and no revolt under way: the pluralism ending reads it.
+			if = {
+				limit = {
+					var:cwp_sov_control_current_var < 40
+					NOT = { has_variable = cwp_sov_uprising_pending_var }
+					has_variable = cwp_sov_low_control_months_var
+				}
+				change_variable = { name = cwp_sov_low_control_months_var add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_sov_low_control_months_var value = 0 }
+			}
 			if = {
 				limit = {
 					scope:journal_entry = {
@@ -76,12 +92,47 @@ je_cwp_peoples_democracy = {
 			}
 		}
 		effect = {
+			cwp_sov_salami_clear = yes
+			cwp_record_ending = { JE = peoples_democracy END = sovietized }
 			custom_tooltip = cwp_sov_success_effect_tt
 			trigger_event = { id = cwp_sov.2 popup = yes }
 		}
 	}
 
-	# The occupier left before the communists had the state in hand.
+	# The communists never got past the coalition: the other parties held their ground for two years.
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_peoples_democracy_pluralism_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sov_pluralism_holds_tt
+				has_variable = cwp_sov_low_control_months_var
+				var:cwp_sov_low_control_months_var >= 24
+			}
+		}
+		effect = {
+			cwp_sov_salami_clear = yes
+			cwp_record_ending = { JE = peoples_democracy END = pluralism }
+			hidden_effect = {
+				set_variable = cwp_sov_settled_var
+				remove_variable = cwp_sov_control_current_var
+				remove_variable = cwp_sov_low_control_months_var
+			}
+			custom_tooltip = cwp_sov_journal_ends_tt
+			add_modifier = {
+				name = cwp_sov_democracy_survives
+				years = 10
+			}
+			cwp_sov_save_patron = yes
+			scope:cwp_sov_occupier ?= {
+				change_relations = { country = root value = -30 }
+			}
+		}
+	}
+
+	# The occupier left, or the communists left the cabinet, before they had the state in hand.
 	outcome = {
 		header = je_standard_failure_header
 		effect_header = je_standard_on_failure_header
@@ -90,7 +141,7 @@ je_cwp_peoples_democracy = {
 		trigger = {
 			custom_tooltip = {
 				text = cwp_sov_occupation_over_tt
-				cwp_iq_under_soviet_pressure = no
+				cwp_sov_in_soviet_orbit = no
 			}
 			custom_tooltip = {
 				text = cwp_sov_control_below_60_tt
@@ -100,9 +151,12 @@ je_cwp_peoples_democracy = {
 			}
 		}
 		effect = {
+			cwp_sov_salami_clear = yes
+			cwp_record_ending = { JE = peoples_democracy END = democracy_survives }
 			hidden_effect = {
 				set_variable = cwp_sov_settled_var
 				remove_variable = cwp_sov_control_current_var
+				remove_variable = cwp_sov_low_control_months_var
 			}
 			custom_tooltip = cwp_sov_journal_ends_tt
 			add_modifier = {
@@ -122,7 +176,7 @@ je_cwp_peoples_democracy = {
 					has_variable = cwp_sov_settled_var
 					has_law = law_type:law_single_party_state
 					AND = {
-						cwp_iq_under_soviet_pressure = no
+						cwp_sov_in_soviet_orbit = no
 						scope:journal_entry = {
 							"scripted_bar_progress(cwp_sov_control_bar)" >= 60
 						}
@@ -131,8 +185,11 @@ je_cwp_peoples_democracy = {
 			}
 		}
 		effect = {
+			cwp_sov_salami_clear = yes
+			cwp_record_ending = { JE = peoples_democracy END = void }
 			set_variable = cwp_sov_settled_var
 			remove_variable = cwp_sov_control_current_var
+			remove_variable = cwp_sov_low_control_months_var
 		}
 	}
 
