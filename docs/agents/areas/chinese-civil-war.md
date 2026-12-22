@@ -16,10 +16,11 @@ One contextless JE in `je_group_global_international_situations`, involving `PRC
 
 | Factor | Effect |
 |---|---|
-| Nationalist hyperinflation (`cwp_ccw_hyperinflation` on ROC, from the start) | +1 |
+| Nationalist hyperinflation (`cwp_ccw_hyperinflation` on ROC, from the start) | +1 in default or with debt at half the ceiling, else +0.5 |
 | Communist land reform carried out | +0.5 |
 | Soviet material aid to the PRC | +0.5 |
 | PRC holds a Manchurian state | +0.5 |
+| ROC holds a Manchurian state | -0.5 |
 | US aid to the ROC | -1 |
 | One army over 1.5 times the other's size | +/-0.5 |
 | Battles won between the two (on_battle_won hook, as vanilla's Carlist score) | +/-0.5 each (halved after the observer run: the 1946-47 Nationalist battle wins outweighed every structural factor) |
@@ -176,4 +177,4 @@ The retune's levers are unchanged: it was calibrated on runs without the broken 
 - **Reading of the difference (guess, two runs).** In December 1946 the PLA had 240k men in run 2, after months of ceasefire, against 111k in run 1. Without the ceasefire the Nationalists may overrun it before its ranks fill. The 19 December retune made US aid without mediation more likely, which would make this path more common.
 - **Lever warning.** Halving the 0.5 a battle moves the balance would also slow the Communist drift in runs like run 2, where the structural factors roughly cancel out. If early Nationalist wins prove too common, look at the ceasefire odds or the first year's PLA strength first.
 
-**Why the balance stalls** (22 December 2026). The 19 December retune rests on a model that turned an AI button weight of 25 into about 2% a month. The measured rate ([ai.md](ai.md), "Scripted button ai_chance") is near-certain within months, and in both release runs the currency reform was already in place by the first save (run 2: April 1946) and still held two years later. With the reform, the Nationalist Manchurian mirror (-0.5, on in both runs because the northeast was split) and US aid (-1), the monthly factors add up to about zero: the war either stalls (run 2) or tips early to the Nationalists (run 1). `cwp_ccw_marshall_yes` is no proof of a ceasefire: it is set to 0 when the mission is offered and counts acceptances, 2 being a ceasefire. A refusal by either side (about one game in four) or an early breakdown are both intended.
+**Why the balance stalls** (22 December 2026). The 19 December retune rests on a model that turned an AI button weight of 25 into about 2% a month. The measured rate ([ai.md](ai.md), "Scripted button ai_chance") is near-certain within months, and in both release runs the currency reform was already in place by the first save (run 2: April 1946) and still held two years later. With the reform, the Nationalist Manchurian mirror (-0.5, on in both runs because the northeast was split) and US aid (-1), the monthly factors add up to about zero, or -0.5 while the Nationalist army counts as 1.5 times the Communist one (likely in run 2: about twice the battalions). Only battles then move the balance, so run 2 stalls. Run 1's early Nationalist win is mostly battles and one claimed campaign (-8, or -3 for Yan'an), not these factors. `cwp_ccw_marshall_yes` is no proof of a ceasefire: it is set to 0 when the mission is offered and counts acceptances, 2 being a ceasefire. A refusal by either side (about one game in four) or an early breakdown are both intended.
