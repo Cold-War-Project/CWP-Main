@@ -149,6 +149,8 @@ cwp_mr_grant_self_government_effect = {
 	save_scope_as = cwp_mr_col
 	overlord ?= { save_scope_as = cwp_mr_former_overlord }
 	cwp_mr_take_local_culture = yes
+	# The price in words: whether local leaders govern, and how many grants count, is known only after the grant has run
+	custom_tooltip = cwp_mr_grant_cost_tt
 	hidden_effect = {
 		set_variable = { name = cwp_mr_grant_ai_cd months = 60 }
 	}
@@ -159,9 +161,9 @@ cwp_mr_grant_self_government_effect = {
 			set_variable = { name = cwp_mr_granted months = 12 }
 			cwp_mr_end_spell = yes
 		}
-		scope:cwp_mr_former_overlord ?= { cwp_mr_update_grant_cost = yes }
 		custom_tooltip = cwp_mr_reimpose_warning_tt
 		hidden_effect = {
+			scope:cwp_mr_former_overlord ?= { cwp_mr_update_grant_cost = yes }
 			cwp_mr_toast_granted = yes
 		}
 	}
@@ -181,7 +183,10 @@ cwp_mr_update_grant_cost = {
 		remove_modifier = cwp_mr_concession
 	}
 	if = {
-		limit = { var:cwp_mr_grants_recent > 0 }
+		limit = {
+			has_variable = cwp_mr_grants_recent
+			var:cwp_mr_grants_recent > 0
+		}
 		add_modifier = {
 			name = cwp_mr_concession
 			multiplier = cwp_mr_concession_mult
@@ -200,6 +205,18 @@ cwp_mr_update_grant_cost = {
 cwp_mr_emergency = {
 	save_scope_as = cwp_mr_col
 	overlord ?= { save_scope_as = cwp_mr_overlord }
+	# Which emergency this is, taken before the counter below moves: a popup's tooltip evaluates this effect without
+	# running it, so the counter cannot be read back there.
+	save_scope_value_as = {
+		name = cwp_mr_emergency_nth
+		value = {
+			value = 1
+			if = {
+				limit = { has_variable = cwp_mr_emergencies_declared }
+				add = var:cwp_mr_emergencies_declared
+			}
+		}
+	}
 	# years, not months: with months = 24 the option tooltip read "for 1 year" (staging hand-check, 13 Dec 2026).
 	add_modifier = {
 		name = cwp_mr_emergency_rule
@@ -220,7 +237,7 @@ cwp_mr_emergency = {
 	# Price: 2% of the overlord's weekly revenue for the colony's first state of emergency, 5% for its second, 10%
 	# after (re-impositions do not count here: cwp_mr_emergencies_declared).
 	if = {
-		limit = { var:cwp_mr_emergencies_declared >= 3 }
+		limit = { scope:cwp_mr_emergency_nth >= 3 }
 		scope:cwp_mr_overlord ?= {
 			save_scope_value_as = {
 				name = cwp_mr_price
@@ -230,7 +247,7 @@ cwp_mr_emergency = {
 		}
 	}
 	else_if = {
-		limit = { var:cwp_mr_emergencies_declared >= 2 }
+		limit = { scope:cwp_mr_emergency_nth >= 2 }
 		scope:cwp_mr_overlord ?= {
 			save_scope_value_as = {
 				name = cwp_mr_price
@@ -285,7 +302,11 @@ cwp_mr_update_emergency_cost = {
 	}
 	remove_modifier = cwp_mr_emergency_cost
 	if = {
-		limit = { var:cwp_mr_emergency_total > 0 }
+		# The flag check is for the popup's tooltip, where the total above has not been set.
+		limit = {
+			has_variable = cwp_mr_emergency_total
+			var:cwp_mr_emergency_total > 0
+		}
 		add_modifier = {
 			name = cwp_mr_emergency_cost
 			multiplier = var:cwp_mr_emergency_total

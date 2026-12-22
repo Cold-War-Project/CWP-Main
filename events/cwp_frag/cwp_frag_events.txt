@@ -331,15 +331,10 @@ cwp_frag.4 = {
 					months = 24
 				}
 			}
+			# The collapse runs in a hidden follow-up event: the popup's tooltip evaluates this block without running it,
+			# so the values the collapse sets and reads back do not exist there.
 			hidden_effect = {
-				cwp_frag_collapse_effect = { RECOGNIZED = yes }
-				if = {
-					limit = { has_variable = cwp_frag_collapsed }
-					add_modifier = {
-						name = cwp_frag_regions_accepted
-						months = 24
-					}
-				}
+				trigger_event = { id = cwp_frag.7 }
 			}
 		}
 		else = {
@@ -372,11 +367,7 @@ cwp_frag.4 = {
 			}
 			custom_tooltip = cwp_frag_collapse_unrecognized_tt
 			hidden_effect = {
-				cwp_frag_collapse_effect = { RECOGNIZED = no }
-				if = {
-					limit = { has_variable = cwp_frag_collapsed }
-					cwp_frag_ask_neighbors = yes
-				}
+				trigger_event = { id = cwp_frag.8 }
 			}
 		}
 		else = {
@@ -521,6 +512,46 @@ cwp_frag.6 = {
 	option = {
 		name = cwp_frag.6.a
 		default_option = yes
+	}
+}
+
+# Hidden follow-ups of cwp_frag.4 a (.7), cwp_frag.4 b (.8) and cwp_frag.24 a (.9): the break-up itself, outside the
+# popup's tooltip evaluation. No delay and no trigger: they run on the click, after the option's own fresh check.
+cwp_frag.7 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_frag_collapse_effect = { RECOGNIZED = yes }
+		if = {
+			limit = { has_variable = cwp_frag_collapsed }
+			add_modifier = {
+				name = cwp_frag_regions_accepted
+				months = 24
+			}
+		}
+	}
+}
+
+cwp_frag.8 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_frag_collapse_effect = { RECOGNIZED = no }
+		if = {
+			limit = { has_variable = cwp_frag_collapsed }
+			cwp_frag_ask_neighbors = yes
+		}
+	}
+}
+
+cwp_frag.9 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		cwp_frag_negotiated_dissolution = yes
 	}
 }
 
@@ -685,7 +716,7 @@ cwp_frag.24 = {
 			}
 			custom_tooltip = cwp_frag_dissolution_tt
 			hidden_effect = {
-				cwp_frag_negotiated_dissolution = yes
+				trigger_event = { id = cwp_frag.9 }
 			}
 		}
 		else = {

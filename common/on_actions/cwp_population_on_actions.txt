@@ -1,0 +1,41 @@
+﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md).
+# Chained into the code on_actions, so no shared file changes.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_demog_yearly }
+}
+
+cwp_demog_yearly = {
+	effect = {
+		cwp_demog_update = yes
+	}
+}
+
+# Also at game start, so 1946 births carry the terms before each country's first yearly pulse.
+on_game_started = {
+	on_actions = { cwp_demog_game_start }
+}
+
+cwp_demog_game_start = {
+	effect = {
+		every_country = {
+			cwp_demog_update = yes
+		}
+	}
+}
+
+# on_game_started fires while players are still in the lobby, possibly before pop SoL is computed (average_sol 0
+# would zero the land term until each country's first yearly pulse). Refresh monthly through 1946, while start SoL
+# settles (the curve F probe saw T stale for most of 1946 with a 1946.4.1 cutoff: USA +4 where the spec gives -7..-16).
+on_monthly_pulse_country = {
+	on_actions = { cwp_demog_start_months }
+}
+
+cwp_demog_start_months = {
+	trigger = {
+		game_date < 1947.1.1
+	}
+	effect = {
+		cwp_demog_update = yes
+	}
+}

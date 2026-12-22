@@ -23,7 +23,7 @@ You can always view our roadmap on our [Github Project Page](https://github.com/
 # Installation
 
 An alpha version of the mod is available to download on the [releases page](https://github.com/Cold-War-Project/CWP-Main/releases)
-Or via the unlisted [steam workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2941771030) link.
+Or via the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2941771030) link.
 
 # Contributing
 
