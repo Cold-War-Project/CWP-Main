@@ -28,7 +28,7 @@ Paths are relative to the mod root. The vanilla game folder (read only) and the 
 7. **Clean error.log is the acceptance test.** A change is not done until a game launch shows no new lines. See `.claude/reference/debugging.md` for the triage workflow and the list of engine-side lines to ignore.
 8. **Back up before bulk edits** (more than a handful of files, or any scripted rewrite): in git, commit first; in a mod folder outside git, copy into `_cold_war_backups/`. Make bulk-edit scripts rerunnable and keep them in the scratchpad, not in the mod.
 9. **Binary map files are off limits** (`provinces.png`, `heightmap.*`, `rivers.png`, `nodes.dat`, `*.bin`). They are edited in the in-game map editor. Text map data is fine.
-10. **Delete an entry or file together with everything that references it** (list entries, loc, history, on_actions): grep the key first, and name the deletion in your report. On a git branch this can be undone, so it needs no approval. Dropping a whole feature is the maintainers' decision (`AGENTS.md`, working rule 4), and in a mod folder outside git, ask first.
+10. **Delete an entry or file together with everything that references it** (list entries, loc, history, on_actions): grep the key first, and name the deletion in your report. If vanilla or the engine may still reference the key, stub it instead (`docs/agents/rebuild-crash-fix.md`, R6). Content already committed to git can be restored, so deleting it needs no approval. Dropping a whole feature is the maintainers' decision (`AGENTS.md`, working rule 4), and in a mod folder outside git, ask first.
 
 ## How this mod overrides vanilla
 

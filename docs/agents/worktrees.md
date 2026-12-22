@@ -46,4 +46,4 @@ git -c diff.renameLimit=20000 diff --name-status origin/master origin/cwp_rebuil
 
 ## Line endings and encoding
 
-Git must not rewrite line endings: keep `core.autocrlf` unset (or `false`) on Forge. History files are CRLF, `map_data/state_regions` LF, script files UTF-8 with BOM (rule 4 in `CLAUDE.md`). When copying a file out of `dev` with `git show`, the bytes come through unchanged; check the BOM with `head -c3 file | xxd` anyway.
+Git must not rewrite line endings: keep `core.autocrlf` unset (or `false`) on Forge. Most files are LF and a few, such as three in `common/history`, are CRLF: keep what each file has. Script files are UTF-8 with BOM (rule 4 in `CLAUDE.md`). When copying a file out of `dev` with `git show`, the bytes come through unchanged; check the BOM with `head -c3 file | xxd` anyway.

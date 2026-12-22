@@ -18,7 +18,7 @@ paths:
 - `gfx/interface/icons/`: `building_icons`, `generic_icons`, `goods_icons`, `invention_icons`, `lens_toolbar_icons`, `production_method_icons`.
 - `gfx/map/`: `air_graphics`, `army_dioramas`, `city_data` (`city_centerpiece`, `city_types`, `city_vfx`), `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network`.
 - `gfx/models/buildings`, `gfx/portraits/portrait_animations`, `gfx/portraits/portrait_modifiers`.
-- **No `gui/` folder on `cwp_rebuild` yet.** The interface is vanilla; the gui-art port adds small new files there. Add only small new files, never copies of whole vanilla windows.
+- **The interface is mostly vanilla.** `gui/` holds a few mod files (`git ls-files gui`). Add only small new files, not copies of whole vanilla windows.
 
 Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network/military_route_graphics`, `spline_network/route_graphics`, `gfx/portraits/portrait_animations`, `portrait_modifiers`.
 

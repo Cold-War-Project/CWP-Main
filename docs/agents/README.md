@@ -50,4 +50,4 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
-Keep these docs true. When something here turns out wrong, fix it in the same PR as the work that found it.
+Keep these docs true. When something here turns out wrong, fix it in the same branch as the work that found it.

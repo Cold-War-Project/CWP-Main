@@ -20,7 +20,7 @@ This file is for the project maintainers' own agent sessions: the Claude Code th
 
 ## Sub-agents (Jack)
 
-Jack has authorised sub-agents in this project: start them without asking when the work fits the table in `CLAUDE.md`. Major content gets two independent plans (three only if Jack asks). Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design, risky restructuring plans and the final review of major content and shared files (model tiers: Jack, 2026-12-18). Give a Haiku agent a slice of a long log or save, not the whole file: past a 100K-token prompt Haiku 5.5 costs five times as much per token.
+Jack has authorised sub-agents in this project: start them without asking when the work fits the table in `CLAUDE.md`. Major content gets two independent plans (three only if Jack asks). Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design, risky restructuring plans and the final review of major content and shared files (model tiers: Jack, 2026-12-18). Give a Haiku agent a slice of a long log or save, not the whole file: Haiku costs much more per token once the prompt passes 100K tokens.
 
 ## Forge paths and tools
 
