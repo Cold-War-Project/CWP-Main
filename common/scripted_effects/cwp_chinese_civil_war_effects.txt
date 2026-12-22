@@ -55,6 +55,50 @@ cwp_ccw_peoples_war_pulse = {
 	}
 }
 
+# Scope: none. Monthly in the people's war phase: an AI side that may launch the strategic offensive (the button's own
+# conditions: a lead of 25, no ceasefire) does so with a chance each month. In test game B (22 Dec 2026) the Communist AI met every
+# condition for 31 months, up to the full +50, and never pressed the button. A player side always decides for itself.
+cwp_ccw_ai_offensive_pulse = {
+	if = {
+		limit = {
+			has_global_variable = cwp_ccw_peoples_war_phase
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+			cwp_ccw_war_running = yes
+			global_var:cwp_ccw_balance >= 25
+			c:PRC = { is_ai = yes }
+		}
+		cwp_ccw_ai_offensive = { ATTACKER = c:PRC DEFENDER = c:ROC }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_ccw_peoples_war_phase
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+			cwp_ccw_war_running = yes
+			global_var:cwp_ccw_balance <= -25
+			c:ROC = { is_ai = yes }
+		}
+		cwp_ccw_ai_offensive = { ATTACKER = c:ROC DEFENDER = c:PRC }
+	}
+}
+
+# Scope: none. One month's roll; the same price and effects as cwp_ccw_strategic_offensive_button.
+cwp_ccw_ai_offensive = {
+	random = {
+		chance = 15
+		$ATTACKER$ = {
+			add_modifier = {
+				name = cwp_ccw_strategic_offensive_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		cwp_ccw_end_peoples_war = {
+			ATTACKER = $ATTACKER$
+			DEFENDER = $DEFENDER$
+		}
+	}
+}
+
 # Scope: none. Monthly: the loss of the mainland. A government that has retreated offshore and whose war support breaks
 # (below 25) would have capitulated, and the annexation goal would have taken its refuge with the rest. It gives up the
 # mainland states it still owns instead and stays in the war on Formosa; the strait question follows. No date decides it:
