@@ -165,7 +165,7 @@ A metric the save cannot give reads as none, and its gate is reported as not eva
 
 ## The tool: `tools/econ_bench`
 
-Standard-library Python, run from the mod root. Not part of the Workshop upload (`tools/` is `export-ignore`).
+Standard-library Python, run from the mod root. Not part of the Workshop upload (`tools/econ_bench` is `export-ignore`).
 
 ```bash
 export CWP_AGENT=econ
