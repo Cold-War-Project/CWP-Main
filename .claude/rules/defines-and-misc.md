@@ -60,11 +60,11 @@ Global engine constants, grouped in namespaces: `NGame`, `NCountry`, `NPolitics`
 
 ## Scripted tests (`tools/scripted_tests`)
 
-Vanilla ships `game/tools/scripted_tests/*.txt` (format in its `scripted_tests.md`): `last_date = "1960.1.1"  tests = { name = { acceptable_fail_rate = 0.0  run_count = 1  success = { <trigger> }  fail = { <trigger> } } }`. Run with the `scripted_tests` console command or launch argument (`cwp-vic launch scripted_tests`); where results land on Linux is not yet confirmed. The mod's tests live in `tools/scripted_tests/` (tracked in git through a `.gitignore` exception, `export-ignore` so they stay out of Workshop packages). `cwp_*.txt` files hold the mod's suites (`cwp_superpowers.txt`: USA and RUS, the Soviet Union, survive to 1956); vanilla's `germany`, `ip3`, `italy` and `springtime` are overwritten with empty files because they test Victorian content. Add a suite per invariant worth guarding over long observer runs (e.g. "no great power bankrupt by 1955"); the suites have not been run in game yet.
+Vanilla ships `game/tools/scripted_tests/*.txt` (format in its `scripted_tests.md`): `last_date = "1960.1.1"  tests = { name = { acceptable_fail_rate = 0.0  run_count = 1  success = { <trigger> }  fail = { <trigger> } } }`. Run with the `scripted_tests` console command or launch argument (`cwp-vic launch scripted_tests`); where results land on Linux is not yet confirmed. The mod's tests live in `tools/scripted_tests/` (tracked in git through a `.gitignore` exception; `.gitattributes` keeps the `cwp_*` suites out of Workshop packages). `cwp_*.txt` files hold the mod's suites (`cwp_superpowers.txt`: USA and RUS, the Soviet Union, survive to 1956); vanilla's `germany`, `ip3`, `italy` and `springtime` are overwritten with empty files because they test Victorian content; these four must ship in the package, or the game loads vanilla's versions and logs errors (`cwp-package` checks for them). Add a suite per invariant worth guarding over long observer runs (e.g. "no great power bankrupt by 1955"); the suites have not been run in game yet.
 
 ## Mod metadata (`.metadata/metadata.json`)
 
 JSON (no BOM). Holds `name`, `id`, `version`, `supported_game_version`, `tags`, and `game_custom_data.replace_paths`. Rules:
 - `replace_paths` entries are folder paths relative to the game root, no trailing slash. Adding one removes every vanilla file in that folder (not subfolders); removing one brings them all back. Either is a maintainers' decision (`AGENTS.md`); read `docs/agents/rebuild-crash-fix.md` first.
 - Keep the JSON valid (commas, quotes); a broken file makes the launcher drop the mod.
-- `supported_game_version` is empty; if set, use the `1.15.*` form.
+- `supported_game_version` uses the `1.15.*` form.
