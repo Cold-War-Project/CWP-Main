@@ -8,7 +8,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [plan.md](plan.md) | You need the current status or a standing decision from the porting phase (one page) |
 | [repo-layout.md](repo-layout.md) | You need to find something |
 | [reference-map.md](reference-map.md) | Linux and Windows paths, the `replace_paths` list, which guide file answers which lookup, the guide tools, the area-guide index |
-| [worktrees.md](worktrees.md) | Branches and reading `dev` and `master` (everyone); *(maintainers)* the Forge worktree section. Starting work: branches, your worktree, reading dev and master |
+| [worktrees.md](worktrees.md) | Starting work: which branch is for what, and reading `dev` and `master` without checking them out (everyone); *(maintainers)* the Forge worktree section |
 | [forge-testing.md](forge-testing.md) | *(maintainers)* Launching the game, error.log, observer runs, performance, baselines |
 | [run-requests.md](run-requests.md) | *(maintainers)* You need a test run (smoke, observe or A/B measure): request it with `cwp-runs` instead of queueing your own game |
 | [landing-work.md](landing-work.md) | *(maintainers)* Getting your branch tested and onto CWP2 (pushed feature branches, staging queue, PRs only for dev/main) |
@@ -50,4 +50,4 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
-Keep these docs true. When something here turns out wrong, fix it in the same PR as the work that found it.
+Keep these docs true. When something here turns out wrong, fix it in the same branch as the work that found it.
