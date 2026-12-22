@@ -214,7 +214,8 @@ cwp_coup_executive_monarchy = {
 }
 
 # An electoral democracy: a broad franchise, no executive monarch and no successful coup in 20 years (cwp_coup_past_coup).
-# The pressure is damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more).
+# The pressure is damped by legitimacy band (cwp_coup_pressure: -1 at 40-49, -2 at 50-59, -3 at 60 or more; a
+# long-established democracy takes -3 at any legitimacy).
 cwp_coup_electoral_democracy = {
 	NOT = { cwp_coup_executive_monarchy = yes }
 	OR = {
@@ -224,10 +225,27 @@ cwp_coup_electoral_democracy = {
 	NOT = { has_variable = cwp_coup_past_coup }
 }
 
-# A consolidated democracy: an electoral democracy with legitimacy 60 or more. Shuts Channel 2.
-cwp_coup_consolidated_democracy = {
-	government_legitimacy >= 60
+# A long-established democracy: an electoral democracy whose franchise law carries the Tradition of Free Elections
+# amendment. Its officers accept an unpopular government as one the voters can remove, so the protection does not depend
+# on the government's legitimacy, and a left government is no grievance (cwp_coup_pressure). Lost with the amendment
+# (repeal, a change of voting law) or for 20 years after a successful coup.
+cwp_coup_established_democracy = {
 	cwp_coup_electoral_democracy = yes
+	active_law:lawgroup_distribution_of_power ?= {
+		has_amendment = amendment_type:amendment_tradition_of_free_elections
+	}
+}
+
+# A consolidated democracy: an electoral democracy with legitimacy 60 or more, or a long-established one at any
+# legitimacy. Shuts Channel 2 and takes the full pressure damping.
+cwp_coup_consolidated_democracy = {
+	OR = {
+		AND = {
+			government_legitimacy >= 60
+			cwp_coup_electoral_democracy = yes
+		}
+		cwp_coup_established_democracy = yes
+	}
 }
 
 # An unelected regime: no voting franchise, or a monarchy without universal or census suffrage.
