@@ -57,6 +57,39 @@ cwp_ai_other_camp_core = {
 	$TARGET$ = { has_variable = cwp_cw_core }
 }
 
+# root = AI country, $TARGET$ = a country: bound by an alliance or defensive pact to the other camp's leader. In an
+# observer run the USSR opened a regime change play on Japan in March 1950, seven weeks after the occupation ended with
+# an American security treaty, while Japan was in no power bloc. A core member of root's own camp does not count: a pact
+# with the rival does not stop its own bloc leader from stepping in (Hungary 1956).
+cwp_ai_other_camp_ally = {
+	NOT = { cwp_ai_own_camp_core = { TARGET = $TARGET$ } }
+	OR = {
+		AND = {
+			cwp_cw_is_west_leader = yes
+			has_global_variable = cwp_cw_east_leader
+			$TARGET$ = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_cw_east_leader } }
+		}
+		AND = {
+			cwp_cw_is_east_leader = yes
+			has_global_variable = cwp_cw_west_leader
+			$TARGET$ = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_cw_west_leader } }
+		}
+	}
+}
+
+# Country scope, $ALLY$ = a country: the two share an alliance or defensive pact.
+cwp_ai_has_pact_with = {
+	any_scope_treaty = {
+		binds = $ALLY$
+		any_scope_article = {
+			OR = {
+				has_type = alliance
+				has_type = defensive_pact
+			}
+		}
+	}
+}
+
 # root = AI country, $TARGET$ = a country: root's own subject, or a core member of root's camp.
 cwp_ai_own_camp_core = {
 	OR = {
@@ -69,14 +102,15 @@ cwp_ai_own_camp_core = {
 }
 
 # root = AI country, $TARGET$ = a country: root holds the superpower restraint motive and the target is the other camp's
-# leader, a subject of it, or a core member of the other camp. Plays root would open against it lead straight to a
-# direct war with the other superpower, since the overlord or bloc leader heads the target's side.
+# leader, a subject of it, a core member of the other camp, or an ally of that leader. Plays root would open against it
+# lead straight to a direct war with the other superpower, which heads the target's side or is called in by the pact.
 cwp_ai_restrained_against = {
 	cwp_ai_motive_superpower_restraint = yes
 	OR = {
 		cwp_ai_other_camp_leader = { TARGET = $TARGET$ }
 		cwp_ai_other_camp_leader = { TARGET = $TARGET$.top_overlord }
 		cwp_ai_other_camp_core = { TARGET = $TARGET$ }
+		cwp_ai_other_camp_ally = { TARGET = $TARGET$ }
 	}
 }
 
