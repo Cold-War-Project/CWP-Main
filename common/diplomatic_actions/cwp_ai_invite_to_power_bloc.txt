@@ -37,9 +37,20 @@ REPLACE:invite_to_power_bloc = {
 		}
 
 		power_bloc = {
-			leverage_advantage = {
-				target = scope:target_country
-				value >= leverage_threshold_to_invite
+			# CWP (22 Dec 2026): a Non-Aligned Movement gathers states that seek company outside the camps, not states
+			# it holds leverage over, so its leader may invite an eligible state or a former colony without leverage.
+			trigger_if = {
+				limit = { has_identity = identity:identity_cwp_non_aligned }
+				custom_tooltip = {
+					text = cwp_bloc_nonaligned_candidate_tt
+					scope:target_country = { cwp_bloc_nonaligned_candidate_for = { LEADER = root } }
+				}
+			}
+			trigger_else = {
+				leverage_advantage = {
+					target = scope:target_country
+					value >= leverage_threshold_to_invite
+				}
 			}
 
 			NOT = {
@@ -120,6 +131,23 @@ REPLACE:invite_to_power_bloc = {
 				}
 
 				max = 200
+
+				# CWP (22 Dec 2026): a Non-Aligned Movement does not hold its members by leverage, so a superpower's
+				# leverage over them is no reason to leave it.
+				if = {
+					limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_cwp_non_aligned } }
+					min = 0
+				}
+
+				# CWP (22 Dec 2026): a country that stands apart from a camp cannot be bought into it by leverage alone.
+				if = {
+					limit = {
+						NOT = { is_in_same_power_bloc = scope:actor }
+						scope:actor = { cwp_bloc_is_superpower_led = yes }
+						cwp_bloc_stands_apart_from = { LEADER = scope:actor }
+					}
+					max = 100
+				}
 			}
 
 			if = {
@@ -165,6 +193,13 @@ REPLACE:invite_to_power_bloc = {
 				if = {
 					limit = { is_in_same_power_bloc = scope:actor }
 					multiply = 2
+				}
+
+				# CWP (22 Dec 2026): a new Non-Aligned Movement starts near 0 cohesion, and a loose association is not
+				# judged by it as an alliance is.
+				if = {
+					limit = { scope:actor.power_bloc ?= { has_identity = identity:identity_cwp_non_aligned } }
+					min = -20
 				}
 			}
 
@@ -446,6 +481,34 @@ REPLACE:invite_to_power_bloc = {
 				}
 			}
 
+			# CWP: a non-communist state with no tie to a camp leader and no communist threat keeps out of its bloc (power
+			# blocs, 22 Dec 2026). Joining only: a member stays or leaves by the terms above. Before this a superpower's
+			# bonus (+75/+100), a cohesive bloc and the leverage an invitation needs already came to about +200, so 44
+			# sovereign states stood in the US-led bloc by 1960. Now a neutral comes out above zero only on warm terms with the leader. States of
+			# the leader's own hemisphere (inter-American defence) hold back much less, former colonies more.
+			if = {
+				limit = {
+					NOT = { is_in_same_power_bloc = scope:actor }
+					scope:actor = { cwp_bloc_is_superpower_led = yes }
+					cwp_bloc_stands_apart_from = { LEADER = scope:actor }
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_OUTSIDE_CAMPS"
+					value = -250
+					if = {
+						limit = {
+							cwp_bloc_capital_in_americas = yes
+							scope:actor = { cwp_bloc_capital_in_americas = yes }
+						}
+						value = -75
+					}
+					else_if = {
+						limit = { has_variable = cwp_former_colony }
+						value = -300
+					}
+				}
+			}
+
 			# CWP: a bloc that no Cold War camp leader leads draws members from near home (power blocs, 19 Dec 2026):
 			# in the 1991 runs a Japan-led bloc gathered Palestine, Transjordan, Iraq, Libya, Lebanon and Algeria.
 			# A target that is neither the leader's neighbour nor in a strategic region where the leader has an
@@ -613,9 +676,17 @@ REPLACE:invite_to_power_bloc = {
 		}
 
 		will_propose = {
-			would_accept_diplomatic_action = {
-				actor = scope:target_country
-				type = join_power_bloc
+			# CWP (22 Dec 2026): the leader's own wish to admit a member (vanilla join_power_bloc) rests on leverage,
+			# which a Non-Aligned leader does not have, so any candidate will do.
+			OR = {
+				would_accept_diplomatic_action = {
+					actor = scope:target_country
+					type = join_power_bloc
+				}
+				AND = {
+					power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+					scope:target_country = { cwp_bloc_nonaligned_candidate_for = { LEADER = root } }
+				}
 			}
 		}
 

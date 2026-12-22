@@ -117,3 +117,100 @@ cwp_bloc_atlantic_join = {
 		trigger_event = { id = cwp_bloc.4 days = 1 }
 	}
 }
+
+# Monthly, in every country's scope. A colony is in its ruler's power bloc as a subject, and independence does not take
+# it out (run ca3053812: the Congo, Kenya, Ghana and Tanganyika were sovereign members of the US-led bloc through
+# Belgium and Britain). Once, in the first month after independence, an AI-led new state leaves unless it has its own
+# reason to stay: a tie to the bloc's leader, a communist threat, or a communist government in a communist bloc. It always leaves a
+# colonial empire's bloc.
+# A player decides for themselves.
+cwp_bloc_new_state_review = {
+	if = {
+		limit = {
+			has_variable = cwp_bloc_new_state_reviewed
+			is_subject = yes
+		}
+		remove_variable = cwp_bloc_new_state_reviewed
+	}
+	if = {
+		limit = {
+			has_variable = cwp_former_colony
+			NOT = { has_variable = cwp_bloc_new_state_reviewed }
+			is_subject = no
+		}
+		set_variable = cwp_bloc_new_state_reviewed
+		if = {
+			limit = {
+				is_ai = yes
+				is_in_power_bloc = yes
+				is_power_bloc_leader = no
+				power_bloc ?= { NOT = { has_identity = identity:identity_cwp_non_aligned } }
+			}
+			power_bloc.power_bloc_leader = { save_scope_as = cwp_bloc_new_state_leader }
+			if = {
+				limit = {
+					OR = {
+						# the old ruler's own empire bloc, or that of another empire, has no hold on it
+						power_bloc ?= { has_identity = identity:identity_sovereign_empire }
+						cwp_bloc_stands_apart_from = { LEADER = scope:cwp_bloc_new_state_leader }
+						NOT = { cwp_bloc_same_camp_as = { LEADER = scope:cwp_bloc_new_state_leader } }
+					}
+				}
+				leave_power_bloc = yes
+			}
+		}
+	}
+}
+
+# Monthly, in every country's scope. An AI-led state outside the blocs that is a candidate for the Non-Aligned Movement
+# (cwp_bloc_nonaligned_candidate_for) joins it of its own accord now and then: 2% a month for a former colony, 0.4% for
+# another neutral, half as much again on cordial terms with its leader; half that once the bloc has 15 members, a
+# quarter from 22. Invitations run through leverage in the engine's
+# AI, which a movement of neutrals does not build, so without this the bloc could stay at one member.
+cwp_bloc_nonaligned_accession = {
+	if = {
+		limit = {
+			has_global_variable = cwp_woc_afro_asian_conference
+			is_ai = yes
+			is_subject = no
+			is_in_power_bloc = no
+			is_at_war = no
+			cwp_bloc_can_be_nonaligned = yes
+		}
+		random_country = {
+			limit = {
+				is_power_bloc_leader = yes
+				power_bloc ?= { has_identity = identity:identity_cwp_non_aligned }
+			}
+			save_scope_as = cwp_bloc_nonaligned_leader
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_bloc_nonaligned_leader
+				cwp_bloc_nonaligned_candidate_for = { LEADER = scope:cwp_bloc_nonaligned_leader }
+			}
+			random = {
+				chance = {
+					value = 0.4
+					if = {
+						limit = { has_variable = cwp_former_colony }
+						value = 2
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader = { relations:prev >= relations_threshold:cordial } }
+						multiply = 1.5
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader.power_bloc ?= { num_power_bloc_members >= 15 } }
+						multiply = 0.5
+					}
+					if = {
+						limit = { scope:cwp_bloc_nonaligned_leader.power_bloc ?= { num_power_bloc_members >= 22 } }
+						multiply = 0.5
+					}
+				}
+				join_power_bloc = scope:cwp_bloc_nonaligned_leader
+			}
+		}
+	}
+}
