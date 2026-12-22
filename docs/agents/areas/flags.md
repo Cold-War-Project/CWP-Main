@@ -18,7 +18,7 @@ Design rule: a flag follows the simulation (laws, government type, subject statu
 | `common/coat_of_arms/coat_of_arms/cwp_more_countries.txt` | Flags for tags that had none, and flags adopted at independence by 1946 colonies. Each entry names the real flag and says where it is simplified. |
 | `common/coat_of_arms/coat_of_arms/cwp_historical_flags.txt` | Historical flag changes after 1946 for countries on the map (UAR, Libya 1969, Yemen 1962, Sudan 1970, Iran 1980, Zaire, Rhodesia, Spain 1977; round 3: Afghanistan, Ethiopia, Egypt 1984 and the FAR, Iraq, Burma 1974, Cambodia, Mongolia 1992). |
 | `common/coat_of_arms/template_lists/coa_templates.txt` | Same-name overwrite (no BOM on purpose); the mod added the `cwp_islamic` random list. |
-| `common/scripted_triggers/cwp_coa_triggers.txt` | `cwp_coa_<regime>_trigger` (country scope) and `cwp_coa_def_<regime>_flag_trigger` (flag scope) for the CWP government types, plus `national_republic` (republic law, no council republic), `democratic_republic` (that, universal suffrage, no military rule), `republican_dictatorship` (that, under autocracy, single party or military rule) and `federation_of_arab_republics`. |
+| `common/scripted_triggers/cwp_coa_triggers.txt` | `cwp_coa_<regime>_trigger` (country scope) and `cwp_coa_def_<regime>_flag_trigger` (flag scope) for the CWP government types, plus `national_republic` (republic law, no council republic), `democratic_republic` (that, universal suffrage, no military rule), `republican_dictatorship` (that, under autocracy, single party or military rule), `police_dictatorship` (civilian, with `law_secret_police`) and `federation_of_arab_republics`. |
 
 The vanilla `coa_*_trigger`s are remapped to CWP laws in `zz_vanilla_scripted_triggers.txt`; `coa_military_trigger` there means `gov_junta` or `gov_military_dictatorship`.
 
@@ -54,7 +54,7 @@ Each list in the generated file is the tag's CWP definitions from the table, the
 
 National variants at 1700, each gated by a `cwp_coa_def_*` trigger:
 
-- **People's republic** (`gov_cwp_peoples_republic`, council single-party, council and Soviet dictatorships): HUN, ROM, BUL (emblem approximated with a vanilla communist emblem), DDR (`GER_ddr`), NRK and STK (`KOR_communist`), VNM (`DAI_communist`), ROC and PRC (`CHI_communist`; the PRC only once it owns `STATE_BEIJING`), AFH (Democratic Republic), ETH and IDS (kept their national flag).
+- **People's republic** (`gov_cwp_peoples_republic`, council single-party, council and Soviet dictatorships): HUN (Rakosi emblem; the Kadar emblem at 1710 once `c:RUS` has `cwp_ebloc_thaw_var`, the Secret Speech), ROM, BUL, DDR (`GER_ddr`), NRK and STK (`KOR_communist`), VNM (`DAI_communist`), ROC and PRC (`CHI_communist`; the PRC only once it owns `STATE_BEIJING`), AFH (Democratic Republic), ETH and IDS (kept their national flag).
 - **Islamic emirate**: AFH (white shahada). Islamic republics use the tag's vanilla theocracy flag where it has one (PER, AFH, TUR, SDN ...), else the generic `cwp_islamic` flag. NEJ keeps its own flag.
 - **People's democracy** keeps the national flag: the countries that start as one hold their start flag at 1500 while communist, and `DEFAULT`'s random communist flag skips the type.
 - **Military rule, minority rule, corporate state**: no generic flag. Historically juntas and minority regimes mostly kept the national flag; vanilla's military flags for France, Britain and Japan apply through `coa_military_trigger`. Rhodesia's 1968 flag needs art.
@@ -74,7 +74,7 @@ Then `python3 .claude/tools/check_mod.py common/flag_definitions tools/flags/cwp
 ## Not done yet
 
 - **In-game check.** Nothing here has been launched. Watch error.log for lines naming `zzz_cwp_1946_flag_definitions`, `cwp_more_countries`, `cwp_regime_variants`, `cwp_historical_flags`, `cwp_textured_flags`, `coa_templates`, `cwp_islamic`, `cwp_coa_` or `cwp_flag_` (textures). Round 3 adds `is_in_same_power_bloc` (FAR trigger) and `scope:overlord` checks in flag triggers, untested in game.
-- **Contact sheet.** No screenshot of the flags yet. The approximated emblems and the hoist triangles (`ce_rhombus`) need a look.
+- **Contact sheet.** No screenshot of the flags yet. The placed `cwp_emblem_*` art and the hoist triangles (`ce_rhombus`) need a look.
 - **Independence flags** exist for the 1946 colonies and protectorates (990, `coa_def_independent_trigger`); round 3 added Sierra Leone, Togo, Cyprus and Palestine, and Hong Kong and Macau (their SAR flags, also when a subject of the PRC). Qatar, Bahrain, Transjordan, Tunisia, Morocco, Cambodia and Laos start with their national flag. Still without one: the fictional federations EQA and WAU (they keep the French tricolour; no historical flag exists). Caribbean and Pacific colonies are not starting tags: their releasable tags already carry the national flag (`cwp_releasable_countries.txt` or vanilla).
 - **USA**: the star count follows incorporated states minus DC (48 in 1946). Vanilla's own counter excluded DC and West Virginia through a variable the mod no longer sets.
 
@@ -90,6 +90,7 @@ Each is a 1700 definition in the table (unless noted), gated on simulation state
 | SDN | 1970 pan-Arab flag | military rule or a republican dictatorship |
 | PER | Islamic Republic (1980) | `gov_cwp_islamic_republic` |
 | CNG | Zaire (1971) | independent and a republican dictatorship |
+| HAI | Duvalier black and red (1964) | `police_dictatorship`. Haiti starts as an autocracy, so autocracy alone would show it on 1946.1.1; the secret police law stands for the Tonton Macoute. |
 | MTB | Rhodesia (1968) | independent and minority rule (`gov_cwp_minority_rule_*`) |
 | SPA | democratic Spain (1977) | monarchy law and universal suffrage |
 | TNZ | Tanzania (995) | independent and owns `STATE_ZANZIBAR` |
@@ -119,7 +120,7 @@ Each is a 1700 definition in the table (unless noted), gated on simulation state
 | DDR | black-red-gold (990) | independent and not communist (the GDR emblem flag needs communism now) |
 | GER | black-red-gold (900); GDR flag (1700) while communist | new list for the formed/reunified Germany; vanilla `GER_spartakist` dropped |
 
-Eastern Bloc after 1989 needs nothing more: Hungary, Romania, Bulgaria, Czechoslovakia and Poland start on their plain flags, which return once the communist definitions stop matching. Romania's 1989 flag with the hole was a revolutionary emblem, not an adopted flag, and no sim state marks "just after the revolution"; Poland's crowned eagle is on the arms, not the plain flag; Hungary 1957-89 (plain, communist) and Romania/Bulgaria under later communist arms are not separated from the people's republic flags.
+Eastern Bloc after 1989 needs nothing more: Hungary, Romania, Bulgaria, Czechoslovakia and Poland start on their plain flags, which return once the communist definitions stop matching. Romania's 1989 flag with the hole was a revolutionary emblem, not an adopted flag, and no sim state marks "just after the revolution"; Poland's crowned eagle is on the arms, not the plain flag; Romania/Bulgaria under later communist arms are not separated from the people's republic flags.
 
 Defunct states that have their own tag (BIA Biafra with `sun_biafra`, KTA Katanga with `katanga_cross`, LEV, LNG ...) already have pattern flags in `cwp_releasable_countries.txt`; WIN (West Indies Federation) and MAL (Mali Federation) use vanilla's flags. South Vietnam is VNM (990), the Khmer Republic is CBD. The Federation of Arab Republics has no tag (see the FAR row). Not done: Libya's 1977 green flag (JMH is its own tag), Iraq 1991-2004 (takbir with three stars), Burma/Myanmar 2010, the State of Cambodia 1989.
 
@@ -137,13 +138,22 @@ python3 tools/flags/gen_flags.py           # only when the table gained a flag_d
 - Forge has no SVG library; snap Firefox in headless mode (`--screenshot`) is the rasteriser. Snap confinement needs the page, output and profile under `$HOME`, so the work folder is `~/forge/flag-work/` (outside the repo; downloaded SVGs are untrusted data, only shown through an `<img>`).
 - Wikimedia rate-limits downloads (HTTP 429, Retry-After 120 s); `fetch_svg.py` paces itself and is rerunnable, skipping rows already fetched.
 - Credits: every shipped texture is listed under `$TITLE_PROJECT_FLAG_SOURCES$` in `credits.txt` (Commons page and licence). Add a line there with each new texture. Licences were re-checked on Commons on 2026-11-17 (all public domain).
-- Not shipped until cleared: Bulgaria 1948-67 (`cwp_BUL_peoples_republic`, Commons file CC BY-SA 4.0) and Ethiopia 1987-91 (`cwp_ETH_pdre`, CC BY-SA 3.0); both keep their pattern stand-ins. Attribution or share-alike files never ship without Jack's clearance.
+- Not shipped until cleared: Ethiopia 1987-91 (`cwp_ETH_pdre`, CC BY-SA 3.0), which keeps its pattern stand-in, and the Commons file of Bulgaria 1948-67 (CC BY-SA 4.0); `cwp_BUL_peoples_republic` uses the project's own emblem instead. Attribution or share-alike files never ship without Jack's clearance.
 - To add a flag: add a row to `sources.tsv` (coa key, tag, label, Commons file page), run the scripts, look at the PNG in `~/forge/flag-work/png/`, and add a `flag_definition` to the table if the coat of arms is new.
 - Textures have one mip level (Pillow); five vanilla flag textures are the same, so the game accepts it. Sharpness at small sizes in game is unchecked.
 
-Status 2026-11-17: 20 flags textured (Belize, Malawi, Ingushetia, Karachay-Cherkessia, Uganda, Kenya, Mozambique, Zimbabwe, Lesotho, Eswatini, Rhodesia 1968, Zaire, Islamic Republic of Iran, Spain (current arms), Malaysia, Kuwait, Tanzania, UAR, Namibia, Papua New Guinea); Namibia and Papua New Guinea also got independence flag definitions. Bulgaria 1948-67 was skipped (Commons file is CC BY-SA 4.0). Romania 1952-65 and Afghanistan 1978-80 followed later (22 in all). Hungary 1949-56 (public domain) is still blocked by the rate limit; rerun `fetch_svg.py cwp_HUN_peoples_republic`.
+Status 2026-11-17: 20 flags textured (Belize, Malawi, Ingushetia, Karachay-Cherkessia, Uganda, Kenya, Mozambique, Zimbabwe, Lesotho, Eswatini, Rhodesia 1968, Zaire, Islamic Republic of Iran, Spain (current arms), Malaysia, Kuwait, Tanzania, UAR, Namibia, Papua New Guinea); Namibia and Papua New Guinea also got independence flag definitions. Bulgaria 1948-67 was skipped (Commons file is CC BY-SA 4.0). Romania 1952-65 and Afghanistan 1978-80 followed later (22 in all).
 
-Round 3 (2026-11-18): 7 more textured (29 in all): Cyprus, Hong Kong, Macau (Commons: PD-MacaoGov / PD-PRC-exempt plus the non-copyright Insignia notice), Afghanistan 1980-87, Egypt 1984, Burma 1974-2010, People's Republic of Kampuchea. Still on pattern stand-ins because every download returned HTTP 429 over three runs (rows are in `sources.tsv`, licence not yet read; rerun `python3 -I tools/flags/fetch_svg.py` then `render.py`, `apply_textures.py`, and add the credits lines): `cwp_HUN_peoples_republic`, `cwp_AFH_republic` (1974-78), `cwp_AFH_1987` (file `(1987–1992,_3-2)`), `cwp_AFH_islamic_state` (`(1992–2001,_3-2)`), `cwp_EGY_far` (Egypt's 1972-84 file; the name under the hawk reads Egypt, LBY and SYR share it). The 1980-87 Afghan file is 1:2 and is stretched to 3:2.
+Round 3 (2026-11-18): 7 more textured (29 in all): Cyprus, Hong Kong, Macau (Commons: PD-MacaoGov / PD-PRC-exempt plus the non-copyright Insignia notice), Afghanistan 1980-87, Egypt 1984, Burma 1974-2010, People's Republic of Kampuchea. Still on pattern stand-ins because every download returned HTTP 429 over three runs (rows are in `sources.tsv`, licence not yet read; rerun `python3 -I tools/flags/fetch_svg.py` then `render.py`, `apply_textures.py`, and add the credits lines): `cwp_AFH_republic` (1974-78), `cwp_AFH_1987` (file `(1987–1992,_3-2)`), `cwp_AFH_islamic_state` (`(1992–2001,_3-2)`). The 1980-87 Afghan file is 1:2 and is stretched to 3:2.
+
+## Placed emblems from `dev`
+
+`cwp_emblem_*.dds` (29 in `textured_emblems/`, 1 colour mask in `colored_emblems/`) are state emblems and colonial badges carried over from the `dev` branch and placed on pattern flags by the coats of arms. They are the project's own art, cleared by the maintainers for release; they are not part of the Commons pipeline, so their coats of arms have no row in `sources.tsv` (a row would let `apply_textures.py` overwrite them).
+
+- State emblems: Hungary (Rakosi, Kadar), Bulgaria, Franco's Spain, Azerbaijan People's Government, Federation of Arab Republics, Duvalier's Haiti, El Salvador, Zambia, Eritrea.
+- Colonial badges on Blue Ensigns: GLC, KKY, SOK, TNZ, BUG, BMB, LZO, MTB, HKN, SGP, MLT, SLL, GAM, BST, TSW, ESW. OVM, GNB, MKU and MAO get the Portuguese flag with the colony's shield.
+- Simplifications: Hong Kong's arms date from 1959 and Basutoland's from about 1951; Portugal proposed the colonial shields on its flag in the 1960s but never adopted them; the Arab federation hawk carries Libya's name; Hungary's national flag was plain from 1957 (the arms were on state flags). The Kadar emblem reads only the Soviet Union, so it also shows on a people's republic outside the bloc and goes back to the Rakosi one if `RUS` is gone.
+- Left on `dev` because the image does not match its name: `symbol_sw_africa_colony.dds` shows the arms of the Union of South Africa, not South West Africa's; `symbol_malaya.dds` is the North Borneo Company's badge (red lion on a yellow disc), not Malaya's, and MYY keeps the Federated Malay States flag. It fits a North Borneo country if one is ever split from MYY. About 90 more emblems on `dev` duplicate a textured flag, belong to countries not covered here or were joke flags; they have not been matched flag by flag.
 
 ## Later plan
 
