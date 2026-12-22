@@ -11,7 +11,7 @@
 | `rebuild` | Earlier rebuild attempt off master. Ignore. |
 | `<area>/<topic>`, `feat/<topic>`, `fix/<topic>`, `docs/<topic>` | Work branches. Cloud threads push them to `origin` (Jack, 2026-12-14); Forge-only branches live in `~/forge/CWP-Main`. Tested via the staging queue (`origin/<branch>` or the local name), then landed on `CWP2` ([landing-work.md](landing-work.md)). |
 
-Fetch by name (`git fetch origin CWP2 cwp_rebuild dev master`). Push only your own work branch (`git push -u origin <branch>`, after `python3 -I .claude/tools/privacy_check.py`); never push `CWP2`, `dev`, `main` or `master`. Only `cwp-integrate land` (the staging session) pushes tested commits to `CWP2`, Outside contributors open a draft pull request against `CWP2` (`AGENTS.md`, "Handing work over"); the maintainers' own threads open none except for changes to `dev` or `main`/`master` ([maintainers.md](maintainers.md)).
+Fetch by name (`git fetch origin CWP2 cwp_rebuild dev master`). Push only your own work branch (`git push -u origin <branch>`, after `python3 -I .claude/tools/privacy_check.py`); never push `CWP2`, `dev`, `main` or `master`. Only `cwp-integrate land` (the staging session) pushes tested commits to `CWP2`. Outside contributors open a draft pull request against `CWP2` (`AGENTS.md`, "Handing work over"); the maintainers' own threads open none except for changes to `dev` or `main`/`master` ([maintainers.md](maintainers.md)).
 
 ## Worktrees on Forge (staging session only)
 
@@ -27,8 +27,8 @@ Rules:
 
 - **One thread per worktree.** Do not edit files in another area's worktree; send the owner the change instead.
 - A worktree is a complete mod root: `cwp-vic link ~/forge/worktrees/<area>` makes the game load it ([forge-testing.md](forge-testing.md)).
-- Stay current: `git fetch origin CWP2 && git rebase origin/CWP2` before opening a PR and after any PR touching shared files merges. 
-- For a second slice while the first PR is in review, branch the next one off your first branch or off `origin/CWP2` in the same worktree; don't make a second worktree for the same area unless the coordinator agrees.
+- Stay current: `git fetch origin CWP2 && git rebase origin/CWP2` before queuing your branch and after any landing that touched shared files.
+- For a second slice while the first is queued or in testing, branch the next one off your first branch or off `origin/CWP2` in the same worktree; don't make a second worktree for the same area unless the coordinator agrees.
 - The git stash is shared by all worktrees. Use WIP commits, not `git stash`.
 - Remove your worktree once its branch has landed on `CWP2` and no `cwp-runs` request uses it: `git -C ~/forge/CWP-Main worktree remove ~/forge/worktrees/<area>` ([landing-work.md](landing-work.md), section 5). Never remove `integration`, `land` or `runs-<sha>` trees; the staging thread and the `cwp-runs` dispatcher own those.
 

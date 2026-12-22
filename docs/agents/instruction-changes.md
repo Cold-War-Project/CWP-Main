@@ -25,6 +25,8 @@ New, not replacing anything: `AGENTS.md`, `docs/agents/`, `.claude/tools/forge/c
 
 **Split for outside contributors (2026-12-19).** `AGENTS.md` and `CLAUDE.md` now hold only what every contributor follows. The maintainers' internal workflow (Forge, the staging session, the coordinator, Jack's decision rights, sub-agent model tiers, Forge paths, the provenance of each design rule) moved to `docs/agents/maintainers.md`, which project sessions read and outside contributors skip. `.claude/rules/` lines that sent every agent to `cwp-vic` now say the Forge tools are for maintainers.
 
+**Check against the Opus 5.6 guidance (2026-12-22).** The instructions were compared with Anthropic's [prompting guide for Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) and [Claude Code best practices](https://code.claude.com/docs/en/best-practices). Changed: `CLAUDE.md` rule 10 no longer asks for approval before a deletion that git can undo (it contradicted `AGENTS.md` working rule 4, and current models stop to ask more than they need to); leftover pull request steps in `worktrees.md` and `forge-testing.md` match the staging queue; a dead link in `history.md` and the retired `advisor.md` are gone; Haiku sub-agents get slices of long logs.
+
 ## Exceptions to the design rules
 
 | Rule | Exception | Why |
