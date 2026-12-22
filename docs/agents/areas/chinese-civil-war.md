@@ -20,7 +20,7 @@ One contextless JE in `je_group_global_international_situations`, involving `PRC
 | Communist land reform carried out | +0.5 |
 | Soviet material aid to the PRC | +0.5 |
 | PRC holds a Manchurian state | +0.5 |
-| ROC holds a Manchurian state | -0.5 |
+| ROC holds a Manchurian state | -0.25 |
 | US aid to the ROC | -1 |
 | One army over 1.5 times the other's size | +/-0.5 |
 | Battles won between the two (on_battle_won hook, as vanilla's Carlist score) | +/-0.5 each (halved after the observer run: the 1946-47 Nationalist battle wins outweighed every structural factor) |
@@ -147,9 +147,9 @@ The start-situation rebalance (~/forge/notes/start-audit, plans/judge.md 2.4) lo
 Jack approved target ending shares for 1946 observer runs: Communist victory 75-80% (ROC on Formosa in about 5 of 6 of those), divided 8-12%, Nationalist victory 7-11% (/mnt/project-files/early-key-cases/odds-proposal.md, project files, not in the repo). Judged from ordinary backfill and AAR runs as they accumulate, not a dedicated batch. Levers 1-4 of that proposal:
 
 1. Hyperinflation moves the bar +1 a month only in default or with debt at half the ceiling or more; otherwise +0.5 (`cwp_ccw_bar_hyperinflation_contained`).
-2. Currency reform AI 25 at any bar below +25 (was 25 at +10..+25, 5 below).
+2. Currency reform AI 25 at any bar below +25 (was 25 at +10..+25, 5 below). Corrected on 22 December to 1 below 0 and 5 from 0 to +25, see "Release runs on the repair".
 3. US policy by motive: `cwp_ccw_us_anticommunist_govt` (Red Scare JE, or Defense Establishment / Business Interests strongest in government). China aid AI +20 with it, x0.3 without it while the Marshall Mission is still on offer; Marshall AI 20, +30 with the bar within +/-15, +15 with ROC legitimacy below 50, x0.3 with it. Both aid lines are read from treaties (no buttons; the weights sit in the aid pact's and treaty's AI scores, 18 Dec rule).
-4. Manchuria mirror: -0.5 a month while the ROC holds a Manchurian state (`cwp_ccw_bar_manchurian_nra`); the Soviet withdrawal AI +25 while ROC-RUS relations are cordial or better.
+4. Manchuria mirror: -0.5 a month (-0.25 since 22 December) while the ROC holds a Manchurian state (`cwp_ccw_bar_manchurian_nra`); the Soviet withdrawal AI +25 while ROC-RUS relations are cordial or better.
 
 Lever 5 (retiring Propose an Armistice for vanilla negotiated peace with a Soviet restraint stance) waits for the `cn` situation's C1 fix, which removes the annex goal.
 
@@ -178,3 +178,5 @@ The retune's levers are unchanged: it was calibrated on runs without the broken 
 - **Lever warning.** Halving the 0.5 a battle moves the balance would also slow the Communist drift in runs like run 2, where the structural factors roughly cancel out. If early Nationalist wins prove too common, look at the ceasefire odds or the first year's PLA strength first.
 
 **Why the balance stalls** (22 December 2026). The 19 December retune rests on a model that turned an AI button weight of 25 into about 2% a month. The measured rate ([ai.md](ai.md), "Scripted button ai_chance") is near-certain within months, and in both release runs the currency reform was already in place by the first save (run 2: April 1946) and still held two years later. With the reform, the Nationalist Manchurian mirror (-0.5, on in both runs because the northeast was split) and US aid (-1), the monthly factors add up to about zero, or -0.5 while the Nationalist army counts as 1.5 times the Communist one (likely in run 2: about twice the battalions). Only battles then move the balance, so run 2 stalls. Run 1's early Nationalist win is mostly battles and one claimed campaign (-8, or -3 for Yan'an), not these factors. `cwp_ccw_marshall_yes` is no proof of a ceasefire: it is set to 0 when the mission is offered and counts acceptances, 2 being a ceasefire. A refusal by either side (about one game in four) or an early breakdown are both intended.
+
+**Correction (untested in game).** Currency reform AI weight 1 while the balance is below 0 and 5 from 0 to +25 (was 25 throughout); the Nationalist Manchurian factor -0.25 (was -0.5). A second model with the measured AI rates and battle drift guessed from two runs gives, over five sets of guesses, a Communist offensive in 73-90% of games, a Nationalist one in 2-21% and stalemate in 2-19% (an offensive is not yet a victory, nor stalemate a division); the unchanged rules give 14-39%, 13-47% and 27-63%. It gives 94-99% Communist for the rules before the retune, in line with the December runs, but partly because slower US aid was assumed there. Weak points: the army-size factor is only in the fitted battle drift (adding it separately would turn most games into stalemates); hyperinflation's other effects (Nationalist war support, morale, legitimacy) are left out and favor the Communists; two runs cannot calibrate it. It does little about an early Nationalist win without a ceasefire. Judge it from runs, not from the model.
