@@ -85,7 +85,7 @@ cwp_bloc_tied_to_camp_leader = {
 			is_subject = no
 			has_variable = cwp_bloc_occupier
 			var:cwp_bloc_occupier ?= $LEADER$
-			NOT = { has_variable = cwp_occ_neutrality_var }
+			NOT = { cwp_bloc_keeps_neutrality = yes }
 			$LEADER$ ?= { relations:prev >= relations_threshold:neutral }
 		}
 		has_variable = cwp_bloc_postimperial_var
@@ -163,9 +163,24 @@ cwp_bloc_capital_in_americas = {
 	}
 }
 
+# Country scope: outside every bloc by pledge or tradition (22 Dec 2026): neutrality promised to end an occupation, the
+# Austrian and German neutrality settlements, or one of the period's neutral traditions (Switzerland, Sweden, Ireland,
+# Finland). Holds inside a Non-Aligned bloc too.
+cwp_bloc_keeps_neutrality = {
+	OR = {
+		has_variable = cwp_occ_neutrality_var
+		cwp_ai_neutral_tradition = yes
+		has_modifier = cwp_gq_neutral_germany
+		has_modifier = cwp_gq_non_aligned
+		has_modifier = cwp_at_neutrality
+	}
+}
+
 # Country scope: has no pressing reason to join the bloc of $LEADER$, a Cold War camp leader (22 Dec 2026): not
 # communist, not bound to that leader (cwp_bloc_tied_to_camp_leader), not a superpower's own former colony on cordial terms,
 # and under no communist threat. In run ca3053812 Finland, Ireland and most new African states joined the Western bloc.
+# A neutral by pledge or tradition stands apart even under threat: in run 907683274 Switzerland, hostile to the USSR and
+# next to Soviet-occupied Austria, counted as threatened and accepted an American invitation in 1953.
 cwp_bloc_stands_apart_from = {
 	NOT = { cwp_cw_is_communist_state = yes }
 	NOT = { cwp_bloc_tied_to_camp_leader = { LEADER = $LEADER$ } }
@@ -179,7 +194,10 @@ cwp_bloc_stands_apart_from = {
 			}
 		}
 	}
-	NOT = { cwp_bloc_under_communist_threat = yes }
+	OR = {
+		cwp_bloc_keeps_neutrality = yes
+		NOT = { cwp_bloc_under_communist_threat = yes }
+	}
 }
 
 # Country scope: may found, lead or join a Non-Aligned Movement bloc: a recognised state that never ruled a tracked
@@ -334,11 +352,7 @@ cwp_bloc_protection_candidate_for = {
 	is_revolutionary = no
 	is_in_power_bloc = no
 	NOT = { cwp_cw_is_communist_state = yes }
-	NOT = { has_variable = cwp_occ_neutrality_var }
-	NOT = { cwp_ai_motive_neutral = yes }
-	NOT = { has_modifier = cwp_gq_neutral_germany }
-	NOT = { has_modifier = cwp_gq_non_aligned }
-	NOT = { has_modifier = cwp_at_neutrality }
+	NOT = { cwp_bloc_keeps_neutrality = yes }
 	$LEADER$ ?= {
 		cwp_bloc_is_superpower_led = yes
 		relations:prev >= relations_threshold:cordial
