@@ -73,6 +73,7 @@ cwp_ccw_strategic_offensive_button = {
 		}
 	}
 
+	# The AI can leave a button it may press alone for years; cwp_ccw_offensive_pulse launches for it as well
 	ai_chance = {
 		value = 50
 		multiply = cwp_ai_money_factor
@@ -136,14 +137,19 @@ cwp_ccw_currency_reform_button = {
 		custom_tooltip = cwp_ccw_currency_reform_button_je_tt
 	}
 
-	# A reform the government tries while it can still matter (the gold yuan, August 1948), at any balance short of a
-	# Communist lead of 25; possible already requires no default and debt under half the ceiling (odds proposal,
-	# 19 Dec 2026, lever 2: 5 below +10 left the Nationalists almost never stabilizing)
+	# A reform the government tries once the war turns against it (the gold yuan, August 1948), at any balance short of
+	# a Communist lead of 25; possible already requires no default and debt under half the ceiling. A weight of 25 is
+	# pressed within weeks (measured, docs/agents/areas/ai.md): the reform came by April 1946 in the 22 Dec 2026 runs and
+	# then held for years. 1 is about a third within a year, 5 about three quarters (less once the entry is old).
 	ai_chance = {
 		value = 0
 		if = {
+			limit = { global_var:cwp_ccw_balance < 0 }
+			add = 1
+		}
+		else_if = {
 			limit = { global_var:cwp_ccw_balance < 25 }
-			add = 25
+			add = 5
 		}
 	}
 }
@@ -207,6 +213,7 @@ cwp_ccw_great_retreat_button = {
 			limit = { scope:cwp_ccw_refuge ?= { state_region = s:STATE_FORMOSA } }
 			set_capital = STATE_FORMOSA
 		}
+		custom_tooltip = cwp_ccw_great_retreat_button_je_tt
 		hidden_effect = {
 			set_variable = cwp_ccw_great_retreat
 			c:PRC ?= { trigger_event = { id = cwp_ccw.8 popup = yes } }
@@ -238,7 +245,8 @@ cwp_ccw_great_retreat_button = {
 			}
 			add = 200
 		}
-		multiply = cwp_ai_money_factor
+		# No cwp_ai_money_factor: the government that has to flee is as a rule bankrupt, and the factor (x0.05 in default)
+		# kept it on the mainland until it capitulated and lost Formosa too
 	}
 }
 
@@ -547,7 +555,8 @@ cwp_ccw_campaign_shandong_button = {
 			set_global_variable = { name = cwp_ccw_last_campaign value = flag:shandong }
 			change_global_variable = { name = cwp_ccw_roc_campaigns add = 1 }
 			je:je_cwp_chinese_civil_war ?= {
-				add_progress = { value = -8 name = cwp_ccw_balance_bar }
+				# Half the Northeast: in 1947 the Nationalists took ground in Shandong, not the Communist field armies
+				add_progress = { value = -4 name = cwp_ccw_balance_bar }
 			}
 		}
 		c:PRC ?= {
@@ -741,7 +750,9 @@ cwp_ccw_break_ceasefire_button = {
 		}
 	}
 
-	# The side the balance favours is the one that wants to fight on.
+	# The side the balance favours is the one that wants to fight on. Both tiers sit as far from the start (-10) for either
+	# side. Base 2 each ends most truces within a year; 12 ends one within months, and the Nationalists had it from the
+	# first day while their tier was -10 (release run 3 lost the truce in weeks, 22 Dec 2026).
 	ai_chance = {
 		value = 2
 		if = {
@@ -753,7 +764,7 @@ cwp_ccw_break_ceasefire_button = {
 					}
 					AND = {
 						c:ROC ?= this
-						global_var:cwp_ccw_balance <= -10
+						global_var:cwp_ccw_balance <= -20
 					}
 				}
 			}
@@ -768,7 +779,7 @@ cwp_ccw_break_ceasefire_button = {
 					}
 					AND = {
 						c:ROC ?= this
-						global_var:cwp_ccw_balance <= -20
+						global_var:cwp_ccw_balance <= -30
 					}
 				}
 			}

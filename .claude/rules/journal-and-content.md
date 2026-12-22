@@ -25,7 +25,7 @@ paths:
 - **A stub journal entry has exactly one `outcome` block.** Do not regenerate outcome counts to match vanilla.
 - 177 Victorian JEs were deleted outright; references to them are removed rather than restored.
 - `objectives`, `objective_subgoals` and `achievements` are in `replace_paths`. The mod's objectives are the three bloc player objectives (Western, Eastern, Non-Aligned) in `common/objectives/` with their subgoals in `common/objective_subgoals/`; `achievements` is still empty. `objective_subgoal_categories` and `tutorial_lesson_chains` are vanilla.
-- Dev's `cwp_*` journal entries are being ported by area (see `docs/agents/areas/events-logic.md`); check open PRs before writing a journal entry from scratch.
+- Dev's `cwp_*` journal entries are being ported by area (see `docs/agents/areas/events-logic.md`); check that doc and the pushed branches (`git ls-remote --heads origin`) before writing a journal entry from scratch.
 
 ## Journal entries (1.15 format)
 

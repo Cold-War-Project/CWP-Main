@@ -2,6 +2,7 @@
 
 # Rákosi's "salami tactics": slice away the opposition one faction at a time.
 cwp_sov_salami_button = {
+	# cwp-grind-ok: each press takes a new target: an interest group is sliced once per journal entry
 	name = "cwp_sov_salami_button"
 	desc = "cwp_sov_salami_button_desc"
 
@@ -12,17 +13,25 @@ cwp_sov_salami_button = {
 		cwp_sov_has_opposition_target = yes
 		custom_tooltip = {
 			text = cwp_sov_salami_pending_tt
-			NOT = {
-				any_interest_group = {
-					has_modifier = cwp_sov_salami_target
-					is_marginal = no
+			OR = {
+				NOT = { has_variable = cwp_sov_salami_pending }
+				NOT = {
+					any_interest_group = {
+						has_modifier = cwp_sov_salami_target
+						is_marginal = no
+					}
 				}
 			}
 		}
 	}
 
 	effect = {
-		# The slice stays until the journal entry ends (cwp_sov_salami_clear); each press waits until the last interest group sliced has been marginalized
+		# The slice stays until the journal entry ends (cwp_sov_salami_clear) and is never repeated on the same interest
+		# group. Each press waits until the groups sliced so far are marginal, or two years from the last slice, so one
+		# that keeps its clout cannot lock the button for good.
+		hidden_effect = {
+			set_variable = { name = cwp_sov_salami_pending years = 2 }
+		}
 		ordered_interest_group = {
 			limit = {
 				is_marginal = no
@@ -123,7 +132,7 @@ cwp_sov_land_reform_button = {
 			}
 			ig:ig_landowners ?= {
 				add_modifier = {
-					name = cwp_sov_salami_target
+					name = cwp_sov_land_reform_landowners
 					years = 5
 				}
 			}

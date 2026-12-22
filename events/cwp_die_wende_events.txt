@@ -112,7 +112,15 @@ cwp_die_wende.5 = {
 	placement = root
 
 	title = cwp_die_wende.5.t
-	desc = cwp_die_wende.5.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_die_wende.5.d_refused
+				trigger = { has_global_variable = cwp_dw_gdr_refuses }
+			}
+			desc = cwp_die_wende.5.d
+		}
+	}
 	flavor = cwp_die_wende.5.f
 
 	event_image = { video = "unspecific_politicians_arguing" }
@@ -145,6 +153,64 @@ cwp_die_wende.6 = {
 	option = {
 		name = cwp_die_wende.6.a
 		default_option = yes
+	}
+}
+
+# A human GDR votes on accession (fired by the journal entry's monthly pulse once the revolution has won and the four
+# powers consent). An AI GDR is never asked: the accession outcome runs as before.
+cwp_die_wende.7 = {
+	type = country_event
+	placement = root
+
+	title = cwp_die_wende.7.t
+	desc = cwp_die_wende.7.d
+	flavor = cwp_die_wende.7.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		c:DDR ?= this
+		exists = c:GER
+		NOT = { has_global_variable = cwp_dw_concluded }
+	}
+
+	# Accede: the journal entry's accession outcome annexes the GDR and hands the player the Federal Republic.
+	option = {
+		name = cwp_die_wende.7.a
+		custom_tooltip = cwp_dw_gdr_ends_tt
+		if = {
+			limit = { c:GER ?= { is_player = no } }
+			custom_tooltip = cwp_dw_continue_as_germany_tt
+		}
+		hidden_effect = {
+			set_global_variable = cwp_dw_gdr_accedes
+		}
+		ai_chance = {
+			base = 100
+		}
+	}
+
+	# Refuse: the reformed GDR stays separate (the democratic GDR outcome), at a price at home and in Bonn.
+	option = {
+		name = cwp_die_wende.7.b
+		default_option = yes
+		custom_tooltip = cwp_dw_refuse_accession_tt
+		add_modifier = {
+			name = cwp_dw_accession_refused
+			days = normal_modifier_time
+		}
+		add_radicals = { value = 0.15 }
+		c:GER ?= { change_relations = { country = root value = -30 } }
+		hidden_effect = {
+			set_global_variable = cwp_dw_gdr_refuses
+		}
+		ai_chance = {
+			base = 0
+		}
 	}
 }
 

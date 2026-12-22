@@ -56,7 +56,7 @@ Folders **removed** from `replace_paths` by the rebuild, so vanilla 1.15 now loa
 
 Folders **added**: `common/building_groups`, `common/country_creation`, `gfx/map/army_dioramas`, `gfx/portraits/portrait_animations`, `map_data`.
 
-The live list is in `.metadata/metadata.json` and is also written out in `CLAUDE.md`.
+The live list is in `.metadata/metadata.json` and is also written out in [reference-map.md](reference-map.md).
 
 ### 2. Neutralise in place, never delete a referenced key
 

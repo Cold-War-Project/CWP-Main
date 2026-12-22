@@ -156,7 +156,7 @@ gov_cwp_example = {
 	possible = { has_law_or_variant = law_type:law_presidential_republic }
 	on_government_type_change = { change_to_presidential_elective = yes }
 	on_post_government_type_change = { post_change_to_presidential_elective = yes }
-	new_leader_on_reform_government = no        # optional
+	new_leader_on_reform_government = no        # presidential: no (a cabinet change keeps the president); parliamentary: yes
 	uses_regnal_numbers = yes                   # optional
 }
 ```

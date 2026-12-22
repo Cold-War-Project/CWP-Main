@@ -20,7 +20,7 @@ Jack, 2 and 10 December 2026: outcomes come from game systems; journal entries g
 | `common/scripted_buttons/cwp_frag_buttons.txt` | two stage checkboxes, the two forks, revenue sharing |
 | `common/static_modifiers/cwp_frag_modifiers.txt` | prices (cost lines only) and benefits as separate modifiers of equal length, for buttons and event options; `cwp_frag_breakaway`, `cwp_frag_integrated` |
 | `common/on_actions/cwp_frag_on_actions.txt` | `on_yearly_pulse_country` chained to `cwp_frag_yearly_pulse`; the coup hooks `cwp_coup_on_succeeded` / `_failed` chained to `cwp_frag_on_coup_succeeded` / `_failed` |
-| `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`, debug-only console events `.85`-`.87` and `.90`-`.98` |
+| `events/cwp_frag/cwp_frag_events.txt` | `cwp_frag.1`-`.6`, `.21`, `.24`, the hidden follow-ups `.7`-`.9`, debug-only console events `.85`-`.87` and `.90`-`.98` |
 | `localization/english/cwp/frag/cwp_frag_l_english.yml` | all text |
 
 Other threads' files edited: only the union-crisis retirement (see "Two entries"). Read only: `cwp_former_colony` (decolonization), `recently_lost_war` (`on_lost_war`), `cwp_tmpl_er_active`, `cwp_tmpl_sr_opened`, `cwp_tmpl_sr_state`, `cwp_tmpl_in_civil_war`, `cwp_tmpl_ai_cap` (templates), `cwp_cw_is_communist_state`, `cwp_in_unresolved_civil_war`; called: `cwp_recognition_set_recognized`, `cwp_recognition_mark_unrecognized`, `cwp_recognition_extend` (recognition), `cwp_new_nation`.
@@ -315,3 +315,7 @@ Rule (`common/political_movements/zz_vanilla_cultural_political_movements.txt`, 
 Start data (b): the six cultures (`kongo`, `afro_antillean`, `caribeno`, `georgian`, `melanesian`, `zulu`) have no seed in `cwp_culture_fervor.txt`, so they start at the baseline 5 as the fervor rule requires; nothing contradicts the rule, and no homeland, pop or acceptance value was changed. They reached the movement threshold (fervor 10) by engine drift, and, with the old rule, secession had no further test.
 
 Not verified (no game here): how fast fervor drifts, and the radicalism scale (read as 0-1, as `cwp_mr_movement_pressure` does; if it is really 0-100, a threshold of 0.6 is almost always true and the radicalism clause stops discriminating, so only fervor, backer and weak owner would be doing the work). Check with one dump of fervor, `political_movement_radicalism` and support for the six cultures in 1950, 1960, 1970. If the six still recur, tighten the `cwp_msc_` thresholds, not tags. Autonomy or incorporation as the "press instead" outcome is left to the movement's own law agenda (vanilla); a decolonization exit for directly held colonies stays a follow-up (diag-recurring finding 4, option 1).
+
+## Popup dry runs (2026-12-21)
+
+The break-up runs in hidden follow-up events (`cwp_frag.7` for `.4` a, `.8` for `.4` b, `.9` for `.24` a), not in the option: the popup's tooltip evaluates an option's effects without running them, so the variables the collapse sets and reads back do not exist there. Keep it that way when adding options.

@@ -1,6 +1,6 @@
 # Testing on Forge: launch, error.log, observer runs, performance
 
-Forge is the shared Linux test machine with Victoria 3 1.15.3 installed (one GPU, X11 display `:0`). Steam runs in offline mode (Jack, 1 Dec 2026), so it does not update the game by itself: see [areas/vanilla-updates.md](areas/vanilla-updates.md). Agents launch the game themselves; nobody needs to ask Jack to test. Only **one** Victoria 3 may run at a time, and many agents share the machine, so every game session goes through the lock.
+Forge is the shared Linux test machine with Victoria 3 1.15.3 installed (one GPU, X11 display `:0`). Steam runs in offline mode (Jack, 1 Dec 2026), so it does not update the game by itself: see [areas/vanilla-updates.md](areas/vanilla-updates.md). The staging session launches the game; nobody needs to ask Jack to test. Only **one** Victoria 3 may run at a time, and many agents share the machine, so every game session goes through the lock.
 
 ## Paths on Forge
 
@@ -57,7 +57,7 @@ Use the `paradox-games` skill (`~/.claude/skills/paradox-games/SKILL.md`): `vic-
 2. Start a game (any country), unpause for a few in-game months, read again: many script errors fire only on load or on the first monthly tick.
 3. Compare against the baseline below. **The acceptance test is no new lines over the `CWP2` baseline.** Lines that name a file you touched are yours to fix.
 4. Triage by cause with `.claude/reference/debugging.md` (patterns, the ignore list, what each message means). Most lines carry `[file.txt:123]` or `in file: "<path>" near line: N`.
-5. Copy the log you are reporting on into your scratchpad before unlocking, and quote the relevant lines in the PR.
+5. Copy the log you are reporting on into your scratchpad before unlocking, and quote the relevant lines in your report.
 
 `cwp-vic errors` ends with a **replace_paths canary** (`.claude/tools/forge/replace_paths_canary.py`): if the logs name vanilla files from folders the mod lists in `replace_paths`, it prints a WARNING, because then the mod's overrides were not applied and the error count means nothing. Do not report error counts from such a launch.
 
@@ -158,7 +158,7 @@ A change is a performance regression if speed drops more than 10% or memory grow
 
 ## Baselines
 
-Fill these in when measured, with date and commit. A thread that measures one updates this table in its PR.
+Fill these in when measured, with date and commit. A thread that measures one updates this table in its branch.
 
 | Run | Commit | error.log lines at menu | after 1 year | Days/min at max speed (1946 to 1956) | RSS at 1956 | Notes |
 |---|---|---|---|---|---|---|

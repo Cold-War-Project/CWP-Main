@@ -28,7 +28,7 @@ git push -u origin <area>/<topic>
 
 ## 3. Queue it for staging
 
-Ask the coordinator to queue it; the staging session adds one line to `~/forge/staging-queue.txt`: `origin/<branch>  # area, note` for a pushed branch (`cwp-integrate` and `cwp-runs` fetch `origin/<branch>` items themselves), or `<branch>` for a branch that only exists on Forge (order matters for branches that build on each other). Tell the coordinator. Each queued line is an implicit `smoke` request for `cwp-runs` ([run-requests.md](run-requests.md)); submit an `observe` or `measure` request as well if you need a specific end year or an A/B number. Don't commit to that branch while it is in a staging run, or the run tests an older commit.
+Ask the coordinator to queue it; the staging session adds one line to `~/forge/staging-queue.txt`: `origin/<branch>  # area, note` for a pushed branch (`cwp-integrate` and `cwp-runs` fetch `origin/<branch>` items themselves), or `<branch>` for a branch that only exists on Forge (order matters for branches that build on each other). Each queued line is an implicit `smoke` request for `cwp-runs` ([run-requests.md](run-requests.md)); submit an `observe` or `measure` request as well if you need a specific end year or an A/B number. Don't commit to that branch while it is in a staging run, or the run tests an older commit.
 
 ## 4. Staging run (integration owner)
 

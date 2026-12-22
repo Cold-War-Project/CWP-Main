@@ -14,13 +14,13 @@ This file is for the project maintainers' own agent sessions: the Claude Code th
 
 ## Decisions
 
-- **Jack decides** goals, `replace_paths` changes, dropping whole features and merges into `master`. Calls only Jack can make go to him through the coordinator. Landing on `CWP2` needs no approval once a branch passed a real staging run on Forge. (The advisor thread was retired on 2026-12-18.)
+- **Jack decides** goals, `replace_paths` changes, dropping whole features and merges into `master`. Calls only Jack can make go to him through the coordinator. Landing on `CWP2` needs no approval once a branch passed a real staging run on Forge.
 - Where `AGENTS.md` and `CLAUDE.md` say "maintainers", read Jack (decisions) or staging (testing and landing). Where they say "hand the branch over" or "open a draft pull request against `CWP2`", push the branch and ask the coordinator to queue it instead (no PR). Where they say "ask on the issue or pull request", ask the coordinator. What a PR description would hold goes in the queue note instead.
 - Provenance of the shared design rules, all Jack's: rule of cool and no date-forced outcomes (2026-11-16); legible deviations, journal entry variety (with the dev team), established terms, real event choices and the GUI check (2026-11-18); independent review (2026-11-19); nothing personal on GitHub (2026-11-20).
 
 ## Sub-agents (Jack)
 
-Jack has authorised sub-agents in this project: start them without asking when the work fits the table in `CLAUDE.md`. Major content gets two independent plans (three only if Jack asks). Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design, risky restructuring plans and the final review of major content and shared files (model tiers: Jack, 2026-12-18).
+Jack has authorised sub-agents in this project: start them without asking when the work fits the table in `CLAUDE.md`. Major content gets two independent plans (three only if Jack asks). Set the model on every sub-agent call, because a sub-agent otherwise inherits the parent's model. Haiku for rote lookups, inventories, log and save scraping; Sonnet for routine research, edits, plan drafts and small-fix reviews; Opus only for judging design, risky restructuring plans and the final review of major content and shared files (model tiers: Jack, 2026-12-18). Give a Haiku agent a slice of a long log or save, not the whole file: Haiku costs much more per token once the prompt passes 100K tokens.
 
 ## Forge paths and tools
 

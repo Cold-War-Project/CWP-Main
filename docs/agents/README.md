@@ -8,7 +8,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | [plan.md](plan.md) | You need the current status or a standing decision from the porting phase (one page) |
 | [repo-layout.md](repo-layout.md) | You need to find something |
 | [reference-map.md](reference-map.md) | Linux and Windows paths, the `replace_paths` list, which guide file answers which lookup, the guide tools, the area-guide index |
-| [worktrees.md](worktrees.md) | Branches and reading `dev` and `master` (everyone); *(maintainers)* the Forge worktree section. Starting work: branches, your worktree, reading dev and master |
+| [worktrees.md](worktrees.md) | Starting work: which branch is for what, and reading `dev` and `master` without checking them out (everyone); *(maintainers)* the Forge worktree section |
 | [forge-testing.md](forge-testing.md) | *(maintainers)* Launching the game, error.log, observer runs, performance, baselines |
 | [run-requests.md](run-requests.md) | *(maintainers)* You need a test run (smoke, observe or A/B measure): request it with `cwp-runs` instead of queueing your own game |
 | [landing-work.md](landing-work.md) | *(maintainers)* Getting your branch tested and onto CWP2 (pushed feature branches, staging queue, PRs only for dev/main) |
@@ -33,6 +33,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/economy.md` | Economy rules that span production-method ladders: which PMs may carry state modifiers (P1-4), trade-center capacity |
 | `areas/economy-benchmarks.md` | Historical economy ranges for observer runs, and the `tools/econ_bench` tool that measures runs against them |
 | `areas/subsistence.md` | Subsistence income ceiling (P1-1): one income PM per land law, the wealth-gap controller, the own-produce SoL counter (base 3 + whole-level table), coordination with P0-3 and collective farms |
+| `areas/population.md` | Population curve (long-term economy lever 1): the 16 NPops growth keys (stable SoL 50), the Land Availability and Urban Density birth terms, literacy penalty -0.2, batch targets and pass lines |
 | `areas/start-situation.md` | The 1946 buildings history rebuilt by rule: the `tools/start_history` transformer, its locks and GDP model, and the construction rule (S1) |
 | `areas/start-laws.md` | 1946 start laws as practised, not as written: the rule per law group, where exceptions go, the exceptions kept on purpose |
 | `areas/latin-america.md` | The `cwp_latam_` module: global agrarian reform, populism, debt crisis, nationalization and intervention JEs, the worldwide coup chain (stable API and coup flavor-hook contract), Latin American flavor on the `cwp_tmpl_` templates |
@@ -49,4 +50,4 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 
 House rules for writing mod script (encoding, override mechanisms, verification) stay in the root [`CLAUDE.md`](../../CLAUDE.md) and `.claude/rules/`. This folder covers how agents work on the project; it does not repeat them.
 
-Keep these docs true. When something here turns out wrong, fix it in the same PR as the work that found it.
+Keep these docs true. When something here turns out wrong, fix it in the same branch as the work that found it.

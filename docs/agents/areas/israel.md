@@ -101,7 +101,7 @@ The path closes (`cwp_isr_closed`) when Israel was founded and no longer exists 
 | `.21` The Freeland League Plan | owner of `STATE_GUAYANA` `region_state:NET` | established democracy, at peace, before 1960 | a Grant a charter (25, +10 UN member) / b Refuse (75) | protectorate; 30,000 ashkenazi pops; "Freeland" |
 | `.22` The East Africa Offer | top overlord of a subject owning `STATE_RIFT_VALLEY` | at peace, before 1960 | a Offer the highlands (10) / b Refuse (90) | protectorate; 30,000 ashkenazi pops; "Jewish Colony of East Africa"; local unrest left to the engine |
 
-The spec's "imperialist-leaning or no colonial war" condition for `.22` reduces to "at peace" here (the host must be at peace anyway).
+The spec's "imperialist-leaning or no colonial war" condition for `.22` is checked in `cwp_isr_east_africa_host`; the host must also be at peace.
 
 ## Popup dry runs
 
@@ -169,3 +169,7 @@ Nation-building (build spec of 18 Dec 2026):
 - The ruler of the seed's owner is not transferred even if Jewish (a country is never left without a ruler).
 - The spec's `cwp_isr_site = palestine` is a set of flags (`cwp_isr_site_palestine`, `_crimea`, `_amur`, `_suriname`, `_east_africa`): variables cannot hold strings.
 - Fresh loc review (Haiku/Sonnet per tiers) still to do before landing.
+
+## No root in the pulses (2026-12-21)
+
+`cwp_isr_offer_sites` and the monthly state machine run from on_actions with no root. The triggers that compare a country with the scoped one (`cwp_isr_rules_seed`, `cwp_isr_seed_is_dependency`, `cwp_isr_freeland_host`, `cwp_isr_east_africa_host`) save it as `scope:cwp_isr_self`; before this, `cwp_isr.21` and `.22` never fired.

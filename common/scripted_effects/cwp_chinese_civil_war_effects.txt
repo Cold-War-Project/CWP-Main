@@ -55,6 +55,104 @@ cwp_ccw_peoples_war_pulse = {
 	}
 }
 
+# Scope: none. Monthly in the people's war phase, unless a ceasefire holds: two ways the phase ends besides the button.
+# - The Nationalist government has fled offshore and trails by 10 or more (from there the Communists hold the "winning" war
+#   support term): it has given up the positional war. In this phase its war support cannot break, so the mainland never
+#   fell (test game B, 22 Dec 2026). This one also starts a player's offensive.
+# - An AI side that may launch the strategic offensive (the button's own conditions: a lead of 25) does so with a chance each
+#   month. In game B the Communist AI led by 25 to 50 for 31 months and never pressed the button.
+cwp_ccw_offensive_pulse = {
+	if = {
+		limit = {
+			has_global_variable = cwp_ccw_peoples_war_phase
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+			cwp_ccw_war_running = yes
+		}
+		if = {
+			limit = {
+				cwp_ccw_roc_retreated = yes
+				global_var:cwp_ccw_balance >= 10
+			}
+			cwp_ccw_end_peoples_war = {
+				ATTACKER = c:PRC
+				DEFENDER = c:ROC
+			}
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_ccw_balance >= 25
+				c:PRC = { is_ai = yes }
+			}
+			cwp_ccw_ai_offensive = { ATTACKER = c:PRC DEFENDER = c:ROC }
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_ccw_balance <= -25
+				c:ROC = { is_ai = yes }
+			}
+			cwp_ccw_ai_offensive = { ATTACKER = c:ROC DEFENDER = c:PRC }
+		}
+	}
+}
+
+# Scope: none. One month's roll; the same price and effects as cwp_ccw_strategic_offensive_button.
+cwp_ccw_ai_offensive = {
+	random = {
+		chance = 15
+		$ATTACKER$ = {
+			add_modifier = {
+				name = cwp_ccw_strategic_offensive_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		cwp_ccw_end_peoples_war = {
+			ATTACKER = $ATTACKER$
+			DEFENDER = $DEFENDER$
+		}
+	}
+}
+
+# Scope: none. Monthly: the loss of the mainland. A government that has retreated offshore and whose war support breaks
+# (below 25) would have capitulated, and the annexation goal would have taken its refuge with the rest. It gives up the
+# mainland states it still owns instead and stays in the war on Formosa; the strait question follows. No date decides it:
+# war support is the engine's own measure of a side that can fight no longer, and the balance must favor the Communists.
+cwp_ccw_mainland_pulse = {
+	if = {
+		limit = {
+			cwp_ccw_war_running = yes
+			cwp_ccw_roc_retreated = yes
+			cwp_ccw_roc_holds_formosa = yes
+			has_global_variable = cwp_ccw_balance
+			global_var:cwp_ccw_balance > 0
+			c:ROC = {
+				any_scope_state = { cwp_ccw_is_mainland_state = yes }
+				any_scope_war = {
+					is_war_participant = c:PRC
+					has_war_support = { target = c:ROC value < 25 }
+				}
+			}
+		}
+		every_state = {
+			limit = {
+				owner ?= c:ROC
+				cwp_ccw_is_mainland_state = yes
+			}
+			add_to_temporary_list = cwp_ccw_lost_mainland
+		}
+		every_in_list = {
+			list = cwp_ccw_lost_mainland
+			set_state_owner = c:PRC
+		}
+		# a year: stragglers are ignored at first, but a later Nationalist landing counts again
+		set_global_variable = { name = cwp_ccw_mainland_fallen months = 12 }
+		c:PRC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:ROC = { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:USA ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+		c:RUS ?= { trigger_event = { id = cwp_ccw.19 popup = yes } }
+	}
+}
+
 # Scope: none. Monthly: put the strait question to the PRC.
 cwp_ccw_strait_question = {
 	if = {
@@ -64,7 +162,8 @@ cwp_ccw_strait_question = {
 			NOT = { cwp_ccw_roc_holds_mainland = yes }
 			NOT = { has_global_variable = cwp_ccw_strait_cd }
 		}
-		set_global_variable = { name = cwp_ccw_strait_cd months = 12 }
+		# Asked again every six months, since either side may decline (cwp_ccw.7, .16)
+		set_global_variable = { name = cwp_ccw_strait_cd months = 6 }
 		c:PRC = { trigger_event = { id = cwp_ccw.7 popup = yes } }
 	}
 }
@@ -121,6 +220,14 @@ cwp_ccw_front_line_settlement = {
 			owner = { cwp_ccw_is_belligerent = yes }
 			controller = { cwp_ccw_is_belligerent = yes }
 			NOT = { controller = owner }
+			# after the loss of the mainland, Nationalist stragglers on it hold nothing
+			NOT = {
+				AND = {
+					has_global_variable = cwp_ccw_mainland_fallen
+					controller ?= c:ROC
+					cwp_ccw_is_mainland_state = yes
+				}
+			}
 		}
 		add_to_temporary_list = cwp_ccw_transfer_states
 	}
@@ -230,6 +337,7 @@ cwp_ccw_cleanup = {
 	remove_global_variable = cwp_ccw_ceasefire
 	remove_global_variable = cwp_ccw_marshall_yes
 	remove_global_variable = cwp_ccw_offensive_by
+	remove_global_variable = cwp_ccw_mainland_fallen
 	# The wartime inflation and the wartime reforms end with the war (quality sweep 2026-12-10)
 	every_country = {
 		limit = { has_modifier = cwp_ccw_hyperinflation }

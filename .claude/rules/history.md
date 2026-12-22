@@ -52,7 +52,7 @@ Law keys, tech keys, goods and institutions must all be mod keys.
 - Province ids are `xRRGGBB` from `map_data/provinces.png`; a state region's provinces (listed in `map_data/state_regions`) may be split between several `create_state` blocks (split states). Every land province should be owned by exactly one `create_state`; a province listed twice or belonging to another state region logs an error.
 - `state_type = incorporated / unincorporated / treaty_port` (vanilla history uses only the first two; the mod uses `treaty_port` for 5 states). Most entries write only `unincorporated` and leave the rest to default.
 - `add_homeland = cu:x` is per state region (written in the `s:` block, outside `create_state`).
-- The map is vanilla 1.15.1 (`docs/agents/plan.md`). State keys and provinces must match vanilla's state regions; do not port dev's state, pop or building history as-is: it targets dev's dropped map, so anything taken from it must be remapped to vanilla state keys (see `docs/agents/areas/history-setup.md`). When state regions change, states, pops and buildings must change together.
+- The map is vanilla 1.15.1 (`docs/agents/plan.md`). State keys and provinces must match vanilla's state regions; do not port dev's state, pop or building history as-is: it targets dev's dropped map, so anything taken from it must be remapped to vanilla state keys. When state regions change, states, pops and buildings must change together.
 
 ## Pops (`history/pops/*.txt`)
 

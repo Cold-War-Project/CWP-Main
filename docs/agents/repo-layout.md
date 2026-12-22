@@ -22,4 +22,4 @@
 
 `.gitignore` ignores top-level `/tools`, `/temp`, `/utils`, `/reports`; put scratch output in your session scratchpad, not the repo.
 
-Workshop packages: `.claude/tools/forge/cwp-package [ref]` builds `~/forge/dist/<branch>-<sha>` from a commit with `git archive`. Everything marked `export-ignore` in `.gitattributes` (`.claude/`, `Claude-Vic3-*`, `docs/`, `AGENTS.md`, `CLAUDE.md`, `.github/`) is left out, about 2.5 MB of agent material.
+Workshop packages: `.claude/tools/forge/cwp-package [ref]` builds `~/forge/dist/<branch>-<sha>` from a commit with `git archive`. Everything marked `export-ignore` in `.gitattributes` (`.claude/`, `Claude-Vic3-*`, `docs/`, `AGENTS.md`, `CLAUDE.md`, `.github/`) is left out, about 2.5 MB of agent material. `tools/` is left out too, except the four empty files in `tools/scripted_tests/` that overwrite vanilla's tests.
