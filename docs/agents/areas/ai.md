@@ -527,7 +527,11 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       (`cwp_cw_core`) unless the side is root's own core, and -100 where the other leader already opposes the side
       (`CWP_AI_PLAY_SUPERPOWER_RESTRAINT`; the defence exemption also covers this last term, so Korea 1950 stays
       open). Plays it would open itself: conquer secret goal, `conquer_state` and `regime_change` x0 against the other
-      leader, its subjects or its camp core (`cwp_ai_restrained_against`), `liberate_subject` x0 against a subject
+      leader, its subjects, its camp core or a state with an alliance or defensive pact with it, unless that state is in
+      root's own camp core (`cwp_ai_restrained_against`; the pact added 22 Dec 2026 after a run in which the occupation of
+      Japan ended on 31 January 1950 with a US security treaty, and the USSR opened a play on 20 March and imposed a council
+      republic on 11 June). It covers new clients and released states with a pact too. The conquer secret goal is zeroed
+      in the default strategy only; other strategies still add to it. `liberate_subject` x0 against a subject
       of the other leader. Camp solidarity (item 26) no longer applies to civil-war plays, which have their own terms.
     - Civil-war sides for camp leaders (`camp_leader` motive, kept for rivals; trigger file
       `cwp_ai_proxy_triggers.txt`): +50 for a government of its camp against rebels of the other kind, or against any
