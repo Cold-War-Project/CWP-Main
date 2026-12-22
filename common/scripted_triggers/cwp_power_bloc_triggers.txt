@@ -277,7 +277,8 @@ cwp_bloc_nonaligned_candidate_for = {
 # Country scope: may take the Atlantic choice (cwp_bloc.3; Jack 19 Dec 2026): lead a colonial-empire bloc, stand on the
 # Western side of the divide with the Western camp leader leading a superpower-led bloc, be on at least neutral terms
 # with that leader and at peace with it, have an army the alliance accepts (no national militia), and feel the Eastern
-# threat: cold or worse relations with the Eastern leader, or 15 or more countries in the Eastern camp.
+# threat: cold or worse relations with the Eastern leader, or 10 or more countries in the Eastern camp (22 Dec 2026: was
+# 15; in the run to 1962 the camp stood at 14 and Britain's relations with the USSR stayed at -10, so no one was asked).
 cwp_bloc_atlantic_choice_possible = {
 	is_power_bloc_leader = yes
 	power_bloc ?= { has_identity = identity:identity_sovereign_empire }
@@ -297,7 +298,7 @@ cwp_bloc_atlantic_choice_possible = {
 		global_var:cwp_cw_east_leader ?= { relations:prev <= relations_threshold:cold }
 		AND = {
 			has_global_variable = cwp_cw_east_count
-			global_var:cwp_cw_east_count >= 15
+			global_var:cwp_cw_east_count >= 10
 		}
 	}
 }
@@ -322,4 +323,39 @@ cwp_bloc_atlantic_join_ready = {
 		NOT = { has_war_with = prev }
 	}
 	cwp_bloc_same_camp_as = { LEADER = scope:cwp_bloc_atlantic_leader }
+}
+
+# Country scope: asks for a place in the bloc of $LEADER$, the Western camp leader (cwp_bloc_protection_accession,
+# 22 Dec 2026): an independent non-communist state in no bloc, on at least cordial terms with the leader and weaker than
+# it, not at war with its members, with no pledge or tradition of neutrality, that is bound to the leader or under
+# communist threat. A national militia is no bar (South Korea has one, as do several members).
+cwp_bloc_protection_candidate_for = {
+	is_subject = no
+	is_revolutionary = no
+	is_in_power_bloc = no
+	NOT = { cwp_cw_is_communist_state = yes }
+	NOT = { has_variable = cwp_occ_neutrality_var }
+	NOT = { cwp_ai_motive_neutral = yes }
+	NOT = { has_modifier = cwp_gq_neutral_germany }
+	NOT = { has_modifier = cwp_gq_non_aligned }
+	NOT = { has_modifier = cwp_at_neutrality }
+	$LEADER$ ?= {
+		cwp_bloc_is_superpower_led = yes
+		relations:prev >= relations_threshold:cordial
+		OR = {
+			prestige > prev.prestige
+			country_rank > prev.country_rank
+		}
+		NOT = { has_war_with = prev }
+	}
+	OR = {
+		cwp_bloc_tied_to_camp_leader = { LEADER = $LEADER$ }
+		cwp_bloc_under_communist_threat = yes
+	}
+	NOT = {
+		any_country = {
+			is_in_same_power_bloc = $LEADER$
+			has_war_with = prev
+		}
+	}
 }
