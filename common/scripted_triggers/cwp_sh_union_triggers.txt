@@ -13,25 +13,29 @@ cwp_sh_eu_in_currency = {
 # settles its debts there.
 cwp_sh_eu_needs_rescue = {
 	cwp_sh_eu_in_currency = yes
-	OR = {
-		in_default = yes
-		cwp_fd_crisis_due = yes
-	}
+	cwp_in_debt_crisis = yes
 	NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
 }
 
 # Country scope: a currency member that can pay for a rescue.
 cwp_sh_eu_can_pay = {
 	cwp_sh_eu_in_currency = yes
-	in_default = no
-	cwp_fd_crisis_due = no
+	cwp_in_debt_crisis = no
 	is_subject = no
 }
 
 # Country scope: the union answers for this country's debts, so je_cwp_latam_debt_crisis stays closed. True while the
-# union has not used its rescue and a member can pay for one, and for a year after this country's own rescue.
+# union has not used its rescue and a member can pay for one, and for a year after this country's own rescue. Never for a
+# country already in that entry, nor for one that only refuses a small foreign loan: the union rescues neither.
 cwp_sh_eu_answers_for_debts = {
 	cwp_sh_eu_in_currency = yes
+	NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
+	NOT = {
+		AND = {
+			cwp_fd_crisis_due = yes
+			cwp_in_debt_crisis = no
+		}
+	}
 	OR = {
 		has_variable = cwp_sh_eu_rescue_wait
 		AND = {
