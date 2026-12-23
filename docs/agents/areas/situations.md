@@ -72,7 +72,7 @@ In [outcome-targets.tsv](outcome-targets.tsv). Judge from ordinary runs, no dedi
 
 1. error.log: no new lines naming `cwp_sit`.
 2. The panels of all three entries as each participant: status line on one line with a working tooltip, the counters in it, the Korean tension bar, buttons not cut off.
-3. Korea: both halves sovereign in 1948 to 1949; a war whose goals cover every state on both sides; the US joins by event; talks, armistice and the armed truce follow.
+3. Korea: both halves sovereign in 1948 to 1949; a war whose goals cover every state on both sides; the US joins by event; talks, armistice and the armed truce follow. The American-led side carries "Combined Command"; it becomes "United Nations Command" only when `cwp_sit_kr_un_mandate` holds, which is never until the Security Council branch is merged and the trigger body is replaced by the two lines in its comment (then check the swap in game after a vote for the South).
 4. China: the entry opens the month after a standoff; the strait modifier appears on the PRC; the Seventh Fleet stance starts and ends.
 5. Vietnam: the entry opens after a partition; Resolution 15 opens the insurgency; `state_pop_support_movement_communist_add` in a country modifier moves the southern movement (probe P14 left it open).
 6. The occupation exits of other countries (Japan) still give their pact.
