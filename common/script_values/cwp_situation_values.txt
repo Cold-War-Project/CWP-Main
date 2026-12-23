@@ -1,0 +1,315 @@
+﻿# Cold War Project: script values of the chapter-graph situations (docs/agents/areas/situations.md).
+
+# Global scope. Where the front between two halves stands: the states and the free ground of $A$ against $B$'s. A change
+# of 0.1 or more in a month is a moving front (cwp_sit_front_tick).
+cwp_sit_kr_front_value = {
+	value = 0
+	if = {
+		limit = {
+			exists = c:NRK
+			exists = c:STK
+		}
+		add = c:NRK.num_states
+		subtract = c:STK.num_states
+		subtract = c:NRK.enemy_occupation
+		add = c:STK.enemy_occupation
+	}
+}
+
+cwp_sit_vn_front_value = {
+	value = 0
+	if = {
+		limit = {
+			exists = c:DAI
+			exists = c:VNM
+		}
+		add = c:DAI.num_states
+		subtract = c:VNM.num_states
+		subtract = c:DAI.enemy_occupation
+		add = c:VNM.enemy_occupation
+	}
+}
+
+cwp_sit_cn_front_value = {
+	value = 0
+	if = {
+		limit = {
+			exists = c:PRC
+			exists = c:ROC
+		}
+		add = c:PRC.num_states
+		subtract = c:ROC.num_states
+		subtract = c:PRC.enemy_occupation
+		add = c:ROC.enemy_occupation
+	}
+}
+
+cwp_sit_kr_front_change = {
+	value = cwp_sit_kr_front_value
+	if = {
+		limit = { has_global_variable = cwp_sit_kr_front_last }
+		subtract = global_var:cwp_sit_kr_front_last
+	}
+	abs = yes
+}
+
+cwp_sit_vn_front_change = {
+	value = cwp_sit_vn_front_value
+	if = {
+		limit = { has_global_variable = cwp_sit_vn_front_last }
+		subtract = global_var:cwp_sit_vn_front_last
+	}
+	abs = yes
+}
+
+cwp_sit_cn_front_change = {
+	value = cwp_sit_cn_front_value
+	if = {
+		limit = { has_global_variable = cwp_sit_cn_front_last }
+		subtract = global_var:cwp_sit_cn_front_last
+	}
+	abs = yes
+}
+
+# The navy the Taiwan Strait is measured against: the Nationalist fleet, and never less than 8 flotillas, so a scrapped
+# Nationalist navy does not open the strait to a mainland without ships.
+cwp_sit_cn_reference_navy = {
+	value = 0
+	if = {
+		limit = { exists = c:ROC }
+		add = c:ROC.navy_size
+	}
+	min = 8
+}
+
+# Country scope (PRC). Percent off naval invasions: 50 while the fleet is no larger than the reference navy, falling to
+# 0 at three times it.
+cwp_sit_cn_barrier_strength = {
+	value = navy_size
+	divide = cwp_sit_cn_reference_navy
+	subtract = 1
+	multiply = -25
+	add = 50
+	min = 0
+	max = 50
+	round = yes
+}
+
+# Country scope (VNM). A vote on unity: each side's population weighted by how content its government leaves it. Above 0
+# the northern list wins.
+cwp_sit_vn_vote_value = {
+	value = 0
+	if = {
+		limit = {
+			exists = c:DAI
+			exists = c:VNM
+		}
+		add = {
+			value = c:DAI.total_population
+			multiply = c:DAI.government_legitimacy
+		}
+		subtract = {
+			value = c:VNM.total_population
+			multiply = c:VNM.government_legitimacy
+		}
+	}
+}
+
+# Root = the country whose war support changes, scope:war = the war. Added to war_support_from_journal_entries (the
+# REPLACE in zz_vanilla_script_values.txt). Scale: occupation costs up to -5 a beat, China's people's war adds +10.
+cwp_sit_war_support = {
+	value = 0
+	# A half that is not yet overrun and whose patron fights beside it does not collapse
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_kr_active
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+			cwp_sit_kr_war_running = yes
+			enemy_occupation < 0.7
+			scope:war = {
+				is_war_participant = c:NRK
+				is_war_participant = c:STK
+			}
+			scope:war = { has_war_support = { target = root value < 30 } }
+			OR = {
+				AND = {
+					c:STK ?= this
+					c:USA ?= { has_war_with = c:NRK }
+				}
+				AND = {
+					c:NRK ?= this
+					OR = {
+						c:PRC ?= { has_war_with = c:STK }
+						c:RUS ?= { has_war_with = c:STK }
+					}
+				}
+			}
+		}
+		add = {
+			value = 5
+			desc = "cwp_sit_war_support_patron"
+		}
+	}
+	# The talks: a war nobody expects to win any more wears down both halves
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_kr_active
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+				c:PRC ?= this
+				c:USA ?= this
+			}
+			cwp_sit_in_phase = { SIT = kr PHASE = talks }
+			cwp_sit_kr_both_exist = yes
+			scope:war = {
+				is_war_participant = c:NRK
+				is_war_participant = c:STK
+				has_war_support = { target = root value > 20 }
+			}
+		}
+		add = {
+			value = -0.5
+			desc = "cwp_sit_war_support_talks"
+		}
+	}
+	# Vietnam: the longer the American war lasts, the faster support for it falls (0.1 a week for each year, at most 0.6)
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_vn_active
+			has_global_variable = cwp_sit_vn_us_war_months
+			c:USA ?= this
+			cwp_sit_vn_both_exist = yes
+			scope:war = {
+				is_war_participant = c:DAI
+				is_war_participant = c:VNM
+				has_war_support = { target = root value > 0 }
+			}
+		}
+		add = {
+			value = global_var:cwp_sit_vn_us_war_months
+			divide = 120
+			max = 0.6
+			multiply = -1
+			desc = "cwp_sit_war_support_vietnam"
+		}
+	}
+	# North Vietnam's leadership was prepared for a long war: its support holds while its own ground is free
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_vn_active
+			c:DAI ?= this
+			enemy_occupation < 0.1
+			cwp_sit_vn_both_exist = yes
+			scope:war = {
+				is_war_participant = c:DAI
+				is_war_participant = c:VNM
+				has_war_support = { target = root value < 40 }
+			}
+		}
+		add = {
+			value = 3
+			desc = "cwp_sit_war_support_protracted"
+		}
+	}
+	# South Vietnam holds while the Americans fight beside it and it is not overrun
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_vn_active
+			c:VNM ?= this
+			enemy_occupation < 0.7
+			c:USA ?= { has_war_with = c:DAI }
+			cwp_sit_vn_both_exist = yes
+			scope:war = {
+				is_war_participant = c:DAI
+				is_war_participant = c:VNM
+				has_war_support = { target = root value < 30 }
+			}
+		}
+		add = {
+			value = 5
+			desc = "cwp_sit_war_support_patron"
+		}
+	}
+	# The strait protects both Chinas: without a landing neither can be worn down
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_cn_active
+			cwp_sit_in = { SIT = cn CH = strait }
+			cwp_sit_cn_land_front = no
+			OR = {
+				c:PRC ?= this
+				c:ROC ?= this
+			}
+			enemy_occupation < 0.1
+			cwp_sit_cn_both_exist = yes
+			scope:war = {
+				is_war_participant = c:PRC
+				is_war_participant = c:ROC
+				has_war_support = { target = root value < 30 }
+			}
+		}
+		add = {
+			value = 5
+			desc = "cwp_sit_war_support_strait"
+		}
+	}
+}
+
+# Multiplies battle_victory_score (zz_vanilla_script_values.txt); same scope as that value, with a province link. The
+# last-state guard: a small half's last ground cannot be occupied for four months while its patron decides and ships its
+# army (cwp_sit_kr_guard, cwp_sit_vn_guard). It is not renewed when the patron comes, because it stops every battle on that
+# ground from moving the front, the patron's too. If the patron stays out it is removed at once and the half can fall.
+cwp_sit_battle_victory_factor = {
+	value = 1
+	if = {
+		limit = {
+			province ?= {
+				owner ?= {
+					enemy_occupation >= 0.5
+					OR = {
+						AND = {
+							c:STK ?= this
+							has_global_variable = cwp_sit_kr_guard
+						}
+						AND = {
+							c:VNM ?= this
+							has_global_variable = cwp_sit_vn_guard
+						}
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0
+			desc = "cwp_sit_last_state_guard"
+		}
+	}
+}
+
+# Country scope (VNM). How strong the insurgency is, 1 to 3: the support for the communist movement, one step lower
+# while the villages are guarded
+cwp_sit_vn_insurgency_level = {
+	value = 1
+	if = {
+		limit = { cwp_cw_communist_movement_support = { VALUE = 0.1 } }
+		add = 1
+	}
+	if = {
+		limit = { cwp_cw_communist_movement_support = { VALUE = 0.2 } }
+		add = 1
+	}
+	if = {
+		limit = { cwp_sit_vn_trail_open = yes }
+		add = 1
+	}
+	if = {
+		limit = { has_modifier = cwp_sit_vn_hamlets }
+		subtract = 1
+	}
+	min = 1
+	max = 3
+}

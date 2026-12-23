@@ -1,6 +1,8 @@
 ﻿# Korea
 
-## Current design (December 2026): the divided-nation template
+**Superseded 23 December 2026:** Korea is a situation of its own again, `je_cwp_sit_kr`; read [situations.md](situations.md). The divided-nation template no longer opens for the two Koreas. The rest of this file is history.
+
+## Design of early December 2026: the divided-nation template
 
 Korea has no bespoke journal entry. Jack's rule of 2 December 2026 ("we'd like all outcomes to be decided by the systems within the game, guided or tracked by journal entries... Reject anything that is an attempt to script history") was applied by a fresh reviewer to the old Korea content (`je_cwp_divided_peninsula` and `je_cwp_two_koreas`). Of 112 items:
 - 26 were scripted history: tag-hardwired parties; buttons that started wars, freed countries or annexed; `join_war` and `end_play` options; patron-specific army build-up; a staged Security Council boycott.

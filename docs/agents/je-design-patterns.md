@@ -32,6 +32,8 @@ Paths are under the Victoria 3 install's `game/` folder.
 | 11 | **Native progress bar on a real quantity** | `current_value` reads a game value (GDP, literacy, an army's size); no scripted bar | Growth targets | the objective JEs, `common/journal_entries/00_belle_epoque.txt` |
 | 12 | **Scripted bars** | Bars with explained monthly drift, pushed by buttons and events | Continuous, invisible quantities: morale, legitimacy of a regime, a balance of forces | `common/scripted_progress_bars/00_ip5_bolshevik_bars.txt`, `00_ep2_ryukyu_rivalry_progress_bars.txt` |
 
+**Long conflicts with several steady states** (Korea, Taiwan, Vietnam) are chapter graphs: one entry whose chapters are states, exits by conditions held over months, endings as the only outcomes. Contract: [areas/situations.md](areas/situations.md).
+
 ## When a bar is excessive
 
 A scripted bar earns its place only if it models something **continuous that the game has no number for**. Replace it when:

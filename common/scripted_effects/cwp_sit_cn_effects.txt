@@ -1,0 +1,492 @@
+﻿# Cold War Project: China after the civil war (je_cwp_sit_cn), effects. Design: docs/agents/areas/situations.md.
+
+cwp_sit_cn_open_effect = {
+	set_global_variable = cwp_sit_cn_active
+	set_global_variable = { name = cwp_sit_cn_peace_months value = 0 }
+	cwp_sit_cn_roles = yes
+	if = {
+		limit = { cwp_sit_cn_land_front = yes }
+		cwp_sit_cn_to_two = yes
+	}
+	else = {
+		cwp_sit_cn_to_strait = { PHASE = crisis }
+		cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.1 }
+	}
+}
+
+cwp_sit_cn_roles = {
+	c:PRC ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_cn_role } }
+			set_variable = { name = cwp_sit_cn_role value = flag:communist }
+		}
+	}
+	c:ROC ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_cn_role } }
+			set_variable = { name = cwp_sit_cn_role value = flag:nationalist }
+		}
+	}
+}
+
+cwp_sit_cn_tell_all = {
+	c:PRC ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:ROC ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:USA ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:RUS ?= { trigger_event = { id = $EVENT$ popup = yes } }
+}
+
+cwp_sit_cn_to_strait = {
+	cwp_sit_chapter_set = { SIT = cn CH = strait PHASE = $PHASE$ }
+}
+
+cwp_sit_cn_to_two = {
+	cwp_sit_chapter_set = { SIT = cn CH = two PHASE = standoff }
+	cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.3 }
+}
+
+# War over the strait, or on the land front, by any route
+cwp_sit_cn_to_war = {
+	cwp_sit_cn_to_strait = { PHASE = crossing }
+	set_global_variable = { name = cwp_sit_cn_peace_months value = 0 }
+	remove_global_variable = cwp_sit_cn_front_last
+	cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.8 }
+}
+
+cwp_sit_cn_pulse = {
+	cwp_sit_month_tick = { SIT = cn }
+	cwp_sit_cn_roles = yes
+	cwp_sit_cn_steady = yes
+	c:PRC ?= {
+		cwp_sit_stance_pulse = { X = sit_cn_crossing MOD = cwp_sit_cn_landing_drill COST = cwp_sit_army_stance_cost TIER = cwp_cost_m }
+	}
+	c:USA ?= {
+		if = {
+			limit = { has_variable = cwp_stance_sit_cn_patrol }
+			if = {
+				limit = { in_default = yes }
+				cwp_sit_cn_patrol_end = yes
+			}
+			else = {
+				cwp_sit_cn_patrol_hold = yes
+			}
+		}
+	}
+	if = {
+		limit = { cwp_sit_cn_both_exist = yes }
+		if = {
+			limit = {
+				cwp_sit_cn_war_running = yes
+				NOT = { cwp_sit_in_phase = { SIT = cn PHASE = crossing } }
+			}
+			cwp_sit_cn_to_war = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in_phase = { SIT = cn PHASE = crossing } }
+			cwp_sit_cn_war_pulse = yes
+		}
+		else = {
+			change_global_variable = { name = cwp_sit_cn_peace_months add = 1 }
+			if = {
+				limit = { cwp_sit_in = { SIT = cn CH = strait } }
+				cwp_sit_cn_strait_pulse = yes
+			}
+			else = {
+				cwp_sit_cn_two_pulse = yes
+			}
+		}
+	}
+}
+
+# What the strait does to both sides, every month: it is hard to cross and the island is hard to take. No ban: a Communist
+# navy at three times the reference navy crosses at no penalty (cwp_sit_cn_barrier_strength).
+cwp_sit_cn_steady = {
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_sit_cn_strait_barrier }
+			remove_modifier = cwp_sit_cn_strait_barrier
+		}
+		if = {
+			limit = {
+				exists = c:ROC
+				cwp_sit_cn_barrier_strength > 0
+			}
+			# saved in this scope first: a bare script value in add_modifier reads the effect's root (cwp_stance_effects.txt)
+			save_scope_value_as = {
+				name = cwp_sit_cn_barrier
+				value = cwp_sit_cn_barrier_strength
+			}
+			add_modifier = {
+				name = cwp_sit_cn_strait_barrier
+				multiplier = scope:cwp_sit_cn_barrier
+			}
+		}
+	}
+	c:ROC ?= {
+		if = {
+			limit = {
+				cwp_sit_cn_land_front = no
+				NOT = { has_modifier = cwp_sit_cn_island_fortress }
+			}
+			add_modifier = { name = cwp_sit_cn_island_fortress }
+		}
+		else_if = {
+			limit = {
+				cwp_sit_cn_land_front = yes
+				has_modifier = cwp_sit_cn_island_fortress
+			}
+			remove_modifier = cwp_sit_cn_island_fortress
+		}
+	}
+}
+
+# C2 The Strait, no war yet
+cwp_sit_cn_strait_pulse = {
+	cwp_sit_hold_tick = { KEY = cn_hold_a COND = cwp_sit_cn_deadlock }
+	if = {
+		limit = { cwp_sit_held = { KEY = cn_hold_a MONTHS = 12 } }
+		cwp_sit_cn_to_two = yes
+	}
+	else = {
+		cwp_sit_cn_ask_fleet = yes
+		cwp_sit_cn_ai_attack = yes
+	}
+}
+
+# The Seventh Fleet: asked on the strait chapter's first pulse, then in either chapter whenever a motive exists and
+# nothing bars the strait, at most once in two years; a war in Korea can raise it once more
+cwp_sit_cn_ask_fleet = {
+	if = {
+		limit = {
+			exists = c:USA
+			c:USA = { is_subject = no }
+			NOT = { cwp_sit_happened = { KEY = cn_fleet_asked } }
+			cwp_sit_cn_patrolled = no
+			cwp_sit_cn_us_pact = no
+			cwp_sit_cn_land_front = no
+			OR = {
+				AND = {
+					cwp_sit_in = { SIT = cn CH = strait }
+					global_var:cwp_sit_cn_months <= 1
+				}
+				cwp_sit_cn_us_motive = yes
+			}
+		}
+		# A war in Korea is a new situation: it may raise the question again within the two years
+		cwp_sit_happen = { KEY = cn_fleet_asked MONTHS = 24 }
+		if = {
+			limit = { cwp_rx_korean_war_running = yes }
+			set_global_variable = cwp_sit_cn_fleet_korea
+		}
+		c:USA = { trigger_event = { id = cwp_sit_cn.2 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			exists = c:USA
+			cwp_sit_cn_patrolled = no
+			cwp_sit_cn_us_pact = no
+			cwp_sit_cn_land_front = no
+			cwp_rx_korean_war_running = yes
+			NOT = { has_global_variable = cwp_sit_cn_fleet_korea }
+		}
+		set_global_variable = cwp_sit_cn_fleet_korea
+		c:USA = { trigger_event = { id = cwp_sit_cn.2 popup = yes } }
+	}
+}
+
+# The AI's decision for war each month. A player opens it through an ordinary diplomatic play.
+cwp_sit_cn_ai_attack = {
+	if = {
+		limit = {
+			cwp_sit_cn_war_possible = yes
+			c:PRC = { is_player = no }
+			cwp_sit_cn_land_front = no
+			cwp_sit_cn_prc_has_fleet = yes
+		}
+		random = {
+			chance = 3
+			modifier = {
+				factor = 2
+				c:PRC = { has_modifier = cwp_sit_cn_landing_drill }
+			}
+			modifier = {
+				factor = 0.1
+				OR = {
+					cwp_sit_cn_patrolled = yes
+					cwp_sit_cn_us_pact = yes
+				}
+			}
+			cwp_sit_open_war = { A = c:PRC B = c:ROC CULTURE = cu:min NAME = cwp_sit_cn_strait_war_name }
+		}
+	}
+}
+
+# Two governments on the mainland: a second civil war once the truce has run out and one army is far stronger
+cwp_sit_cn_ai_land_war = {
+	if = {
+		limit = {
+			cwp_sit_cn_war_possible = yes
+			cwp_sit_cn_land_front = yes
+			OR = {
+				AND = {
+					c:PRC = {
+						is_player = no
+						army_power_projection > { value = c:ROC.army_power_projection multiply = 1.5 }
+					}
+				}
+				AND = {
+					c:ROC = {
+						is_player = no
+						army_power_projection > { value = c:PRC.army_power_projection multiply = 1.5 }
+					}
+				}
+			}
+		}
+		random = {
+			chance = 1
+			modifier = {
+				factor = 0.25
+				cwp_sit_cn_us_pact = yes
+			}
+			if = {
+				limit = { c:PRC = { army_power_projection > c:ROC.army_power_projection } }
+				cwp_sit_cn_open_land_war = { A = c:PRC B = c:ROC }
+			}
+			else = {
+				cwp_sit_cn_open_land_war = { A = c:ROC B = c:PRC }
+			}
+		}
+	}
+}
+
+# The first goal is a mainland state of the other side; the monthly pulse adds the rest (cwp_sit_cn_add_goals)
+cwp_sit_cn_open_land_war = {
+	$B$ = {
+		ordered_scope_state = {
+			limit = { cwp_ccw_is_mainland_state = yes }
+			order_by = state_population
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_sit_first_target
+		}
+	}
+	$A$ = {
+		create_diplomatic_play = {
+			name = cwp_sit_cn_war_name
+			target_state = scope:cwp_sit_first_target
+			war = yes
+			type = dp_cwp_sit_state_war
+		}
+	}
+	cwp_sit_cn_add_goals = { A = c:PRC B = c:ROC }
+	cwp_sit_cn_add_goals = { A = c:ROC B = c:PRC }
+}
+
+# Like cwp_sit_add_state_goals, for Chinese ground of any homeland culture: the mainland states and Formosa
+cwp_sit_cn_add_goals = {
+	if = {
+		limit = { cwp_sit_pair_play_exists = { A = $A$ B = $B$ } }
+		random_diplomatic_play = {
+			limit = { cwp_sit_is_pair_play = { A = $A$ B = $B$ } }
+			save_scope_as = cwp_sit_play
+		}
+		$B$ = {
+			every_scope_state = {
+				limit = {
+					OR = {
+						cwp_ccw_is_mainland_state = yes
+						state_region = s:STATE_FORMOSA
+					}
+					NOT = { is_target_of_wargoal = $A$ }
+				}
+				save_scope_as = cwp_sit_goal_state
+				scope:cwp_sit_play = {
+					add_war_goal = {
+						holder = $A$
+						type = cwp_ccw_liberation
+						target_state = scope:cwp_sit_goal_state
+					}
+				}
+			}
+		}
+	}
+}
+
+# C2, phase Crossing: the war
+cwp_sit_cn_war_pulse = {
+	if = {
+		limit = { cwp_sit_cn_war_running = no }
+		cwp_sit_cn_to_two = yes
+	}
+	else = {
+		if = {
+			limit = {
+				has_global_variable = cwp_sit_cn_front_last
+				cwp_sit_cn_front_change >= 0.1
+			}
+			cwp_sit_happen = { KEY = cn_front MONTHS = 2 }
+		}
+		set_global_variable = { name = cwp_sit_cn_front_last value = cwp_sit_cn_front_value }
+		cwp_sit_cn_add_goals = { A = c:PRC B = c:ROC }
+		if = {
+			limit = { cwp_sit_cn_land_front = yes }
+			cwp_sit_cn_add_goals = { A = c:ROC B = c:PRC }
+		}
+		cwp_sit_hold_tick = { KEY = cn_hold_a COND = cwp_sit_cn_front_stable }
+		if = {
+			limit = {
+				cwp_sit_held = { KEY = cn_hold_a MONTHS = 12 }
+				NOT = { cwp_sit_happened = { KEY = cn_ceasefire_asked } }
+				cwp_sit_pair_play_exists = { A = c:PRC B = c:ROC }
+			}
+			cwp_sit_happen = { KEY = cn_ceasefire_asked MONTHS = 6 }
+			c:PRC = { trigger_event = { id = cwp_sit_cn.10 popup = yes } }
+		}
+	}
+}
+
+# C3 Two Chinas
+cwp_sit_cn_two_pulse = {
+	cwp_sit_cn_ask_fleet = yes
+	cwp_sit_hold_tick = { KEY = cn_hold_b COND = cwp_sit_cn_new_crisis }
+	if = {
+		limit = { cwp_sit_held = { KEY = cn_hold_b MONTHS = 3 } }
+		cwp_sit_cn_to_strait = { PHASE = crisis }
+		remove_global_variable = cwp_sit_hap_cn_shelling
+		cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.5 }
+	}
+	else_if = {
+		limit = { cwp_sit_in_phase = { SIT = cn PHASE = standoff } }
+		cwp_sit_hold_tick = { KEY = cn_hold_a COND = cwp_sit_cn_ties_grow }
+		if = {
+			limit = { cwp_sit_held = { KEY = cn_hold_a MONTHS = 12 } }
+			cwp_sit_phase_set = { SIT = cn PHASE = ties }
+			set_global_variable = { name = cwp_sit_cn_ties_months value = 0 }
+			cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.14 }
+		}
+		else = {
+			cwp_sit_cn_ai_land_war = yes
+			cwp_sit_cn_standoff_events = yes
+		}
+	}
+	else = {
+		change_global_variable = { name = cwp_sit_cn_ties_months add = 1 }
+		cwp_sit_hold_tick = { KEY = cn_hold_a COND = cwp_sit_cn_ties_break }
+		if = {
+			limit = { cwp_sit_held = { KEY = cn_hold_a MONTHS = 6 } }
+			cwp_sit_phase_set = { SIT = cn PHASE = standoff }
+			cwp_sit_cn_tell_all = { EVENT = cwp_sit_cn.15 }
+		}
+		else_if = {
+			limit = { cwp_sit_cn_union_open = yes }
+			cwp_sit_happen = { KEY = cn_union_asked MONTHS = 60 }
+			c:PRC = { trigger_event = { id = cwp_sit_cn.16 popup = yes } }
+		}
+	}
+}
+
+# The offshore islands (about once in four years while relations are bad), and the question of an opening once ten years
+# have passed without a war
+cwp_sit_cn_standoff_events = {
+	if = {
+		limit = {
+			cwp_sit_cn_relations_calm = no
+			cwp_sit_cn_land_front = no
+			cwp_sit_cn_war_running = no
+			NOT = { cwp_sit_happened = { KEY = cn_islands_asked } }
+			c:PRC = { is_at_war = no }
+		}
+		random = {
+			chance = 4
+			cwp_sit_happen = { KEY = cn_islands_asked MONTHS = 30 }
+			c:PRC = { trigger_event = { id = cwp_sit_cn.6 popup = yes } }
+		}
+	}
+	if = {
+		limit = {
+			global_var:cwp_sit_cn_peace_months >= 120
+			cwp_sit_cn_war_running = no
+			NOT = { cwp_sit_happened = { KEY = cn_opening } }
+			NOT = { cwp_sit_happened = { KEY = cn_opening_asked } }
+			c:PRC = { "relations(c:ROC)" >= relations_threshold:poor }
+		}
+		random = {
+			chance = 2
+			cwp_sit_happen = { KEY = cn_opening_asked MONTHS = 60 }
+			c:PRC = { trigger_event = { id = cwp_sit_cn.12 popup = yes } }
+		}
+	}
+}
+
+# Country scope (USA). A standing stance that holds two modifiers: one on the fleet's country, one on the PRC. The civil
+# war's own patrol button puts the same two in place for 60 months; the stance takes over from it.
+cwp_sit_cn_patrol_start = {
+	set_variable = cwp_stance_sit_cn_patrol
+	cwp_sit_cn_patrol_hold = yes
+}
+
+cwp_sit_cn_patrol_hold = {
+	cwp_stance_renew_cost = { COST = cwp_ccw_strait_patrol_cost TIER = cwp_cost_s }
+	if = {
+		limit = { has_modifier = cwp_ccw_strait_patrol }
+		remove_modifier = cwp_ccw_strait_patrol
+	}
+	add_modifier = { name = cwp_ccw_strait_patrol months = 2 }
+	c:PRC ?= {
+		if = {
+			limit = { has_modifier = cwp_ccw_strait_patrolled }
+			remove_modifier = cwp_ccw_strait_patrolled
+		}
+		add_modifier = { name = cwp_ccw_strait_patrolled months = 2 }
+	}
+}
+
+cwp_sit_cn_patrol_end = {
+	if = {
+		limit = { has_variable = cwp_stance_sit_cn_patrol }
+		if = {
+			limit = { has_modifier = cwp_ccw_strait_patrol }
+			remove_modifier = cwp_ccw_strait_patrol
+		}
+		c:PRC ?= {
+			if = {
+				limit = { has_modifier = cwp_ccw_strait_patrolled }
+				remove_modifier = cwp_ccw_strait_patrolled
+			}
+		}
+		cwp_stance_close = { X = sit_cn_patrol COST = cwp_ccw_strait_patrol_cost }
+	}
+}
+
+cwp_sit_cn_cleanup = {
+	remove_global_variable = cwp_sit_cn_active
+	set_global_variable = cwp_sit_cn_ended
+	c:USA ?= { cwp_sit_cn_patrol_end = yes }
+	every_country = {
+		limit = { has_variable = cwp_stance_sit_cn_crossing }
+		cwp_sit_stance_stop = { X = sit_cn_crossing MOD = cwp_sit_cn_landing_drill COST = cwp_sit_army_stance_cost }
+	}
+	every_country = {
+		limit = { has_modifier = cwp_sit_cn_strait_barrier }
+		remove_modifier = cwp_sit_cn_strait_barrier
+	}
+	every_country = {
+		limit = { has_modifier = cwp_sit_cn_island_fortress }
+		remove_modifier = cwp_sit_cn_island_fortress
+	}
+}
+
+cwp_sit_cn_close = {
+	cwp_sit_cn_cleanup = yes
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_sit_cn_role
+				c:USA ?= this
+				c:RUS ?= this
+			}
+			is_subject = no
+		}
+		trigger_event = { id = cwp_sit_cn.18 popup = yes }
+	}
+}

@@ -1,0 +1,226 @@
+﻿# Cold War Project: Vietnam after the French (je_cwp_sit_vn), buttons. Wars, pacts and peace go through the game's own
+# screens; these three have no equivalent in the game. All are standing stances (cwp_sit_stance_*).
+
+# Hanoi: the party's 15th plenum of 1959 authorized armed struggle in the South. Opens the insurgency chapter.
+cwp_sit_vn_resolution_button = {
+	name = "cwp_sit_vn_resolution_button"
+	desc = "cwp_sit_vn_resolution_button_desc"
+
+	visible = {
+		c:DAI ?= this
+	}
+
+	selected = {
+		has_variable = cwp_stance_sit_vn_trail
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_sit_vn_trail
+			AND = {
+				custom_tooltip = {
+					text = cwp_sit_vn_refused_tt
+					OR = {
+						has_global_variable = cwp_sit_vn_vote_refused
+						global_var:cwp_sit_vn_months >= 24
+					}
+				}
+				custom_tooltip = {
+					text = cwp_sit_vn_opposed_tt
+					exists = c:VNM
+					cwp_tmpl_dn_opposed = { OTHER = c:VNM }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_sit_vn_trail_lockout }
+				}
+			}
+		}
+	}
+
+	# A standing stance: the monthly pulse renews the price; pressing again, default or the entry's end stops it
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_sit_vn_trail }
+			hidden_effect = {
+				cwp_sit_stance_stop = { X = sit_vn_trail MOD = cwp_sit_vn_trail COST = cwp_sit_vn_trail_cost }
+			}
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			hidden_effect = {
+				set_variable = cwp_stance_sit_vn_trail
+				cwp_stance_renew_cost = { COST = cwp_sit_vn_trail_cost TIER = cwp_cost_s }
+				cwp_sit_happen = { KEY = vn_resolution MONTHS = 2 }
+			}
+			if = {
+				limit = { NOT = { has_modifier = cwp_sit_vn_trail } }
+				add_modifier = { name = cwp_sit_vn_trail }
+			}
+			if = {
+				limit = {
+					exists = c:VNM
+					NOT = { has_variable = cwp_stance_sit_vn_trail_used }
+				}
+				change_relations = { country = c:VNM value = -30 }
+				hidden_effect = { set_variable = cwp_stance_sit_vn_trail_used }
+			}
+			custom_tooltip = cwp_sit_vn_resolution_effect_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_sit_vn_trail }
+				in_default = no
+				cwp_cw_is_communist_state = yes
+			}
+			add = 3
+			if = {
+				limit = { cwp_sit_vn_south_weak = yes }
+				add = 5
+			}
+		}
+	}
+}
+
+# Saigon: move the villagers into guarded settlements. The price is bureaucracy and legitimacy, in the modifier itself.
+cwp_sit_vn_hamlets_button = {
+	name = "cwp_sit_vn_hamlets_button"
+	desc = "cwp_sit_vn_hamlets_button_desc"
+
+	visible = {
+		c:VNM ?= this
+	}
+
+	selected = {
+		has_variable = cwp_stance_sit_vn_hamlets
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_sit_vn_hamlets
+			AND = {
+				custom_tooltip = {
+					text = cwp_sit_vn_insurgency_runs_tt
+					NOT = { cwp_sit_in = { SIT = vn CH = two } }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_sit_vn_hamlets_lockout }
+				}
+			}
+		}
+	}
+
+	# A standing stance: the monthly pulse renews the price; pressing again, default or the entry's end stops it
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_sit_vn_hamlets }
+			hidden_effect = {
+				cwp_sit_vn_hamlets_end = yes
+			}
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_sit_vn_hamlets }
+			if = {
+				limit = { NOT = { has_modifier = cwp_sit_vn_hamlets } }
+				add_modifier = { name = cwp_sit_vn_hamlets }
+			}
+			custom_tooltip = cwp_sit_vn_hamlets_effect_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_sit_vn_hamlets }
+				government_legitimacy >= 30
+			}
+			add = 2
+		}
+	}
+}
+
+# Washington: military advisers for Saigon outside the moments when an event asks
+cwp_sit_vn_advisers_button = {
+	name = "cwp_sit_vn_advisers_button"
+	desc = "cwp_sit_vn_advisers_button_desc"
+
+	visible = {
+		c:USA ?= this
+	}
+
+	selected = {
+		has_variable = cwp_stance_sit_vn_advisers
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_sit_vn_advisers
+			AND = {
+				custom_tooltip = {
+					text = cwp_sit_vn_south_exists_tt
+					exists = c:VNM
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_sit_vn_advisers_lockout }
+				}
+			}
+		}
+	}
+
+	# A standing stance: the monthly pulse renews the price; pressing again, default or the entry's end stops it
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_sit_vn_advisers }
+			hidden_effect = {
+				cwp_sit_vn_advisers_end = yes
+			}
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			hidden_effect = {
+				set_variable = cwp_stance_sit_vn_advisers
+				cwp_stance_renew_cost = { COST = cwp_sit_patron_stance_cost TIER = cwp_cost_s }
+			}
+			c:VNM ?= {
+				if = {
+					limit = { NOT = { has_modifier = cwp_sit_advisers } }
+					add_modifier = { name = cwp_sit_advisers }
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_sit_vn_advisers }
+				cwp_sit_in = { SIT = vn CH = insurgency }
+				in_default = no
+				c:VNM ?= {
+					cwp_cw_is_communist_state = no
+					NOT = { has_modifier = cwp_sit_advisers }
+				}
+				NOT = { has_global_variable = cwp_sit_vn_us_left }
+			}
+			add = 1
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_sit_vn_advisers
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}

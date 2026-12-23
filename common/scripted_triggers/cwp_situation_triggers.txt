@@ -1,0 +1,76 @@
+﻿# Cold War Project: shared triggers of the chapter-graph situations (docs/agents/areas/situations.md).
+# A situation is one contextless journal entry (je_cwp_sit_<sit>) whose chapters are the global variable
+# cwp_sit_<sit>_ch = flag:<chapter>. $SIT$ = the short name (kr, cn, vn).
+
+# Global scope: the situation is in this chapter
+cwp_sit_in = {
+	global_var:cwp_sit_$SIT$_ch ?= flag:$CH$
+}
+
+# Global scope: the situation is in this phase of its chapter
+cwp_sit_in_phase = {
+	global_var:cwp_sit_$SIT$_phase ?= flag:$PHASE$
+}
+
+# Global scope: a "held for N months" counter has run its time (cwp_sit_hold_tick, cwp_sit_hold_tick_decay)
+cwp_sit_held = {
+	has_global_variable = cwp_sit_$KEY$
+	global_var:cwp_sit_$KEY$ >= $MONTHS$
+}
+
+# Global scope: a timed happening is still fresh (cwp_sit_happen)
+cwp_sit_happened = {
+	has_global_variable = cwp_sit_hap_$KEY$
+}
+
+# Country scope versions, for single-country journal entries with chapters
+cwp_sit_c_held = {
+	has_variable = cwp_sit_$KEY$
+	var:cwp_sit_$KEY$ >= $MONTHS$
+}
+
+cwp_sit_c_happened = {
+	has_variable = cwp_sit_hap_$KEY$
+}
+
+# Global scope: both countries exist and are at war with each other
+cwp_sit_pair_at_war = {
+	exists = $A$
+	exists = $B$
+	$A$ = { has_war_with = $B$ }
+}
+
+# Global scope: the two countries lead the two sides of one play or war, so a settlement can end it
+cwp_sit_pair_play_exists = {
+	any_diplomatic_play = {
+		cwp_sit_is_pair_play = { A = $A$ B = $B$ }
+	}
+}
+
+# Diplomatic play scope
+cwp_sit_is_pair_play = {
+	OR = {
+		AND = {
+			initiator_is = $A$
+			target_is = $B$
+		}
+		AND = {
+			initiator_is = $B$
+			target_is = $A$
+		}
+	}
+}
+
+# Country scope: a defensive pact or alliance with the United States
+cwp_sit_is_us_ally = {
+	exists = c:USA
+	any_scope_treaty = {
+		binds = c:USA
+		any_scope_article = {
+			OR = {
+				has_type = defensive_pact
+				has_type = alliance
+			}
+		}
+	}
+}

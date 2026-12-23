@@ -10,6 +10,18 @@ cwp_occ.1 = {
 	desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = cwp_occ.1.d.korea
+				trigger = {
+					scope:cwp_occ_subject = {
+						country_has_primary_culture = cu:korean
+						OR = {
+							var:cwp_occ_request_var ?= flag:peace
+							var:cwp_occ_request_var ?= flag:friendship
+						}
+					}
+				}
+			}
+			triggered_desc = {
 				desc = cwp_occ.1.d.friendship
 				trigger = { scope:cwp_occ_subject = { var:cwp_occ_request_var ?= flag:friendship } }
 			}
@@ -59,6 +71,16 @@ cwp_occ.1 = {
 		trigger_event = { id = cwp_occ.2 days = 1 }
 		ai_chance = {
 			base = 10
+			# Korea: an elected government without communists is what the occupier came to leave behind
+			modifier = {
+				trigger = {
+					scope:cwp_occ_subject = {
+						country_has_primary_culture = cu:korean
+						cwp_communists_in_government = no
+					}
+				}
+				add = 25
+			}
 			modifier = {
 				trigger = { is_at_war = yes }
 				add = 20
@@ -144,7 +166,13 @@ cwp_occ.1 = {
 		# follows a day later (cwp_occ.3). Satellite status is sovietization's path, not this one.
 		cwp_occ_release = yes
 		trigger_event = { id = cwp_occ.3 days = 1 }
-		ai_chance = { base = 20 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_occ_subject = { country_has_primary_culture = cu:korean } }
+				add = 25
+			}
+		}
 	}
 
 	option = { # A territory split off in 1946 joins the state it belongs with (Fezzan, Eritrea, the Ryukyus)
@@ -216,20 +244,40 @@ cwp_occ.2 = {
 		scope:cwp_occ_subject = { is_subject = no }
 	}
 
+	# The Korean halves get no superpower pact with their independence (Jack, 18 December 2026): pacts come later, if at
+	# all, through the Korean Question journal entry or an ordinary treaty.
 	immediate = {
-		create_treaty = {
-			first_country = root
-			second_country = scope:cwp_occ_subject
-			is_draft = no
-			binding_period = { years = 10 }
-			articles_to_create = {
-				{
-					article = military_access
-					source_country = scope:cwp_occ_subject
-					target_country = root
+		if = {
+			limit = { scope:cwp_occ_subject = { country_has_primary_culture = cu:korean } }
+			create_treaty = {
+				first_country = root
+				second_country = scope:cwp_occ_subject
+				is_draft = no
+				binding_period = { years = 10 }
+				articles_to_create = {
+					{
+						article = military_access
+						source_country = scope:cwp_occ_subject
+						target_country = root
+					}
 				}
-				{
-					article = defensive_pact
+			}
+		}
+		else = {
+			create_treaty = {
+				first_country = root
+				second_country = scope:cwp_occ_subject
+				is_draft = no
+				binding_period = { years = 10 }
+				articles_to_create = {
+					{
+						article = military_access
+						source_country = scope:cwp_occ_subject
+						target_country = root
+					}
+					{
+						article = defensive_pact
+					}
 				}
 			}
 		}
@@ -244,7 +292,11 @@ cwp_occ.3 = {
 
 	trigger = {
 		exists = scope:cwp_occ_subject
-		scope:cwp_occ_subject = { is_subject = no }
+		scope:cwp_occ_subject = {
+			is_subject = no
+			# no superpower pact for the Korean halves (see cwp_occ.2)
+			NOT = { country_has_primary_culture = cu:korean }
+		}
 	}
 
 	immediate = {

@@ -1,0 +1,359 @@
+﻿# Cold War Project: Vietnam after the French (je_cwp_sit_vn), effects. Design: docs/agents/areas/situations.md.
+
+cwp_sit_vn_open_effect = {
+	set_global_variable = cwp_sit_vn_active
+	cwp_sit_vn_roles = yes
+	cwp_sit_vn_to_two = yes
+}
+
+cwp_sit_vn_roles = {
+	c:DAI ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_vn_role } }
+			set_variable = { name = cwp_sit_vn_role value = flag:north }
+		}
+	}
+	c:VNM ?= {
+		if = {
+			limit = { NOT = { has_variable = cwp_sit_vn_role } }
+			set_variable = { name = cwp_sit_vn_role value = flag:south }
+		}
+	}
+}
+
+cwp_sit_vn_tell_all = {
+	c:DAI ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:VNM ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:USA ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:RUS ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:PRC ?= { trigger_event = { id = $EVENT$ popup = yes } }
+}
+
+cwp_sit_vn_to_two = {
+	cwp_sit_chapter_set = { SIT = vn CH = two PHASE = none }
+	cwp_sit_vn_tell_all = { EVENT = cwp_sit_vn.1 }
+}
+
+cwp_sit_vn_to_insurgency = {
+	cwp_sit_chapter_set = { SIT = vn CH = insurgency PHASE = none }
+	cwp_sit_vn_tell_all = { EVENT = cwp_sit_vn.3 }
+}
+
+cwp_sit_vn_to_war = {
+	cwp_sit_chapter_set = { SIT = vn CH = war PHASE = none }
+	remove_global_variable = cwp_sit_vn_front_last
+	remove_global_variable = cwp_sit_vn_us_asked
+	remove_global_variable = cwp_sit_vn_us_war_months
+	remove_global_variable = cwp_sit_vn_accords
+	# Saigon's ally gets time to decide before the last state can fall
+	set_global_variable = { name = cwp_sit_vn_guard months = 4 }
+	cwp_sit_vn_tell_all = { EVENT = cwp_sit_vn.5 }
+}
+
+cwp_sit_vn_to_talks = {
+	cwp_sit_chapter_set = { SIT = vn CH = talks PHASE = none }
+	cwp_sit_vn_tell_all = { EVENT = cwp_sit_vn.12 }
+}
+
+cwp_sit_vn_pulse = {
+	cwp_sit_month_tick = { SIT = vn }
+	cwp_sit_vn_roles = yes
+	cwp_sit_vn_stances_pulse = yes
+	if = {
+		limit = { cwp_sit_vn_both_exist = yes }
+		if = {
+			limit = {
+				cwp_sit_vn_war_running = yes
+				NOT = { cwp_sit_in = { SIT = vn CH = war } }
+				NOT = { cwp_sit_in = { SIT = vn CH = talks } }
+			}
+			cwp_sit_vn_to_war = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = vn CH = two } }
+			cwp_sit_vn_two_pulse = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = vn CH = insurgency } }
+			cwp_sit_vn_insurgency_pulse = yes
+		}
+		else = {
+			cwp_sit_vn_war_pulse = yes
+		}
+		cwp_sit_vn_insurgency_steady = yes
+	}
+}
+
+# The buttons' standing stances: renewed each month, ended when their occasion has passed
+cwp_sit_vn_stances_pulse = {
+	c:DAI ?= {
+		cwp_sit_stance_pulse = { X = sit_vn_trail MOD = cwp_sit_vn_trail COST = cwp_sit_vn_trail_cost TIER = cwp_cost_s }
+	}
+	c:USA ?= {
+		if = {
+			limit = { has_variable = cwp_stance_sit_vn_advisers }
+			if = {
+				limit = {
+					OR = {
+						in_default = yes
+						NOT = { exists = c:VNM }
+					}
+				}
+				cwp_sit_vn_advisers_end = yes
+			}
+			else = {
+				cwp_stance_renew_cost = { COST = cwp_sit_patron_stance_cost TIER = cwp_cost_s }
+				c:VNM = {
+					if = {
+						limit = { NOT = { has_modifier = cwp_sit_advisers } }
+						add_modifier = { name = cwp_sit_advisers }
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_sit_vn_advisers_end = {
+	if = {
+		limit = { has_variable = cwp_stance_sit_vn_advisers }
+		c:VNM ?= {
+			if = {
+				limit = { has_modifier = cwp_sit_advisers }
+				remove_modifier = cwp_sit_advisers
+			}
+		}
+		cwp_stance_close = { X = sit_vn_advisers COST = cwp_sit_patron_stance_cost }
+	}
+}
+
+# The hamlets cost bureaucracy, not money, so there is no cost modifier to remove
+cwp_sit_vn_hamlets_end = {
+	if = {
+		limit = { has_variable = cwp_stance_sit_vn_hamlets }
+		cwp_stance_close = { X = sit_vn_hamlets COST = cwp_sit_vn_hamlets }
+	}
+}
+
+# V3 Two Vietnams
+cwp_sit_vn_two_pulse = {
+	cwp_sit_hold_tick = { KEY = vn_hold_b COND = cwp_sit_vn_aligned }
+	if = {
+		limit = { cwp_sit_happened = { KEY = vn_resolution } }
+		cwp_sit_vn_to_insurgency = yes
+	}
+	else_if = {
+		limit = {
+			cwp_sit_held = { KEY = vn_hold_b MONTHS = 12 }
+			NOT = { cwp_sit_happened = { KEY = vn_union_asked } }
+		}
+		cwp_sit_happen = { KEY = vn_union_asked MONTHS = 36 }
+		c:DAI = { trigger_event = { id = cwp_sit_vn.16 popup = yes } }
+	}
+	# The consultation on unity, once, from a year and a half after the partition
+	else_if = {
+		limit = {
+			global_var:cwp_sit_vn_months >= 18
+			NOT = { has_global_variable = cwp_sit_vn_vote_asked }
+			cwp_sit_vn_both_sovereign = yes
+		}
+		set_global_variable = cwp_sit_vn_vote_asked
+		c:VNM = { trigger_event = { id = cwp_sit_vn.2 popup = yes } }
+	}
+	# After a ceasefire Hanoi does not need a new insurgency before it marches again
+	else_if = {
+		limit = { has_global_variable = cwp_sit_vn_accords }
+		cwp_sit_vn_ai_attack = yes
+	}
+}
+
+# V4 Insurgency
+cwp_sit_vn_insurgency_pulse = {
+	cwp_sit_hold_tick = { KEY = vn_hold_a COND = cwp_sit_vn_insurgency_fades }
+	if = {
+		limit = { cwp_sit_held = { KEY = vn_hold_a MONTHS = 12 } }
+		c:VNM = { cwp_sit_vn_hamlets_end = yes }
+		cwp_sit_vn_to_two = yes
+	}
+	else = {
+		cwp_sit_vn_ai_attack = yes
+	}
+}
+
+# While the insurgency lasts (with or without the big war) the South pays for it: a modifier whose size follows the
+# support for its communist movement (cwp_sit_vn_insurgency_level, 1 to 3)
+cwp_sit_vn_insurgency_steady = {
+	c:VNM ?= {
+		if = {
+			limit = { has_modifier = cwp_sit_vn_insurgency }
+			remove_modifier = cwp_sit_vn_insurgency
+		}
+		if = {
+			limit = {
+				NOT = { cwp_sit_in = { SIT = vn CH = two } }
+			}
+			# saved in this scope first: a bare script value in add_modifier reads the effect's root (cwp_stance_effects.txt)
+			save_scope_value_as = {
+				name = cwp_sit_vn_level
+				value = cwp_sit_vn_insurgency_level
+			}
+			add_modifier = {
+				name = cwp_sit_vn_insurgency
+				multiplier = scope:cwp_sit_vn_level
+			}
+		}
+	}
+}
+
+# The AI's decision for war each month. A player opens it through an ordinary diplomatic play.
+cwp_sit_vn_ai_attack = {
+	if = {
+		limit = {
+			cwp_sit_vn_war_possible = yes
+			c:DAI = {
+				is_player = no
+				cwp_tmpl_dn_opposed = { OTHER = c:VNM }
+			}
+			global_var:cwp_sit_vn_months >= 6
+		}
+		random = {
+			chance = 3
+			modifier = {
+				factor = 2
+				cwp_sit_vn_south_weak = yes
+			}
+			modifier = {
+				factor = 0.5
+				cwp_sit_vn_us_guarantee = yes
+				cwp_sit_vn_south_weak = no
+			}
+			modifier = {
+				factor = 2
+				has_global_variable = cwp_sit_vn_us_left
+			}
+			modifier = {
+				factor = 0.3
+				c:VNM = { army_power_projection > { value = c:DAI.army_power_projection multiply = 1.5 } }
+			}
+			cwp_sit_open_war = { A = c:DAI B = c:VNM CULTURE = cu:vietnamese NAME = cwp_sit_vn_war_name }
+		}
+	}
+}
+
+# V5 The Vietnam War and V6 Paris Talks
+cwp_sit_vn_war_pulse = {
+	if = {
+		limit = { cwp_sit_vn_war_running = no }
+		cwp_sit_vn_war_marks_end = yes
+		cwp_sit_vn_to_two = yes
+	}
+	else = {
+		if = {
+			limit = {
+				has_global_variable = cwp_sit_vn_front_last
+				cwp_sit_vn_front_change >= 1
+			}
+			cwp_sit_happen = { KEY = vn_state_taken MONTHS = 2 }
+		}
+		set_global_variable = { name = cwp_sit_vn_front_last value = cwp_sit_vn_front_value }
+		cwp_sit_add_state_goals = { A = c:DAI B = c:VNM CULTURE = cu:vietnamese }
+		cwp_sit_add_state_goals = { A = c:VNM B = c:DAI CULTURE = cu:vietnamese }
+		if = {
+			limit = {
+				NOT = { has_global_variable = cwp_sit_vn_us_asked }
+				exists = c:USA
+				c:USA = {
+					is_subject = no
+					NOT = { has_war_with = c:DAI }
+				}
+			}
+			set_global_variable = cwp_sit_vn_us_asked
+			c:USA = { trigger_event = { id = cwp_sit_vn.8 popup = yes } }
+		}
+		if = {
+			limit = { cwp_sit_vn_us_fights = yes }
+			if = {
+				limit = { NOT = { has_global_variable = cwp_sit_vn_us_war_months } }
+				set_global_variable = { name = cwp_sit_vn_us_war_months value = 0 }
+			}
+			change_global_variable = { name = cwp_sit_vn_us_war_months add = 1 }
+		}
+		if = {
+			limit = { cwp_sit_in = { SIT = vn CH = war } }
+			cwp_sit_hold_tick = { KEY = vn_hold_a COND = cwp_sit_vn_talks_ripe }
+			if = {
+				limit = { cwp_sit_held = { KEY = vn_hold_a MONTHS = 6 } }
+				cwp_sit_vn_to_talks = yes
+			}
+		}
+		else_if = {
+			limit = { cwp_sit_happened = { KEY = vn_state_taken } }
+			cwp_sit_chapter_set = { SIT = vn CH = war PHASE = none }
+		}
+		else = {
+			change_global_variable = { name = cwp_sit_vn_hold_b add = 1 }
+			if = {
+				limit = {
+					global_var:cwp_sit_vn_hold_b >= 6
+					NOT = { cwp_sit_happened = { KEY = vn_text } }
+					cwp_sit_pair_play_exists = { A = c:DAI B = c:VNM }
+				}
+				cwp_sit_happen = { KEY = vn_text MONTHS = 5 }
+				if = {
+					limit = { cwp_sit_vn_us_fights = yes }
+					c:USA = { trigger_event = { id = cwp_sit_vn.13 popup = yes } }
+				}
+				else = {
+					c:VNM = { trigger_event = { id = cwp_sit_vn.13 popup = yes } }
+				}
+			}
+		}
+	}
+}
+
+# A peace of any kind after American troops fought: they go home, and few governments would send them twice
+cwp_sit_vn_war_marks_end = {
+	remove_global_variable = cwp_sit_vn_guard
+	set_global_variable = cwp_sit_vn_accords
+	if = {
+		limit = { has_global_variable = cwp_sit_vn_us_war_months }
+		set_global_variable = cwp_sit_vn_us_left
+		remove_global_variable = cwp_sit_vn_us_war_months
+	}
+}
+
+cwp_sit_vn_cleanup = {
+	remove_global_variable = cwp_sit_vn_active
+	set_global_variable = cwp_sit_vn_ended
+	remove_global_variable = cwp_sit_vn_guard
+	remove_global_variable = cwp_sit_vn_us_war_months
+	every_country = {
+		limit = { has_modifier = cwp_sit_vn_insurgency }
+		remove_modifier = cwp_sit_vn_insurgency
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_sit_vn_trail }
+		cwp_sit_stance_stop = { X = sit_vn_trail MOD = cwp_sit_vn_trail COST = cwp_sit_vn_trail_cost }
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_sit_vn_hamlets }
+		cwp_sit_vn_hamlets_end = yes
+	}
+	c:USA ?= { cwp_sit_vn_advisers_end = yes }
+}
+
+cwp_sit_vn_close = {
+	cwp_sit_vn_cleanup = yes
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_sit_vn_role
+				c:USA ?= this
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+			is_subject = no
+		}
+		trigger_event = { id = cwp_sit_vn.18 popup = yes }
+	}
+}

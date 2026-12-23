@@ -1,0 +1,1698 @@
+﻿# Cold War Project: Korea (je_cwp_sit_kr), events.
+# Fired by common/scripted_effects/cwp_sit_kr_effects.txt. Design: docs/agents/areas/situations.md.
+namespace = cwp_sit_kr
+
+# K1: the Joint Commission of the two occupying powers (USA and USSR), once a year
+cwp_sit_kr.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.1.t
+	desc = cwp_sit_kr.1.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = kr CH = zones }
+	}
+
+	option = {
+		name = cwp_sit_kr.1.a
+		default_option = yes
+		if = {
+			limit = { c:USA ?= this }
+			c:RUS ?= { change_relations = { country = c:USA value = 10 } }
+		}
+		else = {
+			c:USA ?= { change_relations = { country = c:RUS value = 10 } }
+		}
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.1.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_army_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		if = {
+			limit = { c:USA ?= this }
+			c:STK ?= { add_modifier = { name = cwp_sit_army_first months = 12 } }
+		}
+		else = {
+			c:NRK ?= { add_modifier = { name = cwp_sit_army_first months = 12 } }
+		}
+		cwp_sit_kr_move_tension = { VALUE = 5 }
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+}
+
+# K2 opens: two republics (all involved)
+cwp_sit_kr.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.2.t
+	desc = cwp_sit_kr.2.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = kr CH = republics }
+	}
+
+	option = {
+		name = cwp_sit_kr.2.a
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_army_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		add_modifier = { name = cwp_sit_army_first months = 36 }
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { c:NRK ?= this }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.b
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		add_modifier = { name = cwp_sit_reconstruction months = 36 }
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.c
+		trigger = {
+			c:USA ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		c:STK ?= { add_modifier = { name = cwp_sit_advisers months = 60 } }
+		hidden_effect = {
+			remove_global_variable = cwp_sit_kr_us_withdrew
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { c:STK ?= { relations:root >= relations_threshold:cordial } }
+				add = 10
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.e
+		trigger = {
+			c:USA ?= this
+		}
+		custom_tooltip = cwp_sit_kr_withdraw_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_kr_us_withdrew
+		}
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = -10 }
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.g
+		trigger = {
+			c:RUS ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		c:NRK ?= { add_modifier = { name = cwp_sit_arms months = 60 } }
+		cwp_sit_kr_move_tension = { VALUE = 5 }
+		ai_chance = {
+			base = 75
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { c:NRK ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.h
+		trigger = {
+			c:RUS ?= this
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -10 }
+		}
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.i
+		trigger = {
+			c:PRC ?= this
+			cwp_cw_is_communist_state = yes
+		}
+		default_option = yes
+		c:NRK ?= { add_modifier = { name = cwp_sit_army_first months = 24 } }
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = 20 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { cwp_ccw_war_running = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.2.j
+		trigger = {
+			c:PRC ?= this
+		}
+		add_modifier = { name = cwp_sit_reconstruction months = 12 }
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# K3 opens: war between the halves (both halves, the USSR, the PRC; the United States only when Seoul attacked, since cwp_sit_kr.20 asks it otherwise)
+cwp_sit_kr.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_kr.3.d.south
+				trigger = { has_global_variable = cwp_sit_kr_south_attacked }
+			}
+			desc = cwp_sit_kr.3.d
+		}
+	}
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_war_running = yes
+		OR = {
+			NOT = { c:USA ?= this }
+			has_global_variable = cwp_sit_kr_south_attacked
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.a
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_mobilized months = 12 }
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 75
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.b
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		add_modifier = { name = cwp_sit_reconstruction months = 12 }
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.c
+		trigger = {
+			c:RUS ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		c:NRK ?= { add_modifier = { name = cwp_sit_arms months = 24 } }
+		c:NRK ?= { add_modifier = { name = cwp_sit_vigilance months = 24 } }
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -20 }
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { c:NRK ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.e
+		trigger = {
+			c:RUS ?= this
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -20 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.g
+		trigger = {
+			c:PRC ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_army_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_sit_vigilance months = 12 }
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { cwp_ccw_war_running = yes }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.h
+		trigger = {
+			c:PRC ?= this
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -10 }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.i
+		trigger = {
+			c:USA ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		c:STK ?= { add_modifier = { name = cwp_sit_arms months = 24 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.3.j
+		trigger = {
+			c:USA ?= this
+		}
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = -30 }
+		}
+		add_modifier = { name = cwp_sit_credibility_kept months = 12 }
+		ai_chance = {
+			base = 65
+		}
+	}
+}
+
+# K4 opens: the armed truce (all involved)
+cwp_sit_kr.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_kr.4.d.war
+				trigger = { has_global_variable = cwp_sit_kr_armistice }
+			}
+			triggered_desc = {
+				desc = cwp_sit_kr.4.d.peace
+				trigger = { cwp_sit_happened = { KEY = kr_after_war } }
+			}
+			desc = cwp_sit_kr.4.d
+		}
+	}
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = kr CH = truce }
+	}
+
+	option = {
+		name = cwp_sit_kr.4.a
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_vigilance months = 60 }
+		cwp_sit_kr_move_tension = { VALUE = 3 }
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.b
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		add_modifier = { name = cwp_sit_reconstruction months = 60 }
+		cwp_sit_kr_move_tension = { VALUE = -3 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.c
+		trigger = {
+			c:USA ?= this
+			exists = c:STK
+			cwp_sit_kr_us_pact = no
+		}
+		default_option = yes
+		c:STK = { trigger_event = { id = cwp_sit_kr.5 popup = yes } }
+		ai_chance = {
+			base = 80
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_kr_us_withdrew }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.e
+		trigger = {
+			c:USA ?= this
+			cwp_sit_kr_us_pact = no
+		}
+		add_modifier = { name = cwp_sit_credibility_lost months = 12 }
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.i
+		trigger = {
+			c:USA ?= this
+			cwp_sit_kr_us_pact = yes
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_vigilance months = 24 }
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = 20 }
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.g
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_recon_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		c:NRK ?= { add_modifier = { name = cwp_sit_reconstruction months = 36 } }
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = 20 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.4.h
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -10 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The South answers the American treaty offer
+cwp_sit_kr.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.5.t
+	desc = cwp_sit_kr.5.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = c:USA
+		cwp_sit_in = { SIT = kr CH = truce }
+		cwp_sit_kr_us_pact = no
+	}
+
+	option = {
+		name = cwp_sit_kr.5.a
+		default_option = yes
+		hidden_effect = {
+			remove_global_variable = cwp_sit_kr_us_withdrew
+			c:USA = {
+				create_treaty = {
+					first_country = c:USA
+					second_country = c:STK
+					is_draft = no
+					binding_period = { years = 10 }
+					articles_to_create = {
+						{
+							article = defensive_pact
+						}
+					}
+				}
+			}
+		}
+		custom_tooltip = cwp_sit_kr_treaty_tt
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 20 }
+		}
+		ai_chance = {
+			base = 90
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.5.b
+		add_modifier = { name = cwp_sit_resolve months = 24 }
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -20 }
+		}
+		cwp_sit_kr_move_tension = { VALUE = 5 }
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# The American decision: intervene, supply or stay out
+cwp_sit_kr.20 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.20.t
+	desc = cwp_sit_kr.20.d
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_war_running = yes
+		NOT = { has_war_with = c:NRK }
+	}
+
+	option = {
+		name = cwp_sit_kr.20.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_war_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		custom_tooltip = cwp_sit_kr_us_joins_tt
+		hidden_effect = {
+			cwp_sit_join_side = { JOINER = root SIDE = c:STK ENEMY = c:NRK }
+			add_modifier = { name = cwp_sit_kr_un_command months = 60 }
+			c:STK = { add_modifier = { name = cwp_sit_kr_un_command months = 60 } }
+			remove_global_variable = cwp_sit_kr_us_withdrew
+			every_country = {
+				limit = {
+					NOT = { this = root }
+					NOT = { c:STK ?= this }
+					is_subject = no
+					is_player = no
+					country_rank >= rank_value:major_power
+					is_at_war = no
+					cwp_sit_is_us_ally = yes
+				}
+				trigger_event = { id = cwp_sit_kr.6 popup = yes }
+			}
+			every_country = {
+				limit = {
+					is_player = yes
+					NOT = { this = root }
+					NOT = { c:STK ?= this }
+					NOT = { c:NRK ?= this }
+					is_at_war = no
+					cwp_sit_is_us_ally = yes
+				}
+				trigger_event = { id = cwp_sit_kr.6 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 85
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				factor = 0.6
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.20.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		c:STK ?= { add_modifier = { name = cwp_sit_arms months = 24 } }
+		custom_tooltip = cwp_sit_guard_lifts_tt
+		hidden_effect = {
+			remove_global_variable = cwp_sit_kr_guard
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { is_at_war = yes }
+				add = 15
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.20.c
+		add_modifier = { name = cwp_sit_credibility_lost months = 24 }
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = -40 }
+		}
+		custom_tooltip = cwp_sit_guard_lifts_tt
+		hidden_effect = {
+			remove_global_variable = cwp_sit_kr_guard
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				add = 60
+			}
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_kr_us_withdrew }
+				add = 5
+			}
+		}
+	}
+}
+
+# Allies of the United States: a contingent for the UN Command
+cwp_sit_kr.6 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.6.t
+	desc = cwp_sit_kr.6.d
+
+	event_image = { video = "unspecific_steam_ship" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_war_running = yes
+		exists = c:USA
+		NOT = { has_war_with = c:NRK }
+	}
+
+	option = {
+		name = cwp_sit_kr.6.a
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_war_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		custom_tooltip = cwp_sit_kr_contingent_tt
+		hidden_effect = {
+			cwp_sit_join_side = { JOINER = root SIDE = c:STK ENEMY = c:NRK }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 20 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { army_power_projection < 50 }
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.6.b
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.6.c
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -15 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The line is restored: go on to the Yalu or stop
+cwp_sit_kr.21 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.21.t
+	desc = cwp_sit_kr.21.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_war_running = yes
+		has_war_with = c:NRK
+	}
+
+	option = {
+		name = cwp_sit_kr.21.a
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_cross_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_kr_crossed
+			c:STK = { add_modifier = { name = cwp_sit_initiative months = 6 is_decaying = yes } }
+		}
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = -30 }
+		}
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = 10 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = c:NRK has_war_support = { target = root value < 30 } } }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.21.b
+		custom_tooltip = cwp_sit_kr_stop_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_kr_stopped
+			random_diplomatic_play = {
+				limit = { cwp_sit_is_pair_play = { A = c:NRK B = c:STK } }
+				if = {
+					limit = { initiator_is = c:STK }
+					remove_war_goal = { who = initiator type = cwp_ccw_liberation }
+				}
+				else = {
+					remove_war_goal = { who = target type = cwp_ccw_liberation }
+				}
+			}
+			cwp_sit_phase_set = { SIT = kr PHASE = talks }
+		}
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = -20 }
+		}
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = 10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# China's decision when the northern state is being overrun
+cwp_sit_kr.22 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.22.t
+	desc = cwp_sit_kr.22.d
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_war_running = yes
+		NOT = { has_war_with = c:STK }
+	}
+
+	option = {
+		name = cwp_sit_kr.22.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_war_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		custom_tooltip = cwp_sit_kr_prc_joins_tt
+		hidden_effect = {
+			cwp_sit_join_side = { JOINER = root SIDE = c:NRK ENEMY = c:STK }
+			add_modifier = { name = cwp_sit_kr_volunteers months = 24 }
+			c:NRK = { add_modifier = { name = cwp_sit_kr_volunteers months = 24 } }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = no }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = { c:NRK ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				factor = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.22.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		c:NRK ?= { add_modifier = { name = cwp_sit_arms months = 24 } }
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.22.c
+		add_modifier = { name = cwp_sit_vigilance months = 24 }
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -40 }
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# Armistice talks open (all involved): the prisoner question
+cwp_sit_kr.23 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.23.t
+	desc = cwp_sit_kr.23.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in_phase = { SIT = kr PHASE = talks }
+	}
+
+	option = {
+		name = cwp_sit_kr.23.a
+		trigger = {
+			OR = {
+				c:USA ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_talks_slower_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b subtract = 3 }
+		}
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.23.b
+		trigger = {
+			OR = {
+				c:USA ?= this
+				c:STK ?= this
+			}
+		}
+		custom_tooltip = cwp_sit_kr_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b add = 2 }
+		}
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.23.c
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_talks_slower_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b subtract = 3 }
+		}
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.23.e
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:PRC ?= this
+			}
+		}
+		custom_tooltip = cwp_sit_kr_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b add = 2 }
+		}
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.23.g
+		trigger = {
+			c:RUS ?= this
+		}
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b add = 2 }
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = -10 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.23.h
+		trigger = {
+			c:RUS ?= this
+		}
+		custom_tooltip = cwp_sit_kr_talks_slower_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_kr_hold_b subtract = 3 }
+		}
+		if = {
+			limit = { exists = c:NRK }
+			change_relations = { country = c:NRK value = 10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The armistice text, first signature: the North
+cwp_sit_kr.24 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.24.t
+	desc = cwp_sit_kr.24.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in_phase = { SIT = kr PHASE = talks }
+		cwp_sit_kr_war_running = yes
+	}
+
+	option = {
+		name = cwp_sit_kr.24.a
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_sign_first_tt
+		if = {
+			limit = { c:USA ?= { has_war_with = root } }
+			c:USA = { trigger_event = { id = cwp_sit_kr.25 popup = yes } }
+		}
+		else = {
+			c:STK = { trigger_event = { id = cwp_sit_kr.25 popup = yes } }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = c:STK has_war_support = { target = root value < 40 } } }
+				add = 40
+			}
+			modifier = {
+				trigger = { c:STK ?= { enemy_occupation > 0.3 } }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.24.b
+		add_modifier = { name = cwp_sit_resolve months = 6 }
+		custom_tooltip = cwp_sit_kr_text_again_tt
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The armistice text, second signature: the United States if it fights, or the South
+cwp_sit_kr.25 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.25.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_kr.25.d.seoul
+				trigger = { c:STK ?= this }
+			}
+			desc = cwp_sit_kr.25.d
+		}
+	}
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in_phase = { SIT = kr PHASE = talks }
+		cwp_sit_kr_war_running = yes
+	}
+
+	option = {
+		name = cwp_sit_kr.25.a
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_armistice_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_kr_armistice
+			cwp_sit_armistice = { A = c:NRK B = c:STK MONTHS = 120 }
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { any_scope_war = { is_war_participant = c:NRK has_war_support = { target = root value < 40 } } }
+				add = 40
+			}
+			modifier = {
+				trigger = { c:NRK ?= { enemy_occupation > 0.3 } }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.25.b
+		add_modifier = { name = cwp_sit_resolve months = 6 }
+		custom_tooltip = cwp_sit_kr_text_again_tt
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# An incident along the line: the North's choice
+cwp_sit_kr.30 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.30.t
+	desc = cwp_sit_kr.30.d
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_both_sovereign = yes
+		cwp_sit_kr_war_running = no
+	}
+
+	option = {
+		name = cwp_sit_kr.30.a
+		default_option = yes
+		cwp_sit_kr_move_tension = { VALUE = 10 }
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		if = {
+			limit = { exists = c:STK }
+			change_relations = { country = c:STK value = -15 }
+		}
+		c:STK ?= { trigger_event = { id = cwp_sit_kr.31 popup = yes } }
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_sit_in_phase = { SIT = kr PHASE = engagement } }
+				factor = 0.4
+			}
+			modifier = {
+				trigger = { c:STK ?= { cwp_cw_is_communist_state = yes } }
+				factor = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.30.b
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# The South answers an incident
+cwp_sit_kr.31 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.31.t
+	desc = cwp_sit_kr.31.d
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_both_sovereign = yes
+		cwp_sit_kr_war_running = no
+	}
+
+	option = {
+		name = cwp_sit_kr.31.a
+		default_option = yes
+		cwp_sit_kr_move_tension = { VALUE = 5 }
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.31.b
+		cwp_sit_kr_move_tension = { VALUE = -3 }
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 55
+		}
+	}
+}
+
+# The other half answers a summit proposal
+cwp_sit_kr.32 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.32.t
+	desc = cwp_sit_kr.32.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_both_sovereign = yes
+		cwp_sit_kr_war_running = no
+	}
+
+	option = {
+		name = cwp_sit_kr.32.a
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_summit_held_tt
+		hidden_effect = {
+			cwp_sit_happen = { KEY = kr_summit MONTHS = 60 }
+		}
+		cwp_sit_kr_move_tension = { VALUE = -15 }
+		if = {
+			limit = { c:NRK ?= this }
+			change_relations = { country = c:STK value = 30 }
+		}
+		else = {
+			change_relations = { country = c:NRK value = 30 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { government_legitimacy < 35 }
+				factor = 0.6
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.32.b
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		cwp_sit_kr_move_tension = { VALUE = 3 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# K4 engagement opens (all involved)
+cwp_sit_kr.33 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.33.t
+	desc = cwp_sit_kr.33.d
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in_phase = { SIT = kr PHASE = engagement }
+	}
+
+	option = {
+		name = cwp_sit_kr.33.a
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		add_modifier = { name = cwp_sit_exchange months = 60 }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.33.b
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		add_modifier = { name = cwp_sit_vigilance months = 36 }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.33.c
+		trigger = {
+			NOR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		cwp_sit_kr_move_tension = { VALUE = -3 }
+		add_modifier = { name = cwp_sit_credibility_kept months = 12 }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.33.e
+		trigger = {
+			NOR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		if = {
+			limit = { c:USA ?= this }
+			change_relations = { country = c:STK value = -15 }
+		}
+		else = {
+			change_relations = { country = c:NRK value = -15 }
+		}
+		cwp_sit_kr_move_tension = { VALUE = 3 }
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# K4: the engagement ends, back to the armed truce (both halves and the powers)
+cwp_sit_kr.34 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.34.t
+	desc = cwp_sit_kr.34.d
+
+	event_image = { video = "middleeast_battlefield_trenches" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in_phase = { SIT = kr PHASE = armed }
+	}
+
+	option = {
+		name = cwp_sit_kr.34.a
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_vigilance months = 36 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.34.b
+		trigger = {
+			OR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		cwp_sit_kr_move_tension = { VALUE = -8 }
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.34.c
+		trigger = {
+			NOR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		default_option = yes
+		if = {
+			limit = { c:USA ?= this }
+			change_relations = { country = c:STK value = 15 }
+		}
+		else = {
+			change_relations = { country = c:NRK value = 15 }
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.34.e
+		trigger = {
+			NOR = {
+				c:NRK ?= this
+				c:STK ?= this
+			}
+		}
+		cwp_sit_kr_move_tension = { VALUE = -5 }
+		add_modifier = { name = cwp_sit_credibility_lost months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# Union by agreement, first answer: the North
+cwp_sit_kr.40 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.40.t
+	desc = cwp_sit_kr.40.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_both_sovereign = yes
+		cwp_sit_in_phase = { SIT = kr PHASE = engagement }
+	}
+
+	option = {
+		name = cwp_sit_kr.40.a
+		default_option = yes
+		c:STK = { trigger_event = { id = cwp_sit_kr.41 popup = yes } }
+		custom_tooltip = cwp_sit_kr_union_ask_tt
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.40.b
+		custom_tooltip = cwp_sit_kr_union_later_tt
+		ai_chance = {
+			base = 70
+		}
+	}
+}
+
+# Union by agreement, second answer: the South
+cwp_sit_kr.41 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.41.t
+	desc = cwp_sit_kr.41.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_kr_both_sovereign = yes
+		cwp_sit_in_phase = { SIT = kr PHASE = engagement }
+	}
+
+	option = {
+		name = cwp_sit_kr.41.a
+		default_option = yes
+		custom_tooltip = cwp_sit_kr_union_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_kr_union
+			if = {
+				limit = { gdp >= c:NRK.gdp }
+				annex_with_incorporation = c:NRK
+			}
+			else = {
+				c:NRK = { annex_with_incorporation = root }
+			}
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.41.b
+		custom_tooltip = cwp_sit_kr_union_later_tt
+		ai_chance = {
+			base = 65
+		}
+	}
+}
+
+# One Korea: the closing event (the united Korea and the powers)
+cwp_sit_kr.50 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_kr.50.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_kr.50.d.union
+				trigger = { has_global_variable = cwp_sit_kr_union }
+			}
+			triggered_desc = {
+				desc = cwp_sit_kr.50.d.north
+				trigger = { has_global_variable = cwp_sit_kr_result_north }
+			}
+			desc = cwp_sit_kr.50.d
+		}
+	}
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_sit_kr.50.a
+		trigger = {
+			has_variable = cwp_sit_kr_role
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_victory months = 60 is_decaying = yes }
+		add_modifier = { name = cwp_sit_purge months = 36 }
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.50.b
+		trigger = {
+			has_variable = cwp_sit_kr_role
+		}
+		add_modifier = { name = cwp_sit_victory months = 60 is_decaying = yes }
+		add_modifier = { name = cwp_sit_amnesty months = 36 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.50.c
+		trigger = {
+			NOT = { has_variable = cwp_sit_kr_role }
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_credibility_kept months = 12 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_kr.50.e
+		trigger = {
+			NOT = { has_variable = cwp_sit_kr_role }
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_recon_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}
