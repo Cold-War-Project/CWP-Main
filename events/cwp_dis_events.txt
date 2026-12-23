@@ -1,0 +1,561 @@
+﻿# Cold War Project: disaster relief as a test of the regime. See docs/agents/areas/disaster-relief.md.
+namespace = cwp_dis
+
+# The disaster.
+cwp_dis.1 = {
+	type = country_event
+	placement = scope:cwp_dis_state
+
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.1.t_quake
+				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = earthquake } }
+			}
+			triggered_desc = {
+				desc = cwp_dis.1.t_tsunami
+				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = tsunami } }
+			}
+			triggered_desc = {
+				desc = cwp_dis.1.t_flood
+				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = flood } }
+			}
+			triggered_desc = {
+				desc = cwp_dis.1.t_cyclone
+				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = extreme_winds } }
+			}
+			desc = cwp_dis.1.t_other
+		}
+	}
+	desc = cwp_dis.1.d
+
+	duration = 3
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	immediate = {
+		var:cwp_dis_state ?= {
+			save_scope_as = cwp_dis_state
+			add_devastation = 20
+		}
+	}
+
+	# Pay from the budget.
+	option = {
+		name = cwp_dis.1.a
+		default_option = yes
+		cwp_dis_pay_relief = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { average_sol >= 15 }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.25
+			}
+		}
+	}
+
+	# Appeal abroad.
+	option = {
+		name = cwp_dis.1.b
+		custom_tooltip = cwp_dis.1.b_tt
+		set_variable = { name = cwp_dis_waiting days = 120 }
+		hidden_effect = {
+			trigger_event = { id = cwp_dis.5 }
+		}
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { average_sol < 10 }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 15
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 5
+			}
+		}
+	}
+
+	# Leave it to friends of the government.
+	option = {
+		name = cwp_dis.1.c
+		trigger = {
+			any_interest_group = { is_in_government = yes }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_aid_cost months = 12 multiplier = cwp_cost_s }
+		}
+		ordered_interest_group = {
+			limit = { is_in_government = yes }
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			add_modifier = { name = cwp_dis_favoured years = 2 }
+			root = { set_variable = { name = cwp_dis_ig value = prev } }
+		}
+		custom_tooltip = cwp_dis.1.c_tt
+		hidden_effect = {
+			set_variable = cwp_dis_graft
+			trigger_event = { id = cwp_dis.6 days = 365 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = no }
+				add = 8
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 6
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 0.25
+			}
+		}
+	}
+}
+
+# A donor is asked. ROOT = donor, scope:cwp_dis_victim = the country that was hit.
+cwp_dis.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dis.2.t
+	desc = cwp_dis.2.d
+
+	duration = 1
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = {
+		scope:cwp_dis_victim ?= { has_variable = cwp_dis_waiting }
+	}
+
+	option = {
+		name = cwp_dis.2.a
+		custom_tooltip = cwp_dis.2.a_tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_cw_west_leader ?= this }
+				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_w value = root days = 120 } }
+			}
+			else_if = {
+				limit = { global_var:cwp_cw_east_leader ?= this }
+				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_e value = root days = 120 } }
+			}
+			else = {
+				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_n value = root days = 120 } }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scope:cwp_dis_victim.relations:root >= relations_threshold:cordial }
+				add = 20
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							has_variable = cwp_cw_west
+							scope:cwp_dis_victim = { has_variable = cwp_cw_east }
+						}
+						AND = {
+							has_variable = cwp_cw_east
+							scope:cwp_dis_victim = { has_variable = cwp_cw_west }
+						}
+					}
+				}
+				factor = 0.3
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.2.b
+		default_option = yes
+		ai_chance = { base = 10 }
+	}
+}
+
+# The offers. ROOT = the country that was hit.
+cwp_dis.3 = {
+	type = country_event
+	placement = scope:cwp_dis_state
+
+	title = cwp_dis.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dis.3.d_offers
+				trigger = {
+					OR = {
+						has_variable = cwp_dis_offer_w
+						has_variable = cwp_dis_offer_e
+						has_variable = cwp_dis_offer_n
+					}
+				}
+			}
+			desc = cwp_dis.3.d_none
+		}
+	}
+
+	duration = 3
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	trigger = { has_variable = cwp_dis_waiting }
+
+	immediate = {
+		save_scope_as = cwp_dis_victim
+		var:cwp_dis_state ?= { save_scope_as = cwp_dis_state }
+		var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
+		var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
+		var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
+	}
+
+	option = {
+		name = cwp_dis.3.a
+		trigger = { has_variable = cwp_dis_offer_w }
+		cwp_dis_accept_aid = { DONOR = scope:cwp_dis_donor_w }
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.3.b
+		trigger = { has_variable = cwp_dis_offer_e }
+		cwp_dis_accept_aid = { DONOR = scope:cwp_dis_donor_e }
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				add = 30
+			}
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				factor = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.3.c
+		trigger = { has_variable = cwp_dis_offer_n }
+		cwp_dis_accept_aid = { DONOR = scope:cwp_dis_donor_n }
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 20 }
+	}
+
+	# Manage alone. With offers on the table this is the full relief effort; without any it is a late one.
+	option = {
+		name = cwp_dis.3.d
+		default_option = yes
+		if = {
+			limit = {
+				OR = {
+					has_variable = cwp_dis_offer_w
+					has_variable = cwp_dis_offer_e
+					has_variable = cwp_dis_offer_n
+				}
+			}
+			cwp_dis_pay_relief = yes
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_12m_tt
+			hidden_effect = {
+				add_modifier = { name = cwp_dis_relief_cost months = 12 multiplier = cwp_cost_m }
+			}
+			scope:cwp_dis_state ?= {
+				add_modifier = { name = cwp_dis_relief_thin years = 2 }
+				add_radicals_in_state = { value = 0.05 }
+			}
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = cwp_dis.3.e
+		trigger = {
+			NOR = {
+				has_variable = cwp_dis_offer_w
+				has_variable = cwp_dis_offer_e
+				has_variable = cwp_dis_offer_n
+			}
+		}
+		scope:cwp_dis_state ?= {
+			add_devastation = 10
+			add_radicals_in_state = { value = 0.15 }
+		}
+		hidden_effect = { cwp_dis_close_appeal = yes }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { scaled_debt > 0.75 }
+				add = 5
+			}
+		}
+	}
+}
+
+# Where the relief money went.
+cwp_dis.4 = {
+	type = country_event
+	placement = scope:cwp_dis_state
+
+	title = cwp_dis.4.t
+	desc = cwp_dis.4.d
+
+	duration = 3
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_dis_graft
+		exists = var:cwp_dis_state
+		exists = var:cwp_dis_ig
+		var:cwp_dis_state = { owner = root }
+	}
+
+	immediate = {
+		var:cwp_dis_state ?= { save_scope_as = cwp_dis_state }
+		var:cwp_dis_ig ?= { save_scope_as = cwp_dis_ig }
+	}
+
+	option = {
+		name = cwp_dis.4.a
+		default_option = yes
+		scope:cwp_dis_ig ?= {
+			remove_modifier = cwp_dis_favoured
+			add_modifier = { name = cwp_dis_prosecuted years = 3 }
+		}
+		add_modifier = { name = cwp_dis_accounts_opened years = 2 }
+		hidden_effect = { cwp_dis_close_graft = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				add = 30
+			}
+			modifier = {
+				trigger = { government_legitimacy < 40 }
+				add = 5
+			}
+		}
+	}
+
+	option = {
+		name = cwp_dis.4.b
+		scope:cwp_dis_state ?= {
+			add_radicals_in_state = { value = 0.1 }
+			if = {
+				limit = {
+					OR = {
+						turmoil >= 0.5
+						NOT = { is_homeland_of_country_cultures = root }
+					}
+				}
+				add_radicals_in_state = { value = 0.1 }
+			}
+		}
+		every_political_movement = {
+			add_modifier = { name = cwp_dis_scandal years = 2 }
+		}
+		hidden_effect = { cwp_dis_close_graft = yes }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = no }
+				add = 20
+			}
+			modifier = {
+				trigger = { cwp_country_is_established_democracy = yes }
+				factor = 0.3
+			}
+		}
+	}
+}
+
+# Asks the camp leaders, or failing them the richest friendly neighbour. ROOT = the country that was hit.
+cwp_dis.5 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		save_scope_as = cwp_dis_victim
+		global_var:cwp_cw_west_leader ?= {
+			if = {
+				limit = {
+					cwp_dis_can_donate = yes
+					relations:root >= relations_threshold:poor
+				}
+				save_scope_as = cwp_dis_asked_w
+				trigger_event = { id = cwp_dis.2 popup = yes }
+			}
+		}
+		global_var:cwp_cw_east_leader ?= {
+			if = {
+				limit = {
+					cwp_dis_can_donate = yes
+					relations:root >= relations_threshold:poor
+				}
+				save_scope_as = cwp_dis_asked_e
+				trigger_event = { id = cwp_dis.2 popup = yes }
+			}
+		}
+		if = {
+			limit = {
+				NOR = {
+					exists = scope:cwp_dis_asked_w
+					exists = scope:cwp_dis_asked_e
+				}
+			}
+			ordered_country = {
+				limit = {
+					cwp_dis_can_donate = yes
+					relations:root >= relations_threshold:cordial
+					any_scope_state = { scope:cwp_dis_victim = { is_adjacent_to_state = PREV } }
+				}
+				order_by = gdp
+				position = 0
+				check_range_bounds = no
+				trigger_event = { id = cwp_dis.2 popup = yes }
+			}
+		}
+		trigger_event = { id = cwp_dis.3 days = 45 popup = yes }
+	}
+}
+
+# Does the missing money come out? It is less likely where dissent is banned or the press censored.
+cwp_dis.6 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = cwp_dis_graft
+		exists = var:cwp_dis_state
+	}
+
+	immediate = {
+		random_list = {
+			70 = {
+				modifier = {
+					trigger = { has_law_or_variant = law_type:law_outlawed_dissent }
+					add = -35
+				}
+				modifier = {
+					trigger = { has_law_or_variant = law_type:law_censorship }
+					add = -20
+				}
+				modifier = {
+					trigger = { has_law_or_variant = law_type:law_protected_speech }
+					add = 15
+				}
+				trigger_event = { id = cwp_dis.4 popup = yes }
+			}
+			30 = {
+				# It never comes out; people still know.
+				var:cwp_dis_state ?= { add_radicals_in_state = { value = 0.03 } }
+				cwp_dis_close_graft = yes
+			}
+		}
+	}
+}
+
+# ---- debug (console: event cwp_dis.9N TAG) ----------------
+
+# Severe earthquake in the capital's state region, through the real hook; skips the random gate.
+cwp_dis.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		remove_variable = cwp_dis_cooldown
+		set_variable = { name = cwp_dis_debug days = 30 }
+		capital ?= {
+			state_region = {
+				remove_variable = cwp_dis_story
+				start_harvest_condition_with_params = { type = earthquake intensity = 6 duration = 200 }
+			}
+		}
+	}
+}
+
+# The same with a severe flood.
+cwp_dis.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		remove_variable = cwp_dis_cooldown
+		set_variable = { name = cwp_dis_debug days = 30 }
+		capital ?= {
+			state_region = {
+				remove_variable = cwp_dis_story
+				start_harvest_condition_with_params = { type = flood intensity = 6 duration = 200 }
+			}
+		}
+	}
+}
+
+# Opens the story on the capital state without any disaster (tests the chain if the hook does not fire).
+cwp_dis.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		set_variable = { name = cwp_dis_state value = capital }
+		trigger_event = { id = cwp_dis.1 popup = yes }
+	}
+}
+
+# Brings the scandal out now (after option c of cwp_dis.1).
+cwp_dis.93 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		trigger_event = { id = cwp_dis.4 popup = yes }
+	}
+}

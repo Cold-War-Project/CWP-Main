@@ -1,0 +1,128 @@
+﻿# Cold War Project: disaster relief. See docs/agents/areas/disaster-relief.md.
+
+# Country (from on_harvest_condition_started_in_country): decides whether a relief story opens.
+# The random gates keep the world total near ten stories a decade (arithmetic in the area doc).
+cwp_dis_check = {
+	if = {
+		limit = {
+			cwp_dis_country_ok = yes
+			NOT = { has_variable = cwp_dis_cooldown }
+			scope:state = {
+				owner = root
+				state_region = { NOT = { has_variable = cwp_dis_story } }
+			}
+		}
+		if = {
+			limit = {
+				scope:area.type = harvest_condition_type:earthquake
+				scope:intensity >= 3.5
+			}
+			random = {
+				chance = 70
+				cwp_dis_start = { TYPE = earthquake }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = earthquake }
+			}
+		}
+		else_if = {
+			limit = {
+				scope:area.type = harvest_condition_type:flood
+				scope:intensity >= 5
+			}
+			random = {
+				chance = 25
+				cwp_dis_start = { TYPE = flood }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = flood }
+			}
+		}
+		else_if = {
+			limit = {
+				scope:area.type = harvest_condition_type:extreme_winds
+				scope:intensity >= 4
+				scope:state = { is_coastal = yes }
+			}
+			random = {
+				chance = 20
+				cwp_dis_start = { TYPE = extreme_winds }
+			}
+			if = {
+				limit = { has_variable = cwp_dis_debug NOT = { has_variable = cwp_dis_cooldown } }
+				cwp_dis_start = { TYPE = extreme_winds }
+			}
+		}
+		else_if = {
+			# Tsunamis have no natural spawn chance; only scripted ones reach here.
+			limit = { scope:area.type = harvest_condition_type:tsunami }
+			cwp_dis_start = { TYPE = tsunami }
+		}
+	}
+}
+
+# Country with scope:state: opens the story. Marks every own state region under the same disaster, so the
+# generic natural disaster events leave it alone.
+cwp_dis_start = {
+	set_variable = { name = cwp_dis_cooldown years = 10 }
+	set_variable = { name = cwp_dis_state value = scope:state }
+	every_scope_state = {
+		limit = { state_region = { has_harvest_condition = $TYPE$ } }
+		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	}
+	scope:state.state_region = { set_variable = { name = cwp_dis_story years = 3 } }
+	trigger_event = { id = cwp_dis.1 popup = yes }
+}
+
+# Country: the government pays for relief itself. Needs scope:cwp_dis_state.
+cwp_dis_pay_relief = {
+	custom_tooltip = cwp_cost_m_12m_tt
+	hidden_effect = {
+		add_modifier = { name = cwp_dis_relief_cost months = 12 multiplier = cwp_cost_m }
+	}
+	scope:cwp_dis_state ?= {
+		add_modifier = { name = cwp_dis_relief years = 2 }
+		add_loyalists_in_state = { value = 0.1 }
+	}
+	add_modifier = { name = cwp_dis_response years = 1 }
+}
+
+# Country (root = the country that was hit): takes the aid offered by $DONOR$.
+cwp_dis_accept_aid = {
+	custom_tooltip = cwp_dis_aid_accept_tt
+	$DONOR$ ?= {
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_aid_cost months = 12 multiplier = cwp_cost_s }
+		}
+		change_relations = { country = root value = 15 }
+		if = {
+			limit = {
+				is_power_bloc_leader = yes
+				scope:cwp_dis_victim = { is_in_power_bloc = no }
+			}
+			power_bloc = {
+				add_leverage = { target = scope:cwp_dis_victim value = 150 }
+			}
+		}
+	}
+	scope:cwp_dis_state ?= {
+		add_modifier = { name = cwp_dis_relief years = 2 }
+		add_loyalists_in_state = { value = 0.05 }
+	}
+}
+
+# Country: forgets the open appeal.
+cwp_dis_close_appeal = {
+	remove_variable = cwp_dis_waiting
+	remove_variable = cwp_dis_offer_w
+	remove_variable = cwp_dis_offer_e
+	remove_variable = cwp_dis_offer_n
+}
+
+# Country: forgets the relief money.
+cwp_dis_close_graft = {
+	remove_variable = cwp_dis_graft
+	remove_variable = cwp_dis_ig
+}
