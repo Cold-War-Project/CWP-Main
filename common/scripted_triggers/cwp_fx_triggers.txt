@@ -1,0 +1,86 @@
+﻿# Cold War Project: monetary regimes (docs/agents/areas/currency.md). Country scope unless noted.
+
+# Runs its own currency: not a subject, or a subject with its own market. A subject inside its overlord's market
+# is in the overlord's currency area and follows the owner of that market.
+cwp_fx_is_authority = {
+	OR = {
+		is_subject = no
+		market ?= { owner ?= prev }
+	}
+}
+
+cwp_fx_is_inconvertible = {
+	has_law_or_variant = law_type:law_cwp_inconvertible_currency
+}
+
+# Holds a parity against gold or another currency.
+cwp_fx_has_parity = {
+	OR = {
+		has_law_or_variant = law_type:law_cwp_gold_convertibility
+		has_law_or_variant = law_type:law_cwp_adjustable_peg
+		has_law_or_variant = law_type:law_cwp_hard_peg
+	}
+}
+
+cwp_fx_has_regime = {
+	OR = {
+		cwp_fx_has_parity = yes
+		has_law_or_variant = law_type:law_cwp_managed_float
+		has_law_or_variant = law_type:law_cwp_free_float
+		has_law_or_variant = law_type:law_cwp_inconvertible_currency
+	}
+}
+
+# The key currency country (marked by cwp_fx_pick_key; global_var:cwp_fx_key points at it).
+cwp_fx_is_key = {
+	has_variable = cwp_fx_key_var
+}
+
+# Any scope. The key currency is convertible to gold. (Stage 3 adds the share of the world pegged to it.)
+cwp_fx_par_value_system_in_force = {
+	has_global_variable = cwp_fx_par_value_system
+}
+
+# Would $WHO$ do as this country's anchor? Not itself, and convertible exactly when this country is.
+cwp_fx_anchor_fits = {
+	exists = $WHO$
+	$WHO$ = {
+		NOT = { this = prev }
+		NOT = { is_country_type = decentralized }
+		trigger_if = {
+			limit = { prev = { cwp_fx_is_inconvertible = yes } }
+			cwp_fx_is_inconvertible = yes
+		}
+		trigger_else = {
+			cwp_fx_is_inconvertible = no
+		}
+	}
+}
+
+# Start rule 6 and later: a country that cannot hold a parity.
+cwp_fx_cannot_hold_parity = {
+	OR = {
+		is_country_type = unrecognized
+		is_revolutionary = yes
+		is_secessionist = yes
+		has_revolution = yes
+		in_default = yes
+		has_modifier = cwp_ccw_hyperinflation
+	}
+}
+
+cwp_fx_has_planned_economy = {
+	OR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law_or_variant = law_type:law_council_republic
+	}
+}
+
+cwp_fx_qualifies_as_par_value_member = {
+	has_law_or_variant = law_type:law_cwp_adjustable_peg
+	cwp_io_is_member = { ORG = imf }
+	cwp_fx_par_value_system_in_force = yes
+	cwp_fx_is_key = no
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = { cwp_fx_is_key = yes }
+}

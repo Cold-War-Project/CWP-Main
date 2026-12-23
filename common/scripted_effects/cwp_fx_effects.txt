@@ -1,0 +1,332 @@
+﻿# Cold War Project: monetary regimes, stage 1 (docs/agents/areas/currency.md).
+#
+# State kept:
+#   country  cwp_fx_tier           1-4, income tier (A-D), yearly
+#            cwp_fx_income_applied the income modifier now held: tier, plus 10 under an inconvertible currency
+#            cwp_fx_anchor         the country this one pegs to (parity laws), or its bloc's leader (inconvertible, display)
+#            cwp_fx_key_var        marks the key currency country
+#   global   cwp_fx_key            the key currency country
+#            cwp_fx_ref_gdppc      GDP per head of the largest economy
+#            cwp_fx_par_value_system  set while the key currency is convertible to gold
+#            cwp_fx_started        the start rule has run
+#
+# Pulses (common/on_actions/cwp_fx_on_actions.txt): game start and, until it succeeds, monthly: cwp_fx_try_start.
+# Yearly: cwp_fx_refresh_world, then cwp_fx_refresh_country for every country.
+
+# ---- Start --------------------------------------------------------------------------------------------------
+
+# No scope. Laws need no GDP, so they are set on the first call. The key currency and the income tiers need GDP,
+# which may not be computed on the first day; the monthly pulse calls this again until it is.
+cwp_fx_try_start = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_fx_laws_assigned } }
+		set_global_variable = cwp_fx_laws_assigned
+		# Overlords first: a subject's regime depends on the regime of the country it follows.
+		every_country = {
+			limit = { is_subject = no }
+			cwp_fx_assign_regime_by_rule = yes
+		}
+		every_country = {
+			limit = { is_subject = yes cwp_fx_is_authority = yes }
+			cwp_fx_assign_regime_by_rule = yes
+		}
+		every_country = {
+			limit = { is_subject = yes cwp_fx_is_authority = no }
+			cwp_fx_assign_regime_by_rule = yes
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_fx_started }
+			any_country = { gdp > 0 }
+		}
+		set_global_variable = cwp_fx_start_pending	# the start's key currency goes on gold (start rule 5)
+		cwp_fx_refresh_world = yes
+		remove_global_variable = cwp_fx_start_pending
+		set_global_variable = cwp_fx_started
+		every_country = {
+			cwp_fx_set_default_anchor = yes
+		}
+		every_country = {
+			cwp_fx_refresh_country = yes
+		}
+	}
+}
+
+# Country scope. The start rule, also used for a country that appears later without a regime. First match wins:
+#   subject inside its overlord's market -> follows the owner of that market
+#   planned economy                      -> inconvertible currency
+#   subject of an inconvertible overlord -> inconvertible currency
+#   cannot hold a parity                 -> managed float
+#   everyone else                        -> adjustable peg
+# (The start's key currency moves to gold convertibility in cwp_fx_pick_key.)
+cwp_fx_assign_regime_by_rule = {
+	if = {
+		limit = { is_country_type = decentralized }
+		activate_law = law_type:law_cwp_managed_float
+	}
+	else_if = {
+		limit = { cwp_fx_is_authority = no }
+		cwp_fx_follow_market_owner = yes
+	}
+	else_if = {
+		limit = { cwp_fx_has_planned_economy = yes }
+		activate_law = law_type:law_cwp_inconvertible_currency
+	}
+	else_if = {
+		limit = {
+			exists = overlord
+			overlord = { cwp_fx_is_inconvertible = yes }
+		}
+		activate_law = law_type:law_cwp_inconvertible_currency
+	}
+	else_if = {
+		limit = { cwp_fx_cannot_hold_parity = yes }
+		activate_law = law_type:law_cwp_managed_float
+	}
+	else = {
+		activate_law = law_type:law_cwp_adjustable_peg
+	}
+}
+
+# ---- Yearly, world ------------------------------------------------------------------------------------------
+
+# No scope.
+cwp_fx_refresh_world = {
+	# Reference income for the income tiers.
+	random_country = {
+		limit = { has_global_highest_gdp = yes }
+		set_global_variable = { name = cwp_fx_ref_gdppc value = country_gdp_per_capita }
+	}
+	# The key currency. Stage 1 keeps the holder for as long as it exists; stage 3 adds the challenger rule.
+	if = {
+		limit = { NOT = { any_country = { cwp_fx_is_key = yes } } }
+		cwp_fx_pick_key = yes
+	}
+	# The par value system is in force while the key currency is convertible to gold.
+	if = {
+		limit = {
+			any_country = {
+				cwp_fx_is_key = yes
+				has_law_or_variant = law_type:law_cwp_gold_convertibility
+			}
+		}
+		set_global_variable = cwp_fx_par_value_system
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_fx_par_value_system }
+		remove_global_variable = cwp_fx_par_value_system
+	}
+}
+
+# No scope. The largest convertible economy that runs its own currency; a Fund member if the Fund has members.
+cwp_fx_pick_key = {
+	ordered_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			cwp_fx_is_authority = yes
+			cwp_fx_is_inconvertible = no
+			trigger_if = {
+				limit = { any_country = { cwp_io_is_member = { ORG = imf } } }
+				cwp_io_is_member = { ORG = imf }
+			}
+		}
+		order_by = gdp
+		max = 1
+		set_variable = cwp_fx_key_var
+		set_global_variable = { name = cwp_fx_key value = this }
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_start_pending
+				NOT = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+			}
+			activate_law = law_type:law_cwp_gold_convertibility
+		}
+	}
+}
+
+# ---- Yearly, country ----------------------------------------------------------------------------------------
+
+# Country scope.
+cwp_fx_refresh_country = {
+	if = {
+		limit = { NOT = { is_country_type = decentralized } }
+		# A country that appeared without a regime gets one by the start rule.
+		if = {
+			limit = { cwp_fx_has_regime = no }
+			cwp_fx_assign_regime_by_rule = yes
+			cwp_fx_set_default_anchor = yes
+		}
+		# A subject inside its overlord's market follows the owner of that market.
+		if = {
+			limit = { cwp_fx_is_authority = no }
+			cwp_fx_follow_market_owner = yes
+		}
+		# An anchor that no longer exists or no longer fits is replaced.
+		else_if = {
+			limit = {
+				has_variable = cwp_fx_anchor
+				NOT = { cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor } }
+			}
+			cwp_fx_set_default_anchor = yes
+		}
+		cwp_fx_apply_income_term = yes
+		cwp_fx_apply_system_terms = yes
+	}
+}
+
+# Country scope. Exactly one of the eight income modifiers, changed only when the tier or the regime changes.
+cwp_fx_apply_income_term = {
+	if = {
+		limit = {
+			has_global_variable = cwp_fx_ref_gdppc
+			global_var:cwp_fx_ref_gdppc > 0
+		}
+		set_variable = { name = cwp_fx_tier value = cwp_fx_tier_value }
+		set_variable = { name = cwp_fx_income_wanted value = cwp_fx_income_code }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_fx_income_applied }
+					NOT = { var:cwp_fx_income_applied = var:cwp_fx_income_wanted }
+				}
+			}
+			cwp_fx_remove_income_terms = yes
+			if = {
+				limit = { var:cwp_fx_income_wanted = 1 }
+				add_modifier = { name = cwp_fx_income_a }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 2 }
+				add_modifier = { name = cwp_fx_income_b }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 3 }
+				add_modifier = { name = cwp_fx_income_c }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 4 }
+				add_modifier = { name = cwp_fx_income_d }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 11 }
+				add_modifier = { name = cwp_fx_income_a_administered }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 12 }
+				add_modifier = { name = cwp_fx_income_b_administered }
+			}
+			else_if = {
+				limit = { var:cwp_fx_income_wanted = 13 }
+				add_modifier = { name = cwp_fx_income_c_administered }
+			}
+			else = {
+				add_modifier = { name = cwp_fx_income_d_administered }
+			}
+			set_variable = { name = cwp_fx_income_applied value = var:cwp_fx_income_wanted }
+		}
+		remove_variable = cwp_fx_income_wanted
+	}
+}
+
+cwp_fx_remove_income_terms = {
+	if = { limit = { has_modifier = cwp_fx_income_a } remove_modifier = cwp_fx_income_a }
+	if = { limit = { has_modifier = cwp_fx_income_b } remove_modifier = cwp_fx_income_b }
+	if = { limit = { has_modifier = cwp_fx_income_c } remove_modifier = cwp_fx_income_c }
+	if = { limit = { has_modifier = cwp_fx_income_d } remove_modifier = cwp_fx_income_d }
+	if = { limit = { has_modifier = cwp_fx_income_a_administered } remove_modifier = cwp_fx_income_a_administered }
+	if = { limit = { has_modifier = cwp_fx_income_b_administered } remove_modifier = cwp_fx_income_b_administered }
+	if = { limit = { has_modifier = cwp_fx_income_c_administered } remove_modifier = cwp_fx_income_c_administered }
+	if = { limit = { has_modifier = cwp_fx_income_d_administered } remove_modifier = cwp_fx_income_d_administered }
+}
+
+# Country scope. The key currency term and the par value member term.
+cwp_fx_apply_system_terms = {
+	if = {
+		limit = { cwp_fx_is_key = yes NOT = { has_modifier = cwp_fx_key_currency } }
+		add_modifier = { name = cwp_fx_key_currency }
+	}
+	else_if = {
+		limit = { cwp_fx_is_key = no has_modifier = cwp_fx_key_currency }
+		remove_modifier = cwp_fx_key_currency
+	}
+	if = {
+		limit = { cwp_fx_qualifies_as_par_value_member = yes NOT = { has_modifier = cwp_fx_par_value_member } }
+		add_modifier = { name = cwp_fx_par_value_member }
+	}
+	else_if = {
+		limit = { cwp_fx_qualifies_as_par_value_member = no has_modifier = cwp_fx_par_value_member }
+		remove_modifier = cwp_fx_par_value_member
+	}
+}
+
+# ---- Regimes and anchors ------------------------------------------------------------------------------------
+
+# Country scope: a subject inside its overlord's market. It holds a hard peg to the owner of that market, or an
+# inconvertible currency if the owner's is inconvertible. Only the anchor is its own.
+cwp_fx_follow_market_owner = {
+	market ?= {
+		owner ?= { save_temporary_scope_as = cwp_fx_market_owner }
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_fx_market_owner
+			NOT = { scope:cwp_fx_market_owner = this }
+		}
+		if = {
+			limit = { scope:cwp_fx_market_owner = { cwp_fx_is_inconvertible = yes } }
+			if = {
+				limit = { cwp_fx_is_inconvertible = no }
+				activate_law = law_type:law_cwp_inconvertible_currency
+			}
+		}
+		else_if = {
+			limit = { NOT = { has_law_or_variant = law_type:law_cwp_hard_peg } }
+			activate_law = law_type:law_cwp_hard_peg
+		}
+		set_variable = { name = cwp_fx_anchor value = scope:cwp_fx_market_owner }
+	}
+}
+
+# Country scope. The anchor a regime starts with: the overlord, else the bloc leader, else the key currency.
+# Floats and the key currency itself have none.
+cwp_fx_set_default_anchor = {
+	if = {
+		limit = { has_variable = cwp_fx_anchor }
+		remove_variable = cwp_fx_anchor
+	}
+	if = {
+		limit = {
+			cwp_fx_is_key = no
+			OR = {
+				cwp_fx_has_parity = yes
+				cwp_fx_is_inconvertible = yes
+			}
+		}
+		if = {
+			limit = { cwp_fx_anchor_fits = { WHO = overlord } }
+			set_variable = { name = cwp_fx_anchor value = overlord }
+		}
+		else_if = {
+			limit = { cwp_fx_anchor_fits = { WHO = power_bloc_leader } }
+			set_variable = { name = cwp_fx_anchor value = power_bloc_leader }
+		}
+		else_if = {
+			limit = {
+				cwp_fx_is_inconvertible = no
+				has_global_variable = cwp_fx_key
+				cwp_fx_anchor_fits = { WHO = global_var:cwp_fx_key }
+			}
+			set_variable = { name = cwp_fx_anchor value = global_var:cwp_fx_key }
+		}
+	}
+}
+
+# Country scope. Called from every regime law's on_activate. Nothing happens before the start rule has run.
+cwp_fx_after_law_change = {
+	if = {
+		limit = { has_global_variable = cwp_fx_started }
+		cwp_fx_set_default_anchor = yes
+		cwp_fx_refresh_country = yes
+	}
+}
