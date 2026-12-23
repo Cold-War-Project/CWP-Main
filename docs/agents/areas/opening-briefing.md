@@ -6,7 +6,7 @@ Files (all `cwp_brief_*`): `common/on_actions`, `events/`, `common/scripted_trig
 
 **Hook.** `on_game_started_after_lobby`, chained. The vanilla on_actions file documents it as once per campaign, after the lobby, when players are known; loading a save does not repeat it. A player who joins or switches later gets none.
 
-**How it picks.** `immediate` runs `cwp_brief_pick`: variables `cwp_brief_p1..p3` hold flags, printed by `cwp_brief_pressure_1..3`, removed in `after`. Priority: occupied, war or revolt, divided, colony or subject, camp leader, empire, devastated (a state at 0.2+), debt (default or 0.5+), unrecognised, monarchy question, communist movement (10%+), discontented army, bloc member, one-party state, illiterate peasants (literacy under 20%, peasants over 50%), living standard below expected. A line names a journal entry only if it can apply; contextless entries (Cold War, Winds of Change, Chinese Civil War) open on the first monthly pulse, so the text says "from the first month".
+**How it picks.** `immediate` runs `cwp_brief_pick`: variables `cwp_brief_p1..p3` hold flags, printed by `cwp_brief_pressure_1..3`, removed in `after`. Priority: occupied, war or revolt, divided, colony or subject, camp leader, empire, devastated (a state at 0.2+), debt (default or 0.5+), unrecognised, monarchy question, communist movement (10%+), discontented army, bloc member, one-party state, illiterate peasants (literacy under 20%, peasants over 50%), living standard below expected. A line names a journal entry only if it can apply (monarchy lines test the entry's candidate trigger, since the entry may not be active on day 5); contextless entries (Cold War, Winds of Change, Chinese Civil War) open on the first monthly pulse, so the text says "from the first month".
 
 ## What start countries should see
 
@@ -22,7 +22,7 @@ Read from 1946 history, not run. Entries marked (run) depend on values the game 
 | ROC | civil war | divided | (run): debt, communists, army, peasants, living (its damage, 0.18, is under the 0.2 line) |
 | PRC | civil war | divided | one-party state, unless a (run) item outranks it |
 | POL | occupied (Ending the Occupation) | devastated | bloc member (Eastern), unless a (run) item outranks it |
-| JAP | occupied | devastated | monarchy (Postwar Constitution) |
+| JAP | occupied | devastated | monarchy (Postwar Constitution), unless debt (run) outranks it |
 
 ## Help entries and the file checked for each
 
