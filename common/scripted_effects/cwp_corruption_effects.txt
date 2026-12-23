@@ -1,0 +1,97 @@
+﻿# Cold War Project: corruption (docs/agents/areas/corruption.md). Country scope.
+
+# Game start, and countries that appear later: the level begins where laws and institutions point.
+cwp_corruption_start = {
+	set_variable = { name = cwp_corruption value = cwp_corruption_target }
+	set_variable = { name = cwp_corruption_ownership value = cwp_corruption_ownership_code }
+	cwp_corruption_apply = yes
+}
+
+cwp_corruption_yearly_update = {
+	cwp_corruption_count_long_rule = yes
+	cwp_corruption_watch_ownership = yes
+	change_variable = { name = cwp_corruption add = cwp_corruption_step }
+	cwp_corruption_apply = yes
+}
+
+# Years each interest group has led the government. A group keeps its count while it stays in government, and loses it
+# when it leaves.
+cwp_corruption_count_long_rule = {
+	every_interest_group = {
+		if = {
+			limit = { is_in_government = no }
+			if = {
+				limit = { has_variable = cwp_corruption_lead_years }
+				remove_variable = cwp_corruption_lead_years
+			}
+		}
+		else_if = {
+			limit = { is_strongest_ig_in_government = yes }
+			if = {
+				limit = { has_variable = cwp_corruption_lead_years }
+				change_variable = { name = cwp_corruption_lead_years add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_corruption_lead_years value = 1 }
+			}
+		}
+	}
+}
+
+# Nationalization and privatization: the economic system moved between state, cooperative and private ownership.
+cwp_corruption_watch_ownership = {
+	if = {
+		limit = {
+			has_variable = cwp_corruption_ownership
+			NOT = { var:cwp_corruption_ownership = cwp_corruption_ownership_code }
+		}
+		set_variable = { name = cwp_corruption_property_change years = 10 }
+	}
+	set_variable = { name = cwp_corruption_ownership value = cwp_corruption_ownership_code }
+}
+
+# Moves the level at once (campaigns, scandals). ADD may be negative. The target does not change.
+cwp_corruption_change_level = {
+	custom_tooltip = {
+		text = $TEXT$
+		if = {
+			limit = { has_variable = cwp_corruption }
+			change_variable = { name = cwp_corruption add = $ADD$ }
+			clamp_variable = { name = cwp_corruption min = 0 max = 100 }
+			cwp_corruption_apply = yes
+		}
+	}
+}
+
+# Replaces the country modifiers with the ones for the present level.
+cwp_corruption_apply = {
+	if = { limit = { has_modifier = cwp_corruption_low } remove_modifier = cwp_corruption_low }
+	if = { limit = { has_modifier = cwp_corruption_moderate } remove_modifier = cwp_corruption_moderate }
+	if = { limit = { has_modifier = cwp_corruption_high } remove_modifier = cwp_corruption_high }
+	if = { limit = { has_modifier = cwp_corruption_systemic } remove_modifier = cwp_corruption_systemic }
+	if = { limit = { has_modifier = cwp_corruption_kleptocracy } remove_modifier = cwp_corruption_kleptocracy }
+	if = { limit = { has_modifier = cwp_corruption_patronage } remove_modifier = cwp_corruption_patronage }
+	# Nothing is wasted at a low level, or with the knob at 0: only the name is shown.
+	if = {
+		limit = { cwp_corruption_waste_points <= 0 }
+		add_modifier = { name = cwp_corruption_low }
+	}
+	else_if = {
+		limit = { var:cwp_corruption >= 80 }
+		add_modifier = { name = cwp_corruption_kleptocracy multiplier = cwp_corruption_waste_points }
+		add_modifier = { name = cwp_corruption_patronage multiplier = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_corruption >= 60 }
+		add_modifier = { name = cwp_corruption_systemic multiplier = cwp_corruption_waste_points }
+		add_modifier = { name = cwp_corruption_patronage multiplier = 2 }
+	}
+	else_if = {
+		limit = { var:cwp_corruption >= 40 }
+		add_modifier = { name = cwp_corruption_high multiplier = cwp_corruption_waste_points }
+		add_modifier = { name = cwp_corruption_patronage multiplier = 1 }
+	}
+	else = {
+		add_modifier = { name = cwp_corruption_moderate multiplier = cwp_corruption_waste_points }
+	}
+}
