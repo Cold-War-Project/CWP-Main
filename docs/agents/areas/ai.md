@@ -645,7 +645,8 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
     - Untested in game. Measure wells, trade centres, trade capacity and population for KUW BHN QAT ABU NEJ against a
       baseline, whether all four hold the strategy at the start (if not, `has_potential_resource` may wait for the offshore
       technology), and that they have enough food.
-    - 20 older strategies have no localized name in the mod or vanilla; the country panel probably shows their raw keys.
+    - Every strategy the country panel can list now has a name and description
+      (`localization/english/cwp/ai/cwp_ai_l_english.yml`, or vanilla's); a new strategy needs both.
 
 ## Workshop AI mods
 
