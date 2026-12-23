@@ -1,0 +1,57 @@
+﻿cwp_base_threaten_button = {
+	name = "cwp_base_threaten_button"
+	desc = "cwp_base_threaten_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_base_ultimatum }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_base_no_war_tt
+			var:cwp_base_rival ?= { NOT = { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_base_check_value_tt
+			cwp_base_useful = yes
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_base_check_rival_tt
+				var:cwp_base_rival ?= { relations:root <= -20 }
+			}
+			custom_tooltip = {
+				text = cwp_base_check_other_tt
+				OR = {
+					AND = {
+						cwp_cw_in_west = yes
+						global_var:cwp_cw_east_leader ?= { relations:root >= relations_threshold:cordial }
+					}
+					AND = {
+						cwp_cw_in_east = yes
+						global_var:cwp_cw_west_leader ?= { relations:root >= relations_threshold:cordial }
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_base_threaten_je_tt
+		hidden_effect = {
+			set_variable = cwp_base_ultimatum
+			# Covers the protector's, the ally's and our own answers; if an answer is lost, the entry lapses.
+			set_variable = { name = cwp_base_pending months = 6 }
+			cwp_base_save_scopes = yes
+			var:cwp_base_protector ?= { trigger_event = { id = cwp_base.2 days = 7 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { has_variable = cwp_base_ready }
+			add = 100
+		}
+	}
+}

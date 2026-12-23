@@ -1,0 +1,198 @@
+﻿# Cold War Project: the fishing limits dispute. See docs/agents/areas/small-state-base.md.
+
+# No root. Yearly: cache who could open a dispute and against whom, then sometimes open one.
+cwp_base_yearly_effect = {
+	every_country = {
+		limit = { has_variable = cwp_base_candidate }
+		remove_variable = cwp_base_candidate
+		remove_variable = cwp_base_cand_rival
+	}
+	every_country = {
+		limit = {
+			NOT = { has_variable = cwp_base_running }
+			NOT = { has_variable = cwp_base_cooldown }
+			cwp_base_small_state = yes
+			cwp_base_useful = yes
+		}
+		save_scope_as = cwp_base_client
+		if = {
+			limit = { any_country = { cwp_base_rival_fits = yes } }
+			# A country we already quarrel with comes first, then the one with the largest fishing industry.
+			if = {
+				limit = {
+					any_country = {
+						cwp_base_rival_fits = yes
+						"relations(scope:cwp_base_client)" < 0
+					}
+				}
+				ordered_country = {
+					limit = {
+						cwp_base_rival_fits = yes
+						"relations(scope:cwp_base_client)" < 0
+					}
+					order_by = cwp_base_wharf_levels
+					scope:cwp_base_client = {
+						set_variable = { name = cwp_base_cand_rival value = prev }
+					}
+				}
+			}
+			else = {
+				ordered_country = {
+					limit = { cwp_base_rival_fits = yes }
+					order_by = cwp_base_wharf_levels
+					scope:cwp_base_client = {
+						set_variable = { name = cwp_base_cand_rival value = prev }
+					}
+				}
+			}
+			set_variable = cwp_base_candidate
+		}
+	}
+	# About one and a half disputes a decade, never more than two at once.
+	if = {
+		limit = {
+			NOT = {
+				any_country = {
+					count >= 2
+					has_variable = cwp_base_running
+				}
+			}
+		}
+		random = {
+			chance = 15
+			random_country = {
+				limit = { has_variable = cwp_base_candidate }
+				add_journal_entry = { type = je_cwp_base_fishing }
+			}
+		}
+	}
+}
+
+# Country scope (the small state): the journal entry has opened.
+cwp_base_setup = {
+	# Nothing left over from an earlier dispute.
+	remove_variable = cwp_base_r_concede
+	remove_variable = cwp_base_r_pay
+	remove_variable = cwp_base_r_backdown
+	remove_variable = cwp_base_r_closed
+	remove_variable = cwp_base_refused
+	set_variable = { name = cwp_base_running months = 72 }
+	set_variable = { name = cwp_base_window months = 60 }
+	set_variable = { name = cwp_base_rival value = var:cwp_base_cand_rival }
+	if = {
+		limit = { cwp_cw_in_west = yes }
+		set_variable = { name = cwp_base_protector value = global_var:cwp_cw_west_leader }
+	}
+	else = {
+		set_variable = { name = cwp_base_protector value = global_var:cwp_cw_east_leader }
+	}
+	remove_variable = cwp_base_candidate
+	remove_variable = cwp_base_cand_rival
+}
+
+# Country scope (the small state): save the three parties for the events.
+cwp_base_save_scopes = {
+	save_scope_as = cwp_base_client
+	var:cwp_base_rival ?= { save_scope_as = cwp_base_rival }
+	var:cwp_base_protector ?= { save_scope_as = cwp_base_protector }
+}
+
+# Country scope (the small state): the ally concedes.
+cwp_base_concede = {
+	set_variable = cwp_base_r_concede
+	add_modifier = { name = cwp_base_fishing_won years = 10 is_decaying = no }
+	save_scope_as = cwp_base_client
+	# Only the rival's coasts on the same waters as ours.
+	var:cwp_base_rival ?= {
+		every_scope_state = {
+			limit = {
+				cwp_base_fishing_state = yes
+				save_temporary_scope_as = cwp_base_sea
+				scope:cwp_base_client = {
+					any_scope_state = {
+						cwp_base_fishing_state = yes
+						cwp_base_sea_neighbour = yes
+					}
+				}
+			}
+			add_modifier = { name = cwp_base_fishing_lost years = 10 }
+		}
+	}
+}
+
+# Country scope (the small state): the protector buys the quarrel off.
+cwp_base_pay = {
+	set_variable = cwp_base_r_pay
+	hidden_effect = {
+		add_modifier = { name = cwp_base_payment_income months = 60 multiplier = cwp_cost_m }
+		var:cwp_base_protector ?= {
+			add_modifier = { name = cwp_base_payment_cost months = 60 multiplier = cwp_cost_s }
+		}
+	}
+}
+
+# Country scope (the small state): we withdraw the threat.
+cwp_base_back_down = {
+	set_variable = cwp_base_r_backdown
+	add_modifier = { name = cwp_base_backed_down years = 5 }
+}
+
+# Country scope (the small state): we carry the threat out. Relations, the bloc and the access treaty.
+cwp_base_close_base = {
+	set_variable = cwp_base_r_closed
+	save_scope_as = cwp_base_me
+	var:cwp_base_protector ?= { save_scope_as = cwp_base_lead }
+	if = {
+		limit = { exists = scope:cwp_base_lead }
+		change_relations = { country = scope:cwp_base_lead value = -40 }
+		if = {
+			limit = { cwp_base_grants_access = yes }
+			every_scope_treaty = {
+				limit = {
+					binds = scope:cwp_base_lead
+					any_scope_article = {
+						has_type = military_access
+						source_country = scope:cwp_base_me
+						target_country = scope:cwp_base_lead
+					}
+				}
+				withdraw = {
+					country = scope:cwp_base_me
+					apply_break_penalties = yes
+				}
+			}
+		}
+		if = {
+			limit = { cwp_base_leaves_bloc = yes }
+			leave_power_bloc = yes
+		}
+	}
+	if = {
+		limit = { cwp_cw_in_west = yes }
+		global_var:cwp_cw_east_leader ?= {
+			change_relations = { country = scope:cwp_base_me value = 30 }
+		}
+	}
+	else = {
+		global_var:cwp_cw_west_leader ?= {
+			change_relations = { country = scope:cwp_base_me value = 30 }
+		}
+	}
+}
+
+# Country scope (the small state): close the file, whatever the ending.
+cwp_base_cleanup = {
+	remove_variable = cwp_base_running
+	remove_variable = cwp_base_window
+	remove_variable = cwp_base_rival
+	remove_variable = cwp_base_protector
+	remove_variable = cwp_base_ultimatum
+	remove_variable = cwp_base_pending
+	remove_variable = cwp_base_ready
+	remove_variable = cwp_base_refused
+	remove_variable = cwp_base_r_concede
+	remove_variable = cwp_base_r_pay
+	remove_variable = cwp_base_r_backdown
+	remove_variable = cwp_base_r_closed
+	set_variable = { name = cwp_base_cooldown years = 15 }
+}
