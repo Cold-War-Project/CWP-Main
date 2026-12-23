@@ -136,6 +136,8 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
   - Consider vanilla's `interest_group_leader_usage` blocks on the same templates if the engine should draw them directly when it needs a new leader.
 - **Caution:** regenerate in order: `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Never put the same person in both the 1946 roster and the pool.
 
+**Home states of the pool (2026-12-23).** `tools/figure_pool/homes.tsv` gives each pool figure the state region of their birthplace, in the same format as the 1946 roster's `homes.tsv`; `build.py` writes it as `home_region`. Without a row the engine picks a random state of the country, colonies included. Birthplaces come from Wikidata (about 30 marked `memory` in the source column were filled in by hand and not looked up), matched by coordinates to `provinces.png` (the same method reproduces 95% of the roster's regions; the rest are border cases), then corrected by hand near borders. Places abroad stay as they are (Arafat in Cairo). Left random: Mohamed Hamdan Dagalo, whose birthplace is disputed. When you add a figure to `figures.tsv`, add a row here too.
+
 ## Faces (2026-12-23, untested in game)
 
 `tools/portraits/faces.tsv` gives a character template a face: either a DNA entry the game already ships (Gandhi, Nehru, Jinnah, Ambedkar, Azad, Naidu, Hirohito, Mannerheim, Vargas, Du Bois), or a list of slider values. Order of work after a change: `python3 tools/portraits/faces.py`, then `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Deleting `faces.tsv` and rerunning the generators takes the faces out.
