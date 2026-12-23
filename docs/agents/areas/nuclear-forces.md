@@ -14,7 +14,13 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - Old saves: a nuclear power without `cwp_nw_warheads` gets a stock from `cwp_nw_setup` on the first pulse.
 - Technology `intercontinental_missiles` (era 3) is shared with the space design.
 
-### Check in game
+## Agreements
+
+- Signing in `je_cwp_usa_arms_control` also writes a common ceiling (`cwp_nw_sign_ceiling`, called by `cwp_usa_arms_sign_pending`): SALT I 1.2 times the larger arsenal, SALT II 1.0, INF 0.8 and the weapons next to the other's core leave. It never raises an older ceiling.
+- `je_cwp_nw_reductions`: two arsenals above 1,000, relations neutral or better, both with `satellite_communication`; halves the larger arsenal, floor 1,500, once in eight years.
+- A ceiling ends in war, or a year after notice (`cwp_nw_notice_button`; the collapse ending of the limitation entry counts as notice).
+
+## Check in game
 
 1. After a month: both entries exist for the USA, numbers show, the map mode colors and its tooltip read well.
 2. A long observer run: arsenal sizes against the table in the design, and `cwp_nw_peak_arsenal`, `cwp_nw_power_count` in saves.
