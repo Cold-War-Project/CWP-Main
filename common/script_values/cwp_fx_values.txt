@@ -166,6 +166,10 @@ cwp_fx_pressure = {
 		limit = { has_variable = cwp_fx_p12_counted }
 		add = 1
 	}
+	if = {	# p11: scarce reserves (stage 3)
+		limit = { has_variable = cwp_fx_p11_counted }
+		add = -1
+	}
 }
 
 # p2 and p3: easy credit outstanding. Under an inconvertible currency any stock counts 2.
@@ -526,10 +530,13 @@ cwp_fx_f4_value = {
 }
 
 # ---- Gold cover terms (6.1), key currency country scope. c4 and c7 need a loop and are stored by W5.
+# The test arms of criterion 9.3 replace the issuer's own record here: arm A counts it as at peace, at stable
+# prices and nearly free of debt; arm B, from the fifth January count, as at war and deep in debt.
 cwp_fx_cover_c1_value = {
 	value = 0
 	if = {
 		limit = {
+			cwp_fx_arm_a_active = no
 			has_variable = cwp_fx_inf
 			var:cwp_fx_inf = 1
 		}
@@ -540,7 +547,14 @@ cwp_fx_cover_c1_value = {
 cwp_fx_cover_c2_value = {
 	value = 0
 	if = {
-		limit = { cwp_fx_war_year = yes }
+		limit = { cwp_fx_arm_b_active = yes }
+		value = -5
+	}
+	else_if = {
+		limit = {
+			cwp_fx_arm_a_active = no
+			cwp_fx_war_year = yes
+		}
 		value = -5
 	}
 }
@@ -548,6 +562,14 @@ cwp_fx_cover_c2_value = {
 cwp_fx_cover_c3_value = {
 	value = 0
 	if = {
+		limit = { cwp_fx_arm_b_active = yes }
+		value = -6
+	}
+	else_if = {
+		limit = { cwp_fx_arm_a_active = yes }
+		value = 0
+	}
+	else_if = {
 		limit = { scaled_debt >= cwp_fx_cover_debt_3 }
 		value = -6
 	}
@@ -564,6 +586,14 @@ cwp_fx_cover_c3_value = {
 cwp_fx_cover_c6_value = {
 	value = 0
 	if = {
+		limit = { cwp_fx_arm_b_active = yes }
+		value = 0
+	}
+	else_if = {
+		limit = { cwp_fx_arm_a_active = yes }
+		value = 2
+	}
+	else_if = {
 		limit = {
 			cwp_fx_war_year = no
 			has_variable = cwp_fx_inf
@@ -876,7 +906,14 @@ cwp_fx_monetized_cost = {
 
 cwp_fx_defense_price = {
 	value = cwp_fx_cost_m
-	if = {
+	if = {	# the gold price: dear in a run on gold
+		limit = { cwp_fx_gold_short = yes }
+		if = {
+			limit = { cwp_fx_gold_run_open = yes }
+			value = cwp_fx_cost_l
+		}
+	}
+	else_if = {
 		limit = { cwp_fx_eff >= cwp_fx_defense_dear }
 		value = cwp_fx_cost_l
 	}
@@ -1232,5 +1269,179 @@ cwp_fx_press_no12 = {
 	if = {
 		limit = { has_variable = cwp_fx_p12_counted }
 		subtract = 1
+	}
+}
+
+# ---- Stage 3: the gold cover and the par value system (spec 6) -----------------------------------------------
+
+cwp_fx_cover_thin_line = 75		# under it the cover is thin; at it or above, sound
+cwp_fx_cover_short_line = 50	# under it: short
+cwp_fx_cover_run_line = 25		# under it: a run on gold
+cwp_fx_run_months_max = 24		# counted months of a run on gold before the forced suspension
+cwp_fx_gold_price_cover = 20	# what a gold price rise adds to the cover
+cwp_fx_gold_price_mis = 20		# and takes off the issuer's figure against gold
+cwp_fx_gold_price_mis_floor = -24	# but not below this
+cwp_fx_revalue_cover = 2		# what a follower's revaluation adds to the cover
+cwp_fx_system_share = 50		# share of eligible GDP pegged to the key currency that makes a system of pegs
+
+# No scope. The band of the cover (6.3): 0 sound, 1 thin, 2 short, 3 run.
+cwp_fx_cover_band_value = {
+	value = 0
+	if = {
+		limit = { global_var:cwp_fx_cover < cwp_fx_cover_run_line }
+		value = 3
+	}
+	else_if = {
+		limit = { global_var:cwp_fx_cover < cwp_fx_cover_short_line }
+		value = 2
+	}
+	else_if = {
+		limit = { global_var:cwp_fx_cover < cwp_fx_cover_thin_line }
+		value = 1
+	}
+}
+
+# No scope. The system state (6.6), from the peg share W6 has just stored.
+cwp_fx_system_value = {
+	value = 3
+	if = {
+		limit = {
+			global_var:cwp_fx_peg_share >= cwp_fx_system_share
+			any_country = { cwp_fx_is_key_on_gold = yes }
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_fx_peg_share >= cwp_fx_system_share
+			any_country = { cwp_fx_is_key = yes }
+		}
+		value = 2
+	}
+}
+
+# No scope. A tenth of eligible GDP: the least claims a key currency by claims must have (6.8, 6.9).
+cwp_fx_key_claims_floor = {
+	value = global_var:cwp_fx_elig_gdp
+	multiply = 0.1
+}
+
+# Country scope (the challenger). The incumbent's claims and a quarter (6.8).
+cwp_fx_incumbent_claims_line = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:cwp_fx_incumbent
+			scope:cwp_fx_incumbent = { has_variable = cwp_fx_claims }
+		}
+		value = scope:cwp_fx_incumbent.var:cwp_fx_claims
+		multiply = 1.25
+	}
+}
+
+# AI law weights of the key currency (7.3). Country scope.
+# Leaving gold: before stage 3 is live the role holds its holder on gold (-500, stage 1); from then on the
+# weight only holds it while the cover is 50 or more, and under that the AI's group E decides.
+cwp_fx_weight_key_leaves_gold = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_cover_is_live = no
+			cwp_fx_is_key = yes
+			cwp_fx_par_value_system_in_force = yes
+		}
+		value = -500
+	}
+	else_if = {
+		limit = {
+			cwp_fx_cover_is_live = yes
+			cwp_fx_is_key_on_gold = yes
+			has_global_variable = cwp_fx_cover
+			global_var:cwp_fx_cover >= cwp_fx_cover_short_line
+		}
+		value = -200
+	}
+}
+
+# The stage 1 weight against a peg, which can_enact forbids the key currency once the rules are live.
+cwp_fx_weight_key_pegs = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = no
+			cwp_fx_is_key = yes
+			cwp_fx_par_value_system_in_force = yes
+		}
+		value = -500
+	}
+}
+
+# Returning to gold: not while the kept cover is under 75; from there, at peace with stable prices and little
+# debt.
+cwp_fx_weight_key_returns_to_gold = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_cover_is_live = yes
+			cwp_fx_is_key = yes
+			NOT = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+			has_global_variable = cwp_fx_cover
+		}
+		if = {
+			limit = { global_var:cwp_fx_cover < cwp_fx_cover_thin_line }
+			value = -300
+		}
+		else_if = {
+			limit = {
+				is_at_war = no
+				has_variable = cwp_fx_inf
+				var:cwp_fx_inf = 0
+				scaled_debt < 0.25
+			}
+			value = 100
+		}
+	}
+}
+
+# Log fields of stage 3.
+cwp_fx_log_p11 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_p11_counted }
+		value = 1
+	}
+}
+
+cwp_fx_press_no11 = {
+	value = var:cwp_fx_press
+	if = {
+		limit = { has_variable = cwp_fx_p11_counted }
+		add = 1
+	}
+}
+
+# The step the pressure would point to without the scarce reserves term.
+cwp_fx_log_target_no11 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_press }
+		if = {
+			limit = {
+				cwp_fx_press_no11 >= 6
+				OR = {
+					var:cwp_fx_fin_counted >= 1
+					has_revolution = yes
+				}
+			}
+			value = 3
+		}
+		else_if = {
+			limit = { cwp_fx_press_no11 >= 4 }
+			value = 2
+		}
+		else_if = {
+			limit = { cwp_fx_press_no11 >= 2 }
+			value = 1
+		}
 	}
 }

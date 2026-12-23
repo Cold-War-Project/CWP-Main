@@ -4,7 +4,8 @@
 # cwp_fx.1  to the anchor, on the day a follower's run opens (cwp_fx_open_run); scope:cwp_fx_follower
 # cwp_fx.2  to a parity country whose anchor is lost (cwp_fx_anchor_loss_rule); var:cwp_fx_anchor_cand
 # cwp_fx.5  to a player whose government was forced off its par value (cwp_fx_forced_exit_effect)
-# cwp_fx.3 and cwp_fx.4 belong to stage 3.
+# cwp_fx.3  to every authority pegged to the key currency, on the day it leaves gold (cwp_fx_suspend_convertibility)
+# cwp_fx.4  to players, when the system state or the key currency changes (cwp_fx_report_system, cwp_fx_pass_key)
 # The event pictures are stand-ins.
 
 # The anchor's support. It is the anchor's choice, so it is an event to the anchor, once per run.
@@ -161,7 +162,15 @@ cwp_fx.5 = {
 	placement = root
 
 	title = cwp_fx.5.t
-	desc = cwp_fx.5.d
+	desc = {
+		first_valid = {
+			triggered_desc = {	# only a key currency can be forced off gold
+				desc = cwp_fx.5.d_gold
+				trigger = { cwp_fx_is_key = yes }
+			}
+			desc = cwp_fx.5.d
+		}
+	}
 
 	event_image = { video = "unspecific_factory_closed" }
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -173,5 +182,133 @@ cwp_fx.5 = {
 		name = cwp_fx.5.a
 		default_option = yes
 		custom_tooltip = cwp_fx.5.a.tt
+	}
+}
+
+# The key currency has left gold: each country pegged to it decides for itself. Nothing is forced on it.
+cwp_fx.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.3.t
+	desc = cwp_fx.3.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_global_variable = cwp_fx_key
+		exists = global_var:cwp_fx_key
+	}
+
+	option = {
+		name = cwp_fx.3.a
+		default_option = yes
+		custom_tooltip = cwp_fx.3.a.tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_fx_anchor_cand }
+				remove_variable = cwp_fx_anchor_cand
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {	# F3
+				trigger = { cwp_fx_keeps_peg_to_key = yes }
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.3.c
+		trigger = {
+			exists = var:cwp_fx_anchor_cand
+			cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
+		}
+		custom_tooltip = cwp_fx.3.c.tt
+		hidden_effect = {
+			cwp_fx_move_anchor = { WHO = var:cwp_fx_anchor_cand }
+			remove_variable = cwp_fx_anchor_cand
+			cwp_fx_recompute = yes
+		}
+		ai_chance = {
+			base = 0
+			modifier = {	# F4: the candidate is its overlord or the leader of its bloc
+				trigger = { cwp_fx_keeps_peg_to_key = no }
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.3.b
+		custom_tooltip = cwp_fx.3.b.tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_fx_anchor_cand }
+				remove_variable = cwp_fx_anchor_cand
+			}
+			cwp_fx_float_by_event = yes
+		}
+		ai_chance = {
+			base = 0
+			modifier = {	# F5
+				trigger = {
+					cwp_fx_keeps_peg_to_key = no
+					NOT = {
+						AND = {
+							exists = var:cwp_fx_anchor_cand
+							cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
+						}
+					}
+				}
+				add = 100
+			}
+		}
+	}
+}
+
+# The international monetary system has changed. It formalizes something that has already happened: one option.
+cwp_fx.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_fx.4.d_none
+				trigger = { NOT = { exists = global_var:cwp_fx_key } }
+			}
+			triggered_desc = {
+				desc = cwp_fx.4.d_system
+				trigger = {
+					has_global_variable = cwp_fx_system
+					global_var:cwp_fx_system = 1
+				}
+			}
+			triggered_desc = {
+				desc = cwp_fx.4.d_pegs
+				trigger = {
+					has_global_variable = cwp_fx_system
+					global_var:cwp_fx_system = 2
+				}
+			}
+			desc = cwp_fx.4.d_floating
+		}
+	}
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.4.a
+		default_option = yes
+		custom_tooltip = cwp_fx.4.a.tt
 	}
 }

@@ -39,7 +39,8 @@ cwp_fx_is_key = {
 	has_variable = cwp_fx_key_var
 }
 
-# Any scope. The key currency is convertible to gold. (Stage 3 adds the share of the world pegged to it.)
+# Any scope. The par value system is in force. The flag follows the key currency's gold convertibility; with
+# stage 3 live it follows system state 1: on gold, and half of the eligible world economy pegged to it (W7).
 cwp_fx_par_value_system_in_force = {
 	has_global_variable = cwp_fx_par_value_system
 }
@@ -498,16 +499,21 @@ cwp_fx_can_revalue = {
 	cwp_fx_eff <= cwp_fx_val_m2_max
 }
 
-# The defense switch exists: a parity at step +2 or in a run. (Stage 3 adds the key currency on gold with the
-# cover under 50.)
+# The defense switch exists: a parity at step +2 or in a run; or the key currency on gold with the cover
+# under 50 (the same switch then defends the gold price).
 cwp_fx_defense_offered = {
 	cwp_fx_controls_open = yes
-	cwp_fx_has_parity = yes
-	cwp_fx_is_key = no
-	has_variable = cwp_fx_val
 	OR = {
-		var:cwp_fx_val = 2
-		has_variable = cwp_fx_run
+		AND = {
+			cwp_fx_has_parity = yes
+			cwp_fx_is_key = no
+			has_variable = cwp_fx_val
+			OR = {
+				var:cwp_fx_val = 2
+				has_variable = cwp_fx_run
+			}
+		}
+		cwp_fx_gold_short = yes
 	}
 }
 
@@ -669,10 +675,133 @@ cwp_fx_can_bank_rescue = {
 	in_default = no
 }
 
-# One of the crises the display entry shows is open. (Stage 3 adds the run on gold.)
+# One of the crises the display entry shows is open.
 cwp_fx_any_crisis_open = {
 	OR = {
 		has_variable = cwp_fx_run
 		has_variable = cwp_fx_bank_crisis
+		cwp_fx_gold_run_open = yes
+	}
+}
+
+# ---- Stage 3: the gold cover and the par value system (spec 5.4, 6) ------------------------------------------
+
+# Any scope. The cover's effects, the system state and the stage 3 rules of the key currency role act.
+cwp_fx_cover_is_live = {
+	cwp_fx_is_live = yes
+	has_global_variable = cwp_fx_cover_live
+}
+
+# The key currency on gold with the cover short (under 50) or at a run (under 25).
+cwp_fx_gold_short = {
+	cwp_fx_cover_is_live = yes
+	cwp_fx_is_key_on_gold = yes
+	has_global_variable = cwp_fx_cover_band
+	global_var:cwp_fx_cover_band >= 2
+}
+
+cwp_fx_gold_run_open = {
+	cwp_fx_cover_is_live = yes
+	cwp_fx_is_key_on_gold = yes
+	has_global_variable = cwp_fx_cover_band
+	global_var:cwp_fx_cover_band = 3
+}
+
+# The test arms of criterion 9.3 (console switches).
+cwp_fx_arm_a_active = {
+	has_global_variable = cwp_fx_arm_a
+}
+
+cwp_fx_arm_b_active = {
+	has_global_variable = cwp_fx_arm_b
+	has_global_variable = cwp_fx_pulse_n
+	global_var:cwp_fx_pulse_n >= 5
+}
+
+# AI rule E1: at war with debt of half the credit limit or more (or held so by test arm B).
+cwp_fx_gold_war_debt = {
+	OR = {
+		AND = {
+			is_at_war = yes
+			scaled_debt >= 0.5
+		}
+		cwp_fx_arm_b_active = yes
+	}
+}
+
+cwp_fx_can_suspend_gold = {
+	cwp_fx_controls_open = yes
+	cwp_fx_gold_short = yes
+}
+
+cwp_fx_can_raise_gold_price = {
+	cwp_fx_controls_open = yes
+	cwp_fx_gold_short = yes
+	NOT = { has_variable = cwp_fx_gold_raised }
+}
+
+# p11, scarce reserves: the cover is rising, the country pegs to the key currency directly or through one
+# anchor, and it has had no easy or financing month since the last January count and has no easy credit left.
+cwp_fx_p11_applies = {
+	cwp_fx_cover_is_live = yes
+	has_global_variable = cwp_fx_cover_rising
+	cwp_fx_pegs_to_key = yes
+	var:cwp_fx_m_easy = 0
+	var:cwp_fx_m_fin = 0
+	var:cwp_fx_easy_stock = 0
+}
+
+# May hold the key currency role (6.8, 6.9): its own currency under gold or a float, not in default, not in
+# hyperinflation.
+cwp_fx_key_candidate = {
+	cwp_fx_runs_monthly = yes
+	OR = {
+		has_law_or_variant = law_type:law_cwp_gold_convertibility
+		has_law_or_variant = law_type:law_cwp_managed_float
+		has_law_or_variant = law_type:law_cwp_free_float
+	}
+	in_default = no
+	NOT = {
+		AND = {
+			has_variable = cwp_fx_inf
+			var:cwp_fx_inf >= 3
+		}
+	}
+}
+
+# The depth test of the role, dropped for a pick in which no candidate passes it (cwp_fx_mark_deep_candidates).
+cwp_fx_key_depth_ok = {
+	trigger_if = {
+		limit = { has_global_variable = cwp_fx_deep_cand }
+		has_variable = cwp_fx_depth
+		var:cwp_fx_depth >= 2
+	}
+}
+
+# $WHO$ would do as the other anchor of event cwp_fx.3: it fits, is not the key currency and is not the
+# anchor held.
+cwp_fx_gold_exit_fits = {
+	cwp_fx_anchor_fits = { WHO = $WHO$ }
+	$WHO$ = { cwp_fx_is_key = no }
+	NOT = {
+		AND = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = $WHO$
+		}
+	}
+}
+
+# AI rule F3: small beside the key currency, its subject, or in its bloc.
+# VERIFY in game: gdp read through a global variable link inside a value block.
+cwp_fx_keeps_peg_to_key = {
+	has_global_variable = cwp_fx_key
+	exists = global_var:cwp_fx_key
+	OR = {
+		gdp < {
+			value = global_var:cwp_fx_key.gdp
+			multiply = 0.1
+		}
+		is_subject_of = global_var:cwp_fx_key
+		is_in_same_power_bloc = global_var:cwp_fx_key
 	}
 }

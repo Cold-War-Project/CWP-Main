@@ -197,6 +197,15 @@ cwp_fx_interest_terms_sgui = {
 			limit = { has_modifier = cwp_fx_run_on_currency }
 			custom_tooltip = cwp_fx_it_run
 		}
+		# Stage 3: the gold cover.
+		if = {
+			limit = { has_modifier = cwp_fx_cover_short }
+			custom_tooltip = cwp_fx_it_cover_short
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_cover_run }
+			custom_tooltip = cwp_fx_it_cover_run
+		}
 		# Stage 2c: banking.
 		if = {
 			limit = { has_modifier = cwp_fx_banking_crisis_rate }
@@ -283,6 +292,10 @@ cwp_fx_pressure_terms_sgui = {
 		if = {
 			limit = { has_variable = cwp_fx_p12_counted }
 			custom_tooltip = cwp_fx_pt_boom
+		}
+		if = {
+			limit = { has_variable = cwp_fx_p11_counted }
+			custom_tooltip = cwp_fx_pt_scarce
 		}
 		if = {
 			limit = {
@@ -595,8 +608,19 @@ cwp_fx_defend_sgui = {
 	}
 		effect = {
 			if = {
+				limit = {
+					has_variable = cwp_fx_defend
+					cwp_fx_is_key = yes
+				}
+				custom_tooltip = cwp_fx_defend_effect_off_gold
+			}
+			else_if = {
 				limit = { has_variable = cwp_fx_defend }
 				custom_tooltip = cwp_fx_defend_effect_off
+			}
+			else_if = {
+				limit = { cwp_fx_is_key = yes }
+				custom_tooltip = cwp_fx_defend_effect_gold
 			}
 			else = {
 				custom_tooltip = cwp_fx_defend_effect
@@ -738,6 +762,7 @@ cwp_fx_show_defense_calm_sgui = {
 		exists = root
 		cwp_fx_defense_offered = yes
 		NOT = { has_variable = cwp_fx_run }
+		cwp_fx_is_key = no	# the key currency's switch is in the gold banner
 	}
 }
 
@@ -968,6 +993,143 @@ cwp_fx_show_depth_change_sgui = {
 		has_variable = cwp_fx_depth
 		has_variable = cwp_fx_depth_seen
 		NOT = { var:cwp_fx_depth = var:cwp_fx_depth_seen }
+	}
+}
+
+# ---- Stage 3: the key currency on gold (spec 5.4) ------------------------------------------------------------
+
+# The gold banner: the key currency on gold with the cover under 50.
+cwp_fx_show_gold_short_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_gold_short = yes
+	}
+}
+
+# The thin line, in every country's tab: the cover is under 75 and not yet short.
+cwp_fx_show_cover_thin_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_cover_is_live = yes
+		has_global_variable = cwp_fx_cover_band
+		global_var:cwp_fx_cover_band = 1
+	}
+}
+
+# Control 10.
+cwp_fx_raise_gold_price_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_gold_short = yes
+	}
+	is_valid = {
+		cwp_fx_can_raise_gold_price = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_raise_gold_price_effect
+		hidden_effect = {
+			cwp_fx_do_raise_gold_price = yes
+		}
+	}
+}
+
+# Control 9.
+cwp_fx_suspend_gold_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_gold_short = yes
+	}
+	is_valid = {
+		cwp_fx_can_suspend_gold = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_suspend_gold_effect
+		hidden_effect = {
+			cwp_fx_do_suspend_gold = yes
+		}
+	}
+	confirm_title = cwp_fx_suspend_gold_title
+	confirm_text = cwp_fx_suspend_gold_confirm
+}
+
+# Why the gold cover moved at the last January count (6.1): the terms as W5 stored them.
+cwp_fx_cover_terms_sgui = {
+	scope = country
+	effect = {
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c1
+				global_var:cwp_fx_cover_c1 < 0
+			}
+			custom_tooltip = cwp_fx_ct_c1
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c2
+				global_var:cwp_fx_cover_c2 < 0
+			}
+			custom_tooltip = cwp_fx_ct_c2
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c3
+				global_var:cwp_fx_cover_c3 = -1
+			}
+			custom_tooltip = cwp_fx_ct_c3_low
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c3
+				global_var:cwp_fx_cover_c3 = -3
+			}
+			custom_tooltip = cwp_fx_ct_c3_mid
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c3
+				global_var:cwp_fx_cover_c3 = -6
+			}
+			custom_tooltip = cwp_fx_ct_c3_high
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c4
+				global_var:cwp_fx_cover_c4 < 0
+			}
+			custom_tooltip = cwp_fx_ct_c4
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c5
+				global_var:cwp_fx_cover_c5 > 0
+			}
+			custom_tooltip = cwp_fx_ct_c5
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c6
+				global_var:cwp_fx_cover_c6 > 0
+			}
+			custom_tooltip = cwp_fx_ct_c6
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c7
+				global_var:cwp_fx_cover_c7 = 2
+			}
+			custom_tooltip = cwp_fx_ct_c7_one
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_fx_cover_c7
+				global_var:cwp_fx_cover_c7 = 4
+			}
+			custom_tooltip = cwp_fx_ct_c7_two
+		}
 	}
 }
 

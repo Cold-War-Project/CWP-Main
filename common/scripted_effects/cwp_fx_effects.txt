@@ -127,8 +127,27 @@ cwp_fx_assign_regime_by_rule = {
 
 # No scope.
 cwp_fx_refresh_world = {
-	# The key currency. Stage 1 keeps the holder for as long as it exists; stage 3 adds the challenger rule.
+	# W1 The key currency. The holder keeps the role for as long as it exists; from stage 3 it loses it by
+	# enacting an inconvertible currency, and to a challenger (W4, cwp_fx_challenger).
 	if = {
+		limit = { cwp_fx_cover_is_live = yes }
+		every_country = {
+			limit = {
+				cwp_fx_is_key = yes
+				cwp_fx_is_inconvertible = yes
+			}
+			cwp_fx_drop_key = yes
+		}
+	}
+	if = {
+		limit = {
+			NOT = { any_country = { cwp_fx_is_key = yes } }
+			cwp_fx_cover_is_live = yes
+			NOT = { has_global_variable = cwp_fx_start_pending }
+		}
+		cwp_fx_pick_key_live = yes	# 6.9
+	}
+	else_if = {
 		limit = { NOT = { any_country = { cwp_fx_is_key = yes } } }
 		cwp_fx_pick_key = yes
 	}
@@ -138,9 +157,11 @@ cwp_fx_refresh_world = {
 		limit = { cwp_fx_is_key = yes }
 		set_global_variable = { name = cwp_fx_ref_gdppc value = country_gdp_per_capita }
 	}
-	# The par value system is in force while the key currency is convertible to gold.
+	# W7 as in stage 1: the par value system is in force while the key currency is convertible to gold. With
+	# stage 3 live the flag follows the system state instead (cwp_fx_update_peg_share).
 	if = {
 		limit = {
+			cwp_fx_cover_is_live = no
 			any_country = {
 				cwp_fx_is_key = yes
 				has_law_or_variant = law_type:law_cwp_gold_convertibility
@@ -149,7 +170,10 @@ cwp_fx_refresh_world = {
 		set_global_variable = cwp_fx_par_value_system
 	}
 	else_if = {
-		limit = { has_global_variable = cwp_fx_par_value_system }
+		limit = {
+			cwp_fx_cover_is_live = no
+			has_global_variable = cwp_fx_par_value_system
+		}
 		remove_global_variable = cwp_fx_par_value_system
 	}
 }
