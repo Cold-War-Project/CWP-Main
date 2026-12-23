@@ -1,0 +1,129 @@
+﻿# Cold War Project: corruption (docs/agents/areas/corruption.md). Country scope unless noted.
+# var:cwp_corruption is the level, 0 to 100. It moves toward cwp_corruption_target by at most 2 a year (cwp_corruption_step).
+
+# THE KNOB. Scales what corruption does: 1 = full, 0.5 = half, 0 = the level is counted and shown but does nothing.
+cwp_corruption_strength = 1
+
+# Levels at or below this waste nothing.
+cwp_corruption_free_level = 20
+
+# Where the country is heading. Players see this list of causes (CWP_CORRUPTION_CAUSES).
+cwp_corruption_target = {
+	add = {
+		desc = "CWP_CORRUPTION_BASE"
+		value = 15
+	}
+	add = {
+		desc = "CWP_CORRUPTION_LAWS"
+		value = modifier:country_cwp_corruption_add
+	}
+	if = {
+		limit = { cwp_corruption_elections_without_courts = yes }
+		add = {
+			desc = "CWP_CORRUPTION_ELECTIONS"
+			value = 15
+		}
+	}
+	if = {
+		limit = {
+			active_law:lawgroup_distribution_of_power ?= {
+				has_amendment = amendment_type:amendment_electoral_clientelism
+			}
+		}
+		add = {
+			desc = "CWP_CORRUPTION_CLIENTELISM"
+			value = 10
+		}
+	}
+	if = {
+		limit = { cwp_corruption_long_rule = { YEARS = 20 } }
+		add = {
+			desc = "CWP_CORRUPTION_LONG_RULE"
+			value = 10
+		}
+	}
+	else_if = {
+		limit = { cwp_corruption_long_rule = { YEARS = 10 } }
+		add = {
+			desc = "CWP_CORRUPTION_LONG_RULE"
+			value = 5
+		}
+	}
+	if = {
+		limit = { government_wage_level = very_low }
+		add = {
+			desc = "CWP_CORRUPTION_WAGES"
+			value = 10
+		}
+	}
+	else_if = {
+		limit = { government_wage_level = low }
+		add = {
+			desc = "CWP_CORRUPTION_WAGES"
+			value = 5
+		}
+	}
+	else_if = {
+		limit = { government_wage_level = high }
+		add = {
+			desc = "CWP_CORRUPTION_WAGES"
+			value = -5
+		}
+	}
+	else_if = {
+		limit = { government_wage_level = very_high }
+		add = {
+			desc = "CWP_CORRUPTION_WAGES"
+			value = -10
+		}
+	}
+	if = {
+		limit = {
+			has_variable = cwp_corruption_property_change
+			cwp_corruption_weak_courts = yes
+		}
+		add = {
+			desc = "CWP_CORRUPTION_PROPERTY"
+			value = 10
+		}
+	}
+	min = 0
+	max = 100
+}
+
+# This year's movement of the level. Needs var:cwp_corruption.
+cwp_corruption_step = {
+	value = cwp_corruption_target
+	subtract = var:cwp_corruption
+	min = -2
+	max = 2
+}
+
+# Multiplier of the waste modifiers: points above the free level, times the knob. Needs var:cwp_corruption.
+cwp_corruption_waste_points = {
+	value = var:cwp_corruption
+	subtract = cwp_corruption_free_level
+	multiply = cwp_corruption_strength
+	min = 0
+}
+
+# How the economy is owned, as a number, so that a yearly check can see property change hands.
+# 1 = the state, 2 = cooperatives, 0 = everything else.
+cwp_corruption_ownership_code = {
+	value = 0
+	if = {
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		value = 1
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
+		value = 2
+	}
+}
+
+# Yearly chance of a scandal in percent where the press and the voters can make one: 3 at level 0, 15 at 60.
+cwp_corruption_scandal_chance = {
+	value = var:cwp_corruption
+	divide = 5
+	add = 3
+}

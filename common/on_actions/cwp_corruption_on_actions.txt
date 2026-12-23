@@ -1,0 +1,76 @@
+﻿# Cold War Project: corruption (docs/agents/areas/corruption.md). Chained into the code on_actions. Root = country.
+
+on_game_started = {
+	on_actions = { cwp_corruption_game_start }
+}
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_corruption_monthly }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_corruption_yearly }
+}
+
+cwp_corruption_game_start = {
+	effect = {
+		every_country = {
+			cwp_corruption_start = yes
+			# on_game_started can fire before the law and institution modifiers are summed, so read them again.
+			trigger_event = { on_action = cwp_corruption_first_days days = 3 }
+		}
+	}
+}
+
+cwp_corruption_first_days = {
+	effect = {
+		cwp_corruption_start = yes
+	}
+}
+
+# Countries without a level yet (released, formed or split off).
+cwp_corruption_monthly = {
+	trigger = {
+		NOT = { has_variable = cwp_corruption }
+	}
+	effect = {
+		cwp_corruption_start = yes
+	}
+}
+
+cwp_corruption_yearly = {
+	trigger = {
+		has_variable = cwp_corruption
+	}
+	effect = {
+		cwp_corruption_yearly_update = yes
+		cwp_corruption_try_scandal = yes
+		cwp_corruption_try_open_je = yes
+	}
+}
+
+# Root = the country whose government a coup replaced (worldwide coup system, docs/agents/areas/coups.md).
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_corruption_coup_succeeded }
+}
+
+cwp_corruption_coup_succeeded = {
+	effect = {
+		cwp_corruption_on_regime_fell = yes
+	}
+}
+
+# Root = the country that won a civil war. Vanilla sets civil_war_target_var on the uprising only, so a government that
+# defeats a revolt does not count.
+on_civil_war_won = {
+	on_actions = { cwp_corruption_civil_war_won }
+}
+
+cwp_corruption_civil_war_won = {
+	trigger = {
+		has_variable = civil_war_target_var
+	}
+	effect = {
+		cwp_corruption_on_regime_fell = yes
+	}
+}

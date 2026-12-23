@@ -1,0 +1,250 @@
+﻿# Cold War Project: corruption (docs/agents/areas/corruption.md). Country scope.
+
+# Game start, and countries that appear later: the level begins where laws and institutions point.
+cwp_corruption_start = {
+	if = {
+		# Rebels fight for the same state, so they take over its level and not one of their own.
+		limit = {
+			is_revolutionary = yes
+			civil_war_origin_country ?= { has_variable = cwp_corruption }
+		}
+		set_variable = { name = cwp_corruption value = civil_war_origin_country.var:cwp_corruption }
+	}
+	else = {
+		set_variable = { name = cwp_corruption value = cwp_corruption_target }
+	}
+	set_variable = { name = cwp_corruption_ownership value = cwp_corruption_ownership_code }
+	cwp_corruption_apply = yes
+}
+
+cwp_corruption_yearly_update = {
+	cwp_corruption_count_long_rule = yes
+	cwp_corruption_watch_ownership = yes
+	change_variable = { name = cwp_corruption add = cwp_corruption_step }
+	cwp_corruption_apply = yes
+}
+
+# Years each interest group has led the government. A group keeps its count while it stays in government, and loses it
+# when it leaves.
+cwp_corruption_count_long_rule = {
+	every_interest_group = {
+		if = {
+			limit = { is_in_government = no }
+			if = {
+				limit = { has_variable = cwp_corruption_lead_years }
+				remove_variable = cwp_corruption_lead_years
+			}
+		}
+		else_if = {
+			limit = { is_strongest_ig_in_government = yes }
+			if = {
+				limit = { has_variable = cwp_corruption_lead_years }
+				change_variable = { name = cwp_corruption_lead_years add = 1 }
+			}
+			else = {
+				set_variable = { name = cwp_corruption_lead_years value = 1 }
+			}
+		}
+	}
+}
+
+# Nationalization and privatization: the economic system moved between state, cooperative and private ownership.
+cwp_corruption_watch_ownership = {
+	if = {
+		limit = {
+			has_variable = cwp_corruption_ownership
+			NOT = { var:cwp_corruption_ownership = cwp_corruption_ownership_code }
+		}
+		set_variable = { name = cwp_corruption_property_change years = 10 }
+	}
+	set_variable = { name = cwp_corruption_ownership value = cwp_corruption_ownership_code }
+}
+
+# Moves the level at once (campaigns, scandals). ADD may be negative. The target does not change.
+cwp_corruption_change_level = {
+	custom_tooltip = {
+		text = $TEXT$
+		if = {
+			limit = { has_variable = cwp_corruption }
+			change_variable = { name = cwp_corruption add = $ADD$ }
+			clamp_variable = { name = cwp_corruption min = 0 max = 100 }
+			cwp_corruption_apply = yes
+		}
+	}
+}
+
+# Replaces the country modifiers with the ones for the present level.
+cwp_corruption_apply = {
+	if = { limit = { has_modifier = cwp_corruption_low } remove_modifier = cwp_corruption_low }
+	if = { limit = { has_modifier = cwp_corruption_moderate } remove_modifier = cwp_corruption_moderate }
+	if = { limit = { has_modifier = cwp_corruption_high } remove_modifier = cwp_corruption_high }
+	if = { limit = { has_modifier = cwp_corruption_systemic } remove_modifier = cwp_corruption_systemic }
+	if = { limit = { has_modifier = cwp_corruption_kleptocracy } remove_modifier = cwp_corruption_kleptocracy }
+	if = { limit = { has_modifier = cwp_corruption_patronage } remove_modifier = cwp_corruption_patronage }
+	if = { limit = { has_modifier = cwp_corruption_ghost_soldiers } remove_modifier = cwp_corruption_ghost_soldiers }
+	if = { limit = { has_modifier = cwp_corruption_waste } remove_modifier = cwp_corruption_waste }
+	# The band names the level, whatever the knob says.
+	if = {
+		limit = { var:cwp_corruption >= 80 }
+		add_modifier = { name = cwp_corruption_kleptocracy }
+	}
+	else_if = {
+		limit = { var:cwp_corruption >= 60 }
+		add_modifier = { name = cwp_corruption_systemic }
+	}
+	else_if = {
+		limit = { var:cwp_corruption >= 40 }
+		add_modifier = { name = cwp_corruption_high }
+	}
+	else_if = {
+		limit = { var:cwp_corruption > 20 }
+		add_modifier = { name = cwp_corruption_moderate }
+	}
+	else = {
+		add_modifier = { name = cwp_corruption_low }
+	}
+	# Effects
+	if = {
+		limit = { cwp_corruption_waste_points > 0 }
+		add_modifier = { name = cwp_corruption_waste multiplier = cwp_corruption_waste_points }
+		if = {
+			limit = { var:cwp_corruption >= 80 }
+			add_modifier = { name = cwp_corruption_patronage multiplier = 3 }
+			add_modifier = { name = cwp_corruption_ghost_soldiers multiplier = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_corruption >= 60 }
+			add_modifier = { name = cwp_corruption_patronage multiplier = 2 }
+			add_modifier = { name = cwp_corruption_ghost_soldiers }
+		}
+		else_if = {
+			limit = { var:cwp_corruption >= 40 }
+			add_modifier = { name = cwp_corruption_patronage }
+		}
+	}
+}
+
+# ---- Scandals ----
+
+cwp_corruption_try_scandal = {
+	if = {
+		limit = { cwp_corruption_scandal_possible = yes }
+		random = {
+			chance = cwp_corruption_scandal_chance
+			set_variable = { name = cwp_corruption_scandal_recent years = 3 }
+			random_list = {
+				40 = {
+					trigger_event = { id = cwp_corruption.2 popup = yes }
+				}
+				30 = {
+					trigger = {
+						OR = {
+							has_law_or_variant = law_type:law_mercantilism
+							has_law_or_variant = law_type:law_protectionism
+							has_law_or_variant = law_type:law_isolationism
+						}
+					}
+					trigger_event = { id = cwp_corruption.3 popup = yes }
+				}
+				30 = {
+					trigger = {
+						any_country = {
+							NOT = { this = root }
+							country_rank >= rank_value:great_power
+							relations:root >= 0
+							NOT = { has_law_or_variant = law_type:law_command_economy }
+						}
+					}
+					trigger_event = { id = cwp_corruption.4 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# The three answers. scope:cwp_corruption_ig = the group that leads the government.
+cwp_corruption_scandal_courts = {
+	cwp_corruption_change_level = { TEXT = cwp_corruption_minus_5_tt ADD = -5 }
+	scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_scandal years = 2 } }
+	add_modifier = { name = cwp_corruption_courts_worked years = 2 }
+}
+
+cwp_corruption_scandal_resignation = {
+	cwp_corruption_change_level = { TEXT = cwp_corruption_minus_2_tt ADD = -2 }
+	add_modifier = { name = cwp_corruption_minister_resigned years = 1 }
+}
+
+cwp_corruption_scandal_closed_ranks = {
+	scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_protected years = 2 } }
+	add_modifier = { name = cwp_corruption_closed_ranks years = 2 }
+	cwp_corruption_add_impunity = yes
+}
+
+# ---- Systemic Corruption (je_cwp_corruption) ----
+
+# Once a year: counts the years at 60 or more with no way down in sight, and opens the journal entry after five.
+cwp_corruption_try_open_je = {
+	if = {
+		limit = {
+			var:cwp_corruption >= 60
+			cwp_corruption_target >= 60
+		}
+		if = {
+			limit = { has_variable = cwp_corruption_systemic_years }
+			change_variable = { name = cwp_corruption_systemic_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_corruption_systemic_years value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_corruption_systemic_years }
+		remove_variable = cwp_corruption_systemic_years
+	}
+	if = {
+		limit = {
+			has_variable = cwp_corruption_systemic_years
+			var:cwp_corruption_systemic_years >= 5
+			var:cwp_corruption < 80
+			cwp_corruption_is_on = yes
+			cwp_tmpl_free = yes
+			NOT = { has_variable = cwp_corruption_je_recent }
+			NOT = { has_journal_entry = je_cwp_corruption }
+			cwp_tmpl_ai_cap = { JE = je_cwp_corruption N = 20 }
+		}
+		set_variable = { name = cwp_corruption_je_min years = 10 }
+		add_journal_entry = { type = je_cwp_corruption }
+	}
+}
+
+cwp_corruption_je_cleanup = {
+	set_variable = { name = cwp_corruption_je_recent years = 15 }
+	if = {
+		limit = { has_variable = cwp_corruption_systemic_years }
+		remove_variable = cwp_corruption_systemic_years
+	}
+}
+
+# A coup or a revolution has removed the government of this country.
+cwp_corruption_on_regime_fell = {
+	if = {
+		limit = {
+			cwp_corruption_is_on = yes
+			OR = {
+				cwp_corruption_at_least = { LEVEL = 60 }
+				has_journal_entry = je_cwp_corruption
+			}
+		}
+		set_variable = { name = cwp_corruption_regime_fell months = 3 }
+		trigger_event = { id = cwp_corruption.5 days = 30 popup = yes }
+	}
+}
+
+# Nobody was punished. Renewed, not stacked, when it happens again.
+cwp_corruption_add_impunity = {
+	if = {
+		limit = { has_modifier = cwp_corruption_impunity }
+		remove_modifier = cwp_corruption_impunity
+	}
+	add_modifier = { name = cwp_corruption_impunity years = 5 }
+}

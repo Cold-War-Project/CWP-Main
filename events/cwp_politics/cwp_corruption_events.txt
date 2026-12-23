@@ -1,0 +1,309 @@
+﻿# Cold War Project: corruption (docs/agents/areas/corruption.md)
+# .1 the anti-corruption campaign (from the decision), .2 to .4 scandals (cwp_corruption_try_scandal, once a year)
+
+namespace = cwp_corruption
+
+# The government decides whom the campaign may prosecute
+cwp_corruption.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_corruption.1.t
+	desc = cwp_corruption.1.d
+	flavor = cwp_corruption.1.f
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { is_strongest_ig_in_government = yes }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_corruption_ig
+		}
+		ordered_interest_group = {
+			limit = { is_in_government = no }
+			order_by = ig_clout
+			save_scope_as = cwp_corruption_opposition
+		}
+	}
+
+	option = {
+		name = cwp_corruption.1.a
+		cwp_corruption_change_level = { TEXT = cwp_corruption_minus_15_tt ADD = -15 }
+		scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_prosecuted years = 5 } }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { ig:ig_intelligentsia ?= { is_in_government = yes } }
+				add = 30
+			}
+			modifier = {
+				trigger = { scope:cwp_corruption_ig ?= { is_interest_group_type = ig_armed_forces } }
+				add = -20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_corruption.1.b
+		default_option = yes
+		cwp_corruption_change_level = { TEXT = cwp_corruption_minus_5_tt ADD = -5 }
+		scope:cwp_corruption_opposition ?= { add_modifier = { name = cwp_corruption_ig_opposition_trials years = 5 } }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { cwp_corruption_contested_elections = no }
+				add = 30
+			}
+		}
+	}
+}
+
+# Scandal: kickbacks on public works
+cwp_corruption.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_corruption.2.t
+	desc = cwp_corruption.2.d
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { is_strongest_ig_in_government = yes }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_corruption_ig
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.a
+		cwp_corruption_scandal_courts = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_corruption_weak_courts = no }
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.b
+		default_option = yes
+		cwp_corruption_scandal_resignation = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.c
+		cwp_corruption_scandal_closed_ranks = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_corruption_ig ?= { ig_approval < 0 } }
+				add = 30
+			}
+		}
+	}
+}
+
+# Scandal: import licenses for sale (protected markets)
+cwp_corruption.3 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_corruption.3.t
+	desc = cwp_corruption.3.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { is_strongest_ig_in_government = yes }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_corruption_ig
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.a
+		cwp_corruption_scandal_courts = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_corruption_weak_courts = no }
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.b
+		default_option = yes
+		cwp_corruption_scandal_resignation = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.c
+		cwp_corruption_scandal_closed_ranks = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_corruption_ig ?= { ig_approval < 0 } }
+				add = 30
+			}
+		}
+	}
+}
+
+# Scandal: a foreign manufacturer paid officials to choose its aircraft
+cwp_corruption.4 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_corruption.4.t
+	desc = cwp_corruption.4.d
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { is_strongest_ig_in_government = yes }
+		any_country = {
+			NOT = { this = root }
+			country_rank >= rank_value:great_power
+			relations:root >= 0
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_corruption_ig
+		}
+		random_country = {
+			limit = {
+				NOT = { this = root }
+				country_rank >= rank_value:great_power
+				relations:root >= 0
+				NOT = { has_law_or_variant = law_type:law_command_economy }
+			}
+			save_scope_as = cwp_corruption_seller
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.a
+		cwp_corruption_scandal_courts = yes
+		scope:cwp_corruption_seller ?= { change_relations = { country = root value = -20 } }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_corruption_weak_courts = no }
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.b
+		default_option = yes
+		cwp_corruption_scandal_resignation = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_corruption.scandal.c
+		cwp_corruption_scandal_closed_ranks = yes
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scope:cwp_corruption_ig ?= { ig_approval < 0 } }
+				add = 30
+			}
+		}
+	}
+}
+
+# A coup or a revolution has removed a corrupt government (cwp_corruption_on_regime_fell)
+cwp_corruption.5 = {
+	type = country_event
+	placement = ROOT
+
+	title = cwp_corruption.5.t
+	desc = cwp_corruption.5.d
+	flavor = cwp_corruption.5.f
+	event_image = { video = "middleeast_police_breaking_door" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		any_interest_group = { is_strongest_ig_in_government = yes }
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = { is_strongest_ig_in_government = yes }
+			save_scope_as = cwp_corruption_ig
+		}
+		ordered_interest_group = {
+			limit = { is_in_government = no }
+			order_by = ig_clout
+			save_scope_as = cwp_corruption_opposition
+		}
+	}
+
+	option = {
+		name = cwp_corruption.5.a
+		default_option = yes
+		cwp_corruption_change_level = { TEXT = cwp_corruption_minus_15_tt ADD = -15 }
+		scope:cwp_corruption_opposition ?= { add_modifier = { name = cwp_corruption_ig_opposition_trials years = 5 } }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_corruption.5.b
+		add_modifier = { name = cwp_corruption_spoils years = 5 }
+		cwp_corruption_add_impunity = yes
+		ai_chance = {
+			base = 50
+		}
+	}
+}
