@@ -1,0 +1,85 @@
+﻿# Cold War Project: nuclear crises (docs/agents/areas/nuclear-forces.md, "Crises").
+
+# Diplomatic play scope. WHO = a scope: link.
+cwp_nw_on_initiator_side = {
+	OR = {
+		initiator_is = $WHO$
+		any_scope_initiator_ally = { this = $WHO$ }
+	}
+}
+cwp_nw_on_target_side = {
+	OR = {
+		target_is = $WHO$
+		any_scope_target_ally = { this = $WHO$ }
+	}
+}
+
+# Diplomatic play scope: this is the play behind the crisis of scope:cwp_nw_x and scope:cwp_nw_y.
+cwp_nw_is_crisis_play = {
+	is_war = no
+	OR = {
+		AND = {
+			cwp_nw_on_initiator_side = { WHO = scope:cwp_nw_x }
+			cwp_nw_on_target_side = { WHO = scope:cwp_nw_y }
+		}
+		AND = {
+			cwp_nw_on_initiator_side = { WHO = scope:cwp_nw_y }
+			cwp_nw_on_target_side = { WHO = scope:cwp_nw_x }
+		}
+	}
+}
+
+# Diplomatic play scope: the demand is on the target's independence or regime.
+cwp_nw_survival_play = {
+	OR = {
+		is_diplomatic_play_type = dp_annex_war
+		is_diplomatic_play_type = dp_annex_subject
+		is_diplomatic_play_type = dp_regime_change
+		is_diplomatic_play_type = dp_make_protectorate
+		is_diplomatic_play_type = dp_make_dominion
+		is_diplomatic_play_type = dp_make_tributary
+		is_diplomatic_play_type = dp_contain_threat
+		is_diplomatic_play_type = dp_transfer_subject
+		is_diplomatic_play_type = dp_cwp_tmpl_reunification
+	}
+}
+
+# Country scope: in a crisis.
+cwp_nw_in_crisis = {
+	has_variable = cwp_nw_cr_foe
+}
+
+# Country scope: free to enter a crisis.
+cwp_nw_crisis_ready = {
+	cwp_nw_has_arsenal = yes
+	NOT = { has_variable = cwp_nw_cr_foe }
+	NOT = { has_variable = cwp_nw_cr_end }
+	# half a year of calm after the last one
+	NOT = { has_variable = cwp_nw_cr_rest }
+	is_revolutionary = no
+	has_revolution = no
+}
+
+# Country scope: may confront TARGET with an ultimatum now.
+cwp_nw_may_confront = {
+	cwp_nw_crisis_ready = yes
+	is_subject = no
+	NOT = { has_war_with = $TARGET$ }
+	NOT = { has_truce_with = $TARGET$ }
+	NOT = { is_diplomatic_play_enemy_of = $TARGET$ }
+	NOT = { is_in_same_power_bloc = $TARGET$ }
+	cwp_nw_can_reach = { TARGET = $TARGET$ }
+	$TARGET$ = {
+		cwp_nw_crisis_ready = yes
+		is_subject = no
+	}
+}
+
+# Country scope: weapons of OWNER stand in a country that borders this one.
+cwp_nw_sees_doorstep_weapons = {
+	save_temporary_scope_as = cwp_nw_doorstep
+	any_country = {
+		var:cwp_nw_host ?= $OWNER$
+		is_adjacent_to_country = scope:cwp_nw_doorstep
+	}
+}

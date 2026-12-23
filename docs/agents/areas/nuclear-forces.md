@@ -20,6 +20,15 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - `je_cwp_nw_reductions`: two arsenals above 1,000, relations neutral or better, both with `satellite_communication`; halves the larger arsenal, floor 1,500, once in eight years.
 - A ceiling ends in war, or a year after notice (`cwp_nw_notice_button`; the collapse ending of the limitation entry counts as notice).
 
+## Crises
+
+- A crisis is an ordinary diplomatic play with a nuclear power on each side, both in reach of each other, one of them with a stake of 2 or 3. `cwp_nw_crises_weekly` (weekly pulse of the world entry) finds it, saves the two principals and runs the turns; the target's side drives (`cwp_nw_cr_turn`). The variables are listed at the top of `cwp_nw_crisis_effects.txt`.
+- AI moves are a `random_list` over `cwp_nw_crisis_values.txt`; events 1 to 4 are for players, whose silence for a week is a hold.
+- Two things open a play of their own (`cwp_nw_open_ultimatum`, `dp_humiliation` at escalation 30): weapons stationed next to a rival (`cwp_nw_crisis.5`) and a protected ally losing a war (`cwp_nw_clients_monthly`).
+- `escalation` is documented as a test, so `cwp_nw_measure` reads it by testing steps of five.
+- Giving way (own move, vanilla back-down, the engine's AI back-down through `on_diplo_play_back_down`) sets `cwp_nw_broken_word`: one level less protection for every ally for five years.
+- "Armistice" ends a war with `end_play` on it: no land changes hands. The game has no known way to end a war on the present front line.
+
 ## Check in game
 
 1. After a month: both entries exist for the USA, numbers show, the map mode colors and its tooltip read well.
