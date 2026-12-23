@@ -301,6 +301,17 @@ cwp_space_launch_succeeds = {
 		add_journal_entry = { type = je_cwp_space_station }
 		trigger_event = { id = cwp_space.30 days = 1 popup = yes }
 	}
+	else_if = {
+		limit = { var:cwp_space_goal ?= 5 }
+		cwp_space_reach = { KEY = base GOAL = 5 }
+		add_journal_entry = { type = je_cwp_space_return }
+		trigger_event = { id = cwp_space.40 days = 1 popup = yes }
+	}
+	else_if = {
+		limit = { var:cwp_space_goal ?= 6 }
+		cwp_space_reach = { KEY = mars GOAL = 6 }
+		trigger_event = { id = cwp_space.41 days = 1 popup = yes }
+	}
 }
 
 # A goal is reached. KEY = orbit | crew | moon | station | base | mars, GOAL = its number.
@@ -417,6 +428,10 @@ cwp_space_check_capabilities = {
 	if = {
 		limit = { has_variable = cwp_space_cap_station }
 		cwp_space_keep_capability = { LIVE = cwp_space_station_supplied MOD = cwp_space_station }
+	}
+	if = {
+		limit = { has_variable = cwp_space_cap_base }
+		cwp_space_keep_capability = { LIVE = cwp_space_base_supplied MOD = cwp_space_lunar_base }
 	}
 }
 
@@ -571,6 +586,8 @@ cwp_space_ai_yearly = {
 				cwp_space_can_aim_crew = yes
 				cwp_space_can_aim_moon = yes
 				cwp_space_can_aim_station = yes
+				cwp_space_can_aim_base = yes
+				cwp_space_can_aim_mars = yes
 			}
 			scaled_debt < 0.5
 			is_at_war = no
@@ -758,6 +775,64 @@ cwp_space_joint_yearly = {
 		random_list = {
 			85 = { }
 			15 = { cwp_space_propose_joint = yes }
+		}
+	}
+}
+
+cwp_space_add_debris = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_space_debris } }
+		set_global_variable = { name = cwp_space_debris value = 0 }
+	}
+	change_global_variable = { name = cwp_space_debris add = $AMOUNT$ }
+}
+
+# Yearly for every country with satellites: constellations litter the orbits, armed forces ask for a test, and now
+# and then something falls on somebody else.
+cwp_space_debris_yearly = {
+	if = {
+		limit = {
+			has_variable = cwp_space_cap_orbit
+			cwp_space_has_satellites = yes
+		}
+		if = {
+			limit = { has_technology_researched = satellite_internet_constellations }
+			cwp_space_add_debris = { AMOUNT = 0.3 }
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_space_asat_seen }
+				has_technology_researched = integrated_air_defense
+				country_rank >= rank_value:great_power
+			}
+			random_list = {
+				94 = { }
+				6 = {
+					set_variable = cwp_space_asat_seen
+					trigger_event = { id = cwp_space.42 popup = yes }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				cwp_is_nuclear_power = yes
+				NOT = { has_variable = cwp_space_faller_seen }
+			}
+			random_list = {
+				97 = { }
+				3 = {
+					set_variable = cwp_space_faller_seen
+					save_scope_as = cwp_space_faller
+					random_country = {
+						limit = {
+							NOT = { this = scope:cwp_space_faller }
+							NOT = { is_country_type = decentralized }
+							total_population >= 5000000
+						}
+						trigger_event = { id = cwp_space.43 popup = yes }
+					}
+				}
+			}
 		}
 	}
 }

@@ -76,6 +76,14 @@ je_cwp_space_program = {
 				desc = je_cwp_space_program_status_4
 				trigger = { var:cwp_space_goal ?= 4 }
 			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_5
+				trigger = { var:cwp_space_goal ?= 5 }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_6
+				trigger = { var:cwp_space_goal ?= 6 }
+			}
 			desc = je_cwp_space_program_status_1
 		}
 	}
@@ -241,6 +249,14 @@ je_cwp_space_race = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = je_cwp_space_race_status_mars
+				trigger = { has_global_variable = cwp_space_first_mars }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_race_status_base
+				trigger = { has_global_variable = cwp_space_first_base }
+			}
+			triggered_desc = {
 				desc = je_cwp_space_race_status_moon
 				trigger = { has_global_variable = cwp_space_first_moon }
 			}
@@ -386,6 +402,126 @@ je_cwp_space_station = {
 				if = {
 					limit = { has_modifier = cwp_space_station }
 					remove_modifier = cwp_space_station
+				}
+			}
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = yes
+}
+
+# The return to the Moon: competing lists. Hold a supplied base for five years with partners, or go on to Mars.
+je_cwp_space_return = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	immediate = { set_variable = { name = cwp_space_base_years value = 0 } }
+
+	on_yearly_pulse = {
+		effect = {
+			if = {
+				limit = { cwp_space_base_supplied = yes }
+				change_variable = { name = cwp_space_base_years add = 1 }
+				remove_variable = cwp_space_base_empty
+				# A place for a partner is offered every second year until somebody takes it.
+				if = {
+					limit = {
+						NOT = { has_variable = cwp_space_base_offer_recent }
+						NOT = { any_country = { var:cwp_space_partner ?= root } }
+					}
+					set_variable = { name = cwp_space_base_offer_recent years = 2 }
+					trigger_event = { id = cwp_space.44 popup = yes }
+				}
+			}
+			else = {
+				if = {
+					limit = { has_variable = cwp_space_base_empty }
+					set_variable = cwp_space_base_lost
+				}
+				else = { set_variable = cwp_space_base_empty }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_space_return_status_empty
+				trigger = { cwp_space_base_supplied = no }
+			}
+			desc = je_cwp_space_return_status
+		}
+	}
+
+	outcome = {
+		header = je_cwp_space_return_base_header
+		effect_header = je_cwp_space_return_base_effect_header
+		conclusion_desc = je_cwp_space_return_base_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_base_years_tt
+				var:cwp_space_base_years >= 5
+			}
+			custom_tooltip = {
+				text = cwp_space_base_supplied_tt
+				cwp_space_base_supplied = yes
+			}
+			custom_tooltip = {
+				text = cwp_space_base_partners_tt
+				any_country = {
+					var:cwp_space_partner ?= root
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_return END = permanent_base }
+			add_modifier = { name = cwp_space_permanent_crew years = 20 }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_space_return_mars_header
+		effect_header = je_cwp_space_return_mars_effect_header
+		conclusion_desc = je_cwp_space_return_mars_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_mars_reached_tt
+				has_variable = cwp_space_cap_mars
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_return END = mars }
+			add_modifier = { name = cwp_space_permanent_crew years = 20 }
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_space_return_failed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_base_lost_tt
+				has_variable = cwp_space_base_lost
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_return END = abandoned }
+			add_modifier = { name = cwp_space_launch_failure years = 2 }
+			hidden_effect = {
+				remove_variable = cwp_space_cap_base
+				remove_variable = cwp_space_base_lost
+				remove_variable = cwp_space_base_empty
+				if = {
+					limit = { has_modifier = cwp_space_lunar_base }
+					remove_modifier = cwp_space_lunar_base
 				}
 			}
 		}
