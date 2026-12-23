@@ -171,7 +171,7 @@ The tab needs a fourth tab button in the vanilla budget panel, which only a same
 - The log switch has two small effects, `cwp_fx_debug_on` and `cwp_fx_debug_off`, so that the flag is set somewhere in script.
 - C3 runs for authorities only: a locked subject's own figure stays 0 (spec 2.7).
 - Added beyond the spec's custom loc list: `cwp_fx_key_line`, `cwp_fx_tier_word`, `cwp_fx_valuation_word` (the ladder's status word).
-- Not changed here: `.claude/rules/gui-gfx.md` still says the mod has no `gui/` folder and forbids copies of whole vanilla windows, and `CLAUDE.md` rule 4 lists three no-BOM files. The spec asks for the correction in a small change of its own (shared guides).
+- The shared guides are corrected in a commit of their own (working rule 8): `.claude/rules/gui-gfx.md` names the budget panel overwrite as the one approved copy of a vanilla window, and `CLAUDE.md` rule 4 lists it as the fourth file without a BOM.
 
 ### Unverified (each has a `# VERIFY in game:` comment at the spot)
 

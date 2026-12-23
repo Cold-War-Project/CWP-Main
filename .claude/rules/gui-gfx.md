@@ -18,7 +18,7 @@ paths:
 - `gfx/interface/icons/`: `building_icons`, `generic_icons`, `goods_icons`, `invention_icons`, `lens_toolbar_icons`, `production_method_icons`.
 - `gfx/map/`: `air_graphics`, `army_dioramas`, `city_data` (`city_centerpiece`, `city_types`, `city_vfx`), `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network`.
 - `gfx/models/buildings`, `gfx/portraits/portrait_animations`, `gfx/portraits/portrait_modifiers`.
-- **The interface is mostly vanilla.** `gui/` holds a few mod files (`git ls-files gui`). Add only small new files, not copies of whole vanilla windows.
+- **The interface is mostly vanilla.** `gui/` holds a few mod files (`git ls-files gui`). Add only small new files, not copies of whole vanilla windows. The one approved exception is `gui/budget_panel.gui`, the same-name overwrite that adds the Currency tab's button: generated from the installed game's file and checked against it by `.claude/tools/make_budget_tab_override.py`, never edited by hand (`docs/agents/areas/currency.md`).
 
 Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fleet_entities`, `front_entities`, `spline_network/military_route_graphics`, `spline_network/route_graphics`, `gfx/portraits/portrait_animations`, `portrait_modifiers`.
 
@@ -28,11 +28,11 @@ Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fl
 - Paths in script are relative to the game root, forward slashes, quoted: `"gfx/interface/icons/goods_icons/steel.dds"`. A mod file at the same relative path as a vanilla texture replaces it. **A path that exists in neither the mod nor vanilla logs an error and shows a blank or pink square:** check with Glob in both trees before writing a path. Vanilla also includes `game/dlc/*/gfx`; search there too.
 - Vanilla icon folders (`gfx/interface/icons/`): `building_icons` (+`backgrounds`), `goods_icons`, `production_method_icons`, `invention_icons`, `law_icons`, `institution_icons`, `ig_icons`, `ig_trait_icons`, `ideology_icons`, `character_trait_icons`, `event_icons`, `timed_modifier_icons`, `state_trait_icons`, `decree`, `war_goals`, `military_icons`, `ships`, `company_icons`, `religion_icons`, `pops_icons`, `politics_icons`, `diplomatic_action_icons`, `diplomatic_treaties_articles_icons`, `principles_icons`, `generic_icons`, and more.
 - Event pictures are videos referenced by name: `event_image = { video = "unspecific_automobile" }`; names are aliases in `gfx/media_aliases/media_aliases.txt` (the `.bk2` files are in `gfx/event_pictures`). Use an existing alias.
-- Text icons (`@steel!` in loc) are defined in `gui/texticons.gui` and `gui/goods_texticons.gui` as `texticon = { icon = name iconsize = { texture = "..." fontsize = N offset = { x y } } }`. New goods used as `@name!` in loc need an entry; that would require the mod's first `gui` file (a new file with only the added `texticon` blocks, not a copy of vanilla's).
+- Text icons (`@steel!` in loc) are defined in `gui/texticons.gui` and `gui/goods_texticons.gui` as `texticon = { icon = name iconsize = { texture = "..." fontsize = N offset = { x y } } }`. New goods used as `@name!` in loc need an entry; the mod's entries are in `gui/cwp_goods_texticons.gui` (a file with only the added `texticon` blocks, not a copy of vanilla's).
 
 ## GUI files (`gui/*.gui`)
 
-The mod has none; if that changes:
+The mod has a few (see "What the mod ships"):
 - `.gui` files define widget trees with `types Name { type my_widget = base_widget { ... } }`, `blockoverride "name" { }`, and data bindings in `"[...]"` strings. Same-name files replace vanilla files entirely, which makes every game patch a merge job. Prefer small new files and `scripted_widgets` over editing vanilla windows.
 - `gui/scripted_widgets/*.txt`: lines `gui/my_file.gui = my_widget_name` create that widget at startup without touching vanilla GUI. All mods' files load.
 - Scripted GUIs (`common/scripted_guis`) are the script side of buttons/toggles/dynamic lists: see `journal-and-content.md`.
