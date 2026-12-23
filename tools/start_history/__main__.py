@@ -36,6 +36,7 @@ Run from the mod root (stdlib only):
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
   python3 -m tools.start_history concessions [--set TSV] [--write]   # foreign owners of the 1946 oil (concessions.py)
+  python3 -m tools.start_history gaps [--table TSV] [--write]   # missing ports and railways, misplaced offices (gaps.py)
   python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report TSV] [--write]
                                                             # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
@@ -629,6 +630,9 @@ def main(argv=None):
     cp.add_argument("--set", default=None, help="companies.tsv: tag, company, state, building, levels, source")
     cp.add_argument("--base")
     cp.add_argument("--write", action="store_true")
+    gp = sub.add_parser("gaps")
+    gp.add_argument("--table")
+    gp.add_argument("--write", action="store_true")
     sa = sub.add_parser("start-admin")
     sa.add_argument("--save", required=True, help="1946 start save (first autosave, debug text)")
     sa.add_argument("--later", help="a first-year save of the same build: its admin input shortages count too")
@@ -725,6 +729,9 @@ def main(argv=None):
     if args.cmd == "shares":
         from . import shares
         return shares.cmd_shares(args)
+    if args.cmd == "gaps":
+        from . import gaps
+        return gaps.cmd_gaps(args)
     if args.cmd == "start-admin":
         from . import start_admin
         return start_admin.cmd_start_admin(args)

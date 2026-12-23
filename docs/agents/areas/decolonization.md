@@ -138,6 +138,12 @@ From the start-situation audit's hand-off D1 (`~/forge/notes/start-audit/plans/j
 - Palestine: a GBR army headquartered in `sr:region_near_east` does not work. The engine logs "Cannot find land HQ for United Kingdom in region_near_east" and "Failed to create army formation" (batch e97ca90b8, 2026-11-26): a country can only have a land HQ in a strategic region where it owns a state, and GBR owns none in the Near East (PAL, EOT, CYP and the rest are separate tags). The fallback in the audit (PAL-owned barracks paid by Britain) needs the AI thread's protector-paid garrison mechanism (A1), so the garrison is left to the start-situation thread's S12 slice. Branch fix/palestine-garrison is abandoned.
 - The first launch of the combined branch (d08a31087) crashed at game start four times; the split branches, which differ only in the pops and inland naval buildings, both ran. Cause not identified.
 
+## 1946 start: Brunei (Dec 2026)
+
+Brunei starts as a British protectorate (it had no overlord and its own market before). `cwp_qualifies_as_colony` therefore
+counts it: it gets `cwp_colony`, the liberty desire effects, and must be resolved before the Winds of Change ends. Untested in
+game.
+
 ## Recognition (2026-12-02)
 
 Jack (2026-12-02): earning recognition is handled by decolonization content. A state that breaks away without a diplomatic process stays unrecognized but has a path to recognition; unrecognized (rogue, warlord, breakaway) states are cheap to conquer; recognized states are hard to take land from. Design: two independent plans and a judge's merge in `~/forge/notes/recognition/` (final.md).
