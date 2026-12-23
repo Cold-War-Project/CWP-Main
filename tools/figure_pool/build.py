@@ -7,6 +7,7 @@ Writes (all generated, do not edit by hand):
   localization/english/cwp/characters/cwp_figure_pool_names_l_english.yml   name keys nothing else defines
 
 The on_action hook (common/on_actions/cwp_figure_pool_on_actions.txt) is hand-written and only calls the effect.
+homes.tsv gives the home state (birthplace) by template key; without a row the engine picks a random state.
 Usage: python3 tools/figure_pool/build.py [--check] [--vanilla <game folder>]
   --check   validate only, write nothing
 Validation covers tags, cultures, religions, IGs, ideologies, traits, dates and duplicate keys against the mod
@@ -236,6 +237,22 @@ def main():
             err('duplicate template key ' + r['key'])
         rows.append(r)
 
+    # home states: every row names a pool figure and a state region of the mod
+    regions, homes = set(), {}
+    for p in glob.glob(MOD + '/map_data/state_regions/*.txt'):
+        regions |= set(re.findall(r'(?m)^(STATE_\w+)\s*=', open(p, encoding='utf-8-sig').read()))
+    for n, line in enumerate(open(os.path.join(HERE, 'homes.tsv'), encoding='utf-8'), 1):
+        if line.startswith('#') or not line.strip():
+            continue
+        key, region = (line.rstrip('\n').split('\t') + [''])[:2]
+        if key in homes:
+            errors.append(f'homes.tsv:{n} {key}: listed twice')
+        if region not in regions:
+            errors.append(f'homes.tsv:{n} {key}: unknown state region {region}')
+        homes[key] = region
+    for key in sorted(set(homes) - {r['key'] for r in rows}):
+        errors.append(f'homes.tsv {key}: no such figure in the pool')
+
     if errors:
         print('\n'.join(errors))
         print(f'{len(errors)} error(s); nothing written')
@@ -275,6 +292,7 @@ def main():
         if r['note']:
             lines.append(f"\t# {r['note']}")
         lines += [f"\tfirst_name = \"{name_key(r['tag'], r['given'])}\"", f"\tlast_name = \"{name_key(r['tag'], r['family'])}\"",
+                  *([f"\thome_region = {homes[r['key']]}"] if r['key'] in homes else []),
                   '\thistorical = yes', f"\tbirth_date = {r['birth']}", f"\tfemale = {'yes' if r['female'] else 'no'}"]
         k = r['kind']
         if k == 'P':
