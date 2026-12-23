@@ -1,0 +1,66 @@
+﻿# Cold War Project: decade chronicle. Chained into the code on_actions, so no shared file changes.
+# Design: docs/agents/areas/decade-chronicle.md.
+
+on_game_started_after_lobby = {
+	on_actions = { cwp_chron_game_start }
+}
+
+on_yearly_pulse = {
+	on_actions = { cwp_chron_yearly }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_chron_on_revolution_start }
+}
+
+# Root = the country, scope:target = the revolutionary country: the same state under a new government, so it takes
+# over the chronicle's variables (as in cwp_recognition_on_actions.txt).
+cwp_chron_on_revolution_start = {
+	effect = {
+		scope:target ?= {
+			if = {
+				limit = { root = { has_variable = cwp_chron_sovereign } }
+				set_variable = cwp_chron_sovereign
+			}
+			if = {
+				limit = { root = { has_variable = cwp_chron_camp } }
+				set_variable = { name = cwp_chron_camp value = root.var:cwp_chron_camp }
+			}
+			if = {
+				limit = { root = { has_variable = cwp_chron_sol } }
+				set_variable = { name = cwp_chron_sol value = root.var:cwp_chron_sol }
+			}
+		}
+	}
+}
+
+cwp_chron_game_start = {
+	effect = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_chron_init } }
+			cwp_chron_initialise = yes
+		}
+	}
+}
+
+cwp_chron_yearly = {
+	effect = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_chron_init } }
+			cwp_chron_initialise = yes
+		}
+		else = {
+			cwp_chron_snapshot = yes
+			cwp_chron_check_decade = yes
+			if = {
+				limit = { has_global_variable = cwp_chron_due }
+				cwp_chron_compile = yes
+				cwp_chron_snapshot = yes
+				every_country = {
+					limit = { is_player = yes }
+					trigger_event = { id = cwp_chron.1 popup = yes }
+				}
+			}
+		}
+	}
+}

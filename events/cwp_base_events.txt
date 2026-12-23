@@ -1,0 +1,315 @@
+﻿namespace = cwp_base
+
+# Cold War Project: the fishing limits dispute (je_cwp_base_fishing). See docs/agents/areas/small-state-base.md.
+# Saved scopes: cwp_base_client (the small state), cwp_base_rival, cwp_base_protector (the camp leader).
+
+# The protector answers the ultimatum.
+cwp_base.2 = {
+	type = country_event
+
+	title = cwp_base.2.t
+	desc = cwp_base.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_base_client
+		exists = scope:cwp_base_rival
+		scope:cwp_base_client = { has_variable = cwp_base_pending }
+	}
+
+	option = { # Lean on the ally
+		name = cwp_base.2.a
+		default_option = yes
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_base_lean_tt
+			hidden_effect = {
+				scope:cwp_base_rival = { trigger_event = { id = cwp_base.3 days = 7 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { "relations(scope:cwp_base_rival)" >= relations_threshold:cordial }
+				add = -10
+			}
+			modifier = {
+				trigger = { scope:cwp_base_client = { relations:root >= relations_threshold:cordial } }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Pay off the small state
+		name = cwp_base.2.b
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_cost_s_60m_tt
+			custom_tooltip = cwp_base_pay_tt
+			hidden_effect = {
+				scope:cwp_base_client = {
+					cwp_base_pay = yes
+					trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+				}
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_is_west_leader = yes
+							global_var:cwp_cw_correlation ?= { this > 50 }
+						}
+						AND = {
+							cwp_cw_is_east_leader = yes
+							global_var:cwp_cw_correlation ?= { this < 50 }
+						}
+					}
+				}
+				add = 5
+			}
+			modifier = {
+				trigger = { scope:cwp_base_rival = { country_rank >= rank_value:major_power } }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						in_default = yes
+						scaled_debt > 0.75
+					}
+				}
+				add = -20
+			}
+		}
+	}
+
+	option = { # Call the bluff
+		name = cwp_base.2.c
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_base_call_tt
+			hidden_effect = {
+				scope:cwp_base_client = { trigger_event = { id = cwp_base.4 days = 7 popup = yes } }
+			}
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				trigger = { scope:cwp_base_client = { relations:root < 0 } }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_is_west_leader = yes
+							global_var:cwp_cw_correlation ?= { this > 50 }
+						}
+						AND = {
+							cwp_cw_is_east_leader = yes
+							global_var:cwp_cw_correlation ?= { this < 50 }
+						}
+					}
+				}
+				add = -15
+			}
+		}
+	}
+}
+
+# The ally answers its camp leader.
+cwp_base.3 = {
+	type = country_event
+
+	title = cwp_base.3.t
+	desc = cwp_base.3.d
+
+	event_image = { video = "unspecific_naval_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_base_client
+		exists = scope:cwp_base_protector
+		scope:cwp_base_client = { has_variable = cwp_base_pending }
+	}
+
+	option = { # Concede the new limit
+		name = cwp_base.3.a
+		default_option = yes
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			scope:cwp_base_client = {
+				custom_tooltip = cwp_base_concede_tt
+				hidden_effect = {
+					cwp_base_concede = yes
+					trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+				}
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { "relations(scope:cwp_base_protector)" >= relations_threshold:cordial }
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_base_protector)" < 0 }
+				add = -25
+			}
+			modifier = {
+				trigger = { country_rank >= rank_value:major_power }
+				add = -15
+			}
+		}
+	}
+
+	option = { # Refuse
+		name = cwp_base.3.b
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			change_relations = { country = scope:cwp_base_protector value = -15 }
+			change_relations = { country = scope:cwp_base_client value = -15 }
+			hidden_effect = {
+				scope:cwp_base_client = {
+					set_variable = cwp_base_refused
+					trigger_event = { id = cwp_base.4 days = 7 popup = yes }
+				}
+			}
+		}
+		ai_chance = { base = 35 }
+	}
+}
+
+# The threat has not worked: back down or carry it out.
+cwp_base.4 = {
+	type = country_event
+
+	title = cwp_base.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_base.4.d_refused
+				trigger = { has_variable = cwp_base_refused }
+			}
+			desc = cwp_base.4.d
+		}
+	}
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_base_pending
+		exists = scope:cwp_base_protector
+	}
+
+	option = { # Back down
+		name = cwp_base.4.a
+		default_option = yes
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { has_variable = cwp_base_pending }
+			cwp_base_back_down = yes
+			hidden_effect = { remove_variable = cwp_base_refused }
+		}
+		ai_chance = { base = 75 }
+	}
+
+	option = { # Carry it out
+		name = cwp_base.4.b
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { has_variable = cwp_base_pending }
+			if = {
+				limit = {
+					is_in_same_power_bloc = scope:cwp_base_protector
+					NOT = { cwp_base_leaves_bloc = yes }
+				}
+				custom_tooltip = cwp_base_close_stays_tt
+			}
+			else = {
+				custom_tooltip = cwp_base_close_tt
+			}
+			hidden_effect = {
+				remove_variable = cwp_base_refused
+				cwp_base_close_base = yes
+				var:cwp_base_protector ?= { trigger_event = { id = cwp_base.5 days = 3 popup = yes } }
+			}
+		}
+		ai_chance = { base = 25 }
+	}
+}
+
+# Notice to the protector: the threat was carried out.
+cwp_base.5 = {
+	type = country_event
+
+	title = cwp_base.5.t
+	desc = cwp_base.5.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = { exists = scope:cwp_base_client }
+
+	option = {
+		name = cwp_base.5.a
+		default_option = yes
+		ai_chance = { base = 100 }
+	}
+}
+
+# Notice to the small state: the ally conceded, or the protector pays.
+cwp_base.6 = {
+	type = country_event
+
+	title = cwp_base.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_base.6.d_pay
+				trigger = { has_modifier = cwp_base_payment_income }
+			}
+			desc = cwp_base.6.d_concede
+		}
+	}
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_base_protector
+		exists = scope:cwp_base_rival
+	}
+
+	option = {
+		name = cwp_base.6.a
+		default_option = yes
+		ai_chance = { base = 100 }
+	}
+}

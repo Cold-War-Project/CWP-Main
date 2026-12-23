@@ -49,4 +49,6 @@ Sources: [Stockholm Appeal](https://en.wikipedia.org/wiki/Stockholm_Appeal); [FR
 
 ## Next slices
 
-Korean War outcome (armistice or unification), the Warsaw Pact, the 1953 East German rising, a communist bomb in Asia (Chinese, North Korean) for India and Japan, Indochina and Algeria outcomes for the metropoles, commodity booms from the Korean War, and later decades (Suez, Hungary 1956, Cuba) as their content lands. Each new happening needs one detector block, one fire effect and one to three events.
+Later upheavals (new communist or far-right powers, bloc changes, fallen crowns, defaults, crushed risings, annexations) are in [reactions-second-wave.md](reactions-second-wave.md).
+
+Korean War outcome (armistice or unification), the Warsaw Pact, the 1953 East German rising, a communist bomb in Asia (Chinese, North Korean) for India and Japan, Indochina and Algeria outcomes for the metropoles, a closed canal or strait, commodity booms from the Korean War, and later decades (Suez, Hungary 1956, Cuba) as their content lands. Each new happening needs one detector block, one fire effect and one to three events.

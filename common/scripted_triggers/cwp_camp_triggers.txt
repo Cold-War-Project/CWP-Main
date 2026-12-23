@@ -1,0 +1,104 @@
+﻿# Cold War Project: the mass campaign (cwp_camp). Design and test list: docs/agents/areas/mass-campaign.md.
+
+# Country scope: a government that can order a campaign: a party state (single party or council republic) or a
+# command economy. A running campaign tests only this, so protected speech reveals the figures without ending it.
+cwp_camp_regime_base = {
+	OR = {
+		cwp_ebloc_is_party_state = yes
+		has_law_or_variant = law_type:law_command_economy
+	}
+}
+
+# Country scope: the regime test for starting a campaign: no free press either.
+cwp_camp_regime = {
+	cwp_camp_regime_base = yes
+	NOT = { has_law_or_variant = law_type:law_protected_speech }
+}
+
+# Country scope: may start a campaign now. Keep the decision's `possible` list in step.
+cwp_camp_eligible = {
+	NOT = { has_variable = cwp_camp_done }
+	NOT = { has_variable = cwp_camp_active }
+	cwp_camp_regime = yes
+	is_subject = no
+	is_at_war = no
+	has_revolution = no
+	in_default = no
+	total_population >= 3000000
+	pop_type_percent_country = { target = pop_type:peasants value >= 0.5 }
+	cwp_tmpl_ds_wealth_ratio < 1
+	NOT = { cwp_in_unresolved_civil_war = yes }
+}
+
+# Country scope: a campaign is running and has not been called off or overtaken. Event options recheck this.
+cwp_camp_running = {
+	has_variable = cwp_camp_active
+	NOT = { has_variable = cwp_camp_stopped }
+	NOT = { has_variable = cwp_camp_overtaken }
+}
+
+# Country scope: the player and the neighbors see the inspectors' estimate next to the reported harvest.
+cwp_camp_figures_open = {
+	OR = {
+		has_variable = cwp_camp_inspected
+		has_variable = cwp_camp_admitted
+		has_law_or_variant = law_type:law_protected_speech
+	}
+}
+
+# State scope: the state has a staple farm (rice, wheat, rye, maize or millet).
+cwp_camp_state_has_staple_farm = {
+	OR = {
+		has_building = building_rice_farm
+		has_building = building_wheat_farm
+		has_building = building_rye_farm
+		has_building = building_maize_farm
+		has_building = building_millet_farm
+	}
+}
+
+# State scope: a staple farm in the state runs a harvesting method above manual harvesting.
+cwp_camp_state_farms_by_machine = {
+	OR = {
+		is_production_method_active = { building_type = building_rice_farm production_method = pm_early_mechanized_harvesting }
+		is_production_method_active = { building_type = building_rice_farm production_method = pm_high_powered_self_propelled_machinery }
+		is_production_method_active = { building_type = building_rice_farm production_method = pm_integrated_electronic_systems }
+		is_production_method_active = { building_type = building_rice_farm production_method = pm_precision_farming_machinery }
+		is_production_method_active = { building_type = building_wheat_farm production_method = pm_early_mechanized_harvesting }
+		is_production_method_active = { building_type = building_wheat_farm production_method = pm_high_powered_self_propelled_machinery }
+		is_production_method_active = { building_type = building_wheat_farm production_method = pm_integrated_electronic_systems }
+		is_production_method_active = { building_type = building_wheat_farm production_method = pm_precision_farming_machinery }
+		is_production_method_active = { building_type = building_rye_farm production_method = pm_early_mechanized_harvesting }
+		is_production_method_active = { building_type = building_rye_farm production_method = pm_high_powered_self_propelled_machinery }
+		is_production_method_active = { building_type = building_rye_farm production_method = pm_integrated_electronic_systems }
+		is_production_method_active = { building_type = building_rye_farm production_method = pm_precision_farming_machinery }
+		is_production_method_active = { building_type = building_maize_farm production_method = pm_early_mechanized_harvesting }
+		is_production_method_active = { building_type = building_maize_farm production_method = pm_high_powered_self_propelled_machinery }
+		is_production_method_active = { building_type = building_maize_farm production_method = pm_integrated_electronic_systems }
+		is_production_method_active = { building_type = building_maize_farm production_method = pm_precision_farming_machinery }
+		is_production_method_active = { building_type = building_millet_farm production_method = pm_early_mechanized_harvesting }
+		is_production_method_active = { building_type = building_millet_farm production_method = pm_high_powered_self_propelled_machinery }
+		is_production_method_active = { building_type = building_millet_farm production_method = pm_integrated_electronic_systems }
+		is_production_method_active = { building_type = building_millet_farm production_method = pm_precision_farming_machinery }
+	}
+}
+
+# Country scope: at least half of all incorporated states work a staple farm by machine.
+cwp_camp_farms_ready = {
+	cwp_camp_machine_share >= 0.5
+}
+
+# Country scope, after save_scope_as / save_temporary_scope_as = cwp_camp_asker on the country asking for grain:
+# this country could send it.
+cwp_camp_can_donate = {
+	NOT = { this = scope:cwp_camp_asker }
+	NOT = { has_war_with = scope:cwp_camp_asker }
+	"relations(scope:cwp_camp_asker)" >= relations_threshold:cordial
+	cwp_tmpl_ds_wealth_ratio >= 1
+}
+
+# Country scope: some country could send grain.
+cwp_camp_donor_exists = {
+	save_temporary_scope_as = cwp_camp_asker
+	any_country = { cwp_camp_can_donate = yes }
+}

@@ -1,0 +1,489 @@
+﻿# Cold War Project: the Games. The cycle lives in global variables and is driven from the yearly pulse.
+#   cwp_games_year      opening year of the next Games (1948, 1952, ...)
+#   cwp_games_host      their host
+#   cwp_games_prev_host the last country that staged them
+#   cwp_games_runner_up second-best bidder, steps in if the host drops out
+#   cwp_games_bid_months months until the bids are judged
+#   cwp_games_absent    countries that stayed away from the Games
+# See docs/agents/areas/games.md.
+
+# No scope (yearly pulse).
+cwp_games_yearly_step = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_games_year } }
+		set_global_variable = { name = cwp_games_year value = cwp_games_next_year }
+		set_global_variable = { name = cwp_games_absent value = 0 }
+		cwp_games_appoint_host = yes
+	}
+	if = {
+		limit = { cwp_games_years_left <= 0 }
+		cwp_games_open = yes
+	}
+	else = {
+		cwp_games_check_host = yes
+		if = {
+			limit = { cwp_games_years_left = 1 }
+			global_var:cwp_games_host ?= {
+				cwp_games_pre_games = yes
+			}
+		}
+	}
+}
+
+# No scope (monthly pulse): judge the bids.
+cwp_games_monthly_step = {
+	if = {
+		limit = { has_global_variable = cwp_games_bid_months }
+		change_global_variable = { name = cwp_games_bid_months add = -1 }
+		if = {
+			limit = { global_var:cwp_games_bid_months <= 0 }
+			remove_global_variable = cwp_games_bid_months
+			cwp_games_select_host = yes
+		}
+	}
+}
+
+# No scope: ask up to four candidates to bid for the Games after the next ones.
+cwp_games_call_bids = {
+	remove_global_variable = cwp_games_runner_up
+	remove_global_variable = cwp_games_host
+	every_country = {
+		remove_variable = cwp_games_bidder
+		remove_variable = cwp_games_bid_score
+	}
+	every_country = {
+		limit = {
+			cwp_games_can_bid = yes
+			NOT = { has_variable = cwp_games_no_bid }
+		}
+		set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 40 } } }
+		set_variable = { name = cwp_games_bid_score value = cwp_games_bid_value }
+	}
+	ordered_country = {
+		limit = { has_variable = cwp_games_bid_score }
+		order_by = var:cwp_games_bid_score
+		max = 4
+		check_range_bounds = no
+		if = {
+			limit = { is_ai = yes }
+			cwp_games_ai_bid = yes
+		}
+		else = {
+			trigger_event = { id = cwp_games.1 popup = yes }
+		}
+	}
+	set_global_variable = { name = cwp_games_bid_months value = 5 }
+}
+
+# Country scope (an AI candidate): bid or not.
+cwp_games_ai_bid = {
+	random_list = {
+		60 = {
+			modifier = {
+				if = {
+					limit = { scaled_debt > 0.5 }
+					multiply = 0.3
+				}
+				if = {
+					limit = { country_rank >= rank_value:major_power }
+					multiply = 1.5
+				}
+			}
+			set_variable = cwp_games_bidder
+			add_modifier = { name = cwp_games_bid_office months = 12 }
+		}
+		40 = {
+			set_variable = cwp_games_declined
+		}
+	}
+}
+
+# No scope: the best bid wins, luck included. With no bid, the best-scoring AI country that did not decline takes the Games.
+cwp_games_select_host = {
+	ordered_country = {
+		limit = {
+			has_variable = cwp_games_bidder
+			cwp_games_can_bid = yes
+		}
+		order_by = var:cwp_games_bid_score
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_games_host value = this }
+	}
+	ordered_country = {
+		limit = {
+			has_variable = cwp_games_bidder
+			cwp_games_can_bid = yes
+			NOT = { global_var:cwp_games_host ?= this }
+		}
+		order_by = var:cwp_games_bid_score
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_games_runner_up value = this }
+	}
+	if = {
+		limit = { NOT = { has_global_variable = cwp_games_host } }
+		cwp_games_appoint_host = yes
+	}
+	else = {
+		cwp_games_start_host = yes
+	}
+}
+
+# No scope: pick a host without bids (the first Games, or a cycle nobody bid for).
+cwp_games_appoint_host = {
+	every_country = {
+		limit = {
+			cwp_games_can_be_appointed = yes
+		}
+		set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 40 } } }
+		set_variable = { name = cwp_games_bid_score value = cwp_games_bid_value }
+	}
+	ordered_country = {
+		limit = {
+			cwp_games_can_be_appointed = yes
+			has_variable = cwp_games_bid_score
+		}
+		order_by = var:cwp_games_bid_score
+		position = 0
+		check_range_bounds = no
+		set_global_variable = { name = cwp_games_host value = this }
+	}
+	if = {
+		limit = { has_global_variable = cwp_games_host }
+		cwp_games_start_host = yes
+	}
+	else = {
+		cwp_games_notify = { MESSAGE = cwp_games_cancelled }
+	}
+}
+
+# No scope: open the host's preparations and tell the world.
+cwp_games_start_host = {
+	global_var:cwp_games_host ?= {
+		set_variable = cwp_games_hosting
+		remove_variable = cwp_games_protests_banned
+		remove_variable = cwp_games_order
+		set_global_variable = { name = cwp_games_msg_country value = this }
+		if = {
+			limit = { cwp_games_years_left <= 1 }
+			add_modifier = { name = cwp_games_prep_cost months = 12 multiplier = cwp_cost_s }
+		}
+		else = {
+			add_modifier = { name = cwp_games_prep_cost months = 36 multiplier = cwp_cost_s }
+		}
+		add_journal_entry = { type = je_cwp_games_host }
+	}
+	cwp_games_notify = { MESSAGE = cwp_games_host_chosen }
+}
+
+# Country scope: stop preparing (the JE is invalid without the variable).
+cwp_games_drop_host = {
+	remove_variable = cwp_games_hosting
+	if = {
+		limit = { has_modifier = cwp_games_prep_cost }
+		remove_modifier = cwp_games_prep_cost
+	}
+}
+
+# No scope: if the host can no longer stage the Games, the next bidder or the last host takes over; else cancel.
+cwp_games_check_host = {
+	if = {
+		limit = {
+			has_global_variable = cwp_games_host
+			NOT = { global_var:cwp_games_host ?= { cwp_games_host_able = yes } }
+		}
+		global_var:cwp_games_host ?= { cwp_games_drop_host = yes }
+		remove_global_variable = cwp_games_host
+		# A boycott of the old host does not carry over.
+		every_country = {
+			remove_variable = cwp_games_boycott
+		}
+		if = {
+			limit = { global_var:cwp_games_runner_up ?= { cwp_games_can_bid = yes } }
+			global_var:cwp_games_runner_up = {
+				set_global_variable = { name = cwp_games_host value = this }
+			}
+			cwp_games_start_host = yes
+		}
+		else_if = {
+			limit = {
+				global_var:cwp_games_prev_host ?= {
+					is_ai = yes
+					cwp_games_host_able = yes
+				}
+			}
+			global_var:cwp_games_prev_host = {
+				set_global_variable = { name = cwp_games_host value = this }
+			}
+			cwp_games_start_host = yes
+		}
+		else = {
+			cwp_games_notify = { MESSAGE = cwp_games_cancelled }
+		}
+		remove_global_variable = cwp_games_runner_up
+	}
+}
+
+# Country scope (the host), the year before opening.
+cwp_games_pre_games = {
+	save_scope_as = cwp_games_host_c
+	if = {
+		limit = {
+			OR = {
+				capital ?= { turmoil >= 0.15 }
+				any_political_movement = {
+					political_movement_radicalism > define:NPolitics|RADICALISM_PROTESTING_THRESHOLD
+					political_movement_support >= 0.1
+				}
+			}
+		}
+		trigger_event = { id = cwp_games.5 popup = yes }
+	}
+	cwp_games_offer_boycott = yes
+}
+
+# Country scope (the host): the other camp's leader may call a boycott.
+cwp_games_offer_boycott = {
+	if = {
+		limit = { cwp_games_boycott_grounds = yes }
+		save_scope_as = cwp_games_host_c
+		if = {
+			limit = { cwp_cw_in_west = yes }
+			global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_games_caller }
+		}
+		else_if = {
+			limit = { cwp_cw_in_east = yes }
+			global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_games_caller }
+		}
+		else = {
+			global_var:cwp_cw_west_leader ?= {
+				if = {
+					limit = { "relations(scope:cwp_games_host_c)" < 0 }
+					save_scope_as = cwp_games_caller
+				}
+			}
+			if = {
+				limit = { NOT = { exists = scope:cwp_games_caller } }
+				global_var:cwp_cw_east_leader ?= {
+					if = {
+						limit = { "relations(scope:cwp_games_host_c)" < 0 }
+						save_scope_as = cwp_games_caller
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cwp_games_caller
+				NOT = { scope:cwp_games_caller = this }
+			}
+			scope:cwp_games_caller = {
+				trigger_event = { id = cwp_games.6 popup = yes }
+			}
+		}
+	}
+}
+
+# Country scope (a boycotting country), with scope:cwp_games_host_c saved.
+cwp_games_join_boycott = {
+	set_variable = { name = cwp_games_boycott months = 18 }
+	if = {
+		limit = { exists = scope:cwp_games_host_c }
+		change_relations = { country = scope:cwp_games_host_c value = -10 }
+	}
+}
+
+# Country scope (the calling leader, which joins in the event option): its camp decides. Humans get a popup.
+cwp_games_call_boycott = {
+	save_scope_as = cwp_games_caller
+	every_country = {
+		limit = {
+			NOT = { this = scope:cwp_games_caller }
+			NOT = { this = scope:cwp_games_host_c }
+			NOT = { is_country_type = decentralized }
+			is_subject = no
+			is_revolutionary = no
+			country_rank >= rank_value:minor_power
+			OR = {
+				AND = {
+					scope:cwp_games_caller = { cwp_cw_in_west = yes }
+					cwp_cw_in_west = yes
+				}
+				AND = {
+					scope:cwp_games_caller = { cwp_cw_in_east = yes }
+					cwp_cw_in_east = yes
+				}
+			}
+		}
+		if = {
+			limit = { is_ai = yes }
+			cwp_games_ai_decide_boycott = yes
+		}
+		else = {
+			trigger_event = { id = cwp_games.7 popup = yes }
+		}
+	}
+}
+
+# Country scope (an AI camp member): stay away or go.
+cwp_games_ai_decide_boycott = {
+	random_list = {
+		50 = {
+			modifier = {
+				if = {
+					limit = { "relations(scope:cwp_games_caller)" >= relations_threshold:amicable }
+					multiply = 2
+				}
+				if = {
+					limit = { "relations(scope:cwp_games_host_c)" >= relations_threshold:cordial }
+					multiply = 0.2
+				}
+			}
+			cwp_games_join_boycott = yes
+		}
+		50 = { }
+	}
+}
+
+# No scope: the Games open. Medal table, host's result, then bids for the Games after these.
+cwp_games_open = {
+	cwp_games_check_host = yes
+	if = {
+		limit = { has_global_variable = cwp_games_host }
+		set_global_variable = { name = cwp_games_absent value = 0 }
+		every_country = {
+			limit = { has_variable = cwp_games_boycott }
+			change_global_variable = { name = cwp_games_absent add = 1 }
+		}
+		global_var:cwp_games_host = {
+			set_variable = { name = cwp_games_opening months = 6 }
+			set_variable = { name = cwp_games_hosted years = 20 }
+			set_variable = cwp_games_has_hosted
+			set_global_variable = { name = cwp_games_prev_host value = this }
+		}
+		cwp_games_medals = yes
+	}
+	change_global_variable = { name = cwp_games_year add = 4 }
+	every_country = {
+		remove_variable = cwp_games_declined
+		remove_variable = cwp_games_boycott
+	}
+	cwp_games_call_bids = yes
+}
+
+# No scope: score every participant once, rank them, award the medals, report to players.
+cwp_games_medals = {
+	remove_global_variable = cwp_games_p1
+	remove_global_variable = cwp_games_p2
+	remove_global_variable = cwp_games_p3
+	remove_global_variable = cwp_games_p4
+	remove_global_variable = cwp_games_p5
+	every_country = {
+		remove_variable = cwp_games_score
+		remove_variable = cwp_games_place
+	}
+	every_country = {
+		limit = { cwp_games_participant = yes }
+		set_variable = { name = cwp_games_luck value = { integer_range = { min = 0 max = 20 } } }
+		set_variable = { name = cwp_games_score value = cwp_games_medal_score }
+	}
+	set_global_variable = { name = cwp_games_pos value = 0 }
+	ordered_country = {
+		limit = { has_variable = cwp_games_score }
+		order_by = var:cwp_games_score
+		max = 500
+		check_range_bounds = no
+		change_global_variable = { name = cwp_games_pos add = 1 }
+		set_variable = { name = cwp_games_place value = global_var:cwp_games_pos }
+		if = {
+			limit = { var:cwp_games_place = 1 }
+			set_global_variable = { name = cwp_games_p1 value = this }
+			cwp_games_award = { MEDAL = cwp_games_gold }
+		}
+		else_if = {
+			limit = { var:cwp_games_place = 2 }
+			set_global_variable = { name = cwp_games_p2 value = this }
+			cwp_games_award = { MEDAL = cwp_games_silver }
+		}
+		else_if = {
+			limit = { var:cwp_games_place = 3 }
+			set_global_variable = { name = cwp_games_p3 value = this }
+			cwp_games_award = { MEDAL = cwp_games_bronze }
+		}
+		else_if = {
+			limit = { var:cwp_games_place = 4 }
+			set_global_variable = { name = cwp_games_p4 value = this }
+		}
+		else_if = {
+			limit = { var:cwp_games_place = 5 }
+			set_global_variable = { name = cwp_games_p5 value = this }
+		}
+	}
+	remove_global_variable = cwp_games_pos
+	global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_games_west }
+	global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_games_east }
+	if = {
+		limit = {
+			exists = scope:cwp_games_west
+			exists = scope:cwp_games_east
+			scope:cwp_games_west = { has_variable = cwp_games_place }
+			scope:cwp_games_east = { has_variable = cwp_games_place }
+		}
+		if = {
+			limit = { scope:cwp_games_west.var:cwp_games_place < scope:cwp_games_east.var:cwp_games_place }
+			scope:cwp_games_west = { cwp_games_award = { MEDAL = cwp_games_beat_rival } }
+		}
+		else = {
+			scope:cwp_games_east = { cwp_games_award = { MEDAL = cwp_games_beat_rival } }
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_games_p5 }
+		every_country = {
+			limit = {
+				is_ai = no
+				NOT = { has_variable = cwp_games_no_report }
+			}
+			if = {
+				limit = { cwp_games_involved = yes }
+				trigger_event = { id = cwp_games.10 popup = yes }
+			}
+			else = {
+				post_notification = cwp_games_over
+			}
+		}
+	}
+}
+
+# Country scope: a prestige modifier for four years, never stacked.
+cwp_games_award = {
+	if = {
+		limit = { has_modifier = $MEDAL$ }
+		remove_modifier = $MEDAL$
+	}
+	add_modifier = { name = $MEDAL$ months = 47 }
+}
+
+# No scope: a toast to every player about cwp_games_msg_country (or about the cancellation).
+cwp_games_notify = {
+	every_country = {
+		limit = { is_ai = no }
+		post_notification = $MESSAGE$
+	}
+}
+
+# Country scope (a country with the sports programme): renew its price, or end it in default.
+cwp_games_sport_renew = {
+	if = {
+		limit = { in_default = yes }
+		cwp_games_sport_end = yes
+	}
+	else = {
+		cwp_stance_renew_cost = { COST = cwp_games_sport_cost TIER = cwp_cost_s }
+	}
+}
+
+cwp_games_sport_end = {
+	cwp_stance_close = { X = games_sport COST = cwp_games_sport_cost }
+}
