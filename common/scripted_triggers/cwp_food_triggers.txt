@@ -47,6 +47,31 @@ cwp_food_press_silenced = {
 	}
 }
 
+# Country scope, root = the country in famine: could it send food? Not at odds with us, better fed, solvent, grain not dear
+# at home, and not already feeding somebody else.
+cwp_food_can_donate = {
+	NOT = { this = root }
+	NOT = { has_modifier = cwp_food_aid_sent }
+	has_famine = no
+	in_default = no
+	scaled_debt < 0.5
+	average_sol > root.average_sol
+	relations:root > relations_threshold:cold
+	NOT = { has_war_with = root }
+	market ?= {
+		mg:grain ?= { market_goods_pricier < 0.1 }
+	}
+}
+
+# Country scope: a shortfall has become a famine large enough for the capital to answer (cwp_food.1).
+cwp_food_national_famine = {
+	any_scope_state = {
+		has_famine = yes
+		has_variable = cwp_food_short
+	}
+	cwp_food_hungry_people >= cwp_food_event_threshold
+}
+
 # Country scope: is there anything to work out? Everywhere else the half-yearly check ends here.
 cwp_food_needs_update = {
 	OR = {
@@ -59,6 +84,7 @@ cwp_food_needs_update = {
 				has_variable = cwp_food_short
 				has_variable = cwp_food_bad
 				has_variable = cwp_food_hungry
+				has_variable = cwp_food_famine_seen
 				has_famine = yes
 				cwp_food_war_damage = yes
 				cwp_food_harvest_failed = yes

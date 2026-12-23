@@ -40,6 +40,9 @@ cwp_food_response_isolation = 1.2	# closed to foreign grain
 cwp_food_response_roads = 1.3		# grain cannot be moved in
 cwp_food_response_open = 0.5		# elections and a free press force relief
 cwp_food_response_decree = 0.6		# Emergency Relief in the state
+cwp_food_response_rations = 0.7		# the government buys and rations food (event choice, two years)
+cwp_food_response_aid = 0.6		# foreign food aid (two years)
+cwp_food_response_denied = 1.2		# the government denies the famine (two years)
 cwp_food_roads_access = 0.5		# market access below this is "poor roads"
 
 # --- Hunger without a cause ---
@@ -49,6 +52,56 @@ cwp_food_imports_wait_small = 2
 cwp_food_imports_wait_large = 6
 cwp_food_imports_small_people = 2000000
 cwp_food_imports_steps_max = 4		# x 15% food security (cwp_food_imports)
+
+# --- The event ---
+# A famine is a national question from this many hungry people, or this share of the country.
+cwp_food_event_people = 500000
+cwp_food_event_share = 0.1
+# What people hold against the government, in approval of the Rural Folk and the Intelligentsia (cwp_food_remember).
+cwp_food_memory_relief = 2
+cwp_food_memory_left_alone = 3
+cwp_food_memory_denied = 4
+# Food aid costs the donor this much a week for each hungry person, at most cwp_cost_s (2% of weekly revenue).
+cwp_food_aid_per_person = 0.003
+
+# Country scope: people living in states where a shortfall has become a famine.
+cwp_food_hungry_people = {
+	value = 0
+	every_scope_state = {
+		limit = {
+			has_famine = yes
+			has_variable = cwp_food_short
+		}
+		add = state_population
+	}
+}
+
+# Country scope.
+cwp_food_event_threshold = {
+	value = total_population
+	multiply = cwp_food_event_share
+	max = cwp_food_event_people
+}
+
+# Country scope (the donor), in cwp_food.2. Whole hundreds.
+cwp_food_aid_cost = {
+	value = scope:cwp_food_recipient.cwp_food_hungry_people
+	multiply = cwp_food_aid_per_person
+	max = cwp_cost_s
+	divide = 100
+	round = yes
+	multiply = 100
+	min = 100
+}
+
+# Country scope: who is asked first. Large economies, and allies before others.
+cwp_food_donor_order = {
+	value = gdp
+	if = {
+		limit = { is_in_same_power_bloc = root }
+		multiply = 3
+	}
+}
 
 # State scope, after cwp_food_count_harvest. local_var:cwp_food_camp is set by cwp_food_apply (country).
 cwp_food_shock_value = {
@@ -92,7 +145,10 @@ cwp_food_exposure_value = {
 cwp_food_response_country_value = {
 	value = 1
 	if = {
-		limit = { cwp_food_procures_grain = yes }
+		limit = {
+			cwp_food_procures_grain = yes
+			NOT = { has_modifier = cwp_food_deliveries_lowered }
+		}
 		multiply = cwp_food_response_procurement
 	}
 	if = {
@@ -106,6 +162,18 @@ cwp_food_response_country_value = {
 	if = {
 		limit = { cwp_food_press_free = yes }
 		multiply = cwp_food_response_open
+	}
+	if = {
+		limit = { has_modifier = cwp_food_public_rations }
+		multiply = cwp_food_response_rations
+	}
+	if = {
+		limit = { has_modifier = cwp_food_aid_received }
+		multiply = cwp_food_response_aid
+	}
+	if = {
+		limit = { has_modifier = cwp_food_famine_denied }
+		multiply = cwp_food_response_denied
 	}
 }
 

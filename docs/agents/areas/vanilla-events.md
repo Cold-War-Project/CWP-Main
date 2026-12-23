@@ -51,6 +51,10 @@ vanilla for key swaps that changed meaning.
   events were swapped for existing vanilla pictures. Vanilla-only event files changed for this or for script became
   same-name overwrites with `# CWP:` marks.
 
+## Later changes
+
+- 23 Dec 2026: the seven famine events (`famine_events.3/.4`, `famine_political.1-.5`) are hidden stubs; `cwp_food.1` replaces them, so a country does not get both ([economy-overhaul-food.md](economy-overhaul-food.md)). The counts above are from before.
+
 ## Open
 
 - `ai_avoids_radicals` / `ai_wants_radicals` are `always = no` mod-wide (rebuild): 347 `ai_chance` uses in live events

@@ -5,7 +5,9 @@
 # it is missing; the campaign sets it and clears it.
 # On a state: cwp_food_bad (half-yearly checks in a row with a failed harvest); cwp_food_short (shortfall in points; it
 # exists while there is a shock, also when the response has brought it under the minimum) and cwp_food_cause (1
-# harvest, 2 war, 3 both, 4 forced campaign); cwp_food_hungry and cwp_food_imports_steps (hunger without a cause).
+# harvest, 2 war, 3 both, 4 forced campaign); cwp_food_famine_seen (the shortfall became a famine);
+# cwp_food_hungry and cwp_food_imports_steps (hunger without a cause).
+# On the country: cwp_food_event_recent (five years between two events), cwp_food_memory_size.
 
 # Country scope, root = the country.
 cwp_food_half_yearly_effect = {
@@ -27,6 +29,21 @@ cwp_food_half_yearly_effect = {
 				}
 			}
 			cwp_food_imports_update = yes
+		}
+		every_scope_state = {
+			limit = { has_variable = cwp_food_famine_seen }
+			cwp_food_rebound_update = yes
+		}
+		# The engine needs weeks to turn a shortfall into a famine; the event checks again when it opens.
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_food_event_recent }
+				any_scope_state = {
+					has_variable = cwp_food_short
+					var:cwp_food_short >= cwp_food_shortfall_serious
+				}
+			}
+			trigger_event = { id = cwp_food.1 days = 90 popup = yes }
 		}
 	}
 }
@@ -121,6 +138,13 @@ cwp_food_apply_state = {
 				add_modifier = { name = cwp_food_shortfall_campaign multiplier = var:cwp_food_short }
 			}
 			if = {
+				limit = {
+					has_famine = yes
+					NOT = { has_variable = cwp_food_famine_seen }
+				}
+				set_variable = cwp_food_famine_seen
+			}
+			if = {
 				limit = { var:cwp_food_short > cwp_food_shortfall_flight }
 				add_modifier = { name = cwp_food_flight }
 			}
@@ -208,5 +232,62 @@ cwp_food_imports_update = {
 	else_if = {
 		limit = { has_variable = cwp_food_hungry }
 		remove_variable = cwp_food_hungry
+	}
+}
+
+# State scope: the famine is over. More children are born for two years.
+cwp_food_rebound_update = {
+	if = {
+		limit = {
+			has_famine = no
+			NOT = { has_variable = cwp_food_short }
+		}
+		remove_variable = cwp_food_famine_seen
+		add_modifier = { name = cwp_food_birth_rebound years = 2 }
+	}
+}
+
+# Country scope. SIZE = approval lost at first; it fades over ten years. A later famine replaces the older memory.
+cwp_food_remember = {
+	set_variable = { name = cwp_food_memory_size value = $SIZE$ }
+	cwp_food_remember_ig = { IG = ig_rural_folk SIZE = $SIZE$ }
+	cwp_food_remember_ig = { IG = ig_intelligentsia SIZE = $SIZE$ }
+}
+
+cwp_food_remember_ig = {
+	ig:$IG$ ?= {
+		if = {
+			limit = { has_modifier = cwp_food_memory }
+			remove_modifier = cwp_food_memory
+		}
+		if = {
+			limit = { has_modifier = cwp_food_memory_inherited }
+			remove_modifier = cwp_food_memory_inherited
+		}
+		add_modifier = { name = cwp_food_memory years = 10 multiplier = $SIZE$ is_decaying = yes }
+	}
+}
+
+# Country scope: a new head of state or government. Half the blame, for five more years.
+cwp_food_memory_new_ruler = {
+	set_local_variable = {
+		name = cwp_food_half
+		value = {
+			value = var:cwp_food_memory_size
+			divide = 2
+		}
+	}
+	remove_variable = cwp_food_memory_size
+	cwp_food_memory_halve_ig = { IG = ig_rural_folk }
+	cwp_food_memory_halve_ig = { IG = ig_intelligentsia }
+}
+
+cwp_food_memory_halve_ig = {
+	ig:$IG$ ?= {
+		if = {
+			limit = { has_modifier = cwp_food_memory }
+			remove_modifier = cwp_food_memory
+			add_modifier = { name = cwp_food_memory_inherited years = 5 multiplier = local_var:cwp_food_half is_decaying = yes }
+		}
 	}
 }

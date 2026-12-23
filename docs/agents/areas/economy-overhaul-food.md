@@ -36,9 +36,29 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 
 **Hunger without a cause.** A state in famine with no shock gets Food Imports (+15% food security a step, up to four) after a year if it has under 2 million people, after three years otherwise. They last ten years; if hunger returns afterwards, the same step returns at the next check.
 
+## 2. Choices and memory
+
+**One event** (`cwp_food.1`, "Famine in Bihar"), 90 days after a shortfall of 20 points or more, if it has become a famine for 500,000 people or a tenth of the country. At most once in five years. It names the state, the cause and how the country handles its food. The relief decree is not an option, because it already has its own button.
+
+| Option | Who sees it | Effect, two years | Memory |
+|---|---|---|---|
+| Lower the grain deliveries | states that collect the harvest | the 1.4 becomes 1; manufacturing throughput -5% | 2 |
+| Buy food and ration it | everybody else | shortfall x 0.7; costs 5% of weekly revenue | 2 |
+| Ask a named country for food | if a country can help | prestige -5%; if it agrees, shortfall x 0.6 | 2 |
+| There is no famine | censorship or outlawed dissent, no elections | no cost; shortfall x 1.2; the AI stops giving relief for the shortfall | 4 |
+| Leave it to the charities | where the press may report | radicals in the state | 3 |
+
+**The donor** (`cwp_food.2`) is the largest economy that lives better than the country in famine, is not at war with it or on cold terms, is solvent, has grain at no more than 10% over base price and is not already helping somebody. Allies in the same bloc come first. It pays 0.003 a week for each hungry person, at most 2% of its revenue, and gains 30 relations; refusing costs 15. The asker gets a notification either way. Aid is a modifier and not a treaty, because nobody has tested whether script can start a goods transfer treaty.
+
+**The AI.** Free elected countries choose relief or an appeal about 15 times in 16. A silenced state that collects the harvest denies the famine one time in three, or half the time if nobody can send food. A country in default rarely buys food. Donors accept 8 times in 10, or half the time if relations are below 0.
+
+**Afterwards.** Births +15% for two years in the states that had the famine. The Rural Folk and the Intelligentsia lose the approval in the table, fading over ten years. A new ruler inherits half of what it was at first, fading over five.
+
+**Vanilla's seven famine events** are hidden stubs (`events/famine_political_events.txt`, `events/major_famine_events.txt`).
+
 ## Files
 
-`cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
+`cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`, `customizable_localization`, `messages`; `events/cwp_food_events.txt`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
 
 ## Pass marks (observer runs, 1946-91)
 
@@ -59,3 +79,5 @@ Too many famines: lower `cwp_food_scale` first.
 3. **The intensity test** (`any_harvest_condition` with `prev.owner`, as in vanilla's `disease_outbreak_level`): a state with a drought over 4 gets `cwp_food_bad`.
 4. The state's modifier list and the Food Security concept show the new text without overflow.
 5. Brunei, Bahrain and Qatar leave famine within three years.
+6. `event cwp_food.1` in a country with a famine: the text names a cause and a donor, no option overflows, and the title fits. Then the donor's `cwp_food.2` and the two notifications.
+7. `cwp_food_aid_received` and `cwp_food_famine_denied` have no effects of their own; check that their tooltips do not look broken.
