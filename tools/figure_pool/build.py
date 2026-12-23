@@ -91,7 +91,10 @@ DISPLAY = {
     'Le_Pen': 'Le Pen', 'Strauss': 'Strauß', 'Turkes': 'Türkeş', 'Joao': 'João', 'Janos': 'János',
     'Kadar': 'Kádár', 'Dubcek': 'Dubček', 'Vaclav': 'Václav', 'Sato': 'Satō', 'Dinh_Diem': 'Đình Diệm',
     'Ngo': 'Ngô', 'Duan': 'Duẩn', 'Le': 'Lê', 'Abdel_Nasser': 'Abdel Nasser', 'Blank_Name': '',
-    # later-leaders batch
+    # later-leaders batch (some names wait in the unchecked candidate list)
+    'Lourenco': 'Lourenço', 'Joao_Bernardo': 'João Bernardo', 'Jose_Eduardo': 'José Eduardo',
+    'Jose_Napoleon': 'José Napoleón', 'Maria_Corina': 'María Corina', 'Carlos_Andres': 'Carlos Andrés',
+    'Pedro_Joaquin': 'Pedro Joaquín', 'Efrain': 'Efraín', 'Gregoire': 'Grégoire', 'Thorbjorn': 'Thorbjörn',
     'O_Neill': "O'Neill", 'D_Aubuisson': "d'Aubuisson", 'M_ba': "M'ba", 'Yar_Adua': "Yar'Adua",
     'Lofven': 'Löfven', 'Falldin': 'Fälldin', 'Schussel': 'Schüssel', 'Bourges-Maunoury': 'Bourgès-Maunoury',
     'Chretien': 'Chrétien', 'Melenchon': 'Mélenchon', 'Lubke': 'Lübke', 'Denktas': 'Denktaş',
@@ -122,6 +125,17 @@ DISPLAY = {
     'Gezmis': 'Gezmiş', 'Gul': 'Gül', 'Sosuke': 'Sōsuke', 'Ohira': 'Ōhira', 'Taro': 'Tarō',
     'da_Costa': 'da Costa', 'Aleman': 'Alemán', 'Leguia': 'Leguía',
 }
+
+# (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
+PLAIN = {('AUS', 'Sebastian'), ('CVD', 'Aristides'), ('ERI', 'Isaias'), ('ECU', 'Rafael'), ('PEU', 'Keiko')}
+
+# IGs a character ideology can never lead (the unconditional part of its interest_group_leader_trigger in
+# common/ideologies and common/scripted_triggers). A figure in such an IG could never come to power.
+CANNOT_LEAD = dict(
+    ml='IN LO', mao='IN LO', dsoc='IN LO', neocomm='IN LO', kem='DV', trad='IN IT BU', mlib='RF TU AF DV BU',
+    prot='DV', roy='LO IN TU BU', integ='IN IT TU BU', land='LO IN AF BU', jing='RF AF', agref='LO', arabsoc='LO',
+    dissident='BU', pac='AF',
+)
 
 
 def main():
@@ -174,6 +188,8 @@ def main():
             err('ig ' + r['ig'])
         if r['ideology'] not in IDEOLOGIES or 'ideology_' + IDEOLOGIES[r['ideology']] not in ideologies:
             err('ideology ' + r['ideology'])
+        if r['ig'] in CANNOT_LEAD.get(r['ideology'], '').split():
+            err(f"ideology {r['ideology']} can never lead {r['ig']}")
         for t in r['traits'].split():
             if vanilla_ok and t not in traits:
                 err('trait ' + t)
@@ -196,10 +212,10 @@ def main():
 
     newloc = {}
 
-    def name_key(tok):
+    def name_key(tag, tok):
         disp = DISPLAY.get(tok, tok.replace('_', ' '))
         if tok in loc:
-            if fold(loc[tok]).lower() == fold(disp).lower():
+            if (tag, tok) not in PLAIN and fold(loc[tok]).lower() == fold(disp).lower():
                 return tok
             tok = tok + '_cwp'
             if tok in loc:
@@ -223,7 +239,7 @@ def main():
         lines = [f"{r['key']} = {{"]
         if r['note']:
             lines.append(f"\t# {r['note']}")
-        lines += [f"\tfirst_name = \"{name_key(r['given'])}\"", f"\tlast_name = \"{name_key(r['family'])}\"",
+        lines += [f"\tfirst_name = \"{name_key(r['tag'], r['given'])}\"", f"\tlast_name = \"{name_key(r['tag'], r['family'])}\"",
                   '\thistorical = yes', f"\tbirth_date = {r['birth']}", f"\tfemale = {'yes' if r['female'] else 'no'}"]
         k = r['kind']
         if k == 'P':
