@@ -1362,14 +1362,14 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | Same in Yugoslavia, and its budget deficit | Three quarters of the bridges and half the rolling stock gone; 415.6 million dollars of UNRRA relief ([Istorija 20. veka](https://istorija20veka.rs/wp-content/uploads/2020/07/2020_2_6_ajl_129-150.pdf)). That relief is not modelled |
 | Same in Poland | 23,000 freight cars and 2,500 locomotives idle for lack of repair shops ([UNRRA, 7th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-S-8a84b5b7007d67e7aac43148bedeb290/html/GOVPUB-S-8a84b5b7007d67e7aac43148bedeb290.htm)) |
 | Same in Hungary | 79% of passenger carriages lost ([Peterffy](https://real.mtak.hu/91350/1/P%c3%a9terffy.pdf)) |
+| Same in Bohemia and Moravia | "The most serious damage suffered by Czechoslovakia ... was to its transportation system", few bridges rebuilt by September 1945 ([UNRRA, 5th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf/html/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf.htm)); some places around Ostrava 80-90% destroyed ([Radio Prague](https://english.radio.cz/80-years-ago-moravia-ostrava-offensive-bloodiest-battles-czech-soil-8844927)) |
+| Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
+| Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
 | Chinese states cut off and short of goods (owned by the Chinese Civil War thread, not touched) | Tientsin-Pukow line cut and repair blocked in 1946 ([FRUS 1946 IX, 215](https://history.state.gov/historicaldocuments/frus1946v09/d215)); traffic on the Peiping-Mukden line stopped by sabotage ([Press, 14 Jan 1947](https://paperspast.natlib.govt.nz/newspapers/CHP19470114.2.15)) |
 | No railway in Kabul, poor access | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)) |
 | India and the other colonies reach few taxpayers (74% of India's people beyond tax capacity) | taxes stayed at 5-7% of national income ([Encyclopedia of India](https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/fiscal-system-and-policy-1858-1947)) |
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |
-| Same in Bohemia and Moravia | "The most serious damage suffered by Czechoslovakia ... was to its transportation system", few bridges rebuilt by September 1945 ([UNRRA, 5th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf/html/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf.htm)); some places around Ostrava 80-90% destroyed ([Radio Prague](https://english.radio.cz/80-years-ago-moravia-ostrava-offensive-bloodiest-battles-czech-soil-8844927)) |
-| Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
-| Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
 | No railway in Lhasa | "no mechanical transport", "practically no wheeled traffic" ([The Spectator, 4 May 1951](https://archive.spectator.co.uk/article/4th-may-1951/8/unknown-tibet)) |
 | No railway in Urga | the line from Naushki reached Ulaanbaatar in November 1949 ([Wikipedia](https://en.wikipedia.org/wiki/Trans-Mongolian_Railway)) |
 | No railway in Urumqi | the line from Lanzhou was begun in 1952 and reached it in 1962 ([Wikipedia](https://en.wikipedia.org/wiki/Lanzhou%E2%80%93Xinjiang_railway)) |
@@ -1401,8 +1401,9 @@ Its buildings moved with them (blocks marked `colombia-1951 census`): offices an
 Antioquia (Barrancabermeja), logging, rice and small industry to Cundinamarca and Cauca. Its 23 railway levels are gone.
 Cauca's industry is unchanged: Valle alone had 13% of the country's industrial jobs in 1945
 ([Espana and Sanchez](https://economia.uniandes.edu.co/sites/default/files/imagenes/eventos/Industrializacionregional-IrinaEspana-FSanchez.pdf)),
-and by the February save's employment figures its new population can staff all of it. Arable land was split by where the
-peasants were, so it moved too (`arable-land.md`). `specs/CLM.tsv` is the older record and is not rerun.
+and by an estimate from the February save (about 1.05m jobs, 1.17m workers) its new population can staff all of it. Arable land was split by where the
+peasants were, so it moved too (`arable-land.md`). `specs/CLM.tsv` is the older record and is not rerun. Left as it was: the map gives Cauca no sugar plantations, though the
+Valle was cane country, so all 21 levels stand in the other two states.
 
 Support for the changes: Oman took 5% customs, its main revenue, on trade of 510,120 pounds in 1928-29
 ([Muscat trade report](https://www.qdl.qa/en/archive/81055/vdc_100066080884.0x00001f)); Tibet traded freely through India
