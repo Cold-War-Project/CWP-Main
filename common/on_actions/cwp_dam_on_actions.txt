@@ -11,18 +11,37 @@ cwp_dam_yearly_state = {
 	}
 	effect = {
 		save_scope_as = cwp_dam_failed_state
+		# Where floods can strike the yearly risk is low but jumps in a flood; elsewhere it is flat, so
+		# a rushed dam runs a similar total risk at every site.
 		if = {
-			limit = { state_region = { has_harvest_condition = flood } }
+			limit = { state_region = { is_vulnerable_to_floods = yes has_harvest_condition = flood } }
 			random = {
 				chance = 15
 				owner = { trigger_event = { id = cwp_dam.7 popup = yes } }
 			}
 		}
-		else = {
+		else_if = {
+			limit = { state_region = { is_vulnerable_to_floods = yes } }
 			random = {
 				chance = 1
 				owner = { trigger_event = { id = cwp_dam.7 popup = yes } }
 			}
 		}
+		else = {
+			random = {
+				chance = 2
+				owner = { trigger_event = { id = cwp_dam.7 popup = yes } }
+			}
+		}
 	}
+}
+
+# A patron's bill follows the builders it still funds (one may have been annexed).
+on_monthly_pulse_country = {
+	on_actions = { cwp_dam_monthly_patron }
+}
+
+cwp_dam_monthly_patron = {
+	trigger = { has_variable = cwp_dam_paying }
+	effect = { cwp_dam_recompute_cost = yes }
 }
