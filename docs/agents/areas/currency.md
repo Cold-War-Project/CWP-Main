@@ -20,7 +20,7 @@ Stage 1 terms (percentage points):
 
 Income tier = the country's GDP per head as a share of the key currency country's: A at 0.60 or more, B at 0.25, C at 0.10, D below (`cwp_fx_values.txt`). Other content that uses `country_loan_interest_rate_mult` still works and scales the whole sum.
 
-Expected 1946 rates: USA 2.5, USSR 3.25, UK 3.25, France 4.25, India 6.25, Brazil 6.5, Egypt 7.0, ROC 7.0, unrecognized state 11.0. The engine's debt surcharge comes on top. Assumptions, none checked in game: USA and USSR superpowers, UK great power, France major; tiers USA A, UK and USSR B, France C, the rest D; UK, France, Brazil, Egypt and the ROC are Fund members anchored to the key currency; India sits inside the British market. The ROC reaches the design's 8.0 or more only when stage 2 adds inflation; stage 1 has no general inflation condition, and the rule does not read the Chinese Civil War's own modifier.
+Expected 1946 rates: USA 2.5, USSR 3.25, UK 3.25, France 4.25, India 6.25, Brazil 6.5, Egypt 7.0, ROC 7.0, unrecognized state 11.0. The engine's debt surcharge comes on top. Assumptions, none checked in game: USA superpower, tier A, key currency on gold; USSR great power, tier B, planned; UK great power, tier A, Fund member; France great power, tier B, Fund member; India great power, tier D, inside the British market (Hard Peg); Brazil major power, tier C, not a Fund member; Egypt minor power, tier D, Fund member; ROC major power, tier D, Fund member. The first load test replaces these with the real ranks and tiers. The ROC reaches the design's 8.0 or more only when stage 2 adds inflation; stage 1 has no general inflation condition, and the rule does not read the Chinese Civil War's own modifier.
 
 ## Laws
 
