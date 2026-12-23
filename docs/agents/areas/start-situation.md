@@ -1366,7 +1366,7 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
 | Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
 | Chinese states cut off and short of goods (owned by the Chinese Civil War thread, not touched) | Tientsin-Pukow line cut and repair blocked in 1946 ([FRUS 1946 IX, 215](https://history.state.gov/historicaldocuments/frus1946v09/d215)); traffic on the Peiping-Mukden line stopped by sabotage ([Press, 14 Jan 1947](https://paperspast.natlib.govt.nz/newspapers/CHP19470114.2.15)) |
-| No railway in Kabul, poor access | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)) |
+| No railway in Kabul | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)). Goods came by lorry over the Khyber, by which most foreign trade went ([Wikipedia](https://en.wikipedia.org/wiki/1948_in_Afghanistan)), so Kabul has the state trait Khyber Pass (+25 infrastructure); before it 3 infrastructure served a use of 16 |
 | India and the other colonies reach few taxpayers (74% of India's people beyond tax capacity) | taxes stayed at 5-7% of national income ([Encyclopedia of India](https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/fiscal-system-and-policy-1858-1947)) |
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |
@@ -1424,9 +1424,23 @@ Yemen had commercial treaties with the USSR (1928) and Britain (1934) and import
 February 1946 and Okinawa lived on US supplies ([Asia-Pacific Journal](https://apjjf.org/?p=26104)); the Soviet Union was
 North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 
-**What a launch must check:** treaties FRA-ETH, GBR-AFH and GBR-TIB exist and give a hub (France and Britain do not border
-the other party directly, and `can_ratify` asks for adjacency: does history creation skip it? If not, Ethiopia has no route and Djibouti needs its own market); city railways are on in
-February; the new ports and railways staff up; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
+**Measured** (observer game on 9496ff678, before the Colombia, Tabriz, Java paper, Khyber and US zone fixes; 0.3.0 files in
+the same months, one game each):
+
+| | 1 Feb before | after | 1 Apr before | after | 1 Jul before | after |
+|---|---|---|---|---|---|---|
+| States where most buildings lack goods | 37 | 11 | 38 | 13 | 45 | 10 |
+| States over their infrastructure | 126 | 43 | 118 | 46 | 111 | 46 |
+| Countries spending over 5% above income | 25 | 10 | 59 | 43 | 71 | 62 |
+| Countries short of bureaucracy | 4 | 0 | 5 | 3 | 9 | 2 |
+
+What is left on 1 February is the table above plus small or slight cases. By July the AI's own spending drives most
+deficits. One fault the test showed: Britain took the British zone back into its market in January, so the US zone's
+transit right from the zone gave no hub and it was short of ships, copper and iron by April. It now has a second row, from
+Britain. Not explained: Ceylon short of most goods on 1 July.
+
+**What a launch must check:** (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
+keeps a hub after the British zone leaves or joins a market; Kabul and Lhasa get goods; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
 bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
 whether the AI raises Social Security again within the first year; Brunei in the Winds of Change entry.
