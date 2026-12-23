@@ -48,6 +48,9 @@ def own(row, owners: list) -> P.Node:
     total = sum(int(E._get(c, "levels").value) for c in E._children(o) if c.key != "company")
     o.value = [_entry(t, n, row.state if t == row.owner else HQ[t])
                for (t, _), n in zip(owners, split(total, [w for _, w in owners])) if n] + kept
+    # A host that owns nothing here earns no dividends, so it must not pay the losses either.
+    if not kept and all(t != row.owner for t, _ in owners):
+        nd.value = [c for c in nd.value if c.key != "subsidized"]
     return nd
 
 
