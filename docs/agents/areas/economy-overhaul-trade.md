@@ -91,7 +91,7 @@ The technology gain needs literacy of 50%. Resentment does not.
 
 **The cause.** Inside the ruler's market a colony's tea, sugar or copper reaches buyers without trade capacity. On independence the country gets a market of its own, and most goods sold abroad then need trade capacity: 10 a trade center level, each moving `traded_quantity` units. Exports pile up at home: two years on, tea fetched a median 24% of its old price, coffee 33%, cotton 39%, sugar 40%. Imported inputs meet the same wall, so input prices rose while the goods the country makes got cheaper, and industry cut back. In Mozambique (6b31) tea fell from 114% of the base price to the 25% floor, and the country had 15 trade centers. A 1962 save of another run shows the world paying 117%.
 
-The countries' own trade centers grew only slowly afterwards (median 4.5 levels before, 5 after). Not tested separately as causes: the laws a new state gets, its currency, and the ruler's lost funding. Austria is a different case: its power plants stop when the occupation ends.
+The countries' own trade centers grew only slowly afterwards (median 4.5 levels before, 5 after). Not tested separately as causes: the laws a new state gets, its currency, and the ruler's lost funding. Austria is a different case: its transit route through Italy closes when the American bloc merges its markets (section E).
 
 **The change, two commits.**
 
