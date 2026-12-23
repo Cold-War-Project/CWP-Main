@@ -33,6 +33,19 @@ def tab(slot, name, text):
     ]
 
 
+def spread(lines):
+    """The shape of the real file: every tab block on several lines, so the 'assets' visibility line stands alone
+    twice, once in the third button and once in the content."""
+    out = []
+    for l in lines:
+        if "third_button" in l and "{ " in l:
+            head, body = l.split(" { ", 1)
+            out += [head, "\t\t\t\t{", "\t\t\t\t\t" + body[:-2].rstrip(), "\t\t\t\t}"]
+        else:
+            out.append(l)
+    return out
+
+
 def content(name, header):
     return [
         '\t\t\tflowcontainer = {',
@@ -200,6 +213,11 @@ class Case(unittest.TestCase):
         i = lines.index("\t\t\t\tvisible = \"[InformationPanel.IsTabSelected('assets')]\"")
         lines[i - 1] = "\t\t\tscrollarea = {"
         self.assert_refused(lines)
+
+    def test_button_visibility_on_its_own_line(self):
+        self.write(self.vanilla, spread(fixture()))
+        self.assertEqual(self.run_tool(), 0)
+        self.assertEqual(self.run_tool("--check"), 0)
 
     def test_multi_line_third_blocks(self):
         lines = []

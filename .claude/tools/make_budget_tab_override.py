@@ -154,17 +154,21 @@ def find_tab_row_anchor(lines):
 
 def find_content_anchor(lines):
     """Line index after which the tab type goes: the closing line of the 'assets' flowcontainer."""
-    hits = [i for i, line in enumerate(lines) if line.strip() == ASSETS_VISIBLE]
+    # The third tab button carries the same line (blockoverride "third_button_visibility"), so only a hit that
+    # opens a flowcontainer counts.
+    hits = []
+    for i, line in enumerate(lines):
+        if line.strip() != ASSETS_VISIBLE:
+            continue
+        opener = i - 1
+        while opener >= 0 and not lines[opener].strip():
+            opener -= 1
+        if opener >= 0 and lines[opener].strip() == "flowcontainer = {":
+            hits.append(opener)
     if len(hits) != 1:
-        raise OverrideError("anchor 2: the line %s occurs %d times, expected exactly once"
-                            % (ASSETS_VISIBLE, len(hits)))
-    visible = hits[0]
-    opener = visible - 1
-    while opener >= 0 and not lines[opener].strip():
-        opener -= 1
-    if opener < 0 or lines[opener].strip() != "flowcontainer = {":
-        raise OverrideError("anchor 2: the line before the 'assets' visibility line (line %d) is not "
-                            "'flowcontainer = {'" % (visible + 1))
+        raise OverrideError("anchor 2: a flowcontainer that starts with the line %s occurs %d times, expected "
+                            "exactly once" % (ASSETS_VISIBLE, len(hits)))
+    opener = hits[0]
     end = block_end(lines, opener)
     enclosing = []
     for i, line in enumerate(lines[:opener]):

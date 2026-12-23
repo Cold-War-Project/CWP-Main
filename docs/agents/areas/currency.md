@@ -8,6 +8,9 @@ Written for someone who has not followed the work. Everything below this section
 
 ### Status
 
+**Rebased 23 December 2026** onto `next-patch` (241881500) on branch `claude/project-thread-xzytkx`; it replaces the patches and bundle named below. Changed in the rebase: the budget panel tool met the real 1.15.3 file for the first time and refused it (the third button carries the 'assets' visibility line too), so its second anchor now looks for the flowcontainer, and `gui/budget_panel.gui` is generated and committed; four amendment terms sized for a 20% base rate are multipliers now (`zz_vanilla_amendments.txt`); the funding value reads 0 in a country without banks. Known drift, not fixed: the event `cwp_usa.50` floats the dollar in text only and leaves the gold law in place; `ideology_cwp_social_democratic` and the other `cwp_` interest-group ideologies have no stance on this law group; countries created in play wait until January for a regime; the hyperinflation of the Chinese Civil War and of `je_cwp_latam_debt_crisis` does not touch `cwp_fx_inf`.
+
+
 - Branch `design/currency-exchange`, 18 commits over `CWP2` (base `f34652773`). It is **not to land on `CWP2`** until the owner has seen it. He approved the design (build spec `spec-stages-2-3.md`, revision 3.1, in the project files under `reports/currency-design/`) and asked to see it built on a separate branch first.
 - **Nothing has been loaded in a game.** All of it has passed static checks only. Game tests wait until the integration work is done; they come after the owner's look, not before.
 - With the three flags off (the default) the branch plays as stage 1 plus measurement: the laws, the income and rank terms of interest, the Currency tab in its read-only form, and the yearly log. Three independent reviews confirmed "safe with the flags off" from the code.
