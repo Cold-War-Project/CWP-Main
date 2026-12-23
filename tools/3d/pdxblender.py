@@ -81,6 +81,8 @@ def export_shapes(path, shapes, percent, locators=None):
         mesh = holder.add(name).set("lod", "i", [level]).add("mesh")
         mesh.set("p", "f", pos.ravel().tolist()).set("n", "f", data[:, 3:6].ravel().tolist())
         mesh.set("ta", "f", tangents.ravel().tolist()).set("u0", "f", data[:, 6:8].ravel().tolist())
+        if "flag" in shader:  # the waving and the country's flag read the second set, 0..1 across the cloth from the staff
+            mesh.set("u1", "f", data[:, 6:8].ravel().tolist())
         mesh.set("tri", "i", tris.tolist())
         mesh.set("boundingsphere", "f", [*centre.tolist(), float(np.linalg.norm(pos - centre, axis=1).max())])
         mesh.add("aabb").set("min", "f", low.tolist()).set("max", "f", high.tolist())
