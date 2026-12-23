@@ -4,6 +4,7 @@
 Rows: TAG | given | family | birth | culture | religion | roles | IG | ideology | traits | note
 roles: R ruler, H heir, L IG leader, G1-5 general, A1-5 admiral, X agitator, F woman;
   parliamentary crowns (PM is the ruler): M monarch, MH heir to the throne, RG regent, GG governor-general.
+homes.tsv gives the home state (birthplace) by template key; without a row the engine picks a random state.
 Writes common/character_templates/cwp_1946_<tag>.txt, common/history/characters/<tag> - <name>.txt and
 localization/english/cwp/characters/cwp_character_names_l_english.yml. Validates ruler/IG-leader rules per
 government type (tags.py), one leader per IG, ideology leader triggers, keys and dates first.
@@ -109,6 +110,18 @@ for r in rows:
         igk=IGS[r['ig']]; idk=IDEO[r['ide']]
         if not ig_ok(idk,igk): E(r,f'ideology {idk} not valid for leader of {igk}')
         elif idk not in iglist[igk]: W(r,f'{idk} passes the leader trigger but is not in {igk} character_ideologies')
+# home states: every row names a roster figure and a state region of the mod
+REGIONS=set()
+for p in glob.glob(M+'/map_data/state_regions/*.txt'):
+    REGIONS|=set(re.findall(r'(?m)^(STATE_\w+)\s*=',open(p,encoding='utf-8-sig').read()))
+HOMES={}
+for ln,line in enumerate(open(os.path.dirname(os.path.abspath(__file__))+'/homes.tsv',encoding='utf-8'),1):
+    if not line.strip() or line.startswith('#'): continue
+    k,region=line.rstrip('\n').split('\t')[:2]
+    if k not in keys: errs.append(f'homes.tsv:{ln} {k}: no such figure in the roster')
+    if region not in REGIONS: errs.append(f'homes.tsv:{ln} {k}: unknown state region {region}')
+    if k in HOMES: errs.append(f'homes.tsv:{ln} {k}: listed twice')
+    HOMES[k]=region
 # per-tag checks
 from collections import defaultdict
 bytag=defaultdict(list)
@@ -222,6 +235,7 @@ def block(r):
     L.append(f"\treligion = rel:{r['rel']}")
     L.append(f"\tinterest_group = {IGS[r['ig']]}")
     L.append(f"\tideology = {IDEO[r['ide']]}")
+    if r['key'] in HOMES: L.append(f"\thome_region = {HOMES[r['key']]}")
     L.append("\ttraits = {")
     for t in r['traits']: L.append(f"\t\t{t}")
     L.append("\t}")
