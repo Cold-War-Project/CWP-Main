@@ -160,11 +160,36 @@ cwp_fx_interest_terms_sgui = {
 	}
 }
 
-# Why the pressure on prices stands where it does (spec 2.4). Stage 2a measures three terms. Every line reads
-# what the last January count stored, so the list agrees with the sum beside it.
+# Why the pressure on prices stands where it does (spec 2.4). Every line reads what the last January count
+# stored, so the list agrees with the sum beside it. Then what stands between the sum and next year's step.
 cwp_fx_pressure_terms_sgui = {
 	scope = country
 	effect = {
+		if = {
+			limit = { has_variable = cwp_fx_tight_credit }
+			custom_tooltip = cwp_fx_pt_tight
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_p23_counted
+				var:cwp_fx_p23_counted = 1
+			}
+			custom_tooltip = cwp_fx_pt_easy_some
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_fx_p23_counted
+				var:cwp_fx_p23_counted = 2
+			}
+			custom_tooltip = cwp_fx_pt_easy_much
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_p4_counted
+				var:cwp_fx_p4_counted > 0
+			}
+			custom_tooltip = cwp_fx_pt_financing
+		}
 		if = {
 			limit = { has_variable = cwp_fx_war_counted }
 			custom_tooltip = cwp_fx_pt_war
@@ -184,12 +209,19 @@ cwp_fx_pressure_terms_sgui = {
 			custom_tooltip = cwp_fx_pt_staples_some
 		}
 		if = {
-			limit = {
-				cwp_fx_has_parity = yes
-				has_variable = cwp_fx_val
-				var:cwp_fx_val = -2
-			}
+			limit = { has_variable = cwp_fx_p7_counted }
 			custom_tooltip = cwp_fx_pt_imported
+		}
+		if = {
+			limit = { has_variable = cwp_fx_p8_counted }
+			custom_tooltip = cwp_fx_pt_float
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_p9_counted
+				var:cwp_fx_p9_counted > 0
+			}
+			custom_tooltip = cwp_fx_pt_devaluation
 		}
 		if = {
 			limit = {
@@ -200,6 +232,20 @@ cwp_fx_pressure_terms_sgui = {
 		}
 		custom_tooltip = cwp_fx_pt_sum
 		custom_tooltip = cwp_fx_pt_one_step
+		if = {
+			limit = {
+				has_variable = cwp_fx_fin_stock
+				var:cwp_fx_fin_stock >= cwp_fx_fin_jump_months
+			}
+			custom_tooltip = cwp_fx_pt_jump
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_fin_prev
+				var:cwp_fx_fin_prev = 1
+			}
+			custom_tooltip = cwp_fx_pt_hold
+		}
 		if = {
 			limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
 			custom_tooltip = cwp_fx_pt_cap_gold
@@ -252,6 +298,447 @@ cwp_fx_drift_terms_sgui = {
 		else = {
 			custom_tooltip = cwp_fx_dt_none
 		}
+	}
+}
+
+# ---- Stage 2b: the controls (spec 5.1.3) --------------------------------------------------------------------
+# Each control is a thin wrapper: is_valid is its cwp_fx_can_<name> trigger and the effect is its
+# cwp_fx_do_<name> effect, the same pair the AI uses from the pulse and the monthly step. No scripted GUI has AI
+# fields. Every is_shown starts with exists = root and reads stored variables and at most one anchor lookup.
+# VERIFY in game: the AI does not execute a scripted GUI without AI fields. Fallback: ai_is_valid = { always = no }.
+
+cwp_fx_stance_tight_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		cwp_fx_has_own_stance = yes
+	}
+	is_valid = {
+		cwp_fx_can_stance_tight = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_stance_tight_effect
+		hidden_effect = {
+			cwp_fx_do_set_stance = { STANCE = 1 }
+		}
+	}
+}
+
+cwp_fx_stance_neutral_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		cwp_fx_has_own_stance = yes
+	}
+	is_valid = {
+		cwp_fx_can_stance_neutral = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_stance_neutral_effect
+		hidden_effect = {
+			cwp_fx_do_set_stance = { STANCE = 0 }
+		}
+	}
+}
+
+cwp_fx_stance_easy_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		cwp_fx_law_allows_easy = yes
+	}
+	is_valid = {
+		cwp_fx_can_stance_easy = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_stance_easy_effect
+		hidden_effect = {
+			cwp_fx_do_set_stance = { STANCE = -1 }
+		}
+	}
+}
+
+cwp_fx_stance_financing_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		cwp_fx_law_allows_financing = yes
+	}
+	is_valid = {
+		cwp_fx_can_stance_financing = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_stance_financing_effect
+		hidden_effect = {
+			cwp_fx_do_set_stance = { STANCE = -2 }
+		}
+	}
+}
+
+cwp_fx_is_tight_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_stance
+		var:cwp_fx_stance = 1
+	}
+}
+
+cwp_fx_is_neutral_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_stance
+		var:cwp_fx_stance = 0
+	}
+}
+
+cwp_fx_is_easy_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_stance
+		var:cwp_fx_stance = -1
+	}
+}
+
+cwp_fx_is_financing_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_stance
+		var:cwp_fx_stance = -2
+	}
+}
+
+cwp_fx_anchor_overlord_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_anchor_offered = { WHO = overlord }
+	}
+	is_valid = {
+		cwp_fx_can_anchor = { WHO = overlord }
+	}
+	effect = {
+		custom_tooltip = cwp_fx_anchor_effect
+		hidden_effect = {
+			cwp_fx_do_set_anchor = { WHO = overlord }
+		}
+	}
+}
+
+cwp_fx_anchor_bloc_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_bloc_leader_is_candidate = yes
+		cwp_fx_anchor_offered = { WHO = power_bloc.power_bloc_leader }
+	}
+	is_valid = {
+		cwp_fx_can_anchor = { WHO = power_bloc.power_bloc_leader }
+	}
+	effect = {
+		custom_tooltip = cwp_fx_anchor_effect
+		hidden_effect = {
+			cwp_fx_do_set_anchor = { WHO = power_bloc.power_bloc_leader }
+		}
+	}
+}
+
+cwp_fx_anchor_key_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_key_is_candidate = yes
+		cwp_fx_anchor_offered = { WHO = global_var:cwp_fx_key }
+	}
+	is_valid = {
+		cwp_fx_can_anchor = { WHO = global_var:cwp_fx_key }
+	}
+	effect = {
+		custom_tooltip = cwp_fx_anchor_effect
+		hidden_effect = {
+			cwp_fx_do_set_anchor = { WHO = global_var:cwp_fx_key }
+		}
+	}
+}
+
+cwp_fx_devalue_par_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_devalue_offered = yes
+	}
+	is_valid = {
+		cwp_fx_can_devalue_par = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_devalue_par_effect
+		hidden_effect = {
+			cwp_fx_do_devalue_par = yes
+		}
+	}
+}
+
+cwp_fx_devalue_competitive_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_devalue_offered = yes
+	}
+	is_valid = {
+		cwp_fx_can_devalue_competitive = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_devalue_competitive_effect
+		hidden_effect = {
+			cwp_fx_do_devalue_competitive = yes
+		}
+	}
+	confirm_title = cwp_fx_devalue_competitive_title
+	confirm_text = cwp_fx_devalue_competitive_confirm
+}
+
+cwp_fx_revalue_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_can_revalue = yes
+	}
+	is_valid = {
+		cwp_fx_can_revalue = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_revalue_effect
+		hidden_effect = {
+			cwp_fx_do_revalue = yes
+		}
+	}
+}
+
+# A switch: the same control turns the defense on and off.
+cwp_fx_defend_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_defense_offered = yes
+	}
+	is_valid = {
+		cwp_fx_can_set_defense = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_defend_effect
+		hidden_effect = {
+			cwp_fx_do_set_defense = yes
+		}
+	}
+}
+
+cwp_fx_exchange_controls_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_can_exchange_controls = yes
+	}
+	is_valid = {
+		cwp_fx_can_exchange_controls = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_exchange_controls_effect
+		hidden_effect = {
+			cwp_fx_do_exchange_controls = yes
+		}
+	}
+	confirm_title = cwp_fx_exchange_controls_title
+	confirm_text = cwp_fx_exchange_controls_confirm
+}
+
+cwp_fx_float_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_can_float = yes
+	}
+	is_valid = {
+		cwp_fx_can_float = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_float_effect
+		hidden_effect = {
+			cwp_fx_do_float = yes
+		}
+	}
+	confirm_title = cwp_fx_float_title
+	confirm_text = cwp_fx_float_confirm
+}
+
+cwp_fx_reform_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_reform_offered = yes
+	}
+	is_valid = {
+		cwp_fx_can_currency_reform = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_reform_effect
+		hidden_effect = {
+			cwp_fx_do_currency_reform = yes
+		}
+	}
+	confirm_title = cwp_fx_reform_title
+	confirm_text = cwp_fx_reform_confirm
+}
+
+# ---- Stage 2b: which rows are shown. Stored variables only.
+
+# The 2b rules act.
+cwp_fx_show_live_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+	}
+}
+
+# Measuring only: the blocks carry the line "Measured, not yet in force".
+cwp_fx_show_measured_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = no
+	}
+}
+
+cwp_fx_show_selector_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		cwp_fx_has_own_stance = yes
+	}
+}
+
+# The plain stance row: before the system is live, and for a locked subject.
+cwp_fx_show_stance_word_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		OR = {
+			cwp_fx_is_live = no
+			cwp_fx_is_authority = no
+		}
+	}
+}
+
+cwp_fx_show_hard_peg_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		cwp_fx_is_authority = yes
+		has_law_or_variant = law_type:law_cwp_hard_peg
+	}
+}
+
+cwp_fx_show_run_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_run
+	}
+}
+
+cwp_fx_show_defense_on_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_defend
+	}
+}
+
+# The defense row of the Exchange Rate block: a strongly overvalued parity with no run open.
+cwp_fx_show_defense_calm_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_defense_offered = yes
+		NOT = { has_variable = cwp_fx_run }
+	}
+}
+
+cwp_fx_show_devalue_calm_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_devalue_offered = yes
+		NOT = { has_variable = cwp_fx_run }
+	}
+}
+
+cwp_fx_show_devalue_run_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_devalue_offered = yes
+		has_variable = cwp_fx_run
+	}
+}
+
+cwp_fx_show_memory_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		has_variable = cwp_fx_parity_mem
+		var:cwp_fx_parity_mem > 0
+	}
+}
+
+cwp_fx_show_borrowing_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+		has_variable = cwp_fx_borrowing_seen
+		NOT = { has_variable = cwp_fx_run }
+	}
+}
+
+cwp_fx_show_easy_stock_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		cwp_fx_is_authority = yes
+		cwp_fx_is_inconvertible = no
+	}
+}
+
+cwp_fx_show_easy_stock_inconvertible_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		cwp_fx_is_authority = yes
+		cwp_fx_is_inconvertible = yes
+	}
+}
+
+cwp_fx_show_records_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		cwp_fx_is_authority = yes
 	}
 }
 

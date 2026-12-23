@@ -1,7 +1,8 @@
 ﻿# Cold War Project: the Currency tab of the budget panel (docs/agents/areas/currency.md; design spec 5.1).
 # A new file. It defines only cwp_fx_ types. The tab is put into the budget panel by two marked blocks in the
 # mod's gui/budget_panel.gui, which .claude/tools/make_budget_tab_override.py generates from the vanilla file.
-# Stage P0 and 2a: the tab reads and shows; its only control is the prototype's harmless test control.
+# Stage P0 and 2a: the tab reads and shows. Stage 2b: the crisis banner, the stance selector and the decisions,
+# all hidden until the system is live (their scripted GUIs test cwp_fx_is_live).
 # Vanilla types used, as read from the 1.15.3 files: default_header, default_header_2texts,
 # gold_progressbar_horizontal, bad_progressbar_horizontal, button_icon_round_action, divider_clean, and the
 # templates default_content_fade, default_list_position, default_button, default_button_primary_action,
@@ -224,6 +225,70 @@ types cwp_fx_types
 				blockoverride "text" { text = "cwp_fx_tab_header" }
 			}
 
+			### Crisis banner (stage 2b): exists only while a run on the currency is open, and comes first.
+			flowcontainer = {
+				visible = "[GetScriptedGui('cwp_fx_show_run_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				direction = vertical
+				spacing = 5
+
+				cwp_fx_row = {
+					blockoverride "label" { text = "cwp_fx_tab_run" }
+					blockoverride "label_size" { size = { 440 30 } }
+					blockoverride "value_size" { size = { 60 30 } }
+					blockoverride "value" {
+						text = "cwp_fx_tab_info"
+						tooltip = "cwp_fx_tab_run_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					blockoverride "label" { text = "cwp_fx_tab_defense" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_defend_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_defend_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_defend_tt"
+					}
+				}
+
+				cwp_fx_text_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_defense_on_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "text" { text = "cwp_fx_tab_defense_outlook" }
+				}
+
+				cwp_fx_text_row = {
+					blockoverride "text" { text = "cwp_fx_tab_run_new_low" }
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_devalue_run_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_devalue_par_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_devalue_par_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_devalue_par_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_devalue_par_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_exchange_controls_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_exchange_controls_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_exchange_controls_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_exchange_controls_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_exchange_controls_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					blockoverride "label" { text = "cwp_fx_float_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_float_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_float_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_float_tt"
+					}
+				}
+			}
+
 			### P0 TEST: remove this block when prototype P0 passes (spec 9.0)
 			default_header = {
 				blockoverride "text" { text = "cwp_fx_p0_header" }
@@ -311,6 +376,37 @@ types cwp_fx_types
 				blockoverride "value_size" { size = { 5 30 } }
 			}
 
+			# Stage 2b: the anchor choices, each shown only while its candidate fits and is not the present anchor.
+			cwp_fx_action_row = {
+				visible = "[GetScriptedGui('cwp_fx_anchor_overlord_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_anchor_overlord_name" }
+				blockoverride "button" {
+					onclick = "[GetScriptedGui('cwp_fx_anchor_overlord_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_anchor_overlord_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_anchor_overlord_tt"
+				}
+			}
+
+			cwp_fx_action_row = {
+				visible = "[GetScriptedGui('cwp_fx_anchor_bloc_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_anchor_bloc_name" }
+				blockoverride "button" {
+					onclick = "[GetScriptedGui('cwp_fx_anchor_bloc_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_anchor_bloc_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_anchor_bloc_tt"
+				}
+			}
+
+			cwp_fx_action_row = {
+				visible = "[GetScriptedGui('cwp_fx_anchor_key_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_anchor_key_name" }
+				blockoverride "button" {
+					onclick = "[GetScriptedGui('cwp_fx_anchor_key_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_anchor_key_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_anchor_key_tt"
+				}
+			}
+
 			cwp_fx_row = {
 				visible = "[GetScriptedGui('cwp_fx_show_locked_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 				blockoverride "label" { text = "cwp_fx_tab_locked" }
@@ -378,6 +474,7 @@ types cwp_fx_types
 			}
 
 			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_measured_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 				blockoverride "text" { text = "cwp_fx_tab_measured" }
 			}
 
@@ -398,7 +495,17 @@ types cwp_fx_types
 				blockoverride "value" { text = "cwp_fx_tab_inflation_locked" }
 			}
 
-			### Exchange rate (measured). A subject inside its overlord's market has none of its own.
+			cwp_fx_action_row = {
+				visible = "[GetScriptedGui('cwp_fx_reform_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_reform_name" }
+				blockoverride "button" {
+					onclick = "[GetScriptedGui('cwp_fx_reform_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_reform_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_reform_tt"
+				}
+			}
+
+			### Exchange rate. A subject inside its overlord's market has none of its own.
 			flowcontainer = {
 				visible = "[GetScriptedGui('cwp_fx_show_authority_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 				direction = vertical
@@ -409,6 +516,7 @@ types cwp_fx_types
 				}
 
 				cwp_fx_text_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_measured_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 					blockoverride "text" { text = "cwp_fx_tab_measured" }
 				}
 
@@ -461,6 +569,63 @@ types cwp_fx_types
 					}
 				}
 
+				# Stage 2b: the devaluation memory, the borrowing record and the parity decisions.
+				cwp_fx_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_memory_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_tab_memory" }
+					blockoverride "label_size" { size = { 440 30 } }
+					blockoverride "value_size" { size = { 60 30 } }
+					blockoverride "value" {
+						text = "cwp_fx_tab_info"
+						tooltip = "cwp_fx_tab_memory_tt"
+					}
+				}
+
+				cwp_fx_text_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_borrowing_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "text" { text = "cwp_fx_tab_borrowing" }
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_devalue_calm_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_devalue_par_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_devalue_par_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_devalue_par_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_devalue_par_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_devalue_competitive_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_devalue_competitive_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_devalue_competitive_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_devalue_competitive_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_devalue_competitive_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_revalue_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_revalue_name" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_revalue_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_revalue_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_revalue_tt"
+					}
+				}
+
+				cwp_fx_action_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_defense_calm_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_tab_defense" }
+					blockoverride "button" {
+						onclick = "[GetScriptedGui('cwp_fx_defend_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						enabled = "[GetScriptedGui('cwp_fx_defend_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+						tooltip = "cwp_fx_defend_tt"
+					}
+				}
+
 				cwp_fx_text_row = {
 					visible = "[GetScriptedGui('cwp_fx_show_float_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 					blockoverride "text" { text = "cwp_fx_tab_float" }
@@ -472,16 +637,112 @@ types cwp_fx_types
 				}
 			}
 
-			### Central bank. The stance is neutral everywhere until stage 2b brings the selector.
+			### Central bank. Stage 2b: the stance selector and the record the January count reads.
 			default_header = {
 				blockoverride "text" { text = "cwp_fx_tab_bank_header" }
 			}
 
+			cwp_fx_stance_selector = {
+				visible = "[GetScriptedGui('cwp_fx_show_selector_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_stance" }
+				blockoverride "pos1_text" {
+					text = "cwp_fx_stance_word_tight"
+					tooltip = "cwp_fx_stance_tight_tt"
+				}
+				blockoverride "pos1_click" {
+					onclick = "[GetScriptedGui('cwp_fx_stance_tight_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_stance_tight_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos1_held_visibility" { visible = "[GetScriptedGui('cwp_fx_is_tight_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos1_idle_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_is_tight_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos2_text" {
+					text = "cwp_fx_stance_word_neutral"
+					tooltip = "cwp_fx_stance_neutral_tt"
+				}
+				blockoverride "pos2_click" {
+					onclick = "[GetScriptedGui('cwp_fx_stance_neutral_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_stance_neutral_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos2_held_visibility" { visible = "[GetScriptedGui('cwp_fx_is_neutral_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos2_idle_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_is_neutral_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos3_text" {
+					text = "cwp_fx_stance_word_easy"
+					tooltip = "cwp_fx_stance_easy_tt"
+				}
+				blockoverride "pos3_click" {
+					onclick = "[GetScriptedGui('cwp_fx_stance_easy_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_stance_easy_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos3_held_visibility" { visible = "[GetScriptedGui('cwp_fx_is_easy_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos3_idle_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_is_easy_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos3_visibility" { visible = "[GetScriptedGui('cwp_fx_stance_easy_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos4_text" {
+					text = "cwp_fx_stance_word_financing"
+					tooltip = "cwp_fx_stance_financing_tt"
+				}
+				blockoverride "pos4_click" {
+					onclick = "[GetScriptedGui('cwp_fx_stance_financing_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_stance_financing_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos4_held_visibility" { visible = "[GetScriptedGui('cwp_fx_is_financing_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos4_idle_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_is_financing_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos4_visibility" { visible = "[GetScriptedGui('cwp_fx_stance_financing_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+			}
+
+			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_hard_peg_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "text" { text = "cwp_fx_tab_hard_peg_stance" }
+			}
+
 			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_stance_word_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 				blockoverride "label" { text = "cwp_fx_tab_stance" }
 				blockoverride "value" {
 					text = "cwp_fx_tab_stance_word"
 					tooltip = "cwp_fx_tab_stance_tt"
+				}
+			}
+
+			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_selector_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "text" { text = "cwp_fx_tab_months_counted" }
+			}
+
+			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_selector_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "text" { text = "cwp_fx_tab_months_banked" }
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_easy_stock_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_easy_stock" }
+				blockoverride "label_size" { size = { 440 30 } }
+				blockoverride "value_size" { size = { 60 30 } }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_tab_easy_stock_tt"
+				}
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_easy_stock_inconvertible_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_easy_stock_inconvertible" }
+				blockoverride "label_size" { size = { 440 30 } }
+				blockoverride "value_size" { size = { 60 30 } }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_tab_easy_stock_tt"
+				}
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_records_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_fin_stock" }
+				blockoverride "label_size" { size = { 440 30 } }
+				blockoverride "value_size" { size = { 60 30 } }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_tab_fin_stock_tt"
 				}
 			}
 
@@ -491,6 +752,7 @@ types cwp_fx_types
 			}
 
 			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_measured_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
 				blockoverride "text" { text = "cwp_fx_tab_measured" }
 			}
 

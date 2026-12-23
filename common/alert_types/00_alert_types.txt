@@ -1246,3 +1246,125 @@ cwp_fx_p0_guard_alert = {
 	type = alert
 	color = red
 }
+
+# Cold War Project: currency stage 2b (docs/agents/areas/currency.md; design spec 5.6). Six alerts. Each reads
+# stored variables only, every var: comparison sits behind has_variable, and all but the first test
+# cwp_fx_is_authority: a subject inside its overlord's market has nothing to press. A condition appears once:
+# when a warning becomes a crisis its list line goes and the red icon comes. The texture is a stand-in.
+# VERIFY in game: open_panel = budget|cwp_currency (as for the prototype's alerts above).
+# A run on the currency is open.
+cwp_fx_run_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		has_variable = cwp_fx_run
+	}
+
+	open_panel = budget|cwp_currency
+	type = alert
+	color = red
+}
+
+# Hyperinflation.
+cwp_fx_hyperinflation_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		cwp_fx_is_live = yes
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_authority = yes
+		has_variable = cwp_fx_inf
+		var:cwp_fx_inf = 3
+	}
+
+	open_panel = budget|cwp_currency
+	type = alert
+	color = red
+}
+
+# A strongly overvalued parity with no run open yet.
+cwp_fx_overvalued_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		cwp_fx_is_live = yes
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+		has_variable = cwp_fx_val
+		var:cwp_fx_val = 2
+		NOT = { has_variable = cwp_fx_run }
+	}
+
+	open_panel = budget|cwp_currency
+	type = angry_important_action
+	color = yellow
+}
+
+# High inflation.
+cwp_fx_high_inflation_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		cwp_fx_is_live = yes
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_authority = yes
+		has_variable = cwp_fx_inf
+		var:cwp_fx_inf = 2
+	}
+
+	open_panel = budget|cwp_currency
+	type = angry_important_action
+	color = yellow
+}
+
+# A strongly undervalued parity imports inflation.
+cwp_fx_imported_inflation_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		cwp_fx_is_live = yes
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+		has_variable = cwp_fx_val
+		var:cwp_fx_val = -2
+	}
+
+	open_panel = budget|cwp_currency
+	type = important_action
+	color = yellow
+}
+
+# The anchor currency suffers high inflation or a run (one anchor lookup).
+cwp_fx_anchor_alert = {
+	script_context = player_country
+	texture = "gfx/interface/icons/goods_icons/gold.dds"
+
+	valid = {
+		cwp_fx_is_live = yes
+		NOT = { is_country_type = decentralized }
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+		has_variable = cwp_fx_anchor
+		exists = var:cwp_fx_anchor
+		var:cwp_fx_anchor = {
+			OR = {
+				AND = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 2
+				}
+				has_variable = cwp_fx_run
+			}
+		}
+	}
+
+	open_panel = budget|cwp_currency
+	type = important_action
+	color = yellow
+}
