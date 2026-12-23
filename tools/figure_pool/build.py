@@ -82,6 +82,7 @@ def loc_keys(roots, exclude):
 
 
 def fold(s):
+    s = s.replace('ł', 'l').replace('Ł', 'L')  # NFKD does not split these
     return unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
 
 
@@ -92,6 +93,7 @@ DISPLAY = {
     'Kadar': 'Kádár', 'Dubcek': 'Dubček', 'Vaclav': 'Václav', 'Sato': 'Satō', 'Dinh_Diem': 'Đình Diệm',
     'Ngo': 'Ngô', 'Duan': 'Duẩn', 'Le': 'Lê', 'Abdel_Nasser': 'Abdel Nasser', 'Blank_Name': '',
     # later-leaders batch (some names wait in the unchecked candidate list)
+    'Sean': 'Seán', 'Janio': 'Jânio', 'Hector': 'Héctor', 'Medici': 'Médici', 'Antonio_Ramalho': 'António Ramalho',
     'Lourenco': 'Lourenço', 'Joao_Bernardo': 'João Bernardo', 'Jose_Eduardo': 'José Eduardo',
     'Jose_Napoleon': 'José Napoleón', 'Maria_Corina': 'María Corina', 'Carlos_Andres': 'Carlos Andrés',
     'Pedro_Joaquin': 'Pedro Joaquín', 'Efrain': 'Efraín', 'Gregoire': 'Grégoire', 'Thorbjorn': 'Thorbjörn',
@@ -127,14 +129,15 @@ DISPLAY = {
 }
 
 # (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
-PLAIN = {('AUS', 'Sebastian'), ('CVD', 'Aristides'), ('ERI', 'Isaias'), ('ECU', 'Rafael'), ('PEU', 'Keiko')}
+PLAIN = {('AUS', 'Sebastian'), ('CVD', 'Aristides'), ('ERI', 'Isaias'), ('ECU', 'Rafael'), ('PEU', 'Keiko'),
+         ('MEX', 'Rafael'), ('IRE', 'Sean')}
 
 # IGs a character ideology can never lead (the unconditional part of its interest_group_leader_trigger in
 # common/ideologies and common/scripted_triggers). A figure in such an IG could never come to power.
 CANNOT_LEAD = dict(
     ml='IN LO', mao='IN LO', dsoc='IN LO', neocomm='IN LO', kem='DV', trad='IN IT BU', mlib='RF TU AF DV BU',
     prot='DV', roy='LO IN TU BU', integ='IN IT TU BU', land='LO IN AF BU', jing='RF AF', agref='LO', arabsoc='LO',
-    dissident='BU', pac='AF',
+    dissident='BU', pac='AF', fem='LO DV AF BU',
 )
 
 
