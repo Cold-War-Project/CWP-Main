@@ -6,6 +6,8 @@ Branch `econ/civil-nuclear`. Design: the judged spec `reports/econ-audit-2026-12
 
 **A country builds nuclear power plants only once it has an established civil program.** `building_nuclear_power_plant`'s `possible` (state scope, through `owner`) requires `cwp_civnuc_can_build_reactors` (the owner has `cwp_civnuc_established_var`), next to the industry-ban test. The plant shows greyed out with the reason "We have a civil nuclear program". The gate reads the host country, so it covers government, private and foreign construction alike. `unlocking_technologies = { civil_nuclear_power }` still applies. A country with the bomb needs the program too; only the five-year wait is waived.
 
+What happens when a plant fails is in [reactor-accidents.md](reactor-accidents.md); its line in the plant's `possible` bars building on contaminated land and during a moratorium.
+
 The weapons layer is not changed. This content reads `cwp_is_nuclear_power`, `cwp_nuc_has_uranium`, `cwp_nuc_programme_var`, `cwp_nuc_faces_outside_nuclear_power` and `cwp_nuc_has_nuclear_protector`, and sets only its own `cwp_civnuc_*` variables.
 
 ## Flow

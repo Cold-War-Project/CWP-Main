@@ -556,6 +556,21 @@ cwp_rad_lose_land = {
 			}
 		}
 	}
+	# the crews of every plant within two regions leave
+	if = {
+		limit = {
+			var:cwp_rad_level >= 3
+			cwp_rad_world_full = no
+		}
+		every_neighbouring_state = {
+			state_region = {
+				cwp_rad_mark_orphan = yes
+				every_neighbouring_state = {
+					state_region = { cwp_rad_mark_orphan = yes }
+				}
+			}
+		}
+	}
 	if = {
 		limit = { has_variable = cwp_rad_big }
 		remove_variable = cwp_rad_big
@@ -572,16 +587,19 @@ cwp_rad_lose_land = {
 	}
 	remove_variable = cwp_rad_hit
 	cwp_rad_count_world = yes
-	every_neighbouring_state = {
-		limit = {
-			state_region = { has_variable = cwp_rad_orphan }
-			cwp_rad_has_plant = yes
-			owner = { NOT = { has_variable = cwp_rad_orphan_told } }
-		}
-		save_scope_as = cwp_rad_next
-		owner = {
-			set_variable = { name = cwp_rad_orphan_told months = 3 }
-			trigger_event = { id = cwp_rad.10 days = 12 popup = yes }
+	every_in_global_list = {
+		variable = cwp_rad_regions
+		limit = { has_variable = cwp_rad_orphan }
+		every_scope_state = {
+			limit = {
+				cwp_rad_running = yes
+				owner = { NOT = { has_variable = cwp_rad_orphan_told } }
+			}
+			save_scope_as = cwp_rad_next
+			owner = {
+				set_variable = { name = cwp_rad_orphan_told months = 3 }
+				trigger_event = { id = cwp_rad.10 days = 12 popup = yes }
+			}
 		}
 	}
 	if = {
@@ -597,6 +615,20 @@ cwp_rad_lose_land = {
 			}
 			trigger_event = { id = cwp_rad.13 days = 20 popup = yes }
 		}
+	}
+}
+
+# State region scope: the crew of a plant here starts to leave. Contaminated at least lightly, so that the region is on
+# the list the monthly pass works through.
+cwp_rad_mark_orphan = {
+	if = {
+		limit = {
+			any_scope_state = { cwp_rad_has_plant = yes }
+			NOT = { has_variable = cwp_rad_orphan }
+			NOT = { this = scope:cwp_rad_here }
+		}
+		cwp_rad_raise_to = { N = 1 }
+		set_variable = { name = cwp_rad_orphan value = 3 }
 	}
 }
 

@@ -177,7 +177,7 @@ cwp_rad_owns_contaminated_land = {
 	}
 }
 
-# Country scope: owns a running plant next to the state of its emergency.
+# Country scope: owns a running plant within two regions of its emergency.
 cwp_rad_has_plant_near_emergency = {
 	any_scope_state = {
 		cwp_rad_running = yes
@@ -191,7 +191,14 @@ cwp_rad_next_to_emergency = {
 	owner = {
 		var:cwp_rad_em_state ?= {
 			state_region = {
-				any_neighbouring_state = { this = scope:cwp_rad_checked }
+				any_neighbouring_state = {
+					OR = {
+						this = scope:cwp_rad_checked
+						state_region = {
+							any_neighbouring_state = { this = scope:cwp_rad_checked }
+						}
+					}
+				}
 			}
 		}
 	}
@@ -200,7 +207,7 @@ cwp_rad_next_to_emergency = {
 # Country scope, root = the country with the emergency: a country with its own reactors that could send people.
 cwp_rad_can_send_specialists = {
 	NOT = { this = root }
-	NOT = { is_at_war_with = root }
+	NOT = { has_war_with = root }
 	has_technology_researched = light_water_reactors
 	literacy_rate >= 0.6
 	"relations(root)" >= -20
