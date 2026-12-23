@@ -1,0 +1,157 @@
+﻿# Cold War Project: a revolutionary situation (je_cwp_revolutionary_situation, events cwp_rsit.*). Design:
+# docs/agents/areas/proxy-wars.md.
+
+# Root = country. The movement at the head of the protests, and what it wants.
+cwp_rsit_save_scopes = {
+	ordered_political_movement = {
+		limit = { cwp_rsit_is_revolutionary_movement = yes }
+		order_by = political_movement_radicalism
+		save_scope_as = cwp_rsit_movement
+	}
+	scope:cwp_rsit_movement ?= {
+		most_desired_law ?= { save_scope_as = cwp_rsit_law }
+	}
+}
+
+cwp_rsit_save_patron = {
+	if = {
+		limit = { cwp_cw_in_west = yes }
+		global_var:cwp_cw_west_leader ?= { save_scope_as = cwp_rsit_patron }
+	}
+	else_if = {
+		limit = { cwp_cw_in_east = yes }
+		global_var:cwp_cw_east_leader ?= { save_scope_as = cwp_rsit_patron }
+	}
+}
+
+# Root = country. A rising in preparation loses ground.
+cwp_rsit_revolt_loses_ground = {
+	hidden_effect = {
+		every_civil_war = { add_civil_war_progress = -0.5 }
+	}
+}
+
+# Root = country, scopes from cwp_rsit_save_scopes. The government resigns and the opposition takes over without a war
+# (Tehran 1979): its law is passed, the interest groups behind it govern, a ruling monarch goes into exile. Modelled on
+# vanilla's capitulate_to_revolution, which only works once a revolution is growing.
+cwp_rsit_opposition_takes_over = {
+	cwp_record_ending = { JE = revolutionary_situation END = falls_without_war }
+	custom_tooltip = cwp_rsit_opposition_governs_tt
+	hidden_effect = {
+		every_interest_group = {
+			limit = { is_insurrectionary = yes }
+			set_variable = { name = cwp_rsit_new_government days = 7 }
+			abandon_revolution = yes
+		}
+		if = {
+			limit = { exists = scope:cwp_rsit_movement }
+			every_interest_group = {
+				limit = {
+					interest_group_supports_political_movement = scope:cwp_rsit_movement
+				}
+				set_variable = { name = cwp_rsit_new_government days = 7 }
+			}
+		}
+		# A movement without an interest group behind it is carried by the strongest group outside the government.
+		if = {
+			limit = {
+				NOT = { any_interest_group = { has_variable = cwp_rsit_new_government } }
+			}
+			ordered_interest_group = {
+				limit = {
+					is_in_government = no
+					NOT = { is_interest_group_type = ig_armed_forces }
+				}
+				order_by = ig_clout
+				check_range_bounds = no
+				set_variable = { name = cwp_rsit_new_government days = 7 }
+			}
+		}
+		ordered_interest_group = {
+			limit = { has_variable = cwp_rsit_new_government }
+			order_by = ig_clout
+			check_range_bounds = no
+			save_scope_as = cwp_rsit_new_leader_ig
+		}
+	}
+	# The crown goes, unless it only reigns or belongs to another realm.
+	if = {
+		limit = {
+			has_law = law_type:law_monarchy
+			cwp_country_has_parliamentary_crown = no
+			cwp_crown_is_dominion_realm = no
+		}
+		cwp_crown_save_monarch_scope = { NAME = cwp_rsit_old_monarch }
+		activate_law = law_type:law_presidential_republic
+		hidden_effect = {
+			scope:cwp_rsit_new_leader_ig.leader ?= { set_character_as_ruler = yes }
+			cwp_crown_depose = yes
+			if = {
+				limit = {
+					scope:cwp_rsit_old_monarch ?= {
+						is_ruler_of_own_country = no
+						is_in_exile_pool = no
+					}
+				}
+				set_variable = { name = cwp_crown_pretender_var value = scope:cwp_rsit_old_monarch }
+				scope:cwp_rsit_old_monarch = { exile_character = yes }
+			}
+		}
+	}
+	else = {
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_law = law_type:law_monarchy } }
+				scope:cwp_rsit_new_leader_ig.leader ?= { set_character_as_ruler = yes }
+			}
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_rsit_law
+			NOT = { has_law = scope:cwp_rsit_law }
+		}
+		activate_law = scope:cwp_rsit_law
+	}
+	hidden_effect = {
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				NOT = { has_variable = cwp_rsit_new_government }
+			}
+			remove_ruling_interest_group = yes
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 5
+			}
+		}
+		every_interest_group = {
+			limit = {
+				has_variable = cwp_rsit_new_government
+				is_in_government = no
+			}
+			add_ruling_interest_group = yes
+		}
+		every_interest_group = {
+			limit = { has_variable = cwp_rsit_new_government }
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 5
+			}
+		}
+	}
+	cwp_rsit_revolt_loses_ground = yes
+}
+
+# Root = country. The generals take over (Cairo 1952, Addis Ababa 1974): the coup system's own success effect.
+cwp_rsit_generals_take_over = {
+	cwp_record_ending = { JE = revolutionary_situation END = falls_without_war }
+	cwp_rsit_revolt_loses_ground = yes
+	cwp_coup_succeed = yes
+}
+
+# Root = the client. The patron refuses: the government stands alone.
+cwp_rsit_patron_refuses = {
+	set_variable = { name = cwp_px_patron_left value = scope:cwp_rsit_patron years = 3 }
+	trigger_event = { id = cwp_rsit.2 days = 7 popup = yes }
+}

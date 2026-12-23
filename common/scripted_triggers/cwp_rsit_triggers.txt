@@ -1,0 +1,97 @@
+﻿# Cold War Project: a revolutionary situation (je_cwp_revolutionary_situation). Design: docs/agents/areas/proxy-wars.md.
+# Lenin, 1915: those above can no longer rule in the old way, those below no longer want to live in it. No tag or date.
+
+# Political movement scope: the kind of opposition that brings governments down.
+cwp_rsit_is_revolutionary_movement = {
+	OR = {
+		is_political_movement_type = movement_cwp_orthodox_communist
+		is_political_movement_type = movement_cwp_peasant_revolutionary
+		is_political_movement_type = movement_cwp_national_populist
+		is_political_movement_type = movement_cwp_islamist
+	}
+}
+
+# Country scope: such a movement is large and angry.
+cwp_rsit_has_opposition = {
+	any_political_movement = {
+		cwp_rsit_is_revolutionary_movement = yes
+		political_movement_radicalism >= 0.65
+		political_movement_support >= 0.15
+	}
+}
+
+# Country scope: the opposition is still on the streets (well below the opening level, so the entry does not flicker).
+cwp_rsit_opposition_still_active = {
+	any_political_movement = {
+		cwp_rsit_is_revolutionary_movement = yes
+		political_movement_radicalism >= 0.45
+		political_movement_support >= 0.08
+	}
+}
+
+# Country scope: a government that no voter can remove, with no rebellion under way yet.
+cwp_rsit_can_open = {
+	cwp_rc_grievances_apply = yes
+	cwp_rc_elected_executive = no
+	country_rank >= rank_value:minor_power
+	cwp_proxy_in_civil_war = no
+}
+
+# The four supports of the regime, each one a line in the entry that ticks when the support is gone.
+cwp_rsit_army_wavers = {
+	ig:ig_armed_forces ?= { ig_approval <= -5 }
+}
+cwp_rsit_streets_full = {
+	any_political_movement = {
+		cwp_rsit_is_revolutionary_movement = yes
+		political_movement_radicalism >= 0.75
+	}
+}
+cwp_rsit_treasury_empty = {
+	OR = {
+		in_default = yes
+		scaled_debt >= 0.75
+	}
+}
+cwp_rsit_patron_gone = {
+	NOT = { has_variable = cwp_rc_guaranteed_var }
+	cwp_rsit_has_patron = no
+}
+
+# Country scope: a Cold War leader has us in its camp and has not walked away.
+cwp_rsit_has_patron = {
+	NOT = { has_variable = cwp_px_patron_left }
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			global_var:cwp_cw_west_leader ?= {
+				is_country_alive = yes
+				NOT = { this = root }
+			}
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			global_var:cwp_cw_east_leader ?= {
+				is_country_alive = yes
+				NOT = { this = root }
+			}
+		}
+	}
+}
+
+# Country scope: a rising is half prepared.
+cwp_rsit_revolt_brewing = {
+	any_civil_war = { civil_war_progress >= 0.5 }
+}
+
+# Country scope, scope:cwp_rsit_movement set: the movement asks for a law we could pass without abolishing ourselves.
+cwp_rsit_demand_can_be_met = {
+	exists = scope:cwp_rsit_law
+	NOT = { has_law = scope:cwp_rsit_law }
+	NOT = { scope:cwp_rsit_law = law_type:law_presidential_republic }
+	NOT = { scope:cwp_rsit_law = law_type:law_parliamentary_republic }
+	NOT = { scope:cwp_rsit_law = law_type:law_council_republic }
+	NOT = { scope:cwp_rsit_law = law_type:law_corporate_state }
+	NOT = { scope:cwp_rsit_law = law_type:law_theocracy }
+	NOT = { scope:cwp_rsit_law = law_type:law_monarchy }
+}

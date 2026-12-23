@@ -1,0 +1,310 @@
+﻿namespace = cwp_rsit
+
+# Cold War Project: a revolutionary situation (docs/agents/areas/proxy-wars.md). Fired by je_cwp_revolutionary_situation.
+# .1 the government decides, .2 the soldiers refuse or the patron does, .3 the patron is asked. Root = the country in
+# crisis (.1, .2) or its patron (.3).
+
+cwp_rsit.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rsit.1.t
+	desc = cwp_rsit.1.d
+	flavor = cwp_rsit.1.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		is_revolutionary = no
+		cwp_proxy_in_civil_war = no
+	}
+
+	immediate = {
+		cwp_rsit_save_scopes = yes
+		cwp_rsit_save_patron = yes
+	}
+
+	# Give the opposition the law it asks for.
+	option = {
+		name = cwp_rsit.1.a
+		trigger = { cwp_rsit_demand_can_be_met = yes }
+		if = {
+			limit = { exists = currently_enacting_law }
+			cancel_enactment = yes
+		}
+		start_enactment = scope:cwp_rsit_law
+		cwp_record_ending = { JE = revolutionary_situation END = reform }
+		add_modifier = {
+			name = cwp_rsit_reform_promised
+			years = 3
+			is_decaying = yes
+		}
+		cwp_rsit_revolt_loses_ground = yes
+		every_interest_group = {
+			limit = {
+				is_in_government = yes
+				law_enactment_stance = {
+					law = scope:cwp_rsit_law
+					value < neutral
+				}
+			}
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 3
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_rsit_army_wavers = yes }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						is_in_government = yes
+						law_enactment_stance = {
+							law = scope:cwp_rsit_law
+							value > neutral
+						}
+					}
+				}
+				add = 20
+			}
+		}
+	}
+
+	# Order the soldiers to fire.
+	option = {
+		name = cwp_rsit.1.b
+		default_option = yes
+		random_list = {
+			0 = {
+				modifier = { add = cwp_rsit_soldiers_obey }
+				custom_tooltip = cwp_rsit_soldiers_obey_tt
+				cwp_record_ending = { JE = revolutionary_situation END = order_restored }
+				add_modifier = {
+					name = cwp_rsit_state_of_siege
+					years = 5
+					is_decaying = yes
+				}
+				add_radicals = { value = 0.05 }
+				cwp_rsit_revolt_loses_ground = yes
+			}
+			0 = {
+				modifier = { add = cwp_rsit_soldiers_refuse }
+				custom_tooltip = cwp_rsit_soldiers_refuse_tt
+				hidden_effect = {
+					set_variable = { name = cwp_rsit_soldiers_refused days = 30 }
+					trigger_event = { id = cwp_rsit.2 days = 3 popup = yes }
+				}
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { cwp_rsit_army_wavers = yes }
+				multiply = 0.4
+			}
+		}
+	}
+
+	# Ask the patron.
+	option = {
+		name = cwp_rsit.1.c
+		trigger = {
+			cwp_rsit_has_patron = yes
+			exists = scope:cwp_rsit_patron
+			NOT = { scope:cwp_rsit_patron = root }
+		}
+		custom_tooltip = cwp_rsit_ask_patron_tt
+		hidden_effect = {
+			root = { save_scope_as = cwp_rsit_client }
+			scope:cwp_rsit_patron = {
+				trigger_event = { id = cwp_rsit.3 days = 3 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Hand power to the generals.
+	option = {
+		name = cwp_rsit.1.e
+		trigger = {
+			exists = ig:ig_armed_forces.leader
+			cwp_coup_army_rules = no
+			cwp_coup_is_under_way = no
+		}
+		cwp_rsit_generals_take_over = yes
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { cwp_rsit_army_wavers = yes }
+				add = 12
+			}
+		}
+	}
+
+	# Leave.
+	option = {
+		name = cwp_rsit.1.g
+		trigger = { cwp_rsit_army_wavers = yes }
+		cwp_rsit_opposition_takes_over = yes
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+# The government stands alone.
+cwp_rsit.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rsit.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = cwp_rsit_soldiers_refused }
+				desc = cwp_rsit.2.d_soldiers
+			}
+			triggered_desc = {
+				desc = cwp_rsit.2.d_patron
+			}
+		}
+	}
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		is_revolutionary = no
+		cwp_proxy_in_civil_war = no
+	}
+
+	immediate = {
+		cwp_rsit_save_scopes = yes
+	}
+
+	option = {
+		name = cwp_rsit.2.a
+		default_option = yes
+		cwp_rsit_opposition_takes_over = yes
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	option = {
+		name = cwp_rsit.2.b
+		trigger = {
+			exists = ig:ig_armed_forces.leader
+			cwp_coup_army_rules = no
+			cwp_coup_is_under_way = no
+		}
+		cwp_rsit_generals_take_over = yes
+		ai_chance = {
+			base = 10
+		}
+	}
+
+	# Hold on to the palace.
+	option = {
+		name = cwp_rsit.2.c
+		custom_tooltip = cwp_rsit_hold_on_tt
+		cwp_record_ending = { JE = revolutionary_situation END = civil_war }
+		add_radicals = { value = 0.15 }
+		hidden_effect = {
+			every_civil_war = { add_civil_war_progress = 0.4 }
+			scope:cwp_rsit_movement ?= {
+				add_modifier = {
+					name = cwp_rsit_martyrs
+					years = 3
+				}
+			}
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+# The patron is asked to stand by a client in trouble. Root = the patron, scope:cwp_rsit_client = the client.
+cwp_rsit.3 = {
+	type = country_event
+	placement = scope:cwp_rsit_client
+	duration = 3
+
+	title = cwp_rsit.3.t
+	desc = cwp_rsit.3.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	trigger = {
+		exists = scope:cwp_rsit_client
+		scope:cwp_rsit_client = { is_country_alive = yes }
+	}
+
+	option = {
+		name = cwp_rsit.3.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_rsit_propping_up_a_client
+			years = 3
+		}
+		change_relations = {
+			country = scope:cwp_rsit_client
+			value = 20
+		}
+		scope:cwp_rsit_client = {
+			cwp_record_ending = { JE = revolutionary_situation END = order_restored }
+			add_modifier = {
+				name = cwp_rsit_patron_stands_by_us
+				years = 5
+				is_decaying = yes
+			}
+			hidden_effect = {
+				every_civil_war = { add_civil_war_progress = -0.5 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					scope:cwp_rsit_client = { country_rank >= rank_value:major_power }
+				}
+				add = 10
+			}
+		}
+	}
+
+	# It costs the client its patron, and the patron a client.
+	option = {
+		name = cwp_rsit.3.b
+		change_relations = {
+			country = scope:cwp_rsit_client
+			value = -30
+		}
+		root = { save_scope_as = cwp_rsit_patron }
+		custom_tooltip = cwp_rsit_patron_refuses_tt
+		hidden_effect = {
+			scope:cwp_rsit_client = { cwp_rsit_patron_refuses = yes }
+		}
+		ai_chance = {
+			base = 12
+			modifier = {
+				trigger = { scaled_debt >= 0.75 }
+				add = 10
+			}
+		}
+	}
+}
