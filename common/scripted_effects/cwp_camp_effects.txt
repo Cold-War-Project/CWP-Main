@@ -1,0 +1,316 @@
+﻿# Cold War Project: the mass campaign (cwp_camp). All in country scope. docs/agents/areas/mass-campaign.md.
+# Stages only rise; hunger counts months in stage 2 or 3 and times the death passes (constants only).
+
+cwp_camp_start = {
+	set_variable = cwp_camp_active
+	set_variable = { name = cwp_camp_months value = 0 }
+	set_variable = { name = cwp_camp_strain value = 0 }
+	set_variable = { name = cwp_camp_hunger value = 0 }
+	set_variable = { name = cwp_camp_stage value = 1 }
+	set_variable = { name = cwp_camp_official value = 105 }
+	cwp_camp_check_farms = yes
+	set_variable = { name = cwp_camp_real value = cwp_camp_real_value }
+	cwp_camp_refresh = yes
+	add_journal_entry = { type = je_cwp_mass_campaign }
+}
+
+cwp_camp_check_farms = {
+	if = {
+		limit = { cwp_camp_farms_ready = yes }
+		set_variable = cwp_camp_mechanised
+	}
+	else_if = {
+		limit = { has_variable = cwp_camp_mechanised }
+		remove_variable = cwp_camp_mechanised
+	}
+}
+
+# Swaps modifiers only when the drive or the quota changed.
+cwp_camp_refresh = {
+	set_variable = { name = cwp_camp_drive_want value = cwp_camp_drive_value }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_camp_drive_applied }
+				NOT = { var:cwp_camp_drive_applied = var:cwp_camp_drive_want }
+			}
+		}
+		cwp_camp_remove_drive = yes
+		if = {
+			limit = { var:cwp_camp_drive_want = 1 }
+			add_modifier = { name = cwp_camp_drive_1 }
+		}
+		else_if = {
+			limit = { var:cwp_camp_drive_want = 2 }
+			add_modifier = { name = cwp_camp_drive_2 }
+		}
+		else_if = {
+			limit = { var:cwp_camp_drive_want = 3 }
+			add_modifier = { name = cwp_camp_drive_3 }
+		}
+		else_if = {
+			limit = { var:cwp_camp_drive_want = 4 }
+			add_modifier = { name = cwp_camp_drive_ready }
+		}
+		else = {
+			add_modifier = { name = cwp_camp_drive_eased }
+		}
+		set_variable = { name = cwp_camp_drive_applied value = var:cwp_camp_drive_want }
+	}
+	set_variable = { name = cwp_camp_quota value = cwp_camp_quota_value }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_camp_quota_applied }
+				NOT = { var:cwp_camp_quota_applied = var:cwp_camp_quota }
+			}
+		}
+		if = {
+			limit = { has_modifier = cwp_camp_procurement }
+			remove_modifier = cwp_camp_procurement
+		}
+		if = {
+			limit = { var:cwp_camp_quota > 0 }
+			add_modifier = { name = cwp_camp_procurement multiplier = var:cwp_camp_quota }
+		}
+		set_variable = { name = cwp_camp_quota_applied value = var:cwp_camp_quota }
+	}
+}
+
+cwp_camp_remove_drive = {
+	if = {
+		limit = { has_modifier = cwp_camp_drive_1 }
+		remove_modifier = cwp_camp_drive_1
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_drive_2 }
+		remove_modifier = cwp_camp_drive_2
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_drive_3 }
+		remove_modifier = cwp_camp_drive_3
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_drive_ready }
+		remove_modifier = cwp_camp_drive_ready
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_drive_eased }
+		remove_modifier = cwp_camp_drive_eased
+	}
+}
+
+# Monthly, from je_cwp_mass_campaign.
+cwp_camp_month = {
+	if = {
+		limit = { cwp_camp_running = yes }
+		change_variable = { name = cwp_camp_months add = 1 }
+		cwp_camp_check_farms = yes
+		change_variable = { name = cwp_camp_strain add = cwp_camp_strain_step }
+		if = {
+			limit = { var:cwp_camp_strain >= 48 }
+			set_variable = { name = cwp_camp_stage value = 3 }
+		}
+		else_if = {
+			limit = {
+				var:cwp_camp_strain >= 24
+				var:cwp_camp_stage < 2
+			}
+			set_variable = { name = cwp_camp_stage value = 2 }
+		}
+		change_variable = { name = cwp_camp_official add = cwp_camp_official_step }
+		set_variable = { name = cwp_camp_real value = cwp_camp_real_value }
+		if = {
+			limit = { var:cwp_camp_stage >= 2 }
+			change_variable = { name = cwp_camp_hunger add = 1 }
+			cwp_camp_deaths = yes
+		}
+		cwp_camp_check_grain_request = yes
+		cwp_camp_refresh = yes
+		cwp_camp_events_due = yes
+	}
+}
+
+# Passes at hunger 4, 10, 16, 22, 28 and 34, never after. Arithmetic in the area doc.
+cwp_camp_deaths = {
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					var:cwp_camp_hunger = 4
+					var:cwp_camp_hunger = 10
+					var:cwp_camp_hunger = 16
+					var:cwp_camp_hunger = 22
+					var:cwp_camp_hunger = 28
+					var:cwp_camp_hunger = 34
+				}
+			}
+			set_variable = cwp_camp_had_deaths
+			if = {
+				limit = { has_modifier = cwp_camp_relief }
+				kill_population_percent = { pop_type = peasants percent = 0.002 }
+			}
+			else_if = {
+				limit = {
+					var:cwp_camp_stage >= 3
+					has_famine = no
+				}
+				kill_population_percent = { pop_type = peasants percent = 0.008 }
+			}
+			else = {
+				kill_population_percent = { pop_type = peasants percent = 0.004 }
+			}
+		}
+	}
+}
+
+# Each event once: the months and hunger counters only rise.
+cwp_camp_events_due = {
+	if = {
+		limit = { var:cwp_camp_months = 5 }
+		trigger_event = { id = cwp_camp.1 popup = yes }
+	}
+	if = {
+		limit = { var:cwp_camp_months = 7 }
+		trigger_event = { id = cwp_camp.2 popup = yes }
+	}
+	if = {
+		limit = {
+			var:cwp_camp_stage >= 2
+			var:cwp_camp_hunger = 1
+		}
+		trigger_event = { id = cwp_camp.3 popup = yes }
+	}
+	if = {
+		limit = {
+			var:cwp_camp_stage >= 2
+			var:cwp_camp_hunger = 6
+		}
+		trigger_event = { id = cwp_camp.4 popup = yes }
+	}
+	if = {
+		limit = {
+			var:cwp_camp_stage >= 3
+			var:cwp_camp_hunger >= 20
+			NOT = { has_variable = cwp_camp_famine_reported }
+		}
+		set_variable = cwp_camp_famine_reported
+		trigger_event = { id = cwp_camp.5 popup = yes }
+	}
+}
+
+# A request with no answer after four months (the donor is gone) counts as refused.
+cwp_camp_check_grain_request = {
+	if = {
+		limit = { has_variable = cwp_camp_pending }
+		change_variable = { name = cwp_camp_pending add = 1 }
+		if = {
+			limit = { var:cwp_camp_pending >= 4 }
+			cwp_camp_grain_refused = yes
+		}
+	}
+}
+
+cwp_camp_grain_refused = {
+	if = {
+		limit = { has_variable = cwp_camp_pending }
+		remove_variable = cwp_camp_pending
+		set_variable = { name = cwp_camp_ask_wait months = 12 }
+		post_notification = cwp_camp_no_grain
+	}
+}
+
+cwp_camp_send_inspectors = {
+	custom_tooltip = cwp_camp_inspectors_tt
+	set_variable = { name = cwp_camp_inspected months = 12 }
+	add_modifier = { name = cwp_camp_inspectors months = 12 }
+	hidden_effect = { cwp_camp_refresh = yes }
+}
+
+# Admits the shortage and asks the warmest rich country for grain (cwp_camp.6).
+cwp_camp_ask_for_grain = {
+	custom_tooltip = cwp_camp_ask_tt
+	if = {
+		limit = { NOT = { has_modifier = cwp_camp_asked_abroad } }
+		add_modifier = { name = cwp_camp_asked_abroad months = 24 }
+	}
+	set_variable = cwp_camp_admitted
+	set_variable = { name = cwp_camp_pending value = 0 }
+	hidden_effect = {
+		save_scope_as = cwp_camp_asker
+		ordered_country = {
+			limit = { cwp_camp_can_donate = yes }
+			order_by = cwp_camp_donor_warmth
+			save_scope_as = cwp_camp_donor
+		}
+		scope:cwp_camp_donor ?= {
+			trigger_event = { id = cwp_camp.6 popup = yes }
+		}
+	}
+}
+
+# Stops the campaign; the journal entry then concludes.
+cwp_camp_stop = {
+	set_variable = cwp_camp_stopped
+}
+
+# The "admit the errors" path, shared by every option that calls the campaign off.
+cwp_camp_call_off_admitting = {
+	custom_tooltip = cwp_camp_stop_tt
+	add_modifier = { name = cwp_camp_errors months = 36 }
+	set_variable = cwp_camp_admitted
+	cwp_camp_stop = yes
+}
+
+# Records the ending, cleans up and shows the final page. END = called_off | retreat | carried_through | succeeded,
+# NUM = 1..4 in that order (read by cwp_camp.8).
+cwp_camp_end = {
+	cwp_record_ending = { JE = mass_campaign END = $END$ }
+	hidden_effect = {
+		set_variable = { name = cwp_camp_ending value = $NUM$ }
+		cwp_camp_cleanup = yes
+		trigger_event = { id = cwp_camp.8 popup = yes }
+	}
+}
+
+# Removes the campaign's modifiers and working variables. Keeps done, recent (no generic famine events for two
+# years), had_deaths and ending (final page). Consequences of choices keep running.
+cwp_camp_cleanup = {
+	cwp_camp_remove_drive = yes
+	if = {
+		limit = { has_modifier = cwp_camp_procurement }
+		remove_modifier = cwp_camp_procurement
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_machines }
+		remove_modifier = cwp_camp_machines
+	}
+	if = {
+		limit = { has_modifier = cwp_camp_relief }
+		remove_modifier = cwp_camp_relief
+	}
+	remove_variable = cwp_camp_active
+	remove_variable = cwp_camp_months
+	remove_variable = cwp_camp_strain
+	remove_variable = cwp_camp_hunger
+	remove_variable = cwp_camp_stage
+	remove_variable = cwp_camp_official
+	remove_variable = cwp_camp_real
+	remove_variable = cwp_camp_mechanised
+	remove_variable = cwp_camp_drive_want
+	remove_variable = cwp_camp_drive_applied
+	remove_variable = cwp_camp_quota
+	remove_variable = cwp_camp_quota_applied
+	remove_variable = cwp_camp_eased
+	remove_variable = cwp_camp_inspected
+	remove_variable = cwp_camp_exporting
+	remove_variable = cwp_camp_admitted
+	remove_variable = cwp_camp_asked
+	remove_variable = cwp_camp_ask_wait
+	remove_variable = cwp_camp_pending
+	remove_variable = cwp_camp_famine_reported
+	remove_variable = cwp_camp_stopped
+	remove_variable = cwp_camp_overtaken
+	set_variable = cwp_camp_done
+	set_variable = { name = cwp_camp_recent months = 24 }
+}

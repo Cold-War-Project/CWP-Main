@@ -1,0 +1,130 @@
+﻿# Cold War Project: the mass campaign (cwp_camp). Country scope. docs/agents/areas/mass-campaign.md.
+
+cwp_camp_staple_states = {
+	value = 0
+	every_scope_state = {
+		limit = { cwp_camp_state_has_staple_farm = yes }
+		add = 1
+	}
+}
+
+cwp_camp_machine_states = {
+	value = 0
+	every_scope_state = {
+		limit = {
+			cwp_camp_state_has_staple_farm = yes
+			cwp_camp_state_farms_by_machine = yes
+		}
+		add = 1
+	}
+}
+
+# Share of the states with staple farms that work them by machine (0 without staple farms).
+cwp_camp_machine_share = {
+	value = 0
+	if = {
+		limit = { cwp_camp_staple_states > 0 }
+		value = cwp_camp_machine_states
+		divide = cwp_camp_staple_states
+	}
+}
+
+# Monthly change in strain. Stage 2 at strain 24, stage 3 at 48.
+cwp_camp_strain_step = {
+	value = 2
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 1
+	}
+	if = {
+		limit = { has_variable = cwp_camp_eased }
+		subtract = 1
+	}
+	if = {
+		limit = { has_variable = cwp_camp_inspected }
+		subtract = 1
+	}
+	if = {
+		limit = { has_variable = cwp_camp_mechanised }
+		subtract = 3
+	}
+	min = 0
+}
+
+# Monthly rise of the figure local officials report.
+cwp_camp_official_step = {
+	value = 1
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 1
+	}
+}
+
+# The harvest inspectors would find (before the campaign: 100).
+cwp_camp_real_value = {
+	value = 95
+	if = {
+		limit = { var:cwp_camp_stage >= 3 }
+		value = 70
+	}
+	else_if = {
+		limit = { var:cwp_camp_stage >= 2 }
+		value = 85
+	}
+	else_if = {
+		limit = { has_variable = cwp_camp_mechanised }
+		value = 105
+	}
+}
+
+# Grain procurement units (each -1% food security, -2% births). It follows the reported harvest.
+cwp_camp_quota_value = {
+	value = 0
+	if = {
+		limit = { var:cwp_camp_stage >= 3 }
+		add = 10
+	}
+	else_if = {
+		limit = { var:cwp_camp_stage >= 2 }
+		add = 5
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_outlawed_dissent }
+		add = 5
+	}
+	if = {
+		limit = { has_variable = cwp_camp_exporting }
+		add = 3
+	}
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_camp_inspected
+				has_variable = cwp_camp_eased
+				has_modifier = cwp_camp_relief
+			}
+		}
+		multiply = 0
+	}
+}
+
+# Which drive modifier applies: 1-3 by stage, 4 mechanized farms (stage 1), 5 eased.
+cwp_camp_drive_value = {
+	value = var:cwp_camp_stage
+	if = {
+		limit = {
+			var:cwp_camp_stage = 1
+			has_variable = cwp_camp_mechanised
+		}
+		value = 4
+	}
+	else_if = {
+		limit = { has_variable = cwp_camp_eased }
+		value = 5
+	}
+}
+
+# For ordered_country over possible donors: scope:cwp_camp_asker is the country asking.
+cwp_camp_donor_warmth = {
+	value = "relations(scope:cwp_camp_asker)"
+}
