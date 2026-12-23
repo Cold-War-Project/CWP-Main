@@ -1,0 +1,172 @@
+﻿# Cold War Project: launch services (docs/agents/areas/space.md). A country without a rocket (root, the first country)
+# asks a country that flies satellites (scope:target_country) to launch for it. Copied from cwp_nuclear_cooperation:
+# approval, a pact with a weekly marker, requirements that events end by setting a variable.
+
+cwp_launch_services = {
+	groups = { general }
+	requires_approval = yes
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		cwp_space_may_request_launch = yes
+	}
+
+	potential = {
+		scope:target_country = {
+			cwp_space_is_launch_supplier = yes
+		}
+	}
+
+	possible = {
+		NOT = { has_war_with = scope:target_country }
+		custom_tooltip = {
+			text = cwp_space_request_cd_tt
+			NOT = { has_variable = cwp_space_request_cd }
+		}
+	}
+
+	accept_effect = {
+		save_scope_as = cwp_space_customer
+		scope:target_country = {
+			save_scope_as = cwp_space_supplier
+			trigger_event = { id = cwp_space.20 days = 1 popup = yes }
+		}
+	}
+
+	decline_effect = {
+		set_variable = { name = cwp_space_request_cd months = 12 }
+	}
+
+	pact = {
+		cost = 25
+		maintenance_paid_by = first_country
+		is_two_sided_pact = no
+		show_in_outliner = yes
+
+		# Weather, communications and survey satellites on somebody else's rocket.
+		first_modifier = {
+			country_weekly_innovation_add = 1
+		}
+
+		# Launch exports.
+		second_modifier = {
+			country_prestige_add = 5
+		}
+
+		# Marker on the customer: its satellites fly.
+		weekly_effect = {
+			set_variable = { name = cwp_space_served days = 14 }
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
+					NOT = { has_war_with = scope:target_country }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_space_supplier_tt
+					scope:target_country = { cwp_space_is_launch_supplier = yes }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_space_terms_ok_tt
+					NOT = { has_variable = cwp_space_terms_refused }
+				}
+			}
+		}
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = cwp_space_no_own_rocket_tt
+					NOT = { cwp_space_has_satellites = yes }
+				}
+			}
+		}
+	}
+
+	# Vanilla scopes: root proposes (the recipient) in will_propose, propose_score and will_break, with
+	# scope:target_country the supplier; in accept_score root is the supplier and scope:actor the recipient.
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+		will_propose = {
+			cwp_space_may_request_launch = yes
+		}
+		# Recipient's view: a patron first, a friend next, never the other camp.
+		propose_score = {
+			value = 0
+			if = {
+				limit = { overlord ?= scope:target_country }
+				add = 40
+			}
+			if = {
+				limit = {
+					is_power_bloc_leader = no
+					power_bloc ?= { power_bloc_leader ?= scope:target_country }
+				}
+				add = 30
+			}
+			add = {
+				value = scope:target_country.relations:root
+				divide = 5
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_west = yes scope:target_country = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:target_country = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = -50
+			}
+		}
+		# Supplier's view: its own bloc and subjects and friends, never the other camp.
+		accept_score = {
+			value = 10
+			if = {
+				limit = {
+					OR = {
+						is_in_same_power_bloc = scope:actor
+						scope:actor = { is_subject_of = root }
+					}
+				}
+				add = 20
+			}
+			if = {
+				limit = { scope:actor.relations:root >= relations_threshold:friendly }
+				add = 10
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = { cwp_cw_in_west = yes scope:actor = { cwp_cw_in_east = yes } }
+						AND = { cwp_cw_in_east = yes scope:actor = { cwp_cw_in_west = yes } }
+					}
+				}
+				add = -100
+			}
+			if = {
+				limit = { scope:actor.relations:root < relations_threshold:neutral }
+				add = -50
+			}
+		}
+		will_break = {
+			OR = {
+				scope:target_country.relations:root <= relations_threshold:cold
+				AND = { cwp_cw_in_west = yes scope:target_country = { cwp_cw_in_east = yes } }
+				AND = { cwp_cw_in_east = yes scope:target_country = { cwp_cw_in_west = yes } }
+			}
+		}
+	}
+}
+

@@ -1,0 +1,145 @@
+﻿# Cold War Project: tracking stations (docs/agents/areas/space.md). The source country lets the target country run a
+# radio tracking station on its soil: +2 points on the target's launch odds, at most three stations
+# (cwp_space_count_tracking). Structure from cwp_garrison_subsidy.
+cwp_tracking_station = {
+	kind = directed
+	cost = 25
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 50
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/military_assistance_treaties.dds"
+
+	flags = {
+		show_in_lens
+		can_be_renegotiated
+		giftable
+		friendly
+	}
+
+	maintenance_paid_by = target_country
+	usage_limit = once_per_treaty
+
+	unlocked_by_technologies = {
+		rocketry
+	}
+
+	visible = {
+	}
+
+	# root = the country that hosts the station
+	possible = {
+		scope:other_country = {
+			custom_tooltip = {
+				text = cwp_space_tracking_program_tt
+				OR = {
+					has_variable = cwp_space_program
+					has_variable = cwp_space_cap_orbit
+				}
+			}
+		}
+	}
+
+	can_ratify = {
+		scope:source_country = {
+			is_revolutionary = no
+		}
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = {
+									is_renegotiation = no
+								}
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = cwp_tracking_station
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	on_entry_into_force = {}
+	on_withdrawal = {}
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			military
+		}
+
+		article_ai_usage = {
+			request
+		}
+
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					has_variable = cwp_space_program
+					NOT = { var:cwp_space_tracking ?= 3 }
+				}
+				add = 0.1
+			}
+		}
+
+		proposal_weight = {
+			value = 1
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The host: a small favor to a friend, unwelcome between camps.
+			if = {
+				limit = { scope:source_country ?= this }
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -5
+				}
+				if = {
+					limit = {
+						cwp_cw_in_west = yes
+						scope:target_country = { cwp_cw_in_east = yes }
+					}
+					add = {
+						desc = "CWP_TRACKING_ACCEPT_OTHER_CAMP"
+						value = -100
+					}
+				}
+				if = {
+					limit = {
+						cwp_cw_in_east = yes
+						scope:target_country = { cwp_cw_in_west = yes }
+					}
+					add = {
+						desc = "CWP_TRACKING_ACCEPT_OTHER_CAMP"
+						value = -100
+					}
+				}
+			}
+
+			# The program: better odds.
+			if = {
+				limit = { scope:target_country ?= this }
+				add = {
+					desc = "CWP_TRACKING_ACCEPT_PROGRAM"
+					value = 30
+				}
+			}
+		}
+	}
+}

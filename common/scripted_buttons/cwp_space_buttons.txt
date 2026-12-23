@@ -1,0 +1,82 @@
+﻿# Cold War Project: the space race (docs/agents/areas/space.md)
+
+# A standing stance: 5% of revenue instead of 2%, and 40% more readiness a month. Nothing to press again.
+cwp_space_priority_button = {
+	name = "cwp_space_priority_button"
+	desc = "cwp_space_priority_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_space_priority
+	}
+
+	visible = { always = yes }
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_space_priority
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_space_priority_lockout }
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_space_priority }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = {
+				remove_variable = cwp_stance_space_priority
+				set_variable = { name = cwp_stance_space_priority_lockout months = 12 }
+			}
+		}
+		else = {
+			custom_tooltip = cwp_space_priority_cost_tt
+			custom_tooltip = cwp_space_priority_button_je_tt
+			hidden_effect = { set_variable = cwp_stance_space_priority }
+		}
+		hidden_effect = {
+			cwp_stance_renew_cost = { COST = cwp_space_program_cost TIER = cwp_space_program_cost_value }
+		}
+	}
+
+	# The AI sets it in cwp_space_ai_monthly.
+	ai_chance = { value = 0 }
+}
+
+# Ends the program: the money stops at once, experience halves, and the people who built it are angry.
+cwp_space_end_button = {
+	name = "cwp_space_end_button"
+	desc = "cwp_space_end_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_space_one_year_tt
+			scope:journal_entry = { journal_entry_age >= 365 }
+		}
+		NOT = { has_variable = cwp_space_end }
+	}
+
+	effect = {
+		custom_tooltip = cwp_space_end_button_je_tt
+		hidden_effect = { set_variable = cwp_space_end }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					scaled_debt > 0.9
+				}
+			}
+			add = 10
+		}
+	}
+}

@@ -108,7 +108,7 @@ Rules: each rung adds 10-29% value added per level, headcount stays flat or fall
 
 | era | tech | what is missing | interim modifier |
 |---|---|---|---|
-| 10 | `reusable_launch_vehicles` | no PM: no building launches satellites; a space-launch building would be a new building (Jack's call) | aircraft manufactories throughput +5% (placeholder) |
+| 10 | `reusable_launch_vehicles` | `pm_space_reusable_launcher` and `building_commercial_spaceport` ([space.md](space.md)) | none |
 | 11 | `carbon_capture_and_storage` | no PM: real CCS does not pay without a carbon price, so the AI would never pick one; a player-only gas-plant CCS PM is an open question | pollution health effect -5% |
 
 Military techs from the 2000s on now unlock unit types, mobilization options, ship-mod tiers or PMs (see "Late military unlocks" below); none keeps a +0.05 placeholder.

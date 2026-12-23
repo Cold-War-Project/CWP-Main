@@ -1,0 +1,289 @@
+﻿# Cold War Project: the space race (docs/agents/areas/space.md). Country scope unless noted.
+# Goals (cwp_space_goal): 1 satellite, 2 crewed orbit, 3 crewed Moon landing, 4 station, 5 lunar base, 6 Mars.
+
+# Weekly cost of a program: 2% of revenue, 5% as a national priority, with a floor.
+cwp_space_program_cost_value = {
+	value = cwp_cost_s
+	min = 30000
+	if = {
+		limit = { has_variable = cwp_stance_space_priority }
+		value = cwp_cost_m
+		min = 75000
+	}
+}
+
+# Points taken off the odds by the goal itself.
+cwp_space_difficulty = {
+	value = 0
+	if = {
+		limit = { var:cwp_space_goal ?= 2 }
+		value = 5
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 3 }
+		value = 15
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 4 }
+		value = 5
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 5 }
+		value = 10
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 6 }
+		value = 25
+	}
+	# A program run by the armed forces, and rival design bureaus, both hurt the Moon effort.
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 3
+			has_variable = cwp_space_mil
+		}
+		add = 10
+	}
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 3
+			has_variable = cwp_space_split
+		}
+		add = 15
+	}
+}
+
+# Readiness gained in a month in which the complex works.
+cwp_space_gain = {
+	value = 3
+	if = {
+		limit = { var:cwp_space_goal ?= 2 }
+		value = 2.4
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 3 }
+		value = 1.2
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 4 }
+		value = 2
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 5 }
+		value = 1.2
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 6 }
+		value = 0.8
+	}
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 1
+			has_variable = cwp_space_mil
+			cwp_space_site_runs = { LEVEL = 1 PM = pm_space_converted_missile }
+		}
+		multiply = 1.25
+	}
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 3
+			has_variable = cwp_space_split
+		}
+		multiply = 0.8
+	}
+	# Reusable rockets fly often and cheaply: later starters catch up.
+	if = {
+		limit = { cwp_space_uses_reusable = yes }
+		multiply = 1.5
+	}
+	if = {
+		limit = { has_variable = cwp_stance_space_priority }
+		multiply = 1.4
+	}
+	if = {
+		limit = { cwp_space_has_shortage = yes }
+		multiply = 0.5
+	}
+}
+
+cwp_space_experience = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_flights }
+		add = var:cwp_space_flights
+		multiply = 2
+		max = 20
+	}
+}
+
+# The chance (0-100) that a launch today reaches the goal.
+cwp_space_odds = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_readiness }
+		add = var:cwp_space_readiness
+	}
+	subtract = 15
+	add = cwp_space_experience
+	subtract = cwp_space_difficulty
+	if = {
+		limit = { has_variable = cwp_space_lessons }
+		add = 5
+	}
+	if = {
+		limit = { has_variable = cwp_space_haste }
+		subtract = 5
+	}
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 3
+			has_variable = cwp_space_probe
+		}
+		add = 20
+	}
+	add = cwp_space_tracking_bonus
+	subtract = cwp_space_debris_penalty
+	min = 5
+	max = 95
+	round = yes
+}
+
+# How far a program has come, for ranking and for a rival's estimate: a whole goal is worth 100.
+cwp_space_standing = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_goal }
+		add = var:cwp_space_goal
+		multiply = 100
+		if = {
+			limit = { has_variable = cwp_space_readiness }
+			add = var:cwp_space_readiness
+		}
+	}
+	# No open program: what has been reached so far.
+	else_if = {
+		limit = { has_variable = cwp_space_cap_mars }
+		value = 700
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_base }
+		value = 600
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_station }
+		value = 500
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_moon }
+		value = 400
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_crew }
+		value = 300
+	}
+	else_if = {
+		limit = { has_variable = cwp_space_cap_orbit }
+		value = 200
+	}
+}
+
+# How good the odds must be before the AI launches. Centralized command economies gamble more; everyone hurries
+# when a rival works on the same goal; a free press punishes a crew lost in public.
+cwp_space_ai_threshold = {
+	value = 55
+	if = {
+		limit = { has_law = law_type:law_command_economy }
+		value = 45
+	}
+	if = {
+		limit = { has_variable = cwp_space_caution }
+		add = var:cwp_space_caution
+	}
+	if = {
+		limit = { cwp_space_is_racing = yes }
+		subtract = 10
+	}
+	if = {
+		limit = { var:cwp_space_goal >= 2 }
+		add = 10
+	}
+	if = {
+		limit = {
+			var:cwp_space_goal ?= 2
+			NOT = { cwp_space_can_hide_failure = yes }
+		}
+		add = 15
+	}
+}
+
+# Chance in a year, 0-100, that an AI country founds a program.
+cwp_space_ai_found_chance = {
+	value = 0
+	if = {
+		limit = { cwp_space_is_camp_leader = yes }
+		value = 50
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		value = 15
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		value = 5
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:minor_power }
+		value = 1
+	}
+	# Everyone below the camp leaders waits until somebody has shown that it can be done.
+	if = {
+		limit = {
+			cwp_space_is_camp_leader = no
+			NOT = { has_global_variable = cwp_space_first_orbit }
+		}
+		multiply = 0.2
+	}
+	multiply = cwp_ai_money_factor
+}
+
+# Two points for each tracking station on foreign soil, at most three (counted monthly by cwp_space_count_tracking).
+cwp_space_tracking_bonus = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_space_tracking }
+		add = var:cwp_space_tracking
+		multiply = 2
+		max = 6
+	}
+}
+
+cwp_space_debris_penalty = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_space_debris }
+		add = global_var:cwp_space_debris
+		divide = 5
+		round = yes
+		max = 15
+	}
+}
+
+# Levels of the complex the current goal needs.
+cwp_space_levels_wanted = {
+	value = 1
+	if = {
+		limit = { var:cwp_space_goal ?= 2 }
+		value = 3
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 3 }
+		value = 5
+	}
+	if = {
+		limit = { var:cwp_space_goal ?= 4 }
+		value = 3
+	}
+	if = {
+		limit = { var:cwp_space_goal >= 5 }
+		value = 5
+	}
+}

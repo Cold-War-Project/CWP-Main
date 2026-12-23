@@ -49,6 +49,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/civil-nuclear.md` | Civil nuclear programs: the reactor gate, the program JE and its two routes, the cooperation pact, the dual-use reaction rule, what to check on Forge |
 | `areas/proxy-wars.md` | Grievances and revolts (`cwp_rc_`), backers of civil wars (`cwp_px_`), regional wars over claims (`cwp_rw_`), the revolutionary situation entry (`cwp_rsit_`): design, levers, launch checks |
 | `areas/nuclear-forces.md` | Nuclear arsenals, deterrence, arms limits, crises and use in war: variables, monthly pulse, AI terms, what to check in game |
+| `areas/space.md` | The space race: launch complex, readiness and odds, the review event, firsts, AI, what to check in game |
 | `areas/coups.md` | The worldwide coup system (vanilla's revived `ip4_coup.*` pipeline plus `cwp_coup.*`): flow, Orchestrate Coup, stable API, the coup flavor-hook contract (v2), frequency target and knobs |
 | `areas/corruption.md` | Corruption (`cwp_corruption`): the level, its target, the strength knob, commission, campaign, scandals, `je_cwp_corruption`, what to test in game |
 | `areas/oil.md` | The crude-to-fuel chain: refinery yield rule (fuel per crude 1.00-1.40) and the crude output scale on the oil rig and platform ladders (P1-3) |

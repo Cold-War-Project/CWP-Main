@@ -1,0 +1,69 @@
+﻿# Cold War Project: the space race (docs/agents/areas/space.md). Cheap condition first.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_space_monthly_pulse_country }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_space_yearly_pulse_country }
+}
+
+cwp_space_monthly_pulse_country = {
+	trigger = {
+		OR = {
+			has_variable = cwp_space_cap_orbit
+			has_variable = cwp_space_served
+			has_modifier = cwp_space_reconnaissance
+			has_modifier = cwp_space_dependent
+		}
+	}
+	effect = {
+		if = {
+			limit = { has_variable = cwp_space_cap_orbit }
+			cwp_space_check_capabilities = yes
+			if = {
+				limit = {
+					is_ai = yes
+					cwp_space_holds_site = yes
+				}
+				cwp_space_ai_pick_method = yes
+			}
+		}
+		cwp_space_check_services = yes
+	}
+}
+
+cwp_space_yearly_pulse_country = {
+	trigger = {
+		OR = {
+			is_ai = yes
+			has_variable = cwp_space_cap_orbit
+		}
+		has_technology_researched = rocketry
+	}
+	effect = {
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = { has_variable = cwp_space_program }
+			}
+			cwp_space_ai_yearly = yes
+		}
+		cwp_space_joint_yearly = yes
+		cwp_space_debris_yearly = yes
+	}
+}
+
+on_yearly_pulse = {
+	on_actions = { cwp_space_yearly_pulse_world }
+}
+
+# Debris slowly falls back to earth.
+cwp_space_yearly_pulse_world = {
+	effect = {
+		if = {
+			limit = { has_global_variable = cwp_space_debris }
+			change_global_variable = { name = cwp_space_debris multiply = 0.92 }
+		}
+	}
+}
