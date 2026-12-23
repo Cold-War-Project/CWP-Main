@@ -1497,9 +1497,14 @@ use and back (at most every three months). It covers any port state this happens
 **Vehicles for the Middle East's oil wells** (issue 863). Not seen in the test games of this branch: no rig in Saudi Arabia,
 Kuwait, Iraq or Iran is short of inputs from February to July 1946 (in next-patch only Iraq's, 6 to 33%). The Gulf states
 have started with Protectionism since 19 December, not Isolationism; Oman and Yemen leave Isolationism on this branch (Mercantilism, above). These are AI
-games: a player who adds wells also needs trade centres to bring in 5 automobiles a level. `long_distance_pipelines`
-(1950s, after hydraulic fracking) is late for 1946, but it also carries a gas method and bonuses in 11 state traits, so
-moving it is a balance decision and was not made here.
+games: a player who adds wells also needed trade centres to bring in 5 automobiles a level. Jack's decision of 23 December:
+`long_distance_pipelines` is a 1940s technology and the exporters of 1946 start with it (tech.md, "Pipelines in the
+1940s"). Sources, as wells or terminals fed by pipeline or first exports: Iraq [1934](https://en.wikipedia.org/wiki/Mosul-Haifa_oil_pipeline),
+Iran [1912](https://en.wikipedia.org/wiki/Abadan_Refinery), Saudi Arabia [1939](https://saudipedia.com/en/oil-discovery-in-saudi-arabia),
+Bahrain [1934](https://geoexpro.com/bahrain-80-years-and-still-producing/), Kuwait [1946](https://www.kpc.com.kw/OilHistory)
+(first exports; that Bahrain's and Kuwait's crude reached the coast by pipeline is from general knowledge); Qatar only from
+[1949](https://en.wikipedia.org/wiki/Dukhan_Field). A well level needs 7 steel and 3 engines instead of 5 automobiles, about
+one trade a week either way, so only Iran (8 levels, trade always full) gets more trade centres: Khuzestan 3 to 5.
 
 Also corrected after that test:
 
@@ -1511,7 +1516,7 @@ Also corrected after that test:
 | Andaman and Nicobar Islands (India's part of `STATE_PEGU`) | 1.08 million people, a railway, no port | 31,000 people ([33,768 in 1941, 30,971 in 1951](https://ecostat.andamannicobar.gov.in/stats/Economic%20survey%20ANI/CHAPTER%20-%202.pdf)), a port; the others live in Circars and Mysore, so India's total is unchanged |
 | Miyako and Yaeyama (`xBB27F6` in `STATE_RYUKYU_ISLANDS`) | owned by China, with 787,000 Taiwanese | part of the US-run Ryukyus ([US Military Government from 1945](https://en.wikipedia.org/wiki/Government_of_the_Ryukyu_Islands)); the people live in Formosa, so China's total is unchanged |
 
-**What a launch must check:** transport prices in Nejd and Hejaz, where the railways were the only big source (transport is a local good); Saudi and Yemeni trade capacity above 100 and 30, with iron, copper and coal coming in; Ceylon after India leaves the British market: `cwp_shipping_routes_reorganized` appears, then trade capacity above 0 and no shortages within a month or two, and the modifier does not keep coming back; the Miyako province is US-run and China has no state there; Oman gets goods; (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
+**What a launch must check:** the wells of NEJ, KUW, IRQ and PER run on pipelines with no steel or engine shortage, and the AI does not switch them back; the technology shows in the 1940s; transport prices in Nejd and Hejaz, where the railways were the only big source (transport is a local good); Saudi and Yemeni trade capacity above 100 and 30, with iron, copper and coal coming in; Ceylon after India leaves the British market: `cwp_shipping_routes_reorganized` appears, then trade capacity above 0 and no shortages within a month or two, and the modifier does not keep coming back; the Miyako province is US-run and China has no state there; Oman gets goods; (seen working: treaties FRA-ETH, GBR-AFH, GBR-TIB and their hubs, city railways) the US zone
 keeps a hub after the British zone leaves or joins a market; Kabul and Lhasa get goods; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
 bureaucracy stays positive in ICL, BUL, ROM and YUG; the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
