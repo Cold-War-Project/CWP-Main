@@ -69,3 +69,22 @@ When Peasant Proprietorship or Homesteading replaces serfdom, manorialism, tenan
 - **Files:** `cwp_land_reform_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers), `localization/english/cwp/economy/cwp_land_reform_l_english.yml`; one text in `cwp_institutions_l_english.yml`.
 - **Pass:** no famine within five years of a reform that has no other cause; at least a third of AI reforms reach level 2 within five years. If fewer do, the AI needs weight on the institution after a reform.
 - **Launch checks:** enact Peasant Proprietorship from Tenant Farmers with the institution at 0, then set it to 1, 2 and 3 and read the modifier after each yearly pulse. Enact Latifundias again: the modifier goes at once.
+
+## C. Commodity swings
+
+Once a year one export good is drawn at random (`cwp_commodity_yearly`). Its **three largest producers** (`goods_production_rank`) get a modifier for a year that names the cause:
+
+| Goods | Shortfall, 60% | Glut, 40% |
+|---|---|---|
+| coffee, tea, sugar, tobacco, bananas, cotton | "Frost and Plant Disease", plantation throughput -30% | "Bumper Crop", +15% |
+| copper, bauxite, base metals, iron, ferroalloys | "Strikes and Mine Accidents", mine throughput -20% | "New Mines Opened", +10% |
+
+- Other producers and all buyers feel only the price. A good rests five years after its swing and needs a market that exports 100 units or more.
+- **Notifications** go only to players who own one of the three producers, and to players whose country depends on the good (`cwp_dev_main_export`, section A). There is no event, because there is nothing to choose.
+- **Left out on purpose:** grain, rice and meat (a shock alone must not cause a famine), oil, gas and coal (the oil part has the cartel), and uranium, lithium and rare earths (too few producers).
+- **Smaller than the draft for mines** (-20% and +10% in place of -30% and +15%), because steel depends on them.
+- **Files:** `cwp_commodity_*` in `common/` (on_actions, scripted_effects, scripted_triggers, static_modifiers, messages), `localization/english/cwp/economy/cwp_commodity_l_english.yml`.
+- **Pass:** the world price of the good moves at least 10% within the year for crops and 5% for ores; no famine and no default caused by a swing alone. If prices move less, raise the crop sizes first.
+- **Launch checks:** after a yearly pulse exactly three countries, or fewer if one has no such building, hold the same `cwp_commodity_*` modifier; it is gone a year later. The quoted trigger with a macro argument, `"goods_production_rank(g:$GOOD$)"`, gives no parse error. Play Brazil or Cuba until a notification appears and check that it names the good.
+
+The content checker reports `cwp_commodity_*` and `cwp_dev_dependence_*` as unused, and `cwp_commodity_$GOOD$_$SWING$` and `cwp_dev_dependence_$GOOD$` as undefined. The names are built from macro arguments; every combination exists.

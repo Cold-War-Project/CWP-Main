@@ -1,0 +1,84 @@
+﻿# Cold War Project: commodity swings (docs/agents/areas/economy-overhaul-development.md).
+#   global var  cwp_commodity_rest_<good>   timed; this good has had its swing
+
+# No scope, once a year: one export good, drawn at random, has a swing in its three largest producers. Food staples, fuels
+# and the rarer minerals are left out on purpose.
+cwp_commodity_yearly = {
+	random_list = {
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = coffee } }
+			cwp_commodity_swing = { GOOD = coffee BUILDING = building_coffee_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = tea } }
+			cwp_commodity_swing = { GOOD = tea BUILDING = building_tea_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = sugar } }
+			cwp_commodity_swing = { GOOD = sugar BUILDING = building_sugar_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = tobacco } }
+			cwp_commodity_swing = { GOOD = tobacco BUILDING = building_tobacco_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = fruit } }
+			cwp_commodity_swing = { GOOD = fruit BUILDING = building_banana_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = fabric } }
+			cwp_commodity_swing = { GOOD = fabric BUILDING = building_cotton_plantation KIND = crop }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = copper } }
+			cwp_commodity_swing = { GOOD = copper BUILDING = building_copper_mine KIND = mine }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = bauxite } }
+			cwp_commodity_swing = { GOOD = bauxite BUILDING = building_bauxite_mine KIND = mine }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = lead } }
+			cwp_commodity_swing = { GOOD = lead BUILDING = building_lead_mine KIND = mine }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = iron } }
+			cwp_commodity_swing = { GOOD = iron BUILDING = building_iron_mine KIND = mine }
+		}
+		1 = {
+			trigger = { cwp_commodity_can_draw = { GOOD = ferroalloys } }
+			cwp_commodity_swing = { GOOD = ferroalloys BUILDING = building_ferroalloy_mine KIND = mine }
+		}
+	}
+}
+
+# No scope. A shortfall is a little more likely than a glut.
+cwp_commodity_swing = {
+	set_global_variable = { name = cwp_commodity_rest_$GOOD$ years = 5 }
+	g:$GOOD$ = { save_scope_as = cwp_commodity_good }
+	random_list = {
+		60 = { cwp_commodity_apply = { GOOD = $GOOD$ BUILDING = $BUILDING$ KIND = $KIND$ SWING = shortfall } }
+		40 = { cwp_commodity_apply = { GOOD = $GOOD$ BUILDING = $BUILDING$ KIND = $KIND$ SWING = glut } }
+	}
+}
+
+# The producers get the modifier. Everybody else feels it through the price; a player whose country depends on the good is
+# told as well (cwp_dev_main_export, cwp_dev_strategy_effects.txt).
+cwp_commodity_apply = {
+	every_country = {
+		limit = { cwp_commodity_large_producer = { GOOD = $GOOD$ BUILDING = $BUILDING$ } }
+		add_modifier = { name = cwp_commodity_$GOOD$_$SWING$ years = 1 }
+		if = {
+			limit = { is_player = yes }
+			post_notification = cwp_commodity_$KIND$_$SWING$
+		}
+	}
+	every_country = {
+		limit = {
+			is_player = yes
+			var:cwp_dev_main_export ?= g:$GOOD$
+			NOT = { has_modifier = cwp_commodity_$GOOD$_$SWING$ }
+		}
+		post_notification = cwp_commodity_abroad_$SWING$
+	}
+}
