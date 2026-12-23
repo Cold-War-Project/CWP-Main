@@ -673,7 +673,10 @@ cwp_indonesia_transfer_sovereignty = {
 
 # Scope: none. Closes the Indonesian revolution once no Dutch rule remains (by war or by the Round Table).
 cwp_indonesia_independence_effects = {
-	set_global_variable = cwp_indonesia_settled
+	if = {
+		limit = { has_global_variable = cwp_indonesia_can_return }
+		remove_global_variable = cwp_indonesia_can_return
+	}
 	remove_global_variable = cwp_indonesia_active
 	cwp_indonesia_stances_end_all = yes
 	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
@@ -807,6 +810,7 @@ cwp_indonesia_close_check = {
 	# The Republic is broken: made a Dutch dominion by the war, or destroyed.
 	if = {
 		limit = {
+			has_global_variable = cwp_indonesia_active
 			exists = c:NET
 			OR = {
 				NOT = { exists = c:IDS }
@@ -827,6 +831,8 @@ cwp_indonesia_close_check = {
 	}
 	else_if = {
 		limit = {
+			has_global_variable = cwp_indonesia_active
+			NOT = { c:IDS ?= { is_subject = no } }   # a free Republic without the Dutch has won: the independence outcome
 			OR = {
 				NOT = { exists = c:NET }
 				c:IDS ?= {
@@ -842,6 +848,7 @@ cwp_indonesia_close_check = {
 
 # A revolution that returns has its own war, its own pressure and its own peace to make.
 cwp_indonesia_go_quiet = {
+	set_global_variable = cwp_indonesia_can_return
 	remove_global_variable = cwp_indonesia_active
 	cwp_indonesia_stances_end_all = yes
 	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
@@ -869,6 +876,7 @@ cwp_indochina_close_check = {
 	# The Viet Minh are broken: the war was fought and ended with the DRV still under France, or destroyed.
 	if = {
 		limit = {
+			has_global_variable = cwp_indochina_active
 			exists = c:FRA
 			OR = {
 				NOT = { exists = c:DAI }
@@ -884,6 +892,7 @@ cwp_indochina_close_check = {
 			NOT = { c:FRA ?= { has_variable = cwp_indochina_negotiations } }
 		}
 		cwp_record_ending_global_first = { JE = indochina_war END = french_union }
+		set_global_variable = cwp_indochina_can_return
 		remove_global_variable = cwp_indochina_active
 		set_global_variable = {
 			name = cwp_indochina_je_cooldown
@@ -898,6 +907,8 @@ cwp_indochina_close_check = {
 	}
 	else_if = {
 		limit = {
+			has_global_variable = cwp_indochina_active
+			NOT = { c:DAI ?= { is_subject = no } }   # a free DRV without the French has won: the Viet Minh outcome
 			OR = {
 				NOT = { exists = c:FRA }
 				c:DAI ?= {
@@ -907,7 +918,14 @@ cwp_indochina_close_check = {
 			}
 		}
 		cwp_record_ending_global_first = { JE = indochina_war END = void }
+		set_global_variable = cwp_indochina_can_return
 		remove_global_variable = cwp_indochina_active
+		c:FRA ?= {
+			if = {
+				limit = { has_variable = cwp_indochina_negotiations }
+				remove_variable = cwp_indochina_negotiations
+			}
+		}
 		cwp_indochina_cleanup = yes
 	}
 }
@@ -915,35 +933,52 @@ cwp_indochina_close_check = {
 cwp_algeria_close_check = {
 	if = {
 		limit = {
+			has_global_variable = cwp_algeria_active
 			OR = {
 				NOT = { exists = c:FRA }
 				NOT = { exists = s:STATE_ALGIERS.region_state:FRA }
 			}
 		}
 		cwp_record_ending_global_first = { JE = algerian_question END = void }
-		remove_global_variable = cwp_algeria_active
-		cwp_algeria_stances_end_all = yes
+		cwp_algeria_go_quiet = yes
 	}
 	# Algerie francaise: the insurgency is crushed.
 	else_if = {
 		limit = {
+			has_global_variable = cwp_algeria_active
 			scope:journal_entry = { "scripted_bar_progress(cwp_algeria_insurgency_bar)" <= 0 }
 			NOT = { c:FRA ?= { has_variable = cwp_algeria_self_determination } }
 		}
 		cwp_record_ending_global_first = { JE = algerian_question END = french_held }
-		remove_global_variable = cwp_algeria_active
-		cwp_algeria_stances_end_all = yes
+		cwp_algeria_go_quiet = yes
 		set_global_variable = {
 			name = cwp_algeria_je_cooldown
 			years = 10
 		}
-		if = {
-			limit = { has_global_variable = cwp_algeria_crisis_fired }
-			remove_global_variable = cwp_algeria_crisis_fired
-		}
 		c:FRA = {
 			cwp_decolonization_add_setback = yes
 			trigger_event = { id = cwp_algeria.13 popup = yes }
+		}
+	}
+}
+
+# A rising that returns meets a new government in Paris: no crisis, strongman or offer is carried over.
+cwp_algeria_go_quiet = {
+	set_global_variable = cwp_algeria_can_return
+	remove_global_variable = cwp_algeria_active
+	cwp_algeria_stances_end_all = yes
+	if = {
+		limit = { has_global_variable = cwp_algeria_crisis_fired }
+		remove_global_variable = cwp_algeria_crisis_fired
+	}
+	c:FRA ?= {
+		if = {
+			limit = { has_variable = cwp_algeria_strongman }
+			remove_variable = cwp_algeria_strongman
+		}
+		if = {
+			limit = { has_variable = cwp_algeria_self_determination }
+			remove_variable = cwp_algeria_self_determination
 		}
 	}
 }
