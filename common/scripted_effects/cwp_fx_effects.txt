@@ -2,15 +2,18 @@
 #
 # State kept:
 #   country  cwp_fx_tier           1-4, income tier (A-D), yearly
-#            cwp_fx_income_applied the income modifier now held: tier, plus 10 under an inconvertible currency
+#            cwp_fx_income_applied the income modifier now held: tier, plus 10 for state bank credit
 #            cwp_fx_anchor         the country this one pegs to (parity laws), or its bloc's leader (inconvertible, display)
 #            cwp_fx_key_var        marks the key currency country
 #   global   cwp_fx_key            the key currency country
-#            cwp_fx_ref_gdppc      GDP per head of the largest economy
+#            cwp_fx_ref_gdppc      GDP per head of the key currency country
 #            cwp_fx_par_value_system  set while the key currency is convertible to gold
-#            cwp_fx_started        the start rule has run
+#            cwp_fx_laws_assigned  regimes were assigned at game start
+#            cwp_fx_started        the key currency and the income tiers are set
+#            cwp_fx_settled        the rule has run a second time, after other start content (see cwp_fx_settle)
 #
-# Pulses (common/on_actions/cwp_fx_on_actions.txt): game start and, until it succeeds, monthly: cwp_fx_try_start.
+# Pulses (common/on_actions/cwp_fx_on_actions.txt): game start and, until it succeeds, monthly: cwp_fx_try_start;
+# one month after it succeeds: cwp_fx_settle.
 # Yearly: cwp_fx_refresh_world, then cwp_fx_refresh_country for every country.
 
 # ---- Start --------------------------------------------------------------------------------------------------
@@ -21,26 +24,14 @@ cwp_fx_try_start = {
 	if = {
 		limit = { NOT = { has_global_variable = cwp_fx_laws_assigned } }
 		set_global_variable = cwp_fx_laws_assigned
-		# Overlords first: a subject's regime depends on the regime of the country it follows.
-		every_country = {
-			limit = { is_subject = no }
-			cwp_fx_assign_regime_by_rule = yes
-		}
-		every_country = {
-			limit = { is_subject = yes cwp_fx_is_authority = yes }
-			cwp_fx_assign_regime_by_rule = yes
-		}
-		every_country = {
-			limit = { is_subject = yes cwp_fx_is_authority = no }
-			cwp_fx_assign_regime_by_rule = yes
-		}
+		cwp_fx_assign_all_by_rule = yes
 	}
 	if = {
 		limit = {
 			NOT = { has_global_variable = cwp_fx_started }
 			any_country = { gdp > 0 }
 		}
-		set_global_variable = cwp_fx_start_pending	# the start's key currency goes on gold (start rule 5)
+		set_global_variable = cwp_fx_start_pending	# the start's key currency goes on gold
 		cwp_fx_refresh_world = yes
 		remove_global_variable = cwp_fx_start_pending
 		set_global_variable = cwp_fx_started
@@ -53,8 +44,46 @@ cwp_fx_try_start = {
 	}
 }
 
+# No scope. Other start content sets state this rule reads after the game has started (membership of the Fund,
+# defaults, revolutions), so the rule runs once more a month after the start. The key currency keeps its law.
+cwp_fx_settle = {
+	cwp_fx_assign_all_by_rule = yes
+	cwp_fx_refresh_world = yes
+	every_country = {
+		cwp_fx_set_default_anchor = yes
+	}
+	every_country = {
+		cwp_fx_refresh_country = yes
+	}
+}
+
+# No scope. Overlords first: a subject's regime depends on the regime of the country it follows.
+cwp_fx_assign_all_by_rule = {
+	every_country = {
+		limit = { is_subject = no cwp_fx_is_key = no }
+		cwp_fx_assign_regime_by_rule = yes
+	}
+	every_country = {
+		limit = { is_subject = yes cwp_fx_is_authority = yes cwp_fx_is_key = no }
+		cwp_fx_assign_regime_by_rule = yes
+	}
+	every_country = {
+		limit = { is_subject = yes cwp_fx_is_authority = no }
+		cwp_fx_assign_regime_by_rule = yes
+	}
+}
+
+# Country scope. Enacts $LAW$ unless the country already holds it.
+cwp_fx_set_law = {
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:$LAW$ } }
+		activate_law = law_type:$LAW$
+	}
+}
+
 # Country scope. The start rule, also used for a country that appears later without a regime. First match wins:
-#   subject inside its overlord's market -> follows the owner of that market
+#   decentralized country                -> managed float
+#   subject inside its overlord's market -> follows the owner of that market (hard peg, or inconvertible)
 #   planned economy                      -> inconvertible currency
 #   subject of an inconvertible overlord -> inconvertible currency
 #   cannot hold a parity                 -> managed float
@@ -63,7 +92,7 @@ cwp_fx_try_start = {
 cwp_fx_assign_regime_by_rule = {
 	if = {
 		limit = { is_country_type = decentralized }
-		activate_law = law_type:law_cwp_managed_float
+		cwp_fx_set_law = { LAW = law_cwp_managed_float }
 	}
 	else_if = {
 		limit = { cwp_fx_is_authority = no }
@@ -71,21 +100,21 @@ cwp_fx_assign_regime_by_rule = {
 	}
 	else_if = {
 		limit = { cwp_fx_has_planned_economy = yes }
-		activate_law = law_type:law_cwp_inconvertible_currency
+		cwp_fx_set_law = { LAW = law_cwp_inconvertible_currency }
 	}
 	else_if = {
 		limit = {
 			exists = overlord
 			overlord = { cwp_fx_is_inconvertible = yes }
 		}
-		activate_law = law_type:law_cwp_inconvertible_currency
+		cwp_fx_set_law = { LAW = law_cwp_inconvertible_currency }
 	}
 	else_if = {
 		limit = { cwp_fx_cannot_hold_parity = yes }
-		activate_law = law_type:law_cwp_managed_float
+		cwp_fx_set_law = { LAW = law_cwp_managed_float }
 	}
 	else = {
-		activate_law = law_type:law_cwp_adjustable_peg
+		cwp_fx_set_law = { LAW = law_cwp_adjustable_peg }
 	}
 }
 
@@ -93,15 +122,16 @@ cwp_fx_assign_regime_by_rule = {
 
 # No scope.
 cwp_fx_refresh_world = {
-	# Reference income for the income tiers.
-	random_country = {
-		limit = { has_global_highest_gdp = yes }
-		set_global_variable = { name = cwp_fx_ref_gdppc value = country_gdp_per_capita }
-	}
 	# The key currency. Stage 1 keeps the holder for as long as it exists; stage 3 adds the challenger rule.
 	if = {
 		limit = { NOT = { any_country = { cwp_fx_is_key = yes } } }
 		cwp_fx_pick_key = yes
+	}
+	# Reference income for the income tiers: the key currency country's. (Total GDP would let a populous poorer
+	# country become the reference and lift most of the world a tier in one year.)
+	random_country = {
+		limit = { cwp_fx_is_key = yes }
+		set_global_variable = { name = cwp_fx_ref_gdppc value = country_gdp_per_capita }
 	}
 	# The par value system is in force while the key currency is convertible to gold.
 	if = {
@@ -265,26 +295,19 @@ cwp_fx_apply_system_terms = {
 # Country scope: a subject inside its overlord's market. It holds a hard peg to the owner of that market, or an
 # inconvertible currency if the owner's is inconvertible. Only the anchor is its own.
 cwp_fx_follow_market_owner = {
-	market ?= {
-		owner ?= { save_temporary_scope_as = cwp_fx_market_owner }
-	}
 	if = {
 		limit = {
-			exists = scope:cwp_fx_market_owner
-			NOT = { scope:cwp_fx_market_owner = this }
+			exists = market.owner
+			NOT = { market.owner = this }
 		}
 		if = {
-			limit = { scope:cwp_fx_market_owner = { cwp_fx_is_inconvertible = yes } }
-			if = {
-				limit = { cwp_fx_is_inconvertible = no }
-				activate_law = law_type:law_cwp_inconvertible_currency
-			}
+			limit = { market.owner = { cwp_fx_is_inconvertible = yes } }
+			cwp_fx_set_law = { LAW = law_cwp_inconvertible_currency }
 		}
-		else_if = {
-			limit = { NOT = { has_law_or_variant = law_type:law_cwp_hard_peg } }
-			activate_law = law_type:law_cwp_hard_peg
+		else = {
+			cwp_fx_set_law = { LAW = law_cwp_hard_peg }
 		}
-		set_variable = { name = cwp_fx_anchor value = scope:cwp_fx_market_owner }
+		set_variable = { name = cwp_fx_anchor value = market.owner }
 	}
 }
 
@@ -308,8 +331,8 @@ cwp_fx_set_default_anchor = {
 			set_variable = { name = cwp_fx_anchor value = overlord }
 		}
 		else_if = {
-			limit = { cwp_fx_anchor_fits = { WHO = power_bloc_leader } }
-			set_variable = { name = cwp_fx_anchor value = power_bloc_leader }
+			limit = { cwp_fx_anchor_fits = { WHO = power_bloc.power_bloc_leader } }
+			set_variable = { name = cwp_fx_anchor value = power_bloc.power_bloc_leader }
 		}
 		else_if = {
 			limit = {

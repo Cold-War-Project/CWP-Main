@@ -230,7 +230,7 @@ Changes:
 
 - `common/history/states/00_states.txt`: Rajputana, Mysore and Malwa (the Rajputana and Central India Agencies and the Kingdom of Mysore, princely states outside British Indian administration) unincorporated at start, like Hyderabad. They carry no population bureaucracy cost until India incorporates them, as it did 1947-50 historically; the AI does that when it can afford it. Gujarat, Bundelkhand and Travancore mixed princely and British districts and were left alone.
 
-Left for the economy thread: the 20% interest rate for everyone below great power, India's revenue (GDP and tax take far below history), and the population bureaucracy cost. More of 1946 India unincorporated (the princely states, about a quarter of its people, were outside British Indian administration) is a further option within Jack's "sparingly".
+Left for the economy thread: the 20% interest rate for everyone below great power (replaced in the currency stage 1 draft, currency.md), India's revenue (GDP and tax take far below history), and the population bureaucracy cost. More of 1946 India unincorporated (the princely states, about a quarter of its people, were outside British Indian administration) is a further option within Jack's "sparingly".
 
 ## Start administration: ROC, Norway, Switzerland (branch `local/start-admin-capacity`, 2026-11-26)
 
