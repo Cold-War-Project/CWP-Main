@@ -1,4 +1,5 @@
-﻿# Cold War Project: monetary regimes (docs/agents/areas/currency.md). Stage 1: the six laws and their fixed terms.
+﻿# Cold War Project: monetary regimes (docs/agents/areas/currency.md). Stage 1: the six laws and their fixed terms. Stage 2b: the
+# adjustable peg's bureaucracy term, the guards of spec 2.11 and the AI weights of spec 7.3 (those behind cwp_fx_is_live).
 # A country has two of three things: a fixed exchange rate, free movement of capital, its own monetary policy.
 # Interest terms are adds in points of loan interest (0.005 = half a point); see common/static_modifiers/cwp_fx_modifiers.txt
 # for the terms that are not on a law. A subject inside its overlord's market cannot enact a regime of its own
@@ -15,12 +16,20 @@ law_cwp_adjustable_peg = {
 
 	modifier = {
 		state_trade_advantage_mult = 0.05
+		country_bureaucracy_mult = -0.05	# exchange control: the price of the stance and the devaluation (stage 2b)
 	}
 
 	can_enact = {
 		custom_tooltip = {
 			text = cwp_fx_is_authority_tt
 			cwp_fx_is_authority = yes
+		}
+		trigger_if = {	# a key currency has no anchor, so a peg is undefined for it
+			limit = { cwp_fx_is_live = yes }
+			custom_tooltip = {
+				text = cwp_fx_not_key_tt
+				cwp_fx_is_key = no
+			}
 		}
 	}
 
@@ -30,6 +39,16 @@ law_cwp_adjustable_peg = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
+		add = cwp_fx_weight_cannot_hold
+		if = {	# poorer countries keep the room to devalue
+			limit = {
+				cwp_fx_is_live = yes
+				has_variable = cwp_fx_tier
+				var:cwp_fx_tier >= 3
+			}
+			add = 50
+		}
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
@@ -81,6 +100,16 @@ law_cwp_gold_convertibility = {
 			text = cwp_fx_is_authority_tt
 			cwp_fx_is_authority = yes
 		}
+		trigger_if = {	# no return to a stricter parity straight after a devaluation or a run (spec 2.11)
+			limit = {
+				cwp_fx_is_live = yes
+				cwp_fx_is_key = no
+			}
+			custom_tooltip = {
+				text = cwp_fx_clean_record_tt
+				cwp_fx_has_clean_record = yes
+			}
+		}
 	}
 
 	on_activate = {
@@ -89,15 +118,25 @@ law_cwp_gold_convertibility = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
+		add = cwp_fx_weight_cannot_hold
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
 			add = 750
 		}
-		# Stage 1 has no cost for giving up monetary policy, so only the key currency holds gold.
+		# A non-key country on gold has no devaluation, and a hard peg gives more interest relief for the same
+		# loss of policy. Before the system is live nothing prices that loss, so the weight holds it off.
 		if = {
-			limit = { cwp_fx_is_key = no }
+			limit = {
+				cwp_fx_is_key = no
+				cwp_fx_is_live = no
+			}
 			add = -300
+		}
+		else_if = {
+			limit = { cwp_fx_is_key = no }
+			add = -200
 		}
 	}
 }
@@ -119,6 +158,23 @@ law_cwp_hard_peg = {
 			text = cwp_fx_is_authority_tt
 			cwp_fx_is_authority = yes
 		}
+		trigger_if = {	# a key currency has no anchor, so a peg is undefined for it
+			limit = { cwp_fx_is_live = yes }
+			custom_tooltip = {
+				text = cwp_fx_not_key_tt
+				cwp_fx_is_key = no
+			}
+		}
+		trigger_if = {	# no return to a stricter parity straight after a devaluation or a run (spec 2.11)
+			limit = {
+				cwp_fx_is_live = yes
+				cwp_fx_is_key = no
+			}
+			custom_tooltip = {
+				text = cwp_fx_clean_record_tt
+				cwp_fx_has_clean_record = yes
+			}
+		}
 	}
 
 	on_activate = {
@@ -127,13 +183,29 @@ law_cwp_hard_peg = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
+		add = cwp_fx_weight_cannot_hold
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
 			add = 750
 		}
-		# Stage 1 has no cost for giving up monetary policy; the AI does not pick this until stage 2 prices it.
-		add = -300
+		# Before the system is live nothing prices the loss of monetary policy, so the weight holds the law off.
+		if = {
+			limit = { cwp_fx_is_live = no }
+			add = -300
+		}
+		else = {
+			add = -100	# it gives up the stance and the devaluation
+			if = {	# a small floating country with a clean record adopts a hard peg
+				limit = { cwp_fx_small_clean_floater = yes }
+				add = 200
+			}
+			if = {
+				limit = { country_rank >= rank_value:great_power }
+				add = -300
+			}
+		}
 	}
 }
 
@@ -161,6 +233,26 @@ law_cwp_managed_float = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
+		if = {	# high inflation makes a parity untenable
+			limit = {
+				cwp_fx_is_live = yes
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_inf
+				var:cwp_fx_inf >= 2
+			}
+			add = 100
+		}
+		if = {	# overvalued again within ten years of a run
+			limit = {
+				cwp_fx_is_live = yes
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_had_crisis
+				has_variable = cwp_fx_val
+				var:cwp_fx_val >= 1
+			}
+			add = 100
+		}
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
@@ -213,6 +305,7 @@ law_cwp_free_float = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
@@ -258,6 +351,7 @@ law_cwp_inconvertible_currency = {
 
 	ai_enact_weight_modifier = {
 		value = 0
+		add = cwp_fx_weight_hysteresis
 
 		if = {
 			limit = { ai_has_enact_weight_modifier_journal_entries = yes }

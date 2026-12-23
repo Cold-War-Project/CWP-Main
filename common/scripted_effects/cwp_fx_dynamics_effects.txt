@@ -1,8 +1,8 @@
 ﻿# Cold War Project: monetary regimes, stage 2a: measured dynamics (docs/agents/areas/currency.md).
 #
-# MEASURE ONLY. Nothing in this file adds a modifier, enacts a law, fires an event, adds a journal entry or
-# changes radicals. It stores variables that the Currency tab shows and the observer log prints, so that the
-# numbers can be read from test runs before stage 2b lets them act.
+# Stage 2a measures and stores. Stage 2b (the second half of this file) lets the stored values act, but only
+# while the global flag cwp_fx_live exists (cwp_fx_is_live): without it no modifier is held, no run opens, no
+# control exists, the AI chooses nothing and no event fires, and the build behaves as stage 2a.
 #
 # State added (country):
 #   cwp_fx_law_code     1-6: gold, adjustable peg, hard peg, managed float, free float, inconvertible
@@ -108,32 +108,73 @@ cwp_fx_yearly_pulse = {
 		}
 		cwp_fx_copy_owner = yes
 	}
-	# C9: the log. It runs before the debt record below, so that it prints this year's debt against last year's.
+	# C6: modifiers, and the year's radicals. Without the live flag every wanted code is 0.
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_apply_modifiers = yes
+		cwp_fx_inflation_radicals = yes
+	}
+	# C7: a run opens or closes. (Stage 2c: the banking crisis.)
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_run_check = yes
+	}
+	# C8: the AI's yearly choices, through the controls' own effects.
+	if = {
+		limit = { cwp_fx_is_live = yes }
+		every_country = {
+			limit = {
+				is_ai = yes
+				cwp_fx_runs_monthly = yes
+			}
+			cwp_fx_ai_yearly = yes
+		}
+	}
+	# C9: the log. It runs before the record is closed, so that it prints the year as the pulse read it.
 	if = {
 		limit = { has_global_variable = cwp_fx_debug }
 		cwp_fx_log_pulse = yes
 	}
-	# The year's record is closed. (Stage 2b: C6 to C8b take this place.)
+	# C8b: the year's record is closed.
 	every_country = {
 		limit = { cwp_fx_runs_monthly = yes }
 		cwp_fx_close_year_record = yes
 	}
 }
 
-# Country scope (an authority). C8b: the debt level for next year's borrowing test, and the war months start
-# again from 0.
+# Country scope (an authority). C8b: whether the year was a loose year, the month counts back to 0, the debt
+# level for next year's borrowing test, and the marks of this pulse removed.
 cwp_fx_close_year_record = {
-	cwp_fx_debt_record = yes
+	if = {
+		limit = { cwp_fx_loose_year = yes }
+		set_variable = { name = cwp_fx_loose_prev value = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fx_loose_prev value = 0 }
+	}
+	set_variable = { name = cwp_fx_m_tight value = 0 }
+	set_variable = { name = cwp_fx_m_easy value = 0 }
+	set_variable = { name = cwp_fx_m_fin value = 0 }
 	set_variable = { name = cwp_fx_m_war value = 0 }
+	cwp_fx_debt_record = yes
+	if = {
+		limit = { has_variable = cwp_fx_tight_credit }
+		remove_variable = cwp_fx_tight_credit
+	}
+	if = {
+		limit = { has_variable = cwp_fx_par_moved }
+		remove_variable = cwp_fx_par_moved
+	}
 }
 
-# Country scope (an authority). The monthly step. Stage 2a keeps the mark that fixes the January order, makes
-# sure the debt record exists and counts the months at war (the record of spec 2.1 that the war term reads);
-# stage 2b adds the rest of M0 to M4 here.
+# Country scope (an authority). The monthly step (spec 2.1). On 1 January it runs before the pulse, whichever
+# hook fires first.
 # VERIFY in game: the day on which on_monthly_pulse_country fires. The mark makes the January order independent
 # of it.
 cwp_fx_monthly = {
 	set_variable = { name = cwp_fx_month_done value = yes days = 20 }
+	# The month has only just begun: the first stance change of the next five days counts for the whole month.
+	set_variable = { name = cwp_fx_month_day value = yes days = 5 }
 	if = {
 		limit = { NOT = { has_variable = cwp_fx_debt_review } }
 		cwp_fx_debt_record = yes
@@ -142,9 +183,113 @@ cwp_fx_monthly = {
 		limit = { NOT = { has_variable = cwp_fx_m_war } }
 		set_variable = { name = cwp_fx_m_war value = 0 }
 	}
+	# M0: the record.
 	if = {
 		limit = { is_at_war = yes }
 		change_variable = { name = cwp_fx_m_war add = 1 }
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fx_stance_month
+			cwp_fx_has_own_stance = yes
+		}
+		if = {
+			limit = { var:cwp_fx_stance_month = 1 }
+			cwp_fx_tight_month = yes
+		}
+		else_if = {
+			limit = { var:cwp_fx_stance_month = -1 }
+			cwp_fx_easy_month = yes
+		}
+		else_if = {
+			limit = { var:cwp_fx_stance_month = -2 }
+			cwp_fx_financing_month = yes
+		}
+		set_variable = { name = cwp_fx_stance_month value = var:cwp_fx_stance }
+	}
+	else_if = {	# a Hard Peg authority: its anchor's tight money works its own stocks off
+		limit = {
+			has_variable = cwp_fx_stance_applied
+			var:cwp_fx_stance_applied = 11
+		}
+		cwp_fx_work_off_stocks = yes
+	}
+	# For the tab: whether the government is borrowing, as this month's step found it (a display reads stored
+	# values only).
+	if = {
+		limit = { cwp_fx_is_borrowing = yes }
+		set_variable = cwp_fx_borrowing_seen
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_borrowing_seen }
+		remove_variable = cwp_fx_borrowing_seen
+	}
+	# M1: the defense.
+	if = {
+		limit = { has_variable = cwp_fx_defend }
+		if = {
+			limit = {
+				OR = {
+					cwp_fx_defense_offered = no
+					in_default = yes
+				}
+			}
+			cwp_fx_defense_off = yes
+		}
+		else = {
+			change_variable = { name = cwp_fx_defend_months add = 1 }
+			if = {	# every second month held: one point
+				limit = { has_variable = cwp_fx_defend_half }
+				remove_variable = cwp_fx_defend_half
+				if = {
+					limit = { var:cwp_fx_mis > 0 }
+					change_variable = { name = cwp_fx_mis subtract = 1 }
+					cwp_fx_recompute_self = yes
+				}
+			}
+			else = {
+				set_variable = cwp_fx_defend_half
+			}
+		}
+	}
+	# M2: the run on the currency. (M3, the run on gold, is stage 3.)
+	if = {
+		limit = { has_variable = cwp_fx_run }
+		if = {
+			limit = {
+				cwp_fx_is_borrowing = yes
+				scaled_debt >= var:cwp_fx_debt_low
+				NOT = { has_variable = cwp_fx_supported }
+				NOT = {
+					AND = {
+						has_variable = cwp_fx_defend
+						var:cwp_fx_defend_months >= 2
+					}
+				}
+			}
+			change_variable = { name = cwp_fx_dry_months add = 1 }	# stage 2c: 2 in a banking crisis
+		}
+		if = {
+			limit = { scaled_debt < var:cwp_fx_debt_low }
+			set_variable = { name = cwp_fx_debt_low value = scaled_debt }
+		}
+		if = {
+			limit = { var:cwp_fx_dry_months >= cwp_fx_dry_months_max }
+			cwp_fx_forced_exit_effect = yes
+		}
+	}
+	# M4: the AI in a run. (Group E, the key currency on gold, is stage 3.)
+	if = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_fx_run
+		}
+		cwp_fx_ai_run_monthly = yes
+	}
+	# Every running money amount at normal revenue.
+	if = {
+		limit = { cwp_fx_is_live = yes }
+		cwp_fx_reprice = yes
 	}
 	if = {	# P0 TEST of the January order: one line per country, before the pulse line. Remove when P0 passes.
 		limit = { has_global_variable = cwp_fx_debug }
@@ -172,6 +317,30 @@ cwp_fx_init_dynamics = {
 	set_variable = { name = cwp_fx_fragility value = 0 }
 	set_variable = { name = cwp_fx_frag_step value = 0 }
 	cwp_fx_debt_record = yes
+	# The stance record, the stocks and the memories of stage 2b.
+	set_variable = { name = cwp_fx_stance_month value = 0 }
+	set_variable = { name = cwp_fx_m_tight value = 0 }
+	set_variable = { name = cwp_fx_m_easy value = 0 }
+	set_variable = { name = cwp_fx_m_fin value = 0 }
+	set_variable = { name = cwp_fx_m_war value = 0 }
+	set_variable = { name = cwp_fx_tight_bank value = 0 }
+	set_variable = { name = cwp_fx_easy_stock value = 0 }
+	set_variable = { name = cwp_fx_fin_stock value = 0 }
+	set_variable = { name = cwp_fx_par_tight value = 0 }
+	set_variable = { name = cwp_fx_par_loose value = 0 }
+	set_variable = { name = cwp_fx_loose_prev value = 0 }
+	set_variable = { name = cwp_fx_fin_prev value = 0 }
+	set_variable = { name = cwp_fx_parity_mem value = 0 }
+	set_variable = { name = cwp_fx_pt value = 0 }
+	set_variable = { name = cwp_fx_p23_counted value = 0 }
+	set_variable = { name = cwp_fx_p4_counted value = 0 }
+	set_variable = { name = cwp_fx_p9_counted value = 0 }
+	set_variable = { name = cwp_fx_val_wanted value = 0 }
+	set_variable = { name = cwp_fx_inf_applied value = 0 }
+	set_variable = { name = cwp_fx_stance_applied value = 0 }
+	set_variable = { name = cwp_fx_val_applied value = 0 }
+	set_variable = { name = cwp_fx_depth_applied value = 0 }
+	set_variable = { name = cwp_fx_credit_applied value = 0 }
 }
 
 # Country scope.
@@ -237,6 +406,15 @@ cwp_fx_start_values = {
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_update_banks = yes
+	}
+	# The live switch, and the modifiers that match the start figure from the first month (none while it is off).
+	if = {
+		limit = { cwp_fx_live_default >= 1 }
+		set_global_variable = cwp_fx_live
+	}
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		cwp_fx_apply_modifiers = yes
 	}
 	# The world shadows, so that the tab has the cover and the peg share from the first month.
 	cwp_fx_update_claims = yes
@@ -472,10 +650,23 @@ cwp_fx_update_banks = {
 	remove_variable = cwp_fx_depth_new
 }
 
-# Country scope, an authority. C2: staples, pressure, target under the law's cap, and the step, which moves
-# one a year. (Stage 2b adds the stance terms, the financing exception and the counters.)
+# Country scope, an authority. C2 (spec 2.4): each pressure term is stored as it is counted, then the sum, the
+# target under the law's cap, the step and the counters. No term reads the stance of the day.
 cwp_fx_update_inflation = {
-	# The war term as counted this January, kept for the tab's list and the log.
+	# p1: twelve banked tight months buy one credit.
+	if = {
+		limit = { var:cwp_fx_tight_bank >= cwp_fx_tight_credit_months }
+		change_variable = { name = cwp_fx_tight_bank subtract = cwp_fx_tight_credit_months }
+		set_variable = cwp_fx_tight_credit
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_tight_credit }
+		remove_variable = cwp_fx_tight_credit
+	}
+	# p2, p3, p4: the two stocks of loose money.
+	set_variable = { name = cwp_fx_p23_counted value = cwp_fx_p23_value }
+	set_variable = { name = cwp_fx_p4_counted value = cwp_fx_p4_value }
+	# p5: the war term as counted this January.
 	if = {
 		limit = { cwp_fx_war_year = yes }
 		set_variable = cwp_fx_war_counted
@@ -484,6 +675,34 @@ cwp_fx_update_inflation = {
 		limit = { has_variable = cwp_fx_war_counted }
 		remove_variable = cwp_fx_war_counted
 	}
+	# p7: imported inflation, from the valuation step as stored before this pulse's C4.
+	if = {
+		limit = {
+			cwp_fx_has_parity = yes
+			var:cwp_fx_val = -2
+		}
+		set_variable = cwp_fx_p7_counted
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_p7_counted }
+		remove_variable = cwp_fx_p7_counted
+	}
+	# p8: a depreciating free float.
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_free_float
+			cwp_fx_loose_year = yes
+		}
+		set_variable = cwp_fx_p8_counted
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_p8_counted }
+		remove_variable = cwp_fx_p8_counted
+	}
+	# p9: dearer imports after a devaluation, owed since the last count.
+	set_variable = { name = cwp_fx_p9_counted value = var:cwp_fx_pt }
+	set_variable = { name = cwp_fx_pt value = 0 }
+	# p6 and the sum.
 	set_variable = { name = cwp_fx_staples value = cwp_fx_staple_count }
 	set_variable = { name = cwp_fx_press value = cwp_fx_pressure }
 	if = {
@@ -498,13 +717,47 @@ cwp_fx_update_inflation = {
 		limit = { has_variable = cwp_fx_cap_binds }
 		remove_variable = cwp_fx_cap_binds
 	}
+	# The step: one a year. Financing on top of a year of earlier monetized debt moves prices at once, and
+	# prices do not fall in the first year after financing ends.
 	if = {
 		limit = { cwp_fx_target_capped > var:cwp_fx_inf }
-		change_variable = { name = cwp_fx_inf add = 1 }
+		if = {
+			limit = {
+				var:cwp_fx_m_fin >= 1
+				cwp_fx_fin_stock_before >= cwp_fx_fin_jump_months
+			}
+			set_variable = { name = cwp_fx_inf value = cwp_fx_target_capped }
+		}
+		else = {
+			change_variable = { name = cwp_fx_inf add = 1 }
+		}
 	}
 	else_if = {
-		limit = { cwp_fx_target_capped < var:cwp_fx_inf }
+		limit = {
+			cwp_fx_target_capped < var:cwp_fx_inf
+			NOT = {
+				AND = {
+					var:cwp_fx_fin_prev = 1
+					var:cwp_fx_m_fin = 0
+				}
+			}
+		}
 		change_variable = { name = cwp_fx_inf subtract = 1 }
+	}
+	# Counters.
+	if = {
+		limit = { var:cwp_fx_m_fin >= 1 }
+		set_variable = { name = cwp_fx_fin_prev value = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_fx_fin_prev value = 0 }
+	}
+	if = {	# a devaluation is forgotten after a year of stable prices
+		limit = {
+			var:cwp_fx_inf = 0
+			var:cwp_fx_parity_mem > 0
+		}
+		change_variable = { name = cwp_fx_parity_mem subtract = 1 }
 	}
 }
 
@@ -547,10 +800,12 @@ cwp_fx_update_parity = {
 # Country scope, an authority. C4.
 cwp_fx_update_valuation = {
 	set_variable = { name = cwp_fx_val value = cwp_fx_val_step }
+	set_variable = { name = cwp_fx_val_wanted value = cwp_fx_val_code_own }	# the modifier code of 2.8, step 3
 }
 
 # Country scope: a subject inside its overlord's market. C5: it copies the inflation step and the valuation
-# step of the owner of that market. Its own figure stays 0.
+# step of the owner of that market, and the valuation code the owner wants this pulse (never the code the owner
+# holds, which C6 has not yet updated). Its own figure stays 0.
 cwp_fx_copy_owner = {
 	if = {
 		limit = {
@@ -567,10 +822,1214 @@ cwp_fx_copy_owner = {
 			market.owner = {
 				has_variable = cwp_fx_inf
 				has_variable = cwp_fx_val
+				has_variable = cwp_fx_val_wanted
 			}
 		}
 		set_variable = { name = cwp_fx_inf value = market.owner.var:cwp_fx_inf }
 		set_variable = { name = cwp_fx_val value = market.owner.var:cwp_fx_val }
+		set_variable = { name = cwp_fx_val_wanted value = market.owner.var:cwp_fx_val_wanted }
+	}
+}
+
+# =============================================================================================================
+# Stage 2b: the loop and the controls. Everything below acts only while cwp_fx_is_live holds.
+#
+# State added (country; spec 1.1): cwp_fx_stance_month, cwp_fx_m_tight, cwp_fx_m_easy, cwp_fx_m_fin (the month
+#   record), cwp_fx_tight_bank, cwp_fx_easy_stock, cwp_fx_fin_stock (the stocks), cwp_fx_par_tight,
+#   cwp_fx_par_loose (stance months not yet a point of parity), cwp_fx_par_moved (flag: a point came from the
+#   stance since the last January count), cwp_fx_tight_credit (flag, this pulse), cwp_fx_loose_prev,
+#   cwp_fx_fin_prev, cwp_fx_parity_mem, cwp_fx_pt, the counted terms cwp_fx_p23_counted, cwp_fx_p4_counted,
+#   cwp_fx_p9_counted and the flags cwp_fx_p7_counted, cwp_fx_p8_counted, cwp_fx_val_wanted, the applied codes
+#   cwp_fx_inf_applied, cwp_fx_stance_applied, cwp_fx_val_applied, cwp_fx_depth_applied, cwp_fx_credit_applied,
+#   cwp_fx_run, cwp_fx_dry_months, cwp_fx_debt_low, cwp_fx_defend, cwp_fx_defend_months, cwp_fx_defend_half,
+#   cwp_fx_borrowing_seen (flag, monthly, for the tab), cwp_fx_anchor_cand (the candidate of event cwp_fx.2), cwp_fx_route_scripted (transient: the law change in
+#   progress is not an ordinary enactment), cwp_fx_ai_roll, cwp_fx_ai_want and cwp_fx_ai_roll2 (transient),
+#   and the timed cwp_fx_month_day (5 days), cwp_fx_reform_new (12 months), cwp_fx_law_new (60), cwp_fx_had_crisis
+#   (120), cwp_fx_supported (12), cwp_fx_forced_mark (30 days: the display entry shows the forced ending).
+# State added (global): cwp_fx_live.
+# =============================================================================================================
+
+# ---- The live switch ----------------------------------------------------------------------------------------
+
+# Any scope. Console: effect cwp_fx_live_on = yes
+cwp_fx_live_on = {
+	set_global_variable = cwp_fx_live
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			has_variable = cwp_fx_inf_applied
+		}
+		cwp_fx_apply_modifiers = yes
+	}
+}
+
+# Any scope. Back to measuring only: open runs and defenses end, and every term of stage 2b is removed.
+cwp_fx_live_off = {
+	if = {
+		limit = { has_global_variable = cwp_fx_live }
+		remove_global_variable = cwp_fx_live
+	}
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			has_variable = cwp_fx_inf_applied
+		}
+		if = {
+			limit = { has_variable = cwp_fx_run }
+			cwp_fx_close_run = yes
+		}
+		if = {
+			limit = { has_variable = cwp_fx_defend }
+			cwp_fx_defense_off = yes
+		}
+		cwp_fx_apply_modifiers = yes
+	}
+}
+
+# ---- C6: modifiers (spec 2.8, section 4) --------------------------------------------------------------------
+
+# Country scope, not decentralized. A country holds at most one modifier of each group, and nothing is touched
+# when the wanted code equals the code held. Called at the pulse and by cwp_fx_recompute, and by nothing else.
+# VERIFY in game: multiplier scales the state_construction_mult line of a country modifier (the two credit
+# modifiers). Fallback: one modifier per depth step.
+cwp_fx_apply_modifiers = {
+	if = {
+		limit = { has_variable = cwp_fx_inf_applied }
+		cwp_fx_swap_modifiers = yes
+		cwp_fx_sync_amounts = yes
+	}
+}
+
+cwp_fx_swap_modifiers = {
+	# 1 Inflation.
+	if = {
+		limit = { NOT = { var:cwp_fx_inf_applied = cwp_fx_inf_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_inflation_moderate }
+			remove_modifier = cwp_fx_inflation_moderate
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_inflation_high }
+			remove_modifier = cwp_fx_inflation_high
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_inflation_hyper }
+			remove_modifier = cwp_fx_inflation_hyper
+		}
+		if = {
+			limit = { cwp_fx_inf_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_inflation_moderate }
+		}
+		else_if = {
+			limit = { cwp_fx_inf_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_inflation_high }
+		}
+		else_if = {
+			limit = { cwp_fx_inf_code_wanted = 3 }
+			add_modifier = { name = cwp_fx_inflation_hyper }
+		}
+		set_variable = { name = cwp_fx_inf_applied value = cwp_fx_inf_code_wanted }
+	}
+	# 2 Stance, own or imported.
+	if = {
+		limit = { NOT = { var:cwp_fx_stance_applied = cwp_fx_stance_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_stance_tight }
+			remove_modifier = cwp_fx_stance_tight
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_stance_easy }
+			remove_modifier = cwp_fx_stance_easy
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_stance_financing }
+			remove_modifier = cwp_fx_stance_financing
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_stance_tight_imported }
+			remove_modifier = cwp_fx_stance_tight_imported
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_stance_easy_imported }
+			remove_modifier = cwp_fx_stance_easy_imported
+		}
+		if = {
+			limit = { cwp_fx_stance_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_stance_tight }
+		}
+		else_if = {
+			limit = { cwp_fx_stance_code_wanted = -1 }
+			add_modifier = { name = cwp_fx_stance_easy }
+		}
+		else_if = {
+			limit = { cwp_fx_stance_code_wanted = -2 }
+			add_modifier = { name = cwp_fx_stance_financing }
+		}
+		else_if = {
+			limit = { cwp_fx_stance_code_wanted = 11 }
+			add_modifier = { name = cwp_fx_stance_tight_imported }
+		}
+		else_if = {
+			limit = { cwp_fx_stance_code_wanted = -11 }
+			add_modifier = { name = cwp_fx_stance_easy_imported }
+		}
+		set_variable = { name = cwp_fx_stance_applied value = cwp_fx_stance_code_wanted }
+	}
+	# 3 Valuation.
+	if = {
+		limit = { NOT = { var:cwp_fx_val_applied = cwp_fx_val_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_val_m2 }
+			remove_modifier = cwp_fx_val_m2
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_val_m1 }
+			remove_modifier = cwp_fx_val_m1
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_val_p1 }
+			remove_modifier = cwp_fx_val_p1
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_val_p2 }
+			remove_modifier = cwp_fx_val_p2
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_val_half_m }
+			remove_modifier = cwp_fx_val_half_m
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_val_half_p }
+			remove_modifier = cwp_fx_val_half_p
+		}
+		if = {
+			limit = { cwp_fx_val_code_wanted = -2 }
+			add_modifier = { name = cwp_fx_val_m2 }
+		}
+		else_if = {
+			limit = { cwp_fx_val_code_wanted = -1 }
+			add_modifier = { name = cwp_fx_val_m1 }
+		}
+		else_if = {
+			limit = { cwp_fx_val_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_val_p1 }
+		}
+		else_if = {
+			limit = { cwp_fx_val_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_val_p2 }
+		}
+		else_if = {
+			limit = { cwp_fx_val_code_wanted = -5 }
+			add_modifier = { name = cwp_fx_val_half_m }
+		}
+		else_if = {
+			limit = { cwp_fx_val_code_wanted = 5 }
+			add_modifier = { name = cwp_fx_val_half_p }
+		}
+		set_variable = { name = cwp_fx_val_applied value = cwp_fx_val_code_wanted }
+	}
+	# 4c Depth: the pool term, and the stance's construction term at the strength of the country's own banks.
+	if = {
+		limit = { NOT = { var:cwp_fx_depth_applied = cwp_fx_depth_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_depth_rudimentary }
+			remove_modifier = cwp_fx_depth_rudimentary
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_depth_shallow }
+			remove_modifier = cwp_fx_depth_shallow
+		}
+		if = {
+			limit = { cwp_fx_depth_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_depth_rudimentary }
+		}
+		else_if = {
+			limit = { cwp_fx_depth_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_depth_shallow }
+		}
+		set_variable = { name = cwp_fx_depth_applied value = cwp_fx_depth_code_wanted }
+	}
+	if = {
+		limit = { NOT = { var:cwp_fx_credit_applied = cwp_fx_credit_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_stance_credit_tight }
+			remove_modifier = cwp_fx_stance_credit_tight
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_stance_credit_easy }
+			remove_modifier = cwp_fx_stance_credit_easy
+		}
+		if = {
+			limit = { cwp_fx_credit_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_stance_credit_tight }
+		}
+		else_if = {
+			limit = { cwp_fx_credit_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_stance_credit_tight multiplier = 2 }
+		}
+		else_if = {
+			limit = { cwp_fx_credit_code_wanted = -1 }
+			add_modifier = { name = cwp_fx_stance_credit_easy }
+		}
+		else_if = {
+			limit = { cwp_fx_credit_code_wanted = -2 }
+			add_modifier = { name = cwp_fx_stance_credit_easy multiplier = 2 }
+		}
+		set_variable = { name = cwp_fx_credit_applied value = cwp_fx_credit_code_wanted }
+	}
+}
+
+# Country scope. 4 and 4b: the money amounts and the run's interest term follow their state. An amount that is
+# already held is left alone here, so no control press re-prices one; cwp_fx_reprice does that once a month.
+cwp_fx_sync_amounts = {
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_has_own_stance = yes
+			has_variable = cwp_fx_stance
+			var:cwp_fx_stance = -2
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_financing_income } }
+			add_modifier = { name = cwp_fx_financing_income multiplier = cwp_fx_cost_m }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_financing_income }
+		remove_modifier = cwp_fx_financing_income
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_runs_monthly = yes
+			has_variable = cwp_fx_fin_stock
+			var:cwp_fx_fin_stock >= 1
+			in_default = no
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_monetized_debt_cost } }
+			add_modifier = { name = cwp_fx_monetized_debt_cost multiplier = cwp_fx_monetized_cost }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_monetized_debt_cost }
+		remove_modifier = cwp_fx_monetized_debt_cost
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_runs_monthly = yes
+			cwp_fx_has_parity = yes
+			has_variable = cwp_fx_val
+			var:cwp_fx_val = 2
+			NOT = { has_variable = cwp_fx_run }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_reserve_drain } }
+			add_modifier = { name = cwp_fx_reserve_drain multiplier = cwp_fx_cost_s }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_reserve_drain }
+		remove_modifier = cwp_fx_reserve_drain
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_run
+			NOT = { has_variable = cwp_fx_supported }
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_run_drain } }
+			add_modifier = { name = cwp_fx_run_drain multiplier = cwp_fx_cost_m }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_run_drain }
+		remove_modifier = cwp_fx_run_drain
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_defend
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_defense_cost } }
+			add_modifier = { name = cwp_fx_defense_cost multiplier = cwp_fx_defense_price }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_defense_cost }
+		remove_modifier = cwp_fx_defense_cost
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_run
+		}
+		if = {
+			limit = { NOT = { has_modifier = cwp_fx_run_on_currency } }
+			add_modifier = { name = cwp_fx_run_on_currency }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = cwp_fx_run_on_currency }
+		remove_modifier = cwp_fx_run_on_currency
+	}
+}
+
+# Country scope. Every running money amount is removed and added again at normal revenue (monthly step, pulse).
+cwp_fx_reprice = {
+	if = {
+		limit = { has_modifier = cwp_fx_financing_income }
+		remove_modifier = cwp_fx_financing_income
+	}
+	if = {
+		limit = { has_modifier = cwp_fx_monetized_debt_cost }
+		remove_modifier = cwp_fx_monetized_debt_cost
+	}
+	if = {
+		limit = { has_modifier = cwp_fx_reserve_drain }
+		remove_modifier = cwp_fx_reserve_drain
+	}
+	if = {
+		limit = { has_modifier = cwp_fx_run_drain }
+		remove_modifier = cwp_fx_run_drain
+	}
+	if = {
+		limit = { has_modifier = cwp_fx_defense_cost }
+		remove_modifier = cwp_fx_defense_cost
+	}
+	cwp_fx_sync_amounts = yes
+}
+
+# Country scope. 5: the year's radicals by inflation step. In the pulse only.
+cwp_fx_inflation_radicals = {
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_inf
+		}
+		if = {
+			limit = { var:cwp_fx_inf = 1 }
+			add_radicals = { value = cwp_fx_radicals_1 }
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 2 }
+			add_radicals = { value = cwp_fx_radicals_2 }
+		}
+		else_if = {
+			limit = { var:cwp_fx_inf = 3 }
+			add_radicals = { value = cwp_fx_radicals_3 }
+		}
+	}
+}
+
+# Country scope. After any control, law change or point of parity: C4, the modifiers, and the run's closing
+# test, for this country.
+cwp_fx_recompute_self = {
+	if = {
+		limit = { cwp_fx_runs_monthly = yes }
+		cwp_fx_update_valuation = yes
+	}
+	cwp_fx_apply_modifiers = yes
+	if = {
+		limit = {
+			has_variable = cwp_fx_run
+			OR = {
+				cwp_fx_run_possible = no
+				var:cwp_fx_val <= 1
+			}
+		}
+		cwp_fx_close_run = yes
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fx_defend
+			cwp_fx_defense_offered = no
+		}
+		cwp_fx_defense_off = yes
+	}
+}
+
+# Country scope. The same for the country and for every country anchored to it, so that a devaluation closes the
+# presser's run on the day and its followers' steps are read again on the same day. Used by controls, law
+# changes and events only; the monthly step uses cwp_fx_recompute_self, so that no monthly script loops over
+# all countries once per country (followers then catch up at the January count).
+cwp_fx_recompute = {
+	cwp_fx_recompute_self = yes
+	save_temporary_scope_as = cwp_fx_mover
+	every_country = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			has_variable = cwp_fx_inf_applied
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = scope:cwp_fx_mover
+		}
+		cwp_fx_recompute_self = yes
+	}
+}
+
+# ---- M0: the month by its stance (spec 2.1) -----------------------------------------------------------------
+
+# Country scope. Tight money on every day of the month.
+cwp_fx_tight_month = {
+	change_variable = { name = cwp_fx_m_tight add = 1 }
+	change_variable = { name = cwp_fx_tight_bank add = 1 }
+	clamp_variable = { name = cwp_fx_tight_bank min = 0 max = cwp_fx_tight_bank_max }
+	cwp_fx_work_off_stocks = yes
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_cwp_adjustable_peg
+				has_law_or_variant = law_type:law_cwp_gold_convertibility
+			}
+			var:cwp_fx_mis > 0
+		}
+		change_variable = { name = cwp_fx_par_tight add = 1 }
+		if = {
+			limit = { var:cwp_fx_par_tight >= cwp_fx_par_point_months }
+			set_variable = { name = cwp_fx_par_tight value = 0 }
+			change_variable = { name = cwp_fx_mis subtract = 1 }
+			set_variable = cwp_fx_par_moved
+			cwp_fx_recompute_self = yes
+		}
+	}
+}
+
+# Country scope. A tight month takes a month off the easy credit outstanding while inflation is stable or
+# moderate, and off the monetized debt while prices are stable and no easy credit is left. Time alone does not.
+cwp_fx_work_off_stocks = {
+	if = {
+		limit = { var:cwp_fx_easy_stock > 0 }
+		if = {
+			limit = { var:cwp_fx_inf <= 1 }
+			change_variable = { name = cwp_fx_easy_stock subtract = 1 }
+		}
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_fin_stock > 0
+			var:cwp_fx_inf = 0
+		}
+		change_variable = { name = cwp_fx_fin_stock subtract = 1 }
+	}
+}
+
+# Country scope. Easy money on any day of the month.
+cwp_fx_easy_month = {
+	change_variable = { name = cwp_fx_m_easy add = 1 }
+	change_variable = { name = cwp_fx_easy_stock add = 1 }
+	clamp_variable = { name = cwp_fx_easy_stock min = 0 max = cwp_fx_easy_stock_max }
+	set_variable = { name = cwp_fx_tight_bank value = 0 }
+	cwp_fx_loose_parity_month = yes
+}
+
+# Country scope. Monetary financing on any day of the month.
+cwp_fx_financing_month = {
+	change_variable = { name = cwp_fx_m_fin add = 1 }
+	change_variable = { name = cwp_fx_fin_stock add = 1 }
+	clamp_variable = { name = cwp_fx_fin_stock min = 0 max = cwp_fx_fin_stock_max }
+	set_variable = { name = cwp_fx_tight_bank value = 0 }
+	cwp_fx_loose_parity_month = yes
+}
+
+# Country scope. Four loose months raise an adjustable peg's figure by one point.
+cwp_fx_loose_parity_month = {
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_adjustable_peg }
+		change_variable = { name = cwp_fx_par_loose add = 1 }
+		if = {
+			limit = { var:cwp_fx_par_loose >= cwp_fx_par_point_months }
+			set_variable = { name = cwp_fx_par_loose value = 0 }
+			change_variable = { name = cwp_fx_mis add = 1 }
+			clamp_variable = { name = cwp_fx_mis min = cwp_fx_mis_min max = cwp_fx_mis_max }
+			set_variable = cwp_fx_par_moved
+			cwp_fx_recompute_self = yes
+		}
+	}
+}
+
+# ---- C7: a run on the currency (spec 5.2) -------------------------------------------------------------------
+
+# Country scope, not decentralized. The pulse's test: an open run ends when neither opening condition holds (or
+# the country can no longer have one); a run opens when one does.
+cwp_fx_run_check = {
+	if = {
+		limit = { has_variable = cwp_fx_run }
+		if = {
+			limit = {
+				NAND = {
+					cwp_fx_run_possible = yes
+					cwp_fx_run_conditions = yes
+				}
+			}
+			cwp_fx_close_run = yes
+		}
+	}
+	else_if = {
+		limit = { cwp_fx_run_should_open = yes }
+		cwp_fx_open_run = yes
+	}
+}
+
+# Country scope. (Stage 2c sets cwp_fx_run_seen here, the shock the banks read.)
+# VERIFY in game: scope:cwp_fx_follower reaches event cwp_fx.1 as saved here when several runs open in one pulse.
+cwp_fx_open_run = {
+	set_variable = cwp_fx_run
+	set_variable = { name = cwp_fx_dry_months value = 0 }
+	set_variable = { name = cwp_fx_debt_low value = scaled_debt }
+	cwp_fx_sync_amounts = yes	# the 2% drain gives way to the run's 5%
+	cwp_fx_sync_crisis_entry = yes
+	# The anchor is asked for support, once per run (5.3).
+	if = {
+		limit = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = { cwp_fx_can_be_asked_for_support = yes }
+		}
+		save_scope_as = cwp_fx_follower
+		var:cwp_fx_anchor = {
+			trigger_event = { id = cwp_fx.1 popup = yes }
+		}
+	}
+}
+
+# Country scope. Every ending of a run.
+cwp_fx_close_run = {
+	set_variable = { name = cwp_fx_had_crisis value = yes months = 120 }
+	remove_variable = cwp_fx_run
+	if = {
+		limit = { has_variable = cwp_fx_dry_months }
+		remove_variable = cwp_fx_dry_months
+	}
+	if = {
+		limit = { has_variable = cwp_fx_debt_low }
+		remove_variable = cwp_fx_debt_low
+	}
+	if = {	# a defense stays only while the currency is still strongly overvalued
+		limit = {
+			has_variable = cwp_fx_defend
+			cwp_fx_defense_offered = no
+		}
+		cwp_fx_defense_off = yes
+	}
+	cwp_fx_sync_amounts = yes
+}
+
+# Country scope. The display entry is added when a crisis opens; its own hidden outcome removes it when the
+# flag is gone. (Stage 2c: the banking crisis; stage 3: the run on gold.)
+cwp_fx_sync_crisis_entry = {
+	if = {
+		limit = {
+			has_variable = cwp_fx_run
+			NOT = { has_journal_entry = je_cwp_fx_crisis }
+		}
+		add_journal_entry = { type = je_cwp_fx_crisis }
+	}
+}
+
+# Country scope. The forced exit of 2.13: the only place a regime changes without the government choosing.
+# (Stage 2c sets cwp_fx_forced_seen here.)
+cwp_fx_forced_exit_effect = {
+	set_variable = cwp_fx_route_scripted
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+	remove_variable = cwp_fx_route_scripted
+	add_modifier = { name = cwp_fx_forced_exit months = 24 }
+	set_variable = { name = cwp_fx_forced_mark value = yes days = 30 }
+	if = {
+		limit = { is_player = yes }
+		trigger_event = { id = cwp_fx.5 popup = yes }
+	}
+}
+
+# ---- Law changes (spec 2.11) and lost anchors (2.10) --------------------------------------------------------
+
+# Country scope. Called by cwp_fx_after_law_change before the new law code is stored: var:cwp_fx_law_code is the
+# law left. A second call for the same change finds the code equal to the law held and does nothing.
+# VERIFY in game: on_activate sees the new law as the active one. If it sees the old one, an ordinary enactment
+# is not read here until the January count stores the code; the scripted routes call this effect again after
+# activate_law, so they are read either way.
+cwp_fx_law_change_rules = {
+	# Leaving a parity for a float or an inconvertible currency.
+	if = {
+		limit = {
+			var:cwp_fx_law_code <= 3
+			cwp_fx_has_parity = no
+		}
+		if = {
+			limit = { cwp_fx_eff >= cwp_fx_leave_parity_pt }
+			cwp_fx_add_pt = { POINTS = 2 }	# a float is never a free devaluation
+			if = {	# an ordinary enactment out of an overvalued parity is a devaluation by another road
+				limit = { NOT = { has_variable = cwp_fx_route_scripted } }
+				cwp_fx_devaluation_price = yes
+			}
+		}
+		set_variable = { name = cwp_fx_mis value = 0 }
+		set_variable = { name = cwp_fx_drift value = 0 }
+		if = {
+			limit = { has_variable = cwp_fx_run }
+			cwp_fx_close_run = yes
+		}
+		if = {
+			limit = { has_variable = cwp_fx_defend }
+			cwp_fx_defense_off = yes
+		}
+	}
+	# A new peg starts at par.
+	else_if = {
+		limit = {
+			var:cwp_fx_law_code >= 4
+			cwp_fx_has_parity = yes
+		}
+		set_variable = { name = cwp_fx_mis value = 0 }
+		set_variable = { name = cwp_fx_drift value = 0 }
+		if = {
+			limit = {
+				var:cwp_fx_law_code <= 5
+				OR = {
+					var:cwp_fx_easy_stock > 0
+					var:cwp_fx_fin_stock > 0
+				}
+			}
+			cwp_fx_add_pt = { POINTS = 1 }
+		}
+	}
+	# The stance the new law forbids.
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					has_law_or_variant = law_type:law_cwp_gold_convertibility
+					var:cwp_fx_stance < 0
+				}
+				AND = {
+					has_law_or_variant = law_type:law_cwp_hard_peg
+					NOT = { var:cwp_fx_stance = 0 }
+				}
+			}
+		}
+		set_variable = { name = cwp_fx_stance value = 0 }
+	}
+	# The regime changed: read only by the AI's law weights.
+	if = {
+		limit = {
+			NOT = {
+				OR = {
+					AND = { var:cwp_fx_law_code = 1 has_law_or_variant = law_type:law_cwp_gold_convertibility }
+					AND = { var:cwp_fx_law_code = 2 has_law_or_variant = law_type:law_cwp_adjustable_peg }
+					AND = { var:cwp_fx_law_code = 3 has_law_or_variant = law_type:law_cwp_hard_peg }
+					AND = { var:cwp_fx_law_code = 4 has_law_or_variant = law_type:law_cwp_managed_float }
+					AND = { var:cwp_fx_law_code = 5 has_law_or_variant = law_type:law_cwp_free_float }
+					AND = { var:cwp_fx_law_code = 6 has_law_or_variant = law_type:law_cwp_inconvertible_currency }
+				}
+			}
+		}
+		set_variable = { name = cwp_fx_law_new value = yes months = 60 }
+	}
+}
+
+# Country scope. Dearer imports owed to the next January count, never above 3.
+# VERIFY in game: an effect parameter may be a variable (POINTS = var:cwp_fx_parity_mem).
+cwp_fx_add_pt = {
+	change_variable = { name = cwp_fx_pt add = $POINTS$ }
+	clamp_variable = { name = cwp_fx_pt min = 0 max = cwp_fx_pt_max }
+}
+
+# Country scope. The political price of a devaluation, and the memory (5.1.5): the first costs legitimacy -5
+# for a year; one made while an earlier one is remembered costs -10 and a further point of dearer imports for
+# each one remembered.
+cwp_fx_devaluation_price = {
+	if = {
+		limit = { var:cwp_fx_parity_mem > 0 }
+		add_modifier = { name = cwp_fx_parity_change_repeat months = 12 }
+		cwp_fx_add_pt = { POINTS = var:cwp_fx_parity_mem }
+	}
+	else = {
+		add_modifier = { name = cwp_fx_parity_change months = 12 }
+	}
+	change_variable = { name = cwp_fx_parity_mem add = 1 }
+	clamp_variable = { name = cwp_fx_parity_mem min = 0 max = cwp_fx_mem_max }
+}
+
+# Country scope: an authority with a parity whose anchor is lost (C1.5, live). The first candidate that fits
+# (overlord, bloc leader, key currency) is offered in event cwp_fx.2; with none the event reports the float.
+cwp_fx_anchor_loss_rule = {
+	if = {
+		limit = { has_variable = cwp_fx_anchor_cand }
+		remove_variable = cwp_fx_anchor_cand
+	}
+	if = {
+		limit = { cwp_fx_anchor_fits = { WHO = overlord } }
+		set_variable = { name = cwp_fx_anchor_cand value = overlord }
+	}
+	else_if = {
+		limit = { cwp_fx_anchor_fits = { WHO = power_bloc.power_bloc_leader } }
+		set_variable = { name = cwp_fx_anchor_cand value = power_bloc.power_bloc_leader }
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_fx_key
+			cwp_fx_anchor_fits = { WHO = global_var:cwp_fx_key }
+		}
+		set_variable = { name = cwp_fx_anchor_cand value = global_var:cwp_fx_key }
+	}
+	trigger_event = { id = cwp_fx.2 popup = yes }
+}
+
+# Country scope. The anchor becomes $WHO$ and the effective figure is kept (2.10): a change of anchor is never
+# a change of parity. A former anchor that no longer exists counts as 0.
+cwp_fx_move_anchor = {
+	set_variable = { name = cwp_fx_mis value = cwp_fx_eff }
+	set_variable = { name = cwp_fx_anchor value = $WHO$ }
+	change_variable = { name = cwp_fx_mis subtract = cwp_fx_anchor_add }
+	clamp_variable = { name = cwp_fx_mis min = cwp_fx_mis_min max = cwp_fx_mis_max }
+}
+
+# Country scope. The float that is not a penalty: event cwp_fx.2.
+cwp_fx_float_by_event = {
+	set_variable = cwp_fx_route_scripted
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+	remove_variable = cwp_fx_route_scripted
+}
+
+# ---- The controls (spec 5.1.5). Each cwp_fx_do_<name> sits behind cwp_fx_can_<name>, for the player's scripted
+# ---- GUI and for the AI alike, and ends with cwp_fx_recompute.
+
+# Country scope. The only writer of the stance besides the two legality rules (C1.4, a law change).
+# STANCE: 1 tight, 0 neutral, -1 easy, -2 monetary financing.
+cwp_fx_do_set_stance = {
+	set_variable = { name = cwp_fx_stance value = $STANCE$ }
+	if = {	# within five days of the monthly step the month counts as a month of the new stance, once
+		limit = { has_variable = cwp_fx_month_day }
+		remove_variable = cwp_fx_month_day
+		set_variable = { name = cwp_fx_stance_month value = $STANCE$ }
+	}
+	else_if = {	# otherwise the month keeps the loosest stance held on any day of it
+		limit = { var:cwp_fx_stance_month > $STANCE$ }
+		set_variable = { name = cwp_fx_stance_month value = $STANCE$ }
+	}
+	cwp_fx_recompute = yes
+}
+
+# Country scope. The anchor control: bureaucracy -5% for twelve months, during which no second change is possible.
+cwp_fx_do_set_anchor = {
+	cwp_fx_move_anchor = { WHO = $WHO$ }
+	add_modifier = { name = cwp_fx_anchor_change months = 12 }
+	cwp_fx_recompute = yes
+}
+
+# Country scope. Devalue to par: the effective figure becomes 0.
+cwp_fx_do_devalue_par = {
+	if = {
+		limit = { cwp_fx_cut_to_par >= cwp_fx_cut_large }
+		cwp_fx_add_pt = { POINTS = 2 }
+		cwp_fx_fund_concurrence = yes
+	}
+	else_if = {
+		limit = { cwp_fx_cut_to_par >= cwp_fx_cut_medium }
+		cwp_fx_add_pt = { POINTS = 1 }
+		cwp_fx_fund_concurrence = yes
+	}
+	cwp_fx_devaluation_price = yes
+	change_variable = { name = cwp_fx_mis subtract = cwp_fx_cut_to_par }
+	clamp_variable = { name = cwp_fx_mis min = cwp_fx_mis_min max = cwp_fx_mis_max }
+	cwp_fx_recompute = yes
+}
+
+# Country scope. Devalue to a competitive rate: the effective figure becomes -15.
+cwp_fx_do_devalue_competitive = {
+	cwp_fx_add_pt = { POINTS = 2 }
+	cwp_fx_fund_concurrence = yes
+	cwp_fx_devaluation_price = yes
+	change_variable = { name = cwp_fx_mis subtract = cwp_fx_cut_to_competitive }
+	clamp_variable = { name = cwp_fx_mis min = cwp_fx_mis_min max = cwp_fx_mis_max }
+	cwp_fx_recompute = yes
+}
+
+# Country scope. A par value member needs the Fund's concurrence for a large change.
+cwp_fx_fund_concurrence = {
+	if = {
+		limit = { cwp_fx_qualifies_as_par_value_member = yes }
+		add_modifier = { name = cwp_fx_fund_concurrence months = 12 }
+	}
+}
+
+# Country scope. Revalue: the effective figure rises to -15. No political cost; it gives up export advantage.
+# (Stage 3: gold cover +2 if the country pegs to a key currency on gold.)
+cwp_fx_do_revalue = {
+	change_variable = { name = cwp_fx_mis add = cwp_fx_revalue_change }
+	clamp_variable = { name = cwp_fx_mis min = cwp_fx_mis_min max = cwp_fx_mis_max }
+	cwp_fx_recompute = yes
+}
+
+# Country scope. The defense switch: on if it is off, off if it is on.
+cwp_fx_do_set_defense = {
+	if = {
+		limit = { has_variable = cwp_fx_defend }
+		cwp_fx_defense_off = yes
+	}
+	else = {
+		set_variable = cwp_fx_defend
+		set_variable = { name = cwp_fx_defend_months value = 0 }
+		cwp_fx_sync_amounts = yes	# the cost, at the present normal revenue
+	}
+}
+
+# Country scope. Switching off sets the months held to 0.
+cwp_fx_defense_off = {
+	remove_variable = cwp_fx_defend
+	if = {
+		limit = { has_variable = cwp_fx_defend_months }
+		remove_variable = cwp_fx_defend_months
+	}
+	if = {
+		limit = { has_variable = cwp_fx_defend_half }
+		remove_variable = cwp_fx_defend_half
+	}
+	if = {
+		limit = { has_modifier = cwp_fx_defense_cost }
+		remove_modifier = cwp_fx_defense_cost
+	}
+}
+
+# Country scope. Exchange controls: a Hard Peg or non-key gold country in a run becomes an adjustable peg at
+# once, with its figure and its anchor kept; a devaluation and a stance of its own become possible.
+cwp_fx_do_exchange_controls = {
+	add_modifier = { name = cwp_fx_exchange_controls_setup months = 12 }
+	set_variable = cwp_fx_route_scripted
+	activate_law = law_type:law_cwp_adjustable_peg
+	cwp_fx_after_law_change = yes
+	remove_variable = cwp_fx_route_scripted
+}
+
+# Country scope. Float the currency in a run: managed float at once.
+cwp_fx_do_float = {
+	add_modifier = { name = cwp_fx_parity_change months = 12 }
+	set_variable = cwp_fx_route_scripted
+	activate_law = law_type:law_cwp_managed_float
+	cwp_fx_after_law_change = yes
+	remove_variable = cwp_fx_route_scripted
+}
+
+# Country scope. Currency reform: inflation falls to moderate at once, the two stocks and the memories are
+# cleared, a parity returns to par, the stance is tight where the law gives one, and monetary financing is
+# blocked for twelve months.
+cwp_fx_do_currency_reform = {
+	add_modifier = { name = cwp_fx_currency_reform_admin months = 24 }
+	add_modifier = { name = cwp_fx_currency_reform_cost months = 12 multiplier = cwp_fx_cost_m }
+	set_variable = { name = cwp_fx_reform_new value = yes months = 12 }
+	set_variable = { name = cwp_fx_inf value = 1 }
+	set_variable = { name = cwp_fx_easy_stock value = 0 }
+	set_variable = { name = cwp_fx_fin_stock value = 0 }
+	set_variable = { name = cwp_fx_parity_mem value = 0 }
+	set_variable = { name = cwp_fx_pt value = 0 }
+	if = {
+		limit = { cwp_fx_has_parity = yes }
+		set_variable = { name = cwp_fx_mis value = 0 }
+		set_variable = { name = cwp_fx_drift value = 0 }
+	}
+	if = {
+		limit = { cwp_fx_has_own_stance = yes }
+		cwp_fx_do_set_stance = { STANCE = 1 }
+	}
+	else = {
+		cwp_fx_recompute = yes
+	}
+}
+
+# ---- The IMF hooks (spec 6.10). The programme entry and its button belong to the international organizations
+# ---- content: these two effects are handed over, to be called from that entry's immediate and its success.
+
+# Country scope. On the start of an IMF programme: tight money under an adjustable peg or gold; under a float
+# or an inconvertible currency, neutral if the stance was easy money or monetary financing.
+cwp_fx_imf_programme_start = {
+	if = {
+		limit = {
+			cwp_fx_controls_open = yes
+			cwp_fx_has_own_stance = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_cwp_adjustable_peg
+					has_law_or_variant = law_type:law_cwp_gold_convertibility
+				}
+				NOT = { var:cwp_fx_stance = 1 }
+			}
+			cwp_fx_do_set_stance = { STANCE = 1 }
+		}
+		else_if = {
+			limit = {
+				cwp_fx_has_parity = no
+				var:cwp_fx_stance < 0
+			}
+			cwp_fx_do_set_stance = { STANCE = 0 }
+		}
+	}
+}
+
+# Country scope. On the success of a programme under a parity: the figure falls by 10, not below 0.
+cwp_fx_imf_programme_success = {
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_has_parity = yes
+			has_variable = cwp_fx_mis
+			var:cwp_fx_mis > 0
+		}
+		change_variable = { name = cwp_fx_mis subtract = 10 }
+		clamp_variable = { name = cwp_fx_mis min = 0 max = cwp_fx_mis_max }
+		cwp_fx_recompute = yes
+	}
+}
+
+# ---- The AI (spec 7). It pays the same costs through the same effects, behind the same triggers. --------------
+
+# Country scope: an AI authority, at C8 of the pulse. Never at the settle step.
+cwp_fx_ai_yearly = {
+	random_list = {
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 10 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 20 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 30 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 40 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 50 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 60 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 70 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 80 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 90 } }
+		10 = { set_variable = { name = cwp_fx_ai_roll value = 100 } }
+	}
+	if = {
+		limit = {
+			cwp_fx_controls_open = yes
+			cwp_fx_has_own_stance = yes
+		}
+		cwp_fx_ai_stance = yes
+	}
+	if = {
+		limit = {
+			cwp_fx_controls_open = yes
+			cwp_fx_has_adjustable_peg = yes
+			NOT = { has_variable = cwp_fx_run }
+		}
+		cwp_fx_ai_parity = yes
+	}
+	# Group D: a currency reform when the treasury can carry it; otherwise the step falls by itself (2.4).
+	if = {
+		limit = {
+			cwp_fx_can_currency_reform = yes
+			is_at_war = no
+			in_default = no
+			cwp_fx_is_borrowing = no
+		}
+		cwp_fx_do_currency_reform = yes
+	}
+	# Group G, the bank rescue, is stage 2c.
+}
+
+# Group A: the stance, once a year. The second roll keeps rule A2b from always firing together with B2.
+cwp_fx_ai_stance = {
+	set_variable = { name = cwp_fx_ai_roll2 value = 100 }
+	random = {
+		chance = 30
+		set_variable = { name = cwp_fx_ai_roll2 value = 30 }
+	}
+	set_variable = { name = cwp_fx_ai_want value = 0 }	# A4: neutral
+	if = {	# A0: an IMF programme under an adjustable peg or gold
+		limit = { cwp_fx_imf_allows_only_tight = yes }
+		set_variable = { name = cwp_fx_ai_want value = 1 }
+	}
+	else_if = {	# A1: financing only at war and within a year of bankruptcy
+		limit = {
+			cwp_fx_imf_programme_running = no
+			cwp_fx_law_allows_financing = yes
+			is_at_war = yes
+			OR = {
+				weeks_until_bankruptcy < 52
+				in_default = yes
+			}
+			NOT = { has_variable = cwp_fx_reform_new }
+			OR = {
+				AND = {
+					var:cwp_fx_stance = -2
+					var:cwp_fx_inf <= 2
+				}
+				AND = {
+					NOT = { var:cwp_fx_stance = -2 }
+					var:cwp_fx_inf <= 1
+					var:cwp_fx_fin_stock < 12
+				}
+			}
+		}
+		set_variable = { name = cwp_fx_ai_want value = -2 }
+	}
+	else_if = {	# A2: prices, easy credit outstanding, a remembered devaluation, a run on gold
+		limit = {
+			OR = {
+				var:cwp_fx_inf >= 2
+				AND = {
+					var:cwp_fx_inf >= 1
+					var:cwp_fx_easy_stock >= 1
+				}
+				AND = {
+					cwp_fx_has_adjustable_peg = yes
+					var:cwp_fx_val >= 1
+					var:cwp_fx_inf >= 1
+					var:cwp_fx_parity_mem > 0
+				}
+				AND = {
+					has_variable = cwp_fx_run
+					has_law_or_variant = law_type:law_cwp_gold_convertibility
+				}
+				# stage 3: the key currency on gold with the cover under 50, at peace
+			}
+		}
+		set_variable = { name = cwp_fx_ai_want value = 1 }
+	}
+	else_if = {	# A2b: end a lingering moderate inflation, or work monetized debt off in quiet years
+		limit = {
+			is_at_war = no
+			OR = {
+				AND = {
+					var:cwp_fx_inf = 1
+					var:cwp_fx_ai_roll2 <= 30
+				}
+				AND = {
+					var:cwp_fx_inf = 0
+					var:cwp_fx_fin_stock >= 1
+					in_default = no
+				}
+			}
+		}
+		set_variable = { name = cwp_fx_ai_want value = 1 }
+	}
+	# A3, easy money to heal a banking crisis, is stage 2c: no AI country holds easy money in 2b.
+	if = {
+		limit = {
+			var:cwp_fx_ai_want = 1
+			cwp_fx_can_stance_tight = yes
+		}
+		cwp_fx_do_set_stance = { STANCE = 1 }
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_ai_want = -2
+			cwp_fx_can_stance_financing = yes
+		}
+		cwp_fx_do_set_stance = { STANCE = -2 }
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_ai_want = 0
+			cwp_fx_can_stance_neutral = yes
+		}
+		cwp_fx_do_set_stance = { STANCE = 0 }
+	}
+	remove_variable = cwp_fx_ai_want
+	remove_variable = cwp_fx_ai_roll2
+}
+
+# Group B: the parity of an adjustable peg with no run open. First match wins.
+cwp_fx_ai_parity = {
+	if = {	# B1
+		limit = {
+			cwp_fx_can_devalue_competitive = yes
+			cwp_fx_is_borrowing = yes
+			var:cwp_fx_inf = 0
+			var:cwp_fx_parity_mem = 0
+			var:cwp_fx_ai_roll <= cwp_fx_ai_b1_roll
+		}
+		cwp_fx_do_devalue_competitive = yes
+	}
+	else_if = {	# B2
+		limit = {
+			cwp_fx_can_devalue_par = yes
+			var:cwp_fx_val >= 1
+			cwp_fx_is_borrowing = yes
+			var:cwp_fx_parity_mem = 0
+			var:cwp_fx_ai_roll <= cwp_fx_ai_b2_roll
+		}
+		cwp_fx_do_devalue_par = yes
+	}
+	else_if = {	# B3
+		limit = {
+			cwp_fx_can_devalue_par = yes
+			var:cwp_fx_val = 2
+			cwp_fx_is_borrowing = no
+			var:cwp_fx_parity_mem = 0
+			var:cwp_fx_ai_roll <= 50
+		}
+		cwp_fx_do_devalue_par = yes
+	}
+	else_if = {	# B4
+		limit = {
+			cwp_fx_can_devalue_par = yes
+			var:cwp_fx_val = 1
+			cwp_fx_is_borrowing = no
+			var:cwp_fx_parity_mem = 0
+			var:cwp_fx_ai_roll <= 10
+		}
+		cwp_fx_do_devalue_par = yes
+	}
+	else_if = {	# B5
+		limit = {
+			cwp_fx_can_revalue = yes
+			var:cwp_fx_ai_roll <= 50
+		}
+		cwp_fx_do_revalue = yes
+	}
+}
+
+# Group C: an AI country with a run open, at each monthly step, no roll. First match wins; every parity law is
+# caught by C3 or C4.
+cwp_fx_ai_run_monthly = {
+	if = {
+		limit = {
+			# C0: its anchor has a run of its own: wait, the anchor's move reads this country's figure again
+			NOT = {
+				AND = {
+					exists = var:cwp_fx_anchor
+					var:cwp_fx_anchor = { has_variable = cwp_fx_run }
+				}
+			}
+			# C1b: a defense that a year can win is kept on, for two years at most
+			NOT = {
+				AND = {
+					has_variable = cwp_fx_defend
+					cwp_fx_eff < 30
+					scaled_debt < 0.5
+					var:cwp_fx_defend_months < 24
+				}
+			}
+		}
+		if = {	# C1: defend a parity that a year of defense can save
+			limit = {
+				NOT = { has_variable = cwp_fx_defend }
+				cwp_fx_can_set_defense = yes
+				in_default = no
+				cwp_fx_eff < 30
+				scaled_debt < 0.5
+				NOT = { has_variable = cwp_fx_had_crisis }
+			}
+			cwp_fx_do_set_defense = yes
+		}
+		else_if = {	# C2: a second run within ten years is not defended
+			limit = {
+				has_variable = cwp_fx_had_crisis
+				cwp_fx_can_float = yes
+			}
+			cwp_fx_do_float = yes
+		}
+		else_if = {	# C3
+			limit = { cwp_fx_can_devalue_par = yes }
+			cwp_fx_do_devalue_par = yes
+		}
+		else_if = {	# C4
+			limit = { cwp_fx_can_exchange_controls = yes }
+			cwp_fx_do_exchange_controls = yes
+		}
 	}
 }
 
@@ -578,7 +2037,9 @@ cwp_fx_copy_owner = {
 # Inline strings, as every debug_log of the mod and of vanilla. Fields are separated by semicolons and parsed
 # by tools/econ_bench/fx_log.py. Lines: C one currency authority, A its anchor (only when it has one), L one
 # locked subject, W the world, X the largest claims other than the key currency's, M the monthly step.
-# n counts yearly pulses (0 = the start census). f1, f3, f4, f5 and c5 are always 0 in stage 2a. rev1000 is
+# n counts yearly pulses (0 = the start census). f1, f3, f4, f5 and c5 are always 0 before stage 2c and 3.
+# Stage 2b fields of the C line: stance, mt/me/mf (tight, easy and financing months of the year), tbank, easy and
+# fin (the stocks), mem, loose_prev, open (a run is open) and dry (its counted months). rev1000 is
 # weekly revenue over GDP, times 1000. gdp and claims are in millions.
 # VERIFY in game: a debug_log string accepts MakeScope.ScriptValue('x') with a |0 format, GetGlobalVariable and
 # Var('x').GetCountry, as loc strings do (the mod's precedents use THIS.GetCountry.GetNameNoFormatting only).
@@ -611,7 +2072,7 @@ cwp_fx_log_pulse = {
 		if = {
 			limit = { cwp_fx_is_authority = yes }
 			change_global_variable = { name = cwp_fx_log_auth add = 1 }
-			debug_log = "CWPFX;C;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];tier=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tier')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];auth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_authority')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];staples=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_staples')|0];war=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_at_war')|0];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0];debt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt')|3];debt_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_debt_review')|3];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];rev1000=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_revenue_share')|4];band=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt_band')|0];default=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_default')|0];press=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_press')|0];target=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_target')|0];cap=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_cap')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mis=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_mis')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];drift=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_drift')|0];run=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_run')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];f1=0;f2=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f2')|0];f3=0;f4=0;f5=0;f6=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f6')|0]"
+			debug_log = "CWPFX;C;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];tier=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tier')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];auth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_authority')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];staples=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_staples')|0];war=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_at_war')|0];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0];debt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt')|3];debt_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_debt_review')|3];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];rev1000=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_revenue_share')|4];band=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt_band')|0];default=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_default')|0];press=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_press')|0];target=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_target')|0];cap=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_cap')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mis=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_mis')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];drift=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_drift')|0];run=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_run')|0];stance=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_stance')|0];mt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_tight')|0];me=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_easy')|0];mf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_fin')|0];tbank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tight_bank')|0];easy=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_easy_stock')|0];fin=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fin_stock')|0];mem=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_parity_mem')|0];loose_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_loose_prev')|0];open=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_run_open')|0];dry=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_dry_months')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];f1=0;f2=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f2')|0];f3=0;f4=0;f5=0;f6=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f6')|0]"
 			if = {
 				limit = { exists = var:cwp_fx_anchor }
 				debug_log = "CWPFX;A;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];anchor=[THIS.GetCountry.MakeScope.Var('cwp_fx_anchor').GetCountry.GetNameNoFormatting]"

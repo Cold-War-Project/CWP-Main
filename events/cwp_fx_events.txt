@@ -1,0 +1,167 @@
+﻿namespace = cwp_fx
+
+# Cold War Project: monetary regimes, stage 2b (docs/agents/areas/currency.md; design spec 5.3, 5.5).
+# cwp_fx.1  to the anchor, on the day a follower's run opens (cwp_fx_open_run); scope:cwp_fx_follower
+# cwp_fx.2  to a parity country whose anchor is lost (cwp_fx_anchor_loss_rule); var:cwp_fx_anchor_cand
+# cwp_fx.5  to a player whose government was forced off its par value (cwp_fx_forced_exit_effect)
+# cwp_fx.3 and cwp_fx.4 belong to stage 3.
+# The event pictures are stand-ins.
+
+# The anchor's support. It is the anchor's choice, so it is an event to the anchor, once per run.
+cwp_fx.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.1.t
+	desc = cwp_fx.1.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fx_follower
+	}
+
+	option = {
+		name = cwp_fx.1.a
+		default_option = yes
+		custom_tooltip = cwp_fx.1.a.tt
+		add_modifier = { name = cwp_fx_support_cost months = 12 multiplier = cwp_fx_cost_m }
+		change_relations = { country = scope:cwp_fx_follower value = 20 }
+		scope:cwp_fx_follower = {
+			if = {
+				limit = { has_variable = cwp_fx_run }
+				set_variable = { name = cwp_fx_supported value = yes months = 12 }
+				set_variable = { name = cwp_fx_dry_months value = 0 }
+				hidden_effect = { cwp_fx_sync_amounts = yes }	# the run's drain is suspended
+			}
+		}
+		ai_chance = {
+			base = 0
+			modifier = {
+				trigger = {
+					cwp_fx_is_borrowing = no
+					scope:cwp_fx_follower = {
+						var:cwp_fx_m_easy = 0
+						var:cwp_fx_m_fin = 0
+						var:cwp_fx_easy_stock = 0
+						OR = {
+							is_subject_of = root
+							is_in_same_power_bloc = root
+							gdp >= {
+								value = root.gdp
+								multiply = 0.05
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.1.b
+		change_relations = { country = scope:cwp_fx_follower value = -10 }
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# A lost anchor. With a candidate the government chooses; without one it can only float.
+cwp_fx.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_fx.2.d
+				trigger = { exists = var:cwp_fx_anchor_cand }
+			}
+			desc = cwp_fx.2.d_none
+		}
+	}
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.2.a
+		default_option = yes
+		trigger = {
+			exists = var:cwp_fx_anchor_cand
+			cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor_cand }
+		}
+		custom_tooltip = cwp_fx.2.a.tt
+		hidden_effect = {
+			cwp_fx_move_anchor = { WHO = var:cwp_fx_anchor_cand }
+			remove_variable = cwp_fx_anchor_cand
+			cwp_fx_recompute = yes
+		}
+		ai_chance = {
+			base = 0
+			modifier = {	# poorer countries, and those tied to the candidate, keep a peg
+				trigger = {
+					OR = {
+						AND = {
+							has_variable = cwp_fx_tier
+							var:cwp_fx_tier >= 3
+						}
+						AND = {
+							exists = overlord
+							var:cwp_fx_anchor_cand = overlord
+						}
+						AND = {
+							exists = power_bloc
+							var:cwp_fx_anchor_cand = power_bloc.power_bloc_leader
+						}
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	option = {
+		name = cwp_fx.2.b
+		custom_tooltip = cwp_fx.2.b.tt
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_fx_anchor_cand }
+				remove_variable = cwp_fx_anchor_cand
+			}
+			cwp_fx_float_by_event = yes
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# The forced exit has already happened: one option, which reports the outcome and its two costs.
+cwp_fx.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_fx.5.t
+	desc = cwp_fx.5.d
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_fx.5.a
+		default_option = yes
+		custom_tooltip = cwp_fx.5.a.tt
+	}
+}

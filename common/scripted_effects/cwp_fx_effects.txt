@@ -210,11 +210,22 @@ cwp_fx_refresh_country = {
 			limit = { cwp_fx_is_authority = no }
 			cwp_fx_follow_market_owner = yes
 		}
-		# C1.5 An anchor that no longer exists or no longer fits is replaced, silently until stage 2b.
+		# C1.5 A lost anchor (2.10). Live, for an authority with a parity: the government is asked (event
+		# cwp_fx.2). Otherwise it is replaced silently, as in stage 1 (an inconvertible currency's anchor is
+		# display only).
+		else_if = {
+			limit = {
+				cwp_fx_is_live = yes
+				cwp_fx_has_parity = yes
+				cwp_fx_is_key = no
+				cwp_fx_anchor_lost = yes
+			}
+			cwp_fx_anchor_loss_rule = yes
+		}
 		else_if = {
 			limit = {
 				has_variable = cwp_fx_anchor
-				NOT = { cwp_fx_anchor_fits = { WHO = var:cwp_fx_anchor } }
+				cwp_fx_anchor_lost = yes
 			}
 			cwp_fx_set_default_anchor = yes
 		}
@@ -345,14 +356,27 @@ cwp_fx_follow_market_owner = {
 }
 
 # Country scope. The anchor a regime starts with: the overlord, else the bloc leader, else the key currency.
-# Floats and the key currency itself have none.
+# Floats and the key currency itself have none. While the system is live an anchor that is held is kept unless
+# it is lost (2.10); before that every call picks again, as in stage 1.
 cwp_fx_set_default_anchor = {
 	if = {
-		limit = { has_variable = cwp_fx_anchor }
+		limit = {
+			has_variable = cwp_fx_anchor
+			OR = {
+				cwp_fx_is_live = no
+				cwp_fx_is_key = yes
+				cwp_fx_anchor_lost = yes
+				NOR = {
+					cwp_fx_has_parity = yes
+					cwp_fx_is_inconvertible = yes
+				}
+			}
+		}
 		remove_variable = cwp_fx_anchor
 	}
 	if = {
 		limit = {
+			NOT = { has_variable = cwp_fx_anchor }
 			cwp_fx_is_key = no
 			OR = {
 				cwp_fx_has_parity = yes
@@ -378,12 +402,30 @@ cwp_fx_set_default_anchor = {
 	}
 }
 
-# Country scope. Called from every regime law's on_activate. Nothing happens before the start rule has run.
+# Country scope. Called from every regime law's on_activate, and explicitly after each scripted activate_law
+# (whether on_activate runs for those is unverified; the second call finds the code unchanged and skips the
+# rules). Nothing happens before the start rule has run.
 cwp_fx_after_law_change = {
-	cwp_fx_store_law_code = yes	# stage 2a stores the code only; stage 2b adds the rules of spec 2.11
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_law_code
+			has_variable = cwp_fx_mis
+			has_variable = cwp_fx_stance
+		}
+		cwp_fx_law_change_rules = yes	# spec 2.11; reads the old code, so it runs before the new one is stored
+	}
+	cwp_fx_store_law_code = yes
 	if = {
 		limit = { has_global_variable = cwp_fx_started }
 		cwp_fx_set_default_anchor = yes
 		cwp_fx_refresh_country = yes
+	}
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_stance
+		}
+		cwp_fx_recompute = yes
 	}
 }

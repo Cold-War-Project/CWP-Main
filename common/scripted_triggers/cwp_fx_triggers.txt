@@ -44,8 +44,9 @@ cwp_fx_par_value_system_in_force = {
 	has_global_variable = cwp_fx_par_value_system
 }
 
-# Would $WHO$ do as this country's anchor? Not itself, and convertible exactly when this country is.
-cwp_fx_anchor_fits = {
+# Would $WHO$ do as this country's anchor? The stage 1 tests: not itself, and convertible exactly when this
+# country is. An anchor that is held is lost only when it fails these (or stands at hyperinflation).
+cwp_fx_anchor_fits_base = {
 	exists = $WHO$
 	$WHO$ = {
 		NOT = { this = prev }
@@ -60,9 +61,38 @@ cwp_fx_anchor_fits = {
 	}
 }
 
-# A country that cannot hold a parity. (Stage 2 adds the general inflation condition.)
+# Would $WHO$ do as a new anchor (2.10)? While the system is live a new anchor must also not be in default, not
+# be in hyperinflation and not be pegged to this country.
+cwp_fx_anchor_fits = {
+	cwp_fx_anchor_fits_base = { WHO = $WHO$ }
+	trigger_if = {
+		limit = { cwp_fx_is_live = yes }
+		$WHO$ = {
+			in_default = no
+			NOT = {
+				AND = {
+					has_variable = cwp_fx_inf
+					var:cwp_fx_inf >= 3
+				}
+			}
+			NOT = {
+				AND = {
+					exists = var:cwp_fx_anchor
+					var:cwp_fx_anchor = prev
+				}
+			}
+		}
+	}
+}
+
+# A country that cannot hold a parity: in default, in a revolution, unrecognized, or (live) at hyperinflation.
 cwp_fx_cannot_hold_parity = {
 	OR = {
+		AND = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_inf
+			var:cwp_fx_inf = 3
+		}
 		is_country_type = unrecognized
 		is_revolutionary = yes
 		is_secessionist = yes
@@ -162,4 +192,417 @@ cwp_fx_war_year = {
 cwp_fx_runs_monthly = {
 	NOT = { is_country_type = decentralized }
 	cwp_fx_is_authority = yes
+}
+
+# ---- Stage 2b -----------------------------------------------------------------------------------------------
+
+# Any scope. The 2b rules act. Without the flag the system measures and stores, as in stage 2a.
+cwp_fx_is_live = {
+	has_global_variable = cwp_fx_live
+}
+
+cwp_fx_has_adjustable_peg = {
+	has_law_or_variant = law_type:law_cwp_adjustable_peg
+}
+
+# The anchor held is lost (2.10): gone, failing a stage 1 test, or (live) at hyperinflation. A default alone
+# does not lose it.
+cwp_fx_anchor_lost = {
+	OR = {
+		NOT = { has_variable = cwp_fx_anchor }
+		NOT = { cwp_fx_anchor_fits_base = { WHO = var:cwp_fx_anchor } }
+		AND = {
+			cwp_fx_is_live = yes
+			cwp_fx_anchor_inf_is = { STEP = 3 }
+		}
+	}
+}
+
+# The record of the year so far (2.1). Read inside the pulse, before the record is closed.
+cwp_fx_loose_year = {
+	has_variable = cwp_fx_m_easy
+	has_variable = cwp_fx_m_fin
+	cwp_fx_loose_months >= cwp_fx_loose_year_months
+}
+
+# Only where tight money counts against the country: the gold stall count of stage 3. Never a credit.
+cwp_fx_tight_year = {
+	has_variable = cwp_fx_m_tight
+	var:cwp_fx_m_tight >= cwp_fx_tight_year_months
+}
+
+# The IMF lock (6.10). The programme entry belongs to the international organizations content.
+cwp_fx_imf_programme_running = {
+	has_journal_entry = je_cwp_imf_programme
+}
+
+# Hard Peg authorities and locked subjects: the country whose stance they import holds tight money.
+cwp_fx_stance_source_tight = {
+	OR = {
+		AND = {
+			cwp_fx_is_authority = yes
+			has_law_or_variant = law_type:law_cwp_hard_peg
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = { cwp_fx_holds_tight_code = yes }
+		}
+		AND = {
+			cwp_fx_is_authority = no
+			exists = market.owner
+			market.owner = { cwp_fx_holds_tight_code = yes }
+		}
+	}
+}
+
+cwp_fx_stance_source_loose = {
+	OR = {
+		AND = {
+			cwp_fx_is_authority = yes
+			has_law_or_variant = law_type:law_cwp_hard_peg
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = { cwp_fx_holds_loose_code = yes }
+		}
+		AND = {
+			cwp_fx_is_authority = no
+			exists = market.owner
+			market.owner = { cwp_fx_holds_loose_code = yes }
+		}
+	}
+}
+
+cwp_fx_holds_tight_code = {
+	OR = {
+		AND = {
+			cwp_fx_has_own_stance = yes
+			has_variable = cwp_fx_stance
+			var:cwp_fx_stance = 1
+		}
+		AND = {
+			cwp_fx_has_own_stance = no
+			has_variable = cwp_fx_stance_applied
+			var:cwp_fx_stance_applied = 11
+		}
+	}
+}
+
+cwp_fx_holds_loose_code = {
+	OR = {
+		AND = {
+			cwp_fx_has_own_stance = yes
+			has_variable = cwp_fx_stance
+			var:cwp_fx_stance < 0
+		}
+		AND = {
+			cwp_fx_has_own_stance = no
+			has_variable = cwp_fx_stance_applied
+			var:cwp_fx_stance_applied = -11
+		}
+	}
+}
+
+# ---- A run on the currency (5.2) ----
+
+cwp_fx_run_possible = {
+	cwp_fx_is_live = yes
+	cwp_fx_runs_monthly = yes
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	has_variable = cwp_fx_val
+}
+
+# The two opening conditions. A run that is open stays open while either holds.
+cwp_fx_run_conditions = {
+	OR = {
+		AND = {
+			var:cwp_fx_val = 2
+			cwp_fx_is_borrowing = yes
+		}
+		cwp_fx_eff >= cwp_fx_run_any_min
+	}
+}
+
+cwp_fx_run_should_open = {
+	cwp_fx_run_possible = yes
+	NOT = { has_variable = cwp_fx_run }
+	cwp_fx_run_conditions = yes
+}
+
+# ---- Controls: one cwp_fx_can_<name> per control, shared by its scripted GUI and by the AI (5.1.3) ----
+
+# A control exists at all: the system is live and the country runs its own currency.
+cwp_fx_controls_open = {
+	cwp_fx_is_live = yes
+	cwp_fx_runs_monthly = yes
+	has_variable = cwp_fx_stance
+}
+
+# The law allows easy money: every law but gold (and the Hard Peg, which has no stance).
+cwp_fx_law_allows_easy = {
+	cwp_fx_has_own_stance = yes
+	NOT = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+}
+
+# The law allows monetary financing (2.12): the same laws.
+cwp_fx_law_allows_financing = {
+	cwp_fx_law_allows_easy = yes
+}
+
+cwp_fx_imf_allows_only_tight = {
+	cwp_fx_imf_programme_running = yes
+	OR = {
+		has_law_or_variant = law_type:law_cwp_adjustable_peg
+		has_law_or_variant = law_type:law_cwp_gold_convertibility
+	}
+}
+
+cwp_fx_can_stance_tight = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_own_stance = yes
+	NOT = { var:cwp_fx_stance = 1 }
+}
+
+cwp_fx_can_stance_neutral = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_own_stance = yes
+	NOT = { var:cwp_fx_stance = 0 }
+	cwp_fx_imf_allows_only_tight = no
+}
+
+cwp_fx_can_stance_easy = {
+	cwp_fx_controls_open = yes
+	cwp_fx_law_allows_easy = yes
+	NOT = { var:cwp_fx_stance = -1 }
+	cwp_fx_imf_programme_running = no
+}
+
+cwp_fx_can_stance_financing = {
+	cwp_fx_controls_open = yes
+	cwp_fx_law_allows_financing = yes
+	NOT = { var:cwp_fx_stance = -2 }
+	cwp_fx_imf_programme_running = no
+	var:cwp_fx_inf < 3
+	NOT = { has_variable = cwp_fx_reform_new }
+}
+
+# An anchor choice is offered: a fitting candidate other than the present anchor.
+cwp_fx_anchor_offered = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	cwp_fx_anchor_fits = { WHO = $WHO$ }
+	NOT = {
+		AND = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = $WHO$
+		}
+	}
+}
+
+# And it may be taken: its inflation is not above the present anchor's (or the anchor is lost), and no earlier
+# change is still being carried out.
+cwp_fx_can_anchor = {
+	cwp_fx_anchor_offered = { WHO = $WHO$ }
+	NOT = { has_modifier = cwp_fx_anchor_change }
+	OR = {
+		cwp_fx_anchor_lost = yes
+		$WHO$ = {
+			has_variable = cwp_fx_inf
+			var:cwp_fx_inf = 0
+		}
+		AND = {
+			cwp_fx_anchor_inf_at_least = { STEP = 1 }
+			$WHO$ = {
+				has_variable = cwp_fx_inf
+				var:cwp_fx_inf <= 1
+			}
+		}
+		AND = {
+			cwp_fx_anchor_inf_at_least = { STEP = 2 }
+			$WHO$ = {
+				has_variable = cwp_fx_inf
+				var:cwp_fx_inf <= 2
+			}
+		}
+	}
+}
+
+cwp_fx_anchor_inf_at_least = {
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = {
+		has_variable = cwp_fx_inf
+		var:cwp_fx_inf >= $STEP$
+	}
+}
+
+# The bloc leader as a candidate, when it is not also the overlord (which has its own row).
+cwp_fx_bloc_leader_is_candidate = {
+	exists = power_bloc
+	exists = power_bloc.power_bloc_leader
+	NOT = {
+		AND = {
+			exists = overlord
+			power_bloc.power_bloc_leader = overlord
+		}
+	}
+}
+
+# The key currency as a candidate, when it is neither the overlord nor the bloc leader.
+cwp_fx_key_is_candidate = {
+	has_global_variable = cwp_fx_key
+	exists = global_var:cwp_fx_key
+	NOT = {
+		AND = {
+			exists = overlord
+			global_var:cwp_fx_key = overlord
+		}
+	}
+	NOT = {
+		AND = {
+			exists = power_bloc
+			exists = power_bloc.power_bloc_leader
+			global_var:cwp_fx_key = power_bloc.power_bloc_leader
+		}
+	}
+}
+
+cwp_fx_devalue_offered = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_adjustable_peg = yes
+	cwp_fx_eff >= cwp_fx_devalue_min
+}
+
+cwp_fx_can_devalue_par = {
+	cwp_fx_devalue_offered = yes
+}
+
+cwp_fx_can_devalue_competitive = {
+	cwp_fx_devalue_offered = yes
+	cwp_fx_eff >= cwp_fx_competitive_min
+}
+
+cwp_fx_can_revalue = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_adjustable_peg = yes
+	cwp_fx_eff <= cwp_fx_val_m2_max
+}
+
+# The defense switch exists: a parity at step +2 or in a run. (Stage 3 adds the key currency on gold with the
+# cover under 50.)
+cwp_fx_defense_offered = {
+	cwp_fx_controls_open = yes
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	has_variable = cwp_fx_val
+	OR = {
+		var:cwp_fx_val = 2
+		has_variable = cwp_fx_run
+	}
+}
+
+# On: not in default. Off: always.
+cwp_fx_can_set_defense = {
+	cwp_fx_defense_offered = yes
+	OR = {
+		has_variable = cwp_fx_defend
+		in_default = no
+	}
+}
+
+cwp_fx_can_exchange_controls = {
+	cwp_fx_controls_open = yes
+	has_variable = cwp_fx_run
+	cwp_fx_is_key = no
+	OR = {
+		has_law_or_variant = law_type:law_cwp_hard_peg
+		has_law_or_variant = law_type:law_cwp_gold_convertibility
+	}
+}
+
+cwp_fx_can_float = {
+	cwp_fx_controls_open = yes
+	has_variable = cwp_fx_run
+	cwp_fx_has_parity = yes
+}
+
+cwp_fx_reform_offered = {
+	cwp_fx_controls_open = yes
+	has_variable = cwp_fx_inf
+	var:cwp_fx_inf = 3
+}
+
+# No financing month since the last January count, none in the year counted before it, and none now.
+cwp_fx_can_currency_reform = {
+	cwp_fx_reform_offered = yes
+	var:cwp_fx_m_fin = 0
+	var:cwp_fx_fin_prev = 0
+	NOT = { var:cwp_fx_stance = -2 }
+	NOT = { var:cwp_fx_stance_month = -2 }
+}
+
+# The anchor may be asked to support a follower's run (5.3).
+cwp_fx_can_be_asked_for_support = {
+	cwp_fx_runs_monthly = yes
+	in_default = no
+	NOT = { has_variable = cwp_fx_run }
+	NOT = { has_modifier = cwp_fx_support_cost }
+}
+
+# ---- Law guards and AI law weights (2.11, 7.3) ----
+
+# No devaluation remembered and no run within ten years.
+cwp_fx_has_clean_record = {
+	NOT = {
+		AND = {
+			has_variable = cwp_fx_parity_mem
+			var:cwp_fx_parity_mem > 0
+		}
+	}
+	NOT = { has_variable = cwp_fx_had_crisis }
+}
+
+# Under 5% of the GDP of the anchor it would take: the overlord, else the bloc leader, else the key currency.
+# VERIFY in game: gdp read through a link inside a value block (overlord.gdp).
+cwp_fx_small_beside_candidate = {
+	trigger_if = {
+		limit = { exists = overlord }
+		gdp < {
+			value = overlord.gdp
+			multiply = 0.05
+		}
+	}
+	trigger_else_if = {
+		limit = {
+			exists = power_bloc
+			exists = power_bloc.power_bloc_leader
+			NOT = { power_bloc.power_bloc_leader = this }
+		}
+		gdp < {
+			value = power_bloc.power_bloc_leader.gdp
+			multiply = 0.05
+		}
+	}
+	trigger_else_if = {
+		limit = {
+			has_global_variable = cwp_fx_key
+			exists = global_var:cwp_fx_key
+			cwp_fx_is_key = no
+		}
+		gdp < {
+			value = global_var:cwp_fx_key.gdp
+			multiply = 0.05
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+cwp_fx_small_clean_floater = {
+	cwp_fx_has_parity = no
+	cwp_fx_small_beside_candidate = yes
+	has_variable = cwp_fx_inf
+	var:cwp_fx_inf = 0
+	has_variable = cwp_fx_easy_stock
+	var:cwp_fx_easy_stock = 0
+	var:cwp_fx_fin_stock = 0
+	cwp_fx_has_clean_record = yes
 }

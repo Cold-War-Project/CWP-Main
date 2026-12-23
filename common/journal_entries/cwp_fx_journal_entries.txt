@@ -1,0 +1,69 @@
+﻿# Cold War Project: monetary regimes, stage 2b (docs/agents/areas/currency.md; design spec 5.6).
+# One display entry. It has no buttons, no pulse, no modifiers and no state of its own: the effect that opens a
+# run adds it (cwp_fx_sync_crisis_entry), and its outcomes fire when the flag cwp_fx_run is gone, so it can
+# never disagree with the Currency tab. No script tests it. Decisions are in the budget panel's Currency tab.
+# (Stage 2c adds the banking crisis lines, stage 3 the run on gold.)
+# VERIFY in game: the outcome lists read as "The crisis ends if:" and "It ends by force if:" with their lines
+# unmet while the run is open; the month count in the status line.
+
+je_cwp_fx_crisis = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_crises
+
+	activation_description = { always = yes }
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_fx_crisis_status_run
+				trigger = { has_variable = cwp_fx_run }
+			}
+			desc = je_cwp_fx_crisis_status_over
+		}
+	}
+
+	# The government was forced off its par value (spec 2.13).
+	outcome = {
+		header = je_cwp_fx_crisis_forced_header
+		effect_header = je_cwp_fx_crisis_forced_effect_header
+		conclusion_desc = je_cwp_fx_crisis_forced_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = je_cwp_fx_crisis_forced_tt
+				has_variable = cwp_fx_forced_mark
+				NOT = { has_variable = cwp_fx_run }
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_fx_crisis_forced_result_tt
+		}
+	}
+
+	# The run ended by any other route (spec 5.2).
+	outcome = {
+		header = je_cwp_fx_crisis_ends_header
+		effect_header = je_cwp_fx_crisis_ends_effect_header
+		conclusion_desc = je_cwp_fx_crisis_ends_desc
+		color = "gold_positive"
+		trigger = {
+			hidden_trigger = { NOT = { has_variable = cwp_fx_forced_mark } }
+			OR = {
+				custom_tooltip = {
+					text = je_cwp_fx_crisis_ends_valuation_tt
+					NOT = { has_variable = cwp_fx_run }
+				}
+				custom_tooltip = {
+					text = je_cwp_fx_crisis_ends_debt_tt
+					NOT = { has_variable = cwp_fx_run }
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_fx_crisis_ends_result_tt
+		}
+	}
+
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

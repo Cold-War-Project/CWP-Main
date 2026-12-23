@@ -129,13 +129,20 @@ cwp_fx_staple_count = {
 	}
 }
 
-# Country scope (an authority). Inflation pressure (2.4). Reads var:cwp_fx_staples, stored just before it.
-# Stage 2a has three live terms: p5 war, p6 dear staples, p7 imported inflation. p1 to p4, p8 and p9 need the
-# stance record of stage 2b; p11 stage 3; p12 stage 2c.
+# Country scope (an authority). Inflation pressure (2.4): the sum of the terms that C2 has just stored, so the
+# tab's list, the log and the sum cannot disagree. p1 tight credit, p2 and p3 easy credit outstanding, p4
+# monetary financing, p5 war, p6 dear staples, p7 imported inflation, p8 depreciating float, p9 dearer imports
+# after a devaluation. p11 is stage 3 and p12 stage 2c: add their stored terms here.
 cwp_fx_pressure = {
 	value = 0
+	if = {	# p1
+		limit = { has_variable = cwp_fx_tight_credit }
+		add = -1
+	}
+	add = var:cwp_fx_p23_counted
+	add = var:cwp_fx_p4_counted
 	if = {	# p5
-		limit = { cwp_fx_war_year = yes }
+		limit = { has_variable = cwp_fx_war_counted }
 		add = 1
 	}
 	if = {	# p6
@@ -146,24 +153,75 @@ cwp_fx_pressure = {
 		limit = { var:cwp_fx_staples >= cwp_fx_staples_some }
 		add = 1
 	}
-	if = {	# p7: the valuation step as stored before this pulse's C4
-		limit = {
-			cwp_fx_has_parity = yes
-			var:cwp_fx_val = -2
-		}
+	if = {	# p7
+		limit = { has_variable = cwp_fx_p7_counted }
 		add = 2
+	}
+	if = {	# p8
+		limit = { has_variable = cwp_fx_p8_counted }
+		add = 1
+	}
+	add = var:cwp_fx_p9_counted
+}
+
+# p2 and p3: easy credit outstanding. Under an inconvertible currency any stock counts 2.
+cwp_fx_p23_value = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_fx_easy_stock >= 1
+			OR = {
+				var:cwp_fx_easy_stock > cwp_fx_easy_free_months
+				cwp_fx_is_inconvertible = yes
+			}
+		}
+		value = 2
+	}
+	else_if = {
+		limit = { var:cwp_fx_easy_stock >= 1 }
+		value = 1
+	}
+}
+
+# Months of monetized debt built before this year.
+cwp_fx_fin_stock_before = {
+	value = var:cwp_fx_fin_stock
+	subtract = var:cwp_fx_m_fin
+	min = 0
+}
+
+# p4: 2 for one to six financing months since the last January count, 3 for seven or more, plus 1 for each
+# full twelve months of monetized debt built before this year (at most 5).
+cwp_fx_p4_value = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_m_fin >= 1 }
+		value = 2
+		if = {
+			limit = { var:cwp_fx_m_fin >= 7 }
+			value = 3
+		}
+		add = {
+			value = cwp_fx_fin_stock_before
+			divide = 12
+			floor = yes
+			max = 5
+		}
 	}
 }
 
 # Country scope. The step the stored pressure points to, before the law's cap.
-# Hyperinflation needs a financing month (stage 2b) or a revolution.
+# Hyperinflation needs a financing month since the last January count, or a revolution.
 # VERIFY in game: has_revolution is the right test for "in a civil war". Fallback: drop the clause.
 cwp_fx_target = {
 	value = 0
 	if = {
 		limit = {
 			var:cwp_fx_press >= 6
-			has_revolution = yes
+			OR = {
+				var:cwp_fx_m_fin >= 1
+				has_revolution = yes
+			}
 		}
 		value = 3
 	}
@@ -177,7 +235,7 @@ cwp_fx_target = {
 	}
 }
 
-# Country scope. The highest step the law held allows. (Managed Float rises to 3 with a financing month: 2b.)
+# Country scope. The highest step the law held allows. Managed Float rises to 3 with a financing month.
 cwp_fx_cap = {
 	value = 3
 	if = {
@@ -188,7 +246,10 @@ cwp_fx_cap = {
 		limit = {
 			OR = {
 				has_law_or_variant = law_type:law_cwp_adjustable_peg
-				has_law_or_variant = law_type:law_cwp_managed_float
+				AND = {
+					has_law_or_variant = law_type:law_cwp_managed_float
+					var:cwp_fx_m_fin < 1
+				}
 			}
 		}
 		value = 2
@@ -266,13 +327,15 @@ cwp_fx_parity_d = {
 }
 
 # The yearly change of the parity figure before clamping: the inflation difference, or one point back toward
-# par when there is none. (The stance moves the parity by the month from stage 2b.)
+# par when there is none and no point came from the stance since the last January count (the stance moves the
+# parity by the month, in the monthly step).
 cwp_fx_parity_step = {
 	value = cwp_fx_parity_d
 	if = {
 		limit = {
 			cwp_fx_parity_d = 0
 			var:cwp_fx_mis > 0
+			NOT = { has_variable = cwp_fx_par_moved }
 		}
 		subtract = 1
 	}
@@ -280,6 +343,7 @@ cwp_fx_parity_step = {
 		limit = {
 			cwp_fx_parity_d = 0
 			var:cwp_fx_mis < 0
+			NOT = { has_variable = cwp_fx_par_moved }
 		}
 		add = 1
 	}
@@ -333,7 +397,7 @@ cwp_fx_val_step = {
 			value = 2
 		}
 	}
-	else_if = {	# a float: the central bank's stance sets the step (always neutral in 2a)
+	else_if = {	# a float: the central bank's stance sets the step
 		limit = {
 			cwp_fx_is_inconvertible = no
 			var:cwp_fx_stance = -1
@@ -632,5 +696,302 @@ cwp_fx_log_f6 = {
 	if = {
 		limit = { var:cwp_fx_frag_step < 0 }
 		value = -1
+	}
+}
+
+# ---- Stage 2b -----------------------------------------------------------------------------------------------
+
+# The live switch. 0: a new game starts as stage 2a (measured only), which is what the 2a gate needs, and the
+# 2b rules are switched on from the console with: effect cwp_fx_live_on = yes
+# Set this to 1 once the 2a gate has passed; every new game then starts live.
+cwp_fx_live_default = 0
+
+# Normal weekly revenue (2.8): GDP times one world ratio, so that the tax rates of the day move no cost.
+# PLACEHOLDER: the ratio is the median of weekly revenue over GDP in the 2a log (fx_log.py prints it), frozen
+# with the depth thresholds. 0.004 is a fifth of GDP a year, divided by 52.
+# VERIFY in game: gdp times this ratio is a weekly amount in the unit of country_expenses_add.
+cwp_fx_revenue_share = 0.004
+
+cwp_fx_normal_revenue = {
+	value = gdp
+	multiply = cwp_fx_revenue_share
+}
+
+cwp_fx_cost_s = {	# 2% of normal revenue
+	value = cwp_fx_normal_revenue
+	multiply = 0.02
+}
+
+cwp_fx_cost_m = {	# 5%
+	value = cwp_fx_normal_revenue
+	multiply = 0.05
+}
+
+cwp_fx_cost_l = {	# 10%
+	value = cwp_fx_normal_revenue
+	multiply = 0.1
+}
+
+# Stance record (2.1) and stocks (2.4).
+cwp_fx_tight_credit_months = 12	# tight months that buy one credit
+cwp_fx_tight_bank_max = 23
+cwp_fx_easy_stock_max = 36
+cwp_fx_easy_free_months = 12	# easy credit outstanding up to here counts one point of pressure, above it two
+cwp_fx_fin_stock_max = 60
+cwp_fx_fin_jump_months = 12	# earlier monetized debt at which financing moves prices at once
+cwp_fx_loose_year_months = 3
+cwp_fx_tight_year_months = 9
+cwp_fx_par_point_months = 4	# stance months that move the parity one point
+cwp_fx_dry_months_max = 24	# counted months of a run before the forced exit
+cwp_fx_pt_max = 3
+cwp_fx_mem_max = 3
+
+# Realignments (5.1.5).
+cwp_fx_devalue_min = 10			# effective figure from which a devaluation exists
+cwp_fx_competitive_min = 15		# and from which the competitive one may be chosen
+cwp_fx_competitive_target = -15	# the effective figure it and a revaluation set
+cwp_fx_cut_medium = 15			# size from which a cut makes imports dearer by one point and needs the Fund
+cwp_fx_cut_large = 30			# size from which it is two points
+cwp_fx_defense_dear = 40		# effective figure from which the defense costs 10% of revenue
+cwp_fx_leave_parity_pt = 10		# effective figure from which leaving a parity makes imports dearer
+
+# Easy and financing months since the last January count.
+cwp_fx_loose_months = {
+	value = var:cwp_fx_m_easy
+	add = var:cwp_fx_m_fin
+}
+
+# Started twelve months of monetized debt, 1 to 5.
+cwp_fx_fin_years_started = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_fin_stock }
+		value = var:cwp_fx_fin_stock
+		divide = 12
+		ceiling = yes
+		max = 5
+	}
+}
+
+# 1% of normal revenue for each started twelve months of monetized debt.
+cwp_fx_monetized_cost = {
+	value = cwp_fx_normal_revenue
+	multiply = 0.01
+	multiply = cwp_fx_fin_years_started
+}
+
+cwp_fx_defense_price = {
+	value = cwp_fx_cost_m
+	if = {
+		limit = { cwp_fx_eff >= cwp_fx_defense_dear }
+		value = cwp_fx_cost_l
+	}
+}
+
+# The figure the anchor adds to this country's effective figure (2.6): the anchor's own, unless the anchor is
+# the key currency or holds no parity.
+cwp_fx_anchor_add = {
+	value = 0
+	if = {
+		limit = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = {
+				cwp_fx_is_key = no
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_mis
+			}
+		}
+		value = var:cwp_fx_anchor.var:cwp_fx_mis
+	}
+}
+
+# Size of a devaluation to par (the effective figure), and to the competitive rate.
+cwp_fx_cut_to_par = {
+	value = cwp_fx_eff
+}
+
+cwp_fx_cut_to_competitive = {
+	value = cwp_fx_eff
+	subtract = cwp_fx_competitive_target
+}
+
+# The change a revaluation makes to the own figure: the effective figure rises to the target.
+cwp_fx_revalue_change = {
+	value = cwp_fx_competitive_target
+	subtract = cwp_fx_eff
+}
+
+# Modifier codes wanted (2.8). All are 0 while the system is not live, so switching it off removes every term.
+cwp_fx_inf_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_inf
+		}
+		value = var:cwp_fx_inf
+	}
+}
+
+# Own stance: 1 tight, -1 easy, -2 financing. Imported (Hard Peg and locked subjects, from the anchor or the
+# owner of the market): 11 tight, -11 easy or financing. The source's own stance is read first, then the code it
+# holds itself, so a chain of hard pegs passes the stance on with a year's lag at most.
+cwp_fx_stance_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_has_own_stance = yes
+			has_variable = cwp_fx_stance
+		}
+		value = var:cwp_fx_stance
+	}
+	else_if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_stance_source_tight = yes
+		}
+		value = 11
+	}
+	else_if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_stance_source_loose = yes
+		}
+		value = -11
+	}
+}
+
+# Authorities: the valuation step under a parity or a free float; half steps (5, -5) under a managed float.
+cwp_fx_val_code_own = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_val
+			OR = {
+				cwp_fx_has_parity = yes
+				has_law_or_variant = law_type:law_cwp_free_float
+			}
+		}
+		value = var:cwp_fx_val
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fx_val
+			has_law_or_variant = law_type:law_cwp_managed_float
+		}
+		value = var:cwp_fx_val
+		multiply = 5
+	}
+}
+
+cwp_fx_val_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_val_wanted
+		}
+		value = var:cwp_fx_val_wanted
+	}
+}
+
+# Depth group: 1 rudimentary, 2 shallow, 3 developed or deep (no term).
+cwp_fx_depth_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_depth
+		}
+		value = var:cwp_fx_depth
+		add = 1
+		max = 3
+	}
+}
+
+# Strength of the stance's construction term beside the stance modifier: 0, 1, 1, 2 by depth (6A.1).
+cwp_fx_credit_strength = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_depth
+			var:cwp_fx_depth >= 3
+		}
+		value = 2
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fx_depth
+			var:cwp_fx_depth >= 1
+		}
+		value = 1
+	}
+}
+
+# Credit group: the strength with the sign of the stance (own or imported tight: plus; own easy: minus).
+cwp_fx_credit_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				cwp_fx_stance_code_wanted = 1
+				cwp_fx_stance_code_wanted = 11
+			}
+		}
+		value = cwp_fx_credit_strength
+	}
+	else_if = {
+		limit = { cwp_fx_stance_code_wanted = -1 }
+		value = cwp_fx_credit_strength
+		multiply = -1
+	}
+}
+
+# Yearly radicals by inflation step (2.8, step 5).
+cwp_fx_radicals_1 = 0.01
+cwp_fx_radicals_2 = 0.03
+cwp_fx_radicals_3 = 0.06
+
+# Roll limits of the AI's parity rules (7.2).
+cwp_fx_ai_b1_roll = {
+	value = 40
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		value = 20
+	}
+}
+
+cwp_fx_ai_b2_roll = {
+	value = 30
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		value = 20
+	}
+}
+
+# AI law weights that every regime law carries (7.3). Country scope.
+# The regime changed within the last five years: every other law is held off, so the AI cannot alternate between
+# a peg and a float at its legislative pace. A journal entry's +750 still overrides it.
+cwp_fx_weight_hysteresis = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_law_new
+		}
+		value = -200
+	}
+}
+
+# A state that cannot pay its debts is not pulled onto a parity, where a run would only float it again.
+cwp_fx_weight_cannot_hold = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			cwp_fx_cannot_hold_parity = yes
+		}
+		value = -300
 	}
 }
