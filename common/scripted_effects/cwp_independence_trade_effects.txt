@@ -1,0 +1,220 @@
+﻿# Cold War Project: the trade centers a newly independent country needs.
+# Called from common/on_actions/cwp_independence_trade_on_actions.txt. Why, the numbers and the pass marks:
+# docs/agents/areas/economy-overhaul-trade.md, section D.
+#
+# Inside a shared market a colony's goods move without trade capacity. In a market of its own every unit that crosses
+# the border needs it. The new country gets the centers for that trade; nothing is taken from anyone.
+
+# Country scope. Adds the trade center levels that one good needs, going out or coming in, to local_var:cwp_trade_need.
+# UNITS = the good's traded_quantity in common/goods/00_goods.txt. A level gives 10 trade capacity (pm_trade_center).
+cwp_trade_need_of = {
+	set_local_variable = {
+		name = cwp_trade_net
+		value = {
+			value = 0
+			every_scope_state = {
+				sg:$GOOD$ ?= {
+					add = state_goods_production
+					subtract = state_goods_consumption
+				}
+			}
+			abs = yes
+			divide = $UNITS$
+			divide = 10
+		}
+	}
+	change_local_variable = { name = cwp_trade_need add = local_var:cwp_trade_net }
+}
+
+# Country scope. Every good that has a traded_quantity; keep the list and the numbers equal to common/goods/00_goods.txt.
+cwp_trade_need_read = {
+	set_local_variable = { name = cwp_trade_need value = 0 }
+	cwp_trade_need_of = { GOOD = ammunition UNITS = 10 }
+	cwp_trade_need_of = { GOOD = artillery UNITS = 7 }
+	cwp_trade_need_of = { GOOD = military_aircraft UNITS = 4 }
+	cwp_trade_need_of = { GOOD = missiles UNITS = 4 }
+	cwp_trade_need_of = { GOOD = small_arms UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tanks UNITS = 4 }
+	cwp_trade_need_of = { GOOD = clothes UNITS = 17 }
+	cwp_trade_need_of = { GOOD = fabric UNITS = 20 }
+	cwp_trade_need_of = { GOOD = furniture UNITS = 17 }
+	cwp_trade_need_of = { GOOD = grain UNITS = 20 }
+	cwp_trade_need_of = { GOOD = groceries UNITS = 17 }
+	cwp_trade_need_of = { GOOD = merchant_marine UNITS = 10 }
+	cwp_trade_need_of = { GOOD = paper UNITS = 17 }
+	cwp_trade_need_of = { GOOD = wood UNITS = 20 }
+	cwp_trade_need_of = { GOOD = aluminum UNITS = 10 }
+	cwp_trade_need_of = { GOOD = bauxite UNITS = 10 }
+	cwp_trade_need_of = { GOOD = cement UNITS = 17 }
+	cwp_trade_need_of = { GOOD = chemicals UNITS = 17 }
+	cwp_trade_need_of = { GOOD = clippers UNITS = 8 }
+	cwp_trade_need_of = { GOOD = coal UNITS = 13 }
+	cwp_trade_need_of = { GOOD = commercial_aircraft UNITS = 4 }
+	cwp_trade_need_of = { GOOD = computers UNITS = 8 }
+	cwp_trade_need_of = { GOOD = copper UNITS = 10 }
+	cwp_trade_need_of = { GOOD = electronics UNITS = 12 }
+	cwp_trade_need_of = { GOOD = semiconductors UNITS = 6 }
+	cwp_trade_need_of = { GOOD = engines UNITS = 12 }
+	cwp_trade_need_of = { GOOD = explosives UNITS = 10 }
+	cwp_trade_need_of = { GOOD = glass UNITS = 13 }
+	cwp_trade_need_of = { GOOD = iron UNITS = 10 }
+	cwp_trade_need_of = { GOOD = lead UNITS = 10 }
+	cwp_trade_need_of = { GOOD = natural_gas UNITS = 10 }
+	cwp_trade_need_of = { GOOD = oil UNITS = 10 }
+	cwp_trade_need_of = { GOOD = plastics UNITS = 10 }
+	cwp_trade_need_of = { GOOD = professional_services UNITS = 11 }
+	cwp_trade_need_of = { GOOD = rare_earth_elements UNITS = 10 }
+	cwp_trade_need_of = { GOOD = refined_fuel UNITS = 10 }
+	cwp_trade_need_of = { GOOD = steel UNITS = 10 }
+	cwp_trade_need_of = { GOOD = sulfur UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tools UNITS = 13 }
+	cwp_trade_need_of = { GOOD = uranium UNITS = 10 }
+	cwp_trade_need_of = { GOOD = ferroalloys UNITS = 8 }
+	cwp_trade_need_of = { GOOD = lithium UNITS = 8 }
+	cwp_trade_need_of = { GOOD = automobiles UNITS = 7 }
+	cwp_trade_need_of = { GOOD = coffee UNITS = 8 }
+	cwp_trade_need_of = { GOOD = consumer_electronics UNITS = 9 }
+	cwp_trade_need_of = { GOOD = financial_services UNITS = 2 }
+	cwp_trade_need_of = { GOOD = tourism UNITS = 17 }
+	cwp_trade_need_of = { GOOD = fruit UNITS = 13 }
+	cwp_trade_need_of = { GOOD = liquor UNITS = 17 }
+	cwp_trade_need_of = { GOOD = meat UNITS = 13 }
+	cwp_trade_need_of = { GOOD = media UNITS = 3 }
+	cwp_trade_need_of = { GOOD = pharmaceuticals UNITS = 12 }
+	cwp_trade_need_of = { GOOD = sugar UNITS = 13 }
+	cwp_trade_need_of = { GOOD = tea UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tobacco UNITS = 10 }
+	cwp_trade_need_of = { GOOD = wine UNITS = 10 }
+}
+
+# Country scope: a country that has just come out of another country's market.
+cwp_independence_trade_centers = {
+	cwp_trade_need_read = yes
+	# Less the levels it has. At most 0.8% of the people work in the new centers (500 jobs a level), the limit that
+	# sized the 1946 start (tools/start_history/trade.py).
+	set_local_variable = {
+		name = cwp_trade_need
+		value = {
+			value = local_var:cwp_trade_need
+			every_scope_state = {
+				limit = { has_building = building_trade_center }
+				subtract = b:building_trade_center.level
+			}
+			max = {
+				value = total_population
+				multiply = 0.008
+				divide = 500
+			}
+			round = yes
+		}
+	}
+	# Shared out by people, largest state first; each state takes its part of what is left, rounded up, so the parts add
+	# up to the need.
+	set_local_variable = { name = cwp_trade_people value = total_population }
+	ordered_scope_state = {
+		limit = { state_population > 0 }
+		order_by = state_population
+		max = 999
+		check_range_bounds = no
+		if = {
+			limit = {
+				local_var:cwp_trade_need >= 1
+				local_var:cwp_trade_people > 0
+			}
+			set_local_variable = {
+				name = cwp_trade_add
+				value = {
+					value = state_population
+					divide = local_var:cwp_trade_people
+					multiply = local_var:cwp_trade_need
+					ceiling = yes
+					max = local_var:cwp_trade_need
+				}
+			}
+			change_local_variable = { name = cwp_trade_need subtract = local_var:cwp_trade_add }
+			change_local_variable = { name = cwp_trade_people subtract = state_population }
+			# create_building raises a building that exists to the level given, and leaves its methods alone.
+			if = {
+				limit = { has_building = building_trade_center }
+				save_temporary_scope_value_as = {
+					name = cwp_trade_level
+					value = {
+						value = local_var:cwp_trade_add
+						add = b:building_trade_center.level
+					}
+				}
+				create_building = {
+					building = building_trade_center
+					level = scope:cwp_trade_level
+				}
+			}
+			# A new one would start on its first method, small-scale trading, which halves the goods each trade moves.
+			else = {
+				save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
+				create_building = {
+					building = building_trade_center
+					activate_production_methods = { pm_trade_center pm_regular_trading }
+					level = scope:cwp_trade_level
+					reserves = 0.5
+				}
+			}
+		}
+	}
+}
+
+# Scope: none, monthly. Finds the countries that have just left another country's market by becoming independent, by any
+# road. make_independent and a release turn a subject into an independent country. A create_country split (Pakistan,
+# Algeria, Laos) and a won secession make a country that was not there a month ago, and raise no on_become_independent.
+cwp_independence_trade_monthly = {
+	every_country = {
+		# Rebels own part of a country that had its own market: not a new country, also once they have won.
+		if = {
+			limit = { is_revolutionary = yes }
+			set_variable = cwp_trade_known
+		}
+		# Secessionists count as new once they have won.
+		else_if = {
+			limit = { is_secessionist = yes }
+			remove_variable = cwp_trade_known
+			remove_variable = cwp_in_ruler_market
+		}
+		else = {
+			if = {
+				limit = { is_subject = yes }
+				if = {
+					limit = { is_junior_in_customs_union = yes }
+					set_variable = cwp_in_ruler_market
+				}
+				# A subject with a market of its own meets no new border when it goes free.
+				else = { remove_variable = cwp_in_ruler_market }
+			}
+			# In a common market no border has gone up yet; the mark waits until the country leaves it.
+			else_if = {
+				limit = {
+					has_variable = cwp_in_ruler_market
+					is_junior_in_customs_union = no
+				}
+				remove_variable = cwp_in_ruler_market
+				# Without a coast there is no world market hub, and trade centers give no capacity. Isolationism forbids them.
+				if = {
+					limit = {
+						is_coastal = yes
+						NOT = { has_law_or_variant = law_type:law_isolationism }
+					}
+					cwp_independence_trade_centers = yes
+				}
+			}
+			# Not here a month ago: marked now, served next month, when its goods have been counted.
+			else_if = {
+				limit = {
+					has_global_variable = cwp_independence_trade_started
+					NOT = { has_variable = cwp_trade_known }
+				}
+				set_variable = cwp_in_ruler_market
+			}
+			set_variable = cwp_trade_known
+		}
+	}
+	# The first month only learns which countries exist (also in a save from before this file).
+	set_global_variable = cwp_independence_trade_started
+}

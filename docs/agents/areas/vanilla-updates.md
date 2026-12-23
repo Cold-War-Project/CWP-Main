@@ -63,7 +63,7 @@ Accepted as is (vanilla files that load unchanged in the mod; no errors expected
 - `REPLACE:base_values` is the mod's first REPLACE of an engine static modifier: check error.log for a database error on it and the officers' clout early in a run.
 
 Not ported, on purpose:
-- Vanilla content in replace_paths folders: the political-strength rebalance in laws, institutions and ideologies; new per-law subject-type rules on governance principles (and the governance law group no longer forbidding personal unions); trade-center auto-expand and downsizing; country, culture and history tweaks; banana plantations moved in `map_data/state_regions` 01 and 03 (no province changes; the mod's own resource lists stay).
+- Vanilla content in replace_paths folders: the political-strength rebalance in laws, institutions and ideologies; new per-law subject-type rules on governance principles (and the governance law group no longer forbidding personal unions); trade-center downsizing (auto-expand was ported on 23 December 2026, [economy-overhaul-trade.md](economy-overhaul-trade.md) section D); country, culture and history tweaks; banana plantations moved in `map_data/state_regions` 01 and 03 (no province changes; the mod's own resource lists stay).
 - Victorian same-name copies: five stubbed event files, and the People's Springtime journal entry (a full copy, unreachable in the mod; its line 543 still uses `springtime_of_the_peoples_timer_dummy_tt`, which 1.15.3 removed from vanilla loc).
 - The ship panel and ship designer GUI entries for Victorian ship types the mod does not have.
 - New modifier types (`*_pol_str_add`, `country_liberate_without_secession_movement_bool`): available to the mod, nothing to port.
