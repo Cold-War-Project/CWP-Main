@@ -1,0 +1,751 @@
+﻿# Cold War Project: decolonization in Africa (design: docs/agents/areas/decolonization.md)
+# je_cwp_gold_coast         Britain and the Gold Coast: the negotiated road
+# je_cwp_kenya              Britain, the Kenya settlers and Land and Freedom
+# je_cwp_belgian_congo      Belgium and the Congo: preparation or a rushed exit
+# je_cwp_portuguese_africa  the Estado Novo and its overseas provinces
+# je_cwp_katanga            the secession of Katanga after a rushed Congolese independence
+# Contextless; each is opened by cwp_decolonization_monthly_pulse when its cwp_<x>_can_open trigger holds,
+# sets cwp_<x>_active in immediate and clears it in every outcome. No outcome is scheduled by date.
+
+### Gold Coast
+
+je_cwp_gold_coast = {
+	group = je_group_cwp_decolonization
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:GBR ?= this
+			c:GLC ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+	}
+
+	immediate = {
+		set_global_variable = cwp_gold_active
+		c:GBR ?= { trigger_event = { id = cwp_africa.1 popup = yes } }
+		c:GLC ?= { trigger_event = { id = cwp_africa.1 popup = yes } }
+	}
+
+	# No bar: three milestones (constitution, a won election, the Asian precedent), then Britain decides.
+	current_value = {
+		value = 0
+		if = {
+			limit = { has_global_variable = cwp_gold_constitution_adopted }
+			add = 1
+		}
+		if = {
+			limit = { has_global_variable = cwp_gold_election_won }
+			add = 1
+		}
+		if = {
+			limit = {
+				c:HND ?= { is_subject = no }
+				has_global_variable = cwp_tide_tier
+				global_var:cwp_tide_tier >= 2
+			}
+			add = 1
+		}
+	}
+	goal_add_value = {
+		value = 3
+	}
+	progressbar = yes
+
+	scripted_button = cwp_gold_constitution_button
+	scripted_button = cwp_gold_election_button
+	scripted_button = cwp_gold_detentions_button
+	scripted_button = cwp_gold_independence_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_gold_coast_status_ready
+				trigger = { cwp_gold_milestones_met = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_gold_coast_status_campaign
+				trigger = { has_global_variable = cwp_gold_campaign_running }
+			}
+			triggered_desc = {
+				desc = je_cwp_gold_coast_status_waiting
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_gold_coast_independence_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_gold_still_british_tt
+				c:GLC ?= { is_subject_of = c:GBR }
+			}
+			custom_tooltip = {
+				text = cwp_gold_independence_granted_tt
+				has_global_variable = cwp_gold_independence_granted
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = gold_coast END = independence }
+			remove_global_variable = cwp_gold_active
+			c:GLC = { cwp_decolonization_negotiated_independence = { METROPOLE = c:GBR } }
+			c:GBR ?= { trigger_event = { id = cwp_africa.2 popup = yes } }
+			c:GLC ?= { trigger_event = { id = cwp_africa.2 popup = yes } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_gold_invalid_tt
+				OR = {
+					NOT = { exists = c:GLC }
+					NOT = { exists = c:GBR }
+					c:GLC ?= { NOT = { is_subject_of = c:GBR } }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = gold_coast END = void }
+			remove_global_variable = cwp_gold_active
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 100
+}
+
+### Kenya
+
+je_cwp_kenya = {
+	group = je_group_cwp_decolonization
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:GBR ?= this
+			c:KKY ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+	}
+
+	immediate = {
+		set_global_variable = cwp_kenya_active
+		# The JE is bound to the nationalist leader (history template KKY_jomo_kenyatta).
+		c:KKY ?= {
+			random_scope_character = {
+				limit = { has_template = KKY_jomo_kenyatta }
+				set_global_variable = {
+					name = cwp_kenya_leader
+					value = this
+				}
+			}
+		}
+	}
+
+	# No bar. The rising is Kenya's own liberty desire: it breaks out at 40 and becomes the engine's
+	# independence war at 90. The first Emergency detains the nationalist leader; the conference on majority
+	# rule cannot meet while he is held, and if he dies in detention he becomes a martyr.
+
+	scripted_button = cwp_kenya_emergency_button
+	scripted_button = cwp_kenya_release_button
+	scripted_button = cwp_kenya_land_reform_button
+	scripted_button = cwp_kenya_conference_button
+	scripted_button = cwp_kenya_forests_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_kenya_status_detained
+				trigger = { has_global_variable = cwp_kenya_leader_detained }
+			}
+			triggered_desc = {
+				desc = je_cwp_kenya_status_crushed
+				trigger = { has_global_variable = cwp_kenya_rising_crushed }
+			}
+			triggered_desc = {
+				desc = je_cwp_kenya_status_rising
+				trigger = { has_global_variable = cwp_kenya_rising }
+			}
+			triggered_desc = {
+				desc = je_cwp_kenya_status_quiet
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_kenya_stances_pulse = yes
+			if = {
+				limit = {
+					NOT = { has_global_variable = cwp_kenya_rising }
+					c:KKY ?= { liberty_desire >= 40 }
+				}
+				set_global_variable = cwp_kenya_rising
+				c:GBR ?= { trigger_event = { id = cwp_africa.10 popup = yes } }
+				c:KKY ?= { trigger_event = { id = cwp_africa.10 popup = yes } }
+			}
+			if = {
+				limit = {
+					has_global_variable = cwp_kenya_rising
+					NOT = { has_global_variable = cwp_kenya_rising_crushed }
+					has_global_variable = cwp_kenya_emergency_months
+					global_var:cwp_kenya_emergency_months >= 24
+				}
+				set_global_variable = cwp_kenya_rising_crushed
+				cwp_kenya_stances_end = yes
+				c:KKY ?= { add_liberty_desire = -20 }
+				c:GBR ?= {
+					cwp_decolonization_add_setback = yes
+					trigger_event = { id = cwp_africa.11 popup = yes }
+				}
+			}
+			# The leader dies in detention.
+			if = {
+				limit = {
+					has_global_variable = cwp_kenya_leader_detained
+					has_global_variable = cwp_kenya_leader
+					global_var:cwp_kenya_leader ?= { is_character_alive = no }
+				}
+				remove_global_variable = cwp_kenya_leader_detained
+				set_global_variable = cwp_kenya_leader_martyred
+				c:KKY ?= {
+					if = { limit = { has_modifier = cwp_kenya_leader_in_detention } remove_modifier = cwp_kenya_leader_in_detention }
+					add_liberty_desire = 20
+				}
+				c:GBR ?= { trigger_event = { id = cwp_africa.14 popup = yes } }
+				c:KKY ?= { trigger_event = { id = cwp_africa.14 popup = yes } }
+			}
+		}
+	}
+
+	# Lancaster House: majority rule and independence
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_kenya_independence_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_kenya_still_british_tt
+				c:KKY ?= { is_subject_of = c:GBR }
+			}
+			custom_tooltip = {
+				text = cwp_kenya_conference_held_tt
+				has_global_variable = cwp_kenya_conference_held
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = kenya END = lancaster }
+			remove_global_variable = cwp_kenya_active
+			cwp_kenya_stances_end = yes
+			c:KKY ?= {
+				if = { limit = { has_modifier = cwp_kenya_leader_in_detention } remove_modifier = cwp_kenya_leader_in_detention }
+				cwp_decolonization_negotiated_independence = { METROPOLE = c:GBR }
+			}
+			c:GBR ?= { trigger_event = { id = cwp_africa.12 popup = yes } }
+			c:KKY ?= { trigger_event = { id = cwp_africa.12 popup = yes } }
+		}
+	}
+
+	# The forest war (the engine's independence war at liberty desire 90) drives Britain out
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_kenya_won_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_kenya_independent_tt
+				c:KKY ?= { is_subject = no }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = kenya END = other_road }
+			remove_global_variable = cwp_kenya_active
+			cwp_kenya_stances_end = yes
+			c:GBR ?= { trigger_event = { id = cwp_africa.13 popup = yes } }
+			c:KKY ?= { trigger_event = { id = cwp_africa.13 popup = yes } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_kenya_invalid_tt
+				OR = {
+					NOT = { exists = c:KKY }
+					NOT = { exists = c:GBR }
+					c:KKY ?= {
+						is_subject = yes
+						NOT = { is_subject_of = c:GBR }
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = kenya END = void }
+			remove_global_variable = cwp_kenya_active
+			cwp_kenya_stances_end = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 100
+}
+
+### Belgian Congo
+
+je_cwp_belgian_congo = {
+	group = je_group_cwp_decolonization
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:BEL ?= this
+			c:CNG ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+	}
+
+	immediate = {
+		set_global_variable = cwp_congo_active
+		set_global_variable = { name = cwp_congo_cadres value = 0 }
+		c:CNG ?= { add_modifier = { name = cwp_congo_paternalism } }
+	}
+
+	# No bar: a race, then pressure with a cost (vanilla je_tenpo_crisis): once the tide frees the Congo from
+	# paternalism, Belgium's legitimacy bleeds a little more every month until it calls the Round Table.
+	# A secession of Katanga continues in je_cwp_katanga.
+	# The race: The counter is how much Belgium has prepared a Congolese administration; the clock is the
+	# outside world (Ghana free, the tide, the Congo's own liberty desire), which decides when Belgium must go.
+	current_value = {
+		value = 0
+		if = {
+			limit = { has_global_variable = cwp_congo_cadres }
+			add = global_var:cwp_congo_cadres
+		}
+	}
+	goal_add_value = {
+		value = 3
+	}
+	progressbar = yes
+
+	scripted_button = cwp_congo_cadres_button
+	scripted_button = cwp_congo_force_publique_button
+	scripted_button = cwp_congo_round_table_button
+	scripted_button = cwp_congo_riots_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_belgian_congo_status_awake
+				trigger = { NOT = { c:CNG ?= { has_modifier = cwp_congo_paternalism } } }
+			}
+			triggered_desc = {
+				desc = je_cwp_belgian_congo_status_paternalism
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_congo_stances_pulse = yes
+			if = {
+				limit = {
+					has_global_variable = cwp_tide_tier
+					global_var:cwp_tide_tier >= 2
+					c:CNG ?= { has_modifier = cwp_congo_paternalism }
+				}
+				c:CNG ?= { remove_modifier = cwp_congo_paternalism }
+				set_global_variable = { name = cwp_congo_crisis_months value = 0 }
+				c:BEL ?= { trigger_event = { id = cwp_africa.20 popup = yes } }
+				c:CNG ?= { trigger_event = { id = cwp_africa.20 popup = yes } }
+			}
+			# Once the Congo is awake, every month without a settlement costs Belgium more.
+			if = {
+				limit = { has_global_variable = cwp_congo_crisis_months }
+				change_global_variable = { name = cwp_congo_crisis_months add = 1 }
+				c:BEL ?= {
+					if = { limit = { has_modifier = cwp_congo_crisis } remove_modifier = cwp_congo_crisis }
+					add_modifier = {
+						name = cwp_congo_crisis
+						multiplier = {
+							value = global_var:cwp_congo_crisis_months
+							divide = 6
+							min = 1
+							max = 10
+						}
+					}
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_belgian_congo_independence_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_congo_still_belgian_tt
+				c:CNG ?= { is_subject_of = c:BEL }
+			}
+			custom_tooltip = {
+				text = cwp_congo_round_table_held_tt
+				has_global_variable = cwp_congo_round_table_held
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = belgian_congo END = round_table }
+			remove_global_variable = cwp_congo_active
+			cwp_congo_stances_end = yes
+			remove_global_variable = cwp_congo_crisis_months
+			c:BEL ?= { if = { limit = { has_modifier = cwp_congo_crisis } remove_modifier = cwp_congo_crisis } }
+			c:CNG ?= { if = { limit = { has_modifier = cwp_congo_paternalism } remove_modifier = cwp_congo_paternalism } }
+			cwp_congo_independence_effect = yes
+			c:BEL ?= { trigger_event = { id = cwp_africa.21 popup = yes } }
+			c:CNG ?= { trigger_event = { id = cwp_africa.21 popup = yes } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_congo_invalid_tt
+				OR = {
+					NOT = { exists = c:CNG }
+					NOT = { exists = c:BEL }
+					c:CNG ?= { NOT = { is_subject_of = c:BEL } }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = belgian_congo END = void }
+			remove_global_variable = cwp_congo_active
+			cwp_congo_stances_end = yes
+			remove_global_variable = cwp_congo_crisis_months
+			c:BEL ?= { if = { limit = { has_modifier = cwp_congo_crisis } remove_modifier = cwp_congo_crisis } }
+			c:CNG ?= { if = { limit = { has_modifier = cwp_congo_paternalism } remove_modifier = cwp_congo_paternalism } }
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 100
+}
+
+### Portuguese Africa
+
+je_cwp_portuguese_africa = {
+	group = je_group_cwp_decolonization
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:POR ?= this
+			c:OVM ?= this
+			c:MKU ?= this
+			c:GNB ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+	}
+
+	immediate = {
+		set_global_variable = cwp_portugal_active
+		c:POR ?= { trigger_event = { id = cwp_africa.30 popup = yes } }
+	}
+
+	# No bar: competing checklists (vanilla je_danubian_federation_observer). The liberation wars are the
+	# colonies' liberty desire, raised by bases abroad; every colony at 50+ is a front, and every front sours
+	# the Armed Forces in Lisbon (cwp_portugal_fronts_pulse). Either Lisbon changes its regime and lets go, or
+	# the officers, after years of campaigns, overthrow it (cwp_portugal_coup_ready).
+
+	scripted_button = cwp_portugal_counter_insurgency_button
+	scripted_button = cwp_portugal_colonatos_button
+	scripted_button = cwp_portugal_decolonize_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_portuguese_africa_status_officers
+				trigger = { c:POR ?= { ig:ig_armed_forces ?= { ig_approval < 0 } } }
+			}
+			triggered_desc = {
+				desc = je_cwp_portuguese_africa_status_war
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_portugal_fronts_pulse = yes
+			cwp_portugal_stances_pulse = yes
+		}
+	}
+
+	# Lisbon lets the provinces go
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_portuguese_africa_decolonized_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_portugal_holds_africa_tt
+				cwp_portugal_holds_africa = yes
+			}
+			custom_tooltip = {
+				text = cwp_portugal_decolonize_tt
+				c:POR ?= { has_variable = cwp_portugal_decolonize }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = portuguese_africa END = lisbon_lets_go }
+			remove_global_variable = cwp_portugal_active
+			cwp_portugal_cleanup = yes
+			c:POR = { remove_variable = cwp_portugal_decolonize }
+			cwp_portugal_release_effect = yes
+			c:POR ?= {
+				trigger_event = { id = cwp_africa.31 popup = yes }
+				add_modifier = {
+					name = cwp_end_of_empire
+					years = 5
+					is_decaying = yes
+				}
+			}
+		}
+	}
+
+	# The colonial wars bring down the regime
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_portuguese_africa_revolution_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_portugal_holds_africa_tt
+				cwp_portugal_holds_africa = yes
+			}
+			custom_tooltip = {
+				text = cwp_portugal_no_decolonize_tt
+				NOT = { c:POR ?= { has_variable = cwp_portugal_decolonize } }
+			}
+			cwp_portugal_coup_ready = yes
+		}
+		effect = {
+			cwp_record_ending_global = { JE = portuguese_africa END = carnation }
+			remove_global_variable = cwp_portugal_active
+			cwp_portugal_cleanup = yes
+			c:POR = {
+				add_modifier = {
+					name = cwp_portugal_carnation
+					years = 5
+					is_decaying = yes
+				}
+				add_radicals = {
+					value = 0.15
+					interest_group = ig:ig_armed_forces
+				}
+				trigger_event = { id = cwp_africa.32 popup = yes }
+			}
+			cwp_portugal_release_effect = yes
+		}
+	}
+
+	# The colonies have won their own wars
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_portuguese_africa_won_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_portugal_no_colonies_tt
+				NOT = { cwp_portugal_holds_africa = yes }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = portuguese_africa END = provinces_lost }
+			remove_global_variable = cwp_portugal_active
+			cwp_portugal_cleanup = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_portugal_invalid_tt
+				NOT = { exists = c:POR }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = portuguese_africa END = void }
+			remove_global_variable = cwp_portugal_active
+			cwp_portugal_cleanup = yes
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 100
+}
+
+### Katanga: the secession (target-scoped follow-up of je_cwp_belgian_congo)
+# Opens when KTA exists as an independent state. It ends when the Congo holds Katanga again, or when the
+# Congo recognises the secession. The fighting is the engine's: the Congo has a claim on the state.
+
+je_cwp_katanga = {
+	group = je_group_cwp_decolonization
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:CNG ?= this
+			c:KTA ?= this
+			c:BEL ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_africa }
+	}
+
+	immediate = {
+		set_global_variable = cwp_katanga_active
+	}
+
+	scripted_button = cwp_katanga_un_button
+	scripted_button = cwp_katanga_back_button
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_katanga_stances_pulse = yes
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_katanga_reunified_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_katanga_reunified_tt
+				OR = {
+					NOT = { exists = c:KTA }
+					c:CNG ?= { has_state_in_state_region = STATE_KATANGA }
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = katanga END = reunified }
+			remove_global_variable = cwp_katanga_active
+			cwp_katanga_stances_end = yes
+			set_global_variable = cwp_katanga_concluded
+			c:CNG ?= { trigger_event = { id = cwp_africa.23 popup = yes } }
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		color = "blue_negative"
+		conclusion_desc = je_cwp_katanga_recognised_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_katanga_recognised_tt
+				# The Congo uses the game's own diplomatic action "Extend Recognition" (cwp_extend_recognition).
+				c:KTA ?= { is_target_in_variable_list = { name = cwp_recognized_by target = c:CNG } }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = katanga END = recognised }
+			remove_global_variable = cwp_katanga_active
+			cwp_katanga_stances_end = yes
+			set_global_variable = cwp_katanga_concluded
+			c:CNG ?= {
+				add_modifier = {
+					name = cwp_katanga_recognition_talks
+					months = 12
+				}
+			}
+			c:KTA ?= {
+				change_relations = {
+					country = c:CNG
+					value = 30
+				}
+			}
+			c:KTA ?= { trigger_event = { id = cwp_africa.24 popup = yes } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_decolonization_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_katanga_invalid_tt
+				NOT = { exists = c:CNG }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = katanga END = void }
+			remove_global_variable = cwp_katanga_active
+			cwp_katanga_stances_end = yes
+			set_global_variable = cwp_katanga_concluded
+		}
+	}
+
+	transferable = no
+	can_deactivate = no
+	weight = 100
+}
+

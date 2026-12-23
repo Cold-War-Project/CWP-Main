@@ -1,0 +1,201 @@
+﻿# Cold War Project: cwp_latam_ module. Country scope. The coup chain moved to the worldwide coup system
+# (common/scripted_effects/cwp_coup_effects.txt, docs/agents/areas/coups.md); its old names remain as wrappers below.
+# See docs/agents/areas/latin-america.md.
+
+# ---- Coup chain: migrated to the worldwide coup system (docs/agents/areas/coups.md). One-cycle wrappers.
+
+# DEPRECATED (coups.md): use cwp_coup_save_scopes
+cwp_latam_coup_save_scopes = {
+	cwp_coup_save_scopes = yes
+}
+
+# DEPRECATED (coups.md): use cwp_coup_clear_vars
+cwp_latam_coup_clear_vars = {
+	cwp_coup_clear_vars = yes
+}
+
+# DEPRECATED (coups.md): use cwp_coup_succeed
+cwp_latam_execute_coup = {
+	cwp_coup_succeed = yes
+}
+
+# DEPRECATED (coups.md): use cwp_coup_fail
+cwp_latam_coup_failed = {
+	cwp_coup_fail = yes
+}
+
+# ---- Journal entry cleanup (common/journal_entries/cwp_latam_politics.txt). Every ending sets the JE's cooldown.
+
+cwp_latam_land_cleanup = {
+	set_variable = { name = cwp_latam_land_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_land_months }
+		remove_variable = cwp_latam_land_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_surveyed }
+		remove_variable = cwp_latam_land_surveyed
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_prior_coup }
+		remove_variable = cwp_latam_land_prior_coup
+	}
+	if = {
+		limit = { has_variable = cwp_latam_land_survey_begun }
+		remove_variable = cwp_latam_land_survey_begun
+	}
+}
+
+# Standing stances of the populism JE (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope.
+cwp_latam_pop_wage_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_latam_wage_decree }
+		remove_modifier = cwp_latam_wage_decree
+	}
+	cwp_stance_close = { X = latam_wage_decree COST = cwp_latam_wage_decree }
+}
+
+cwp_latam_pop_plan_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_latam_pop_plan }
+		remove_modifier = cwp_latam_pop_plan
+	}
+	cwp_stance_close = { X = latam_pop_plan COST = cwp_latam_plan_cost }
+}
+
+# The leader variable is removed by each outcome except the overthrow, whose event (cwp_latam_pop.5) still reads it.
+cwp_latam_pop_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_latam_wage_decree }
+		cwp_latam_pop_wage_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_latam_pop_plan }
+		cwp_latam_pop_plan_stance_end = yes
+	}
+	set_variable = { name = cwp_latam_pop_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_pop_prior_coup }
+		remove_variable = cwp_latam_pop_prior_coup
+	}
+}
+
+# Clears the debt crisis JE's variables and starts its ten-year cooldown (je_cwp_latam_debt_crisis, every ending).
+cwp_latam_debt_cleanup = {
+	set_variable = { name = cwp_latam_debt_cd years = 10 }
+	if = {
+		limit = { has_modifier = cwp_latam_capital_flight }
+		remove_modifier = cwp_latam_capital_flight
+	}
+	if = {
+		limit = { has_variable = cwp_latam_debt_strain_months }
+		remove_variable = cwp_latam_debt_strain_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_default_months }
+		remove_variable = cwp_latam_default_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_debt_calm_months }
+		remove_variable = cwp_latam_debt_calm_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_debt_program }
+		remove_variable = cwp_latam_debt_program
+	}
+	if = {
+		limit = { has_variable = cwp_latam_debt_shock_on }
+		remove_variable = cwp_latam_debt_shock_on
+	}
+	if = {
+		limit = { has_variable = cwp_latam_debt_shock_failed }
+		remove_variable = cwp_latam_debt_shock_failed
+	}
+}
+
+# Nationalist programme, a standing stance (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope.
+cwp_latam_nat_nationalism_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_latam_economic_nationalism }
+		remove_modifier = cwp_latam_economic_nationalism
+	}
+	cwp_stance_close = { X = latam_nat_nationalism COST = cwp_latam_economic_nationalism }
+}
+
+# Clears the nationalization JE's variables (je_cwp_latam_nationalization, every ending).
+cwp_latam_nat_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_latam_nat_nationalism }
+		cwp_latam_nat_nationalism_stance_end = yes
+	}
+	set_variable = { name = cwp_latam_nat_cd years = 10 }
+	if = {
+		limit = { has_variable = cwp_latam_nat_target }
+		remove_variable = cwp_latam_nat_target
+	}
+	if = {
+		limit = { has_variable = cwp_latam_nat_start_ratio }
+		remove_variable = cwp_latam_nat_start_ratio
+	}
+	if = {
+		limit = { has_variable = cwp_latam_expropriated }
+		remove_variable = cwp_latam_expropriated
+	}
+	if = {
+		limit = { has_variable = cwp_latam_nat_prior_coup }
+		remove_variable = cwp_latam_nat_prior_coup
+	}
+}
+
+# Diplomatic isolation, a standing stance (docs/agents/je-design-patterns.md, "No grind buttons"). Holder scope; the target
+# still sits in var:cwp_latam_int_target, so every ending ends the stance before the variables go.
+cwp_latam_int_pressure_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_latam_int_pressure }
+		remove_modifier = cwp_latam_int_pressure
+	}
+	# The isolation sits on the target with no duration and is not keyed to the holder: it goes only when no other
+	# camp leader still keeps up pressure on the same target.
+	save_temporary_scope_as = cwp_latam_iso_holder
+	var:cwp_latam_int_target ?= {
+		save_temporary_scope_as = cwp_latam_iso_target
+		if = {
+			limit = {
+				has_modifier = cwp_latam_int_isolated
+				NOT = {
+					any_country = {
+						NOT = { this = scope:cwp_latam_iso_holder }
+						has_variable = cwp_stance_latam_int_pressure
+						var:cwp_latam_int_target ?= { this = scope:cwp_latam_iso_target }
+					}
+				}
+			}
+			remove_modifier = cwp_latam_int_isolated
+		}
+	}
+	cwp_stance_close = { X = latam_int_pressure COST = cwp_latam_int_pressure }
+}
+
+# Clears the intervention file's variables on the holder (je_cwp_latam_intervention, every ending).
+cwp_latam_int_cleanup = {
+	if = {
+		limit = { has_variable = cwp_stance_latam_int_pressure }
+		cwp_latam_int_pressure_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_target }
+		remove_variable = cwp_latam_int_target
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_months }
+		remove_variable = cwp_latam_int_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_rival_months }
+		remove_variable = cwp_latam_int_rival_months
+	}
+	if = {
+		limit = { has_variable = cwp_latam_int_acted }
+		remove_variable = cwp_latam_int_acted
+	}
+}

@@ -1,4 +1,5 @@
 ﻿namespace = discrimination_events
+# Cold War Project: same-name overwrite of the vanilla file; changes marked "# CWP:".
 
 # Breaking Out of Segregation
 discrimination_events.1 = {
@@ -27,8 +28,10 @@ discrimination_events.1 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	event_image = {
-		video = "europenorthamerica_rich_and_poor"
+		video = "asia_poor_people_moving" # CWP: was europenorthamerica_rich_and_poor
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -36,14 +39,12 @@ discrimination_events.1 = {
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		any_scope_state = {
 			is_incorporated = yes
 			any_scope_pop = {
-				pop_is_discriminated = yes
-				OR = {
-					culture_accepted = no
-					religion_accepted = no
-				}
+				pop_has_primary_culture = no
+				pop_acceptance < acceptance_status_4
 				wealth > 20
 			}
 		}
@@ -51,32 +52,40 @@ discrimination_events.1 = {
 
 	immediate = {
 		random_scope_state = {
-			limit = { 
+			limit = {
 				is_incorporated = yes
 				any_scope_pop = {
-					pop_is_discriminated = yes
-					OR = {
-						culture_accepted = no
-						religion_accepted = no
-					}
+					pop_has_primary_culture = no
+					pop_acceptance < acceptance_status_4
 					wealth > 20
 				}
 			}
 			random_scope_pop = {
-				limit = { 
-					pop_is_discriminated = yes
-					OR = {
-						culture_accepted = no
-						religion_accepted = no
-					}
+				limit = {
+					pop_has_primary_culture = no
+					pop_acceptance < acceptance_status_4
 					wealth > 20
 				}
 				if = {
-					limit = { culture_accepted = no }
+					limit = {
+						state = {
+							state_average_culture_pop_acceptance = {
+								culture = PREV.culture
+							    value < acceptance_status_4
+						   	}
+						}
+					}
 					save_scope_as = discriminated_culture_pop
 				}
 				else_if = {
-					limit = { religion_accepted = no }
+					limit = {
+						state = {
+							state_average_religion_pop_acceptance = {
+								religion = PREV.religion
+							    value < religious_acceptance_medium
+						   	}
+						}
+					}
 					save_scope_as = discriminated_religion_pop
 				}
 			}
@@ -92,32 +101,65 @@ discrimination_events.1 = {
 
 	option = {
 		name = discrimination_events.1.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_modifier = {
 			name = enforced_segregation
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
-		add_radicals = {
-			value = small_radicals
-			culture = scope:discriminated_culture_pop.culture
+		if = {
+			limit = {
+				exists = scope:discriminated_culture_pop
+			}
+			add_radicals = {
+				value = small_radicals
+				culture = scope:discriminated_culture_pop.culture
+			}
+		}
+
+		if = {
+			limit = {
+				exists = scope:discriminated_religion_pop
+			}
+			add_radicals = {
+				value = small_radicals
+				religion = scope:discriminated_religion_pop.religion
+			}
 		}
 	}
 
 	option = {
 		name = discrimination_events.1.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 
 		if = {
 			limit = { exists = scope:discriminated_culture_pop }
 			every_interest_group = {
 				limit = {
 					law_stance = {
-						law = law_type:law_supremacist
+						law = law_type:law_national_supremacy
 						value > neutral
 					}
 				}
 				add_modifier = {
 					name = segregation_eroding
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -127,19 +169,34 @@ discrimination_events.1 = {
 			every_interest_group = {
 				limit = {
 					law_stance = {
-						law = law_type:law_religious_institutions
+						law = law_type:law_state_religion
 						value > neutral
 					}
 				}
 				add_modifier = {
 					name = segregation_eroding
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
-		add_loyalists = {
-			value = small_radicals
-			culture = scope:discriminated_culture_pop.culture
+		if = {
+			limit = {
+				exists = scope:discriminated_culture_pop
+			}
+			add_loyalists = {
+				value = small_radicals
+				culture = scope:discriminated_culture_pop.culture
+			}
+		}
+
+		if = {
+			limit = {
+				exists = scope:discriminated_religion_pop
+			}
+			add_loyalists = {
+				value = small_radicals
+				religion = scope:discriminated_religion_pop.religion
+			}
 		}
 	}
 }
@@ -171,6 +228,8 @@ discrimination_events.2 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -180,21 +239,40 @@ discrimination_events.2 = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		has_variable = recent_capitulation
 		any_scope_pop = {
-			pop_is_discriminated = yes
+			pop_has_primary_culture = no
+			pop_acceptance < acceptance_status_4
 		}
 	}
 
 	immediate = {
 		random_scope_pop = {
-			limit = { pop_is_discriminated = yes }
+			limit = {
+				pop_has_primary_culture = no
+				pop_acceptance < acceptance_status_4
+			}
 			if = {
-				limit = { culture_accepted = no }
+				limit = {
+					state = {
+						state_average_culture_pop_acceptance = {
+							culture = PREV.culture
+							value < acceptance_status_4
+						}
+					}
+				}
 				save_scope_as = discriminated_culture_pop
 			}
 			else_if = {
-				limit = { religion_accepted = no }
+				limit = {
+					state = {
+						state_average_religion_pop_acceptance = {
+							religion = PREV.religion
+							value < religious_acceptance_medium
+						}
+					}
+				}
 				save_scope_as = discriminated_religion_pop
 			}
 		}
@@ -209,6 +287,15 @@ discrimination_events.2 = {
 
 	option = {
 		name = discrimination_events.2.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		if = {
 			limit = { exists = scope:discriminated_culture_pop }
 			add_radicals = {
@@ -227,13 +314,13 @@ discrimination_events.2 = {
 		every_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_supremacist
+					law = law_type:law_national_supremacy
 					value > neutral
 				}
 			}
 			add_modifier = {
 				name = stab_in_the_back_myth
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		if = {
@@ -248,17 +335,26 @@ discrimination_events.2 = {
 	option = {
 		name = discrimination_events.2.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 
 		every_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_supremacist
+					law = law_type:law_national_supremacy
 					value > neutral
 				}
 			}
 			add_modifier = {
 				name = narrative_rejected
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		if = {
@@ -282,6 +378,8 @@ discrimination_events.3 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	event_image = {
 		video = "africa_public_protest"
 	}
@@ -291,19 +389,32 @@ discrimination_events.3 = {
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		institution_investment_level = {
 			institution = institution_schools
 			value > 0
 		}
 		any_scope_pop = {
-			culture_accepted = no
+			pop_has_primary_culture = no
+			state = {
+				state_average_culture_pop_acceptance = {
+					culture = PREV.culture
+					value < acceptance_status_4
+				}
+			}
 		}
 	}
 
 	immediate = {
 		random_scope_pop = {
 			limit = {
-				culture_accepted = no
+				pop_has_primary_culture = no
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value < acceptance_status_4
+					}
+				}
 			}
 			save_scope_as = discriminated_culture_pop
 			culture = { save_scope_as = discriminated_culture }
@@ -312,48 +423,66 @@ discrimination_events.3 = {
 
 	option = {
 		name = discrimination_events.3.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_radicals = {
 			value = large_radicals
 			culture = scope:discriminated_culture_pop.culture
 		}
 		add_modifier = {
 			name = linguistic_discrimination
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 
 	option = {
 		name = discrimination_events.3.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 
 		add_modifier = {
 			name = linguistic_freedom
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 
 		every_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_multiculturalist
+					law = law_type:law_multicultural
 					value > neutral
 				}
 			}
 			add_modifier = {
 				name = language_acceptance
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 
 		every_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_supremacist
+					law = law_type:law_national_supremacy
 					value > neutral
 				}
 			}
 			add_modifier = {
 				name = language_acceptance
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = -1
 			}
 		}
@@ -371,8 +500,10 @@ discrimination_events.4 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	event_image = {
-		video = "europenorthamerica_rich_and_poor"
+		video = "asia_union_leader" # CWP: was europenorthamerica_rich_and_poor
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -380,9 +511,16 @@ discrimination_events.4 = {
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		any_scope_state = {
 			any_scope_culture = {
-				culture_is_discriminated_in = root
+				NOT = { is_primary_culture_of = ROOT }
+				prev = {
+					state_average_culture_pop_acceptance = {
+						culture = prev
+						value < acceptance_status_4
+					}
+				}
 				save_temporary_scope_as = discrim_culture
 			}
 			culture_percent_state = {
@@ -390,10 +528,7 @@ discrimination_events.4 = {
 			    value >= 0.1
 			}
 			any_scope_building = {
-				OR = {
-					is_building_group = bg_light_industry
-					is_building_group = bg_heavy_industry
-				}
+				is_building_group = bg_manufacturing
 				occupancy >= 0.25
 			}
 			any_scope_pop = {
@@ -405,10 +540,10 @@ discrimination_events.4 = {
 		}
 		any_interest_group = {
 			law_stance = {
-				law = law_type:law_supremacist
+				law = law_type:law_national_supremacy
 				value > neutral
 			}
-			is_marginal = no
+			ig_counts_as_marginal = no
 		}
 	}
 
@@ -419,7 +554,13 @@ discrimination_events.4 = {
 		ordered_scope_state = {
 			limit = {
 				any_scope_culture = {
-					culture_is_discriminated_in = root
+					NOT = { is_primary_culture_of = ROOT }
+					PREV = {
+						state_average_culture_pop_acceptance = {
+							culture = PREV
+							value < acceptance_status_4
+						}
+					}
 					save_temporary_scope_as = discrim_culture
 				}
 				culture_percent_state = {
@@ -427,10 +568,7 @@ discrimination_events.4 = {
 				    value >= 0.1
 				}
 				any_scope_building = {
-					OR = {
-						is_building_group = bg_light_industry
-						is_building_group = bg_heavy_industry
-					}
+					is_building_group = bg_manufacturing
 					occupancy >= 0.25
 				}
 				any_scope_pop = {
@@ -441,10 +579,18 @@ discrimination_events.4 = {
 				}
 			}
 			order_by = state_population
+			position = 0
+			check_range_bounds = no
 			save_scope_as = discrimination_state
 			random_scope_pop = {
-				limit = { 
-					culture_accepted = no 
+				limit = {
+					pop_has_primary_culture = no
+					PREV = {
+						state_average_culture_pop_acceptance = {
+							culture = PREV.culture
+							value < acceptance_status_4
+						}
+					}
 					pop_employment_building_group = bg_manufacturing
 				}
 				culture = { save_scope_as = discriminated_culture_pop }
@@ -452,13 +598,29 @@ discrimination_events.4 = {
 		}
 	}
 
+	cancellation_trigger = {
+		NOR = {
+			exists = scope:discriminated_culture_pop
+			exists = scope:discrimination_state
+		}
+	}
+
 	option = {
 		name = discrimination_events.4.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		if = {
 			limit = {
 				any_interest_group = {
 					law_stance = {
-						law = law_type:law_supremacist
+						law = law_type:law_national_supremacy
 						value > neutral
 					}
 					is_in_government = yes
@@ -467,15 +629,17 @@ discrimination_events.4 = {
 			ordered_interest_group = {
 				limit = {
 					law_stance = {
-						law = law_type:law_supremacist
+						law = law_type:law_national_supremacy
 						value > neutral
 					}
 					is_in_government = yes
 				}
 				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
 				add_modifier = {
 					name = segregation_eroding
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -483,39 +647,50 @@ discrimination_events.4 = {
 			ordered_interest_group = {
 				limit = {
 					law_stance = {
-						law = law_type:law_supremacist
+						law = law_type:law_national_supremacy
 						value > neutral
 					}
-					is_marginal = no
+					ig_counts_as_marginal = no
 				}
 				order_by = ig_clout
+				position = 0
+				check_range_bounds = no
 				add_modifier = {
 					name = segregation_eroding
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
 		add_modifier = {
 			name = modifier_industrial_barriers_nat_supremacy
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 
 	option = {
 		name = discrimination_events.4.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 
 		custom_tooltip = {
 			text = industrial_barriers_b_tt
 			every_scope_state = {
 				add_culture_standard_of_living_modifier = {
 					culture = scope:discriminated_culture_pop
-					months = normal_modifier_time
+					days = normal_modifier_time
 					multiplier = -2
 				}
 			}
 		}
-		scope:discrimination_state = {
+		scope:discrimination_state ?= {
 			add_radicals_in_state = {
 				value = medium_radicals
 				culture = scope:discriminated_culture_pop
@@ -527,7 +702,7 @@ discrimination_events.4 = {
 		}
 		add_modifier = {
 			name = modifier_industrial_barriers_against_nat_supremacy
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 }

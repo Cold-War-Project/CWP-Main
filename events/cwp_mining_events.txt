@@ -1,0 +1,56 @@
+﻿namespace = cwp_mining
+
+# A named deposit is found in one of our states (greenfield discovery; fired from cwp_mining_pulse_<family>,
+# common/scripted_effects/cwp_mining_effects.txt). scope:cwp_mining_state is the state, scope:cwp_mining_good the good.
+# Hook for later content (decolonization, companies, nationalization): has_modifier = cwp_mining_foreign_concession / cwp_mining_state_reserve on the state.
+cwp_mining.1 = {
+	type = country_event
+	placement = scope:cwp_mining_state
+
+	title = cwp_mining.1.t
+	desc = cwp_mining.1.d
+
+	event_image = { video = "europenorthamerica_gold_prospectors" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_mining_state
+		scope:cwp_mining_state = { owner = root }
+	}
+
+	# Grant concessions: foreign and private capital opens the field quickly.
+	option = {
+		name = cwp_mining.1.a
+		default_option = yes
+		scope:cwp_mining_state = {
+			add_modifier = { name = cwp_mining_foreign_concession years = 10 }
+		}
+		ig:ig_trade_unions ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = { has_law = law_type:law_command_economy }
+				factor = 0
+			}
+		}
+	}
+	# Reserve the deposit for the state: slower, but the field and its rents stay national.
+	option = {
+		name = cwp_mining.1.b
+		scope:cwp_mining_state = {
+			add_modifier = { name = cwp_mining_state_reserve years = 10 }
+		}
+		add_modifier = { name = cwp_choice_rally_effect years = 2 multiplier = 0.4 }
+		ig:ig_industrialists ?= { add_modifier = { name = cwp_choice_grievance years = 2 } }
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { has_law = law_type:law_command_economy }
+				add = 10
+			}
+		}
+	}
+}

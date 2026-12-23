@@ -1,0 +1,118 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
+# Effects for common/journal_entries/cwp_eur_politics.txt. Country scope throughout.
+
+# Cold War election, on activation: mark the two camps' leading interest groups (flags on the IGs, as
+# vanilla's og_fascist_ig) and note a campaign already under way, which is not counted.
+cwp_eur_cwe_record_start = {
+	set_variable = { name = cwp_eur_cwe_elections value = 0 }
+	if = {
+		limit = { in_election_campaign = yes }
+		set_variable = cwp_eur_cwe_in_campaign
+		set_variable = cwp_eur_cwe_campaign_preexisting
+	}
+	ordered_interest_group = {
+		limit = {
+			cwp_eur_cwe_ig_is_centre_right = yes
+			is_powerful = yes
+		}
+		order_by = ig_clout
+		set_variable = cwp_eur_cwe_centre_ig
+	}
+	ordered_interest_group = {
+		limit = {
+			cwp_eur_ig_is_ml_led = yes
+			is_powerful = yes
+		}
+		order_by = ig_clout
+		set_variable = cwp_eur_cwe_left_ig
+	}
+}
+
+# Cold War election: count general elections (design section 1). When the first new campaign opens, the
+# government chooses its campaign and both camp leaders may intervene.
+cwp_eur_cwe_track_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_cwe_in_campaign }
+		}
+		set_variable = cwp_eur_cwe_in_campaign
+		if = {
+			limit = { NOT = { has_variable = cwp_eur_cwe_campaign_events_sent } }
+			set_variable = cwp_eur_cwe_campaign_events_sent
+			trigger_event = { id = cwp_eur_cwe.2 days = 1 popup = yes }
+			global_var:cwp_cw_west_leader ?= {
+				if = {
+					limit = { NOT = { this = root } }
+					root = { set_variable = { name = cwp_eur_cwe_west_target days = 60 } }
+					trigger_event = { id = cwp_eur_cwe.3 days = 2 popup = yes }
+				}
+			}
+			global_var:cwp_cw_east_leader ?= {
+				if = {
+					limit = { NOT = { this = root } }
+					root = { set_variable = { name = cwp_eur_cwe_east_target days = 60 } }
+					trigger_event = { id = cwp_eur_cwe.5 days = 2 popup = yes }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_cwe_in_campaign
+		}
+		remove_variable = cwp_eur_cwe_in_campaign
+		if = {
+			limit = { has_variable = cwp_eur_cwe_campaign_preexisting }
+			remove_variable = cwp_eur_cwe_campaign_preexisting
+		}
+		else = {
+			change_variable = { name = cwp_eur_cwe_elections add = 1 }
+		}
+	}
+}
+
+cwp_eur_cwe_cleanup = {
+	set_variable = { name = cwp_eur_cwe_cd years = 20 }
+	remove_variable = cwp_eur_cwe_in_campaign
+	remove_variable = cwp_eur_cwe_campaign_preexisting
+	remove_variable = cwp_eur_cwe_campaign_events_sent
+	remove_variable = cwp_eur_cwe_elections
+	remove_variable = cwp_eur_cwe_split_done
+	every_interest_group = {
+		limit = { has_variable = cwp_eur_cwe_centre_ig }
+		remove_variable = cwp_eur_cwe_centre_ig
+	}
+	every_interest_group = {
+		limit = { has_variable = cwp_eur_cwe_left_ig }
+		remove_variable = cwp_eur_cwe_left_ig
+	}
+}
+
+# Government instability: count elections held since the last fall of a government.
+cwp_eur_gi_track_elections = {
+	if = {
+		limit = {
+			in_election_campaign = yes
+			NOT = { has_variable = cwp_eur_gi_in_campaign }
+		}
+		set_variable = cwp_eur_gi_in_campaign
+	}
+	else_if = {
+		limit = {
+			in_election_campaign = no
+			has_variable = cwp_eur_gi_in_campaign
+		}
+		remove_variable = cwp_eur_gi_in_campaign
+		change_variable = { name = cwp_eur_gi_calm_elections add = 1 }
+	}
+}
+
+cwp_eur_gi_cleanup = {
+	set_variable = { name = cwp_eur_gi_cd years = 15 }
+	remove_variable = cwp_eur_gi_in_campaign
+	remove_variable = cwp_eur_gi_calm_elections
+	remove_variable = cwp_eur_gi_falls
+	remove_variable = cwp_eur_strong_executive_called
+}

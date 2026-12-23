@@ -4,7 +4,7 @@
 agitator_legal_events.1 = {
 	type = country_event
 	event_image = {
-		video = "unspecific_politicians_arguing"
+		video = "votp_agitator_speaking"
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -14,12 +14,16 @@ agitator_legal_events.1 = {
 	title = agitator_legal_events.1.t
 	desc = agitator_legal_events.1.d
 	flavor = agitator_legal_events.1.f
-	
+
 	category = enactment
 
 	duration = 3
-	
-	trigger = { #Triggers when you enact laws; agitator does not like the law AND governing interest group doesn't care about the law
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
+ #Triggers when you enact laws; agitator does not like the law AND governing interest group doesn't care about the law
 		agitator_opposes_enaction = yes
 		government_ig_ambivalent_enaction = yes
 	}
@@ -37,54 +41,74 @@ agitator_legal_events.1 = {
 			}
 		}
 	}
-	
+
 	immediate = { #Immediately, the law you're working on resets its timer — it's stalled — and the options will target the Agitator's IG and SOL Radicals
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
+		capital = {
+			save_scope_as = capital_scope
+		}
 	}
 
-	option = { #This option has a 70% chance of increasing the Agitator's hardliners, and a 30% chance of making SOL Radicals worse
+	option = {
 		name = agitator_legal_events.1.a
 		default_option = yes
-		random_list = {
-			70 = {
-				add_loyalists = {
-					value = small_radicals
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
 				}
- 			}
-			30 = {
-				add_radicals = {
-					value = small_radicals
-					strata = poor
-				}
+				add = 10
 			}
 		}
+		random_interest_group = {
+			limit = {
+				is_in_government = yes
+				NOT = {
+					is_same_interest_group_type = scope:opposing_agitator.interest_group
+				}
+			}
+			add_modifier = {
+				name = modifier_legalised_gag_laws
+				days = short_modifier_time
+			}
+		}
+		add_radicals = {
+			value = small_radicals
+			interest_group = scope:opposing_agitator.interest_group
+		}
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
+			name = modifier_wasted_session
 		}
 	}
 
-	option = { #This option is the opposite of the above; 70% chance to ego-check the Agitator's IG, and a 30% chance of making SOL Radicals cool their jets
+	option = {
 		name = agitator_legal_events.1.b
-		random_list = {
-			70 = {
-				add_radicals = {
-					value = small_radicals
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
 				}
+				add = 10
 			}
-			30 = {
-				add_loyalists = {
-					value = small_radicals
-					strata = poor
-				}
+		}
+		add_radicals = {
+			value = medium_radicals
+			interest_group = scope:opposing_agitator.interest_group
+		}
+		scope:opposing_agitator = {
+			add_modifier = {
+				name = modifier_public_smears
+				days = short_modifier_time
 			}
 		}
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 1
+			name = modifier_wasted_session
+			multiplier = 2
 		}
 	}
 }
@@ -103,30 +127,41 @@ agitator_legal_events.2 = {
 	title = agitator_legal_events.2.t
 	desc = agitator_legal_events.2.d
 	flavor = agitator_legal_events.2.f
-	
+
 	category = enactment
 
 	duration = 3
-	
-	trigger = { #Triggers when you enact laws; agitator does not like the law	
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
+ #Triggers when you enact laws; agitator does not like the law
 		agitator_opposes_enaction = yes
 		government_ig_supports_enaction = yes
+		government_ig_opposes_enaction = yes
 	}
 
 	cancellation_trigger = {
 		OR = {
-			scope:opposing_agitator = {
+			scope:opposing_agitator ?= {
 				is_character_alive = no
 			}
 			NOT = {
 				exists = scope:opposing_agitator
 			}
 			NOT = {
+				exists = scope:governing_ig
+			}
+			NOT = {
+				exists = scope:opposing_ig
+			}
+			NOT = {
 				exists = root.currently_enacting_law
 			}
 		}
 	}
-	
+
 	immediate = { #Immediately, the law you're working on resets its timer — it's stalled — and the options will target the Agitator's IG and SOL Radicals
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -134,59 +169,71 @@ agitator_legal_events.2 = {
 		}
 		random_interest_group = {
 			limit = {
+				ig_counts_as_marginal = no
 				is_in_government = yes
-				law_stance = {
+				law_enactment_stance = {
 					law = owner.currently_enacting_law.type
 					value > neutral
 				}
 			}
 			save_scope_as = governing_ig
 		}
+		random_interest_group = {
+			limit = {
+				ig_counts_as_marginal = no
+				is_in_government = yes
+				law_enactment_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
+			}
+			save_scope_as = opposing_ig
+		}
 	}
 
-	option = { #This option has a 70% chance of increasing the Agitator's IG attraction, and a 30% chance of getting more loyalists to the ruling government
+	option = {
 		name = agitator_legal_events.2.a
 		default_option = yes
 		random_list = {
 			70 = {
-				scope:opposing_agitator = {
+				scope:opposing_ig ?= {
 					add_modifier = {
 						name = gagging_the_opposition
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			30 = {
-				scope:governing_ig = {
+				scope:governing_ig ?= {
 					add_modifier = {
 						name = reasonable_exercise_of_authority
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 		}
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
+			name = modifier_gag_laws_controversy
 		}
 	}
-	
-	option = { #This option is the opposite of the above; 70% chance to ego-check the Agitator's IG, and 30% chance of spawning anti-government radicals
+
+	option = {
 		name = agitator_legal_events.2.b
-		random_list = {
-			70 = {
-				scope:opposing_agitator = {
-					add_modifier = {
-						name = bridle_gagged
-						months = normal_modifier_time
-					}
-				}
+		scope:opposing_agitator ?= {
+			add_modifier = {
+				name = bridle_gagged
+				days = normal_modifier_time
 			}
-			30 = {
-				scope:governing_ig = {
+		}
+		random_list = {
+			50 = {
+
+			}
+			50 = {
+				scope:governing_ig ?= {
 					add_modifier = {
 						name = tasteless_kink_shaming
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -208,29 +255,32 @@ agitator_legal_events.3 = {
 	title = agitator_legal_events.3.t
 	desc = agitator_legal_events.3.d
 	flavor = agitator_legal_events.3.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		agitator_opposes_enaction = yes
+		# triggered by on_action - on_law_checkpoint_stall
+		agitator_supports_enaction = yes
 	}
 
 	cancellation_trigger = {
 		OR = {
-			scope:opposing_agitator = {
+			scope:supporting_agitator = {
 				is_character_alive = no
 			}
 			NOT = {
-				exists = scope:opposing_agitator
+				exists = scope:supporting_agitator
 			}
 			NOT = {
 				exists = root.currently_enacting_law
 			}
 		}
 	}
-	
+
 	immediate = { #The options will target the governing IG, Agitator's IG and Agitator themselves
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -238,35 +288,44 @@ agitator_legal_events.3 = {
 		}
 	}
 
-	option = { #The agitator IG gains attraction, and radicals spring up against the player
+	option = {
 		name = agitator_legal_events.3.a
 		default_option = yes
-		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
-		}
-		scope:opposing_agitator = {
-			add_modifier = {
-				name = unfortunate_accident
-				months = normal_modifier_time
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
 			}
 		}
-		add_radicals = {
+		add_enactment_modifier = {
+			name = modifier_sick_leave
+			multiplier = 2
+		}
+		scope:supporting_agitator = {
+			add_modifier = {
+				name = unfortunate_accident
+				days = normal_modifier_time
+			}
+		}
+		add_loyalists = {
 			value = small_radicals
-			strata = poor
+			interest_group = scope:supporting_agitator.interest_group
 		}
 	}
 
 	option = { #This option gains sympathy for the interest group, but wounds the agitator
 		name = agitator_legal_events.3.b
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
+			name = modifier_sick_leave
+			multiplier = 1
 		}
-		scope:opposing_agitator = {
+		scope:supporting_agitator = {
 			add_modifier = {
 				name = totally_unfortunate_accident
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 			add_trait = wounded
 		}
@@ -287,12 +346,15 @@ agitator_legal_events.4 = {
 	title = agitator_legal_events.4.t
 	desc = agitator_legal_events.4.d
 	flavor = agitator_legal_events.4.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		agitator_opposes_enaction = yes
 		government_ig_supports_enaction = yes
 	}
@@ -310,7 +372,7 @@ agitator_legal_events.4 = {
 			}
 		}
 	}
-	
+
 	immediate = { #The options will target the enacting law, governing IG, Agitator's IG and Agitator themselves
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -318,7 +380,7 @@ agitator_legal_events.4 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -331,11 +393,20 @@ agitator_legal_events.4 = {
 	option = { #Cave to the Agitator, gets them attraction and you lose muns; this is meant to represent the expedient option. Not recommended if you're in heavy debt.
 		name = agitator_legal_events.4.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_treasury = -3000
-		scope:supporting_ig = {
+		scope:supporting_ig ?= {
 			add_modifier = {
 				name = expert_finder
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -343,30 +414,23 @@ agitator_legal_events.4 = {
 		name = agitator_legal_events.4.b
 		random_list = {
 			70 = {
-				scope:supporting_ig = {
+				scope:supporting_ig ?= {
 					add_modifier = {
 						name = found_real_expert
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				add_enactment_modifier = {
-					name = failed_law_ram
-					multiplier = 2
+					name = modifier_expert_dissents
 				}
 			}
-			20 = {
+			30 = {
 				scope:opposing_agitator = {
 					add_modifier = {
 						name = bluff_called
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
-				add_enactment_modifier = {
-					name = failed_law_ram
-					multiplier = 2
-				}
-			}
-			10 = {
 				add_enactment_modifier = {
 					name = expert_agreed_with_gov
 					multiplier = 1
@@ -377,15 +441,28 @@ agitator_legal_events.4 = {
 
 	option = { #Go to a university in the country, which can go either way on helping the agitator or the government
 		name = agitator_legal_events.4.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			any_scope_building = {
 				is_building_type = building_university
+				OR = {
+					has_active_production_method = pm_classical_academics
+					has_active_production_method = pm_modern_disciplines
+				}
 			}
 		}
 		highlighted_option = yes
 		random_list = {
 			60 = {
-				add_loyalists = {
+				add_radicals = {
 					value = small_radicals
 				}
 				add_enactment_modifier = {
@@ -397,7 +474,7 @@ agitator_legal_events.4 = {
 			40 = {
 				add_enactment_modifier = {
 					name = professional_agreed_with_gov
-					multiplier = 2
+					multiplier = 1.5
 				}
 			}
 		}
@@ -408,7 +485,7 @@ agitator_legal_events.4 = {
 agitator_legal_events.5 = {
 	type = country_event
 	event_image = {
-		video = "europenorthamerica_capitalists_meeting"
+		video = "ep1_clandestine_meeting"
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -418,12 +495,15 @@ agitator_legal_events.5 = {
 	title = agitator_legal_events.5.t
 	desc = agitator_legal_events.5.d
 	flavor = agitator_legal_events.5.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
@@ -446,7 +526,7 @@ agitator_legal_events.5 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -459,10 +539,11 @@ agitator_legal_events.5 = {
 					value >= neutral
 				}
 			}
-			save_scope_as = opposing_ig
+			save_scope_as = opposing_ig #Actually supporting the law
 			leader = {
 				save_scope_as = opposing_ig_leader
-			}	
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
 		}
 	}
 
@@ -472,13 +553,17 @@ agitator_legal_events.5 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = whistleblower
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:opposing_ig_leader = {
 			add_modifier = {
-				name = scandalous
-				months = normal_modifier_time
+				name = modifier_scandalous
+				days = normal_modifier_time
+			}
+			if = {
+				limit = { NOT = { has_trait = scandalous } }
+				add_trait = scandalous
 			}
 		}
 		add_enactment_modifier = {
@@ -492,13 +577,16 @@ agitator_legal_events.5 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = unopposed_whistleblower
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
 			name = failed_law_ram
-			multiplier = 2
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:opposing_ig_leader }
 	}
 }
 
@@ -516,12 +604,15 @@ agitator_legal_events.6 = {
 	title = agitator_legal_events.6.t
 	desc = agitator_legal_events.6.d
 	flavor = agitator_legal_events.6.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -546,7 +637,7 @@ agitator_legal_events.6 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -557,8 +648,8 @@ agitator_legal_events.6 = {
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value >= neutral
-				}	
-				is_marginal = no
+				}
+				ig_counts_as_marginal = no
 				is_in_government = yes
 			}
 			save_scope_as = govnas
@@ -578,25 +669,24 @@ agitator_legal_events.6 = {
 		default_option = yes
 		random_list = {
 			70 = {
-				scope:opposing_agitator = {
+				scope:opposing_agitator.interest_group = {
 					add_modifier = {
 						name = just_like_lenin
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			30 = {
-				scope:govnas = {
+				scope:govnas ?= {
 					add_modifier = {
 						name = resisted_oppositional_tomfoolery
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 		}
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
+			name = modifier_adamant_refusal
 		}
 	}
 
@@ -604,10 +694,10 @@ agitator_legal_events.6 = {
 		name = agitator_legal_events.6.b
 		random_list = {
 			50 = {
-				scope:opposing_agitator = {
+				scope:opposing_agitator.interest_group = {
 					add_modifier = {
 						name = foul_play_sympathies
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -615,7 +705,7 @@ agitator_legal_events.6 = {
 				scope:opposing_agitator = {
 					add_modifier = {
 						name = bluff_called
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -626,22 +716,34 @@ agitator_legal_events.6 = {
 			}
 		}
 		add_enactment_modifier = {
-			name = failed_law_ram
-			multiplier = 2
+			name = modifier_doxed_opposition
 		}
 	}
 
 	option = {
 		name = agitator_legal_events.6.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
-			enactment_setback_count < 2
+			enactment_setback_count < max_setbacks_minus_one
 		}
 		highlighted_option = yes
 		add_enactment_setback = 1
+		add_radicals = {
+			value = small_radicals
+			interest_group = scope:opposing_agitator.interest_group
+		}
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = bluff_called
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -661,12 +763,15 @@ agitator_legal_events.7 = {
 	title = agitator_legal_events.7.t
 	desc = agitator_legal_events.7.d
 	flavor = agitator_legal_events.7.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		OR = {
 			government_ig_supports_enaction = yes
 			government_ig_ambivalent_enaction = yes
@@ -687,7 +792,7 @@ agitator_legal_events.7 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -708,10 +813,10 @@ agitator_legal_events.7 = {
 	option = {
 		name = agitator_legal_events.7.a
 		default_option = yes
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = resisted_oppositional_tomfoolery
-				months = normal_modifier_time
+				days = short_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -722,12 +827,12 @@ agitator_legal_events.7 = {
 
 	option = {
 		name = agitator_legal_events.7.b
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = house_divided
-				months = normal_modifier_time
+				days = short_modifier_time
 			}
-		}	
+		}
 		add_enactment_modifier = {
 			name = failed_law_ram
 			multiplier = 1
@@ -736,21 +841,22 @@ agitator_legal_events.7 = {
 
 	option = {
 		name = agitator_legal_events.7.c
-		scope:opposing_agitator = {
+		scope:opposing_agitator.interest_group = {
 			add_modifier = {
 				name = foul_play_success
-	 			months = normal_modifier_time
+	 			days = short_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
-				name = foul_play_sympathies
-				months = normal_modifier_time
+				name = house_divided
+				days = short_modifier_time
+				multiplier = 1.5
 			}
 		}
 		add_enactment_modifier = {
-			name = failed_law_abandoned
-			multiplier = 2
+			name = failed_law_ram
+			multiplier = 3
 		}
 	}
 }
@@ -769,19 +875,22 @@ agitator_legal_events.8 = {
 	title = agitator_legal_events.8.t
 	desc = agitator_legal_events.8.d
 	flavor = agitator_legal_events.8.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		agitator_supports_enaction = yes
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value >= neutral
-			}	
-			is_marginal = no
+			}
+			ig_counts_as_marginal = no
 			is_in_government = no
 		}
 		OR = {
@@ -814,8 +923,8 @@ agitator_legal_events.8 = {
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value >= neutral
-				}	
-				is_marginal = no
+				}
+				ig_counts_as_marginal = no
 				is_in_government = no
 			}
 			save_scope_as = dirty_dealers
@@ -835,64 +944,48 @@ agitator_legal_events.8 = {
 	option = {
 		name = agitator_legal_events.8.a
 		default_option = yes
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
-				name = foul_play_sympathies
-				months = normal_modifier_time
-				}
+				name = modifier_crippling_corruption
+				days = normal_modifier_time
+			}
 		}
 		add_enactment_modifier = {
 			name = failed_law_abandoned
 			multiplier = 2
-		}	
+		}
 	}
 
 	option = {
 		name = agitator_legal_events.8.b
-		random_list = {
-			70 = {
-				scope:supporting_agitator = {
-					add_modifier = {
-						name = foul_play_sympathies
-						months = normal_modifier_time
-					}
-				}
+		scope:supporting_agitator = {
+			add_modifier = {
+				name = modifier_blamed_for_corruption
+				days = normal_modifier_time
 			}
-			20 = {
-				add_enactment_modifier = {
-					name = failed_law_ram
-					multiplier = 2
-				}
-			}
-			10 = {
-				scope:supporting_agitator = {
-					add_modifier = {
-						name = foul_play_success
-						months = normal_modifier_time
-					}
-				}
-			}
+		}
+		add_enactment_modifier = {
+			name = failed_law_ram
 		}
 	}
 	option = {
 		name = agitator_legal_events.8.c
 		trigger = {
-			enactment_setback_count < 2
+			enactment_setback_count < max_setbacks_minus_one
 		}
 		highlighted_option = yes
 		add_enactment_setback = 1
 		add_enactment_modifier = {
 			name = modifier_corruption_is_very_good
-			multiplier = 2
 		}
-	}		
+	}
 }
 
 #Agitator stalls by falling back on ye olde classic: the price of bread
 agitator_legal_events.9 = {
 	type = country_event
 	event_image = {
-		video = "southamerica_election"
+		video = "africa_public_protest" # CWP: was votp_realist_household
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -902,12 +995,15 @@ agitator_legal_events.9 = {
 	title = agitator_legal_events.9.t
 	desc = agitator_legal_events.9.d
 	flavor = agitator_legal_events.9.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -928,7 +1024,7 @@ agitator_legal_events.9 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -945,6 +1041,7 @@ agitator_legal_events.9 = {
 			save_scope_as = govnas
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -955,13 +1052,13 @@ agitator_legal_events.9 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = homo_plebii
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = foul_play_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -972,16 +1069,21 @@ agitator_legal_events.9 = {
 
 	option = {
 		name = agitator_legal_events.9.b
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = forgot_bread_prices
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 		add_enactment_modifier = {
 			name = failed_law_ram
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -999,12 +1101,15 @@ agitator_legal_events.10 = {
 	title = agitator_legal_events.10.t
 	desc = agitator_legal_events.10.d
 	flavor = agitator_legal_events.10.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
@@ -1043,13 +1148,14 @@ agitator_legal_events.10 = {
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value >= neutral
-				}	
+				}
 				is_in_government = yes
 			}
 			save_scope_as = govnas
 			leader = {
 				save_scope_as = da_boss
-			}	
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
 		}
 		random_interest_group = {
 			limit = {
@@ -1069,19 +1175,19 @@ agitator_legal_events.10 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = book_yeeter
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = book_yeeter
-				months = normal_modifier_time
-				}
+				days = normal_modifier_time
+			}
 		}
 		scope:opposing_ig = {
 			add_modifier = {
 				name = foul_play_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -1095,13 +1201,17 @@ agitator_legal_events.10 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = closeted_skeletons
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
 			name = failed_law_ram
 			multiplier = 2
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -1110,7 +1220,7 @@ agitator_legal_events.10 = {
 agitator_legal_events.11 = {
 	type = country_event
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -1120,12 +1230,15 @@ agitator_legal_events.11 = {
 	title = agitator_legal_events.11.t
 	desc = agitator_legal_events.11.d
 	flavor = agitator_legal_events.11.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		agitator_opposes_enaction = yes
 		government_ig_supports_enaction = yes
 	}
@@ -1143,7 +1256,7 @@ agitator_legal_events.11 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1155,7 +1268,7 @@ agitator_legal_events.11 = {
 					law = owner.currently_enacting_law.type
 					value > neutral
 				}
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 			}
 			save_scope_as = govnas
@@ -1165,26 +1278,20 @@ agitator_legal_events.11 = {
 	option = {
 		name = agitator_legal_events.11.a
 		default_option = yes
-		scope:opposing_ig = {
-			add_modifier = {
-				name = foul_play_success
-				months = normal_modifier_time
-			}
-		}
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = shrewd_politico
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
 
 	option = {
 		name = agitator_legal_events.11.b
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = foul_play_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -1210,68 +1317,78 @@ agitator_legal_events.12 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		agitator_opposes_enaction = yes
-		any_interest_group = {
+		# triggered by on_action - on_law_checkpoint_debate
+		government_ig_supports_enaction = yes
+		any_scope_character = {
+			has_role_of_type = agitator
 			law_stance = {
 				law = owner.currently_enacting_law.type
-				value <= neutral
+				value > neutral
 			}
-			is_marginal = no
-			is_in_government = no
-		}
-		OR = {
-			government_ig_supports_enaction = yes
-			government_ig_ambivalent_enaction = yes
+			this.interest_group ?= {
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value = neutral
+				}
+			}
 		}
 	}
 
 	cancellation_trigger = {
 		OR = {
-			scope:opposing_agitator = {
+			scope:supporting_agitator = {
 				is_character_alive = no
 			}
 			NOT = {
-				exists = scope:opposing_agitator
+				exists = scope:supporting_agitator
 			}
 			NOT = {
 				exists = root.currently_enacting_law
 			}
 		}
 	}
-	
+
 	immediate = {
-		save_agitator_law_scopes = yes
+		random_scope_character = {
+			limit = {
+				has_role_of_type = agitator
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value > neutral
+				}
+				this.interest_group ?= {
+					law_stance = {
+						law = owner.currently_enacting_law.type
+						value = neutral
+					}
+				}
+			}
+			save_scope_as = supporting_agitator
+			set_temporary_event_immortality = { DURATION = 3 }
+			this.interest_group ?= {
+				save_scope_as = ambivalent_ig
+			}
+		}
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
-				is_in_government = no
-				law_stance = {
-					law = owner.currently_enacting_law.type
-					value <= neutral
-				}
-			}
-			save_scope_as = opposing_ig
-			leader = {
-				save_scope_as = opposing_ig_leader
-			}
-		}
-		random_interest_group = {
-			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
-					value >= neutral
+					value > neutral
 				}
 			}
 			save_scope_as = govnas
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 		random_primary_culture = {
@@ -1282,10 +1399,11 @@ agitator_legal_events.12 = {
 	option = {
 		name = agitator_legal_events.12.a
 		default_option = yes
-		scope:opposing_ig = {
+		scope:ambivalent_ig = {
 			add_modifier = {
 				name = middle_meeter
-				months = normal_modifier_time
+				days = normal_modifier_time
+				multiplier = 3
 			}
 		}
 		add_enactment_modifier = {
@@ -1295,16 +1413,16 @@ agitator_legal_events.12 = {
 	}
 	option = {
 		name = agitator_legal_events.12.b
-		scope:opposing_ig_leader = {
+		scope:ambivalent_ig.leader = {
 			add_modifier = {
 				name = rumours_going_around
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
-				name = scandalous
-				months = normal_modifier_time
+				name = modifier_scandalous
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -1314,20 +1432,22 @@ agitator_legal_events.12 = {
 	}
 	option = {
 		name = agitator_legal_events.12.c
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = foul_play_sympathies
-				months = normal_modifier_time
+				days = normal_modifier_time
+				multiplier = 3
 			}
-		}
-		add_loyalists = {
-			culture = scope:primary_culture_scope
-			value = 0.01
 		}
 		add_enactment_modifier = {
 			name = failed_law_ram
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:supporting_agitator }
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -1348,12 +1468,30 @@ agitator_legal_events.13 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		agitator_supports_enaction = yes
-		OR = {
-			government_ig_supports_enaction = yes
-			government_ig_ambivalent_enaction = yes
+		# triggered by on_action - on_law_checkpoint_debate
+		any_scope_character = {
+			has_role_of_type = agitator
+			law_stance = {
+				law = owner.currently_enacting_law.type
+				value > neutral
+			}
+			NOT = {
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value > strongly_approve
+				}
+			}
+			this.interest_group ?= {
+				is_in_government = yes
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
+			}
 		}
 	}
 
@@ -1370,22 +1508,37 @@ agitator_legal_events.13 = {
 			}
 		}
 	}
-	
+
 	immediate = {
-		save_agitator_law_scopes = yes
-		currently_enacting_law = {
-			save_scope_as = current_law_scope
-		}
-		random_interest_group = {
+		random_scope_character = {
 			limit = {
-				is_marginal = no
-				is_in_government = yes
+				has_role_of_type = agitator
 				law_stance = {
 					law = owner.currently_enacting_law.type
-					value >= neutral
+					value > neutral
+				}
+				NOT = {
+					law_stance = {
+						law = owner.currently_enacting_law.type
+						value > strongly_approve
+					}
+				}
+				this.interest_group ?= {
+					is_in_government = yes
+					law_stance = {
+						law = owner.currently_enacting_law.type
+						value < neutral
+					}
 				}
 			}
-			save_scope_as = govnas
+			save_scope_as = supporting_agitator
+			set_temporary_event_immortality = { DURATION = 3 }
+			interest_group ?= {
+				save_scope_as = opposing_interest_group
+			}
+		}
+		currently_enacting_law = {
+			save_scope_as = current_law_scope
 		}
 		random_primary_culture = {
 			save_scope_as = primary_culture_scope
@@ -1395,49 +1548,63 @@ agitator_legal_events.13 = {
 	option = {
 		name = agitator_legal_events.13.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		random_list = {
-			60 = {
-				scope:govnas = {
+			50 = {
+				scope:opposing_interest_group = {
 					add_modifier = {
-						name = clean_hands
-						months = normal_modifier_time
-						multiplier = -1
+						name = foul_play_sympathies
+						days = normal_modifier_time
 					}
 				}
 			}
-			20 = {
+			50 = {
 				add_radicals = {
-					value = 0.02
-					strata = poor
+					value = small_radicals
+					interest_group = scope:opposing_interest_group
 				}
-			}
-			15 = {
 				add_enactment_modifier = {
 					name = successful_law_ram
 					multiplier = 2
-				}
-			}
-			5 = {
-				scope:supporting_agitator = {
-					exile_character_with_martyrdom = yes
 				}
 			}
 		}
 	}
 	option = {
 		name = agitator_legal_events.13.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = homo_plebii
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:opposing_interest_group = {
 			add_modifier = {
-				name = foul_play_sympathies
-				months = normal_modifier_time
+				name = modifier_dissidents_splitting
+				days = normal_modifier_time
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:supporting_agitator }
 	}
 }
 
@@ -1458,17 +1625,13 @@ agitator_legal_events.14 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
+		authority >= political_concession_level_1_auth
 		agitator_opposes_enaction = yes
-		any_interest_group = {
-			is_marginal = no
-			is_in_government = no
-			law_stance = {
-				law = owner.currently_enacting_law.type
-				value = neutral
-			}
-		}
 		OR = {
 			government_ig_supports_enaction = yes
 			government_ig_ambivalent_enaction = yes
@@ -1488,7 +1651,7 @@ agitator_legal_events.14 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1496,18 +1659,7 @@ agitator_legal_events.14 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
-				is_in_government = no
-				law_stance = {
-					law = owner.currently_enacting_law.type
-					value = neutral
-				}
-			}
-			save_scope_as = opposing_ig
-		}
-		random_interest_group = {
-			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -1521,23 +1673,25 @@ agitator_legal_events.14 = {
 	option = {
 		name = agitator_legal_events.14.a
 		default_option = yes
-		scope:opposing_ig = {
-			add_modifier = {
-				name = lock_breaker
-				months = normal_modifier_time
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_generic_sponsor_polstr_approval_increase
+				sponsor = scope:govnas
+				cooldown = 120
 			}
 		}
-			add_enactment_modifier = {
-				name = successful_law_focus
-				multiplier = 1
-			}
+		add_enactment_modifier = {
+			name = successful_law_focus
+			multiplier = 1
+		}
 	}
 	option = {
 		name = agitator_legal_events.14.b
-		scope:agitator_ig = {
-			add_modifier = {
-				name = lock_breaker
-				months = normal_modifier_time
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_generic_sponsor_polstr_approval_increase
+				sponsor = scope:agitator_ig
+				cooldown = 120
 			}
 		}
 		add_enactment_modifier = {
@@ -1548,39 +1702,36 @@ agitator_legal_events.14 = {
 	option = {
 		name = agitator_legal_events.14.c
 		random_list = {
-			60 = {
-				scope:govnas = {
-					add_modifier = {
-						name = clean_hands
-						months = normal_modifier_time
-						multiplier = 2
-					}
-				}
-			}
-			20 = {
-				add_radicals = {
-					value = 0.05
-					strata = poor
-				}
-			}
-			20 = {
+			50 = {
 				scope:agitator_ig = {
 					add_modifier = {
 						name = foul_play_success
-						months = normal_modifier_time
+						days = normal_modifier_time
+						multiplier = 2
 					}
 				}
-				scope:opposing_ig = {
-					add_modifier = {
-						name = foul_play_success
-						months = normal_modifier_time
-					}
-				}
-				add_enactment_modifier = {
-					name = successful_law_ram
-					multiplier = 2
+				add_loyalists = {
+					value = medium_radicals
+					interest_group = scope:govnas
 				}
 			}
+			50 = {
+				scope:govnas ?= {
+					add_modifier = {
+						name = foul_play_success
+						days = normal_modifier_time
+						multiplier = 2
+					}
+				}
+				add_loyalists = {
+					value = medium_radicals
+					interest_group = scope:agitator_ig
+				}
+			}
+		}
+		add_enactment_modifier = {
+			name = failed_law_ram
+			multiplier = 1
 		}
 	}
 }
@@ -1602,8 +1753,12 @@ agitator_legal_events.15 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
+		has_technology_researched = radio
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -1624,7 +1779,7 @@ agitator_legal_events.15 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1632,7 +1787,7 @@ agitator_legal_events.15 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -1642,6 +1797,7 @@ agitator_legal_events.15 = {
 			save_scope_as = govnas
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -1649,11 +1805,11 @@ agitator_legal_events.15 = {
 	option = {
 		name = agitator_legal_events.15.a
 		default_option = yes
-		add_treasury = -500
-		scope:govnas = {
+		add_treasury = -2500
+		scope:govnas ?= {
 			add_modifier = {
 				name = comms_fault
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 1
 			}
 		}
@@ -1664,10 +1820,10 @@ agitator_legal_events.15 = {
 	}
 	option = {
 		name = agitator_legal_events.15.b
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = duplicitous
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 1
 			}
 		}
@@ -1678,20 +1834,25 @@ agitator_legal_events.15 = {
 	}
 	option = {
 		name = agitator_legal_events.15.c
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = broken_clocks
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 1
 			}
 		}
 		add_loyalists = {
 			value = small_radicals
+			interest_group = scope:opposing_agitator.interest_group
 		}
 		add_enactment_modifier = {
 			name = failed_law_abandoned
-			multiplier = 1
+			multiplier = 2
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -1699,7 +1860,7 @@ agitator_legal_events.15 = {
 agitator_legal_events.16 = {
 	type = country_event
 	event_image = {
-		video = "europenorthamerica_capitalists_meeting"
+		video = "unspecific_politicians_arguing" # CWP: was europenorthamerica_capitalists_meeting
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -1712,8 +1873,11 @@ agitator_legal_events.16 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		agitator_supports_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -1734,7 +1898,7 @@ agitator_legal_events.16 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1742,7 +1906,7 @@ agitator_legal_events.16 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -1758,8 +1922,8 @@ agitator_legal_events.16 = {
 		default_option = yes
 		add_modifier = {
 			name = alleged_expert_committee
-			months = normal_modifier_time
-			multiplier = money_amount_multiplier_small
+			days = normal_modifier_time
+			multiplier = money_amount_multiplier_medium
 		}
 		add_enactment_modifier = {
 			name = successful_law_ram
@@ -1768,19 +1932,27 @@ agitator_legal_events.16 = {
 	}
 	option = {
 		name = agitator_legal_events.16.b
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = slowpoke
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		add_enactment_modifier = {
-			name = successful_law_focus
-			multiplier = 1
+		random_list = {
+			40 = {
+				add_enactment_modifier = {
+					name = successful_law_focus
+					multiplier = 1
+				}
+			}
+			60 = {
+
+			}
 		}
 	}
 	option = {
 		name = agitator_legal_events.16.c
+		highlighted_option = yes
 		trigger = {
 			any_scope_building = {
 				is_building_type = building_university
@@ -1811,10 +1983,13 @@ agitator_legal_events.17 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		any_interest_group = {
-			is_marginal = no
+			ig_counts_as_marginal = no
 			is_in_government = yes
 			count = 2
 		}
@@ -1834,7 +2009,7 @@ agitator_legal_events.17 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1842,14 +2017,14 @@ agitator_legal_events.17 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 			}
 			save_scope_as = opposing_ig
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				NOT = {
 					scope:opposing_ig = THIS
@@ -1867,13 +2042,13 @@ agitator_legal_events.17 = {
 				scope:opposing_ig = {
 					add_modifier = {
 						name = semantics_ruling
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:quarrelling_ig = {
 					add_modifier = {
 						name = semantics_ruling
-						months = normal_modifier_time
+						days = normal_modifier_time
 						multiplier = -1
 					}
 				}
@@ -1882,13 +2057,13 @@ agitator_legal_events.17 = {
 				scope:quarrelling_ig = {
 					add_modifier = {
 						name = semantics_ruling
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:opposing_ig = {
 					add_modifier = {
 						name = semantics_ruling
-						months = normal_modifier_time
+						days = normal_modifier_time
 						multiplier = -1
 					}
 				}
@@ -1900,7 +2075,13 @@ agitator_legal_events.17 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = semantics_for_the_people
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		scope:opposing_agitator.political_movement ?= {
+			add_modifier = {
+				name = semantics_for_the_people_movement
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -1922,10 +2103,13 @@ agitator_legal_events.18 = {
 	flavor = agitator_legal_events.18.f
 
 	category = enactment
-	
+
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		agitator_supports_enaction = yes
 		any_interest_group = {
 			is_in_government = no
@@ -1949,7 +2133,7 @@ agitator_legal_events.18 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -1970,70 +2154,125 @@ agitator_legal_events.18 = {
 	option = {
 		name = agitator_legal_events.18.a
 		default_option = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		random_list = {
 			34 = {
-				scope:supporting_agitator ?= {
+				scope:supporting_agitator.interest_group ?= {
 					add_modifier = {
 						name = bicker_win
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:opposing_ig = {
 					add_modifier = {
 						name = bicker_loss
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			33 = {
-				scope:supporting_agitator ?= {
+				scope:supporting_agitator.interest_group ?= {
 					add_modifier = {
 						name = bicker_loss
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:opposing_ig = {
 					add_modifier = {
 						name = bicker_win
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			33 = {
 				add_radicals = {
 					value = small_radicals
-					strata = poor
+					strata = lower
 				}
 			}
 		}
 	}
 	option = {
 		name = agitator_legal_events.18.b
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					any_political_movement = {
+						political_movement_radicalism >= 0.60
+					}
+				}
+				add = -5
+			}
+			modifier = {
+				trigger = {
+					any_political_movement = {
+						political_movement_radicalism >= 0.25
+					}
+				}
+				add = -3
+			}
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = agitator_law_breakthrough
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		scope:supporting_agitator.political_movement ?= {
+			add_modifier = {
+				name = movement_law_breakthrough
+				days = normal_modifier_time
 			}
 		}
 		scope:opposing_ig = {
 			add_modifier = {
 				name = opposition_law_collapse
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
 	option = {
 		name = agitator_legal_events.18.c
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = agitator_law_collapse
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		scope:supporting_agitator.political_movement ?= {
+			add_modifier = {
+				name = movement_law_collapse
+				days = normal_modifier_time
 			}
 		}
 		scope:opposing_ig = {
 			add_modifier = {
 				name = opposition_law_breakthrough
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -2057,12 +2296,16 @@ agitator_legal_events.19 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
+		authority >= political_concession_level_1_auth
 		agitator_supports_enaction = yes
 		any_interest_group = {
-			is_marginal = no
-			law_stance = {
+			ig_counts_as_marginal = no
+			law_enactment_stance = {
 				law = owner.currently_enacting_law.type
 				value <= neutral
 			}
@@ -2083,7 +2326,7 @@ agitator_legal_events.19 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2091,8 +2334,8 @@ agitator_legal_events.19 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
-				law_stance = {
+				ig_counts_as_marginal = no
+				law_enactment_stance = {
 					law = owner.currently_enacting_law.type
 					value <= neutral
 				}
@@ -2101,11 +2344,11 @@ agitator_legal_events.19 = {
 		}
 		random_interest_group = {
 			limit = {
-				law_stance = {
+				law_enactment_stance = {
 					law = owner.currently_enacting_law.type
 					value <= neutral
 				}
-				is_marginal = no
+				ig_counts_as_marginal = no
 				NOT = {
 					scope:angry_ig = THIS
 				}
@@ -2120,7 +2363,14 @@ agitator_legal_events.19 = {
 		scope:opposing_ig = {
 			add_modifier = {
 				name = opposition_law_breakthrough
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_generic_sponsor_polstr_increase
+				sponsor = scope:opposing_ig
+				cooldown = 120
 			}
 		}
 	}
@@ -2129,7 +2379,14 @@ agitator_legal_events.19 = {
 		scope:angry_ig = {
 			add_modifier = {
 				name = opposition_law_breakthrough
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_generic_sponsor_polstr_increase
+				sponsor = scope:angry_ig
+				cooldown = 120
 			}
 		}
 	}
@@ -2138,7 +2395,13 @@ agitator_legal_events.19 = {
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = pot_stirrer
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		scope:supporting_agitator.interest_group ?= {
+			add_modifier = {
+				name = pot_stirrer_ig
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2166,10 +2429,13 @@ agitator_legal_events.20 = {
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		any_interest_group = {
-			is_marginal = no
+			ig_counts_as_marginal = no
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value >= neutral
@@ -2196,7 +2462,7 @@ agitator_legal_events.20 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2204,7 +2470,7 @@ agitator_legal_events.20 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value >= neutral
@@ -2214,7 +2480,7 @@ agitator_legal_events.20 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -2234,7 +2500,20 @@ agitator_legal_events.20 = {
 		scope:opposing_ig = {
 			add_modifier = {
 				name = ignored_provisions
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+		add_enactment_modifier = {
+			name = successful_law_focus
+			multiplier = 1
+		}
+	}
+	option = {
+		name = agitator_legal_events.20.b
+		scope:supporting_agitator = {
+			add_modifier = {
+				name = architect_of_change
+				days = normal_modifier_time
 			}
 		}
 		random_list = {
@@ -2253,29 +2532,16 @@ agitator_legal_events.20 = {
 		}
 	}
 	option = {
-		name = agitator_legal_events.20.b
-		scope:supporting_agitator = {
-			add_modifier = {
-				name = architect_of_change
-				months = normal_modifier_time
-			}
-		}
-		add_enactment_modifier = {
-			name = successful_law_ram
-			multiplier = 2
-		}
-	}
-	option = {
 		name = agitator_legal_events.20.c
 		scope:opposing_ig = {
 			add_modifier = {
 				name = partisan_favoritism
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
 			name = compromised_law_ram
-			multiplier = 2
+			multiplier = 1
 		}
 	}
 }
@@ -2294,17 +2560,23 @@ agitator_legal_events.21 = {
 	title = agitator_legal_events.21.t
 	desc = agitator_legal_events.21.d
 	flavor = agitator_legal_events.21.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = stupidly_long_modifier_time } #increased cooldown because this event is over-represented
+
 	trigger = {
-		agitator_supports_enaction = yes
-		OR = {
-			government_ig_supports_enaction = yes
-			government_ig_ambivalent_enaction = yes
+		# triggered by on_action - on_law_checkpoint_advance
+		any_scope_character = {
+			has_role_of_type = agitator
+			law_enactment_stance = {
+				law = owner.currently_enacting_law.type
+				value = neutral
+			}
 		}
+		government_ig_supports_enaction = yes
 	}
 
 	cancellation_trigger = {
@@ -2320,19 +2592,29 @@ agitator_legal_events.21 = {
 			}
 		}
 	}
-	
+
 	immediate = {
-		save_agitator_law_scopes = yes
+		random_scope_character = {
+			limit = {
+				has_role_of_type = agitator
+				law_enactment_stance = {
+					law = owner.currently_enacting_law.type
+					value = neutral
+				}
+			}
+			save_scope_as = supporting_agitator
+			set_temporary_event_immortality = { DURATION = 3 }
+		}
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = yes
-				law_stance = {
+				law_enactment_stance = {
 					law = owner.currently_enacting_law.type
-					value >= neutral
+					value > neutral
 				}
 			}
 			save_scope_as = govnas
@@ -2342,16 +2624,16 @@ agitator_legal_events.21 = {
 	option = {
 		name = agitator_legal_events.21.a
 		default_option = yes
-		scope:supporting_agitator = {
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = middle_meeter
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = middle_meeter
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2364,13 +2646,17 @@ agitator_legal_events.21 = {
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = rumours_going_around
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
 			name = successful_law_ram
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:supporting_agitator }
 	}
 }
 
@@ -2388,12 +2674,15 @@ agitator_legal_events.22 = {
 	title = agitator_legal_events.22.t
 	desc = agitator_legal_events.22.d
 	flavor = agitator_legal_events.22.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -2414,7 +2703,7 @@ agitator_legal_events.22 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2431,6 +2720,7 @@ agitator_legal_events.22 = {
 			save_scope_as = govnas
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -2438,10 +2728,10 @@ agitator_legal_events.22 = {
 	option = {
 		name = agitator_legal_events.22.a
 		default_option = yes
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = clean_hands
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2454,19 +2744,23 @@ agitator_legal_events.22 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = homo_plebii
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = homo_plebii
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
 			name = successful_law_slide
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -2484,12 +2778,15 @@ agitator_legal_events.23 = {
 	title = agitator_legal_events.23.t
 	desc = agitator_legal_events.23.d
 	flavor = agitator_legal_events.23.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_supports_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -2510,7 +2807,7 @@ agitator_legal_events.23 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2534,10 +2831,19 @@ agitator_legal_events.23 = {
 	option = {
 		name = agitator_legal_events.23.a
 		default_option = yes
-		scope:supporting_agitator = {
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = middle_meeter
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_loyalists = {
@@ -2551,16 +2857,16 @@ agitator_legal_events.23 = {
 	}
 	option = {
 		name = agitator_legal_events.23.b
-		scope:supporting_agitator = {
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = convenient_ally
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = convenient_ally
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2584,12 +2890,15 @@ agitator_legal_events.24 = {
 	title = agitator_legal_events.24.t
 	desc = agitator_legal_events.24.d
 	flavor = agitator_legal_events.24.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -2610,7 +2919,7 @@ agitator_legal_events.24 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2634,7 +2943,8 @@ agitator_legal_events.24 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = shocking_blunder
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 		add_enactment_modifier = {
@@ -2646,13 +2956,13 @@ agitator_legal_events.24 = {
 		name = agitator_legal_events.24.b
 		add_modifier = {
 			name = loyalty_bonuses
-			months = normal_modifier_time
+			days = normal_modifier_time
 			multiplier = money_amount_multiplier_small
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = overgenerousity_dividends
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2667,7 +2977,7 @@ agitator_legal_events.24 = {
 agitator_legal_events.25 = {
 	type = country_event
 	event_image = {
-		video = "southamerica_election"
+		video = "asia_farmers_market" # CWP: was votp_realist_household
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -2677,12 +2987,15 @@ agitator_legal_events.25 = {
 	title = agitator_legal_events.25.t
 	desc = agitator_legal_events.25.d
 	flavor = agitator_legal_events.25.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_opposes_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -2703,7 +3016,7 @@ agitator_legal_events.25 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2722,9 +3035,10 @@ agitator_legal_events.25 = {
 			}
 			save_scope_as = govnas
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -2735,13 +3049,15 @@ agitator_legal_events.25 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = shocking_blunder
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = staying_classy
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 		add_enactment_modifier = {
@@ -2751,6 +3067,15 @@ agitator_legal_events.25 = {
 	}
 	option = {
 		name = agitator_legal_events.25.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_loyalists = {
 			culture = scope:primary_culture_scope
 			value = 0.01
@@ -2759,6 +3084,10 @@ agitator_legal_events.25 = {
 			name = successful_law_ram
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -2776,19 +3105,22 @@ agitator_legal_events.26 = {
 	title = agitator_legal_events.26.t
 	desc = agitator_legal_events.26.d
 	flavor = agitator_legal_events.26.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_opposes_enaction = yes
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value >= neutral
-			}	
-			is_marginal = no
+			}
+			ig_counts_as_marginal = no
 			is_in_government = no
 		}
 		OR = {
@@ -2810,7 +3142,7 @@ agitator_legal_events.26 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2826,9 +3158,10 @@ agitator_legal_events.26 = {
 			}
 			save_scope_as = govnas
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			leader = {
 				save_scope_as = da_boss
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -2839,7 +3172,8 @@ agitator_legal_events.26 = {
 		scope:opposing_agitator = {
 			add_modifier = {
 				name = shocking_blunder
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 		add_enactment_modifier = {
@@ -2849,16 +3183,21 @@ agitator_legal_events.26 = {
 	}
 	option = {
 		name = agitator_legal_events.26.b
-		scope:da_boss = {
+		scope:da_boss ?= {
 			add_modifier = {
 				name = staying_classy
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 		add_enactment_modifier = {
 			name = successful_law_ram
 			multiplier = 1
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:da_boss }
 	}
 }
 
@@ -2876,19 +3215,22 @@ agitator_legal_events.27 = {
 	title = agitator_legal_events.27.t
 	desc = agitator_legal_events.27.d
 	flavor = agitator_legal_events.27.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_supports_enaction = yes
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value >= neutral
-			}	
-			is_marginal = no
+			}
+			ig_counts_as_marginal = no
 			is_in_government = no
 		}
 		OR = {
@@ -2910,7 +3252,7 @@ agitator_legal_events.27 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -2928,7 +3270,7 @@ agitator_legal_events.27 = {
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				is_in_government = no
 				law_stance = {
 					law = owner.currently_enacting_law.type
@@ -2942,16 +3284,16 @@ agitator_legal_events.27 = {
 	option = {
 		name = agitator_legal_events.27.a
 		default_option = yes
-		scope:supporting_agitator = {
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = humanised_people
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:cavalry_ig = {
 			add_modifier = {
 				name = humanised_people
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -2963,30 +3305,30 @@ agitator_legal_events.27 = {
 		name = agitator_legal_events.27.b
 		random_list = {
 			70 = {
-				scope:supporting_agitator = {
+				scope:supporting_agitator.interest_group ?= {
 					add_modifier = {
 						name = people_like_them_tho
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:cavalry_ig = {
 					add_modifier = {
 						name = people_like_them_tho
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			25 = {
-				scope:supporting_agitator = {
+				scope:supporting_agitator.interest_group ?= {
 					add_modifier = {
 						name = destructive_bender
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 				scope:cavalry_ig = {
 					add_modifier = {
 						name = destructive_bender
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -3017,25 +3359,28 @@ agitator_legal_events.28 = {
 	title = agitator_legal_events.28.t
 	desc = agitator_legal_events.28.d
 	flavor = agitator_legal_events.28.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value > neutral
-			}	
-			is_marginal = no
+			}
+			ig_counts_as_marginal = no
 		}
 		any_interest_group = {
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value < neutral
-			}	
-			is_marginal = no
+			}
+			ig_counts_as_marginal = no
 		}
 		agitator_supports_enaction = yes
 	}
@@ -3053,7 +3398,7 @@ agitator_legal_events.28 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -3064,8 +3409,8 @@ agitator_legal_events.28 = {
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value > neutral
-				}	
-				is_marginal = no
+				}
+				ig_counts_as_marginal = no
 			}
 			save_scope_as = opposing_ig
 		}
@@ -3074,8 +3419,8 @@ agitator_legal_events.28 = {
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value < neutral
-				}	
-				is_marginal = no
+				}
+				ig_counts_as_marginal = no
 				NOT = {
 					scope:opposing_ig = THIS
 				}
@@ -3087,10 +3432,10 @@ agitator_legal_events.28 = {
 	option = {
 		name = agitator_legal_events.28.a
 		default_option = yes
-		scope:supporting_agitator = {
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = people_like_them_tho
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -3105,7 +3450,7 @@ agitator_legal_events.28 = {
 				scope:opposing_ig = {
 					add_modifier = {
 						name = legal_placation
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -3113,7 +3458,7 @@ agitator_legal_events.28 = {
 				scope:angry_ig = {
 					add_modifier = {
 						name = legal_placation
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
@@ -3139,12 +3484,15 @@ agitator_legal_events.29 = {
 	title = agitator_legal_events.29.t
 	desc = agitator_legal_events.29.d
 	flavor = agitator_legal_events.29.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_supports_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -3165,7 +3513,7 @@ agitator_legal_events.29 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -3189,13 +3537,13 @@ agitator_legal_events.29 = {
 		scope:supporting_agitator = {
 			add_modifier = {
 				name = homo_plebii
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = people_like_them_tho
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -3208,13 +3556,13 @@ agitator_legal_events.29 = {
 		name = agitator_legal_events.29.b
 		add_modifier = {
 			name = authorial_accredation
-			months = normal_modifier_time
+			days = normal_modifier_time
 			multiplier = money_amount_multiplier_small
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = foul_play_sympathies
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -3226,6 +3574,7 @@ agitator_legal_events.29 = {
 		name = agitator_legal_events.29.c
 		add_modifier = {
 			name = facts_over_fiction
+			days = normal_modifier_time
 			multiplier = 1
 		}
 		add_enactment_modifier = {
@@ -3249,12 +3598,15 @@ agitator_legal_events.30 = {
 	title = agitator_legal_events.30.t
 	desc = agitator_legal_events.30.d
 	flavor = agitator_legal_events.30.f
-	
+
 	category = enactment
 
 	duration = 3
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		agitator_supports_enaction = yes
 		OR = {
 			government_ig_supports_enaction = yes
@@ -3275,7 +3627,7 @@ agitator_legal_events.30 = {
 			}
 		}
 	}
-	
+
 	immediate = {
 		save_agitator_law_scopes = yes
 		currently_enacting_law = {
@@ -3301,15 +3653,15 @@ agitator_legal_events.30 = {
 				scope:supporting_agitator = {
 					add_modifier = {
 						name = broken_clocks
-						months = normal_modifier_time
+						days = normal_modifier_time
 					}
 				}
 			}
 			45 = {
-				scope:govnas = {
+				scope:govnas ?= {
 				add_modifier = {
 					name = people_like_them_tho
-					months = normal_modifier_time
+					days = normal_modifier_time
 					}
 				}
 			}
@@ -3326,16 +3678,16 @@ agitator_legal_events.30 = {
 	}
 	option = {
 		name = agitator_legal_events.30.b
-		scope:supporting_agitator = {
+		scope:supporting_agitator.interest_group ?= {
 			add_modifier = {
 				name = foul_play_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		scope:govnas = {
+		scope:govnas ?= {
 			add_modifier = {
 				name = foul_play_sympathies
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {

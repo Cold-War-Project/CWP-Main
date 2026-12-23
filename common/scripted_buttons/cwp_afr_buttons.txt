@@ -1,0 +1,260 @@
+﻿# Cold War Project: Africa thread (cwp_afr_), scripted buttons. Country scope. Levers only: no button sets an
+# outcome. Prices follow docs/agents/je-design-patterns.md "Costs": money as a timed weekly expense
+# (cwp_cost_s/m/l on a <stem>_cost modifier, hidden, with one cwp_cost_*_tt line), capacity as a -5%/-10%
+# <stem>_price modifier. Policies that last are standing stances (docs/agents/je-design-patterns.md "No grind buttons").
+
+### Minority rule
+
+cwp_afr_mr_release_button = {
+	name = "cwp_afr_mr_release_button"
+	desc = "cwp_afr_mr_release_button_desc"
+
+	visible = {
+		cwp_afr_has_minority_citizenship = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_afr_civil_rights_strong_tt
+			cwp_afr_civil_rights_support_ge = { VALUE = 0.15 }
+		}
+		custom_tooltip = {
+			text = cwp_afr_isolation_or_business_tt
+			OR = {
+				cwp_afr_embargo_count >= 3
+				ig:ig_industrialists ?= { ig_approval < 0 }
+			}
+		}
+		custom_tooltip = {
+			text = cwp_afr_prisoners_not_released_tt
+			NOT = { has_variable = cwp_afr_mr_released }
+		}
+	}
+
+	effect = {
+		add_modifier = {
+			name = cwp_afr_mr_release_price
+			months = 12
+		}
+		add_modifier = {
+			name = cwp_afr_mr_release
+			months = 24
+		}
+		custom_tooltip = cwp_afr_mr_release_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_afr_mr_released
+			trigger_event = { id = cwp_afr.21 popup = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { cwp_afr_embargo_count >= 5 }
+			add = 10
+		}
+	}
+}
+
+cwp_afr_mr_negotiations_button = {
+	name = "cwp_afr_mr_negotiations_button"
+	desc = "cwp_afr_mr_negotiations_button_desc"
+
+	visible = {
+		cwp_afr_has_minority_citizenship = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_afr_negotiations_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_afr_negotiations
+			AND = {
+				custom_tooltip = {
+					text = cwp_afr_prisoners_released_tt
+					has_variable = cwp_afr_mr_released
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_afr_negotiations }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_afr_negotiations }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_afr_negotiations_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_afr_mr_negotiations_button_je_tt
+			hidden_effect = { cwp_afr_negotiations_stance_start = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { has_variable = cwp_stance_afr_negotiations }
+			value = 0
+		}
+	}
+}
+
+cwp_afr_mr_total_strategy_button = {
+	name = "cwp_afr_mr_total_strategy_button"
+	desc = "cwp_afr_mr_total_strategy_button_desc"
+
+	visible = {
+		cwp_afr_has_minority_citizenship = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_afr_total_strategy_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_afr_total_strategy
+			AND = {
+				custom_tooltip = {
+					text = cwp_afr_has_frontline_neighbour_tt
+					cwp_afr_frontline_count >= 1
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_afr_total_strategy }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_afr_total_strategy }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_afr_total_strategy_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_afr_mr_total_strategy_button_je_tt
+			hidden_effect = { cwp_afr_total_strategy_stance_start = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { ig:ig_armed_forces ?= { is_in_government = yes } }
+			add = 10
+		}
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_afr_total_strategy }
+			value = 0
+			if = { limit = { scaled_debt > 0.75 } add = 50 }
+		}
+	}
+}
+
+cwp_afr_mr_call_up_button = {
+	name = "cwp_afr_mr_call_up_button"
+	desc = "cwp_afr_mr_call_up_button_desc"
+
+	visible = {
+		cwp_afr_has_minority_citizenship = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_afr_call_up_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_afr_call_up
+			AND = {
+				custom_tooltip = {
+					text = cwp_afr_bush_war_under_way_tt
+					has_modifier = cwp_afr_bush_war
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_afr_call_up }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_afr_call_up }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_afr_call_up_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_afr_mr_call_up_button_je_tt
+			hidden_effect = { cwp_afr_call_up_stance_start = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_afr_call_up }
+			value = 0
+			if = { limit = { scaled_debt > 0.75 } add = 50 }
+		}
+	}
+}
+
+### A proxy civil war
+
+cwp_afr_pw_offensive_button = {
+	name = "cwp_afr_pw_offensive_button"
+	desc = "cwp_afr_pw_offensive_button_desc"
+
+	visible = {
+		has_journal_entry = je_cwp_afr_proxy_war
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_afr_offensive_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_afr_offensive
+			AND = {
+				custom_tooltip = {
+					text = cwp_proxy_in_civil_war_tt
+					cwp_proxy_in_civil_war = yes
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_afr_offensive }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_afr_offensive }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_afr_offensive_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			custom_tooltip = cwp_afr_pw_offensive_button_je_tt
+			hidden_effect = { cwp_afr_offensive_stance_start = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_afr_offensive }
+			value = 0
+			if = { limit = { scaled_debt > 0.75 } add = 50 }
+		}
+	}
+}

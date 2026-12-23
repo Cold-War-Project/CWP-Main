@@ -1,0 +1,391 @@
+﻿# Cold War Project: buttons for the territorial Cold War templates (dt, sr, dn). Root = the owner.
+# Each button pays a real price, buys a modifier felt outside the journal entry and changes no result.
+
+# ---- dt: disputed territory ----
+cwp_tmpl_dt_garrison_button = {
+	name = "cwp_tmpl_dt_garrison_button"
+	desc = "cwp_tmpl_dt_garrison_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_dt_garrison
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_dt_garrison
+			AND = {
+				custom_tooltip = {
+					text = cwp_tmpl_dt_claimant_hostile_tt
+					var:cwp_tmpl_dt_claimant ?= { relations:root <= relations_threshold:poor }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_dt_garrison_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the price is renewed monthly by cwp_tmpl_dt_stance_pulse; default or the JE's ending end it.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_dt_garrison }
+			cwp_tmpl_dt_garrison_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_dt_garrison
+				cwp_stance_renew_cost = { COST = cwp_tmpl_dt_garrison_cost TIER = cwp_cost_m }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_dt_garrison }
+			custom_tooltip = cwp_tmpl_dt_garrison_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_dt_garrison }
+				NOT = { has_variable = cwp_stance_tmpl_dt_garrison_lockout }
+			}
+			add = 25
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_dt_garrison
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}
+
+cwp_tmpl_dt_talks_button = {
+	name = "cwp_tmpl_dt_talks_button"
+	desc = "cwp_tmpl_dt_talks_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_dt_talks_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_dt_talks_offered } }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dt_not_at_war_tt
+			var:cwp_tmpl_dt_claimant ?= { NOT = { has_war_with = root } }
+		}
+	}
+
+	# Once per journal entry (the gate sits on the JE).
+	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_dt_talks_offered } }
+		add_modifier = { name = cwp_tmpl_dt_talks_price months = 12 }
+		var:cwp_tmpl_dt_claimant ?= { change_relations = { country = root value = 20 } }
+		custom_tooltip = cwp_tmpl_dt_talks_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dt_holder
+			var:cwp_tmpl_dt_state ?= { save_scope_as = cwp_tmpl_target }
+			var:cwp_tmpl_dt_claimant ?= { trigger_event = { id = cwp_tmpl_dt.2 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { var:cwp_tmpl_dt_claimant ?= { relations:root >= relations_threshold:neutral } }
+			multiply = 2
+		}
+	}
+}
+
+# ---- sr: secessionist region ----
+cwp_tmpl_sr_autonomy_button = {
+	name = "cwp_tmpl_sr_autonomy_button"
+	desc = "cwp_tmpl_sr_autonomy_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_sr_not_granted_tt
+			NOT = { has_variable = cwp_tmpl_sr_autonomy }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_sr_no_war_now_tt
+			has_any_secessionists_broken_out = no
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_sr_some_unrest_tt
+			var:cwp_tmpl_sr_state ?= { turmoil >= 0.05 }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_sr_autonomy_price months = 24 }
+		var:cwp_tmpl_sr_state ?= { add_modifier = { name = cwp_tmpl_sr_home_rule months = 60 } }
+		custom_tooltip = cwp_tmpl_sr_autonomy_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_tmpl_sr_autonomy
+			set_variable = { name = cwp_tmpl_sr_settle months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		if = {
+			limit = { has_law = law_type:law_multicultural }
+			multiply = 2
+		}
+	}
+}
+
+cwp_tmpl_sr_army_button = {
+	name = "cwp_tmpl_sr_army_button"
+	desc = "cwp_tmpl_sr_army_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_sr_army
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_sr_army
+			AND = {
+				custom_tooltip = {
+					text = cwp_tmpl_sr_serious_unrest_tt
+					OR = {
+						has_any_secessionists_broken_out = yes
+						var:cwp_tmpl_sr_state ?= { turmoil >= 0.20 }
+					}
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_sr_army_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the price is renewed monthly by cwp_tmpl_sr_stance_pulse; default or the JE's ending end it.
+	# Only the first adoption in an occurrence radicalizes the region.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_sr_army }
+			cwp_tmpl_sr_army_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_sr_army
+				cwp_stance_renew_cost = { COST = cwp_tmpl_sr_army_cost TIER = cwp_cost_m }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_sr_army }
+			custom_tooltip = cwp_tmpl_sr_army_button_je_tt
+			# Once per occurrence: the gate sits on the journal entry, which each occurrence has anew.
+			if = {
+				limit = { scope:journal_entry ?= { NOT = { has_variable = cwp_stance_tmpl_sr_army_used } } }
+				hidden_effect = {
+					scope:journal_entry ?= { set_variable = cwp_stance_tmpl_sr_army_used }
+					var:cwp_tmpl_sr_state ?= { add_radicals_in_state = { value = 0.10 } }
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_sr_army }
+				NOT = { has_variable = cwp_stance_tmpl_sr_army_lockout }
+			}
+			add = 20
+			if = {
+				limit = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+				multiply = 2
+			}
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_sr_army
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}
+
+# ---- dn: divided nation ----
+cwp_tmpl_dn_fortify_button = {
+	name = "cwp_tmpl_dn_fortify_button"
+	desc = "cwp_tmpl_dn_fortify_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_dn_fortify
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_dn_fortify
+			AND = {
+				custom_tooltip = {
+					text = cwp_tmpl_dn_hostile_tt
+					var:cwp_tmpl_dn_other ?= { relations:root <= relations_threshold:poor }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_dn_fortify_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the price is renewed monthly by the JE's pulse; default or the JE's ending end it.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_dn_fortify }
+			cwp_tmpl_dn_fortify_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_dn_fortify
+				cwp_stance_renew_cost = { COST = cwp_tmpl_dn_fortify_cost TIER = cwp_cost_m }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_dn_fortify }
+			custom_tooltip = cwp_tmpl_dn_fortify_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_dn_fortify }
+				NOT = { has_variable = cwp_stance_tmpl_dn_fortify_lockout }
+			}
+			add = 25
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_dn_fortify
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}
+
+cwp_tmpl_dn_talks_button = {
+	name = "cwp_tmpl_dn_talks_button"
+	desc = "cwp_tmpl_dn_talks_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_dn_talks_once_tt
+			NOT = { scope:journal_entry ?= { has_variable = cwp_tmpl_dn_talks_proposed } }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_neutral_tt
+			var:cwp_tmpl_dn_other ?= {
+				relations:root >= relations_threshold:neutral
+				NOT = { has_war_with = root }
+			}
+		}
+	}
+
+	# Once per journal entry (the gate sits on the JE).
+	effect = {
+		hidden_effect = { scope:journal_entry ?= { set_variable = cwp_tmpl_dn_talks_proposed } }
+		add_modifier = { name = cwp_tmpl_dn_talks_price months = 12 }
+		add_modifier = { name = cwp_tmpl_dn_talks months = 12 }
+		custom_tooltip = cwp_tmpl_dn_talks_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dn_proposer
+			var:cwp_tmpl_dn_other ?= { trigger_event = { id = cwp_tmpl_dn.2 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+# Peaceful path: the larger half proposes a union; the smaller half's government decides (cwp_tmpl_dn.5).
+cwp_tmpl_dn_propose_union_button = {
+	# cwp-grind-ok: each proposal is answered by cwp_tmpl_dn.5: the union (JE ends) or a five-year refusal (cwp_tmpl_dn_union_refused)
+	name = "cwp_tmpl_dn_propose_union_button"
+	desc = "cwp_tmpl_dn_propose_union_button_desc"
+
+	visible = {
+		cwp_tmpl_dn_peaceful_on = yes
+		# the larger half by population proposes
+		exists = var:cwp_tmpl_dn_other
+		total_population >= var:cwp_tmpl_dn_other.total_population
+	}
+
+	possible = {
+		NOT = { has_modifier = cwp_tmpl_dn_union_price }
+		is_at_war = no
+		is_subject = no
+		custom_tooltip = {
+			text = cwp_tmpl_dn_union_refused_tt
+			NOT = { has_variable = cwp_tmpl_dn_union_refused }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_cordial_tt
+			var:cwp_tmpl_dn_other ?= { relations:root >= relations_threshold:cordial }
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dn_other_free_tt
+			var:cwp_tmpl_dn_other ?= {
+				is_subject = no
+				is_at_war = no
+			}
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_tmpl_dn_union_price months = 12 }
+		add_modifier = { name = cwp_tmpl_dn_union_campaign months = 12 }
+		custom_tooltip = cwp_tmpl_dn_propose_union_button_je_tt
+		hidden_effect = {
+			save_scope_as = cwp_tmpl_dn_proposer
+			var:cwp_tmpl_dn_other ?= { trigger_event = { id = cwp_tmpl_dn.5 days = 3 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { var:cwp_tmpl_dn_other ?= { relations:root >= relations_threshold:amicable } }
+			add = 20
+		}
+		if = {
+			limit = {
+				var:cwp_tmpl_dn_other ?= {
+					OR = {
+						AND = {
+							cwp_cw_in_west = yes
+							root = { cwp_cw_in_west = yes }
+						}
+						AND = {
+							cwp_cw_in_east = yes
+							root = { cwp_cw_in_east = yes }
+						}
+					}
+				}
+			}
+			add = 20
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_dn_propose_ai_bonus }
+			add = var:cwp_tmpl_dn_propose_ai_bonus
+		}
+	}
+}

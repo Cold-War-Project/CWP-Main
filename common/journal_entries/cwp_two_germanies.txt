@@ -1,0 +1,302 @@
+﻿# Cold War Project: the German question, chapter 2 - the two Germanies.
+# Design: docs/agents/areas/germany.md. Starts when chapter 1 (cwp_german_question.txt) has left
+# two sovereign German states. Contextless: GER, DDR, USA, RUS.
+# Nothing here is scheduled. The Wall is the GDR's choice under emigration pressure; the GDR's
+# rule erodes or holds with its living standards, its patron and its own policies.
+
+je_cwp_two_germanies = {
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	group = je_group_global_international_situations
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_progress_bar = cwp_tg_legitimacy_bar
+
+	scripted_button = cwp_tg_wall_button
+	scripted_button = cwp_tg_stasi_button
+	scripted_button = cwp_tg_consumer_socialism_button
+	scripted_button = cwp_tg_ostpolitik_button
+	scripted_button = cwp_tg_freikauf_button
+
+	is_shown_when_inactive = {
+		always = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tg_possible_tt
+			NOT = { has_global_variable = cwp_tg_concluded }
+			has_global_variable = cwp_gq_frg_sovereign
+			has_global_variable = cwp_gq_gdr_sovereign
+			exists = c:GER
+			exists = c:DDR
+		}
+	}
+
+	should_be_involved = {
+		cwp_tg_is_party = yes
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+	}
+
+	immediate = {
+		set_global_variable = cwp_tg_hallstein
+	}
+
+	immediate_all_involved = {
+		if = {
+			limit = { is_player = yes }
+			trigger_event = { id = cwp_two_germanies.1 days = 1 popup = yes }
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			# Standing stances: the money prices renew each month; a stance ends in default, and the GDR's
+			# prisoner trade ends with the GDR
+			every_country = {
+				limit = { has_variable = cwp_stance_tg_consumer_socialism }
+				if = {
+					limit = { in_default = no }
+					cwp_stance_renew_cost = { COST = cwp_tg_consumer_socialism_cost TIER = cwp_cost_m }
+				}
+				else = { cwp_tg_consumer_socialism_stance_end = yes }
+			}
+			every_country = {
+				limit = { has_variable = cwp_stance_tg_freikauf }
+				if = {
+					limit = {
+						in_default = no
+						exists = c:DDR
+					}
+					cwp_stance_renew_cost = { COST = cwp_tg_freikauf_cost TIER = cwp_cost_s }
+				}
+				else = { cwp_tg_freikauf_stance_end = yes }
+			}
+			# Moscow's guarantee is a treaty with a money transfer or military assistance article from the Soviet Union
+			# to the GDR (the game's own diplomacy): the pulse reads it and sets the withdrawal the Wende reads
+			cwp_tg_support_sync = yes
+			# Republikflucht: while the border is open and the West lives better, people leave
+			if = {
+				limit = { cwp_tg_emigration_active = yes }
+				c:DDR = {
+					if = {
+						limit = { NOT = { has_modifier = cwp_tg_republikflucht } }
+						add_modifier = { name = cwp_tg_republikflucht }
+					}
+				}
+				c:GER = {
+					if = {
+						limit = { NOT = { has_modifier = cwp_tg_refugees } }
+						add_modifier = { name = cwp_tg_refugees }
+					}
+				}
+			}
+			else = {
+				c:DDR ?= {
+					if = {
+						limit = { has_modifier = cwp_tg_republikflucht }
+						remove_modifier = cwp_tg_republikflucht
+					}
+				}
+				c:GER ?= {
+					if = {
+						limit = { has_modifier = cwp_tg_refugees }
+						remove_modifier = cwp_tg_refugees
+					}
+				}
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tg_status_support_withdrawn
+				trigger = { has_global_variable = cwp_tg_support_withdrawn }
+			}
+			triggered_desc = {
+				desc = cwp_tg_status_basic_treaty
+				trigger = { has_global_variable = cwp_tg_basic_treaty }
+			}
+			triggered_desc = {
+				desc = cwp_tg_status_wall
+				trigger = { has_global_variable = cwp_tg_wall }
+			}
+			triggered_desc = {
+				desc = cwp_tg_status_open_border
+			}
+		}
+	}
+
+	# Historical: the GDR's rule collapses
+	outcome = {
+		header = cwp_tg_outcome_wende
+		effect_header = cwp_tg_outcome_wende_effect_header
+		conclusion_desc = cwp_tg_outcome_wende_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tg_outcome_wende_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_tg_legitimacy_bar)" <= 0 }
+			}
+		}
+		effect = {
+			cwp_tg_stances_end = yes
+			cwp_record_ending_global = { JE = two_germanies END = wende }
+			custom_tooltip = cwp_tg_outcome_wende_result_tt
+			set_global_variable = cwp_tg_concluded
+			set_global_variable = cwp_tg_wende
+		}
+		effect_all_involved = {
+			if = {
+				limit = { c:DDR ?= this }
+				add_radicals = { value = 0.2 }
+			}
+		}
+	}
+
+	# A GDR that lives as well as the West and is recognised by it can last
+	outcome = {
+		header = cwp_tg_outcome_lasting
+		effect_header = cwp_tg_outcome_lasting_effect_header
+		conclusion_desc = cwp_tg_outcome_lasting_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tg_outcome_lasting_tt
+				scope:journal_entry = { "scripted_bar_progress(cwp_tg_legitimacy_bar)" >= 100 }
+				has_global_variable = cwp_tg_basic_treaty
+				c:DDR.average_sol >= c:GER.average_sol
+			}
+		}
+		effect = {
+			cwp_tg_stances_end = yes
+			cwp_record_ending_global = { JE = two_germanies END = lasting_division }
+			custom_tooltip = cwp_tg_outcome_lasting_result_tt
+			set_global_variable = cwp_tg_concluded
+		}
+	}
+
+	# One of the two states is gone (war, annexation, collapse)
+	outcome = {
+		header = cwp_tg_outcome_one_state
+		effect_header = cwp_tg_outcome_one_state_effect_header
+		conclusion_desc = cwp_tg_outcome_one_state_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tg_outcome_one_state_tt
+				OR = {
+					NOT = { exists = c:DDR }
+					NOT = { exists = c:GER }
+				}
+			}
+		}
+		effect = {
+			cwp_tg_stances_end = yes
+			cwp_record_ending_global = { JE = two_germanies END = one_state }
+			custom_tooltip = cwp_tg_outcome_one_state_result_tt
+			set_global_variable = cwp_tg_concluded
+		}
+	}
+
+	weight = 10000
+
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	can_revolution_inherit = yes
+}
+
+# Sub-entry for the Federal Republic once it chooses Ostpolitik over the Hallstein Doctrine:
+# a mission list of three treaties, each a button, in the historical order (Moscow first).
+je_cwp_ostpolitik = {
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	group = je_group_historical_content
+
+	activation_description = {
+		always = yes
+	}
+
+	scripted_button = cwp_tg_moscow_treaty_button
+	scripted_button = cwp_tg_warsaw_treaty_button
+	scripted_button = cwp_tg_basic_treaty_button
+
+	is_shown_when_inactive = {
+		always = no
+	}
+
+	possible = {
+		always = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_warsaw
+				trigger = { has_global_variable = cwp_tg_warsaw_treaty }
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_moscow
+				trigger = { has_global_variable = cwp_tg_moscow_treaty }
+			}
+			triggered_desc = {
+				desc = cwp_tg_ostpolitik_status_start
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = cwp_tg_ostpolitik_outcome_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tg_moscow_treaty_signed_tt
+				has_global_variable = cwp_tg_moscow_treaty
+			}
+			custom_tooltip = {
+				text = cwp_tg_warsaw_treaty_signed_tt
+				has_global_variable = cwp_tg_warsaw_treaty
+			}
+			custom_tooltip = {
+				text = cwp_tg_basic_treaty_signed_tt
+				has_global_variable = cwp_tg_basic_treaty
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = cwp_tg_ostpolitik_achieved
+				days = long_modifier_time
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_tg_invalid_tt
+				OR = {
+					NOT = { exists = c:DDR }
+					has_global_variable = cwp_tg_concluded
+				}
+			}
+		}
+		effect = {}
+	}
+
+	weight = 500
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

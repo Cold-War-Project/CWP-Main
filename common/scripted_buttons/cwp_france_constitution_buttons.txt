@@ -1,0 +1,200 @@
+﻿# Cold War Project: the French constituent assemblies. Country scope = FRA.
+
+# The MRP's price: a second chamber to check the assembly (the Council of the Republic of the October draft).
+cwp_fra_council_of_republic_button = {
+	name = "cwp_fra_council_of_republic_button"
+	desc = "cwp_fra_council_of_republic_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_fra_council_conceded_var }
+		NOT = { has_variable = cwp_fra_gaullist_draft_var }
+	}
+
+	# The MRP can only set a price while it sits in the coalition.
+	possible = {
+		ig:ig_devout ?= { is_in_government = yes }
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_fra_council_conceded_var
+			if = {
+				limit = { NOT = { has_variable = cwp_fra_compromise_var } }
+				set_variable = { name = cwp_fra_compromise_var value = 0 }
+			}
+			change_variable = { name = cwp_fra_compromise_var add = 4 }
+		}
+		custom_tooltip = cwp_fra_council_of_republic_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+			}
+		}
+		ig:ig_devout ?= {
+			add_modifier = {
+				name = cwp_iq_campaign_ally
+				years = 1
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { var:cwp_fra_draft_current_var < 52 }
+			add = 25
+		}
+	}
+}
+
+# De Gaulle's Bayeux programme: a president above the parties. A different republic, if the voters want it.
+cwp_fra_strong_presidency_button = {
+	name = "cwp_fra_strong_presidency_button"
+	desc = "cwp_fra_strong_presidency_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_fra_gaullist_draft_var }
+	}
+
+	possible = {
+		ig:ig_armed_forces ?= { is_in_government = yes }
+	}
+
+	effect = {
+		set_variable = cwp_fra_gaullist_draft_var
+		custom_tooltip = cwp_fra_strong_presidency_tt
+		if = {
+			limit = { NOT = { has_variable = cwp_fra_compromise_var } }
+			set_variable = { name = cwp_fra_compromise_var value = 0 }
+		}
+		change_variable = { name = cwp_fra_compromise_var add = -6 }
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 2
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 2
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_iq_campaign_ally
+				years = 2
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				ig:ig_armed_forces ?= { is_powerful = yes }
+				ig:ig_trade_unions ?= { is_powerful = no }
+			}
+			add = 10
+		}
+	}
+}
+
+# Communists, Socialists and Christian Democrats govern together and keep the assembly working.
+cwp_fra_tripartisme_button = {
+	name = "cwp_fra_tripartisme_button"
+	desc = "cwp_fra_tripartisme_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_fra_tripartisme_var }
+	}
+
+	possible = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_devout ?= { is_in_government = yes }
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_fra_tripartisme_var }
+		custom_tooltip = cwp_fra_tripartisme_tt
+		# Price: the employers fear Communist ministers; benefit: a government of the three big parties.
+		add_modifier = {
+			name = cwp_fra_tripartisme
+			months = 12
+		}
+	}
+
+	ai_chance = { value = 30 }
+}
+
+cwp_fra_campaign_yes_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (two a side, on the journal entry), and each press scales the price with the counter (no timer)
+	name = "cwp_fra_campaign_yes_button"
+	desc = "cwp_fra_campaign_yes_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_iq_campaign_cap_tt
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_fra_yes_presses }
+					var:cwp_fra_yes_presses < 2
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The campaign grows with each press: the price modifiers scale with the number of this press. It is worked out
+		# before the counter moves: the button tooltip evaluates this block without running it.
+		save_scope_value_as = {
+			name = cwp_press_n
+			value = {
+				value = 1
+				if = {
+					limit = { scope:journal_entry ?= { has_variable = cwp_fra_yes_presses } }
+					add = scope:journal_entry.var:cwp_fra_yes_presses
+				}
+			}
+		}
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_fra_yes_presses } }
+					set_variable = { name = cwp_fra_yes_presses value = 0 }
+				}
+				change_variable = { name = cwp_fra_yes_presses add = 1 }
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_variable = cwp_fra_campaign_var } }
+				set_variable = { name = cwp_fra_campaign_var value = 0 }
+			}
+			change_variable = { name = cwp_fra_campaign_var add = 4 }
+		}
+		custom_tooltip = cwp_fra_campaign_yes_tt
+		# Price: the executive's political capital; benefit: the parties rally behind the government.
+		if = {
+			limit = { has_modifier = cwp_fra_referendum_campaign }
+			remove_modifier = cwp_fra_referendum_campaign
+		}
+		add_modifier = {
+			name = cwp_fra_referendum_campaign
+			months = 6
+			multiplier = scope:cwp_press_n
+		}
+	}
+
+	ai_chance = {
+		value = 15
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { has_modifier = cwp_fra_referendum_campaign }
+			value = 0
+		}
+	}
+}

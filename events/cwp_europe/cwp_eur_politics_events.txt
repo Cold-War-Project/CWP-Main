@@ -1,0 +1,682 @@
+﻿# Cold War Project: Western and Southern Europe, domestic politics (cwp_eur_).
+# Fired by the journal entries in common/journal_entries/cwp_eur_politics.txt and the effects in
+# common/scripted_effects/cwp_eur_politics_effects.txt.
+namespace = cwp_eur_cwe
+namespace = cwp_eur_gi
+
+############ The Cold War election ############
+
+# The socialists split: the reformists break with the Communists. Fired by je_cwp_eur_cold_war_election's
+# pulse once the Intelligentsia (social democrats) and the Trade Unions (Communists) are led apart.
+cwp_eur_cwe.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_cwe.1.t
+	desc = cwp_eur_cwe.1.d
+	flavor = cwp_eur_cwe.1.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_cold_war_election
+	}
+
+	immediate = {
+		ig:ig_intelligentsia ?= {
+			leader ?= { save_scope_as = cwp_eur_reformist_leader }
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.1.a
+		default_option = yes
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_eur_cwe_socialist_split
+				years = 5
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.1.b
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_centre_ig }
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The election campaign begins: whom does the government court? Fired once by cwp_eur_cwe_track_elections.
+# The two momentum options are symmetric.
+cwp_eur_cwe.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "southamerica_election"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	title = cwp_eur_cwe.2.t
+	desc = cwp_eur_cwe.2.d
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_cwe.2.f_ITA
+				trigger = { c:ITA ?= root }
+			}
+			desc = cwp_eur_cwe.2.f
+		}
+	}
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_cold_war_election
+	}
+
+	# Court the Church and the centre
+	option = {
+		name = cwp_eur_cwe.2.a
+		if = {
+			limit = { exists = py:religious_party }
+			py:religious_party = { add_momentum = momentum_medium }
+		}
+		else_if = {
+			limit = { exists = py:conservative_party }
+			py:conservative_party = { add_momentum = momentum_medium }
+		}
+		else = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_centre_ig }
+				add_modifier = {
+					name = cwp_eur_cwe_mobilized
+					months = 6
+				}
+			}
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_left_ig }
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_centre_ig
+						is_in_government = yes
+						is_strongest_ig_in_government = yes
+					}
+				}
+				add = 30
+			}
+		}
+	}
+
+	# Court the left
+	option = {
+		name = cwp_eur_cwe.2.b
+		if = {
+			limit = { exists = py:communist_party }
+			py:communist_party = { add_momentum = momentum_medium }
+		}
+		else_if = {
+			limit = { exists = py:social_democrat_party }
+			py:social_democrat_party = { add_momentum = momentum_medium }
+		}
+		else = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_left_ig }
+				add_modifier = {
+					name = cwp_eur_cwe_mobilized
+					months = 6
+				}
+			}
+		}
+		random_interest_group = {
+			limit = { has_variable = cwp_eur_cwe_centre_ig }
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = {
+					any_interest_group = {
+						has_variable = cwp_eur_cwe_left_ig
+						is_in_government = yes
+						is_strongest_ig_in_government = yes
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	# Campaign for national unity
+	option = {
+		name = cwp_eur_cwe.2.c
+		default_option = yes
+		add_modifier = {
+			name = cwp_choice_rally_effect
+			years = 2
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The West's leader and a foreign election. Fired by cwp_eur_cwe_track_elections; the target country is
+# the one that flagged itself cwp_eur_cwe_west_target (one event per target).
+cwp_eur_cwe.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	title = cwp_eur_cwe.3.t
+	desc = cwp_eur_cwe.3.d
+	flavor = cwp_eur_cwe.3.f
+
+	duration = 3
+
+	trigger = {
+		any_country = {
+			has_variable = cwp_eur_cwe_west_target
+			has_journal_entry = je_cwp_eur_cold_war_election
+		}
+	}
+
+	immediate = {
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_west_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_west_target
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.3.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_cwe_funding_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		scope:cwp_eur_cwe_country = {
+			if = {
+				limit = { exists = py:religious_party }
+				py:religious_party = { add_momentum = momentum_medium }
+			}
+			else_if = {
+				limit = { exists = py:conservative_party }
+				py:conservative_party = { add_momentum = momentum_medium }
+			}
+			else = {
+				random_interest_group = {
+					limit = { has_variable = cwp_eur_cwe_centre_ig }
+					add_modifier = {
+						name = cwp_eur_cwe_mobilized
+						months = 6
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.3.b
+		add_modifier = {
+			name = cwp_eur_cwe_pressure
+			months = 6
+		}
+		scope:cwp_eur_cwe_country = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_left_ig }
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 2
+				}
+			}
+			change_relations = { country = root value = -10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.3.c
+		custom_tooltip = cwp_eur_cwe.3.c.tt
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# A Popular Front government. Fired to the West's leader by je_cwp_eur_cold_war_election's Popular Front
+# outcome; the target country flagged itself cwp_eur_cwe_front_target.
+cwp_eur_cwe.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_political_extremism"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	title = cwp_eur_cwe.4.t
+	desc = cwp_eur_cwe.4.d
+	flavor = cwp_eur_cwe.4.f
+
+	duration = 3
+
+	trigger = {
+		any_country = {
+			has_variable = cwp_eur_cwe_front_target
+			has_variable = cwp_eur_popular_front
+		}
+	}
+
+	immediate = {
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_front_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_front_target
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.4.a
+		scope:cwp_eur_cwe_country = {
+			set_variable = { name = cwp_eur_erp_suspended years = 4 }
+			change_relations = { country = root value = -30 }
+		}
+		custom_tooltip = cwp_eur_cwe.4.a.tt
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.4.b
+		default_option = yes
+		add_modifier = {
+			name = cwp_eur_west_setback
+			years = 2
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# The East's leader and a foreign election: the mirror of cwp_eur_cwe.3. Fired by
+# cwp_eur_cwe_track_elections; the target flagged itself cwp_eur_cwe_east_target.
+cwp_eur_cwe.5 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "votp_conspiring"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	title = cwp_eur_cwe.5.t
+	desc = cwp_eur_cwe.5.d
+	flavor = cwp_eur_cwe.5.f
+
+	duration = 3
+
+	trigger = {
+		any_country = {
+			has_variable = cwp_eur_cwe_east_target
+			has_journal_entry = je_cwp_eur_cold_war_election
+		}
+	}
+
+	immediate = {
+		random_country = {
+			limit = { has_variable = cwp_eur_cwe_east_target }
+			save_scope_as = cwp_eur_cwe_country
+			remove_variable = cwp_eur_cwe_east_target
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_eur_cwe_funding_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		scope:cwp_eur_cwe_country = {
+			if = {
+				limit = { exists = py:communist_party }
+				py:communist_party = { add_momentum = momentum_medium }
+			}
+			else = {
+				random_interest_group = {
+					limit = { has_variable = cwp_eur_cwe_left_ig }
+					add_modifier = {
+						name = cwp_eur_cwe_mobilized
+						months = 6
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.b
+		add_modifier = {
+			name = cwp_eur_cwe_pressure
+			months = 6
+		}
+		scope:cwp_eur_cwe_country = {
+			random_interest_group = {
+				limit = { has_variable = cwp_eur_cwe_centre_ig }
+				add_modifier = {
+					name = cwp_choice_grievance
+					years = 2
+				}
+			}
+			change_relations = { country = root value = -10 }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_eur_cwe.5.c
+		custom_tooltip = cwp_eur_cwe.5.c.tt
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+############ Government instability ############
+
+# A government falls in the assembly. Fired by je_cwp_eur_government_instability's pulse.
+cwp_eur_gi.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	title = cwp_eur_gi.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_gi.1.d
+				trigger = { exists = scope:cwp_eur_strong_state_ig }
+			}
+			desc = cwp_eur_gi.1.d_generic
+		}
+	}
+	flavor = cwp_eur_gi.1.f
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_government_instability
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+			}
+			ordered_interest_group = {
+				limit = { cwp_eur_ig_is_gaullist_led = yes }
+				order_by = ig_clout
+				save_scope_as = cwp_eur_strong_state_ig
+			}
+		}
+		else = {
+			ig:ig_armed_forces ?= { save_scope_as = cwp_eur_strong_state_ig }
+		}
+	}
+
+	option = {
+		name = cwp_eur_gi.1.a
+		default_option = yes
+		add_modifier = {
+			name = cwp_eur_gi_centre_cabinet
+			months = 12
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_eur_gi.1.b
+		trigger = {
+			in_election_campaign = no
+		}
+		add_modifier = {
+			name = cwp_eur_gi_dissolution
+			months = 6
+		}
+		call_election = {
+			months = 3
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_eur_gi.1.c
+		trigger = {
+			exists = scope:cwp_eur_strong_state_ig
+		}
+		scope:cwp_eur_strong_state_ig = {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_eur_gi.1.c.tt
+		hidden_effect = {
+			set_variable = cwp_eur_strong_executive_called
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { any_interest_group = { cwp_eur_ig_is_gaullist_led = yes } }
+				add = 30
+			}
+		}
+	}
+}
+
+# Full powers: the assembly is asked to invest a strong man and let him write a constitution.
+# Fired by je_cwp_eur_government_instability's pulse under cwp_eur_gi_regime_crisis.
+cwp_eur_gi.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_military_parade"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	title = cwp_eur_gi.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_gi.2.d
+				trigger = { exists = scope:cwp_eur_general }
+			}
+			desc = cwp_eur_gi.2.d_generic
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_eur_gi.2.f_FRA
+				trigger = { c:FRA ?= root }
+			}
+			desc = cwp_eur_gi.2.f
+		}
+	}
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_eur_government_instability
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+			}
+			ordered_interest_group = {
+				limit = { cwp_eur_ig_is_gaullist_led = yes }
+				order_by = ig_clout
+				leader ?= { save_scope_as = cwp_eur_general }
+			}
+		}
+		else = {
+			ig:ig_armed_forces ?= {
+				leader ?= { save_scope_as = cwp_eur_general }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_gi.2.a
+		if = {
+			limit = {
+				enacting_any_law = no
+				any_law = {
+					this.type = law_type:law_presidential_republic
+					law_is_available = yes
+				}
+			}
+			start_enactment = law_type:law_presidential_republic
+			add_enactment_modifier = {
+				name = cwp_eur_full_powers
+			}
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = {
+				name = cwp_choice_grievance
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					OR = {
+						any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+						ig:ig_armed_forces ?= { is_powerful = yes }
+					}
+				}
+				add = 40
+			}
+		}
+	}
+
+	option = {
+		name = cwp_eur_gi.2.b
+		default_option = yes
+		if = {
+			limit = { exists = ig:ig_armed_forces }
+			add_radicals = {
+				value = large_radicals
+				interest_group = ig:ig_armed_forces
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = {
+				name = cwp_choice_concession
+				years = 2
+			}
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = {
+					OR = {
+						any_interest_group = { cwp_eur_ig_is_gaullist_led = yes }
+						ig:ig_armed_forces ?= { is_powerful = yes }
+					}
+				}
+				add = -40
+			}
+		}
+	}
+}

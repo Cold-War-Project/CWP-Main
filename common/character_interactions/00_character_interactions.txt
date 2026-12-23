@@ -1,9 +1,11 @@
-﻿#icon					Path to icon for both right click menu and character panel buttons
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+#icon					Path to icon for both right click menu and character panel buttons
 #clicksound				Clicksound for both right click menu and character panel buttons
 
 #						All scopes are character scopes with the interacting country stored as the actor
 #potential				Trigger to check if the interaction should be shown
 #possible 				Trigger to check if the interaction is available
+#actor_capacity			Country-scoped trigger on the interacting country that must also be true for the interaction to be available, for limits like free slots that do not depend on the character
 #effect					The effects of the interaction
 #cooldown				Scriptable duration that this interaction will be unavailable for the interacting country
 
@@ -17,18 +19,23 @@ grant_command_to_ruler = {
 	clicksound = "event:/SFX/UI/Military/command_grant"
 
 	potential = {
-		is_ruler = yes
+		is_ruler_of_own_country = yes
 		NOR = {
-			has_role = general
-			has_role = admiral
+			has_role_of_type = general
+			has_role_of_type = admiral
 		}
-		owner = scope:actor
+		owner ?= scope:actor
 	}
 
 	possible = {
-		age >= define:NCharacters|ADULT_AGE
-		is_female = no
-		owner = {
+		is_adult = yes
+		OR = {
+			is_female = no
+			owner ?= {
+				has_law_or_variant = law_type:law_womens_suffrage
+			}
+		}
+		owner ?= {
 			ruler_can_have_command = yes
 		}
 		exists = owner.capital.land_hq
@@ -39,48 +46,25 @@ grant_command_to_ruler = {
 	}
 
 	ai_chance = {
-		value = 5
+		value = 0
 		if = {
 			limit = {
-				NOT = {
-					owner = {	
-						any_scope_general = {
-							exists = yes
-						}
-					}
-				}
-			}
-			add = 25
-		}	
-		if = {
-			limit = {
-				owner = {
+				AND = {
+					age <= 50
 					OR = {
-						is_diplomatic_play_committed_participant = yes
-						is_at_war = yes
+						has_trait = reckless
+						has_trait = direct
+						has_trait = imposing
 					}
-				}	
-			}
-			add = 25
-		}
-		if = {
-			limit = {
-				is_interest_group_type = ig_patriots
-			}
-			add = 25
-		}
-		if = {
-			limit = {
-				owner = {
-					any_scope_war = {
-						any_scope_front = {
-							is_vulnerable_front = root
-						}
+					NOR = {
+						has_trait = psychological_affliction
+						has_trait = wounded
+						has_trait = shellshocked
 					}
 				}
 			}
-			add = 50
-		}		
+			add = 100
+		}
 	}
 }
 
@@ -89,13 +73,13 @@ remove_command_from_ruler = {
 	clicksound = "event:/SFX/UI/Military/command_remove"
 
 	potential = {
-		is_ruler = yes
-		has_role = general
-		owner = scope:actor
+		is_ruler_of_own_country = yes
+		has_role_of_type = general
+		owner ?= scope:actor
 	}
 
 	possible = {
-		commander_military_formation = {
+		commander_military_formation ?= {
 			is_mobilized = no
 		}
 	}
@@ -108,33 +92,17 @@ remove_command_from_ruler = {
 		value = 0
 		if = {
 			limit = {
-				owner = {	
-					any_scope_general = {
-						exists = yes
-						NOT = {
-							this = owner.ruler
-						}
-					}
-				}
-			} 
-			add = 25
-		}	
-		if = {
-			limit = {
-				NOT = {
-					owner = {
-						is_at_war = yes
+				OR = {
+					age > 50
+					OR = {
+						has_trait = psychological_affliction
+						has_trait = wounded
+						has_trait = shellshocked
 					}
 				}
 			}
-			add = 25
+			add = 100
 		}
-		if = {
-			limit = {
-				is_interest_group_type = ig_patriots
-			}
-			add = -50
-		}			
 	}
 }
 
@@ -144,31 +112,73 @@ grant_leadership_to_agitator = {
 
 	potential = {
 		has_dlc_feature = agitators
-		has_role = agitator
-		owner = scope:actor
+		has_role_of_type = agitator
+		exists = owner
+		owner ?= scope:actor
 	}
 
 	possible = {
-		interest_group = {
+		interest_group ?= {
 			is_in_government = yes
 		}
-		character_is_discriminated = no	
+		trigger_if = {
+			limit = {
+				scope:actor ?= {
+					AND = {
+						has_law_or_variant = law_type:law_multicultural
+						has_law_or_variant = law_type:law_total_separation
+					}
+				}
+			}
+			character_acceptance = { # In light of the Multiculturalism nerf
+				target = scope:actor
+				value >= acceptance_status_3
+			}
+		}
+		trigger_else_if = {
+			limit = { owner ?= { has_law_or_variant = law_type:law_state_atheism } }
+			character_acceptance = {
+				target = scope:actor
+				value >= acceptance_status_4
+			}
+			NOR = {
+				has_ideology = ideology:ideology_theocrat
+				has_ideology = ideology:ideology_integralist
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist_minoritarian
+			}
+		}
+		trigger_else = {
+			character_acceptance = {
+				target = scope:actor
+				value >= acceptance_status_4
+			}
+		}
 		OR = {
 			is_female = no
-			scope:actor = { has_law = law_type:law_womens_suffrage }
+			scope:actor ?= { has_law_or_variant = law_type:law_womens_suffrage }
+		}
+		custom_tooltip = {
+			text = grant_leadership_must_be_pressured_ig
+			political_movement ?= {
+				any_influenced_interest_group = {
+					this = root.interest_group
+				}
+			}
 		}
 	}
 
 	effect = {
-		remove_character_role = agitator
-		add_character_role = politician
+		show_as_tooltip = {
+			remove_character_role = agitator
+		}
 		custom_tooltip = {
 			text = make_agitator_ig_leader_tt
 			set_as_interest_group_leader = yes
 		}
 	}
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	ai_chance = {
 		value = -50
@@ -192,7 +202,7 @@ grant_leadership_to_agitator = {
 		}
 		if = {
 			limit = {
-				interest_group = {
+				interest_group ?= {
 					ig_approval <= 0
 				}
 			}
@@ -204,6 +214,21 @@ grant_leadership_to_agitator = {
 			}
 			add = 50
 		}
+		if = {
+			limit = {
+				character_matches_divided_monarchists_ai_path = yes
+				interest_group.leader ?= {
+					NOT = { character_matches_divided_monarchists_ai_path = yes }
+				}
+			}
+			add = 100
+		}
+		if = {
+			limit = {
+				character_is_rival_french_house = yes
+			}
+			multiply = 0
+		}
 	}
 }
 
@@ -213,23 +238,36 @@ grant_command_to_agitator = {
 
 	potential = {
 		has_dlc_feature = agitators
-		has_role = agitator
-		NOT = { has_role = general }
-		NOT = { has_role = admiral }
-		owner = scope:actor
+		has_role_of_type = agitator
+		NOT = { has_role_of_type = general }
+		NOT = { has_role_of_type = admiral }
+		owner ?= scope:actor
 	}
 
 	possible = {
-		age >= define:NCharacters|ADULT_AGE
-		is_female = no
+		is_adult = yes
+		OR = {
+			is_female = no
+			owner ?= {
+				has_law_or_variant = law_type:law_womens_suffrage
+			}
+		}
 		exists = owner.capital.land_hq
+		trigger_if = {
+    		limit = {
+        		has_template = nemo_prince
+			}
+    		NOT = {
+        		has_template = nemo_prince
+    		}
+		}
 	}
 
 	effect = {
 		add_character_role = general
 	}
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	ai_chance = {
 		value = 0
@@ -238,84 +276,44 @@ grant_command_to_agitator = {
 				has_commander_traits = yes
 			}
 			add = 50
-		}	
+		}
 		if = {
 			limit = {
-				is_interest_group_type = ig_patriots
-			}
-			add = 25
-		}	
-		if = {
-			limit = {
-				NOT = {
-					owner = {	
-						any_scope_general = {
-							exists = yes
-						}
-					}
-				}	
+				is_interest_group_type = ig_armed_forces
 			}
 			add = 25
 		}
 		if = {
 			limit = {
-				owner = {
-					any_scope_war = {
-						any_scope_front = {
-							is_vulnerable_front = root
+				NOT = {
+					owner ?= {
+						any_scope_general = {
+							exists = this
 						}
 					}
-				}	
+				}
+			}
+			add = 25
+		}
+		if = {
+			limit = {
+				owner ?= {
+					any_scope_war = {
+						any_scope_front = {
+							is_vulnerable_front = root.owner
+						}
+					}
+				}
 			}
 			add = 100
 		}
-	}
-}
-
-marry_ruler_or_heir = {
-	icon = "gfx/interface/icons/ideology_icons/ideology_leader/ideology_leader_royalist.dds"
-	clicksound = "event:/SFX/UI/Military/command_grant"
-
-	potential = {
-		owner = scope:actor
-		OR = {
-			is_ruler = yes
-			is_heir = yes
-		}
-		scope:actor ?= {
-			has_law = law_type:law_hereditary
-			religion = {
-				has_discrimination_trait = christian
+		if = {
+			limit = {
+				character_matches_divided_monarchists_ai_path = yes
+				has_commander_traits = yes
 			}
+			add = 50
 		}
-		age >= 18
-		NOT = { has_variable = spouse_seeker }
-		NOT = { has_variable = is_married }
-	}
-
-	possible = {
-		any_country = {
-			NOT = { THIS = scope:actor }
-			has_law = law_type:law_hereditary
-			religion = scope:actor.religion
-			ruler = {
-				age > 36
-				NOT = {
-					has_variable = marriage_target
-				}
-			}
-		}
-	}
-	effect = {
-		set_variable = spouse_seeker
-		owner = { 
-			trigger_event = { id = wedding.2 popup = yes } 
-		}
-	}
-	cooldown = { months = normal_modifier_time }
-
-	ai_chance = {
-		value = 25
 	}
 }
 
@@ -325,82 +323,150 @@ abdicate_monarch = {
 
 	potential = {
 		has_dlc_feature = voice_of_the_people_content
-		owner = scope:actor
-		is_ruler = yes
-		owner = {
-			has_law = law_type:law_hereditary
+		owner ?= scope:actor
+		is_ruler_of_own_country = yes
+		owner ?= {
+			country_has_monarchy_law = yes
+			has_gov_regency = no
 		}
 		exists = owner.heir
+		is_immortal = no
 	}
 
 	possible = {
 		OR = {
-			interest_group = {
-				ig_approval <= angry
-			}
-			interest_group = {
-				is_marginal = yes
+			interest_group ?= {
+				ig_clout < define:NPolitics|MARGINAL_IG_THRESHOLD
 			}
 			popularity <= -50
 			has_trait = psychological_affliction
 			age >= 75
+			owner ?= { # Our thanks to UHM for reporting this
+				trigger_if = {
+					limit = {
+						any_political_movement = {
+							is_revolutionary = yes
+							exists = most_desired_law
+						}
+					}
+					AND = {
+						any_political_movement = {
+							is_revolutionary = yes
+							exists = most_desired_law
+							most_desired_law ?= { save_temporary_scope_as = revolutionary_law }
+						}
+						custom_tooltip = {
+							text = ruler_disapproves_of_revolutionary_law
+							root = {
+								OR = {
+									law_enactment_stance = {
+										law = scope:revolutionary_law
+										value < neutral
+									}
+									interest_group ?= {
+										law_enactment_stance = {
+											law = scope:revolutionary_law
+											value < neutral
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				trigger_else = {
+					AND = {
+						any_political_movement = {
+							is_revolutionary = yes
+						}
+						custom_tooltip = {
+							text = ruler_disapproves_of_revolutionary_law_contextless
+							always = no
+						}
+					}
+				}
+			}
 		}
-		owner.heir = {
-			age >= 18
+		trigger_if = {
+			limit = {
+				NOT = {
+					owner ?= {
+						any_political_movement = {
+							is_revolutionary = yes
+						}
+					}
+				}
+			}
+			owner.heir ?= {
+				is_adult = yes
+			}
 		}
 	}
 
 	effect = {
-		show_as_tooltip = {
-			kill_character = yes
+		custom_tooltip = leader_abdicates_the_throne_display_tt
+		if = {
+			limit = {
+				owner ?= {
+					any_political_movement = {
+						exists = most_desired_law
+						is_revolutionary = yes
+					}
+				}
+			}
+			owner ?= {
+				trigger_event = { id = resignation.3 popup = yes }
+			}
 		}
-		owner = {
-			trigger_event = { id = wedding.3 popup = yes}
+		else = {
+			owner ?= {
+				trigger_event = { id = wedding.3 popup = yes}
+			}
 		}
 	}
 
-	cooldown = { months = 360 }
+	cooldown = { years = 30 }
 	show_confirmation_box = yes
 
 	ai_chance = {
 		value = -50
 		if = {
-			limit = {	
-				interest_group = {
+			limit = {
+				interest_group ?= {
 					ig_approval <= angry
 				}
 			}
 			add = 25
-		}	
+		}
 		if = {
 			limit = {
-				interest_group = {
-					is_marginal = yes
-				}				
+				interest_group ?= {
+					ig_counts_as_marginal = yes
+				}
 			}
 			add = 25
 		}
 		if = {
 			limit = {
-				popularity <= -50			
+				popularity <= -50
 			}
 			add = 25
 		}
 		if = {
 			limit = {
-				popularity <= -75			
+				popularity <= -75
 			}
 			add = 25
 		}
 		if = {
 			limit = {
-				age >= 75			
+				age >= 75
 			}
 			add = 50
 		}
 		if = {
 			limit = {
-				has_trait = psychological_affliction			
+				has_trait = psychological_affliction
 			}
 			add = 25
 		}
@@ -410,245 +476,594 @@ abdicate_monarch = {
 exile_character = {
 	clicksound = "event:/SFX/DLC/1.3_ip1/UI/exile_character"
 
+	should_ai_evaluate = {
+		OR = {
+			has_law_or_variant = law_type:law_autocracy
+			has_law_or_variant = law_type:law_oligarchy
+			has_law_or_variant = law_type:law_single_party_state
+			has_law_or_variant = law_type:law_secret_police
+			has_law_or_variant = law_type:law_outlawed_dissent
+			divided_monarchists_ai_active = yes
+		}
+	}
+
 	potential = {
 		is_in_exile_pool = no
 		is_in_void = no
-		is_ruler = no
-		is_heir = no
+		is_ruler_of_own_country = no
+		is_heir_of_own_country = no
 		# Cannot exile pure commanders, we have the retire interaction for that
 		OR = {
-			has_role = politician
-			has_role = agitator
+			has_role_of_type = executive
+			has_role_of_type = magnate
+			has_role_of_type = politician
+			has_role_of_type = agitator
+		}
+		trigger_if = {
+			limit = {
+				owner ?= {
+					c:JAP ?= this
+					NOT = {
+						always = no
+					}
+				}
+			}
+			custom_tooltip = {
+				text = daimyo_not_tt
+				NOT = {
+					has_variable = daimyo_var
+				}
+			}
 		}
 	}
 
 	show_requirements = yes
 
 	possible = {
-		owner = {
-			NOT = {
-				has_law = law_type:law_protected_speech
+		owner ?= {
+			NOR = {
+				has_law_or_variant = law_type:law_protected_speech
+				has_law_or_variant = law_type:law_guaranteed_liberties
 			}
 		}
-		OR = {
-			interest_group = {
+		is_busy = no
+		trigger_if = {
+			limit = {
+				has_role_of_type = agitator
+			}
+
+			political_movement ?= { is_insurrectionary = no }
+		}
+		trigger_else = {
+			interest_group ?= {
 				is_in_government = no
 				is_insurrectionary = no
-				is_marginal = no
+				ig_counts_as_marginal = no
 			}
-			has_role = agitator
+		}
+		custom_tooltip = {
+			text = ideology_not_too_close_tt
+			NOT = {
+				OR = {
+					AND = {
+						owner.ruler = {
+							has_socialist_ideology = yes
+						}
+						has_socialist_ideology = yes
+					}
+					AND = {
+						owner.ruler = {
+							has_progressive_ideology = yes
+						}
+						has_progressive_ideology = yes
+					}
+					AND = {
+						owner.ruler = {
+							has_liberal_ideology = yes
+						}
+						has_liberal_ideology = yes
+					}
+					AND = {
+						owner.ruler = {
+							has_reactionary_ideology = yes
+						}
+						has_reactionary_ideology = yes
+					}
+					AND = {
+						owner.ruler = {
+							has_conservative_ideology = yes
+						}
+						has_conservative_ideology = yes
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = pending_coup_event_tt
+			NOT = {
+				owner = {
+					always = no
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				OR = {
+					has_dlc_feature = voice_of_the_people_content
+					has_dlc_feature = ip4_content
+				}
+			}
+			custom_tooltip = {
+				text = doing_coup_for_player_tt
+				NOT = {
+					has_variable = commander_doing_coup_on_player_behalf
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				c:JAP ?= owner
+			}
+			trigger_if = {
+				limit = {
+					owner ?= {
+						has_law = law_type:law_bakufu
+					}
+				}
+				custom_tooltip = {
+					text = house_tokugawa_not_tt
+					NOT = {
+						var:dynasty_var ?= flag:house_tokugawa
+					}
+				}
+			}
+			trigger_if = {
+				limit = {
+					owner ?= {
+						NOR = {
+							has_law_or_variant = law_type:law_council_republic
+							has_law_or_variant = law_type:law_corporate_state
+						}
+					}
+				}
+				custom_tooltip = {
+					text = house_yamato_not_tt
+					NOT = {
+						var:dynasty_var ?= flag:house_yamato
+					}
+				}
+			}
 		}
 	}
 
 	effect = {
-		this.interest_group = {
+		this.interest_group ?= {
 			save_scope_as = relevant_ig
 		}
 		this = {
 			save_scope_as = exile_scope
 		}
-		owner = {
+		owner ?= {
 			save_scope_as = exiling_country_scope
 		}
 		if = {
 			limit = {
 				owner = {
-					is_player = yes
-					NOT = { has_variable = achievement_agitate_elsewhere_var }
+					has_journal_entry = je_cwp_coup
 				}
-				popularity >= 100
-			}
-			owner = { set_variable = achievement_agitate_elsewhere_var }
-		}
-		hidden_effect = {
-			if = {
-				limit = {
-					NOT = { has_role = agitator }
+				root = {
+					has_variable = golpista_var
 				}
-				add_character_role = agitator
-			}
-			if = {
-				limit = {
-					has_role = general
-				}
-				remove_character_role = general
-			}
-			if = {
-				limit = {
-					has_role = admiral
-				}
-				remove_character_role = admiral
-			}
-			if = {
-				limit = {
-					has_role = politician
-				}
-				set_as_interest_group_leader = no
-				remove_character_role = politician
-			}
-		}
-		owner = {
-			custom_tooltip = exiling_dissident_radicals_factors
-		}
-		# Extra radical from exiling a popular character
-		if = {
-			limit = {
-				popularity >= 50
 			}
 			owner = {
-				add_radicals = {
-					value = small_radicals
-					interest_group = scope:relevant_ig
-				}
+				character_execute_immediate_coup = yes
 			}
 		}
-		# Standard radicals from having Right of Assembly
-		if = {
-			limit = {
-				owner = { has_law = law_type:law_right_of_assembly }
-			}
-			owner = {
-				add_radicals = {
-					value = medium_radicals
-					interest_group = scope:relevant_ig
-				}
-			}
-		}
-		# Fewer radicals from Censorship
 		else_if = {
 			limit = {
-				owner = { has_law = law_type:law_censorship }
+				rlit_pushkin_needed_for_golden_age = yes
 			}
-			owner = {
-				add_radicals = {
-					value = small_radicals
-					interest_group = scope:relevant_ig
-				}
-			}
+			rlit_pushkin_force_duel_effect = yes
 		}
-		# Boring characters should be made interesting when being exiled
-		if = {
-			limit = {
-				has_ideology = ideology:ideology_moderate
-			}
-			adopt_random_antigovernment_ideology = yes
-		}
-		hidden_effect = {
+		else = {
 			if = {
 				limit = {
-					popularity > 15
+					has_role_of_type = politician
 				}
-				add_modifier = {
-					name = in_exile_modifier
-				}
-				every_country = {
-					limit = {
-						has_diplomatic_relevance = scope:exiling_country_scope
+				owner ?= {
+					scope:relevant_ig = {
+						add_modifier = {
+							name = modifier_exiled_leader
+							days = normal_modifier_time
+							is_decaying = yes
+						}
 					}
-					post_notification = exile_notification
 				}
 			}
-			else = {
-				add_modifier = {
-					name = in_exile_modifier
-					multiplier = 3
+			if = {
+				limit = {
+					owner ?= { has_journal_entry = je_caudillo }
+					interest_group ?= {
+						is_interest_group_type = ig_armed_forces
+					}
+				}
+				if = {
+					limit = {
+						interest_group ?= {
+							leader = {
+								this = ROOT
+							}
+						}
+					}
+					owner ?= {
+						custom_tooltip = {
+							text = lose_large_caudillo_points
+							je:je_caudillo ?= {
+								add_progress = { value = -200 name = je_caudillo_progress_bar }
+							}
+						}
+					}
+				}
+				else = {
+					owner ?= {
+						custom_tooltip = {
+							text = lose_caudillo_points
+							je:je_caudillo ?= {
+								add_progress = { value = -100 name = je_caudillo_progress_bar }
+							}
+						}
+					}
 				}
 			}
-		}
-		custom_tooltip = {
-			text = exile_dissident_tt
-			exile_character_with_martyrdom = yes
+			if = {
+				limit = {
+					owner ?= {
+						is_player = yes
+						NOT = { has_variable = achievement_agitate_elsewhere_var }
+					}
+					popularity >= 100
+				}
+				owner ?= { set_variable = achievement_agitate_elsewhere_var }
+			}
+			owner ?= {
+				custom_tooltip = exiling_dissident_radicals_factors
+			}
+			# Extra radical from exiling a popular character
+			if = {
+				limit = {
+					popularity >= 50
+				}
+				owner ?= {
+					add_radicals = {
+						value = small_radicals
+						interest_group = scope:relevant_ig
+					}
+				}
+			}
+			# Standard radicals from having Right of Assembly
+			if = {
+				limit = {
+				owner ?= { has_law_or_variant = law_type:law_right_of_assembly }
+				}
+				owner ?= {
+					add_radicals = {
+						value = medium_radicals
+						interest_group = scope:relevant_ig
+					}
+				}
+			}
+			# Fewer radicals from Censorship
+			else_if = {
+				limit = {
+				owner ?= { has_law_or_variant = law_type:law_censorship }
+				}
+				owner ?= {
+					add_radicals = {
+						value = small_radicals
+						interest_group = scope:relevant_ig
+					}
+				}
+			}
+			# Boring characters should be made interesting when being exiled
+			if = {
+				limit = {
+					OR = {
+						has_ideology = ideology:ideology_moderate
+						has_ideology = ideology:ideology_pacifist
+					}
+				}
+				adopt_random_antigovernment_ideology = yes
+			}
+			hidden_effect = {
+				if = {
+					limit = {
+						popularity > 15
+					}
+					add_modifier = {
+						name = in_exile_modifier
+					}
+					every_country = {
+						limit = {
+							has_diplomatic_relevance = scope:exiling_country_scope
+						}
+						post_notification = exile_notification
+					}
+				}
+				else = {
+					add_modifier = {
+						name = in_exile_modifier
+						multiplier = 3
+					}
+				}
+				if = {
+					limit = {
+						has_template = canonic_count_dracula
+					}
+					kill_character = {
+						hidden = yes
+					}
+					owner = {
+						create_character = {
+							template = exile_count_dracula
+							on_created = {
+								exile_character_with_role_cleanup = yes
+								set_character_immortal = yes
+							}
+						}
+					}
+				}
+			}
+			custom_tooltip = {
+				text = exile_dissident_tt
+				exile_character_with_martyrdom = yes
+			}
 		}
 	}
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 	show_confirmation_box = yes
 
 	ai_chance = {
-		value = -50
+		value = 0
+
 		if = {
 			limit = {
-				interest_group = {
-					ig_approval <= -5
-				}		
+				OR = {
+					interest_group ?= {
+						ig_approval < 0
+					}
+					political_movement ?= {
+						is_being_suppressed = yes
+					}
+				}
+			}
+
+			add = {
+				value = popularity
+				multiply = 0.2
+			}
+
+			if = { # Dangerous agitators have a greater chance of getting booted
+				limit = {
+					has_role_of_type = agitator
+					OR = {
+						has_trait = ambitious
+						has_trait = wrathful
+						has_trait = ruthless
+						has_trait = bandit
+						has_trait = social_bandit
+						has_trait = special_character_luxemburg_in_exile
+					}
+				}
+				multiply = 1.5
+			}
+
+			if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_outlawed_dissent
+					}
+				}
+				multiply = 1.5
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_censorship
+					}
+				}
+				multiply = 1.25
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_right_of_assembly
+					}
+				}
+				multiply = 0.75
+			}
+
+			if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_secret_police
+					}
+				}
+				multiply = 1.5
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_national_guard
+					}
+				}
+				multiply = 1.25
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_law_or_variant = law_type:law_no_home_affairs
+					}
+				}
+				multiply = 0.5
+			}
+
+			if = {
+				limit = {
+					interest_group ?= {
+						ig_approval <= -5
+					}
+				}
+				multiply = 1.25
+			}
+			else_if = {
+				limit = {
+					interest_group ?= {
+						ig_approval <= -10
+					}
+				}
+				multiply = 1.5
+			}
+
+			if = { # If we are Conservative dont immediately hang any Liberal politician and so on
+				limit = {
+					scope:actor ?= {
+						has_strategy = ai_strategy_conservative_agenda
+					}
+					has_liberal_ideology = yes
+				}
+				multiply = 0.5
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_strategy = ai_strategy_progressive_agenda
+					}
+					OR = {
+						has_liberal_ideology = yes
+						has_progressive_ideology = yes
+					}
+				}
+				multiply = 0.5
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_strategy = ai_strategy_egalitarian_agenda
+						NOT = { has_law_or_variant = law_type:law_council_republic }
+					}
+					OR = {
+						has_liberal_ideology = yes
+						has_progressive_ideology = yes
+						has_socialist_ideology = yes
+					}
+				}
+				multiply = 0.5
+			}
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						has_strategy = ai_strategy_egalitarian_agenda
+					}
+					OR = {
+						has_progressive_ideology = yes
+						has_socialist_ideology = yes
+					}
+				}
+				multiply = 0.5
+			}
+
+			if = { # Be less inclined to toss out politicians
+				limit = {
+					NOT = { has_role_of_type = agitator }
+				}
+				multiply = 0.25
+			}
+		}
+
+		if = {
+			limit = {
+				owner ?= {
+					always = no
+					NOT = { has_variable = je_tp_tsar_unshakable_autocracy_button_1_complete }
+				}
+				has_role_of_type = agitator
+				OR = {
+					has_socialist_ideology = yes
+					has_progressive_ideology = yes
+					has_liberal_ideology = yes
+				}
+			}
+			add = 15
+		}
+		if = {
+			limit = {
+				save_temporary_scope_as = tp_exile_candidate_scope
+				owner ?= {
+					always = no
+					OR = {
+						always = no
+						always = no
+						always = no
+					}
+				}
 			}
 			add = 25
 		}
 		if = {
 			limit = {
-				interest_group = {
-					ig_approval <= -10
-				}		
+				character_is_rival_french_house = yes
 			}
-			add = 30
+			add = 50
 		}
 		if = {
 			limit = {
-				scope:actor ?= {
-					NOR = {
-						has_law = law_type:law_autocracy
-						has_law = law_type:law_oligarchy
-						has_law = law_type:law_anocracy
+				character_is_rival_french_house = yes
+				is_interest_group_leader = yes
+				interest_group ?= {
+					any_scope_character = {
+						has_role_of_type = politician
+						is_interest_group_leader = no
+						character_matches_divided_monarchists_ai_path = yes
 					}
-				}			
+				}
 			}
-			add = -25
+			add = 25
 		}
 		if = {
 			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_secret_police
-				}			
+				owner ?= {
+					divided_monarchists_ai_backs_monarchist = yes
+				}
+				has_role_of_type = agitator
+				OR = {
+					has_ideology = ideology:ideology_republican_leader
+					has_ideology = ideology:ideology_radical
+					has_ideology = ideology:ideology_positivist
+				}
 			}
-			add = 30
+			add = 25
 		}
 		if = {
 			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_militarized_police
-				}			
+				owner ?= {
+					ai_wants_radicals = yes
+				}
+				character_is_french_house = yes
 			}
-			add = 15
-		}
-		#if = {
-		#	limit = {
-		#		scope:actor ?= {
-		#			has_law = law_type:law_guaranteed_liberties
-		#		}			
-		#	}
-		#	add = -100
-		#}
-		if = {
-			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_outlawed_dissent
-				}			
-			}
-			add = 30
+			add = 50
 		}
 		if = {
 			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_censorship
-				}			
+				has_template = RUS_alexander_pushkin
 			}
-			add = 10
+			multiply = 0
 		}
 		if = {
 			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_right_of_assembly
-				}			
+				character_matches_divided_monarchists_ai_path = yes
 			}
-			add = -10
-		}
-		if = {
-			limit = {
-				scope:actor ?= {
-					has_law = law_type:law_protected_speech
-				}			
-			}
-			add = -20
+			multiply = 0
 		}
 	}
 }
@@ -657,20 +1072,29 @@ invite_exile = {
 	# icon = ""
 	clicksound = "event:/SFX/DLC/1.3_ip1/UI/character_invite"
 
+	# Checks against actor country scope and skips the interaction completely if false, before even looking at any characters
+	should_ai_evaluate = {
+		empty_agitator_slots >= 1
+	}
+
 	potential = {
 		is_in_exile_pool = yes
 	}
 
 	show_requirements = yes
 
+	# required for AI to evaluate if interaction is possible on characters in exile pool
+	ai_considers_exiles = yes
+
+	actor_capacity = {
+		empty_agitator_slots >= 1
+	}
+
 	possible = {
-		scope:actor = { empty_agitator_slots >= 1 }
-		# Only popular individuals need apply
-		popularity > 15
 		# Devout exiles must have country religion
 		trigger_if = {
 			limit = {
-				is_interest_group_type = ig_moralists
+				is_interest_group_type = ig_devout
 			}
 		    custom_tooltip = {
 		        text = invite_exile_devout_tt
@@ -680,12 +1104,9 @@ invite_exile = {
 		# If you have state religion, exiles must have your religion
 		trigger_if = {
 			limit = {
-				NOT = { is_interest_group_type = ig_moralists }
+				NOT = { is_interest_group_type = ig_devout }
 				scope:actor ?= {
-					OR = {
-						has_law = law_type:law_religious_institutions
-						has_law = law_type:law_religious_nationalism
-					}
+					has_law = law_type:law_state_religion # Millet System should just rely on average acceptance
 				}
 			}
 			custom_tooltip = {
@@ -694,27 +1115,87 @@ invite_exile = {
 			}
 		}
 		# cannot invite culturally discriminated exiles
-		NOT = {
-			culture = {
-				culture_is_discriminated_in = scope:actor
-			}
-		}
+		character_acceptance = { target = scope:actor value >= acceptance_status_3 }
 		# Cannot invite exiles if you have Closed Borders
-		scope:actor = {
-			NOT = { has_law = law_type:law_closed_borders }
+		scope:actor ?= {
+			NOT = { has_law_or_variant = law_type:law_closed_borders }
 		}
+		# Agitator must be able to start or join a movement
+		can_agitate = scope:actor
 	}
 
 	effect = {
 		transfer_character = scope:actor
-		set_variable = exile_to_ruler_var
+		add_career_length = {
+			role = agitator
+			months = 60
+			random_range = { 1.0 1.5 } # 60-90 months
+		}
 		custom_tooltip = invite_exile_start_join_movement_effect
 		hidden_effect = {
-			remove_modifier = in_exile_modifier
+			free_from_exile_effect = yes
+		}
+		hidden_effect = {
+			if = {
+				limit = {
+					always = no
+					has_dlc_feature = voice_of_the_people_content
+				}
+				scope:actor ?= {
+					trigger_event = { id = historical_agitators.7 days = 3 }
+				}
+			}
+			if = {
+				limit = {
+					has_template = GBR_florence_nightingale
+				}
+				scope:actor ?= {
+					trigger_event = { id = historical_agitators.23 days = 3 }
+				}
+			}
+			if = {
+				limit = {
+					always = no
+					has_dlc_feature = voice_of_the_people_content
+				}
+			}
+			if = {
+				limit = {
+					exists = root.home_country
+					NOT = { root.home_country = scope:actor }
+				}
+				if = {
+					limit = {
+						root.home_country = {
+							any_interest_group = {
+								is_in_government = yes
+								OR = {
+									this.type = root.interest_group_type
+									this.leader.ideology = root.ideology
+								}
+							}
+						}
+					}
+					root.home_country = {
+						create_diplomatic_catalyst = {
+							type = catalyst_invited_exile_positive
+							target = scope:actor
+						}
+					}
+				}
+				else = {
+					root.home_country = {
+						create_diplomatic_catalyst = {
+							type = catalyst_invited_exile_negative
+							target = scope:actor
+						}
+					}
+				}
+			}
 		}
 	}
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	ai_chance = {
 		value = -85
@@ -723,7 +1204,7 @@ invite_exile = {
 				popularity >= 75
 			}
 			add = 25
-		}	
+		}
 		if = {
 			limit = {
 				popularity >= 50
@@ -733,8 +1214,8 @@ invite_exile = {
 		if = {
 			limit = {
 				culture = {
-					is_primary_culture_of = root
-				}			
+					is_primary_culture_of = root.owner
+				}
 			}
 			add = 50
 		}
@@ -745,30 +1226,65 @@ invite_exile = {
 						is_in_government = yes
 						save_temporary_scope_as = ex_ig
 					}
-				}		
-				ig_type_matches_former = yes	
+				}
+				ig_type_matches_former = yes
 			}
 			add = 50
 		}
 		if = {
 			limit = {
-				scope:actor ?= { has_law = law_type:law_closed_borders }
+				scope:actor ?= { has_law_or_variant = law_type:law_closed_borders }
 			}
 			add = -200
 		}
 		if = {
 			limit = {
-				scope:actor ?= { has_law = law_type:law_open_borders }
+				scope:actor ?= { has_law_or_variant = law_type:law_no_migration_controls }
 			}
 			add = 15
 		}
 		if = {
 			limit = {
-				scope:actor ?= { has_law = law_type:law_multiculturalist }
+				scope:actor ?= { has_law_or_variant = law_type:law_multicultural }
 			}
 			add = 15
 		}
-		if = { 
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						scope:actor ?= {
+							divided_monarchists_ai_backs_orleanist = yes
+						}
+						has_ideology = ideology:ideology_orleanist
+					}
+					AND = {
+						scope:actor ?= {
+							divided_monarchists_ai_backs_legitimist = yes
+						}
+						has_ideology = ideology:ideology_legitimist
+					}
+					AND = {
+						scope:actor ?= {
+							divided_monarchists_ai_backs_bonapartist = yes
+						}
+						has_ideology = ideology:ideology_bonapartist
+					}
+					AND = {
+						scope:actor ?= {
+							ai_wants_radicals = yes
+						}
+						OR = {
+							has_ideology = ideology:ideology_republican_leader
+							has_ideology = ideology:ideology_radical
+							has_ideology = ideology:ideology_positivist
+						}
+					}
+				}
+			}
+			add = 150
+		}
+		if = {
 			limit = {
 				scope:actor ?= {
 					country_rank < rank_value:major_power
@@ -784,48 +1300,91 @@ retire_commander = {
 	clicksound = "event:/SFX/UI/Military/commander_retire"
 
 	potential = {
-		owner = scope:actor
+		owner ?= scope:actor
 		is_commander = yes
-		is_ruler = no
+		is_ruler_of_own_country = no
 	}
 
 	possible = {
-		is_ruler = no
-		interest_group = {
+		is_ruler_of_own_country = no
+		interest_group ?= {
 			is_insurrectionary = no
 		}
 		commander_is_available = yes
+		years_of_service >= 1
+		custom_tooltip = {
+			text = pending_coup_event_tt
+			NOT = {
+				owner = {
+					always = no
+				}
+			}
+		}
+		custom_tooltip = {
+			text = pending_coup_event_tt
+			NOT = {
+				owner = {
+					always = no
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				OR = {
+					has_dlc_feature = voice_of_the_people_content
+					has_dlc_feature = ip4_content
+				}
+			}
+			custom_tooltip = {
+				text = doing_coup_for_player_tt
+				NOT = {
+					has_variable = commander_doing_coup_on_player_behalf
+				}
+			}
+		}
 	}
 
 	effect = {
-		hidden_effect = {
-			if = {
-				limit = {
-					has_role = general
+		if = {
+			limit = {
+				owner = {
+					has_journal_entry = je_cwp_coup
 				}
-				remove_character_role = general
+				root = {
+					has_variable = golpista_var
+				}
 			}
-			if = {
-				limit = {
-					has_role = admiral
-				}
-				remove_character_role = admiral
+			owner = {
+				character_execute_immediate_coup = yes
 			}
 		}
+		else_if = {
+			limit = {
+				rlit_pushkin_needed_for_golden_age = yes
+			}
+			rlit_pushkin_force_duel_effect = yes
+		}
+		else = {
+			hidden_effect = {
+				replace_character_roles = { remove = { general admiral } }
+				retired_commander_becomes_politician_roll_effect = { CHANCE_MULT = define:NCharacters|RETIRED_COMMANDER_POLITICIAN_FORCED_CHANCE_MULT }
+				retire_character_if_should_be_culled = yes
+			}
 
-		interest_group = {
-			add_modifier = {
-				name = retired_commander_interest_group_impact
-				multiplier = {
-					value = root.popularity
-					divide = 100
-					add = 1
-					min = 1
-					multiply = root.commander_rank
-					round = 1
+			interest_group ?= {
+				add_modifier = {
+					name = retired_commander_interest_group_impact
+					multiplier = {
+						value = root.popularity
+						divide = 100
+						add = 1
+						min = 1
+						multiply = root.commander_rank
+						round = yes
+					}
+					years = 5
+					is_decaying = yes
 				}
-				years = 5
-				is_decaying = yes
 			}
 		}
 	}
@@ -842,7 +1401,7 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				popularity <= -75			
+				popularity <= -75
 			}
 			add = 25
 		}
@@ -854,7 +1413,7 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				OR = {	
+				OR = {
 					has_trait = psychological_affliction
 					has_trait = syphilis
 					has_trait = wounded
@@ -865,7 +1424,7 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				OR = {	
+				OR = {
 					has_trait = alcoholic
 					has_trait = cocaine_addiction
 					has_trait = opium_addiction
@@ -881,7 +1440,7 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				OR = {	
+				OR = {
 					has_trait = trench_rat
 					has_trait = stalwart_defender
 					has_trait = defense_in_depth_specialist
@@ -891,7 +1450,7 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				OR = {	
+				OR = {
 					has_trait = expert_convoy_raider
 					has_trait = expert_artillery_commander
 					has_trait = expert_offensive_planner
@@ -903,52 +1462,88 @@ retire_commander = {
 		}
 		if = {
 			limit = {
-				OR = {	
+				OR = {
 					has_trait = experienced_convoy_raider
 					has_trait = experienced_artillery_commander
 					has_trait = experienced_offensive_planner
 					has_trait = experienced_defensive_strategist
 					has_trait = experienced_naval_commander
-				}			
-			}
-			add = -50
-		}
-		if = {
-			limit = {		
-				owner = {
-					OR = {
-						is_diplomatic_play_committed_participant = yes
-						is_at_war = yes
-					}
-				}	
+				}
 			}
 			add = -50
 		}
 		if = {
 			limit = {
-				owner = {
+				owner ?= {
+					OR = {
+						is_diplomatic_play_committed_participant = yes
+						is_at_war = yes
+					}
+				}
+			}
+			add = -50
+		}
+		if = {
+			limit = {
+				owner ?= {
 					any_scope_war = {
 						any_scope_front = {
-							is_vulnerable_front = root
+							is_vulnerable_front = root.owner
 						}
 					}
 				}
 			}
 			add = -150
 		}
+		if = {
+			limit = {
+				save_temporary_scope_as = tp_retire_candidate_scope
+				owner ?= {
+					always = no
+					is_at_war = no
+					OR = {
+						always = no
+						always = no
+						always = no
+					}
+				}
+			}
+			add = 100
+		}
+		if = {
+			limit = {
+				character_is_rival_french_house = yes
+				owner ?= {
+					is_at_war = no
+				}
+			}
+			add = 50
+		}
+		if = {
+			limit = {
+				has_template = RUS_alexander_pushkin
+			}
+			multiply = 0
+		}
+		if = {
+			limit = {
+				character_matches_divided_monarchists_ai_path = yes
+			}
+			multiply = 0
+		}
 	}
 }
 
 return_to_home_country = {
-	
+
 	potential = {
 		is_in_exile_pool = no
-		has_role = agitator
-		NOT = { has_role = general }
-		NOT = { has_role = admiral }
-		NOT = { has_role = politician }
-		is_ruler = no
-		is_heir = no
+		has_role_of_type = agitator
+		NOT = { has_role_of_type = general }
+		NOT = { has_role_of_type = admiral }
+		NOT = { has_role_of_type = politician }
+		is_ruler_of_own_country = no
+		is_heir_of_own_country = no
 		exists = root.home_country
 		NOT = { root.home_country = this.owner }
 	}
@@ -960,7 +1555,7 @@ return_to_home_country = {
 			empty_agitator_slots >= 1
 		}
 		can_agitate = root.home_country
-		owner = {
+		owner ?= {
 			has_diplomatic_pact = {
 				type = rivalry
 				who = root.home_country
@@ -972,7 +1567,7 @@ return_to_home_country = {
 		this = {
 			save_scope_as = repatriated_scope
 		}
-		owner = {
+		owner ?= {
 			save_scope_as = repatriator_country_scope
 		}
 		home_country = {
@@ -984,123 +1579,10 @@ return_to_home_country = {
 		}
 	}
 
-	cooldown = { months = short_modifier_time }
+	cooldown = { days = short_modifier_time }
 	show_confirmation_box = yes
 
 	ai_chance = {
 		value = -50
-	}
-}
-
-foster_national_agitation = {
-	potential = {
-		is_in_exile_pool = no
-		has_role = agitator
-		owner = scope:actor
-		owner = {
-			any_primary_culture = {
-				this = root.culture
-			}
-			has_technology_researched = decolonization_tech
-		}
-	}
-
-	show_requirements = yes
-
-	possible = {
-		root.culture = {
-			save_temporary_scope_as = agitator_culture
-		}
-		this.interest_group = {
-			is_in_government = yes
-		}
-		any_state = {
-			this.state_region = {
-				is_homeland = root.culture
-			}
-			custom_tooltip = {
-				text = is_rival_of_owner_tt
-				OR = {
-					owner = {
-						has_diplomatic_pact = {
-							who = root.owner
-							type = rivalry
-						}
-					}
-					root.owner = {
-						has_diplomatic_pact = {
-							who = prev.owner
-							type = rivalry
-						}
-					}
-				}
-			}
-			custom_tooltip = {
-				text = not_homeland_of_states_tt
-				owner = {
-					NOR = {
-						this = root.owner
-						any_primary_culture = {
-							this = root.culture
-						}
-					}
-				}
-			}
-		}
-	}
-
-	effect = {
-		root.culture = {
-			save_scope_as = agitation_culture
-		}
-		root.owner = {
-			save_scope_as = agitation_sponsor
-		}
-		random_state = {
-			limit = {
-				state_region = {
-					is_homeland = root.culture
-				}
-				OR = {
-					owner = {
-						has_diplomatic_pact = {
-							who = root.owner
-							type = rivalry
-						}
-					}
-					root.owner = {
-						has_diplomatic_pact = {
-							who = prev.owner
-							type = rivalry
-						}
-					}
-				}
-				owner = {
-					NOR = {
-						this = root.owner
-						any_primary_culture = {
-							this = root.culture
-						}
-					}
-				}
-			}
-			save_scope_as = agitation_state
-			add_radicals_in_state = {
-				culture = root.culture
-				value = large_radicals
-			}
-			owner = {
-				post_notification = nationalism_national_agitation_occurred
-				change_relations = {
-					country = root.owner value = -10
-				}
-			}
-		}
-	}
-
-	cooldown = { months = short_modifier_time }
-
-	ai_chance = {
-		value = 100
 	}
 }

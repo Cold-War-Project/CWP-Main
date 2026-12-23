@@ -1,0 +1,212 @@
+﻿# Cold War Project: nuclear weapons.
+# The United States starts with the bomb (history). Anyone else must build one: a decision opens the programme,
+# one bar tracks fissile material; the weapon needs a laboratory (a level-4 university), finished physics (years,
+# or espionage, or an ally) and a chosen test site, and the test is the government's call once all are there.
+
+je_cwp_atomic_monopoly = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		custom_tooltip = {
+			text = cwp_nuc_monopoly_holder_tt
+			cwp_is_nuclear_power = yes
+		}
+		NOT = { has_variable = cwp_nuc_monopoly_done_var }
+		NOT = {
+			any_country = {
+				NOT = { this = root }
+				cwp_is_nuclear_power = yes
+			}
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_monopoly_tt
+			NOT = {
+				any_country = {
+					NOT = { this = root }
+					cwp_is_nuclear_power = yes
+				}
+			}
+		}
+	}
+
+	modifiers_while_active = {
+		cwp_atomic_monopoly
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_atomic_monopoly_broken_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nuc_another_power_tested_tt
+				any_country = {
+					NOT = { this = root }
+					cwp_is_nuclear_power = yes
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = je_cwp_atomic_monopoly_broken_result_tt
+			set_variable = cwp_nuc_monopoly_done_var
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}
+
+je_cwp_nuclear_programme = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	# A standing cost (JE costs rule R2): 5% of weekly revenue, re-sized every year while the programme runs.
+	immediate = {
+		add_modifier = {
+			name = cwp_nuc_programme_cost
+			multiplier = cwp_cost_m
+		}
+		trigger_event = { id = cwp_nuc.4 popup = yes }
+	}
+
+	scripted_progress_bar = cwp_nuc_fissile_bar
+
+	scripted_button = cwp_nuc_uranium_button
+	scripted_button = cwp_nuc_espionage_button
+	scripted_button = cwp_nuc_foreign_help_button
+	scripted_button = cwp_nuc_test_site_button
+	scripted_button = cwp_nuc_test_button
+	scripted_button = cwp_nuc_abandon_button
+
+	on_yearly_pulse = {
+		effect = {
+			remove_modifier = cwp_nuc_programme_cost
+			add_modifier = {
+				name = cwp_nuc_programme_cost
+				multiplier = cwp_cost_m
+			}
+		}
+	}
+
+	# AI fallback: take the final step once its conditions have held for a while (cwp_ai_mission_wait).
+	on_monthly_pulse = {
+		effect = {
+			cwp_ai_mission_wait = { NAME = cwp_nuc_site READY = cwp_nuc_site_ready DAYS = 90 }
+			if = {
+				limit = { has_variable = cwp_nuc_site_ai_due }
+				remove_variable = cwp_nuc_site_ai_due
+				ordered_scope_state = {
+					limit = { is_incorporated = yes }
+					order_by = {
+						value = 0
+						subtract = this.state_population
+					}
+					save_scope_as = cwp_nuc_site
+				}
+				set_variable = { name = cwp_nuc_test_site_var value = scope:cwp_nuc_site }
+			}
+			cwp_ai_mission_wait = { NAME = cwp_nuc_test READY = cwp_nuc_test_ready DAYS = 90 }
+			if = {
+				limit = { has_variable = cwp_nuc_test_ai_due }
+				remove_variable = cwp_nuc_test_ai_due
+				trigger_event = { id = cwp_nuc.1 popup = yes }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nuclear_programme_status_ready
+				trigger = {
+					scope:journal_entry = {
+						"scripted_bar_progress(cwp_nuc_fissile_bar)" >= 100
+					}
+					cwp_nuc_has_laboratory = yes
+					cwp_nuc_design_complete = yes
+					has_variable = cwp_nuc_test_site_var
+				}
+			}
+			desc = je_cwp_nuclear_programme_status
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_nuclear_programme_success_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nuc_tested_tt
+				cwp_is_nuclear_power = yes
+			}
+		}
+		effect = {
+			remove_modifier = cwp_nuc_programme_cost
+			remove_variable = cwp_nuc_uranium_var
+			remove_variable = cwp_nuc_espionage_var
+			remove_variable = cwp_nuc_foreign_help_var
+			remove_variable = cwp_nuc_wartime_work_var
+			remove_variable = cwp_nuc_test_site_var
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_nuclear_programme_abandoned_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nuc_abandoned_tt
+				has_variable = cwp_nuc_abandoned_var
+			}
+		}
+		effect = {
+			remove_modifier = cwp_nuc_programme_cost
+			remove_modifier = cwp_nuc_crash_programme_cost
+			remove_modifier = cwp_nuc_uranium_cost
+			remove_modifier = cwp_nuc_espionage_cost
+			remove_variable = cwp_nuc_abandoned_var
+			remove_variable = cwp_nuc_programme_var
+			remove_variable = cwp_nuc_uranium_var
+			remove_variable = cwp_nuc_espionage_var
+			remove_variable = cwp_nuc_foreign_help_var
+			remove_variable = cwp_nuc_wartime_work_var
+			remove_variable = cwp_nuc_test_site_var
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_nuclear_programme_abandoned_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nuc_invalid_tt
+				is_subject = yes
+				NOT = { cwp_is_nuclear_power = yes }
+			}
+		}
+		effect = {
+			remove_modifier = cwp_nuc_programme_cost
+			remove_variable = cwp_nuc_programme_var
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

@@ -1,4 +1,5 @@
-﻿namespace = ig_leaders
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+namespace = ig_leaders
 
 ### IN POWER ###
 
@@ -18,14 +19,17 @@ ig_leaders.20 = { #The Gamble set up
 	on_opened_soundeffect = "event:/SFX/Events/misc/1Character_Banner"
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
-	
+
 	duration = 3
-	
+
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		has_ruling_interest_group_count >= 2
        any_interest_group = {
     		is_in_government = yes
-            leader = {
+            leader ?= {
                 has_trait = reckless
             }
         }
@@ -36,19 +40,24 @@ ig_leaders.20 = { #The Gamble set up
 		random_interest_group = {
 			limit = {
     			is_in_government = yes
-				leader = {
+				leader ?= {
 					has_trait = reckless
 				}
 	        }
 			save_scope_as = reckless_ig
-			leader = {
+			leader ?= {
 				save_scope_as = reckless_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 		set_variable = {
 			name = the_gamble_var
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:reckless_leader }
 	}
 
 	option = { #gamble
@@ -69,7 +78,7 @@ ig_leaders.20 = { #The Gamble set up
 		scope:reckless_leader = {
 			add_modifier = {
 				name = gamble_denied_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -98,11 +107,13 @@ ig_leaders.1 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
 		has_ruling_interest_group_count >= 2
        any_interest_group = {
     		is_in_government = yes
-            leader = {
+            leader ?= {
                 has_trait = reckless
             }
             NOT = {
@@ -120,7 +131,7 @@ ig_leaders.1 = {
 		random_interest_group = {
 			limit = {
     			is_in_government = yes
-	            leader = {
+	            leader ?= {
 	                has_trait = reckless
 	            }
 	            NOT = {
@@ -128,23 +139,46 @@ ig_leaders.1 = {
 	            }
 			}
 			save_scope_as = reckless_ig
-			leader = { save_scope_as = reckless_leader }
+			leader ?= {
+				save_scope_as = reckless_leader
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
 		}
 	}
-	
+
 	cancellation_trigger = {
 		scope:reckless_leader = {
 			is_character_alive = no
 		}
 	}
 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:reckless_leader }
+	}
+
 	option = { #focus on the party
 		name = ig_leaders.1.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:reckless_ig ?= {
+						OR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_petty_bourgeoisie
+							is_interest_group_type = ig_industrialists
+						}
+					}
+				}
+				add = 100
+			}
+		}
 		scope:reckless_ig = {
 	        add_modifier = {
 	            name = ig_party_prospers
-	            months = normal_modifier_time
+	            days = normal_modifier_time
 	        }
 		}
 	}
@@ -153,7 +187,7 @@ ig_leaders.1 = {
 		name = ig_leaders.1.b
 	    add_modifier = {
 	        name = ig_nation_prospers
-	        months = normal_modifier_time
+	        days = normal_modifier_time
 		}
 	}
 }
@@ -181,11 +215,13 @@ ig_leaders.2 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
 		has_ruling_interest_group_count >= 2
     	any_interest_group = {
     		is_in_government = yes
-            leader = {
+            leader ?= {
             	is_busy = no
                 has_trait = reckless
             }
@@ -204,7 +240,7 @@ ig_leaders.2 = {
 		random_interest_group = {
 			limit = {
     			is_in_government = yes
-	            leader = {
+	            leader ?= {
 	            	is_busy = no
 	                has_trait = reckless
 	            }
@@ -213,8 +249,9 @@ ig_leaders.2 = {
 	            }
 			}
 			save_scope_as = reckless_ig
-			leader = {
+			leader ?= {
 				save_scope_as = reckless_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -225,22 +262,45 @@ ig_leaders.2 = {
 		}
 	}
 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:reckless_leader }
+	}
+
 	option = { #blame the ig
 		name = ig_leaders.2.a
 		scope:reckless_ig = {
 			add_modifier = {
 				name = ig_fall_from_grace
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:reckless_ig ?= {
+						is_interest_group_type = ig_landowners
+					}
+				}
+				add = 100
 			}
 		}
 	}
 
 	option = { #blame the leader
 		name = ig_leaders.2.b
+		trigger = {
+			scope:reckless_leader = {
+				is_immortal = no
+			}
+		}
 		custom_tooltip = ig_leaders.2.b.tt
 		hidden_effect = {
+			revoke_temporary_event_immortality = { CHARACTER = scope:reckless_leader }
 			scope:reckless_leader = {
-				kill_character = yes
+				retire_character = yes
 			}
 		}
 	}
@@ -250,7 +310,7 @@ ig_leaders.2 = {
 		default_option = yes
 	    add_modifier = {
 	        name = ig_compromised_government
-	        months = normal_modifier_time
+	        days = normal_modifier_time
 		}
 	}
 }
@@ -278,12 +338,16 @@ ig_leaders.3 = {
 
 	duration = 3
 
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
 		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
     	any_interest_group = {
-			is_marginal = no
-            leader = {
+			ig_counts_as_marginal = no
+            leader ?= {
                 has_trait = meticulous
             }
 			has_party = yes
@@ -298,21 +362,22 @@ ig_leaders.3 = {
 		}
 		random_interest_group = {
 			limit = {
-    			is_marginal = no
-	            leader = {
+    			ig_counts_as_marginal = no
+	            leader ?= {
 	                has_trait = meticulous
 	            }
 	            has_party = yes
 			}
 			save_scope_as = meticulous_ig
-			leader = {
+			leader ?= {
 				save_scope_as = meticulous_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 			party = { save_scope_as = gran_plan_party }
 		}
 		set_variable = {
 			name = the_gran_plan_var
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 
@@ -322,7 +387,11 @@ ig_leaders.3 = {
 		}
 	}
 
-	option = { #support the party 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:meticulous_leader }
+	}
+
+	option = { #support the party
 		name = ig_leaders.3.a
 		scope:gran_plan_party = {
 		   add_momentum = momentum_large #lots of momentum because it's a relatively rare event
@@ -334,7 +403,7 @@ ig_leaders.3 = {
 		default_option = yes
 	    add_modifier = {
 	        name = ig_national_dividends
-	        months = normal_modifier_time
+	        days = normal_modifier_time
 		}
 	}
 }
@@ -362,10 +431,13 @@ ig_leaders.4 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
     	any_interest_group = {
     		is_in_government = yes
-            leader = {
+            leader ?= {
                 has_trait = charismatic
             }
             NOT = {
@@ -381,7 +453,7 @@ ig_leaders.4 = {
 		random_interest_group = {
 			limit = {
     			is_in_government = yes
-	            leader = {
+	            leader ?= {
 	                has_trait = charismatic
 	            }
 	            NOT = {
@@ -389,8 +461,9 @@ ig_leaders.4 = {
 	            }
 			}
 			save_scope_as = charismatic_ig
-			leader = {
+			leader ?= {
 				save_scope_as = charismatic_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -401,12 +474,16 @@ ig_leaders.4 = {
 		}
 	}
 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:charismatic_leader }
+	}
+
 	option = {
 		name = ig_leaders.4.a
 		scope:charismatic_ig = {
 		    add_modifier = {
 		        name = ig_popular_support
-		        months = normal_modifier_time
+		        days = normal_modifier_time
 			}
 		}
 	}
@@ -416,7 +493,7 @@ ig_leaders.4 = {
 		default_option = yes
 	    add_modifier = {
 	        name = ig_diplomatic_tour
-	        months = normal_modifier_time
+	        days = normal_modifier_time
 		}
 	}
 }
@@ -444,11 +521,14 @@ ig_leaders.5 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		has_ruling_interest_group_count >= 2
     	any_interest_group = {
     		is_in_government = yes
-            leader = {
+            leader ?= {
             	OR = {
 	                has_trait = imperious
 	                has_trait = arrogant
@@ -461,7 +541,7 @@ ig_leaders.5 = {
 		random_interest_group = {
 			limit = {
     			is_in_government = yes
-	            leader = {
+	            leader ?= {
 	            	OR = {
 		                has_trait = imperious
 		                has_trait = arrogant
@@ -469,8 +549,10 @@ ig_leaders.5 = {
 	            }
 			}
 			save_scope_as = smug_ig
-			leader = {
+			leader ?= {
 				save_scope_as = smug_leader
+				save_scope_as = meticulous_leader # CWP: the description refers to the same character by this scope too
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 			set_variable = {
 				name = smug_ig_flag
@@ -484,19 +566,23 @@ ig_leaders.5 = {
 		}
 	}
 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:smug_leader }
+	}
+
 	option = { #dont agree
 		name = ig_leaders.5.a
 		default_option = yes
 		scope:smug_ig = {
 			add_modifier = {
 				name = imperious_leader_dont_agree_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:smug_leader = {
 			add_modifier = { #popularity bad
 				name = imperious_leader_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		hidden_effect = {
@@ -515,13 +601,13 @@ ig_leaders.5 = {
 			}
 			add_modifier = {
 				name = imperious_leader_agree_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:smug_leader = {
 			add_modifier = { #popularity good
 				name = imperious_leader_good_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		hidden_effect = {
@@ -557,18 +643,21 @@ ig_leaders.6 = {
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
     	any_interest_group = {
     		is_in_government = no
 			exists = leader
-            leader = {
+            leader ?= {
             	OR = {
 					has_trait = reckless
 					has_trait = ambitious
 				}
             }
             is_insurrectionary = no
-            is_marginal = no
+            ig_counts_as_marginal = no
             NOT = {
             	has_modifier = ig_scheme_shot_down
             }
@@ -579,20 +668,21 @@ ig_leaders.6 = {
 		random_interest_group = {
 			limit = {
     			is_in_government = no
-	            leader = {
+	            leader ?= {
 					OR = {
 						has_trait = reckless
 						has_trait = ambitious
 			       }
 	            }
             	is_insurrectionary = no
-            	is_marginal = no
+            	ig_counts_as_marginal = no
             	NOT = {
             		has_modifier = ig_scheme_shot_down
             	}
 			}
-			leader = {
+			leader ?= {
 				save_scope_as = reckless_out_of_govt_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 			save_scope_as = reckless_out_of_govt_ig
 		}
@@ -601,7 +691,7 @@ ig_leaders.6 = {
 	cancellation_trigger = {
 		OR = {
 			scope:reckless_out_of_govt_leader = {
-				is_character_alive = no 
+				is_character_alive = no
 			}
 			scope:reckless_out_of_govt_ig = {
 				ig_approval <= angry
@@ -609,12 +699,32 @@ ig_leaders.6 = {
 		}
 	}
 
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:reckless_out_of_govt_leader }
+	}
+
 	option = { #support them
 		name = ig_leaders.6.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:reckless_out_of_govt_ig ?= {
+						OR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_petty_bourgeoisie
+							is_interest_group_type = ig_industrialists
+						}
+					}
+				}
+				add = 100
+			}
+		}
 		scope:reckless_out_of_govt_ig = {
 			add_modifier = {
 				name = play_for_power_good_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -625,7 +735,20 @@ ig_leaders.6 = {
 		scope:reckless_out_of_govt_ig = {
 		    add_modifier = {
 		        name = ig_scheme_shot_down
-		        months = normal_modifier_time
+		        days = normal_modifier_time
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:reckless_out_of_govt_ig ?= {
+						is_interest_group_type = ig_landowners
+					}
+				}
+				add = 100
 			}
 		}
 	}

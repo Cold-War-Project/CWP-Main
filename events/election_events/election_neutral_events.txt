@@ -1,28 +1,36 @@
 ﻿namespace = election_neutral
+
 # Kindly Burn This Letter
 election_neutral.1 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.1.t
 	desc = election_neutral.1.d
 	flavor = election_neutral.1.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		any_active_party = {
+			party_has_members = yes
 			any_member = {
 				leader = {
-					NOT = {
-						has_modifier = tarred_by_mulligan_letters
-					}
+					NOT = { has_modifier = tarred_by_mulligan_letters }
 					OR = {
 						has_trait = reckless
 						has_trait = ambitious
@@ -37,6 +45,7 @@ election_neutral.1 = {
 			}
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -44,11 +53,10 @@ election_neutral.1 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				any_member = {
 					leader = {
-						NOT = {
-							has_modifier = tarred_by_mulligan_letters
-						}
+						NOT = { has_modifier = tarred_by_mulligan_letters }
 						OR = {
 							has_trait = reckless
 							has_trait = ambitious
@@ -56,7 +64,7 @@ election_neutral.1 = {
 							has_trait = alcoholic
 							has_trait = opium_addiction
 							has_trait = expensive_tastes
-							has_trait = opium_addiction
+							has_trait = cocaine_addiction
 							has_trait = grifter
 						}
 					}
@@ -65,9 +73,7 @@ election_neutral.1 = {
 			random_member = {
 				limit = {
 					leader = {
-						NOT = {
-							has_modifier = tarred_by_mulligan_letters
-						}
+						NOT = { has_modifier = tarred_by_mulligan_letters }
 						OR = {
 							has_trait = reckless
 							has_trait = ambitious
@@ -83,34 +89,37 @@ election_neutral.1 = {
 				save_scope_as = mulligan_letters_ig
 				leader = {
 					save_scope_as = mulligan_letters_leader
+					set_temporary_event_immortality = { DURATION = 3 }
 				}
 			}
 			save_scope_as = mulligan_letters_party
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
-	option = {
-		# Deny, Deny, Deny
+
+	option = { # Deny, Deny, Deny
 		name = election_neutral.1.a
 		default_option = yes
+
 		scope:mulligan_letters_party = {
 			add_momentum = momentum_medium_decrease
 		}
 	}
-	option = {
-		# Leave the leader out to hang
+
+	option = { # Leave the leader out to hang
 		name = election_neutral.1.b
 		scope:mulligan_letters_leader = {
 			add_modifier = {
 				name = tarred_by_mulligan_letters
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
-	option = {
-		# Charismatic IG partner saves the day
+
+	option = { # Charismatic IG partner saves the day
 		name = election_neutral.1.c
 		highlighted_option = yes
 		trigger = {
@@ -119,17 +128,22 @@ election_neutral.1 = {
 				any_member = {
 					any_scope_character = {
 						OR = {
-							has_role = agitator
-							has_role = politician
+							has_role_of_type = agitator
+							has_role_of_type = politician
 						}
 						has_trait = charismatic
 					}
 				}
 			}
 		}
+
 		scope:mulligan_letters_party = {
 			add_momentum = momentum_small_decrease
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:mulligan_letters_leader }
 	}
 }
 
@@ -137,33 +151,42 @@ election_neutral.1 = {
 election_neutral.2 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.2.t
 	desc = election_neutral.2.d
 	flavor = election_neutral.2.f
+
 	event_image = {
 		video = "europenorthamerica_before_the_battle"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
 			OR = {
-				has_role = general
-				has_role = admiral
+				has_role_of_type = general
+				has_role_of_type = admiral
 			}
-			interest_group = {
+			is_ruler_of_own_country = no
+			character_is_valid_for_events = yes
+			interest_group ?= {
 				has_party = yes
 			}
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -172,16 +195,18 @@ election_neutral.2 = {
 		random_scope_character = {
 			limit = {
 				OR = {
-					has_role = general
-					has_role = admiral
+					has_role_of_type = general
+					has_role_of_type = admiral
 				}
-				is_ruler = no
-				interest_group = {
+				is_ruler_of_own_country = no
+				character_is_valid_for_events = yes
+				interest_group ?= {
 					has_party = yes
 				}
 			}
 			save_scope_as = electioneering_commander
-			interest_group = {
+			set_temporary_event_immortality = { DURATION = 3 }
+			interest_group ?= {
 				save_scope_as = electioneering_commander_ig
 				party = {
 					save_scope_as = electioneering_commander_party
@@ -189,40 +214,72 @@ election_neutral.2 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	option = {
 		name = election_neutral.2.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+
 		scope:electioneering_commander_party = {
 			add_momentum = momentum_medium
 		}
 	}
-	option = {
-		# Reprimand the commander
+
+	option = { # Reprimand the commander
 		name = election_neutral.2.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_radicals = {
 			value = medium_radicals
 			pop_type = officers
 		}
 	}
-	option = {
-		# If he likes politics so much, why doesn't he...
+
+	option = { # If he likes politics so much, why doesn't he...
 		name = election_neutral.2.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		highlighted_option = yes
 		trigger = {
 			custom_tooltip = election_neutral.2.c.tt
 			scope:electioneering_commander = {
-				NOT = {
-					has_role = politician
-				}
+				NOT = { has_role_of_type = politician }
 			}
 		}
+
 		scope:electioneering_commander = {
-			add_character_role = politician
 			set_as_interest_group_leader = yes
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:electioneering_commander }
 	}
 }
 
@@ -230,27 +287,35 @@ election_neutral.2 = {
 election_neutral.3 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.3.t
 	desc = election_neutral.3.d
 	flavor = election_neutral.3.f
+
 	event_image = {
 		video = "unspecific_trains"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
+		has_technology_researched  = railway_system
 		any_scope_state = {
 			has_building = building_railway
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -263,6 +328,7 @@ election_neutral.3 = {
 			save_scope_as = whistle_stop_ig
 			leader = {
 				save_scope_as = whistle_stop_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 			party = {
 				save_scope_as = whistle_stop_party
@@ -275,29 +341,39 @@ election_neutral.3 = {
 			save_scope_as = whistle_stop_state
 		}
 	}
+
 	cancellation_trigger = {
-		in_election_campaign = no
+		OR = {
+			in_election_campaign = no
+			NOT = {
+				exists = scope:whistle_stop_party
+			}
+		}
 	}
+
 	option = {
 		name = election_neutral.3.a
 		default_option = yes
-		scope:whistle_stop_party = {
+
+		scope:whistle_stop_party ?= {
 			add_momentum = momentum_small
 		}
 		scope:whistle_stop_state = {
 			add_modifier = {
 				name = stressed_rail_network
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
-	option = {
-		# Sure would be a shame if that train kept being misdirected
+
+
+	option = { # Sure would be a shame if that train kept being misdirected
 		name = election_neutral.3.b
 		highlighted_option = yes
+
 		trigger = {
 			custom_tooltip = election_neutral.3.b.tt
-			scope:whistle_stop_party = {
+			scope:whistle_stop_party ?= {
 				NOT = {
 					any_member = {
 						is_in_government = yes
@@ -305,35 +381,43 @@ election_neutral.3 = {
 				}
 			}
 		}
+
 		scope:whistle_stop_party = {
 			add_momentum = momentum_small_decrease
 		}
 		scope:whistle_stop_state = {
 			add_modifier = {
 				name = mysteriously_mismanaged_rail_network
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = election_neutral.3.c
 		highlighted_option = yes
+
 		trigger = {
-			scope:whistle_stop_party = {
+			scope:whistle_stop_party ?= {
 				any_member = {
 					is_in_government = yes
 				}
 			}
 		}
-		scope:whistle_stop_party = {
+
+		scope:whistle_stop_party ?= {
 			add_momentum = momentum_medium
 		}
 		scope:whistle_stop_state = {
 			add_modifier = {
 				name = surprisingly_efficient_rail_network
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:whistle_stop_leader }
 	}
 }
 
@@ -341,23 +425,29 @@ election_neutral.3 = {
 election_neutral.4 = {
 	type = country_event
 	placement = scope:midlothian_campaign_state
+
 	title = election_neutral.4.t
 	desc = election_neutral.4.d
 	flavor = election_neutral.4.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		any_interest_group = {
 			has_party = yes
 			is_in_government = yes
@@ -366,6 +456,7 @@ election_neutral.4 = {
 			infamy >= infamy_threshold:infamous
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -399,12 +490,15 @@ election_neutral.4 = {
 			save_scope_as = midlothian_campaign_ally_country
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	option = {
 		name = election_neutral.4.a
 		default_option = yes
+
 		scope:government_party = {
 			add_momentum = momentum_small_decrease
 		}
@@ -412,8 +506,10 @@ election_neutral.4 = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = election_neutral.4.b
+
 		change_relations = {
 			country = scope:midlothian_campaign_ally_country
 			value = -30
@@ -425,33 +521,40 @@ election_neutral.4 = {
 election_neutral.5 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.5.t
 	desc = election_neutral.5.d
 	flavor = election_neutral.5.f
+
 	event_image = {
 		video = "unspecific_vandalized_storefront"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		any_active_party = {
+			party_has_members = yes
 			count >= 2
 		}
 		any_interest_group = {
 			has_party = yes
 		}
-		NOT = {
-			has_variable = partisans_cooldown_var
-		}
+		NOT = { has_variable = partisans_cooldown_var }
 	}
+
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -467,38 +570,43 @@ election_neutral.5 = {
 		}
 		set_variable = {
 			name = partisans_cooldown_var
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	option = {
 		name = election_neutral.5.a
 		default_option = yes
+
 		scope:campaign_club_party = {
 			add_momentum = momentum_small_decrease
 		}
 	}
+
 	option = {
 		name = election_neutral.5.b
+
 		random_interest_group = {
 			limit = {
 				has_party = yes
-				NOT = {
-					is_member_of_party = scope:campaign_club_party
-				}
+				NOT = { is_member_of_party = scope:campaign_club_party }
 			}
 			add_modifier = {
 				name = harassed_by_political_partisans
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
+
 	# Encourage them!
 	option = {
 		name = election_neutral.5.c
 		highlighted_option = yes
+
 		trigger = {
 			custom_tooltip = election_neutral.5.c.tt
 			any_interest_group = {
@@ -511,19 +619,19 @@ election_neutral.5 = {
 				}
 			}
 		}
+
 		scope:campaign_club_party = {
 			add_momentum = momentum_medium
 		}
+
 		every_interest_group = {
 			limit = {
 				has_party = yes
-				NOT = {
-					is_member_of_party = scope:campaign_club_party
-				}
+				NOT = { is_member_of_party = scope:campaign_club_party }
 			}
 			add_modifier = {
 				name = harassed_by_political_partisans
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -533,30 +641,35 @@ election_neutral.5 = {
 election_neutral.6 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.6.t
 	desc = election_neutral.6.d
 	flavor = election_neutral.6.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
-		NOT = {
-			has_law = law_type:law_outlawed_dissent
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
+		NOT = { has_law_or_variant = law_type:law_outlawed_dissent }
 		any_interest_group = {
 			has_party = yes
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -571,43 +684,53 @@ election_neutral.6 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	option = {
 		name = election_neutral.6.a
 		default_option = yes
+
 		scope:newspaper_party = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = election_neutral.6.b
+
 		add_modifier = {
 			name = high_distribution_news_cycle
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 	}
+
 	option = {
 		name = election_neutral.6.c1
 		highlighted_option = yes
+
 		trigger = {
-			has_law = law_type:law_censorship
+			has_law_or_variant = law_type:law_censorship
 			scope:newspaper_party = {
 				any_member = {
 					is_in_government = yes
 				}
 			}
 		}
+
 		scope:newspaper_party = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = election_neutral.6.c2
 		highlighted_option = yes
+
 		trigger = {
-			has_law = law_type:law_censorship
+			has_law_or_variant = law_type:law_censorship
 			scope:newspaper_party = {
 				NOT = {
 					any_member = {
@@ -616,6 +739,7 @@ election_neutral.6 = {
 				}
 			}
 		}
+
 		scope:newspaper_party = {
 			add_momentum = momentum_small_decrease
 		}
@@ -626,27 +750,34 @@ election_neutral.6 = {
 election_neutral.7 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.7.t
 	desc = election_neutral.7.d
 	flavor = election_neutral.7.f
+
 	event_image = {
 		video = "unspecific_signed_contract"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		any_interest_group = {
 			has_party = yes
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -662,33 +793,37 @@ election_neutral.7 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	option = {
 		name = election_neutral.7.a
 		default_option = yes
 		add_modifier = {
 			name = state_funding_for_campaigns_expenses
 			multiplier = money_amount_multiplier_very_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:campaign_financing_party = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = election_neutral.7.b
 		add_modifier = {
 			name = state_funding_for_campaigns_expenses
 			multiplier = money_amount_multiplier_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		add_modifier = {
 			name = state_funding_for_campaigns_approval
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 	}
+
 	option = {
 		name = election_neutral.7.c
 		scope:campaign_financing_party = {
@@ -701,23 +836,29 @@ election_neutral.7 = {
 election_neutral.8 = {
 	type = country_event
 	placement = ROOT
+
 	title = election_neutral.8.t
 	desc = election_neutral.8.d
 	flavor = election_neutral.8.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
 	duration = 3
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
 		in_election_campaign = yes
-		NOT = {
-			has_variable = election_event_cooldown
-		}
+		NOT = { has_variable = election_event_cooldown }
+		NOT = { has_variable = mute_election_events }
 		enacting_any_law = yes
 		any_interest_group = {
 			has_party = yes
@@ -727,6 +868,7 @@ election_neutral.8 = {
 			}
 		}
 	}
+
 	immediate = {
 		set_variable = {
 			name = election_event_cooldown
@@ -748,9 +890,11 @@ election_neutral.8 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		in_election_campaign = no
 	}
+
 	# Champions of Change!
 	option = {
 		name = election_neutral.8.a
@@ -759,6 +903,7 @@ election_neutral.8 = {
 			add_momentum = momentum_small
 		}
 	}
+
 	# The People Speak!
 	option = {
 		name = election_neutral.8.b

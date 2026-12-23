@@ -1,16 +1,17 @@
-﻿namespace = single_party_state
+﻿# Cold War Project: same-name overwrite of the vanilla 1.15.2 file. The mod has no socialist_party or revolutionary_party: the socialist option picks social_democrat_party (scopes, amendment and text keep vanilla's 'socialist' names), and the revolutionary_party exclusion is dropped.
+namespace = single_party_state
 
 # Advance Event
 single_party_state.1 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.1.t
 	desc = single_party_state.1.d
 	flavor = single_party_state.1.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -18,28 +19,29 @@ single_party_state.1 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
-	
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_advance
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
 		}
 		any_interest_group = {
 			law_stance = {
-				law = law_type:law_anocracy
+				law = law_type:law_single_party_state
 				value >= neutral
-			}	
+			}
 			NOT = {
 				this = ruler.interest_group
 				this.party = ruler.interest_group.party
 				OR = {
 					AND = {
 						owner.ruler = {
-							has_fascist_ideology = yes
+							has_ideology = ideology:ideology_fascist
 						}
 						this.leader = {
 							has_socialist_ideology = yes
@@ -50,11 +52,17 @@ single_party_state.1 = {
 							has_socialist_ideology = yes
 						}
 						this.leader = {
-							has_fascist_ideology = yes
+							has_ideology = ideology:ideology_fascist
 						}
 					}
 				}
 			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -68,16 +76,16 @@ single_party_state.1 = {
 		random_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_anocracy
+					law = law_type:law_single_party_state
 					value >= neutral
-				}	
+				}
 				NOT = {
 					this = ruler.interest_group
 					this.party = ruler.interest_group.party
 					OR = {
 						AND = {
 							owner.ruler = {
-								has_fascist_ideology = yes
+								has_ideology = ideology:ideology_fascist
 							}
 							this.leader = {
 								has_socialist_ideology = yes
@@ -88,7 +96,7 @@ single_party_state.1 = {
 								has_socialist_ideology = yes
 							}
 							this.leader = {
-								has_fascist_ideology = yes
+								has_ideology = ideology:ideology_fascist
 							}
 						}
 					}
@@ -114,10 +122,19 @@ single_party_state.1 = {
 	option = {
 		name = single_party_state.1.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:party_switch_ig = {
 			add_modifier = {
 				name = modifier_model_ig_in_system
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_enactment_modifier = {
@@ -134,13 +151,13 @@ single_party_state.1 = {
 single_party_state.2 = { #debate event
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.2.t
 	desc = single_party_state.2.d
 	flavor = single_party_state.2.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -148,15 +165,22 @@ single_party_state.2 = { #debate event
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
+
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_debate
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -188,13 +212,13 @@ single_party_state.2 = { #debate event
 single_party_state.3 = { #Stall event
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.3.t
 	desc = single_party_state.3.d
 	flavor = single_party_state.3.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -202,21 +226,28 @@ single_party_state.3 = { #Stall event
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
+
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_stall
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
 		}
 		any_interest_group = {
 			law_stance = {
-				law = law_type:law_anocracy
+				law = law_type:law_single_party_state
 				value < neutral
-			}	
+			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -227,17 +258,17 @@ single_party_state.3 = { #Stall event
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
-		ruler.interest_group = {
+		ruler.interest_group ?= {
 			save_scope_as = loyal_ig
 		}
 		random_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_anocracy
+					law = law_type:law_single_party_state
 					value < neutral
 				}
 			}
-			save_scope_as = protestor_ig
+			save_scope_as = protester_ig
 		}
 		capital = {
 			save_scope_as = capital_scope
@@ -253,7 +284,7 @@ single_party_state.3 = { #Stall event
 		scope:capital_scope = {
 			add_radicals_in_state = {
 				value = medium_radicals
-				interest_group = scope:protestor_ig
+				interest_group = scope:protester_ig
 			}
 			add_loyalists_in_state = {
 				value = medium_radicals
@@ -266,7 +297,7 @@ single_party_state.3 = { #Stall event
 		scope:loyal_ig = {
 			add_modifier = {
 				name = modifier_reliance_on_support
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -277,11 +308,17 @@ single_party_state.3 = { #Stall event
 			base = 25
 			modifier = {
 				trigger = {
-					scope:protestor_ig = {
+					scope:protester_ig = {
 						ig_approval < -5
 					}
 				}
 				add = -15
+			}
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 15
 			}
 		}
 		add_enactment_modifier = {
@@ -290,13 +327,13 @@ single_party_state.3 = { #Stall event
 		scope:capital_scope = {
 			add_radicals_in_state = {
 				value = large_radicals
-				interest_group = scope:protestor_ig
+				interest_group = scope:protester_ig
 			}
 		}
-		scope:protestor_ig = {
+		scope:protester_ig = {
 			add_modifier = {
 				name = modifier_vicious_repressions
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -309,7 +346,7 @@ single_party_state.3 = { #Stall event
 		scope:capital_scope = {
 			add_radicals_in_state = {
 				value = small_radicals
-				interest_group = scope:protestor_ig
+				interest_group = scope:protester_ig
 			}
 		}
 		add_enactment_modifier = {
@@ -321,13 +358,13 @@ single_party_state.3 = { #Stall event
 single_party_state.4 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.4.t
 	desc = single_party_state.4.d
 	flavor = single_party_state.4.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -335,14 +372,15 @@ single_party_state.4 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
+
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_stall
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
 		}
 		OR = {
@@ -355,8 +393,14 @@ single_party_state.4 = {
 		}
 		any_interest_group = {
 			leader = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -370,7 +414,7 @@ single_party_state.4 = {
 		random_interest_group = {
 			limit = {
 				leader = {
-					has_fascist_ideology = yes
+					has_ideology = ideology:ideology_fascist
 				}
 			}
 			save_scope_as = fascist_ig
@@ -380,6 +424,15 @@ single_party_state.4 = {
 	option = {
 		name = single_party_state.4.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = modifier_fascists_hate_one_party_state
 		}
@@ -387,6 +440,15 @@ single_party_state.4 = {
 
 	option = {
 		name = single_party_state.4.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = modifier_fascists_hate_one_party_state
 			multiplier = 0.66
@@ -394,7 +456,7 @@ single_party_state.4 = {
 		every_interest_group = {
 			limit = {
 				leader = {
-					has_fascist_ideology = yes	
+					has_ideology = ideology:ideology_fascist
 				}
 			}
 			add_modifier = {
@@ -413,13 +475,13 @@ single_party_state.4 = {
 single_party_state.5 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.5.t
 	desc = single_party_state.5.d
 	flavor = single_party_state.5.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -427,28 +489,35 @@ single_party_state.5 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
+
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_stall
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
 		}
 		OR = {
 			ruler = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
 			ruler.interest_group.leader = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
 		}
 		any_interest_group = {
 			leader = {
 				has_socialist_ideology = yes
 			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -472,6 +541,15 @@ single_party_state.5 = {
 	option = {
 		name = single_party_state.5.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = modifier_communists_hate_one_party_state
 		}
@@ -479,6 +557,15 @@ single_party_state.5 = {
 
 	option = {
 		name = single_party_state.5.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = modifier_communists_hate_one_party_state
 			multiplier = 0.66
@@ -505,13 +592,13 @@ single_party_state.5 = {
 single_party_state.6 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.6.t
 	desc = single_party_state.6.d
 	flavor = single_party_state.6.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -519,15 +606,24 @@ single_party_state.6 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
 
-	cooldown = { months = normal_modifier_time }
-	
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_advance
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
+		}
+		trigger_if = {
+			limit = {
+				has_variable = sps_dominant_party_ig_var
+			}
+			var:sps_dominant_party_ig_var ?= {
+				this.party = root.ruler.interest_group.party
+			}
 		}
 		OR = {
 			ruler = {
@@ -536,6 +632,12 @@ single_party_state.6 = {
 			ruler.interest_group.leader = {
 				has_socialist_ideology = yes
 			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -548,10 +650,15 @@ single_party_state.6 = {
 		}
 		ruler.interest_group.leader = {
 			save_scope_as = communist_leader_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		capital = {
 			save_scope_as = capital_scope
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:communist_leader_scope }
 	}
 
 	option = {
@@ -560,10 +667,10 @@ single_party_state.6 = {
 		ai_chance = {
 			base = 25
 			modifier = {
-				trigger = { 
+				trigger = {
 					any_interest_group = {
 						law_stance = {
-							law = law_type:law_anocracy
+							law = law_type:law_single_party_state
 							value < neutral
 						}
 						is_powerful = yes
@@ -571,28 +678,34 @@ single_party_state.6 = {
 				}
 				add = -15
 			}
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
 		}
-		activate_law = law_type:law_anocracy
+		activate_law = law_type:law_single_party_state
 		every_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_anocracy
+					law = law_type:law_single_party_state
 					value < neutral
-				}	
+				}
 			}
 			add_modifier = {
 				name = modifier_death_of_democracy
-				months = long_modifier_time
+				days = long_modifier_time
 				is_decaying = yes
 			}
 		}
 		every_interest_group = {
 			limit = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
 			add_modifier = {
 				name = modifier_death_of_nation
-				months = long_modifier_time
+				days = long_modifier_time
 				is_decaying = yes
 			}
 		}
@@ -616,7 +729,7 @@ single_party_state.6 = {
 		ruler = {
 			add_modifier = {
 				name = modifier_betrayed_revolution
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -625,13 +738,13 @@ single_party_state.6 = {
 single_party_state.7 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = single_party_state.7.t
 	desc = single_party_state.7.d
 	flavor = single_party_state.7.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
@@ -639,23 +752,38 @@ single_party_state.7 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
-	
+
 	duration = 3
-	
-	cooldown = { months = normal_modifier_time }
+
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_anocracy
-		ruler.interest_group = {
+		# triggered by on_action - on_law_checkpoint_advance
+		is_enacting_law = law_type:law_single_party_state
+		ruler.interest_group ?= {
 			has_party = yes
+		}
+		trigger_if = {
+			limit = {
+				has_variable = sps_dominant_party_ig_var
+			}
+			var:sps_dominant_party_ig_var ?= {
+				this.party = root.ruler.interest_group.party
+			}
 		}
 		OR = {
 			ruler = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
 			ruler.interest_group.leader = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
 			}
+		}
+	}
+
+	cancellation_trigger = {
+		NOT = {
+			currently_enacting_law = scope:current_law_scope
 		}
 	}
 
@@ -680,10 +808,10 @@ single_party_state.7 = {
 		ai_chance = {
 			base = 25
 			modifier = {
-				trigger = { 
+				trigger = {
 					any_interest_group = {
 						law_stance = {
-							law = law_type:law_anocracy
+							law = law_type:law_single_party_state
 							value < neutral
 						}
 						is_powerful = yes
@@ -691,20 +819,26 @@ single_party_state.7 = {
 				}
 				add = -15
 			}
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
 		}
-		activate_law = law_type:law_anocracy
+		activate_law = law_type:law_single_party_state
 		every_interest_group = {
 			limit = {
 				OR = {
 					law_stance = {
-						law = law_type:law_anocracy
+						law = law_type:law_single_party_state
 						value < neutral
 					}
-				}	
+				}
 			}
 			add_modifier = {
 				name = modifier_death_of_democracy
-				months = long_modifier_time
+				days = long_modifier_time
 				is_decaying = yes
 			}
 		}
@@ -714,7 +848,7 @@ single_party_state.7 = {
 			}
 			add_modifier = {
 				name = modifier_death_of_revolution
-				months = long_modifier_time
+				days = long_modifier_time
 				is_decaying = yes
 			}
 		}
@@ -735,5 +869,684 @@ single_party_state.7 = {
 		add_enactment_modifier = {
 			name = modifier_enabling_acts_rejected
 		}
+	}
+}
+
+single_party_state.8 = {
+	type = country_event
+	placement = ROOT
+
+	title = single_party_state.8.t
+	desc = single_party_state.8.d
+	flavor = single_party_state.8.f
+
+	category = enactment
+
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance, on_law_checkpoint_success, on_law_checkpoint_debate
+		is_enacting_law = law_type:law_single_party_state
+		NOT = { has_variable = sps_dominant_party_ig_var }
+		any_interest_group = {
+			is_in_government = yes
+			party ?= {
+				party_has_insurrectionary_member = no
+			}
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			NOT = {
+				currently_enacting_law = scope:current_law_scope
+			}
+			NOT = {
+				any_interest_group = {
+					is_in_government = yes
+					party ?= {
+						party_has_insurrectionary_member = no
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		currently_enacting_law = {
+			save_scope_as = current_law_scope
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = agrarian_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_agrarian_ig
+			party = {
+				save_scope_as = sps_agrarian_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = anarchist_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_anarchist_ig
+			party = {
+				save_scope_as = sps_anarchist_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = communist_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_communist_ig
+			party = {
+				save_scope_as = sps_communist_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = conservative_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_conservative_ig
+			party = {
+				save_scope_as = sps_conservative_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = fascist_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_fascist_ig
+			party = {
+				save_scope_as = sps_fascist_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = free_trade_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_free_trade_ig
+			party = {
+				save_scope_as = sps_free_trade_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = liberal_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_liberal_ig
+			party = {
+				save_scope_as = sps_liberal_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = military_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_military_ig
+			party = {
+				save_scope_as = sps_military_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = radical_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_radical_ig
+			party = {
+				save_scope_as = sps_radical_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = religious_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_religious_ig
+			party = {
+				save_scope_as = sps_religious_party
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				party ?= {
+					is_party_type = social_democrat_party
+				}
+			}
+			order_by = ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = sps_socialist_ig
+			party = {
+				save_scope_as = sps_socialist_party
+			}
+		}
+	}
+
+	after = {
+		hidden_effect = {
+			update_party_support = yes
+		}
+	}
+
+	option = {
+		name = single_party_state.8.a
+		default_option = yes
+		trigger = {
+			exists = scope:sps_agrarian_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = agrarian_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_agrarian_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = agrarian_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = agrarian_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = agrarian }
+	}
+
+	option = {
+		name = single_party_state.8.b
+		default_option = yes
+		trigger = {
+			exists = scope:sps_anarchist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = anarchist_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_anarchist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = anarchist_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = anarchist_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = anarchist }
+	}
+
+	option = {
+		name = single_party_state.8.c
+		default_option = yes
+		trigger = {
+			exists = scope:sps_communist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = communist_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_communist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = communist_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = communist_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = communist }
+	}
+
+	option = {
+		name = single_party_state.8.e
+		default_option = yes
+		trigger = {
+			exists = scope:sps_conservative_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = conservative_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_conservative_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = conservative_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = conservative_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = conservative }
+	}
+
+	option = {
+		name = single_party_state.8.g
+		default_option = yes
+		trigger = {
+			exists = scope:sps_fascist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = fascist_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_fascist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = fascist_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = fascist_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = fascist }
+	}
+
+	option = {
+		name = single_party_state.8.h
+		default_option = yes
+		trigger = {
+			exists = scope:sps_free_trade_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = free_trade_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_free_trade_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = free_trade_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = free_trade_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = free_trade }
+	}
+
+	option = {
+		name = single_party_state.8.i
+		default_option = yes
+		trigger = {
+			exists = scope:sps_liberal_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = liberal_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_liberal_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = liberal_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = liberal_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = liberal }
+	}
+
+	option = {
+		name = single_party_state.8.j
+		default_option = yes
+		trigger = {
+			exists = scope:sps_military_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = military_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_military_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = military_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = military_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = military }
+	}
+
+	option = {
+		name = single_party_state.8.k
+		default_option = yes
+		trigger = {
+			exists = scope:sps_radical_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = radical_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_radical_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = radical_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = radical_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = radical }
+	}
+
+	option = {
+		name = single_party_state.8.l
+		default_option = yes
+		trigger = {
+			exists = scope:sps_religious_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = religious_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_religious_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = religious_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = religious_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = religious }
+	}
+
+	option = {
+		name = single_party_state.8.m
+		default_option = yes
+		trigger = {
+			exists = scope:sps_socialist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = social_democrat_party
+					party_has_insurrectionary_member = no
+				}
+			}
+		}
+		show_as_unavailable = {
+			exists = scope:sps_socialist_ig
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = social_democrat_party
+					party_has_insurrectionary_member = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ruler ?= {
+						interest_group ?= {
+							party ?= {
+								is_party_type = social_democrat_party
+							}
+						}
+					}
+				}
+				add = 100
+			}
+		}
+		set_sps_dominant_party_effect = { PARTY = socialist }
+	}
+}
+
+single_party_state.9 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		is_enacting_law = law_type:law_single_party_state
+	}
+
+	immediate = {
+		cancel_enactment = yes
 	}
 }

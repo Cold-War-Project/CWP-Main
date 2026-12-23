@@ -1,105 +1,461 @@
 ﻿# This is a special strategy that sets the default values for different AI scores
 # All AIs always load data from this strategy, which can then be either added to or overridden by data from its other strategies
 ai_strategy_default = {
-	icon = "gfx/interface/icons/ai_strategy_icons/placate_population.dds"	# Never shown
+	icon = "gfx/interface/icons/ai_strategy_icons/placate_population.dds" # Never shown
+
+	# If this trigger evaluates to true for any active strategy, the AI will try to form a power bloc
+	# Empty trigger counts as evaluating false in this specific case
+	will_form_power_bloc = {}
+
 	# These are the tax levels the AI will try to stay within, though it can go above max tax level if in a financial emergency
 	# Using a different value in a strategy will override these values
-	desired_tax_level = very_high
-	max_tax_level = very_high
-	min_tax_level = very_low
+	desired_tax_level = medium
+	max_tax_level = high
+	min_tax_level = low
+
 	# The AI will avoid getting this much infamy unless it's a wargoal it really wants
 	# Using a different value in a strategy will override this value
 	undesirable_infamy_level = {
 		value = 50
 	}
+
 	# The AI will never deliberately add wargoals that will bring its infamy this high
 	# Using a different value in a strategy will override this value
 	unacceptable_infamy_level = {
 		value = 100
 	}
+
 	# How much is the AI's diplomatic acceptance, etc affected by government ideological differences
 	# Using a different value in a strategy will override this value
 	ideological_opinion_effect_mult = {
-		value = 3
+		value = 1.0
 	}
+
 	# Chance each day that the AI will stop enacting a law that is going to spark a civil war (1 aversion should translate into ~25% chance of avoiding a civil war)
 	# Using a different value in a strategy will override this value
 	revolution_aversion = {
-		value = 10
+		value = 5
 	}
+
 	# If base chance for law to pass is below this, don't enact it
 	# Using a different value in a strategy will override this value
 	min_law_chance_to_pass = {
 		value = 50
 	}
+
 	# How progressive is the AI willing to be when passing laws
 	# Using a different value in a strategy will override this value
 	max_progressiveness = {
 		value = 25
 	}
+
 	# How regressive is the AI willing to be when passing laws
 	# Using a different value in a strategy will override this value
 	max_regressiveness = {
 		value = 25
 	}
-	# Added to base neutrality in diplomatic plays	
+
+	# Added to willingness to support a country in diplomatic plays
+	# Using this value in other strategies will function additively
+	# root = supporting country doing the AI evaluation
+	# scope:country = country we're evaluating support for (either initiator or target)
+	# scope:enemy_country = the opposing side's leader
+	# scope:diplomatic_play_type = the type of diplomatic play
+	# scope:is_initiator = bool, set to true if evaluating support for initiator, false if target
+	# NOTE: You need to include a description when adding values here so there are correct tooltips, this is different from most of ai strategy data!
+	diplomatic_play_support = {
+		value = 0
+		# CWP AI: don't take sides against a member of one's own bloc. Observer runs: the USA joined
+		# Indonesia against the Netherlands in the January 1946 war, and the Netherlands left the
+		# Western bloc on 1946.1.4 with relations at -55.
+		if = {
+			limit = {
+				is_in_power_bloc = yes
+				scope:enemy_country ?= { is_in_same_power_bloc = root }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_OWN_BLOC"
+				value = -200
+			}
+		}
+		# CWP AI (ai.md item 26): a rival playing to win backs whoever opposes the player
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_AGAINST_RIVAL_PLAYER"
+				value = 50
+			}
+		}
+		# CWP historical motive: Arab-Israeli hostility (ai.md item 26). Backs whoever opposes an unreconciled Jewish state.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				cwp_ai_motive_arab_israel_against = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_ARAB_ISRAEL"
+				value = cwp_ai_motive_arab_israel_play_support_scaled
+			}
+		}
+		# CWP historical motive: containment / proletarian internationalism (ai.md item 26). A camp leader backs its
+		# camp against the other camp, but not in a play led by the other camp's leader.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				# Civil wars have their own terms below (ai.md item 27)
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+				scope:enemy_country = {
+					NOR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CAMP_SOLIDARITY"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP clients (ai.md item 28): a camp leader backs a state it aids outside its camp against the other camp
+		# (Suez 1956: Soviet threats for Egypt). Not in civil wars, which have their own terms.
+		if = {
+			limit = {
+				exists = scope:enemy_country
+				NOR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_camp_client = { TARGET = scope:country }
+				cwp_ai_other_cold_war_camp = { TARGET = scope:enemy_country }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CLIENT"
+				value = cwp_ai_motive_camp_play_support
+			}
+		}
+		# CWP superpower restraint (ai.md item 27): a camp leader does not back a side led by the other camp's
+		# leader, unless it defends its own subject or camp core as the target. In 7 observer runs to 1991 the
+		# USA and USSR fought each other directly in 3, every time through a play over a subject.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_leader = { TARGET = scope:enemy_country }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_leader
+			}
+		}
+		# ...nor against a core member of the other camp, unless the side is its own subject or camp core.
+		else_if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_rival_hostile_to = { TARGET = scope:enemy_country } }
+				cwp_ai_other_camp_core = { TARGET = scope:enemy_country }
+				NOT = { cwp_ai_own_camp_core = { TARGET = scope:country } }
+				# A client it aids may be backed against the other camp's core (Suez 1956), not against its leader.
+				NOT = { cwp_ai_camp_client = { TARGET = scope:country } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_vs_core
+			}
+		}
+		# ...and stays out where the other camp's leader already stands on the opposite side, unless it defends its own
+		# subject or camp core as the target (Korea 1950). Not stacked on the first term.
+		if = {
+			limit = {
+				cwp_ai_motive_superpower_restraint = yes
+				exists = scope:enemy_country
+				NOT = { cwp_ai_other_camp_leader = { TARGET = scope:enemy_country } }
+				NOT = { cwp_ai_other_camp_core = { TARGET = scope:enemy_country } }
+				NAND = {
+					cwp_ai_play_side_is_target = yes
+					cwp_ai_own_camp_core = { TARGET = scope:country }
+				}
+				OR = {
+					global_var:cwp_cw_west_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+					global_var:cwp_cw_east_leader ?= {
+						NOT = { this = root }
+						OR = {
+							is_diplomatic_play_enemy_of = scope:country
+							has_war_with = scope:country
+						}
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_SUPERPOWER_RESTRAINT"
+				value = cwp_ai_restraint_engaged
+			}
+		}
+		# CWP proxy wars (ai.md item 27): a camp leader backs a government of its camp against rebels of the other
+		# kind (the West against communist rebels: Greece, Malaya, Vietnam; the East against anti-communist ones:
+		# Hungary, Afghanistan), and any government of its camp against secessionists. Rebels are known by
+		# civil_war_origin_country (cwp_ai_cw_pair). The Chinese civil war is fought between existing countries and
+		# has its own journal entry.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				cwp_ai_cw_pair = {
+					GOV = scope:country
+					REB = scope:enemy_country
+				}
+				cwp_ai_same_cold_war_camp = { TARGET = scope:country }
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { cwp_ai_cw_communist_rebels = yes }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+					}
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_GOVERNMENT"
+				value = cwp_ai_cw_gov_support
+			}
+		}
+		# The East's leader backs communist revolutionaries against a government outside the East (Vietnam, Laos,
+		# Angola). Revolutions only: CWP makes revolutionaries against a recognized government recognized, while
+		# secessionists are unrecognized and carry vanilla's penalty for backing an unrecognized power.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_east_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { cwp_ai_cw_communist_rebels = yes }
+				scope:enemy_country = { NOT = { cwp_cw_in_east = yes } }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_EAST"
+				value = cwp_ai_cw_rebel_east
+			}
+		}
+		# The West's leader backs non-communist revolutionaries against a communist government (rarely: Afghanistan,
+		# Nicaragua through proxies; Hungary 1956 no).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				cwp_cw_is_west_leader = yes
+				exists = scope:enemy_country
+				scope:diplomatic_play_type = play_type:dp_revolution
+				cwp_ai_cw_pair = {
+					GOV = scope:enemy_country
+					REB = scope:country
+				}
+				scope:country = { NOT = { cwp_ai_cw_communist_rebels = yes } }
+				scope:enemy_country = { cwp_cw_is_communist_state = yes }
+			}
+			add = {
+				desc = "CWP_AI_PLAY_CW_REBELS_WEST"
+				value = cwp_ai_cw_rebel_west
+			}
+		}
+		# Aid, then arms, then troops: the camp leader backs a side its camp already supports through the proxy-war
+		# decisions (cwp_afr_decisions.txt; the variables sit on the government).
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				exists = scope:enemy_country
+				OR = {
+					scope:diplomatic_play_type = play_type:dp_revolution
+					scope:diplomatic_play_type = play_type:dp_secession
+				}
+				OR = {
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:country = { has_variable = cwp_proxy_gov_aid_east }
+					}
+					AND = {
+						cwp_cw_is_west_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_west }
+					}
+					AND = {
+						cwp_cw_is_east_leader = yes
+						scope:enemy_country = { has_variable = cwp_proxy_rebel_aid_east }
+					}
+				}
+			}
+			add = {
+				desc = "CWP_AI_PLAY_PROXY_PLEDGE"
+				value = cwp_ai_cw_pledge
+			}
+		}
+	}
+
+	# Added to base neutrality in diplomatic plays
 	# Using this value in other strategies will function additively
 	diplomatic_play_neutrality = {
-		value = 25
+		value = 50
 	}
-	# Added to base boldness in diplomatic plays	
+
+	# Added to base boldness in diplomatic plays
 	# Using this value in other strategies will function additively
 	diplomatic_play_boldness = {
 		value = 50
 	}
+
 	# How many maneuvers are we OK with using up in the initial phase to add more wargoals
 	# Using this value in other strategies will function additively (values below 0 or above 1 have no further effect)
 	wargoal_maneuvers_fraction = {
 		value = 0.35
+
 		if = {
 			limit = {
 				scope:enemy_country.country_rank > country_rank
 			}
+
 			add = -0.1
 		}
 	}
-	# How many levels of barracks should the AI have
-	# Using this value in other strategies will function additively
-	wanted_army_size = {
-	}
-	# How many levels of naval base should the AI have
-	# Using this value in other strategies will function additively
-	wanted_navy_size = {
-	}
+
 	# Chance each update that the AI is willing to start changing a law (1 = 1%)
 	# Using this value in other strategies will function additively
 	change_law_chance = {
-		value = 3
+		value = 1
 	}
+
 	# Which IGs should the AI try to put in power
 	# Using this value in other strategies will function additively
-	pro_interest_groups = {
-	}
+	pro_interest_groups = {}
+
 	# Which IGs should the AI try to avoid putting in power
 	# Using this value in other strategies will function additively
-	anti_interest_groups = {
-	}
+	anti_interest_groups = {}
+
 	# Which institutions should the AI prefer to invest in
 	# Using this value in other strategies will function additively
 	institution_scores = {
-		institution_welfare = {
+		institution_social_security = { # was -100 (1.13-era), which stripped welfare even from rich, solvent democracies
+			value = 10
+			# but a government running out of credit trims welfare before it defaults (a default resets every institution to 1)
+			if = {
+				limit = { scaled_debt >= 0.4 }
+				add = -60
+			}
+			if = {
+				limit = { scaled_debt >= 0.7 }
+				add = -150
+			}
+		}
+		institution_workplace_safety = {
 			value = 10
 		}
 		institution_schools = {
-			value = 100
+			value = 10
+			add = cwp_ai_institution_after_administration
 		}
-		institution_criminal_justice_system = {
+		institution_police = {
 			value = 10
 		}
 		institution_health_system = {
 			value = 10
+			add = cwp_ai_institution_after_administration
+		}
+		institution_home_affairs = {
+			value = 10
+		}
+		institution_economic_system = {
+			value = 30
+			add = cwp_ai_institution_after_administration
+		}
+		institution_corporate_affairs = {
+			value = 10
+		}
+		institution_administration = {
+			# Capacity first (institutions thread, 2026-11-19): Administration is the tax capacity that
+			# funds every other institution, so a state that has little of it or is short of bureaucracy
+			# puts it at the top of the list and cuts it last. Political strategies add 100 on top.
+			# Only where another level buys revenue (a state taxes past its capacity) and the budget can
+			# carry it (2026-11-20): a broke, populous state paid ~13k bureaucracy, about 15% of its income
+			# in offices, per level with no tax gain (PRC 1959-61) and kept defaulting.
+			value = 10
+			if = {
+				limit = {
+					cwp_ai_state_affordable = yes
+					cwp_ai_tax_capacity_binds = yes
+				}
+				if = {
+					limit = { institution_investment_level = { institution = institution_administration value < 3 } }
+					add = 300
+				}
+				if = {
+					limit = {
+						OR = {
+							approaching_bureaucracy_shortage = yes
+							bureaucracy < 0
+						}
+					}
+					add = 150
+				}
+			}
+		}
+		institution_judiciary = {
+			value = 10
+		}
+		institution_land_reform = {
+			value = 20
+		}
+		institution_voting = {
+			value = 10
+		}
+		institution_lobbying = {
+			value = 10
+		}
+		institution_citizenship = {
+			value = 10
+		}
+		institution_church_and_state = {
+			value = 10
+		}
+		institution_free_speech = {
+			value = 10
+		}
+		institution_border_control = {
+			value = 10
 		}
 	}
+
 	# How much value does the AI place on an obligation from another country?
 	# Using this value in other strategies will function additively
 	obligation_value = {
@@ -107,37 +463,34 @@ ai_strategy_default = {
 
 		# Compare ranks - higher rank than us has increased value, lower rank decreased value
 		if = {
-			limit = {
-				scope:target_country.country_rank > country_rank
-			}
+			limit = { scope:target_country.country_rank > country_rank }
 			add = {
 				value = scope:target_country.country_rank
 				multiply = 5
-			}	
+			}
 			subtract = {
 				value = country_rank
 				multiply = 5
-			}				
+			}
 		}
 		else_if = {
-			limit = {
-				scope:target_country.country_rank < country_rank
-			}
+			limit = { scope:target_country.country_rank < country_rank }
 			add = {
 				value = scope:target_country.country_rank
 				multiply = 2
-			}	
+			}
 			subtract = {
 				value = country_rank
 				multiply = 2
-			}			
+			}
 		}
-		
-		# Bonus for obligations from Great Powers, and higher
+
+		# Bonus for obligations from Great Powers
 		if = {
-			limit = { scope:target_country.country_rank >= rank_value:great_power }
+			limit = { scope:target_country.country_rank = rank_value:great_power }
 			add = 5
 		}
+
 		# Domineering/Protective AI wants to use the obligation to cajole the country into a subordinate relationship
 		if = {
 			limit = {
@@ -154,16 +507,7 @@ ai_strategy_default = {
 			}
 			add = 15
 		}
-		# Rebellious AI wants to use the obligation to break free
-		if = {
-			limit = {
-				has_attitude = {
-					who = scope:target_country
-					attitude = rebellious
-				}
-			}
-			add = 30
-		}
+
 		# Having an obligation can stop a country from attacking us
 		if = {
 			limit = {
@@ -182,6 +526,7 @@ ai_strategy_default = {
 			}
 			add = 10
 		}
+
 		# Small boost for generally friendly attitudes
 		if = {
 			limit = {
@@ -198,79 +543,23 @@ ai_strategy_default = {
 			}
 			add = 5
 		}
-		# Bonus if they have same alignment
-		if = {
-			limit = {
-				OR = {
-					AND = {
-						is_aligned_USA = yes
-						scope:target_country = {
-							is_aligned_USA = yes
-						}
-					}
-					AND = {
-						is_aligned_RUS = yes
-						scope:target_country = {
-							is_aligned_RUS = yes
-						}
-					}
-				}
-			}
-			add = 10
-		}
-		# Obligation has no value if they have opposite alignment
-		if = {
-			limit = {
-				OR = {
-					AND = {
-						is_aligned_RUS = yes
-						scope:target_country = {
-							is_aligned_USA = yes
-						}
-					}
-					AND = {
-						is_aligned_USA = yes
-						scope:target_country = {
-							is_aligned_RUS = yes
-						}
-					}
-				}
-			}
-			subtract = 100
-		}
-		# TODO remove value if a country with same alignement is an opponent
-		if = { # If AI doesn't care about them at all, they don't want an obligation
-			limit = {
-				has_attitude = {
-					who = scope:target_country
-					attitude = disinterested
-				}						
-			}
-			multiply = 0.0
-		}				
-		else_if = { # Obligations are less valuable if it's from a country the AI is just cautious towards	
-			limit = {
-				has_attitude = {
-					who = scope:target_country
-					attitude = cautious
-				}						
-			}
-			multiply = 0.25
-		}
+
 		multiply = {
 			value = "scope:target_country.relations:root"
 			multiply = 0.01
 			add = 1
 			min = 0.5
-			max = 2
+			max = 2.0
 		}
+
 		multiply = {
 			value = "scope:target_country.ai_army_comparison(root)"
 			divide = 10
 			add = 1
 			min = 0.5
-			max = 2
+			max = 2.0
 		}
+
 		multiply = {
 			value = "ai_ideological_opinion(scope:target_country)"
 			multiply = 0.025
@@ -278,28 +567,429 @@ ai_strategy_default = {
 			min = 0.5
 			max = 1.5
 		}
+
+		if = { # If AI doesn't care about them at all, they don't want an obligation
+			limit = {
+				has_attitude = {
+					who = scope:target_country
+					attitude = disinterested
+				}
+			}
+			multiply = 0.0
+		}
+		else_if = { # Obligations are less valuable if it's from a country the AI is just cautious towards
+			limit = {
+				has_attitude = {
+					who = scope:target_country
+					attitude = cautious
+				}
+			}
+			multiply = 0.25
+		}
+
+		if = { # Overlords care a bit more about Obligations from their Subjects, since they can use them to keep them in check
+			limit = { scope:target_country = { is_subject_of = root } }
+			add = 10
+		}
+
 		min = 0
 		max = 30
 	}
 
-	# How much does the AI desire another country as their subject
+	# How much does the AI desire a state owned by another country
 	# Using this value in other strategies will function additively
-	# root and scope:overlord is the AI doing the evaluation, scope:subject is prospective subject
-	subject_value = {
+	# root = country
+	# scope:target_state = state
+	# scope:target_country = state owner
+	state_value = {
+		value = 0
+
+		if = { # PUT STATE SCORES INSIDE THE BELOW IF STATEMENT TO PREVENT AI FROM TAKING UNREACHABLE STATES
+
+			limit = {
+				OR = {
+					scope:target_state = { owner = root }
+					can_reach_target_state_to_conquer = { TARGET_STATE = scope:target_state }
+				}
+			}
+
+			if = {
+				limit = {
+					OR = {
+						scope:target_state = { owner = root }
+						OR = {
+							ai_state_ambition_homeland = yes
+							ai_state_ambition_capital_region = yes
+							ai_state_ambition_split_state = yes
+							ai_state_ambition_border = yes
+							ai_state_ambition_colonial = yes
+							ai_state_ambition_overlord_gift = yes
+						}
+					}
+				}
+
+				add = {
+					value = 20
+
+					add = {
+						value = scope:target_state.state_population
+						divide = 100000
+						max = 20
+					}
+
+					add = {
+						value = scope:target_state.gdp
+						divide = 100000
+						max = 20
+					}
+				}
+
+				if = {
+					limit = { scope:target_state = { is_treaty_port = yes } }
+					add = 20
+				}
+			}
+
+			if = {
+				limit = { scope:target_state = { owner = root } }
+				if = {
+					limit = { scope:target_state = { ai_can_incorporate_state = yes } }
+					add = 50
+				}
+
+				if = { # Very reluctant to cede incorporated states
+					limit = {
+						scope:target_state = {
+							OR = {
+								is_incorporated = yes
+								ai_can_incorporate_state = yes
+							}
+						}
+					}
+
+					if = {
+						limit = { scope:target_state = { is_homeland_of_country_cultures = root } }
+						multiply = 8.0
+					}
+					else = {
+						multiply = 6.0
+					}
+				}
+				else_if = { # Reluctant to cede states adjacent or sea adjacent to incorporate states
+					limit = {
+						scope:target_state = {
+							OR = {
+								any_neighbouring_state = {
+									owner = root
+									is_incorporated = yes
+								}
+								any_sea_node_adjacent_state = {
+									owner = root
+									is_incorporated = yes
+								}
+							}
+						}
+					}
+
+					if = {
+						limit = { scope:target_state = { is_homeland_of_country_cultures = root } }
+						multiply = 6.0
+					}
+					else = {
+						multiply = 4.0
+					}
+				}
+				else = { # Value owned states higher than foreign states by default
+					if = {
+						limit = { scope:target_state = { is_homeland_of_country_cultures = root } }
+						multiply = 3.0
+					}
+					else = {
+						multiply = 2.0
+					}
+				}
+
+				# Isolated states are worth less
+				# Check that this isn't caused by convoy raiding through the is_at_war trigger
+				if = {
+					limit = {
+						is_at_war = no
+						scope:target_state = { is_isolated_from_market = yes }
+					}
+					multiply = 0.5
+
+					if = {
+						limit = { NOT = { any_neighbouring_state = { owner = root } } }
+						multiply = 0.5
+					}
+				}
+			}
+			else = {
+				if = {
+					limit = {
+						OR = {
+							scope:target_state = {
+								is_split_state = yes
+								state_region = {
+									any_scope_state = {
+										owner = ROOT
+										is_treaty_port = no
+									}
+								}
+							}
+							scope:target_state = { has_claim_by = root }
+						}
+					}
+					multiply = 2.0
+				}
+
+				if = {
+					limit = {
+						NOT = { has_strategic_land_adjacency = scope:target_state }
+						scope:target_state = { has_port_state = no }
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						has_strategic_land_adjacency = scope:target_country
+						NOT = { has_strategic_land_adjacency = scope:target_state }
+					}
+					multiply = 0.5
+				}
+				else_if = {
+					limit = {
+						is_adjacent_to_country = scope:target_country
+						NOT = { is_adjacent_to_state = scope:target_state }
+					}
+					multiply = 0.75
+				}
+
+				# More reluctant to get involved in plays for states that AI doesn't strongly desire
+				if = {
+					limit = {
+						is_diplomatic_play_involved_with = scope:target_country
+						ai_state_has_core_ambition = no
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = { scope:target_state = { is_homeland_of_country_cultures = root } }
+					multiply = 1.5
+				}
+			}
+
+			if = {
+				limit = {
+					lenient_ai_behavior_trigger = yes
+					scope:target_state = { is_homeland_of_country_cultures = scope:target_country }
+				}
+				multiply = 0.0
+			}
+
+			if = {
+				limit = {
+					has_strategy = ai_strategy_armed_isolationism
+					scope:target_state = {
+						NOR = {
+							owner = root
+							has_claim_by = root
+						}
+					}
+				}
+				multiply = 0
+			}
+		}
+
+		min = 0
+
+		if = {
+			limit = { scope:target_state = { owner = root } }
+			max = 1000
+		}
+		else = {
+			max = 200
+		}
+	}
+
+	# How much does the AI desire a state owned by another country
+	# Using this value in other strategies will function additively
+	# root = country
+	# scope:target_state = state
+	# scope:target_country = state owner
+	treaty_port_value = {
 		value = 0
 
 		if = {
 			limit = {
-				OR = {
-					scope:target_country = { is_subject_of = root }
-					can_reach_target_country = yes
+				# Because the target state in a treaty article is not actually the treaty port state, we need to check the entire state region
+				scope:target_state = {
+					state_region = {
+						any_scope_state = {
+							is_treaty_port = yes
+							OR = {
+								owner = { is_subject_of = ROOT }
+								owner = ROOT
+							}
+						}
+					}
 				}
 			}
+			add = 40
+		}
+
+		if = {
+			limit = {
+				NOT = { is_country_type = unrecognized }
+				scope:target_country = { is_country_type = unrecognized }
+				NOT = { is_adjacent_to_country = scope:target_country } # No interest in treaty ports right next to our lands
+				OR = {
+					scope:target_country = {
+						has_diplomatic_pact = {
+							who = root
+							type = embargo
+						}
+					}
+					AND = {
+						has_strategy = ai_strategy_economic_imperialism
+						"mutual_trade_value_with_country(root)" >= 1000
+						OR = {
+							has_attitude = {
+								who = scope:target_country
+								attitude = belligerent
+							}
+							has_attitude = {
+								who = scope:target_country
+								attitude = domineering
+							}
+							has_attitude = {
+								who = scope:target_country
+								attitude = antagonistic
+							}
+						}
+					}
+				}
+			}
+
+			add = {
+				value = 5
+
+				add = {
+					value = scope:target_state.state_population
+					divide = 200000
+					max = 10
+				}
+
+				add = {
+					value = scope:target_state.gdp
+					divide = 200000
+					max = 10
+				}
+
+				if = {
+					limit = {
+						any_scope_building = {
+							is_building_type = building_trade_center
+							level > 0
+						}
+					}
+					add = 5
+				}
+
+				if = {
+					limit = { has_strategic_adjacency = scope:target_state }
+					multiply = 1.50
+				}
+
+				if = {
+					limit = { scope:target_state = { is_incorporated = no	} }
+					multiply = 0.25
+				}
+			}
+		}
+
+		if = {
+			limit = {
+				# Because the target state in a treaty article is not actually the treaty port state, we need to check the entire state region
+				scope:target_state = {
+					NOT = {
+						state_region = {
+							any_scope_state = {
+								is_treaty_port = yes
+								OR = {
+									owner = { is_subject_of = ROOT }
+									owner = ROOT
+								}
+							}
+						}
+					}
+				}
+			}
+
+			if = {
+				limit = { has_treaty_port_in_market = scope:target_country.market }
+				multiply = 0.25
+			}
+
+			# Don't want treaty ports on countries in our market
+			if = {
+				limit = { market_capital.market ?= scope:target_country.market_capital.market }
+				multiply = 0.0
+			}
+
+			# Not worth doing against very small markets
+			if = {
+				limit = { scope:target_country = { gdp < 2000000 } }
+				multiply = 0
+			}
+
+			if = {
+				limit = {
+					scope:target_country = {
+						any_scope_treaty = {
+							binds = root
+							any_scope_article = {
+								has_type = trade_privilege
+								source_country = scope:target_country
+							}
+						}
+					}
+				}
+				multiply = 0.25
+			}
+
+			if = {
+				limit = { NOT = { can_reach_target_state_to_coerce = { TARGET_STATE = scope:target_state } } }
+				multiply = 0
+			}
+		}
+
+		min = 0
+		max = 100
+	}
+
+	# How much does the AI desire another country as their subject
+	# Using this value in other strategies will function additively
+	# root is the AI doing the evaluation, scope:target_country is prospective subject
+	subject_value = {
+		value = 0
+
+		# PUT ALL REGULAR SUBJECT SCORES INSIDE THE BELOW IF STATEMENT TO PREVENT AI FROM TAKING UNREACHABLE SUBJECTS
+		if = {
+			limit = {
+				OR = {
+					scope:target_country = { is_subject_of = root }
+					can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
+				}
+			}
+
 			add = {
 				if = {
 					limit = {
-						OR = {			
-							scope:target_country = { is_subject_of = root }	
+						OR = {
+							scope:target_country = { is_subject_of = root }
 							has_attitude = {
 								who = scope:target_country
 								attitude = protective
@@ -307,146 +997,167 @@ ai_strategy_default = {
 							has_attitude = {
 								who = scope:target_country
 								attitude = domineering
-							}							
+							}
 						}
 					}
 
 					value = 50
-				
+
 					add = {
 						value = scope:target_country.gdp
 						divide = 200000
-						max = 50						
+						max = 50
 					}
 				}
 
 				if = {
-					limit = {
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = protect
-						}						
+					limit = { scope:target_country = { is_subject_of = root } }
+					# AI values subjects it already has higher than subjects it might have, and will basically never give away large subjects with a lot of prestige
+					if = {
+						limit = { scope:target_country = { prestige >= 100 } }
+						multiply = 5.0
 					}
-					
-					multiply = 0.5
+					else_if = {
+						limit = { scope:target_country = { prestige >= 75 } }
+						multiply = 4.0
+					}
+					else_if = {
+						limit = { scope:target_country = { prestige >= 50 } }
+						multiply = 3.0
+					}
+					else_if = {
+						limit = { scope:target_country = { prestige >= 25 } }
+						multiply = 2.0
+					}
+					else = {
+						multiply = 1.5
+					}
 				}
-				
-				if = {
-					limit = {
-						NOT = { has_strategic_adjacency = scope:target_country }
+				else = {
+					if = {
+						limit = {
+							has_secret_goal = {
+								who = scope:target_country
+								secret_goal = protect
+							}
+						}
+						multiply = 0.5
 					}
-					multiply = 0.5
+
+					if = {
+						limit = { NOT = { has_strategic_adjacency = scope:target_country } }
+						multiply = 0.5
+					}
 				}
 			}
 
 			if = {
-				limit = { 
-					scope:target_country = { 
-						is_subject_of = root
-						prestige >= 250				
-					} 					
-				}
-				add = 100
+				limit = { lenient_ai_behavior_trigger = yes }
+				multiply = 0.5
 			}
 
 			if = {
 				limit = {
-					lenient_ai_behavior_trigger = yes
+					AND = {
+						has_radical_leftist_government = no
+						scope:target_country = { has_radical_leftist_government = yes }
+					}
 				}
-				multiply = 0.5
+				multiply = 1.5
+			}
+
+			if = {
+				limit = {
+					AND = {
+						has_radical_leftist_economy = no
+						scope:target_country = { has_radical_leftist_economy = yes }
+					}
+				}
+				multiply = 1.5
 			}
 		}
 
-		min = 0
-		max = 200
+		# AI should open up large isolationist powers, not subjugate them
+		if = {
+			limit = {
+				has_strategy = ai_strategy_economic_imperialism
+				scope:target_country = {
+					has_law_or_variant = law_type:law_isolationism
+					gdp >= 5000000
+				}
+			}
+			multiply = 0.0
+		}
+
+		if = {
+			limit = { scope:target_country = { is_subject_of = root } }
+			min = 100
+			max = 1000
+		}
+		else_if = {
+			limit = {
+				has_secret_goal = {
+					who = scope:target_country
+					secret_goal = dominate
+				}
+			}
+			min = 50
+			max = 200
+		}
+		else = {
+			min = 0
+			max = 200
+		}
 	}
 
 	# How much does the AI desire becoming another country's subject
 	# Using this value in other strategies will function additively
-	# root and scope:subject is the AI doing the evaluation, scope:overlord is prospective overlord
+	# root is the AI doing the evaluation, scope:overlord is prospective overlord
 	become_subject_value = {
 		value = -100
 
 		if = {
-			limit = {
-				NOT = { has_strategic_adjacency = scope:overlord }
-			}
-			
+			limit = { NOT = { has_strategic_adjacency = scope:overlord } }
 			add = -10
-		}			
+		}
 
 		if = {
-			limit = { 
-				has_strategy = ai_strategy_armed_isolationism 
-			}
-			
+			limit = { has_strategy = ai_strategy_armed_isolationism }
 			add = -25
-		}				
-		
+		}
+
 		if = {
-			limit = {
-				"scope:overlord.ai_army_comparison(root)" > 0
-			}
+			limit = { "scope:overlord.ai_army_comparison(root)" > 0 }
 			add = {
 				value = "scope:overlord.ai_army_comparison(root)"
 				max = 25
-			}				
+			}
 		}
 		else = {
-			add = -1000		
-		}	
+			add = -1000
+		}
 
 		if = {
-			limit = {
-				"scope:overlord.ai_ideological_opinion(root)" > 0
-			}
+			limit = { "scope:overlord.ai_ideological_opinion(root)" > 0 }
 			add = {
 				value = "scope:overlord.ai_ideological_opinion(root)"
 				multiply = 0.5
 				max = 10
-			}					
+			}
 		}
 		else_if = {
-			limit = {
-				"scope:overlord.ai_ideological_opinion(root)" < 0
-			}
+			limit = { "scope:overlord.ai_ideological_opinion(root)" < 0 }
 			add = {
 				value = "scope:overlord.ai_ideological_opinion(root)"
 				min = -30
-			}					
-		}	
-		
-		# Bonus if they have same alignment
-		if = {
-			limit = {
-				OR = {
-					AND = {
-						is_aligned_USA = yes
-						scope:target_country = {
-							is_aligned_USA = yes
-						}
-					}
-					AND = {
-						is_aligned_RUS = yes
-						scope:target_country = {
-							is_aligned_RUS = yes
-						}
-					}
-				}
 			}
-			add = 10
 		}
 
 		if = {
-			limit = {
-				has_diplomatic_pact = {
-					who = scope:overlord
-					type = customs_union
-				}					
-			}
+			limit = { is_in_customs_union_with = scope:overlord }
 			add = 10
-		}					
-		
+		}
+
 		add = {
 			if = {
 				limit = {
@@ -458,19 +1169,19 @@ ai_strategy_default = {
 						has_attitude = {
 							who = scope:overlord
 							attitude = conciliatory
-						}							
+						}
 						has_attitude = {
 							who = scope:overlord
 							attitude = loyal
-						}	
+						}
 						has_attitude = {
 							who = scope:overlord
 							attitude = cooperative
-						}							
+						}
 					}
 				}
 				value = 10
-			}			
+			}
 			if = {
 				limit = {
 					has_attitude = {
@@ -479,7 +1190,7 @@ ai_strategy_default = {
 					}
 				}
 				value = -25
-			}					
+			}
 			if = {
 				limit = {
 					OR = {
@@ -490,11 +1201,11 @@ ai_strategy_default = {
 						has_attitude = {
 							who = scope:overlord
 							attitude = domineering
-						}	
+						}
 						has_attitude = {
 							who = scope:overlord
 							attitude = belligerent
-						}	
+						}
 						has_attitude = {
 							who = scope:overlord
 							attitude = rebellious
@@ -502,42 +1213,38 @@ ai_strategy_default = {
 						has_attitude = {
 							who = scope:overlord
 							attitude = protective
-						}							
+						}
 					}
 				}
 				value = -100
-			}							
-		}			
+			}
+		}
 
 		add = {
 			if = {
-				limit = {
-					"relations(scope:overlord)" < relations_threshold:cordial
-				}
+				limit = { "relations(scope:overlord)" < relations_threshold:cordial }
 				value = -25
-			}					
+			}
 			if = {
 				limit = {
 					"relations(scope:overlord)" >= relations_threshold:cordial
 					"relations(scope:overlord)" < relations_threshold:amicable
 				}
 				value = 5
-			}					
+			}
 			if = {
 				limit = {
 					"relations(scope:overlord)" >= relations_threshold:amicable
 					"relations(scope:overlord)" < relations_threshold:friendly
 				}
 				value = 10
-			}	
+			}
 			if = {
-				limit = {
-					"relations(scope:overlord)" >= relations_threshold:friendly
-				}
+				limit = { "relations(scope:overlord)" >= relations_threshold:friendly }
 				value = 25
-			}				
+			}
 		}
-		
+
 		add = {
 			if = {
 				limit = {
@@ -545,7 +1252,7 @@ ai_strategy_default = {
 					"scope:overlord.infamy" < infamy_threshold:notorious
 				}
 				value = -25
-			}	
+			}
 			if = {
 				limit = {
 					"scope:overlord.infamy" >= infamy_threshold:notorious
@@ -554,27 +1261,25 @@ ai_strategy_default = {
 				value = -50
 			}
 			if = {
-				limit = {
-					"scope:overlord.infamy" >= infamy_threshold:pariah
-				}
+				limit = { "scope:overlord.infamy" >= infamy_threshold:pariah }
 				value = -100
-			}					
-		}					
+			}
+		}
 
 		add = {
 			if = {
 				limit = { scope:overlord = { country_rank > root.country_rank } }
 				value = 10
 			}
-			
+
 			if = {
 				limit = { scope:overlord = { country_rank < root.country_rank } }
 				value = -10
-			}				
-		}	
+			}
+		}
 
 		max = 0
-		min = -100
+		min = -200
 	}
 
 	# Recklessness multiplies the AI's estimation of its own strength, so at recklessness 2 it believes its forces to be twice as strong as they actually are
@@ -582,89 +1287,786 @@ ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	recklessness = {
 		value = 1
+
 		# Braver against pariah countries
 		if = {
-			limit = {
-				scope:target_country.infamy >= infamy_threshold:pariah
-			}
+			limit = { exists = scope:target_country scope:target_country.infamy >= infamy_threshold:pariah }
 			add = 1
 		}
+
 		# Braver against own overlord in general
 		if = {
-			limit = {
-				is_subject_of = scope:target_country
-			}
+			limit = { exists = scope:target_country is_subject_of = scope:target_country }
 			add = 1
 		}
 	}
+
 	# How likely is the AI to start a diplomatic play against another country if their attitude allows for it
 	# Using this value in other strategies will function additively
 	aggression = {
-		value = 0
+		value = 0.5
+
+		# More fighting between unrecognized powers
+		if = {
+			limit = {
+				is_country_type = unrecognized
+				scope:target_country = { is_country_type = unrecognized }
+			}
+
+			add = 0.5
+		}
+
 		# Higher aggression against subject/overlord if domineering or rebellious
 		if = {
 			limit = {
 				OR = {
 					is_subject_of = scope:target_country
-					scope:target_country = {
-						is_subject_of = root
-					}
+					scope:target_country = { is_subject_of = root }
 				}
 			}
 			add = 5
 		}
+
 		# Very high aggression against pariah countries by Great Powers
 		if = {
 			limit = {
-				country_rank >= rank_value:great_power
+				country_rank = rank_value:great_power
 				scope:target_country = {
 					infamy >= infamy_threshold:pariah
 					NOT = {
 						any_diplomatic_play = {
 							is_diplomatic_play_type = dp_contain_threat
-							target_is = scope:target_country					
-						}					
+							target_is = scope:target_country
+						}
 					}
 				}
 			}
-			add = 25
+			add = 100
 		}
+
 		# Aggression against radical leftists
 		if = {
 			limit = {
 				AND = {
 					has_radical_leftist_government = no
-					scope:target_country = {
-						has_radical_leftist_government = yes
-					}
+					scope:target_country = { has_radical_leftist_government = yes }
 				}
 			}
-			add = 3
+			add = 1
 		}
+
 		if = {
 			limit = {
 				has_radical_leftist_economy = no
-				scope:target_country = {
-					has_radical_leftist_economy = yes
+				scope:target_country = { has_radical_leftist_economy = yes }
+			}
+			add = 1
+		}
+
+		# CWP AI (ai.md item 26): a rival playing to win is more aggressive toward the player, more so under high
+		# aggression. Recklessness and infamy limits are unchanged: threatening, not suicidal.
+		if = {
+			limit = { cwp_ai_rival_hostile_to = { TARGET = scope:target_country } }
+			add = 0.5
+			if = {
+				limit = { has_game_rule = high_ai_aggression }
+				add = 0.5
+			}
+		}
+
+		# ---- CWP historical motives (docs/agents/areas/ai.md item 26)
+		# Arab-Israeli hostility
+		if = {
+			limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+			add = {
+				value = cwp_ai_motive_arab_israel_aggression
+				multiply = cwp_ai_motive_arab_israel_tension
+			}
+		}
+		# Armed neutrality (was: Switzerland only)
+		if = {
+			limit = { cwp_ai_motive_neutral = yes }
+			multiply = cwp_ai_motive_neutral_aggression
+		}
+		# Pacifist constitution (Article 9)
+		if = {
+			limit = { cwp_ai_motive_pacifist = yes }
+			multiply = 0
+		}
+	}
+
+	# How much construction output should the AI aim for
+	# Using this value in other strategies will function additively
+	wanted_construction_output = {
+		# The free construction from the country_gdp_construction modifier: 2 plus up to 8 more by GDP
+		# (full 10 from 2M GDP). CWP AI: a flat 10 made microstates (Qatar, Maldives, Bahrain) build
+		# construction sectors they could not pay for; in observer runs they sat in default for decades.
+		value = 2
+		add = {
+			value = gdp
+			divide = 2000000
+			multiply = 8
+			max = 8
+		}
+
+		add = {
+			value = investment_pool_income
+			subtract = 7500 # So small nations don't overshoot early on
+			divide = 2250 # 1 construction output per this much into the investment pool (vanilla 750; x3 with the cost of a point, 2026-12-07)
+			min = 0
+		}
+
+		# CWP AI: spend down an idle pool. The term above only follows the pool's inflow, so a pool that has already
+		# piled up is never drawn down (economy audit 2026-12-03: US pool 3.1B in 1965, 17.9B or 595 weeks of inflow
+		# in 1990). Above 26 weeks of inflow (the MONEY_SPENDING_CONSTRUCTION_MAX_INVESTMENT_POOL_WEEKS define), the
+		# excess asks for enough construction to spend it in 2 years: 1 point per 2250 a week (as above) for 104 weeks.
+		# Gated on the pool itself: the term is linear in the excess and reaches 0 at 26 weeks of inflow, so it
+		# winds down as the pool is spent. Capped at the inflow term above, so the pool-funded target at most
+		# doubles (review: an uncapped US 1965 pool asked ~36k points on top of a ~25k target). Command economies
+		# have no pool, so it is 0 there.
+		add = {
+			value = investment_pool
+			subtract = {
+				value = investment_pool_income
+				min = 0
+				multiply = 26
+			}
+			min = 0
+			divide = 234000 # 104 weeks x 2250 per point
+			max = {
+				value = investment_pool_income
+				subtract = 7500
+				divide = 2250
+				min = 0
+			}
+		}
+
+		# Terms paid from the state budget. CWP AI: they read fixed_income, the recurring revenue (taxes, tariffs,
+		# government dividends), the same basis as cwp_revenue_week, not income, which also counts the investment-pool
+		# transfer (econ_bench slot 7; USA 1960 ~8M a week), money the pool terms above already count. Vanilla 1.15.3
+		# reads fixed_income here per the economy audit 2026-12-03; verify against vanilla 1.15.3.
+		# CWP AI: capped by what the budget can run. The divisors below that are sized on the cost of a
+		# point move with it (one rule: every term the budget or the pool pays for is in points at the cost of a
+		# point, so its divisor goes x3 and its flat points /3; only the free 2-10 points at the top cost nothing). They were set at ~2500/week a point
+		# on brick and ~1500 on steel framing, went x0.35 with the vanilla-level PMs (2026-12-02: ~750 /
+		# ~565 / ~545 a point) and x3 with the 3x-vanilla goods per point (2026-12-07: ~2190 brick, ~1640
+		# steel framing, ~1600 prefabricated with wages), so the budget terms claim the same share of income
+		# and GDP as before and buy a third of the points. The pool terms above follow the same rule (pool money pays
+		# the goods, so a pool-funded point costs 3x the inflow it used to: left at 750 the target asked for sectors
+		# the pool could not fund). The free 2-10 points at the top are free construction and stay in points.
+		# When a construction point cost ~2500/week on the default (brick) PM, a state whose income was a fraction of that
+		# (observer runs: Afghanistan, Mongolia, Yemen) used to be told by the population, kickstart and
+		# rank terms that it was "critically" short of construction. It kept building sectors while
+		# in default for decades, spending 5-30x its income. The pool-funded term above is unaffected.
+		add = {
+			value = 0
+
+			add = {
+				value = fixed_income
+				divide = 15000 # 1 construction output per this much income (vanilla 5000; x3 with the cost of a point)
+				min = 0
+				max = 67 # vanilla 200, /3: Above a certain point more government income isn't going to lead to more AI government construction
+			}
+
+			# CWP: budgets are ~100x vanilla's, so the cap above binds from 1M a week, which every
+			# major power passes in 1946. Above that, keep growing at about a fifth of income
+			# (sized when a point cost ~2500-3000 a week; rescaled with the cost per point as above). Without this, a command economy with no
+			# investment pool (USSR 1960: 194M idle cash, income 16% above spending) met its target
+			# and stopped growing its construction sector.
+			add = {
+				value = fixed_income
+				divide = 13125 # 12500 x0.35 x3 (cost per point)
+				subtract = 76 # starts at 1M a week, as before
+				min = 0
+			}
+
+			# CWP AI: a command economy has no private investors to put a surplus to work; idle treasury
+			# money is its investment fund (USSR 1949-60 sat on ~3x its reserve limit with income ~20%
+			# over spending). Ramp from nothing at 0.8 of the limit to income/16000 at 1.5x, so the target
+			# only grows on money that is truly idle (above the limit it decays) and fades well before the
+			# treasury runs low (review: income/8000 from 0.5x outran the surplus). Market economies are
+			# left out: there an all-country version lowered GDP in a 1946-60 test.
+			if = {
+				limit = { has_law_or_variant = law_type:law_command_economy }
+				add = {
+					value = scaled_gold_reserves
+					subtract = 0.8
+					divide = 0.7
+					min = 0
+					max = 1
+					multiply = {
+						value = fixed_income
+						divide = 16800 # 16000 x0.35 x3 (cost per point)
+					}
 				}
 			}
+
+			add = {
+				value = total_population
+				divide = 6000000 # 1 construction output per this much population (vanilla 2M; x3 with the cost of a point)
+				max = 33 # vanilla 100, /3
+			}
+
+			# Kickstart private investors If above this population value
+			if = {
+				limit = { total_population >= 2000000 }
+				add = 3 # vanilla 10, /3 with the cost of a point
+			}
+
+			# Add a baseline for high rank
+			if = {
+				limit = { country_rank >= rank_value:great_power }
+				add = 25 # vanilla 75, /3 with the cost of a point
+			}
+			else_if = {
+				limit = {
+					OR = {
+						country_rank >= rank_value:major_power
+						country_rank >= rank_value:unrecognized_major_power
+					}
+				}
+				add = 17 # vanilla 50, /3 with the cost of a point
+			}
+
+			max = {
+				value = fixed_income
+				divide = 2625 # 2500 x0.35 x3 (cost per point)
+			}
+			# CWP AI: and by GDP. The income terms above reach their caps in every mid-size CWP economy, so
+			# the target ignored how much building the country actually does. In the 1946 start rebuild
+			# (history/start-situation runs) Italy went from 46 to 433 sector levels by 1952, borrowed 40M and
+			# then left most of the capacity idle. In CWP2 1952 (0345d8eb1) construction goods alone ran at
+			# 15-41% of GDP in ITA, FRA, JAP, POL and TUR, and 11% in the USA. A point cost ~2k a week in goods
+			# on the 1946 PMs (brick, steel frame) when this was set, so GDP/1.5M held budget-funded construction near 7% of GDP
+			# (x1.25 under the development strategies below). Command economies build all their own industry
+			# and the USSR invested a quarter of its GDP: GDP/400k, which does not bind for the USSR.
+			# The pool-funded term above is not capped: private demand is real demand.
+			if = {
+				limit = { has_law_or_variant = law_type:law_command_economy }
+				max = {
+					value = gdp
+					divide = 420000 # 400000 x0.35 x3 (cost per point)
+				}
+			}
+			else = {
+				max = {
+					value = gdp
+					divide = 1575000 # 1500000 x0.35 x3 (cost per point; same share of GDP)
+				}
+			}
+			# CWP AI: a country playing to win against a player builds more from the budget (ai.md item 26); the
+			# affordability cap below and the debt multipliers after this block still apply
+			if = {
+				limit = { has_variable = cwp_ai_ptw }
+				multiply = 1.15
+			}
+			# In default or borrowing past a quarter of the credit limit, the budget terms may claim about a
+			# quarter of income, not all of it (institutions thread, 2026-11-20): the PRC spent 0.9-1.2x its
+			# income on construction sectors while in debt and defaulted five times by 1962.
+			if = {
+				limit = { cwp_ai_state_affordable = no }
+				max = {
+					value = fixed_income
+					divide = 10500 # 10000 x0.35 x3 (cost per point)
+				}
+			}
+			# CWP historical motive: a patrimonial elite builds less from the budget (ai.md item 26)
+			if = {
+				limit = { cwp_ai_motive_patrimonial = yes }
+				multiply = cwp_ai_motive_patrimonial_construction
+			}
+			min = 0
+		}
+
+		# If pursuing a focused industrial or extractive development strategy
+		if = {
+			limit = {
+				OR = {
+					has_strategy = ai_strategy_resource_expansion
+					has_strategy = ai_strategy_petroleum_export_economy
+					has_strategy = ai_strategy_elite_controlled_production
+					has_strategy = ai_strategy_colonial_extraction
+					has_strategy = ai_strategy_industrial_expansion
+					has_strategy = ai_strategy_postwar_reconstruction
+					has_strategy = ai_strategy_high_value_export_economy
+					has_strategy = ai_strategy_superpower_industrial_complex
+					has_strategy = ai_strategy_maintain_hegemony
+				}
+				NOT = { cwp_ai_motive_patrimonial = yes } # CWP historical motive (ai.md item 26)
+			}
+			multiply = 1.25
+		}
+		# CWP AI: a state going into debt builds less. With private ownership (d457b9b30) GDP and the
+		# investment pool grew faster than tax revenue; the pool-funded term kept rising while revenue did
+		# not, and Norway, New Zealand and Egypt defaulted in 3 of 3 runs (Norway's construction spending
+		# 46k -> 91k a week on unchanged ~96k income, 1947-50). The target shrinks smoothly with debt
+		# (x0.85 at 10% of the ceiling, x0.55 at 30%, x0.25 from 50%) and is x0.25 in default. Continuous
+		# rather than stepped, so a state paying down debt doesn't see its target jump back (review).
+		if = {
+			limit = { in_default = yes }
+			multiply = 0.25
+		}
+		else = {
+			multiply = {
+				value = 1
+				subtract = {
+					value = scaled_debt
+					multiply = 1.5
+				}
+				min = 0.25
+				max = 1
+			}
+		}
+		min = 2
+	}
+
+	# How many levels of barracks should the AI have
+	# Using this value in other strategies will function additively
+	wanted_army_size = {
+		value = wanted_army_size_script_value
+		# moved to script_values so this can be called outside of AI.
+		# How many levels of barracks should the AI have
+		# Using this value in other strategies will function additively
+	}
+
+	wanted_navy_size = {
+		value = wanted_navy_size_script_value
+		# moved to script_values so this can be called outside of AI.
+		# How many levels of naval base should the AI have
+		# Using this value in other strategies will function additively
+	}
+
+	# ---- Navy AI (Victoria 3 1.15 keys, adapted to the CWP fleet) ----
+	# Without these blocks the AI never builds or organises warships (1946-56 observer run: zero ships worldwide).
+	# The weights below are the share of the fleet the AI aims for in each ai_ship_category (common/ai_ship_categories).
+	# The CWP has no naval doctrine laws, so vanilla's law branches are left out; the shares shift with CWP technology instead.
+	ai_ship_category_weights = {
+		ai_ship_category_battle_line = { # Battleships and battlecruisers: still in service in 1946, giving way to carriers
+			value = 15
+			if = {
+				limit = { has_technology_researched = naval_aviation }
+				subtract = 10
+			}
+		}
+		ai_ship_category_coastal_defense = { # No CWP ship type uses this category
+			value = 0
+		}
+		ai_ship_category_screens = { # Cruisers, destroyers, frigates and corvettes: the bulk of every Cold War navy
+			value = 45
+		}
+		ai_ship_category_torpedo_craft = { # No CWP ship type uses this category
+			value = 0
+		}
+		ai_ship_category_submarines = {
+			value = 10
+			if = {
+				limit = { has_technology_researched = submarines }
+				add = 10
+			}
+		}
+		ai_ship_category_carriers = {
+			value = 5
+			if = {
+				limit = { has_technology_researched = naval_aviation }
+				add = 10
+			}
+			if = { # Only the largest navies field carrier groups at scale
+				limit = { country_rank >= rank_value:great_power }
+				add = 5
+			}
+		}
+		ai_ship_category_transports = {
+			value = 10
+		}
+	}
+
+	# A fleet composition is a role a fleet can take: what it is made of and which missions it pursues.
+	fleet_compositions = {
+		main_battle_fleet = { # The main fleet, built around capital ships or carriers
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 100.0
+				ai_ship_category_screens = 100.0
+				ai_ship_category_carriers = 100.0
+				ai_ship_category_transports = 100.0
+			}
+			mission_type_weights = {
+				intercept = 1.0
+				project_power = 0.0
+				blockade = 1.0
+				raid_supply = 0.0
+				protect_supply = 0.0
+				port_bombardment = 1.0
+				piracy = 0.0
+				privateer = 0.0
+				hunt_pirates = 0.0
+			}
+			min_ships_wanted = 30 # This is a soft limit
+			num_fleets_wanted = {
+				value = 1
+			}
+			potential = {
+				any_scope_ship = {
+					OR = {
+						is_ai_ship_category = ai_ship_category_battle_line
+						is_ai_ship_category = ai_ship_category_carriers
+					}
+				}
+			}
+		}
+		secondary_fleet = { # A second battle fleet for large navies so they can cover more of the world
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 50.0
+				ai_ship_category_screens = 50.0
+				ai_ship_category_carriers = 50.0
+				ai_ship_category_transports = 50.0
+			}
+			mission_type_weights = {
+				intercept = 0.5
+				project_power = 0.0
+				blockade = 0.25
+				raid_supply = 0.5
+				protect_supply = 1.0
+				port_bombardment = 0.25
+				piracy = 0.0
+				privateer = 0.0
+				hunt_pirates = 1.0
+			}
+			min_ships_wanted = 10 # This is a soft limit
+			num_fleets_wanted = { # Only with a large navy
+				value = navy_size_adjusted_by_tech
+				divide = 100
+				max = 1
+			}
+		}
+		light_ship_fleet = { # Escort and patrol squadrons that project power and guard trade
+			ai_ship_category_weights = {
+				ai_ship_category_screens = 30.0
+			}
+			mission_type_weights = {
+				intercept = 0.0
+				project_power = 1.0
+				blockade = 0.0
+				raid_supply = 1.0
+				protect_supply = 0.25
+				port_bombardment = 0.0
+				piracy = 1.0
+				privateer = 1.0
+				hunt_pirates = 1.0
+			}
+			min_ships_wanted = 5 # This is a soft limit
+			num_fleets_wanted = {
+				value = navy_size_adjusted_by_tech
+				divide = 30
+				max = 5
+			}
+		}
+		submarine_raiding_fleet = { # All-submarine fleets that raid enemy supply
+			ai_ship_category_weights = {
+				ai_ship_category_submarines = 100.0
+			}
+			mission_type_weights = {
+				raid_supply = 1.0
+			}
+			min_ships_wanted = 8 # This is a soft limit
+			num_fleets_wanted = { # About 10 submarines per fleet, splitting only once every fleet would have at least 6
+				value = ai_num_submarines
+				divide = 10
+				ceiling = yes
+				max = {
+					value = ai_num_submarines
+					divide = 6
+					floor = yes
+				}
+				min = 1
+				max = 8
+			}
+			potential = {
+				any_scope_ship = {
+					is_ai_ship_category = ai_ship_category_submarines
+				}
+			}
+		}
+	}
+
+	max_ship_design_complexity = {
+		value = 10
+		add = { # +3 to -3
+			value = country_rank
+			subtract = 4
+		}
+	}
+
+	ship_construction_output_multiplier = {
+		value = 10
+	}
+
+	wanted_num_supply_ships = {
+		value = wanted_navy_size_script_value
+		multiply = 20 # Straight multiplier on navy size
+	}
+
+	target_marine_formation_size = {
+		value = 10
+		add = {
+			value = total_marine_capacity
+			divide = 5
+			max = 5
+		}
+	}
+
+	wanted_naval_fortification_levels = {
+		value = 0
+		if = {
+			limit = {
+				state_population >= 50000
+			}
+			if = {
+				limit = {
+					has_building = building_port
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					has_building = building_shipyard
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					NOT = { any_neighbouring_state = {} } # Is this a one-state island?
+				}
+				add = 1
+			}
+			if = {
+				limit = {
+					is_capital = yes
+				}
+				add = 2
+			}
+		}
+		if = {
+			limit = {
+				is_world_market_hub = yes
+			}
+			add = 2
+		}
+		if = {
+			limit = {
+				any_scope_strait = {} # Is there a strait linked to this state?
+			}
+			add = 2
+		}
+		# CWP AI: a subject other than a dominion (colony, protectorate, puppet, occupation zone) leaves
+		# coastal defence to its overlord in peacetime. In the 1946 start audit (observer 0345d8eb1,
+		# 1946.10) colonies with no navy, such as the Belgian Congo and French Chad, had naval fortifications
+		# queued that their budgets paid for. Dominions (Canada, Australia, South Africa) kept their own.
+		if = {
+			limit = {
+				owner ?= {
+					is_subject = yes
+					NOT = { is_subject_type = subject_type_dominion }
+					is_at_war = no
+				}
+			}
+			multiply = 0
+		}
+		max = 5
+	}
+	# ---- end Navy AI ----
+
+	# Set the weights for combat unit groups, this determines the ratio that the AI aims to have of each, and thus what unit types it adds to formations
+	# Using this value in other strategies will function additively
+	# root = country
+	# scope:military_formation = military formation
+	combat_unit_group_weights = {
+		combat_unit_group_frontline_brigades = {
+			value = 100
+		}
+
+		# Armor: industrial economies field armored and mechanized brigades; infantry armies do not
+		combat_unit_group_armor = {
+			value = 0
+			if = {
+				limit = { has_technology_researched = armored_warfare }
+				if = {
+					limit = { gdp_per_capita_ranking <= 20 }
+					add = 25
+				}
+				else_if = {
+					limit = { gdp_per_capita_ranking <= 50 }
+					add = 10
+				}
+				if = {
+					limit = { has_law_or_variant = law_type:law_mass_conscription }
+					add = 10
+				}
+			}
+		}
+
+		combat_unit_group_fire_support = {
+			value = 15 # Towed artillery (wartime_artillery) is available from the start
+
+			if = {
+				limit = { has_technology_researched = mobile_warfare }
+				add = 15
+			}
+
+			if = {
+				limit = { has_technology_researched = rocketry }
+				add = 5
+			}
+
+			if = {
+				limit = { has_technology_researched = airmobile_warfare }
+				add = 10
+			}
+
+			if = {
+				limit = { has_technology_researched = tactical_ballistic_weapons }
+				add = 10
+			}
+
+			if = {
+				limit = { has_law_or_variant = law_type:law_peasant_levies }
+				multiply = 0.5
+			}
+			else_if = {
+				limit = { has_law_or_variant = law_type:law_national_militia }
+				multiply = 0.75
+			}
+			else_if = {
+				limit = { has_law_or_variant = law_type:law_professional_army }
+				multiply = 1.25
+			}
+		}
+
+		combat_unit_group_aviation = {
+			value = 0
+
+			if = {
+				limit = { has_technology_researched = military_aviation }
+				add = 10
+			}
+
+			if = {
+				limit = { has_technology_researched = heavy_jet_engines }
+				add = 10
+			}
+
+			if = {
+				limit = { has_technology_researched = stealth_aircraft }
+				add = 10
+			}
+
+			if = {
+				limit = { has_law_or_variant = law_type:law_national_militia }
+				multiply = 0.5
+			}
+			else_if = {
+				limit = { has_law_or_variant = law_type:law_professional_army }
+				multiply = 1.25
+			}
+			else_if = {
+				limit = { has_law_or_variant = law_type:law_peasant_levies }
+				multiply = 1.5
+			}
+		}
+
+		combat_unit_group_escort_ships = {
+			value = 100
+		}
+
+		combat_unit_group_capital_ship = {
+			value = 0
+
+			if = {
+				limit = { country_rank = rank_value:superpower }
+				add = 25
+			}
+
+			if = {
+				limit = { country_rank = rank_value:great_power }
+				add = 15
+			}
+
+			if = {
+				limit = { country_rank = rank_value:major_power }
+				add = 10
+			}
+		}
+
+		combat_unit_group_submarines = {
+			value = 0
+
+			if = {
+				limit = { country_rank = rank_value:superpower }
+				add = 25
+			}
+
+			if = {
+				limit = { country_rank = rank_value:great_power }
+				add = 15
+			}
+
+			if = {
+				limit = { country_rank = rank_value:major_power }
+				add = 10
+			}
+		}
+	}
+
+	# How many conscript battalions should the AI aim to have for each regular battalion in a formation?
+	# root = country
+	# scope:military_formation = military formation
+	# Using this value in other strategies will function additively
+	conscript_battalion_ratio = {
+		value = 0.5
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_national_militia }
+			add = 2.5
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_peasant_levies }
+			add = 0.5
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_mass_conscription }
 			add = 0.5
 		}
 	}
+
+	# What's the base AI desire to nationalize/privatize buildings
+	# Compares against NATIONALIZATION_DESIRE_NATIONALIZE_THRESHOLD & NATIONALIZATION_DESIRE_PRIVATIZE_THRESHOLD defines
+	# Using this value in other strategies will function additively
+	# A default value of 0 means the AI will tend to privatize most buildings
+	nationalization_desire = {
+		value = 0.0
+
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			add = 100
+		}
+	}
+
 	# Add a multiplier to the score AI assigns to particular building groups (default 1)
 	# Using this value in other strategies will result in several multiplications
 	building_group_weights = {
+		bg_agriculture = 1.25
 	}
+
 	# Which buildings should the AI subsidize
 	# Using a different value in a strategy will override this value
 	subsidies = {
 		building_railway = should_have
-		building_airport = should_have
+		building_port = should_have
 	}
+
 	# Specifying values here will override subsidy priorities while at war
 	# Using a different value in a strategy will override this value
-	war_subsidies = {
-	}
+	war_subsidies = {}
+
 	# How should the AI plan for production and trade of specific goods
 	# Using a different value in a strategy will override this value
 	goods_stances = {
@@ -680,7 +2082,7 @@ ai_strategy_default = {
 		military_aircraft = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = early_military_aviation
+				has_technology_researched = military_aviation
 				country_rank >= rank_value:major_power
 			}
 		}
@@ -690,53 +2092,24 @@ ai_strategy_default = {
 				country_rank >= rank_value:major_power
 			}
 		}
-		submarines = {
+		clippers = {
 			stance = wants_high_supply
-			trigger = {
-				has_technology_researched = wartime_submarines
-				has_port = yes
-				country_rank >= rank_value:major_power
-			}
-		}
-		aircraft_carriers = {
-			stance = wants_high_supply
-			trigger = {
-				has_technology_researched = aircraft_carriers_tech
-				has_port = yes
-				country_rank >= rank_value:great_power
-			}
-		}
-		cargo_ships = {
-			stance = wants_high_supply
-			trigger = {
-				has_port = yes
-			}
+			trigger = { has_port_country = yes }
 		}
 		paper = {
 			stance = wants_high_supply
 			trigger = {
 				total_population >= 1000000
-				NOT = {
-					has_law = law_type:law_anti_industrialization
-				}
+				NOT = { has_law_or_variant = law_type:law_industry_banned }
 			}
-		}
-		housing = {
-			stance = wants_high_supply
 		}
 		electricity = {
 			stance = wants_high_supply
 		}
-		healthcare = {
-			stance = wants_high_supply
-			trigger = {
-				has_technology_researched = pre_war_healthcare
-			}
-		}
 		pharmaceuticals = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = early_chemistry
+				has_technology_researched = industrial_chemistry
 			}
 		}
 		computers = {
@@ -748,1745 +2121,1319 @@ ai_strategy_default = {
 		financial_services = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = central_bank_independence
+				has_technology_researched = economic_science
 			}
 		}
 	}
+
 	# How many of its interests should the AI dedicate to regions with unrecognized and decentralized powers
 	# Using a different value in a strategy will override this value
 	colonial_interest_ratio = {
 		value = 0
 	}
+
 	# How important is it that the AI maintains an interest in a specific strategic region (added on top of region value calculations set in defines)
 	# Using this value in other strategies will function additively
-	strategic_region_scores = {
-		region_middle_east = {
-			if = {
-				limit = {
-					country_rank >= rank_value:great_power
-					navy_size >= 25
-				}
-				add = 250
-			}
-			if = {
-				limit = {
-					country_rank = rank_value:superpower
-				}
-				add = 250
-			}
-		}
-		region_central_europe = {
-			if = {
-				limit = {
-					country_is_in_europe = yes
-					country_rank >= rank_value:major_power
-				}
-				add = 100
-			}
-			if = {
-				limit = {
-					country_rank = rank_value:superpower
-				}
-				add = 250
-			}
-		}
-		region_balkans = {
-			if = {
-				limit = {
-					country_is_in_europe = yes
-					country_rank >= rank_value:major_power
-				}
-				add = 50
-			}
-		}
-		region_western_europe = {
-			if = {
-				limit = {
-					country_is_in_europe = yes
-					country_rank >= rank_value:major_power
-				}
-				add = 50
-			}
-		}
-		region_pacific_seaboard = {
-			if = {
-				limit = {
-					country_is_in_north_america = yes
-					country_rank >= rank_value:great_power
-				}
-				add = 1000
-			}
-		}
-		region_atlantic_seaboard = {
-			if = {
-				limit = {
-					country_is_in_north_america = yes
-					country_rank >= rank_value:great_power
-				}
-				add = 1000
-			}
-		}
-		region_golden_circle = {
-			if = {
-				limit = {
-					country_is_in_north_america = yes
-					country_rank >= rank_value:great_power
-				}
-				add = 1000
-			}
-		}
-		region_amazon = {
-			if = {
-				limit = {
-					country_is_in_north_america = yes
-					country_rank >= rank_value:great_power
-				}
-				add = 1000
-			}
-		}
-		region_andes = {
-			if = {
-				limit = {
-					country_is_in_north_america = yes
-					country_rank >= rank_value:great_power
-				}
-				add = 1000
-			}
-		}
-	}
-	# How likely should the AI be to have a particular strategic desire towards another country
+		# How likely should the AI be to have a particular strategic desire towards another country
 	# Using this value in other strategies will function additively
 	# scope:target_country = target country
 	secret_goal_scores = {
 		none = {
-			value = 0
-			if = {
-				limit = {
-					scope:target_country = {
-						NOT = {
-							is_subject_of = root
-						}
+			trigger = { NOT = { has_subject_relation_with = scope:target_country } }
+			score = {
+				value = 150
+
+				# Minor states shouldn't have far-reaching diplomatic ambitions
+				if = {
+					limit = {
+						country_rank < rank_value:major_power
+						NOT = { is_adjacent_to_country = scope:target_country }
+						# CWP AI: except toward the leader of their own bloc, their protector
+						NOT = { cwp_ai_target_leads_my_bloc = yes }
 					}
-					root = {
-						NOT = {
-							is_subject_of = scope:target_country
-						}
-					}
+					add = 1000
 				}
-				add = 150
-			}
-			# Minor states shouldn't have far-reaching diplomatic ambitions
-			if = {
-				limit = {
-					country_rank < rank_value:major_power
-					scope:target_country = {
-						NOT = {
-							is_subject_of = root
-						}
+
+				# Large isolationist countries should ignore the world
+				if = {
+					limit = {
+						has_law_or_variant = law_type:law_isolationism
+						gdp >= 5000000
 					}
-					root = {
-						NOT = {
-							is_subject_of = scope:target_country
-						}
-					}
-					NOT = {
-						is_adjacent_to_country = scope:target_country
-					}
+					add = 10000
 				}
-				add = 150
-			}
-			if = {
-				limit = {
-					country_rank = scope:target_country.country_rank
+
+				if = {
+					limit = { country_rank = scope:target_country.country_rank }
+					multiply = 0.5
 				}
-				multiply = 0.5
 			}
 		}
 		befriend = {
-			value = 200
-			if = {
-				limit = {
-					country_rank <= scope:target_country.country_rank
+			trigger = {
+				# Don't befriend large isolationist powers
+				NOT = {
+					scope:target_country = {
+						has_law_or_variant = law_type:law_isolationism
+						gdp >= 5000000
+					}
 				}
-				add = 100
 			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = 0.15
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = yes
-						scope:target_country = {
+			score = {
+				value = 200
+
+				if = {
+					limit = { country_rank <= scope:target_country.country_rank }
+					add = 100
+				}
+				
+				if = {
+					limit = { has_je_befriend_reason = { TARGET = scope:target_country } }
+					add = 10000
+				}
+
+				# CWP AI: a bloc member courts the bloc leader that protects it. In observer runs Western
+				# Europe's minor states scored "none" toward the USA (far away), turned cautious or
+				# antagonistic, and the Western bloc lost all but Norway by March 1946.
+				if = {
+					limit = { cwp_ai_target_leads_my_bloc = yes }
+					add = 200	# with the same-bloc x1.5 below, befriend outscores 'none' about 7 to 1
+				}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
+					multiply = 0.05
+					add = 1
+					min = 0.5
+					max = 2.0
+				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						divide = 2
+					}
+				}
+
+				if = {
+					limit = {
+						AND = {
 							has_radical_leftist_government = yes
+							scope:target_country = { has_radical_leftist_government = yes }
 						}
 					}
+					multiply = 1.5
 				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = yes
-						scope:target_country = {
+
+				if = {
+					limit = {
+						AND = {
 							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
 						}
 					}
+					multiply = 1.5
 				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
 						}
 					}
+					multiply = 0.5
 				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
 						}
 					}
+					multiply = 0.5
 				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
+
+				if = {
+					limit = { lenient_ai_behavior_trigger = yes }
+					multiply = 1.5
 				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 0.75
 				}
-				multiply = 0.75
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:infamous
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:infamous }
+					multiply = 0.9
 				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:notorious
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:notorious }
+					multiply = 0.9
 				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:pariah
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:pariah }
+					multiply = 0.5
 				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					OR = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = rivalry
-						}
-						scope:target_country = {
-							relations:root <= relations_threshold:poor
+
+				# AI implications for Power Blocs: 'befriend' secret goal is more likely towards the Bloc members
+				if = {
+					limit = { is_in_same_power_bloc = scope:target_country }
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						OR = {
+							has_diplomatic_pact = {
+								who = scope:target_country
+								type = rivalry
+							}
+							scope:target_country = { relations:root <= relations_threshold:poor }
 						}
 					}
+					multiply = 0.0
 				}
-				multiply = 0
 			}
 		}
 		reconcile = {
-			value = 0
-			if = {
-				limit = {
-					OR = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = rivalry
-						}
-						scope:target_country = {
-							relations:root <= relations_threshold:poor
-						}
-					}
-				}
-				add = 100
-			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = 0.25
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = yes
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = yes
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
-				}
-				multiply = 0.75
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:infamous
-				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:notorious
-				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:pariah
-				}
-				multiply = 0.5
-			}
-		}
-		protect = {
-			value = 0
-			if = {
-				limit = {
-					OR = {
-						country_rank > scope:target_country.country_rank
-						scope:target_country = {
-							is_subject_of = root
-						}
-					}
-				}
-				add = 200
-			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = 0.15
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = yes
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = yes
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						NOT = {
-							has_radical_leftist_government = no
-						}
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
-				}
-				multiply = 0.75
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:infamous
-				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:notorious
-				}
-				multiply = 0.9
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:pariah
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					OR = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = rivalry
-						}
-						scope:target_country = {
-							relations:root <= relations_threshold:poor
-						}
-					}
-				}
-				multiply = 0
-			}
-			if = {
-				limit = {
-					NOR = {
-						country_rank >= rank_value:great_power
-						has_strategic_adjacency = scope:target_country
-						AND = {
-							country_rank >= rank_value:major_power
-							scope:target_country = {
-								is_country_type = unrecognized
-							}
-						}
-					}
-				}
-				multiply = 0
-			}
-			if = {
-				limit = {
-					is_subject_of = scope:target_country
-				}
-				multiply = 0
-			}
-		}
-		antagonize = {
-			value = 0
-			if = {
-				limit = {
-					countries_are_valid_rivals = yes
-				}
-				add = 50
-			}
-			if = {
-				limit = {
+			trigger = {
+				OR = {
 					has_diplomatic_pact = {
 						who = scope:target_country
 						type = rivalry
 					}
+					scope:target_country = { relations:root <= relations_threshold:poor }
 				}
-				add = 100
+
+				# Don't reconcile with your oppressors while civil war is ongoing
+				is_insurrectionary = no
+
+				# Historical enemies shouldn't start as conciliatory unless we explicitly script this in history
+				game_date >= 1946.1.2
 			}
-			if = {
-				limit = {
-					can_reach_target_country = yes
-					NOT = {
-						is_subject_of = scope:target_country
-					}
+			score = {
+				value = 100
+
+				if = {
+					limit = { has_je_befriend_reason = { TARGET = scope:target_country } }
+					add = 10000
 				}
-				add = 50
-			}
-			if = {
-				limit = {
-					is_subject_of = scope:target_country
-				}
-				add = 100
-			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = -0.15
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 0.75
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					has_game_rule = high_ai_aggression
-				}
-				multiply = 0.75				# Yes, this is actually intended to be a decrease - AI should want to conquer/dominate more instead
-			}
-			if = {
-				limit = {
-					has_game_rule = low_ai_aggression
-				}
-				multiply = 1.5				# Yes, this is actually intended to be an increase - it's to partially compensate for lowered conquer/dominate desires
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						has_modifier = atomic_capable
-					}
-				}
-				multiply = 2
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						is_subject_of = root
-					}
-				}
-				multiply = 0
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = yes
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = yes
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			# Shouldn't usually upset diplomatic pacts unless they're bankrupt or infamous
-			if = {
-				limit = {
-					scope:target_country = {
-						in_default = no
-						infamy < infamy_threshold:notorious
-					}
-				}
+
 				if = {
 					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = defensive_pact
+						scope:target_country = {
+							has_secret_goal = {
+								who = root
+								secret_goal = reconcile
+							}
 						}
 					}
-					multiply = 0.15
+					add = 200
 				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = alliance
-						}
-					}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
 					multiply = 0.05
+					add = 1
+					min = 0.5
+					max = 2.0
 				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						divide = 2
+					}
+				}
+
 				if = {
 					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = trade_agreement
+						AND = {
+							has_radical_leftist_government = yes
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
 						}
 					}
 					multiply = 0.5
 				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						scope:target_country = {
+							is_revolutionary = yes
+							scope:target_country.civil_war_origin_country = root
+						}
+					}
+					multiply = 0.10
+				}
+
+				if = {
+					limit = { lenient_ai_behavior_trigger = yes }
+					multiply = 1.5
+				}
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 0.75
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:infamous }
+					multiply = 0.9
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:notorious }
+					multiply = 0.9
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:pariah }
+					multiply = 0.5
+				}
+
+				# AI implications for Power Blocs: 'reconcile' secret goal is more likely towards the Bloc members
+				if = {
+					limit = { is_in_same_power_bloc = scope:target_country }
+					multiply = 5
+				}
+			}
+		}
+		protect = {
+			trigger = {
+				OR = {
+					country_rank = rank_value:great_power
+					has_strategic_adjacency = scope:target_country
+					AND = {
+						country_rank >= rank_value:major_power
+						scope:target_country = { is_country_type = unrecognized }
+					}
+				}
+
+				# Don't protect your overlord
+				NOT = { is_subject_of = scope:target_country }
+
+				# Don't protect enemies
+				OR = {
+					scope:target_country = { relations:root > relations_threshold:poor }
+					NOT = {
+						has_diplomatic_pact = {
+							who = scope:target_country
+							type = rivalry
+						}
+					}
+				}
+
+				# Don't protect large isolationist powers
+				NOT = {
+					scope:target_country = {
+						has_law_or_variant = law_type:law_isolationism
+						gdp >= 5000000
+					}
+				}
+
+				# Valid target for protection?
+				OR = {
+					country_rank > scope:target_country.country_rank
+					scope:target_country = { is_subject_of = root }
+					has_je_protect_reason = { TARGET = scope:target_country }
+				}
+			}
+			score = {
+				value = 200
+
+				if = {
+					limit = { has_je_protect_reason = { TARGET = scope:target_country } }
+					add = 10000
+				}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
+					multiply = 0.05
+					add = 1
+					min = 0.5
+					max = 2.0
+				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						divide = 2
+					}
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = yes
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 0.75
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:infamous }
+					multiply = 0.9
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:notorious }
+					multiply = 0.9
+				}
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:pariah }
+					multiply = 0.5
+				}
+
+				# AI implications for Power Blocs: 'protect' secret goal is more likely towards the Bloc members
+				if = {
+					limit = { is_in_same_power_bloc = scope:target_country }
+					multiply = 2.5
+				}
+
+				# CWP historical motive: containment / proletarian internationalism (ai.md item 26)
+				if = {
+					limit = {
+						cwp_ai_motive_camp_leader = yes
+						cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					}
+					multiply = cwp_ai_motive_camp_protect
+				}
+				# CWP clients (ai.md item 28): a camp leader also protects the states it aids outside its camp.
+				if = {
+					limit = { cwp_ai_camp_client = { TARGET = scope:target_country } }
+					multiply = cwp_ai_motive_camp_protect
+				}
+			}
+		}
+		antagonize = {
+			trigger = {
+				NOT = { scope:target_country = { is_subject_of = root } }
+
+				# Countries scripted to have a friendly pact or same power bloc shouldn't start with hostile goals
+				NAND = {
+					game_date < 1946.1.2
+					OR = {
+						is_in_same_power_bloc = scope:target_country
+						has_friendly_diplomatic_pact = { TARGET = scope:target_country }
+					}
+				}
+			}
+			score = {
+				value = 0
+
+				if = {
+					limit = { countries_are_valid_rivals = yes }
+				add = 50
+				}
+
 				if = {
 					limit = {
 						has_diplomatic_pact = {
 							who = scope:target_country
-							type = customs_union
+							type = rivalry
 						}
 					}
-					multiply = 0.25
+					add = 100
+				}
+
+				if = {
+					limit = {
+						can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:target_country }
+						NOT = { is_subject_of = scope:target_country }
+					}
+					add = 50
+				}
+
+				if = {
+					limit = {
+						scope:target_country = {
+							is_revolutionary = yes
+							scope:target_country.civil_war_origin_country = root
+						}
+					}
+					add = 500
+				}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
+					multiply = -0.05
+					add = 1
+					min = 0.5
+					max = 2.0
+				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						divide = 2
+					}
+				}
+
+				if = {
+					limit = { lenient_ai_behavior_trigger = yes }
+					multiply = 0.75
+				}
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 1.5
+				}
+
+				if = {
+					limit = { has_game_rule = high_ai_aggression }
+					multiply = 0.75 # Yes, this is actually intended to be a decrease - AI should want to conquer/dominate more instead
+				}
+
+				if = {
+					limit = { has_game_rule = low_ai_aggression }
+					multiply = 1.25 # Yes, this is actually intended to be an increase - it's to partially compensate for lowered conquer/dominate desires
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = yes
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				# Power Bloc AI implications
+				if = {	# AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the country from another Bloc
+					limit = { country_is_in_different_power_bloc = { TARGET = scope:target_country } }
+					multiply = 1.5
+				}
+				else_if = {	# AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the rival of the power struggle
+					limit = { country_is_power_struggle_rival = { TARGET = scope:target_country } }
+					multiply = 2
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_antagonize
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
 				}
 			}
 		}
 		conquer = {
-			value = 0
-			if = {
-				limit = {
-					can_reach_target_country = yes
-					scope:target_country = {
-						any_scope_state = {
-							root = {
-								has_claim = prev
-							}
-						}
-					}
-				}
-				add = 200
-			}
-			if = {
-				limit = {
+			trigger = {
+				can_reach_target_country_to_conquer = { TARGET_COUNTRY = scope:target_country }
+				NOT = { is_subject_of = scope:target_country }
+				NOT = { cwp_ai_motive_pacifist = yes } # CWP historical motive: pacifist constitution (ai.md item 26)
+
+				# Countries scripted to have a friendly pact or same power bloc shouldn't start with hostile goals
+				NAND = {
+					game_date < 1946.1.2
 					OR = {
-						c:PRC ?= this
-						c:ROC ?= this
-						c:CHI ?= this
+						is_in_same_power_bloc = scope:target_country
+						has_friendly_diplomatic_pact = { TARGET = scope:target_country }
 					}
-					scope:target_country = {
-						any_scope_state = {
-							OR = {
-								region = sr:region_china
-								state_region = s:STATE_FORMOSA
+				}
+			}
+			score = {
+				value = 0
+
+				#if = {
+				#	limit = { has_je_conquest_reason = { TARGET = scope:target_country } }
+				#	add = 10000
+				#
+
+				# China wants Taiwan
+				#if = {
+				#	limit = {
+				#		OR = {
+				#			c:PRC ?= this
+				#			c:ROC ?= this
+				#			c:CHI ?= this
+				#		}
+				#		scope:target_country = {
+				#			any_scope_state = {
+				#				OR = {
+				#					region = sr:region_china
+				#					state_region = s:STATE_FORMOSA
+				#				}
+				#			}
+				#		}
+				#	}
+				#	add = 1000
+				#}
+
+				if = {
+					limit = { power_bloc ?= { has_principle_group = principle_group:principle_group_colonial_offices } }
+					add = 50
+
+					if = {
+						limit = {
+							scope:target_country = {
+								is_subject = yes
+								is_country_type = unrecognized
+								top_overlord ?= { NOT = { is_country_type = unrecognized } }
 							}
 						}
+						multiply = 0.1
 					}
 				}
-				add = 1000
-			}
-			if = {
-				limit = {
-					country_has_primary_culture = cu:russian
-					has_law = law_type:law_supremacist
-					scope:target_country = {
-						any_scope_state = {
-							OR = {
-								state_region = s:STATE_KUBAN
-								state_region = s:STATE_DAGESTAN
-							}
-						}
+
+				if = {
+					limit = { scope:target_country = { any_scope_state = { root = { has_claim = prev } } } }
+					add = 200
+				}
+
+				# CWP AI (ai.md item 27): reabsorb a breakaway de facto state on our border (cwp_ai_reabsorbable_state).
+				# In 7 runs to 1991 Tibet and East Turkestan survived every time (Chinese rule 1950-51 in history).
+				if = {
+					limit = { scope:target_country = { cwp_ai_reabsorbable_country = yes } }
+					add = cwp_ai_reabsorb_conquer
+				}
+
+				#if = {
+				#	limit = {
+				#		country_has_primary_culture = cu:russian
+				#		has_law_or_variant = law_type:law_national_supremacy
+				#		scope:target_country = { c:KAZ ?= this }
+				#	}
+				#	add = 25
+				#}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
+					multiply = -0.05
+					add = 1
+					min = 0.5
+					max = 2.0
+				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						divide = 2
 					}
 				}
-				add = 1000
-			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = -0.15
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						has_modifier = declared_bankruptcy
-					}
+
+				if = {
+					limit = { scope:target_country = { has_modifier = declared_bankruptcy } }
+					multiply = 2.0
 				}
-				multiply = 2
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 0.25
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
-				}
-				multiply = 1.25
-			}
-			if = {
-				limit = {
-					has_game_rule = high_ai_aggression
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					has_game_rule = low_ai_aggression
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						has_modifier = atomic_capable
-					}
-				}
-				multiply = 0.01
-			}
-			# Shouldn't usually upset diplomatic pacts unless they're bankrupt or infamous
-			if = {
-				limit = {
-					scope:target_country = {
-						in_default = no
-						infamy < infamy_threshold:notorious
-					}
-				}
+
 				if = {
 					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = defensive_pact
-						}
-					}
-					multiply = 0.15
-				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = alliance
-						}
-					}
-					multiply = 0.05
-				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = trade_agreement
+						AND = {
+							has_radical_leftist_government = yes
+							scope:target_country = { has_radical_leftist_government = yes }
 						}
 					}
 					multiply = 0.5
 				}
+
 				if = {
 					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = customs_union
+						AND = {
+							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
 						}
 					}
+					multiply = 0.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = { lenient_ai_behavior_trigger = yes }
 					multiply = 0.25
 				}
-			}
-			if = {
-				limit = {
-					is_subject_of = scope:target_country
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 1.25
 				}
-				multiply = 0
+
+				if = {
+					limit = { has_game_rule = high_ai_aggression }
+					multiply = 1.25
+				}
+
+				if = {
+					limit = { has_game_rule = low_ai_aggression }
+					multiply = 0.75
+				}
+
+				# AI implications for Power Blocs: 'conquer' secret goal is more likely towards the country from another Bloc
+				if = {
+					limit = { country_is_in_different_power_bloc = { TARGET = scope:target_country } }
+					multiply = 1.5
+				}
+
+				# AI implications for Power Blocs: 'conquer' secret goal is much less likely towards the Bloc members
+				if = {
+					limit = { is_in_same_power_bloc = scope:target_country }
+					multiply = 0.25
+				}
+
+				# CWP AI: no conquest goal toward a country in the same Cold War camp (cwp_ai_same_cold_war_camp;
+				# AAR 8: Britain took Belgium's capital and Rwanda in 1947). Rivalry inside a camp goes through
+				# claims, antagonism and regime change instead.
+				if = {
+					limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+					multiply = 0
+				}
+
+				# CWP superpower restraint (ai.md item 27): no conquest goal toward the other superpower, its subjects
+				# or its camp core.
+				if = {
+					limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+					multiply = 0
+				}
+
+				# CWP historical motive: Arab-Israeli hostility (ai.md item 26)
+				if = {
+					limit = { cwp_ai_motive_arab_israel_against = { TARGET = scope:target_country } }
+					add = {
+						value = cwp_ai_motive_arab_israel_conquer
+						multiply = cwp_ai_motive_arab_israel_tension
+					}
+				}
 			}
 		}
 		dominate = {
-			value = 0
-			if = {
-				limit = {
+			trigger = {
+				OR = {
+					country_rank = rank_value:great_power
+					has_strategic_adjacency = scope:target_country
+					AND = {
+						country_rank >= rank_value:major_power
+						scope:target_country = { is_country_type = unrecognized }
+					}
+				}
+
+				can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
+				
+				NOT = { is_subject_of = scope:target_country }
+
+				# AI shouldn't be aggressive against subjects of their subjects
+				NOT = {
 					scope:target_country = {
 						is_subject_of = root
-						relations:root < relations_threshold:cordial
-						scope:target_country.country_rank <= rank_value:major_power
+						NOT = { is_direct_subject_of = root }
 					}
 				}
-				add = 50
-			}
-			if = {
-				limit = {
-					can_reach_target_country = yes
-					country_rank > scope:target_country.country_rank
-					NOT = {
-						is_country_type = unrecognized
-					}
-					scope:target_country = {
-						is_country_type = unrecognized
-					}
-					scope:target_country = {
-						NOT = {
-							is_subject_of = root
-						}
+
+				# Countries scripted to have a friendly pact or same power bloc shouldn't start with hostile goals
+				NAND = {
+					game_date < 1946.1.2
+					OR = {
+						is_in_same_power_bloc = scope:target_country
+						has_friendly_diplomatic_pact = { TARGET = scope:target_country }
 					}
 				}
-				add = 25
-			}
-			if = {
-				limit = {
-					can_reach_target_country = yes
-					country_rank > scope:target_country.country_rank
-					scope:target_country.country_rank <= rank_value:major_power
-					scope:target_country = {
-						NOT = {
-							is_subject_of = root
-						}
-					}
+
+				# CWP AI: no dominate goal toward a recognized country (or a recognized country's subject) outside
+				# root's Cold War camp, unless it is root's own subject (cwp_ai_no_hostile_domination; AAR 9).
+				# The strategies that add to this score repeat the check (02_diplomatic_strategies.txt).
+				NOT = { cwp_ai_no_hostile_domination = { TARGET = scope:target_country } }
+
+				# CWP historical motive: a pacifist constitution seeks no domination beyond its own subjects (ai.md item 26)
+				OR = {
+					NOT = { cwp_ai_motive_pacifist = yes }
+					scope:target_country = { is_subject_of = root }
 				}
-				add = 25
 			}
-			multiply = {
-				value = "ai_ideological_opinion(scope:target_country)"
-				multiply = -0.15
-				add = 1
-				min = 0.25
-				max = 2
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = yes
+			score = {
+				value = 0
+
+				#if = {
+				#	limit = {
+				#		has_je_subjugation_reason = { TARGET = scope:target_country }
+				#		NOT = { is_subject_of = root }
+				#	}
+				#	add = 10000
+				#}
+
+				if = {
+					limit = {
 						scope:target_country = {
+							is_direct_subject_of = root
+							relations:root < relations_threshold:cordial
+							scope:target_country.country_rank <= rank_value:major_power
+						}
+					}
+					add = 50
+				}
+
+				if = {
+					limit = { power_bloc ?= { has_principle_group = principle_group:principle_group_colonial_offices } }
+					add = 50
+
+					if = {
+						limit = {
+							scope:target_country = {
+								is_subject = yes
+								is_country_type = unrecognized
+								top_overlord ?= { NOT = { is_country_type = unrecognized } }
+							}
+						}
+						multiply = 0.1
+					}
+				}
+
+				if = {
+					limit = {
+						can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:target_country }
+						country_rank > scope:target_country.country_rank
+						scope:target_country.country_rank < rank_value:major_power
+						scope:target_country = { NOT = { is_subject_of = root }	}
+					}
+					add = 25
+				}
+
+				multiply = {
+					value = "ai_ideological_opinion(scope:target_country)"
+					multiply = -0.05
+					add = 1
+					min = 0.5
+					max = 2.0
+				}
+
+				multiply = {
+					value = 1
+					add = {
+						value = "lobby_in_government_foreign_anti_clout(scope:target_country)"
+						multiply = 2
+					}
+					subtract = {
+						value = "lobby_in_government_foreign_pro_clout(scope:target_country)"
+						divide = 2
+					}
+				}
+
+				if = {
+					limit = {
+						AND = {
 							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = yes
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						has_modifier = declared_bankruptcy
-					}
-				}
-				multiply = 2
-			}
-			if = {
-				limit = {
-					harsh_ai_behavior_trigger = yes
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					has_game_rule = high_ai_aggression
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					has_game_rule = low_ai_aggression
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					scope:target_country = {
-						has_modifier = atomic_capable
-					}
-				}
-				multiply = 0.01
-			}
-			# Shouldn't usually upset diplomatic pacts unless they're bankrupt or infamous
-			if = {
-				limit = {
-					scope:target_country = {
-						in_default = no
-						infamy < infamy_threshold:notorious
-					}
-				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = defensive_pact
-						}
-					}
-					multiply = 0.15
-				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = alliance
-						}
-					}
-					multiply = 0.05
-				}
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = trade_agreement
+							scope:target_country = { has_radical_leftist_government = yes }
 						}
 					}
 					multiply = 0.5
 				}
+
 				if = {
 					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = customs_union
+						AND = {
+							has_radical_leftist_economy = yes
+							scope:target_country = { has_radical_leftist_economy = yes }
 						}
 					}
-					multiply = 0.25
+					multiply = 0.5
 				}
-			}
-			if = {
-				limit = {
-					NOR = {
-						country_rank = rank_value:great_power
-						has_strategic_adjacency = scope:target_country
+
+				if = {
+					limit = {
 						AND = {
-							country_rank >= rank_value:major_power
-							scope:target_country = {
-								is_country_type = unrecognized
+							has_radical_leftist_government = no
+							scope:target_country = { has_radical_leftist_government = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				if = {
+					limit = {
+						AND = {
+							has_radical_leftist_economy = no
+							scope:target_country = { has_radical_leftist_economy = yes }
+						}
+					}
+					multiply = 1.5
+				}
+
+				#if = {
+				#	limit = {
+				#		country_has_primary_culture = cu:russian
+				#		has_law_or_variant = law_type:law_national_supremacy
+				#		scope:target_country = { c:KAZ ?= this }	
+				#	}
+				#	add = 25
+				#}
+
+				if = {
+					limit = { lenient_ai_behavior_trigger = yes }
+					multiply = 0.50
+				}
+
+				if = {
+					limit = { scope:target_country = { has_modifier = declared_bankruptcy } }
+					multiply = 2.0
+				}
+
+				if = {
+					limit = { harsh_ai_behavior_trigger = yes }
+					multiply = 1.5
+				}
+
+				if = {
+					limit = { has_game_rule = high_ai_aggression }
+					multiply = 1.25
+				}
+
+				if = {
+					limit = { has_game_rule = low_ai_aggression }
+					multiply = 0.75
+				}
+
+				# Shouldn't usually upset diplomatic pacts unless they're bankrupt or infamous
+				if = {
+					limit = {
+						scope:target_country = {
+							in_default = no
+							infamy < infamy_threshold:notorious
+						}
+					}
+
+					if = {
+						limit = {
+							any_scope_treaty = {
+								binds = scope:target_country
+								any_scope_article = { has_type = defensive_pact }
 							}
 						}
+						multiply = 0.5
+					}
+
+					if = {
+						limit = {
+							any_scope_treaty = {
+								binds = scope:target_country
+								any_scope_article = { has_type = alliance }
+							}
+						}
+						multiply = 0.25
+					}
+
+					if = {
+						limit = {
+							any_scope_treaty = {
+								binds = scope:target_country
+								any_scope_article = {
+									has_type = trade_privilege
+									source_country = scope:target_country
+								}
+							}
+						}
+						multiply = 0.5
+					}
+
+					if = {
+						limit = { is_in_customs_union_with = scope:target_country }
+						multiply = 0.25
 					}
 				}
-				multiply = 0
-			}
-			if = {
-				limit = {
-					is_subject_of = scope:target_country
+
+				# AI implications for Power Blocs: 'dominate' secret goal is more likely towards the country from another Bloc
+				if = {
+					limit = { country_is_in_different_power_bloc = { TARGET = scope:target_country } }
+					multiply = 1.5
 				}
-				multiply = 0
+
+				# CWP AI: see the trigger above (cwp_ai_no_hostile_domination; AAR 9).
+				if = {
+					limit = { cwp_ai_no_hostile_domination = { TARGET = scope:target_country } }
+					multiply = 0
+				}
 			}
 		}
 	}
+
+	treaty_category_scores = {
+		economy = {
+			value = 4
+		}
+
+		trade = {
+			value = 5
+		}
+
+		military = {
+			value = 3
+		}
+
+		military_defense = {
+			value = 4
+		}
+
+		ideology = {
+			value = 0
+		}
+
+		expansion = {
+			value = 4
+		}
+
+		power_bloc = {
+			value = 1
+		}
+
+		other = {
+			value = 1
+		}
+
+		none = {
+			value = 0
+		}
+	}
+
 	# How much should the AI value a wargoal against another country/state
 	# Using this value in other strategies will function additively
 	# scope:target_country = wargoal target country
 	# scope:target_state = wargoal target state (if any)
 	wargoal_scores = {
 		conquer_state = {
-			value = 0
-			# KOREA JE PLACEHOLDER FIX
 			if = {
 				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
 					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
-			}
-			if = {
-				limit = {
-					has_secret_goal = {
-						who = scope:target_country
-						secret_goal = conquer
-					}
-					can_reach_target_state = yes
-				}
-				add = {
-					value = 20
-					add = {
-						value = scope:target_state.state_population
-						divide = 100000
-						max = 20
-					}
-					add = {
-						value = scope:target_state.gdp
-						divide = 100000
-						max = 20
-					}
-					if = {
-						limit = {
-							scope:target_state = {
-								is_split_state = yes
-								region = {
-									any_scope_state = {
-										owner = ROOT
-									}
-								}
-							}
+						has_secret_goal = {
+							who = scope:target_state.owner
+							secret_goal = conquer
 						}
-						add = 40
-						if = {
-							limit = {
-								scope:target_state = {
-									is_homeland_of_country_cultures = ROOT
-								}
-							}
-							add = 20
-						}
-					}
-					if = {
-						limit = {
-							NOT = {
-								has_strategic_land_adjacency = scope:target_state
-							}
-							scope:target_state = {
-								has_port = no
-							}
-						}
-						multiply = 0.25
-					}
-					if = {
-						limit = {
-							has_strategic_land_adjacency = scope:target_state
-							NOT = {
-								is_adjacent_to_state = scope:target_state
-							}
-						}
-						multiply = 0.25
-					}
-					if = {
-						limit = {
-							has_strategic_land_adjacency = scope:target_country
-							NOT = {
-								has_strategic_land_adjacency = scope:target_state
-							}
-						}
-						multiply = 0.05
-					}
-					else_if = {
-						limit = {
-							is_adjacent_to_country = scope:target_country
-							NOT = {
-								is_adjacent_to_state = scope:target_state
-							}
-						}
-						multiply = 0.5
-					}
-					if = {
-						limit = {
-							scope:target_state = {
-								is_homeland_of_country_cultures = root
-							}
-						}
-						multiply = 2
-					}
-				}
-			}
-			else_if = {
-				limit = {
-					OR = {
 						has_attitude = {
 							who = scope:target_country
 							attitude = antagonistic
 						}
-						is_diplomatic_play_enemy_of = scope:target_country
-						has_war_with = scope:target_country
-					}
-					has_strategic_adjacency = scope:target_state
-					scope:target_state = {
-						is_homeland_of_country_cultures = root
 					}
 				}
-				add = {
-					value = 10
-					add = {
-						value = scope:target_state.state_population
-						divide = 100000
-						max = 10
-					}
-					add = {
-						value = scope:target_state.gdp
-						divide = 100000
-						max = 10
-					}
-					if = {
-						limit = {
-							scope:target_state = {
-								is_split_state = yes
-								region = {
-									any_scope_state = {
-										owner = ROOT
-									}
-								}
-							}
-						}
-						add = 40
-						if = {
-							limit = {
-								scope:target_state = {
-									is_homeland_of_country_cultures = ROOT
-								}
-							}
-							add = 20
-						}
-					}
-					if = {
-						limit = {
-							NOT = {
-								has_strategic_land_adjacency = scope:target_state
-							}
-							scope:target_state = {
-								has_port = no
-							}
-						}
-						multiply = 0.05
-					}
-					if = {
-						limit = {
-							has_strategic_land_adjacency = scope:target_country
-							NOT = {
-								has_strategic_land_adjacency = scope:target_state
-							}
-						}
-						multiply = 0.01
-					}
-					else_if = {
-						limit = {
-							is_adjacent_to_country = scope:target_country
-							NOT = {
-								is_adjacent_to_state = scope:target_state
-							}
-						}
-						multiply = 0.05
-					}
-					if = {
-						limit = {
-							country_rank < scope:target_country.country_rank
-						}
-						multiply = 0.05
-					}
-				}
+
+				add = scope:target_state.ai_state_value:root
 			}
+
+			# CWP AI: no conquests of land that isn't a homeland of one of our primary cultures (claimed states go
+			# through return_state, which conquer_state excludes, so claims are untouched). Colonial land grabs
+			# ended with the UN Charter; in observer run 1267efe20 (AAR 5) Britain took Yunnan from the ROC in 1950
+			# through a conquest play the ROC conceded mid-civil-war, and held it (16-28M people) to 1991.
+			# (If the engine keys these scores by war-goal kind, the CCW's liberation goal shares this block;
+			# Chinese states are Han homelands for both sides, so it is unaffected.)
 			if = {
 				limit = {
-					lenient_ai_behavior_trigger = yes
-					scope:target_state = {
-						is_homeland_of_country_cultures = scope:target_country
+					scope:target_state ?= {
+						NOT = { is_homeland_of_country_cultures = root }
 					}
+					# A rival playing to win under high aggression may conquer the player's states (ai.md item 26)
+					NOT = { cwp_ai_may_conquer_player = { TARGET = scope:target_state.owner } }
+					# A breakaway de facto state on our border may be reabsorbed (ai.md item 27)
+					NOT = { scope:target_state ?= { cwp_ai_reabsorbable_state = yes } }
 				}
 				multiply = 0
 			}
-			if = {
-				#Do Not Take Chinese States In Full, unless another power has already done so
+			else_if = {
 				limit = {
-					country_rank >= rank_value:major_power
-					OR = {
-						country_is_in_north_america = yes
-						country_is_in_europe = yes
-						country_is_in_south_america = yes
-					}
-					NOT = {
-						any_country = {
-							NOT = {
-								THIS = ROOT
-							}
-							country_rank >= rank_value:major_power
-							OR = {
-								country_is_in_north_america = yes
-								country_is_in_europe = yes
-								country_is_in_south_america = yes
-							}
-							any_scope_state = {
-								NOT = {
-									is_treaty_port = yes
-								}
-								OR = {
-									region = sr:region_china
-								}
-							}
-						}
+					scope:target_state ?= {
+						NOT = { is_homeland_of_country_cultures = root }
+						cwp_ai_reabsorbable_state = yes
 					}
 				}
+				multiply = cwp_ai_reabsorb_factor
+			}
+
+			# CWP superpower restraint (ai.md item 27): no state conquests from the other superpower, its subjects or
+			# its camp core (in 3 of 7 runs to 1991 such plays became direct US-Soviet wars).
+			if = {
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
 				multiply = 0
 			}
+
+			# CWP AI: no state conquests against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
 			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 100
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
 			}
+
 			min = 0
 			max = 100
 		}
+
 		return_state = {
-			value = 40
-			# KOREA JE PLACEHOLDER FIX
+			add = scope:target_state.ai_state_value:root
+			
 			if = {
 				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
+					scope:target_country = {
+						has_attitude = {
+							who = ROOT
+							attitude = loyal
+						}
 					}
 				}
-				subtract = 1000
+				multiply = 0.25
 			}
-			add = {
-				value = scope:target_state.state_population
-				divide = 100000
-				max = 40
-			}
-			add = {
-				value = scope:target_state.gdp
-				divide = 100000
-				max = 40
-			}
-			if = {
-				# Used to determine how much the AI values currently states they already own for scoring transfer state/subject sways
-				limit = { 
-					scope:target_state = { 
-						OR = { 
-							owner = root 
-							owner = { is_subject_of = root }
-						}				
-					}
-				}
-				
-				if = {
-					limit = {
-						scope:target_state = { is_incorporated = no }
-					}
-					multiply = 0.5
-				}
 
-				if = {
-					limit = {
-						scope:target_state = { is_isolated_from_market = yes }
-					}
-					multiply = 0.5
-				}				
+			if = {
+				limit = { is_diplomatic_play_enemy_of = scope:target_country }
+				multiply = 5
+				min = 0
+				max = 1000
 			}
 			else = {
-				if = {
-					limit = {
-						has_strategic_land_adjacency = scope:target_state
-						scope:target_state = { 
-							is_split_state = yes 
-							region = { 
-								any_scope_state = { owner = ROOT }
-							}
-						}
-					}
-					add = 60
-					if = {
-						limit = {
-							scope:target_state = { 
-								is_homeland_of_country_cultures = ROOT
-							}
-						}
-						add = 30
-					}
-				}	
-			
-				if = {
-					limit = { 
-						NOT = { has_strategic_land_adjacency = scope:target_state } 
-						scope:target_state = { has_port = no }
-					}
-					multiply = 0.5
-				}
-
-				if = {
-					limit = {
-						has_strategic_land_adjacency = scope:target_country
-						NOT = { has_strategic_land_adjacency = scope:target_state }
-					}
-					multiply = 0.1
-				}
-
-				if = {
-					limit = { 
-						has_strategic_land_adjacency = scope:target_state
-						NOT = { is_adjacent_to_state = scope:target_state }
-					}
-					multiply = 0.5
-				}
-				else_if = {
-					limit = {
-						is_adjacent_to_country = scope:target_country
-						NOT = { is_adjacent_to_state = scope:target_state }
-					}
-					multiply = 0.5
-				}
-																			
-				if = {
-					limit = {
-						scope:target_state = { is_homeland_of_country_cultures = root }
-					}
-					multiply = 1.5
-				}
-				
-				if = {
-					limit = {
-						lenient_ai_behavior_trigger = yes			
-						scope:target_state = { is_homeland_of_country_cultures = scope:target_country }
-					}
-					multiply = 0.0
-				}			
+				min = 0
+				max = 200
 			}
-		
-			min = 0
-			max = 200			
 		}
 
-		take_treaty_port = {
-			value = 0
-			min = 0
-			max = 0
-		}
 		transfer_subject = {
 			if = {
 				limit = {
-					OR = {
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = protect
-						}
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = dominate
-						}
+					has_secret_goal = {
+						who = scope:target_country
+						secret_goal = dominate
 					}
 				}
-				add = {
-					value = 50
-					add = {
-						value = scope:target_country.gdp
-						divide = 200000
-						max = 50
-					}
-					if = {
-						limit = {
-							has_strategic_adjacency = scope:target_country
-						}
-						multiply = 1.25
-					}
-				}
+				add = scope:target_country.ai_subject_value:root
 			}
+
+			# CWP AI: no subject transfers against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			if = {
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
+			}
+
+			# CWP AI: no subject transfers of a recognized country or of a recognized country's subject, in any camp
+			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
+			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
 				limit = {
-					army_size = 0
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may take the player's subjects (ai.md item 26)
+					NOT = { cwp_ai_may_take_player_subject = { TARGET = scope:target_country } }
 				}
-				subtract = 100
+				multiply = 0
 			}
-			# KOREA JE PLACEHOLDER FIX
-			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
-			}
+
 			min = 0
 			max = 100
 		}
-		make_puppet = {
+
+		make_subject = {
 			if = {
 				limit = {
-					OR = {
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = protect
-						}
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = dominate
-						}
+					has_secret_goal = {
+						who = scope:target_country
+						secret_goal = dominate
 					}
 				}
-				add = {
-					value = 50
-					add = {
-						value = scope:target_country.gdp
-						divide = 200000
-						max = 50
-					}
-					if = {
-						limit = {
-							has_strategic_adjacency = scope:target_country
-						}
-						multiply = 1.25
-					}
-				}
+				add = scope:target_country.ai_subject_value:root
 			}
+
+			# CWP AI: no subjugation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8).
+			if = {
+				limit = { cwp_ai_same_cold_war_camp = { TARGET = scope:target_country } }
+				multiply = 0
+			}
+
+			# CWP AI: no subjugation of a recognized country or of a recognized country's subject, in any camp
+			# (cwp_ai_recognized_sovereignty; AAR 9: the USSR took the French zone of Germany from France in 1947-49
+			# and went to war to make Switzerland a dominion in 1986). Unrecognized countries and their subjects stay open.
 			if = {
 				limit = {
-					lenient_ai_behavior_trigger = yes
+					cwp_ai_recognized_sovereignty = { TARGET = scope:target_country }
+					# A rival playing to win under standard or high aggression may subjugate the player (ai.md item 26)
+					NOT = { cwp_ai_may_subjugate_player = { TARGET = scope:target_country } }
 				}
-				multiply = 0.5
+				multiply = 0
 			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				add = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 100
-			}
-			# KOREA JE PLACEHOLDER FIX
-			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
-			}
+
 			min = 0
 			max = 100
 		}
-		make_dominion = {
-			if = {
-				limit = {
-					OR = {
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = protect
-						}
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = dominate
-						}
-					}
-				}
-				add = {
-					value = 50
-					add = {
-						value = scope:target_country.gdp
-						divide = 200000
-						max = 50
-					}
-					if = {
-						limit = {
-							has_strategic_adjacency = scope:target_country
-						}
-						multiply = 1.25
-					}
-				}
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 100
-			}
-			# KOREA JE PLACEHOLDER FIX
-			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
-			}
-			min = 0
-			max = 100
+
+		increase_autonomy = {
+			value = 100
 		}
-		make_vassal = {
-			if = {
-				limit = {
-					OR = {
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = protect
-						}
-						has_secret_goal = {
-							who = scope:target_country
-							secret_goal = dominate
-						}
-					}
-				}
-				add = {
-					value = 50
-					add = {
-						value = scope:target_country.gdp
-						divide = 200000
-						max = 50
-					}
-					if = {
-						limit = {
-							has_strategic_adjacency = scope:target_country
-						}
-						multiply = 1.25
-					}
-				}
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
-					}
-				}
-				multiply = 1.5
-			}
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
-				}
-				add = 1.5
-			}
-			if = {
-				limit = {
-					lenient_ai_behavior_trigger = yes
-				}
-				multiply = 0.5
-			}
-			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 100
-			}
-			# KOREA JE PLACEHOLDER FIX
-			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
-			}
-			min = 0
-			max = 100
+
+		reduce_autonomy = {
+			value = 100
 		}
-		war_reparations = {
-			value = 0
-			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 1000
-			}
-			add = {
-				value = "scope:target_country.ai_gdp_comparison(root)"
-				add = 1
-				multiply = 5
-				min = 0
-				max = 15
-				if = {
-					limit = {
-						has_diplomatic_pact = {
-							who = scope:target_country
-							type = rivalry
-						}
-					}
-					multiply = 1.5
-				}
-			}
-			min = 0
-			max = 100
-		}
+
 		humiliation = {
-			value = 25
+			value = 0
+			
 			if = {
 				limit = {
-					army_size = 0
+					has_diplomatic_pact = {
+						who = scope:target_country
+						type = rivalry
+					}				
 				}
-				subtract = 100
+				add = 5
 			}
 		}
+
+		join_power_bloc = {
+			if = {
+				limit = {
+					is_power_bloc_leader = yes
+					has_attitude = {
+						who = scope:target_country
+						attitude = domineering
+					}
+				}
+				add = {
+					value = scope:target_country.ai_subject_value:root
+					divide = 2
+				}
+			}
+
+			min = 0
+			max = 50
+		}
+
 		regime_change = {
 			value = 0
-			if = {
-				limit = {
-					OR = {
-						army_size = 0
-						NOT = {
-							scope:target_country = {
-								OR = {
-									is_subject = no
-									is_subject_of = root
-								}
-							}
-						}
-					}
-				}
-				subtract = 1000
-			}
+
 			if = {
 				limit = {
 					country_rank >= rank_value:major_power
@@ -2495,63 +3442,79 @@ ai_strategy_default = {
 							who = scope:target_country.top_overlord
 							type = rivalry
 						}
-						"ai_ideological_opinion(scope:target_country)" <= -10
+						"ai_ideological_opinion(scope:target_country)" <= -25
 					}
 				}
-				add = 20
+				add = 10
 			}
+
 			if = {
 				limit = {
 					AND = {
 						has_radical_leftist_government = no
-						scope:target_country = {
-							has_radical_leftist_government = yes
-						}
+						scope:target_country = { has_radical_leftist_government = yes }
 					}
 				}
-				multiply = 1.5
+				add = 100
 			}
+
 			if = {
 				limit = {
 					AND = {
 						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
+						scope:target_country = { has_radical_leftist_economy = yes }
 					}
 				}
-				multiply = 1.5
+				add = 100
 			}
-			# KOREA JE PLACEHOLDER FIX
+
+			# CWP superpower restraint (ai.md item 27): no regime change against the other superpower, its subjects or its
+			# camp core (a play against a Soviet satellite is a play against the USSR).
 			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
+				limit = { cwp_ai_restrained_against = { TARGET = scope:target_country } }
+				multiply = 0
 			}
 		}
-		open_market = {
+
+		force_nationalization = {
 			value = 0
+
+			# Score by how much it would cost to nationalize all their assets
+			add = {
+				value = "nationalization_cost(scope:target_country)"
+				divide = {
+					value = 1000000
+				}
+				max = 50 # Max score at 50 million nationalization cost
+			}
+
+			# Score by fraction of GDP that is owned by the target country
+			add = {
+				value = "gdp_ownership_ratio(scope:target_country)"
+				divide = {
+					value = root.gdp
+					min = 100000 # Set a floor for GDP to avoid dividing by zero or other very small numbers
+				}
+				multiply = 10 # Max score at 10%+ of GDP
+				max = 50
+			}
+
 			if = {
 				limit = {
 					NOT = {
-						scope:target_country = {
-							has_law = law_type:law_isolationism
+						has_attitude = {
+							who = scope:target_country
+							attitude = antagonistic
 						}
 					}
 				}
-				subtract = 1000
+				multiply = 0.5
 			}
+		}
+
+		open_market = {
+			value = 0
+
 			if = {
 				limit = {
 					scope:target_country = {
@@ -2560,130 +3523,234 @@ ai_strategy_default = {
 							type = embargo
 						}
 					}
-					can_reach_target_country = yes
+					can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:target_country }
 				}
 				add = 50
 			}
-			# Don't want to open our own market...
+
 			if = {
 				limit = {
-					market_capital.market = scope:target_country.market_capital.market
+					AND = {
+						has_radical_leftist_government = no
+						scope:target_country = { has_radical_leftist_government = yes }
+					}
 				}
+				add = 50
+			}
+
+			if = {
+				limit = {
+					AND = {
+						has_radical_leftist_economy = no
+						scope:target_country = { has_radical_leftist_economy = yes }
+					}
+				}
+				add = 50
+			}
+
+			# Not worth doing against very small markets
+			if = {
+				limit = { scope:target_country = { gdp < 2000000 } }
 				multiply = 0
 			}
-			# KOREA JE PLACEHOLDER FIX
+
+			# Don't want to open our own market...
 			if = {
-				limit = {
-					exists = c:STK
-					exists = c:NRK
-					game_date < 1955.1.1
-					NOR = {
-						this = c:STK
-						this = c:NRK
-					}
-					OR = {
-						scope:target_country = c:STK
-						scope:target_country = c:NRK
-					}
-				}
-				subtract = 1000
+				limit = { market_capital.market = scope:target_country.market_capital.market }
+				multiply = 0
 			}
 		}
+
 		revoke_claim = {
 			if = {
-				limit = {
-					scope:target_state = {
-						owner = root
-					}
-				}
+				limit = { scope:target_state = { owner = root } }
+
 				add = 10
+
 				add = {
 					value = scope:target_state.state_population
 					divide = 200000
 					max = 10
 				}
+
 				add = {
 					value = scope:target_state.gdp
 					divide = 200000
 					max = 10
 				}
+
 				if = {
-					limit = {
-						scope:target_state = {
-							is_homeland_of_country_cultures = root
-						}
-					}
+					limit = { scope:target_state = { is_homeland_of_country_cultures = root } }
 					multiply = 1.25
 				}
+
 				if = {
-					limit = {
-						scope:target_state = {
-							is_incorporated = no
-						}
-					}
+					limit = { scope:target_state = { is_incorporated = no } }
 					multiply = 0.5
 				}
 			}
+
 			min = 0
 			max = 50
 		}
+
 		contain_threat = {
 			value = 1000
 		}
+
 		annex_country = {
-			value = 100
-			add = {
-				value = scope:target_country.gdp
-				divide = 100000
-				max = 100
-			}
+			value = 0
+
+			# CWP: the revisionist half of a divided nation (dp_cwp_tmpl_reunification, war goal
+			# cwp_tmpl_reunify_country, kind annex_country; wargoal_scores are keyed by kind). Eager at crisis
+			# tension (75), more so at 90; far less eager against a much stronger other half.
 			if = {
 				limit = {
-					has_strategic_adjacency = scope:target_country
+					cwp_tmpl_dn_is_revisionist = yes
+					cwp_tmpl_dn_tension_at_least = { VALUE = 75 }
+					root.var:cwp_tmpl_dn_other ?= scope:target_country
 				}
+				add = 100
+				if = {
+					limit = { cwp_tmpl_dn_tension_at_least = { VALUE = 90 } }
+					add = 50
+				}
+				if = {
+					limit = { scope:target_country = { army_power_projection > root.army_power_projection } }
+					multiply = 0.3
+				}
+			}
+
+			if = {
+				limit = {
+					OR = {
+						has_secret_goal = {
+							who = scope:target_country
+							secret_goal = conquer
+						}
+						has_attitude = {
+							who = scope:target_country
+							attitude = antagonistic
+						}
+					}
+				}
+				if = {
+					limit = { root.gdp > 0 }
+					add = {
+						value = scope:target_country.gdp
+						divide = root.gdp
+						multiply = 10
+						max = 100
+					}
+				}
+				if = {
+					limit = { scope:target_country = { num_states > 1 } }
+					add = {
+						value = scope:target_country.num_states
+						multiply = 10
+					}
+				}
+			}
+
+			if = {
+				limit = { has_strategic_adjacency = scope:target_country }
 				multiply = 1.5
 			}
+
+			if = {
+				limit = { lenient_ai_behavior_trigger = yes }
+				multiply = 0.0
+			}
+
+			# CWP AI: no annexation against a country in the same Cold War camp (cwp_ai_same_cold_war_camp; AAR 8),
+			# except the other half of a divided nation that this half's reunification play targets.
 			if = {
 				limit = {
-					lenient_ai_behavior_trigger = yes
+					cwp_ai_same_cold_war_camp = { TARGET = scope:target_country }
+					NOT = { root.var:cwp_tmpl_dn_other ?= scope:target_country }
 				}
 				multiply = 0
 			}
+
 			min = 0
 			max = 200
 		}
+
 		colonization_rights = {
 			value = 100
 		}
+
 		unification = {
 			value = 100
+
 			add = {
 				value = scope:target_country.gdp
 				divide = 100000
 				max = 100
 			}
+
 			if = {
-				limit = {
-					has_strategic_adjacency = scope:target_country
-				}
+				limit = { has_strategic_adjacency = scope:target_country }
 				multiply = 1.5
 			}
+
+			# Major pan-national unions (docs/agents/areas/major-unions.md): only the lead of the awake union wages its
+			# unification war (backstop to the engine's sole-candidate rule), and it prefers peaceful accession of the
+			# states that rallied.
 			if = {
 				limit = {
-					lenient_ai_behavior_trigger = yes
+					scope:target_country = {
+						OR = {
+							cwp_union_sphere_culture_PTG = yes
+							cwp_union_sphere_culture_ARA = yes
+							cwp_union_sphere_culture_WAU = yes
+							cwp_union_sphere_culture_EAU = yes
+						}
+					}
+					NOR = {
+						AND = {
+							has_variable = cwp_union_lead_PTG
+							scope:target_country = { cwp_union_sphere_culture_PTG = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_ARA
+							scope:target_country = { cwp_union_sphere_culture_ARA = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_WAU
+							scope:target_country = { cwp_union_sphere_culture_WAU = yes }
+						}
+						AND = {
+							has_variable = cwp_union_lead_EAU
+							scope:target_country = { cwp_union_sphere_culture_EAU = yes }
+						}
+					}
 				}
 				multiply = 0
 			}
+			if = {
+				limit = {
+					scope:target_country = { cwp_union_awake_stance = { STANCE = 1 } }
+				}
+				multiply = 0.5
+			}
+
+			if = {
+				limit = { lenient_ai_behavior_trigger = yes }
+				multiply = 0.0
+			}
+
 			min = 0
 			max = 200
 		}
+
 		liberate_subject = {
 			value = 0
+
 			if = {
-				limit = {
-					scope:target_country.top_overlord.infamy >= infamy_threshold:notorious
-				}
+				limit = { scope:target_country.top_overlord.infamy >= infamy_threshold:notorious }
 				add = 25
+
 				if = {
 					limit = {
 						has_diplomatic_pact = {
@@ -2691,47 +3758,54 @@ ai_strategy_default = {
 							type = rivalry
 						}
 					}
-					add = 100
-				}
-				if = {
-					limit = {
-						scope:target_country.top_overlord.infamy >= infamy_threshold:pariah
-					}
 					add = 25
 				}
-				# Relations with subject
-				multiply = {
-					value = "scope:target_country.relations:root"
-					multiply = 0.01
-					add = 1
-					min = 0.25
-					max = 2
-				}
-				# Ideological opinion of subject
-				multiply = {
-					value = "ai_ideological_opinion(scope:target_country)"
-					multiply = 0.15
-					add = 1
-					min = 0.25
-					max = 2
+
+				if = {
+					limit = { scope:target_country.top_overlord.infamy >= infamy_threshold:pariah }
+					add = 25
 				}
 			}
+
+			# Relations with subject
+			multiply = {
+				value = "scope:target_country.relations:root"
+				multiply = 0.01
+				add = 1
+				min = 0.25
+				max = 2.0
+			}
+
+			# Ideological opinion of subject
+			multiply = {
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.05
+				add = 1
+				min = 0.5
+				max = 2.0
+			}
+
+			# CWP superpower restraint (ai.md item 27): no play to free a subject of the other camp's leader.
+			if = {
+				limit = {
+					cwp_ai_motive_superpower_restraint = yes
+					scope:target_country = { is_subject = yes }
+					cwp_ai_other_camp_leader = { TARGET = scope:target_country.top_overlord }
+				}
+				multiply = 0
+			}
+
 			min = 0
 			max = 100
 		}
+
 		liberate_country = {
 			value = 0
+
 			if = {
-				limit = {
-					army_size = 0
-				}
-				subtract = 100
-			}
-			if = {
-				limit = {
-					scope:target_country.infamy >= infamy_threshold:notorious
-				}
+				limit = { scope:target_country.infamy >= infamy_threshold:notorious }
 				add = 25
+
 				if = {
 					limit = {
 						has_diplomatic_pact = {
@@ -2739,61 +3813,563 @@ ai_strategy_default = {
 							type = rivalry
 						}
 					}
-					add = 100
-				}
-				if = {
-					limit = {
-						scope:target_country.infamy >= infamy_threshold:pariah
-					}
 					add = 25
 				}
-				# Relations with target
-				multiply = {
-					value = "scope:target_country.relations:root"
-					multiply = -0.01
-					add = 1
-					min = 0.5
-					max = 2
-				}
-				# Ideological opinion of target
-				multiply = {
-					value = "ai_ideological_opinion(scope:target_country)"
-					multiply = -0.15
-					add = 1
-					min = 0.5
-					max = 2
+
+				if = {
+					limit = { scope:target_country.infamy >= infamy_threshold:pariah }
+					add = 25
 				}
 			}
+
+			# Relations with target
+			multiply = {
+				value = "scope:target_country.relations:root"
+				multiply = -0.01
+				add = 1
+				min = 0.5
+				max = 2.0
+			}
+
+			# Ideological opinion of target
+			multiply = {
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = -0.05
+				add = 1
+				min = 0.5
+				max = 2.0
+			}
+
 			min = 0
 			max = 100
 		}
-		# force_recognition = {
-		# value = 0
-		# if = {
-		# limit = {
-		# country_rank = rank_value:unrecognized_major_power
-		# navy_size >= 50
-		# army_size >= 200
-		# OR = {
-		# has_strategy = ai_strategy_nationalist_agenda
-		# has_strategy = ai_strategy_progressive_agenda
-		# has_strategy = ai_strategy_egalitarian_agenda
-		# }
-		# }
-		# add = 100
-		# }
-		# }
+
+		leave_power_bloc = {
+			value = 50
+
+			if = {
+				limit = {
+					would_accept_diplomatic_action = {
+						actor = scope:target_country
+						type = invite_to_power_bloc
+					}
+				}
+				multiply = 0.0
+			}
+		}
+
 		independence = {
 			value = 100
 		}
+
 		secession = {
 			value = 100
 		}
 	}
+
 	# Trigger for whether this strategy can be randomly allocated to a country
+	# ---- Victoria 3 1.15 keys missing from the 1.13-era CWP copy (taken from vanilla 1.15, Victorian journal-entry,
+	# variable and tag-specific branches removed). Navy keys live in the navy section above. ----
+	economic_vs_government_spending_balance = {
+		value = 0.0
+	}
+
+	interest_group_government_weight = {
+		value = 0
+	}
+
+	max_active_stances = {
+		value = 1
+
+		add = {
+			value = country_rank
+			divide = 2
+		}
+
+		add = {
+			value = navy_size
+			divide = 25
+		}
+
+		if = {
+			limit = {
+				has_strategy = ai_strategy_armed_isolationism
+			}
+			multiply = 0.5
+		}
+
+		min = 1
+		max = 10
+	}
+
+	negotiation_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				scope:interest_group ?= {
+					amenability_level != 4
+				}
+			}
+			value = scope:amenability
+
+			add = scope:stall_chance
+
+			if = {
+				limit = {
+					ai_has_reasons_to_not_oppose_law = yes
+				}
+				multiply = 2
+			}
+
+			subtract = {
+				value = scope:advance_chance
+				multiply = 2
+			}
+		}
+
+		max = 1
+	}
+
+	strategic_region_scores = {
+		value = 0
+
+		# Base Value
+		add = {
+			value = 100
+
+			add = {
+				scope:region = {
+					add = gdp
+				}
+				divide = 40000
+				max = 50
+			}
+
+			every_rival_country = {
+				limit = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:region
+						value >= 1
+					}
+				}
+				add = 25
+			}
+
+			scope:region = {
+				every_scope_state = {
+					limit = {
+						is_homeland_of_country_cultures = root
+					}
+					add = 10
+				}
+			}
+		}
+
+		# We care about the things happening at home
+		if = {
+			limit = {
+				any_scope_state = {
+					region = scope:region
+				}
+			}
+			add = 50
+
+			if = {
+				limit = {
+					scope:region = {
+						any_scope_state = {
+							owner = root
+							is_incorporated = yes
+						}
+					}
+				}
+				add = 50
+			}
+
+			if = {
+				limit = {
+					scope:region = capital.region
+				}
+				add = 100
+			}
+		}
+
+		# Certain Great Powers care about Egyptian-Ottoman conflict in the early game
+
+		# Britain is participating in the Caucasian War in a certain capacity early game.
+
+		# Annexation of Hawaii
+
+		# Sakoku
+
+		# Scramble for Africa
+
+		# Great Powers always care about Europe somehwat
+
+		# Europeans generally dont have any business in the Americas
+		if = {
+			limit = {
+				scope:region = sr:region_southern_europe
+			}
+			if = {
+				limit = {
+					is_in_geographic_region = geographic_region_europe
+					country_rank >= rank_value:great_power
+				}
+				add = 100
+			}
+		}
+		if = {
+			limit = {
+				scope:region = sr:region_northern_europe
+			}
+			if = { # Prussia should have an interest in Scandinavia
+				limit = {
+					wants_to_solve_schleswig_holstein = yes
+				}
+				add = 250
+			}
+		}
+
+		# Europeans in China
+
+		# Monroe Doctrine
+
+		# Conquest of Algeria
+
+		# CWP proxy wars (ai.md item 27): a camp leader projects power into a region with a civil war under way.
+		if = {
+			limit = {
+				cwp_ai_motive_camp_leader = yes
+				scope:region = {
+					any_scope_country = {
+						OR = {
+							is_revolutionary = yes
+							is_secessionist = yes
+						}
+					}
+				}
+			}
+			add = cwp_ai_cw_region_interest
+		}
+
+		# Ensure we maintain interests in colonies
+		if = {
+			limit = {
+				scope:region = {
+					any_scope_state = {
+						is_under_colonization = yes
+						owner = root
+					}
+				}
+			}
+			add = 1000
+		}
+	}
+
+	strategic_region_stance_type_scores = {
+		stance_conquer_region = {
+			value = 0
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_protect_region = {
+			value = 0
+
+			if = {
+				limit = {
+					scope:target_region = {
+						any_scope_country = {
+							NOT = {
+								this = root
+							}
+						}
+					}
+				}
+				add = {
+					desc = "AI_REGION_STANCE_BASE_VALUE"
+					value = 100
+				}
+
+				if = {
+					limit = {
+						scope:target_region = {
+							this = root.capital.region
+						}
+					}
+					add = {
+						desc = "AI_REGION_STANCE_CAPITAL_REGION"
+						value = 100
+					}
+				}
+			}
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_colonize_region = {
+			value = 0
+
+			if = {
+				limit = {
+					country_rank <= rank_value:minor_power
+					scope:target_region != capital.region
+				}
+				multiply = {
+					desc = "AI_REGION_STANCE_SMALL_COUNTRY"
+					value = 0
+				}
+			}
+		}
+
+		stance_none = {
+			value = 0
+
+			add = {
+				desc = "AI_REGION_STANCE_BASE_VALUE"
+				value = 100
+				subtract = scope:region_score
+				min = 1
+			}
+		}
+	}
+
+	strait_scores = {
+		status_scores = {
+			open = {
+				value = 1 # Options scoring exactly 0 are skipped, so keep opening up available
+			}
+
+			no_military = {
+				value = 10
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "military_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+			}
+
+			closed = {
+				value = 0
+
+				if = { # Close canals to enemy trade
+					limit = {
+						scope:strait = {
+							OR = {
+								type = strait_type:canal_panama
+								type = strait_type:canal_suez
+							}
+						}
+					}
+
+					add = 100
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+			}
+		}
+
+		permissions_scores = {
+			all = {
+				value = 0
+			}
+
+			no_enemies = {
+				value = 10
+			}
+
+			only_allies = {
+				value = 0
+
+				subtract = { # Fallout with the non-allies this would shut out
+					value = {
+						scope:strait = {
+							add = "only_allies_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+				}
+				min = 0
+
+				if = { # Don't close off gibraltar
+					limit = {
+						scope:strait = {
+							type = strait_type:strait_gibraltar
+						}
+					}
+
+					multiply = 0
+				}
+			}
+
+			only_controller = {
+				value = 0
+			}
+		}
+
+		toll_rate_scores = {
+			no_tolls = {
+				value = 1 # Options scoring exactly 0 are skipped, so keep dropping tolls available
+			}
+
+			low_tolls = {
+				value = 10
+
+				if = {
+					limit = {
+						scope:is_sole_controller = yes
+						OR = {
+							has_strategy = ai_strategy_maintain_power_balance
+							has_strategy = ai_strategy_anti_imperialism
+						}
+					}
+
+					add = 20
+				}
+
+				add = { # The income the tolls would bring
+					value = scope:toll_income_per_percent
+					multiply = define:NEconomy|TOLL_RATE_LOW_TOLLS
+					multiply = 100 # The toll rate defines are fractions, the income is per percent
+					multiply = ai_strait_toll_income_weight
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "trade_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+					multiply = define:NEconomy|TOLL_RATE_LOW_TOLLS # The share of their crossing trade the tolls would take
+					divide = 2
+					if = {
+						limit = {
+							scope:is_sole_controller = yes
+						}
+						multiply = define:NEconomy|TOLL_RATE_MULTIPLIER_FULL_CONTROL
+					}
+				}
+				min = 0
+			}
+
+			medium_tolls = {
+				value = 0
+
+				if = { # Can charge higher tolls if we control both sides
+					limit = {
+						scope:is_sole_controller = yes
+					}
+
+					add = 20
+				}
+
+				if = { # Don't extort in gibraltar
+					limit = {
+						scope:strait = {
+							type = strait_type:strait_gibraltar
+						}
+					}
+
+					multiply = 0.5
+				}
+				else_if = { # Make some money on your canals
+					limit = {
+						scope:strait = {
+							OR = {
+								type = strait_type:canal_panama
+								type = strait_type:canal_suez
+							}
+						}
+					}
+
+					add = 100
+				}
+
+				add = { # The income the tolls would bring
+					value = scope:toll_income_per_percent
+					multiply = define:NEconomy|TOLL_RATE_MEDIUM_TOLLS
+					multiply = 100 # The toll rate defines are fractions, the income is per percent
+					multiply = ai_strait_toll_income_weight
+				}
+
+				subtract = { # Fallout with the countries this would hurt
+					value = {
+						scope:strait = {
+							add = "trade_fallout_for(root)"
+						}
+					}
+					multiply = ai_strait_fallout_weight
+					multiply = define:NEconomy|TOLL_RATE_MEDIUM_TOLLS # The share of their crossing trade the tolls would take
+					if = {
+						limit = {
+							scope:is_sole_controller = yes
+						}
+						multiply = define:NEconomy|TOLL_RATE_MULTIPLIER_FULL_CONTROL
+					}
+				}
+				min = 0
+			}
+
+			high_tolls = {
+				value = 0
+			}
+		}
+	}
+
+	liberate_country_scores = {
+		# Vanilla's entries (Holstein, Bulgaria) depend on Victorian journal entries; none for the CWP yet.
+	}
+
+	will_incorporate_state = {
+		trigger_if = { # Colonies have a different behaviour
+			limit = {
+				country_is_colonial_or_company = yes
+			}
+			scope:target_state = { ai_colony_will_incorporate_state = yes }
+		}
+		trigger_else = { # Default behaviour
+			scope:target_state = { ai_will_incorporate_state = yes }
+		}
+	}
+
 	possible = {
 		always = no
 	}
+
 	# Chance that this strategy will be randomly allocated to a country
 	weight = {
 		value = 0

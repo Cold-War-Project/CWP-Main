@@ -1,0 +1,112 @@
+﻿# Cold War Project: communist states and their blocs (design: docs/agents/areas/ebloc.md).
+# Everything here is general: no tag, date or named person decides anything (Jack, 2 Dec 2026).
+
+# Country scope: a communist subject of a communist overlord.
+cwp_ebloc_is_satellite = {
+	is_subject = yes
+	cwp_cw_is_communist_state = yes
+	overlord ?= { cwp_cw_is_communist_state = yes }
+}
+
+# Country scope: a communist state with at least one communist subject.
+cwp_ebloc_is_communist_overlord = {
+	cwp_cw_is_communist_state = yes
+	any_subject_or_below = { cwp_ebloc_is_satellite = yes }
+}
+
+# Character scope: a reform ideology. Marxist-Leninist is the default ideology of communist leaders, so it marks
+# neither camp.
+cwp_ebloc_reform_ideology = {
+	OR = {
+		has_ideology = ideology:ideology_reformer
+		has_ideology = ideology:ideology_cwp_market_socialist
+		has_ideology = ideology:ideology_cwp_democratic_socialist
+		has_ideology = ideology:ideology_social_democrat
+	}
+}
+
+# Country scope: the ruler is a reformer: a reform ideology, or a ruler from the intelligentsia or the unions
+# (pressure from below that has reached power).
+cwp_ebloc_reformer_ruler = {
+	ruler ?= {
+		OR = {
+			cwp_ebloc_reform_ideology = yes
+			interest_group ?= { is_interest_group_type = ig_intelligentsia }
+			interest_group ?= { is_interest_group_type = ig_trade_unions }
+		}
+	}
+}
+
+# Country scope: a powerful interest group in the government is led by a reformer (reform pressure inside the
+# leadership, whoever rules). Same idiom as vanilla's law conditions on governing IG leaders.
+cwp_ebloc_reform_led_government = {
+	any_interest_group = {
+		is_in_government = yes
+		is_powerful = yes
+		leader ?= { cwp_ebloc_reform_ideology = yes }
+	}
+}
+
+# Country scope: the ruler is a hardliner: an orthodox vanguardist, a leader from the army, or a leadership that
+# backed the marshals in its succession (cwp_ebloc.1).
+cwp_ebloc_hardline_ruler = {
+	OR = {
+		has_variable = cwp_ebloc_hard_line_var
+		ruler ?= {
+			OR = {
+				has_ideology = ideology:ideology_vanguardist
+				interest_group ?= { is_interest_group_type = ig_armed_forces }
+			}
+		}
+	}
+}
+
+# Country scope: an opposition movement (reformist, democratic, religious or anti-communist) has at least $VALUE$ support.
+cwp_ebloc_opposition_movement = {
+	any_political_movement = {
+		OR = {
+			is_political_movement_type = movement_anti_communist
+			is_political_movement_type = movement_cwp_democratic_socialist
+			is_political_movement_type = movement_cwp_market_reform
+			is_political_movement_type = movement_cwp_christian_democratic
+			is_political_movement_type = movement_cwp_national_populist
+		}
+		political_movement_support >= $VALUE$
+	}
+}
+
+# Country scope (an overlord): a military intervention in a subject succeeds.
+# The army approves, the regime is not in a legitimacy crisis, and it is not at war elsewhere.
+cwp_ebloc_intervention_prevails = {
+	government_legitimacy >= 30
+	is_at_war = no
+	ig:ig_armed_forces ?= { ig_approval >= 0 }
+}
+
+# Country scope: the reform course's renewal holds. Mirrors the inline trigger of je_cwp_ebloc_perestroika's renewal
+# outcome (keep both in step); its quiet close stands down while this is true.
+cwp_ebloc_renewal_holds = {
+	OR = {
+		has_law = law_type:law_protected_speech
+		has_law = law_type:law_right_of_assembly
+	}
+	OR = {
+		has_law = law_type:law_freedom_of_conscience
+		has_law = law_type:law_total_separation
+	}
+	OR = {
+		has_law = law_type:law_cooperative_ownership
+		has_law = law_type:law_interventionism
+	}
+	has_law = law_type:law_universal_suffrage
+	government_legitimacy >= 50
+}
+
+# Country scope: a party-state, where the reform course and its hardliner putsch belong. A communist ruler or party
+# governing a multi-party democracy does not count (AAR 1991 run: the putsch path fired in Iceland, West Germany, Malawi).
+cwp_ebloc_is_party_state = {
+	OR = {
+		has_law_or_variant = law_type:law_single_party_state
+		has_law_or_variant = law_type:law_council_republic
+	}
+}

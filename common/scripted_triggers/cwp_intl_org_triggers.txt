@@ -1,0 +1,300 @@
+﻿# Cold War Project: international organization template (triggers)
+# State layout: see common/scripted_effects/cwp_intl_org_effects.txt
+
+# Country scope
+cwp_io_is_member = {
+	has_variable = cwp_io_member_$ORG$
+}
+
+# Country scope: may this member vote on the proposal now?
+cwp_io_can_vote = {
+	has_variable = cwp_io_member_$ORG$
+	has_global_variable = cwp_io_$PROP$_open
+	NOT = { has_variable = cwp_io_vote_$PROP$ }
+}
+
+# Country scope: has this country already voted this way?
+cwp_io_voted = {
+	var:cwp_io_vote_$PROP$ ?= flag:$VOTE$
+}
+
+# No scope: may a new proposal be tabled?
+cwp_io_proposal_can_open = {
+	NOT = { has_global_variable = cwp_io_$PROP$_open }
+	NOT = { has_global_variable = cwp_io_$PROP$_cooldown }
+	NOT = { global_var:cwp_io_$PROP$_result ?= flag:passed }
+}
+
+# No scope: would the proposal pass if the vote closed now?
+cwp_io_proposal_would_pass = {
+	global_var:cwp_io_$PROP$_vetoed = 0
+	global_var:cwp_io_$PROP$_yes > 0
+	OR = {
+		global_var:cwp_io_$PROP$_share >= global_var:cwp_io_$ORG$_threshold
+		# A vote decided by a simple majority (the UN's credentials case, cwp_un_admission_veto_check).
+		AND = {
+			has_global_variable = cwp_io_$PROP$_majority
+			global_var:cwp_io_$PROP$_share > 50
+		}
+	}
+}
+
+# No scope: has the proposal passed?
+cwp_io_proposal_passed = {
+	global_var:cwp_io_$PROP$_result ?= flag:passed
+}
+
+# No scope
+cwp_io_has_rotating_presidency = {
+	global_var:cwp_io_$ORG$_presidency ?= 1
+}
+
+# Country scope (root = the voting member): is the UN applicant hostile to root?
+# War, bad relations, or membership of a power bloc led by a country cold toward root.
+cwp_un_applicant_is_opposed = {
+	global_var:cwp_un_admission_target ?= {
+		OR = {
+			has_war_with = root
+			relations:root <= relations_threshold:poor
+			# A breakaway's former sovereign opposes its admission until it has recognized it, or until the breakaway
+			# has held effective control for ten years (recognition rule).
+			AND = {
+				var:cwp_former_sovereign ?= root
+				NOT = { is_target_in_variable_list = { name = cwp_recognized_by target = root } }
+				NOT = { cwp_recognition_effective_control = yes }
+			}
+			AND = {
+				is_in_power_bloc = yes
+				NOT = { is_in_same_power_bloc = root }
+				power_bloc ?= {
+					power_bloc_leader ?= {
+						NOT = { this = root }
+						relations:root <= relations_threshold:cold
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope (root = the voting member): is the applicant in the other Cold War camp?
+# Hostility as above, or the gap between council republics and the rest. Only the
+# permanent members weigh this for a veto, as in the 1946-1955 membership deadlock.
+cwp_un_applicant_is_other_camp = {
+	OR = {
+		cwp_un_applicant_is_opposed = yes
+		global_var:cwp_un_admission_target ?= {
+			# Only applicants already inside a power bloc are seen as the other camp's;
+			# newly independent states outside the blocs are not vetoed for their politics.
+			is_in_power_bloc = yes
+			NOT = { is_in_same_power_bloc = root }
+			OR = {
+				AND = {
+					has_law_or_variant = law_type:law_council_republic
+					root = { NOT = { has_law_or_variant = law_type:law_council_republic } }
+				}
+				AND = {
+					NOT = { has_law_or_variant = law_type:law_council_republic }
+					root = { has_law_or_variant = law_type:law_council_republic }
+				}
+			}
+		}
+	}
+}
+
+# Country scope (root = the voting member): is the applicant a friend of root?
+cwp_un_applicant_is_friendly = {
+	global_var:cwp_un_admission_target ?= {
+		OR = {
+			relations:root >= relations_threshold:cordial
+			is_in_same_power_bloc = root
+			# Members that already recognize an unrecognized applicant vote for it (recognition rule).
+			is_target_in_variable_list = { name = cwp_recognized_by target = root }
+		}
+	}
+}
+
+# Country scope: a government that claims China's permanent seat on the Security Council (Charter, Art. 23 names the
+# Republic of China; the seat is China's, whichever government holds it). See cwp_un_sync_china_seat.
+cwp_un_china_seat_claimant = {
+	OR = {
+		c:ROC ?= this
+		c:PRC ?= this
+		c:CHI ?= this
+	}
+}
+
+# No scope: the UN admission vote is on a government that claims China's seat while another claimant holds it
+# (a question of credentials: majority, no veto; cwp_un_admission_veto_check).
+cwp_un_admission_is_credentials = {
+	global_var:cwp_un_admission_target ?= {
+		cwp_un_china_seat_claimant = yes
+		save_temporary_scope_as = cwp_un_credentials_applicant
+	}
+	any_country = {
+		cwp_un_china_seat_claimant = yes
+		has_variable = cwp_io_veto_un
+		NOT = { this = scope:cwp_un_credentials_applicant }
+	}
+}
+
+# Country scope (a China seat claimant that is no member): may succeed to China's membership without a vote; not
+# while its own application is before the Assembly or after a recent rejection.
+cwp_un_china_seat_may_succeed = {
+	NOT = { has_variable = cwp_io_rejected_un }
+	NOT = {
+		AND = {
+			has_global_variable = cwp_io_un_admission_open
+			global_var:cwp_un_admission_target ?= this
+		}
+	}
+}
+
+# Country scope (a China seat claimant): its capital is on the Chinese mainland (cwp_ccw_is_mainland_state).
+cwp_un_china_seat_holds_mainland = {
+	capital ?= { cwp_ccw_is_mainland_state = yes }
+}
+
+# Country scope: in the Soviet-led camp: a council republic, or in a power bloc led by one.
+cwp_io_in_eastern_camp = {
+	OR = {
+		has_law_or_variant = law_type:law_council_republic
+		AND = {
+			is_in_power_bloc = yes
+			power_bloc ?= {
+				power_bloc_leader ?= { has_law_or_variant = law_type:law_council_republic }
+			}
+		}
+	}
+}
+
+# Country scope: may take part in a North Atlantic alliance.
+cwp_nato_eligible = {
+	OR = {
+		is_subject = no
+		is_subject_type = subject_type_dominion    # Canada signed in 1949
+	}
+	capital ?= {
+		OR = {
+			is_in_geographic_region = geographic_region_europe
+			is_in_geographic_region = geographic_region_north_america
+		}
+	}
+	NOT = { cwp_io_in_eastern_camp = yes }
+}
+
+# Country scope: may take part in an Eastern European mutual defence treaty.
+cwp_wp_eligible = {
+	capital ?= { is_in_geographic_region = geographic_region_europe }
+	cwp_io_in_eastern_camp = yes
+}
+
+# Country scope (root = the voting member): NATO applicant hostile to root or in the other camp.
+cwp_nato_applicant_is_opposed = {
+	global_var:cwp_nato_admission_target ?= {
+		OR = {
+			has_war_with = root
+			relations:root <= relations_threshold:poor
+			cwp_io_in_eastern_camp = yes
+		}
+	}
+}
+
+# Country scope (root = the voting member): Warsaw Pact applicant hostile to root or not in the camp.
+cwp_wp_applicant_is_opposed = {
+	global_var:cwp_wp_admission_target ?= {
+		OR = {
+			has_war_with = root
+			relations:root <= relations_threshold:poor
+			NOT = { cwp_io_in_eastern_camp = yes }
+		}
+	}
+}
+
+# Country scope: a NATO member that is the target of a war by a non-member (Article 5).
+cwp_nato_under_attack = {
+	has_variable = cwp_io_member_nato
+	is_at_war = yes
+	is_diplomatic_play_target = yes
+	NOT = {
+		any_country = {
+			has_variable = cwp_io_member_nato
+			has_war_with = PREV
+		}
+	}
+}
+
+# Country scope: may call a North Atlantic founding conference.
+cwp_nato_can_call_conference = {
+	cwp_nato_eligible = yes
+	country_rank >= rank_value:major_power
+	NOT = { has_global_variable = cwp_nato_founded }
+	NOT = { has_global_variable = cwp_io_nato_conf_open }
+	NOT = { has_global_variable = cwp_io_nato_conf_cooldown }
+}
+
+# Country scope: may call the Eastern founding conference: a power bloc leader of the eastern
+# camp, once a North Atlantic alliance exists and has taken in a new member.
+cwp_wp_can_call_conference = {
+	cwp_wp_eligible = yes
+	is_power_bloc_leader = yes
+	has_global_variable = cwp_nato_founded
+	has_global_variable = cwp_nato_enlargements
+	trigger_if = {
+		limit = { has_global_variable = cwp_nato_enlargements }
+		global_var:cwp_nato_enlargements >= 1
+	}
+	NOT = { has_global_variable = cwp_wp_founded }
+	NOT = { has_global_variable = cwp_io_wp_conf_open }
+	NOT = { has_global_variable = cwp_io_wp_conf_cooldown }
+}
+
+# No scope: the North Atlantic conference succeeds. Shown as a checklist in the JE panel.
+cwp_nato_conf_succeeds = {
+	custom_tooltip = {
+		text = cwp_nato_conf_cond_signers_tt
+		global_var:cwp_io_nato_conf_yes >= 5
+	}
+	custom_tooltip = {
+		text = cwp_nato_conf_cond_majority_tt
+		global_var:cwp_io_nato_conf_share >= 50
+		global_var:cwp_io_nato_conf_vetoed = 0
+	}
+	custom_tooltip = {
+		text = cwp_nato_conf_cond_transatlantic_tt
+		any_country = {
+			var:cwp_io_vote_nato_conf ?= flag:yes
+			capital ?= { is_in_geographic_region = geographic_region_north_america }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_nato_conf_cond_europe_tt
+		any_country = {
+			var:cwp_io_vote_nato_conf ?= flag:yes
+			country_rank >= rank_value:great_power
+			capital ?= { is_in_geographic_region = geographic_region_europe }
+		}
+	}
+}
+
+# No scope: enough Europeans signed for a European-only pact (the Western Union).
+cwp_nato_conf_western_union = {
+	any_country = {
+		count >= 3
+		var:cwp_io_vote_nato_conf ?= flag:yes
+		capital ?= { is_in_geographic_region = geographic_region_europe }
+	}
+}
+
+# No scope: the Warsaw conference may be proclaimed. Shown as a checklist on the button.
+cwp_wp_conf_ready = {
+	custom_tooltip = {
+		text = cwp_wp_conf_cond_signers_tt
+		global_var:cwp_io_wp_conf_yes >= 4
+	}
+	custom_tooltip = {
+		text = cwp_wp_conf_cond_majority_tt
+		global_var:cwp_io_wp_conf_share >= 50
+		global_var:cwp_io_wp_conf_vetoed = 0
+	}
+}

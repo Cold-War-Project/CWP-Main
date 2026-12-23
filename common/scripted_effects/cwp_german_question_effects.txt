@@ -1,0 +1,342 @@
+﻿# Cold War Project: effects for the German question, chapter 1 (occupation and division).
+# Journal entry: common/journal_entries/cwp_german_question.txt
+
+# Shift one of the journal entry's bars by VALUE (any scope; vanilla precedent: add_progress in ip4_on_actions.txt).
+# BAR = cwp_gq_western_bar / cwp_gq_soviet_bar
+cwp_gq_shift_bar = {
+	je:je_cwp_german_question ?= {
+		add_progress = {
+			name = $BAR$
+			value = $VALUE$
+		}
+	}
+}
+
+# Pick the zone that carries the Federal Republic: a zone a player holds, else the
+# American, British, French zone in that order. Saves scope:cwp_gq_frg_core.
+cwp_gq_save_frg_core = {
+	if = {
+		limit = {
+			any_country = {
+				cwp_gq_is_western_zone = yes
+				is_player = yes
+			}
+		}
+		random_country = {
+			limit = {
+				cwp_gq_is_western_zone = yes
+				is_player = yes
+			}
+			save_scope_as = cwp_gq_frg_core
+		}
+	}
+	else_if = {
+		limit = { exists = c:AOZ }
+		c:AOZ = { save_scope_as = cwp_gq_frg_core }
+	}
+	else_if = {
+		limit = { exists = c:BOZ }
+		c:BOZ = { save_scope_as = cwp_gq_frg_core }
+	}
+	else_if = {
+		limit = { exists = c:FOZ }
+		c:FOZ = { save_scope_as = cwp_gq_frg_core }
+	}
+}
+
+# Run in the core zone's scope. The other western zones that still answer to a western power
+# merge into it, and it becomes the Federal Republic (tag GER). A player holding another zone
+# is annexed with it (said in the tooltip). Each zone is written out so that nothing is annexed
+# inside a list it is iterating.
+cwp_gq_merge_zone = {
+	if = {
+		limit = {
+			exists = c:$ZONE$
+			NOT = { c:$ZONE$ = root }
+			c:$ZONE$ = {
+				OR = {
+					is_subject = no
+					overlord = { cwp_gq_is_western_occupier = yes }
+				}
+			}
+		}
+		annex_with_incorporation = c:$ZONE$
+	}
+}
+
+# The Bizone and the Trizone on the map (no scope needed; run from the journal entry's monthly pulse, whose root
+# is not a zone, so this does not use root). The zones of the merger become one country: the core annexes the
+# others with incorporation, as vanilla merges two subjects of one overlord (event can_aus.1). The core keeps its
+# own occupier, so the merged zone has one overlord; the other occupiers keep their part through the journal entry
+# (cwp_gq_is_western_occupier), as after the Basic Law. A zone a player holds is never absorbed here.
+# CORE = the saved scope holding the core zone; ZONE = AOZ / BOZ / FOZ.
+cwp_gq_absorb_zone = {
+	if = {
+		limit = {
+			exists = scope:$CORE$
+			exists = c:$ZONE$
+			NOT = { c:$ZONE$ = scope:$CORE$ }
+			# The core itself answers to a western power (or to no one)
+			scope:$CORE$ = {
+				OR = {
+					is_subject = no
+					overlord = { cwp_gq_is_western_occupier = yes }
+				}
+			}
+			c:$ZONE$ = {
+				is_player = no
+				OR = {
+					is_subject = no
+					overlord = { cwp_gq_is_western_occupier = yes }
+				}
+			}
+		}
+		# Annexation removes the absorbed zone's decrees: remember which of its states had emergency relief and give
+		# it back under the core (the relief upkeep and its lapse rule then run on the core as usual).
+		c:$ZONE$ = {
+			every_scope_state = {
+				limit = { has_decree = decree_emergency_relief }
+				set_variable = cwp_gq_relief_carry_var
+			}
+		}
+		scope:$CORE$ = { annex_with_incorporation = c:$ZONE$ }
+		scope:$CORE$ = {
+			every_scope_state = {
+				limit = { has_variable = cwp_gq_relief_carry_var }
+				remove_variable = cwp_gq_relief_carry_var
+				if = {
+					limit = { NOT = { has_decree = decree_emergency_relief } }
+					add_decree = decree_emergency_relief
+				}
+			}
+			cwp_occupation_relief_update = yes
+		}
+	}
+}
+
+# Pick the Bizone's core: the American or British zone a player holds, else the American zone (the Bizone's
+# agencies sat in Frankfurt), else the British. Saves scope:cwp_gq_bizone_core.
+cwp_gq_save_bizone_core = {
+	if = {
+		limit = { c:AOZ ?= { is_player = yes } }
+		c:AOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { c:BOZ ?= { is_player = yes } }
+		c:BOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { exists = c:AOZ }
+		c:AOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+	else_if = {
+		limit = { exists = c:BOZ }
+		c:BOZ = { save_scope_as = cwp_gq_bizone_core }
+	}
+}
+
+# The American and British zones become one country.
+cwp_gq_merge_bizone = {
+	cwp_gq_save_bizone_core = yes
+	cwp_gq_absorb_zone = { CORE = cwp_gq_bizone_core ZONE = AOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_bizone_core ZONE = BOZ }
+	# Read by the zone names (Bizonia, Trizonia) and the events' tooltips: the merger really happened
+	if = {
+		limit = {
+			NAND = {
+				exists = c:AOZ
+				exists = c:BOZ
+			}
+		}
+		set_global_variable = cwp_gq_bizone_merged
+	}
+}
+
+# The French zone joins the merged zone. The core is the zone the Federal Republic forms from (a player's zone,
+# else the American, British, French in that order), so the Basic Law later finds the same country.
+cwp_gq_merge_trizone = {
+	cwp_gq_save_frg_core = yes
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = AOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = BOZ }
+	cwp_gq_absorb_zone = { CORE = cwp_gq_frg_core ZONE = FOZ }
+}
+
+cwp_gq_proclaim_frg = {
+	custom_tooltip = cwp_gq_proclaim_frg_tt
+	custom_tooltip = cwp_gq_proclaim_frg_statute_tt
+	hidden_effect = {
+		cwp_gq_merge_zone = { ZONE = AOZ }
+		cwp_gq_merge_zone = { ZONE = BOZ }
+		cwp_gq_merge_zone = { ZONE = FOZ }
+		if = {
+			limit = { NOT = { exists = c:GER } }
+			change_tag = GER
+		}
+		if = {
+			limit = { NOT = { is_country_type = recognized } }
+			set_country_type = recognized
+		}
+		# The Occupation Statute replaces military government: the Basic Law's laws now choose the government
+		if = {
+			limit = { is_subject_type = subject_type_military_occupation }
+			change_subject_type = subject_type_occupation_statute
+		}
+		if = {
+			limit = { has_state_in_state_region = STATE_NORTH_RHINE }
+			set_capital = STATE_NORTH_RHINE
+		}
+		set_global_variable = cwp_gq_frg_proclaimed
+		# The Bizone's economic administration passes to the federal government
+		if = {
+			limit = { has_modifier = cwp_gq_bizone }
+			remove_modifier = cwp_gq_bizone
+		}
+		# The Federal Republic's road to sovereignty starts here, whatever the zones had built up
+		je:je_cwp_german_question ?= {
+			set_bar_progress = { name = cwp_gq_western_bar value = 60 }
+		}
+	}
+	# The Basic Law: a parliamentary federal republic with free elections and independent courts
+	activate_law = law_type:law_parliamentary_republic
+	activate_law = law_type:law_universal_suffrage
+	activate_law = law_type:law_independent_judiciary
+	random_interest_group = {
+		limit = { is_marginal = no }
+		save_temporary_scope_as = cwp_gq_basic_law_sponsor
+	}
+	if = {
+		limit = { exists = scope:cwp_gq_basic_law_sponsor }
+		active_law:lawgroup_governance_principles ?= {
+			add_amendment = {
+				type = cwp_amendment_basic_law
+				sponsor = scope:cwp_gq_basic_law_sponsor
+			}
+		}
+	}
+}
+
+# Run in the Federal Republic's scope: the Occupation Statute (subject_type_occupation_statute) ends.
+cwp_gq_frg_sovereignty = {
+	if = {
+		limit = { is_subject = yes }
+		make_independent = yes
+	}
+	set_global_variable = cwp_gq_frg_sovereign
+}
+
+# Run in the GDR's scope: Moscow recognises its sovereignty; it stays in the Eastern bloc.
+cwp_gq_gdr_sovereignty = {
+	if = {
+		limit = { is_subject = yes }
+		make_independent = yes
+	}
+	if = {
+		limit = {
+			is_in_power_bloc = no
+			exists = c:RUS
+			c:RUS = { is_power_bloc_leader = yes }
+		}
+		join_power_bloc = c:RUS
+	}
+	set_global_variable = cwp_gq_gdr_sovereign
+}
+
+# Run in the scope of the Germany that is about to annex the GDR, before the annexation: a human player of the GDR goes
+# on as the united Germany, unless another player holds it. The order (play_as first, annexation second) is the one
+# common/scripted_buttons/05_austria_buttons.txt uses for the crown lands.
+cwp_gq_player_follows_gdr = {
+	if = {
+		limit = {
+			is_player = no
+			c:DDR ?= { is_player = yes }
+		}
+		save_temporary_scope_as = cwp_gq_united
+		c:DDR = { play_as = scope:cwp_gq_united }
+	}
+}
+
+# Run in the Federal Republic's scope: unification as a neutral state (the Stalin Note accepted).
+cwp_gq_neutral_unification = {
+	if = {
+		limit = { exists = c:DDR }
+		hidden_effect = { cwp_gq_player_follows_gdr = yes }
+		annex_with_incorporation = c:DDR
+	}
+	if = {
+		limit = { is_subject = yes }
+		make_independent = yes
+	}
+	if = {
+		limit = { is_in_power_bloc = yes }
+		leave_power_bloc = yes
+	}
+	add_modifier = {
+		name = cwp_gq_neutral_germany
+		days = long_modifier_time
+	}
+	set_global_variable = cwp_gq_neutral_unification
+}
+
+# The Soviet blockade of West Berlin ends (any scope).
+cwp_gq_end_blockade = {
+	remove_global_variable = cwp_gq_blockade
+	remove_global_variable = cwp_gq_blockade_months
+	set_global_variable = cwp_gq_berlin_settled
+	c:RUS ?= {
+		if = {
+			limit = { has_modifier = cwp_gq_blockade_strain }
+			remove_modifier = cwp_gq_blockade_strain
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_gq_airlift }
+		custom_tooltip = cwp_gq_airlift_won_tt
+		remove_global_variable = cwp_gq_airlift
+		every_country = {
+			limit = { has_modifier = cwp_gq_airlift }
+			remove_modifier = cwp_gq_airlift
+			add_modifier = {
+				name = cwp_gq_airlift_victory
+				days = normal_modifier_time
+			}
+		}
+		c:RUS ?= {
+			add_modifier = {
+				name = cwp_gq_blockade_failed
+				days = normal_modifier_time
+			}
+		}
+		cwp_gq_shift_bar = { BAR = cwp_gq_western_bar VALUE = 5 }
+	}
+	hidden_effect = {
+		every_country = {
+			limit = {
+				OR = {
+					cwp_gq_is_occupier = yes
+					cwp_gq_is_german_party = yes
+				}
+			}
+			trigger_event = { id = cwp_german_question.8 days = 1 popup = yes }
+		}
+	}
+}
+
+# Soviet Union (country scope): end the reparations dismantling stance, with its benefit on the Soviet Union and the
+# burden on the Soviet zone. Starting it is the button (cwp_gq_dismantling_button).
+cwp_gq_dismantling_stance_end = {
+	c:DDR ?= {
+		if = {
+			limit = { has_modifier = cwp_gq_dismantling }
+			remove_modifier = cwp_gq_dismantling
+		}
+	}
+	cwp_stance_close = { X = gq_dismantling COST = cwp_gq_reparations }
+}
+
+# Any scope: end every standing stance of the German question (every journal entry outcome calls it).
+cwp_gq_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_gq_dismantling }
+		cwp_gq_dismantling_stance_end = yes
+	}
+}

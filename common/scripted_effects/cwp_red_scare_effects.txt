@@ -1,0 +1,155 @@
+﻿# Cold War Project: the Red Scare (je_cwp_red_scare). Country scope.
+
+# Move the fear bar from an event option. Values can be negative.
+# Guarded: an event option can resolve after the JE has already concluded.
+cwp_rs_move_fear = {
+	if = {
+		limit = { has_journal_entry = je_cwp_red_scare }
+		je:je_cwp_red_scare = {
+			add_progress = { value = $FEAR$ name = cwp_rs_fear_bar }
+		}
+	}
+}
+
+# The three measures the player adopts as standing stances (docs/agents/je-design-patterns.md, "No grind buttons").
+# Country scope. Each end removes the benefit and the price on every scope, then the variable, and starts the lockout.
+cwp_rs_loyalty_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_loyalty_programme }
+		remove_modifier = cwp_rs_loyalty_programme
+	}
+	ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review_standing }
+	cwp_stance_close = { X = rs_loyalty COST = cwp_rs_loyalty_programme }
+}
+cwp_rs_unions_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_investigations }
+		remove_modifier = cwp_rs_investigations
+	}
+	ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated_standing }
+	ig:ig_industrialists ?= { remove_modifier = cwp_rs_business_reassured }
+	cwp_stance_close = { X = rs_unions COST = cwp_rs_investigations }
+}
+cwp_rs_blacklist_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_rs_blacklist_drive }
+		remove_modifier = cwp_rs_blacklist_drive
+	}
+	ig:ig_intelligentsia ?= { remove_modifier = cwp_rs_blacklisted_standing }
+	ig:ig_devout ?= { remove_modifier = cwp_rs_morals_upheld }
+	cwp_stance_close = { X = rs_blacklist COST = cwp_rs_blacklist_drive }
+}
+# Ends every measure held as a stance. Called by every outcome after the ending has read what is in force, and by the
+# defend-liberties button.
+cwp_rs_end_stances = {
+	if = {
+		limit = { has_variable = cwp_stance_rs_loyalty }
+		cwp_rs_loyalty_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_rs_unions }
+		cwp_rs_unions_stance_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_rs_blacklist }
+		cwp_rs_blacklist_stance_end = yes
+	}
+}
+
+# Shared ending for the two good outcomes: a clean recovery if nothing repressive is left in force.
+cwp_rs_conclude = {
+	set_variable = cwp_rs_done_var
+	if = {
+		limit = { cwp_rs_measures_in_force < 1 }
+		add_modifier = {
+			name = cwp_rs_scare_subsided
+			years = 5
+		}
+	}
+	else = {
+		add_modifier = {
+			name = cwp_rs_chilled_society
+			years = 5
+		}
+	}
+	cwp_rs_end_stances = yes
+	trigger_event = { id = cwp_rs.20 popup = yes }
+}
+
+# Lift every repressive measure still in force (event choices after the scare).
+cwp_rs_lift_measures = {
+	ig:ig_bureaucrats ?= { remove_modifier = cwp_rs_loyalty_review }
+	ig:ig_intelligentsia ?= {
+		remove_modifier = cwp_rs_loyalty_review
+		remove_modifier = cwp_rs_blacklisted
+	}
+	ig:ig_trade_unions ?= { remove_modifier = cwp_rs_unions_investigated }
+	every_interest_group = {
+		limit = { has_modifier = cwp_rs_party_banned_ig }
+		remove_modifier = cwp_rs_party_banned_ig
+	}
+	remove_modifier = cwp_rs_party_banned
+}
+
+# Name the Red Scare's accuser: the leader of the strongest powerful interest group with an anti-communist leader,
+# then the most popular anti-communist agitator, then the ruler. The ruler comes last because je_cwp_usa_mccarthyism
+# can only adopt an accuser who does not head the country. No character template is preferred: who leads is decided by
+# political weight alone. Sets the country var cwp_rs_accuser; if nobody qualifies it stays unset and the loc uses its
+# generic wording.
+cwp_rs_pick_accuser = {
+	if = {
+		limit = { has_variable = cwp_rs_accuser }
+		remove_variable = cwp_rs_accuser
+	}
+	if = {
+		limit = {
+			any_scope_character = {
+				is_ruler_of_own_country = no
+				is_interest_group_leader = yes
+				cwp_rs_is_relevant_accuser = yes
+			}
+		}
+		ordered_scope_character = {
+			limit = {
+				is_ruler_of_own_country = no
+				is_interest_group_leader = yes
+				cwp_rs_is_relevant_accuser = yes
+			}
+			order_by = interest_group.ig_clout
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rs_accuser_scope
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_character = {
+				is_ruler_of_own_country = no
+				has_role_of_type = agitator
+				cwp_rs_is_relevant_accuser = yes
+			}
+		}
+		ordered_scope_character = {
+			limit = {
+				is_ruler_of_own_country = no
+				has_role_of_type = agitator
+				cwp_rs_is_relevant_accuser = yes
+			}
+			order_by = popularity
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_rs_accuser_scope
+		}
+	}
+	else_if = {
+		limit = { ruler ?= { cwp_rs_is_relevant_accuser = yes } }
+		ruler = { save_scope_as = cwp_rs_accuser_scope }
+	}
+	if = {
+		limit = { exists = scope:cwp_rs_accuser_scope }
+		set_variable = {
+			name = cwp_rs_accuser
+			value = scope:cwp_rs_accuser_scope
+		}
+	}
+}

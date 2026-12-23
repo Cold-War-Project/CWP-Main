@@ -20,10 +20,11 @@ economy_laws.1 = {
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_socialization
+		# triggered by on_action - on_law_checkpoint_advance
+		is_enacting_law = law_type:law_command_economy
 		bureaucracy > 0 # the state bureaucracy is not overworked
 	}
 
@@ -51,7 +52,7 @@ economy_laws.1 = {
 		name = economy_laws.1.b
 		add_modifier = {
 			name = projected_growth_models_bureau
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 	}
 }
@@ -69,17 +70,18 @@ economy_laws.2 = {
 	duration = 3
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_socialization
+		# triggered by on_action - on_law_checkpoint_debate
+		is_enacting_law = law_type:law_command_economy
 		NOT = {
 			has_variable = command_economy_law_debate_timer
 		}
@@ -161,18 +163,19 @@ economy_laws.3 = { # Stall event
 	event_image = {
 		video = "southamerica_war_civilians"
 	}
-	
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
-		is_enacting_law = law_type:law_socialization
+		# triggered by on_action - on_law_checkpoint_stall
+		is_enacting_law = law_type:law_command_economy
 		NOT = {
 			has_variable = command_economy_law_stall_timer
-		}	
+		}
 	}
 
 	immediate = {
@@ -191,7 +194,7 @@ economy_laws.3 = { # Stall event
 			save_scope_as = current_law_scope
 		}
 	}
-	
+
 	cancellation_trigger = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
@@ -201,14 +204,14 @@ economy_laws.3 = { # Stall event
 		name = economy_laws.3.a
 		default_option = yes
 		trigger = {
-			enactment_setback_count < 2
+			enactment_setback_count < max_setbacks_minus_one
 		}
 		highlighted_option = yes
 		add_enactment_setback = 1
 		scope:command_econ_proponent_ig = {
 			add_modifier = {
 				name = ig_dizzy_with_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -220,7 +223,7 @@ economy_laws.3 = { # Stall event
 		scope:state_run_state = {
 			add_modifier = {
 				name = state_dizzy_with_success
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 
@@ -250,9 +253,10 @@ economy_laws.4 = {
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		is_enacting_law = law_type:law_free_trade
 		any_interest_group = {
 			is_in_government = yes
@@ -267,32 +271,14 @@ economy_laws.4 = {
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
-		# THIS IS GROSS AND I APOLOGIZE FOR IT
-		if = {
+		random_law = {
 			limit = {
-				has_law = law_type:law_export_orientation
+				type = law_type:law_mercantilism # To get the trade law category
 			}
-			law_type:law_export_orientation = {
-				save_scope_as = standing_law_scope
-			}		
-		}
-		else_if = {
-			limit = {
-				has_law = law_type:law_protectionism
-			}
-			law_type:law_protectionism = {
+			currently_active_law_in_group = {
 				save_scope_as = standing_law_scope
 			}
 		}
-		else_if = {
-			limit = {
-				has_law = law_type:law_isolationism
-			}
-			law_type:law_isolationism = {
-				save_scope_as = standing_law_scope
-			}
-		}
-
 		random_interest_group = {
 			limit = {
 				is_in_government = yes
@@ -324,7 +310,7 @@ economy_laws.4 = {
 		scope:pro_free_trade_ig = {
 			add_modifier = {
 				name = free_market_ideologue
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -350,14 +336,15 @@ economy_laws.5 = {
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		not = { has_variable = free_trade_law_debate_timer }
 		is_enacting_law = law_type:law_free_trade
 		any_interest_group = {
 			is_in_government = no
-			is_marginal = no
+			ig_counts_as_marginal = no
 			law_stance = {
 				law = owner.currently_enacting_law.type
 				value < neutral
@@ -369,7 +356,7 @@ economy_laws.5 = {
 		random_interest_group = {
 			limit = {
 				is_in_government = no
-				is_marginal = no
+				ig_counts_as_marginal = no
 				law_stance = {
 					law = owner.currently_enacting_law.type
 					value < neutral
@@ -400,7 +387,7 @@ economy_laws.5 = {
 		scope:opposing_free_trade_ig = {
 			add_modifier = {
 				name = no_free_exchange
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -425,7 +412,7 @@ economy_laws.5 = {
 		scope:opposing_free_trade_ig = {
 			add_modifier = {
 				name = free_exchange_of_ideas
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -451,14 +438,15 @@ economy_laws.6 = {
 
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		is_enacting_law = law_type:law_free_trade
 		any_scope_state = {
 			OR = {
 				has_industry_building = yes
-				has_building = building_drydocks
+				has_building = building_shipyard
 				has_building = building_small_arms_manufactories
 				has_heavy_industry_building = yes
 			}
@@ -469,7 +457,7 @@ economy_laws.6 = {
 			limit = {
 				OR = {
 					has_industry_building = yes
-					has_building = building_drydocks
+					has_building = building_shipyard
 					has_building = building_small_arms_manufactories
 					has_heavy_industry_building = yes
 				}
@@ -492,24 +480,25 @@ economy_laws.6 = {
 			name = free_trade_stall
 		}
 	}
-	option = { 
+	option = {
 		name = economy_laws.6.b
 		trigger = {
-			enactment_setback_count < 2
+			enactment_setback_count < max_setbacks_minus_one
 		}
 		highlighted_option = yes
 		add_enactment_setback = 1
 		add_enactment_modifier = {
 			name = free_trade_stall_success
+			multiplier = 0.667
 		}
 	}
 
-	option = { 
+	option = {
 		name = economy_laws.6.c
 		scope:industrial_protectionist_state = {
 			add_modifier = {
 				name = industrial_concerns_ignored
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 		random_list = {
@@ -518,7 +507,7 @@ economy_laws.6 = {
 					name = free_trade_stall_fail
 				}
 			}
-			2 = {
+			1 = {
 				add_enactment_modifier = {
 					name = free_trade_stall_success
 				}

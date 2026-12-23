@@ -8,7 +8,7 @@ ig_suppression_events.1 = { #pst kid do you want to scheme?
 	flavor = ig_suppression_events.1.f
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -17,19 +17,24 @@ ig_suppression_events.1 = { #pst kid do you want to scheme?
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		# triggered by on_yearly_pulse_country
 		NOT = { has_journal_entry = je_ig_suppression_1 }
 		NOT = { has_variable = dismissed_ig_suppresion_var }
 		NOT = { has_variable = completed_ig_suppression_je_var }
 		any_interest_group = {
 			is_powerful = yes
-			is_being_suppressed = yes
+			is_in_government = no
+			ig_approval <= unhappy
 		}
 		OR = {
-			has_law = law_type:law_censorship
-			has_law = law_type:law_outlawed_dissent
-			has_law = law_type:law_secret_police
+			has_law_or_variant = law_type:law_censorship
+			has_law_or_variant = law_type:law_outlawed_dissent
+			has_law_or_variant = law_type:law_national_guard
+			has_law_or_variant = law_type:law_secret_police
 		}
 	}
 
@@ -37,7 +42,8 @@ ig_suppression_events.1 = { #pst kid do you want to scheme?
 		random_interest_group = {
 			limit = {
 				is_powerful = yes
-				is_being_suppressed = yes
+				is_in_government = no
+				ig_approval <= unhappy
 			}
 			save_scope_as = suppressed_ig
 		}
@@ -46,9 +52,22 @@ ig_suppression_events.1 = { #pst kid do you want to scheme?
 	option = { #of course I do
 		name = ig_suppression_events.1.a
 		custom_tooltip = ig_suppression_tt
-		add_journal_entry = { 
+		add_journal_entry = {
 			type = je_ig_suppression_1
 			target = scope:suppressed_ig
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:suppressed_ig ?= {
+						is_interest_group_type = ig_landowners
+					}
+				}
+				add = 100
+			}
 		}
 	}
 
@@ -57,7 +76,7 @@ ig_suppression_events.1 = { #pst kid do you want to scheme?
 		default_option = yes
 		set_variable = {
 			name = dismissed_ig_suppresion_var
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		custom_tooltip = dismissed_ig_suppression_tt
 	}
@@ -71,7 +90,7 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 	flavor = ig_suppression_events.2.f
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -80,8 +99,17 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
 		#triggered by JE
+		scope:target ?= {
+			leader = {
+				is_immortal = no
+			}
+		}
 		NOT = { has_variable = scandal_event_chain_variable }
 	}
 
@@ -89,11 +117,12 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 		scope:target = {
 			leader = {
 				save_scope_as = suppressed_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 		set_variable = {
 			name = scandal_event_chain_variable
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 	}
 
@@ -102,13 +131,13 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 		highlighted_option = yes
 		trigger = {
 			OR = {
-				has_law = law_type:law_secret_police
+				has_law_or_variant = law_type:law_secret_police
 				AND = {
-					ig:ig_urbanists = {
+					ig:ig_intelligentsia ?= {
 						is_powerful = yes
 					}
 					scope:target = {
-						is_interest_group_type = ig_urbanists
+						is_interest_group_type = ig_intelligentsia
 					}
 				}
 			}
@@ -116,7 +145,7 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 		scope:target = {
 			add_modifier = {
 				name = undermined_ig_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		set_variable = {
@@ -130,7 +159,7 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 		scope:target = {
 			add_modifier = {
 				name = undermined_upper_class_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		random_list = {
@@ -138,30 +167,30 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 				modifier = {
 					if = {
 						limit = {
-							has_law = law_type:law_censorship
+							has_law_or_variant = law_type:law_censorship
 						}
+						add = 25
 					}
-					add = 25
-				}
-				modifier = {
 					if = {
 						limit = {
+							always = no
 						}
+						add = 10
 					}
-					add = 10
 				}
 			}
 			50 = {
 				modifier = {
 					if = {
 						limit = {
+							NOT = { always = no }
 						}
+						add = 10
 					}
-					add = 10
 				}
 				add_modifier = {
 					name = suppression_discovered
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -179,7 +208,7 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 		scope:target = {
 			add_modifier = {
 				name = undermined_lower_class_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		random_list = {
@@ -187,30 +216,30 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 				modifier = {
 					if = {
 						limit = {
-							has_law = law_type:law_censorship
+							has_law_or_variant = law_type:law_censorship
 						}
+						add = 25
 					}
-					add = 25
-				}
-				modifier = {
 					if = {
 						limit = {
+							always = no
 						}
+						add = 10
 					}
-					add = 10
 				}
 			}
 			50 = {
 				modifier = {
 					if = {
 						limit = {
+							NOT = { always = no }
 						}
 					}
 					add = 10
 				}
 				add_modifier = {
 					name = suppression_discovered
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -220,6 +249,10 @@ ig_suppression_events.2 = { #scandal / es can da lo es un escandalo
 			}
 		}
 		trigger_event = { id = ig_suppression_events.3 days = 60 }
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 	}
 }
 
@@ -231,7 +264,7 @@ ig_suppression_events.3 = { #make them step down
 	flavor = ig_suppression_events.3.f
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -239,6 +272,8 @@ ig_suppression_events.3 = { #make them step down
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
 	duration = 3
+
+	cooldown = { days = stupidly_long_modifier_time }
 
 	trigger = {
 		#triggered by ig_suppression_events.2
@@ -248,6 +283,7 @@ ig_suppression_events.3 = { #make them step down
 		scope:target = {
 			leader = {
 				save_scope_as = suppressed_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -257,7 +293,7 @@ ig_suppression_events.3 = { #make them step down
 		scope:target = {
 			add_modifier = {
 				name = blackmailed_ig_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		custom_tooltip = ig_suppression_events.3.a.tt
@@ -265,8 +301,9 @@ ig_suppression_events.3 = { #make them step down
 			set_variable = {
 				name = ig_leader_steps_down_var
 			}
+			revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 			scope:suppressed_leader = {
-				kill_character = yes
+				retire_character = yes
 			}
 		}
 		trigger_event = { id = ig_suppression_events.4 days = 60 }
@@ -276,18 +313,24 @@ ig_suppression_events.3 = { #make them step down
 		name = ig_suppression_events.3.b
 		trigger = {
 			OR = {
+				has_technology_researched = terrestrial_broadcasting
+				has_technology_researched = radio
 			}
 		}
 		scope:target = {
 			add_modifier = {
 				name = suppression_scandal_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:suppressed_leader = {
 			add_modifier = {
 				name = suppression_leader_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+			if = {
+				limit = { NOT = { has_trait = scandalous } }
+				add_trait = scandalous
 			}
 		}
 	}
@@ -298,14 +341,13 @@ ig_suppression_events.3 = { #make them step down
 		if = {
 			limit = {
 				scope:target = {
-					NOT = { is_interest_group_type = ig_securocrats
-is_interest_group_type = ig_patriots }
+					NOT = { is_interest_group_type = ig_armed_forces }
 				}
 			}
-			ig:ig_securocrats = {
+			ig:ig_armed_forces ?= {
 				add_modifier = {
 					name = plot_backing_down_bad_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -316,10 +358,14 @@ is_interest_group_type = ig_patriots }
 				}
 				add_modifier = {
 					name = plot_backing_down_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 	}
 }
 
@@ -331,7 +377,7 @@ ig_suppression_events.4 = { #send them to jail
 	flavor = ig_suppression_events.4.f
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -339,6 +385,8 @@ ig_suppression_events.4 = { #send them to jail
 	icon = "gfx/interface/icons/event_icons/event_default.dds"
 
 	duration = 3
+
+	cooldown = { days = stupidly_long_modifier_time }
 
 	trigger = {
 		#triggered by ig_suppression_events.3
@@ -348,6 +396,7 @@ ig_suppression_events.4 = { #send them to jail
 		scope:target = {
 			leader = {
 				save_scope_as = suppressed_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -357,7 +406,7 @@ ig_suppression_events.4 = { #send them to jail
 		scope:target = {
 			add_modifier = {
 				name = imprisoned_ig_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		custom_tooltip = ig_suppression_events.4.a.tt
@@ -365,20 +414,21 @@ ig_suppression_events.4 = { #send them to jail
 			set_variable = {
 				name = ig_leader_in_jail_var
 			}
+			revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 			scope:suppressed_leader = {
-				kill_character = yes
+				retire_character = yes
 			}
 		}
 		if = {
 			limit = {
 				NOR = {
-					has_law = law_type:law_censorship
-					has_law = law_type:law_militarized_police
+					has_law_or_variant = law_type:law_censorship
+					has_law_or_variant = law_type:law_militarized_police
 				}
 			}
 			add_modifier = {
 				name = imprisoned_ig_people_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -391,7 +441,7 @@ ig_suppression_events.4 = { #send them to jail
 		scope:target = {
 			add_modifier = {
 				name = suppression_scandal_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		custom_tooltip = ig_suppression_events.4.b.tt
@@ -399,8 +449,9 @@ ig_suppression_events.4 = { #send them to jail
 			set_variable = {
 				name = ig_leader_steps_down_var
 			}
+			revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 			scope:suppressed_leader = {
-				kill_character = yes
+				retire_character = yes
 			}
 		}
 	}
@@ -411,14 +462,13 @@ ig_suppression_events.4 = { #send them to jail
 		if = {
 			limit = {
 				scope:target = {
-					NOT = { is_interest_group_type = ig_securocrats
-is_interest_group_type = ig_patriots }
+					NOT = { is_interest_group_type = ig_armed_forces }
 				}
 			}
-			ig:ig_securocrats = {
+			ig:ig_armed_forces ?= {
 				add_modifier = {
 					name = plot_backing_down_bad_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -429,10 +479,14 @@ is_interest_group_type = ig_patriots }
 				}
 				add_modifier = {
 					name = plot_backing_down_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 	}
 }
 
@@ -453,19 +507,30 @@ ig_suppression_events.5 = { #break into an IG's meeting
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
 		#triggered by JE
 		OR = {
-			has_law = law_type:law_militarized_police
-			has_law = law_type:law_secret_police
-			NOT = { has_law = law_type:law_right_of_assembly }
+			has_law_or_variant = law_type:law_militarized_police
+			has_law_or_variant = law_type:law_secret_police
+			NOT = { has_law_or_variant = law_type:law_right_of_assembly }
+		}
+		any_interest_group = {
+			is_powerful = yes
+			is_in_government = no
+			ig_approval <= unhappy
 		}
 	}
 
 	immediate = {
 		random_interest_group = {
 			limit = {
-				is_being_suppressed = yes
+				is_powerful = yes
+				is_in_government = no
+				ig_approval <= unhappy
 			}
 			save_scope_as = suppressed_ig
 		}
@@ -473,21 +538,39 @@ ig_suppression_events.5 = { #break into an IG's meeting
 
 	option = { #sneak in
 		name = ig_suppression_events.5.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
-			has_law = law_type:law_secret_police
+			has_law_or_variant = law_type:law_secret_police
 		}
 		scope:target = {
 			add_modifier = {
 				name = sneaky_suppressed_meeting_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
 
 	option = { #break by force
 		name = ig_suppression_events.5.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 15
+			}
+		}
 		trigger = {
-			has_law = law_type:law_militarized_police
+			has_law_or_variant = law_type:law_militarized_police
 		}
 		capital = {
 			add_radicals_in_state = {
@@ -497,7 +580,7 @@ ig_suppression_events.5 = { #break into an IG's meeting
 		scope:target = {
 			add_modifier = {
 				name = violent_suppressed_meeting_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -505,12 +588,31 @@ ig_suppression_events.5 = { #break into an IG's meeting
 	option = { #they have no right to be doing this!
 		name = ig_suppression_events.5.c
 		trigger = {
-			NOT = { has_law = law_type:law_right_of_assembly }
+			NOT = { has_law_or_variant = law_type:law_right_of_assembly }
 		}
 		scope:target = {
 			add_modifier = {
 				name = violent_suppressed_meeting_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					always = no
+					scope:target ?= {
+						is_interest_group_type = ig_landowners
+					}
+				}
+				add = 100
+			}
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
 			}
 		}
 	}
@@ -518,10 +620,19 @@ ig_suppression_events.5 = { #break into an IG's meeting
 	option = { #just walk in there
 		name = ig_suppression_events.5.e
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:target = {
 			add_modifier = {
 				name = suppressed_meeting_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -535,7 +646,7 @@ ig_suppression_events.6 = { #bribe an IG leader
 	flavor = ig_suppression_events.6.f
 
 	event_image = {
-		video = "europenorthamerica_capitalists_meeting"
+		video = "unspecific_politicians_arguing" # CWP: was europenorthamerica_capitalists_meeting
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -544,13 +655,17 @@ ig_suppression_events.6 = { #bribe an IG leader
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
 		#triggered by JE
 		OR = {
-			has_law = law_type:law_militarized_police
-			has_law = law_type:law_secret_police
+			has_law_or_variant = law_type:law_militarized_police
+			has_law_or_variant = law_type:law_secret_police
 			institution_investment_level = {
-				institution = institution_criminal_justice_system
+				institution = institution_police
 				value >= 4
 			}
 		}
@@ -560,6 +675,7 @@ ig_suppression_events.6 = { #bribe an IG leader
 		scope:target = {
 			leader = {
 				save_scope_as = suppressed_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -567,37 +683,55 @@ ig_suppression_events.6 = { #bribe an IG leader
 	option = { #bribe
 		name = ig_suppression_events.6.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_modifier = {
 			name = bribing_scandal_modifier
-			months = normal_modifier_time
+			days = normal_modifier_time
 			multiplier = money_amount_multiplier_small
 		}
 		scope:target = {
 			add_modifier = {
 				name = ig_autosabotage_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:suppressed_leader = {
 			add_modifier = {
 				name = ig_autosabotage_leader_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
 
 	option = { #intimidate
 		name = ig_suppression_events.6.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 15
+			}
+		}
 		scope:target = {
 			add_modifier = {
 				name = ig_autosabotage_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:suppressed_leader = {
 			add_modifier = {
 				name = ig_autosabotage_leader_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		capital = {
@@ -605,6 +739,10 @@ ig_suppression_events.6 = { #bribe an IG leader
 				value = medium_radicals
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_leader }
 	}
 }
 
@@ -616,7 +754,7 @@ ig_suppression_events.7 = { #ending event so it's not completely anti climatic
 	flavor = ig_suppression_events.7.f
 
 	event_image = {
-		video = "europenorthamerica_capitalists_meeting"
+		video = "unspecific_politicians_arguing" # CWP: was europenorthamerica_capitalists_meeting
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
@@ -624,6 +762,8 @@ ig_suppression_events.7 = { #ending event so it's not completely anti climatic
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
 	duration = 3
+
+	cooldown = { days = stupidly_long_modifier_time }
 
 	trigger = {
 		#ending event for the je_ig_suppression_1
@@ -642,7 +782,7 @@ ig_suppression_events.7 = { #ending event so it's not completely anti climatic
 		default_option = yes
 		add_modifier = {
 			name = founded_fear #authority
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 
@@ -650,23 +790,23 @@ ig_suppression_events.7 = { #ending event so it's not completely anti climatic
 		name = ig_suppression_events.7.b
 		add_modifier = {
 			name = founded_fear_legitimacy #legitimacy
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
-	
+
 	option = { #noice but noicer
 		name = ig_suppression_events.7.c
 		trigger = {
 			OR = {
-				has_law = law_type:law_censorship
-				has_law = law_type:law_outlawed_dissent
+				has_law_or_variant = law_type:law_censorship
+				has_law_or_variant = law_type:law_outlawed_dissent
 			}
 		}
 		random_list = {
 			50 = {
 				add_modifier = {
 					name = founded_fear #authority
-					months = normal_modifier_time
+					days = normal_modifier_time
 					multiplier = 2
 				}
 			}
@@ -674,7 +814,298 @@ ig_suppression_events.7 = { #ending event so it's not completely anti climatic
 			}
 		}
 	}
+
+	after = {
+		je_ig_suppression_1_cleanup = yes
+	}
 }
+
+ig_suppression_events.1000 = { #Write negative article about IG
+	type = country_event
+	placement = ROOT
+
+	title = ig_suppression_events.1000.t
+	desc = ig_suppression_events.1000.d
+	flavor = ig_suppression_events.1000.f
+
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	cooldown = { days = stupidly_long_modifier_time }
+
+	trigger = {
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
+		#triggered by the JE pulse
+		NOT = { has_variable = bad_article_cooldown_modifier }
+	}
+
+	immediate = {
+		scope:target = {
+			save_scope_as = negative_article_ig
+		}
+		set_variable = {
+			name = bad_article_cooldown_modifier
+			days = short_modifier_time
+		}
+	}
+
+	option = { #Devout
+		name = ig_suppression_events.1000.a.1
+		trigger = {
+			scope:negative_article_ig = ig:ig_devout
+		}
+		add_modifier = {
+			name = modifier_paying_journalist
+			multiplier = money_amount_multiplier_small
+			days = short_modifier_time
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = { #Rural Folk
+		name = ig_suppression_events.1000.a.2
+		trigger = {
+			scope:negative_article_ig = ig:ig_rural_folk
+		}
+		add_modifier = {
+			name = modifier_paying_journalist
+			multiplier = money_amount_multiplier_small
+			days = short_modifier_time
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = { #Armed Forces
+		name = ig_suppression_events.1000.a.3
+		trigger = {
+			scope:negative_article_ig = ig:ig_armed_forces
+		}
+		add_modifier = {
+			name = modifier_paying_journalist
+			multiplier = money_amount_multiplier_small
+			days = short_modifier_time
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = { #industrialists
+		name = ig_suppression_events.1000.a.4
+		trigger = {
+			scope:negative_article_ig = ig:ig_industrialists
+		}
+		add_modifier = {
+			name = modifier_paying_journalist
+			multiplier = money_amount_multiplier_small
+			days = short_modifier_time
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = { #Everyone else
+		name = ig_suppression_events.1000.a
+		trigger = {
+			OR = {
+				scope:negative_article_ig = ig:ig_landowners
+				scope:negative_article_ig = ig:ig_petty_bourgeoisie
+				scope:negative_article_ig = ig:ig_trade_unions
+				scope:negative_article_ig = ig:ig_intelligentsia
+			}
+		}
+		add_modifier = {
+			name = modifier_paying_journalist
+			multiplier = money_amount_multiplier_small
+			days = short_modifier_time
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = { #Nothing happens
+		name = ig_suppression_events.1000.b
+		default_option = yes
+		if = {
+			limit = {
+				NOT = { always = no }
+				always = no
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { always = no }
+				always = no
+				any_scope_state = {
+					has_building = building_media_industry
+				}
+			}
+		}
+		else = {
+			random_interest_group = {
+				limit = {
+					NOT = { this = scope:target }
+				}
+				add_modifier = {
+					name = plot_backing_down_modifier
+					days = normal_modifier_time
+				}
+			}
+		}
+	}
+
+	option = {
+		name = ig_suppression_events.1000.c
+
+		highlighted_option = yes
+		trigger = {
+			OR = {
+				has_law_or_variant = law_type:law_censorship
+				has_law_or_variant = law_type:law_outlawed_dissent
+			}
+		}
+		scope:negative_article_ig = {
+			add_modifier = {
+				name = modifier_article_damages_ig_reputation
+				days = normal_modifier_time
+			}
+		}
+	}
+
+}
+
+
+ig_suppression_events.1001 = {
+	type = country_event
+	placement = ROOT
+
+	title = ig_suppression_events.1001.t
+	desc = ig_suppression_events.1001.d
+	flavor = ig_suppression_events.1001.f
+
+	event_image = {
+		video = "africa_soldiers_breaking_protest"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	duration = 3
+
+	cooldown = { days = stupidly_long_modifier_time }
+
+	trigger = {
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
+		any_interest_group = {
+			is_powerful = yes
+			is_in_government = no
+			ig_approval <= unhappy
+		}
+	}
+
+	immediate = {
+		random_interest_group = {
+			limit = {
+				is_powerful = yes
+				is_in_government = no
+				ig_approval <= unhappy
+			}
+			save_scope_as = suppressed_ig
+		}
+	}
+
+
+	option = {
+		name = ig_suppression_events.1001.a
+		add_modifier = {
+			name = modifier_intimidating_ig_cost
+			days = normal_modifier_time
+		}
+		scope:suppressed_ig = {
+			add_modifier = {
+				name = modifier_intimidating_ig
+				days = normal_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = ig_suppression_events.1001.c
+		highlighted_option = yes
+		trigger = {
+				has_law_or_variant = law_type:law_secret_police
+		}
+		scope:suppressed_ig = {
+			add_modifier = {
+				name = modifier_intimidating_ig
+				days = normal_modifier_time
+			}
+		}
+	}
+
+	option = { #Nothing happens
+		name = ig_suppression_events.1001.b
+		default_option = yes
+		if = {
+			limit = {
+				NOT = { always = no }
+				always = no
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { has_technology_researched = international_relations_theory }
+				has_technology_researched = vertical_organization
+				can_research = international_relations_theory
+			}
+			add_technology_progress = { progress = 2500 technology = international_relations_theory }
+		}
+		else = {
+			random_interest_group = {
+				limit = {
+					NOT = { this = scope:target }
+				}
+				add_modifier = {
+					name = plot_backing_down_modifier
+					days = normal_modifier_time
+				}
+			}
+		}
+	}
+
+}
+
 
 ig_suppression_events.1003 = { #Assassinate an Ig leader
 	type = country_event
@@ -694,14 +1125,24 @@ ig_suppression_events.1003 = { #Assassinate an Ig leader
 
 	duration = 3
 
+	cooldown = { days = stupidly_long_modifier_time }
+
 	trigger = {
-		has_law = law_type:law_secret_police
+		exists = scope:target	# Cold War Project: the JE target IG can disappear (annexation, disbanding)
+		# triggered by journal entry - je_ig_suppression_1 [on_monthly_pulse]
+		has_law_or_variant = law_type:law_secret_police
+		scope:target = {
+			leader = {
+				is_immortal = no
+			}
+		}
 	}
 
 	immediate = {
 		scope:target = {
 			leader = {
 				save_scope_as = suppressed_ig_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
@@ -709,6 +1150,15 @@ ig_suppression_events.1003 = { #Assassinate an Ig leader
 
 	option = {
 		name = ig_suppression_events.1003.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 15
+			}
+		}
 			capital = {
 				add_radicals_in_state = {
   					value = medium_radicals
@@ -717,7 +1167,7 @@ ig_suppression_events.1003 = { #Assassinate an Ig leader
 
 			random_list = {
 					10 = { #Success
-						scope:suppressed_leader = {
+						scope:suppressed_ig_leader = {
 							kill_character = yes
 						}
 
@@ -730,8 +1180,8 @@ ig_suppression_events.1003 = { #Assassinate an Ig leader
 						ROOT = {
 								post_notification = ig_leader_assassination_failed
 						}
+
 					}
-					
 			}
 	}
 
@@ -740,17 +1190,25 @@ ig_suppression_events.1003 = { #Assassinate an Ig leader
 	option = { #Nothing happens
 		name = ig_suppression_events.1003.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		if = {
 			limit = {
 				scope:target = {
-					NOT = { is_interest_group_type = ig_securocrats
-is_interest_group_type = ig_patriots }
+					NOT = { is_interest_group_type = ig_armed_forces }
 				}
 			}
-			ig:ig_securocrats = {
+			ig:ig_armed_forces ?= {
 				add_modifier = {
 					name = plot_backing_down_bad_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
@@ -761,10 +1219,14 @@ is_interest_group_type = ig_patriots }
 				}
 				add_modifier = {
 					name = plot_backing_down_modifier
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:suppressed_ig_leader }
 	}
 
 }

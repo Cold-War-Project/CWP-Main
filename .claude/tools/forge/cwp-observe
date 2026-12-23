@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# cwp-observe: one shared long observer game, with periodic state dumps for every area to tune from.
+#   cwp-observe <mod worktree> [END_YEAR=1956] [OUT=~/forge/observer/<date>-<sha>]
+#   CWP_OBSERVE_REBUILD=1 rebuilds the integration tree from the staging queue right after taking the lock.
+# Takes the game lock, starts a new game in observer mode at max speed, and every ~2 minutes copies the
+# newest autosave and dumps it with cwp-save-dump (journal entries, bars, wars, cwp_ flags, key tags).
+# Stops at END_YEAR, writes errors + per-PR attribution + perf CSV, unlocks. Clicks assume 1920x1080.
+# Exercise harness (cwp-exercise): on a train (integration tree), or any tree with CWP_EXERCISE=1, the game
+# fires the entry points the members changed once the run has reached END_YEAR and its errors are saved, then
+# blames the new errors by script location (exercise-report.md, exercised.json). CWP_EXERCISE=0 turns it off.
+set -u
+WT=$(readlink -f "${1:?usage: cwp-observe <worktree> [end_year] [outdir]}"); END=${2:-1956}
+EXERCISE=${CWP_EXERCISE:-}
+if [[ -z "$EXERCISE" ]]; then
+  if [[ -f "$WT/.integration/prs.tsv" ]]; then EXERCISE=1; else EXERCISE=0; fi
+fi
+[[ "$EXERCISE" == 1 ]] || EXERCISE=0
+command -v cwp-exercise >/dev/null || EXERCISE=0
+# hold long enough for the whole run: late game runs ~7 min a game-year (240 s/yr cut a 1991 run at 1980, 4 Dec);
+# the exercise step adds up to ~45 min late game (300 console lines at ~3 s, two windows, pause checks); it trims
+# its commands to CWP_EXERCISE_DEADLINE so it never outlives the hold
+export CWP_VIC_MAX_HOLD=${CWP_VIC_MAX_HOLD:-$(( (END - 1946) * 480 + 3600 + (EXERCISE == 1 ? 2700 : 0) ))}
+cwp-vic lock --owner-pid $$ --wait "${CWP_OBSERVE_WAIT:-14400}" ${CWP_OBSERVE_PRIORITY:+--priority} "observer: shared run $(basename "$WT") to $END" || exit 1
+export CWP_EXERCISE_DEADLINE=$(( $(date +%s) + CWP_VIC_MAX_HOLD - 300 ))
+# A kill during the exercise step must still leave the run's own end capture as errors_end.txt (the end marker).
+# The exercise runner is stopped first, so it can't type into a game the next lock holder owns.
+EXRUN=""
+trap '[[ -n "$EXRUN" ]] && kill "$EXRUN" 2>/dev/null; [[ -n "${OUT:-}" && -f "$OUT/errors_end.part" ]] && mv "$OUT/errors_end.part" "$OUT/errors_end.txt" && touch "$OUT/errors_end.txt"; cwp-vic unlock >/dev/null' EXIT
+# vic-shot leaves a PNG per call in the 1.5 GB /run/user tmpfs; a full tmpfs breaks every screenshot (21 Nov).
+find "${XDG_RUNTIME_DIR:-/tmp}/vic" -maxdepth 1 -name 'shot-*.png' -mmin +120 -delete 2>/dev/null
+# Disk guard: a run writes 1-3 GB (save copies, dumps) and the game's own autosaves fail on a full disk.
+free_gb() { local v; v=$(df -P --block-size=1G "$HOME/forge" 2>/dev/null | awk 'NR==2{print $4}'); [[ $v =~ ^[0-9]+$ ]] && echo "$v" || echo 999; }
+if (( $(free_gb) < ${CWP_OBSERVE_MIN_FREE_GB:-10} )); then
+  echo "cwp-observe: only $(free_gb) GB free (need ${CWP_OBSERVE_MIN_FREE_GB:-10}); not starting. Free space first, never by deleting run outputs." >&2
+  [[ -n "${3:-}" ]] && { mkdir -p "$3"; echo "not started: low disk" > "$3/DISKFULL"; }   # closes a cwp-runs booking at once
+  exit 4; fi
+# CWP_OBSERVE_REBUILD=1: rebuild the integration tree from the staging queue only once the game is ours,
+# so the round tests the newest heads no matter how long it waited in line.
+[[ -n "${CWP_OBSERVE_REBUILD:-}" ]] && cwp-integrate build > "$HOME/forge/jobs/last-rebuild.txt" 2>&1
+SHA=$(git -C "$WT" rev-parse --short HEAD)
+OUT=${3:-$HOME/forge/observer/$(date +%Y%m%d-%H%M)-$SHA}; mkdir -p "$OUT/saves"
+{ echo "tree: $WT"; echo "build: $SHA ($(git -C "$WT" rev-parse --abbrev-ref HEAD))"; echo "started: $(date '+%F %T %Z')"
+  [[ -f "$WT/.integration/prs.tsv" ]] && { echo "PRs (number, branch, merge result):"; cut -f1-3 "$WT/.integration/prs.tsv"; }
+} > "$OUT/BUILD.txt"
+export DISPLAY=:0 CWP_AGENT=${CWP_AGENT:-observer}
+# The exercise plan only reads the tree: make it while the game loads.
+EXPLAN=""; (( EXERCISE == 1 )) && { cwp-exercise plan --tree "$WT" --out "$OUT" > "$OUT/exercise.out" 2>&1 & EXPLAN=$!; }
+U="$HOME/.local/share/Paradox Interactive/Victoria 3"; SAVES="$U/save games"
+cwp-vic link "$WT" >/dev/null && cwp-vic launch > "$OUT/launch.out" 2>&1
+# Desktop popups (e.g. "Unlock Keyring" after a re-login) steal focus and swallow the clicks below.
+clear_popups() { local w; for w in $(xdotool search --name "Unlock Keyring|Authentication required" 2>/dev/null); do
+  echo "$(date +%T) closed popup: $(xdotool getwindowname "$w")" >> "$OUT/popups.txt"; xdotool windowclose "$w" 2>/dev/null || xdotool windowkill "$w"; done; }
+# Wait for the main menu (the "New Game" button matches a template) instead of a fixed 170 s: a slow load
+# clicked too early, a fast one wasted time (economy thread, 4 Dec). Falls back to the old 170 s minimum
+# when no template is installed, and never waits past 400 s.
+MENU_T="${CWP_MENU_TEMPLATE:-$(dirname "$(readlink -f "$0")")/main_menu_template.png}"
+menu_ready() { local f; f=$(vic-shot --full 2>/dev/null | tail -1); [[ -f "$f" && -r "$MENU_T" ]] || return 1
+  python3 -I -c 'import sys
+from PIL import Image, ImageChops, ImageStat
+t = Image.open(sys.argv[1]).convert("L"); im = Image.open(sys.argv[2]).convert("L")
+sys.exit(0 if im.size == (1920, 1080) and ImageStat.Stat(ImageChops.difference(t, im.crop((250, 400, 550, 450)))).mean[0] < 8 else 1)' "$MENU_T" "$f"; }
+if [[ -r "$MENU_T" ]]; then
+  sleep 45; waited=45
+  until menu_ready || (( waited >= 400 )); do sleep 10; waited=$((waited + 10)); done
+  (( waited >= 400 )) && echo "$(date +%T) main menu not recognised after ${waited}s; going on" >> "$OUT/progress.txt" || echo "$(date +%T) main menu after ~${waited}s" >> "$OUT/progress.txt"; sleep 10
+else
+  sleep 170
+fi
+cwp-vic errors > "$OUT/errors_menu.txt" 2> "$OUT/canary_menu.txt"
+clear_popups
+start_game() {   # main menu -> New Game -> Sandbox card -> (country select) Observe -> speed 5, unpause
+  clear_popups; vic-click 266 284 >/dev/null; sleep 6; clear_popups; vic-click 1086 330 >/dev/null; sleep 100
+  clear_popups; vic-click 566 702 >/dev/null; sleep 4; clear_popups; vic-key 5 >/dev/null; vic-key space >/dev/null
+}
+# The menu can take longer than 170 s on a big build; if no autosave newer than our start shows up
+# within 6 min, back out to the menu and try again (3 tries).
+for try in 1 2 3; do
+  touch "$OUT/.started"; start_game
+  for _ in $(seq 1 36); do sleep 10; f=$(ls -t "$SAVES"/autosave*.v3 2>/dev/null | head -1); [[ -n "$f" && "$f" -nt "$OUT/.started" ]] && break 2; done
+  vic-shot > "$OUT/retry${try}_shot.txt"; echo "$(date +%T) start attempt $try failed, retrying" >> "$OUT/progress.txt"
+  vic-key Escape >/dev/null; sleep 2; vic-key Escape >/dev/null; sleep 5
+done
+MAXS=${CWP_OBSERVE_MAX_SECONDS:-$(( (END - 1946) * 480 + 1800 ))}   # up to ~7 min per game year late in a run (240 s/yr cut two runs to 1991 at 1980, 4 Dec)
+cwp-vic perf "$MAXS" 30 > "$OUT/perf_path.txt" 2>&1 &
+PERF=$!
+# Stall watchdog: a stray click or key from another session can open a panel or pause the game.
+# Autosaves come every 15-30 s at speed 5, so none for STALL seconds means the game is stuck:
+# screenshot it, then try a different nudge every 2 min (toggle pause, close a panel); give up after 8.
+STALL=${CWP_OBSERVE_STALL_SECONDS:-600}; nudges=0
+last=""; t0=$SECONDS
+while (( SECONDS - t0 < MAXS )); do
+  sleep 120
+  cwp-vic status | grep -q "game:    pid" || { echo "GAME NOT RUNNING (crash?) at $((SECONDS-t0))s" | tee "$OUT/CRASH"; break; }
+  (( $(free_gb) < 3 )) && { echo "DISK NEARLY FULL ($(free_gb) GB free): stopping the run before saves fail" | tee "$OUT/DISKFULL"; break; }
+  clear_popups
+  f=$(ls -t "$SAVES"/autosave*.v3 2>/dev/null | head -1)
+  # No autosave newer than our game start after 8 minutes: the game never started (popup, wrong click).
+  if [[ ! -f "$OUT/.last" ]] && (( SECONDS - t0 > 480 )) && ! [[ -n "$f" && "$f" -nt "$OUT/.started" ]]; then
+    vic-shot > "$OUT/nostart_shot.txt"; echo "GAME DID NOT START: no autosave after 8 min (see nostart_shot.txt)" | tee "$OUT/FAILED"; break; fi
+  [[ -z "$f" || ! "$f" -nt "$OUT/.started" ]] && continue
+  mt=$(stat -c %Y "$f" 2>/dev/null) || continue; age=$(( $(date +%s) - mt ))
+  if [[ -f "$OUT/.last" ]] && (( age > STALL )); then
+    nudges=$((nudges + 1)); vic-shot > "$OUT/stall${nudges}_shot.txt"
+    if (( nudges > 8 )); then echo "GAME STALLED: no new autosave for ${STALL}s after 8 nudges (see stall*_shot.txt)" | tee "$OUT/FAILED"; break; fi
+    case $(( (nudges - 1) % 4 )) in 0) keys="space" ;; 1) keys="Escape" ;; 2) keys="space" ;; *) keys="Escape space" ;; esac
+    for k in $keys; do vic-key "$k" >/dev/null; sleep 1; done
+    echo "$(date +%T) STALL: no new autosave for ${age}s; nudge $nudges ($keys)" | tee -a "$OUT/STALLS" >> "$OUT/progress.txt"
+    continue
+  fi
+  nudges=0
+  [[ "$f" == "$last" && ! "$f" -nt "$OUT/.last" ]] && continue
+  touch "$OUT/.last"; last=$f
+  d=$(head -c 4000 "$f" | grep -m1 -o 'game_date=[0-9.]*' | cut -d= -f2); [[ -z "$d" ]] && d=$(grep -m1 -o '^date=[0-9.]*' "$f" | cut -d= -f2)
+  cp "$f" "$OUT/saves/$d.v3"
+  cwp-save-dump "$OUT/saves/$d.v3" --out "$OUT" > /dev/null
+  echo "$(date +%T) $d" >> "$OUT/progress.txt"
+  (( ${d%%.*} >= END )) && break
+done
+vic-shot > "$OUT/final_shot.txt"
+# errors_end.txt is the end marker cwp-runs looks for: write it only after the exercise step, which clears error.log.
+cwp-vic errors > "$OUT/errors_end.part" 2> "$OUT/canary_end.txt"
+if (( EXERCISE == 1 )); then
+  [[ -n "$EXPLAN" ]] && wait "$EXPLAN"
+  if [[ -e "$OUT/CRASH" || -e "$OUT/FAILED" || -e "$OUT/DISKFULL" ]] || ! cwp-vic status | grep -q "game:    pid"; then
+    echo "$(date +%T) exercise skipped: the run did not end cleanly" >> "$OUT/exercise.out"
+  elif ! [[ "${d:-}" =~ ^[0-9]+ ]] || (( ${d%%.*} < END )); then
+    echo "$(date +%T) exercise skipped: the run stopped at ${d:-no date} before $END (time limit)" >> "$OUT/exercise.out"
+  elif [[ -s "$OUT/exercise-plan.json" ]]; then
+    cwp-exercise run "$OUT" >> "$OUT/exercise.out" 2>&1 & EXRUN=$!
+    wait "$EXRUN"; EXRUN=""
+  fi
+fi
+mv "$OUT/errors_end.part" "$OUT/errors_end.txt" && touch "$OUT/errors_end.txt"   # mtime = end of the game's use (cwp-yield's Forge minutes)
+command -v cwp-integrate >/dev/null && [[ "$WT" == *integration* ]] && cwp-integrate attribute "$OUT/errors_end.txt" > "$OUT/attribution.txt" 2>&1
+kill $PERF 2>/dev/null; cp "$(ls -t ~/forge/perf/*.csv | head -1)" "$OUT/perf.csv" 2>/dev/null
+# Per-area error greps (whole session), so each area thread reads only its own lines.
+declare -A AREA=(
+  [korea]='cwp_korea|korea|NRK|STK|divided_peninsula'
+  [germany]='cwp_gq|german_question|cwp_german|DDR|occupation_zone'
+  [china]='cwp_ccw|chinese_civil_war|PRC|ROC'
+  [decolonization]='cwp_tide|cwp_india|cwp_indonesia|cwp_indochina|cwp_algeria|decoloni|winds_of_change|war_support_from_journal_entries|cwp_former_colony'
+)
+for a in "${!AREA[@]}"; do grep -E -B2 -A3 "${AREA[$a]}" "$OUT/errors_end.txt" > "$OUT/errors_$a.txt" 2>/dev/null; done
+# Keep the screenshots the *_shot.txt files point at: the tmpfs copies are pruned after 2 hours.
+for t in "$OUT"/*_shot.txt; do [[ -f "$t" ]] || continue; p=$(grep -m1 '\.png$' "$t"); [[ -f "$p" ]] && cp "$p" "${t%.txt}.png"; done
+ls "$OUT"/*.md | sort > "$OUT/INDEX.txt"
+echo "$OUT"

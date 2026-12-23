@@ -1,0 +1,618 @@
+﻿# Cold War Project: communal partition tracker (je_cwp_partition on the dependency, je_cwp_partition_mandate on
+# its metropole). Independence and secession come from the engine (cultural secession, liberty desire, release
+# actions, wars). One exception, on the fragmentation precedent (cwp_frag_): the partition plan (cwp_partition_carve)
+# creates a country, and only after its signals hold and the ruling power chooses it in cwp_partition.7; the
+# geography comes from homelands and shares, never from a state list.
+#
+# Variables on the dependency (D):
+#   cwp_partition_opened                flag, set first by the opener, cleared by cwp_partition_close
+#   cwp_partition_done                  flag, permanent: blocks reopening
+#   cwp_partition_minority              variable list holding one culture: the minority community
+#   cwp_partition_majority              variable list holding one culture: the majority community
+#   cwp_partition_region_1..4           state_region: the minority's non-capital homeland regions D owned
+#                                       (single variables; a variable list of state_regions is unverified)
+#   cwp_partition_plural                flag, yearly: the minority is still 20% or more of D
+#   cwp_partition_violence              flag, monthly: communal violence
+#   cwp_partition_flash_state           state, monthly: the worst state, for loc
+#   cwp_partition_minority_organised    flag, monthly: the minority's cultural movement has 5% support
+#   cwp_partition_split                 flag, monthly: partition has happened
+#   cwp_partition_homeland_lost         flag, monthly: a third party holds the whole listed homeland
+#   cwp_partition_un_reported           flag: the UN special committee has reported (cwp_partition.4)
+#   cwp_partition_independent           flag: D is no longer a subject
+#   cwp_partition_withdrawal_announced  flag: set by the metropole's withdrawal button
+#   cwp_partition_un_referred           flag: set by the metropole's UN button
+#   cwp_partition_talks_held            flag, permanent: talks button or cwp_partition.1 b
+#   cwp_partition_calm_months           value: consecutive calm months after independence
+#   cwp_partition_escalation_cd         timed flag: no escalation event while set (the emergency stance renews it every month)
+#   cwp_stance_partition_emergency      flag: the emergency-regulations stance is in force (see cwp_stance_effects.txt)
+#   cwp_partition_talks_done            flag on the JE: the talks button was used (once per entry)
+#   cwp_partition_rising_seen           flag: cwp_partition.5 shown
+#   cwp_partition_outcome_partition / _unitary / _handoff   flags, permanent: for other threads
+#   cwp_partition_conflict_months       value: months as a subject with the national question live (cwp_partition_question_live; never reset)
+#   cwp_partition_plan_months           value: consecutive months the plan signals have held
+#   cwp_partition_plan_pending          timed flag (12 months): cwp_partition.7 sent to the metropole
+#   cwp_partition_plan_cd               timed flag: no plan question (36 months after b, 60 after a failed carve)
+#   cwp_partition_plan_adopted          flag, permanent: the metropole adopted the partition plan
+#   cwp_partition_cede                  state flag, transient: a state the plan hands to the minority's country
+#   cwp_partition_successor             on the new country: the dependency it was partitioned from
+# Variables on the metropole (M): cwp_partition_dependency (country), cwp_partition_mandate_opened (flag),
+#   cwp_stance_partition_garrison (flag: the garrison stance is in force),
+#   cwp_partition_un_dependency (country: the dependency referred to the UN, read by cwp_partition.4),
+#   cwp_partition_plan_dependency (country: the dependency cwp_partition.7 asks about).
+# Read only (owned elsewhere): cwp_colony, cwp_metropole (decolonization), cwp_io_member_un (intl orgs),
+# global cwp_tide_tier (decolonization), cwp_tmpl_sr_opened / cwp_tmpl_dt_opened (templates).
+
+# Root = D. The only place je_cwp_partition is added.
+cwp_partition_open = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_partition_opened }
+			NOT = { has_journal_entry = je_cwp_partition }
+		}
+		random_scope_culture = {
+			limit = { cwp_partition_is_minority = yes }
+			save_scope_as = cwp_partition_min
+		}
+		if = {
+			limit = { exists = scope:cwp_partition_min }
+			set_variable = cwp_partition_opened
+			clear_variable_list = cwp_partition_minority
+			add_to_variable_list = { name = cwp_partition_minority target = scope:cwp_partition_min }
+			random_scope_culture = {
+				limit = {
+					NOT = { this = scope:cwp_partition_min }
+					cwp_partition_is_majority = yes
+				}
+				save_scope_as = cwp_partition_maj
+			}
+			clear_variable_list = cwp_partition_majority
+			if = {
+				limit = { exists = scope:cwp_partition_maj }
+				add_to_variable_list = { name = cwp_partition_majority target = scope:cwp_partition_maj }
+			}
+			set_variable = cwp_partition_plural
+			cwp_partition_refresh_regions = yes
+			# Open only if at least one homeland region is still undivided; otherwise undo and try again next year.
+			if = {
+				limit = { has_variable = cwp_partition_region_1 }
+				add_journal_entry = { type = je_cwp_partition }
+				trigger_event = { id = cwp_partition.1 popup = yes }
+				debug_log = "cwp_partition opened [THIS.GetCountry.GetNameNoFormatting]"
+				cwp_partition_try_mandate = yes
+			}
+			else = {
+				remove_variable = cwp_partition_opened
+				remove_variable = cwp_partition_plural
+				clear_variable_list = cwp_partition_minority
+				clear_variable_list = cwp_partition_majority
+			}
+		}
+	}
+}
+
+# Root = D; needs scope:cwp_partition_min. Lists the minority's non-capital homeland regions D owns in the first
+# free slot of four. Regions are kept until cleanup (a region scope survives a change of owner). A region that is
+# already split (a country of the minority holds part of it) is not listed, so listing never counts as partition.
+cwp_partition_refresh_regions = {
+	every_scope_state = {
+		limit = {
+			is_capital = no
+			state_region = { is_homeland = scope:cwp_partition_min }
+			NOT = { cwp_partition_in_listed_region = yes }
+			NOT = {
+				state_region = { cwp_partition_region_split = yes }
+			}
+		}
+		save_scope_as = cwp_partition_hs
+		root = {
+			if = {
+				limit = { NOT = { has_variable = cwp_partition_region_1 } }
+				set_variable = { name = cwp_partition_region_1 value = scope:cwp_partition_hs.state_region }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = cwp_partition_region_2 } }
+				set_variable = { name = cwp_partition_region_2 value = scope:cwp_partition_hs.state_region }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = cwp_partition_region_3 } }
+				set_variable = { name = cwp_partition_region_3 value = scope:cwp_partition_hs.state_region }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = cwp_partition_region_4 } }
+				set_variable = { name = cwp_partition_region_4 value = scope:cwp_partition_hs.state_region }
+			}
+		}
+	}
+}
+
+# Root = D. Opens the metropole's mandate JE if the metropole holds none (one mandate at a time; a second
+# dependency waits and is picked up by its own monthly pulse).
+cwp_partition_try_mandate = {
+	if = {
+		limit = {
+			is_subject = yes
+			NOT = { has_variable = cwp_partition_withdrawal_announced }
+			overlord ?= {
+				NOT = { has_journal_entry = je_cwp_partition_mandate }
+				NOT = { has_variable = cwp_partition_mandate_opened }
+			}
+		}
+		overlord = {
+			set_variable = cwp_partition_mandate_opened
+			set_variable = { name = cwp_partition_dependency value = root }
+			add_journal_entry = { type = je_cwp_partition_mandate }
+			trigger_event = { id = cwp_partition.2 popup = yes }
+		}
+	}
+}
+
+# Root = D. Yearly: the minority's share and the homeland regions.
+cwp_partition_yearly_refresh = {
+	random_in_list = {
+		variable = cwp_partition_minority
+		save_scope_as = cwp_partition_min
+	}
+	if = {
+		limit = { exists = scope:cwp_partition_min }
+		if = {
+			limit = {
+				culture_percent_country = {
+					target = scope:cwp_partition_min
+					value >= 0.20
+				}
+			}
+			set_variable = cwp_partition_plural
+		}
+		else = {
+			remove_variable = cwp_partition_plural
+		}
+		if = {
+			limit = { is_subject = yes }
+			cwp_partition_refresh_regions = yes
+		}
+	}
+}
+
+# Root = D. Monthly: violence, the organised minority, partition, independence, the metropole queue, escalation.
+cwp_partition_monthly = {
+	random_in_list = {
+		variable = cwp_partition_minority
+		save_scope_as = cwp_partition_min
+	}
+	random_in_list = {
+		variable = cwp_partition_majority
+		save_scope_as = cwp_partition_maj
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_partition_min
+			exists = scope:cwp_partition_maj
+		}
+		# Communal violence
+		if = {
+			limit = {
+				OR = {
+					has_any_secessionists_growing = yes
+					has_any_secessionists_broken_out = yes
+					any_scope_state = { cwp_partition_hot_state = yes }
+				}
+			}
+			set_variable = cwp_partition_violence
+			remove_variable = cwp_partition_flash_state
+			ordered_scope_state = {
+				limit = { cwp_partition_hot_state = yes }
+				order_by = turmoil
+				position = 0
+				save_scope_as = cwp_partition_flash
+				root = { set_variable = { name = cwp_partition_flash_state value = scope:cwp_partition_flash } }
+			}
+		}
+		else = {
+			remove_variable = cwp_partition_violence
+			remove_variable = cwp_partition_flash_state
+		}
+		# Organised minority (the talks button's condition)
+		if = {
+			limit = { cwp_partition_minority_movement = { SUPPORT = 0.05 } }
+			set_variable = cwp_partition_minority_organised
+		}
+		else = {
+			remove_variable = cwp_partition_minority_organised
+		}
+		# Partition: a country of the minority, not at war with us, holds part of a listed homeland region
+		if = {
+			limit = { cwp_partition_has_split = yes }
+			set_variable = cwp_partition_split
+		}
+		# Homeland lost to a third party (read by the invalid outcome). Not during a secession war or after a
+		# partition: a rebel state at war with us, or a state of the minority, keeps the case open.
+		if = {
+			limit = { cwp_partition_homeland_lost = yes }
+			set_variable = cwp_partition_homeland_lost
+		}
+		else = {
+			remove_variable = cwp_partition_homeland_lost
+		}
+		# Independence and the calm counter
+		if = {
+			limit = {
+				is_subject = no
+				NOT = { has_variable = cwp_partition_independent }
+			}
+			set_variable = cwp_partition_independent
+		}
+		if = {
+			limit = { has_variable = cwp_partition_independent }
+			cwp_partition_count_calm = yes
+			cwp_partition_count_quiet = yes
+		}
+		# Communal violence raises the minority's fervor (AAR b66e35e3d: no minority movement formed in 40 years)
+		cwp_partition_violence_fervor = yes
+		# The partition plan: the ruling power is asked once the question is ripe (AAR 9, 20261214-1833)
+		cwp_partition_plan_tick = yes
+		# Metropole queue, escalation, the rising
+		cwp_partition_try_mandate = yes
+		cwp_partition_maybe_escalate = yes
+		if = {
+			limit = {
+				has_any_secessionists_broken_out = yes
+				has_variable = cwp_partition_minority_organised
+				NOT = { has_variable = cwp_partition_rising_seen }
+			}
+			set_variable = cwp_partition_rising_seen
+			trigger_event = { id = cwp_partition.5 popup = yes }
+		}
+	}
+}
+
+# Root = D; needs scope:cwp_partition_min. Consecutive months with no violence and no strong minority movement.
+cwp_partition_count_calm = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_partition_violence }
+			NOT = { cwp_partition_minority_movement = { SUPPORT = 0.10 } }
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_calm_months } }
+			set_variable = { name = cwp_partition_calm_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_calm_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_partition_calm_months value = 0 }
+	}
+}
+
+# Root = D; needs scope:cwp_partition_min. Months since independence with no organised minority movement (support
+# under 5%, no secession growing or broken out). At 240 the question lapses (je_cwp_partition, "lapsed" outcome).
+cwp_partition_count_quiet = {
+	if = {
+		limit = {
+			NOT = { cwp_partition_minority_movement = { SUPPORT = 0.05 } }
+			has_any_secessionists_growing = no
+			has_any_secessionists_broken_out = no
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_quiet_months } }
+			set_variable = { name = cwp_partition_quiet_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_quiet_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_partition_quiet_months value = 0 }
+	}
+}
+
+# Root = D; needs scope:cwp_partition_min. While communal violence lasts, the minority's fervor target rises for a
+# year, renewed at most once a year (a general rule: violence between communities hardens national feeling).
+cwp_partition_violence_fervor = {
+	if = {
+		limit = {
+			has_variable = cwp_partition_violence
+			NOT = { has_variable = cwp_partition_fervor_cd }
+			exists = scope:cwp_partition_min
+		}
+		set_variable = { name = cwp_partition_fervor_cd months = 12 }
+		add_fervor_target_modifier = {
+			culture = scope:cwp_partition_min
+			days = 365
+			multiplier = 3
+		}
+	}
+}
+
+# Root = D; needs scope:cwp_partition_min and _maj. Escalation reaches the metropole (cwp_partition.3) at most
+# every 24 months, and only while the metropole's mandate is about us.
+cwp_partition_maybe_escalate = {
+	if = {
+		limit = {
+			is_subject = yes
+			has_variable = cwp_partition_violence
+			NOT = { has_variable = cwp_partition_withdrawal_announced }
+			NOT = { has_variable = cwp_partition_escalation_cd }
+			NOT = { has_variable = cwp_stance_partition_emergency }
+			OR = {
+				has_any_secessionists_growing = yes
+				any_scope_state = {
+					cwp_partition_hot_state = yes
+					turmoil >= 0.25
+				}
+			}
+			overlord ?= {
+				has_journal_entry = je_cwp_partition_mandate
+				var:cwp_partition_dependency ?= root
+			}
+		}
+		set_variable = { name = cwp_partition_escalation_cd months = 24 }
+		overlord = {
+			trigger_event = { id = cwp_partition.3 popup = yes }
+		}
+	}
+}
+
+# Root = D. Emergency regulations as a standing stance: the benefit holds with no duration (authority price and calmer
+# states in one modifier). Safe to call when the stance is not in force.
+cwp_partition_emergency_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_emergency }
+		cwp_stance_close = { X = partition_emergency COST = cwp_partition_emergency_regulations }
+	}
+}
+
+# Root = D. While the stance holds, escalation to the metropole stays paused (cwp_partition_maybe_escalate also checks the
+# stance itself; the timed flag keeps the minority-rule crisis from stacking, and ends shortly after the stance). Never shortens a running pause.
+cwp_partition_pause_escalation = {
+	if = {
+		limit = { NOT = { has_variable = cwp_partition_escalation_cd } }
+		set_variable = { name = cwp_partition_escalation_cd months = 2 }
+	}
+}
+
+# Root = D. Monthly, from je_cwp_partition: the stance lapses with the communal violence (the occurrence).
+cwp_partition_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_emergency }
+		if = {
+			limit = { has_variable = cwp_partition_violence }
+			cwp_partition_pause_escalation = yes
+		}
+		else = {
+			cwp_partition_emergency_stance_end = yes
+			# A calm month is no reason to lock the regulations out: violence flickers
+			remove_variable = cwp_stance_partition_emergency_lockout
+		}
+	}
+}
+
+# Root = M. The garrison as a standing stance: the benefit sits on the dependency with no duration, the weekly expense
+# is renewed monthly. Safe to call when the stance is not in force.
+cwp_partition_garrison_stance_end = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_garrison }
+		var:cwp_partition_dependency ?= {
+			if = {
+				limit = { has_modifier = cwp_partition_garrison }
+				remove_modifier = cwp_partition_garrison
+			}
+		}
+		cwp_stance_close = { X = partition_garrison COST = cwp_partition_garrison_cost }
+	}
+}
+
+# Root = M. Monthly, from je_cwp_partition_mandate: the stance lapses with the violence, the announced withdrawal or the
+# dependency leaving, or when the metropole is in default.
+cwp_partition_mandate_stance_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_partition_garrison }
+		if = {
+			limit = {
+				in_default = no
+				var:cwp_partition_dependency ?= {
+					is_subject_of = root
+					has_variable = cwp_partition_violence
+					NOT = { has_variable = cwp_partition_withdrawal_announced }
+				}
+			}
+			cwp_stance_renew_cost = { COST = cwp_partition_garrison_cost TIER = cwp_cost_m }
+		}
+		else = {
+			cwp_partition_garrison_stance_end = yes
+			# The violence flickers: a calm month leaves no lockout (default, withdrawal and a lost dependency still do)
+			if = {
+				limit = {
+					in_default = no
+					var:cwp_partition_dependency ?= {
+						is_subject_of = root
+						NOT = { has_variable = cwp_partition_withdrawal_announced }
+					}
+				}
+				remove_variable = cwp_stance_partition_garrison_lockout
+			}
+		}
+	}
+}
+
+# Root = D. Every je_cwp_partition outcome. Keeps the culture lists, regions and outcome flags for other threads.
+cwp_partition_close = {
+	cwp_partition_emergency_stance_end = yes
+	remove_variable = cwp_partition_opened
+	remove_variable = cwp_partition_violence
+	remove_variable = cwp_partition_flash_state
+	remove_variable = cwp_partition_minority_organised
+	remove_variable = cwp_partition_calm_months
+	remove_variable = cwp_partition_quiet_months
+	remove_variable = cwp_partition_fervor_cd
+	remove_variable = cwp_partition_escalation_cd
+	remove_variable = cwp_partition_rising_seen
+	remove_variable = cwp_partition_plural
+	remove_variable = cwp_partition_split
+	remove_variable = cwp_partition_homeland_lost
+	remove_variable = cwp_partition_conflict_months
+	remove_variable = cwp_partition_plan_months
+	remove_variable = cwp_partition_plan_pending
+	remove_variable = cwp_partition_plan_cd
+	set_variable = cwp_partition_done
+}
+
+# Root = M. Every je_cwp_partition_mandate outcome; frees the metropole for a queued case.
+cwp_partition_mandate_close = {
+	cwp_partition_garrison_stance_end = yes
+	remove_modifier = cwp_partition_security_cost
+	remove_variable = cwp_partition_dependency
+	remove_variable = cwp_partition_mandate_opened
+	remove_variable = cwp_partition_plan_dependency
+}
+
+### Partition plan (15 Dec 2026, AAR 9, run 20261214-1833). In seven long runs no minority movement ever seceded, so
+### partition never happened. A ruling power facing communal war asks whether to divide the territory: the signals
+### (cwp_partition_plan_signals) decide when it is asked, the ruling power decides the answer (cwp_partition.7).
+### The geography comes from homelands and shares (cwp_partition_cede_state), never from a state list.
+
+# Root = D; needs scope:cwp_partition_min. Monthly: counts the months the national question is live under the
+# ruling power (cwp_partition_question_live) and asks the metropole once the plan signals have held for six
+# consecutive months and the metropole's mandate is about us.
+cwp_partition_plan_tick = {
+	if = {
+		limit = {
+			is_subject = yes
+			cwp_partition_question_live = yes
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_conflict_months } }
+			set_variable = { name = cwp_partition_conflict_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_conflict_months add = 1 }
+	}
+	if = {
+		limit = { cwp_partition_plan_signals = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_partition_plan_months } }
+			set_variable = { name = cwp_partition_plan_months value = 0 }
+		}
+		change_variable = { name = cwp_partition_plan_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_partition_plan_months >= 6
+				overlord ?= {
+					has_journal_entry = je_cwp_partition_mandate
+					var:cwp_partition_dependency ?= root
+					NOT = { has_variable = cwp_partition_plan_dependency }
+				}
+			}
+			remove_variable = cwp_partition_plan_months
+			set_variable = { name = cwp_partition_plan_pending months = 12 }
+			overlord = {
+				set_variable = { name = cwp_partition_plan_dependency value = root months = 12 }
+				trigger_event = { id = cwp_partition.7 popup = yes }
+			}
+		}
+	}
+	else = {
+		remove_variable = cwp_partition_plan_months
+	}
+}
+
+# Country scope = D (root may be the metropole: called from cwp_partition.7). The plan carried out
+# (cwp_partition.7 a): the minority's homeland states where it is a quarter or more of the people (never the capital) form a new country of the minority, founded
+# as the fragmentation collapse does (cwp_partition_found_successor). The new country is recognized (the partition is agreed).
+cwp_partition_carve = {
+	save_scope_as = cwp_partition_dep
+	random_in_list = {
+		variable = cwp_partition_minority
+		save_scope_as = cwp_partition_min
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_partition_min
+			any_scope_state = { cwp_partition_cede_state = yes }
+		}
+		every_scope_state = {
+			limit = { cwp_partition_cede_state = yes }
+			set_variable = cwp_partition_cede
+		}
+		ordered_scope_state = {
+			limit = { has_variable = cwp_partition_cede }
+			order_by = state_population
+			position = 0
+			save_scope_as = cwp_partition_seed
+		}
+		cwp_partition_found_successor = yes
+		# The new country is read as the seed's new owner (the fragmentation pattern), so a failed creation does nothing.
+		if = {
+			limit = {
+				scope:cwp_partition_seed ?= {
+					owner ?= { NOT = { this = scope:cwp_partition_dep } }
+				}
+			}
+			scope:cwp_partition_seed.owner = { save_scope_as = cwp_partition_new }
+			every_scope_state = {
+				limit = { has_variable = cwp_partition_cede }
+				set_state_owner = scope:cwp_partition_new
+			}
+			scope:cwp_partition_new = {
+				set_variable = { name = cwp_partition_successor value = scope:cwp_partition_dep }
+				if = {
+					limit = { scope:cwp_partition_dep = { has_variable = cwp_colony } }
+					set_variable = cwp_former_colony
+				}
+				cwp_recognition_set_recognized = yes
+				if = {
+					limit = { NOT = { has_modifier = cwp_new_nation } }
+					add_modifier = {
+						name = cwp_new_nation
+						years = 10
+						is_decaying = yes
+					}
+				}
+			}
+			set_variable = cwp_partition_plan_adopted
+			set_variable = cwp_partition_split
+			# The cost of the choice falls only when the territory is divided: the majority's anger.
+			add_modifier = {
+				name = cwp_partition_plan_opposed
+				months = 24
+			}
+			if = {
+				limit = { exists = scope:cwp_partition_maj }
+				add_fervor_target_modifier = {
+					culture = scope:cwp_partition_maj
+					days = 730
+					multiplier = 3
+				}
+			}
+			debug_log = "cwp_partition plan carried out"
+			debug_log_scopes = no
+		}
+		else = {
+			# Nothing was created: wait as after a refusal, so the question is not asked again at once.
+			set_variable = { name = cwp_partition_plan_cd months = 60 }
+			debug_log = "cwp_partition plan: no country was created (seed still ours)"
+			debug_log_scopes = no
+		}
+		every_state = {
+			limit = { has_variable = cwp_partition_cede }
+			remove_variable = cwp_partition_cede
+		}
+	}
+	else = {
+		set_variable = { name = cwp_partition_plan_cd months = 60 }
+	}
+}
+
+# Country scope = D; needs scope:cwp_partition_dep, scope:cwp_partition_min, scope:cwp_partition_seed and the cwp_partition_cede state flags.
+# The new state is a new country of the minority's culture (the fragmentation pattern); a second country of the same
+# culture is accepted (the engine allows it after secessions too). Palestine is not handled here: its Jewish
+# communities have their own entry (je_cwp_isr_mandate, docs/agents/areas/israel.md), and a case flagged
+# cwp_isr_case never opens this tracker (18 Dec 2026).
+cwp_partition_found_successor = {
+	create_dynamic_country = {
+		origin = scope:cwp_partition_dep
+		culture = scope:cwp_partition_min
+		religion = scope:cwp_partition_min.religion
+		capital = scope:cwp_partition_seed
+		color = random
+		cede_state_trigger = {
+			has_variable = cwp_partition_cede
+		}
+	}
+}

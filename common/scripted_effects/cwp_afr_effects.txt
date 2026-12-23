@@ -1,0 +1,152 @@
+﻿# Cold War Project: Africa thread (cwp_afr_), scripted effects.
+
+# Country scope, monthly from je_cwp_afr_minority_rule. The guerrilla war costs legitimacy and construction
+# in proportion to the free neighbors that shelter the guerrillas; an extended call-up halves it.
+cwp_afr_bush_war_pulse = {
+	if = { limit = { has_modifier = cwp_afr_bush_war } remove_modifier = cwp_afr_bush_war }
+	if = {
+		limit = { cwp_afr_frontline_count >= 1 }
+		add_modifier = {
+			name = cwp_afr_bush_war
+			multiplier = {
+				value = cwp_afr_frontline_count
+				if = {
+					limit = { has_modifier = cwp_afr_mr_call_up }
+					multiply = 0.5
+				}
+			}
+		}
+	}
+}
+
+### Standing stances (docs/agents/je-design-patterns.md "No grind buttons"). Country scope: the payer is the
+### owner of the journal entry, so its monthly pulse runs them for root.
+
+# Constitutional talks: easier laws for majority rule, bureaucracy as the price.
+cwp_afr_negotiations_stance_start = {
+	set_variable = cwp_stance_afr_negotiations
+	add_modifier = { name = cwp_afr_mr_negotiations_price }
+	add_modifier = { name = cwp_afr_mr_negotiations }
+}
+
+cwp_afr_negotiations_stance_end = {
+	if = { limit = { has_modifier = cwp_afr_mr_negotiations } remove_modifier = cwp_afr_mr_negotiations }
+	cwp_stance_close = { X = afr_negotiations COST = cwp_afr_mr_negotiations_price }
+}
+
+# Total strategy: the armed forces' backing, and destabilization held on the frontline neighbors.
+cwp_afr_total_strategy_stance_start = {
+	set_variable = cwp_stance_afr_total_strategy
+	add_modifier = { name = cwp_afr_mr_total_strategy }
+	cwp_afr_destabilise_neighbours = yes
+	cwp_stance_renew_cost = { COST = cwp_afr_mr_total_strategy_cost TIER = cwp_cost_m }
+}
+
+cwp_afr_total_strategy_stance_end = {
+	if = { limit = { has_modifier = cwp_afr_mr_total_strategy } remove_modifier = cwp_afr_mr_total_strategy }
+	save_scope_as = cwp_afr_ts_ender
+	every_country = {
+		limit = {
+			is_adjacent_to_country = root
+			has_modifier = cwp_afr_destabilisation
+			# A neighbor shared with another holder stays destabilised.
+			NOT = {
+				any_country = {
+					has_variable = cwp_stance_afr_total_strategy
+					NOT = { this = scope:cwp_afr_ts_ender }
+					is_adjacent_to_country = prev
+				}
+			}
+		}
+		remove_modifier = cwp_afr_destabilisation
+	}
+	cwp_stance_close = { X = afr_total_strategy COST = cwp_afr_mr_total_strategy_cost }
+}
+
+# Country scope. Puts destabilization on every neighboring frontline state that does not carry it yet.
+cwp_afr_destabilise_neighbours = {
+	every_country = {
+		limit = {
+			is_adjacent_to_country = root
+			cwp_afr_is_frontline_state = yes
+			NOT = { has_modifier = cwp_afr_destabilisation }
+		}
+		add_modifier = { name = cwp_afr_destabilisation }
+	}
+}
+
+# Extended national service: halves the bush-war penalty (cwp_afr_bush_war_pulse), the defense bonus on top.
+cwp_afr_call_up_stance_start = {
+	set_variable = cwp_stance_afr_call_up
+	add_modifier = { name = cwp_afr_mr_call_up }
+	cwp_stance_renew_cost = { COST = cwp_afr_mr_call_up_cost TIER = cwp_cost_m }
+}
+
+cwp_afr_call_up_stance_end = {
+	if = { limit = { has_modifier = cwp_afr_mr_call_up } remove_modifier = cwp_afr_mr_call_up }
+	cwp_stance_close = { X = afr_call_up COST = cwp_afr_mr_call_up_cost }
+}
+
+# A sustained offensive in the proxy civil war.
+cwp_afr_offensive_stance_start = {
+	set_variable = cwp_stance_afr_offensive
+	add_modifier = { name = cwp_afr_pw_offensive }
+	cwp_stance_renew_cost = { COST = cwp_afr_pw_offensive_cost TIER = cwp_cost_m }
+}
+
+cwp_afr_offensive_stance_end = {
+	if = { limit = { has_modifier = cwp_afr_pw_offensive } remove_modifier = cwp_afr_pw_offensive }
+	cwp_stance_close = { X = afr_offensive COST = cwp_afr_pw_offensive_cost }
+}
+
+# Country scope, monthly from je_cwp_afr_minority_rule (after the bush-war pulse): renews prices, ends a stance
+# whose occurrence is over (prisoners not released any more, no frontline neighbor, no bush war).
+cwp_afr_mr_stances_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_afr_negotiations }
+		if = {
+			limit = { NOT = { has_variable = cwp_afr_mr_released } }
+			cwp_afr_negotiations_stance_end = yes
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_stance_afr_total_strategy }
+		if = {
+			limit = { cwp_afr_frontline_count >= 1 in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_afr_mr_total_strategy_cost TIER = cwp_cost_m }
+			cwp_afr_destabilise_neighbours = yes
+		}
+		else = { cwp_afr_total_strategy_stance_end = yes }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_afr_call_up }
+		if = {
+			limit = { has_modifier = cwp_afr_bush_war in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_afr_mr_call_up_cost TIER = cwp_cost_m }
+		}
+		else = { cwp_afr_call_up_stance_end = yes }
+	}
+}
+
+# Country scope. Ends the minority-rule stances (the journal entry ends).
+cwp_afr_mr_stances_end = {
+	if = { limit = { has_variable = cwp_stance_afr_negotiations } cwp_afr_negotiations_stance_end = yes }
+	if = { limit = { has_variable = cwp_stance_afr_total_strategy } cwp_afr_total_strategy_stance_end = yes }
+	if = { limit = { has_variable = cwp_stance_afr_call_up } cwp_afr_call_up_stance_end = yes }
+}
+
+# Country scope, monthly from je_cwp_afr_proxy_war.
+cwp_afr_pw_stances_pulse = {
+	if = {
+		limit = { has_variable = cwp_stance_afr_offensive }
+		if = {
+			limit = { cwp_proxy_in_civil_war = yes in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_afr_pw_offensive_cost TIER = cwp_cost_m }
+		}
+		else = { cwp_afr_offensive_stance_end = yes }
+	}
+}
+
+cwp_afr_pw_stances_end = {
+	if = { limit = { has_variable = cwp_stance_afr_offensive } cwp_afr_offensive_stance_end = yes }
+}

@@ -1,0 +1,163 @@
+﻿# Cold War Project: cwp_latam_ module, buttons of the intervention JE.
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md): influence for diplomatic acts, money as a
+# timed weekly expense (cost-only modifiers in cwp_latam_modifiers.txt, sized by cwp_cost_s/m/l), arms as the
+# donor's military goods cost. Pressure is a standing stance; arming the exiles is once per file.
+# Withdrawals and stand-downs are free by rule.
+
+### JE7 je_cwp_latam_intervention (country JE; root = a camp leader of either camp; target in var:cwp_latam_int_target)
+
+# Open pressure: notes, votes in international bodies, a recalled ambassador.
+cwp_latam_int_pressure_button = {
+	name = "cwp_latam_int_pressure_button"
+	desc = "cwp_latam_int_pressure_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_int_target
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_latam_int_pressure_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_latam_int_pressure
+			AND = {
+				custom_tooltip = {
+					text = cwp_latam_int_not_amicable_tt
+					var:cwp_latam_int_target ?= { relations:root < relations_threshold:amicable }
+				}
+				custom_tooltip = {
+					text = cwp_latam_int_not_at_war_tt
+					var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_latam_int_pressure }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_latam_int_pressure }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_latam_int_pressure_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_latam_int_pressure }
+			custom_tooltip = {
+				text = cwp_latam_int_pressure_button_je_tt
+				var:cwp_latam_int_target ?= {
+					if = {
+						limit = { NOT = { has_modifier = cwp_latam_int_isolated } }
+						add_modifier = { name = cwp_latam_int_isolated }
+					}
+				}
+			}
+			hidden_effect = {
+				set_variable = cwp_stance_latam_int_pressure
+				set_variable = cwp_latam_int_acted
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { has_variable = cwp_stance_latam_int_pressure }
+			value = 0
+		}
+	}
+}
+
+# Arm the exiles: weapons, camps and boats for opponents of the target government. For the Western leader the target
+# must be communist-led and the exiles are its propertied opponents; for the Eastern leader the target must not be
+# communist-led and the exiles are its workers' and peasants' movements.
+cwp_latam_int_exiles_button = {
+	name = "cwp_latam_int_exiles_button"
+	desc = "cwp_latam_int_exiles_button_desc"
+
+	visible = {
+		has_variable = cwp_latam_int_target
+	}
+
+	possible = {
+		trigger_if = {
+			limit = { cwp_cw_is_west_leader = yes }
+			custom_tooltip = {
+				text = cwp_latam_int_red_target_tt
+				var:cwp_latam_int_target ?= {
+					cwp_cw_is_communist_state = yes
+				}
+			}
+		}
+		trigger_else = {
+			custom_tooltip = {
+				text = cwp_latam_int_nonred_target_tt
+				var:cwp_latam_int_target ?= {
+					NOT = { cwp_cw_is_communist_state = yes }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_not_at_war_tt
+			var:cwp_latam_int_target ?= { NOT = { has_war_with = root } }
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_exiles_done_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_latam_int_exiles_done } }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= { set_variable = cwp_latam_int_exiles_done }
+			set_variable = cwp_latam_int_acted
+			add_modifier = {
+				name = cwp_latam_exile_arms_cost
+				months = 12
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = {
+			name = cwp_latam_exile_arms
+			months = 12
+		}
+		custom_tooltip = {
+			text = cwp_latam_int_exiles_button_je_tt
+			var:cwp_latam_int_target ?= {
+				if = {
+					limit = { root = { cwp_cw_is_west_leader = yes } }
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_landowners
+					}
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_petty_bourgeoisie
+					}
+				}
+				else = {
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_trade_unions
+					}
+					add_radicals = {
+						value = 0.10
+						interest_group = ig:ig_rural_folk
+					}
+				}
+				add_modifier = {
+					name = cwp_latam_counterrevolution
+					months = 12
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 6
+		multiply = cwp_ai_money_factor
+	}
+}

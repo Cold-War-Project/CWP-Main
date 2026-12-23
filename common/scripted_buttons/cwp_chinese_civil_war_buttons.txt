@@ -1,0 +1,970 @@
+﻿# Cold War Project: the Chinese Civil War (je_cwp_chinese_civil_war)
+# global_var:cwp_ccw_balance mirrors cwp_ccw_balance_bar (set in the JE's monthly pulse).
+
+### Communists
+
+cwp_ccw_strategic_offensive_button = {
+	name = "cwp_ccw_strategic_offensive_button"
+	desc = "cwp_ccw_strategic_offensive_button_desc"
+
+	visible = {
+		cwp_ccw_is_belligerent = yes
+		has_global_variable = cwp_ccw_peoples_war_phase
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		trigger_if = {
+			limit = { c:PRC ?= this }
+			custom_tooltip = {
+				text = cwp_ccw_balance_communist_25_tt
+				global_var:cwp_ccw_balance >= 25
+			}
+		}
+		trigger_else = {
+			custom_tooltip = {
+				text = cwp_ccw_balance_nationalist_25_tt
+				global_var:cwp_ccw_balance <= -25
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_ccw_strategic_offensive_cost
+				months = 6
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_6m_tt
+		show_as_tooltip = {
+			add_modifier = {
+				name = cwp_ccw_offensive_momentum
+				multiplier = {
+					value = global_var:cwp_ccw_balance
+					abs = yes
+					min = 10
+				}
+				years = 2
+				is_decaying = yes
+			}
+		}
+		custom_tooltip = cwp_ccw_strategic_offensive_button_je_tt
+		hidden_effect = {
+			if = {
+				limit = { c:PRC ?= this }
+				cwp_ccw_end_peoples_war = {
+					ATTACKER = c:PRC
+					DEFENDER = c:ROC
+				}
+			}
+			else = {
+				cwp_ccw_end_peoples_war = {
+					ATTACKER = c:ROC
+					DEFENDER = c:PRC
+				}
+			}
+		}
+	}
+
+	# The AI can leave a button it may press alone for years; cwp_ccw_offensive_pulse launches for it as well
+	ai_chance = {
+		value = 50
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_ccw_land_reform_button = {
+	name = "cwp_ccw_land_reform_button"
+	desc = "cwp_ccw_land_reform_button_desc"
+
+	visible = {
+		c:PRC ?= this
+	}
+
+	possible = {
+		cwp_ccw_war_running = yes
+		NOT = { has_modifier = cwp_ccw_land_reform }
+	}
+
+	selected = {
+		has_modifier = cwp_ccw_land_reform
+	}
+
+	effect = {
+		add_modifier = { name = cwp_ccw_land_reform_teams months = 24 }
+		add_modifier = { name = cwp_ccw_land_reform }
+		custom_tooltip = cwp_ccw_land_reform_button_je_tt
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+### Nationalists
+
+cwp_ccw_currency_reform_button = {
+	name = "cwp_ccw_currency_reform_button"
+	desc = "cwp_ccw_currency_reform_button_desc"
+
+	visible = {
+		c:ROC ?= this
+		has_modifier = cwp_ccw_hyperinflation
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ccw_not_in_default_tt
+			in_default = no
+		}
+		custom_tooltip = {
+			text = cwp_ccw_debt_below_half_tt
+			scaled_debt < 0.5
+		}
+	}
+
+	effect = {
+		remove_modifier = cwp_ccw_hyperinflation
+		add_modifier = { name = cwp_ccw_currency_reform }
+		add_modifier = { name = cwp_ccw_currency_reform_admin months = 12 }
+		custom_tooltip = cwp_ccw_currency_reform_button_je_tt
+	}
+
+	# A reform the government tries once the war turns against it (the gold yuan, August 1948), at any balance short of
+	# a Communist lead of 25; possible already requires no default and debt under half the ceiling. A weight of 25 is
+	# pressed within weeks (measured, docs/agents/areas/ai.md): the reform came by April 1946 in the 22 Dec 2026 runs and
+	# then held for years. 1 is about a third within a year, 5 about three quarters (less once the entry is old).
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { global_var:cwp_ccw_balance < 0 }
+			add = 1
+		}
+		else_if = {
+			limit = { global_var:cwp_ccw_balance < 25 }
+			add = 5
+		}
+	}
+}
+
+cwp_ccw_great_retreat_button = {
+	name = "cwp_ccw_great_retreat_button"
+	desc = "cwp_ccw_great_retreat_button_desc"
+
+	visible = {
+		c:ROC ?= this
+		NOT = { has_variable = cwp_ccw_great_retreat }
+	}
+
+	possible = {
+		cwp_ccw_war_running = yes
+		cwp_ccw_has_offshore_refuge = yes
+		OR = {
+			custom_tooltip = {
+				text = cwp_ccw_two_campaigns_lost_tt
+				global_var:cwp_ccw_prc_campaigns >= 2
+			}
+			custom_tooltip = {
+				text = cwp_ccw_capital_occupied_tt
+				capital = { NOT = { controller ?= root } }
+			}
+			custom_tooltip = {
+				text = cwp_ccw_balance_communist_40_tt
+				global_var:cwp_ccw_balance >= 40
+			}
+			custom_tooltip = {
+				text = cwp_ccw_war_support_below_30_tt
+				any_scope_war = { has_war_support = { target = root value < 30 } }
+				global_var:cwp_ccw_balance >= 10
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_ccw_great_retreat_cost
+				months = 12
+				multiplier = cwp_cost_m
+			}
+		}
+		custom_tooltip = cwp_cost_m_12m_tt
+		# The refuge is read from the map: the most populous coastal state off the mainland that we own and hold. On this
+		# map Formosa is the only such state China holds (Hainan is part of Guangdong; Ryukyu is too small), and set_capital takes only a
+		# state-region key, so the capital move names it; any other refuge still gets the relocation.
+		ordered_scope_state = {
+			order_by = state_population
+			limit = { cwp_ccw_is_offshore_refuge = yes }
+			save_scope_as = cwp_ccw_refuge
+			add_modifier = {
+				name = cwp_ccw_relocation
+				years = 10
+				is_decaying = yes
+			}
+		}
+		if = {
+			limit = { scope:cwp_ccw_refuge ?= { state_region = s:STATE_FORMOSA } }
+			set_capital = STATE_FORMOSA
+		}
+		custom_tooltip = cwp_ccw_great_retreat_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_ccw_great_retreat
+			c:PRC ?= { trigger_event = { id = cwp_ccw.8 popup = yes } }
+			c:USA ?= { trigger_event = { id = cwp_ccw.8 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { global_var:cwp_ccw_prc_campaigns >= 2 }
+			add = 40
+		}
+		if = {
+			limit = { capital = { NOT = { controller ?= root } } }
+			add = 50
+		}
+		if = {
+			limit = {
+				any_scope_war = { has_war_support = { target = root value < 40 } }
+			}
+			add = 25
+		}
+		# Observer 2026-11-18 (580c5c1a1): the ROC fell to war support 5 and was annexed, Formosa included, without retreating
+		if = {
+			limit = {
+				any_scope_war = { has_war_support = { target = root value < 30 } }
+				global_var:cwp_ccw_balance >= 10
+			}
+			add = 200
+		}
+		# No cwp_ai_money_factor: the government that has to flee is as a rule bankrupt, and the factor (x0.05 in default)
+		# kept it on the mainland until it capitulated and lost Formosa too
+	}
+}
+
+
+### Campaigns: missions on the map. Hold the provinces, then claim the victory.
+
+cwp_ccw_campaign_liaoshen_button = {
+	name = "cwp_ccw_campaign_liaoshen_button"
+	desc = "cwp_ccw_campaign_liaoshen_button_desc"
+
+	visible = {
+		c:PRC ?= this
+		NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_liaoshen }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_liaoshen_tt
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_SHENGJING
+			}
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_SOUTHERN_MANCHURIA
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_liaoshen
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_liaoshen_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_liaoshen
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:liaoshen }
+			change_global_variable = { name = cwp_ccw_prc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				add_progress = { value = 10 name = cwp_ccw_balance_bar }
+			}
+		}
+		c:ROC ?= {
+			add_modifier = {
+				name = cwp_ccw_campaign_defeat
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+cwp_ccw_campaign_huaihai_button = {
+	name = "cwp_ccw_campaign_huaihai_button"
+	desc = "cwp_ccw_campaign_huaihai_button_desc"
+
+	visible = {
+		c:PRC ?= this
+		NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_huaihai }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_huaihai_tt
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_JIANGSU
+			}
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_NORTHERN_ANHUI
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_huaihai
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_huaihai_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_huaihai
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:huaihai }
+			change_global_variable = { name = cwp_ccw_prc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				add_progress = { value = 10 name = cwp_ccw_balance_bar }
+			}
+		}
+		c:ROC ?= {
+			add_modifier = {
+				name = cwp_ccw_campaign_defeat
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+cwp_ccw_campaign_pingjin_button = {
+	name = "cwp_ccw_campaign_pingjin_button"
+	desc = "cwp_ccw_campaign_pingjin_button_desc"
+
+	visible = {
+		c:PRC ?= this
+		NOT = { has_global_variable = cwp_ccw_peoples_war_phase }
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_pingjin }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_pingjin_tt
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_BEIJING
+			}
+			cwp_ccw_controls_region = {
+				WHO = PRC
+				REGION = STATE_ZHILI
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_pingjin
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_pingjin_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_pingjin
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:pingjin }
+			change_global_variable = { name = cwp_ccw_prc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				add_progress = { value = 10 name = cwp_ccw_balance_bar }
+			}
+		}
+		c:ROC ?= {
+			add_modifier = {
+				name = cwp_ccw_campaign_defeat
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+cwp_ccw_campaign_northeast_button = {
+	name = "cwp_ccw_campaign_northeast_button"
+	desc = "cwp_ccw_campaign_northeast_button_desc"
+
+	visible = {
+		c:ROC ?= this
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_northeast }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_northeast_tt
+			cwp_ccw_controls_region = {
+				WHO = ROC
+				REGION = STATE_SHENGJING
+			}
+			cwp_ccw_controls_region = {
+				WHO = ROC
+				REGION = STATE_SOUTHERN_MANCHURIA
+			}
+			cwp_ccw_controls_region = {
+				WHO = ROC
+				REGION = STATE_NORTHERN_MANCHURIA
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_northeast
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_northeast_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_northeast
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:northeast }
+			change_global_variable = { name = cwp_ccw_roc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				add_progress = { value = -8 name = cwp_ccw_balance_bar }
+			}
+		}
+		c:PRC ?= {
+			add_modifier = {
+				name = cwp_ccw_campaign_defeat
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+cwp_ccw_campaign_shandong_button = {
+	name = "cwp_ccw_campaign_shandong_button"
+	desc = "cwp_ccw_campaign_shandong_button_desc"
+
+	visible = {
+		c:ROC ?= this
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_shandong }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_shandong_tt
+			cwp_ccw_controls_region = {
+				WHO = ROC
+				REGION = STATE_SHANDONG
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_shandong
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_shandong_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_shandong
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:shandong }
+			change_global_variable = { name = cwp_ccw_roc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				# Half the Northeast: in 1947 the Nationalists took ground in Shandong, not the Communist field armies
+				add_progress = { value = -4 name = cwp_ccw_balance_bar }
+			}
+		}
+		c:PRC ?= {
+			add_modifier = {
+				name = cwp_ccw_campaign_defeat
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+cwp_ccw_campaign_yanan_button = {
+	name = "cwp_ccw_campaign_yanan_button"
+	desc = "cwp_ccw_campaign_yanan_button_desc"
+
+	visible = {
+		c:ROC ?= this
+	}
+
+	possible = {
+		# The Marshall ceasefire must be broken first (Break the Ceasefire), quality sweep 2026-12-10
+		custom_tooltip = {
+			text = cwp_ccw_no_ceasefire_tt
+			NOT = { has_global_variable = cwp_ccw_ceasefire }
+		}
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_campaign_not_fought_tt
+			NOT = { has_global_variable = cwp_ccw_campaign_yanan }
+		}
+		custom_tooltip = {
+			text = cwp_ccw_controls_yanan_tt
+			cwp_ccw_controls_region = {
+				WHO = ROC
+				REGION = STATE_XIAN
+			}
+		}
+	}
+
+	selected = {
+		has_global_variable = cwp_ccw_campaign_yanan
+	}
+
+	effect = {
+		custom_tooltip = cwp_ccw_campaign_yanan_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_campaign_yanan
+			set_global_variable = { name = cwp_ccw_last_campaign value = flag:yanan }
+			change_global_variable = { name = cwp_ccw_roc_campaigns add = 1 }
+			je:je_cwp_chinese_civil_war ?= {
+				add_progress = { value = -3 name = cwp_ccw_balance_bar }
+			}
+		}
+		add_modifier = { name = cwp_ccw_yanan_taken years = 5 is_decaying = yes }
+		c:ROC ?= {
+			add_modifier = {
+				name = cwp_ccw_overextended
+				years = 2
+				is_decaying = yes
+			}
+		}
+		hidden_effect = {
+			c:PRC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.17 popup = yes } }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+### Both Chinas
+
+cwp_ccw_propose_armistice_button = {
+	name = "cwp_ccw_propose_armistice_button"
+	desc = "cwp_ccw_propose_armistice_button_desc"
+
+	visible = {
+		cwp_ccw_is_belligerent = yes
+		cwp_ccw_war_running = yes
+		cwp_ccw_roc_holds_mainland = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ccw_armistice_cooldown_tt
+			NOT = { has_global_variable = cwp_ccw_armistice_cd }
+		}
+		OR = {
+			custom_tooltip = {
+				text = cwp_ccw_war_support_low_tt
+				any_scope_war = { has_war_support = { target = root value < 25 } }
+			}
+			custom_tooltip = {
+				text = cwp_ccw_exhaustion_tt
+				global_var:cwp_ccw_exhaustion >= 26
+			}
+		}
+		custom_tooltip = {
+			text = cwp_ccw_balance_undecided_tt
+			global_var:cwp_ccw_balance > -40
+			global_var:cwp_ccw_balance < 40
+		}
+		capital = { controller ?= root }
+	}
+
+	effect = {
+		add_modifier = { name = cwp_ccw_armistice_offer months = 6 }
+		custom_tooltip = cwp_ccw_propose_armistice_button_je_tt
+		hidden_effect = {
+			set_global_variable = cwp_ccw_armistice_cd
+			if = {
+				limit = { c:PRC ?= this }
+				set_global_variable = cwp_ccw_armistice_by_prc
+				c:ROC ?= { trigger_event = { id = cwp_ccw.5 popup = yes } }
+			}
+			else = {
+				remove_global_variable = cwp_ccw_armistice_by_prc
+				c:PRC ?= { trigger_event = { id = cwp_ccw.5 popup = yes } }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				any_scope_war = { has_war_support = { target = root value < 25 } }
+			}
+			add = 30
+		}
+		if = {
+			limit = { global_var:cwp_ccw_exhaustion >= 52 }
+			add = 10
+		}
+		# A side that is winning does not sue for peace, however tired (observer 2026-11-18: the PRC proposed at +25)
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						c:PRC ?= this
+						global_var:cwp_ccw_balance >= 15
+					}
+					AND = {
+						c:ROC ?= this
+						global_var:cwp_ccw_balance <= -15
+					}
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+cwp_ccw_break_ceasefire_button = {
+	name = "cwp_ccw_break_ceasefire_button"
+	desc = "cwp_ccw_break_ceasefire_button_desc"
+
+	visible = {
+		cwp_ccw_is_belligerent = yes
+		has_global_variable = cwp_ccw_ceasefire
+	}
+
+	possible = {
+		cwp_ccw_war_running = yes
+	}
+
+	effect = {
+		change_infamy = 3
+		add_modifier = { name = cwp_ccw_ceasefire_broken months = 3 }
+		custom_tooltip = cwp_ccw_break_ceasefire_button_je_tt
+		hidden_effect = {
+			remove_global_variable = cwp_ccw_ceasefire
+			every_country = {
+				limit = { has_modifier = cwp_ccw_ceasefire }
+				remove_modifier = cwp_ccw_ceasefire
+			}
+			c:PRC ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
+			c:USA ?= { trigger_event = { id = cwp_ccw.13 popup = yes } }
+		}
+	}
+
+	# The side the balance favours is the one that wants to fight on. Both tiers sit as far from the start (-10) for either
+	# side. Base 2 each ends most truces within a year; 12 ends one within months, and the Nationalists had it from the
+	# first day while their tier was -10 (release run 3 lost the truce in weeks, 22 Dec 2026).
+	ai_chance = {
+		value = 2
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						c:PRC ?= this
+						global_var:cwp_ccw_balance >= 0
+					}
+					AND = {
+						c:ROC ?= this
+						global_var:cwp_ccw_balance <= -20
+					}
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						c:PRC ?= this
+						global_var:cwp_ccw_balance >= 10
+					}
+					AND = {
+						c:ROC ?= this
+						global_var:cwp_ccw_balance <= -30
+					}
+				}
+			}
+			add = 30
+		}
+	}
+}
+
+### Soviet Union
+
+cwp_ccw_soviet_withdrawal_button = {
+	name = "cwp_ccw_soviet_withdrawal_button"
+	desc = "cwp_ccw_red_army_withdrawal_desc"
+
+	visible = {
+		c:RUS ?= this
+		cwp_ccw_soviets_in_manchuria = yes
+	}
+
+	possible = {
+		OR = {
+			exists = c:PRC
+			exists = c:ROC
+		}
+	}
+
+	effect = {
+		# The removals of 1945-46 soured relations with every Chinese government, the comrades included
+		if = {
+			limit = { exists = c:PRC }
+			change_relations = { country = c:PRC value = -10 }
+		}
+		# The Red Army takes the Japanese-built industry with it as war booty before it leaves
+		if = {
+			limit = { NOT = { has_global_variable = cwp_ccw_manchuria_stripped } }
+			hidden_effect = { set_global_variable = cwp_ccw_manchuria_stripped }
+			add_modifier = {
+				name = cwp_ccw_manchurian_reparations
+				years = 5
+				is_decaying = yes
+			}
+			every_scope_state = {
+				limit = { cwp_ccw_is_manchurian_state = yes }
+				add_modifier = {
+					name = cwp_ccw_stripped_industry
+					years = 10
+					is_decaying = yes
+				}
+			}
+		}
+		trigger_event = { id = cwp_ccw.2 popup = yes }
+	}
+
+	# Holding Manchuria costs money while it lasts (cwp_ccw_manchurian_garrison); the Red Army left by May 1946
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { has_modifier = cwp_ccw_manchurian_garrison }
+			add = 50
+		}
+		# Good relations with the Nationalist government (the 1945 Sino-Soviet treaty) bring an earlier handover, which
+		# reaches the Nationalists before the PLA is established (lever 4)
+		if = {
+			limit = { c:ROC ?= { relations:root >= relations_threshold:cordial } }
+			add = 25
+		}
+	}
+}
+
+### United States
+
+cwp_ccw_marshall_mission_button = {
+	name = "cwp_ccw_marshall_mission_button"
+	desc = "cwp_ccw_marshall_mission_button_desc"
+
+	visible = {
+		c:USA ?= this
+		NOT = { has_global_variable = cwp_ccw_marshall_done }
+	}
+
+	possible = {
+		cwp_ccw_war_running = yes
+		custom_tooltip = {
+			text = cwp_ccw_peoples_war_phase_tt
+			has_global_variable = cwp_ccw_peoples_war_phase
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_ccw_marshall_mission months = 12 }
+		custom_tooltip = cwp_ccw_marshall_mission_button_je_tt
+		# An offer, not an order: the ceasefire starts only if both Chinas accept it (cwp_ccw.12)
+		hidden_effect = {
+			set_global_variable = cwp_ccw_marshall_done
+			set_global_variable = { name = cwp_ccw_marshall_yes value = 0 }
+			c:PRC = { trigger_event = { id = cwp_ccw.12 popup = yes } }
+			c:ROC = { trigger_event = { id = cwp_ccw.12 popup = yes } }
+		}
+	}
+
+	# Mediation while a coalition still looks possible (the balance within 15 either way, the Nationalist government
+	# short of legitimacy); an anti-communist administration prefers to arm the Nationalists (lever 3)
+	ai_chance = {
+		value = 20
+		if = {
+			limit = {
+				global_var:cwp_ccw_balance > -15
+				global_var:cwp_ccw_balance < 15
+			}
+			add = 30
+		}
+		if = {
+			limit = { c:ROC ?= { government_legitimacy < 50 } }
+			add = 15
+		}
+		if = {
+			limit = { cwp_ccw_us_anticommunist_govt = yes }
+			multiply = 0.3
+		}
+	}
+}
+
+cwp_ccw_strait_patrol_button = {
+	name = "cwp_ccw_strait_patrol_button"
+	desc = "cwp_ccw_strait_patrol_button_desc"
+
+	visible = {
+		c:USA ?= this
+		cwp_ccw_roc_retreated = yes
+	}
+
+	# Once per civil war; the patrol and its price run their 60 months past the end of the journal entry
+	possible = {
+		exists = c:PRC
+		cwp_ccw_roc_holds_formosa = yes
+		custom_tooltip = {
+			text = cwp_ccw_strait_patrol_once_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_ccw_patrol_done } }
+		}
+	}
+
+	selected = {
+		has_modifier = cwp_ccw_strait_patrol
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_ccw_strait_patrol_cost
+				months = 60
+				multiplier = cwp_cost_s
+			}
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		add_modifier = {
+			name = cwp_ccw_strait_patrol
+			months = 60
+		}
+		custom_tooltip = cwp_ccw_strait_patrol_button_je_tt
+		hidden_effect = {
+			scope:journal_entry ?= { set_variable = cwp_ccw_patrol_done }
+			c:PRC = {
+				add_modifier = {
+					name = cwp_ccw_strait_patrolled
+					months = 60
+				}
+			}
+			c:PRC = { trigger_event = { id = cwp_ccw.10 popup = yes } }
+			c:ROC ?= { trigger_event = { id = cwp_ccw.10 popup = yes } }
+		}
+	}
+
+	# Truman's 1950 order followed the outbreak of war in Korea.
+	ai_chance = {
+		value = 5
+		if = {
+			limit = {
+				OR = {
+					has_war_with = c:PRC
+					c:PRC = { is_at_war = yes NOT = { has_war_with = c:ROC } }
+					c:STK ?= { is_at_war = yes }
+				}
+			}
+			add = 40
+		}
+		multiply = cwp_ai_money_factor
+	}
+}

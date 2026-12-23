@@ -1,0 +1,358 @@
+﻿# Cold War Project: candidate triggers for the territorial Cold War templates
+# (disputed territory dt, secessionist region sr, divided nation dn; docs/agents/areas/cold-war-templates.md).
+# Opening rules any fitting country or state can meet; no tag checks.
+
+# Not for a pair of countries that are both parties to a bespoke journal entry that owns the same ground:
+# the partition of India, the Indonesian and Indochina wars, the Chinese civil war and the German question.
+# Country scope; $OTHER$ = the other country. Only the pair is excluded, never the rest of the world.
+cwp_tmpl_pair_in_bespoke_je = {
+	OR = {
+		AND = {
+			is_involved_in_journal_entry = je_cwp_india_transfer_of_power
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_india_transfer_of_power }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_indonesian_revolution
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_indonesian_revolution }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_indochina_war
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_indochina_war }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_chinese_civil_war
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_chinese_civil_war }
+		}
+		# German question journal entries (contextless; Germany area)
+		AND = {
+			is_involved_in_journal_entry = je_cwp_german_question
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_german_question }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_two_germanies
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_two_germanies }
+		}
+		AND = {
+			is_involved_in_journal_entry = je_cwp_die_wende
+			$OTHER$ = { is_involved_in_journal_entry = je_cwp_die_wende }
+		}
+	}
+}
+
+# ---- dt: disputed territory ----
+# State scope; scope:cwp_tmpl_claimant = the country holding the claim.
+cwp_tmpl_dt_candidate = {
+	# Not while this template is open or its opening is pending (cwp_tmpl_dt_open sets the flag first).
+	NOT = { has_variable = cwp_tmpl_dt_opened }
+	has_claim_by = scope:cwp_tmpl_claimant
+	NOT = { owner = scope:cwp_tmpl_claimant }
+	NOT = { has_variable = cwp_tmpl_dt_done }
+	owner = {
+		is_subject = no
+		NOT = { has_journal_entry = je_cwp_tmpl_disputed_territory }
+		NOT = { has_variable = cwp_tmpl_dt_owner_done }
+		cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_disputed_territory N = 8 }
+		OR = {
+			is_adjacent_to_country = scope:cwp_tmpl_claimant
+			"relations(scope:cwp_tmpl_claimant)" <= relations_threshold:poor
+		}
+		# A claim between two halves of one nation belongs to the divided-nation template.
+		NOT = {
+			any_primary_culture = { is_primary_culture_of = scope:cwp_tmpl_claimant }
+		}
+		NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_claimant } }
+	}
+}
+
+# ---- sr: secessionist region ----
+# Country scope (the owner).
+cwp_tmpl_sr_candidate = {
+	# Not while this template is open or its opening is pending (cwp_tmpl_sr_open sets the flag first).
+	NOT = { has_variable = cwp_tmpl_sr_opened }
+	cwp_tmpl_free = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_secessionist_region }
+	NOT = { has_variable = cwp_tmpl_sr_owner_done }
+	cwp_tmpl_ai_cap = { JE = je_cwp_tmpl_secessionist_region N = 6 }
+	# A strong regional movement is enough to open the case; an engine secession need not be under way yet
+	# (in observer run b66e35e3d the template never opened with that requirement; tuned 10 Dec 2026).
+	OR = {
+		has_any_secessionists_growing = yes
+		has_any_secessionists_broken_out = yes
+		any_political_movement = {
+			is_political_movement_type = movement_cultural_minority
+			political_movement_support >= 0.15
+		}
+	}
+	any_political_movement = {
+		is_political_movement_type = movement_cultural_minority
+		political_movement_support >= 0.10
+	}
+}
+
+# State scope (a state of the owner); scope:cwp_tmpl_sr_movement = the cultural minority movement.
+# Reads the same homeland and culture-share tests the engine's own secession uses
+# (common/political_movements/02_cultural_movement.txt, movement_cultural_minority).
+cwp_tmpl_sr_state_candidate = {
+	is_capital = no
+	is_incorporated = yes
+	NOT = { has_variable = cwp_tmpl_sr_done }
+	state_region = { is_homeland = scope:cwp_tmpl_sr_movement.culture }
+	culture_percent_state = {
+		target = scope:cwp_tmpl_sr_movement.culture
+		value >= 0.5
+	}
+}
+
+# Country scope: we still own a state in the region stored in $REGION$ (a state_region variable). Testing the
+# region, not the state object, keeps a partial cession from counting as the loss of the whole territory.
+cwp_tmpl_holds_region = {
+	has_variable = $REGION$
+	any_scope_state = { state_region = root.var:$REGION$ }
+}
+
+# ---- dn: divided nation ----
+# Country scope; $OTHER$ = the other half. The two governments stand on opposite sides: opposite Cold War camps,
+# or one communist state and one not.
+cwp_tmpl_dn_opposed = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			$OTHER$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			$OTHER$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$OTHER$ = { cwp_cw_is_communist_state = no }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			$OTHER$ = { cwp_cw_is_communist_state = yes }
+		}
+	}
+}
+
+# Country scope; $OTHER$ = the other half. The two governments stand together: the same Cold War camp, both
+# communist, or both non-communist with an elected government; or (Europe thread, 10 Dec 2026) relations of
+# amicable or better while the two are not both core members of opposite camps and not members of two different
+# power blocs. Every clause is symmetric, so both halves always reach the same path.
+cwp_tmpl_dn_aligned = {
+	OR = {
+		AND = {
+			cwp_cw_in_east = yes
+			$OTHER$ = { cwp_cw_in_east = yes }
+		}
+		AND = {
+			cwp_cw_in_west = yes
+			$OTHER$ = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = yes
+			$OTHER$ = { cwp_cw_is_communist_state = yes }
+		}
+		AND = {
+			cwp_cw_is_communist_state = no
+			country_has_voting_franchise = yes
+			$OTHER$ = {
+				cwp_cw_is_communist_state = no
+				country_has_voting_franchise = yes
+			}
+		}
+		AND = {
+			"relations($OTHER$)" >= relations_threshold:amicable
+			NOT = {
+				AND = {
+					has_variable = cwp_cw_core
+					$OTHER$ = { has_variable = cwp_cw_core }
+					OR = {
+						AND = {
+							cwp_cw_in_east = yes
+							$OTHER$ = { cwp_cw_in_west = yes }
+						}
+						AND = {
+							cwp_cw_in_west = yes
+							$OTHER$ = { cwp_cw_in_east = yes }
+						}
+					}
+				}
+			}
+			# and the two are not members of two different power blocs (symmetric, so both halves agree)
+			# (NOT with several children means none of them; wrap them in AND for "not all of them")
+			NOT = {
+				AND = {
+					is_in_power_bloc = yes
+					$OTHER$ = { is_in_power_bloc = yes }
+					NOT = { is_in_same_power_bloc = $OTHER$ }
+				}
+			}
+		}
+	}
+}
+
+# ---- dn paths (escalation and peaceful union); country scope, root = a half with the JE ----
+# A region switches a path on with cwp_tmpl_dn_escalate / cwp_tmpl_dn_unify on either half; the path follows the
+# alignment test (aligned wins), unless a half carries cwp_tmpl_dn_force_escalation / cwp_tmpl_dn_force_peaceful.
+cwp_tmpl_dn_escalation_on = {
+	exists = var:cwp_tmpl_dn_other
+	OR = {
+		has_variable = cwp_tmpl_dn_escalate
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_escalate }
+	}
+	NOT = { has_variable = cwp_tmpl_dn_force_peaceful }
+	NOT = { var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_peaceful } }
+	OR = {
+		has_variable = cwp_tmpl_dn_force_escalation
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_escalation }
+		var:cwp_tmpl_dn_other ?= {
+			cwp_tmpl_dn_opposed = { OTHER = root }
+			NOT = { cwp_tmpl_dn_aligned = { OTHER = root } }
+		}
+	}
+}
+
+cwp_tmpl_dn_peaceful_on = {
+	exists = var:cwp_tmpl_dn_other
+	OR = {
+		has_variable = cwp_tmpl_dn_unify
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_unify }
+	}
+	NOT = { has_variable = cwp_tmpl_dn_force_escalation }
+	NOT = { var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_escalation } }
+	OR = {
+		has_variable = cwp_tmpl_dn_force_peaceful
+		var:cwp_tmpl_dn_other ?= { has_variable = cwp_tmpl_dn_force_peaceful }
+		var:cwp_tmpl_dn_other ?= { cwp_tmpl_dn_aligned = { OTHER = root } }
+	}
+}
+
+# Country scope; $OTHER$ = the other half. Both are governed under the same form of state (governance principle).
+cwp_tmpl_dn_same_constitution = {
+	OR = {
+		AND = {
+			has_law = law_type:law_monarchy
+			$OTHER$ = { has_law = law_type:law_monarchy }
+		}
+		AND = {
+			has_law = law_type:law_presidential_republic
+			$OTHER$ = { has_law = law_type:law_presidential_republic }
+		}
+		AND = {
+			has_law = law_type:law_parliamentary_republic
+			$OTHER$ = { has_law = law_type:law_parliamentary_republic }
+		}
+		AND = {
+			has_law = law_type:law_council_republic
+			$OTHER$ = { has_law = law_type:law_council_republic }
+		}
+		AND = {
+			has_law = law_type:law_theocracy
+			$OTHER$ = { has_law = law_type:law_theocracy }
+		}
+	}
+}
+
+# Country scope: a region has switched a divided-nation path on for this country.
+cwp_tmpl_dn_has_path_switch = {
+	OR = {
+		has_variable = cwp_tmpl_dn_unify
+		has_variable = cwp_tmpl_dn_escalate
+		has_variable = cwp_tmpl_dn_force_escalation
+		has_variable = cwp_tmpl_dn_force_peaceful
+	}
+}
+
+# Either half carries a path switch (root = a half with the JE).
+cwp_tmpl_dn_pair_switched = {
+	OR = {
+		cwp_tmpl_dn_has_path_switch = yes
+		var:cwp_tmpl_dn_other ?= { cwp_tmpl_dn_has_path_switch = yes }
+	}
+}
+
+# Root is the revisionist half (cwp_tmpl_dn_revisionist, mirrored on both halves).
+cwp_tmpl_dn_is_revisionist = {
+	var:cwp_tmpl_dn_revisionist ?= { this = root }
+}
+
+# Tension at or above $VALUE$ (0-100).
+cwp_tmpl_dn_tension_at_least = {
+	has_variable = cwp_tmpl_dn_tension
+	var:cwp_tmpl_dn_tension >= $VALUE$
+}
+
+# A half of a divided nation: not a subject and not decentralized, at any other rank.
+cwp_tmpl_dn_sovereign = {
+	is_subject = no
+	country_rank > rank_value:decentralized_power
+}
+
+# Country scope; scope:cwp_tmpl_target = the other half.
+cwp_tmpl_dn_candidate = {
+	# Not while this template is open or its opening is pending (cwp_tmpl_dn_open sets the flag first).
+	NOT = { has_variable = cwp_tmpl_dn_opened }
+	# Any sovereign half, whatever its rank (a newly freed or unrecognized half ranks low). No AI cap:
+	# divided nations are rare by rule (a shared primary culture with a claim on its homeland, or a culture split between just two opposed neighbors), so one pair
+	# never crowds out another.
+	cwp_tmpl_dn_sovereign = yes
+	NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+	NOT = { has_variable = cwp_tmpl_dn_done }
+	scope:cwp_tmpl_target = {
+		NOT = { this = root }
+		cwp_tmpl_dn_sovereign = yes
+		NOT = { has_journal_entry = je_cwp_tmpl_divided_nation }
+		NOT = { has_variable = cwp_tmpl_dn_done }
+		NOT = { has_variable = cwp_tmpl_dn_opened }
+	}
+	NOT = { cwp_tmpl_pair_in_bespoke_je = { OTHER = scope:cwp_tmpl_target } }
+	# Not while either half is still fighting a civil war: the war, not this JE, decides that question.
+	cwp_tmpl_in_civil_war = no
+	scope:cwp_tmpl_target = { cwp_tmpl_in_civil_war = no }
+	# scope:cwp_tmpl_dn_culture = a primary culture the two share (saved by the opener). The claim must be
+	# on that culture's homeland, so a claim between neighbors with a shared minority culture does not count.
+	exists = scope:cwp_tmpl_dn_culture
+	scope:cwp_tmpl_dn_culture = { is_primary_culture_of = scope:cwp_tmpl_target }
+	OR = {
+		# Both hold part of the shared homeland under opposed governments (Jack, 10 Dec 2026: no claim needed;
+		# the opposition keeps it to real divisions such as the two Vietnams or Yemens)
+		AND = {
+			cwp_tmpl_dn_opposed = { OTHER = scope:cwp_tmpl_target }
+			# A nation split in two: the shared culture is the primary culture of no more than two sovereign
+			# states, and they border each other (widely shared cultures such as Arab or Central American are
+			# not one divided nation)
+			NOT = {
+				any_country = {
+					count >= 3
+					cwp_tmpl_dn_sovereign = yes
+					any_primary_culture = { this = scope:cwp_tmpl_dn_culture }
+				}
+			}
+			is_adjacent_to_country = scope:cwp_tmpl_target
+			any_scope_state = { state_region = { is_homeland = scope:cwp_tmpl_dn_culture } }
+			scope:cwp_tmpl_target = {
+				any_scope_state = { state_region = { is_homeland = scope:cwp_tmpl_dn_culture } }
+			}
+		}
+		any_scope_state = {
+			has_claim_by = scope:cwp_tmpl_target
+			state_region = { is_homeland = scope:cwp_tmpl_dn_culture }
+		}
+		scope:cwp_tmpl_target = {
+			any_scope_state = {
+				has_claim_by = root
+				state_region = { is_homeland = scope:cwp_tmpl_dn_culture }
+			}
+		}
+	}
+	# Korea has no bespoke journal entry since the December 2026 rework: the two Koreas use this template.
+	# Germany: excluded until the Europe thread switches a path on for one of the halves (its switch decides
+	# when the template takes over from the German question chapters)
+	OR = {
+		NOT = { any_primary_culture = { this = cu:north_german } }
+		cwp_tmpl_dn_has_path_switch = yes
+		scope:cwp_tmpl_target = { cwp_tmpl_dn_has_path_switch = yes }
+	}
+	NOT = { has_variable = cwp_tmpl_dn_exclude }
+	scope:cwp_tmpl_target = { NOT = { has_variable = cwp_tmpl_dn_exclude } }
+}

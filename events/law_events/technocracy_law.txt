@@ -1,106 +1,117 @@
 ﻿namespace = technocracy
+
 # Prominent technocrat makes poor business decision and has a public meltdown
 technocracy.1 = {
 	type = country_event
 	placement = ROOT
+
 	title = technocracy.1.t
 	desc = technocracy.1.d
 	flavor = technocracy.1.f
+
 	category = enactment
+
 	event_image = {
 		video = "middleeast_courtroom_upheaval"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
 	duration = 3
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		is_enacting_law = law_type:law_technocrats
+		# triggered by on_action - on_law_checkpoint_stall
+		is_enacting_law = law_type:law_technocracy
 		any_interest_group = {
-			is_marginal = no
+			ig_counts_as_marginal = no
 			OR = {
-				is_interest_group_type = ig_capitalists
-				is_interest_group_type = ig_urbanists
+				is_interest_group_type = ig_industrialists
+				is_interest_group_type = ig_intelligentsia
 			}
 			any_scope_pop = {
-				is_pop_type = investors
+				is_pop_type = capitalists
 			}
 			law_stance = {
-				law = law_type:law_technocrats
+				law = law_type:law_technocracy
 				value >= approve
+			}
+			leader = {
+				is_immortal = no
 			}
 		}
 	}
+
 	immediate = {
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
 		}
 		random_interest_group = {
 			limit = {
-				is_marginal = no
+				ig_counts_as_marginal = no
 				OR = {
-					is_interest_group_type = ig_capitalists
-					is_interest_group_type = ig_urbanists
+					is_interest_group_type = ig_industrialists
+					is_interest_group_type = ig_intelligentsia
 				}
 				any_scope_pop = {
-					is_pop_type = investors
+					is_pop_type = capitalists
 				}
 				law_stance = {
-					law = law_type:law_technocrats
+					law = law_type:law_technocracy
 					value >= approve
+				}
+				leader = {
+					is_immortal = no
 				}
 			}
 			save_scope_as = technocrat_ig
 			leader = {
 				save_scope_as = technocrat_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 	}
+
 	cancellation_trigger = {
-		NOT = {
-			is_enacting_law = law_type:law_technocrats
-		}
+		NOT = { is_enacting_law = law_type:law_technocracy }
 	}
-	option = {
-		# Bail him out
+
+	option = { # Bail him out
 		name = technocracy.1.a
 		default_option = yes
-		add_enactment_modifier = {
-			# lose 10%
+		add_enactment_modifier = { # lose 10%
 			name = foolish_technocrat
 			multiplier = 2
 		}
 		add_modifier = {
 			name = bailed_out_technocrat
 			multiplier = money_amount_multiplier_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:technocrat_leader = {
-			add_modifier = {
-				# lose popularity
+			add_modifier = { # lose popularity
 				name = disgraced_technocrat
 			}
 		}
 	}
-	option = {
-		# What a disgrace
+
+	option = { # What a disgrace
 		name = technocracy.1.b
-		add_enactment_modifier = {
-			# lose 20%
+		add_enactment_modifier = { # lose 20%
 			name = foolish_technocrat
 			multiplier = 4
 		}
 		scope:technocrat_leader = {
-			add_modifier = {
-				# lose popularity
+			add_modifier = { # lose popularity
 				name = disgraced_technocrat
 			}
 		}
 	}
-	option = {
-		# Have him committed to the asylum
+
+	option = { # Have him committed to the asylum
 		name = technocracy.1.c
 		highlighted_option = yes
 		trigger = {
@@ -116,35 +127,46 @@ technocracy.1 = {
 				}
 			}
 		}
-		add_enactment_modifier = {
-			# lose 5%
+		add_enactment_modifier = { # lose 5%
 			name = foolish_technocrat
 		}
 		scope:technocrat_leader = {
-			kill_character = yes
+			revoke_temporary_event_immortality = { CHARACTER = scope:technocrat_leader }
+			retire_character = yes
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:technocrat_leader }
 	}
 }
 
 # advance event - The New Machine
 technocracy.2 = {
 	type = country_event
+
 	title = technocracy.2.t
 	desc = technocracy.2.d
 	flavor = technocracy.2.f
+
 	category = enactment
 	placement = scope:new_machine_state
+
 	event_image = {
 		video = "unspecific_gears_pistons"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
 	duration = 3
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		is_enacting_law = law_type:law_technocrats
+		# triggered by on_action - on_law_checkpoint_advance
+		is_enacting_law = law_type:law_technocracy
 		any_scope_state = {
 			is_incorporated = yes
 			any_scope_pop = {
@@ -156,6 +178,7 @@ technocracy.2 = {
 			}
 		}
 	}
+
 	immediate = {
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
@@ -187,13 +210,12 @@ technocracy.2 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
-		NOT = {
-			is_enacting_law = law_type:law_technocrats
-		}
+		NOT = { is_enacting_law = law_type:law_technocracy }
 	}
-	option = {
-		# Apply these ideas to local industries
+
+	option = { # Apply these ideas to local industries
 		name = technocracy.2.a
 		default_option = yes
 		add_enactment_modifier = {
@@ -202,12 +224,12 @@ technocracy.2 = {
 		scope:new_machine_state = {
 			add_modifier = {
 				name = new_machine_state_mod
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
-	option = {
-		# Focus on their political ideas
+
+	option = { # Focus on their political ideas
 		name = technocracy.2.b
 		trigger = {
 			enactment_phase < 2
@@ -217,7 +239,7 @@ technocracy.2 = {
 		scope:new_machine_building = {
 			add_modifier = {
 				name = new_machine_building_mod
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -226,27 +248,35 @@ technocracy.2 = {
 # University debate
 technocracy.3 = {
 	type = country_event
+
 	title = technocracy.3.t
 	desc = technocracy.3.d
 	flavor = technocracy.3.f
+
 	category = enactment
 	placement = scope:university_state
+
 	event_image = {
 		video = "unspecific_politicians_arguing"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
 	duration = 3
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = normal_modifier_time }
+
 	trigger = {
-		is_enacting_law = law_type:law_technocrats
+		# triggered by on_action - on_law_checkpoint_debate
+		is_enacting_law = law_type:law_technocracy
 		any_scope_state = {
 			is_incorporated = yes
 			has_building = building_university
 		}
 	}
+
 	immediate = {
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
@@ -265,14 +295,23 @@ technocracy.3 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
-		NOT = {
-			is_enacting_law = law_type:law_technocrats
-		}
+		NOT = { is_enacting_law = law_type:law_technocracy }
 	}
+
 	option = {
 		name = technocracy.3.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = technocracy_debate_enactment
 			multiplier = 2
@@ -284,15 +323,118 @@ technocracy.3 = {
 			}
 		}
 	}
+
 	option = {
 		name = technocracy.3.b
-		add_enactment_modifier = {
-			# 5%
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		add_enactment_modifier = { # 5%
 			name = technocracy_debate_enactment
 		}
 		add_modifier = {
 			name = anti_aristocratic_sentiment
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+	}
+}
+
+# Technocracy JE reward
+technocracy.4 = {
+	type = country_event
+	orphan = yes
+
+	title = technocracy.4.t
+	desc = technocracy.4.d
+	flavor = technocracy.4.f
+
+	event_image = {
+		video = "unspecific_gears_pistons"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	cooldown = { days = normal_modifier_time }
+
+	trigger = {
+		# Triggered by JE completion
+	}
+
+	immediate = {
+		ig:ig_intelligentsia ?= {
+			save_scope_as = intelligentsia_ig
+		}
+	}
+
+	option = {
+		name = technocracy.4.a
+		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		add_modifier = {
+			name = modifier_technocracy_brave_new_world
+			days = normal_modifier_time
+		}
+		scope:intelligentsia_ig = {
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_republican
+				}
+				remove_ideology = ideology_republican
+				add_ideology = ideology_managerial
+			}
+			else_if = {
+				limit = {
+					has_ideology = ideology:ideology_liberal
+				}
+				remove_ideology = ideology_liberal
+				add_ideology = ideology_managerial
+			}
+		}
+	}
+
+	option = {
+		name = technocracy.4.b
+		add_modifier = {
+			name = modifier_technocracy_scientific_management
+			days = long_modifier_time
+		}
+		scope:intelligentsia_ig = {
+			if = {
+				limit = {
+					has_ideology = ideology:ideology_republican
+				}
+				remove_ideology = ideology_republican
+				add_ideology = ideology_managerial
+			}
+			else_if = {
+				limit = {
+					has_ideology = ideology:ideology_liberal
+				}
+				remove_ideology = ideology_liberal
+				add_ideology = ideology_managerial
+			}
+		}
+	}
+
+	after = {
+		je_technocracy_cleanup = yes
 	}
 }

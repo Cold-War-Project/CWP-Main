@@ -1,0 +1,135 @@
+﻿# Cold War Project: subsistence income ceiling (P1-1, docs/agents/areas/subsistence.md).
+#
+# The controller compares pop wealth, not money: W_low = workforce-weighted mean wealth of the country's employed
+# lowest-strata wage pops (the market's, when the country has too few), P = the same for its subsistence peasants.
+# Both are wealth levels, so the rule has no unit to calibrate. It reads `wealth`, not standard_of_living, so the
+# own-produce SoL (base_values and cwp_subsistence_own_produce) does not feed back into it.
+
+# Peasants are held at least this many wealth levels below W_low: tighten while P > W_low - margin, release while
+# P < W_low - margin - deadband. One wealth level is about 8.5% of income (the buy packages), so 1 level is about the
+# old 0.9 x wage margin. The deadband (1.5) is wider than one step anywhere below 12 steps (a step is 0.6 levels at
+# 0 steps, 1.4 at 11 -> 12, 1.9 at 13 -> 14); at 12 and more a step is at or over the deadband, so a real response
+# stronger than the step model's could cycle there by a step.
+cwp_subsistence_margin_levels = 1
+cwp_subsistence_deadband_levels = 1.5
+cwp_subsistence_release_below = {	# release while the gap P - (W_low - margin) is below this
+	value = cwp_subsistence_deadband_levels
+	multiply = -1
+}
+# Income cut per step; the modifier cwp_subsistence_ceiling hardcodes the same -0.05 (keep them equal). Used by the
+# step model (cwp_subsistence_ceiling_target).
+cwp_subsistence_step = 0.05
+cwp_subsistence_max_steps = 14		# at most -70% of the land law's income: the famine guard
+# Income ratio of one wealth level (the step model): 1.085, and 1 / 1.085 (fixed point has 5 decimals).
+cwp_subsistence_level_up = 1.085
+cwp_subsistence_level_down = 0.92166
+# Wealth levels of one step at 0 steps: 0.05 / ln 1.085 (the predicted move of a change, cwp_subs_d).
+cwp_subsistence_levels_per_step = 0.6128
+# Settle gate: after a change, the next waits until P has moved at least half the predicted d and is moving less than
+# 0.25 levels a run in that direction, or until this many runs have passed: 4 in 1946 (monthly), 1 from 1947
+# (half-yearly, longer than the lag). Pop wealth answers a cut after a month or more, then with a lag of 2-3 months
+# (startup checks, 1946).
+cwp_subsistence_settle_levels = 0.25
+cwp_subsistence_settle_below = {
+	value = cwp_subsistence_settle_levels
+	multiply = -1
+}
+cwp_subsistence_settle_timeout = {
+	value = 1
+	if = {
+		limit = { game_date < 1947.1.1 }
+		value = 4
+	}
+}
+# Fewer employed wage-pop workers than this in the country (counted pool of W_low, in thousands of workers): the
+# country takes its market's pool; fewer in the market too: no wage market, no ceiling.
+cwp_subsistence_min_wage_workforce = 20
+
+# Steps a run may add (tighten) or remove (release), at most; the step model sets the target within them. 1946 runs
+# monthly: tighten at most 4 steps (20% of income) a month, release at once. From 1947.1.1 runs are half-yearly:
+# 2 steps either way.
+cwp_subsistence_tighten_limit = {
+	value = 2
+	if = {
+		limit = { game_date < 1947.1.1 }
+		value = 4
+	}
+}
+cwp_subsistence_release_limit = {
+	value = 2
+	if = {
+		limit = { game_date < 1947.1.1 }
+		value = cwp_subsistence_max_steps
+	}
+}
+
+# Pop scope: weight of a pop in the averages, in thousands of workers (keeps wealth x weight sums small).
+cwp_subsistence_pop_weight = {
+	value = workforce
+	divide = 1000
+}
+
+# Pop scope: wealth x weight.
+cwp_subsistence_pop_wealth_weighted = {
+	value = wealth
+	multiply = cwp_subsistence_pop_weight
+}
+
+# Radical counter (cwp_subsistence_own_produce): the whole wealth levels that local_var:cwp_subs_new_step steps cost
+# subsistence peasants at equilibrium, round(-ln(1 - 0.05 s) / ln 1.085):
+#	s      1  2  3  4  5  6  7  8  9  10  11  12  13  14
+#	level  1  1  2  3  4  4  5  6  7   8  10  11  13  15
+# A table, not 0.6 x s: one step costs 0.63 levels at 0 steps but 1.9 at 13 -> 14, and the engine drops the fraction of
+# a pop's SoL, so the counter and the base (3, base_values) are whole numbers. Recompute if cwp_subsistence_step or
+# the 8.5%-a-level model changes.
+cwp_subsistence_sol_levels = {
+	value = 0
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 1 }
+		value = 1
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 3 }
+		value = 2
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 4 }
+		value = 3
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 5 }
+		value = 4
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 7 }
+		value = 5
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 8 }
+		value = 6
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 9 }
+		value = 7
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 10 }
+		value = 8
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 11 }
+		value = 10
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 12 }
+		value = 11
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 13 }
+		value = 13
+	}
+	if = {
+		limit = { local_var:cwp_subs_new_step >= 14 }
+		value = 15
+	}
+}

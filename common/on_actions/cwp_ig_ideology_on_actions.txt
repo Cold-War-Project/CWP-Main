@@ -1,0 +1,466 @@
+﻿# Cold War Project: interest-group ideology shifts (docs/agents/areas/ig-ideology-shifts.md).
+# Chained into the code on_action, so no shared file changes.
+
+on_law_activated = {
+	on_actions = { cwp_ideo_on_law_activated cwp_ideo_on_law_held cwp_ideo_on_law_structural }
+}
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_ideo_yearly }
+}
+
+on_yearly_pulse = {
+	on_actions = { cwp_ideo_on_yearly_global }
+}
+
+on_law_enactment_started = {
+	on_actions = { cwp_ideo_on_law_enactment_started }
+}
+
+# Root = law, owner = country.
+# P1-1a End of monarchy. A hook on the law change instead of each law's on_activate: law_monarchy carries two
+# on_activate blocks (as in vanilla), and one hook covers every road to a republic (enactment, revolution,
+# regime change). The swap is state-based and exactly reversible: a republic or corporate state turns paternalistic
+# landowners republican-paternalistic; law_monarchy turns them back. In a republic that started that way
+# (start rule S5) the swap finds nothing to do.
+# Not during the 1946 setup, where S5 decides (it leaves communist states' landowners paternalistic).
+cwp_ideo_on_law_activated = {
+	trigger = {
+		game_date > 1946.1.2 # the 1946 setup is start rule S5 (cwp_ideo_baseline_landowners)
+		OR = {
+			type = law_type:law_monarchy
+			type = law_type:law_colonial_administration
+			type = law_type:law_presidential_republic
+			type = law_type:law_parliamentary_republic
+			type = law_type:law_council_republic
+			type = law_type:law_corporate_state
+			type = law_type:law_theocracy
+			type = law_type:law_chiefdom
+		}
+	}
+	effect = {
+		if = {
+			# law_monarchy or its variant colonial administration, as start rule S5 counts them
+			limit = {
+				OR = {
+					type = law_type:law_monarchy
+					type = law_type:law_colonial_administration
+				}
+			}
+			owner = { cwp_ideo_monarchy_restored = yes }
+		}
+		else_if = {
+			# As start rule S5: a communist state's landowners keep paternalism (they are expropriated, not courted).
+			# every other form of government, as S5 (theocracy and chiefdom included)
+			limit = { owner = { cwp_cw_is_communist_state = no } }
+			owner = { cwp_ideo_monarchy_fell = yes }
+		}
+		# Start rules S4 and S4b at runtime, both ways: a corporate state gives the apparatus (and a state church)
+		# the corporatist pole; any other form of government takes it back (Portugal 1974, Spain 1977).
+		if = {
+			limit = { type = law_type:law_corporate_state }
+			owner = { cwp_ideo_corporate_state_began = yes }
+		}
+		else = {
+			owner = { cwp_ideo_corporate_state_ended = yes }
+		}
+	}
+}
+
+# Root = law, owner = country. "Held for N years" markers (design 5.0) and the law-driven reversals of phase 2.
+# Not during the 1946 setup: a start law counts as long-held.
+cwp_ideo_on_law_held = {
+	trigger = {
+		game_date > 1946.1.2
+		OR = {
+			type = law_type:law_council_republic
+			type = law_type:law_universal_suffrage
+			type = law_type:law_theocracy
+			type = law_type:law_state_atheism
+			type = law_type:law_censorship
+			type = law_type:law_right_of_assembly
+			type = law_type:law_protected_speech
+			# phase 3
+			type = law_type:law_peasant_proprietorship
+			type = law_type:law_homesteading
+			type = law_type:law_serfdom
+			type = law_type:law_manorialism
+			type = law_type:law_tenant_farmers
+			type = law_type:law_latifundias
+			type = law_type:law_expanded_latifundias
+			type = law_type:law_commercialized_agriculture
+			type = law_type:law_collectivized_agriculture
+			type = law_type:law_corporatized_unions
+			type = law_type:law_right_to_associate
+			AND = {
+				owner = {
+					OR = {
+						has_variable = cwp_ideo_islamized_apparatus_var
+						has_variable = cwp_ideo_theocracy_devout_var
+					}
+				}
+				OR = {
+					type = law_type:law_chiefdom
+					type = law_type:law_monarchy
+					type = law_type:law_colonial_administration
+					type = law_type:law_presidential_republic
+					type = law_type:law_parliamentary_republic
+					type = law_type:law_council_republic
+					type = law_type:law_corporate_state
+				}
+			}
+		}
+	}
+	effect = {
+		# P2-11 reverse: theocracy repealed, the Islamized apparatus goes back to managerial and the Devout leave
+		# political Islam. Separate from the chain below, which also handles law_council_republic.
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						has_variable = cwp_ideo_islamized_apparatus_var
+						has_variable = cwp_ideo_theocracy_devout_var
+					}
+					NOT = { has_law_or_variant = law_type:law_theocracy }
+				}
+			}
+			owner = { cwp_ideo_theocracy_ended = yes }
+		}
+		if = {
+			# P1-2 and P1-3 wait 3 years after a council republic is proclaimed.
+			limit = { type = law_type:law_council_republic }
+			owner = { set_variable = { name = cwp_ideo_new_council_republic years = 3 } }
+		}
+		else_if = {
+			# P1-8: universal suffrage held 3 years lifts the repression of the universities.
+			limit = { type = law_type:law_universal_suffrage }
+			owner = {
+				set_variable = { name = cwp_ideo_new_universal_suffrage years = 3 }
+				# start rule S6 at runtime waits until suffrage has held 5 years
+				set_variable = { name = cwp_ideo_new_mass_democracy years = 5 }
+			}
+		}
+		else_if = {
+			# P1-4 arming: the Thaw (censorship replaces outlawed dissent) within the last 3 years.
+			limit = {
+				type = law_type:law_censorship
+				owner = { has_variable = cwp_ideo_had_outlawed_dissent }
+			}
+			owner = { set_variable = { name = cwp_ideo_new_censorship years = 3 } }
+		}
+		else_if = {
+			# P1-4 arming: Prague Spring or glasnost (assembly or protected speech) within the last 3 years.
+			limit = {
+				OR = {
+					type = law_type:law_right_of_assembly
+					type = law_type:law_protected_speech
+				}
+			}
+			owner = { set_variable = { name = cwp_ideo_new_free_speech years = 3 } }
+		}
+		else_if = {
+			# P2-11: a theocracy in a Muslim state. The Devout take up political Islam at once (law-driven, ignores
+			# the lock); the apparatus question is an event (Islamize the ministries / keep the technocrats).
+			limit = {
+				type = law_type:law_theocracy
+				owner = { country_is_islamic = yes }
+			}
+			owner = {
+				cwp_ideo_devout_to_political_islam = yes
+				set_variable = cwp_ideo_theocracy_devout_var # read by cwp_ideo_theocracy_ended at the repeal
+				trigger_event = { id = cwp_ideo.22 days = 30 popup = yes }
+			}
+		}
+		else_if = {
+			# P1-10 reverse: theocracy or state atheism takes the Devout back from Christian democracy.
+			limit = {
+				OR = {
+					type = law_type:law_theocracy
+					type = law_type:law_state_atheism
+				}
+			}
+			owner = {
+				ig:ig_devout ?= {
+					if = {
+						limit = {
+							has_ideology = ideology:ideology_cwp_religious_social_solidarity
+							NOT = { has_ideology = ideology:ideology_moralist }
+						}
+						remove_ideology = ideology_cwp_religious_social_solidarity
+						add_ideology = ideology_moralist
+					}
+				}
+			}
+		}
+		else_if = {
+			# P2-13 Land to the tiller: a land reform replaces tenancy, latifundia or serfdom (the old law was
+			# recorded at enactment start or by the yearly tick, cwp_ideo_had_landed_estates). P2-11 reads
+			# cwp_ideo_new_peasant_proprietorship for the White Revolution.
+			limit = {
+				OR = {
+					type = law_type:law_peasant_proprietorship
+					type = law_type:law_homesteading
+				}
+			}
+			owner = {
+				if = {
+					limit = { has_law_or_variant = law_type:law_peasant_proprietorship }
+					set_variable = { name = cwp_ideo_new_peasant_proprietorship years = 5 }
+				}
+				if = {
+					limit = { has_variable = cwp_ideo_had_landed_estates }
+					remove_variable = cwp_ideo_had_landed_estates
+					trigger_event = { id = cwp_ideo.6 days = 1 popup = yes }
+				}
+			}
+		}
+		else_if = {
+			# P2-13 reverse: tenancy, latifundia or serfdom re-enacted after a compensated land reform.
+			limit = {
+				OR = {
+					type = law_type:law_serfdom
+					type = law_type:law_manorialism
+					type = law_type:law_tenant_farmers
+					type = law_type:law_latifundias
+					type = law_type:law_expanded_latifundias
+				}
+			}
+			owner = {
+				set_variable = { name = cwp_ideo_had_landed_estates years = 2 }
+				if = {
+					limit = { has_variable = cwp_ideo_land_reform_var }
+					cwp_ideo_land_reform_reverted = yes
+				}
+				# P1-9: the officers' regime gives up its land reform; the army is the nation's army again
+				if = {
+					limit = { has_variable = cwp_ideo_free_officers_var }
+					cwp_ideo_army_back_to_jingoist = yes
+					remove_variable = cwp_ideo_free_officers_var
+				}
+			}
+		}
+		else_if = {
+			# P2-13: commercial or collective farming replaced the estates; a later reform is not "land to the tiller".
+			limit = {
+				OR = {
+					type = law_type:law_commercialized_agriculture
+					type = law_type:law_collectivized_agriculture
+				}
+				owner = { has_variable = cwp_ideo_had_landed_estates }
+			}
+			owner = { remove_variable = cwp_ideo_had_landed_estates }
+		}
+		else_if = {
+			# P2-15: corporatized unions held 5 years.
+			limit = { type = law_type:law_corporatized_unions }
+			owner = { set_variable = { name = cwp_ideo_new_corporatized_unions years = 5 } }
+		}
+		else_if = {
+			# P2-15 reverse: the right to associate held 5 years.
+			limit = { type = law_type:law_right_to_associate }
+			owner = { set_variable = { name = cwp_ideo_new_right_to_associate years = 5 } }
+		}
+	}
+}
+
+# Root = law, owner = country. IG ideology shifts keyed on laws (10 Dec 2026 politics paradigm audit): start rule S1
+# at runtime, start rule S7 at runtime, the planning reform (P1-4), the apparatus's market program (P1-8), party
+# auxiliary unions (P2-15) and independent unions in a party-state (P2-14). Law-driven: they ignore the locks.
+# Not during the 1946 setup, where the start rules decide.
+cwp_ideo_on_law_structural = {
+	trigger = {
+		game_date > 1946.1.2
+		OR = {
+			# party-state and planning laws (S1)
+			type = law_type:law_council_republic
+			type = law_type:law_single_party_state
+			type = law_type:law_command_economy
+			type = law_type:law_collectivized_agriculture
+			type = law_type:law_state_atheism
+			# economic system (P1-4, P1-8)
+			type = law_type:law_interventionism
+			type = law_type:law_laissez_faire
+			type = law_type:law_cooperative_ownership
+			type = law_type:law_traditionalism
+			type = law_type:law_agrarianism
+			type = law_type:law_extraction_economy
+			type = law_type:law_industry_banned
+			# labour associations (S7, P2-14, P2-15)
+			type = law_type:law_cwp_social_partnership
+			type = law_type:law_combination_acts
+			type = law_type:law_anti_strike_laws
+			type = law_type:law_right_to_associate
+			type = law_type:law_corporatized_unions
+			type = law_type:law_factory_councils
+		}
+	}
+	effect = {
+		# S1: the country became a communist party-state or planned its economy, or a party-state corporatized its
+		# unions again (martial law after cwp_ideo.24)
+		if = {
+			limit = {
+				OR = {
+					type = law_type:law_council_republic
+					type = law_type:law_single_party_state
+					type = law_type:law_command_economy
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_collectivized_agriculture
+					type = law_type:law_state_atheism
+					type = law_type:law_corporatized_unions
+				}
+			}
+			owner = { cwp_ideo_party_state_unions = yes }
+		}
+		# P1-4 the planning reform: the plan gives way to another economic system, and the nomenklatura's apparatus
+		# becomes the reformers' (managerial; socialist under cooperative ownership). The Thaw (cwp_ideo.9) is the
+		# moment that argues for it; this is the structural change itself.
+		if = {
+			limit = {
+				OR = {
+					type = law_type:law_interventionism
+					type = law_type:law_laissez_faire
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_traditionalism
+					type = law_type:law_agrarianism
+					type = law_type:law_extraction_economy
+					type = law_type:law_industry_banned
+				}
+				owner = {
+					has_variable = cwp_ideo_party_apparatus_var
+					ig:ig_bureaucrats ?= { has_ideology = ideology:ideology_cwp_party_apparatus }
+				}
+			}
+			owner = { cwp_ideo_reform_shift = yes }
+		}
+		# P1-8: laissez-faire under a dictatorship, and its end; P1-9 reverse: an officers' regime opens its economy
+		if = {
+			limit = { type = law_type:law_laissez_faire }
+			owner = {
+				cwp_ideo_bu_market_began = yes
+				cwp_ideo_officers_regime_opened = yes
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					type = law_type:law_interventionism
+					type = law_type:law_cooperative_ownership
+					type = law_type:law_command_economy
+					type = law_type:law_traditionalism
+					type = law_type:law_agrarianism
+					type = law_type:law_extraction_economy
+					type = law_type:law_industry_banned
+				}
+			}
+			owner = { cwp_ideo_bu_market_ended = yes }
+		}
+		# S7: social partnership, and any other labour-association law
+		if = {
+			limit = { type = law_type:law_cwp_social_partnership }
+			owner = { cwp_ideo_partnership_began = yes }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					type = law_type:law_combination_acts
+					type = law_type:law_anti_strike_laws
+					type = law_type:law_right_to_associate
+					type = law_type:law_corporatized_unions
+					type = law_type:law_factory_councils
+				}
+			}
+			owner = { cwp_ideo_partnership_ended = yes }
+		}
+		# P2-15: unions merged into the ruling party by law (single party or corporate state, not a communist state:
+		# there S1 decides). In a democracy corporatized unions only arm cwp_ideo.25 after 5 years.
+		if = {
+			limit = {
+				type = law_type:law_corporatized_unions
+				owner = {
+					cwp_cw_is_communist_state = no
+					OR = {
+						has_law_or_variant = law_type:law_single_party_state
+						has_law_or_variant = law_type:law_corporate_state
+					}
+					ig:ig_trade_unions ?= { has_ideology = ideology:ideology_cwp_free_trade_unionism }
+				}
+			}
+			owner = { cwp_ideo_unions_auxiliary = yes }
+		}
+		# P2-14: free association in a party-state (the Gdansk Agreement in law, cwp_ideo.24 option a): the unions
+		# leave the party's tutelage. Reversed when corporatized unions return (above, or S1 in a communist state).
+		if = {
+			limit = {
+				type = law_type:law_right_to_associate
+				owner = {
+					cwp_is_party_state = yes
+					ig:ig_trade_unions ?= { NOT = { has_ideology = ideology:ideology_cwp_free_trade_unionism } }
+				}
+			}
+			owner = { cwp_ideo_unions_independent = yes }
+		}
+	}
+}
+
+# Root = country. P2-13: record the landed-estate law when any enactment begins, so that a land reform enacted
+# within two years finds it (on_law_activated runs after the old law is gone). The yearly tick also records it.
+cwp_ideo_on_law_enactment_started = {
+	effect = {
+		if = {
+			limit = { cwp_ideo_has_landed_estates = yes }
+			set_variable = { name = cwp_ideo_had_landed_estates years = 2 }
+		}
+	}
+}
+
+#################################################################################################################
+# Phase 2 yearly detector (design 5.0): the counters first, then one roll per item. Each item's event carries
+# its own trigger, lock and conditions; the roll only spreads the shifts over the years.
+# Rolls: 20 for drift items, 35 for P1-2, P1-3 and P1-9, 50 for P1-4.
+#################################################################################################################
+
+cwp_ideo_yearly = {
+	effect = { cwp_ideo_yearly_tick = yes }
+	on_actions = {
+		cwp_ideo_yearly_party_army
+		cwp_ideo_yearly_nomenklatura
+		cwp_ideo_yearly_thaw
+		cwp_ideo_yearly_godesberg
+		cwp_ideo_yearly_eurocommunism
+		cwp_ideo_yearly_christian_democracy
+		cwp_ideo_yearly_free_officers
+		cwp_ideo_yearly_reversals
+		cwp_ideo_yearly_apparatus
+		cwp_ideo_yearly_political_islam
+		cwp_ideo_yearly_social_partnership
+		cwp_ideo_yearly_solidarity
+		cwp_ideo_yearly_party_unions
+	}
+}
+
+cwp_ideo_yearly_party_army = { random_events = { 35 = cwp_ideo.7 65 = 0 } }
+cwp_ideo_yearly_nomenklatura = { random_events = { 35 = cwp_ideo.8 65 = 0 } }
+cwp_ideo_yearly_thaw = { random_events = { 50 = cwp_ideo.9 50 = 0 } }
+# P1-6: Bad Godesberg and the Winter of Discontent (union leader's current).
+cwp_ideo_yearly_godesberg = { random_events = { 20 = cwp_ideo.1 20 = cwp_ideo.2 80 = 0 } }
+# P1-7: Eurocommunism and communist-led unions (union leader's current, movements).
+cwp_ideo_yearly_eurocommunism = { random_events = { 20 = cwp_ideo.12 20 = cwp_ideo.13 80 = 0 } }
+# P1-10: the Church leaving the corporate state. Christian democracy (cwp_ideo.3) is fired by start rule S6 at runtime.
+cwp_ideo_yearly_christian_democracy = { random_events = { 20 = cwp_ideo.4 80 = 0 } }
+cwp_ideo_yearly_free_officers = { random_events = { 35 = cwp_ideo.17 65 = 0 } }
+# P1-8 monetarist reversal and P1-9 infitah.
+cwp_ideo_yearly_reversals = { random_events = { 20 = cwp_ideo.16 20 = cwp_ideo.18 80 = 0 } }
+# P1-5: the old apparatus that kept the state after the party-state (.10 option b) is asked again.
+cwp_ideo_yearly_apparatus = { random_events = { 20 = cwp_ideo.10 80 = 0 } }
+# Phase 3. P2-11: the Islamic revival and Muslim democracy (the Islamist movement and the Devout's leader).
+cwp_ideo_yearly_political_islam = { random_events = { 20 = cwp_ideo.21 20 = cwp_ideo.23 80 = 0 } }
+# P2-12: social partnership (to the law) and the neoliberal turn (business leader, market-reform movement).
+cwp_ideo_yearly_social_partnership = { random_events = { 20 = cwp_ideo.5 20 = cwp_ideo.20 80 = 0 } }
+# P2-14 Solidarnosc.
+cwp_ideo_yearly_solidarity = { random_events = { 20 = cwp_ideo.24 80 = 0 } }
+# P2-15: unions as party auxiliaries and their break with the party; at most one applies (free unionism vs populist).
+cwp_ideo_yearly_party_unions = { random_events = { 20 = cwp_ideo.25 20 = cwp_ideo.26 80 = 0 } }
+
+cwp_ideo_on_yearly_global = {
+	effect = { cwp_ideo_yearly_global = yes }
+}

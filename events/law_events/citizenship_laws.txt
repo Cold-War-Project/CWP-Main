@@ -20,30 +20,33 @@ citizenship_laws.1 = {
 
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		# Check that the law is moving towards more discrimination
 		OR = {
-			is_enacting_law = law_type:law_ethnonationalist
+			is_enacting_law = law_type:law_ethnostate
 			AND = {
-				is_enacting_law = law_type:law_supremacist
+				is_enacting_law = law_type:law_national_supremacy
 				OR = {
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law_or_variant = law_type:law_subjecthood
+					has_law_or_variant = law_type:law_racial_segregation
+					has_law_or_variant = law_type:law_cultural_exclusion
+					has_law_or_variant = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law_or_variant = law_type:law_subjecthood
+					has_law_or_variant = law_type:law_cultural_exclusion
+					has_law_or_variant = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_integrationist
-				has_law = law_type:law_multiculturalist
+				is_enacting_law = law_type:law_cultural_exclusion
+				has_law_or_variant = law_type:law_multicultural
 			}
 		}
 		any_scope_state = {
@@ -78,7 +81,7 @@ citizenship_laws.1 = {
 		scope:phreonology_state = {
 			add_modifier = {
 				name = phrenology_department
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -105,48 +108,66 @@ citizenship_laws.2 = {
 	duration = 3
 
 	event_image = {
-		video = "southamerica_aristocrats"
+		video = "unspecific_politicians_arguing" # CWP: was southamerica_aristocrats
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		# Check that the law is moving towards more discrimination
 		OR = {
-			is_enacting_law = law_type:law_ethnonationalist
+			is_enacting_law = law_type:law_ethnostate
 			AND = {
-				is_enacting_law = law_type:law_supremacist
+				is_enacting_law = law_type:law_national_supremacy
 				OR = {
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law = law_type:law_racial_segregation
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_integrationist
-				has_law = law_type:law_multiculturalist
+				is_enacting_law = law_type:law_cultural_exclusion
+				has_law = law_type:law_multicultural
 			}
 		}
 		any_scope_state = {
 			has_building = building_media_industry
 			any_scope_pop = {
-				culture_accepted = yes
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value >= acceptance_status_4
+					}
+				}
 				will_be_accepted_culture = no
+			}
+		}
+		any_interest_group = {
+			ig_counts_as_marginal = no
+			law_enactment_stance = {
+				law = owner.currently_enacting_law.type
+				value > neutral
 			}
 		}
 		NOT = { has_modifier = rejected_cultural_contributions }
 		NOT = { has_modifier = embraced_cultural_contributions }
+		NOT = {
+			currently_enacting_law = {
+				has_amendment = amendment_type:amendment_degenerate_art
+			}
+		}
 	}
 
 	immediate = {
@@ -157,18 +178,38 @@ citizenship_laws.2 = {
 			limit = {
 				has_building = building_media_industry
 				any_scope_pop = {
-					culture_accepted = yes
+					state = {
+						state_average_culture_pop_acceptance = {
+							culture = PREV.culture
+							value >= acceptance_status_4
+						}
+					}
 					will_be_accepted_culture = no
 				}
 			}
 			save_scope_as = degenerate_art_state
 			random_scope_pop = {
 				limit = {
-					culture_accepted = yes
+					state = {
+						state_average_culture_pop_acceptance = {
+							culture = PREV.culture
+							value >= acceptance_status_4
+						}
+					}
 					will_be_accepted_culture = no
 				}
 				culture = { save_scope_as = degenerate_art_pop }
 			}
+		}
+		random_interest_group = {
+			limit = {
+				ig_counts_as_marginal = no
+				law_enactment_stance = {
+					law = owner.currently_enacting_law.type
+					value > neutral
+				}
+			}
+			save_scope_as = censorship_ig
 		}
 	}
 
@@ -178,12 +219,24 @@ citizenship_laws.2 = {
 
 	option = {
 		name = citizenship_laws.2.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = rejected_cultural_contributions
 		}
-		add_modifier = {
-			name = banned_degenerate_art
-			months = normal_modifier_time
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_degenerate_art
+				sponsor = scope:censorship_ig
+				cooldown = 120
+			}
 		}
 		add_radicals = {
 			value = large_radicals
@@ -221,34 +274,40 @@ citizenship_laws.3 = {
 
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		# Check that the law is moving towards more discrimination
 		OR = {
-			is_enacting_law = law_type:law_ethnonationalist
+			is_enacting_law = law_type:law_ethnostate
 			AND = {
-				is_enacting_law = law_type:law_supremacist
+				is_enacting_law = law_type:law_national_supremacy
 				OR = {
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law = law_type:law_racial_segregation
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_integrationist
-					has_law = law_type:law_multiculturalist
+					has_law = law_type:law_cultural_exclusion
+					has_law = law_type:law_multicultural
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_integrationist
-				has_law = law_type:law_multiculturalist
+				is_enacting_law = law_type:law_cultural_exclusion
+				has_law = law_type:law_multicultural
 			}
 		}
 		any_scope_pop = {
-			culture_accepted = yes
+			state = {
+				state_average_culture_pop_acceptance = {
+					culture = PREV.culture
+					value >= acceptance_status_4
+				}
+			}
 			will_be_accepted_culture = no
 		}
 		NOT = { has_modifier = discriminated_as_foreign_invaders }
@@ -261,7 +320,12 @@ citizenship_laws.3 = {
 		}
 		random_scope_pop = {
 			limit = {
-				culture_accepted = yes
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value >= acceptance_status_4
+					}
+				}
 				will_be_accepted_culture = no
 			}
 			culture = { save_scope_as = future_discriminated_pop }
@@ -274,6 +338,15 @@ citizenship_laws.3 = {
 
 	option = {
 		name = citizenship_laws.3.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = discriminated_as_foreign_invaders
 		}
@@ -288,10 +361,6 @@ citizenship_laws.3 = {
 		default_option = yes
 		add_enactment_modifier = {
 			name = discriminated_as_part_of_society
-		}
-		add_radicals = {
-			value = medium_radicals
-			culture = scope:future_discriminated_pop
 		}
 	}
 }
@@ -316,34 +385,41 @@ citizenship_laws.4 = {
 
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		# Check that the law is moving towards less discrimination
 		OR = {
-			is_enacting_law = law_type:law_multiculturalist
+			is_enacting_law = law_type:law_multicultural
 			AND = {
-				is_enacting_law = law_type:law_integrationist
+				is_enacting_law = law_type:law_cultural_exclusion
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_racial_segregation
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_supremacist
-				has_law = law_type:law_ethnonationalist
+				is_enacting_law = law_type:law_national_supremacy
+				has_law = law_type:law_ethnostate
 			}
 		}
 		any_scope_pop = {
-			culture_accepted = no
+			pop_has_primary_culture = no
+			state = {
+				state_average_culture_pop_acceptance = {
+					culture = PREV.culture
+					value < acceptance_status_4
+				}
+			}
 			will_be_accepted_culture = yes
 		}
 		any_interest_group = {
@@ -364,7 +440,13 @@ citizenship_laws.4 = {
 		}
 		random_scope_pop = {
 			limit = {
-				culture_accepted = no
+				pop_has_primary_culture = no
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value < acceptance_status_4
+					}
+				}
 				will_be_accepted_culture = yes
 			}
 			culture = { save_scope_as = future_accepted_pop }
@@ -379,6 +461,16 @@ citizenship_laws.4 = {
 			}
 			save_scope_as = supporting_ig
 		}
+		create_character = {
+			role = character_role_politician
+			interest_group = scope:supporting_ig
+			culture = scope:future_accepted_pop
+			ideology = ideology_sovereignist_leader
+			save_scope_as = minority_politician_scope
+			on_created = {
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
+		}
 	}
 
 	cancellation_trigger = {
@@ -390,11 +482,8 @@ citizenship_laws.4 = {
 		add_enactment_modifier = {
 			name = new_leadership
 		}
-		create_character = {
-			#role = politician # Remove this line
-			ig_leader = yes
-			interest_group = scope:supporting_ig
-			culture = scope:future_accepted_pop
+		scope:minority_politician_scope ?= {
+			set_as_interest_group_leader = yes
 		}
 	}
 
@@ -404,12 +493,13 @@ citizenship_laws.4 = {
 		add_enactment_modifier = {
 			name = old_leadership
 		}
-		create_character = {
-			#role = politician # Remove this line
-			is_agitator = yes
-			interest_group = scope:supporting_ig
-			culture = scope:future_accepted_pop
+		scope:minority_politician_scope ?= {
+			replace_character_roles = { add = { agitator } remove_all = yes }
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:minority_politician_scope }
 	}
 }
 
@@ -433,38 +523,52 @@ citizenship_laws.5 = {
 
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		# Check that the law is moving towards less discrimination
 		OR = {
-			is_enacting_law = law_type:law_multiculturalist
+			is_enacting_law = law_type:law_multicultural
 			AND = {
-				is_enacting_law = law_type:law_integrationist
+				is_enacting_law = law_type:law_cultural_exclusion
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_racial_segregation
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_supremacist
-				has_law = law_type:law_ethnonationalist
+				is_enacting_law = law_type:law_national_supremacy
+				has_law = law_type:law_ethnostate
 			}
 		}
 		any_scope_pop = {
-			culture_accepted = no
+			pop_has_primary_culture = no
+			state = {
+				state_average_culture_pop_acceptance = {
+					culture = PREV.culture
+					value < acceptance_status_4
+				}
+			}
 			will_be_accepted_culture = yes
+			save_temporary_scope_as = will_be_accepted_pop_temp
 		}
 		any_political_movement = {
-			is_political_movement_type = movement_to_preserve
+			law_stance = {
+				law = owner.currently_enacting_law.type
+				value < neutral
+			}
+			NOT = {
+				culture ?= scope:will_be_accepted_pop_temp.culture
+			}
 		}
 		NOT = { has_modifier = unity_campaign }
 		NOT = { has_modifier = fear_of_crime_wave }
@@ -476,14 +580,26 @@ citizenship_laws.5 = {
 		}
 		random_scope_pop = {
 			limit = {
-				culture_accepted = no
+				pop_has_primary_culture = no
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value < acceptance_status_4
+					}
+				}
 				will_be_accepted_culture = yes
 			}
 			culture = { save_scope_as = future_accepted_pop }
 		}
 		random_political_movement = {
 			limit = {
-				is_political_movement_type = movement_to_preserve
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
+				NOT = {
+					culture ?= scope:future_accepted_pop
+				}
 			}
 			save_scope_as = discrimination_movement
 		}
@@ -495,6 +611,13 @@ citizenship_laws.5 = {
 
 	option = {
 		name = citizenship_laws.5.a
+		trigger = {
+			authority >= 50
+		}
+		show_as_unavailable = {
+			always = yes
+		}
+		highlighted_option = yes
 		add_enactment_modifier = {
 			name = unity_campaign
 		}
@@ -510,7 +633,7 @@ citizenship_laws.5 = {
 		scope:discrimination_movement = {
 			add_modifier = {
 				name = crime_wave_panic
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -536,38 +659,45 @@ citizenship_laws.6 = {
 
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 
-	cooldown = { months = normal_modifier_time }
+	cooldown = { days = normal_modifier_time }
 
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		# Check that the law is moving towards less discrimination
 		OR = {
-			is_enacting_law = law_type:law_multiculturalist
+			is_enacting_law = law_type:law_multicultural
 			AND = {
-				is_enacting_law = law_type:law_integrationist
+				is_enacting_law = law_type:law_cultural_exclusion
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_segregationist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_racial_segregation
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_segregationist
+				is_enacting_law = law_type:law_racial_segregation
 				OR = {
-					has_law = law_type:law_supremacist
-					has_law = law_type:law_ethnonationalist
+					has_law = law_type:law_national_supremacy
+					has_law = law_type:law_ethnostate
 				}
 			}
 			AND = {
-				is_enacting_law = law_type:law_supremacist
-				has_law = law_type:law_ethnonationalist
+				is_enacting_law = law_type:law_national_supremacy
+				has_law = law_type:law_ethnostate
 			}
 		}
 		any_scope_pop = {
-			culture_accepted = no
+			pop_has_primary_culture = no
+			state = {
+				state_average_culture_pop_acceptance = {
+					culture = PREV.culture
+					value < acceptance_status_4
+				}
+			}
 			will_be_accepted_culture = yes
 		}
 		any_scope_pop = {
-			is_pop_type = service_workers
+			is_pop_type = shopkeepers
 			pop_has_primary_culture = yes
 		}
 		NOT = { has_modifier = private_business_interference }
@@ -580,14 +710,20 @@ citizenship_laws.6 = {
 		}
 		random_scope_pop = {
 			limit = {
-				culture_accepted = no
+				pop_has_primary_culture = no
+				state = {
+					state_average_culture_pop_acceptance = {
+						culture = PREV.culture
+						value < acceptance_status_4
+					}
+				}
 				will_be_accepted_culture = yes
 			}
 			culture = { save_scope_as = future_accepted_pop }
 		}
 		random_scope_pop = {
 			limit = {
-				is_pop_type = service_workers
+				is_pop_type = shopkeepers
 				pop_has_primary_culture = yes
 			}
 			culture = { save_scope_as = shopkeeper_pop }
@@ -600,12 +736,21 @@ citizenship_laws.6 = {
 
 	option = {
 		name = citizenship_laws.6.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = private_business_interference
 		}
 		add_radicals = {
 			value = large_radicals
-			pop_type = service_workers
+			pop_type = shopkeepers
 			culture = scope:shopkeeper_pop
 		}
 	}

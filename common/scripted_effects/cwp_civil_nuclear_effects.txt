@@ -1,0 +1,139 @@
+﻿# Cold War Project: civil nuclear programs (je_cwp_civil_nuclear_programme). See docs/agents/areas/civil-nuclear.md.
+
+# Country scope. Opens a program: the commission's price and the journal entry, whose immediate adds the running
+# cost. Shared by cwp_civnuc_establish_commission_decision and cwp_civnuc.20 option b.
+cwp_civnuc_open_programme = {
+	add_modifier = { name = cwp_civnuc_commission months = 24 }
+	custom_tooltip = cwp_cost_s_ongoing_tt
+	add_journal_entry = { type = je_cwp_civil_nuclear_programme }
+}
+
+# Country scope (the program country). The one reaction rule for both routes: reactors without safeguards in a
+# country without the bomb draw a reaction from its rivals, hostile neighbors and the other camp's leader.
+cwp_civnuc_check_dual_use = {
+	if = {
+		limit = {
+			has_variable = cwp_civnuc_unsafeguarded_var
+			cwp_is_nuclear_power = no
+			NOT = { has_variable = cwp_civnuc_reaction_fired }
+		}
+		set_variable = cwp_civnuc_reaction_fired
+		save_scope_as = cwp_civnuc_country
+		cwp_civnuc_fire_reaction = yes
+	}
+}
+
+# Country scope (the program country, saved as scope:cwp_civnuc_country). Sends cwp_civnuc.20 to the audience.
+# Each country gets it once. The other camp's leader is exempt from the recent-reaction cap.
+cwp_civnuc_fire_reaction = {
+	every_country = {
+		limit = {
+			NOT = { this = scope:cwp_civnuc_country }
+			cwp_rx_can_react = yes
+			OR = {
+				AND = {
+					cwp_rx_not_recent = yes
+					OR = {
+						has_diplomatic_pact = {
+							who = scope:cwp_civnuc_country
+							type = rivalry
+						}
+						AND = {
+							is_adjacent_to_country = scope:cwp_civnuc_country
+							scope:cwp_civnuc_country = { relations:prev <= relations_threshold:poor }
+						}
+					}
+				}
+				AND = {
+					cwp_cw_is_east_leader = yes
+					scope:cwp_civnuc_country = { cwp_cw_in_west = yes }
+				}
+				AND = {
+					cwp_cw_is_west_leader = yes
+					scope:cwp_civnuc_country = { cwp_cw_in_east = yes }
+				}
+			}
+		}
+		cwp_rx_mark_recent = yes
+		trigger_event = { id = cwp_civnuc.20 days = 14 popup = yes }
+	}
+}
+
+# Country scope. Yearly detector for an established program or an open journal entry
+# (common/on_actions/cwp_civil_nuclear_on_actions.txt). Reads variables only.
+cwp_civnuc_yearly_detector = {
+	# 1. Fuel cut-off: reactors bought abroad, no deliveries, no design of our own.
+	if = {
+		limit = {
+			has_variable = cwp_civnuc_supplied_var
+			NOT = { has_variable = cwp_civnuc_fuel_supplied }
+			NOT = { has_variable = cwp_civnuc_indigenous_var }
+			NOT = { has_modifier = cwp_civnuc_fuel_cutoff }
+		}
+		add_modifier = { name = cwp_civnuc_fuel_cutoff }
+		trigger_event = { id = cwp_civnuc.31 popup = yes }
+	}
+	else_if = {
+		limit = {
+			has_modifier = cwp_civnuc_fuel_cutoff
+			OR = {
+				has_variable = cwp_civnuc_fuel_supplied
+				has_variable = cwp_civnuc_indigenous_var
+			}
+		}
+		remove_modifier = cwp_civnuc_fuel_cutoff
+	}
+	# 2. A recipient starts a weapons program: its supplier decides.
+	if = {
+		limit = {
+			exists = var:cwp_civnuc_partner
+			has_variable = cwp_nuc_programme_var
+			NOT = { has_variable = cwp_civnuc_bomb_noted_var }
+		}
+		set_variable = cwp_civnuc_bomb_noted_var
+		save_scope_as = cwp_civnuc_recipient
+		var:cwp_civnuc_partner ?= {
+			save_scope_as = cwp_civnuc_supplier
+			trigger_event = { id = cwp_civnuc.30 popup = yes }
+		}
+	}
+	# 3. Diversions: a country that bought its reactors abroad later has the bomb. Supplier AI reads the count.
+	if = {
+		limit = {
+			has_variable = cwp_civnuc_supplied_var
+			cwp_is_nuclear_power = yes
+			NOT = { has_variable = cwp_civnuc_diversion_counted }
+		}
+		set_variable = cwp_civnuc_diversion_counted
+		if = {
+			limit = { has_global_variable = cwp_civnuc_diversions }
+			change_global_variable = { name = cwp_civnuc_diversions add = 1 }
+		}
+		else = {
+			set_global_variable = { name = cwp_civnuc_diversions value = 1 }
+		}
+	}
+	# 4. A national fuel cycle is complete five years after it began.
+	if = {
+		limit = {
+			has_variable = cwp_civnuc_fuel_cycle_start
+			NOT = { has_variable = cwp_civnuc_fuel_cycle_timer }
+		}
+		remove_variable = cwp_civnuc_fuel_cycle_start
+		set_variable = cwp_civnuc_indigenous_var
+		if = {
+			limit = { has_modifier = cwp_civnuc_fuel_cutoff }
+			remove_modifier = cwp_civnuc_fuel_cutoff
+		}
+		cwp_civnuc_check_dual_use = yes
+	}
+	# 5. A supplied country designs and fuels its own reactors.
+	if = {
+		limit = {
+			cwp_civnuc_own_design_ready = yes
+			NOT = { has_variable = cwp_civnuc_own_design_fired }
+		}
+		set_variable = cwp_civnuc_own_design_fired
+		trigger_event = { id = cwp_civnuc.40 popup = yes }
+	}
+}

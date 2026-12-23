@@ -1,3 +1,8 @@
+﻿# Cold War Project: same-name overwrite of vanilla 1.15.3 gui/frontend/frontend_main.gui.
+# Changes from vanilla (marked "CWP:"): fixed mod menu video instead of the DLC-picked one; CWP logo instead of the animated Victoria 3 logo; DLC store row hidden;
+# still backdrop (frontend_bg.dds) under the video.
+# Re-diff against vanilla after every game update.
+
 ### this is an imported file originally.
 ### we are however divirting here to be able to do the art we need
 ### we do use the same layout/setup for the buttons as ck3
@@ -11,13 +16,12 @@ widget = {
 	state = {
 		name = start_title_screen
 		trigger_on_create = yes
-		
+
 		on_start = "[PdxGuiTriggerAllAnimations('main_menu_start')]"
 		on_start = "[PdxGuiTriggerAllAnimations('menu_leaf_animation')]"
+		# CWP: no listener on this screen since the Victoria 3 logo is replaced; kept to stay close to vanilla
 		on_start = "[PdxGuiTriggerAllAnimations('menu_logo_v_start')]"
 	}
-	
-	
 
 	widget = {
 		parentanchor = center
@@ -32,9 +36,20 @@ widget = {
 
 			alpha = 0
 		}
-		
+
+		# CWP: still backdrop (mod art) under the video (fallback if the video does not draw).
+		# The painting ends at x~3223 of 3840 (frame line 3224-3230, grey panel after): drawn at scale 0.6 so the
+		# painting fills 1920x1080 and the frame falls off the right edge (on screens wider than 16:9 it can show).
+		icon = {
+			texture = "gfx/frontend/interface/illustrations/frontend/frontend_bg.dds"
+			size = { 2304 1296 }
+			position = { 0 -108 }
+			alwaystransparent = yes
+		}
+
 		# video
 		video_icon = {
+			# CWP: the mod's own menu video. Vanilla's GetMainMenuImage picks the newest owned DLC's video, which hides this file.
 			video = "gfx/interface/illustrations/frontend/menu_video.bk2"
 			size = { 100% 100% }
 			alwaystransparent = yes
@@ -44,80 +59,8 @@ widget = {
 
 	widget = {
 		parentanchor = center
-		position = { 30 50 }
 		size = { 1920 1080 }
 		scale = "[ScaleToFitElementInside('(int32)1920', '(int32)1080')]"
-
-		widget = {
-			visible = "[Not(GetVariableSystem.Exists('popup_splash_screen'))]"
-			name = "popup_main"
-			parentanchor = center
-			size = { 500 600 }
-			icon = {
-				size = { 100% 100% }
-				background = {
-					using = dropdown_background
-				}
-				modify_texture = {
-					texture = "gfx/interface/backgrounds/dropdown_bg.dds"
-					spriteType = Corneredstretched
-					texture_density = 0
-					spriteborder = { 216 225 }
-					spriteborder_bottom = 350
-					# blend_mode = alphamultiply
-				}
-				using = main_menu_shimmer
-			}
-			icon = {
-				parentanchor = hcenter
-				position = { 0 -50 }
-				texture = "gfx/interface/menu/menu_logo_cwp.dds"
-				size = { 223 126 }
-			}
-			text_single = {
-				parentanchor = left|top
-				position = { 30 30 }
-				align = right
-				size = { 90% 50% }
-				text = "MENU_INTRO"
-				using = fontsize_large
-			}
-
-			text_multi = {
-				parentanchor = left|top
-				position = { 25 90 }
-				align = left
-				size = { 90% 50% }
-				text = "MENU_MESSAGE"
-				using = fontsize_medium
-				background = {
-					margin = { 10 10 }
-					using = dropdown_background
-				}
-			}
-			flowcontainer = {
-				parentanchor = bottom|right
-				position = { -30 -100 }
-				spacing = -100
-				text_single = {
-					align = right
-					size = { 90% 50% }
-					text = "MENU_SIGNOFF"
-					using = fontsize_large
-				}
-			}
-
-			flowcontainer = {
-				parentanchor = bottom|right
-				margin = { 10 10 }
-				button = {
-					size = { 250 50 }
-					using = expand_button_bg_no_fade
-					raw_text = "Understood!"
-					onclick = "[GetVariableSystem.Toggle('popup_splash_screen')]"
-				}
-			}
-		}
 
 		widget = {
 			name = "left_panel"
@@ -125,7 +68,7 @@ widget = {
 			position = { -300 0 }
 			size = { 500 880 }
 			alpha = 0
-			
+
 			state = {
 				name = main_menu_start
 				next = 2
@@ -141,7 +84,7 @@ widget = {
 				using = Animation_Curve_Default
 				alpha = 1
 				position_x = 160
-				
+
 				start_sound = {
 					soundeffect = "event:/SFX/UI/Frontend/start_panel_show"
 				}
@@ -153,8 +96,8 @@ widget = {
 				alpha = 1
 				position_x = 150
 			}
-			
-			# Continue Game 
+
+			# Continue Game
 			state = {
 				name = "main_menu_continue"
 				duration = 0.4
@@ -168,20 +111,19 @@ widget = {
 					soundeffect = "event:/SFX/UI/Frontend/start_game"
 				}
 			}
-			
+
 			# BG top
 			widget = {
-				position = { -55 -100 }
-				name = "bg_top"
-				size = { 400 400 }
+				size = { 400 200 }
 				parentanchor = hcenter
-				
+
 				icon = {
-					size = { 130% 130% }
+					size = { 100% 100% }
 					using = top_header_bg
-					
+
 					modify_texture = {
 						texture = "gfx/interface/menu/menu_frame_top_mask.dds"
+						spriteType = Corneredstretched
 						texture_density = 2
 						spriteborder = { 125 100 }
 						spriteborder_bottom = 0
@@ -191,28 +133,29 @@ widget = {
 						texture = "gfx/interface/menu/menu_header_dec.dds"
 						blend_mode = overlay
 					}
-					
+
 					using = main_menu_shimmer
-				} 
+				}
 				icon = {
 					texture = "gfx/interface/menu/menu_frame_top.dds"
-					size = { 130% 130% }
+					size = { 100% 100% }
+					spriteType = Corneredstretched
 					texture_density = 2
 					spriteborder = { 125 100 }
 					spriteborder_bottom = 0
-					
+
 					using = main_menu_shimmer
 				}
 			}
-			
+
 			# Animated leafs
 			icon = {
 				texture = "gfx/interface/menu/menu_top_corner.dds"
 				size = { 112 165 }
 				framesize = { 224 330 }
 				scale = 0.9
-				position = { 33 15 } 
-				
+				position = { 33 15 }
+
 				modify_texture = {
 					name = overlay
 					texture = "gfx/interface/menu/menu_top_corner_overlay.dds"
@@ -224,7 +167,7 @@ widget = {
 					delay = 1
 					duration = 2
 					using = Animation_Curve_Default
-					
+
 					modify_texture = {
 						name = overlay
 						alpha = 0.6
@@ -232,7 +175,7 @@ widget = {
 				}
 
 				frame = 1
-				
+
 				using = 24_frames_animation
 				blockoverride "trigger" {
 					name = menu_leaf_animation
@@ -243,7 +186,7 @@ widget = {
 				blockoverride "frame_2_delay" {
 					delay = 1.3
 				}
-			} 
+			}
 			icon = {
 				texture = "gfx/interface/menu/menu_top_corner.dds"
 				size = { 112 165 }
@@ -252,7 +195,7 @@ widget = {
 				position = { -33 15 }
 				parentanchor = right
 				mirror = horizontal
-				
+
 				modify_texture = {
 					name = overlay
 					texture = "gfx/interface/menu/menu_top_corner_overlay.dds"
@@ -264,15 +207,15 @@ widget = {
 					delay = 1
 					duration = 4
 					using = Animation_Curve_Default
-					
+
 					modify_texture = {
 						name = overlay
 						alpha = 0.6
 					}
 				}
-				
+
 				frame = 1
-				
+
 				using = 24_frames_animation
 				blockoverride "trigger" {
 					name = menu_leaf_animation
@@ -281,17 +224,16 @@ widget = {
 					delay = 1.3
 				}
 			}
-			
+
 			# BG bottom
 			widget = {
-				name = "bg_bottom"
 				size = { 450 760 }
 				parentanchor = bottom|hcenter
-				
+
 				icon = {
 					size = { 100% 100% }
 					using = default_bg
-					
+
 					modify_texture = {
 						texture = "gfx/interface/menu/menu_frame_bottom_mask.dds"
 						spriteType = Corneredstretched
@@ -308,52 +250,60 @@ widget = {
 					texture_density = 2
 					spriteborder = { 216 225 }
 					spriteborder_bottom = 350
-					
+
 					using = main_menu_shimmer
 				}
 			}
-			
+
 			### glow effect on top
 			widget = {
 				position = { 0 -400 }
 				parentanchor = center
 				size = { 500 500 }
 				alpha = 0
-				
+
 				icon = {
 					using = rotate_glow_animation_02
 				}
-				
+
 				state = {
 					name = main_menu_start
 					delay = 1.5
 					next = 2
 					using = Animation_Curve_Default
-					
+
 					size = { 800 800 }
 					duration = 0.6
 					alpha = 0.8
-				} 
+				}
 				state = {
 					name = 2
 					using = Animation_Curve_Default
-					
+
 					size = { 500 500 }
 					duration = 0.8
 					alpha = 0.4
 				}
 			}
-			
-			v3_logo_animation = {
-				parentanchor = hcenter
-				position = { 0 35 }
-				
-				blockoverride "menu_logo_delay" { 
-					delay = 1.5
-				}
-			} 
 
-			### BUTTONS  
+			# CWP: mod logo (gfx/interface/menu/menu_logo_cwp.dds, 1000x564) in place of v3_logo_animation
+			icon = {
+				texture = "gfx/interface/menu/menu_logo_cwp.dds"
+				parentanchor = hcenter
+				position = { 0 10 }
+				size = { 340 192 }
+				alpha = 0
+
+				state = {
+					name = main_menu_start
+					delay = 1.2
+					duration = 0.8
+					using = Animation_Curve_Default
+					alpha = 1
+				}
+			}
+
+			### BUTTONS
 			vbox = {
 				datacontext = "[FrontEndMainView.AccessLoadView]"
 				margin = { 90 0 }
@@ -405,7 +355,7 @@ widget = {
 								}
 
 								state = {
-									name = _mouse_release								
+									name = _mouse_release
 									on_start = "[FrontEndLoadView.PreContinueSaveCheck]"
 								}
 
@@ -471,7 +421,7 @@ widget = {
 								visible = "[Not(FrontEndLoadView.CanDoContinue)]"
 								enabled = no
 
-								text = "LOAD"
+								text = "LOAD_GAME"
 								default_format = "#weak"
 								using = fontsize_large
 								tooltip = FRONTEND_NO_CONTINUE_TT
@@ -483,7 +433,7 @@ widget = {
 								size = { 310 55 }
 								name = "load_game_button"
 								visible = "[FrontEndLoadView.CanDoContinue]"
-								text = "LOAD"
+								text = "LOAD_GAME"
 								using = fontsize_large
 								onclick = "[FrontEndMainView.OnLoad]"
 								using = black_screen_transition_button_sound
@@ -504,7 +454,7 @@ widget = {
 						}
 
 						vbox = {
-							visible = "[And( POPSStatusIsLoggedIn, Not( POPStatusIsUserNameEmpty ) )]"
+							visible = "[And( StatusIsLoggedIn, Not( StatusIsUserNameEmpty ) )]"
 							spacing = 5
 
 							button = {
@@ -533,7 +483,7 @@ widget = {
 						}
 
 						vbox = {
-							visible = "[Or( Not( POPSStatusIsLoggedIn ), POPStatusIsUserNameEmpty )]"
+							visible = "[Or( Not( StatusIsLoggedIn ), StatusIsUserNameEmpty )]"
 							spacing = 5
 
 							button = {
@@ -618,30 +568,6 @@ widget = {
 					}
 
 					button_group = {
-						onclick = "[ToggleEncyclopedia]"
-						using = select_button_sound
-
-						flowcontainer = {
-							direction = vertical
-
-							button_encyclopedia = {
-								parentanchor = hcenter
-								size = { 35 35 }
-							}
-
-							text_single = {
-								parentanchor = hcenter
-								max_width = 100
-								min_width = 100
-								align = center|nobaseline
-
-								text = "HEADING_ENCYCLOPEDIA"
-								default_format = "#low;glow_color:{0.1,0.1,0.1,1}"
-							}
-						}
-					}
-
-					button_group = {
 						onclick = "[FrontEndMainView.OnCredits]"
 						using = select_button_sound
 
@@ -665,12 +591,65 @@ widget = {
 							}
 						}
 					}
+
+					button_group = {
+
+						onclick = "[ToggleThemeSettings]"
+						using = select_button_sound
+
+						onclick = "[GetVariableSystem.Set( 'theme_selector_theme_tab', 'true' )]"
+	        			onclick = "[GetVariableSystem.Clear( 'theme_selector_settings_tab')]"
+	        			onclick = "[GetVariableSystem.Clear( 'theme_selector_seasons_tab')]"
+
+						flowcontainer = {
+							direction = vertical
+
+							button_theme_selector = {
+								name = "theme_selector"
+								parentanchor = hcenter
+								size = { 35 35 }
+							}
+
+							text_single = {
+								parentanchor = hcenter
+								max_width = 100
+								min_width = 100
+								autoresize = yes
+
+								text = "THEME"
+								default_format = "#clickable;glow_color:{0.1,0.1,0.1,1}"
+								align = center|nobaseline
+							}
+						}
+
+						icon = {
+							visible = "[And(HasAnyAvailableNewThemes, Not(HasAnyThemeIssues))]"
+							texture = "gfx/interface/current_situations/icon_situation_unread.dds"
+							size = { 25 25 }
+							position = { -20 -20 }
+							parentanchor = bottom|right
+							widgetanchor = bottom|right
+
+							tooltip = "NEW_THEMES_AVAILABLE"
+						}
+
+						icon = {
+							visible = "[HasAnyThemeIssues]"
+							texture = "gfx/interface/icons/generic_icons/warning.dds"
+							size = { 25 25 }
+							position = { -20 -20 }
+							parentanchor = bottom|right
+							widgetanchor = bottom|right
+
+							tooltip = "THEME_ISSUES"
+						}
+					}
 				}
 
 				hbox = {
 					margin_top = 20
 					margin_bottom = 92
-					spacing = 20
+					spacing = 10
 
 					button_group = {
 						onclick = "[FrontEndMainView.OnLogin]"
@@ -679,7 +658,7 @@ widget = {
 						flowcontainer = {
 							direction = vertical
 
-							pops_login_accountwidget = {
+							sdk_login_accountwidget = {
 								parentanchor = hcenter
 								size = { 35 35 }
 
@@ -725,109 +704,95 @@ widget = {
 							}
 						}
 					}
-
-					button_group = {
-
-						onclick = "[ToggleThemeSettings]"
-						using = select_button_sound
-
-						onclick = "[GetVariableSystem.Set( 'theme_selector_theme_tab', 'true' )]"
-	        			onclick = "[GetVariableSystem.Clear( 'theme_selector_settings_tab')]"
-
-						flowcontainer = {
-							direction = vertical
-
-							button_theme_selector = {
-								name = "theme_selector"
-								parentanchor = hcenter
-								size = { 35 35 }
-							}
-
-							text_single = {
-								parentanchor = hcenter
-								max_width = 100
-								min_width = 100
-								autoresize = yes
-
-								text = "THEME"
-								default_format = "#clickable;glow_color:{0.1,0.1,0.1,1}"
-								align = center|nobaseline
-							}
-						}
-
-						icon = {
-							visible = "[And(HasAnyAvailableNewThemes, Not(HasAnyThemeIssues))]"
-							texture = "gfx/interface/current_situations/icon_situation_unread.dds"
-							size = { 25 25 }
-							position = { -20 -20 }
-							parentanchor = bottom|right
-							widgetanchor = bottom|right
-							
-							tooltip = "NEW_THEMES_AVAILABLE"
-						}
-
-						icon = {
-							visible = "[HasAnyThemeIssues]"
-							texture = "gfx/interface/icons/generic_icons/warning.dds"
-							size = { 25 25 }
-							position = { -20 -20 }
-							parentanchor = bottom|right
-							widgetanchor = bottom|right
-							
-							tooltip = "THEME_ISSUES"
-						}
-					}
 				}
 			}
 		}
 	}
 
-	clickable_version_number = {
-		
+	flowcontainer = {
+		scale = "[ScaleToFitElementInside('(int32)1920', '(int32)1080')]"
 		parentanchor = right|bottom
 		position = { -15 -15 }
-		using = tooltip_se
+		spacing = 5
 
-		blockoverride "background" {}
+		button_icon_round_big_action = {
+			parentanchor = vcenter
+			size = { 60 60 }
+			tooltip = "WIKI_URL"
+			using = tooltip_above
+			onclick = "[OpenWikiUrl]"
+
+			blockoverride "icon" {
+				texture = "gfx/frontend/interface/icons/flat_icons/wikipedia_white.dds"
+			}
+
+			blockoverride "icon_size" {
+				size = { 60% 60% }
+			}
+		}
+
+		button_icon_round_big_action = {
+			parentanchor = vcenter
+			size = { 60 60 }
+			tooltip = "PLAYER_RESOURCES_URL"
+			using = tooltip_above
+			onclick = "[OpenPlayerResourcesUrl]"
+
+			blockoverride "icon" {
+				texture = "gfx/frontend/interface/icons/flat_icons/player_resource_white.dds"
+			}
+
+			blockoverride "icon_size" {
+				size = { 60% 60% }
+			}
+		}
+
+		button_icon_round_big_action = {
+			parentanchor = vcenter
+			size = { 60 60 }
+			tooltip = "YOUTUBE_CHANNEL_URL"
+			using = tooltip_above
+			onclick = "[OpenYoutubeChannelUrl]"
+
+			blockoverride "icon" {
+				texture = "gfx/frontend/interface/icons/flat_icons/youtube_white.dds"
+			}
+
+			blockoverride "icon_size" {
+				size = { 60% 60% }
+			}
+		}
+
+		button_icon_round_big_action = {
+			parentanchor = vcenter
+			size = { 60 60 }
+			tooltip = "DISCORD_URL"
+			using = tooltip_above
+			onclick = "[OpenDiscordUrl]"
+
+			blockoverride "icon" {
+				texture = "gfx/frontend/interface/icons/flat_icons/discord_white.dds"
+			}
+
+			blockoverride "icon_size" {
+				size = { 60% 60% }
+			}
+		}
+
+		clickable_version_number = {
+			parentanchor = vcenter
+			using = tooltip_above
+
+			background = {
+				using = entry_bg_simple_solid
+			}
+		}
 	}
 
-#	flowcontainer = {
-#		direction = vertical
-#		scale = "[ScaleToFitElementInside('(int32)1920', '(int32)1080')]"
-#		margin = { 20 20 }
-#		parentanchor = right|vcenter
-#		position = { -20 -520 }
-#	
-#		background = {
-#			using = entry_bg_simple_solid
-#		}
-#
-#		textbox = {
-#			autoresize = yes
-#			multiline = yes
-#			align = nobaseline
-#			max_width = 600
-#			text = "MAIN_MENU_DISCLAIMER"
-#		}
-#
-#		button_text = {
-#			size = { 300 24 }
-#			alpha = 1
-#			tooltip = "DISCORD_URL"
-#			using = tooltip_below
-#			onclick = "[OpenDiscordUrl]"
-#
-#			blockoverride "text" {
-#				text = "MAIN_MENU_DISCLAIMER_DISCORD_LINK"
-#			}
-#		}
-#	}
-
-
-	widget = {
-		parentanchor = bottom|left
-		size = { 800 100 }
-		dlc_collection = {}
+	# CWP: vanilla's DLC store icon row is hidden (Jack: no vanilla/DLC content on the front end)
+	dlc_collection = {
+		parentanchor = bottom
+		visible = no
 	}
 }
 
@@ -845,7 +810,7 @@ template main_menu_shimmer
 		}
 		next = shimmer_2
 		duration = 0
-		
+
 		modify_texture = {
 			name = "glow"
 			translate_uv = { 1 1 }
@@ -858,7 +823,7 @@ template main_menu_shimmer
 		}
 		block "main_menu_shimmer_delay" {}
 		using = Animation_Curve_Default
-		
+
 		modify_texture = {
 			name = "glow"
 			translate_uv = { -1 -0.5 }
@@ -879,7 +844,7 @@ template main_menu_logo_shimmer
 		}
 		next = shimmer_2
 		duration = 0
-		
+
 		modify_texture = {
 			name = "glow"
 			translate_uv = { 1 1 }
@@ -890,7 +855,7 @@ template main_menu_logo_shimmer
 		duration = 1
 		delay = 0
 		using = Animation_Curve_EaseOut
-		
+
 		modify_texture = {
 			name = "glow"
 			translate_uv = { -1 -0.5 }

@@ -1,0 +1,239 @@
+﻿# Cold War Project: communist states and their blocs (docs/agents/areas/ebloc.md). Yearly, cheap condition first.
+
+on_yearly_pulse_country = {
+	on_actions = { cwp_ebloc_yearly_pulse_country }
+}
+
+cwp_ebloc_yearly_pulse_country = {
+	effect = {
+		if = {
+			limit = { cwp_cw_is_communist_state = yes }
+			set_variable = cwp_ebloc_was_communist_var
+			if = {
+				limit = {
+					OR = {
+						cwp_ebloc_is_satellite = yes
+						cwp_ebloc_is_communist_overlord = yes
+					}
+				}
+				set_variable = cwp_ebloc_was_bloc_var
+			}
+			# Standing against the rival camp's leader (the western camp leader, cwp_cw_west_leader; docs/agents/areas/cold-war.md):
+			# a yearly snapshot of its living standards and GDP per capita, and how far its living standards rose this year.
+			if = {
+				limit = { global_var:cwp_cw_west_leader ?= { NOT = { this = root } } }
+				global_var:cwp_cw_west_leader = { save_scope_as = cwp_ebloc_rival }
+				# A new western leader: last year's snapshot and the five-year baselines describe another country.
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_rival_country
+						NOT = { var:cwp_ebloc_rival_country = scope:cwp_ebloc_rival }
+					}
+					remove_variable = cwp_ebloc_rival_sol
+					remove_variable = cwp_ebloc_rival_sol_rise
+					remove_variable = cwp_ebloc_gdppc_share_base
+					remove_variable = cwp_ebloc_sol_gap_base
+					remove_variable = cwp_ebloc_behind_checks
+					remove_variable = cwp_ebloc_fell_behind_var
+				}
+				set_variable = { name = cwp_ebloc_rival_country value = scope:cwp_ebloc_rival }
+				if = {
+					limit = { exists = var:cwp_ebloc_rival_sol }
+					set_variable = { name = cwp_ebloc_rival_sol_rise value = scope:cwp_ebloc_rival.average_sol }
+					change_variable = { name = cwp_ebloc_rival_sol_rise subtract = var:cwp_ebloc_rival_sol }
+				}
+				set_variable = { name = cwp_ebloc_rival_sol value = scope:cwp_ebloc_rival.average_sol }
+				set_variable = { name = cwp_ebloc_rival_gdppc value = scope:cwp_ebloc_rival.country_gdp_per_capita }
+			}
+			else = {
+				remove_variable = cwp_ebloc_rival_country
+				remove_variable = cwp_ebloc_rival_sol
+				remove_variable = cwp_ebloc_rival_sol_rise
+				remove_variable = cwp_ebloc_rival_gdppc
+			}
+			# Every five years: has the state fallen further behind the rival leader? A real decline is a fall of its GDP per
+			# capita share of the rival's by 5% or more of that share, or a widening of the living-standards gap by 1 or more.
+			# Three such reviews in a row (a decline sustained over 15 years) are pressure for reform (je_cwp_ebloc_perestroika).
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_ebloc_rival_review_var }
+					exists = var:cwp_ebloc_rival_gdppc
+					var:cwp_ebloc_rival_gdppc > 0
+				}
+				set_variable = { name = cwp_ebloc_rival_review_var years = 5 }
+				set_variable = { name = cwp_ebloc_gdppc_share value = country_gdp_per_capita }
+				change_variable = { name = cwp_ebloc_gdppc_share divide = var:cwp_ebloc_rival_gdppc }
+				set_variable = { name = cwp_ebloc_sol_gap value = var:cwp_ebloc_rival_sol }
+				change_variable = { name = cwp_ebloc_sol_gap subtract = root.average_sol }
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_gdppc_share_base
+						exists = var:cwp_ebloc_sol_gap_base
+						OR = {
+							AND = {
+								var:cwp_ebloc_gdppc_share < 1
+								var:cwp_ebloc_gdppc_share <= { value = var:cwp_ebloc_gdppc_share_base multiply = 0.95 }
+							}
+							AND = {
+								var:cwp_ebloc_sol_gap > 0
+								var:cwp_ebloc_sol_gap >= { value = var:cwp_ebloc_sol_gap_base add = 1 }
+							}
+						}
+					}
+					if = {
+						limit = { NOT = { exists = var:cwp_ebloc_behind_checks } }
+						set_variable = { name = cwp_ebloc_behind_checks value = 0 }
+					}
+					change_variable = { name = cwp_ebloc_behind_checks add = 1 }
+					if = {
+						limit = { var:cwp_ebloc_behind_checks >= 3 }
+						set_variable = { name = cwp_ebloc_fell_behind_var years = 6 }
+					}
+				}
+				else = {
+					set_variable = { name = cwp_ebloc_behind_checks value = 0 }
+					remove_variable = cwp_ebloc_fell_behind_var
+				}
+				set_variable = { name = cwp_ebloc_gdppc_share_base value = var:cwp_ebloc_gdppc_share }
+				set_variable = { name = cwp_ebloc_sol_gap_base value = var:cwp_ebloc_sol_gap }
+			}
+			# Growth tracking for a command economy: years in a row in which living standards did not rise, or rose less
+			# than the rival camp leader's (relative stagnation; strict non-increase when there is no rival leader).
+			if = {
+				limit = { has_law = law_type:law_command_economy }
+				if = {
+					limit = {
+						exists = var:cwp_ebloc_sol_last_year
+						OR = {
+							average_sol <= var:cwp_ebloc_sol_last_year
+							AND = {
+								exists = var:cwp_ebloc_rival_sol_rise
+								average_sol < { value = var:cwp_ebloc_sol_last_year add = var:cwp_ebloc_rival_sol_rise }
+							}
+						}
+					}
+					change_variable = { name = cwp_ebloc_flat_years add = 1 }
+				}
+				else = {
+					set_variable = { name = cwp_ebloc_flat_years value = 0 }
+				}
+				set_variable = { name = cwp_ebloc_sol_last_year value = average_sol }
+			}
+			# Leader tracking: a ruler who held office five years or more has gone, which opens the succession JE.
+			if = {
+				limit = {
+					exists = ruler
+					exists = var:cwp_ebloc_tracked_ruler
+					ruler = { NOT = { this = root.var:cwp_ebloc_tracked_ruler } }
+				}
+				if = {
+					limit = { var:cwp_ebloc_ruler_years >= 5 }
+					set_variable = { name = cwp_ebloc_leader_left_var years = 3 }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else_if = {
+				limit = {
+					exists = ruler
+					NOT = { exists = var:cwp_ebloc_tracked_ruler }
+				}
+				ruler = { root = { set_variable = { name = cwp_ebloc_tracked_ruler value = prev } } }
+				set_variable = { name = cwp_ebloc_ruler_years value = 0 }
+			}
+			else = {
+				change_variable = { name = cwp_ebloc_ruler_years add = 1 }
+			}
+		}
+		# Eastern-bloc flavor for the shared Cold War templates (docs/agents/areas/cold-war-templates.md): communist
+		# states in Europe read our text for the communist schism, non-aligned leader, secessionist region and emergency rule.
+		if = {
+			limit = {
+				cwp_cw_is_communist_state = yes
+				capital ?= { is_in_geographic_region = geographic_region_europe }
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_cs_flavor_ebloc } }
+				set_variable = cwp_tmpl_cs_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_na_flavor_ebloc } }
+				set_variable = cwp_tmpl_na_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_sr_flavor_ebloc } }
+				set_variable = cwp_tmpl_sr_flavor_ebloc
+			}
+			if = {
+				limit = { NOT = { has_variable = cwp_tmpl_er_flavor_ebloc } }
+				set_variable = cwp_tmpl_er_flavor_ebloc
+			}
+			# Worldwide coup system (docs/agents/areas/coups.md, flavor contract v2).
+			if = {
+				limit = { NOT = { has_variable = cwp_coup_flavor_ebloc } }
+				set_variable = cwp_coup_flavor_ebloc
+			}
+			# USA/Africa thread's proxy war (je_cwp_afr_proxy_war; docs/agents/areas/usa-africa.md, flavor contract).
+			if = {
+				limit = { NOT = { has_variable = cwp_proxy_war_flavor_ebloc } }
+				set_variable = cwp_proxy_war_flavor_ebloc
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_tmpl_cs_flavor_ebloc }
+			remove_variable = cwp_tmpl_cs_flavor_ebloc
+			remove_variable = cwp_tmpl_na_flavor_ebloc
+			remove_variable = cwp_tmpl_sr_flavor_ebloc
+			remove_variable = cwp_tmpl_er_flavor_ebloc
+			remove_variable = cwp_proxy_war_flavor_ebloc
+			remove_variable = cwp_coup_flavor_ebloc
+		}
+		# A formerly communist state in Europe or in a Soviet-style bloc whose communist regime has fallen: Eastern-bloc
+		# flavor for the Western Europe thread's transition to democracy (je_cwp_eur_transition, which opens for any
+		# post-communist state; contract in docs/agents/areas/western-europe.md).
+		if = {
+			limit = {
+				has_variable = cwp_ebloc_was_communist_var
+				cwp_cw_is_communist_state = no
+				OR = {
+					capital ?= { is_in_geographic_region = geographic_region_europe }
+					has_variable = cwp_ebloc_was_bloc_var
+				}
+				NOT = { has_variable = cwp_tr_flavor_ebloc }
+			}
+			set_variable = cwp_tr_flavor_ebloc
+		}
+	}
+}
+
+# A coup during a communist reform course (je_cwp_ebloc_perestroika): record the coup system's result.
+cwp_coup_on_succeeded = {
+	on_actions = { cwp_ebloc_on_coup_succeeded }
+}
+
+cwp_coup_on_failed = {
+	on_actions = { cwp_ebloc_on_coup_failed }
+}
+
+cwp_ebloc_on_coup_succeeded = {
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+		has_variable = cwp_ebloc_putsch_var
+	}
+	effect = {
+		set_variable = cwp_ebloc_putsch_won_var
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_pleased years = 5 } }
+	}
+}
+
+cwp_ebloc_on_coup_failed = {
+	trigger = {
+		has_journal_entry = je_cwp_ebloc_perestroika
+		has_variable = cwp_ebloc_putsch_var
+	}
+	effect = {
+		set_variable = cwp_ebloc_putsch_failed_var
+		add_modifier = { name = cwp_ebloc_putsch_defeated years = 5 }
+		ig:ig_bureaucrats ?= { add_modifier = { name = cwp_ebloc_apparatus_angered years = 5 } }
+	}
+}

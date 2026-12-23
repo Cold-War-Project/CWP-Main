@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge runs</title>
+<meta name="claude:search" content="A timeline of game runs on the Forge test machine: past, running, queued and planned runs in colour-coded lanes by purpose, with crashes marked, the running game's year and estimated finish times. Works like a Gantt chart or job scheduler board, with filters and a details panel.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ring: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.04);
+  --p-staging: #257de0; --p-probe: #f47230; --p-measure: #00b894; --p-observe: #f2a600;
+  --p-long: #ee7fac; --p-econ: #008a17; --p-other: #6a4ce2;
+  --critical: #dc3c3d; --serious: #f18a59; --warning: #fbb315; --good: #0aac23; --now: #191919;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+    --p-staging: #338ced; --p-probe: #e76624; --p-measure: #00a888; --p-observe: #d28e05;
+    --p-long: #e24d8b; --p-econ: #0aac23; --p-other: #9887ef; --now: #efefef;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+    --p-staging: #338ced; --p-probe: #e76624; --p-measure: #00a888; --p-observe: #d28e05;
+    --p-long: #e24d8b; --p-econ: #0aac23; --p-other: #9887ef; --now: #efefef;
+  }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 20px 20px 40px; }
+header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--ink2); font-size: 13px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+.dot.stale { background: var(--warning); }
+.banner { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--ring); color: var(--ink2); font-size: 13px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 16px 0; }
+.card { background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 12px 14px; min-height: 92px; }
+.card .k { color: var(--ink2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.card .v { font-size: 16px; font-weight: 600; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.bar { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; margin: 6px 0 4px; }
+.bar > i { display: block; height: 100%; border-radius: 3px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 10px; }
+.seg { display: inline-flex; background: var(--surface); border-radius: 8px; box-shadow: 0 0 0 1px var(--ring); overflow: hidden; }
+.seg button, .btn { border: 0; background: transparent; color: var(--ink); padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { box-shadow: -1px 0 0 var(--ring); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.btn { background: var(--surface); border-radius: 8px; box-shadow: 0 0 0 1px var(--ring); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); box-shadow: 0 0 0 1px var(--ring); cursor: pointer; }
+.chip .sw { width: 10px; height: 10px; border-radius: 3px; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.chip[aria-pressed="false"] .sw { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--ink2); }
+input[type=search] { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 0; box-shadow: 0 0 0 1px var(--ring); background: var(--surface); color: var(--ink); min-width: 220px; }
+.tl { position: relative; background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); overflow: hidden; user-select: none; touch-action: pan-y; }
+.tl svg { display: block; width: 100%; cursor: grab; }
+.tl svg.drag { cursor: grabbing; }
+.lane-label { font-size: 12px; fill: var(--ink2); }
+.axis-label { font-size: 11px; fill: var(--ink2); }
+.day-label { font-size: 11px; fill: var(--ink); font-weight: 600; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,0.18); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; max-width: 380px; display: none; }
+.tip b { font-weight: 600; }
+.tip .row { color: var(--ink2); }
+.st { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; white-space: nowrap; }
+.st .g { font-weight: 700; }
+.st.crash .g, .st.failed .g, .st.lost .g, .st.stalled .g { color: var(--critical); }
+.st.partial .g { color: var(--serious); }
+.st.ok .g { color: var(--good); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 12px 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--ink2); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--hover); }
+tr.sel td { background: var(--hover); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.detail { margin-top: 16px; }
+.detail dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.detail dt { color: var(--ink2); }
+.detail dd { margin: 0; overflow-wrap: anywhere; }
+.muted { color: var(--ink2); }
+.empty { color: var(--ink2); font-size: 13px; padding: 6px 0; }
+code { font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Forge runs</h1>
+    <span class="sub" id="updated"><span class="dot"></span>loading…</span>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="cards" id="cards" aria-label="Now"></section>
+
+  <div class="controls">
+    <div class="seg" id="range" role="group" aria-label="Time range">
+      <button data-h="12">12 h</button><button data-h="48" aria-pressed="true">2 days</button><button data-h="168">7 days</button><button data-h="720">30 days</button>
+    </div>
+    <button class="btn" id="back" title="Earlier" aria-label="Earlier">◀</button>
+    <button class="btn" id="now">Now</button>
+    <button class="btn" id="fwd" title="Later" aria-label="Later">▶</button>
+    <input type="search" id="q" placeholder="Filter: thread, branch, sha, note" aria-label="Filter runs">
+  </div>
+  <div class="controls"><div class="legend" id="legend" role="group" aria-label="Purposes (click to hide or show)"></div></div>
+
+  <div class="tl" id="tl"><svg id="svg" role="img" aria-label="Timeline of Forge runs by purpose"></svg></div>
+  <div class="sub" style="margin-top:6px">Drag to move in time. Solid bars ran; striped bars are estimates (the rest of a running game, and queued or planned runs laid end to end on the one game slot). A thin line before a bar is time spent waiting for the game.</div>
+
+  <section class="detail panel" id="detail" hidden aria-live="polite"></section>
+
+  <div class="cols">
+    <section class="panel"><h2>Up next</h2><div id="next"></div></section>
+    <section class="panel"><h2>Finished in view</h2><div id="past"></div></section>
+  </div>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+const PURPOSE = {
+  staging: { name: "Staging batch", desc: "CWP2 plus the staging queue's branches (and riding smoke/observe requests)" },
+  probe:   { name: "Quick probe", desc: "Short probes (to 1948, or --quick to 1950), solo or in a probe batch" },
+  measure: { name: "Measure (A/B arm)", desc: "One arm of an A/B measurement" },
+  observe: { name: "Observe (solo)", desc: "A solo observe run of one branch" },
+  long:    { name: "Long run to 1991", desc: "Runs to 1985 or later (shared CWP2 runs, pinned overhaul A/Bs)" },
+  econ:    { name: "econ_bench", desc: "Economy-only benchmark arms" },
+  other:   { name: "Hand check / other", desc: "GUI batches, hand checks and other sessions holding the game" }
+};
+const ORDER = ["staging", "probe", "measure", "observe", "long", "econ", "other"];
+const STATUS = {
+  ok: { g: "✓", t: "finished" }, partial: { g: "◐", t: "stopped early" }, crash: { g: "✕", t: "crashed" },
+  failed: { g: "!", t: "failed" }, stalled: { g: "!", t: "stalled" }, lost: { g: "?", t: "ended without a marker" },
+  running: { g: "▶", t: "running" }, queued: { g: "…", t: "waiting for the game" }, planned: { g: "○", t: "planned" }
+};
+const HOUR = 3600e3;
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const fmtTime = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const fmtFull = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const fmtShort = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const fmtHour = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+function dur(ms) {
+  if (ms == null || !isFinite(ms)) return "";
+  const m = Math.max(0, Math.round(ms / 60000));
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60), r = m % 60;
+  return h < 48 ? `${h} h ${String(r).padStart(2, "0")}` : `${(m / 1440).toFixed(1)} days`;
+}
+function color(p) { return `var(--p-${PURPOSE[p] ? p : "other"})`; }
+
+const SNAPSHOT = (() => { const el = document.getElementById("snapshot"); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
+let loadError = "", data = null, now = Date.now(), span = 48 * HOUR, viewEnd = null, follow = true, selected = null, hidden = new Set(), query = "", lastOk = 0;
+
+// ---------- data ----------
+async function load() {
+  if (SNAPSHOT) { data = SNAPSHOT; now = data.generated_at; lastOk = Date.now(); render(); return; }
+  try {
+    const r = await fetch("api/timeline.json", { cache: "no-store" });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    data = d; now = d.generated_at || Date.now(); lastOk = Date.now();
+  } catch (e) {
+    loadError = String(e.message || e);
+    if (data) renderHeader();
+    else $("updated").innerHTML = `<span class="dot stale"></span>Could not load: ${esc(loadError)}`;
+    return;
+  }
+  loadError = "";
+  render();
+}
+
+function itemSpan(it) {
+  const s = it.start ?? it.est_start ?? it.end ?? it.queued_at;
+  let e = it.end ?? it.est_end;
+  if (it.phase === "running") e = Math.max(it.est_end || 0, now);
+  if (e == null) e = s + 20 * 60e3;
+  return [s, Math.max(e, s)];
+}
+function matches(it) {
+  if (hidden.has(it.purpose)) return false;
+  if (!query) return true;
+  const hay = [it.label, it.sha, it.run, it.status, PURPOSE[it.purpose]?.name, ...(it.items || []),
+    ...(it.requests || []).flatMap(r => [r.id, r.thread, r.branch, r.note, r.kind, r.side])].join(" ").toLowerCase();
+  return query.split(/\s+/).every(w => hay.includes(w));
+}
+
+// ---------- render ----------
+function render() {
+  if (!data) return;
+  const items = data.items.filter(it => it.phase === "past" ? (it.start != null && it.end != null) : (it.start != null || it.est_start != null || it.queued_at != null));
+  if (follow) viewEnd = now + span * 0.3;
+  const t1 = viewEnd, t0 = t1 - span;
+  renderHeader();
+  renderCards(items);
+  renderLegend(items);
+  renderTimeline(items.filter(matches), t0, t1);
+  renderLists(items.filter(matches), t0, t1);
+  renderDetail();
+}
+
+function renderHeader() {
+  const age = Date.now() - lastOk;
+  const when = fmtFull.format(new Date(data.generated_at));
+  $("updated").innerHTML = SNAPSHOT
+    ? `<span class="dot stale"></span>Snapshot of ${esc(when)}`
+    : loadError ? `<span class="dot stale"></span>Could not refresh (${esc(loadError)}); showing ${esc(fmtHour.format(new Date(data.generated_at)))}`
+    : `<span class="dot${age > 120e3 ? " stale" : ""}"></span>Updated ${esc(fmtHour.format(new Date(data.generated_at)))} · refreshes every 30 s`;
+  const b = $("banner");
+  if (SNAPSHOT) {
+    b.hidden = false;
+    b.textContent = `Preview built from the Forge run files as of ${when}. The live page runs on Forge (cwp-timeline serve) and refreshes itself; this copy does not.`;
+  } else if (!data.plan_at) {
+    b.hidden = false;
+    b.textContent = "The dispatcher's plan isn't available (cwp-runs-serve not writing plan-latest.json), so only runs already waiting for the game are shown as upcoming.";
+  } else b.hidden = true;
+}
+
+function renderCards(items) {
+  const run = items.filter(i => i.phase === "running");
+  const queued = items.filter(i => i.phase === "queued");
+  const planned = items.filter(i => i.phase === "planned");
+  const day = items.filter(i => i.phase === "past" && i.end > now - 24 * HOUR);
+  const bad = day.filter(i => ["crash", "failed", "stalled", "lost"].includes(i.status));
+  let html = "";
+  if (!run.length) {
+    html += `<div class="card"><div class="k">Game slot</div><div class="v">Idle</div><div class="sub">${data.lock && data.lock.held ? esc(data.lock.note) : "Nothing holds the game."}</div></div>`;
+  }
+  for (const it of run) {
+    const p = it.progress != null ? Math.round(it.progress * 100) : null;
+    const yr = it.year ? Math.floor(it.year) : null;
+    html += `<div class="card click" data-id="${esc(it.id)}" style="cursor:pointer"><div class="k"><span class="sw" style="background:${color(it.purpose)}"></span>Running · ${esc(PURPOSE[it.purpose]?.name || it.purpose)}</div>
+      <div class="v">${esc(it.label)}</div>
+      ${p != null ? `<div class="bar"><i style="width:${p}%;background:${color(it.purpose)}"></i></div>` : ""}
+      <div class="sub">${yr ? `Game year ${yr}${it.until ? ` of ${esc(it.until)}` : ""} · ` : it.until ? `Loading, to ${esc(it.until)} · ` : ""}playing ${esc(dur(now - it.start))}${it.est_end ? ` · about ${esc(dur(it.est_end - now))} left (${esc(fmtTime.format(new Date(it.est_end)))})` : ""}</div></div>`;
+  }
+  const nxt = [...queued].sort((a, b) => (a.est_start || 0) - (b.est_start || 0))[0] || planned.sort((a, b) => (a.est_start || 0) - (b.est_start || 0))[0];
+  html += `<div class="card"><div class="k">Waiting</div><div class="v">${queued.length} in the game queue · ${planned.length} planned</div>
+    <div class="sub">${nxt ? `Next: ${esc(nxt.label)}, about ${esc(fmtTime.format(new Date(nxt.est_start)))}` : "Nothing waiting."}${queued.some(q => q.parked) ? " · runs to 1991 parked behind short work" : ""}</div></div>`;
+  html += `<div class="card"><div class="k">Last 24 hours</div><div class="v">${day.length} run${day.length === 1 ? "" : "s"} finished</div>
+    <div class="sub">${bad.length ? `<span class="st crash"><span class="g">✕</span>${bad.length} crashed or failed</span>` : `<span class="st ok"><span class="g">✓</span>no crashes</span>`} · ${esc(dur(day.reduce((s, i) => s + (i.end - i.start), 0)))} of game time</div></div>`;
+  $("cards").innerHTML = html;
+  for (const el of $("cards").querySelectorAll("[data-id]")) el.addEventListener("click", () => select(el.dataset.id));
+}
+
+function renderLegend(items) {
+  const counts = {};
+  for (const it of items) counts[it.purpose] = (counts[it.purpose] || 0) + 1;
+  $("legend").innerHTML = ORDER.map(p => `<button class="chip" data-p="${p}" aria-pressed="${!hidden.has(p)}" title="${esc(PURPOSE[p].desc)}"><span class="sw" style="background:${color(p)}"></span>${esc(PURPOSE[p].name)} <span class="muted">${counts[p] || 0}</span></button>`).join("");
+  for (const el of $("legend").querySelectorAll(".chip")) el.addEventListener("click", () => {
+    const p = el.dataset.p; hidden.has(p) ? hidden.delete(p) : hidden.add(p); render();
+  });
+}
+
+let geom = null;
+function renderTimeline(items, t0, t1) {
+  if (dragX == null) hideTip();
+  const svg = $("svg");
+  const W = $("tl").clientWidth || 1000, L = 150, R = 12, TOP = 50, ROW = 22, GAP = 10;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  // pack each purpose lane into rows (no overlaps within a row)
+  const lanes = [];
+  let y = TOP;
+  for (const p of ORDER) {
+    if (hidden.has(p)) continue;
+    const its = items.filter(i => i.purpose === p).map(i => ({ it: i, s: itemSpan(i) }))
+      .filter(o => o.s[1] >= t0 && Math.min(o.s[0], o.it.queued_at ?? o.s[0]) <= t1)
+      .sort((a, b) => a.s[0] - b.s[0]);
+    const rows = [];
+    for (const o of its) {
+      const px0 = x(o.s[0]);
+      let r = rows.findIndex(end => end <= px0 + 1);
+      if (r < 0) { r = rows.length; rows.push(0); }
+      rows[r] = Math.max(x(o.s[1]), px0 + 4);
+      o.row = r;
+    }
+    const n = Math.max(1, rows.length);
+    lanes.push({ p, y, h: n * ROW, its });
+    y += n * ROW + GAP;
+  }
+  const H = y + 6;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  let s = `<defs>${ORDER.map(p => `<pattern id="hatch-${p}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${color(p)}" opacity="0.22"/><rect width="2.5" height="6" fill="${color(p)}" opacity="0.75"/></pattern>`).join("")}<clipPath id="plot"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath></defs>`;
+  // axis: day boundaries + hour ticks
+  const stepH = [1, 2, 3, 6, 12, 24].find(h => (W - L - R) / (span / (h * HOUR)) >= 56) || 24;
+  const first = new Date(t0); first.setMinutes(0, 0, 0);
+  for (let t = first.getTime(); t <= t1; t += HOUR) {
+    const d = new Date(t);
+    if (t < t0) continue;
+    const midnight = d.getHours() === 0;
+    if (midnight) {
+      const dayPx = (W - L - R) / (span / (24 * HOUR)), every = dayPx >= 90 ? 1 : dayPx >= 45 ? 2 : 7;
+      const dayN = Math.round(t / (24 * HOUR));
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="2" y2="${H}" stroke="var(--axis)" stroke-width="1"/>`;
+      if (dayN % every === 0) s += `<text class="day-label" x="${x(t) + 4}" y="13">${esc(every === 1 ? fmtDay.format(d) : fmtShort.format(d))}</text>`;
+    } else if (stepH < 24 && d.getHours() % stepH === 0) {
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="${TOP - 8}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`;
+      s += `<text class="axis-label" x="${x(t)}" y="${TOP - 12}" text-anchor="middle">${esc(fmtHour.format(d))}</text>`;
+    }
+  }
+  if (stepH >= 24) s += `<text class="axis-label" x="${L}" y="${TOP - 12}">Days</text>`;
+  // lanes
+  for (const ln of lanes) {
+    s += `<rect x="0" y="${ln.y - 4}" width="${W}" height="${ln.h + 8}" fill="transparent"/>`;
+    s += `<line x1="0" x2="${W}" y1="${ln.y + ln.h + GAP / 2}" y2="${ln.y + ln.h + GAP / 2}" stroke="var(--grid)"/>`;
+    s += `<rect x="10" y="${ln.y + ROW / 2 - 5}" width="10" height="10" rx="3" fill="${color(ln.p)}"/>`;
+    s += `<text class="lane-label" x="26" y="${ln.y + ROW / 2 + 4}">${esc(PURPOSE[ln.p].name)}</text>`;
+  }
+  s += `<g clip-path="url(#plot)">`;
+  // waits for the game first, so bars always sit on top of them
+  for (const ln of lanes) for (const o of ln.its) {
+    const it = o.it, w0 = it.queued_at, w1 = it.start ?? it.est_start;
+    if (w0 && w1 && w0 < w1) {
+      const yy = ln.y + o.row * ROW + ROW / 2;
+      s += `<line x1="${x(w0)}" x2="${x(w1)}" y1="${yy}" y2="${yy}" stroke="${color(it.purpose)}" stroke-width="1.5" opacity="0.45"/>`;
+    }
+  }
+  for (const ln of lanes) for (const o of ln.its) {
+    const it = o.it, by = ln.y + o.row * ROW + 3, bh = ROW - 6;
+    const [a, b] = o.s, xa = x(a), xb = Math.max(x(b), xa + 3);
+    const sel = selected === it.id;
+    const ring = sel ? `stroke="var(--ink)" stroke-width="2"` : `stroke="var(--surface)" stroke-width="1"`;
+    s += `<g class="hit" data-id="${esc(it.id)}">`;
+    s += `<rect x="${xa - 2}" y="${by - 2}" width="${xb - xa + 4}" height="${bh + 4}" fill="transparent"/>`;
+    if (it.phase === "past") {
+      s += `<rect x="${xa}" y="${by}" width="${xb - xa}" height="${bh}" rx="4" fill="${color(it.purpose)}" ${ring}/>`;
+    } else if (it.phase === "running") {
+      const xn = Math.max(xa, Math.min(x(now), xb));
+      s += `<rect x="${xa}" y="${by}" width="${Math.max(3, xn - xa)}" height="${bh}" rx="4" fill="${color(it.purpose)}" ${ring}/>`;
+      if (xb > xn + 1) s += `<rect x="${xn}" y="${by}" width="${xb - xn}" height="${bh}" rx="4" fill="url(#hatch-${it.purpose})" stroke="${color(it.purpose)}" stroke-dasharray="3 2"/>`;
+    } else {
+      s += `<rect x="${xa}" y="${by}" width="${xb - xa}" height="${bh}" rx="4" fill="url(#hatch-${it.purpose})" stroke="${sel ? "var(--ink)" : color(it.purpose)}" stroke-width="${sel ? 2 : 1}" stroke-dasharray="${it.phase === "planned" ? "2 3" : "4 2"}"/>`;
+    }
+    const st = STATUS[it.status];
+    if (["crash", "failed", "stalled", "lost", "partial"].includes(it.status)) {
+      const fill = it.status === "partial" ? "var(--serious)" : "var(--critical)";
+      s += `<circle cx="${xb}" cy="${by + bh / 2}" r="6" fill="${fill}" stroke="var(--surface)" stroke-width="1.5"/><text x="${xb}" y="${by + bh / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${esc(st.g)}</text>`;
+    }
+    const w = xb - xa;
+    if (w > 70) {
+      const txt = it.phase === "running" && it.year ? `${Math.floor(it.year)} · ${it.label}` : it.label;
+      const maxc = Math.floor((w - 10) / 6.4);
+      const ink = it.phase === "past" || it.phase === "running" ? (["observe", "probe"].includes(it.purpose) && it.phase === "past" ? "#0b0b0b" : "#fff") : "var(--ink)";
+      s += `<text x="${xa + 6}" y="${by + bh / 2 + 4}" font-size="11" fill="${ink}" pointer-events="none">${esc(txt.length > maxc ? txt.slice(0, Math.max(1, maxc - 1)) + "…" : txt)}</text>`;
+    }
+    s += `</g>`;
+  }
+  s += `</g>`;
+  if (now >= t0 && now <= t1) {
+    s += `<line x1="${x(now)}" x2="${x(now)}" y1="${TOP - 34}" y2="${H}" stroke="var(--now)" stroke-width="1.5"/>`;
+    s += `<text class="day-label" x="${x(now) - 4}" y="${TOP - 24}" text-anchor="end" style="font-size:10px">now ${esc(fmtHour.format(new Date(now)))}</text>`;
+  }
+  if (!lanes.length) s += `<text class="axis-label" x="${L}" y="${TOP + 10}">Every purpose is hidden.</text>`;
+  svg.innerHTML = s;
+  geom = { t0, t1, L, R, W };
+  for (const g of svg.querySelectorAll(".hit")) {
+    g.addEventListener("pointerenter", e => showTip(g.dataset.id, e));
+    g.addEventListener("pointermove", e => moveTip(e));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("click", () => { if (!dragMoved) select(g.dataset.id); });
+  }
+}
+
+function byId(id) { return data && data.items.find(i => i.id === id); }
+function statusHtml(it) { const st = STATUS[it.status] || { g: "", t: it.status }; return `<span class="st ${esc(it.status)}"><span class="g">${esc(st.g)}</span>${esc(st.t)}</span>`; }
+function whenLine(it) {
+  if (it.phase === "past") return `${fmtFull.format(new Date(it.start))} – ${fmtHour.format(new Date(it.end))} · ${dur(it.end - it.start)}`;
+  if (it.phase === "running") return `since ${fmtFull.format(new Date(it.start))} · ${it.est_end ? "ends about " + fmtTime.format(new Date(it.est_end)) : "end unknown"}`;
+  return it.est_start ? `about ${fmtTime.format(new Date(it.est_start))} – ${fmtHour.format(new Date(it.est_end))} (estimate)` : "";
+}
+function showTip(id, e) {
+  const it = byId(id); if (!it) return;
+  const tip = $("tip");
+  const thr = [...new Set((it.requests || []).map(r => r.thread).filter(Boolean))].join(", ");
+  tip.innerHTML = `<b>${esc(it.label)}</b><br>${statusHtml(it)} · ${esc(PURPOSE[it.purpose]?.name || it.purpose)}<div class="row">${esc(whenLine(it))}</div>`
+    + (it.years_reached ? `<div class="row">reached ${esc(it.years_reached)}${it.until ? ` of ${esc(it.until)}` : ""}</div>` : "")
+    + (it.phase === "running" && it.year ? `<div class="row">game year ${esc(Math.floor(it.year))}${it.until ? ` of ${esc(it.until)}` : ""}</div>` : "")
+    + (thr ? `<div class="row">for ${esc(thr)}</div>` : "")
+    + (it.items && it.items.length ? `<div class="row">${esc(it.items.length)} branch${it.items.length === 1 ? "" : "es"}</div>` : "")
+    + `<div class="row">click for details</div>`;
+  tip.style.display = "block"; moveTip(e);
+}
+function moveTip(e) {
+  const tip = $("tip"), r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { $("tip").style.display = "none"; }
+
+function select(id) { selected = selected === id ? null : id; render(); if (selected) $("detail").scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+
+function renderDetail() {
+  const el = $("detail"), it = selected && byId(selected);
+  if (!it) { el.hidden = true; return; }
+  el.hidden = false;
+  const rows = [
+    ["Status", statusHtml(it)],
+    ["Purpose", `<span class="sw" style="background:${color(it.purpose)}"></span>${esc(PURPOSE[it.purpose]?.name || it.purpose)}`],
+    ["When", esc(whenLine(it))],
+  ];
+  if (it.queued_at) rows.push(["Booked", esc(fmtFull.format(new Date(it.queued_at))) + (it.start ? ` · waited ${esc(dur(it.start - it.queued_at))}` : "")]);
+  if (it.queue_pos) rows.push(["Game queue", `position ${esc(it.queue_pos)}${it.parked ? " (a run to 1991, parked behind short work)" : ""}`]);
+  if (it.plan_pos) rows.push(["Plan", `step ${esc(it.plan_pos)} of the dispatcher's plan (not started yet)`]);
+  if (it.until) rows.push(["Runs to", esc(it.until) + (it.years_reached ? ` · reached ${esc(it.years_reached)}` : it.year ? ` · now in ${esc(Math.floor(it.year))}` : "")]);
+  else if (it.years_reached) rows.push(["Reached", esc(it.years_reached)]);
+  if (it.sha) rows.push(["Commit", `<code>${esc(it.sha)}</code>`]);
+  if (it.items && it.items.length) rows.push(["Branches", it.items.map(b => `<code>${esc(b)}</code>${(it.staging || []).includes(b) ? ' <span class="muted">staging</span>' : ""}`).join("<br>")]);
+  if (it.requests && it.requests.length) rows.push(["Requests", it.requests.map(r => `<code>${esc(r.id)}</code>${r.side && r.side !== "solo" ? ` (${esc(r.side)})` : ""} · ${esc(r.thread)} · ${esc(r.kind)}${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ""}`).join("<br>")]);
+  if (it.nudges) rows.push(["Stall nudges", esc(it.nudges)]);
+  if (it.run) rows.push(["Run folder", `<code>${esc(it.run)}</code>`]);
+  if (it.closed && it.closed !== "catalogued") rows.push(["Closed", esc(it.closed)]);
+  el.innerHTML = `<h2>${esc(it.label)}</h2><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+
+function renderLists(items, t0, t1) {
+  const up = items.filter(i => i.phase === "running" || i.phase === "queued" || i.phase === "planned")
+    .sort((a, b) => (a.phase === "running" ? -1 : 0) - (b.phase === "running" ? -1 : 0) || (a.est_start || 0) - (b.est_start || 0));
+  $("next").innerHTML = up.length ? `<table><thead><tr><th>Run</th><th>State</th><th>Starts (est.)</th><th>Length (est.)</th></tr></thead><tbody>${up.map(it => `
+    <tr class="click${selected === it.id ? " sel" : ""}" data-id="${esc(it.id)}"><td><span class="sw" style="background:${color(it.purpose)}"></span>${esc(it.label)}</td><td>${statusHtml(it)}</td>
+    <td class="num">${it.phase === "running" ? "now" : it.est_start ? esc(fmtTime.format(new Date(it.est_start))) : ""}</td>
+    <td class="num">${it.phase === "running" ? (it.est_end ? esc(dur(it.est_end - now)) + " left" : "") : it.est_end ? esc(dur(it.est_end - it.est_start)) : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Nothing running or waiting${query || hidden.size ? " (with the current filter)" : ""}.</div>`;
+  const past = items.filter(i => i.phase === "past" && i.end >= t0 && i.start <= t1).sort((a, b) => b.end - a.end);
+  $("past").innerHTML = past.length ? `<table><thead><tr><th>Run</th><th>Result</th><th>Started</th><th>Length</th><th>Reached</th></tr></thead><tbody>${past.slice(0, 200).map(it => `
+    <tr class="click${selected === it.id ? " sel" : ""}" data-id="${esc(it.id)}"><td><span class="sw" style="background:${color(it.purpose)}"></span>${esc(it.label)}</td><td>${statusHtml(it)}</td>
+    <td class="num">${esc(fmtTime.format(new Date(it.start)))}</td><td class="num">${esc(dur(it.end - it.start))}</td>
+    <td class="num">${esc(it.years_reached || "")}${it.until ? `<span class="muted"> / ${esc(it.until)}</span>` : ""}</td></tr>`).join("")}</tbody></table>${past.length > 200 ? `<div class="empty">Showing the latest 200 of ${past.length}.</div>` : ""}` : `<div class="empty">No finished runs in this window.</div>`;
+  for (const tr of document.querySelectorAll("#next tr.click, #past tr.click")) tr.addEventListener("click", () => select(tr.dataset.id));
+}
+
+// ---------- controls ----------
+for (const b of $("range").querySelectorAll("button")) b.addEventListener("click", () => {
+  for (const o of $("range").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+  const center = viewEnd - span / 2;
+  span = +b.dataset.h * HOUR;
+  if (!follow) viewEnd = center + span / 2;
+  render();
+});
+$("now").addEventListener("click", () => { follow = true; render(); });
+$("back").addEventListener("click", () => { follow = false; viewEnd -= span * 0.5; render(); });
+$("fwd").addEventListener("click", () => { follow = false; viewEnd += span * 0.5; render(); });
+let qTimer = null;
+$("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { query = e.target.value.trim().toLowerCase(); render(); }, 150); });
+
+let dragX = null, dragEnd = null, dragMoved = false;
+$("svg").addEventListener("pointerdown", e => { if (e.button !== 0) return; dragX = e.clientX; dragEnd = viewEnd; dragMoved = false; });
+addEventListener("pointermove", e => {
+  if (dragX == null || !geom) return;
+  if (e.buttons === 0) { endDrag(); return; }
+  const dx = e.clientX - dragX;
+  if (Math.abs(dx) > 3) { dragMoved = true; $("svg").classList.add("drag"); hideTip(); }
+  if (!dragMoved) return;
+  follow = false;
+  viewEnd = dragEnd - dx / (geom.W - geom.L - geom.R) * span;
+  renderTimeline(data.items.filter(it => (it.phase === "past" ? it.start != null && it.end != null : it.start != null || it.est_start != null || it.queued_at != null) && matches(it)), viewEnd - span, viewEnd);
+});
+function endDrag() {
+  if (dragX == null) return;
+  const moved = dragMoved; dragX = null; $("svg").classList.remove("drag");
+  if (moved) { render(); setTimeout(() => { dragMoved = false; }, 0); }
+}
+addEventListener("pointerup", endDrag);
+addEventListener("pointercancel", endDrag);
+addEventListener("blur", endDrag);
+addEventListener("resize", () => render());
+
+load();
+if (!SNAPSHOT) setInterval(load, 30000);
+</script>
+</body>
+</html>

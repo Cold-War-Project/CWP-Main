@@ -1,0 +1,269 @@
+﻿# Cold War Project: Newfoundland's future. Country scope = NEW.
+
+cwp_nf_smallwood_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
+	name = "cwp_nf_smallwood_button"
+	desc = "cwp_nf_smallwood_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_iq_campaign_cap_tt
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_nf_smallwood_presses }
+					var:cwp_nf_smallwood_presses < 3
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The campaign grows with each press: the price modifiers scale with the number of this press. It is worked out
+		# before the counter moves: the button tooltip evaluates this block without running it.
+		save_scope_value_as = {
+			name = cwp_press_n
+			value = {
+				value = 1
+				if = {
+					limit = { scope:journal_entry ?= { has_variable = cwp_nf_smallwood_presses } }
+					add = scope:journal_entry.var:cwp_nf_smallwood_presses
+				}
+			}
+		}
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_nf_smallwood_presses } }
+					set_variable = { name = cwp_nf_smallwood_presses value = 0 }
+				}
+				change_variable = { name = cwp_nf_smallwood_presses add = 1 }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+			set_variable = { name = cwp_nf_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_nf_campaign_var add = 4 }
+		custom_tooltip = cwp_nf_smallwood_tt
+		ig:ig_industrialists ?= {
+			if = {
+				limit = { has_modifier = cwp_iq_campaigned_against }
+				remove_modifier = cwp_iq_campaigned_against
+			}
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+				multiplier = scope:cwp_press_n
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_nf_confederation_pivot > 35 }
+			add = 10
+		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_iq_campaigned_against } }
+			value = 0
+		}
+	}
+}
+
+cwp_nf_responsible_government_button = {
+	# cwp-grind-ok: a capped referendum campaign: the cap counts presses (three a side, on the journal entry), and each press scales the price with the counter (no timer)
+	name = "cwp_nf_responsible_government_button"
+	desc = "cwp_nf_responsible_government_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_iq_campaign_cap_tt
+			scope:journal_entry ?= {
+				OR = {
+					NOT = { has_variable = cwp_nf_responsible_presses }
+					var:cwp_nf_responsible_presses < 3
+				}
+			}
+		}
+	}
+
+	effect = {
+		# The campaign grows with each press: the price modifiers scale with the number of this press. It is worked out
+		# before the counter moves: the button tooltip evaluates this block without running it.
+		save_scope_value_as = {
+			name = cwp_press_n
+			value = {
+				value = 1
+				if = {
+					limit = { scope:journal_entry ?= { has_variable = cwp_nf_responsible_presses } }
+					add = scope:journal_entry.var:cwp_nf_responsible_presses
+				}
+			}
+		}
+		hidden_effect = {
+			scope:journal_entry ?= {
+				if = {
+					limit = { NOT = { has_variable = cwp_nf_responsible_presses } }
+					set_variable = { name = cwp_nf_responsible_presses value = 0 }
+				}
+				change_variable = { name = cwp_nf_responsible_presses add = 1 }
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+			set_variable = { name = cwp_nf_campaign_var value = 0 }
+		}
+		change_variable = { name = cwp_nf_campaign_var add = -4 }
+		custom_tooltip = cwp_nf_responsible_government_tt
+		ig:ig_rural_folk ?= {
+			if = {
+				limit = { has_modifier = cwp_iq_campaigned_against }
+				remove_modifier = cwp_iq_campaigned_against
+			}
+			add_modifier = {
+				name = cwp_iq_campaigned_against
+				years = 1
+				multiplier = scope:cwp_press_n
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_nf_confederation_pivot < 50 }
+			add = 10
+		}
+		# The AI lets a press run its course before the next
+		if = {
+			limit = { any_interest_group = { has_modifier = cwp_iq_campaigned_against } }
+			value = 0
+		}
+	}
+}
+
+# The Convention's missions: ask London what a self-governing Newfoundland could expect, and Ottawa what terms it offers.
+cwp_nf_london_delegation_button = {
+	name = "cwp_nf_london_delegation_button"
+	desc = "cwp_nf_london_delegation_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nf_london_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nf_convention_sat_tt
+			scope:journal_entry = { journal_entry_age >= 120 }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_nf_london_var
+			if = {
+				limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+				set_variable = { name = cwp_nf_campaign_var value = 0 }
+			}
+			if = {
+				limit = { overlord ?= { in_default = yes } }
+				change_variable = { name = cwp_nf_campaign_var add = 2 }
+			}
+			else = {
+				change_variable = { name = cwp_nf_campaign_var add = -2 }
+			}
+		}
+		custom_tooltip = cwp_nf_london_tt
+		# Price: influence spent on the mission; benefit: goodwill in London.
+		add_modifier = {
+			name = cwp_nf_london_delegation
+			months = 6
+		}
+		c:GBR ?= {
+			change_relations = { country = root value = 10 }
+		}
+	}
+
+	ai_chance = { value = 30 }
+}
+
+cwp_nf_ottawa_delegation_button = {
+	name = "cwp_nf_ottawa_delegation_button"
+	desc = "cwp_nf_ottawa_delegation_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nf_ottawa_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nf_convention_sat_tt
+			scope:journal_entry = { journal_entry_age >= 120 }
+		}
+		custom_tooltip = {
+			text = cwp_nf_canada_listens_tt
+			c:CAN ?= { relations:root >= relations_threshold:cordial }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = cwp_nf_ottawa_var
+			if = {
+				limit = { NOT = { has_variable = cwp_nf_campaign_var } }
+				set_variable = { name = cwp_nf_campaign_var value = 0 }
+			}
+			change_variable = { name = cwp_nf_campaign_var add = 4 }
+		}
+		custom_tooltip = cwp_nf_ottawa_tt
+		# Price: influence spent on the mission; benefit: goodwill in Ottawa.
+		add_modifier = {
+			name = cwp_nf_ottawa_delegation
+			months = 6
+		}
+		c:CAN ?= {
+			change_relations = { country = root value = 10 }
+		}
+	}
+
+	ai_chance = { value = 30 }
+}
+
+# The Convention reports and London sets the ballot.
+cwp_nf_convention_report_button = {
+	name = "cwp_nf_convention_report_button"
+	desc = "cwp_nf_convention_report_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_nf_vote_pending_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nf_london_done_tt
+			has_variable = cwp_nf_london_var
+		}
+		custom_tooltip = {
+			text = cwp_nf_debate_done_tt
+			scope:journal_entry = { journal_entry_age >= 365 }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_nf_vote_pending_var }
+		custom_tooltip = cwp_nf_convention_report_tt
+		add_modifier = {
+			name = cwp_nf_convention_report
+			months = 6
+		}
+		trigger_event = { id = cwp_nf.2 days = 60 popup = yes }
+	}
+
+	ai_chance = { value = 20 }
+}

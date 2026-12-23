@@ -1,0 +1,332 @@
+﻿# Cold War Project: the Chinese Civil War. Design note: docs/agents/areas/chinese-civil-war.md
+# Opened by cwp_ccw_monthly_pulse (common/on_actions/cwp_chinese_civil_war_on_actions.txt) once the history play
+# chinese_civil_war (dp_cwp_chinese_civil_war, PRC against ROC) has become a war. Modelled on vanilla je_the_first_carlist_war.
+
+je_cwp_chinese_civil_war = {
+	group = je_group_global_international_situations
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:PRC ?= this
+			c:ROC ?= this
+			c:USA ?= this
+			c:RUS ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_east_asia }
+	}
+
+	immediate = {
+		cwp_ccw_open_effect = yes
+	}
+
+	immediate_all_involved = {
+		trigger_event = { id = cwp_ccw.1 popup = yes }
+	}
+
+	scripted_progress_bar = cwp_ccw_balance_bar
+
+	scripted_button = cwp_ccw_land_reform_button
+	scripted_button = cwp_ccw_strategic_offensive_button
+	scripted_button = cwp_ccw_currency_reform_button
+	scripted_button = cwp_ccw_great_retreat_button
+	scripted_button = cwp_ccw_propose_armistice_button
+	scripted_button = cwp_ccw_break_ceasefire_button
+	scripted_button = cwp_ccw_soviet_withdrawal_button
+	scripted_button = cwp_ccw_marshall_mission_button
+	scripted_button = cwp_ccw_strait_patrol_button
+	scripted_button = cwp_ccw_campaign_liaoshen_button
+	scripted_button = cwp_ccw_campaign_huaihai_button
+	scripted_button = cwp_ccw_campaign_pingjin_button
+	scripted_button = cwp_ccw_campaign_northeast_button
+	scripted_button = cwp_ccw_campaign_shandong_button
+	scripted_button = cwp_ccw_campaign_yanan_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_chinese_civil_war_status_ceasefire
+				trigger = { has_global_variable = cwp_ccw_ceasefire }
+			}
+			triggered_desc = {
+				desc = je_cwp_chinese_civil_war_status_strait
+				trigger = {
+					cwp_ccw_roc_holds_formosa = yes
+					NOT = { cwp_ccw_roc_holds_mainland = yes }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_chinese_civil_war_status_peoples_war
+				trigger = { has_global_variable = cwp_ccw_peoples_war_phase }
+			}
+			triggered_desc = {
+				desc = je_cwp_chinese_civil_war_status_decisive
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			# Soviet aid goes through the game's own treaties: a money transfer or military assistance article from
+			# the Soviet Union to the PRC. While one holds in the war, the Communists carry Soviet Aid (refreshed monthly);
+			# the article prices the arms for Moscow itself. The first time pays the Kwantung stocks and +20 relations.
+			if = {
+				limit = { cwp_ccw_soviet_aid_flows = yes }
+				c:PRC ?= {
+					if = {
+						limit = { has_modifier = cwp_ccw_soviet_aid }
+						remove_modifier = cwp_ccw_soviet_aid
+					}
+					add_modifier = { name = cwp_ccw_soviet_aid months = 2 }
+				}
+				if = {
+					limit = { NOT = { has_global_variable = cwp_ccw_soviet_aid_first } }
+					set_global_variable = cwp_ccw_soviet_aid_first
+					c:RUS ?= { change_relations = { country = c:PRC value = 20 } }
+					if = {
+						limit = { NOT = { has_global_variable = cwp_ccw_kwantung_given } }
+						set_global_variable = cwp_ccw_kwantung_given
+						c:PRC ?= { add_modifier = { name = cwp_ccw_kwantung_arsenals years = 5 is_decaying = yes } }
+					}
+				}
+			}
+			# The AI Soviet Union signs the treaty itself while the war runs (the engine's treaty AI has no weight a
+			# journal entry can raise): the old button's chance each month, doubled while the Communists are behind;
+			# never again once the PRC withdrew.
+			else_if = {
+				limit = { cwp_ccw_war_running = yes }
+				if = {
+					limit = { global_var:cwp_ccw_balance < 0 }
+					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:PRC KEY = prc CHANCE = 30 }
+				}
+				else = {
+					cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:PRC KEY = prc CHANCE = 15 }
+				}
+			}
+			# American aid goes through the game's own Economic Aid pact (cwp_cw_economic_aid) from the USA to the
+			# Nationalists; while it runs and the war goes on, the Nationalists carry American Aid (refreshed monthly).
+			if = {
+				limit = { cwp_ccw_us_aid_flows = yes }
+				c:ROC ?= {
+					if = {
+						limit = { has_modifier = cwp_ccw_us_aid }
+						remove_modifier = cwp_ccw_us_aid
+					}
+					add_modifier = { name = cwp_ccw_us_aid months = 2 }
+				}
+			}
+			set_global_variable = {
+				name = cwp_ccw_balance
+				value = "scope:journal_entry.scripted_bar_progress(cwp_ccw_balance_bar)"
+			}
+			if = {
+				limit = { has_global_variable = cwp_ccw_peoples_war_phase }
+				cwp_ccw_peoples_war_pulse = yes
+			}
+			cwp_ccw_offensive_pulse = yes
+			cwp_ccw_nra_disintegration_pulse = yes
+			cwp_ccw_mainland_pulse = yes
+			cwp_ccw_strait_question = yes
+			# The war ended some other way (a peace the JE did not make): freeze it as it stands
+			if = {
+				limit = {
+					exists = c:PRC
+					exists = c:ROC
+					NOT = { cwp_ccw_war_running = yes }
+				}
+				set_global_variable = cwp_ccw_settled
+			}
+			# Flavour (the events check their own triggers)
+			c:ROC ?= {
+				random_list = {
+					30 = {}
+					1 = { trigger_event = { id = cwp_ccw.14 popup = yes } }
+					1 = { trigger_event = { id = cwp_ccw.15 popup = yes } }
+				}
+			}
+			# Holding Manchuria costs the USSR the garrison's upkeep: a standing money cost, re-priced for 12 months
+			# at a time while the Red Army stays (a garrison is money, not diplomacy)
+			c:RUS ?= {
+				if = {
+					limit = { cwp_ccw_soviets_in_manchuria = yes }
+					if = {
+						limit = { NOT = { has_modifier = cwp_ccw_manchurian_garrison } }
+						add_modifier = {
+							name = cwp_ccw_manchurian_garrison
+							months = 12
+							multiplier = cwp_cost_m
+						}
+					}
+				}
+				else_if = {
+					limit = { has_modifier = cwp_ccw_manchurian_garrison }
+					remove_modifier = cwp_ccw_manchurian_garrison
+				}
+			}
+			# A currency reform holds while the Nationalists can pay their way and are not losing the war
+			c:ROC ?= {
+				if = {
+					limit = {
+						has_modifier = cwp_ccw_currency_reform
+						OR = {
+							in_default = yes
+							scaled_debt >= 0.5
+							global_var:cwp_ccw_balance >= 25
+						}
+					}
+					remove_modifier = cwp_ccw_currency_reform
+					add_modifier = { name = cwp_ccw_hyperinflation }
+					trigger_event = { id = cwp_ccw.9 popup = yes }
+				}
+			}
+		}
+	}
+
+
+	# The Nationalists hold Formosa and nothing on the mainland: the strait standoff
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_chinese_civil_war_standoff_desc
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ccw_fighting_over_tt
+				has_global_variable = cwp_ccw_settled
+			}
+			custom_tooltip = {
+				text = cwp_ccw_both_governments_tt
+				exists = c:PRC
+				exists = c:ROC
+			}
+			custom_tooltip = {
+				text = cwp_ccw_roc_no_mainland_tt
+				NOT = { cwp_ccw_roc_holds_mainland = yes }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = chinese_civil_war END = standoff }
+			set_global_variable = cwp_ccw_outcome_standoff
+			cwp_ccw_cleanup = yes
+			c:PRC = { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:ROC = { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:USA ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:RUS ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+		}
+	}
+
+	# An armistice leaves both governments on the mainland
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_chinese_civil_war_divided_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ccw_fighting_over_tt
+				has_global_variable = cwp_ccw_settled
+			}
+			custom_tooltip = {
+				text = cwp_ccw_both_governments_tt
+				exists = c:PRC
+				exists = c:ROC
+			}
+			custom_tooltip = {
+				text = cwp_ccw_roc_mainland_tt
+				cwp_ccw_roc_holds_mainland = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = chinese_civil_war END = divided }
+			set_global_variable = cwp_ccw_outcome_divided
+			cwp_ccw_cleanup = yes
+			c:PRC = { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:ROC = { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:USA ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:RUS ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+		}
+	}
+
+	# The Communists take all of China
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_chinese_civil_war_communist_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ccw_roc_gone_tt
+				exists = c:PRC
+				NOT = { exists = c:ROC }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = chinese_civil_war END = communist_win }
+			set_global_variable = cwp_ccw_outcome_communist
+			cwp_ccw_cleanup = yes
+			c:PRC = {
+				add_modifier = { name = cwp_ccw_victory years = 10 is_decaying = yes }
+				trigger_event = { id = cwp_ccw.11 popup = yes }
+			}
+			c:USA ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:RUS ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+		}
+	}
+
+	# The Nationalists destroy the Communist state
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_chinese_civil_war_nationalist_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ccw_prc_gone_tt
+				exists = c:ROC
+				NOT = { exists = c:PRC }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = chinese_civil_war END = nationalist_win }
+			set_global_variable = cwp_ccw_outcome_nationalist
+			cwp_ccw_cleanup = yes
+			c:ROC = {
+				add_modifier = { name = cwp_ccw_victory years = 10 is_decaying = yes }
+				trigger_event = { id = cwp_ccw.11 popup = yes }
+			}
+			c:USA ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+			c:RUS ?= { trigger_event = { id = cwp_ccw.11 popup = yes } }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_chinese_civil_war_invalid_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_ccw_invalid_tt
+				NOT = { exists = c:PRC }
+				NOT = { exists = c:ROC }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = chinese_civil_war END = void }
+			cwp_ccw_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

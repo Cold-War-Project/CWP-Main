@@ -1,0 +1,335 @@
+﻿# Cold War Project: the worldwide coup system. "Sponsor a Coup" (cwp_coup_covert_backing): covert backing for disloyal
+# officers in a weaker country. No DLC gate (it replaces vanilla's Sphere-of-Influence-era orchestrate_coup, kept as a dead
+# key in 57_orchestrate_coup.txt). Influence only: the pact's upkeep; no money transfer, no lobby requirement. Infamy and
+# a backlash against the sponsor's camp come only when the government proves the sponsor's role
+# (cwp_coup_expose_sponsor). No texture line: the lens icon is looked up by key
+# (gfx/interface/icons/lens_toolbar_icons/cwp_coup_covert_backing.dds). See docs/agents/areas/coups.md.
+cwp_coup_covert_backing = {
+	groups = {
+		general
+	}
+
+	requires_approval = no
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+
+	selectable = {
+		NOT = { is_country_type = decentralized }
+		is_revolutionary = no
+	}
+
+	potential = {
+		scope:target_country ?= {
+			country_rank < ROOT.country_rank # One step or more below
+			NOT = { cwp_cw_is_communist_state = yes }
+		}
+	}
+
+	possible = {
+		scope:target_country ?= {
+			custom_tooltip = {
+				text = cwp_coup_target_open_tt
+				cwp_coup_can_be_sponsored = yes
+			}
+			custom_tooltip = {
+				text = cwp_coup_target_unsponsored_tt
+				NOT = { has_variable = coup_sponsor }
+			}
+			custom_tooltip = {
+				text = cwp_coup_target_not_our_leader_tt
+				NOR = {
+					AND = {
+						ROOT = { cwp_cw_in_west = yes }
+						cwp_cw_is_west_leader = yes
+					}
+					AND = {
+						ROOT = { cwp_cw_in_east = yes }
+						cwp_cw_is_east_leader = yes
+					}
+				}
+			}
+		}
+		NOT = { has_war_with = scope:target_country }
+		has_diplomatic_relevance = scope:target_country
+	}
+
+	accept_effect = {
+		scope:target_country ?= {
+			set_variable = { name = coup_sponsor value = ROOT years = 3 } # Backstop expiry; the coup's cleanup removes it
+			cwp_coup_begin_sponsored_plot = yes
+		}
+		custom_tooltip = cwp_coup_exposure_risk_tt
+		if = {
+			limit = { is_ai = yes }
+			hidden_effect = {
+				set_variable = { name = cwp_coup_ai_sponsor_cd years = 4 }
+			}
+		}
+	}
+
+	pact = {
+		cost = 100
+
+		is_two_sided_pact = no
+		show_in_outliner = yes
+
+		max_target_involvement = 1000
+		target_involvement_applies_to = source_country
+
+		second_modifier = {
+			country_coup_resistance_mult = -0.25
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				has_diplomatic_relevance = scope:target_country
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_NOT_DECENTRALIZED"
+					NOT = { is_country_type = decentralized }
+					scope:target_country = {
+						NOT = { is_country_type = decentralized }
+					}
+				}
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "DIPLOMATIC_PACT_REQUIREMENT_AT_PEACE"
+					NOT = { has_war_with = scope:target_country }
+				}
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "EQUAL_OR_BETTER_RANK_THAN_TARGET"
+					country_rank > scope:target_country.country_rank
+				}
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				in_default = no
+			}
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				custom_tooltip = {
+					text = "COUP_IS_ONGOING_TT"
+					OR = {
+						NOT = {
+							has_diplomatic_pact = {
+								who = scope:target_country
+								type = cwp_coup_covert_backing
+							}
+						}
+						scope:target_country ?= {
+							has_variable = coup_sponsor
+							var:coup_sponsor ?= ROOT
+						}
+					}
+				}
+			}
+		}
+
+		# Withdrawing the backing slows the plot for a year; with the evidence already high, the government suspects us.
+		manual_break_effect = {
+			custom_tooltip = cwp_coup_backing_warning_tt
+			hidden_effect = {
+				scope:target_country ?= {
+					if = {
+						limit = { has_journal_entry = je_cwp_coup }
+						set_variable = { name = cwp_coup_backing_withdrawn years = 1 }
+						if = {
+							limit = {
+								je:je_cwp_coup ?= { "scripted_bar_progress(cwp_coup_evidence_bar)" >= 75 }
+							}
+							cwp_coup_suspect_sponsor = yes
+						}
+						if = { # The plot loses its sponsor terms; the withdrawal term remains
+							limit = { var:coup_sponsor ?= ROOT }
+							remove_variable = coup_sponsor
+						}
+					}
+				}
+			}
+		}
+
+		auto_break_effect = {
+			scope:target_country ?= {
+				if = {
+					limit = { has_journal_entry = je_cwp_coup }
+					set_variable = { name = cwp_coup_backing_withdrawn years = 1 }
+					if = {
+						limit = {
+							je:je_cwp_coup ?= { "scripted_bar_progress(cwp_coup_evidence_bar)" >= 75 }
+						}
+						cwp_coup_suspect_sponsor = yes
+					}
+					if = { # The plot loses its sponsor terms; the withdrawal term remains
+						limit = { var:coup_sponsor ?= ROOT }
+						remove_variable = coup_sponsor
+					}
+				}
+			}
+		}
+	}
+
+	ai = {
+		max_influence_spending_fraction = 0.15
+
+		# Only the Cold War camps sponsor coups; the camp leaders most often.
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					OR = {
+						cwp_cw_is_west_leader = yes
+						cwp_cw_is_east_leader = yes
+					}
+				}
+				add = 0.05
+			}
+			else_if = {
+				limit = {
+					OR = {
+						cwp_cw_in_west = yes
+						cwp_cw_in_east = yes
+					}
+					country_rank >= rank_value:major_power
+				}
+				add = 0.02
+			}
+		}
+
+		propose_score = {
+			value = 10
+			if = {
+				limit = {
+					cwp_cw_in_west = yes
+					scope:target_country ?= { cwp_coup_left_in_power = yes }
+				}
+				add = 50
+			}
+			if = {
+				limit = {
+					cwp_cw_in_east = yes
+					OR = {
+						scope:target_country ?= { cwp_cw_in_west = yes }
+						scope:target_country.relations:root <= relations_threshold:cold
+					}
+				}
+				add = 50
+			}
+			if = {
+				limit = {
+					scope:target_country ?= { cwp_coup_pressure >= 6 }
+				}
+				add = 30
+			}
+			if = {
+				limit = {
+					scope:target_country ?= {
+						OR = {
+							has_attitude = {
+								who = ROOT
+								attitude = antagonistic
+							}
+							has_attitude = {
+								who = ROOT
+								attitude = belligerent
+							}
+							has_attitude = {
+								who = ROOT
+								attitude = domineering
+							}
+							has_attitude = {
+								who = ROOT
+								attitude = rebellious
+							}
+						}
+					}
+				}
+				add = 10
+			}
+		}
+
+		will_propose = {
+			NOT = { has_variable = cwp_coup_ai_sponsor_cd }
+			OR = {
+				cwp_cw_in_west = yes
+				cwp_cw_in_east = yes
+			}
+			scope:target_country.relations:root < relations_threshold:cordial
+			infamy <= infamy_threshold:notorious
+			NOT = { # Is not conciliatory towards the target country
+				has_attitude = {
+					who = scope:target_country
+					attitude = conciliatory
+				}
+			}
+			NOT = { # The target country does not already owe us an obligation
+				scope:target_country = {
+					owes_obligation_to = root
+				}
+			}
+			NOT = { # Not against new rulers who accepted our price after an earlier coup
+				scope:target_country = { var:cwp_coup_client_of ?= root }
+			}
+			NOT = { # Not again where our last plot was proven
+				scope:target_country = { var:cwp_coup_exposed_by ?= root }
+			}
+			NOR = { # Never a friendly member of our own camp
+				AND = {
+					cwp_cw_in_west = yes
+					scope:target_country ?= { cwp_cw_in_west = yes }
+					scope:target_country.relations:root >= relations_threshold:cordial
+				}
+				AND = {
+					cwp_cw_in_east = yes
+					scope:target_country ?= { cwp_cw_in_east = yes }
+					scope:target_country.relations:root >= relations_threshold:cordial
+				}
+			}
+			NOT = { # The West never turns on a Western-aligned government unless the left governs there
+				AND = {
+					cwp_cw_in_west = yes
+					scope:target_country ?= {
+						cwp_cw_in_west = yes
+						cwp_coup_left_in_power = no
+					}
+				}
+			}
+			NOT = { # The East backs coups only outside its own camp
+				AND = {
+					cwp_cw_in_east = yes
+					scope:target_country ?= { cwp_cw_in_east = yes }
+				}
+			}
+			OR = {
+				AND = { # The West against a left-led government
+					cwp_cw_in_west = yes
+					scope:target_country ?= { cwp_coup_left_in_power = yes }
+				}
+				AND = { # The East against a Western-aligned government that is not led by the left
+					cwp_cw_in_east = yes
+					scope:target_country ?= {
+						cwp_cw_in_west = yes
+						cwp_coup_left_in_power = no
+					}
+				}
+				"ai_ideological_opinion(scope:target_country)" <= -50 # Cannot get along politically
+			}
+		}
+	}
+}

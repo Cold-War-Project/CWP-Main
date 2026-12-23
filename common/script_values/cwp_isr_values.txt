@@ -1,0 +1,230 @@
+﻿# Cold War Project: Israel (docs/agents/areas/israel.md). Shares and populations read with the vanilla string-function
+# pattern (event_values.txt: "culture_percent_state(cu:japanese)"; ip4_je_values.txt: culture_percent_country).
+
+# State scope: the Ashkenazi and Sephardi share of the state's population (0-1).
+cwp_isr_jewish_share_state = {
+	value = "culture_percent_state(cu:ashkenazi)"
+	add = "culture_percent_state(cu:sephardic)"
+}
+
+# Country scope: Ashkenazi pops in the country.
+cwp_isr_ashkenazi_pop = {
+	value = "culture_percent_country(cu:ashkenazi)"
+	multiply = total_population
+}
+
+# Country scope: Sephardi pops in the country.
+cwp_isr_sephardic_pop = {
+	value = "culture_percent_country(cu:sephardic)"
+	multiply = total_population
+}
+
+# No scope needed: months until the backstop (global_var:cwp_isr_backstop is a month count from 1946.1, the game's
+# start; global_var:cwp_isr_month is the current month count).
+cwp_isr_backstop_months_left = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_backstop
+			has_global_variable = cwp_isr_month
+		}
+		value = global_var:cwp_isr_backstop
+		subtract = global_var:cwp_isr_month
+	}
+	min = 0
+}
+
+# Root = the country whose war support changes, scope:war = the war. Added to war_support_from_journal_entries
+# (zz_vanilla_script_values.txt). Only wars between Israel and an Arab state (cwp_isr_is_arab_state), any war, not only
+# the first.
+cwp_isr_war_support = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_founded
+			exists = c:ISR
+			scope:war = {
+				is_war_participant = c:ISR
+				any_war_participant = {
+					cwp_isr_is_arab_state = yes
+					has_war_with = c:ISR
+				}
+			}
+		}
+		# Israel, while it holds its capital.
+		if = {
+			limit = {
+				c:ISR ?= this
+				capital ?= { controller ?= { this = root } }
+			}
+			add = {
+				value = 3
+				desc = "cwp_war_support_isr_survival"
+			}
+		}
+		# An intervener six months on that does not hold Israel's capital.
+		if = {
+			limit = {
+				has_variable = cwp_isr_intervener
+				NOT = { has_variable = cwp_isr_intervener_fresh }
+				c:ISR ?= {
+					capital ?= {
+						controller ?= { NOT = { this = root } }
+					}
+				}
+			}
+			add = {
+				value = -2
+				desc = "cwp_war_support_isr_no_command"
+			}
+		}
+	}
+}
+
+### Nation-building (je_cwp_isr_ingathering, je_cwp_isr_absorption, je_cwp_isr_security)
+
+# Country scope: pops of Jewish religion in the country, whatever their culture (ashkenazi, sephardic, yemenite,
+# hungarian, amhara...). Same form as cwp_mena_conf_tally_religion (cwp_mena_confessional_effects.txt).
+cwp_isr_jewish_pop = {
+	value = 0
+	every_scope_state = {
+		every_scope_pop = {
+			limit = { has_pop_religion = jewish }
+			add = total_size
+		}
+	}
+}
+
+# No scope needed: the Jewish population Israel should have at this month, piecewise linear on
+# global_var:cwp_isr_month (months from 1946.1). Israel Central Bureau of Statistics series for the Jewish
+# population, rounded; to be checked: 650,000 to month 28 (May 1948), 1.40M at 72 (1952), 1.91M at 168 (1960),
+# 2.58M at 288 (1970), 3.28M at 408 (1980), 3.95M at 528 (1990), then +6,000 a month.
+cwp_isr_jewish_target = {
+	value = 650000
+	if = {
+		limit = {
+			has_global_variable = cwp_isr_month
+			global_var:cwp_isr_month > 28
+		}
+		if = {
+			limit = { global_var:cwp_isr_month <= 72 }
+			value = global_var:cwp_isr_month
+			subtract = 28
+			multiply = 17045
+			add = 650000
+		}
+		else_if = {
+			limit = { global_var:cwp_isr_month <= 168 }
+			value = global_var:cwp_isr_month
+			subtract = 72
+			multiply = 5313
+			add = 1400000
+		}
+		else_if = {
+			limit = { global_var:cwp_isr_month <= 288 }
+			value = global_var:cwp_isr_month
+			subtract = 168
+			multiply = 5583
+			add = 1910000
+		}
+		else_if = {
+			limit = { global_var:cwp_isr_month <= 408 }
+			value = global_var:cwp_isr_month
+			subtract = 288
+			multiply = 5833
+			add = 2580000
+		}
+		else_if = {
+			limit = { global_var:cwp_isr_month <= 528 }
+			value = global_var:cwp_isr_month
+			subtract = 408
+			multiply = 5583
+			add = 3280000
+		}
+		else = {
+			value = global_var:cwp_isr_month
+			subtract = 528
+			multiply = 6000
+			add = 3950000
+		}
+	}
+}
+
+# No scope needed: Israel's Jewish population as a share of the target (1 = on target). Read by the tier throttle.
+cwp_isr_jewish_vs_target = {
+	value = 1
+	if = {
+		limit = {
+			exists = c:ISR
+			c:ISR = { has_variable = cwp_isr_jewish_now }
+		}
+		value = c:ISR.var:cwp_isr_jewish_now
+		divide = cwp_isr_jewish_target
+	}
+}
+
+# Country scope: an Arab state's tension with Israel, 0-100 (docs/agents/areas/israel.md, "Variable contract").
+# Written monthly to var:cwp_isr_tension_v on every cwp_isr_is_arab_state country. The AI thread reads the variable.
+cwp_isr_tension = {
+	value = 0
+	if = {
+		limit = {
+			exists = c:ISR
+			NOT = { c:ISR ?= this }
+		}
+		if = {
+			limit = { has_variable = cwp_isr_intervener }
+			add = 30
+		}
+		if = {
+			limit = { is_adjacent_to_country = c:ISR }
+			add = 15
+		}
+		if = {
+			limit = { "relations(c:ISR)" < relations_threshold:poor }
+			add = 20
+		}
+		if = {
+			limit = { has_global_variable = cwp_isr_guarantee }
+			add = -10
+		}
+		if = {
+			limit = { has_variable = cwp_isr_reprisal_target }
+			add = 15
+		}
+		if = {
+			limit = { has_variable = cwp_isr_after_war }
+			add = 10
+		}
+		if = {
+			limit = {
+				has_global_variable = cwp_isr_water_dispute
+				is_adjacent_to_country = c:ISR
+			}
+			add = 10
+		}
+		if = {
+			limit = { c:ISR = { has_modifier = cwp_isr_reserves } }
+			add = -20
+		}
+		if = {
+			limit = { has_truce_with = c:ISR }
+			add = -30
+		}
+		if = {
+			limit = { "relations(c:ISR)" >= relations_threshold:cordial }
+			add = -40
+		}
+		# Found Border Settlements (Nahal) on our border, and After the War a.
+		if = {
+			limit = { has_variable = cwp_isr_nahal }
+			add = -5
+		}
+		if = {
+			limit = { has_variable = cwp_isr_withdrawal_calm }
+			add = -15
+		}
+	}
+	min = 0
+	max = 100
+}

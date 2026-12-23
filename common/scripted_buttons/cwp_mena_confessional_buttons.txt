@@ -1,0 +1,209 @@
+﻿# Cold War Project: confessional power-sharing (je_cwp_mena_confessional). Country scope.
+# Costs follow docs/agents/je-design-patterns.md: offices and the conference are domestic administration
+# (bureaucracy), peacekeepers are diplomatic standing (influence), the army is money (a timed weekly expense).
+# No button changes a law, starts a war or creates a diplomatic play.
+# No grind (docs/agents/je-design-patterns.md): offices, the army and the peacekeepers are standing stances (toggle
+# buttons; the stance_end and pulse effects are in cwp_mena_confessional_effects.txt); the conference is a mission.
+
+# Mission: once no group is in arms and a neighbor on cordial terms can host the talks, convene the conference.
+cwp_mena_conf_reconciliation_button = {
+	name = "cwp_mena_conf_reconciliation_button"
+	desc = "cwp_mena_conf_reconciliation_button_desc"
+
+	visible = {
+		custom_tooltip = {
+			text = cwp_mena_conf_breakdown_tt
+			has_variable = cwp_mena_confessional_breakdown
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_mena_conf_no_insurrection_tt
+			NOT = { any_interest_group = { is_insurrectionary = yes } }
+		}
+		custom_tooltip = {
+			text = cwp_mena_conf_mediator_tt
+			cwp_mena_conf_has_mediator = yes
+		}
+		custom_tooltip = {
+			text = cwp_mena_conf_no_conference_tt
+			NOT = { has_variable = cwp_mena_conf_conference_agreed }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_mena_conf_conference_cost months = 12 }
+		custom_tooltip = cwp_mena_conf_reconciliation_button_je_tt
+		hidden_effect = { set_variable = cwp_mena_conf_conference_agreed }
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}
+
+# Share the cabinet, the civil service and the officer corps among the communities: a standing stance. Bureaucracy is
+# the price while it lasts; it ends with the journal entry, or when the player ends it.
+cwp_mena_conf_offices_button = {
+	name = "cwp_mena_conf_offices_button"
+	desc = "cwp_mena_conf_offices_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_mena_conf_offices_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_mena_conf_offices
+			custom_tooltip = {
+				text = cwp_mena_conf_turmoil_tt
+				any_scope_state = { turmoil >= 0.1 }
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_mena_conf_offices }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_offices }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_mena_conf_offices_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_mena_conf_offices_cost }
+			add_modifier = { name = cwp_mena_conf_offices }
+			custom_tooltip = cwp_mena_conf_offices_button_je_tt
+			hidden_effect = { set_variable = cwp_stance_mena_conf_offices }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { has_variable = cwp_mena_confessional_breakdown }
+			add = 10
+		}
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_offices }
+			value = 0
+		}
+	}
+}
+
+# Rearm and recruit across the communities, so the army stands above the militias: a standing stance. A weekly expense
+# while the pact has broken down or we are at war; it ends with the fighting, or when the player ends it.
+cwp_mena_conf_army_button = {
+	name = "cwp_mena_conf_army_button"
+	desc = "cwp_mena_conf_army_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_mena_conf_army_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_mena_conf_army
+			AND = {
+				in_default = no
+				custom_tooltip = {
+					text = cwp_mena_conf_fighting_tt
+					OR = {
+						has_variable = cwp_mena_confessional_breakdown
+						is_at_war = yes
+					}
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_mena_conf_army }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_army }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_mena_conf_army_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_mena_conf_army }
+			hidden_effect = {
+				set_variable = cwp_stance_mena_conf_army
+				cwp_stance_renew_cost = { COST = cwp_mena_conf_army_cost TIER = cwp_cost_m }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_army }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
+	}
+}
+
+# Ask a friendly great power for a peacekeeping force: a standing stance. Influence is the price while it lasts; it
+# ends with the breakdown, or when the player ends it.
+cwp_mena_conf_peacekeepers_button = {
+	name = "cwp_mena_conf_peacekeepers_button"
+	desc = "cwp_mena_conf_peacekeepers_button_desc"
+
+	visible = {
+		OR = {
+			has_variable = cwp_stance_mena_conf_peacekeepers
+			custom_tooltip = {
+				text = cwp_mena_conf_breakdown_tt
+				has_variable = cwp_mena_confessional_breakdown
+			}
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_mena_conf_peacekeepers_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_mena_conf_peacekeepers
+			custom_tooltip = {
+				text = cwp_mena_conf_peacekeeper_tt
+				cwp_mena_conf_has_peacekeeper = yes
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_mena_conf_peacekeepers }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_peacekeepers }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_mena_conf_peacekeepers_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_mena_conf_peacekeepers_cost }
+			add_modifier = { name = cwp_mena_conf_peacekeepers }
+			hidden_effect = { set_variable = cwp_stance_mena_conf_peacekeepers }
+		}
+	}
+
+	ai_chance = {
+		value = 8
+		if = {
+			limit = { has_variable = cwp_stance_mena_conf_peacekeepers }
+			value = 0
+		}
+	}
+}

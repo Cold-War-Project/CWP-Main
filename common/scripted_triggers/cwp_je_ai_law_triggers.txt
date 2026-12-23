@@ -1,0 +1,54 @@
+﻿# Cold War Project: laws the AI should enact while one of the mod's journal entries steers toward them. These JEs have no
+# buttons that start the enactment; the law panel is the action, and this trigger is part of the law's petition weight.
+# ROOT = AI country, scope:law = the law being scored (hooked in 00_ai_triggers.txt, ai_has_enact_weight_modifier_journal_entries).
+cwp_je_ai_wants_law = {
+	scope:law ?= {
+		law_is_available = yes
+	}
+	OR = {
+		# Transition to Democracy: the regime's own reform (monarchies and regimes with the intelligentsia in government),
+		# or the recall of a statesman after a discredited military regime.
+		AND = {
+			has_journal_entry = je_cwp_eur_transition
+			scope:law.type ?= law_type:law_universal_suffrage
+			OR = {
+				AND = {
+					OR = {
+						has_variable = cwp_eur_junta
+						cwp_eur_military_regime = yes
+					}
+					legitimacy < 30
+				}
+				AND = {
+					cwp_eur_tr_head_of_state_open = yes
+					cwp_eur_tr_cabinet_not_fascist = yes
+					ig:ig_armed_forces ?= { ig_approval > -10 }
+					OR = {
+						exists = var:cwp_monarch_var
+						ig:ig_intelligentsia ?= { is_in_government = yes }
+					}
+				}
+			}
+		}
+		# Revolutionary process: the officers call the constituent elections; the left nationalizes when its unions lead.
+		AND = {
+			has_journal_entry = je_cwp_eur_prec
+			scope:law.type ?= law_type:law_universal_suffrage
+		}
+		AND = {
+			has_journal_entry = je_cwp_eur_prec
+			scope:law.type ?= law_type:law_command_economy
+			ig:ig_trade_unions ?= {
+				is_in_government = yes
+				is_strongest_ig_in_government = yes
+				cwp_eur_ig_is_ml_led = yes
+			}
+		}
+		# New Left protest wave: a social pact with the unions.
+		AND = {
+			has_journal_entry = je_cwp_new_left
+			NOT = { has_variable = cwp_nl_armed_phase }
+			scope:law.type ?= law_type:law_worker_protections
+		}
+	}
+}

@@ -1,0 +1,811 @@
+﻿# group = this is the law_group a law belongs to
+# icon = graphical icon shown in-game
+# modifier = {} modifier on country for having adopted this law
+
+law_chiefdom = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/chiefdom.dds"
+
+	progressiveness = -100
+
+	can_enact = {
+		is_country_type = decentralized
+	}
+
+	is_visible = {
+		is_country_type = decentralized
+	}
+
+	modifier = {
+		country_legitimacy_headofstate_add = 20
+		country_authority_add = 100
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+}
+
+law_monarchy = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/monarchy.dds"
+
+	progressiveness = 25	# Cold War Project: was 0. 75 from a republic, so regime change between republics and monarchies never imposes governance, while council republic (200) is still 100 or more from both (docs/agents/areas/regime-change.md)
+
+	disallowing_laws = {
+		law_anarchy
+	}
+
+	can_enact = {
+		#NOT = { has_government_type = gov_chartered_company }
+		# Cold War Project: only countries with a monarchy tradition (cwp_crown_triggers.txt, Jack 2026-11-22)
+		custom_tooltip = {
+			text = cwp_crown_has_monarchy_tradition_tt
+			cwp_crown_has_monarchy_tradition = yes
+		}
+	}
+
+	can_impose = {
+		# Cold War Project: no crown imposed on a country without a monarchy tradition (root = the imposer)
+		scope:target_country ?= { cwp_crown_has_monarchy_tradition = yes }
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_legitimacy_headofstate_add = 20
+		country_legitimacy_ideological_incoherence_mult = 0.1
+		country_aristocrats_pol_str_mult = 0.25
+		country_authority_add = 200
+	}
+
+	ai_will_do = {
+		exists = ruler
+		OR = {
+			ruler = {
+				has_monarchist_ideology = yes
+			}
+			cwp_eur_tr_wants_crown = yes # Cold War Project: the constitutional stage of the transition steers toward a crowned democracy (cwp_eur_south_triggers.txt)
+		}
+	}
+
+	on_activate = {
+		crown_land_republic_effect = yes
+		if = {
+			limit = {
+				has_law = law_type:law_neo_absolutism
+			}
+			deactivate_law = law_type:law_neo_absolutism
+			activate_law = law_type:law_autocracy
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				AND = {
+					has_law = law_type:law_subjecthood
+					NOR = {
+						has_law = law_type:law_theocracy
+						is_enacting_law = law_type:law_theocracy
+					}
+				}
+			}
+			custom_tooltip = because_subjecthood_is_active_tt
+			if = {
+				limit = {
+					any_interest_group = {
+						is_in_government = yes
+						any_preferred_law = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+					}
+				}
+				ordered_interest_group = {
+					limit = {
+						is_in_government = yes
+						any_preferred_law = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+					}
+					order_by = ig_clout
+					ordered_preferred_law = {
+						limit = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+						min = 0
+						max = 1
+						check_range_bounds = no
+						prev.owner = {
+							activate_law = prev.type
+						}
+					}
+				}
+			}
+			else = {
+				activate_law = law_type:law_national_supremacy
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_monarchy
+				has_strategy = ai_strategy_reactionary_agenda
+				power_bloc ?= { has_identity = identity:identity_ideological_union }
+				scope:target_country = { # Is their law different enough from what we want to impose?
+					NOT = { has_law_or_variant = law_type:law_theocracy }
+				}
+			}
+
+			add = base_impose_law_weight
+			if = {
+				limit = {
+					scope:target_country = { has_law_or_variant = law_type:law_council_republic }
+					NOT = { has_strategy = ai_strategy_egalitarian_agenda }
+				}
+				multiply = 5
+			}
+			else = {
+				multiply = 0.5 # AI is less likely to mess with governance principles unless dealing with council republics
+			}
+		}
+	}
+}
+
+law_colonial_administration = {
+	group = lawgroup_governance_principles
+	parent = law_monarchy
+
+	icon = "gfx/interface/icons/law_icons/colonial_administration.dds"
+
+	progressiveness = 0
+
+	disallowing_laws = {
+		law_anarchy
+	}
+
+	# Only colonial or company states can newly enact it. The 1946 colonies are recognized countries that start with it: while
+	# they are subjects they may keep it, or the engine logs "not permitted to retain" for each at every start.
+	can_enact = {
+		trigger_if = {
+			limit = { is_subject = yes }
+			NOR = {
+				is_subject_type = subject_type_personal_union
+				is_subject_type = subject_type_crown_land
+			}
+		}
+		OR = {
+			country_is_colonial_or_company = yes
+			AND = {
+				is_subject = yes
+				has_law = law_type:law_colonial_administration
+			}
+		}
+	}
+
+	is_visible = {
+		OR = {
+			country_is_colonial_or_company = yes
+			AND = {
+				is_subject = yes
+				has_law = law_type:law_colonial_administration
+			}
+		}
+	}
+
+	can_impose = {
+		scope:target_country ?= {
+			country_is_colonial_or_company = yes
+			is_subject_of = root
+		}
+	}
+
+	modifier = {
+		country_legitimacy_headofstate_add = 10
+		country_legitimacy_ideological_incoherence_mult = 0.2
+		country_bureaucrats_pol_str_mult = 1
+		country_officers_pol_str_mult = 1
+		country_authority_add = 100
+	}
+
+	ai_will_do = {
+		always = no
+	}
+
+	on_activate = {
+
+	}
+}
+
+law_presidential_republic = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/presidential_republic.dds"
+
+	progressiveness = 100
+
+	unlocking_technologies = {
+		# democracy
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_legitimacy_headofstate_add = 10
+		country_legitimacy_govt_total_votes_add = 10
+		country_legitimacy_ideological_incoherence_mult = 0.2
+		country_authority_add = 100
+	}
+
+	on_activate = {
+		crown_land_republic_effect = yes
+		if = {
+			limit = {
+				has_law = law_type:law_neo_absolutism
+			}
+			deactivate_law = law_type:law_neo_absolutism
+			activate_law = law_type:law_autocracy
+		}
+	}
+
+	ai_will_do = {
+		exists = ruler
+		OR = {
+			AND = {
+				# Cold War Project: under a parliamentary crown the ruler is the Prime Minister, whose own views
+				# do not make the AI abolish the monarchy (the interest group clause below still applies).
+				NOT = { cwp_country_has_parliamentary_crown = yes }
+				ruler = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_presidential_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+					}
+				}
+			}
+			any_interest_group = {
+				is_in_government = yes
+				is_powerful = yes
+				leader = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_presidential_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+						cwp_ai_against_foreign_shared_crown = yes # Cold War Project: a foreign shared crown (cwp_ai_triggers.txt)
+					}
+				}
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_presidential_republic
+				has_strategy = ai_strategy_progressive_agenda
+				power_bloc ?= { has_identity = identity:identity_ideological_union }
+				scope:target_country = { # Is their law different enough from what we want to impose?
+					NOT = { has_law_or_variant = law_type:law_parliamentary_republic }
+				}
+			}
+
+			add = base_impose_law_weight
+			if = {
+				limit = {
+					scope:target_country = { has_law_or_variant = law_type:law_council_republic }
+					NOT = { has_strategy = ai_strategy_egalitarian_agenda }
+				}
+				multiply = 5
+			}
+			else = {
+				multiply = 0.5 # AI is less likely to mess with governance principles unless dealing with council republics
+			}
+		}
+	}
+}
+
+law_parliamentary_republic = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/parliamentary_republic.dds"
+
+	progressiveness = 100
+
+	# Has major legitimacy issues with autocracies, so should be oligarchy instead
+	disallowing_laws = {
+		law_autocracy
+	}
+
+	can_enact = {
+		#NOT = { has_government_type = gov_chartered_company }
+	}
+
+	unlocking_technologies = {
+		# democracy
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_legitimacy_govt_total_votes_add = 20
+		country_legitimacy_govt_size_add = 1
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				has_variable = fra_republic_counter
+			}
+			change_variable = {
+				name = fra_republic_counter
+				add = 1
+			}
+		}
+		crown_land_republic_effect = yes
+		if = {
+			limit = {
+				has_law = law_type:law_neo_absolutism
+			}
+			deactivate_law = law_type:law_neo_absolutism
+			activate_law = law_type:law_autocracy
+		}
+	}
+
+	ai_will_do = {
+		exists = ruler
+		OR = {
+			AND = {
+				# Cold War Project: under a parliamentary crown the ruler is the Prime Minister, whose own views
+				# do not make the AI abolish the monarchy (the interest group clause below still applies).
+				NOT = { cwp_country_has_parliamentary_crown = yes }
+				ruler = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_parliamentary_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+					}
+				}
+			}
+			any_interest_group = {
+				is_in_government = yes
+				is_powerful = yes
+				leader = {
+					OR = {
+						has_ideology = ideology:ideology_republican_leader
+						has_ideology = ideology:ideology_radical
+						has_ideology = ideology:ideology_positivist
+						has_socialist_ideology = yes
+						cwp_ai_approves_parliamentary_republic = yes # Cold War Project: Cold War ideologies that strongly approve this law (cwp_ai_triggers.txt)
+						cwp_ai_against_foreign_shared_crown = yes # Cold War Project: a foreign shared crown (cwp_ai_triggers.txt)
+					}
+				}
+			}
+			cwp_eur_tr_wants_republic = yes # Cold War Project: the constitutional stage of the transition steers toward a parliamentary republic where there is no crown to return to (cwp_eur_south_triggers.txt)
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_parliamentary_republic
+				has_strategy = ai_strategy_progressive_agenda
+				power_bloc ?= { has_identity = identity:identity_ideological_union }
+				scope:target_country = { # Is their law different enough from what we want to impose?
+					NOT = { has_law_or_variant = law_type:law_presidential_republic }
+				}
+			}
+
+			add = base_impose_law_weight
+			if = {
+				limit = {
+					scope:target_country = { has_law_or_variant = law_type:law_council_republic }
+					NOT = { has_strategy = ai_strategy_egalitarian_agenda }
+				}
+				multiply = 5
+			}
+			else = {
+				multiply = 0.5 # AI is less likely to mess with governance principles unless dealing with council republics
+			}
+		}
+	}
+}
+
+law_theocracy = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/theocracy.dds"
+
+	progressiveness = -25
+
+	disallowing_laws = {
+		law_total_separation
+	}
+
+	can_enact = {
+		#NOT = { has_government_type = gov_chartered_company }
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				has_law = law_type:law_neo_absolutism
+			}
+			deactivate_law = law_type:law_neo_absolutism
+			activate_law = law_type:law_autocracy
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				AND = {
+					has_law = law_type:law_subjecthood
+					NOR = {
+						has_law = law_type:law_monarchy
+						is_enacting_law = law_type:law_monarchy
+					}
+				}
+			}
+			if = {
+				limit = {
+					any_interest_group = {
+						is_in_government = yes
+						any_preferred_law = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+					}
+				}
+				ordered_interest_group = {
+					limit = {
+						is_in_government = yes
+						any_preferred_law = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+					}
+					order_by = ig_clout
+					ordered_preferred_law = {
+						limit = {
+							is_citizenship_law = yes
+							NOT = {
+								type ?= law_type:law_subjecthood
+							}
+						}
+						min = 0
+						max = 1
+						check_range_bounds = no
+						prev.owner = {
+							activate_law = prev.type
+						}
+					}
+				}
+			}
+			else = {
+				activate_law = law_type:law_national_supremacy
+			}
+		}
+	}
+
+	modifier = {
+		country_legitimacy_headofstate_add = 20
+		country_legitimacy_ideological_incoherence_mult = 0.1
+		interest_group_ig_devout_pol_str_mult = 0.25
+		country_authority_add = 200
+	}
+
+	ai_will_do = {
+		exists = ruler
+		OR = {
+			ruler = {
+				has_ideology = ideology:ideology_theocrat
+			}
+			any_interest_group = {
+				is_in_government = yes
+				is_powerful = yes
+				leader = {
+					has_ideology = ideology:ideology_theocrat
+				}
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_theocracy
+				has_strategy = ai_strategy_reactionary_agenda
+				power_bloc ?= { has_identity = identity:identity_religious }
+				religion = scope:target_country.religion
+				scope:target_country = { # Is their law different enough from what we want to impose?
+					NOT = { has_law_or_variant = law_type:law_monarchy }
+				}
+			}
+
+			add = base_impose_law_weight
+			if = {
+				limit = {
+					scope:target_country = { has_law_or_variant = law_type:law_council_republic }
+					NOT = { has_strategy = ai_strategy_egalitarian_agenda }
+				}
+				multiply = 5
+			}
+			else = {
+				multiply = 0.5 # AI is less likely to mess with governance principles unless dealing with council republics
+			}
+		}
+	}
+}
+
+law_council_republic = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/council_republic.dds"
+
+	progressiveness = 200
+
+	unlocking_technologies = {}
+
+	can_enact = {
+		#NOT = { has_government_type = gov_chartered_company }
+	}
+
+	on_activate = {
+		custom_tooltip = { text = enact_law_radical_leftist_government_warning_desc }
+		crown_land_republic_effect = yes
+		if = {
+			limit = {
+				has_law = law_type:law_neo_absolutism
+			}
+			deactivate_law = law_type:law_neo_absolutism
+			activate_law = law_type:law_autocracy
+		}
+	}
+
+	# IG ideology shifts P1-5: the end of the party-state (docs/agents/areas/ig-ideology-shifts.md)
+	on_deactivate = {
+		hidden_effect = { cwp_ideo_party_state_ending = yes }
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_legitimacy_govt_total_votes_add = 10
+		country_legitimacy_govt_size_add = 1
+		country_legitimacy_ideological_incoherence_mult = -0.1
+		interest_group_ig_trade_unions_pol_str_mult = 0.10
+		country_bureaucrats_pol_str_mult = 1.0 # Cold War: the nomenklatura (was 0.15)
+		country_clerks_pol_str_mult = 0.25
+	}
+
+	ai_will_do = {
+		exists = ruler
+		ruler = {
+			has_socialist_ideology = yes
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_council_republic
+				has_strategy = ai_strategy_egalitarian_agenda
+			}
+
+			add = base_impose_law_weight
+			multiply = 5.0
+		}
+	}
+}
+
+law_corporate_state = {
+	group = lawgroup_governance_principles
+
+	icon = "gfx/interface/icons/law_icons/corporate_state.dds"
+
+	# Cold War authoritarian corporatism: Franco's Spain, Salazar's Estado Novo, Peron's Argentina.
+	# The state licenses employer, union and professional corporations and rules above them.
+	progressiveness = 25
+
+	unlocking_technologies = {}
+
+	can_enact = {
+		is_subject = no
+	}
+
+	on_activate = {
+		transition_off_of_monarchy_effects = yes
+		crown_land_republic_effect = yes
+	}
+
+	can_impose = {
+		OR = {
+			AND = {
+				is_in_same_power_bloc = scope:target_country
+				AND = {
+					modifier:country_can_impose_same_lawgroup_governance_principles_in_power_bloc_bool = yes
+					has_law = scope:law
+				}
+			}
+			can_impose_law_default = yes
+		}
+	}
+
+	modifier = {
+		country_authority_add = 100
+		country_legitimacy_govt_size_add = 2
+		country_legitimacy_ideological_incoherence_mult = -0.25
+		interest_group_ig_armed_forces_pol_str_mult = 0.10
+		interest_group_ig_devout_pol_str_mult = 0.10
+	}
+
+	ai_will_do = {
+		exists = ruler
+		ruler = {
+			OR = {
+				has_ideology = ideology:ideology_corporatist_leader
+				has_ideology = ideology:ideology_integralist
+				has_ideology = ideology:ideology_fascist
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = { #Petitions
+		value = 0
+
+		if = {
+			limit = { ai_has_enact_weight_modifier_journal_entries = yes }
+			add = 750
+		}
+	}
+
+	ai_impose_chance = {
+		value = 0
+
+		if = {
+			limit = {
+				has_law = law_type:law_corporate_state
+				has_strategy = ai_strategy_nationalist_agenda
+			}
+
+			add = base_impose_law_weight
+			multiply = 5.0
+		}
+	}
+}

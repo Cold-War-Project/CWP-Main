@@ -1,0 +1,51 @@
+﻿# Cold War Project: area A (cwp_usa_ prefix). Chained into the code on_action, so no shared file changes.
+# Only the abuse-of-power scandal needs a hook: its journal entry is added by event cwp_usa.40, which this pulse may
+# fire for any country during an election campaign when a surveillance apparatus and a hostile press are present.
+
+on_monthly_pulse_country = {
+	on_actions = { cwp_usa_monthly cwp_usa_sf_fuel_watch }
+}
+
+# Stagflation needs a price shock, not a poor fuel market (India, Germany and the occupation zones start 50% over
+# base for want of supply). Each month: fuel within 25% of base marks the market as ordinary (a variable that lapses
+# after three years) and fuel 50% or more over base counts a month of spike, and any month below that resets the counter (consecutive months).
+cwp_usa_sf_fuel_watch = {
+	trigger = {
+		is_subject = no
+	}
+	effect = {
+		if = {
+			limit = { NOT = { has_variable = cwp_usa_sf_spike_months } }
+			set_variable = { name = cwp_usa_sf_spike_months value = 0 }
+		}
+		if = {
+			limit = { NOT = { cwp_ec_fuel_pricier = { PCT = 0.25 } } }
+			set_variable = { name = cwp_usa_sf_fuel_ordinary_var months = 36 }
+		}
+		# Spike months must be consecutive: any month below 50% over base resets the counter.
+		if = {
+			limit = { cwp_ec_fuel_pricier = { PCT = 0.5 } }
+			change_variable = { name = cwp_usa_sf_spike_months add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_usa_sf_spike_months value = 0 }
+		}
+	}
+}
+
+cwp_usa_monthly = {
+	trigger = {
+		has_law_or_variant = law_type:law_presidential_republic
+	}
+	effect = {
+		if = {
+			limit = { cwp_usa_wg_conditions = yes }
+			random = {
+				chance = 5
+				# Marked pending at once, so a second event cannot be queued before this one is answered.
+				set_variable = { name = cwp_usa_wg_pending months = 12 }
+				trigger_event = { id = cwp_usa.40 popup = yes }
+			}
+		}
+	}
+}

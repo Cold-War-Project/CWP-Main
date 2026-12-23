@@ -1,0 +1,391 @@
+﻿# Cold War Project: the energy crisis. Country scope; scope:journal_entry = je_cwp_energy_crisis.
+# Costs follow the JE costs rule (docs/agents/je-design-patterns.md): campaigns and rationing cost bureaucracy,
+# subsidies and the programme are timed weekly expenses (cwp_cost_values.txt). The three stages tick the
+# conditions of Declare Energy Independence as they are met.
+
+# Stage: power. Ticks once while the programme runs; the declaration still checks the live condition.
+cwp_ec_stage_power_button = {
+	name = "cwp_ec_stage_power_button"
+	desc = "cwp_ec_stage_power_button_desc"
+	autocomplete = yes
+
+	visible = {
+		OR = {
+			has_variable = cwp_ec_diversify_var
+			has_variable = cwp_ec_stage_power_var
+		}
+	}
+
+	selected = {
+		has_variable = cwp_ec_stage_power_var
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			has_variable = cwp_ec_diversify_var
+			NOT = { has_variable = cwp_ec_stage_power_var }
+		}
+		custom_tooltip = {
+			text = cwp_ec_clean_power_tt
+			any_scope_building = {
+				OR = {
+					AND = {
+						is_building_type = building_nuclear_power_plant
+						level >= 1
+					}
+					AND = {
+						is_building_type = building_hydroelectric_power_plant
+						level >= 3
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_ec_stage_power_var
+		add_modifier = {
+			name = cwp_ec_stage_power_reward
+			years = 5
+		}
+	}
+}
+
+# Stage: refining. Ticks once while the programme runs; the declaration still checks the live condition.
+cwp_ec_stage_refining_button = {
+	name = "cwp_ec_stage_refining_button"
+	desc = "cwp_ec_stage_refining_button_desc"
+	autocomplete = yes
+
+	visible = {
+		OR = {
+			has_variable = cwp_ec_diversify_var
+			has_variable = cwp_ec_stage_refining_var
+		}
+	}
+
+	selected = {
+		has_variable = cwp_ec_stage_refining_var
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			has_variable = cwp_ec_diversify_var
+			NOT = { has_variable = cwp_ec_stage_refining_var }
+		}
+		custom_tooltip = {
+			text = cwp_ec_domestic_refining_tt
+			any_scope_building = {
+				is_building_type = building_oil_refineries
+				level >= 1	# labour density: 3 old oil refineries levels / f 5.18 (same output)
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_ec_stage_refining_var
+		add_modifier = {
+			name = cwp_ec_stage_refining_reward
+			years = 5
+		}
+	}
+}
+
+# Stage: demand. Ticks once while the programme runs; the declaration still checks the live condition.
+cwp_ec_stage_demand_button = {
+	name = "cwp_ec_stage_demand_button"
+	desc = "cwp_ec_stage_demand_button_desc"
+	autocomplete = yes
+
+	visible = {
+		OR = {
+			has_variable = cwp_ec_diversify_var
+			has_variable = cwp_ec_stage_demand_var
+		}
+	}
+
+	selected = {
+		has_variable = cwp_ec_stage_demand_var
+	}
+
+	ai_chance = {
+		value = 100
+	}
+
+	possible = {
+		hidden_trigger = {
+			has_variable = cwp_ec_diversify_var
+			NOT = { has_variable = cwp_ec_stage_demand_var }
+		}
+		custom_tooltip = {
+			text = cwp_ec_demand_cut_tt
+			OR = {
+				has_modifier = cwp_ec_conservation
+				has_modifier = cwp_ec_rationing
+			}
+		}
+	}
+
+	effect = {
+		set_variable = cwp_ec_stage_demand_var
+		add_modifier = {
+			name = cwp_ec_stage_demand_reward
+			years = 5
+		}
+	}
+}
+
+# Ask the public to save fuel: lower thermostats, slower speed limits, car-free Sundays. A standing campaign.
+cwp_ec_conservation_button = {
+	name = "cwp_ec_conservation_button"
+	desc = "cwp_ec_conservation_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_ec_conservation_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_ec_conservation
+			AND = {
+				NOT = { has_modifier = cwp_ec_conservation }
+				custom_tooltip = {
+					text = cwp_ec_fuel_dear_tt
+					cwp_ec_fuel_pricier = { PCT = 0.5 }
+				}
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_ec_conservation }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_ec_conservation }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_ec_conservation_stance_end = yes }
+		}
+		else = {
+			add_modifier = { name = cwp_ec_conservation }
+			custom_tooltip = cwp_ec_demand_cut_je_tt
+			hidden_effect = { set_variable = cwp_stance_ec_conservation }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { has_variable = cwp_stance_ec_conservation }
+			value = 0
+		}
+	}
+}
+
+# Ration fuel: coupons, odd-even days at the pump, priority for essential services.
+cwp_ec_rationing_button = {
+	name = "cwp_ec_rationing_button"
+	desc = "cwp_ec_rationing_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ec_rationing_done_tt
+			scope:journal_entry ?= { NOT = { has_variable = cwp_ec_rationing_used } }
+		}
+		cwp_ec_fuel_pricier = { PCT = 0.75 }
+	}
+
+	effect = {
+		hidden_effect = {
+			scope:journal_entry ?= { set_variable = cwp_ec_rationing_used }
+		}
+		add_modifier = {
+			name = cwp_ec_rationing
+			years = 2
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			add_modifier = {
+				name = cwp_ec_rationing_resented
+				years = 2
+			}
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = {
+				name = cwp_ec_rationing_resented
+				years = 2
+			}
+		}
+		custom_tooltip = cwp_ec_demand_cut_je_tt
+	}
+
+	ai_chance = {
+		value = 4
+	}
+}
+
+# Cap fuel prices and pay the difference from the treasury. While it lasts, there are no fuel riots. A standing
+# measure with a running cost.
+cwp_ec_price_controls_button = {
+	name = "cwp_ec_price_controls_button"
+	desc = "cwp_ec_price_controls_button_desc"
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_stance_ec_price_controls_lockout }
+		}
+		OR = {
+			has_variable = cwp_stance_ec_price_controls
+			AND = {
+				NOT = { has_modifier = cwp_ec_price_controls }
+				custom_tooltip = {
+					text = cwp_ec_fuel_dear_tt
+					cwp_ec_fuel_pricier = { PCT = 0.5 }
+				}
+				in_default = no
+			}
+		}
+	}
+
+	selected = { has_variable = cwp_stance_ec_price_controls }
+
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_ec_price_controls }
+			custom_tooltip = cwp_stance_end_tt
+			hidden_effect = { cwp_ec_price_controls_stance_end = yes }
+		}
+		else = {
+			custom_tooltip = cwp_cost_l_standing_tt
+			add_modifier = { name = cwp_ec_price_controls }
+			custom_tooltip = cwp_ec_no_riots_je_tt
+			hidden_effect = {
+				set_variable = cwp_stance_ec_price_controls
+				cwp_stance_renew_cost = { COST = cwp_ec_price_controls_cost TIER = cwp_cost_l }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 4
+		if = {
+			limit = { government_legitimacy < 60 }
+			add = 6
+		}
+		multiply = cwp_ai_money_factor
+		if = {
+			limit = { has_variable = cwp_stance_ec_price_controls }
+			value = 0
+			if = {
+				limit = { scaled_debt > 0.75 }
+				add = 50
+			}
+		}
+	}
+}
+
+# Fund a long-term programme to cut dependence on oil: nuclear power, hydro, domestic refining.
+cwp_ec_diversify_button = {
+	name = "cwp_ec_diversify_button"
+	desc = "cwp_ec_diversify_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_ec_diversify_var }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ec_fuel_dear_tt
+			cwp_ec_fuel_pricier = { PCT = 0.5 }
+		}
+	}
+
+	effect = {
+		hidden_effect = { set_variable = cwp_ec_diversify_var }
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_ec_programme_cost
+				months = 24
+				multiplier = cwp_cost_l
+			}
+		}
+		custom_tooltip = cwp_cost_l_24m_tt
+		add_modifier = {
+			name = cwp_ec_programme
+			months = 24
+		}
+		custom_tooltip = cwp_ec_programme_je_tt
+	}
+
+	ai_chance = {
+		value = 3
+		multiply = cwp_ai_money_factor
+	}
+}
+
+# The mission's last step: once the programme has built the plant, the government declares energy independence.
+cwp_ec_declare_independence_button = {
+	name = "cwp_ec_declare_independence_button"
+	desc = "cwp_ec_declare_independence_button_desc"
+
+	visible = {
+		has_variable = cwp_ec_diversify_var
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_ec_clean_power_tt
+			any_scope_building = {
+				OR = {
+					AND = {
+						is_building_type = building_nuclear_power_plant
+						level >= 1
+					}
+					AND = {
+						is_building_type = building_hydroelectric_power_plant
+						level >= 3
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_ec_domestic_refining_tt
+			any_scope_building = {
+				is_building_type = building_oil_refineries
+				level >= 1	# labour density: 3 old oil refineries levels / f 5.18 (same output)
+			}
+		}
+		custom_tooltip = {
+			text = cwp_ec_demand_cut_tt
+			OR = {
+				has_modifier = cwp_ec_conservation
+				has_modifier = cwp_ec_rationing
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			remove_variable = cwp_ec_diversify_var
+			set_variable = cwp_ec_independence_declared_var
+		}
+		custom_tooltip = cwp_ec_declare_je_tt
+	}
+
+	ai_chance = {
+		value = 50
+	}
+}

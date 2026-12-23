@@ -1,17 +1,18 @@
 ﻿namespace = tax
+# Cold War Project: same-name overwrite of the vanilla file; changes marked "# CWP:".
 
 # Taxation is theft
 # Stall event for any tax law
 tax.1 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.1.t
 	desc = tax.1.d
 	flavor = tax.1.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "middleeast_courtroom_upheaval"
 	}
@@ -19,27 +20,55 @@ tax.1 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		OR = {
-			is_enacting_law = law_type:law_capital_gains
-			is_enacting_law = law_type:law_income_taxation
+			is_enacting_law = law_type:law_proportional_taxation
+			is_enacting_law = law_type:law_graduated_taxation
+			is_enacting_law = law_type:law_land_based_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		any_political_movement = {
-			is_political_movement_type = movement_to_preserve
+			law_stance = {
+				law = owner.currently_enacting_law.type
+				value < neutral
+			}
+		}
+		any_interest_group = {
+			law_stance = {
+				law = owner.currently_enacting_law.type
+				value < neutral
+			}
 		}
 		NOT = { has_modifier = taxation_is_theft }
+		NOT = {
+			currently_enacting_law = {
+				has_amendment = amendment_type:amendment_short_term_tax_cuts
+			}
+		}
 	}
 
 	immediate = {
 		random_political_movement = {
 			limit = {
-				is_political_movement_type = movement_to_preserve
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
 			}
 			save_scope_as = antitax_rebels
+		}
+		random_interest_group = {
+			limit = {
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
+			}
+			save_scope_as = antitax_ig
 		}
 		currently_enacting_law = {
 			save_scope_as = current_law_scope
@@ -50,31 +79,67 @@ tax.1 = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	option = {
 		name = tax.1.a
 		default_option = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = {
+					scope:antitax_rebels ?= {
+						political_movement_radicalism >= 0.50
+					}
+				}
+				add = -5
+			}
+			modifier = {
+				trigger = {
+					scope:antitax_rebels ?= {
+						political_movement_radicalism >= 0.25
+					}
+				}
+				add = -3
+			}
+		}
 		# lose success chance
 		add_enactment_modifier = {
 			name = taxation_is_theft
-			multiplier = 2
+			multiplier = 3
 		}
 		# movement gets angrier
 		scope:antitax_rebels = {
 			add_modifier = {
 				name = antitax_anger
-				months = long_modifier_time
+				days = long_modifier_time
 			}
 		}
 	}
 	option = { # promise to keep taxes low
 		name = tax.1.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					scope:antitax_rebels ?= {
+						political_movement_radicalism >= 0.75
+					}
+				}
+				add = 9
+			}
+		}
 		# lose less success chance
 		add_enactment_modifier = {
 			name = taxation_is_theft
 		}
-		add_modifier = {
-			name = promised_to_lower_taxes
-			months = normal_modifier_time
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_short_term_tax_cuts
+				sponsor = scope:antitax_ig
+				cooldown = 12
+				timeout = 30
+			}
 		}
 	}
 }
@@ -83,13 +148,13 @@ tax.1 = {
 tax.2 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.2.t
 	desc = tax.2.d
 	flavor = tax.2.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "europenorthamerica_before_the_battle"
 	}
@@ -97,17 +162,21 @@ tax.2 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_military.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		OR = {
-			is_enacting_law = law_type:law_capital_gains
-			is_enacting_law = law_type:law_income_taxation
+			is_enacting_law = law_type:law_proportional_taxation
+			is_enacting_law = law_type:law_graduated_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		any_political_movement = {
-			is_political_movement_type = movement_to_preserve
+			law_stance = {
+				law = owner.currently_enacting_law.type
+				value < neutral
+			}
 		}
 		is_at_war = yes
 		any_diplomatic_play = {
@@ -125,11 +194,14 @@ tax.2 = {
     	}
 		random_political_movement = {
 			limit = {
-				is_political_movement_type = movement_to_preserve
+				law_stance = {
+					law = owner.currently_enacting_law.type
+					value < neutral
+				}
 			}
 			save_scope_as = antitax_rebels
 		}
-		ig:ig_securocrats = {
+		ig:ig_armed_forces ?= {
 			save_scope_as = patriotic_military
 		}
 		random_diplomatic_play = {
@@ -147,6 +219,8 @@ tax.2 = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	option = { # cast dissenters as unpatriotic
 		name = tax.2.a
 		default_option = yes
@@ -157,23 +231,32 @@ tax.2 = {
 		scope:antitax_rebels = {
 			add_modifier = {
 				name = unpatriotic_movement
-				months = long_modifier_time
+				days = long_modifier_time
 			}
 		}
 	}
 	option = { # cast the law as patriotic
 		name = tax.2.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = patriotic_taxation
 		}
 		scope:patriotic_military ={
 			add_modifier = {
 				name = patriocitc_taxation_ig
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_loyalists = {
-			pop_type = servicemembers
+			pop_type = soldiers
 			value = 0.1
 		}
 		add_loyalists = {
@@ -187,13 +270,13 @@ tax.2 = {
 tax.3 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.3.t
 	desc = tax.3.d
 	flavor = tax.3.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "africa_leader_arguing"
 	}
@@ -201,10 +284,11 @@ tax.3 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		any_interest_group = {
 			is_in_government = yes
 			law_stance = {
@@ -213,12 +297,14 @@ tax.3 = {
 			}
 			leader = {
 				is_busy = no
+				is_immortal = no
 			}
 		}
 		OR = {
 			is_enacting_law = law_type:law_consumption_based_taxation
-			is_enacting_law = law_type:law_capital_gains
-			is_enacting_law = law_type:law_income_taxation
+			is_enacting_law = law_type:law_proportional_taxation
+			is_enacting_law = law_type:law_graduated_taxation
+			is_enacting_law = law_type:law_land_based_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		NOT = {
@@ -239,10 +325,12 @@ tax.3 = {
 				}
 				leader = {
 					is_busy = no
+					is_immortal = no
 				}
     		}
     		leader = {
     			save_scope_as = death_and_taxes_leader
+    			set_temporary_event_immortality = { DURATION = 3 }
     		}
     	}
 	}
@@ -250,6 +338,8 @@ tax.3 = {
 	cancellation_trigger = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
+
+	cooldown = { days = normal_modifier_time }
 
 	option = { # a mourning period would be appropriate
 		name = tax.3.a
@@ -259,19 +349,25 @@ tax.3 = {
 			name = death_and_taxes_mod
 		}
 		scope:death_and_taxes_leader = {
+			revoke_temporary_event_immortality = { CHARACTER = scope:death_and_taxes_leader }
 			kill_character = yes
 		}
 	}
-	option = { 
-		name = tax.3.b # push on 
+	option = {
+		name = tax.3.b # push on
 		# faster but less likely
 		add_enactment_modifier = {
 			name = death_and_taxes_mod
 			multiplier = -1
 		}
 		scope:death_and_taxes_leader = {
+			revoke_temporary_event_immortality = { CHARACTER = scope:death_and_taxes_leader }
 			kill_character = yes
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:death_and_taxes_leader }
 	}
 }
 
@@ -279,33 +375,35 @@ tax.3 = {
 tax.4 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.4.t
 	desc = tax.4.desc
 	flavor = tax.4.f
 
 	category = enactment
-	
+
 	event_image = {
-		video = "southamerica_war_civilians"
+		video = "unspecific_vandalized_storefront" # CWP: was rp1_social_banditry
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_stall
 		OR = {
+			is_enacting_law = law_type:law_land_based_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		any_scope_state = {
 			is_incorporated = yes
 			any_scope_pop = {
 				standard_of_living < 15
-				strata = poor
-				pop_is_discriminated = no
+				strata = lower
+				pop_acceptance >= acceptance_status_4
 			}
 		}
 		NOT = { has_modifier = social_banditry }
@@ -320,16 +418,16 @@ tax.4 = {
 				is_incorporated = yes
 				any_scope_pop = {
 					standard_of_living < 15
-					strata = poor
-					pop_is_discriminated = no
+					strata = lower
+					pop_acceptance >= acceptance_status_4
 				}
 			}
 			save_scope_as = bandit_state
 			random_scope_pop = {
 	    		limit = {
 	    			standard_of_living < 15
-					strata = poor
-					pop_is_discriminated = no
+					strata = lower
+					pop_acceptance >= acceptance_status_4
 	    		}
 	    		save_scope_as = bandit_pop
 	    	}
@@ -340,9 +438,20 @@ tax.4 = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	option = { # hunt down the bandit
 		name = tax.4.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		random_list = {
 			1 = {
 				add_enactment_modifier = {
@@ -365,16 +474,25 @@ tax.4 = {
 		scope:bandit_state = {
 			add_radicals_in_state = {
 				value = 0.25
-				strata = poor
+				strata = lower
 			}
 		}
 	}
 	option = { # hunt him down with trained police
 		name = tax.4.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		highlighted_option = yes
 		trigger = {
 			institution_investment_level = {
-				institution = institution_criminal_justice_system
+				institution = institution_police
 				value >= 3
 			}
 		}
@@ -394,30 +512,48 @@ tax.4 = {
 		scope:bandit_state = {
 			add_radicals_in_state = {
 				value = 0.1
-				strata = poor
+				strata = lower
 			}
 		}
 	}
-	option = { # 
+	option = { #
 		name = tax.4.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = social_banditry
 		}
 		scope:bandit_state = {
 			add_modifier = { # state_tax_waste_add
 				name = poverty_relief_mod
-				months = short_modifier_time
+				days = short_modifier_time
 				multiplier = 2
 			}
 		}
 	}
 	option = { # triggered by emergency relief present in state, or good welfare institution
 		name = tax.4.d
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		highlighted_option = yes
 		trigger = {
 			OR = {
 				institution_investment_level = {
-					institution = institution_welfare
+					institution = institution_social_security
 					value >= 3
 				}
 				scope:bandit_state = {
@@ -431,7 +567,7 @@ tax.4 = {
 		scope:bandit_state = {
 			add_modifier = { # state_tax_waste_add
 				name = poverty_relief_mod
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
@@ -442,13 +578,13 @@ tax.4 = {
 tax.5 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.5.t
 	desc = tax.5.d
 	flavor = tax.5.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "middleeast_upperclass_party"
 	}
@@ -456,19 +592,20 @@ tax.5 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_advance
 		OR = {
-			is_enacting_law = law_type:law_capital_gains
-			is_enacting_law = law_type:law_income_taxation
+			is_enacting_law = law_type:law_proportional_taxation
+			is_enacting_law = law_type:law_graduated_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		any_scope_pop = {
 			standard_of_living > 40
-			strata = rich
-			pop_is_discriminated = no
+			strata = upper
+			pop_acceptance >= acceptance_status_4
 		}
 	}
 
@@ -479,8 +616,8 @@ tax.5 = {
     	random_scope_pop = {
     		limit = {
     			standard_of_living > 40
-				strata = rich
-				pop_is_discriminated = no
+				strata = upper
+				pop_acceptance >= acceptance_status_4
     		}
     		save_scope_as = philanthropists
     	}
@@ -490,6 +627,8 @@ tax.5 = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	option = { # encourage philanthropy
 		name = tax.5.a
 		add_enactment_modifier = {
@@ -498,7 +637,7 @@ tax.5 = {
 		# welfare for the poor, less expectations for the rich
 		add_modifier = {
 			name = philanthropy_mod
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 	}
 	option = { # rally support for the law
@@ -515,13 +654,13 @@ tax.5 = {
 tax.6 = {
 	type = country_event
 	placement = ROOT
-	
+
 	title = tax.6.t
 	desc = tax.6.d
 	flavor = tax.6.f
 
 	category = enactment
-	
+
 	event_image = {
 		video = "middleeast_middleclass_cafe"
 	}
@@ -529,25 +668,27 @@ tax.6 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
-	
+
 	duration = 3
-	
+
 	trigger = {
+		# triggered by on_action - on_law_checkpoint_debate
 		NOT = { has_law = law_type:law_consumption_based_taxation }
 		OR = {
-			is_enacting_law = law_type:law_capital_gains
-			is_enacting_law = law_type:law_income_taxation
+			is_enacting_law = law_type:law_proportional_taxation
+			is_enacting_law = law_type:law_graduated_taxation
 			is_enacting_law = law_type:law_per_capita_based_taxation
 		}
 		any_scope_pop = {
 			standard_of_living < 40
 			strata = middle
-			pop_is_discriminated = no
+			pop_acceptance >= acceptance_status_4
 		}
-		NOT = { has_modifier = temporary_tax_cut_land_based }
-		NOT = { has_modifier = temporary_tax_cut_per_capita }
-		NOT = { has_modifier = temporary_tax_cut_graduated }
-		NOT = { has_modifier = temporary_tax_cut_proportional }
+		NOT = {
+			currently_enacting_law = {
+				has_amendment = amendment_type:amendment_short_term_tax_cuts
+			}
+		}
 	}
 
 	immediate = {
@@ -558,58 +699,66 @@ tax.6 = {
     		limit = {
     			standard_of_living < 40
 				strata = middle
-				pop_is_discriminated = no
+				pop_acceptance >= acceptance_status_4
     		}
     		save_scope_as = middle_class_pop
     	}
+		ig:ig_petty_bourgeoisie ?= {
+			save_scope_as = pb_ig
+		}
 	}
 
 	cancellation_trigger = {
 		NOT = { currently_enacting_law = scope:current_law_scope }
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	option = { # lose some progress, middle class have higher expectations
 		name = tax.6.a
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = temporary_embarrassment
-			multiplier = -1
+			multiplier = 0.5
 		}
 		add_modifier = {
 			name = temporary_embarrassment_pops
-			months = short_modifier_time
+			days = short_modifier_time
+		}
+		add_radicals = {
+			strata = middle
+			value = 0.05
 		}
 	}
 	option = { # reduce middle class taxes, add some success chance
 		name = tax.6.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_enactment_modifier = {
 			name = temporary_embarrassment
 		}
-		if = {
-			limit = {
-				has_law = law_type:law_per_capita_based_taxation
-			}
-			add_modifier = {
-				name = temporary_tax_cut_per_capita
-				months = short_modifier_time
-			}
-		}
-		else_if = {
-			limit = {
-				has_law = law_type:law_income_taxation
-			}
-			add_modifier = {
-				name = temporary_tax_cut_graduated
-				months = short_modifier_time
-			}
-		}
-		else_if = {
-			limit = {
-				has_law = law_type:law_capital_gains
-			}
-			add_modifier = {
-				name = temporary_tax_cut_proportional
-				months = short_modifier_time
+		currently_enacting_law = {
+			add_amendment = {
+				type = amendment_short_term_tax_cuts
+				sponsor = scope:pb_ig
+				cooldown = 12
+				timeout = 30
 			}
 		}
 	}

@@ -1,0 +1,185 @@
+﻿# Cold War Project: effects for the German question, chapter 2 (the two Germanies).
+
+# Shift one of the chapter's bars by VALUE (any scope).
+# BAR = cwp_tg_legitimacy_bar
+cwp_tg_shift_bar = {
+	je:je_cwp_two_germanies ?= {
+		add_progress = {
+			name = $BAR$
+			value = $VALUE$
+		}
+	}
+}
+
+# Standing stances of the two Germanies (docs/agents/je-design-patterns.md, "No grind buttons"). Country scope: the holder.
+# Each _stance_end removes the benefit and closes the stance (variable, price, 12-month lockout).
+cwp_tg_stasi_stance_end = {
+	cwp_stance_close = { X = tg_stasi COST = cwp_tg_stasi }
+}
+cwp_tg_consumer_socialism_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_tg_consumer_socialism }
+		remove_modifier = cwp_tg_consumer_socialism
+	}
+	cwp_stance_close = { X = tg_consumer_socialism COST = cwp_tg_consumer_socialism_cost }
+}
+cwp_tg_freikauf_stance_end = {
+	if = {
+		limit = { has_modifier = cwp_tg_freikauf }
+		remove_modifier = cwp_tg_freikauf
+	}
+	c:DDR ?= {
+		if = {
+			limit = { has_modifier = cwp_tg_freikauf_income }
+			remove_modifier = cwp_tg_freikauf_income
+		}
+	}
+	cwp_stance_close = { X = tg_freikauf COST = cwp_tg_freikauf_cost }
+}
+
+# Scope: none. Moscow's guarantee of the GDR is the game's own treaty: a money transfer or military assistance article
+# from the Soviet Union to the GDR (cwp_aid_treaty_flows). Called every month by the pulses of the two Germanies and of
+# Die Wende. The Sinatra Doctrine (cwp_tg_support_withdrawn, which the Wende reads) is Moscow's own withdrawal from
+# that treaty: cwp_tg_treaty_withdrawn (common/on_actions/cwp_tg_treaty_on_actions.txt) sets cwp_tg_rus_withdrew when
+# the Soviet Union leaves a treaty with the GDR, and the pulse counts it only while no aid treaty flows. A treaty that
+# vanishes otherwise (the GDR withdrew, a requirement failed) is not a Soviet decision: an AI Soviet Union signs again,
+# unless the GDR withdrew. A treaty that returns after the Doctrine is the Brezhnev Doctrine. A Soviet Union that never
+# signs one counts as still standing behind the GDR. The AI Soviet Union signs the first one by chance each month, and
+# withdraws when it lives worse than the US under detente or has many radicals.
+cwp_tg_support_sync = {
+	if = {
+		limit = {
+			exists = c:RUS
+			exists = c:DDR
+		}
+		if = {
+			limit = { cwp_aid_treaty_flows = { DONOR = c:RUS TARGET = c:DDR } }
+			if = {
+				limit = { NOT = { has_global_variable = cwp_tg_support_seen } }
+				set_global_variable = cwp_tg_support_seen
+			}
+			if = {
+				limit = { has_global_variable = cwp_tg_rus_withdrew }
+				remove_global_variable = cwp_tg_rus_withdrew
+			}
+			if = {
+				limit = { has_global_variable = cwp_tg_support_withdrawn }
+				remove_global_variable = cwp_tg_support_withdrawn
+				c:RUS = {
+					if = {
+						limit = { has_modifier = cwp_tg_support_withdrawn }
+						remove_modifier = cwp_tg_support_withdrawn
+					}
+				}
+				if = {
+					limit = { NOT = { has_global_variable = cwp_tg_reaffirm_used } }
+					set_global_variable = cwp_tg_reaffirm_used
+					c:RUS = { change_relations = { country = c:DDR value = 20 } }
+				}
+			}
+			# The AI Soviet Union withdraws its guarantee when it lives worse than the US under detente, or at home
+			# the radicals are many. Only a treaty that holds aid articles alone is left: one that bundles an alliance
+			# or access stays.
+			if = {
+				limit = {
+					c:RUS = {
+						is_player = no
+						OR = {
+							AND = {
+								exists = c:USA
+								average_sol < c:USA.average_sol
+								c:USA = { "relations(c:RUS)" >= 20 }
+							}
+							radical_fraction = { value >= 0.2 }
+						}
+					}
+				}
+				random = {
+					chance = 4
+					c:RUS = {
+						random_scope_treaty = {
+							limit = {
+								binds = c:DDR
+								any_scope_article = {
+									OR = {
+										has_type = money_transfer
+										has_type = military_assistance
+									}
+									source_country = c:RUS
+								}
+								NOT = {
+									any_scope_article = {
+										NOR = {
+											has_type = money_transfer
+											has_type = military_assistance
+										}
+									}
+								}
+							}
+							# Also set here: the engine fires the on_action itself, but the pulse must not depend on it
+							set_global_variable = cwp_tg_rus_withdrew
+							withdraw = {
+								country = c:RUS
+								apply_break_penalties = yes
+							}
+						}
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { has_global_variable = cwp_tg_support_seen }
+			# Moscow left the treaty: the Sinatra Doctrine
+			if = {
+				limit = {
+					has_global_variable = cwp_tg_rus_withdrew
+					NOT = { has_global_variable = cwp_tg_support_withdrawn }
+				}
+				set_global_variable = cwp_tg_support_withdrawn
+				c:RUS = { add_modifier = { name = cwp_tg_support_withdrawn } }
+				if = {
+					limit = { NOT = { has_global_variable = cwp_tg_withdraw_used } }
+					set_global_variable = cwp_tg_withdraw_used
+					c:DDR = { trigger_event = { id = cwp_two_germanies.5 days = 1 popup = yes } }
+				}
+			}
+			# The AI Soviet Union stands behind the GDR again: after the Doctrine when its radicals are few, after a
+			# treaty lost for other reasons at once (never when the GDR withdrew)
+			else_if = {
+				limit = {
+					OR = {
+						AND = {
+							has_global_variable = cwp_tg_support_withdrawn
+							c:RUS = { radical_fraction = { value < 0.1 } }
+						}
+						AND = {
+							NOT = { has_global_variable = cwp_tg_support_withdrawn }
+							NOT = { has_global_variable = cwp_tg_rus_withdrew }
+						}
+					}
+				}
+				cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR KEY = ddr CHANCE = 25 }
+			}
+		}
+		# No guarantee was ever signed: the AI Soviet Union signs the first one
+		else = {
+			cwp_aid_treaty_ai_sign = { DONOR = c:RUS TARGET = c:DDR KEY = ddr CHANCE = 25 }
+		}
+	}
+}
+
+# Any scope: end every standing stance of the chapter (every outcome of the journal entry calls it).
+cwp_tg_stances_end = {
+	every_country = {
+		limit = { has_variable = cwp_stance_tg_stasi }
+		cwp_tg_stasi_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_tg_consumer_socialism }
+		cwp_tg_consumer_socialism_stance_end = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_stance_tg_freikauf }
+		cwp_tg_freikauf_stance_end = yes
+	}
+}

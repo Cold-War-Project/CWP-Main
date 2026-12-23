@@ -1,0 +1,365 @@
+﻿# Cold War Project: decolonization scripted triggers
+# Used by je_cwp_winds_of_change and the per-colony journal entries in common/journal_entries/cwp_decolonization.txt.
+
+# Countries that ruled colonies in 1946 (country scope).
+cwp_is_colonial_metropole_tag = {
+	OR = {
+		c:GBR ?= this
+		c:FRA ?= this
+		c:NET ?= this
+		c:BEL ?= this
+		c:POR ?= this
+		c:SPA ?= this
+		c:ITA ?= this
+		c:USA ?= this
+		c:AST ?= this
+		c:NZL ?= this
+		c:SAF ?= this
+	}
+}
+
+# Settler dominions: subjects of a metropole that are not colonies in the decolonization sense.
+cwp_is_settler_dominion_tag = {
+	OR = {
+		c:CAN ?= this
+		c:AST ?= this
+		c:NZL ?= this
+		c:SAF ?= this
+		c:NEW ?= this
+	}
+}
+
+# A subject that the anti-colonial tide acts on (country scope).
+cwp_qualifies_as_colony = {
+	is_subject = yes
+	overlord ?= { cwp_is_colonial_metropole_tag = yes }
+	NOR = {
+		is_subject_type = subject_type_occupation_statute
+		is_subject_type = subject_type_soviet_control_commission
+	}
+	OR = {
+		NOT = { is_subject_type = subject_type_military_occupation }
+		# Libya and Somalia, Italy's former colonies under British military administration (Eritrea, federated
+		# with Ethiopia in 1952, stays out): their future was a decolonization
+		# question (UN 1949-52), not a post-war occupation of an enemy state.
+		c:LBY ?= this
+		c:SML ?= this
+	}
+	NOT = { cwp_is_settler_dominion_tag = yes }
+}
+
+# Country scope: still a colony that the tide tracks.
+cwp_is_tracked_colony = {
+	has_variable = cwp_colony
+	is_subject = yes
+}
+
+# Country scope: rules at least one tracked colony.
+cwp_has_tracked_colonies = {
+	any_direct_subject = {
+		cwp_is_tracked_colony = yes
+	}
+}
+
+# Country scope: government includes the labour movement or the intelligentsia, the groups that most often
+# accepted the end of empire in the metropoles.
+cwp_has_anticolonial_leaning_government = {
+	OR = {
+		ig:ig_trade_unions ?= { is_in_government = yes }
+		ig:ig_intelligentsia ?= { is_in_government = yes }
+	}
+}
+
+# Country scope: government leans on the army or the landed interest, the groups that most often fought for empire.
+cwp_has_imperialist_leaning_government = {
+	OR = {
+		ig:ig_armed_forces ?= { is_in_government = yes }
+		ig:ig_landowners ?= { is_in_government = yes }
+	}
+}
+
+### Indonesia
+# Country scope: holds a state in the Indonesian archipelago outside western New Guinea.
+cwp_holds_indonesian_state = {
+	OR = {
+		has_state_in_state_region = STATE_WEST_JAVA
+		has_state_in_state_region = STATE_CENTRAL_JAVA
+		has_state_in_state_region = STATE_EAST_JAVA
+		has_state_in_state_region = STATE_NORTH_SUMATRA
+		has_state_in_state_region = STATE_SOUTH_SUMATRA
+		has_state_in_state_region = STATE_ACEH
+		has_state_in_state_region = STATE_WEST_BORNEO
+		has_state_in_state_region = STATE_EAST_BORNEO
+		has_state_in_state_region = STATE_CELEBES
+		has_state_in_state_region = STATE_MOLUCCAS
+		has_state_in_state_region = STATE_SUNDA_ISLANDS
+	}
+}
+
+# No scope: the Netherlands or one of its subjects still holds part of Indonesia.
+cwp_dutch_hold_indonesia = {
+	any_country = {
+		OR = {
+			c:NET ?= this
+			is_subject_of = c:NET
+		}
+		NOT = { c:IDS ?= this }
+		cwp_holds_indonesian_state = yes
+	}
+}
+
+### Indochina
+# Country scope: France or one of its subjects.
+cwp_is_french_side = {
+	OR = {
+		c:FRA ?= this
+		is_subject_of = c:FRA
+	}
+	NOT = { c:DAI ?= this }
+}
+
+# No scope: the French side still holds part of Vietnam.
+cwp_french_hold_vietnam = {
+	any_country = {
+		cwp_is_french_side = yes
+		OR = {
+			has_state_in_state_region = STATE_TONKIN
+			has_state_in_state_region = STATE_ANNAM
+			has_state_in_state_region = STATE_MEKONG
+		}
+	}
+}
+
+### Opening the journal entries
+
+# No scope. je_cwp_winds_of_change may open (checked monthly by cwp_decolonization_monthly_pulse).
+cwp_woc_can_open = {
+	NOT = { has_global_variable = cwp_woc_active }
+	NOT = { has_global_variable = cwp_woc_concluded }
+}
+
+# No scope. je_cwp_india_transfer_of_power may open (checked monthly by cwp_decolonization_monthly_pulse).
+cwp_india_can_open = {
+	NOT = { has_global_variable = cwp_india_active }
+	c:HND ?= { is_subject_of = c:GBR }
+}
+
+# No scope. je_cwp_indonesian_revolution may open (checked monthly by cwp_decolonization_monthly_pulse).
+cwp_indonesia_can_open = {
+	NOT = { has_global_variable = cwp_indonesia_active }
+	exists = c:NET
+	c:IDS ?= { is_subject = no }
+	cwp_dutch_hold_indonesia = yes
+	NOT = { has_global_variable = cwp_indonesia_je_cooldown }
+}
+
+# No scope. je_cwp_indochina_war may open (checked monthly by cwp_decolonization_monthly_pulse).
+cwp_indochina_can_open = {
+	NOT = { has_global_variable = cwp_indochina_active }
+	exists = c:FRA
+	# Not after France has lost Indochina (the partition left the south French-side, and the JE reopened over it).
+	NOT = { c:FRA = { has_variable = cwp_france_lost_indochina } }
+	c:DAI ?= {
+		OR = {
+			is_subject = no
+			is_subject_of = c:FRA
+		}
+	}
+	cwp_french_hold_vietnam = yes
+	NOT = { has_global_variable = cwp_indochina_je_cooldown }
+}
+
+# No scope. je_cwp_algerian_question may open (checked monthly by cwp_decolonization_monthly_pulse).
+cwp_algeria_can_open = {
+	NOT = { has_global_variable = cwp_algeria_active }
+	exists = c:FRA
+	exists = s:STATE_ALGIERS.region_state:FRA
+	NOT = { has_global_variable = cwp_algeria_je_cooldown }
+	OR = {
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 2
+		}
+		c:FRA = { has_variable = cwp_france_lost_indochina }
+		c:MOR ?= { is_subject = no }
+		c:TUN ?= { is_subject = no }
+	}
+}
+
+### India
+# No scope. Britain has to go: it has announced a date, or India is too restless to hold (liberty desire 85).
+cwp_india_transfer_due = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_india_date_announced_tt
+			c:GBR ?= { has_variable = cwp_india_withdrawal_announced }
+		}
+		c:HND ?= { liberty_desire >= 85 }
+	}
+}
+
+### Indonesia: the Round Table milestones (no scope; each shown in the tooltip)
+cwp_indonesia_republic_holds = {
+	c:IDS ?= {
+		OR = {
+			has_state_in_state_region = STATE_WEST_JAVA
+			has_state_in_state_region = STATE_CENTRAL_JAVA
+		}
+		OR = {
+			has_state_in_state_region = STATE_NORTH_SUMATRA
+			has_state_in_state_region = STATE_SOUTH_SUMATRA
+		}
+	}
+}
+
+cwp_indonesia_ceasefire = {
+	OR = {
+		NOT = { c:NET ?= { has_war_with = c:IDS } }
+		c:NET ?= { has_variable = cwp_indonesia_talks }
+	}
+}
+
+cwp_indonesia_round_table_ready = {
+	custom_tooltip = {
+		text = cwp_indonesia_milestone_republic_tt
+		cwp_indonesia_republic_holds = yes
+	}
+	custom_tooltip = {
+		text = cwp_indonesia_milestone_war_fought_tt
+		c:NET ?= { has_variable = cwp_indonesia_police_action_taken }
+		has_global_variable = cwp_indonesia_war_months
+		global_var:cwp_indonesia_war_months >= 18
+	}
+	custom_tooltip = {
+		text = cwp_indonesia_milestone_us_pressure_tt
+		has_global_variable = cwp_indonesia_us_pressure_applied
+	}
+	custom_tooltip = {
+		text = cwp_indonesia_milestone_ceasefire_tt
+		cwp_indonesia_ceasefire = yes
+	}
+}
+
+### Indochina
+# Country scope (FRA): the war has turned against France.
+cwp_indochina_war_turned = {
+	OR = {
+		custom_tooltip = {
+			text = cwp_indochina_french_war_support_low_tt
+			any_scope_war = {
+				any_war_participant = { c:DAI ?= this }
+				has_war_support = {
+					target = c:FRA
+					value < 40
+				}
+			}
+		}
+		c:DAI ?= {
+			OR = {
+				has_state_in_state_region = STATE_ANNAM
+				has_state_in_state_region = STATE_MEKONG
+			}
+		}
+	}
+}
+
+# Country scope: a colony its metropole can hand over through Transfer Power. The liberty desire it takes falls
+# as the tide rises (75 below tier 2, 40 at tier 2, 20 at tier 3, 10 at tier 4), or the colony was promised
+# independence (the Philippines). Colonies whose own JE is running go through that JE instead, and the long
+# holdouts (entrepots, Pacific dependencies, settler-ruled or annexation-bound territories) are not offered: their
+# road out ran through other mechanisms than a negotiated handover (independent review, 2026-11-21).
+cwp_withdrawal_candidate = {
+	cwp_is_tracked_colony = yes
+	NOT = { cwp_has_own_decolonization_path = yes }
+	NOT = { cwp_is_long_holdout_colony = yes }
+	OR = {
+		has_variable = cwp_independence_promised
+		liberty_desire >= 75
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 2
+			liberty_desire >= 40
+		}
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 3
+			liberty_desire >= 20
+		}
+		AND = {
+			has_global_variable = cwp_tide_tier
+			global_var:cwp_tide_tier >= 4
+			liberty_desire >= 10
+		}
+	}
+}
+
+# Country scope: the colony's own decolonization JE is running.
+cwp_has_own_decolonization_path = {
+	OR = {
+		AND = {
+			c:HND ?= this
+			has_global_variable = cwp_india_active
+		}
+		AND = {
+			OR = {
+				c:VNM ?= this
+				c:DAI ?= this
+			}
+			has_global_variable = cwp_indochina_active
+		}
+		AND = {
+			c:GLC ?= this
+			has_global_variable = cwp_gold_active
+		}
+		AND = {
+			c:KKY ?= this
+			has_global_variable = cwp_kenya_active
+		}
+		AND = {
+			c:CNG ?= this
+			has_global_variable = cwp_congo_active
+		}
+		# Portugal's provinces leave through their own JE, and the Estado Novo does not hand them over before it
+		# opens either (batch-8c95 released Mozambique in 1954 and Angola in 1956 this way).
+		AND = {
+			OR = {
+				c:OVM ?= this
+				c:MKU ?= this
+				c:GNB ?= this
+			}
+			OR = {
+				has_global_variable = cwp_portugal_active
+				c:POR ?= {
+					OR = {
+						has_law = law_type:law_autocracy
+						has_law = law_type:law_single_party_state
+					}
+				}
+			}
+		}
+		# Palestine while the Palestine Question runs (je_cwp_isr_mandate; read by flag, docs/agents/areas/israel.md).
+		AND = { has_variable = cwp_isr_case has_global_variable = cwp_isr_case_active }
+	}
+}
+
+# Country scope: colonies that historically stayed under their metropole long after the African wave, or left
+# by another road (Hong Kong 1997, Macau 1999, Rhodesia's UDI, South West Africa 1990, West New Guinea to
+# Indonesia).
+cwp_is_long_holdout_colony = {
+	OR = {
+		c:HKN ?= this
+		c:MAO ?= this
+		c:MTB ?= this
+		c:NAM ?= this
+		c:WPP ?= this
+	}
+}
+
+# Scope: any. China arms the Viet Minh through a treaty with a money transfer or military assistance article (PRC to
+# DAI) while France and the Viet Minh are at war.
+cwp_indochina_chinese_aid_flows = {
+	exists = c:FRA
+	exists = c:DAI
+	c:FRA = { has_war_with = c:DAI }
+	cwp_aid_treaty_flows = { DONOR = c:PRC TARGET = c:DAI }
+}

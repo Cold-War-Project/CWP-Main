@@ -1,0 +1,709 @@
+﻿# Cold War Project: national integration and the break-up of multinational states
+# (je_cwp_frag_integration, third-party states, kind 1; je_cwp_frag_nations, imperial states, kind 2;
+# docs/agents/areas/fragmentation.md). No tag, date or state-key checks: the rules read cultures, primary status,
+# homelands, shares, contiguity and game-system signals only.
+# Variable contract: header of common/scripted_effects/cwp_frag_effects.txt.
+# Every trigger that reads root expects root = the country concerned.
+
+# Country scope. Either collapse entry is open.
+cwp_frag_has_entry = {
+	OR = {
+		has_journal_entry = je_cwp_frag_integration
+		has_journal_entry = je_cwp_frag_nations
+	}
+}
+
+# Country scope. The country is measured as an imperial state (kind 2, cwp_frag_measure; frozen while an entry is
+# open). Unset or 1 is the third-party kind.
+cwp_frag_is_imperial = {
+	has_variable = cwp_frag_kind
+	var:cwp_frag_kind = 2
+}
+
+# Culture scope; root = the country. Not a regional people of the core nation. A culture whose every homeland is also a
+# homeland of the core culture (Brittany is a French and a Breton homeland) counts as a nation or bloc only at 8% or
+# more of the country (Jack, 13 Dec 2026: Bretons, 7% of France in 1946, stay out; Bosniaks, 9.9% of Yugoslavia, count).
+# The state-region scan runs only for cultures under 8%.
+cwp_frag_not_core_region = {
+	save_temporary_scope_as = cwp_frag_cr
+	trigger_if = {
+		limit = {
+			root = {
+				has_variable = cwp_frag_core
+				culture_percent_country = {
+					target = scope:cwp_frag_cr
+					value < 0.08
+				}
+			}
+		}
+		any_state_region = {
+			is_homeland = scope:cwp_frag_cr
+			NOT = { is_homeland = root.var:cwp_frag_core }
+		}
+	}
+}
+
+# Culture scope; root = the country. A nation of an imperial state: not the core culture, not a primary culture,
+# 0.3% or more of the country, and a majority (50%+) in an owned non-capital state of its own homeland that the
+# capital reaches overland (cwp_frag_reached, kept by the flood fill until the next measurement). Not a regional
+# people of the core nation (cwp_frag_not_core_region).
+cwp_frag_is_nation = {
+	save_temporary_scope_as = cwp_frag_nc
+	NOT = { is_primary_culture_of = root }
+	root = {
+		NOT = { var:cwp_frag_core ?= scope:cwp_frag_nc }
+		culture_percent_country = {
+			target = scope:cwp_frag_nc
+			value >= 0.003
+		}
+		any_scope_state = {
+			is_capital = no
+			has_variable = cwp_frag_reached
+			state_region = { is_homeland = scope:cwp_frag_nc }
+			culture_percent_state = {
+				target = scope:cwp_frag_nc
+				value >= 0.5
+			}
+		}
+	}
+	cwp_frag_not_core_region = yes
+}
+
+# Country scope (root = this country). Imperial-multinational: two nations, or one at 10% or more. Needs
+# var:cwp_frag_core and a fresh flood fill.
+cwp_frag_imperial_multi = {
+	OR = {
+		any_scope_culture = {
+			count >= 2
+			cwp_frag_is_nation = yes
+		}
+		any_scope_culture = {
+			cwp_frag_is_nation = yes
+			save_temporary_scope_as = cwp_frag_bn
+			root = {
+				culture_percent_country = {
+					target = scope:cwp_frag_bn
+					value >= 0.1
+				}
+			}
+		}
+	}
+}
+
+# State scope; root = the country. A republic of nation $C$: an owned non-capital state of its homeland where it holds
+# 50% or more.
+cwp_frag_nation_state = {
+	owner ?= root
+	is_capital = no
+	state_region = { is_homeland = $C$ }
+	culture_percent_state = {
+		target = $C$
+		value >= 0.5
+	}
+}
+
+# Culture scope; root = the country. On the list of nations recorded at opening (cwp_frag_nations, frozen).
+cwp_frag_in_nations = {
+	save_temporary_scope_as = cwp_frag_inn
+	root = {
+		is_target_in_variable_list = {
+			name = cwp_frag_nations
+			target = scope:cwp_frag_inn
+		}
+	}
+}
+
+# Culture scope; root = the country. The nation has declared sovereignty and the declaration was recognized.
+cwp_frag_is_sovereign = {
+	save_temporary_scope_as = cwp_frag_isv
+	root = {
+		is_target_in_variable_list = {
+			name = cwp_frag_sovereign
+			target = scope:cwp_frag_isv
+		}
+	}
+}
+
+# Culture scope; root = the country. The nation's declaration was declared void (the list is cleared every 5 years).
+cwp_frag_is_voided = {
+	save_temporary_scope_as = cwp_frag_ivd
+	root = {
+		is_target_in_variable_list = {
+			name = cwp_frag_voided
+			target = scope:cwp_frag_ivd
+		}
+	}
+}
+
+# Culture scope; root = the country. The culture still holds one of our homeland states as a majority.
+cwp_frag_holds_homeland = {
+	save_temporary_scope_as = cwp_frag_hh
+	root = {
+		any_scope_state = {
+			cwp_frag_nation_state = { C = scope:cwp_frag_hh }
+		}
+	}
+}
+
+# Culture scope; root = the country. A culture the open case is about: a recorded nation that still holds a
+# homeland state (imperial kind), else a bloc.
+cwp_frag_case_culture = {
+	trigger_if = {
+		limit = { root = { cwp_frag_is_imperial = yes } }
+		cwp_frag_in_nations = yes
+		cwp_frag_holds_homeland = yes
+	}
+	trigger_else = {
+		cwp_frag_is_bloc = yes
+	}
+}
+
+# Culture scope; root = the country. A culture that leaves in a collapse: a recorded nation that still holds a
+# homeland state (imperial kind), else a bloc culture.
+cwp_frag_breakaway_culture = {
+	trigger_if = {
+		limit = { root = { cwp_frag_is_imperial = yes } }
+		cwp_frag_in_nations = yes
+		cwp_frag_holds_homeland = yes
+	}
+	trigger_else = {
+		cwp_frag_is_bloc = yes
+	}
+}
+
+# Culture scope; root = the country. A regional bloc: not the core culture (var:cwp_frag_core, set by
+# cwp_frag_measure), 5% or more of the country, and a majority (50%+) in a non-capital state of its own homeland that
+# the country owns, and not a regional people of the core nation (cwp_frag_not_core_region). Primary status is
+# ignored, as in vanilla's collapse.
+cwp_frag_is_bloc = {
+	save_temporary_scope_as = cwp_frag_bc
+	root = {
+		NOT = { var:cwp_frag_core ?= scope:cwp_frag_bc }
+		culture_percent_country = {
+			target = scope:cwp_frag_bc
+			value >= 0.05
+		}
+		any_scope_state = {
+			is_capital = no
+			state_region = { is_homeland = scope:cwp_frag_bc }
+			culture_percent_state = {
+				target = scope:cwp_frag_bc
+				value >= 0.5
+			}
+		}
+	}
+	cwp_frag_not_core_region = yes
+}
+
+# Country scope (root = this country). Two bloc cultures, or one at 20% or more. Needs var:cwp_frag_core.
+cwp_frag_multicultural = {
+	OR = {
+		any_scope_culture = {
+			count >= 2
+			cwp_frag_is_bloc = yes
+		}
+		any_scope_culture = {
+			cwp_frag_is_bloc = yes
+			save_temporary_scope_as = cwp_frag_big
+			root = {
+				culture_percent_country = {
+					target = scope:cwp_frag_big
+					value >= 0.2
+				}
+			}
+		}
+	}
+}
+
+# Country scope. The structural gate of both entries, cheapest checks first: an independent country above
+# decentralized rank with three or more states, and no bespoke journal entry owning the same ground. Any
+# multinational state qualifies, communist or not (decided 12 Dec 2026); the measured kind picks the entry.
+cwp_frag_gate = {
+	is_subject = no
+	country_rank > rank_value:decentralized_power
+	any_scope_state = { count >= 3 }
+	NOT = { has_journal_entry = je_cwp_partition }
+	NOT = { is_involved_in_journal_entry = je_cwp_chinese_civil_war }
+	NOT = { is_involved_in_journal_entry = je_cwp_india_transfer_of_power }
+	NOT = { is_involved_in_journal_entry = je_cwp_indonesian_revolution }
+	NOT = { is_involved_in_journal_entry = je_cwp_indochina_war }
+	NOT = { is_involved_in_journal_entry = je_cwp_belgian_congo }
+	NOT = { is_involved_in_journal_entry = je_cwp_katanga }
+}
+
+# Country scope. A crisis of the kind that opens the journal entry: low legitimacy plus one sign of trouble.
+cwp_frag_crisis = {
+	government_legitimacy < 40
+	cwp_frag_crisis_sign = yes
+}
+
+# Country scope. The signs of trouble of a crisis (both entries).
+cwp_frag_crisis_sign = {
+	OR = {
+		country_turmoil >= 0.15
+		any_political_movement = {
+			is_political_movement_type = movement_cultural_minority
+			political_movement_support >= 0.15
+		}
+		has_any_secessionists_growing = yes
+		has_variable = recently_lost_war
+		in_default = yes
+		cwp_tmpl_in_civil_war = yes
+	}
+}
+
+# Country scope; run after cwp_frag_measure (reads cwp_frag_multi and cwp_frag_kind). The opening rule of the
+# third-party entry (kind 1), checked yearly.
+cwp_frag_candidate = {
+	cwp_frag_gate = yes
+	NOT = { has_variable = cwp_frag_opened }
+	NOT = { has_variable = cwp_frag_cooldown }
+	cwp_frag_has_entry = no
+	cwp_frag_is_imperial = no
+	has_variable = cwp_frag_multi
+	cwp_frag_crisis = yes
+	cwp_tmpl_ai_cap = { JE = je_cwp_frag_integration N = 6 }
+}
+
+# Country scope; run after cwp_frag_measure. The opening rule of the imperial entry (kind 2, which implies
+# imperial-multinational), checked yearly: legitimacy under 40 plus a crisis sign, debt, a failed putsch, economic
+# decay after stagnation, or the reform course. No cooldown of its own beyond the shared one.
+cwp_frag_imp_candidate = {
+	cwp_frag_gate = yes
+	NOT = { has_variable = cwp_frag_opened }
+	NOT = { has_variable = cwp_frag_cooldown }
+	cwp_frag_has_entry = no
+	cwp_frag_is_imperial = yes
+	government_legitimacy < 40
+	OR = {
+		cwp_frag_crisis_sign = yes
+		scaled_debt >= 0.25
+		# Soviet-bloc regional variant (lean levers harder): a putsch crushed in the last 5 years, economic decay
+		# in the last 10 years (the timed ebloc modifiers, not their permanent flags), or the reform course.
+		has_modifier = cwp_ebloc_putsch_defeated
+		has_modifier = cwp_ebloc_stagnation_decay
+		has_journal_entry = je_cwp_ebloc_perestroika
+	}
+	cwp_tmpl_ai_cap = { JE = je_cwp_frag_nations N = 3 }
+}
+
+### Breakdown signals (country scope). Each is one line in the journal entry. S3, S4 and S7 mean loss of control;
+### S1, S2, S5, S6 and S8 are signs of state failure (counted in cwp_frag_signals).
+
+# S1 Legitimacy collapse.
+cwp_frag_signal_1 = {
+	government_legitimacy < 25
+}
+
+# S2 Turmoil.
+cwp_frag_signal_2 = {
+	country_turmoil >= 0.25
+}
+
+# S3 A secession is being fought: broken out, or a secessionist country that split from us is at war with us.
+cwp_frag_signal_3 = {
+	OR = {
+		has_any_secessionists_broken_out = yes
+		any_country = {
+			is_secessionist = yes
+			civil_war_origin_country ?= root
+			has_war_with = root
+		}
+	}
+}
+
+# S4 Territory lost: a quarter of the country under enemy occupation, or the capital held by another country.
+cwp_frag_signal_4 = {
+	OR = {
+		enemy_occupation >= 0.25
+		capital ?= {
+			controller ?= {
+				NOT = { this = root }
+			}
+		}
+	}
+}
+
+# S5 A war lost in the last five years (recently_lost_war, set by on_lost_war for 1825 days).
+cwp_frag_signal_5 = {
+	has_variable = recently_lost_war
+}
+
+# S6 Default.
+cwp_frag_signal_6 = {
+	in_default = yes
+}
+
+# S7 A revolution, or the armed forces in revolt.
+cwp_frag_signal_7 = {
+	OR = {
+		has_revolution = yes
+		ig:ig_armed_forces ?= { is_insurrectionary = yes }
+	}
+}
+
+# S8 A bloc region lies beyond foreign territory (cwp_frag_detached, yearly flood fill in cwp_frag_measure).
+cwp_frag_signal_8 = {
+	has_variable = cwp_frag_detached
+}
+
+# S9 (imperial kind) Most nations have declared sovereignty: at least two, and at least half of those recorded at
+# opening (cwp_frag_sov_count, recounted whenever the list changes and monthly).
+cwp_frag_signal_9 = {
+	has_variable = cwp_frag_sov_count
+	has_variable = cwp_frag_nation_count
+	var:cwp_frag_sov_count >= 2
+	var:cwp_frag_sov_count >= {
+		value = var:cwp_frag_nation_count
+		multiply = 0.5
+	}
+}
+
+# S10 (imperial kind) A coup has shaken the centre: a putsch crushed while the entry runs (cwp_frag_putsch_failed,
+# 5 years), a successful coup (the coup system's cwp_coup_recent), or the reform course's crushed putsch (ebloc,
+# cwp_ebloc_putsch_defeated, 5 years).
+cwp_frag_signal_10 = {
+	OR = {
+		has_variable = cwp_frag_putsch_failed
+		has_variable = cwp_coup_recent
+		# Soviet-bloc regional variant (lean levers harder): the reform course's crushed putsch, 5 years.
+		has_modifier = cwp_ebloc_putsch_defeated
+	}
+}
+
+# Country scope. At least one loss-of-control signal (S3, S4 or S7).
+cwp_frag_control_lost = {
+	OR = {
+		cwp_frag_signal_3 = yes
+		cwp_frag_signal_4 = yes
+		cwp_frag_signal_7 = yes
+	}
+}
+
+# Country scope. "Really wrong": a loss of control (S3, S4 or S7) and at least three signs of state failure: of
+# S1, S2, S5, S6, S8 (third-party kind), or of S1, S2, S5, S6, S9, S10 (imperial kind). The control signals are not
+# counted twice, so one civil war (S3 with S7) is not enough on its own.
+cwp_frag_breakdown = {
+	cwp_frag_control_lost = yes
+	trigger_if = {
+		limit = { cwp_frag_is_imperial = yes }
+		calc_true_if = {
+			amount >= 3
+			cwp_frag_signal_1 = yes
+			cwp_frag_signal_2 = yes
+			cwp_frag_signal_5 = yes
+			cwp_frag_signal_6 = yes
+			cwp_frag_signal_9 = yes
+			cwp_frag_signal_10 = yes
+		}
+	}
+	trigger_else = {
+		calc_true_if = {
+			amount >= 3
+			cwp_frag_signal_1 = yes
+			cwp_frag_signal_2 = yes
+			cwp_frag_signal_5 = yes
+			cwp_frag_signal_6 = yes
+			cwp_frag_signal_8 = yes
+		}
+	}
+}
+
+### The imperial entry (je_cwp_frag_nations), country scope unless noted.
+
+# The negotiated route: after the federal reform, most nations sovereign, and the centre weak (legitimacy under 30) or
+# shaken by a coup (S10).
+cwp_frag_negotiation = {
+	has_variable = cwp_frag_reformed
+	cwp_frag_signal_9 = yes
+	OR = {
+		government_legitimacy < 30
+		cwp_frag_signal_10 = yes
+	}
+}
+
+# Culture scope; root = the country. A recorded nation due to declare sovereignty: still holds a homeland state, not
+# sovereign, not voided, not the culture of an open sr case, and (i) non-primary with a cultural-minority movement at
+# 20%, or one of its republics has (ii) 20% radicals of the nation or (iii) is in revolt.
+cwp_frag_declaration_due = {
+	save_temporary_scope_as = cwp_frag_dd
+	cwp_frag_in_nations = yes
+	cwp_frag_holds_homeland = yes
+	NOT = { cwp_frag_is_sovereign = yes }
+	NOT = { cwp_frag_is_voided = yes }
+	NOT = { cwp_frag_is_sr_culture = yes }
+	OR = {
+		AND = {
+			NOT = { is_primary_culture_of = root }
+			root = {
+				any_political_movement = {
+					is_political_movement_type = movement_cultural_minority
+					culture ?= scope:cwp_frag_dd
+					political_movement_support >= 0.20
+				}
+			}
+		}
+		root = {
+			any_scope_state = {
+				cwp_frag_nation_state = { C = scope:cwp_frag_dd }
+				OR = {
+					radical_fraction = {
+						value >= 0.20
+						culture = scope:cwp_frag_dd
+					}
+					is_in_revolt = yes
+				}
+			}
+		}
+	}
+}
+
+# No recorded nation is sovereign.
+cwp_frag_none_sovereign = {
+	OR = {
+		NOT = { has_variable = cwp_frag_sov_count }
+		var:cwp_frag_sov_count < 1
+	}
+}
+
+# A recorded nation's cultural-minority movement has $V$ support.
+cwp_frag_nation_movement = {
+	any_political_movement = {
+		is_political_movement_type = movement_cultural_minority
+		political_movement_support >= $V$
+		culture ?= { cwp_frag_in_nations = yes }
+	}
+}
+
+# A republic of a recorded nation has 20% radicals of that nation.
+cwp_frag_republic_radical = {
+	any_in_list = {
+		variable = cwp_frag_nations
+		save_temporary_scope_as = cwp_frag_rr
+		root = {
+			any_scope_state = {
+				cwp_frag_nation_state = { C = scope:cwp_frag_rr }
+				radical_fraction = {
+					value >= 0.20
+					culture = scope:cwp_frag_rr
+				}
+			}
+		}
+	}
+}
+
+# A republic of a recorded nation is in revolt.
+cwp_frag_nation_in_revolt = {
+	any_in_list = {
+		variable = cwp_frag_nations
+		save_temporary_scope_as = cwp_frag_nr
+		root = {
+			any_scope_state = {
+				cwp_frag_nation_state = { C = scope:cwp_frag_nr }
+				is_in_revolt = yes
+			}
+		}
+	}
+}
+
+# A secession is growing or fought.
+cwp_frag_secession_active = {
+	OR = {
+		has_any_secessionists_growing = yes
+		has_any_secessionists_broken_out = yes
+	}
+}
+
+# A calm month toward the union-treaty ending.
+cwp_frag_treaty_calm = {
+	government_legitimacy >= 50
+	cwp_frag_none_sovereign = yes
+	cwp_frag_republic_radical = no
+	cwp_frag_secession_active = no
+}
+
+# A calm month toward the held-by-force ending, counted only under the ending's own regime: dissent outlawed and the
+# Armed Forces powerful and loyal.
+cwp_frag_force_calm = {
+	has_law = law_type:law_outlawed_dissent
+	ig:ig_armed_forces ?= {
+		is_powerful = yes
+		is_insurrectionary = no
+	}
+	NOT = { cwp_frag_nation_movement = { V = 0.10 } }
+	cwp_frag_none_sovereign = yes
+	cwp_frag_secession_active = no
+	radical_fraction = { value < 0.15 }
+}
+
+# A settled month after a nation's secession (secession ending).
+cwp_frag_split_settled = {
+	cwp_frag_none_sovereign = yes
+	NOT = { cwp_frag_nation_movement = { V = 0.15 } }
+}
+
+# Country scope. Military rule holds the line: emergency rule (the er template's cwp_tmpl_er_active, read only) with
+# the armed forces in government and loyal. The breakdown counter does not advance.
+cwp_frag_frozen = {
+	has_variable = cwp_tmpl_er_active
+	ig:ig_armed_forces ?= {
+		is_in_government = yes
+		is_insurrectionary = no
+	}
+}
+
+# Country scope. A calm month, counted toward national integration.
+cwp_frag_calm = {
+	government_legitimacy >= 50
+	country_turmoil < 0.10
+	NOT = {
+		any_political_movement = {
+			is_political_movement_type = movement_cultural_minority
+			political_movement_support >= 0.10
+		}
+	}
+	has_any_secessionists_growing = no
+	has_any_secessionists_broken_out = no
+}
+
+# Culture scope; root = the country. The engine is already deciding this culture: a secessionist or revolutionary
+# country that split from root, at war with root, has it as a primary culture.
+cwp_frag_engine_deciding = {
+	save_temporary_scope_as = cwp_frag_ed
+	any_country = {
+		civil_war_origin_country ?= root
+		has_war_with = root
+		country_has_primary_culture = scope:cwp_frag_ed
+	}
+}
+
+# Culture scope; root = the country. The culture of the secessionist-region template's target state (read only:
+# cwp_tmpl_sr_opened, cwp_tmpl_sr_state). The autonomy event leaves that case to the template.
+cwp_frag_is_sr_culture = {
+	save_temporary_scope_as = cwp_frag_src
+	root = {
+		has_variable = cwp_tmpl_sr_opened
+		var:cwp_tmpl_sr_state ?= {
+			state_region = { is_homeland = scope:cwp_frag_src }
+		}
+	}
+}
+
+# State scope; root = the collapsing country, needs scope:cwp_frag_x (culture). A state that can join X's pocket.
+cwp_frag_pocket_state = {
+	owner ?= root
+	is_capital = no
+	NOT = { has_variable = cwp_frag_core_state }
+	NOT = { has_variable = cwp_frag_done_state }
+	OR = {
+		AND = {
+			# Step 4b of the collapse (root has cwp_frag_mixed_only): mixed states only.
+			root = { NOT = { has_variable = cwp_frag_mixed_only } }
+			state_region = { is_homeland = scope:cwp_frag_x }
+			culture_percent_state = {
+				target = scope:cwp_frag_x
+				value >= 0.5
+			}
+		}
+		# A mixed state of this people (cwp_frag_collapse_effect step 2), not one that already failed in step 4b.
+		AND = {
+			var:cwp_frag_mixed ?= scope:cwp_frag_x
+			NOT = { has_variable = cwp_frag_mixed_tried }
+		}
+	}
+}
+
+# State scope; root = the collapsing country. A mixed state (cwp_frag_collapse_effect step 2) not yet given away or
+# tried in step 4b, whose people the engine is not already fighting out (cwp_frag_engine_deciding).
+cwp_frag_mixed_untried = {
+	has_variable = cwp_frag_mixed
+	NOT = { has_variable = cwp_frag_done_state }
+	NOT = { has_variable = cwp_frag_mixed_tried }
+	var:cwp_frag_mixed ?= { cwp_frag_engine_deciding = no }
+}
+
+# State scope; root = the collapsing country. A leftover non-core state, not yet handled (cwp_frag_done_state), next
+# to a successor from this collapse whose culture holds 20% or more of it.
+cwp_frag_leftover_takeable = {
+	owner ?= root
+	is_capital = no
+	NOT = { has_variable = cwp_frag_core_state }
+	NOT = { has_variable = cwp_frag_done_state }
+	save_temporary_scope_as = cwp_frag_lo
+	any_neighbouring_state = {
+		owner ?= { cwp_frag_takes_leftover = yes }
+	}
+}
+
+# Country scope; root = the collapsing country, needs scope:cwp_frag_lo (state). A successor from this collapse whose
+# primary culture holds 20% or more of the leftover state.
+cwp_frag_takes_leftover = {
+	save_temporary_scope_as = cwp_frag_tk
+	root = {
+		is_target_in_variable_list = {
+			name = cwp_frag_successors
+			target = scope:cwp_frag_tk
+		}
+	}
+	any_primary_culture = {
+		save_temporary_scope_as = cwp_frag_tc
+		scope:cwp_frag_lo = {
+			culture_percent_state = {
+				target = scope:cwp_frag_tc
+				value >= 0.2
+			}
+		}
+	}
+}
+
+# State region scope; root = the country. A country that broke away from root (a successor of a collapse, or a
+# secessionist or revolutionary country from root) of one of root's recorded cultures (list cwp_frag_blocs, or
+# cwp_frag_nations in the imperial entry; each opening clears the other list), not at war with root, holds a state
+# here.
+cwp_frag_region_split = {
+	any_scope_state = {
+		owner ?= {
+			NOT = { this = root }
+			NOT = { has_war_with = root }
+			OR = {
+				var:cwp_frag_successor ?= root
+				civil_war_origin_country ?= root
+			}
+			any_primary_culture = {
+				save_temporary_scope_as = cwp_frag_spc
+				root = {
+					OR = {
+						is_target_in_variable_list = {
+							name = cwp_frag_blocs
+							target = scope:cwp_frag_spc
+						}
+						is_target_in_variable_list = {
+							name = cwp_frag_nations
+							target = scope:cwp_frag_spc
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope. Secession has happened in a region recorded at opening (cwp_frag_region_1..4).
+cwp_frag_has_split = {
+	OR = {
+		var:cwp_frag_region_1 ?= { cwp_frag_region_split = yes }
+		var:cwp_frag_region_2 ?= { cwp_frag_region_split = yes }
+		var:cwp_frag_region_3 ?= { cwp_frag_region_split = yes }
+		var:cwp_frag_region_4 ?= { cwp_frag_region_split = yes }
+	}
+}
+
+# Country scope. The army is loyal and we hold the capital (martial law option of cwp_frag.4).
+cwp_frag_can_impose_martial_law = {
+	NOT = { has_variable = cwp_frag_martial_used }
+	NOT = { has_variable = cwp_tmpl_er_active }
+	ig:ig_armed_forces ?= { is_insurrectionary = no }
+	capital ?= {
+		controller ?= { this = root }
+	}
+}

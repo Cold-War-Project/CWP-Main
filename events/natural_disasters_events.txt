@@ -1,4 +1,5 @@
-﻿	namespace = natural_disaster_events
+﻿# Cold War Project: same-name overwrite of the vanilla file. Only references to removed Victorian-era variables, journal entries and keys were stripped (2026-11-14 zero-error pass).
+namespace = natural_disaster_events
 
 natural_disaster_events.1 = { #Small Earthquake
 	type = country_event
@@ -19,19 +20,32 @@ natural_disaster_events.1 = { #Small Earthquake
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
 	trigger = {
-		any_state = {
-			owner = ROOT
-			in_earthquake_zone = yes
+		# triggered by on_action - on_yearly_events
+		any_scope_state = {
+			state_region = {
+				is_vulnerable_to_earthquakes = yes
+				has_harvest_condition = earthquake
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 	}
 
 	immediate = {
-		random_state = {
+		random_scope_state = {
 			limit = {
-				owner = ROOT
-				in_earthquake_zone = yes
+				state_region = {
+					is_vulnerable_to_earthquakes = yes
+					has_harvest_condition = earthquake
+					NOT = { has_variable = natural_disaster_cooldown }
+				}
 			}
 			save_scope_as = earthquake_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 	}
 
@@ -48,7 +62,7 @@ natural_disaster_events.1 = { #Small Earthquake
 		add_modifier = {
 			name = modifier_earthquake_relief
 			multiplier = money_amount_multiplier_medium
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:earthquake_state.state_region = {
 			add_devastation = 10
@@ -75,19 +89,29 @@ natural_disaster_events.2 = { #Small Flood
 	duration = 3
 
 	trigger = {
-		any_state = {
-			owner = ROOT
-			on_river = yes
+		# triggered by on_action - on_yearly_events
+		any_scope_state = {
+			state_region = {
+				has_harvest_condition = flood
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 	}
 
 	immediate = {
-		random_state = {
+		random_scope_state = {
 			limit = {
-				owner = ROOT
-				on_river = yes
+				state_region = {
+					has_harvest_condition = flood
+				}
 			}
 			save_scope_as = flood_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 	}
 
@@ -104,7 +128,7 @@ natural_disaster_events.2 = { #Small Flood
 		add_modifier = {
 			name = modifier_flood_relief
 			multiplier = money_amount_multiplier_medium
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:flood_state.state_region = {
 			add_devastation = 10
@@ -130,14 +154,17 @@ natural_disaster_events.3 = { #Mega Flood
 
 	duration = 3
 
+	fire_only_once = yes
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		any_scope_state = {
-			on_river = yes
+			state_region = {
+				has_harvest_condition = flood
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 
-		NOT = {
-			has_variable = mega_flood
-		}
 
 		NOT = {
 			global_var:number_of_mega_floods > 5
@@ -147,11 +174,18 @@ natural_disaster_events.3 = { #Mega Flood
 	immediate = {
 		random_scope_state = {
 			limit = {
-				on_river = yes
+				state_region = {
+					has_harvest_condition = flood
+				}
 			}
 			save_scope_as = mega_flood_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
-		set_variable = mega_flood
 		if = {
 			limit = { exists = var:number_of_mega_floods }
 			change_global_variable = {
@@ -180,7 +214,7 @@ natural_disaster_events.3 = { #Mega Flood
 		add_modifier = {
 			name = modifier_mega_flood_relief
 			multiplier = money_amount_multiplier_large
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:mega_flood_state.state_region = {
 			add_devastation = 20
@@ -208,27 +242,40 @@ natural_disaster_events.4 = { #Mega Earthquake
 
 	duration = 3
 
+	fire_only_once = yes
+
 	trigger = {
-		any_state = {
-			owner = ROOT
-			in_earthquake_zone = yes
+		# triggered by on_action - on_yearly_events
+		any_scope_state = {
+			state_region = {
+				is_vulnerable_to_earthquakes = yes
+				has_harvest_condition = earthquake
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 		NOT = {
 			has_variable = mega_earthquake
 		}
-
 		NOT = {
 			global_var:number_of_mega_earthquakes > 5
 		}
 	}
 
 	immediate = {
-		random_state = {
+		random_scope_state = {
 			limit = {
-				owner = ROOT
-				in_earthquake_zone = yes
+				state_region = {
+					is_vulnerable_to_earthquakes = yes
+					has_harvest_condition = earthquake
+				}
 			}
 			save_scope_as = mega_earthquake_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 		if = {
 			limit = {
@@ -260,7 +307,7 @@ natural_disaster_events.4 = { #Mega Earthquake
 		add_modifier = {
 			name = modifier_mega_earthquake_relief
 			multiplier = money_amount_multiplier_large
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:mega_earthquake_state.state_region = {
 			add_devastation = 20
@@ -288,17 +335,16 @@ natural_disaster_events.5 = { #Crop Failure
 	icon = "gfx/interface/icons/event_icons/event_fire.dds"
 
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		any_scope_state = {
 			any_scope_building = {
-				OR = {
-  						is_farm_building = yes
-  						is_plantation_building = yes
-  					}
-
+				is_farm_building = yes
+				occupancy >= 0.1
 			}
-			NOR = {
-				has_modifier = modifier_crop_failure
-				has_modifier = modifier_crop_failure_relief_effect
+			state_region = {
+				has_harvest_condition = disease_outbreak
+				NOT = { has_variable = natural_disaster_cooldown }
+				NOT = { always = no }
 			}
 		}
 	}
@@ -307,20 +353,25 @@ natural_disaster_events.5 = { #Crop Failure
 		random_scope_state = {
 			limit = {
 				any_scope_building = {
-					OR = {
-  						is_farm_building = yes
-  						is_plantation_building = yes
-  					}
+					is_farm_building = yes
+					occupancy >= 0.1
 				}
-				NOR = {
-					has_modifier = modifier_crop_failure
-					has_modifier = modifier_crop_failure_relief_effect
-					}
+				state_region = {
+					has_harvest_condition = disease_outbreak
+					NOT = { has_variable = natural_disaster_cooldown }
+					NOT = { always = no }
 				}
+			}
 			save_scope_as = crop_fail_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 			random_scope_building = {
 				limit = {
-					is_plantation_building = yes
+					is_farm_building = yes
 				}
 				save_scope_as = crop_failure_building
 			}
@@ -333,7 +384,7 @@ natural_disaster_events.5 = { #Crop Failure
 		scope:crop_fail_state = {
 			add_modifier = {
 				name = modifier_crop_failure
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -343,16 +394,12 @@ natural_disaster_events.5 = { #Crop Failure
 		add_modifier = {
 			name = modifier_crop_failure_relief
 			multiplier = money_amount_multiplier_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:crop_fail_state = {
 			add_modifier = {
-				name = modifier_crop_failure
-				months = normal_modifier_time
-			}
-			add_modifier = {
 				name = modifier_crop_failure_relief_effect
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -377,21 +424,33 @@ natural_disaster_events.6 = { #Tropical Cyclone
 	duration = 3
 
 	trigger = {
-		any_state = {
-			owner = ROOT
-			in_earthquake_zone = yes
+		# triggered by on_action - on_yearly_events
+		any_scope_state = {
 			is_coastal = yes
+			state_region = {
+				is_vulnerable_to_earthquakes = yes
+				has_harvest_condition = earthquake
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 	}
 
 	immediate = {
-		random_state = {
+		random_scope_state = {
 			limit = {
-				owner = ROOT
-				in_earthquake_zone = yes
 				is_coastal = yes
+				state_region = {
+					is_vulnerable_to_earthquakes = yes
+					has_harvest_condition = earthquake
+				}
 			}
 			save_scope_as = cyclone_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 	}
 
@@ -408,7 +467,7 @@ natural_disaster_events.6 = { #Tropical Cyclone
 		add_modifier = {
 			name = modifier_cyclone_relief
 			multiplier = money_amount_multiplier_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
 		scope:cyclone_state.state_region = {
 			add_devastation = 10
@@ -435,27 +494,45 @@ natural_disaster_events.7 = { #Small Eruption
 	icon = "gfx/interface/icons/event_icons/event_skull.dds"
 
 	trigger = {
-		any_state = {
-			owner = ROOT
+		# triggered by on_action - on_yearly_events
+		any_scope_state = {
 			in_volcanic_zone = yes
+			state_region = {
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
 		}
 	}
 
 	immediate = {
-		random_state = {
+		random_scope_state = {
 			limit = {
-				owner = ROOT
 				in_volcanic_zone = yes
 			}
 			save_scope_as = volcanic_state
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 	}
 
 	option = { #No extra help
 		name = natural_disaster_events.7.a
 		default_option = yes
-		scope:volcanic_state.state_region = {
-			add_devastation = 20
+		if = {
+			limit = {
+				always = no
+			}
+			scope:volcanic_state.state_region = {
+				add_devastation = 10
+			}
+		}
+		else = {
+			scope:volcanic_state.state_region = {
+				add_devastation = 20
+			}
 		}
 	}
 
@@ -464,10 +541,18 @@ natural_disaster_events.7 = { #Small Eruption
 		add_modifier = {
 			name = modifier_volcano_relief
 			multiplier = money_amount_multiplier_small
-			months = short_modifier_time
+			days = short_modifier_time
 		}
-		scope:volcanic_state.state_region = {
-			add_devastation = 10
+		if = {
+			limit = {
+				always = no
+			}
+			#nothing happens
+		}
+		else = {
+			scope:volcanic_state.state_region = {
+				add_devastation = 10
+			}
 		}
 	}
 }
@@ -490,12 +575,16 @@ natural_disaster_events.8 = { #Mega Eruption
 
 	duration = 3
 
+	fire_only_once = yes
+
 	trigger = {
+		# triggered by on_action - on_yearly_events
 		any_scope_state = {
 			in_volcanic_zone = yes
-		}
-		NOT = {
-			has_variable = mega_eruption
+			state_region = {
+				NOT = { has_variable = natural_disaster_cooldown }
+			}
+			NOT = { state_region = s:STATE_WEST_JAVA }
 		}
 		NOT = {
 			global_var:number_of_mega_eruptions > 3
@@ -506,12 +595,15 @@ natural_disaster_events.8 = { #Mega Eruption
 		random_scope_state = {
 			limit = {
 				in_volcanic_zone = yes
+				NOT = { state_region = s:STATE_WEST_JAVA }
 			}
 			save_scope_as = mega_volcanic_state
-		}
-		set_variable = {
-			name = mega_eruption
-			value = yes
+			state_region = {
+				set_variable = {
+					name = natural_disaster_cooldown
+					days = normal_modifier_time
+				}
+			}
 		}
 		if = {
 			limit = { exists = var:number_of_mega_eruptions }
@@ -541,7 +633,7 @@ natural_disaster_events.8 = { #Mega Eruption
 		add_modifier = {
 			name = modifier_mega_volcanic_relief
 			multiplier = money_amount_multiplier_large
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:mega_volcanic_state.state_region = {
 			add_devastation = 20

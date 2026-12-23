@@ -1,0 +1,290 @@
+﻿# Cold War Project: buttons for the domestic-politics templates (er, dp, ac). Root = the owner.
+# Costs per docs/agents/je-design-patterns.md: authority/bureaucracy as their own modifiers, money as a
+# timed weekly expense. Benefits are modifiers felt outside the journal entry.
+
+# ---- Emergency rule ----
+# Free: a withdrawal (it ends the emergency powers).
+cwp_tmpl_er_lift_button = {
+	# cwp-grind-ok: ends the emergency once (cwp_tmpl_er_lifted, cleared only by cwp_tmpl_er_cleanup); it is a withdrawal, not a repeatable benefit
+	name = "cwp_tmpl_er_lift_button"
+	desc = "cwp_tmpl_er_lift_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_tmpl_er_lifted }
+	}
+
+	possible = {
+		country_turmoil < 0.10
+		custom_tooltip = {
+			text = cwp_tmpl_pol_no_civil_war_tt
+			cwp_tmpl_in_civil_war = no
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { has_modifier = cwp_tmpl_er_emergency }
+			remove_modifier = cwp_tmpl_er_emergency
+		}
+		cwp_tmpl_er_censor_stance_end = yes
+		add_modifier = { name = cwp_tmpl_er_lifted_mod months = 24 }
+		custom_tooltip = cwp_tmpl_er_lift_button_je_tt
+		hidden_effect = {
+			set_variable = cwp_tmpl_er_lifted
+			set_variable = { name = cwp_tmpl_er_lift_wait months = 12 }
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		if = {
+			limit = { government_legitimacy >= 60 }
+			add = 20
+		}
+		if = {
+			limit = { has_variable = cwp_tmpl_er_talks }
+			multiply = 3
+		}
+		if = {
+			limit = { ig:ig_armed_forces ?= { is_in_government = yes is_strongest_ig_in_government = yes } }
+			multiply = 0
+		}
+	}
+}
+
+cwp_tmpl_er_censor_button = {
+	name = "cwp_tmpl_er_censor_button"
+	desc = "cwp_tmpl_er_censor_button_desc"
+
+	visible = {
+		NOT = { has_variable = cwp_tmpl_er_lifted }
+	}
+
+	selected = {
+		has_variable = cwp_stance_tmpl_er_censor
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_er_censor
+			AND = {
+				NOT = { has_law = law_type:law_protected_speech }
+				country_turmoil >= 0.05
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_er_censor_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the press stays under censorship until the government ends it, lifts the emergency or the JE ends; the JE pulse
+	# (cwp_tmpl_er_stance_pulse) extends it to movements that radicalize later.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_er_censor }
+			cwp_tmpl_er_censor_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_er_censor }
+			add_modifier = { name = cwp_tmpl_er_censor_price }
+			hidden_effect = { cwp_tmpl_er_censor_apply = yes }
+			custom_tooltip = cwp_tmpl_er_censor_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_er_censor }
+				NOT = { has_variable = cwp_stance_tmpl_er_censor_lockout }
+			}
+			add = 15
+		}
+	}
+}
+
+# ---- Dominant-party system ----
+cwp_tmpl_dp_pork_button = {
+	# cwp-grind-ok: a response to the election campaign (in_election_campaign), which recurs only with the election cycle
+	name = "cwp_tmpl_dp_pork_button"
+	desc = "cwp_tmpl_dp_pork_button_desc"
+
+	possible = {
+		in_election_campaign = yes
+		custom_tooltip = {
+			text = cwp_tmpl_dp_pork_ready_tt
+			NOT = { has_modifier = cwp_tmpl_dp_pork }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			add_modifier = { name = cwp_tmpl_dp_pork_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_24m_tt
+		add_modifier = { name = cwp_tmpl_dp_pork months = 24 }
+		custom_tooltip = cwp_tmpl_dp_pork_button_je_tt
+	}
+
+	ai_chance = {
+		value = 30
+		multiply = cwp_ai_money_factor
+	}
+}
+
+cwp_tmpl_dp_rotation_button = {
+	name = "cwp_tmpl_dp_rotation_button"
+	desc = "cwp_tmpl_dp_rotation_button_desc"
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_tmpl_dp_lead_restless_tt
+			any_interest_group = {
+				has_variable = cwp_tmpl_dp_lead
+				ig_approval < 5
+			}
+		}
+		custom_tooltip = {
+			text = cwp_tmpl_dp_rotation_ready_tt
+			NOT = { any_interest_group = { has_variable = cwp_tmpl_dp_rotated } }
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			every_interest_group = {
+				limit = { has_variable = cwp_tmpl_dp_lead }
+				set_variable = cwp_tmpl_dp_rotated
+			}
+		}
+		add_modifier = { name = cwp_tmpl_dp_rotation_price months = 24 }
+		add_modifier = { name = cwp_tmpl_dp_rotation months = 24 }
+		custom_tooltip = cwp_tmpl_dp_rotation_button_je_tt
+	}
+
+	ai_chance = {
+		value = 15
+	}
+}
+
+# ---- Army versus the communists ----
+cwp_tmpl_ac_legalize_button = {
+	name = "cwp_tmpl_ac_legalize_button"
+	desc = "cwp_tmpl_ac_legalize_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_ac_legalize
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ac_legalize
+			AND = {
+				OR = {
+					has_law = law_type:law_right_to_associate
+					ig:ig_trade_unions ?= { is_in_government = yes }
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ac_legalize_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the mass organizations stay legal until the government ends it or the JE ends; the JE pulse extends it to
+	# communist movements that form later (cwp_tmpl_ac_stance_pulse).
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ac_legalize }
+			cwp_tmpl_ac_legalize_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = { set_variable = cwp_stance_tmpl_ac_legalize }
+			add_modifier = { name = cwp_tmpl_ac_legal_price }
+			add_modifier = { name = cwp_tmpl_ac_legal_unions }
+			hidden_effect = { cwp_tmpl_ac_communist_movements_stance_mod = { MOD = cwp_tmpl_ac_legal } }
+			custom_tooltip = cwp_tmpl_ac_legalize_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ac_legalize }
+				NOT = { has_variable = cwp_stance_tmpl_ac_legalize_lockout }
+			}
+			add = 10
+			if = {
+				limit = { ig:ig_trade_unions ?= { is_in_government = yes } }
+				multiply = 3
+			}
+		}
+	}
+}
+
+cwp_tmpl_ac_militia_button = {
+	name = "cwp_tmpl_ac_militia_button"
+	desc = "cwp_tmpl_ac_militia_button_desc"
+
+	selected = {
+		has_variable = cwp_stance_tmpl_ac_militia
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_tmpl_ac_militia
+			AND = {
+				ig:ig_armed_forces ?= { is_in_government = yes }
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_tmpl_ac_militia_lockout }
+				}
+			}
+		}
+	}
+
+	# Standing stance: the militias stay armed until the government ends it, default or the JE ends; the price is renewed monthly
+	# by cwp_tmpl_ac_stance_pulse, which also extends the hunt to communist movements that form later.
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_tmpl_ac_militia }
+			cwp_tmpl_ac_militia_stance_end = yes
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			hidden_effect = {
+				set_variable = cwp_stance_tmpl_ac_militia
+				cwp_stance_renew_cost = { COST = cwp_tmpl_ac_militia_cost TIER = cwp_cost_m }
+				cwp_tmpl_ac_communist_movements_stance_mod = { MOD = cwp_tmpl_ac_proscribed }
+			}
+			custom_tooltip = cwp_cost_m_standing_tt
+			add_modifier = { name = cwp_tmpl_ac_militia }
+			custom_tooltip = cwp_tmpl_ac_militia_button_je_tt
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_tmpl_ac_militia }
+				NOT = { has_variable = cwp_stance_tmpl_ac_militia_lockout }
+			}
+			add = 20
+			multiply = cwp_ai_money_factor
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_tmpl_ac_militia
+				scaled_debt > 0.75
+			}
+			add = 50
+		}
+	}
+}

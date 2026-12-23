@@ -1,29 +1,40 @@
 ﻿namespace = agitators_election_events
+
 #Standardized scopes - agitator_scope, agitator_ig_scope, agitator_movement_scope, agitator_party_scope
+
 agitators_election_events.1 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.1.t
 	desc = agitators_election_events.1.d
 	flavor = agitators_election_events.1.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -35,9 +46,14 @@ agitators_election_events.1 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.1.a
 		default_option = yes
@@ -45,6 +61,7 @@ agitators_election_events.1 = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.1.b
 		scope:agitator_party_scope = {
@@ -54,35 +71,44 @@ agitators_election_events.1 = {
 			random_member = {
 				add_modifier = {
 					name = modifier_prestigious_endorsement
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
 	}
 }
 
+
 agitators_election_events.2 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.2.t
 	desc = agitators_election_events.2.d
 	flavor = agitators_election_events.2.f
+
 	event_image = {
 		video = "unspecific_politicians_arguing"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			save_temporary_scope_as = first_agitator
 		}
 		OR = {
@@ -153,9 +179,9 @@ agitators_election_events.2 = {
 			}
 		}
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
 			NOT = {
-				this.interest_group = {
+				this.interest_group ?= {
 					is_same_interest_group_type = scope:first_agitator.interest_group
 				}
 			}
@@ -234,6 +260,7 @@ agitators_election_events.2 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -260,13 +287,17 @@ agitators_election_events.2 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 		random_scope_character = {
 			limit = {
-				has_role = agitator
+				has_role_of_type = agitator
 				NOT = {
-					this.interest_group = {
+					this.interest_group ?= {
 						is_same_interest_group_type = scope:agitator_scope.interest_group
 					}
 				}
@@ -306,6 +337,7 @@ agitators_election_events.2 = {
 				}
 			}
 			save_scope_as = agitator_scope_2
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		if = {
 			limit = {
@@ -449,6 +481,7 @@ agitators_election_events.2 = {
 			save_scope_as = debate_state
 		}
 	}
+
 	option = {
 		name = agitators_election_events.2.a
 		default_option = yes
@@ -459,6 +492,7 @@ agitators_election_events.2 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.2.b
 		scope:agitator_2_party_scope = {
@@ -468,35 +502,50 @@ agitators_election_events.2 = {
 			add_momentum = momentum_medium_decrease
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_scope_2 }
+	}
 }
+
 
 agitators_election_events.3 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.3.t
 	desc = agitators_election_events.3.d
 	flavor = agitators_election_events.3.f
+
 	event_image = {
 		video = "unspecific_politicians_arguing"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
 				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_radical
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -508,26 +557,34 @@ agitators_election_events.3 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		set_variable = preset_ideology
 		random_scope_character = {
 			limit = {
-				has_role = agitator
+				has_role_of_type = agitator
 				OR = {
 					has_socialist_ideology = yes
+					has_ideology = ideology:ideology_radical
 				}
 			}
 			save_scope_as = agitator_scope
+			set_temporary_event_immortality = { DURATION = 3 }
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
 		}
 		save_agitator_election_scopes = yes
 	}
+
 	option = {
 		name = agitators_election_events.3.a
 		default_option = yes
 		add_modifier = {
 			name = modifier_anti_electorialism_peaceful
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+		add_electoral_confidence = -0.03
 		add_radicals = {
 			value = small_radicals
 			interest_group = scope:agitator_ig_scope
@@ -537,6 +594,7 @@ agitators_election_events.3 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				NOT = {
 					this = scope:agitator_party_scope
 				}
@@ -544,12 +602,23 @@ agitators_election_events.3 = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = agitators_election_events.3.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_modifier = {
 			name = modifier_anti_electorialism
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+		add_electoral_confidence = -0.06
 		add_radicals = {
 			value = large_radicals
 			interest_group = scope:agitator_ig_scope
@@ -559,6 +628,7 @@ agitators_election_events.3 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				NOT = {
 					this = scope:agitator_party_scope
 				}
@@ -566,13 +636,24 @@ agitators_election_events.3 = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = agitators_election_events.3.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				NOT = {
 					this = scope:agitator_party_scope
 				}
@@ -580,32 +661,44 @@ agitators_election_events.3 = {
 			add_momentum = momentum_medium
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_scope }
+	}
 }
+
 
 agitators_election_events.4 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.4.t
 	desc = agitators_election_events.4.d
 	flavor = agitators_election_events.4.f
+
 	event_image = {
 		video = "unspecific_politicians_arguing"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_active_party = {
+			party_has_members = yes
 			count >= 2
 		}
 		any_active_party = {
+			party_has_members = yes
 			NOT = {
 				any_member = {
 					interest_group_supports_political_movement = yes
@@ -613,9 +706,13 @@ agitators_election_events.4 = {
 			}
 		}
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -624,13 +721,18 @@ agitators_election_events.4 = {
 			NOT = {
 				exists = scope:agitator_scope
 			}
+			NOT = {
+				exists = scope:opposition_party_scope
+			}
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				NOT = {
 					any_member = {
 						interest_group_supports_political_movement = yes
@@ -642,49 +744,63 @@ agitators_election_events.4 = {
 			}
 			save_scope_as = opposition_party_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.4.a
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
-		scope:opposition_party_scope = {
+		scope:opposition_party_scope ?= {
 			add_momentum = momentum_medium_decrease
 		}
 	}
+
 	option = {
 		name = agitators_election_events.4.b
-		scope:opposition_party_scope = {
+		scope:opposition_party_scope ?= {
 			add_momentum = momentum_large_decrease
 		}
 	}
 }
 
+
 agitators_election_events.5 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.5.t
 	desc = agitators_election_events.5.d
 	flavor = agitators_election_events.5.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_interest_group = {
 			has_party = yes
 			any_scope_character = {
-				has_role = agitator
+				has_role_of_type = agitator
+				NOT = {
+					has_variable = agitator_election_participation
+				}
 			}
 			leader = {
 				OR = {
@@ -695,6 +811,7 @@ agitators_election_events.5 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -706,21 +823,27 @@ agitators_election_events.5 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
 		scope:agitator_ig_scope = {
 			leader = {
 				save_scope_as = agitator_ig_leader_scope
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.5.a
 		default_option = yes
 		scope:agitator_ig_leader_scope = {
 			add_modifier = {
 				name = modifier_embarassed_by_comrade
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 2
 			}
 		}
@@ -728,6 +851,7 @@ agitators_election_events.5 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.5.b
 		trigger = {
@@ -741,13 +865,14 @@ agitators_election_events.5 = {
 		scope:agitator_ig_leader_scope = {
 			add_modifier = {
 				name = modifier_embarassed_by_comrade
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = agitators_election_events.5.c
 		trigger = {
@@ -762,60 +887,74 @@ agitators_election_events.5 = {
 			add_momentum = momentum_small_decrease
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_ig_leader_scope }
+	}
 }
+
 
 agitators_election_events.6 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.6.t
 	desc = agitators_election_events.6.d
 	flavor = agitators_election_events.6.f
+
 	event_image = {
 		video = "europenorthamerica_sufferage"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
-		has_law = law_type:law_gender_equality
+		has_law_or_variant = law_type:law_womens_suffrage
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
 				law_stance = {
-					law = law_type:law_gender_equality
+					law = law_type:law_womens_suffrage
 					value > neutral
 				}
 				AND = {
 					law_stance = {
-						law = law_type:law_gender_equality
-						value > strongly_approve						# Equals 'count'
+						law = law_type:law_womens_suffrage
+						value > strongly_approve # Equals 'count'
 					}
-					interest_group = {
+					interest_group ?= {
 						law_stance = {
-							law = law_type:law_gender_equality
+							law = law_type:law_womens_suffrage
 							value > neutral
 						}
 						NOT = {
 							law_stance = {
-								law = law_type:law_gender_equality
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_womens_suffrage
+								value > strongly_approve # Equals 'count'
 							}
 						}
 					}
 				}
 			}
-			this.interest_group = {
+			this.interest_group ?= {
 				has_party = yes
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -827,30 +966,31 @@ agitators_election_events.6 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		set_variable = preset_ideology
 		random_scope_character = {
 			limit = {
-				has_role = agitator
+				has_role_of_type = agitator
 				OR = {
 					law_stance = {
-						law = law_type:law_gender_equality
+						law = law_type:law_womens_suffrage
 						value > neutral
 					}
 					AND = {
 						law_stance = {
-							law = law_type:law_gender_equality
-							value > strongly_approve							# Equals 'count'
+							law = law_type:law_womens_suffrage
+							value > strongly_approve # Equals 'count'
 						}
-						interest_group = {
+						interest_group ?= {
 							law_stance = {
-								law = law_type:law_gender_equality
+								law = law_type:law_womens_suffrage
 								value > neutral
 							}
 							NOT = {
 								law_stance = {
-									law = law_type:law_gender_equality
-									value > strongly_approve									# Equals 'count'
+									law = law_type:law_womens_suffrage
+									value > strongly_approve # Equals 'count'
 								}
 							}
 						}
@@ -858,57 +998,77 @@ agitators_election_events.6 = {
 				}
 			}
 			save_scope_as = agitator_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		save_agitator_election_scopes = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.6.a
 		default_option = yes
-		scope:agitator_party_scope = {
+		scope:agitator_party_scope= {
 			add_momentum = momentum_medium
 		}
 		add_modifier = {
 			name = modifier_rising_of_women
-			months = long_modifier_time
+			days = long_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.6.b
-		scope:agitator_party_scope = {
+		scope:agitator_party_scope= {
 			add_momentum = momentum_small
 		}
 		add_modifier = {
 			name = modifier_rising_of_women
-			months = long_modifier_time
+			days = long_modifier_time
 			multiplier = 2
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_scope }
+	}
 }
+
 
 agitators_election_events.7 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.7.t
 	desc = agitators_election_events.7.d
 	flavor = agitators_election_events.7.f
+
 	event_image = {
-		video = "unspecific_gears_pistons"
+		video = "ep1_printing_press"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -920,16 +1080,22 @@ agitators_election_events.7 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.7.a
 		default_option = yes
-		scope:agitator_party_scope = {
+		scope:agitator_party_scope= {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.7.b
 		trigger = {
@@ -939,7 +1105,7 @@ agitators_election_events.7 = {
 				}
 			}
 		}
-		scope:agitator_party_scope = {
+		scope:agitator_party_scope= {
 			add_momentum = momentum_small
 		}
 		scope:agitator_scope = {
@@ -948,29 +1114,38 @@ agitators_election_events.7 = {
 	}
 }
 
+
 agitators_election_events.8 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.8.t
 	desc = agitators_election_events.8.d
 	flavor = agitators_election_events.8.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
-			this.interest_group = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			this.interest_group ?= {
 				has_party = yes
 				this.party = {
 					any_member = {
@@ -978,8 +1153,51 @@ agitators_election_events.8 = {
 					}
 				}
 			}
+			OR = {
+				AND = {
+					has_socialist_ideology = yes
+					this.interest_group ?= {
+						leader = {
+							has_socialist_ideology = yes
+						}
+					}
+				}
+				AND = {
+					has_progressive_ideology = yes
+					this.interest_group ?= {
+						leader = {
+							has_progressive_ideology = yes
+						}
+					}
+				}
+				AND = {
+					has_liberal_ideology = yes
+					this.interest_group ?= {
+						leader = {
+							has_liberal_ideology = yes
+						}
+					}
+				}
+				AND = {
+					has_reactionary_ideology = yes
+					this.interest_group ?= {
+						leader = {
+							has_reactionary_ideology = yes
+						}
+					}
+				}
+				AND = {
+					has_conservative_ideology = yes
+					this.interest_group ?= {
+						leader = {
+							has_conservative_ideology = yes
+						}
+					}
+				}
+			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -988,11 +1206,67 @@ agitators_election_events.8 = {
 			NOT = {
 				exists = scope:agitator_scope
 			}
+			NOT = {
+				exists = scope:agitator_party_scope
+			}
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
-		save_agitator_election_scopes = yes
+		random_scope_character = {
+			limit = {
+				OR = {
+					AND = {
+						has_socialist_ideology = yes
+						this.interest_group.leader = {
+							has_socialist_ideology = yes
+						}
+					}
+					AND = {
+						has_progressive_ideology = yes
+						this.interest_group.leader = {
+							has_progressive_ideology = yes
+						}
+					}
+					AND = {
+						has_liberal_ideology = yes
+						this.interest_group.leader = {
+							has_liberal_ideology = yes
+						}
+					}
+					AND = {
+						has_conservative_ideology = yes
+						this.interest_group.leader = {
+							has_conservative_ideology = yes
+						}
+					}
+					AND = {
+						has_reactionary_ideology = yes
+						this.interest_group.leader = {
+							has_reactionary_ideology = yes
+						}
+					}
+				}
+				this.interest_group ?= {
+					has_party = yes
+					this.party = {
+						any_member = {
+							count >= 2
+						}
+					}
+				}
+			}
+			save_scope_as = agitator_scope
+			set_temporary_event_immortality = { DURATION = 3 }
+			this.interest_group ?= {
+				save_scope_as = agitator_ig_scope
+				party = {
+					save_scope_as = agitator_party_scope
+				}
+			}
+		}
+
 		scope:agitator_party_scope = {
 			random_member = {
 				limit = {
@@ -1003,7 +1277,11 @@ agitators_election_events.8 = {
 				save_scope_as = snubbed_ig_scope
 			}
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.8.a
 		default_option = yes
@@ -1013,10 +1291,11 @@ agitators_election_events.8 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_fair_dealer
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.8.b
 		scope:agitator_party_scope = {
@@ -1025,61 +1304,74 @@ agitators_election_events.8 = {
 		scope:snubbed_ig_scope = {
 			add_modifier = {
 				name = modifier_preferred_in_party
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = -2
 			}
 		}
 		scope:agitator_ig_scope = {
 			add_modifier = {
 				name = modifier_preferred_in_party
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 1
 			}
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_scope }
+	}
 }
+
 
 agitators_election_events.9 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.9.t
 	desc = agitators_election_events.9.d
 	flavor = agitators_election_events.9.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
 				law_stance = {
-					law = law_type:law_consensus_democracy
+					law = law_type:law_census_voting
 					value > neutral
 				}
 				AND = {
 					law_stance = {
-						law = law_type:law_consensus_democracy
-						value > strongly_approve						# Equals 'count'
+						law = law_type:law_census_voting
+						value > strongly_approve # Equals 'count'
 					}
-					interest_group = {
+					interest_group ?= {
 						law_stance = {
-							law = law_type:law_consensus_democracy
+							law = law_type:law_census_voting
 							value > neutral
 						}
 						NOT = {
 							law_stance = {
-								law = law_type:law_consensus_democracy
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_census_voting
+								value > strongly_approve # Equals 'count'
 							}
 						}
 					}
@@ -1087,6 +1379,7 @@ agitators_election_events.9 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1098,30 +1391,31 @@ agitators_election_events.9 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		set_variable = preset_ideology
 		random_scope_character = {
 			limit = {
-				has_role = agitator
+				has_role_of_type = agitator
 				OR = {
 					law_stance = {
-						law = law_type:law_consensus_democracy
+						law = law_type:law_census_voting
 						value > neutral
 					}
 					AND = {
 						law_stance = {
-							law = law_type:law_consensus_democracy
-							value > strongly_approve							# Equals 'count'
+							law = law_type:law_census_voting
+							value > strongly_approve # Equals 'count'
 						}
-						interest_group = {
+						interest_group ?= {
 							law_stance = {
-								law = law_type:law_consensus_democracy
+								law = law_type:law_census_voting
 								value > neutral
 							}
 							NOT = {
 								law_stance = {
-									law = law_type:law_consensus_democracy
-									value > strongly_approve									# Equals 'count'
+									law = law_type:law_census_voting
+									value > strongly_approve # Equals 'count'
 								}
 							}
 						}
@@ -1129,9 +1423,14 @@ agitators_election_events.9 = {
 				}
 			}
 			save_scope_as = agitator_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		save_agitator_election_scopes = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.9.a
 		default_option = yes
@@ -1139,6 +1438,7 @@ agitators_election_events.9 = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.9.b
 		scope:agitator_party_scope = {
@@ -1146,41 +1446,55 @@ agitators_election_events.9 = {
 			random_member = {
 				add_modifier = {
 					name = modifier_pro_democracy_ig
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:agitator_scope }
+	}
 }
+
 
 agitators_election_events.10 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.10.t
 	desc = agitators_election_events.10.d
 	flavor = agitators_election_events.10.f
+
 	event_image = {
 		video = "southamerica_public_figure_assassination"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 		}
 		any_scope_state = {
 			is_incorporated = yes
-			turmoil >= 0.3
+			turmoil >= 0.30
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1192,15 +1506,20 @@ agitators_election_events.10 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		save_agitator_election_scopes = yes
 		random_scope_state = {
 			limit = {
-				turmoil >= 0.3
+				turmoil >= 0.30
 			}
 			save_scope_as = tumultuous_state_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.10.a
 		default_option = yes
@@ -1211,6 +1530,7 @@ agitators_election_events.10 = {
 			add_momentum = momentum_medium_decrease
 		}
 	}
+
 	option = {
 		name = agitators_election_events.10.b
 		scope:agitator_scope = {
@@ -1220,52 +1540,66 @@ agitators_election_events.10 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.10.c
 		trigger = {
 			OR = {
-				has_law = law_type:law_secret_police
+				has_law_or_variant = law_type:law_secret_police
+				has_law_or_variant = law_type:law_national_guard
 			}
 		}
 		scope:agitator_scope = {
 			add_trait = wounded
 			add_trait = shellshocked
 		}
+		add_electoral_confidence = -0.05
 		scope:agitator_party_scope = {
-			add_momentum = momentum_medium_decrease
+			add_momentum = momentum_large_decrease
 		}
 	}
 }
 
 ### Communist Party - for these, since it's for a specific ideology, use a modified script to save scopes.
+
 agitators_election_events.11 = {
 	type = country_event
 	placement = scope:communist_agitation_state
+
 	duration = 3
+
 	title = agitators_election_events.11.t
 	desc = agitators_election_events.11.d
 	flavor = agitators_election_events.11.f
+
 	event_image = {
 		video = "unspecific_politicians_arguing"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_communist
+				has_ideology = ideology:ideology_vanguardist
+				has_ideology = ideology:ideology_anarchist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1275,23 +1609,23 @@ agitators_election_events.11 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_council_elective
+							law = law_type:law_council_republic
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_council_elective
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_council_republic
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_council_elective
+									law = law_type:law_council_republic
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_council_elective
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_council_republic
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -1301,6 +1635,7 @@ agitators_election_events.11 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 		any_scope_state = {
@@ -1311,6 +1646,7 @@ agitators_election_events.11 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1322,6 +1658,7 @@ agitators_election_events.11 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		communist_agitator_election_scope_effect = yes
 		random_scope_state = {
@@ -1334,9 +1671,22 @@ agitators_election_events.11 = {
 			}
 			save_scope_as = communist_agitation_state
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.11.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
@@ -1352,8 +1702,18 @@ agitators_election_events.11 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.11.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
@@ -1364,16 +1724,28 @@ agitators_election_events.11 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.11.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			any_active_party = {
+				party_has_members = yes
 				is_party_type = social_democrat_party
 			}
 		}
 		highlighted_option = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = social_democrat_party
 			}
 			add_momentum = momentum_medium
@@ -1393,31 +1765,41 @@ agitators_election_events.11 = {
 agitators_election_events.12 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.12.t
 	desc = agitators_election_events.12.d
 	flavor = agitators_election_events.12.f
+
 	event_image = {
 		video = "votp_conspiring"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_communist
+				has_ideology = ideology:ideology_vanguardist
+				has_ideology = ideology:ideology_anarchist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1427,23 +1809,23 @@ agitators_election_events.12 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_council_elective
+							law = law_type:law_council_republic
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_council_elective
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_council_republic
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_council_elective
+									law = law_type:law_council_republic
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_council_elective
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_council_republic
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -1453,9 +1835,11 @@ agitators_election_events.12 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1467,11 +1851,25 @@ agitators_election_events.12 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		communist_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.12.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		add_radicals = {
 			value = medium_radicals
@@ -1481,8 +1879,18 @@ agitators_election_events.12 = {
 			add_momentum = momentum_medium_decrease
 		}
 	}
+
 	option = {
 		name = agitators_election_events.12.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			scope:agitator_scope = {
 				NOT = {
@@ -1497,11 +1905,21 @@ agitators_election_events.12 = {
 			add_trait = cautious
 		}
 	}
+
 	option = {
 		name = agitators_election_events.12.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			any_political_movement = {
-				is_revolutionary_movement = yes
+				is_revolutionary = yes
 				any_supporting_character = {
 					this = scope:agitator_scope
 				}
@@ -1516,7 +1934,7 @@ agitators_election_events.12 = {
 			interest_group = scope:agitator_ig_scope
 		}
 		random_civil_war = {
-			add_civil_war_progress = 0.1
+			add_civil_war_progress = 0.10
 		}
 	}
 }
@@ -1524,31 +1942,41 @@ agitators_election_events.12 = {
 agitators_election_events.13 = {
 	type = country_event
 	placement = scope:peasant_agitation_state
+
 	duration = 3
+
 	title = agitators_election_events.13.t
 	desc = agitators_election_events.13.d
 	flavor = agitators_election_events.13.f
+
 	event_image = {
-		video = "votp_realist_household"
+		video = "africa_public_protest" # CWP: was votp_realist_household
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_communist
+				has_ideology = ideology:ideology_vanguardist
+				has_ideology = ideology:ideology_anarchist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1558,23 +1986,23 @@ agitators_election_events.13 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_council_elective
+							law = law_type:law_council_republic
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_council_elective
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_council_republic
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_council_elective
+									law = law_type:law_council_republic
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_council_elective
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_council_republic
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -1584,13 +2012,15 @@ agitators_election_events.13 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 		pop_type_percent_country = {
-			pop_type = informal_workers
-			percent >= 0.35
+			target = pop_type:peasants
+			value >= 0.35
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1602,45 +2032,69 @@ agitators_election_events.13 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		communist_agitator_election_scope_effect = yes
 		random_scope_state = {
 			limit = {
 				is_incorporated = yes
 				any_scope_pop = {
-					is_pop_type = informal_workers
+					is_pop_type = peasants
 				}
 			}
 			save_scope_as = peasant_agitation_state
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.13.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:peasant_agitation_state = {
 			add_radicals_in_state = {
 				value = medium_radicals
-				pop_type = informal_workers
+				pop_type = peasants
 			}
 			add_modifier = {
 				name = modifier_communist_peasant_agitation
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.13.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:peasant_agitation_state = {
 			add_radicals_in_state = {
 				value = small_radicals
-				pop_type = informal_workers
+				pop_type = peasants
 			}
 			add_modifier = {
 				name = modifier_communist_anti_landlord_agitation
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:agitator_party_scope = {
@@ -1652,31 +2106,41 @@ agitators_election_events.13 = {
 agitators_election_events.14 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.14.t
 	desc = agitators_election_events.14.d
 	flavor = agitators_election_events.14.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_communist
+				has_ideology = ideology:ideology_vanguardist
+				has_ideology = ideology:ideology_anarchist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1686,23 +2150,23 @@ agitators_election_events.14 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_council_elective
+							law = law_type:law_council_republic
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_council_elective
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_council_republic
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_council_elective
+									law = law_type:law_council_republic
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_council_elective
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_council_republic
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -1712,9 +2176,11 @@ agitators_election_events.14 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1726,6 +2192,7 @@ agitators_election_events.14 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		communist_agitator_election_scope_effect = yes
 		capital = {
@@ -1734,7 +2201,7 @@ agitators_election_events.14 = {
 		random_interest_group = {
 			limit = {
 				law_stance = {
-					law = law_type:law_council_elective
+					law = law_type:law_council_republic
 					value < neutral
 				}
 			}
@@ -1742,13 +2209,27 @@ agitators_election_events.14 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = fascist_party
 			}
 			save_scope_as = fascist_party_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.14.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 15
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
@@ -1756,29 +2237,42 @@ agitators_election_events.14 = {
 		scope:capital_scope = {
 			add_radicals_in_state = {
 				value = medium_radicals
-				strata = rich
+				strata = upper
 			}
 		}
 		scope:anti_communist_ig = {
 			add_modifier = {
 				name = modifier_communists_out_of_control
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.14.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			NOT = {
-				has_law = law_type:law_decentralized_police
+				has_law_or_variant = law_type:law_no_home_affairs
+				has_law_or_variant = law_type:law_no_police
 			}
 		}
 		highlighted_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
 		}
+		add_electoral_confidence = -0.05
 		random_list = {
 			70 = {
+
 			}
 			30 = {
 				scope:agitator_scope = {
@@ -1787,22 +2281,25 @@ agitators_election_events.14 = {
 			}
 		}
 		scope:capital_scope = {
-			add_loyalists_in_state = {
+			add_loyalists_in_state ={
 				value = medium_radicals
 				interest_group = scope:anti_communist_ig
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.14.c
 		trigger = {
 			any_active_party = {
+				party_has_members = yes
 				is_party_type = fascist_party
 			}
 		}
 		highlighted_option = yes
 		random_list = {
 			50 = {
+
 			}
 			50 = {
 				scope:agitator_scope = {
@@ -1810,15 +2307,16 @@ agitators_election_events.14 = {
 				}
 			}
 		}
+		add_electoral_confidence = -0.05
 		scope:fascist_party_scope = {
 			add_momentum = momentum_medium
 		}
 		scope:capital_scope = {
 			add_modifier = {
 				name = modifier_rampant_political_violence
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
-			add_loyalists_in_state = {
+			add_loyalists_in_state ={
 				value = medium_radicals
 				interest_group = scope:anti_communist_ig
 			}
@@ -1829,31 +2327,41 @@ agitators_election_events.14 = {
 agitators_election_events.15 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.15.t
 	desc = agitators_election_events.15.d
 	flavor = agitators_election_events.15.f
+
 	event_image = {
 		video = "unspecific_signed_contract"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_communist
+				has_ideology = ideology:ideology_vanguardist
+				has_ideology = ideology:ideology_anarchist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1863,23 +2371,23 @@ agitators_election_events.15 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_council_elective
+							law = law_type:law_council_republic
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_council_elective
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_council_republic
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_council_elective
+									law = law_type:law_council_republic
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_council_elective
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_council_republic
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -1889,12 +2397,15 @@ agitators_election_events.15 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -1906,21 +2417,37 @@ agitators_election_events.15 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		communist_agitator_election_scope_effect = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = fascist_party
 			}
 			save_scope_as = fascist_party_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.15.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
 		}
+		add_electoral_confidence = 0.05
 		random_list = {
 			50 = {
 				scope:fascist_party_scope = {
@@ -1934,11 +2461,21 @@ agitators_election_events.15 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.15.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_radicals = {
 			value = small_radicals
-			strata = poor
+			strata = lower
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
@@ -1950,34 +2487,44 @@ agitators_election_events.15 = {
 }
 
 ### Fascist Party
+
 agitators_election_events.16 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.16.t
 	desc = agitators_election_events.16.d
 	flavor = agitators_election_events.16.f
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_ethno_nationalist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -1987,23 +2534,23 @@ agitators_election_events.16 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_ethnonationalist
+							law = law_type:law_ethnostate
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_ethnonationalist
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_ethnostate
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_ethnonationalist
+									law = law_type:law_ethnostate
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_ethnonationalist
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_ethnostate
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -2013,12 +2560,15 @@ agitators_election_events.16 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = communist_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2030,10 +2580,12 @@ agitators_election_events.16 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		fascist_agitator_election_scope_effect = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = communist_party
 			}
 			save_scope_as = communist_party_scope
@@ -2041,17 +2593,31 @@ agitators_election_events.16 = {
 				save_scope_as = communist_party_ig
 			}
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.16.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		add_radicals = {
 			value = medium_radicals
 			interest_group = scope:communist_party_ig
 		}
+		add_electoral_confidence = -0.05
 		add_loyalists = {
 			value = small_radicals
-			strata = rich
+			strata = upper
 		}
 		add_loyalists = {
 			value = small_radicals
@@ -2075,22 +2641,30 @@ agitators_election_events.16 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.16.b
 		add_radicals = {
 			value = small_radicals
 			interest_group = scope:communist_party_ig
 		}
+		add_electoral_confidence = -0.10
 		scope:communist_party_scope = {
-			add_momentum = momentum_medium_decrease
+			add_momentum = momentum_large_decrease
 		}
 		random_scope_character = {
 			limit = {
-				has_socialist_ideology = yes
-				is_ruler = no
+				OR = {
+					has_ideology = ideology:ideology_communist
+					has_ideology = ideology:ideology_anarchist
+					has_ideology = ideology:ideology_vanguardist
+				}
+				is_ruler_of_own_country = no
+				character_is_valid_for_events = yes
 			}
 			random_list = {
 				25 = {
+
 				}
 				25 = {
 					exile_character_with_martyrdom = yes
@@ -2113,11 +2687,21 @@ agitators_election_events.16 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.16.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		add_radicals = {
 			value = small_radicals
-			strata = rich
+			strata = upper
 		}
 		add_radicals = {
 			value = small_radicals
@@ -2129,7 +2713,7 @@ agitators_election_events.16 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_condemned_for_violent_rhetoric
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -2138,31 +2722,40 @@ agitators_election_events.16 = {
 agitators_election_events.17 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.17.t
 	desc = agitators_election_events.17.d
 	flavor = agitators_election_events.17.f
+
 	event_image = {
 		video = "unspecific_gears_pistons"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_ethno_nationalist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -2172,23 +2765,23 @@ agitators_election_events.17 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_ethnonationalist
+							law = law_type:law_ethnostate
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_ethnonationalist
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_ethnostate
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_ethnonationalist
+									law = law_type:law_ethnostate
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_ethnonationalist
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_ethnostate
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -2198,12 +2791,14 @@ agitators_election_events.17 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
-		ig:ig_capitalists = {
-			is_marginal = no
+		ig:ig_industrialists ?= {
+			ig_counts_as_marginal = no
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2215,12 +2810,17 @@ agitators_election_events.17 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		fascist_agitator_election_scope_effect = yes
-		ig:ig_capitalists = {
+		ig:ig_industrialists ?= {
 			save_scope_as = industrialists_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.17.a
 		default_option = yes
@@ -2230,15 +2830,15 @@ agitators_election_events.17 = {
 		scope:industrialists_scope = {
 			add_modifier = {
 				name = modifier_courted_by_fascists
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.17.b
 		trigger = {
-			scope:industrialists_scope.party = {
-				exists = yes
+			scope:industrialists_scope.party ?= {
 				NOT = {
 					is_party_type = fascist_party
 				}
@@ -2248,7 +2848,7 @@ agitators_election_events.17 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_industrialists_rebuffed_advance
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:industrialists_scope.party = {
@@ -2260,31 +2860,40 @@ agitators_election_events.17 = {
 agitators_election_events.18 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.18.t
 	desc = agitators_election_events.18.d
 	flavor = agitators_election_events.18.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_ethno_nationalist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -2294,23 +2903,23 @@ agitators_election_events.18 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_ethnonationalist
+							law = law_type:law_ethnostate
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_ethnonationalist
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_ethnostate
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_ethnonationalist
+									law = law_type:law_ethnostate
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_ethnonationalist
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_ethnostate
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -2320,9 +2929,11 @@ agitators_election_events.18 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2334,9 +2945,14 @@ agitators_election_events.18 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		fascist_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.18.a
 		default_option = yes
@@ -2346,11 +2962,13 @@ agitators_election_events.18 = {
 		if = {
 			limit = {
 				any_active_party = {
+					party_has_members = yes
 					is_party_type = communist_party
 				}
 			}
 			random_active_party = {
 				limit = {
+					party_has_members = yes
 					is_party_type = communist_party
 				}
 				add_momentum = momentum_medium_decrease
@@ -2358,9 +2976,10 @@ agitators_election_events.18 = {
 		}
 		add_modifier = {
 			name = modifier_fascist_national_unity
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.18.b
 		scope:agitator_party_scope = {
@@ -2368,6 +2987,7 @@ agitators_election_events.18 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				NOR = {
 					is_party_type = communist_party
 					is_party_type = fascist_party
@@ -2377,7 +2997,7 @@ agitators_election_events.18 = {
 		}
 		add_modifier = {
 			name = modifier_anticommunist_national_unity
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 }
@@ -2385,31 +3005,40 @@ agitators_election_events.18 = {
 agitators_election_events.19 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.19.t
 	desc = agitators_election_events.19.d
 	flavor = agitators_election_events.19.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_ethno_nationalist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -2419,23 +3048,23 @@ agitators_election_events.19 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_ethnonationalist
+							law = law_type:law_ethnostate
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_ethnonationalist
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_ethnostate
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_ethnonationalist
+									law = law_type:law_ethnostate
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_ethnonationalist
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_ethnostate
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -2445,12 +3074,14 @@ agitators_election_events.19 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
 		any_country = {
-			has_law = law_type:law_council_elective
+			has_law_or_variant = law_type:law_council_republic
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2462,18 +3093,34 @@ agitators_election_events.19 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		fascist_agitator_election_scope_effect = yes
 		ordered_country = {
 			limit = {
-				has_law = law_type:law_council_elective
+				has_law_or_variant = law_type:law_council_republic
 			}
 			order_by = country_rank
+			position = 0
+			check_range_bounds = no
 			save_scope_as = scary_communist_country
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.19.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		change_relations = {
 			country = scope:scary_communist_country
@@ -2484,26 +3131,46 @@ agitators_election_events.19 = {
 			random_member = {
 				add_modifier = {
 					name = modifier_rhetoric_bolstered
-					months = short_modifier_time
+					days = short_modifier_time
 					multiplier = 0.5
 				}
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.19.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 			random_member = {
 				add_modifier = {
 					name = modifier_rhetoric_bolstered
-					months = short_modifier_time
+					days = short_modifier_time
 				}
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.19.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			scope:scary_communist_country = {
 				relations:root >= relations_threshold:cordial
@@ -2515,7 +3182,7 @@ agitators_election_events.19 = {
 		}
 		add_radicals = {
 			value = small_radicals
-			strata = rich
+			strata = upper
 		}
 	}
 }
@@ -2523,31 +3190,40 @@ agitators_election_events.19 = {
 agitators_election_events.20 = {
 	type = country_event
 	placement = scope:hate_crime_state
+
 	duration = 3
+
 	title = agitators_election_events.20.t
 	desc = agitators_election_events.20.d
 	flavor = agitators_election_events.20.f
+
 	event_image = {
 		video = "europenorthamerica_political_extremism"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_fascist_ideology = yes
+				has_ideology = ideology:ideology_fascist
+				has_ideology = ideology:ideology_ethno_nationalist
 				AND = {
 					trigger_if = {
 						limit = {
-							this.interest_group = {
+							this.interest_group ?= {
 								has_party = yes
 							}
 						}
@@ -2557,23 +3233,23 @@ agitators_election_events.20 = {
 					}
 					OR = {
 						law_stance = {
-							law = law_type:law_ethnonationalist
+							law = law_type:law_ethnostate
 							value > neutral
 						}
 						AND = {
 							law_stance = {
-								law = law_type:law_ethnonationalist
-								value > strongly_approve								# Equals 'count'
+								law = law_type:law_ethnostate
+								value > strongly_approve # Equals 'count'
 							}
-							interest_group = {
+							interest_group ?= {
 								law_stance = {
-									law = law_type:law_ethnonationalist
+									law = law_type:law_ethnostate
 									value > neutral
 								}
 								NOT = {
 									law_stance = {
-										law = law_type:law_ethnonationalist
-										value > strongly_approve										# Equals 'count'
+										law = law_type:law_ethnostate
+										value > strongly_approve # Equals 'count'
 									}
 								}
 							}
@@ -2583,6 +3259,7 @@ agitators_election_events.20 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = fascist_party
 		}
 		any_scope_pop = {
@@ -2593,6 +3270,7 @@ agitators_election_events.20 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2604,6 +3282,7 @@ agitators_election_events.20 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		fascist_agitator_election_scope_effect = yes
 		ordered_scope_state = {
@@ -2618,6 +3297,8 @@ agitators_election_events.20 = {
 				}
 			}
 			order_by = turmoil
+			position = 0
+			check_range_bounds = no
 			random_scope_pop = {
 				limit = {
 					this.culture = {
@@ -2632,9 +3313,22 @@ agitators_election_events.20 = {
 			}
 			save_scope_as = hate_crime_state
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.20.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
@@ -2646,11 +3340,12 @@ agitators_election_events.20 = {
 		scope:hate_crime_state = {
 			add_culture_standard_of_living_modifier = {
 				culture = scope:hate_crime_culture
-				months = short_modifier_time
+				days = short_modifier_time
 				multiplier = -1
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.20.b
 		scope:agitator_party_scope = {
@@ -2663,13 +3358,23 @@ agitators_election_events.20 = {
 		scope:hate_crime_state = {
 			add_culture_standard_of_living_modifier = {
 				culture = scope:hate_crime_culture
-				months = short_modifier_time
+				days = short_modifier_time
 				multiplier = -3
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.20.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
@@ -2684,7 +3389,7 @@ agitators_election_events.20 = {
 		scope:hate_crime_state = {
 			add_culture_standard_of_living_modifier = {
 				culture = scope:hate_crime_culture
-				months = short_modifier_time
+				days = short_modifier_time
 				multiplier = -5
 			}
 		}
@@ -2692,33 +3397,42 @@ agitators_election_events.20 = {
 }
 
 ### Agrarian Party
+
 agitators_election_events.21 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.21.t
 	desc = agitators_election_events.21.d
 	flavor = agitators_election_events.21.f
+
 	event_image = {
-		video = "europenorthamerica_russian_serfs"
+		video = "asia_farmers_market" # CWP: was europenorthamerica_russian_serfs
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_ideology = ideology:ideology_primitivist
+				has_ideology = ideology:ideology_agrarian
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -2729,9 +3443,11 @@ agitators_election_events.21 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = agrarian_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2743,22 +3459,30 @@ agitators_election_events.21 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		agrarian_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.21.a
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 		}
+		add_electoral_confidence = 0.03
 	}
+
 	option = {
 		name = agitators_election_events.21.b
 		add_modifier = {
 			name = modifier_engaged_rural_population
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+		add_electoral_confidence = 0.06
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
@@ -2768,30 +3492,38 @@ agitators_election_events.21 = {
 agitators_election_events.22 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.22.t
 	desc = agitators_election_events.22.d
 	flavor = agitators_election_events.22.f
+
 	event_image = {
 		video = "africa_prosperous_farm"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
 				has_ideology = ideology:ideology_agrarian
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -2802,9 +3534,11 @@ agitators_election_events.22 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = agrarian_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2816,9 +3550,14 @@ agitators_election_events.22 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		agrarian_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.22.a
 		default_option = yes
@@ -2826,6 +3565,7 @@ agitators_election_events.22 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.22.b
 		scope:agitator_party_scope = {
@@ -2838,7 +3578,7 @@ agitators_election_events.22 = {
 				}
 				any_member = {
 					law_stance = {
-						law = law_type:law_anti_industrialization
+						law = law_type:law_agrarianism
 						value <= neutral
 					}
 				}
@@ -2851,30 +3591,38 @@ agitators_election_events.22 = {
 agitators_election_events.23 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.23.t
 	desc = agitators_election_events.23.d
 	flavor = agitators_election_events.23.f
+
 	event_image = {
-		video = "votp_barricade"
+		video = "unspecific_politicians_arguing" # CWP: was votp_barricade
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_ideology = ideology:ideology_primitivist
+				has_ideology = ideology:ideology_agrarian
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -2886,8 +3634,9 @@ agitators_election_events.23 = {
 		}
 		any_active_party = {
 			is_party_type = agrarian_party
+			party_has_members = yes
 		}
-		ig:ig_securocrats = {
+		ig:ig_armed_forces ?= {
 			has_party = yes
 		}
 		any_active_party = {
@@ -2895,18 +3644,18 @@ agitators_election_events.23 = {
 				is_party_type = agrarian_party
 			}
 			any_member = {
-				is_interest_group_type = ig_securocrats
-				is_interest_group_type = ig_patriots
+				is_interest_group_type = ig_armed_forces
 			}
 		}
-		ig:ig_ruralists = {
+		ig:ig_rural_folk ?= {
 			leader = {
 				NOT = {
-					has_ideology = ideology:ideology_jingoistic
+					has_ideology = ideology:ideology_jingoist
 				}
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -2918,18 +3667,24 @@ agitators_election_events.23 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		agrarian_agitator_election_scope_effect = yes
-		ig:ig_securocrats = {
+		ig:ig_armed_forces ?= {
 			save_scope_as = armed_forces_scope
 			leader = {
 				save_scope_as = armed_forces_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 			party = {
 				save_scope_as = armed_forces_party_scope
 			}
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.23.a
 		default_option = yes
@@ -2942,10 +3697,11 @@ agitators_election_events.23 = {
 		scope:armed_forces_scope = {
 			add_modifier = {
 				name = modifier_public_pacifism
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.23.b
 		scope:armed_forces_party_scope = {
@@ -2955,35 +3711,47 @@ agitators_election_events.23 = {
 			add_momentum = momentum_small_decrease
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:armed_forces_leader }
+	}
 }
 
 agitators_election_events.24 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.24.t
 	desc = agitators_election_events.24.d
 	flavor = agitators_election_events.24.f
+
 	event_image = {
-		video = "votp_gunboat_diplomacy"
+		video = "unspecific_politicians_arguing" # CWP: was votp_gunboat_diplomacy
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_ideology = ideology:ideology_primitivist
+				has_ideology = ideology:ideology_agrarian
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -2995,11 +3763,13 @@ agitators_election_events.24 = {
 		}
 		any_active_party = {
 			is_party_type = agrarian_party
+			party_has_members = yes
 		}
 		any_scope_state = {
 			is_incorporated = no
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3011,20 +3781,26 @@ agitators_election_events.24 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		agrarian_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.24.a
 		default_option = yes
 		add_modifier = {
 			name = modifier_no_colonial_affairs_support_agrarian_party
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = agitators_election_events.24.b
 		scope:agitator_party_scope = {
@@ -3036,30 +3812,38 @@ agitators_election_events.24 = {
 agitators_election_events.25 = {
 	type = country_event
 	placement = scope:industry_enroachment_state
+
 	duration = 3
+
 	title = agitators_election_events.25.t
 	desc = agitators_election_events.25.d
 	flavor = agitators_election_events.25.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_ideology = ideology:ideology_primitivist
+				has_ideology = ideology:ideology_agrarian
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3071,6 +3855,7 @@ agitators_election_events.25 = {
 		}
 		any_active_party = {
 			is_party_type = agrarian_party
+			party_has_members = yes
 		}
 		any_scope_state = {
 			is_incorporated = yes
@@ -3080,6 +3865,7 @@ agitators_election_events.25 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3091,6 +3877,7 @@ agitators_election_events.25 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		agrarian_agitator_election_scope_effect = yes
 		random_scope_state = {
@@ -3098,20 +3885,33 @@ agitators_election_events.25 = {
 				is_incorporated = yes
 				any_scope_building = {
 					is_building_type = building_urban_center
-					level <= 5
+					level >= 5
 				}
 			}
 			save_scope_as = industry_enroachment_state
 		}
-		ig:ig_ruralists = {
+		ig:ig_rural_folk ?= {
 			save_scope_as = rural_folk_ig
 		}
-		ig:ig_capitalists = {
+		ig:ig_industrialists ?= {
 			save_scope_as = industrialists_ig
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.25.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
@@ -3119,7 +3919,7 @@ agitators_election_events.25 = {
 		scope:industry_enroachment_state = {
 			add_modifier = {
 				name = modifier_industry_banned_support_agrarian_party
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 			add_radicals_in_state = {
 				value = small_radicals
@@ -3127,8 +3927,18 @@ agitators_election_events.25 = {
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.25.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small_decrease
 		}
@@ -3142,33 +3952,42 @@ agitators_election_events.25 = {
 }
 
 ### Social-Democrat Party
+
 agitators_election_events.26 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.26.t
 	desc = agitators_election_events.26.d
 	flavor = agitators_election_events.26.f
+
 	event_image = {
 		video = "unspecific_ruler_speaking_to_people"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_progressive_ideology = yes
+				has_ideology = ideology:ideology_social_democrat
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3176,18 +3995,22 @@ agitators_election_events.26 = {
 						is_party_type = social_democrat_party
 					}
 				}
+				trigger_else = { always = no } # CWP: an agitator without a party must not pass (the scope effect cannot pick them)
 			}
 		}
 		any_active_party = {
 			is_party_type = social_democrat_party
+			party_has_members = yes
 		}
 		any_active_party = {
 			is_party_type = communist_party
+			party_has_members = yes
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
-			scope:agitator_scope = {
+			scope:agitator_scope ?= { # CWP: null-safe
 				is_character_alive = no
 			}
 			NOT = {
@@ -3196,17 +4019,32 @@ agitators_election_events.26 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		socdem_agitator_election_scope_effect = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = communist_party
 			}
 			save_scope_as = communist_party_scope
 		}
+		scope:agitator_scope ?= { # CWP: null-safe
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.26.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
@@ -3216,8 +4054,18 @@ agitators_election_events.26 = {
 			interest_group = scope:agitator_ig_scope
 		}
 	}
+
 	option = {
 		name = agitators_election_events.26.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
@@ -3230,30 +4078,38 @@ agitators_election_events.26 = {
 agitators_election_events.27 = {
 	type = country_event
 	placement = scope:socdem_agitation_state
+
 	duration = 3
+
 	title = agitators_election_events.27.t
 	desc = agitators_election_events.27.d
 	flavor = agitators_election_events.27.f
+
 	event_image = {
-		video = "votp_realist_household"
+		video = "africa_public_protest" # CWP: was votp_realist_household
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_progressive_ideology = yes
+				has_ideology = ideology:ideology_social_democrat
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3261,9 +4117,11 @@ agitators_election_events.27 = {
 						is_party_type = social_democrat_party
 					}
 				}
+				trigger_else = { always = no } # CWP: an agitator without a party must not pass (the scope effect cannot pick them)
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = social_democrat_party
 		}
 		any_scope_state = {
@@ -3274,9 +4132,10 @@ agitators_election_events.27 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
-			scope:agitator_scope = {
+			scope:agitator_scope ?= { # CWP: null-safe
 				is_character_alive = no
 			}
 			NOT = {
@@ -3285,6 +4144,7 @@ agitators_election_events.27 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		socdem_agitator_election_scope_effect = yes
 		random_scope_state = {
@@ -3297,32 +4157,56 @@ agitators_election_events.27 = {
 			}
 			save_scope_as = socdem_agitation_state
 		}
+		scope:agitator_scope ?= { # CWP: null-safe
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.27.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
 		add_loyalists = {
 			value = medium_radicals
-			strata = poor
+			strata = lower
 		}
+		add_electoral_confidence = 0.05
 		scope:socdem_agitation_state = {
 			add_modifier = {
 				name = modifier_engaged_urban_poor
-				months = long_modifier_time
+				days = long_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.27.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
 		add_modifier = {
 			name = modifier_engaged_urban_poor
-			months = normal_modifier_time
+			days = normal_modifier_time
 			multiplier = 0.25
 		}
 	}
@@ -3331,30 +4215,38 @@ agitators_election_events.27 = {
 agitators_election_events.28 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.28.t
 	desc = agitators_election_events.28.d
 	flavor = agitators_election_events.28.f
+
 	event_image = {
 		video = "asia_union_leader"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_progressive_ideology = yes
+				has_ideology = ideology:ideology_social_democrat
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3362,18 +4254,21 @@ agitators_election_events.28 = {
 						is_party_type = social_democrat_party
 					}
 				}
+				trigger_else = { always = no } # CWP: an agitator without a party must not pass (the scope effect cannot pick them)
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = social_democrat_party
 		}
-		ig:ig_laborists = {
-			is_marginal = no
+		ig:ig_trade_unions ?= {
+			ig_counts_as_marginal = no
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
-			scope:agitator_scope = {
+			scope:agitator_scope ?= { # CWP: null-safe
 				is_character_alive = no
 			}
 			NOT = {
@@ -3382,21 +4277,45 @@ agitators_election_events.28 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		socdem_agitator_election_scope_effect = yes
-		ig:ig_laborists = {
+		ig:ig_trade_unions ?= {
 			save_scope_as = trade_union_ig
 		}
+		scope:agitator_scope ?= { # CWP: null-safe
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.28.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.28.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
@@ -3407,7 +4326,7 @@ agitators_election_events.28 = {
 		scope:trade_union_ig = {
 			add_modifier = {
 				name = modifier_social_democratic_unionizing
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -3416,30 +4335,38 @@ agitators_election_events.28 = {
 agitators_election_events.29 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.29.t
 	desc = agitators_election_events.29.d
 	flavor = agitators_election_events.29.f
+
 	event_image = {
-		video = "europenorthamerica_capitalists_meeting"
+		video = "unspecific_signed_contract" # CWP: was europenorthamerica_capitalists_meeting
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_progressive_ideology = yes
+				has_ideology = ideology:ideology_social_democrat
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3447,15 +4374,18 @@ agitators_election_events.29 = {
 						is_party_type = social_democrat_party
 					}
 				}
+				trigger_else = { always = no } # CWP: an agitator without a party must not pass (the scope effect cannot pick them)
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = social_democrat_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
-			scope:agitator_scope = {
+			scope:agitator_scope ?= { # CWP: null-safe
 				is_character_alive = no
 			}
 			NOT = {
@@ -3464,18 +4394,43 @@ agitators_election_events.29 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		socdem_agitator_election_scope_effect = yes
+		scope:agitator_scope ?= { # CWP: null-safe
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.29.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 		}
+		add_electoral_confidence = 0.05
 	}
+
 	option = {
 		name = agitators_election_events.29.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
 		}
@@ -3489,30 +4444,38 @@ agitators_election_events.29 = {
 agitators_election_events.30 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.30.t
 	desc = agitators_election_events.30.d
 	flavor = agitators_election_events.30.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
-		NOT = {
-			has_law = law_type:law_anocracy
-		}
+		# triggered by on_action - elections_monthly_events
+		NOT = { has_law_or_variant = law_type:law_single_party_state }
+		NOT = { has_variable = mute_election_events }
 		in_election_campaign = yes
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_progressive_ideology = yes
+				has_ideology = ideology:ideology_social_democrat
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3520,15 +4483,18 @@ agitators_election_events.30 = {
 						is_party_type = social_democrat_party
 					}
 				}
+				trigger_else = { always = no } # CWP: an agitator without a party must not pass (the scope effect cannot pick them)
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = social_democrat_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
-			scope:agitator_scope = {
+			scope:agitator_scope ?= { # CWP: null-safe
 				is_character_alive = no
 			}
 			NOT = {
@@ -3537,26 +4503,32 @@ agitators_election_events.30 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		socdem_agitator_election_scope_effect = yes
+		scope:agitator_scope ?= { # CWP: null-safe
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.30.a
 		default_option = yes
 		add_modifier = {
 			name = modifier_suffrage_support_socdem_party
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
-		scope:agitator_scope = {
+		scope:agitator_scope ?= { # CWP: null-safe
 			add_modifier = {
 				name = modifier_supporter_of_franchise
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.30.b
 		scope:agitator_party_scope = {
@@ -3568,29 +4540,40 @@ agitators_election_events.30 = {
 agitators_election_events.31 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.31.t
 	desc = agitators_election_events.31.d
 	flavor = agitators_election_events.31.f
+
 	event_image = {
 		video = "middleeast_middleclass_cafe"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
-				has_ideology = ideology:ideology_environmentalist
-				has_liberal_ideology = yes
+				has_ideology = ideology:ideology_reformer
+				has_ideology = ideology:ideology_humanitarian
+				has_ideology = ideology:ideology_humanitarian_royalist
+				has_ideology = ideology:ideology_market_liberal
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3601,9 +4584,11 @@ agitators_election_events.31 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = liberal_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3615,12 +4600,17 @@ agitators_election_events.31 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		liberal_agitator_election_scope_effect = yes
 		capital = {
 			save_scope_as = capital_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.31.a
 		default_option = yes
@@ -3628,6 +4618,7 @@ agitators_election_events.31 = {
 			add_momentum = momentum_medium_decrease
 		}
 	}
+
 	option = {
 		name = agitators_election_events.31.b
 		scope:agitator_party_scope = {
@@ -3636,13 +4627,15 @@ agitators_election_events.31 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_average_ao3_writer
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.31.c
 		trigger = {
+			always = no
 		}
 		highlighted_option = yes
 		scope:agitator_party_scope = {
@@ -3654,38 +4647,57 @@ agitators_election_events.31 = {
 					add_trait = literary
 				}
 				66 = {
+
 				}
 			}
 		}
 	}
 }
 
+# CWP: gated off (stub); see docs/agents/rebuild-crash-fix.md stub convention
+agitators_election_events.32 = {
+	type = country_event
+	hidden = yes
+	trigger = { always = no }
+}
+
 agitators_election_events.33 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.33.t
 	desc = agitators_election_events.33.d
 	flavor = agitators_election_events.33.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
-				has_ideology = ideology:ideology_environmentalist
-				has_liberal_ideology = yes
+				has_ideology = ideology:ideology_reformer
+				has_ideology = ideology:ideology_humanitarian
+				has_ideology = ideology:ideology_humanitarian_royalist
+				has_ideology = ideology:ideology_market_liberal
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3696,6 +4708,7 @@ agitators_election_events.33 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = liberal_party
 		}
 		any_interest_group = {
@@ -3716,6 +4729,7 @@ agitators_election_events.33 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3727,6 +4741,7 @@ agitators_election_events.33 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		liberal_agitator_election_scope_effect = yes
 		random_interest_group = {
@@ -3741,7 +4756,7 @@ agitators_election_events.33 = {
 							is_party_type = liberal_party
 						}
 					}
-				} 
+				}
 				leader = {
 					OR = {
 						has_trait = reserved
@@ -3750,12 +4765,15 @@ agitators_election_events.33 = {
 						has_trait = romantic
 						has_trait = tactful
 					}
-				}	
+				}
 			}
 			save_scope_as = opposition_ig_scope
 			party = {
 				save_scope_as = opposition_party_scope
 			}
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
 		}
 	}
 
@@ -3765,50 +4783,66 @@ agitators_election_events.33 = {
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 		}
+		add_electoral_confidence = 0.03
 	}
+
 	option = {
 		name = agitators_election_events.33.b
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
+		add_electoral_confidence = 0.06
 		scope:agitator_scope = {
 			add_trait = honorable
 		}
 	}
+
 	option = {
 		name = agitators_election_events.33.c
 		scope:opposition_party_scope = {
 			add_momentum = momentum_medium
 		}
+		add_electoral_confidence = 0.03
 	}
 }
 
 agitators_election_events.34 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.34.t
 	desc = agitators_election_events.34.d
 	flavor = agitators_election_events.34.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
-				has_ideology = ideology:ideology_environmentalist
-				has_liberal_ideology = yes
+				has_ideology = ideology:ideology_reformer
+				has_ideology = ideology:ideology_humanitarian
+				has_ideology = ideology:ideology_humanitarian_royalist
+				has_ideology = ideology:ideology_market_liberal
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3819,13 +4853,15 @@ agitators_election_events.34 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = liberal_party
 		}
 		OR = {
-			has_law = law_type:law_right_of_assembly
-			has_law = law_type:law_protected_speech
+			has_law_or_variant = law_type:law_right_of_assembly
+			has_law_or_variant = law_type:law_protected_speech
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3837,18 +4873,24 @@ agitators_election_events.34 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		liberal_agitator_election_scope_effect = yes
 		random_active_party = {
 			limit = {
-				is_party_type = social_democrat_party
+				party_has_members = yes
+				is_party_type = radical_party
 			}
-			save_scope_as = progressive_party_scope
+			save_scope_as = radical_party_scope
 		}
 		capital = {
 			save_scope_as = capital_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.34.a
 		default_option = yes
@@ -3856,6 +4898,7 @@ agitators_election_events.34 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.34.b
 		scope:agitator_party_scope = {
@@ -3863,17 +4906,19 @@ agitators_election_events.34 = {
 		}
 		add_modifier = {
 			name = modifier_freedom_of_speech_propaganda
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.34.c
 		trigger = {
 			any_active_party = {
-				is_party_type = liberal_party
+				party_has_members = yes
+				is_party_type = radical_party
 			}
 		}
-		scope:progressive_party_scope = {
+		scope:radical_party_scope = {
 			add_momentum = momentum_medium
 		}
 	}
@@ -3882,29 +4927,40 @@ agitators_election_events.34 = {
 agitators_election_events.35 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.35.t
 	desc = agitators_election_events.35.d
 	flavor = agitators_election_events.35.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
-				has_ideology = ideology:ideology_environmentalist
-				has_liberal_ideology = yes
+				has_ideology = ideology:ideology_reformer
+				has_ideology = ideology:ideology_humanitarian
+				has_ideology = ideology:ideology_humanitarian_royalist
+				has_ideology = ideology:ideology_market_liberal
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -3915,9 +4971,10 @@ agitators_election_events.35 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = liberal_party
 		}
-		has_law = law_type:law_censorship
+		has_law_or_variant = law_type:law_censorship
 		any_scope_state = {
 			any_scope_building = {
 				is_building_type = building_urban_center
@@ -3925,6 +4982,7 @@ agitators_election_events.35 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -3936,6 +4994,7 @@ agitators_election_events.35 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		liberal_agitator_election_scope_effect = yes
 		random_scope_state = {
@@ -3947,28 +5006,61 @@ agitators_election_events.35 = {
 			}
 			save_scope_as = rally_state
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.35.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.35.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
 		scope:rally_state = {
 			add_modifier = {
 				name = modifier_rally_freedom_of_speech
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.35.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:rally_state = {
 			add_radicals_in_state = {
 				value = medium_radicals
@@ -3984,10 +5076,13 @@ agitators_election_events.35 = {
 agitators_election_events.36 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.36.t
 	desc = agitators_election_events.36.d
 	flavor = agitators_election_events.36.f
+
 	event_image = {
 		trigger = {
 			religion = rel:jewish
@@ -4016,7 +5111,10 @@ agitators_election_events.36 = {
 	}
 	event_image = {
 		trigger = {
-			religion = rel:shinto
+			OR = {
+				religion = rel:shinto
+				religion = rel:confucian
+			}
 		}
 		video = "asia_confucianism_shinto"
 	}
@@ -4059,20 +5157,31 @@ agitators_election_events.36 = {
 		}
 		video = "africa_animism"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_ideology = ideology:ideology_abolitionist
+			}
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_reactionary_ideology = yes
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -4083,16 +5192,18 @@ agitators_election_events.36 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = conservative_party
 		}
 		OR = {
-			has_law = law_type:law_religious_institutions
-			has_law = law_type:law_religious_policies
+			has_law_or_variant = law_type:law_state_religion
+			has_law_or_variant = law_type:law_freedom_of_conscience
 		}
-		ig:ig_moralists = {
-			is_marginal = no
+		ig:ig_devout ?= {
+			ig_counts_as_marginal = no
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4104,12 +5215,17 @@ agitators_election_events.36 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		conservative_agitator_election_scope_effect = yes
-		ig:ig_moralists = {
+		ig:ig_devout ?= {
 			save_scope_as = devout_ig
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.36.a
 		default_option = yes
@@ -4117,6 +5233,7 @@ agitators_election_events.36 = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.36.b
 		scope:agitator_party_scope = {
@@ -4124,13 +5241,14 @@ agitators_election_events.36 = {
 		}
 		add_modifier = {
 			name = modifier_political_involvement_welcomed
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.36.c
 		trigger = {
-			ig:ig_moralists = {
+			ig:ig_devout ?= {
 				has_party = no
 			}
 		}
@@ -4138,14 +5256,15 @@ agitators_election_events.36 = {
 			leader = {
 				add_modifier = {
 					name = modifier_apolitical_priest
-					months = long_modifier_time
+					days = long_modifier_time
+					is_decaying = yes
 				}
 			}
 		}
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_agitator_religious_scandal
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -4154,27 +5273,41 @@ agitators_election_events.36 = {
 agitators_election_events.37 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.37.t
 	desc = agitators_election_events.37.d
 	flavor = agitators_election_events.37.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_ideology = ideology:ideology_abolitionist
+			}
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_reactionary_ideology = yes
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -4185,6 +5318,7 @@ agitators_election_events.37 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = conservative_party
 		}
 		any_country = {
@@ -4193,19 +5327,18 @@ agitators_election_events.37 = {
 				any_interest_group = {
 					is_in_government = yes
 					leader = {
-						has_socialist_ideology = yes
-						has_progressive_ideology = yes
+						has_ideology = ideology:ideology_radical
 					}
 				}
-				ig:ig_ruralists = {
+				ig:ig_rural_folk ?= {
 					is_powerful = yes
 					is_in_government = yes
 				}
-				ig:ig_urbanists = {
+				ig:ig_intelligentsia ?= {
 					is_powerful = yes
 					is_in_government = yes
 				}
-				ig:ig_laborists = {
+				ig:ig_trade_unions ?= {
 					is_powerful = yes
 					is_in_government = yes
 				}
@@ -4213,7 +5346,11 @@ agitators_election_events.37 = {
 					is_in_government = yes
 					is_powerful = yes
 					leader = {
-						has_socialist_ideology = yes
+						OR = {
+							has_ideology = ideology:ideology_communist
+							has_ideology = ideology:ideology_anarchist
+							has_ideology = ideology:ideology_vanguardist
+						}
 					}
 				}
 			}
@@ -4222,6 +5359,7 @@ agitators_election_events.37 = {
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4233,6 +5371,7 @@ agitators_election_events.37 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		conservative_agitator_election_scope_effect = yes
 		random_country = {
@@ -4244,27 +5383,30 @@ agitators_election_events.37 = {
 						is_powerful = yes
 						leader = {
 							OR = {
-								has_socialist_ideology = yes
+								has_ideology = ideology:ideology_communist
+								has_ideology = ideology:ideology_anarchist
+								has_ideology = ideology:ideology_vanguardist
+								has_ideology = ideology:ideology_radical
 							}
 						}
 					}
-					ig:ig_ruralists = {
+					ig:ig_rural_folk ?= {
 						is_powerful = yes
 						is_in_government = yes
 					}
-					ig:ig_urbanists = {
+					ig:ig_intelligentsia ?= {
 						is_powerful = yes
 						is_in_government = yes
 					}
-					ig:ig_laborists = {
+					ig:ig_trade_unions ?= {
 						is_powerful = yes
 						is_in_government = yes
 					}
 					NOR = {
-						ig:ig_elites = {
+						ig:ig_landowners ?= {
 							is_in_government = yes
 						}
-						ig:ig_moralists = {
+						ig:ig_devout ?= {
 							is_in_government = yes
 						}
 					}
@@ -4275,7 +5417,7 @@ agitators_election_events.37 = {
 			}
 			save_scope_as = revolutionary_nation_cw_scope
 			ruler = {
-				interest_group = {
+				interest_group ?= {
 					save_scope_as = revolutionary_ig
 				}
 			}
@@ -4284,12 +5426,14 @@ agitators_election_events.37 = {
 			}
 		}
 		random_interest_group = {
-			limit = {
-				is_same_interest_group_type = scope:revolutionary_ig
-			}
+			limit = { is_same_interest_group_type = scope:revolutionary_ig }
 			save_scope_as = patsy_ig
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.37.a
 		default_option = yes
@@ -4302,10 +5446,11 @@ agitators_election_events.37 = {
 			}
 			add_modifier = {
 				name = modifier_conservative_fearmongering
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.37.b
 		scope:agitator_party_scope = {
@@ -4325,18 +5470,18 @@ agitators_election_events.37 = {
 			}
 			add_modifier = {
 				name = modifier_conservative_fearmongering_failed
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.37.c
 		trigger = {
 			any_active_party = {
+				party_has_members = yes
 				OR = {
-					is_party_type = socialist_party
-					is_party_type = social_democrat_party
-					is_party_type = democratic_socialist_party
+					is_party_type = radical_party
 					is_party_type = communist_party
 					is_party_type = anarchist_party
 				}
@@ -4344,10 +5489,9 @@ agitators_election_events.37 = {
 		}
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				OR = {
-					is_party_type = socialist_party
-					is_party_type = social_democrat_party
-					is_party_type = democratic_socialist_party
+					is_party_type = radical_party
 					is_party_type = communist_party
 					is_party_type = anarchist_party
 				}
@@ -4368,7 +5512,7 @@ agitators_election_events.37 = {
 			}
 			add_modifier = {
 				name = modifier_conservative_fearmongering_failed
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 1.5
 			}
 		}
@@ -4378,27 +5522,41 @@ agitators_election_events.37 = {
 agitators_election_events.38 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.38.t
 	desc = agitators_election_events.38.d
 	flavor = agitators_election_events.38.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_ideology = ideology:ideology_abolitionist
+			}
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_reactionary_ideology = yes
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -4409,9 +5567,11 @@ agitators_election_events.38 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = conservative_party
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4423,17 +5583,25 @@ agitators_election_events.38 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		conservative_agitator_election_scope_effect = yes
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.38.a
 		trigger = {
 			NOR = {
-				has_law = law_type:law_gender_equality
-				has_law = law_type:law_representative_democracy
-				has_law = law_type:law_income_security
-				has_law = law_type:law_income_supplementation
+				has_law_or_variant = law_type:law_womens_suffrage
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_wage_subsidies
+				has_law_or_variant = law_type:law_old_age_pension
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law_or_variant = law_type:law_mass_conscription
 			}
 		}
 		default_option = yes
@@ -4441,14 +5609,18 @@ agitators_election_events.38 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.38.a1
 		trigger = {
 			OR = {
-				has_law = law_type:law_gender_equality
-				has_law = law_type:law_representative_democracy
-				has_law = law_type:law_income_security
-				has_law = law_type:law_income_supplementation
+				has_law_or_variant = law_type:law_womens_suffrage
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_wage_subsidies
+				has_law_or_variant = law_type:law_old_age_pension
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law_or_variant = law_type:law_mass_conscription
 			}
 		}
 		default_option = yes
@@ -4456,14 +5628,18 @@ agitators_election_events.38 = {
 			add_momentum = momentum_small
 		}
 	}
+
 	option = {
 		name = agitators_election_events.38.b
 		trigger = {
 			NOR = {
-				has_law = law_type:law_gender_equality
-				has_law = law_type:law_representative_democracy
-				has_law = law_type:law_income_security
-				has_law = law_type:law_income_supplementation
+				has_law_or_variant = law_type:law_womens_suffrage
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_wage_subsidies
+				has_law_or_variant = law_type:law_old_age_pension
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law_or_variant = law_type:law_mass_conscription
 			}
 		}
 		scope:agitator_party_scope = {
@@ -4472,18 +5648,22 @@ agitators_election_events.38 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_agitator_out_of_touch
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.38.c
 		trigger = {
 			OR = {
-				has_law = law_type:law_gender_equality
-				has_law = law_type:law_representative_democracy
-				has_law = law_type:law_income_security
-				has_law = law_type:law_income_supplementation
+				has_law_or_variant = law_type:law_womens_suffrage
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_wage_subsidies
+				has_law_or_variant = law_type:law_old_age_pension
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_peasant_proprietorship
+				has_law_or_variant = law_type:law_mass_conscription
 			}
 		}
 		scope:agitator_party_scope = {
@@ -4492,7 +5672,7 @@ agitators_election_events.38 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_agitator_out_of_touch
-				months = normal_modifier_time
+				days = normal_modifier_time
 				multiplier = 2
 			}
 		}
@@ -4502,27 +5682,41 @@ agitators_election_events.38 = {
 agitators_election_events.39 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.39.t
 	desc = agitators_election_events.39.d
 	flavor = agitators_election_events.39.f
+
 	event_image = {
-		video = "europenorthamerica_russian_serfs"
+		video = "asia_poor_people_moving" # CWP: was europenorthamerica_russian_serfs
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_ideology = ideology:ideology_abolitionist
+			}
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_reactionary_ideology = yes
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
@@ -4533,16 +5727,20 @@ agitators_election_events.39 = {
 			}
 		}
 		any_active_party = {
+			party_has_members = yes
 			is_party_type = conservative_party
 		}
-		ig:ig_ruralists = {
+		ig:ig_rural_folk ?= {
 			leader = {
 				NOR = {
-					has_socialist_ideology = yes
+					has_ideology = ideology:ideology_communist
+					has_ideology = ideology:ideology_vanguardist
+					has_ideology = ideology:ideology_anarchist
 				}
 			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4554,15 +5752,21 @@ agitators_election_events.39 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		conservative_agitator_election_scope_effect = yes
-		ig:ig_ruralists = {
+		ig:ig_rural_folk ?= {
 			save_scope_as = rf_scope
 			leader = {
 				save_scope_as = rf_leader_scope
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.39.a
 		default_option = yes
@@ -4570,6 +5774,7 @@ agitators_election_events.39 = {
 			add_momentum = momentum_medium
 		}
 	}
+
 	option = {
 		name = agitators_election_events.39.b
 		scope:agitator_party_scope = {
@@ -4577,63 +5782,98 @@ agitators_election_events.39 = {
 		}
 		add_modifier = {
 			name = modifier_farmers_voting_conservative
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.39.c
 		trigger = {
 			any_active_party = {
+				party_has_members = yes
 				is_party_type = agrarian_party
 			}
 		}
 		highlighted_option = yes
 		random_active_party = {
 			limit = {
+				party_has_members = yes
 				is_party_type = agrarian_party
 			}
 			add_momentum = momentum_medium
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:rf_leader_scope }
+	}
 }
 
-agitators_election_events.41 = {
+agitators_election_events.40 = {
 	type = country_event
 	placement = root
+
 	duration = 3
-	title = agitators_election_events.41.t
-	desc = agitators_election_events.41.d
-	flavor = agitators_election_events.41.f
+
+	title = agitators_election_events.40.t
+	desc = agitators_election_events.40.d
+	flavor = agitators_election_events.40.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_ideology = ideology:ideology_abolitionist
+			}
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_traditionalist
+				has_ideology = ideology:ideology_traditionalist
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
 					this.interest_group.party = {
-						is_party_type = social_democrat_party
+						is_party_type = conservative_party
 					}
 				}
 			}
 		}
 		any_active_party = {
-			is_party_type = social_democrat_party
+			party_has_members = yes
+			is_party_type = conservative_party
+		}
+		any_scope_culture = {
+			NOT = { is_primary_culture_of = ROOT }
+			ROOT = {
+				country_average_culture_pop_acceptance = { culture = prev value < acceptance_status_5 }
+			}
+			root = {
+				culture_percent_country = {
+				    target = prev
+				    value >= 0.05
+				  }
+			}
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4645,15 +5885,173 @@ agitators_election_events.41 = {
 			in_election_campaign = no
 		}
 	}
+
+	immediate = {
+		conservative_agitator_election_scope_effect = yes
+		random_interest_group = {
+			limit = {
+				# CWP: an interest group that disapproves of racial segregation (was: approves of banning slavery)
+				law_stance = {
+					law = law_type:law_racial_segregation
+					value <= disapprove
+				}
+			}
+			save_scope_as = abolitionist_ig
+		}
+		random_scope_culture = {
+			limit = {
+				NOT = { is_primary_culture_of = ROOT }
+				ROOT = {
+					country_average_culture_pop_acceptance = { culture = prev value < acceptance_status_5 }
+					culture_percent_country = {
+					    target = prev
+					    value >= 0.05
+					}
+				}
+			}
+			save_scope_as = discrim_culture
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.40.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small
+		}
+	}
+
+	option = {
+		name = agitators_election_events.40.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_large
+		}
+		add_radicals = {
+			value = medium_radicals
+			culture = scope:discrim_culture
+		}
+	}
+
+	option = {
+		name = agitators_election_events.40.c
+		trigger = {
+			# CWP: shows where the country has a segregation law (was: no ban on slavery)
+			has_law_or_variant = law_type:law_racial_segregation
+		}
+		highlighted_option = yes
+		add_radicals = {
+			value = medium_radicals
+			culture = scope:discrim_culture # CWP: was pop_type = slaves
+		}
+		# CWP: the IG that opposes the segregation law may not exist
+		if = {
+			limit = { exists = scope:abolitionist_ig }
+			add_radicals = {
+				value = small_radicals
+				interest_group = scope:abolitionist_ig
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small
+		}
+	}
+}
+
+agitators_election_events.41 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.41.t
+	desc = agitators_election_events.41.d
+	flavor = agitators_election_events.41.f
+
+	event_image = {
+		video = "southamerica_election"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_radical
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = radical_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = radical_party
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
 	immediate = {
 		radical_agitator_election_scope_effect = yes
 		capital = {
 			save_scope_as = capital_scope
 		}
-		ig:ig_moralists = {
+		ig:ig_devout ?= {
 			save_scope_as = devout_ig
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.41.a
 		default_option = yes
@@ -4663,17 +6061,18 @@ agitators_election_events.41 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_excessively_radical_prescription
-				months = normal_modifier_time
+				days = normal_modifier_time
 				is_decaying = yes
 			}
 		}
-		ig:ig_moralists = {
+		ig:ig_devout ?= {
 			add_modifier = {
 				name = modifier_radical_prescription_devout
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.41.b
 		scope:agitator_party_scope = {
@@ -4682,20 +6081,21 @@ agitators_election_events.41 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_radical_prescriptions
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
-		ig:ig_moralists = {
+		ig:ig_devout ?= {
 			add_modifier = {
 				name = modifier_radical_prescription_denied_devout
-				months = short_modifier_time
+				days = short_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.41.c
 		trigger = {
-			has_law = law_type:law_no_welfare
+			has_law_or_variant = law_type:law_no_social_security
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small_decrease
@@ -4703,7 +6103,7 @@ agitators_election_events.41 = {
 		scope:capital_scope = {
 			add_modifier = {
 				name = modifier_just_give_them_money_smh
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -4712,45 +6112,57 @@ agitators_election_events.41 = {
 agitators_election_events.42 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.42.t
 	desc = agitators_election_events.42.d
 	flavor = agitators_election_events.42.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
 			NOT = {
-				is_interest_group_type = ig_urbanists
+				has_variable = agitator_election_participation
+			}
+			NOT = {
+				is_interest_group_type = ig_intelligentsia
 			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_radical
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
 					this.interest_group.party = {
-						is_party_type = social_democrat_party
+						is_party_type = radical_party
 					}
 				}
 			}
 		}
 		any_active_party = {
-			is_party_type = social_democrat_party
+			party_has_members = yes
+			is_party_type = radical_party
 		}
 		ruler.popularity <= 0
-		has_law = law_type:law_hereditary
+		has_law = law_type:law_monarchy
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4762,15 +6174,21 @@ agitators_election_events.42 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		radical_agitator_election_scope_effect = yes
 		ruler = {
 			save_scope_as = monarch_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
-		ig:ig_urbanists = {
+		ig:ig_intelligentsia ?= {
 			save_scope_as = intelligentsia_ig
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.42.a
 		default_option = yes
@@ -4778,6 +6196,7 @@ agitators_election_events.42 = {
 			add_momentum = momentum_large
 		}
 	}
+
 	option = {
 		name = agitators_election_events.42.b
 		scope:agitator_party_scope = {
@@ -4786,102 +6205,110 @@ agitators_election_events.42 = {
 		scope:monarch_scope = {
 			add_modifier = {
 				name = modifier_agitator_hates_the_monarchy_monarch
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.42.c
-		ig:ig_urbanists = {
+		ig:ig_intelligentsia ?= {
 			add_modifier = {
 				name = modifier_agitator_hates_the_monarchy_ig
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		if = {
 			limit = {
-				NOT = {
-					scope:agitator_scope.interest_group = ig:ig_urbanists
-				}
+				NOT = { scope:agitator_scope.interest_group = ig:ig_intelligentsia }
 			}
-			scope:agitator_scope.interest_group = {
+			scope:agitator_scope.interest_group ?= {
 				add_modifier = {
 					name = modifier_agitator_hates_the_monarchy_ig
-					months = normal_modifier_time
+					days = normal_modifier_time
 				}
 			}
 		}
 		add_modifier = {
 			name = modifier_agitator_hates_the_monarchy_enlightened
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:monarch_scope }
 	}
 }
 
 agitators_election_events.43 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.43.t
 	desc = agitators_election_events.43.d
 	flavor = agitators_election_events.43.f
+
 	event_image = {
 		video = "votp_agitator_speaking"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_radical
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
 					this.interest_group.party = {
-						is_party_type = social_democrat_party
+						is_party_type = radical_party
 					}
 				}
 			}
 		}
-		any_scope_state = {
-			any_scope_culture = {
-				culture_is_discriminated_in = root
-				save_temporary_scope_as = discrim_culture
-			}
-			culture_percent_state = {
-				target = scope:discrim_culture
-				value >= 0.05
-			}
-		}
 		any_scope_culture = {
-			culture_is_discriminated_in = root
-			any_state = {
-				owner = ROOT
-				is_incorporated = yes
-				culture_percent_state = {
-					target = prev
-					value >= 0.05
+			NOT = { is_primary_culture_of = ROOT }
+			save_temporary_scope_as = discrim_culture
+			ROOT = {
+				country_average_culture_pop_acceptance = { culture = scope:discrim_culture value < acceptance_status_5 }
+				any_scope_state = {
+					is_incorporated = yes
+					culture_percent_state = {
+						target = scope:discrim_culture
+						value >= 0.05
+					}
 				}
 			}
 		}
 		any_active_party = {
-			is_party_type = social_democrat_party
+			party_has_members = yes
+			is_party_type = radical_party
 		}
 		NOT = {
-			has_law = law_type:law_multiculturalist
+			has_law_or_variant = law_type:law_multicultural
 		}
 		NOT = {
-			has_law = law_type:law_representative_democracy
+			has_law_or_variant = law_type:law_universal_suffrage
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -4893,28 +6320,45 @@ agitators_election_events.43 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		radical_agitator_election_scope_effect = yes
 		random_scope_culture = {
 			limit = {
-				culture_is_discriminated_in = root
-				any_state = {
-					owner = ROOT
-					is_incorporated = yes
-					culture_percent_state = {
-						target = prev
-						value >= 0.05
+				NOT = { is_primary_culture_of = ROOT }
+				save_temporary_scope_as = temp_culture
+				ROOT = {
+					country_average_culture_pop_acceptance = { culture = scope:temp_culture value < acceptance_status_5 }
+					any_scope_state = {
+						is_incorporated = yes
+						culture_percent_state = {
+							target = scope:temp_culture
+							value >= 0.05
+						}
 					}
 				}
 			}
 			save_scope_as = discriminated_culture_scope
 		}
-		ig:ig_entrepreneurs = {
+		ig:ig_petty_bourgeoisie ?= {
 			save_scope_as = pb_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.43.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
@@ -4924,96 +6368,148 @@ agitators_election_events.43 = {
 			culture = scope:discriminated_culture_scope
 		}
 	}
+
 	option = {
 		name = agitators_election_events.43.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium_decrease
 		}
+		add_electoral_confidence = -0.05
 	}
+
 	option = {
 		name = agitators_election_events.43.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			NOT = {
-				has_law = law_type:law_gender_equality
+				has_law_or_variant = law_type:law_womens_suffrage
 			}
+			always = no
 		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
 		}
 		add_modifier = {
 			name = modifier_radical_womens_suffrage_support
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+		add_electoral_confidence = 0.03
 	}
 }
 
 agitators_election_events.44 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.44.t
 	desc = agitators_election_events.44.d
 	flavor = agitators_election_events.44.f
+
 	event_image = {
 		video = "europenorthamerica_sufferage"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_radical
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
 					this.interest_group.party = {
-						is_party_type = social_democrat_party
+						is_party_type = radical_party
 					}
 				}
 			}
 		}
 		any_scope_character = {
-			interest_group = {
+			interest_group ?= {
 				has_party = yes
 				NOT = {
 					this.party = {
-						is_party_type = social_democrat_party
+						is_party_type = radical_party
 					}
 				}
 			}
 			OR = {
+				# CWP: opposes universal suffrage (was: opposes the ban on slavery), as the immediate already selects
 				law_stance = {
-					law = law_type:law_representative_democracy
-					value > strongly_approve					# Equals 'count'
+					law = law_type:law_universal_suffrage
+					value < neutral
 				}
-				interest_group = {
-					NOT = {
+				AND = {
+					law_stance = {
+						law = law_type:law_universal_suffrage
+						value > strongly_approve # Equals 'count'
+					}
+					interest_group ?= {
 						law_stance = {
-							law = law_type:law_representative_democracy
-							value > strongly_approve							# Equals 'count'
+							law = law_type:law_universal_suffrage
+							value < neutral
+						}
+						NOT = {
+							law_stance = {
+								law = law_type:law_universal_suffrage
+								value > strongly_approve # Equals 'count'
+							}
 						}
 					}
 				}
 			}
 			NOT = {
-				is_ruler = yes
+				is_ruler_of_own_country = yes
 			}
 		}
 		any_active_party = {
-			is_party_type = social_democrat_party
+			party_has_members = yes
+			is_party_type = radical_party
 		}
 		NOT = {
-			has_law = law_type:law_representative_democracy
+			has_law_or_variant = law_type:law_universal_suffrage
+		}
+		# CWP: the franchise is restricted by property, taxes or census
+		OR = {
+			has_law_or_variant = law_type:law_census_voting
+			has_law_or_variant = law_type:law_wealth_voting
+			has_law_or_variant = law_type:law_landed_voting
 		}
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -5025,144 +6521,192 @@ agitators_election_events.44 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		radical_agitator_election_scope_effect = yes
 		random_scope_character = {
 			limit = {
-				interest_group = {
+				interest_group ?= {
 					has_party = yes
 					NOT = {
 						this.party = {
-							is_party_type = social_democrat_party
+							is_party_type = radical_party
 						}
 					}
 				}
 				OR = {
 					law_stance = {
-						law = law_type:law_representative_democracy
+						law = law_type:law_universal_suffrage
 						value < neutral
 					}
 					AND = {
 						law_stance = {
-							law = law_type:law_representative_democracy
-							value > strongly_approve							# Equals 'count'
+							law = law_type:law_universal_suffrage
+							value > strongly_approve # Equals 'count'
 						}
-						interest_group = {
+						interest_group ?= {
 							law_stance = {
-								law = law_type:law_representative_democracy
+								law = law_type:law_universal_suffrage
 								value < neutral
 							}
 							NOT = {
 								law_stance = {
-									law = law_type:law_representative_democracy
-									value > strongly_approve									# Equals 'count'
+									law = law_type:law_universal_suffrage
+									value > strongly_approve # Equals 'count'
 								}
 							}
 						}
 					}
 				}
 				NOT = {
-					is_ruler = yes
+					is_ruler_of_own_country = yes
 				}
 			}
-			interest_group = {
+			interest_group ?= {
 				party = {
 					save_scope_as = anti_democratic_party
 				}
 			}
 			save_scope_as = anti_democratic_character
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		save_scope_as = self_referential_reference
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.44.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_large
 		}
 		add_modifier = {
 			name = modifier_radical_universal_suffrage_support
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
+
 	option = {
 		name = agitators_election_events.44.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small_decrease
 		}
 		add_modifier = {
 			name = modifier_radical_suffrage_opposition
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 		scope:anti_democratic_character = {
 			add_modifier = {
 				name = modifier_radical_suffrage_further_support
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.44.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		trigger = {
 			NOT = {
-				has_law = law_type:law_gender_equality
+				has_law_or_variant = law_type:law_womens_suffrage
 			}
 		}
 		scope:anti_democratic_party = {
 			add_momentum = momentum_medium
 		}
-		custom_tooltip = {
-			text = agitators_election_events.44.c.tt
-			add_modifier = {
-				name = modifier_radical_womens_universal_suffrage_support
-				months = normal_modifier_time
-			}
+		add_modifier = {
+			name = modifier_radical_womens_universal_suffrage_support
+			days = normal_modifier_time
 		}
 		add_radicals = {
 			value = small_radicals
-			strata = rich
+			strata = upper
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:anti_democratic_character }
 	}
 }
 
 agitators_election_events.45 = {
 	type = country_event
 	placement = root
+
 	duration = 3
+
 	title = agitators_election_events.45.t
 	desc = agitators_election_events.45.d
 	flavor = agitators_election_events.45.f
+
 	event_image = {
 		video = "southamerica_election"
 	}
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
 	icon = "gfx/interface/icons/event_icons/event_election.dds"
-	cooldown = {
-		months = normal_modifier_time
-	}
+
+	cooldown = { days = very_long_modifier_time }
+
 	trigger = {
+		# triggered by on_action - elections_monthly_events
 		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
 		any_scope_character = {
-			has_role = agitator
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
 			OR = {
-				has_socialist_ideology = yes
+				has_ideology = ideology:ideology_radical
 				trigger_if = {
 					limit = {
-						this.interest_group = {
+						this.interest_group ?= {
 							has_party = yes
 						}
 					}
 					this.interest_group.party = {
-						is_party_type = social_democrat_party
+						is_party_type = radical_party
 					}
 				}
 			}
 		}
 		any_active_party = {
-			is_party_type = social_democrat_party
+			party_has_members = yes
+			is_party_type = radical_party
 		}
-		has_law = law_type:law_hereditary
+		has_law = law_type:law_monarchy
 	}
+
 	cancellation_trigger = {
 		OR = {
 			scope:agitator_scope = {
@@ -5174,17 +6718,32 @@ agitators_election_events.45 = {
 			in_election_campaign = no
 		}
 	}
+
 	immediate = {
 		radical_agitator_election_scope_effect = yes
 		ruler = {
 			save_scope_as = monarch_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 		capital = {
 			save_scope_as = capital_scope
 		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
 	}
+
 	option = {
 		name = agitators_election_events.45.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		default_option = yes
 		scope:agitator_party_scope = {
 			add_momentum = momentum_small
@@ -5192,22 +6751,24 @@ agitators_election_events.45 = {
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_doing_great_things
-				months = normal_modifier_time
+				days = normal_modifier_time
+				is_decaying = yes
 			}
 		}
 	}
+
 	option = {
 		name = agitators_election_events.45.b
 		scope:monarch_scope = {
 			add_modifier = {
 				name = modifier_monarch_support_from_sedition
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:agitator_scope = {
 			add_modifier = {
 				name = modifier_not_doing_great_things
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_radicals = {
@@ -5215,20 +6776,706 @@ agitators_election_events.45 = {
 			interest_group = scope:agitator_scope.interest_group
 		}
 	}
+
 	option = {
 		name = agitators_election_events.45.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:agitator_party_scope = {
 			add_momentum = momentum_medium
 		}
 		scope:capital_scope = {
 			add_modifier = {
 				name = modifier_radical_republicanism_support
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		add_radicals = {
 			value = small_radicals
-			strata = rich
+			strata = upper
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:monarch_scope }
+	}
+}
+
+agitators_election_events.46 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.46.t
+	desc = agitators_election_events.46.d
+	flavor = agitators_election_events.46.f
+
+	event_image = {
+		video = "unspecific_gears_pistons"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_market_liberal
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = free_trade_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = free_trade_party
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
+	immediate = {
+		free_trade_agitator_election_scope_effect = yes
+		ig:ig_industrialists ?= {
+			save_scope_as = industrialists_ig
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.46.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium
+		}
+		add_electoral_confidence = -0.03
+	}
+
+	option = {
+		name = agitators_election_events.46.b
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small_decrease
+		}
+		scope:agitator_scope.interest_group ?= {
+			add_modifier = {
+				name = modifier_interfered_in_our_corruption
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = agitators_election_events.46.c
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
+		trigger = {
+			NOR = {
+				has_law_or_variant = law_type:law_proportional_taxation
+				has_law_or_variant = law_type:law_graduated_taxation
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small
+		}
+		add_radicals = {
+			value = small_radicals
+			strata = upper
+		}
+		add_modifier = {
+			name = modifier_tax_the_rich
+			days = normal_modifier_time
+		}
+		add_electoral_confidence = 0.03
+	}
+}
+
+agitators_election_events.47 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.47.t
+	desc = agitators_election_events.47.d
+	flavor = agitators_election_events.47.f
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_market_liberal
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = free_trade_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = free_trade_party
+		}
+		any_country = {
+			relations:root >= relations_threshold:cordial
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
+	immediate = {
+		free_trade_agitator_election_scope_effect = yes
+		save_scope_as = exiling_country_scope
+		random_country = {
+			limit = {
+				relations:root >= relations_threshold:cordial
+			}
+			save_scope_as = friendly_country_scope
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.47.a
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium
+		}
+		change_relations = {
+			country = scope:friendly_country_scope
+			value = 15
+		}
+	}
+
+	option = {
+		name = agitators_election_events.47.b
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small_decrease
+		}
+		scope:agitator_scope = {
+			add_modifier = {
+				name = modifier_diplomatic_agitator
+				days = normal_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = agitators_election_events.47.c
+		random_list = {
+			70 = {
+				change_relations = {
+					country = scope:friendly_country_scope
+					value = -15
+				}
+				scope:agitator_scope.interest_group ?= {
+					add_modifier = {
+						name = modifier_questioned_loyalty_of_agitator
+						days = normal_modifier_time
+					}
+				}
+			}
+			20 = {
+				scope:agitator_party_scope = {
+					add_momentum = momentum_medium
+				}
+			}
+			10 = {
+				scope:agitator_scope = {
+					exile_character_with_martyrdom = yes
+					hidden_effect = {
+						every_country = {
+							limit = {
+								has_interest_marker_in_region = scope:exiling_country_scope.capital.region
+							}
+							post_notification = exile_notification
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+agitators_election_events.48 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.48.t
+	desc = agitators_election_events.48.d
+	flavor = agitators_election_events.48.f
+
+	event_image = {
+		video = "middleeast_battlefield_trenches"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_market_liberal
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = free_trade_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = free_trade_party
+		}
+		ig:ig_armed_forces ?= {
+			ig_counts_as_marginal = no
+			has_party = yes
+			trigger_if = {
+				limit = {
+					has_party = yes
+				}
+				this.party = {
+					is_party_type = free_trade_party
+				}
+			}
+		}
+		NOT = {
+			any_country = {
+				has_war_with = root
+			}
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
+	immediate = {
+		free_trade_agitator_election_scope_effect = yes
+		ig:ig_armed_forces ?= {
+			save_scope_as = armed_forces_ig
+			party = {
+				save_scope_as = armed_forces_party
+			}
+		}
+		random_scope_character = {
+			limit = {
+				is_interest_group_type = ig_armed_forces
+			}
+			save_scope_as = armed_forces_char
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.48.a
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium
+		}
+		scope:armed_forces_ig = {
+			add_modifier = {
+				name = modifier_unpatriotic_election_agitator
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = agitators_election_events.48.b
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small_decrease
+		}
+		scope:agitator_scope = {
+			add_modifier = {
+				name = modifier_unpatriotic_agitator_character
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = agitators_election_events.48.c
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium_decrease
+		}
+		random_scope_state = {
+			limit = {
+				is_incorporated = yes
+			}
+			start_building_construction = building_barrack
+		}
+		scope:armed_forces_ig = {
+			add_modifier = {
+				name = modifier_patriotic_election_work
+				days = short_modifier_time
+			}
+		}
+	}
+}
+
+agitators_election_events.49 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.49.t
+	desc = agitators_election_events.49.d
+	flavor = agitators_election_events.49.f
+
+	event_image = {
+		video = "asia_poor_people_moving"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_market_liberal
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = free_trade_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = free_trade_party
+		}
+		ig:ig_trade_unions ?= {
+			ig_counts_as_marginal = no
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
+	immediate = {
+		free_trade_agitator_election_scope_effect = yes
+		ig:ig_trade_unions ?= {
+			save_scope_as = trade_unions_ig
+			leader = {
+				save_scope_as = trade_union_leader_scope
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.49.a
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium_decrease
+		}
+		scope:trade_unions_ig = {
+			add_modifier = {
+				name = modifier_leaning_in_to_trade_unions
+				days = short_modifier_time
+			}
+		}
+	}
+
+	option = {
+		name = agitators_election_events.49.b
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium
+		}
+		add_modifier = {
+			name = modifier_support_for_open_borders
+			days = short_modifier_time
+		}
+	}
+
+	option = {
+		name = agitators_election_events.49.c
+		trigger = {
+			has_law_or_variant = law_type:law_protected_speech
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_small_decrease
+		}
+		add_modifier = {
+			name = modifier_support_for_immigrant_schools
+			days = short_modifier_time
+		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:trade_union_leader_scope }
+	}
+}
+
+agitators_election_events.50 = {
+	type = country_event
+	placement = root
+
+	duration = 3
+
+	title = agitators_election_events.50.t
+	desc = agitators_election_events.50.d
+	flavor = agitators_election_events.50.f
+
+	event_image = {
+		video = "ip3_village_school" # CWP: was southamerica_child_labor
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	cooldown = { days = very_long_modifier_time }
+
+	trigger = {
+		# triggered by on_action - elections_monthly_events
+		in_election_campaign = yes
+		NOT = { has_variable = mute_election_events }
+		any_scope_character = {
+			has_role_of_type = agitator
+			NOT = {
+				has_variable = agitator_election_participation
+			}
+			OR = {
+				has_ideology = ideology:ideology_market_liberal
+				trigger_if = {
+					limit = {
+						this.interest_group ?= {
+							has_party = yes
+						}
+					}
+					this.interest_group.party = {
+						is_party_type = free_trade_party
+					}
+				}
+			}
+		}
+		any_active_party = {
+			party_has_members = yes
+			is_party_type = free_trade_party
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			scope:agitator_scope = {
+				is_character_alive = no
+			}
+			NOT = {
+				exists = scope:agitator_scope
+			}
+			in_election_campaign = no
+		}
+	}
+
+	immediate = {
+		free_trade_agitator_election_scope_effect = yes
+		ig:ig_trade_unions ?= {
+			save_scope_as = trade_unions_ig
+			leader = {
+				save_scope_as = trade_union_leader_scope
+				set_temporary_event_immortality = { DURATION = 3 }
+			}
+		}
+		scope:agitator_scope = {
+			set_variable = { name = agitator_election_participation days = 180 }
+		}
+	}
+
+	option = {
+		name = agitators_election_events.50.a
+		trigger = {
+			NOT = {
+				has_law_or_variant = law_type:law_compulsory_primary_school
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium
+		}
+	}
+
+	option = {
+		name = agitators_election_events.50.b
+		default_option = yes
+		scope:agitator_party_scope = {
+			add_momentum = momentum_medium_decrease
+		}
+	}
+
+	option = {
+		name = agitators_election_events.50.c
+		trigger = {
+			has_law_or_variant = law_type:law_compulsory_primary_school
+			ig:ig_trade_unions ?= {
+				ig_counts_as_marginal = no
+			}
+		}
+		scope:agitator_party_scope = {
+			add_momentum = momentum_large_decrease
+		}
+		random_list = {
+			20 = {
+				scope:agitator_scope = {
+					add_trait = cruel
+				}
+			}
+			80 = {
+
+			}
+		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:trade_union_leader_scope }
 	}
 }

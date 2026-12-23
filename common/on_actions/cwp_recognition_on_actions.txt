@@ -1,0 +1,131 @@
+﻿# Cold War Project: recognition of states (common/scripted_effects/cwp_recognition_effects.txt).
+# Chained into the code on_actions, so no shared file changes.
+
+on_game_started = {
+	on_actions = { cwp_recognition_on_game_started }
+}
+
+on_monthly_pulse = {
+	on_actions = { cwp_recognition_monthly_pulse }
+}
+
+on_become_independent = {
+	on_actions = { cwp_recognition_on_become_independent }
+}
+
+on_secession_start = {
+	on_actions = { cwp_recognition_on_secession_start }
+}
+
+on_revolution_start = {
+	on_actions = { cwp_recognition_on_revolution_start }
+}
+
+on_country_released_as_independent = {
+	on_actions = { cwp_recognition_on_released_as_independent }
+}
+
+cwp_recognition_on_game_started = {
+	effect = {
+		cwp_recognition_game_start = yes
+	}
+}
+
+# Root = the new country. Classified a day later, so that markers set on the same day (a war's end) are in place.
+cwp_recognition_on_become_independent = {
+	effect = {
+		trigger_event = { id = cwp_recognition.1 days = 1 }
+	}
+}
+
+# Root = the country, scope:target = the secessionist country: a breakaway, unrecognized from the start.
+cwp_recognition_on_secession_start = {
+	effect = {
+		scope:target ?= {
+			cwp_recognition_mark_unrecognized = { SOVEREIGN = root }
+		}
+	}
+}
+
+# Root = the country, scope:target = the revolutionary country: a change of government, not of state, so the
+# revolutionaries inherit its recognition.
+cwp_recognition_on_revolution_start = {
+	effect = {
+		scope:target ?= {
+			if = {
+				limit = { root = { has_variable = cwp_sov_recognized } }
+				cwp_recognition_set_recognized = yes
+			}
+		}
+	}
+}
+
+# Root = the releasing country, scope:target = the released country: release is consent.
+cwp_recognition_on_released_as_independent = {
+	effect = {
+		scope:target ?= {
+			cwp_recognition_set_recognized = yes
+		}
+	}
+}
+
+cwp_recognition_monthly_pulse = {
+	effect = {
+		# A subject at war with its overlord: if it comes out independent, it won by force.
+		every_country = {
+			limit = {
+				is_subject = yes
+				overlord ?= { has_war_with = PREV }
+			}
+			set_variable = { name = cwp_fought_overlord value = overlord days = 90 }
+		}
+		# Keep the engine type in line with how the state was born (formations and other threads' create_country
+		# use the definition's type). A country with no flag takes its current type as its flag.
+		every_country = {
+			if = {
+				limit = {
+					has_variable = cwp_sov_recognized
+					NOT = { is_country_type = recognized }
+					NOT = { is_country_type = colonial }
+					NOT = { is_country_type = company }
+				}
+				set_country_type = recognized
+			}
+			else_if = {
+				limit = {
+					has_variable = cwp_sov_unrecognized
+					NOT = { is_country_type = unrecognized }
+				}
+				set_country_type = unrecognized
+			}
+			else_if = {
+				limit = {
+					NOT = { has_variable = cwp_sov_recognized }
+					NOT = { has_variable = cwp_sov_unrecognized }
+				}
+				if = {
+					limit = { is_country_type = recognized }
+					set_variable = cwp_sov_recognized
+				}
+				else_if = {
+					limit = { is_country_type = unrecognized }
+					set_variable = cwp_sov_unrecognized
+				}
+			}
+		}
+		# Broad recognition takes half of the United Nations' members (at least 10).
+		set_global_variable = {
+			name = cwp_recognition_goal
+			value = {
+				value = 10
+				if = {
+					limit = { has_global_variable = cwp_io_un_members }
+					value = global_var:cwp_io_un_members
+					divide = 2
+					round = yes
+					min = 10
+				}
+			}
+		}
+	}
+}

@@ -1,5 +1,7 @@
 ﻿namespace = assassination_events
 
+#adding a 10 year cooldown to all. This will stop same events firing twice and rare weird assassination spam.
+
 assassination_events.1 = { #there's a plot to kill your ruler
 	type = country_event
 	placement = root
@@ -16,32 +18,41 @@ assassination_events.1 = { #there's a plot to kill your ruler
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
+	cooldown = { days = long_modifier_time }
+
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
-		any_interest_group = {
-			is_powerful = yes
-			ig_approval <= -10
-		}
-		radical_fraction = { #in the whole country
-			value >= 0.15
-		}
-		ruler = {
-			age >= 18
-		}
-		NOT = { has_variable = assassination_cooldown }
+		# triggered by on_action - on_yearly_events
+		always = no # TODO PRCAL-43965 suppressed pending narrative pass
+		#any_interest_group = {
+		#	is_powerful = yes
+		#	ig_approval <= -10
+		#}
+		#radical_fraction = { #in the whole country
+		#	value >= 0.15
+		#}
+		#ruler = {
+		#	is_adult = yes
+		#	is_immortal = no
+		#}
+		#NOT = { has_variable = assassination_cooldown }
+		#NOT = { has_variable = ongoing_serial_killer_je }
 	}
-	
+
 	immediate = {
-		ruler = { save_scope_as = assassination_ruler_scope }
-		set_variable = {
-			name = assassination_cooldown
-			months = stupidly_long_modifier_time #50 years
+		ruler = {
+			save_scope_as = assassination_ruler_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
+		#set_variable = {
+		#	name = assassination_cooldown
+		#	days = stupidly_long_modifier_time #50 years
+		#}
 	}
-	
+
 	option = {
-		name = assassination_events.1.a 
+		name = assassination_events.1.a
 		default_option = yes
 		add_journal_entry = {
 			type = je_assassination
@@ -63,6 +74,10 @@ assassination_events.1 = { #there's a plot to kill your ruler
 			target = scope:assassination_ruler_scope
 		}
 	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
+	}
 }
 
 assassination_events.2 = { #suspicious meeting
@@ -80,11 +95,14 @@ assassination_events.2 = { #suspicious meeting
 		video = "middleeast_police_breaking_door"
 	}
 
+	cooldown = { days = normal_modifier_time }
+
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by journal entry - je_assassination [on_monthly_pulse]
 		#triggered on the JE yearly pulse
 	}
 
@@ -122,7 +140,7 @@ assassination_events.2 = { #suspicious meeting
 		scope:suspicious_ig = {
 			add_modifier = {
 				name = assassination_ig_not_monitored_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -137,11 +155,11 @@ assassination_events.2 = { #suspicious meeting
 		scope:suspicious_ig = {
 			add_modifier = {
 				name = assassination_ig_monitored
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
-	
+
 	option = { #we suspect this other IG
 		name = assassination_events.2.c
 		trigger = {
@@ -158,17 +176,19 @@ assassination_events.2 = { #suspicious meeting
 		scope:second_suspicious_ig = {
 			add_modifier = {
 				name = assassination_ig_monitored
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
 }
 
-assassination_events.3 = { #The Snitch 
+assassination_events.3 = { #The Snitch
 	type = country_event
 	placement = root
 
 	duration = 3
+
+	cooldown = { days = normal_modifier_time }
 
 	title = assassination_events.3.t
 	desc = assassination_events.3.d
@@ -183,21 +203,23 @@ assassination_events.3 = { #The Snitch
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by journal entry - je_assassination [on_monthly_pulse]
 		#triggered by the JE
 	}
 
 	immediate = {
 		random_interest_group = {
-			limit = { is_marginal = no }
+			limit = { ig_counts_as_marginal = no }
 			save_scope_as = snitch_ig
 			leader = {
 				save_scope_as = snitch_leader
+				set_temporary_event_immortality = { DURATION = 3 }
 			}
 		}
 		random_interest_group = {
 			limit = {
 				NOT = { this = scope:snitch_ig }
-				is_marginal = no
+				ig_counts_as_marginal = no
 			}
 			save_scope_as = snitched_ig
 		}
@@ -213,7 +235,7 @@ assassination_events.3 = { #The Snitch
 		scope:snitched_ig = {
 			add_modifier = {
 				name = suspicious_modifier #pol str
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
@@ -224,13 +246,13 @@ assassination_events.3 = { #The Snitch
 		scope:snitch_leader = {
 			add_modifier = {
 				name = snitch_modifier #popularity
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 	}
-	
+
 	option = { #don't and also accuse them
-		name = assassination_events.3.c 
+		name = assassination_events.3.c
 		custom_tooltip = advance_assassination_progress_tt
 		change_variable = {
 			name = je_assassination_progress
@@ -239,9 +261,13 @@ assassination_events.3 = { #The Snitch
 		scope:snitch_ig = {
 			add_modifier = {
 				name = suspicious_modifier
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:snitch_leader }
 	}
 }
 
@@ -250,6 +276,8 @@ assassination_events.4 = { #accusatory talk in the high spheres
 	placement = scope:high_spheres_state
 
 	duration = 3
+
+	cooldown = { days = normal_modifier_time }
 
 	title = assassination_events.4.t
 	desc = assassination_events.4.d
@@ -264,6 +292,7 @@ assassination_events.4 = { #accusatory talk in the high spheres
 	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
 
 	trigger = {
+		# triggered by journal entry - je_assassination [on_monthly_pulse]
 		any_scope_state = {
 			any_scope_building = {
 				is_building_type = building_urban_center
@@ -275,7 +304,7 @@ assassination_events.4 = { #accusatory talk in the high spheres
 			}
 		}
 		any_interest_group = {
-			is_marginal = no
+			ig_counts_as_marginal = no
 		}
 	}
 
@@ -307,7 +336,7 @@ assassination_events.4 = { #accusatory talk in the high spheres
 		else = {
 			random_interest_group = {
 				limit = {
-					is_marginal = no
+					ig_counts_as_marginal = no
 				}
 				save_scope_as = suspicious_ig
 			}
@@ -316,6 +345,15 @@ assassination_events.4 = { #accusatory talk in the high spheres
 
 	option = { #sounds suspicious
 		name = assassination_events.4.a
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_avoids_radicals = yes
+				}
+				add = 10
+			}
+		}
 		custom_tooltip = advance_assassination_progress_tt
 		change_variable = {
 			name = je_assassination_progress
@@ -324,12 +362,12 @@ assassination_events.4 = { #accusatory talk in the high spheres
 		scope:suspicious_ig = {
 			add_modifier = {
 				name = assassination_ig_monitored
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
 		scope:high_spheres_state = {
 			add_loyalists_in_state = {
-				strata = rich
+				strata = upper
 				value = 0.1
 			}
 		}
@@ -338,14 +376,23 @@ assassination_events.4 = { #accusatory talk in the high spheres
 	option = { #WHO is saying this
 		name = assassination_events.4.b
 		default_option = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = {
+					ai_wants_radicals = yes
+				}
+				add = 10
+			}
+		}
 		scope:high_spheres_state = {
 			add_radicals_in_state = {
-				strata = rich
+				strata = upper
 				value = 0.05
 			}
 		}
 	}
-	
+
 	option = { #we clearly need to improve our security
 		name = assassination_events.4.c
 		custom_tooltip = advance_assassination_progress_tt
@@ -355,7 +402,7 @@ assassination_events.4 = { #accusatory talk in the high spheres
 		}
 		add_modifier = {
 			name = hightened_security
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
 	}
 }
@@ -392,19 +439,26 @@ assassination_events.5 = { #Failure to stop assassination
 		random_scope_character = {
 			limit = { has_variable = assassination_ruler_var }
 			save_scope_as = assassination_ruler_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 	}
 
 	option = {
 		name = assassination_events.5.a
 		default_option = yes
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
 		scope:assassination_ruler_scope = {
 			kill_character = yes
 		}
 		add_modifier = {
 			name = assassination_success_modifier #great authority hit
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
+		je_assassination_cleanup = yes
 	}
 }
 
@@ -440,6 +494,7 @@ assassination_events.6 = { #ruler deposed
 		random_scope_character = {
 			limit = { has_variable = assassination_ruler_var }
 			save_scope_as = assassination_ruler_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 	}
 
@@ -449,9 +504,13 @@ assassination_events.6 = { #ruler deposed
 		scope:assassination_ruler_scope = {
 			add_modifier = {
 				name = deposed_ruler_modifier #he loses a lot of popularity
-				months = normal_modifier_time
+				days = normal_modifier_time
 			}
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
 	}
 }
 
@@ -488,6 +547,7 @@ assassination_events.7 = { #Stopped the assassination
 		random_scope_character = {
 			limit = { has_variable = assassination_ruler_var }
 			save_scope_as = assassination_ruler_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 	}
 
@@ -496,8 +556,13 @@ assassination_events.7 = { #Stopped the assassination
 		default_option = yes
 		add_modifier =  {
 			name = assassination_caught_em_modifier #legitimacy
-			months = short_modifier_time
+			days = short_modifier_time
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
+		je_assassination_cleanup = yes
 	}
 }
 
@@ -533,6 +598,7 @@ assassination_events.8 = { #ruler died of other cause
 		random_scope_character = {
 			limit = { has_variable = assassination_ruler_var }
 			save_scope_as = assassination_ruler_scope
+			set_temporary_event_immortality = { DURATION = 3 }
 		}
 	}
 
@@ -541,7 +607,11 @@ assassination_events.8 = { #ruler died of other cause
 		default_option = yes
 		add_modifier = {
 			name = assassination_dead_ruler_modifier #legitimacy loss
-			months = normal_modifier_time
+			days = normal_modifier_time
 		}
+	}
+
+	after = {
+		revoke_temporary_event_immortality = { CHARACTER = scope:assassination_ruler_scope }
 	}
 }

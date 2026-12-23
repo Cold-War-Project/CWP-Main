@@ -7,7 +7,7 @@ Our team's main objective is to preserve the design philosophy of vanilla Victor
 # Features
 
 - A beautiful map of the world with the borders of 1946
-- New Corruption, Political Parties, and Ideologies
+- New Political Parties, and Ideologies
 - The United Nations and other international organizations
 - The International Monetary Fund, currency exchange, and central banks
 - Decolonization, new nations to form, and new subject interactions
@@ -23,7 +23,7 @@ You can always view our roadmap on our [Github Project Page](https://github.com/
 # Installation
 
 An alpha version of the mod is available to download on the [releases page](https://github.com/Cold-War-Project/CWP-Main/releases)
-Or via the unlisted [steam workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2941771030) link.
+Or via the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2941771030) link.
 
 # Contributing
 
