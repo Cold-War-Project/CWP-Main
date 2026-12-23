@@ -84,3 +84,19 @@ The technology gain needs literacy of 50%. Resentment does not.
 - **Not built:** a demand for nationalization over 40%, the effects in the investors' home country, and the investment article without DLC (it is to be shared with the oil part).
 - **Pass:** 8-15% of building levels foreign-owned worldwide in 1991; no country leaves the top band and returns more than twice in ten years.
 - **Launch checks:** compare `cwp_foreign_owned_share` in a save with the building ownership of a heavily invested country (Chile had 61% of levels in 1991) and of one without foreign owners (0). No slower yearly tick: the reading is one pass over all countries per country and year.
+
+## D. Trade centers grow again
+
+**The fault.** Newly independent countries lost most of their economy without losing people or buildings. In three observer runs to 1991 (da73, 9d95, 6b31), 155 countries left an overlord. Two years later the median country had 42% of its GDP, and 63% had under half. Ten years later 43% were still under half. While they were still colonies, GDP halved in only 1% of two-year windows.
+
+**The cause.** Inside the ruler's market a colony's tea, sugar or copper reaches buyers without trade capacity. On independence the country gets a market of its own, and every unit sold abroad needs trade capacity: 10 a trade center level, each moving `traded_quantity` units of a good. Mozambique grew about 3,160 tea a week in 1956, which needs about 40 levels, and had 15 for all its trade. Its tea fell from 114% of the base price to the 25% floor, while a 1962 save of another run shows a world price of 117%. In the 55 former colonies that kept over 95% of their people and 90% of their buildings, output fell to a median 68% and prices to 71% of their old level, which together cut GDP to 37%.
+
+Trade centers did not follow, because `building_trade_center` had no `should_auto_expand`, which vanilla 1.15.3 has. The 1.15.3 port listed it as not ported and gave no reason ([vanilla-updates.md](vanilla-updates.md)). In that 1962 save 272 of the 462 trade centers were staffed and full, and all 272 made a profit.
+
+**The change.** Vanilla's rule is back: a center that is 80% staffed, with savings over half full and no spare capacity in its state, adds a level. Vanilla lets subsidized centers expand without savings. That is left out, because `bg_trade` subsidizes every center in the mod. Vanilla's `can_downsize` only serves a law the mod does not have.
+
+- **It is worldwide**, not a rule for former colonies: capacity was full almost everywhere. Expect more world trade and smaller price differences. Test it on its own.
+- **It takes time.** A new country still falls at first and then climbs back, one level per state at a time. If the first two years stay too deep, the next step is to give a new country trade center levels for the goods that crossed its new border.
+- **Not explained by this:** Austria (its power plants stop when the occupation ends) and the smallest Gulf states.
+- **Pass (three runs):** median GDP two years after independence at least 65% of before, and at least 90% after five; trade centers under 3% of any large country's jobs; US and Soviet GDP within 5% of the baseline.
+- **Launch checks:** no error on `trade_capacity_delta` (used in vanilla's own file, missing from our reference); within a year of play some full, profitable centers gain a level by themselves; states with spare capacity do not; the budget cost of trade center subsidies does not climb.
