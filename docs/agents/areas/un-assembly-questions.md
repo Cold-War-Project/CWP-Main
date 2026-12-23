@@ -2,7 +2,7 @@
 
 Built 23 December 2026 in Jack's sprint (part of the UN work, un-security-council.md, intl-orgs.md). **Untested in game.** Nothing lands until Jack has seen it.
 
-One question at a time (`je_cwp_un_question`, PROP `un_question`), tabled with a button on the UN entry. The vote takes four months: bloc leaders and permanent members in the first, the others after. Two thirds of those voting decide. Each country's vote has one main reason, shown on its flag (`cwp_unq_weigh`, `cwp_unq_reason`). The sponsor always votes for its own question, and after every vote the agenda is closed for four months. The buttons name the country a question would be about; the monthly pulse picks it (`cwp_unq_pick_candidates`). Players are told of every result: adopted, rejected or vetoed.
+One question at a time (`je_cwp_un_question`, PROP `un_question`), tabled with a button on the UN entry. The vote takes four months: bloc leaders and permanent members in the first, the others after. Two thirds of those voting decide. Each country's vote has one main reason, shown on its flag (`cwp_unq_weigh`, `cwp_unq_reason`). An AI sponsor always votes for its own question, a country that survives an embargo or sanctions vote is left alone for four years, and after every vote the agenda is closed for four months. The buttons name the country a question would be about; the monthly pulse picks it (`cwp_unq_pick_candidates`). Players are told of every result: adopted, rejected or vetoed.
 
 | Question | What has to be true first | If adopted |
 |---|---|---|

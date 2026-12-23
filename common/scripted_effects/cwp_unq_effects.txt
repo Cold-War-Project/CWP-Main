@@ -19,6 +19,7 @@
 #   cwp_unq_embargoed / _sanctioned     measures in force; cwp_unq_embargo_fresh timed: too early for sanctions
 #   cwp_unq_ceasefire_with              the other party of a cease-fire call
 #   cwp_unq_force_party                 timed, on both parties: they do not join the force between them
+#   cwp_unq_spared                      timed, after a lost vote against it: no new embargo or sanctions question
 #   cwp_unq_notice                      flag: which result the last notice reports (cwp_unq.2)
 
 # Country scope (the sponsor). KIND as above. cwp_unq_target (and _other) must be set.
@@ -30,6 +31,21 @@ cwp_unq_table = {
 	hidden_effect = {
 		set_global_variable = { name = cwp_unq_kind value = flag:$KIND$ }
 		set_global_variable = { name = cwp_unq_sponsor value = this }
+		# Forget the countries of an earlier question.
+		if = {
+			limit = {
+				cwp_unq_kind_is = { KIND = independence }
+				has_global_variable = cwp_unq_target
+			}
+			remove_global_variable = cwp_unq_target
+		}
+		if = {
+			limit = {
+				NOT = { cwp_unq_kind_is = { KIND = ceasefire } }
+				has_global_variable = cwp_unq_other
+			}
+			remove_global_variable = cwp_unq_other
+		}
 		set_global_variable = { name = cwp_unq_cooldown_$KIND$ years = 3 }
 		every_country = {
 			limit = { has_variable = cwp_unq_why }
@@ -389,13 +405,18 @@ cwp_unq_monthly = {
 					cwp_unq_adopt = yes
 				}
 				else_if = {
-					limit = { global_var:cwp_io_un_question_vetoed = 1 }
+					limit = {
+						global_var:cwp_io_un_question_vetoed = 1
+						global_var:cwp_io_un_question_share >= global_var:cwp_io_un_threshold
+					}
 					cwp_record_ending_global = { JE = un_question END = vetoed }
 					cwp_unq_notify = { RESULT = vetoed }
+					cwp_unq_spare_target = yes
 				}
 				else = {
 					cwp_record_ending_global = { JE = un_question END = rejected }
 					cwp_unq_notify = { RESULT = rejected }
+					cwp_unq_spare_target = yes
 				}
 				cwp_io_close_proposal = { PROP = un_question }
 				set_global_variable = { name = cwp_unq_agenda months = 4 }
@@ -449,6 +470,19 @@ cwp_unq_adopt = {
 	}
 	else = {
 		cwp_unq_notify = { RESULT = ceasefire }
+	}
+}
+
+# No scope: after a lost vote the target is left alone for four years, so that another state can come up first.
+cwp_unq_spare_target = {
+	if = {
+		limit = {
+			OR = {
+				cwp_unq_kind_is = { KIND = embargo }
+				cwp_unq_kind_is = { KIND = sanctions }
+			}
+		}
+		global_var:cwp_unq_target ?= { set_variable = { name = cwp_unq_spared years = 4 } }
 	}
 }
 
@@ -512,7 +546,8 @@ cwp_unq_keep_measures = {
 	every_country = {
 		limit = {
 			has_variable = cwp_unq_embargoed
-			cwp_unq_is_minority_rule = no
+			# Leaving the United Nations does not end them.
+			cwp_afr_is_minority_rule = no
 		}
 		remove_variable = cwp_unq_embargoed
 		if = {
