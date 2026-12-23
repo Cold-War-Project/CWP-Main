@@ -36,7 +36,7 @@ Each law adds a further `institution_modifier`, also per level. Examples: public
 | liberal_republic (USA, FRA, ITA) | 55 | 300 | 250 |
 | soviet_socialist_republic (RUS, YUG) | 62 | 325 | 815 |
 | fascist_corporatist_state (SPA, POR) | 55 | 290 | 825 |
-| south_asian_dominion (HND, MYM, SRI; before 23 Dec 2026, now 3 levels) | 1 | 5 | 0 |
+| south_asian_dominion (HND, MYM, SRI; as audited in November 2026) | 1 | 5 | 0 |
 | colonial_plantation (20 colonies) | 5 | 25 | 30 |
 
 This fits "multiracial democracy costs capacity": a liberal state buys rights, not authority, with its bureaucracy. It also means an authoritarian state gets roughly three times the authority per bureaucracy point.
@@ -267,11 +267,16 @@ Rerun the tool (`--save <first autosave> --later <1946.12 save> --save-has-provi
 The `south_asian_dominion` package gave HND, MYM and SRI hereditary bureaucrats and arbitrary legalism, and so neither an Administration nor a Judiciary institution. The tier table above puts these countries in tiers 2 and 3 because of their civil services, so the laws were a mistake.
 
 - **Bureaucracy: appointed.** The Indian Civil Service was filled by competitive examination from the 1850s, with examinations in India from 1922; it had 980 officers in 1947, about half of them Indian (Wikipedia, "Indian Civil Service"). Ceylon's service also took cadets by open examination (Wikipedia, "Ceylon Civil Service"). Burma's grew out of the Indian one after the separation of 1937; its recruitment was not checked against a source.
-- **Judiciary: judicial interference, not independent.** High Court judges held office to the age of 60 and could be removed only on a report of the Privy Council's Judicial Committee (Government of India Act 1935, section 220). But the government appointed, paid and promoted the magistrates who tried most criminal cases (J. D. Young, "The Judiciary and the Executive", Allahabad High Court). That is ordinary justice under executive control, the rule in [start-laws.md](start-laws.md), and the same law as the crown colonies. Ceylon and Burma follow the package; their courts were not checked separately.
+- **Judiciary: judicial interference, not independent.** High Court judges held office to the age of 60 and could be removed only on a report of the Privy Council's Judicial Committee (Government of India Act 1935, section 220). But the government appointed, paid and promoted the magistrates who tried most criminal cases (J. D. Young, "The Judiciary and the Executive", Allahabad High Court). That is ordinary justice under executive control, the rule in [start-laws.md](start-laws.md), and the same law as the crown colonies. Ceylon and Burma follow the package; their courts were not checked separately. The settler states' superior courts (SAF, MTB, NAM) stay independent by the earlier ruling in that file; whether their magistrates should count the same way is open there.
 - **Level 1 of each,** below the tier cap, as in Nationalist China: every level costs India about 5,350 bureaucracy. The AI can raise them.
 
-**Offices.** India opened at 0.83 used / produced. Losing the hereditary law's -25% population cost adds about 3.7k and the two institutions about 10.7k, which without more offices would be about 1.4 (40% of taxes wasted). India therefore starts with 108 more offices (155 to 263), MYM with 4 (10 to 14) and SRI with 2 (6 to 8), marked `start-admin` like the other provisions, for 0.85 or less. These are calculated, not measured: rerun `start-admin` on a start save of this build. India can pay: on build 6e9c231ba (November 1946) it took in 473k a week and spent 148k, and an office cost about 660 a week.
+**Offices.** Two things have to be covered, both calculated from the 1946 history, not measured:
+
+1. *Bureaucracy.* India opened at 0.83 used / produced on an older build. Losing the hereditary law's -25% population cost adds about 3.7k and the two institutions at most 10.7k; without more offices that would be about 1.4 (40% of taxes wasted).
+2. *Tax capacity.* The hereditary law also gave every state 200 tax capacity on a base of 100, against 20 and 5% from Administration level 1. Most Indian states already have far more people than they can tax efficiently (about 7 in 10 by this estimate), so losing it would cut revenue, and in Burma waste would rise from about 1 in 8 to nearly half.
+
+So every state gets the offices it needs to tax what it could before (none to four), and India's remaining ones are spread by size: India 155 to 267 (+112), Burma 10 to 23 (+13, the first ones in Kachin, Mandalay and Shan), Ceylon 6 to 9 (+3). All are marked `start-admin` like the other provisions, for 0.85 or less. Rerun `start-admin` on a start save of this build, but do not let it take off offices a state needs for tax capacity, which the tool does not look at. India can pay: on build 6e9c231ba (November 1946) it took in 473k a week and spent 148k, and an office cost about 660 a week.
 
 Other effects: 200 less authority from arbitrary legalism against about 40 from the two institutions, 15% less political strength for aristocrats, and countries that split off India inherit the new laws.
 
-Check in game: India, Burma and Ceylon show the two laws and level 1 institutions; bureaucracy and authority are positive; no tax waste in the first months; offices find clerks and paper; Pakistan opens solvent after a partition.
+Check in game: India, Burma and Ceylon show the two laws and level 1 institutions; bureaucracy and authority are positive; no tax waste from bureaucracy in the first months, and tax capacity by state no worse than before; offices find clerks and paper; Pakistan opens solvent after a partition.
