@@ -28,3 +28,13 @@ To check in game: force both endings from a save, then look for frozen camps, th
 Target for a Soviet crisis: break-up about half the time, reform and a forced hold a quarter each (Jack has not ruled on it; default taken).
 
 To check in game: whether the national question now opens for the Soviet Union in a long run; the reform course on a second opening; the settlement outcome forced by console (`set_global_variable cwp_sh_settlement_months`).
+
+## Leading power, power transition, peace dividend
+
+Files: `cwp_sh_powers*` in journal_entries, scripted_buttons, scripted_effects, scripted_triggers; events `cwp_sh_lead`, `cwp_sh_pt`, `cwp_sh_world.2-3`.
+
+- **Primacy** (`je_cwp_sh_leading_power`) opens for the weightiest country when `cwp_sh_is_leading_power` holds (yearly check). Three grand strategies, one at a time, five years between changes. Deep engagement scales with the number of protected countries (subjects, bloc members, defense pacts; capped at 15) and its price grows with the same number.
+- Twist: when a protected country is attacked by a foreign state, the leader has six months to join the war or to send money, goods or military assistance by treaty. The JE only reads the war and treaty screens. A country attacked counts once in five years.
+- **Power Transition** (`je_cwp_sh_power_transition`, contextless) opens when the second power weighs 70% of the first. Middle powers next to the challenger may hedge. A challenger that asserts itself below 85% faces a counterbalancing coalition penalty.
+- **Peace dividend**: offered to major powers of the winning side when `je_cwp_cold_war` ends (both sides in a settlement). The army must really shrink by a quarter (`army_size`) within five years.
+- `primacy_held` is recorded by the last page of the campaign, not by the entry.
