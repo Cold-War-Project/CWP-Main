@@ -95,3 +95,58 @@ cwp_corruption_apply = {
 		add_modifier = { name = cwp_corruption_moderate multiplier = cwp_corruption_waste_points }
 	}
 }
+
+# ---- Scandals ----
+
+cwp_corruption_try_scandal = {
+	if = {
+		limit = { cwp_corruption_scandal_possible = yes }
+		random = {
+			chance = cwp_corruption_scandal_chance
+			set_variable = { name = cwp_corruption_scandal_recent years = 3 }
+			random_list = {
+				40 = {
+					trigger_event = { id = cwp_corruption.2 popup = yes }
+				}
+				30 = {
+					trigger = {
+						OR = {
+							has_law_or_variant = law_type:law_mercantilism
+							has_law_or_variant = law_type:law_protectionism
+							has_law_or_variant = law_type:law_isolationism
+						}
+					}
+					trigger_event = { id = cwp_corruption.3 popup = yes }
+				}
+				30 = {
+					trigger = {
+						any_country = {
+							NOT = { this = root }
+							country_rank >= rank_value:great_power
+							relations:root >= 0
+						}
+					}
+					trigger_event = { id = cwp_corruption.4 popup = yes }
+				}
+			}
+		}
+	}
+}
+
+# The three answers. scope:cwp_corruption_ig = the group that leads the government.
+cwp_corruption_scandal_courts = {
+	cwp_corruption_change_level = { TEXT = cwp_corruption_minus_5_tt ADD = -5 }
+	scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_scandal years = 2 } }
+	add_modifier = { name = cwp_corruption_courts_worked years = 2 }
+}
+
+cwp_corruption_scandal_resignation = {
+	cwp_corruption_change_level = { TEXT = cwp_corruption_minus_2_tt ADD = -2 }
+	add_modifier = { name = cwp_corruption_minister_resigned years = 1 }
+}
+
+cwp_corruption_scandal_closed_ranks = {
+	scope:cwp_corruption_ig ?= { add_modifier = { name = cwp_corruption_ig_protected years = 2 } }
+	add_modifier = { name = cwp_corruption_closed_ranks years = 2 }
+	add_modifier = { name = cwp_corruption_impunity years = 5 }
+}
