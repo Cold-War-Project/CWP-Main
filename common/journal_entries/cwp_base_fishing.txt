@@ -1,0 +1,161 @@
+﻿# Cold War Project: the fishing limits dispute. Mission, then a button: no bar.
+# See docs/agents/areas/small-state-base.md.
+je_cwp_base_fishing = {
+	group = je_group_foreign_affairs
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	is_shown_when_inactive = {
+		has_variable = cwp_base_candidate
+		NOT = { has_variable = cwp_base_cooldown }
+	}
+
+	# Besides the yearly roll, a quarrel that has turned hostile opens the dispute by itself.
+	possible = {
+		has_variable = cwp_base_candidate
+		custom_tooltip = {
+			text = cwp_base_possible_relations_tt
+			var:cwp_base_cand_rival ?= { relations:root <= -50 }
+		}
+		custom_tooltip = {
+			text = cwp_base_possible_free_tt
+			NOT = { has_variable = cwp_base_cooldown }
+			cwp_base_room = yes
+		}
+		custom_tooltip = {
+			text = cwp_base_possible_partner_tt
+			save_temporary_scope_as = cwp_base_client
+			cwp_base_small_state = yes
+			cwp_base_useful = yes
+			var:cwp_base_cand_rival ?= { cwp_base_rival_stays = yes }
+		}
+	}
+
+	immediate = {
+		cwp_base_setup = yes
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_base_fishing_status_sent
+				trigger = { has_variable = cwp_base_ultimatum }
+			}
+			desc = je_cwp_base_fishing_status_open
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			# Small states rarely put it to the test: the AI gets an opening now and then.
+			if = {
+				limit = { NOT = { has_variable = cwp_base_ready } }
+				random = {
+					chance = 2
+					set_variable = cwp_base_ready
+				}
+			}
+		}
+	}
+
+	scripted_button = cwp_base_threaten_button
+
+	can_deactivate = no
+	can_revolution_inherit = no
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+	weight = 100
+
+	outcome = {
+		header = je_cwp_base_fishing_concede_header
+		effect_header = je_cwp_base_fishing_concede_effect_header
+		conclusion_desc = je_cwp_base_fishing_concede_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_r_concede_tt
+				has_variable = cwp_base_r_concede
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = concede }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
+	outcome = {
+		header = je_cwp_base_fishing_pay_header
+		effect_header = je_cwp_base_fishing_pay_effect_header
+		conclusion_desc = je_cwp_base_fishing_pay_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_r_pay_tt
+				has_variable = cwp_base_r_pay
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = pay }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
+	outcome = {
+		header = je_cwp_base_fishing_backdown_header
+		effect_header = je_cwp_base_fishing_backdown_effect_header
+		conclusion_desc = je_cwp_base_fishing_backdown_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_r_backdown_tt
+				has_variable = cwp_base_r_backdown
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = backdown }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
+	outcome = {
+		header = je_cwp_base_fishing_closed_header
+		effect_header = je_cwp_base_fishing_closed_effect_header
+		conclusion_desc = je_cwp_base_fishing_closed_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_r_closed_tt
+				has_variable = cwp_base_r_closed
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = closed }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
+	outcome = {
+		header = je_cwp_base_fishing_lapsed_header
+		effect_header = je_cwp_base_fishing_lapsed_effect_header
+		conclusion_desc = je_cwp_base_fishing_lapsed_desc
+		color = "white_outcome"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_base_lapsed_tt
+				cwp_base_decided = no
+				OR = {
+					var:cwp_base_rival ?= { has_war_with = root }
+					AND = {
+						# While an answer is on its way, only war ends it early.
+						NOT = { has_variable = cwp_base_pending }
+						OR = {
+							has_variable = cwp_base_ultimatum
+							NOT = { has_variable = cwp_base_window }
+							NOT = { cwp_base_still_live = yes }
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = base_fishing END = lapsed }
+			hidden_effect = { cwp_base_cleanup = yes }
+		}
+	}
+}

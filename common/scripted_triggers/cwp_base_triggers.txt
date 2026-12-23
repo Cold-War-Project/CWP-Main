@@ -1,0 +1,231 @@
+﻿# Cold War Project: the fishing limits dispute (je_cwp_base_fishing). See docs/agents/areas/small-state-base.md.
+
+# State scope: a coast with a fishing fleet.
+cwp_base_fishing_state = {
+	is_coastal = yes
+	has_building = building_fishing_wharf
+}
+
+# Country scope: an independent minor country in a camp, with a fishing industry.
+cwp_base_small_state = {
+	NOT = { is_country_type = decentralized }
+	is_subject = no
+	country_rank < rank_value:unrecognized_major_power
+	cwp_base_wharf_levels >= 3
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			NOT = { cwp_cw_is_west_leader = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			NOT = { cwp_cw_is_east_leader = yes }
+		}
+	}
+}
+
+# Country scope: the camp leader values this country: military access by treaty, or membership of its power bloc.
+cwp_base_useful = {
+	save_temporary_scope_as = cwp_base_me
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			exists = global_var:cwp_cw_west_leader
+			global_var:cwp_cw_west_leader = { save_temporary_scope_as = cwp_base_lead }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			exists = global_var:cwp_cw_east_leader
+			global_var:cwp_cw_east_leader = { save_temporary_scope_as = cwp_base_lead }
+		}
+	}
+	NOT = { has_war_with = scope:cwp_base_lead }
+	OR = {
+		cwp_base_grants_access = yes
+		is_in_same_power_bloc = scope:cwp_base_lead
+	}
+}
+
+# Country scope; scope:cwp_base_me = this country, scope:cwp_base_lead = its protector.
+cwp_base_grants_access = {
+	any_scope_treaty = {
+		binds = scope:cwp_base_lead
+		any_scope_article = {
+			has_type = military_access
+			source_country = scope:cwp_base_me
+			target_country = scope:cwp_base_lead
+		}
+	}
+}
+
+# State scope: on the same sea as scope:cwp_base_sea (same or a neighbouring strategic region).
+cwp_base_sea_neighbour = {
+	OR = {
+		region = scope:cwp_base_sea.region
+		AND = { region = sr:region_western_europe scope:cwp_base_sea = { region = sr:region_northern_europe } }
+		AND = { region = sr:region_northern_europe scope:cwp_base_sea = { region = sr:region_western_europe } }
+		AND = { region = sr:region_western_europe scope:cwp_base_sea = { region = sr:region_southern_europe } }
+		AND = { region = sr:region_southern_europe scope:cwp_base_sea = { region = sr:region_western_europe } }
+		AND = { region = sr:region_western_europe scope:cwp_base_sea = { region = sr:region_central_europe } }
+		AND = { region = sr:region_central_europe scope:cwp_base_sea = { region = sr:region_western_europe } }
+		AND = { region = sr:region_northern_europe scope:cwp_base_sea = { region = sr:region_central_europe } }
+		AND = { region = sr:region_central_europe scope:cwp_base_sea = { region = sr:region_northern_europe } }
+		AND = { region = sr:region_northern_europe scope:cwp_base_sea = { region = sr:region_eastern_europe } }
+		AND = { region = sr:region_eastern_europe scope:cwp_base_sea = { region = sr:region_northern_europe } }
+		AND = { region = sr:region_northern_europe scope:cwp_base_sea = { region = sr:region_russia } }
+		AND = { region = sr:region_russia scope:cwp_base_sea = { region = sr:region_northern_europe } }
+		AND = { region = sr:region_northern_europe scope:cwp_base_sea = { region = sr:region_canada } }
+		AND = { region = sr:region_canada scope:cwp_base_sea = { region = sr:region_northern_europe } }
+		AND = { region = sr:region_central_europe scope:cwp_base_sea = { region = sr:region_eastern_europe } }
+		AND = { region = sr:region_eastern_europe scope:cwp_base_sea = { region = sr:region_central_europe } }
+		AND = { region = sr:region_eastern_europe scope:cwp_base_sea = { region = sr:region_russia } }
+		AND = { region = sr:region_russia scope:cwp_base_sea = { region = sr:region_eastern_europe } }
+		AND = { region = sr:region_eastern_europe scope:cwp_base_sea = { region = sr:region_balkans } }
+		AND = { region = sr:region_balkans scope:cwp_base_sea = { region = sr:region_eastern_europe } }
+		AND = { region = sr:region_southern_europe scope:cwp_base_sea = { region = sr:region_balkans } }
+		AND = { region = sr:region_balkans scope:cwp_base_sea = { region = sr:region_southern_europe } }
+		AND = { region = sr:region_southern_europe scope:cwp_base_sea = { region = sr:region_north_africa } }
+		AND = { region = sr:region_north_africa scope:cwp_base_sea = { region = sr:region_southern_europe } }
+		AND = { region = sr:region_balkans scope:cwp_base_sea = { region = sr:region_near_east } }
+		AND = { region = sr:region_near_east scope:cwp_base_sea = { region = sr:region_balkans } }
+		AND = { region = sr:region_balkans scope:cwp_base_sea = { region = sr:region_north_africa } }
+		AND = { region = sr:region_north_africa scope:cwp_base_sea = { region = sr:region_balkans } }
+		AND = { region = sr:region_near_east scope:cwp_base_sea = { region = sr:region_nile_basin } }
+		AND = { region = sr:region_nile_basin scope:cwp_base_sea = { region = sr:region_near_east } }
+		AND = { region = sr:region_near_east scope:cwp_base_sea = { region = sr:region_greater_persia } }
+		AND = { region = sr:region_greater_persia scope:cwp_base_sea = { region = sr:region_near_east } }
+		AND = { region = sr:region_arabia scope:cwp_base_sea = { region = sr:region_nile_basin } }
+		AND = { region = sr:region_nile_basin scope:cwp_base_sea = { region = sr:region_arabia } }
+		AND = { region = sr:region_arabia scope:cwp_base_sea = { region = sr:region_east_africa } }
+		AND = { region = sr:region_east_africa scope:cwp_base_sea = { region = sr:region_arabia } }
+		AND = { region = sr:region_arabia scope:cwp_base_sea = { region = sr:region_greater_persia } }
+		AND = { region = sr:region_greater_persia scope:cwp_base_sea = { region = sr:region_arabia } }
+		AND = { region = sr:region_greater_persia scope:cwp_base_sea = { region = sr:region_north_india } }
+		AND = { region = sr:region_north_india scope:cwp_base_sea = { region = sr:region_greater_persia } }
+		AND = { region = sr:region_north_india scope:cwp_base_sea = { region = sr:region_south_india } }
+		AND = { region = sr:region_south_india scope:cwp_base_sea = { region = sr:region_north_india } }
+		AND = { region = sr:region_north_india scope:cwp_base_sea = { region = sr:region_indochina } }
+		AND = { region = sr:region_indochina scope:cwp_base_sea = { region = sr:region_north_india } }
+		AND = { region = sr:region_south_india scope:cwp_base_sea = { region = sr:region_indochina } }
+		AND = { region = sr:region_indochina scope:cwp_base_sea = { region = sr:region_south_india } }
+		AND = { region = sr:region_indochina scope:cwp_base_sea = { region = sr:region_indonesia } }
+		AND = { region = sr:region_indonesia scope:cwp_base_sea = { region = sr:region_indochina } }
+		AND = { region = sr:region_indochina scope:cwp_base_sea = { region = sr:region_south_china } }
+		AND = { region = sr:region_south_china scope:cwp_base_sea = { region = sr:region_indochina } }
+		AND = { region = sr:region_indonesia scope:cwp_base_sea = { region = sr:region_south_china } }
+		AND = { region = sr:region_south_china scope:cwp_base_sea = { region = sr:region_indonesia } }
+		AND = { region = sr:region_indonesia scope:cwp_base_sea = { region = sr:region_oceania } }
+		AND = { region = sr:region_oceania scope:cwp_base_sea = { region = sr:region_indonesia } }
+		AND = { region = sr:region_south_china scope:cwp_base_sea = { region = sr:region_north_china } }
+		AND = { region = sr:region_north_china scope:cwp_base_sea = { region = sr:region_south_china } }
+		AND = { region = sr:region_south_china scope:cwp_base_sea = { region = sr:region_northeast_asia } }
+		AND = { region = sr:region_northeast_asia scope:cwp_base_sea = { region = sr:region_south_china } }
+		AND = { region = sr:region_north_china scope:cwp_base_sea = { region = sr:region_northeast_asia } }
+		AND = { region = sr:region_northeast_asia scope:cwp_base_sea = { region = sr:region_north_china } }
+		AND = { region = sr:region_nile_basin scope:cwp_base_sea = { region = sr:region_north_africa } }
+		AND = { region = sr:region_north_africa scope:cwp_base_sea = { region = sr:region_nile_basin } }
+		AND = { region = sr:region_nile_basin scope:cwp_base_sea = { region = sr:region_east_africa } }
+		AND = { region = sr:region_east_africa scope:cwp_base_sea = { region = sr:region_nile_basin } }
+		AND = { region = sr:region_north_africa scope:cwp_base_sea = { region = sr:region_west_africa } }
+		AND = { region = sr:region_west_africa scope:cwp_base_sea = { region = sr:region_north_africa } }
+		AND = { region = sr:region_west_africa scope:cwp_base_sea = { region = sr:region_equatorial_africa } }
+		AND = { region = sr:region_equatorial_africa scope:cwp_base_sea = { region = sr:region_west_africa } }
+		AND = { region = sr:region_equatorial_africa scope:cwp_base_sea = { region = sr:region_southern_africa } }
+		AND = { region = sr:region_southern_africa scope:cwp_base_sea = { region = sr:region_equatorial_africa } }
+		AND = { region = sr:region_southern_africa scope:cwp_base_sea = { region = sr:region_east_africa } }
+		AND = { region = sr:region_east_africa scope:cwp_base_sea = { region = sr:region_southern_africa } }
+		AND = { region = sr:region_atlantic_coast scope:cwp_base_sea = { region = sr:region_canada } }
+		AND = { region = sr:region_canada scope:cwp_base_sea = { region = sr:region_atlantic_coast } }
+		AND = { region = sr:region_atlantic_coast scope:cwp_base_sea = { region = sr:region_central_america } }
+		AND = { region = sr:region_central_america scope:cwp_base_sea = { region = sr:region_atlantic_coast } }
+		AND = { region = sr:region_pacific_coast scope:cwp_base_sea = { region = sr:region_canada } }
+		AND = { region = sr:region_canada scope:cwp_base_sea = { region = sr:region_pacific_coast } }
+		AND = { region = sr:region_pacific_coast scope:cwp_base_sea = { region = sr:region_central_america } }
+		AND = { region = sr:region_central_america scope:cwp_base_sea = { region = sr:region_pacific_coast } }
+		AND = { region = sr:region_central_america scope:cwp_base_sea = { region = sr:region_gran_colombia } }
+		AND = { region = sr:region_gran_colombia scope:cwp_base_sea = { region = sr:region_central_america } }
+		AND = { region = sr:region_central_america scope:cwp_base_sea = { region = sr:region_great_plains } }
+		AND = { region = sr:region_great_plains scope:cwp_base_sea = { region = sr:region_central_america } }
+		AND = { region = sr:region_gran_colombia scope:cwp_base_sea = { region = sr:region_andes } }
+		AND = { region = sr:region_andes scope:cwp_base_sea = { region = sr:region_gran_colombia } }
+		AND = { region = sr:region_gran_colombia scope:cwp_base_sea = { region = sr:region_brazil } }
+		AND = { region = sr:region_brazil scope:cwp_base_sea = { region = sr:region_gran_colombia } }
+		AND = { region = sr:region_andes scope:cwp_base_sea = { region = sr:region_la_plata } }
+		AND = { region = sr:region_la_plata scope:cwp_base_sea = { region = sr:region_andes } }
+		AND = { region = sr:region_brazil scope:cwp_base_sea = { region = sr:region_la_plata } }
+		AND = { region = sr:region_la_plata scope:cwp_base_sea = { region = sr:region_brazil } }
+	}
+}
+
+# Country scope: the other country in the dispute. Needs scope:cwp_base_client.
+cwp_base_rival_stays = {
+	is_subject = no
+	NOT = { this = scope:cwp_base_client }
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			NOT = { cwp_cw_is_west_leader = yes }
+			scope:cwp_base_client = { cwp_cw_in_west = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			NOT = { cwp_cw_is_east_leader = yes }
+			scope:cwp_base_client = { cwp_cw_in_east = yes }
+		}
+	}
+	NOT = { has_war_with = scope:cwp_base_client }
+	any_scope_state = {
+		cwp_base_fishing_state = yes
+		save_temporary_scope_as = cwp_base_sea
+		scope:cwp_base_client = {
+			any_scope_state = {
+				cwp_base_fishing_state = yes
+				cwp_base_sea_neighbour = yes
+			}
+		}
+	}
+}
+
+# As above, and it has the bigger economy: needed for a dispute to open.
+cwp_base_rival_fits = {
+	gdp > scope:cwp_base_client.gdp
+	cwp_base_rival_stays = yes
+}
+
+# Country scope: fewer than two disputes are open in the world.
+cwp_base_room = {
+	NOT = {
+		any_country = {
+			count >= 2
+			has_variable = cwp_base_running
+		}
+	}
+}
+
+# Country scope (the small state): the dispute is still live.
+cwp_base_still_live = {
+	save_temporary_scope_as = cwp_base_client
+	cwp_base_small_state = yes
+	cwp_base_useful = yes
+	OR = {
+		AND = {
+			cwp_cw_in_west = yes
+			var:cwp_base_protector ?= { cwp_cw_is_west_leader = yes }
+		}
+		AND = {
+			cwp_cw_in_east = yes
+			var:cwp_base_protector ?= { cwp_cw_is_east_leader = yes }
+		}
+	}
+	var:cwp_base_rival ?= { cwp_base_rival_stays = yes }
+}
+
+# Country scope: an ending has been decided by the events.
+cwp_base_decided = {
+	OR = {
+		has_variable = cwp_base_r_concede
+		has_variable = cwp_base_r_pay
+		has_variable = cwp_base_r_backdown
+		has_variable = cwp_base_r_closed
+	}
+}
