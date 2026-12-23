@@ -1,5 +1,7 @@
 ﻿# Cold War templates (`cwp_tmpl_`): shared journal entries, and how a region adds flavor
 
+**Since 23 December 2026** the divided-nation template never opens for the two Koreas, the two Chinas or the two Vietnams: they have their own entries, [situations.md](situations.md).
+
 Owner: the Asia thread (branch `feat/asia-generalize`, from 2 December 2026). Regional threads (`cwp_eur_`, `cwp_ebloc_`, `cwp_mena_`, `cwp_latam_`, `cwp_usa_`, `cwp_afr_`, `cwp_asia_`) **add flavor text only**: they do not edit the template files and do not script outcomes.
 
 Jack's rule (2 December 2026): "we'd like all outcomes to be decided by the systems within the game, guided or tracked by journal entries... Reject anything that is an attempt to script history." The templates therefore open from rules that any fitting country (or state) can meet, never from a tag check, and every ending is produced by game systems: wars and peace deals, elections, laws, interest-group power, political movements and revolutions, GDP, relations. Buttons only apply costs and modifiers that push those systems. The historical country gets its historical names through flavor text, nothing else.

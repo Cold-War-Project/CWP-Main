@@ -1,0 +1,1087 @@
+﻿# Cold War Project: Vietnam after the French (je_cwp_sit_vn), events.
+# Fired by common/scripted_effects/cwp_sit_vn_effects.txt. Design: docs/agents/areas/situations.md.
+namespace = cwp_sit_vn
+
+# V3 opens, on the first visit after the French, later after an insurgency or a war (all involved)
+cwp_sit_vn.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_vn.1.d.ceasefire
+				trigger = { has_global_variable = cwp_sit_vn_accords }
+			}
+			triggered_desc = {
+				desc = cwp_sit_vn.1.d.quiet
+				trigger = { global_var:cwp_sit_vn_visits_two > 1 }
+			}
+			desc = cwp_sit_vn.1.d
+		}
+	}
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = vn CH = two }
+	}
+
+	option = {
+		name = cwp_sit_vn.1.a
+		trigger = {
+			c:DAI ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_reconstruction months = 36 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.b
+		trigger = {
+			c:DAI ?= this
+		}
+		add_modifier = { name = cwp_sit_resolve months = 24 }
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = -10 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.c
+		trigger = {
+			c:VNM ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_army_first months = 36 }
+		add_modifier = { name = cwp_sit_purge months = 36 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.e
+		trigger = {
+			c:VNM ?= this
+		}
+		add_modifier = { name = cwp_sit_land_to_tenants months = 60 }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { ig:ig_landowners ?= { is_in_government = yes } }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.g
+		trigger = {
+			c:USA ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_guarantee_diplomacy months = 24 }
+		c:VNM ?= { add_modifier = { name = cwp_sit_advisers months = 60 } }
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = 20 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_vn_us_left }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { c:VNM ?= { cwp_cw_is_communist_state = yes } }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.05
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.h
+		trigger = {
+			c:USA ?= this
+		}
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = -20 }
+		}
+		add_modifier = { name = cwp_sit_credibility_kept months = 12 }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.i
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_recon_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		c:DAI ?= { add_modifier = { name = cwp_sit_reconstruction months = 36 } }
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = 20 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { c:DAI ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.1
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.1.j
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = -15 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 5 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The consultation on unity: the South decides
+cwp_sit_vn.2 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.2.t
+	desc = cwp_sit_vn.2.d
+
+	event_image = { video = "southamerica_election" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_election.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_vn_both_sovereign = yes
+		cwp_sit_vn_war_running = no
+	}
+
+	option = {
+		name = cwp_sit_vn.2.a
+		default_option = yes
+		custom_tooltip = cwp_sit_vn_refuse_vote_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_vn_vote_refused
+		}
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = -20 }
+		}
+		ai_chance = {
+			base = 85
+			modifier = {
+				trigger = { cwp_sit_vn_aligned = yes }
+				factor = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.2.b
+		custom_tooltip = cwp_sit_vn_vote_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_vn_union
+			if = {
+				limit = { cwp_sit_vn_vote_value > 0 }
+				c:DAI = { annex_with_incorporation = c:VNM }
+			}
+			else = {
+				annex_with_incorporation = c:DAI
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_sit_vn_vote_value < 0 }
+				add = 30
+			}
+		}
+	}
+}
+
+# V4 opens: the insurgency in the South (all involved)
+cwp_sit_vn.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.3.t
+	desc = cwp_sit_vn.3.d
+
+	event_image = { video = "africa_soldiers_breaking_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = vn CH = insurgency }
+	}
+
+	option = {
+		name = cwp_sit_vn.3.a
+		trigger = {
+			c:DAI ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_army_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		add_modifier = { name = cwp_sit_army_first months = 36 }
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.b
+		trigger = {
+			c:DAI ?= this
+		}
+		add_modifier = { name = cwp_sit_credibility_kept months = 24 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.c
+		trigger = {
+			c:VNM ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_mobilized months = 24 }
+		add_modifier = { name = cwp_sit_purge months = 24 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.e
+		trigger = {
+			c:VNM ?= this
+		}
+		add_modifier = { name = cwp_sit_land_to_tenants months = 60 }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { ig:ig_landowners ?= { is_in_government = yes } }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.g
+		trigger = {
+			c:USA ?= this
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		c:VNM ?= { add_modifier = { name = cwp_sit_advisers months = 60 } }
+		c:VNM ?= { add_modifier = { name = cwp_sit_arms months = 36 } }
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_vn_us_left }
+				factor = 0.2
+			}
+			modifier = {
+				trigger = { c:VNM ?= { cwp_cw_is_communist_state = yes } }
+				factor = 0.05
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.h
+		trigger = {
+			c:USA ?= this
+		}
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = -20 }
+		}
+		c:VNM ?= { add_modifier = { name = cwp_sit_amnesty months = 24 } }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.i
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 36 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_36m_tt
+		c:DAI ?= { add_modifier = { name = cwp_sit_arms months = 36 } }
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = 15 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -10 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { c:DAI ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.1
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.3.j
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = -15 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 10 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# V5 opens: war between the two Vietnams (both halves and the communist powers; the United States gets cwp_sit_vn.8)
+cwp_sit_vn.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.5.t
+	desc = cwp_sit_vn.5.d
+
+	event_image = { video = "europenorthamerica_before_the_battle" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_vn_war_running = yes
+		NOT = { c:USA ?= this }
+	}
+
+	option = {
+		name = cwp_sit_vn.5.a
+		trigger = {
+			c:DAI ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_mobilized months = 36 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.5.b
+		trigger = {
+			c:DAI ?= this
+		}
+		add_modifier = { name = cwp_sit_initiative months = 12 is_decaying = yes }
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.5.c
+		trigger = {
+			c:VNM ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_mobilized months = 24 }
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.5.e
+		trigger = {
+			c:VNM ?= this
+		}
+		add_modifier = { name = cwp_sit_vigilance months = 24 }
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.5.g
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		c:DAI ?= { add_modifier = { name = cwp_sit_arms months = 36 } }
+		c:DAI ?= { add_modifier = { name = cwp_sit_vigilance months = 36 } }
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -15 }
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { c:DAI ?= { cwp_cw_is_communist_state = no } }
+				factor = 0.1
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.5.h
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = -10 }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# The American decision on ground troops
+cwp_sit_vn.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.8.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_vn.8.d.again
+				trigger = { has_global_variable = cwp_sit_vn_us_left }
+			}
+			desc = cwp_sit_vn.8.d
+		}
+	}
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_vn_war_running = yes
+		NOT = { has_war_with = c:DAI }
+	}
+
+	option = {
+		name = cwp_sit_vn.8.a
+		default_option = yes
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_war_cost months = 48 multiplier = cwp_cost_l }
+		}
+		custom_tooltip = cwp_cost_l_48m_tt
+		custom_tooltip = cwp_sit_vn_us_joins_tt
+		hidden_effect = {
+			cwp_sit_join_side = { JOINER = root SIDE = c:VNM ENEMY = c:DAI }
+			set_global_variable = { name = cwp_sit_vn_guard months = 6 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_vn_us_left }
+				factor = 0.1
+			}
+			modifier = {
+				trigger = { c:PRC ?= { cwp_cw_is_communist_state = yes } }
+				add = 10
+			}
+			modifier = {
+				trigger = { cwp_sit_vn_us_guarantee = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				factor = 0.4
+			}
+			modifier = {
+				trigger = { c:VNM ?= { cwp_cw_is_communist_state = yes } }
+				factor = 0.02
+			}
+			modifier = {
+				trigger = { cwp_cw_is_communist_state = yes }
+				factor = 0.02
+			}
+			modifier = {
+				trigger = { in_default = yes }
+				factor = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.8.b
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 36 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_cost_m_36m_tt
+		c:VNM ?= { add_modifier = { name = cwp_sit_advisers months = 60 } }
+		c:VNM ?= { add_modifier = { name = cwp_sit_arms months = 36 } }
+		custom_tooltip = cwp_sit_guard_lifts_tt
+		hidden_effect = {
+			remove_global_variable = cwp_sit_vn_guard
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.8.c
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = -40 }
+		}
+		add_modifier = { name = cwp_sit_credibility_lost months = 24 }
+		custom_tooltip = cwp_sit_guard_lifts_tt
+		hidden_effect = {
+			remove_global_variable = cwp_sit_vn_guard
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { has_global_variable = cwp_sit_vn_us_left }
+				add = 40
+			}
+			modifier = {
+				trigger = { c:VNM ?= { cwp_cw_is_communist_state = yes } }
+				add = 60
+			}
+		}
+	}
+}
+
+# V6 opens: talks in Paris while the fighting goes on (all involved)
+cwp_sit_vn.12 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.12.t
+	desc = cwp_sit_vn.12.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = vn CH = talks }
+	}
+
+	option = {
+		name = cwp_sit_vn.12.a
+		trigger = {
+			c:DAI ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		custom_tooltip = cwp_sit_vn_talks_slower_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b subtract = 3 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.b
+		trigger = {
+			c:DAI ?= this
+		}
+		custom_tooltip = cwp_sit_vn_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b add = 2 }
+		}
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.c
+		trigger = {
+			c:VNM ?= this
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		custom_tooltip = cwp_sit_vn_talks_slower_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b subtract = 3 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = -10 }
+		}
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.e
+		trigger = {
+			c:VNM ?= this
+		}
+		custom_tooltip = cwp_sit_vn_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b add = 2 }
+		}
+		add_modifier = { name = cwp_sit_concession months = 12 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.g
+		trigger = {
+			c:USA ?= this
+		}
+		default_option = yes
+		c:VNM ?= { add_modifier = { name = cwp_sit_arms months = 48 } }
+		c:VNM ?= { add_modifier = { name = cwp_sit_army_first months = 48 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		ai_chance = {
+			base = 65
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.h
+		trigger = {
+			c:USA ?= this
+		}
+		custom_tooltip = cwp_sit_vn_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b add = 2 }
+		}
+		if = {
+			limit = { exists = c:VNM }
+			change_relations = { country = c:VNM value = -20 }
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.i
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		default_option = yes
+		custom_tooltip = cwp_sit_vn_talks_faster_tt
+		hidden_effect = {
+			change_global_variable = { name = cwp_sit_vn_hold_b add = 2 }
+		}
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = -10 }
+		}
+		if = {
+			limit = { exists = c:USA }
+			change_relations = { country = c:USA value = 10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.12.j
+		trigger = {
+			OR = {
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+		}
+		c:DAI ?= { add_modifier = { name = cwp_sit_arms months = 24 } }
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_patron_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_24m_tt
+		if = {
+			limit = { exists = c:DAI }
+			change_relations = { country = c:DAI value = 10 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}
+
+# The accords, first signature: the United States if it fights, or the South
+cwp_sit_vn.13 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.13.t
+	desc = cwp_sit_vn.13.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = vn CH = talks }
+		cwp_sit_vn_war_running = yes
+	}
+
+	option = {
+		name = cwp_sit_vn.13.a
+		default_option = yes
+		c:DAI = { trigger_event = { id = cwp_sit_vn.14 popup = yes } }
+		custom_tooltip = cwp_sit_vn_sign_first_tt
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { c:USA ?= this }
+				add = 20
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.13.b
+		add_modifier = { name = cwp_sit_resolve months = 6 }
+		custom_tooltip = cwp_sit_kr_text_again_tt
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# The accords, second signature: the North
+cwp_sit_vn.14 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.14.t
+	desc = cwp_sit_vn.14.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_in = { SIT = vn CH = talks }
+		cwp_sit_vn_war_running = yes
+	}
+
+	option = {
+		name = cwp_sit_vn.14.a
+		default_option = yes
+		custom_tooltip = cwp_sit_vn_accords_tt
+		hidden_effect = {
+			cwp_sit_armistice = { A = c:DAI B = c:VNM MONTHS = 24 }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.14.b
+		add_modifier = { name = cwp_sit_resolve months = 6 }
+		custom_tooltip = cwp_sit_kr_text_again_tt
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Union by agreement, first answer: the North
+cwp_sit_vn.16 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.16.t
+	desc = cwp_sit_vn.16.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_vn_aligned = yes
+	}
+
+	option = {
+		name = cwp_sit_vn.16.a
+		default_option = yes
+		c:VNM = { trigger_event = { id = cwp_sit_vn.17 popup = yes } }
+		custom_tooltip = cwp_sit_vn_union_ask_tt
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = {
+					cwp_cw_is_communist_state = yes
+					c:VNM ?= { cwp_cw_is_communist_state = yes }
+				}
+				add = 30
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.16.b
+		custom_tooltip = cwp_sit_vn_union_later_tt
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Union by agreement, second answer: the South
+cwp_sit_vn.17 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.17.t
+	desc = cwp_sit_vn.17.d
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	duration = 3
+
+	trigger = {
+		cwp_sit_vn_aligned = yes
+	}
+
+	option = {
+		name = cwp_sit_vn.17.a
+		default_option = yes
+		custom_tooltip = cwp_sit_vn_union_tt
+		hidden_effect = {
+			set_global_variable = cwp_sit_vn_union
+			if = {
+				limit = { total_population > c:DAI.total_population }
+				annex_with_incorporation = c:DAI
+			}
+			else = {
+				c:DAI = { annex_with_incorporation = root }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = {
+					cwp_cw_is_communist_state = yes
+					c:DAI ?= { cwp_cw_is_communist_state = yes }
+				}
+				add = 50
+			}
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.17.b
+		custom_tooltip = cwp_sit_vn_union_later_tt
+		ai_chance = {
+			base = 60
+		}
+	}
+}
+
+# One Vietnam: the closing event (the united Vietnam and the powers)
+cwp_sit_vn.18 = {
+	type = country_event
+	placement = root
+
+	title = cwp_sit_vn.18.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_sit_vn.18.d.union
+				trigger = { has_global_variable = cwp_sit_vn_union }
+			}
+			triggered_desc = {
+				desc = cwp_sit_vn.18.d.north
+				trigger = { has_global_variable = cwp_sit_vn_result_north }
+			}
+			desc = cwp_sit_vn.18.d
+		}
+	}
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	option = {
+		name = cwp_sit_vn.18.a
+		trigger = {
+			has_variable = cwp_sit_vn_role
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_victory months = 60 is_decaying = yes }
+		add_modifier = { name = cwp_sit_purge months = 36 }
+		ai_chance = {
+			base = 55
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.18.b
+		trigger = {
+			has_variable = cwp_sit_vn_role
+		}
+		add_modifier = { name = cwp_sit_victory months = 60 is_decaying = yes }
+		add_modifier = { name = cwp_sit_amnesty months = 36 }
+		ai_chance = {
+			base = 45
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.18.c
+		trigger = {
+			NOT = { has_variable = cwp_sit_vn_role }
+		}
+		default_option = yes
+		add_modifier = { name = cwp_sit_credibility_kept months = 12 }
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	option = {
+		name = cwp_sit_vn.18.e
+		trigger = {
+			NOT = { has_variable = cwp_sit_vn_role }
+		}
+		hidden_effect = {
+			add_modifier = { name = cwp_sit_recon_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		add_modifier = { name = cwp_sit_resolve months = 12 }
+		ai_chance = {
+			base = 40
+		}
+	}
+}

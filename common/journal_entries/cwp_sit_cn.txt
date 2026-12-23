@@ -1,0 +1,143 @@
+﻿# Cold War Project: China after the civil war as a chapter-graph situation. Design: docs/agents/areas/situations.md.
+# The civil war (je_cwp_chinese_civil_war) is its first chapter and stays its own entry; this one opens when that one has
+# ended with both governments standing (common/on_actions/cwp_situations_on_actions.txt). Its chapters (The Strait, Two
+# Chinas) are states of the entry; its outcomes are only the endings.
+
+je_cwp_sit_cn = {
+	group = je_group_global_international_situations
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:PRC ?= this
+			c:ROC ?= this
+			c:USA ?= this
+			c:RUS ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_east_asia }
+	}
+
+	immediate = {
+		cwp_sit_cn_open_effect = yes
+	}
+
+	scripted_button = cwp_sit_cn_crossing_button
+	scripted_button = cwp_sit_cn_patrol_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sit_cn_status_crossing
+				trigger = { cwp_sit_in_phase = { SIT = cn PHASE = crossing } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_cn_status_crisis
+				trigger = { cwp_sit_in = { SIT = cn CH = strait } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_cn_status_ties
+				trigger = { cwp_sit_in_phase = { SIT = cn PHASE = ties } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_cn_status_land
+				trigger = { cwp_sit_cn_land_front = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_cn_status_standoff
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sit_cn_pulse = yes
+		}
+	}
+
+	# Read first: a union leaves one government standing, like a victory
+	outcome = {
+		header = je_cwp_sit_cn_union_header
+		effect_header = je_cwp_sit_cn_union_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_cn_union_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_cn_union_done_tt
+				has_global_variable = cwp_sit_cn_union
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_cn END = union }
+			cwp_sit_cn_close = yes
+		}
+	}
+
+	# The Communists have taken Formosa (or whatever the Nationalists still held)
+	outcome = {
+		header = je_cwp_sit_cn_communist_header
+		effect_header = je_cwp_sit_cn_communist_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_cn_communist_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_cn_communists_prevail_tt
+				cwp_sit_cn_communists_prevail = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_cn END = communist }
+			set_global_variable = cwp_sit_cn_result_communist
+			cwp_sit_cn_close = yes
+		}
+	}
+
+	# The Nationalists have returned to the mainland
+	outcome = {
+		header = je_cwp_sit_cn_nationalist_header
+		effect_header = je_cwp_sit_cn_nationalist_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_cn_nationalist_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_cn_nationalists_prevail_tt
+				cwp_sit_cn_nationalists_prevail = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_cn END = nationalist }
+			cwp_sit_cn_close = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_sit_cn_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_cn_void_tt
+				cwp_sit_cn_both_exist = no
+				NOT = { has_global_variable = cwp_sit_cn_union }
+				cwp_sit_cn_communists_prevail = no
+				cwp_sit_cn_nationalists_prevail = no
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_cn END = void }
+			cwp_sit_cn_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

@@ -1,0 +1,153 @@
+﻿# Cold War Project: China after the civil war (je_cwp_sit_cn), triggers. Global scope unless said otherwise.
+# Design: docs/agents/areas/situations.md. The civil war itself is je_cwp_chinese_civil_war (cwp_ccw_*), untouched here.
+
+cwp_sit_cn_both_exist = {
+	exists = c:PRC
+	exists = c:ROC
+}
+
+cwp_sit_cn_war_running = {
+	cwp_sit_pair_at_war = { A = c:PRC B = c:ROC }
+}
+
+# The Nationalists kept a front on the mainland (the civil war ended in an armistice): the confrontation is on land
+cwp_sit_cn_land_front = {
+	exists = c:ROC
+	c:ROC = { any_scope_state = { cwp_ccw_is_mainland_state = yes } }
+}
+
+cwp_sit_cn_communists_prevail = {
+	NOT = { any_country = { var:cwp_sit_cn_role ?= flag:nationalist is_subject = no } }
+	any_country = {
+		var:cwp_sit_cn_role ?= flag:communist
+		OR = {
+			any_scope_state = { state_region = s:STATE_FORMOSA }
+			any_direct_subject = { var:cwp_sit_cn_role ?= flag:nationalist }
+		}
+	}
+}
+
+cwp_sit_cn_nationalists_prevail = {
+	NOT = { any_country = { var:cwp_sit_cn_role ?= flag:communist is_subject = no } }
+	any_country = {
+		var:cwp_sit_cn_role ?= flag:nationalist
+		OR = {
+			any_scope_state = { state_region = s:STATE_BEIJING }
+			any_direct_subject = { var:cwp_sit_cn_role ?= flag:communist }
+		}
+	}
+}
+
+cwp_sit_cn_patrolled = {
+	c:PRC ?= { has_modifier = cwp_ccw_strait_patrolled }
+}
+
+cwp_sit_cn_us_pact = {
+	exists = c:USA
+	exists = c:ROC
+	cwp_tmpl_bound_to = { A = c:USA B = c:ROC }
+}
+
+# A fleet that could carry an army across: twice the reference navy
+cwp_sit_cn_prc_has_fleet = {
+	c:PRC ?= { navy_size >= { value = cwp_sit_cn_reference_navy multiply = 2 } }
+}
+
+# What would bring the Seventh Fleet into the strait: a war in Korea or with another communist state, or a Communist
+# navy at half the reference navy
+cwp_sit_cn_us_motive = {
+	OR = {
+		cwp_rx_korean_war_running = yes
+		c:USA ?= {
+			any_country = {
+				cwp_cw_is_communist_state = yes
+				has_war_with = c:USA
+			}
+		}
+		c:PRC ?= { navy_size >= { value = cwp_sit_cn_reference_navy multiply = 0.5 } }
+	}
+}
+
+# The Strait -> Two Chinas: no war, and either the United States or the water itself bars the way
+cwp_sit_cn_deadlock = {
+	cwp_sit_cn_both_exist = yes
+	cwp_sit_cn_war_running = no
+	OR = {
+		cwp_sit_cn_patrolled = yes
+		cwp_sit_cn_us_pact = yes
+		cwp_sit_cn_prc_has_fleet = no
+	}
+}
+
+# Two Chinas -> The Strait: the shelling of the offshore islands, or a fleet and no American guarantee
+cwp_sit_cn_new_crisis = {
+	NOT = { cwp_sit_cn_land_front = yes }
+	OR = {
+		cwp_sit_happened = { KEY = cn_shelling }
+		AND = {
+			cwp_sit_cn_prc_has_fleet = yes
+			cwp_sit_cn_us_pact = no
+			cwp_sit_cn_patrolled = no
+		}
+	}
+}
+
+cwp_sit_cn_war_possible = {
+	cwp_sit_cn_both_exist = yes
+	c:PRC = {
+		is_at_war = no
+		is_subject = no
+		is_diplomatic_play_committed_participant = no
+		NOT = { has_truce_with = c:ROC }
+	}
+	c:ROC = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+	}
+}
+
+cwp_sit_cn_relations_calm = {
+	cwp_sit_cn_both_exist = yes
+	c:PRC = { "relations(c:ROC)" >= relations_threshold:neutral }
+}
+
+# Armed standoff -> Cross-strait ties
+cwp_sit_cn_ties_grow = {
+	cwp_sit_cn_war_running = no
+	cwp_sit_cn_relations_calm = yes
+	cwp_sit_happened = { KEY = cn_opening }
+}
+
+# Cross-strait ties -> Armed standoff
+cwp_sit_cn_ties_break = {
+	OR = {
+		cwp_sit_happened = { KEY = cn_shelling }
+		AND = {
+			cwp_sit_cn_both_exist = yes
+			c:PRC = { "relations(c:ROC)" < relations_threshold:poor }
+		}
+	}
+}
+
+# The war is stuck: nobody has gained or lost ground for a while
+cwp_sit_cn_front_stable = {
+	cwp_sit_cn_war_running = yes
+	NOT = { cwp_sit_happened = { KEY = cn_front } }
+}
+
+cwp_sit_cn_union_open = {
+	cwp_sit_cn_both_exist = yes
+	cwp_sit_in_phase = { SIT = cn PHASE = ties }
+	has_global_variable = cwp_sit_cn_ties_months
+	global_var:cwp_sit_cn_ties_months >= 180
+	c:PRC = {
+		is_at_war = no
+		is_subject = no
+		cwp_tmpl_dn_aligned = { OTHER = c:ROC }
+	}
+	c:ROC = {
+		is_at_war = no
+		is_subject = no
+	}
+	NOT = { cwp_sit_happened = { KEY = cn_union_asked } }
+}

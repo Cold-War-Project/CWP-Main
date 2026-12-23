@@ -1,0 +1,196 @@
+﻿# Cold War Project: Korea (je_cwp_sit_kr), triggers. Global scope unless said otherwise. Design: docs/agents/areas/situations.md.
+# The two halves are read by their role variable (cwp_sit_kr_role, renewed monthly on c:NRK and c:STK) wherever one of
+# them may have become the united Korea and changed its tag.
+
+cwp_sit_kr_both_exist = {
+	exists = c:NRK
+	exists = c:STK
+}
+
+cwp_sit_kr_both_sovereign = {
+	cwp_sit_kr_both_exist = yes
+	c:NRK = { is_subject = no }
+	c:STK = { is_subject = no }
+}
+
+cwp_sit_kr_war_running = {
+	cwp_sit_pair_at_war = { A = c:NRK B = c:STK }
+}
+
+# The united Korea: one half has gone (or answers to the other) and the other rules the rival's old capital region
+cwp_sit_kr_north_prevails = {
+	NOT = { any_country = { var:cwp_sit_kr_role ?= flag:south is_subject = no } }
+	any_country = {
+		var:cwp_sit_kr_role ?= flag:north
+		OR = {
+			any_scope_state = { state_region = s:STATE_BUSAN }
+			any_direct_subject = { var:cwp_sit_kr_role ?= flag:south }
+		}
+	}
+}
+
+cwp_sit_kr_south_prevails = {
+	NOT = { any_country = { var:cwp_sit_kr_role ?= flag:north is_subject = no } }
+	any_country = {
+		var:cwp_sit_kr_role ?= flag:south
+		OR = {
+			any_scope_state = { state_region = s:STATE_PYONGYANG }
+			any_direct_subject = { var:cwp_sit_kr_role ?= flag:north }
+		}
+	}
+}
+
+# A defensive pact or alliance with the United States covers the South
+cwp_sit_kr_us_pact = {
+	exists = c:USA
+	exists = c:STK
+	cwp_tmpl_bound_to = { A = c:USA B = c:STK }
+}
+
+cwp_sit_kr_north_armed = {
+	c:NRK ?= { has_modifier = cwp_sit_arms }
+}
+
+cwp_sit_kr_north_stronger = {
+	cwp_sit_kr_both_exist = yes
+	c:NRK = { army_power_projection > { value = c:STK.army_power_projection multiply = 1.2 } }
+}
+
+cwp_sit_kr_north_much_stronger = {
+	cwp_sit_kr_both_exist = yes
+	c:NRK = { army_power_projection > { value = c:STK.army_power_projection multiply = 1.5 } }
+}
+
+cwp_sit_kr_south_much_stronger = {
+	cwp_sit_kr_both_exist = yes
+	c:STK = { army_power_projection > { value = c:NRK.army_power_projection multiply = 1.5 } }
+}
+
+# The motive for a northern attack: a patron's arms and the stronger army, or an American withdrawal
+cwp_sit_kr_north_motive = {
+	OR = {
+		AND = {
+			cwp_sit_kr_north_armed = yes
+			cwp_sit_kr_north_stronger = yes
+		}
+		AND = {
+			has_global_variable = cwp_sit_kr_us_withdrew
+			cwp_sit_kr_north_stronger = yes
+		}
+		AND = {
+			cwp_sit_kr_north_armed = yes
+			has_global_variable = cwp_sit_kr_us_withdrew
+		}
+	}
+}
+
+# Neither half is held back from opening a war by a truce, another war or its own weakness
+cwp_sit_kr_war_possible = {
+	cwp_sit_kr_both_sovereign = yes
+	c:NRK = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = { has_truce_with = c:STK }
+	}
+	c:STK = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+	}
+}
+
+# Two Republics -> Armed Truce without a war: the South is covered, or the North has no motive
+cwp_sit_kr_quiet = {
+	cwp_sit_kr_both_sovereign = yes
+	cwp_sit_kr_war_running = no
+	OR = {
+		cwp_sit_kr_us_pact = yes
+		cwp_sit_kr_north_motive = no
+	}
+}
+
+# Fighting -> Armistice Talks: the war has moved the front before, no state has changed hands since, and both halves are tired
+cwp_sit_kr_front_stable = {
+	cwp_sit_kr_war_running = yes
+	has_global_variable = cwp_sit_kr_front_moved
+	NOT = { has_global_variable = cwp_sit_hap_kr_front }
+	OR = {
+		cwp_sit_kr_half_tired = { HALF = c:NRK OTHER = c:STK }
+		cwp_sit_kr_half_tired = { HALF = c:STK OTHER = c:NRK }
+	}
+}
+
+cwp_sit_kr_half_tired = {
+	$HALF$ = {
+		any_scope_war = {
+			is_war_participant = $OTHER$
+			has_war_support = { target = $HALF$ value <= 50 }
+		}
+	}
+}
+
+# The South is being overrun: it has lost ground, or its war support is under 50
+cwp_sit_kr_south_pressed = {
+	c:STK ?= {
+		OR = {
+			enemy_occupation > 0.1
+			any_scope_war = {
+				is_war_participant = c:NRK
+				has_war_support = { target = c:STK value < 50 }
+			}
+		}
+	}
+}
+
+# The North's own ground is being taken
+cwp_sit_kr_north_pressed = {
+	c:NRK ?= {
+		OR = {
+			enemy_occupation > 0.1
+			NOT = { any_scope_state = { state_region = s:STATE_SARIWON } }
+			NOT = { any_scope_state = { state_region = s:STATE_PYONGYANG } }
+		}
+	}
+}
+
+# The front is back at the line: the United States fights beside the South and all of the South's ground is free
+cwp_sit_kr_line_restored = {
+	c:USA ?= { has_war_with = c:NRK }
+	c:STK ?= {
+		enemy_occupation = 0
+		any_scope_state = { state_region = s:STATE_BUSAN }
+		any_scope_state = { state_region = s:STATE_YANGHO }
+		any_scope_state = { state_region = s:STATE_SEOUL }
+	}
+}
+
+cwp_sit_kr_tension_at_least = {
+	has_global_variable = cwp_sit_kr_tension
+	global_var:cwp_sit_kr_tension >= $VALUE$
+}
+
+# Armed truce -> engagement
+cwp_sit_kr_thaw = {
+	cwp_sit_kr_war_running = no
+	has_global_variable = cwp_sit_kr_tension
+	global_var:cwp_sit_kr_tension < 30
+	cwp_sit_happened = { KEY = kr_summit }
+}
+
+# Engagement -> armed truce
+cwp_sit_kr_freeze = {
+	cwp_sit_kr_tension_at_least = { VALUE = 60 }
+}
+
+# Union by agreement can be put to both governments
+cwp_sit_kr_union_open = {
+	cwp_sit_kr_both_sovereign = yes
+	cwp_sit_in = { SIT = kr CH = truce }
+	cwp_sit_in_phase = { SIT = kr PHASE = engagement }
+	global_var:cwp_sit_kr_months >= 120
+	c:NRK = {
+		is_at_war = no
+		cwp_tmpl_dn_aligned = { OTHER = c:STK }
+	}
+	c:STK = { is_at_war = no }
+	NOT = { has_global_variable = cwp_sit_hap_kr_union_asked }
+}

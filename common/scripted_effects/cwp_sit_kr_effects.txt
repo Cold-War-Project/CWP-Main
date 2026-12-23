@@ -1,0 +1,411 @@
+﻿# Cold War Project: Korea (je_cwp_sit_kr), effects. Design: docs/agents/areas/situations.md.
+
+cwp_sit_kr_open_effect = {
+	set_global_variable = cwp_sit_kr_active
+	cwp_sit_kr_roles = yes
+	if = {
+		limit = { cwp_sit_kr_both_sovereign = yes }
+		cwp_sit_kr_to_republics = yes
+	}
+	else = {
+		cwp_sit_chapter_set = { SIT = kr CH = zones PHASE = none }
+	}
+}
+
+# Which half a country is survives a change of tag (a united Korea), so it is a variable and not a tag check
+cwp_sit_kr_roles = {
+	c:NRK ?= { set_variable = { name = cwp_sit_kr_role value = flag:north } }
+	c:STK ?= { set_variable = { name = cwp_sit_kr_role value = flag:south } }
+}
+
+# The change event goes to everyone the situation involves
+cwp_sit_kr_tell_all = {
+	c:NRK ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:STK ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:USA ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:RUS ?= { trigger_event = { id = $EVENT$ popup = yes } }
+	c:PRC ?= { trigger_event = { id = $EVENT$ popup = yes } }
+}
+
+cwp_sit_kr_to_republics = {
+	cwp_sit_chapter_set = { SIT = kr CH = republics PHASE = none }
+	cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.2 }
+}
+
+# Any war between the halves, whoever opened it and however
+cwp_sit_kr_to_war = {
+	cwp_sit_chapter_set = { SIT = kr CH = war PHASE = fighting }
+	remove_global_variable = cwp_sit_kr_front_moved
+	remove_global_variable = cwp_sit_kr_front_last
+	remove_global_variable = cwp_sit_kr_crossed
+	remove_global_variable = cwp_sit_kr_stopped
+	remove_global_variable = cwp_sit_kr_us_asked
+	remove_global_variable = cwp_sit_kr_prc_asked
+	remove_global_variable = cwp_sit_kr_crossing_asked
+	remove_global_variable = cwp_sit_kr_south_attacked
+	remove_global_variable = cwp_sit_kr_armistice
+	# Who opened it: read from the play; the reaction event names the aggressor from the same variables the
+	# divided-nation template sets
+	if = {
+		limit = {
+			any_diplomatic_play = {
+				initiator_is = c:STK
+				target_is = c:NRK
+			}
+		}
+		set_global_variable = cwp_sit_kr_south_attacked
+	}
+	c:NRK = {
+		set_variable = cwp_tmpl_dn_war_now
+		if = {
+			limit = { has_global_variable = cwp_sit_kr_south_attacked }
+			set_variable = { name = cwp_tmpl_dn_aggressor value = c:STK }
+		}
+		else = {
+			set_variable = { name = cwp_tmpl_dn_aggressor value = c:NRK }
+			add_modifier = { name = cwp_sit_initiative months = 6 is_decaying = yes }
+		}
+	}
+	c:STK = {
+		set_variable = cwp_tmpl_dn_war_now
+		if = {
+			limit = { has_global_variable = cwp_sit_kr_south_attacked }
+			set_variable = { name = cwp_tmpl_dn_aggressor value = c:STK }
+			add_modifier = { name = cwp_sit_initiative months = 6 is_decaying = yes }
+		}
+		else = {
+			set_variable = { name = cwp_tmpl_dn_aggressor value = c:NRK }
+		}
+	}
+	# Seoul's allies get time to decide before the last state can fall
+	set_global_variable = { name = cwp_sit_kr_guard months = 4 }
+	cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.3 }
+}
+
+cwp_sit_kr_to_truce = {
+	cwp_sit_chapter_set = { SIT = kr CH = truce PHASE = armed }
+	cwp_sit_kr_war_marks_end = yes
+	cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.4 }
+}
+
+cwp_sit_kr_war_marks_end = {
+	remove_global_variable = cwp_sit_kr_guard
+	c:NRK ?= { remove_variable = cwp_tmpl_dn_war_now }
+	c:STK ?= { remove_variable = cwp_tmpl_dn_war_now }
+	every_country = {
+		limit = { has_modifier = cwp_sit_kr_un_command }
+		remove_modifier = cwp_sit_kr_un_command
+	}
+	every_country = {
+		limit = { has_modifier = cwp_sit_kr_volunteers }
+		remove_modifier = cwp_sit_kr_volunteers
+	}
+}
+
+# ---- Monthly pulse, from the journal entry ----
+
+cwp_sit_kr_pulse = {
+	cwp_sit_month_tick = { SIT = kr }
+	cwp_sit_kr_roles = yes
+	set_global_variable = {
+		name = cwp_sit_kr_tension
+		value = "scope:journal_entry.scripted_bar_progress(cwp_sit_kr_tension_bar)"
+	}
+	if = {
+		limit = { cwp_sit_kr_both_exist = yes }
+		# War is a shortcut from every other chapter
+		if = {
+			limit = {
+				cwp_sit_kr_war_running = yes
+				NOT = { cwp_sit_in = { SIT = kr CH = war } }
+			}
+			cwp_sit_kr_to_war = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = kr CH = zones } }
+			cwp_sit_kr_zones_pulse = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = kr CH = republics } }
+			cwp_sit_kr_republics_pulse = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = kr CH = war } }
+			cwp_sit_kr_war_pulse = yes
+		}
+		else_if = {
+			limit = { cwp_sit_in = { SIT = kr CH = truce } }
+			cwp_sit_kr_truce_pulse = yes
+		}
+	}
+}
+
+# K1 Two Zones: the Joint Commission meets once a year; the general occupation exit frees each zone
+cwp_sit_kr_zones_pulse = {
+	if = {
+		limit = { cwp_sit_kr_both_sovereign = yes }
+		cwp_sit_kr_to_republics = yes
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_sit_kr_months >= 3
+			NOT = { cwp_sit_happened = { KEY = kr_commission } }
+			c:NRK = { is_subject = yes }
+			c:STK = { is_subject = yes }
+		}
+		cwp_sit_happen = { KEY = kr_commission MONTHS = 12 }
+		c:USA ?= { trigger_event = { id = cwp_sit_kr.1 popup = yes } }
+		c:RUS ?= { trigger_event = { id = cwp_sit_kr.1 popup = yes } }
+	}
+}
+
+# K2 Two Republics
+cwp_sit_kr_republics_pulse = {
+	cwp_sit_hold_tick_decay = { KEY = kr_hold_a COND = cwp_sit_kr_quiet }
+	if = {
+		limit = { cwp_sit_held = { KEY = kr_hold_a MONTHS = 36 } }
+		cwp_sit_kr_to_truce = yes
+	}
+	else = {
+		cwp_sit_kr_ai_attack = yes
+	}
+}
+
+# The AI's decision for war. No button and no date: a player opens the war through an ordinary diplomatic play, and an
+# AI half weighs its patron, the balance of the armies and the other side's guarantor each month.
+cwp_sit_kr_ai_attack = {
+	if = {
+		limit = {
+			cwp_sit_kr_war_possible = yes
+			cwp_sit_kr_north_motive = yes
+			c:NRK = { is_player = no }
+			global_var:cwp_sit_kr_months >= 6
+		}
+		random = {
+			chance = 5
+			modifier = {
+				factor = 1.6
+				cwp_sit_kr_north_much_stronger = yes
+			}
+			modifier = {
+				factor = 1.3
+				has_global_variable = cwp_sit_kr_us_withdrew
+			}
+			modifier = {
+				factor = 1.3
+				exists = c:PRC
+				NOT = { exists = c:ROC }
+			}
+			modifier = {
+				factor = 0.25
+				cwp_sit_kr_us_pact = yes
+			}
+			cwp_sit_open_war = { A = c:NRK B = c:STK CULTURE = cu:korean NAME = cwp_sit_kr_war_name }
+		}
+	}
+	else_if = {
+		limit = {
+			cwp_sit_kr_war_possible = yes
+			cwp_sit_kr_south_much_stronger = yes
+			c:STK = { is_player = no }
+			global_var:cwp_sit_kr_months >= 6
+		}
+		random = {
+			chance = 1
+			cwp_sit_open_war = { A = c:STK B = c:NRK CULTURE = cu:korean NAME = cwp_sit_kr_war_name }
+		}
+	}
+}
+
+# K3 War
+cwp_sit_kr_war_pulse = {
+	if = {
+		limit = { cwp_sit_kr_war_running = no }
+		# The war ended with both halves standing, by whatever peace
+		cwp_sit_happen = { KEY = kr_after_war MONTHS = 2 }
+		cwp_sit_kr_to_truce = yes
+	}
+	else = {
+		cwp_sit_kr_front_tick = yes
+		cwp_sit_add_state_goals = { A = c:NRK B = c:STK CULTURE = cu:korean }
+		if = {
+			limit = { NOT = { has_global_variable = cwp_sit_kr_stopped } }
+			cwp_sit_add_state_goals = { A = c:STK B = c:NRK CULTURE = cu:korean }
+		}
+		cwp_sit_kr_ask_powers = yes
+		if = {
+			limit = { cwp_sit_in_phase = { SIT = kr PHASE = fighting } }
+			cwp_sit_hold_tick = { KEY = kr_hold_a COND = cwp_sit_kr_front_stable }
+			if = {
+				limit = { cwp_sit_held = { KEY = kr_hold_a MONTHS = 6 } }
+				cwp_sit_phase_set = { SIT = kr PHASE = talks }
+				cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.23 }
+			}
+		}
+		else_if = {
+			limit = { cwp_sit_happened = { KEY = kr_state_taken } }
+			cwp_sit_phase_set = { SIT = kr PHASE = fighting }
+		}
+		else = {
+			change_global_variable = { name = cwp_sit_kr_hold_b add = 1 }
+			# The delegations have a text: each war leader signs or holds out (cwp_sit_kr.24, then .25)
+			if = {
+				limit = {
+					global_var:cwp_sit_kr_hold_b >= 6
+					NOT = { cwp_sit_happened = { KEY = kr_text } }
+					cwp_sit_pair_play_exists = { A = c:NRK B = c:STK }
+				}
+				cwp_sit_happen = { KEY = kr_text MONTHS = 5 }
+				c:NRK = { trigger_event = { id = cwp_sit_kr.24 popup = yes } }
+			}
+		}
+	}
+}
+
+# The front clock: did states change hands, did the occupied ground move by a tenth or more?
+cwp_sit_kr_front_tick = {
+	if = {
+		limit = { has_global_variable = cwp_sit_kr_front_last }
+		if = {
+			limit = { cwp_sit_kr_front_change >= 0.1 }
+			cwp_sit_happen = { KEY = kr_front MONTHS = 2 }
+			set_global_variable = cwp_sit_kr_front_moved
+		}
+		if = {
+			limit = { cwp_sit_kr_front_change >= 1 }
+			cwp_sit_happen = { KEY = kr_state_taken MONTHS = 2 }
+		}
+	}
+	set_global_variable = { name = cwp_sit_kr_front_last value = cwp_sit_kr_front_value }
+}
+
+# The powers' decisions, each asked once a war when its cause appears
+cwp_sit_kr_ask_powers = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_sit_kr_us_asked }
+			exists = c:USA
+			c:USA = { NOT = { has_war_with = c:NRK } }
+			OR = {
+				NOT = { has_global_variable = cwp_sit_kr_south_attacked }
+				cwp_sit_kr_south_pressed = yes
+			}
+		}
+		set_global_variable = cwp_sit_kr_us_asked
+		c:USA = { trigger_event = { id = cwp_sit_kr.20 popup = yes } }
+	}
+	if = {
+		limit = {
+			has_global_variable = cwp_sit_kr_us_asked
+			NOT = { has_global_variable = cwp_sit_kr_crossing_asked }
+			NOT = { has_global_variable = cwp_sit_kr_south_attacked }
+			global_var:cwp_sit_kr_months >= 3
+			cwp_sit_kr_line_restored = yes
+		}
+		set_global_variable = cwp_sit_kr_crossing_asked
+		c:USA = { trigger_event = { id = cwp_sit_kr.21 popup = yes } }
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = cwp_sit_kr_prc_asked }
+			exists = c:PRC
+			c:PRC = {
+				is_subject = no
+				NOT = { has_war_with = c:STK }
+			}
+			NOT = { cwp_ccw_war_running = yes }
+			OR = {
+				has_global_variable = cwp_sit_kr_crossed
+				has_global_variable = cwp_sit_kr_south_attacked
+			}
+			cwp_sit_kr_north_pressed = yes
+		}
+		set_global_variable = cwp_sit_kr_prc_asked
+		c:PRC = { trigger_event = { id = cwp_sit_kr.22 popup = yes } }
+	}
+}
+
+# K4 Armed Truce and Engagement
+cwp_sit_kr_truce_pulse = {
+	if = {
+		limit = { cwp_sit_in_phase = { SIT = kr PHASE = armed } }
+		cwp_sit_hold_tick = { KEY = kr_hold_a COND = cwp_sit_kr_thaw }
+		if = {
+			limit = { cwp_sit_held = { KEY = kr_hold_a MONTHS = 12 } }
+			cwp_sit_phase_set = { SIT = kr PHASE = engagement }
+			cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.33 }
+		}
+		else = {
+			# Renewed war: only at the top of the tension, and only with a motive
+			if = {
+				limit = {
+					cwp_sit_kr_tension_at_least = { VALUE = 80 }
+				}
+				cwp_sit_kr_ai_attack = yes
+			}
+			cwp_sit_kr_provocation = yes
+		}
+	}
+	else = {
+		cwp_sit_hold_tick = { KEY = kr_hold_a COND = cwp_sit_kr_freeze }
+		if = {
+			limit = { cwp_sit_held = { KEY = kr_hold_a MONTHS = 6 } }
+			cwp_sit_phase_set = { SIT = kr PHASE = armed }
+			cwp_sit_kr_tell_all = { EVENT = cwp_sit_kr.34 }
+		}
+		else_if = {
+			limit = { cwp_sit_kr_union_open = yes }
+			cwp_sit_happen = { KEY = kr_union_asked MONTHS = 60 }
+			c:NRK = { trigger_event = { id = cwp_sit_kr.40 popup = yes } }
+		}
+		else = {
+			cwp_sit_kr_provocation = yes
+		}
+	}
+}
+
+# Incidents along the line, the North's choice; about one every two years
+cwp_sit_kr_provocation = {
+	if = {
+		limit = {
+			cwp_sit_kr_both_sovereign = yes
+			NOT = { cwp_sit_happened = { KEY = kr_incident } }
+			c:NRK = { is_at_war = no }
+		}
+		random = {
+			chance = 8
+			cwp_sit_happen = { KEY = kr_incident MONTHS = 12 }
+			c:NRK = { trigger_event = { id = cwp_sit_kr.30 popup = yes } }
+		}
+	}
+}
+
+cwp_sit_kr_move_tension = {
+	je:je_cwp_sit_kr ?= {
+		add_progress = { value = $VALUE$ name = cwp_sit_kr_tension_bar }
+	}
+}
+
+# Every ending
+cwp_sit_kr_cleanup = {
+	cwp_sit_kr_war_marks_end = yes
+	remove_global_variable = cwp_sit_kr_active
+	set_global_variable = cwp_sit_kr_ended
+}
+
+# An ending that unites Korea: the closing event to the united state and the powers
+cwp_sit_kr_close = {
+	cwp_sit_kr_cleanup = yes
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_sit_kr_role
+				c:USA ?= this
+				c:RUS ?= this
+				c:PRC ?= this
+			}
+			is_subject = no
+		}
+		trigger_event = { id = cwp_sit_kr.50 popup = yes }
+	}
+}

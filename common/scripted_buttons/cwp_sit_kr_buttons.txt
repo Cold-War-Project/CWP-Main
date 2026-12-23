@@ -1,0 +1,107 @@
+﻿# Cold War Project: Korea (je_cwp_sit_kr), buttons. Wars, pacts and peace go through the game's own screens; the two
+# buttons here have no equivalent in the game.
+
+# Either half invites the other's leader; the answer is cwp_sit_kr.32
+cwp_sit_kr_summit_button = {
+	name = "cwp_sit_kr_summit_button"
+	desc = "cwp_sit_kr_summit_button_desc"
+
+	visible = {
+		OR = {
+			c:NRK ?= this
+			c:STK ?= this
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sit_kr_summit_truce_tt
+			cwp_sit_in = { SIT = kr CH = truce }
+			cwp_sit_kr_both_sovereign = yes
+			cwp_sit_kr_war_running = no
+		}
+		custom_tooltip = {
+			text = cwp_sit_kr_summit_tension_tt
+			cwp_sit_kr_tension_at_least = { VALUE = 0 }
+			global_var:cwp_sit_kr_tension < 50
+		}
+		custom_tooltip = {
+			text = cwp_sit_kr_summit_cd_tt
+			NOT = { cwp_sit_happened = { KEY = kr_summit_asked } }
+		}
+	}
+
+	effect = {
+		add_modifier = { name = cwp_sit_summit_diplomacy months = 12 }
+		custom_tooltip = cwp_sit_kr_summit_effect_tt
+		hidden_effect = {
+			cwp_sit_happen = { KEY = kr_summit_asked MONTHS = 60 }
+			if = {
+				limit = { c:NRK ?= this }
+				c:STK = { trigger_event = { id = cwp_sit_kr.32 popup = yes } }
+			}
+			else = {
+				c:NRK = { trigger_event = { id = cwp_sit_kr.32 popup = yes } }
+			}
+		}
+	}
+
+	# A quiet line, a rival that is not hated or a weak government at home make a summit attractive
+	ai_chance = {
+		value = 1
+		if = {
+			limit = { global_var:cwp_sit_kr_tension < 35 }
+			add = 2
+		}
+		if = {
+			limit = { government_legitimacy < 40 }
+			add = 1
+		}
+		if = {
+			limit = { cwp_sit_happened = { KEY = kr_summit } }
+			value = 0
+		}
+	}
+}
+
+# The United States reverses its withdrawal before a war
+cwp_sit_kr_garrison_button = {
+	name = "cwp_sit_kr_garrison_button"
+	desc = "cwp_sit_kr_garrison_button_desc"
+
+	visible = {
+		c:USA ?= this
+		OR = {
+			cwp_sit_in = { SIT = kr CH = republics }
+			cwp_sit_in = { SIT = kr CH = truce }
+		}
+		has_global_variable = cwp_sit_kr_us_withdrew
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sit_kr_garrison_withdrawn_tt
+			has_global_variable = cwp_sit_kr_us_withdrew
+			exists = c:STK
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			remove_global_variable = cwp_sit_kr_us_withdrew
+			add_modifier = { name = cwp_sit_patron_cost months = 60 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_cost_s_60m_tt
+		c:STK ?= { add_modifier = { name = cwp_sit_advisers months = 60 } }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				cwp_sit_kr_tension_at_least = { VALUE = 75 }
+			}
+			add = 1
+		}
+	}
+}

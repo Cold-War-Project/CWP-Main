@@ -1,0 +1,148 @@
+﻿# Cold War Project: Korea as a chapter-graph situation. Design, chapters and exits: docs/agents/areas/situations.md.
+# Opened by cwp_sit_kr_monthly_pulse (common/on_actions/cwp_situations_on_actions.txt). The chapters (Two Zones, Two
+# Republics, War, Armed Truce) are states of this one entry; its outcomes are only the endings. A divided Korea is not an
+# ending: the entry can stay in the armed truce to 2046.
+
+je_cwp_sit_kr = {
+	group = je_group_global_international_situations
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:NRK ?= this
+			c:STK ?= this
+			c:USA ?= this
+			c:RUS ?= this
+			c:PRC ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_east_asia }
+	}
+
+	immediate = {
+		cwp_sit_kr_open_effect = yes
+	}
+
+	scripted_progress_bar = cwp_sit_kr_tension_bar
+
+	scripted_button = cwp_sit_kr_summit_button
+	scripted_button = cwp_sit_kr_garrison_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_zones
+				trigger = { cwp_sit_in = { SIT = kr CH = zones } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_republics
+				trigger = { cwp_sit_in = { SIT = kr CH = republics } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_talks
+				trigger = { cwp_sit_in_phase = { SIT = kr PHASE = talks } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_fighting
+				trigger = { cwp_sit_in = { SIT = kr CH = war } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_engagement
+				trigger = { cwp_sit_in_phase = { SIT = kr PHASE = engagement } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_kr_status_armed
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sit_kr_pulse = yes
+		}
+	}
+
+	# Union by agreement (read first: the union leaves one half standing, like a victory)
+	outcome = {
+		header = je_cwp_sit_kr_union_header
+		effect_header = je_cwp_sit_kr_union_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_kr_union_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_kr_union_done_tt
+				has_global_variable = cwp_sit_kr_union
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_kr END = union }
+			cwp_sit_kr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sit_kr_south_header
+		effect_header = je_cwp_sit_kr_south_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_kr_south_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_kr_south_prevails_tt
+				cwp_sit_kr_south_prevails = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_kr END = south }
+			cwp_sit_kr_close = yes
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sit_kr_north_header
+		effect_header = je_cwp_sit_kr_north_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_kr_north_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_kr_north_prevails_tt
+				cwp_sit_kr_north_prevails = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_kr END = north }
+			set_global_variable = cwp_sit_kr_result_north
+			cwp_sit_kr_close = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_sit_kr_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_kr_void_tt
+				cwp_sit_kr_both_exist = no
+				NOT = { has_global_variable = cwp_sit_kr_union }
+				cwp_sit_kr_south_prevails = no
+				cwp_sit_kr_north_prevails = no
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_kr END = void }
+			cwp_sit_kr_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

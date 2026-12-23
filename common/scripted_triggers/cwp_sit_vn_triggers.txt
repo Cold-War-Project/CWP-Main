@@ -1,0 +1,127 @@
+﻿# Cold War Project: Vietnam after the French (je_cwp_sit_vn), triggers. Global scope unless said otherwise.
+# Design: docs/agents/areas/situations.md. The war against France is je_cwp_indochina_war (cwp_indochina_*).
+
+cwp_sit_vn_both_exist = {
+	exists = c:DAI
+	exists = c:VNM
+}
+
+cwp_sit_vn_both_sovereign = {
+	cwp_sit_vn_both_exist = yes
+	c:DAI = { is_subject = no }
+	c:VNM = { is_subject = no }
+}
+
+cwp_sit_vn_war_running = {
+	cwp_sit_pair_at_war = { A = c:DAI B = c:VNM }
+}
+
+cwp_sit_vn_north_prevails = {
+	NOT = { any_country = { var:cwp_sit_vn_role ?= flag:south is_subject = no } }
+	any_country = {
+		var:cwp_sit_vn_role ?= flag:north
+		OR = {
+			any_scope_state = { state_region = s:STATE_MEKONG }
+			any_direct_subject = { var:cwp_sit_vn_role ?= flag:south }
+		}
+	}
+}
+
+cwp_sit_vn_south_prevails = {
+	NOT = { any_country = { var:cwp_sit_vn_role ?= flag:north is_subject = no } }
+	any_country = {
+		var:cwp_sit_vn_role ?= flag:south
+		OR = {
+			any_scope_state = { state_region = s:STATE_TONKIN }
+			any_direct_subject = { var:cwp_sit_vn_role ?= flag:north }
+		}
+	}
+}
+
+# Hanoi supplies the insurgents in the South
+cwp_sit_vn_trail_open = {
+	c:DAI ?= { has_modifier = cwp_sit_vn_trail }
+}
+
+cwp_sit_vn_us_fights = {
+	exists = c:DAI
+	c:USA ?= { has_war_with = c:DAI }
+}
+
+cwp_sit_vn_us_guarantee = {
+	exists = c:VNM
+	OR = {
+		c:VNM = { has_modifier = cwp_sit_advisers }
+		AND = {
+			exists = c:USA
+			cwp_tmpl_bound_to = { A = c:USA B = c:VNM }
+		}
+	}
+}
+
+cwp_sit_vn_south_weak = {
+	c:VNM ?= {
+		OR = {
+			government_legitimacy < 30
+			cwp_cw_communist_movement_support = { VALUE = 0.2 }
+		}
+	}
+}
+
+# Insurgency -> Two Vietnams: Hanoi's support has run out and the communist movement in the South is small
+cwp_sit_vn_insurgency_fades = {
+	cwp_sit_vn_war_running = no
+	cwp_sit_vn_trail_open = no
+	c:VNM ?= { NOT = { cwp_cw_communist_movement_support = { VALUE = 0.15 } } }
+}
+
+cwp_sit_vn_war_possible = {
+	cwp_sit_vn_both_sovereign = yes
+	c:DAI = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = { has_truce_with = c:VNM }
+	}
+	c:VNM = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+	}
+}
+
+# The Vietnam War -> Paris Talks: the front stands still, and the Americans (or, without them, both Vietnams) are tired
+cwp_sit_vn_talks_ripe = {
+	cwp_sit_vn_war_running = yes
+	NOT = { cwp_sit_happened = { KEY = vn_state_taken } }
+	OR = {
+		AND = {
+			cwp_sit_vn_us_fights = yes
+			c:USA = {
+				any_scope_war = {
+					is_war_participant = c:DAI
+					has_war_support = { target = c:USA value <= 35 }
+				}
+			}
+		}
+		AND = {
+			cwp_sit_vn_us_fights = no
+			c:DAI = {
+				any_scope_war = {
+					is_war_participant = c:VNM
+					has_war_support = { target = c:DAI value <= 40 }
+					has_war_support = { target = c:VNM value <= 40 }
+				}
+			}
+		}
+	}
+}
+
+# The two governments stand together: union can be put to them
+cwp_sit_vn_aligned = {
+	cwp_sit_vn_both_sovereign = yes
+	cwp_sit_vn_war_running = no
+	c:DAI = {
+		is_at_war = no
+		cwp_tmpl_dn_aligned = { OTHER = c:VNM }
+	}
+	c:VNM = { is_at_war = no }
+}

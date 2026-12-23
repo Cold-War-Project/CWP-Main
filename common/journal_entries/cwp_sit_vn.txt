@@ -1,0 +1,145 @@
+﻿# Cold War Project: Vietnam after the French as a chapter-graph situation. Design: docs/agents/areas/situations.md.
+# The Indochina war (je_cwp_indochina_war) is its first chapter and stays its own entry; this one opens when two
+# independent Vietnamese states are left (common/on_actions/cwp_situations_on_actions.txt). Its chapters (Two Vietnams,
+# Insurgency, The Vietnam War, Paris Talks) are states of the entry; its outcomes are only the endings.
+
+je_cwp_sit_vn = {
+	group = je_group_global_international_situations
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	activation_description = {
+		always = yes
+	}
+
+	should_be_involved = {
+		OR = {
+			c:DAI ?= this
+			c:VNM ?= this
+			c:USA ?= this
+			c:RUS ?= this
+			c:PRC ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		capital ?= { is_in_geographic_region = geographic_region_indochina }
+	}
+
+	immediate = {
+		cwp_sit_vn_open_effect = yes
+	}
+
+	scripted_button = cwp_sit_vn_resolution_button
+	scripted_button = cwp_sit_vn_hamlets_button
+	scripted_button = cwp_sit_vn_advisers_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sit_vn_status_talks
+				trigger = { cwp_sit_in = { SIT = vn CH = talks } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_vn_status_war
+				trigger = { cwp_sit_in = { SIT = vn CH = war } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_vn_status_insurgency
+				trigger = { cwp_sit_in = { SIT = vn CH = insurgency } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_vn_status_ceasefire
+				trigger = { has_global_variable = cwp_sit_vn_accords }
+			}
+			triggered_desc = {
+				desc = je_cwp_sit_vn_status_two
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_sit_vn_pulse = yes
+		}
+	}
+
+	# By vote or agreement; read first, because it leaves one state standing, like a victory
+	outcome = {
+		header = je_cwp_sit_vn_union_header
+		effect_header = je_cwp_sit_vn_union_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_vn_union_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_vn_union_done_tt
+				has_global_variable = cwp_sit_vn_union
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_vn END = union }
+			cwp_sit_vn_close = yes
+		}
+	}
+
+	# The North has taken the South
+	outcome = {
+		header = je_cwp_sit_vn_north_header
+		effect_header = je_cwp_sit_vn_north_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_vn_north_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_vn_north_prevails_tt
+				cwp_sit_vn_north_prevails = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_vn END = north }
+			set_global_variable = cwp_sit_vn_result_north
+			cwp_sit_vn_close = yes
+		}
+	}
+
+	# The South has taken the North
+	outcome = {
+		header = je_cwp_sit_vn_south_header
+		effect_header = je_cwp_sit_vn_south_effect_header
+		color = "gold_positive"
+		conclusion_desc = je_cwp_sit_vn_south_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_vn_south_prevails_tt
+				cwp_sit_vn_south_prevails = yes
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_vn END = south }
+			cwp_sit_vn_close = yes
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_sit_vn_void_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sit_vn_void_tt
+				cwp_sit_vn_both_exist = no
+				NOT = { has_global_variable = cwp_sit_vn_union }
+				cwp_sit_vn_north_prevails = no
+				cwp_sit_vn_south_prevails = no
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sit_vn END = void }
+			cwp_sit_vn_cleanup = yes
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_deactivate = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+}

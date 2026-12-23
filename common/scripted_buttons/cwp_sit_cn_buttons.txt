@@ -1,0 +1,152 @@
+﻿# Cold War Project: China after the civil war (je_cwp_sit_cn), buttons. The war itself is an ordinary diplomatic play, a
+# guarantee an ordinary treaty. Both buttons are standing stances (cwp_sit_stance_*).
+
+# Preparation only: landing craft and drill
+cwp_sit_cn_crossing_button = {
+	name = "cwp_sit_cn_crossing_button"
+	desc = "cwp_sit_cn_crossing_button_desc"
+
+	visible = {
+		c:PRC ?= this
+		cwp_sit_cn_land_front = no
+	}
+
+	selected = {
+		has_variable = cwp_stance_sit_cn_crossing
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_sit_cn_crossing
+			AND = {
+				custom_tooltip = {
+					text = cwp_sit_cn_navy_tt
+					navy_size >= cwp_sit_cn_reference_navy
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_sit_cn_crossing_lockout }
+				}
+			}
+		}
+	}
+
+	# A standing stance: the monthly pulse renews the price; pressing again, default or the entry's end stops it
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_sit_cn_crossing }
+			hidden_effect = {
+				cwp_sit_stance_stop = { X = sit_cn_crossing MOD = cwp_sit_cn_landing_drill COST = cwp_sit_army_stance_cost }
+			}
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			custom_tooltip = cwp_cost_m_standing_tt
+			hidden_effect = {
+				set_variable = cwp_stance_sit_cn_crossing
+				cwp_stance_renew_cost = { COST = cwp_sit_army_stance_cost TIER = cwp_cost_m }
+			}
+			if = {
+				limit = { NOT = { has_modifier = cwp_sit_cn_landing_drill } }
+				add_modifier = { name = cwp_sit_cn_landing_drill }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_stance_sit_cn_crossing }
+				cwp_sit_in = { SIT = cn CH = strait }
+				cwp_sit_cn_prc_has_fleet = yes
+				cwp_sit_cn_patrolled = no
+				cwp_sit_cn_us_pact = no
+				in_default = no
+			}
+			add = 5
+		}
+		if = {
+			limit = {
+				has_variable = cwp_stance_sit_cn_crossing
+				OR = {
+					scaled_debt > 0.75
+					cwp_sit_in = { SIT = cn CH = two }
+				}
+			}
+			add = 50
+		}
+	}
+}
+
+# The Seventh Fleet at any time, not only when an event asks
+cwp_sit_cn_patrol_button = {
+	name = "cwp_sit_cn_patrol_button"
+	desc = "cwp_sit_cn_patrol_button_desc"
+
+	visible = {
+		c:USA ?= this
+	}
+
+	selected = {
+		has_variable = cwp_stance_sit_cn_patrol
+	}
+
+	possible = {
+		OR = {
+			has_variable = cwp_stance_sit_cn_patrol
+			AND = {
+				custom_tooltip = {
+					text = cwp_sit_cn_no_land_front_tt
+					cwp_sit_cn_land_front = no
+					exists = c:PRC
+					exists = c:ROC
+				}
+				custom_tooltip = {
+					text = cwp_stance_lockout_tt
+					NOT = { has_variable = cwp_stance_sit_cn_patrol_lockout }
+				}
+			}
+		}
+	}
+
+	# A standing stance: the monthly pulse renews the price; pressing again, default or the entry's end stops it
+	effect = {
+		if = {
+			limit = { has_variable = cwp_stance_sit_cn_patrol }
+			hidden_effect = {
+				cwp_sit_cn_patrol_end = yes
+			}
+			custom_tooltip = cwp_stance_end_tt
+		}
+		else = {
+			custom_tooltip = cwp_cost_s_standing_tt
+			custom_tooltip = cwp_sit_cn_patrol_effect_tt
+			hidden_effect = {
+				cwp_sit_cn_patrol_start = yes
+			}
+			if = {
+				limit = { exists = c:PRC }
+				change_relations = { country = c:PRC value = -30 }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		# The AI adopts it through the events (cwp_sit_cn.2, .5) and ends it once a treaty does the work
+		if = {
+			limit = {
+				has_variable = cwp_stance_sit_cn_patrol
+				OR = {
+					scaled_debt > 0.75
+					AND = {
+						cwp_sit_cn_us_pact = yes
+						cwp_sit_in = { SIT = cn CH = two }
+					}
+				}
+			}
+			add = 10
+		}
+	}
+}

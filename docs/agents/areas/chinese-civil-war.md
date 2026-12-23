@@ -1,5 +1,7 @@
 ﻿﻿# The Chinese Civil War
 
+What follows the civil war (the strait, two Chinas) is `je_cwp_sit_cn`: see [situations.md](situations.md).
+
 Design brief for `je_cwp_chinese_civil_war` (Jack, 2026-11-17: port the 2023 master content, raise it to DLC quality, model it on vanilla's `je_the_first_carlist_war`, slow the war so it does not end quickly, all endings reachable from the simulation).
 
 ## What already exists
