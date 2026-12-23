@@ -6,6 +6,7 @@ cwp_rsit_save_scopes = {
 	ordered_political_movement = {
 		limit = { cwp_rsit_is_revolutionary_movement = yes }
 		order_by = political_movement_radicalism
+		check_range_bounds = no
 		save_scope_as = cwp_rsit_movement
 	}
 	scope:cwp_rsit_movement ?= {
@@ -24,10 +25,46 @@ cwp_rsit_save_patron = {
 	}
 }
 
-# Root = country. A rising in preparation loses ground.
+# Country scope. A revolution in preparation loses ground (a secession doesn't: its people want out, not in).
 cwp_rsit_revolt_loses_ground = {
 	hidden_effect = {
-		every_civil_war = { add_civil_war_progress = -0.5 }
+		every_civil_war = {
+			limit = { is_civil_war_type = revolution }
+			add_civil_war_progress = -0.5
+		}
+	}
+}
+
+# Country scope. The regime has fallen, so nobody needs the revolution any more, and the new government does not answer for
+# the old one's lost war or lost patron.
+cwp_rsit_new_regime = {
+	hidden_effect = {
+		every_interest_group = {
+			limit = { is_insurrectionary = yes }
+			abandon_revolution = yes
+		}
+		every_civil_war = {
+			limit = { is_civil_war_type = revolution }
+			add_civil_war_progress = -1
+		}
+		if = {
+			limit = { has_variable = cwp_rc_lost_war_var }
+			remove_variable = cwp_rc_lost_war_var
+		}
+		if = {
+			limit = { has_variable = cwp_px_patron_left }
+			remove_variable = cwp_px_patron_left
+		}
+	}
+}
+
+# Country scope. The crisis event records one ending: cwp_rsit_pending is set when the entry closes into cwp_rsit.1 and
+# cleared here. A civil war that starts first is recorded by the monthly pulse (cwp_rsit_on_actions.txt).
+cwp_rsit_record = {
+	if = {
+		limit = { has_variable = cwp_rsit_pending }
+		cwp_record_ending = { JE = revolutionary_situation END = $END$ }
+		remove_variable = cwp_rsit_pending
 	}
 }
 
@@ -35,19 +72,18 @@ cwp_rsit_revolt_loses_ground = {
 # (Tehran 1979): its law is passed, the interest groups behind it govern, a ruling monarch goes into exile. Modelled on
 # vanilla's capitulate_to_revolution, which only works once a revolution is growing.
 cwp_rsit_opposition_takes_over = {
-	cwp_record_ending = { JE = revolutionary_situation END = falls_without_war }
+	cwp_rsit_record = { END = falls_without_war }
 	custom_tooltip = cwp_rsit_opposition_governs_tt
 	hidden_effect = {
 		every_interest_group = {
 			limit = { is_insurrectionary = yes }
 			set_variable = { name = cwp_rsit_new_government days = 7 }
-			abandon_revolution = yes
 		}
 		if = {
 			limit = { exists = scope:cwp_rsit_movement }
 			every_interest_group = {
 				limit = {
-					interest_group_supports_political_movement = scope:cwp_rsit_movement
+					political_movement ?= scope:cwp_rsit_movement
 				}
 				set_variable = { name = cwp_rsit_new_government days = 7 }
 			}
@@ -140,13 +176,13 @@ cwp_rsit_opposition_takes_over = {
 			}
 		}
 	}
-	cwp_rsit_revolt_loses_ground = yes
+	cwp_rsit_new_regime = yes
 }
 
 # Root = country. The generals take over (Cairo 1952, Addis Ababa 1974): the coup system's own success effect.
 cwp_rsit_generals_take_over = {
-	cwp_record_ending = { JE = revolutionary_situation END = falls_without_war }
-	cwp_rsit_revolt_loses_ground = yes
+	cwp_rsit_record = { END = falls_without_war }
+	cwp_rsit_new_regime = yes
 	cwp_coup_succeed = yes
 }
 
