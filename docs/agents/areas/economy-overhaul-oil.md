@@ -55,3 +55,29 @@ Three runs against three of the same build without the part: seven Gulf producer
 5. After one month: Venezuela's treasury rises by 4.33 x the weekly sum in the treaty text; the US and Dutch budgets show "Concession Payments" adding up to the same sum. This also tests `"fraction_of_levels_owned_by_country(scope:x)"` as a number, a documented form with no vanilla use.
 6. Observer run to 1955: foreign-owned levels grow. Vanilla's define names its own article type (`TREATY_ARTICLE_INVESTMENT_RIGHTS_ARTICLE_TYPE`), so the AI may ignore ours.
 7. Screens: treaty panel, article tooltip, treaty article lens.
+
+## 2. Supergiant fields double output
+
+One rule: a trait whose state or states hold supergiant fields (about ten billion barrels or more [mem]) gives +100% throughput instead of 15-25%. It lets a small country pump much from few workers: ten Kuwaiti levels need 35,000 workers, as many as Kuwait has.
+
+| Trait | States | Before | Now |
+|---|---|---|---|
+| Ghawar Field | Nejd | +25% | +100% |
+| Rumaila and Burgan | Basra (Iraq and Kuwait) | +20% | +100% |
+| Kirkuk Field | Baghdad | +20% | +100% |
+| Zagros Foothill Fields | Fars, Khuzestan, Luristan | +15% | +100% |
+| Lake Maracaibo | Zulia | +20% | +100% |
+| Songliao Basin (Daqing) | Northern Manchuria | +20% | +100% |
+| Persian Gulf Shelf, from offshore extraction | Abu Dhabi | +20% | +100% |
+| West Siberian Basin, from long-distance pipelines | Tobolsk, Ob, Surgut | +20% | +100% |
+| North Slope, from long-distance pipelines | Alaska | +20% | +100% |
+| Hassi Messaoud, full from long-distance pipelines | Sahara | +10%, +20% | +10%, +100% |
+
+Left alone: Volga-Ural and the Precaspian Basin, whose traits cover whole basins with a giant field in only one or two of their states. They need a trait of their own.
+
+Source of truth: `tools/state_traits/spec.json`, applied by `gen.py`.
+
+- **Effect at the start:** 1946 crude capacity rises by about 3,200 a week, 9% of the world's, half of it in Venezuela, where crude is already cheap. Throughput raises inputs as well as output, but not jobs, so a doubled well stands a lower price.
+- **Pass:** crude in Iran and Venezuela no more than 0.1 of base below the control in 1947-55; Venezuela's GDP within 10% in 1955.
+- **If Venezuela suffers:** put Lake Maracaibo back to +20% first.
+- **Launch check:** the trait tooltip reads +100% and fits.
