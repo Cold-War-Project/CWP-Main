@@ -1,14 +1,12 @@
 ﻿# Cold War Project: population curve, dynamic birth-rate terms (docs/agents/areas/population.md). Country scope.
 
-# Curve variant: 1 = curve F (default: transition term on, birth lever off); 0 = the capped-lever tip (lever on,
-# transition term off). Only the script terms switch: the NPops defines (STABLE_SOL 18, floors) and the literacy
-# penalty (vanilla -0.1) are F's either way, so 0 is not the old tip in full (population.md, "Curve F").
+# Curve variant: 1 = curve G (default: transition term on, birth lever off); 0 = birth lever on, transition term off.
+# Only the script terms switch; the NPops defines and the base_values terms stay (population.md, "Curve G").
 cwp_demog_curve_variant = 1
 
 # Strength of the land-availability premium: the birth-rate bonus in percent at full effect. 7 so that no pop stratum
-# nets more than 3.5%/yr: the SoL 15 pop (births 38.4, deaths 13.4 per 1,000) allows a total birth multiplier of +0.26,
-# and the transition term's rural premium (cwp_demog_transition_base, 18) stacks with it (18 + 7 = 25). Was 25: under
-# the tip that put Turkey's and the US's SoL 10-15 strata at 4.6%/yr.
+# nets more than 3.5%/yr: the SoL 15 pop (births 38.4, deaths 13.4 per 1,000 before modifiers) with this, the rural
+# premium (cwp_demog_transition_base, 12) and the base_values terms (births -18%, deaths -20%) nets about 2.9%.
 cwp_demog_room_strength = 7
 
 # A: the country's arable land, summed state by state. The country-scope trigger `arable_land_country` is NOT used as
@@ -43,10 +41,10 @@ cwp_demog_room_land_factor = {
 	max = 1
 }
 
-# 0 at average SoL <= 20, 1 at >= 26: the premium is a rich-country effect.
+# 0 at average SoL <= 14, 1 at >= 20: the premium is a rich-country effect.
 cwp_demog_room_sol_factor = {
 	value = average_sol
-	subtract = 20
+	subtract = 14
 	divide = 6
 	min = 0
 	max = 1
@@ -95,21 +93,22 @@ cwp_demog_urban_value = {
 	max = 10
 }
 
-# --- Fertility transition (curve F, population.md "Curve F") ---
+# --- Fertility transition (population.md "Curve G") ---
 # T (percent on births) = base - depth x urban factor x SoL factor, times the curve variant.
 #   urban factor = min(1, U/(U+A) / urban_full + land_weight x lack of land)
 #   lack of land = clamp((land_none - R) / (land_none - land_full), 0, 1), R = arable per million
 #   SoL factor   = clamp((average SoL - sol_start) / (sol_full - sol_start), 0, 1)
-# So +18 in a rural or poor country, down to -42 in one that is urban (or short of land) and past SoL 25.
-# Generic: no tags, dates or technologies. Fitted by population/f-fit (guard_search.py, final.py).
-cwp_demog_transition_base = 18
-cwp_demog_transition_depth = 60
+# So +12 in a rural or poor country, down to -28 in one that is urban (or short of land) and past SoL 16.
+# Generic: no tags, dates or technologies. Curve G: refitted on the living-standards scale of 24 Dec 2026
+# (docs/agents/areas/population.md).
+cwp_demog_transition_base = 12
+cwp_demog_transition_depth = 40
 cwp_demog_transition_urban_full = 0.15
 cwp_demog_transition_land_none = 35
 cwp_demog_transition_land_full = 15
 cwp_demog_transition_land_weight = 0.5
-cwp_demog_transition_sol_start = 22
-cwp_demog_transition_sol_full = 25
+cwp_demog_transition_sol_start = 11
+cwp_demog_transition_sol_full = 16
 
 cwp_demog_land_lack = {
 	value = cwp_demog_transition_land_none
@@ -160,8 +159,8 @@ cwp_demog_transition_value = {
 cwp_demog_birth_lever_knob = 1
 
 # Birth lever: percent added to births (state_birth_rate_mult, additive with the other birth terms), piecewise linear in
-# the country's average SoL, then capped. Shape: 0 below SoL 22, ramp to 25 at 26, flat to 36, taper to 0 at 40 and above
-# (front-loaded: the 1946-64 boom at SoL 25-33, gone by SoL 40). Fitted by population/lever-fit/lever_sim.py.
+# the country's average SoL, then capped. Shape: 0 below SoL 19, ramp to 25 at 22, flat to 30, taper to 0 at 34 and above
+# (the fit of population/lever-fit/lever_sim.py, moved to the scale of 24 Dec 2026).
 # The modifier multiplies every pop's own base rate, and lower-strata pops in a rich country sit at SoL 10-20 on
 # vanilla's steep lines, so the cap keeps the poorest pop's net growth at or under about 3.5% a year (the SoL 15 pop:
 # births 38.4 and deaths 13.4 per 1,000, so +0.26 at most). Never negative, so it only raises births.
@@ -171,24 +170,24 @@ cwp_demog_birth_lever_cap = 25
 cwp_demog_birth_lever_value = {
 	value = 0
 	if = {
-		limit = { average_sol >= 22 average_sol < 26 }
+		limit = { average_sol >= 19 average_sol < 22 }
 		value = average_sol
-		subtract = 22
-		multiply = 6.25
+		subtract = 19
+		multiply = 8.33
 	}
 	else_if = {
-		limit = { average_sol >= 26 average_sol < 36 }
+		limit = { average_sol >= 22 average_sol < 30 }
 		value = 25
 	}
 	else_if = {
-		limit = { average_sol >= 36 average_sol < 40 }
+		limit = { average_sol >= 30 average_sol < 34 }
 		value = average_sol
-		subtract = 36
+		subtract = 30
 		multiply = -6.25
 		add = 25
 	}
 	multiply = cwp_demog_birth_lever_knob
-	multiply = {	# off under curve F (variant 1)
+	multiply = {	# off under variant 1
 		value = 1
 		subtract = cwp_demog_curve_variant
 	}

@@ -1,0 +1,43 @@
+﻿# Cold War Project: rising expectations (docs/agents/areas/standard-of-living.md). Country scope.
+# Vanilla's minimum expected SoL is 5 / 10 / 15 by stratum plus up to 5 from literacy, for the whole century. On top, a
+# society expects what it has grown used to (habit) and what it sees richer countries have (demonstration effect).
+
+# Habit: the level a country is used to follows its average SoL, fast upward and slowly downward (share of the gap a year).
+cwp_expect_adapt_up = 0.25
+cwp_expect_adapt_down = 0.05
+
+# The accustomed level next year. Reads var:cwp_expect_habit.
+cwp_expect_habit_next = {
+	value = average_sol
+	subtract = var:cwp_expect_habit
+	if = {
+		limit = { average_sol > var:cwp_expect_habit }
+		multiply = cwp_expect_adapt_up
+	}
+	else = {
+		multiply = cwp_expect_adapt_down
+	}
+	add = var:cwp_expect_habit
+}
+
+# From habit: 0.7 of the accustomed level above 12 + what literacy already adds (5 at full literacy), at most 10.
+cwp_expect_from_habit = {
+	value = literacy_rate
+	multiply = -5
+	subtract = 12
+	add = var:cwp_expect_habit
+	multiply = 0.7
+	min = 0
+	max = 10
+}
+
+# Demonstration effect: 0.15 of the gap to the best-off great power, times literacy, at most 2.
+# Reads local_var:cwp_expect_best.
+cwp_expect_from_demonstration = {
+	value = local_var:cwp_expect_best
+	subtract = average_sol
+	min = 0
+	multiply = 0.15
+	multiply = literacy_rate
+	max = 2
+}

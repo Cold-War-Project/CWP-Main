@@ -9,8 +9,8 @@
 # (pop wealth), no tags or dates other than the 1947.1.1 switch from monthly settling to the half-yearly rate.
 #
 # Steps: the gap g = P - (W_low - margin). Pop wealth follows income with a lag of a few months, and one wealth level
-# is about 8.5% of income (the buy packages), so the target is sized from that model: the fewest steps s' with
-# (1 - 0.05 s') <= (1 - 0.05 s) x 1.085^-g, rounded up unless within a quarter step of the step below: s' = ceil(20 - (20 - s) x 1.085^-g - 0.25). Tighten
+# is about 10% of income (the buy packages), so the target is sized from that model: the fewest steps s' with
+# (1 - 0.05 s') <= (1 - 0.05 s) x 1.10^-g, rounded up unless within a quarter step of the step below: s' = ceil(20 - (20 - s) x 1.10^-g - 0.25). Tighten
 # while g > 0, release while g < -deadband (1.5 levels), both to that target and within the run limits. The
 # controller rests within a quarter step on the loose side of the model's target, so it does not hunt across the
 # deadband if the model holds. At 12 steps and more one step is 1.4-1.9 levels, at or over the deadband, so a
@@ -29,8 +29,10 @@
 # ceiling), cwp_subs_p (P; 0 = no subsistence peasants), cwp_subs_p_prev (P at the previous run), cwp_subs_steps;
 # while a change is unanswered, cwp_subs_p_cut (P when it was made), cwp_subs_d (the predicted move of P, levels)
 # and cwp_subs_wait (runs since).
-# On each state with subsistence buildings: cwp_subs_step (= the owner's steps) and cwp_subs_sol (the own-produce SoL
-# levels of those steps, cwp_subsistence_sol_levels). econ_bench reads them from the save.
+# On each state with subsistence buildings: cwp_subs_step (= the owner's steps). econ_bench reads it from the save.
+#
+# Living standards: peasants' SoL is their wealth, like everyone's. Until 24 Dec 2026 a counter handed back the levels
+# the ceiling cut (up to +18 SoL), which hid the whole rural world's poverty (docs/agents/areas/standard-of-living.md).
 
 # Country scope.
 cwp_subsistence_ceiling_country = {
@@ -214,8 +216,8 @@ cwp_subsistence_ceiling_country = {
 				}
 			}
 		}
-		# A change: remember P and the move the model predicts, d = -(s' - s) x 0.6128 / (1 - 0.025 (s' + s))
-		# (wealth levels; the midpoint of 0.05 / ((1 - 0.05 s) ln 1.085), within 2% of the exact log).
+		# A change: remember P and the move the model predicts, d = -(s' - s) x 0.5246 / (1 - 0.025 (s' + s))
+		# (wealth levels; the midpoint of 0.05 / ((1 - 0.05 s) ln 1.10), within 2% of the exact log).
 		if = {
 			limit = { NOT = { var:cwp_subs_steps = local_var:cwp_subs_s } }
 			set_variable = { name = cwp_subs_p_cut value = var:cwp_subs_p }
@@ -275,9 +277,9 @@ cwp_subsistence_ceiling_settled = {
 }
 
 # Any scope, inside cwp_subsistence_ceiling_country: local_var:cwp_subs_target = the steps the income model asks
-# for, ceil(20 - (20 - s) x 1.085^-g - 0.25) in 0..max_steps, with s = local_var:cwp_subs_s and g = local_var:cwp_subs_gap.
-# 1.085^-g: whole levels by repeated multiplication, the remaining |f| < 1 by 1 - 0.08158 f + 0.00333 f^2 (error
-# below 0.0001 on that interval).
+# for, ceil(20 - (20 - s) x 1.10^-g - 0.25) in 0..max_steps, with s = local_var:cwp_subs_s and g = local_var:cwp_subs_gap.
+# 1.10^-g: whole levels by repeated multiplication, the remaining |f| < 1 by 1 - 0.09531 f + 0.00454 f^2 (error
+# below 0.0002 on that interval).
 cwp_subsistence_ceiling_target = {
 	set_local_variable = { name = cwp_subs_r value = 1 }
 	set_local_variable = { name = cwp_subs_g value = local_var:cwp_subs_gap }
@@ -297,18 +299,18 @@ cwp_subsistence_ceiling_target = {
 			value = 1
 			subtract = {
 				value = local_var:cwp_subs_g
-				multiply = 0.08158
+				multiply = 0.09531
 			}
 			add = {
 				value = local_var:cwp_subs_g
 				multiply = local_var:cwp_subs_g
-				multiply = 0.00333
+				multiply = 0.00454
 			}
 		}
 	}
 	change_local_variable = { name = cwp_subs_r multiply = local_var:cwp_subs_f }
-	# s' = (1 - (1 - step x s) x r) / step, rounded up unless within a quarter step of the step below (India's
-	# startup s* = 10.07 is 10, not 11: a whole step of income for 0.07 of one). The 0.25 also covers fixed-point
+	# s' = (1 - (1 - step x s) x r) / step, rounded up unless within a quarter step of the step below (a whole
+	# step of income for 0.07 of one is not worth it). The 0.25 also covers fixed-point
 	# noise.
 	set_local_variable = {
 		name = cwp_subs_target
@@ -331,20 +333,14 @@ cwp_subsistence_ceiling_target = {
 	}
 }
 
-# State scope: set the state's steps to the owner's (local_var:cwp_subs_new_step), and the two modifiers to match:
-# cwp_subsistence_ceiling x steps (the income cut) and cwp_subsistence_own_produce x cwp_subs_sol (the radical
-# counter, cwp_subsistence_sol_levels of those steps). Only touches the modifiers when the steps change (or a state
-# with steps lacks cwp_subs_sol: saves of the linear counter).
+# State scope: set the state's steps to the owner's (local_var:cwp_subs_new_step) and cwp_subsistence_ceiling to match.
+# Only touches the modifier when the steps change.
 cwp_subsistence_ceiling_apply = {
 	if = {
 		limit = {
 			OR = {
 				NOT = { has_variable = cwp_subs_step }
 				NOT = { var:cwp_subs_step = local_var:cwp_subs_new_step }
-				AND = {
-					local_var:cwp_subs_new_step > 0
-					NOT = { has_variable = cwp_subs_sol }
-				}
 			}
 		}
 		if = {
@@ -352,31 +348,27 @@ cwp_subsistence_ceiling_apply = {
 			remove_modifier = cwp_subsistence_ceiling
 		}
 		if = {
-			limit = { has_modifier = cwp_subsistence_own_produce }
-			remove_modifier = cwp_subsistence_own_produce
-		}
-		if = {
 			limit = { local_var:cwp_subs_new_step > 0 }
 			set_variable = { name = cwp_subs_step value = local_var:cwp_subs_new_step }
-			set_variable = { name = cwp_subs_sol value = cwp_subsistence_sol_levels }
 			add_modifier = {
 				name = cwp_subsistence_ceiling
 				multiplier = var:cwp_subs_step
 			}
-			add_modifier = {
-				name = cwp_subsistence_own_produce
-				multiplier = var:cwp_subs_sol
-			}
 		}
-		else = {
-			if = {
-				limit = { has_variable = cwp_subs_step }
-				remove_variable = cwp_subs_step
-			}
-			if = {
-				limit = { has_variable = cwp_subs_sol }
-				remove_variable = cwp_subs_sol
-			}
+		else_if = {
+			limit = { has_variable = cwp_subs_step }
+			remove_variable = cwp_subs_step
 		}
+	}
+}
+
+# Country scope, 1946 history only (common/history/global/cwp_subsistence_start_1946.txt): start with the ceiling where
+# the monthly runs of 1946 would take it, so pops get their settled income from the first day instead of losing it over
+# the first year. The controller takes over at the first monthly run.
+cwp_subsistence_start_steps = {
+	set_variable = { name = cwp_subs_steps value = $STEPS$ }
+	set_local_variable = { name = cwp_subs_new_step value = $STEPS$ }
+	every_scope_state = {
+		cwp_subsistence_ceiling_apply = yes
 	}
 }

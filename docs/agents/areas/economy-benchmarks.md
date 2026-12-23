@@ -118,10 +118,9 @@ See [subsistence.md](subsistence.md). Per entity and for the world:
   market -1.9, UK -5.0.
 - `peasants_over_floor` = share of subsisting workers in countries more than 1 level over the target (not at the
   guard). Gate <= 5%. `subsisting_at_guard` = share at the famine guard (reported, no gate).
-- `peasant_wealth`, `wage_pop_wealth`: the two sides of the gap, subsisting-weighted. Read peasant wealth together
-  with the own-produce SoL (3 + the whole wealth levels the ceiling steps cost): the ceiling acts on wealth,
-  radicalism follows SoL. Per country, `own_produce_sol` is that model value and `sol_over_wealth` the measured
-  peasant SoL - wealth.
+- `peasant_wealth`, `wage_pop_wealth`: the two sides of the gap, subsisting-weighted. Peasant SoL is
+  peasant wealth plus the country's SoL modifiers; builds before 24 Dec 2026 added 3-18 for own produce
+  ([standard-of-living.md](standard-of-living.md)). `sol_over_wealth` is the measured peasant SoL - wealth.
 - Radical counter: `peasant_sol` (subsistence peasants' SoL from the pops' `previous_quality_of_life`,
   subsisting-weighted); for countries at >= 8 ceiling steps `subsisting_at_8_steps` (share of subsisting there),
   `peasant_sol_at_8_steps` and `radicals_share_at_8_steps` (population-weighted). Reported, no gate.

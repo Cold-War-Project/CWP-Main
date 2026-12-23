@@ -6,7 +6,10 @@ and D2 (room strength 25, batch arm 20), a default taken on his behalf. Goal: th
 poor world stays within a few percent of vanilla, with no date, no technology gate and no per-country rule. The
 branch only changes birth and death rates; productivity is a separate design.
 
-> **Current design (11 Dec 2026): "Curve F" at the end of this file is the default.** The sections before it are the
+> **Current design (24 Dec 2026): "Curve G" at the end of this file is the default**, refitted because the living-standards
+> scale changed ([standard-of-living.md](standard-of-living.md)). Every SoL number above that section is on the old scale.
+>
+> **11 Dec 2026: "Curve F" was the default.** The sections before it are the
 > record of earlier designs: the restated-slope curve (never ran), the 11 Dec fix, and the capped birth lever (now
 > `cwp_demog_curve_variant` 0 only).
 
@@ -293,3 +296,31 @@ Without the land term ITA is +10 / +14%, at the guard's edge; with it, +7 / +12%
   - the lever being off.
 - Then a GUI shot of the birth-rate tooltip.
 - Then a batch against control.
+
+## Curve G (24 Dec 2026, default)
+
+Curve F was fitted to peasants whose SoL was inflated by 6 to 18 points. With peasants at their real level the poor world
+sits at SoL 7-12, back on the sloped part of vanilla's curve, where births and deaths are those of 1850 (54 and 34-42 per
+1,000). G keeps F's base curve (`STABLE_SOL` 18, continuous floors) and its shape of the transition, and changes:
+
+| Term | F | G |
+|---|---|---|
+| births everywhere (`base_values`, `state_birth_rate_mult`) | none | -18% |
+| deaths everywhere (`base_values`, `state_mortality_mult`) | none | -20% |
+| rural premium / depth of the transition | 18 / 60 | 12 / 40 |
+| SoL at which the transition starts / is complete | 22 / 25 | 11 / 16 |
+| land-room premium phases in over SoL | 20-26 | 14-20 |
+
+The two world terms are the medicine age: India in 1946 had about 42 births and 27 deaths per 1,000 (approximate, from
+memory, not checked against a source). A poor country now grows because people stop dying, and grows faster as it gets
+less poor, until it is urban and past SoL 11.
+
+Natural growth, % a year, at the pops of one observer run (a8a767bc6, saves of 1956 and 1962) moved to the new scale;
+technology and health laws set at -12% deaths; no migration. History in brackets is a rough figure for the 1950s and 60s:
+
+| USA | CAN | GBR | FRA | JAP | RUS | HND | PRC | IDS | BRZ | MEX | EGY |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1.0 / 0.8 (1.6) | 1.9 / 1.5 (2.0) | 0.7 / 0.7 (0.5) | 0.8 / 0.7 (0.9) | 1.4 / 0.8 (1.1) | 1.3 / 1.2 (1.6) | 2.5 / 3.1 (2.0) | 2.2 / 1.7 (2.0) | 2.3 / 2.3 (2.1) | 2.0 / 2.2 (2.9) | 1.9 / 1.9 (3.1) | 2.0 / 1.4 (2.5) |
+
+India may run high and Latin America low. The fastest stratum (SoL 15, land-rich, rural) nets about 3.0% a year, under the
+3.5% rule. Watch in the first long run: India, China, the USA (1950 and 1990) and Egypt.

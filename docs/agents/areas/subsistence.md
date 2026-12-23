@@ -1,5 +1,12 @@
 # Subsistence income ceiling (P1-1)
 
+> **Changed 24 Dec 2026** ([standard-of-living.md](standard-of-living.md)). The own-produce SoL (rule 4: base 3 plus the
+> table of 1-15 levels) is gone: it handed back in SoL what the ceiling took in income, so Indian peasants with wealth 8
+> showed SoL 23. Peasants' SoL is now their wealth. The ceiling itself is unchanged, except that one wealth level is about
+> 10% of income on the new wealth scale (1.10 replaces 1.085 below) and countries start 1946 at their settled steps
+> (`common/history/global/cwp_subsistence_start_1946.txt`). If peasant radicals swamp poor countries, the lever is minimum
+> expected SoL, not a SoL bonus.
+
 Branch `econ/subsistence-ceiling`. Spec: the judged P1-1 plan (econ audit follow-up, 2026-12-03). Approved by Jack
 ("very important"), with the constraint "no radical swamp".
 
