@@ -162,6 +162,10 @@ cwp_fx_pressure = {
 		add = 1
 	}
 	add = var:cwp_fx_p9_counted
+	if = {	# p12: a credit boom (stage 2c)
+		limit = { has_variable = cwp_fx_p12_counted }
+		add = 1
+	}
 }
 
 # p2 and p3: easy credit outstanding. Under an inconvertible currency any stock counts 2.
@@ -473,22 +477,51 @@ cwp_fx_depth_pointed = {
 	}
 }
 
-# Country scope. Yearly change of the shadow fragility (6A.4). Stage 2a can see two of the six terms:
-# f2 borrowing behind a fixed rate (+1) and f6 a quiet year (-1). f1 and f5 need the stance record (2b), f3 a
-# bank rescue (2c), f4 floating deposits.
+# Country scope. Yearly change of fragility (6A.4): the sum of the six terms that C2b has just stored.
 cwp_fx_fragility_step = {
+	value = var:cwp_fx_f1_counted
+	add = var:cwp_fx_f2_counted
+	add = var:cwp_fx_f3_counted
+	add = var:cwp_fx_f4_counted
+	add = var:cwp_fx_f5_counted
+	add = var:cwp_fx_f6_counted
+}
+
+# f1: credit expansion. A loose year of the country's own stance, where there are banks.
+cwp_fx_f1_value = {
 	value = 0
-	if = {	# f2: the valuation step as stored before this pulse's C4
+	if = {
+		limit = {
+			cwp_fx_loose_year = yes
+			var:cwp_fx_depth >= 1
+		}
+		value = 1
+	}
+}
+
+# f2: borrowing behind a fixed rate. The valuation step as stored before this pulse's C4.
+cwp_fx_f2_value = {
+	value = 0
+	if = {
 		limit = {
 			cwp_fx_has_parity = yes
 			var:cwp_fx_val >= 1
 			var:cwp_fx_depth >= 2
 		}
-		add = 1
+		value = 1
 	}
-	else_if = {	# f6
-		limit = { var:cwp_fx_inf = 0 }
-		subtract = 1
+}
+
+# f4: dear funding (dormant until deposits float).
+cwp_fx_f4_value = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_funding
+			var:cwp_fx_funding = 2
+			var:cwp_fx_depth >= 1
+		}
+		value = 1
 	}
 }
 
@@ -683,19 +716,52 @@ cwp_fx_log_run = {
 	}
 }
 
+# The fragility terms as the last January count stored them.
+cwp_fx_log_f1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_f1_counted }
+		value = var:cwp_fx_f1_counted
+	}
+}
+
 cwp_fx_log_f2 = {
 	value = 0
 	if = {
-		limit = { var:cwp_fx_frag_step > 0 }
-		value = 1
+		limit = { has_variable = cwp_fx_f2_counted }
+		value = var:cwp_fx_f2_counted
+	}
+}
+
+cwp_fx_log_f3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_f3_counted }
+		value = var:cwp_fx_f3_counted
+	}
+}
+
+cwp_fx_log_f4 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_f4_counted }
+		value = var:cwp_fx_f4_counted
+	}
+}
+
+cwp_fx_log_f5 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_f5_counted }
+		value = var:cwp_fx_f5_counted
 	}
 }
 
 cwp_fx_log_f6 = {
 	value = 0
 	if = {
-		limit = { var:cwp_fx_frag_step < 0 }
-		value = -1
+		limit = { has_variable = cwp_fx_f6_counted }
+		value = var:cwp_fx_f6_counted
 	}
 }
 
@@ -1021,5 +1087,150 @@ cwp_fx_weight_cannot_hold = {
 			cwp_fx_cannot_hold_parity = yes
 		}
 		value = -300
+	}
+}
+
+# ---- Stage 2c: banking (spec 6A) ----------------------------------------------------------------------------
+
+cwp_fx_funding_cheap_line = 0.25		# deposits this far under their base price: cheap funding
+cwp_fx_funding_dear_line = 0.25		# this far above: dear
+cwp_fx_funding_very_dear_line = 0.5	# and very dear
+cwp_fx_bank_open_fragility = 3		# fragility from which a shock opens a banking crisis
+cwp_fx_bank_crisis_years_max = 5	# the January count at which a crisis ends in any case
+cwp_fx_bust_tight_months = 3		# tight months that stop the heal, and that make the bust after loose money
+cwp_fx_heal_loose_months = 9		# easy or financing months that double the heal
+
+# Country scope. What deposits cost in the country's market (6A.3): -1 cheap, 0 normal, 1 dear, 2 very dear.
+# 0 until the deposits good has a floating price.
+# VERIFY in game: market = { mg:deposits = { } } from country scope, as for the staples.
+cwp_fx_funding_value = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = cwp_fx_funding_live
+			market = { mg:deposits = { market_goods_pricier >= cwp_fx_funding_very_dear_line } }
+		}
+		value = 2
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_fx_funding_live
+			market = { mg:deposits = { market_goods_pricier >= cwp_fx_funding_dear_line } }
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			has_global_variable = cwp_fx_funding_live
+			market = { mg:deposits = { market_goods_cheaper >= cwp_fx_funding_cheap_line } }
+		}
+		value = -1
+	}
+}
+
+# Country scope. Points of fragility an open banking crisis loses at a January count (6A.5): none after three
+# tight months, two after nine easy or financing months, otherwise one.
+cwp_fx_bank_heal = {
+	value = 1
+	if = {
+		limit = {
+			has_variable = cwp_fx_m_tight
+			var:cwp_fx_m_tight >= cwp_fx_bust_tight_months
+		}
+		value = 0
+	}
+	else_if = {
+		limit = {
+			has_variable = cwp_fx_m_easy
+			has_variable = cwp_fx_m_fin
+			cwp_fx_loose_months >= cwp_fx_heal_loose_months
+		}
+		value = 2
+	}
+}
+
+# Modifier codes (2.8). Funding: the stored step, while the live rules act and deposits float.
+cwp_fx_funding_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_global_variable = cwp_fx_funding_live
+			has_variable = cwp_fx_funding
+		}
+		value = var:cwp_fx_funding
+	}
+}
+
+# Banking crisis: the financial depth (1 to 3), which is the size of the crisis.
+cwp_fx_crisis_code_wanted = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_bank_crisis
+			has_variable = cwp_fx_depth
+		}
+		value = var:cwp_fx_depth
+	}
+}
+
+# Log fields of stage 2c.
+cwp_fx_log_bank_crisis = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_bank_crisis }
+		value = 1
+	}
+}
+
+cwp_fx_log_p12 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_p12_counted }
+		value = 1
+	}
+}
+
+# 1 if one of the five shocks of test criterion 9.2c.3 holds (very dear funding is not one of them).
+cwp_fx_log_shock = {
+	value = 0
+	if = {
+		limit = { cwp_fx_bank_shock_logged = yes }
+		value = 1
+	}
+}
+
+# The step the pressure would point to without the credit boom term.
+cwp_fx_log_target_no12 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_press }
+		if = {
+			limit = {
+				cwp_fx_press_no12 >= 6
+				OR = {
+					var:cwp_fx_fin_counted >= 1
+					has_revolution = yes
+				}
+			}
+			value = 3
+		}
+		else_if = {
+			limit = { cwp_fx_press_no12 >= 4 }
+			value = 2
+		}
+		else_if = {
+			limit = { cwp_fx_press_no12 >= 2 }
+			value = 1
+		}
+	}
+}
+
+cwp_fx_press_no12 = {
+	value = var:cwp_fx_press
+	if = {
+		limit = { has_variable = cwp_fx_p12_counted }
+		subtract = 1
 	}
 }

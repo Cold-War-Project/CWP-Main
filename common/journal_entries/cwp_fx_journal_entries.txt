@@ -1,8 +1,9 @@
-﻿# Cold War Project: monetary regimes, stage 2b (docs/agents/areas/currency.md; design spec 5.6).
+﻿# Cold War Project: monetary regimes, stages 2b to 3 (docs/agents/areas/currency.md; design spec 5.6).
 # One display entry. It has no buttons, no pulse, no modifiers and no state of its own: the effect that opens a
-# run adds it (cwp_fx_sync_crisis_entry), and its outcomes fire when the flag cwp_fx_run is gone, so it can
-# never disagree with the Currency tab. No script tests it. Decisions are in the budget panel's Currency tab.
-# (Stage 2c adds the banking crisis lines, stage 3 the run on gold.)
+# run on the currency, a banking crisis or a run on gold adds it (cwp_fx_sync_crisis_entry), and its outcomes
+# fire when none of the three is open any longer (cwp_fx_any_crisis_open), so it can never disagree with the
+# Currency tab. No script tests it. Decisions are in the budget panel's Currency tab.
+# Each condition line is shown only while its crisis is open (trigger_if on the crisis flag).
 # VERIFY in game: the outcome lists read as "The crisis ends if:" and "It ends by force if:" with their lines
 # unmet while the run is open; the month count in the status line.
 
@@ -15,8 +16,19 @@ je_cwp_fx_crisis = {
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
+				desc = je_cwp_fx_crisis_status_twin
+				trigger = {
+					has_variable = cwp_fx_run
+					has_variable = cwp_fx_bank_crisis
+				}
+			}
+			triggered_desc = {
 				desc = je_cwp_fx_crisis_status_run
 				trigger = { has_variable = cwp_fx_run }
+			}
+			triggered_desc = {
+				desc = je_cwp_fx_crisis_status_bank
+				trigger = { has_variable = cwp_fx_bank_crisis }
 			}
 			desc = je_cwp_fx_crisis_status_over
 		}
@@ -29,10 +41,10 @@ je_cwp_fx_crisis = {
 		conclusion_desc = je_cwp_fx_crisis_forced_desc
 		color = "blue_negative"
 		trigger = {
+			hidden_trigger = { cwp_fx_any_crisis_open = no }
 			custom_tooltip = {
 				text = je_cwp_fx_crisis_forced_tt
 				has_variable = cwp_fx_forced_mark
-				NOT = { has_variable = cwp_fx_run }
 			}
 		}
 		effect = {
@@ -47,10 +59,23 @@ je_cwp_fx_crisis = {
 		conclusion_desc = je_cwp_fx_crisis_ends_desc
 		color = "gold_positive"
 		trigger = {
-			hidden_trigger = { NOT = { has_variable = cwp_fx_forced_mark } }
-			custom_tooltip = {
-				text = je_cwp_fx_crisis_ends_run_tt
-				NOT = { has_variable = cwp_fx_run }
+			hidden_trigger = {
+				NOT = { has_variable = cwp_fx_forced_mark }
+				cwp_fx_any_crisis_open = no
+			}
+			trigger_if = {
+				limit = { has_variable = cwp_fx_run }
+				custom_tooltip = {
+					text = je_cwp_fx_crisis_ends_run_tt
+					NOT = { has_variable = cwp_fx_run }
+				}
+			}
+			trigger_if = {
+				limit = { has_variable = cwp_fx_bank_crisis }
+				custom_tooltip = {
+					text = je_cwp_fx_crisis_ends_bank_tt
+					NOT = { has_variable = cwp_fx_bank_crisis }
+				}
 			}
 		}
 		effect = {

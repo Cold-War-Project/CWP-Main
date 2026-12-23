@@ -53,10 +53,11 @@ cwp_fx_yearly_pulse = {
 	every_country = {
 		cwp_fx_refresh_country = yes
 	}
-	# C1b: bank levels and financial depth.
+	# C1b: bank levels, financial depth and funding.
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_update_banks = yes
+		cwp_fx_update_funding = yes
 	}
 	# C2: inflation. Hard Peg authorities go second, so that they read their anchor's new step.
 	every_country = {
@@ -73,7 +74,7 @@ cwp_fx_yearly_pulse = {
 		}
 		cwp_fx_update_inflation = yes
 	}
-	# C2b: fragility (shadow).
+	# C2b: fragility (cwp_fx_banking_effects.txt).
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_update_fragility = yes
@@ -114,10 +115,11 @@ cwp_fx_yearly_pulse = {
 		cwp_fx_apply_modifiers = yes
 		cwp_fx_inflation_radicals = yes
 	}
-	# C7: a run opens or closes. (Stage 2c: the banking crisis.)
+	# C7: a run opens or closes; then a banking crisis opens, heals or ends.
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_run_check = yes
+		cwp_fx_bank_check = yes
 	}
 		# C8: the AI's yearly choices, through the controls' own effects. Inside the pulse a control recomputes
 		# its own country only; the countries anchored to the movers are read again in one pass afterwards.
@@ -282,7 +284,11 @@ cwp_fx_monthly = {
 					}
 				}
 			}
-			change_variable = { name = cwp_fx_dry_months add = 1 }	# stage 2c: 2 in a banking crisis
+			change_variable = { name = cwp_fx_dry_months add = 1 }
+			if = {	# a currency and banking crisis: each counted month counts twice
+				limit = { has_variable = cwp_fx_bank_crisis }
+				change_variable = { name = cwp_fx_dry_months add = 1 }
+			}
 		}
 			if = {
 				limit = { cwp_fx_principal < cwp_fx_debt_low_line }
@@ -330,7 +336,11 @@ cwp_fx_init_dynamics = {
 	set_variable = { name = cwp_fx_drift value = 0 }
 	set_variable = { name = cwp_fx_val value = 0 }
 	set_variable = { name = cwp_fx_fragility value = 0 }
-	set_variable = { name = cwp_fx_frag_step value = 0 }
+	cwp_fx_clear_fragility_terms = yes
+	set_variable = { name = cwp_fx_frag_top value = 0 }
+	set_variable = { name = cwp_fx_funding value = 0 }
+	set_variable = { name = cwp_fx_funding_applied value = 0 }
+	set_variable = { name = cwp_fx_crisis_applied value = 0 }
 	cwp_fx_debt_record = yes
 	# The stance record, the stocks and the memories of stage 2b.
 	set_variable = { name = cwp_fx_stance_month value = 0 }
@@ -422,6 +432,7 @@ cwp_fx_start_values = {
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
 		cwp_fx_update_banks = yes
+		cwp_fx_update_funding = yes
 	}
 	# The live switch, and the modifiers that match the start figure from the first month (none while it is off).
 	if = {
@@ -720,6 +731,21 @@ cwp_fx_update_inflation = {
 	# p9: dearer imports after a devaluation, owed since the last count.
 	set_variable = { name = cwp_fx_p9_counted value = var:cwp_fx_pt }
 	set_variable = { name = cwp_fx_pt value = 0 }
+	# p12: a credit boom. Fragility as stored before this pulse's C2b, in a loose year without financing.
+	if = {
+		limit = {
+			cwp_fx_is_live = yes
+			has_variable = cwp_fx_fragility
+			var:cwp_fx_fragility >= 4
+			cwp_fx_loose_year = yes
+			var:cwp_fx_m_fin = 0
+		}
+		set_variable = cwp_fx_p12_counted
+	}
+	else_if = {
+		limit = { has_variable = cwp_fx_p12_counted }
+		remove_variable = cwp_fx_p12_counted
+	}
 	# p6 and the sum.
 	set_variable = { name = cwp_fx_staples value = cwp_fx_staple_count }
 	set_variable = { name = cwp_fx_press value = cwp_fx_pressure }
@@ -776,20 +802,6 @@ cwp_fx_update_inflation = {
 			var:cwp_fx_parity_mem > 0
 		}
 		change_variable = { name = cwp_fx_parity_mem subtract = 1 }
-	}
-}
-
-# Country scope, not decentralized. C2b: fragility, a shadow until stage 2c. Held at 0 where there are no banks.
-cwp_fx_update_fragility = {
-	if = {
-		limit = { var:cwp_fx_depth >= 1 }
-		set_variable = { name = cwp_fx_frag_step value = cwp_fx_fragility_step }
-		change_variable = { name = cwp_fx_fragility add = var:cwp_fx_frag_step }
-		clamp_variable = { name = cwp_fx_fragility min = 0 max = 5 }
-	}
-	else = {
-		set_variable = { name = cwp_fx_frag_step value = 0 }
-		set_variable = { name = cwp_fx_fragility value = 0 }
 	}
 }
 
@@ -910,13 +922,17 @@ cwp_fx_live_off = {
 			limit = { has_variable = cwp_fx_defend }
 			cwp_fx_defense_off = yes
 		}
-		if = {
-			limit = { has_variable = cwp_fx_supported }
-			remove_variable = cwp_fx_supported
-		}
-		set_variable = { name = cwp_fx_stance value = 0 }
-		set_variable = { name = cwp_fx_stance_month value = 0 }
-		cwp_fx_remove_timed_terms = yes
+			if = {
+				limit = { has_variable = cwp_fx_supported }
+				remove_variable = cwp_fx_supported
+			}
+			if = {
+				limit = { has_variable = cwp_fx_bank_crisis }
+				cwp_fx_end_bank_crisis = yes
+			}
+			set_variable = { name = cwp_fx_stance value = 0 }
+			set_variable = { name = cwp_fx_stance_month value = 0 }
+			cwp_fx_remove_timed_terms = yes
 		if = {
 			limit = { cwp_fx_runs_monthly = yes }
 			cwp_fx_update_valuation = yes
@@ -936,6 +952,7 @@ cwp_fx_remove_timed_terms = {
 	if = { limit = { has_modifier = cwp_fx_currency_reform_cost } remove_modifier = cwp_fx_currency_reform_cost }
 	if = { limit = { has_modifier = cwp_fx_forced_exit } remove_modifier = cwp_fx_forced_exit }
 	if = { limit = { has_modifier = cwp_fx_support_cost } remove_modifier = cwp_fx_support_cost }
+	if = { limit = { has_modifier = cwp_fx_bank_rescue_cost } remove_modifier = cwp_fx_bank_rescue_cost }
 }
 
 # ---- C6: modifiers (spec 2.8, section 4) --------------------------------------------------------------------
@@ -1128,6 +1145,64 @@ cwp_fx_swap_modifiers = {
 			add_modifier = { name = cwp_fx_stance_credit_easy multiplier = 2 }
 		}
 		set_variable = { name = cwp_fx_credit_applied value = cwp_fx_credit_code_wanted }
+	}
+	# 4d Bank funding (dormant until deposits float).
+	if = {
+		limit = { NOT = { var:cwp_fx_funding_applied = cwp_fx_funding_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_funding_cheap }
+			remove_modifier = cwp_fx_funding_cheap
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_funding_dear }
+			remove_modifier = cwp_fx_funding_dear
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_funding_very_dear }
+			remove_modifier = cwp_fx_funding_very_dear
+		}
+		if = {
+			limit = { cwp_fx_funding_code_wanted = -1 }
+			add_modifier = { name = cwp_fx_funding_cheap }
+		}
+		else_if = {
+			limit = { cwp_fx_funding_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_funding_dear }
+		}
+		else_if = {
+			limit = { cwp_fx_funding_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_funding_very_dear }
+		}
+		set_variable = { name = cwp_fx_funding_applied value = cwp_fx_funding_code_wanted }
+	}
+	# 4e The banking crisis, at the size of the country's financial depth; it follows the depth as it falls.
+	if = {
+		limit = { NOT = { var:cwp_fx_crisis_applied = cwp_fx_crisis_code_wanted } }
+		if = {
+			limit = { has_modifier = cwp_fx_banking_crisis }
+			remove_modifier = cwp_fx_banking_crisis
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_banking_crisis_rate }
+			remove_modifier = cwp_fx_banking_crisis_rate
+		}
+		if = {
+			limit = { cwp_fx_crisis_code_wanted = 1 }
+			add_modifier = { name = cwp_fx_banking_crisis }
+		}
+		else_if = {
+			limit = { cwp_fx_crisis_code_wanted = 2 }
+			add_modifier = { name = cwp_fx_banking_crisis multiplier = 2 }
+		}
+		else_if = {
+			limit = { cwp_fx_crisis_code_wanted = 3 }
+			add_modifier = { name = cwp_fx_banking_crisis multiplier = 3 }
+		}
+		if = {
+			limit = { cwp_fx_crisis_code_wanted >= 1 }
+			add_modifier = { name = cwp_fx_banking_crisis_rate }
+		}
+		set_variable = { name = cwp_fx_crisis_applied value = cwp_fx_crisis_code_wanted }
 	}
 }
 
@@ -1456,10 +1531,11 @@ cwp_fx_run_check = {
 	}
 }
 
-# Country scope. (Stage 2c sets cwp_fx_run_seen here, the shock the banks read.)
+# Country scope. cwp_fx_run_seen is the shock the banks read at this pulse's C7.
 # VERIFY in game: scope:cwp_fx_follower reaches event cwp_fx.1 as saved here when several runs open in one pulse.
 cwp_fx_open_run = {
 	set_variable = cwp_fx_run
+	set_variable = cwp_fx_run_seen
 	set_variable = { name = cwp_fx_dry_months value = 0 }
 	set_variable = { name = cwp_fx_debt_low value = cwp_fx_principal }
 	# The record as the run opens: the anchor's answer (event cwp_fx.1) resolves after the year's record is
@@ -1525,12 +1601,12 @@ cwp_fx_clear_run = {
 	cwp_fx_sync_amounts = yes
 }
 
-# Country scope. The display entry is added when a crisis opens; its own hidden outcome removes it when the
-# flag is gone. (Stage 2c: the banking crisis; stage 3: the run on gold.)
+# Country scope. The display entry is added when a crisis opens: a run on the currency, a banking crisis or a
+# run on gold. Its own outcomes remove it when none is left.
 cwp_fx_sync_crisis_entry = {
 	if = {
 		limit = {
-			has_variable = cwp_fx_run
+			cwp_fx_any_crisis_open = yes
 			NOT = { has_journal_entry = je_cwp_fx_crisis }
 		}
 		add_journal_entry = { type = je_cwp_fx_crisis }
@@ -1538,8 +1614,9 @@ cwp_fx_sync_crisis_entry = {
 }
 
 # Country scope. The forced exit of 2.13: the only place a regime changes without the government choosing.
-# (Stage 2c sets cwp_fx_forced_seen here.)
+# cwp_fx_forced_seen is a shock the banks read at the next January count.
 cwp_fx_forced_exit_effect = {
+	set_variable = cwp_fx_forced_seen
 	set_variable = cwp_fx_route_scripted
 	activate_law = law_type:law_cwp_managed_float
 	cwp_fx_after_law_change = yes
@@ -1637,12 +1714,13 @@ cwp_fx_law_change_rules = {
 # 1 devaluation to par, 2 to a competitive rate, 3 revaluation, 4 float by the control, 5 exchange controls,
 # 6 currency reform, 7 forced exit, 8 run opened, 9 run ended, 10 support received, 11 change of anchor,
 # 12 defense on, 13 defense off, 14 regime changed by enactment, 21 to 24 stance set to tight, neutral, easy,
-# financing. The figure, the memory and the months are those before the change.
+# financing, 30 banking crisis opened (shock=1 when one of the five shocks of test criterion 9.2c.3 held),
+# 31 banking crisis ended, 32 banks recapitalized. The figure, the memory and the months are those before the change.
 cwp_fx_log_event = {
 	if = {
 		limit = { has_global_variable = cwp_fx_debug }
 		set_variable = { name = cwp_fx_log_ev value = $CODE$ }
-		debug_log = "CWPFX;E;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];ev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_log_ev')|0];ai=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_is_ai')|0];p=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_pulse')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mem=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_parity_mem')|0];dry=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_dry_months')|0];defm=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_defend_months')|0];open=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_run_open')|0]"
+		debug_log = "CWPFX;E;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];ev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_log_ev')|0];ai=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_is_ai')|0];p=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_pulse')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mem=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_parity_mem')|0];dry=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_dry_months')|0];defm=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_defend_months')|0];open=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_run_open')|0];shock=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_shock')|0]"
 	}
 }
 
@@ -1973,7 +2051,17 @@ cwp_fx_ai_yearly = {
 		}
 		cwp_fx_do_currency_reform = yes
 	}
-	# Group G, the bank rescue, is stage 2c.
+	# Group G: recapitalize the banks only where the crisis is large and the treasury can carry it; otherwise
+	# wait, since the crisis heals a point a year and ends at the fifth January count at the latest.
+	if = {
+		limit = {
+			cwp_fx_can_bank_rescue = yes
+			var:cwp_fx_depth >= 2
+			cwp_fx_is_borrowing = no
+			NOT = { has_variable = cwp_fx_bailed }
+		}
+		cwp_fx_do_bank_rescue = yes
+	}
 }
 
 # Group A: the stance, once a year. The second roll keeps rule A2b from always firing together with B2.
@@ -2045,6 +2133,7 @@ cwp_fx_ai_stance = {
 	else_if = {	# A2b: end a lingering moderate inflation, or work monetized debt off in quiet years
 		limit = {
 			is_at_war = no
+			NOT = { has_variable = cwp_fx_bank_crisis }
 			OR = {
 				AND = {
 					var:cwp_fx_inf = 1
@@ -2059,13 +2148,39 @@ cwp_fx_ai_stance = {
 		}
 		set_variable = { name = cwp_fx_ai_want value = 1 }
 	}
-	# A3, easy money to heal a banking crisis, is stage 2c: no AI country holds easy money in 2b.
+	else_if = {	# A3: easy money, only to heal an open banking crisis, and only where it feeds nothing else
+		limit = {
+			has_variable = cwp_fx_bank_crisis
+			cwp_fx_imf_programme_running = no
+			OR = {
+				has_law_or_variant = law_type:law_cwp_managed_float
+				AND = {
+					cwp_fx_has_adjustable_peg = yes
+					var:cwp_fx_val <= 0
+				}
+			}
+			var:cwp_fx_easy_stock = 0
+			var:cwp_fx_inf = 0
+			is_at_war = no
+			var:cwp_fx_staples < cwp_fx_staples_some
+			var:cwp_fx_pt = 0
+			NOT = { has_variable = cwp_fx_run }
+		}
+		set_variable = { name = cwp_fx_ai_want value = -1 }
+	}
 	if = {
 		limit = {
 			var:cwp_fx_ai_want = 1
 			cwp_fx_can_stance_tight = yes
 		}
 		cwp_fx_do_set_stance = { STANCE = 1 }
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_ai_want = -1
+			cwp_fx_can_stance_easy = yes
+		}
+		cwp_fx_do_set_stance = { STANCE = -1 }
 	}
 	else_if = {
 		limit = {
@@ -2193,7 +2308,8 @@ cwp_fx_ai_run_monthly = {
 # Inline strings, as every debug_log of the mod and of vanilla. Fields are separated by semicolons and parsed
 # by tools/econ_bench/fx_log.py. Lines: C one currency authority, A its anchor (only when it has one), L one
 # locked subject, W the world, X the largest claims other than the key currency's, M the monthly step.
-# n counts yearly pulses (0 = the start census). f1, f3, f4, f5 and c5 are always 0 before stage 2c and 3.
+# n counts yearly pulses (0 = the start census). f1 to f6 are the fragility terms of the count; bc is 1 while a
+# banking crisis is open, p12 the credit boom term and target_no12 the step the pressure points to without it.
 # Stage 2b fields of the C line: stance, mt/me/mf (tight, easy and financing months of the year), tbank, easy and
 # fin (the stocks), mem, loose_prev, open (a run is open) and dry (its counted months). rev1000 is
 # weekly revenue over GDP, times 1000. gdp and claims are in millions.
@@ -2228,7 +2344,7 @@ cwp_fx_log_pulse = {
 		if = {
 			limit = { cwp_fx_is_authority = yes }
 			change_global_variable = { name = cwp_fx_log_auth add = 1 }
-			debug_log = "CWPFX;C;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];tier=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tier')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];auth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_authority')|0];ai=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_is_ai')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];staples=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_staples')|0];war=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_at_war')|0];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0];debt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt')|3];debt_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_debt_review')|3];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];rev1000=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_revenue_share')|4];band=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt_band')|0];default=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_default')|0];press=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_press')|0];target=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_target')|0];cap=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_cap')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mis=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_mis')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];drift=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_drift')|0];run=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_run')|0];stance=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_stance')|0];mt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_tight')|0];me=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_easy')|0];mf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_fin')|0];tbank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tight_bank')|0];easy=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_easy_stock')|0];fin=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fin_stock')|0];mem=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_parity_mem')|0];loose_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_loose_prev')|0];open=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_run_open')|0];dry=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_dry_months')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];f1=0;f2=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f2')|0];f3=0;f4=0;f5=0;f6=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f6')|0]"
+			debug_log = "CWPFX;C;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];law=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_law_code')|0];tier=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tier')|0];rank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_rank')|0];auth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_authority')|0];ai=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_is_ai')|0];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];staples=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_staples')|0];war=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_at_war')|0];war_months=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_war_months')|0];debt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt')|3];debt_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_debt_review')|3];borrowing=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_borrowing')|0];rev1000=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_revenue_share')|4];band=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_debt_band')|0];default=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_in_default')|0];press=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_press')|0];target=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_target')|0];cap=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_cap')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];mis=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_mis')|0];eff=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_eff')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];drift=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_drift')|0];run=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_run')|0];stance=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_stance')|0];mt=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_tight')|0];me=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_easy')|0];mf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_m_fin')|0];tbank=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_tight_bank')|0];easy=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_easy_stock')|0];fin=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fin_stock')|0];mem=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_parity_mem')|0];loose_prev=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_loose_prev')|0];open=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_run_open')|0];dry=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_dry_months')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];f1=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f1')|0];f2=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f2')|0];f3=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f3')|0];f4=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f4')|0];f5=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f5')|0];f6=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_f6')|0];bc=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_bank_crisis')|0];p12=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_p12')|0];target_no12=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_target_no12')|0]"
 			if = {
 				limit = { exists = var:cwp_fx_anchor }
 				debug_log = "CWPFX;A;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];anchor=[THIS.GetCountry.MakeScope.Var('cwp_fx_anchor').GetCountry.GetNameNoFormatting]"
@@ -2236,7 +2352,7 @@ cwp_fx_log_pulse = {
 		}
 		else = {
 			change_global_variable = { name = cwp_fx_log_locked add = 1 }
-			debug_log = "CWPFX;L;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0]"
+			debug_log = "CWPFX;L;n=[GetGlobalVariable('cwp_fx_pulse_n').GetValue|0];c=[THIS.GetCountry.GetNameNoFormatting];gdp=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gdp_millions')|0];inf=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_inf')|0];val=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_val')|0];banks=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_bank_levels')|0];bank_ratio=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_ratio')|4];bank_share=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_bank_share')|5];depth_seen=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth_seen')|0];depth=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_depth')|0];frag=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_gui_fragility')|0];bc=[THIS.GetCountry.MakeScope.ScriptValue('cwp_fx_log_bank_crisis')|0]"
 		}
 	}
 	if = {

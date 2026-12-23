@@ -619,3 +619,60 @@ cwp_fx_small_clean_floater = {
 	var:cwp_fx_fin_stock = 0
 	cwp_fx_has_clean_record = yes
 }
+
+# ---- Stage 2c: banking (spec 6A) ----------------------------------------------------------------------------
+
+# The bust: three or more tight months since the last January count, in a year that was itself a loose year or
+# followed one. Read inside the pulse, before the record is closed.
+cwp_fx_bank_bust = {
+	has_variable = cwp_fx_m_tight
+	var:cwp_fx_m_tight >= cwp_fx_bust_tight_months
+	OR = {
+		cwp_fx_loose_year = yes
+		AND = {
+			has_variable = cwp_fx_loose_prev
+			var:cwp_fx_loose_prev = 1
+		}
+	}
+}
+
+# The shocks that test criterion 9.2c.3 names: a run opened, a default, a forced exit, the bust, or fragility
+# at 5 at two January counts running. None reads the stance of the day.
+cwp_fx_bank_shock_logged = {
+	OR = {
+		has_variable = cwp_fx_run_seen
+		in_default = yes
+		has_variable = cwp_fx_forced_seen
+		cwp_fx_bank_bust = yes
+		AND = {
+			has_variable = cwp_fx_frag_top
+			var:cwp_fx_frag_top >= 2
+		}
+	}
+}
+
+# Any shock (6A.5): those, or very dear funding.
+cwp_fx_bank_shock = {
+	OR = {
+		cwp_fx_bank_shock_logged = yes
+		AND = {
+			has_variable = cwp_fx_funding
+			var:cwp_fx_funding = 2
+		}
+	}
+}
+
+# Control 12: a banking crisis is open, the country runs its own currency and is not in default.
+cwp_fx_can_bank_rescue = {
+	cwp_fx_controls_open = yes
+	has_variable = cwp_fx_bank_crisis
+	in_default = no
+}
+
+# One of the crises the display entry shows is open. (Stage 3 adds the run on gold.)
+cwp_fx_any_crisis_open = {
+	OR = {
+		has_variable = cwp_fx_run
+		has_variable = cwp_fx_bank_crisis
+	}
+}

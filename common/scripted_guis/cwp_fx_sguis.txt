@@ -197,6 +197,23 @@ cwp_fx_interest_terms_sgui = {
 			limit = { has_modifier = cwp_fx_run_on_currency }
 			custom_tooltip = cwp_fx_it_run
 		}
+		# Stage 2c: banking.
+		if = {
+			limit = { has_modifier = cwp_fx_banking_crisis_rate }
+			custom_tooltip = cwp_fx_it_banking_crisis
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_funding_cheap }
+			custom_tooltip = cwp_fx_it_funding_cheap
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_funding_dear }
+			custom_tooltip = cwp_fx_it_funding_dear
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_funding_very_dear }
+			custom_tooltip = cwp_fx_it_funding_very_dear
+		}
 	}
 }
 
@@ -262,6 +279,10 @@ cwp_fx_pressure_terms_sgui = {
 				var:cwp_fx_p9_counted > 0
 			}
 			custom_tooltip = cwp_fx_pt_devaluation
+		}
+		if = {
+			limit = { has_variable = cwp_fx_p12_counted }
+			custom_tooltip = cwp_fx_pt_boom
 		}
 		if = {
 			limit = {
@@ -800,6 +821,153 @@ cwp_fx_show_float_live_sgui = {
 			has_law_or_variant = law_type:law_cwp_managed_float
 			has_law_or_variant = law_type:law_cwp_free_float
 		}
+	}
+}
+
+# ---- Stage 2c: banking (spec 5.1.5 control 12, 6A) -----------------------------------------------------------
+
+cwp_fx_show_bank_crisis_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_bank_crisis
+	}
+}
+
+# Control 12. A subject inside its overlord's market has no control and waits the crisis out.
+cwp_fx_bank_rescue_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_bank_crisis
+		cwp_fx_controls_open = yes
+	}
+	is_valid = {
+		cwp_fx_can_bank_rescue = yes
+	}
+	effect = {
+		custom_tooltip = cwp_fx_bank_rescue_effect
+		hidden_effect = {
+			cwp_fx_do_bank_rescue = yes
+		}
+	}
+	confirm_title = cwp_fx_bank_rescue_title
+	confirm_text = cwp_fx_bank_rescue_confirm
+}
+
+# The funding row: only once deposits have a floating price.
+cwp_fx_show_funding_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_global_variable = cwp_fx_funding_live
+		has_variable = cwp_fx_funding
+	}
+}
+
+# Why fragility moved at the last January count (6A.4): the terms as C2b stored them.
+cwp_fx_fragility_terms_sgui = {
+	scope = country
+	effect = {
+		if = {
+			limit = { has_variable = cwp_fx_bank_crisis }
+			custom_tooltip = cwp_fx_ft_crisis
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f1_counted
+				var:cwp_fx_f1_counted = 1
+			}
+			custom_tooltip = cwp_fx_ft_f1
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f2_counted
+				var:cwp_fx_f2_counted = 1
+			}
+			custom_tooltip = cwp_fx_ft_f2
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f3_counted
+				var:cwp_fx_f3_counted = 1
+			}
+			custom_tooltip = cwp_fx_ft_f3
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f4_counted
+				var:cwp_fx_f4_counted = 1
+			}
+			custom_tooltip = cwp_fx_ft_f4
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f5_counted
+				var:cwp_fx_f5_counted = -1
+			}
+			custom_tooltip = cwp_fx_ft_f5
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_f6_counted
+				var:cwp_fx_f6_counted = -1
+			}
+			custom_tooltip = cwp_fx_ft_f6
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_depth
+				var:cwp_fx_depth = 0
+			}
+			custom_tooltip = cwp_fx_ft_no_banks
+		}
+	}
+}
+
+# A turn to tight money now would be the bust: fragility 3 or more, loose money this year or last, and fewer
+# than three tight months counted so far.
+cwp_fx_show_bust_warning_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_controls_open = yes
+		NOT = { has_variable = cwp_fx_bank_crisis }
+		has_variable = cwp_fx_depth
+		var:cwp_fx_depth >= 1
+		has_variable = cwp_fx_fragility
+		var:cwp_fx_fragility >= cwp_fx_bank_open_fragility
+		has_variable = cwp_fx_m_tight
+		var:cwp_fx_m_tight < cwp_fx_bust_tight_months
+		OR = {
+			cwp_fx_loose_year = yes
+			AND = {
+				has_variable = cwp_fx_loose_prev
+				var:cwp_fx_loose_prev = 1
+			}
+		}
+	}
+}
+
+cwp_fx_show_frag_top_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_live = yes
+		NOT = { has_variable = cwp_fx_bank_crisis }
+		has_variable = cwp_fx_frag_top
+		var:cwp_fx_frag_top = 1
+	}
+}
+
+# The ratio pointed across a line at the last January count: a second count there moves the depth.
+cwp_fx_show_depth_change_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_depth
+		has_variable = cwp_fx_depth_seen
+		NOT = { var:cwp_fx_depth = var:cwp_fx_depth_seen }
 	}
 }
 
