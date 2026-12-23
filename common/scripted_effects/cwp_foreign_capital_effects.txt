@@ -1,0 +1,34 @@
+﻿# Cold War Project: foreign ownership (docs/agents/areas/economy-overhaul-trade.md).
+
+# Country scope, root = the same country (yearly pulse). Reads the share of the economy owned from abroad into
+# cwp_foreign_owned_share (0 to 1) and applies its effects. gdp_ownership_ratio reads one owner at a time, so the
+# share is the sum over all other countries; an overlord counts as foreign.
+cwp_foreign_capital_update = {
+	set_variable = { name = cwp_foreign_owned_share value = 0 }
+	every_country = {
+		limit = {
+			NOT = { this = root }
+			NOT = { is_country_type = decentralized }
+		}
+		save_temporary_scope_as = cwp_fc_owner
+		root = {
+			change_variable = { name = cwp_foreign_owned_share add = cwp_foreign_capital_owner_ratio }
+		}
+	}
+	if = {
+		limit = { has_modifier = cwp_foreign_capital_techniques }
+		remove_modifier = cwp_foreign_capital_techniques
+	}
+	if = {
+		limit = { cwp_foreign_capital_technique_steps > 0 }
+		add_modifier = { name = cwp_foreign_capital_techniques multiplier = cwp_foreign_capital_technique_steps }
+	}
+	if = {
+		limit = { has_modifier = cwp_foreign_capital_resentment }
+		remove_modifier = cwp_foreign_capital_resentment
+	}
+	if = {
+		limit = { cwp_foreign_capital_resentment_steps > 0 }
+		add_modifier = { name = cwp_foreign_capital_resentment multiplier = cwp_foreign_capital_resentment_steps }
+	}
+}
