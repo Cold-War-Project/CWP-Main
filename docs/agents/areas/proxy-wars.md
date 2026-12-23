@@ -1,6 +1,6 @@
 # Proxy wars, falling regimes and regional wars (`cwp_rc_`, `cwp_px_`, `cwp_rw_`, `cwp_rsit_`)
 
-Built 23 December 2026 on one branch, one commit per part, so the maintainer can take parts in or leave them out. **Nothing here has been launched in game.** No tag, no date, nothing forced: every trigger reads state.
+Built 23 December 2026 on one branch, one commit per part plus a "review fix" commit for parts 1, 2, 3b, 4 and 5 (take both), so the maintainer can take parts in or leave them out. **Nothing here has been launched in game.** No tag, no date, nothing forced: every trigger reads state.
 
 | Part | What | Prefix | Needs |
 |---|---|---|---|
