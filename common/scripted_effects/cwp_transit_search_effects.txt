@@ -1,0 +1,45 @@
+﻿# Cold War Project: transit rights for landlocked countries. Docs: docs/agents/areas/economy-overhaul-trade.md, section E.
+
+# Country scope (the landlocked country, also root). Turns to the neighbor it gets on with best. An AI neighbor agrees;
+# a player is asked: the neighbor (cwp_transit.1), or the landlocked country itself (cwp_transit.2).
+cwp_transit_search = {
+	# Ask at most once a year.
+	set_variable = { name = cwp_transit_search_cd years = 1 }
+	save_scope_as = cwp_transit_seeker
+	ordered_country = {
+		limit = { cwp_transit_can_offer = { SEEKER = scope:cwp_transit_seeker } }
+		order_by = relations:root
+		position = 0
+		check_range_bounds = no
+		if = {
+			limit = { is_player = yes }
+			trigger_event = { id = cwp_transit.1 }
+		}
+		else_if = {
+			limit = { scope:cwp_transit_seeker = { is_player = yes } }
+			save_scope_as = cwp_transit_host
+			scope:cwp_transit_seeker = { trigger_event = { id = cwp_transit.2 } }
+		}
+		else = {
+			cwp_transit_grant = { SEEKER = scope:cwp_transit_seeker }
+		}
+	}
+}
+
+# Country scope: this country opens its ports to $SEEKER$.
+cwp_transit_grant = {
+	save_scope_as = cwp_transit_grantor
+	create_treaty = {
+		first_country = $SEEKER$
+		second_country = scope:cwp_transit_grantor
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = transit_rights
+				source_country = scope:cwp_transit_grantor
+				target_country = $SEEKER$
+			}
+		}
+	}
+}

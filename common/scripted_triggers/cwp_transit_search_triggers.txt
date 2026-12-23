@@ -1,0 +1,40 @@
+﻿# Cold War Project: transit rights for landlocked countries. Docs: docs/agents/areas/economy-overhaul-trade.md, section E.
+
+# Country scope; SEEKER = the same country. It runs its own market, its capital can't reach the world market, and nobody has promised it transit
+# rights. A country whose treaty has stopped working is not covered here: that needs its own rule.
+cwp_transit_needs_route = {
+	is_junior_in_customs_union = no
+	is_revolutionary = no
+	is_secessionist = no
+	# Isolationism forbids the trade centers that would use the route.
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	capital ?= { world_market_access <= 0 }
+	NOT = {
+		any_scope_treaty = {
+			any_scope_article = {
+				has_type = transit_rights
+				target_country ?= $SEEKER$
+			}
+		}
+	}
+}
+
+# Country scope: a neighbor of $SEEKER$ that can open a route and has no quarrel with it. It runs its own market, as the
+# treaty article demands, and reaches the world market from its own coast.
+cwp_transit_can_offer = {
+	NOT = { this = $SEEKER$ }
+	is_coastal = yes
+	is_junior_in_customs_union = no
+	is_revolutionary = no
+	is_secessionist = no
+	$SEEKER$ = { has_strategic_land_adjacency = PREV }
+	capital ?= { world_market_access > 0 }
+	NOT = { has_war_with = $SEEKER$ }
+	"relations($SEEKER$)" > relations_threshold:cold
+	NOT = { is_target_in_variable_list = { name = cwp_transit_refused target = $SEEKER$ } }
+	NOR = {
+		has_diplomatic_pact = { who = $SEEKER$ type = embargo }
+		has_attitude = { who = $SEEKER$ attitude = antagonistic }
+		has_attitude = { who = $SEEKER$ attitude = belligerent }
+	}
+}

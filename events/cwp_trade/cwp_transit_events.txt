@@ -1,0 +1,83 @@
+﻿# Cold War Project: transit rights (docs/agents/areas/economy-overhaul-trade.md, section E).
+# Fired by cwp_transit_search (common/scripted_effects/cwp_transit_search_effects.txt), for players only.
+namespace = cwp_transit
+
+# Root = the neighbor with a coast, scope:cwp_transit_seeker = the landlocked country.
+cwp_transit.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_transit.1.t
+	desc = cwp_transit.1.d
+	flavor = cwp_transit.1.f
+
+	duration = 3
+
+	trigger = {
+		scope:cwp_transit_seeker ?= { cwp_transit_needs_route = { SEEKER = scope:cwp_transit_seeker } }
+		cwp_transit_can_offer = { SEEKER = scope:cwp_transit_seeker }
+	}
+
+	# Open the ports.
+	option = {
+		name = cwp_transit.1.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_transit.1.a.tt
+			cwp_transit_grant = { SEEKER = scope:cwp_transit_seeker }
+		}
+		change_relations = { country = scope:cwp_transit_seeker value = 20 }
+	}
+
+	# Keep the border closed.
+	option = {
+		name = cwp_transit.1.b
+		custom_tooltip = cwp_transit.1.b.tt
+		add_to_variable_list = { name = cwp_transit_refused target = scope:cwp_transit_seeker years = 5 }
+		change_relations = { country = scope:cwp_transit_seeker value = -20 }
+	}
+}
+
+# Root = the landlocked country, scope:cwp_transit_host = the neighbor that is ready to let its trade through.
+cwp_transit.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "europenorthamerica_capitalists_meeting"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = cwp_transit.1.t
+	desc = cwp_transit.2.d
+	flavor = cwp_transit.1.f
+
+	duration = 3
+
+	trigger = {
+		cwp_transit_needs_route = { SEEKER = root }
+		scope:cwp_transit_host ?= { cwp_transit_can_offer = { SEEKER = root } }
+	}
+
+	# Sign.
+	option = {
+		name = cwp_transit.2.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_transit.2.a.tt
+			scope:cwp_transit_host = { cwp_transit_grant = { SEEKER = root } }
+		}
+	}
+
+	# Depend on nobody.
+	option = {
+		name = cwp_transit.2.b
+		custom_tooltip = cwp_transit.2.b.tt
+		set_variable = { name = cwp_transit_search_cd years = 5 }
+	}
+}
