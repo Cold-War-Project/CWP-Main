@@ -100,7 +100,9 @@ cwp_demog_urban_value = {
 #   urban factor = min(1, U/(U+A) / urban_full + land_weight x lack of land)
 #   lack of land = clamp((land_none - R) / (land_none - land_full), 0, 1), R = arable per million
 #   SoL factor   = clamp((average SoL - sol_start) / (sol_full - sol_start), 0, 1)
-# So +18 in a rural or poor country, down to -42 in one that is urban (or short of land) and past SoL 25.
+# and at most the crowded ceiling, base x (1 - premium_fade x lack of land): the rural premium fades as farmland per
+# person runs out, whatever the living standard (a poor crowded country has no spare land for new families).
+# So +18 in a rural or poor country with land to spare, +5 in one without, down to -42 in one that is urban (or short of land) and past SoL 25.
 # Generic: no tags, dates or technologies. Fitted by population/f-fit (guard_search.py, final.py).
 cwp_demog_transition_base = 18
 cwp_demog_transition_depth = 60
@@ -110,6 +112,9 @@ cwp_demog_transition_land_full = 15
 cwp_demog_transition_land_weight = 0.5
 cwp_demog_transition_sol_start = 22
 cwp_demog_transition_sol_full = 25
+# Share of the rural premium that is gone when lack of land is 1 (0 = the 0.3.0 curve). Replayed on nine runs to 1991:
+# 0.75 brings China from 140% to about 115% of its 1990 population (population.md, "Crowded ceiling").
+cwp_demog_transition_premium_fade = 0.75
 
 cwp_demog_land_lack = {
 	value = cwp_demog_transition_land_none
@@ -144,6 +149,15 @@ cwp_demog_transition_sol_factor = {
 	max = 1
 }
 
+# The most T may be: base x (1 - premium_fade x lack of land).
+cwp_demog_transition_crowded_ceiling = {
+	value = cwp_demog_land_lack
+	multiply = cwp_demog_transition_premium_fade
+	multiply = -1
+	add = 1
+	multiply = cwp_demog_transition_base
+}
+
 # T, whole percent (may be negative).
 cwp_demog_transition_value = {
 	value = cwp_demog_transition_depth
@@ -151,6 +165,7 @@ cwp_demog_transition_value = {
 	multiply = cwp_demog_transition_sol_factor
 	multiply = -1
 	add = cwp_demog_transition_base
+	max = cwp_demog_transition_crowded_ceiling
 	multiply = cwp_demog_curve_variant
 	round = yes
 }
