@@ -122,17 +122,18 @@ cwp_fx_qualifies_as_par_value_member = {
 
 # "Borrowing", defined once (spec 2.1): in default, heavily indebted, or more indebted than at the last January
 # count. Compares two stored levels a year apart; the budget of the day is never read.
-# scaled_debt is the debt as a share of the credit limit (engine reference), not of GDP: 0.25 means a quarter
-# of the credit limit is used.
-# VERIFY in game: scaled_debt is higher after a year of deficit. A growing economy raises its credit limit, so
-# the share can fall while the debt grows; if the 2a log shows that, compare the value link principal instead.
+# "Heavily indebted" is a share: scaled_debt is the debt as a share of the credit limit (engine reference), not
+# of GDP, and 0.25 means a quarter of the credit limit is used. "More indebted" is an amount: the debt
+# principal against the principal stored at the last January count. A share would fall in a growing economy
+# while the debt grows (review 2c-3, S4). This is the one definition; every rule reads this trigger.
+# VERIFY in game: the value link principal (cwp_fx_principal) rises with a year of deficit.
 cwp_fx_is_borrowing = {
 	OR = {
 		in_default = yes
 		scaled_debt >= cwp_fx_borrowing_debt
 		AND = {
-			has_variable = cwp_fx_debt_review
-			scaled_debt > var:cwp_fx_debt_review
+			has_variable = cwp_fx_principal_review
+			cwp_fx_principal > var:cwp_fx_principal_review
 		}
 	}
 }
@@ -647,7 +648,10 @@ cwp_fx_bank_bust = {
 cwp_fx_bank_shock_logged = {
 	OR = {
 		has_variable = cwp_fx_run_seen
-		in_default = yes
+		AND = {	# a default that began since the last January count: an event, not a standing state
+			in_default = yes
+			NOT = { has_variable = cwp_fx_default_was }
+		}
 		has_variable = cwp_fx_forced_seen
 		cwp_fx_bank_bust = yes
 		AND = {
@@ -661,18 +665,21 @@ cwp_fx_bank_shock_logged = {
 cwp_fx_bank_shock = {
 	OR = {
 		cwp_fx_bank_shock_logged = yes
-		AND = {
+		AND = {	# funding that became very dear since the last January count
 			has_variable = cwp_fx_funding
 			var:cwp_fx_funding = 2
+			NOT = { has_variable = cwp_fx_funding_was }
 		}
 	}
 }
 
-# Control 12: a banking crisis is open, the country runs its own currency and is not in default.
+# Control 12: a banking crisis is open, the country runs its own currency, is not in default, and is not
+# still paying for an earlier recapitalization (a second one would otherwise cost only the months left).
 cwp_fx_can_bank_rescue = {
 	cwp_fx_controls_open = yes
 	has_variable = cwp_fx_bank_crisis
 	in_default = no
+	NOT = { has_modifier = cwp_fx_bank_rescue_cost }
 }
 
 # One of the crises the display entry shows is open.
@@ -775,6 +782,9 @@ cwp_fx_key_depth_ok = {
 		limit = { has_global_variable = cwp_fx_deep_cand }
 		has_variable = cwp_fx_depth
 		var:cwp_fx_depth >= 2
+	}
+	trigger_else = {
+		always = yes
 	}
 }
 

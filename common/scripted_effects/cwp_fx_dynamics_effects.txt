@@ -194,8 +194,18 @@ cwp_fx_monthly = {
 	# The month has only just begun: the first stance change of the next five days counts for the whole month.
 	set_variable = { name = cwp_fx_month_day value = yes days = 5 }
 	if = {
-		limit = { NOT = { has_variable = cwp_fx_debt_review } }
+		limit = {
+			OR = {
+				NOT = { has_variable = cwp_fx_debt_review }
+				NOT = { has_variable = cwp_fx_principal_review }
+				NOT = { has_variable = cwp_fx_debt_high }
+			}
+		}
 		cwp_fx_debt_record = yes
+	}
+	else_if = {	# the highest share of the credit limit in use at any monthly step since the January count
+		limit = { scaled_debt > var:cwp_fx_debt_high }
+		set_variable = { name = cwp_fx_debt_high value = scaled_debt }
 	}
 	if = {
 		limit = { NOT = { has_variable = cwp_fx_m_war } }
@@ -351,9 +361,13 @@ cwp_fx_monthly = {
 	}
 }
 
-# Country scope. The debt level the borrowing test compares with until the next January count.
+# Country scope. The debt the borrowing test compares with until the next January count: the amount owed
+# (cwp_fx_principal_review). The share of the credit limit is kept for the log (cwp_fx_debt_review), and the
+# monthly record of the highest share starts again (cwp_fx_debt_high, read by the cover's debt terms).
 cwp_fx_debt_record = {
 	set_variable = { name = cwp_fx_debt_review value = scaled_debt }
+	set_variable = { name = cwp_fx_principal_review value = cwp_fx_principal }
+	set_variable = { name = cwp_fx_debt_high value = scaled_debt }
 }
 
 # ---- Start values (spec 2.9) --------------------------------------------------------------------------------
@@ -618,6 +632,7 @@ cwp_fx_update_cover = {
 				}
 			}
 			cwp_fx_gold_sound_again = yes	# on gold or off it: at 75 the stall count and the mark of a price rise go
+			set_global_variable = { name = cwp_fx_cover_jan value = global_var:cwp_fx_cover }	# as this count leaves it
 			cwp_fx_cover_close_year = yes
 			cwp_fx_apply_cover_band = yes
 		}
@@ -920,6 +935,16 @@ cwp_fx_copy_owner = {
 		limit = { has_variable = cwp_fx_defend }
 		cwp_fx_defense_off = yes
 	}
+	# It has no stance of its own, so it has no month record: the fragility term for loose money, the bust and
+	# the slower or faster healing do not apply to it (spec 6A.5 gives a locked subject two shocks only, the
+	# default and very dear funding). A record from the time it had a currency would otherwise stay for good.
+	if = {
+		limit = { has_variable = cwp_fx_m_tight }
+		set_variable = { name = cwp_fx_m_tight value = 0 }
+		set_variable = { name = cwp_fx_m_easy value = 0 }
+		set_variable = { name = cwp_fx_m_fin value = 0 }
+		set_variable = { name = cwp_fx_loose_prev value = 0 }
+	}
 	if = {
 		limit = {
 			has_variable = cwp_fx_mis
@@ -1049,6 +1074,7 @@ cwp_fx_remove_timed_terms = {
 	if = { limit = { has_modifier = cwp_fx_forced_exit } remove_modifier = cwp_fx_forced_exit }
 	if = { limit = { has_modifier = cwp_fx_support_cost } remove_modifier = cwp_fx_support_cost }
 	if = { limit = { has_modifier = cwp_fx_bank_rescue_cost } remove_modifier = cwp_fx_bank_rescue_cost }
+	if = { limit = { has_modifier = cwp_fx_defense_cost_first } remove_modifier = cwp_fx_defense_cost_first }
 	if = { limit = { has_modifier = cwp_fx_gold_price_diplomacy } remove_modifier = cwp_fx_gold_price_diplomacy }
 	if = { limit = { has_modifier = cwp_fx_gold_price_mines } remove_modifier = cwp_fx_gold_price_mines }
 }
@@ -1393,6 +1419,8 @@ cwp_fx_sync_amounts = {
 			cwp_fx_is_live = yes
 			cwp_fx_runs_monthly = yes
 			has_variable = cwp_fx_defend
+			has_variable = cwp_fx_defend_months
+			var:cwp_fx_defend_months >= 1	# until the first monthly step the 30 days charged at switch-on run
 		}
 		if = {
 			limit = { NOT = { has_modifier = cwp_fx_defense_cost } }
@@ -2074,6 +2102,14 @@ cwp_fx_do_set_defense = {
 		set_variable = cwp_fx_defend
 		set_variable = { name = cwp_fx_defend_months value = 0 }
 		set_variable = { name = cwp_fx_defend_earn value = 0 }
+		# The first month is charged in full on the day, whatever the day: 30 days of the cost, kept when the
+		# switch goes off. The running cost starts at the first monthly step (cwp_fx_sync_amounts). So the
+		# step that earns nothing always costs 30 days, and no day of the month is a cheaper day to begin.
+		if = {
+			limit = { has_modifier = cwp_fx_defense_cost_first }
+			remove_modifier = cwp_fx_defense_cost_first
+		}
+		add_modifier = { name = cwp_fx_defense_cost_first days = 30 multiplier = cwp_fx_defense_price }
 		if = {
 			limit = { cwp_fx_is_key = yes }
 			cwp_fx_log_event = { CODE = 47 }	# of the gold price

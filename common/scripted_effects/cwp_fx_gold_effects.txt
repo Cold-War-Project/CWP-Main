@@ -155,13 +155,16 @@ cwp_fx_cover_tight_month = {
 	}
 }
 
-# Country scope: the key currency, at W5. The stall count (7.2 E5) is read before the cover moves: a January
-# count with the cover short after a tight year.
+# Country scope: the key currency, at W5. The stall count (7.2 E5): the cover was short as the last January
+# count left it (cwp_fx_cover_jan), and the year since was a tight year. The cover of the day is not the test:
+# by 1 January twelve tight months have already added their 5 points, so a cover that tight money only holds
+# level would never count (review 2c-3, B1).
 cwp_fx_gold_stall_count = {
 	if = {
 		limit = {
 			cwp_fx_cover_is_live = yes
-			global_var:cwp_fx_cover < cwp_fx_cover_short_line
+			has_global_variable = cwp_fx_cover_jan
+			global_var:cwp_fx_cover_jan < cwp_fx_cover_short_line
 			cwp_fx_tight_year = yes
 		}
 		if = {
@@ -221,6 +224,7 @@ cwp_fx_do_raise_gold_price = {
 	}
 	set_variable = cwp_fx_gold_raised
 	set_variable = { name = cwp_fx_gold_stall value = 0 }
+	set_global_variable = { name = cwp_fx_cover_jan value = global_var:cwp_fx_cover }	# the stall test starts again from the raised cover
 	cwp_fx_apply_cover_band = yes
 	cwp_fx_recompute = yes
 }
@@ -380,6 +384,7 @@ cwp_fx_take_key = {
 	}
 	set_global_variable = { name = cwp_fx_cover value = cwp_fx_cover_start }
 	set_global_variable = { name = cwp_fx_cover_prev value = cwp_fx_cover_start }
+	set_global_variable = { name = cwp_fx_cover_jan value = cwp_fx_cover_start }
 	set_global_variable = { name = cwp_fx_cover_tight value = 0 }
 	if = {
 		limit = { has_global_variable = cwp_fx_cover_rising }
@@ -434,6 +439,10 @@ cwp_fx_pick_key_live = {
 		}
 	}
 	cwp_fx_unmark_deep_candidates = yes
+	if = {	# the follower record is the new holder's, not the old one's (as in cwp_fx_pass_key)
+		limit = { any_country = { cwp_fx_is_key = yes } }
+		cwp_fx_cover_store = yes
+	}
 }
 
 # No scope. W4 (6.8): the candidate with the largest claims takes the role when its claims are a quarter above
@@ -538,12 +547,12 @@ cwp_fx_ai_gold_monthly = {
 		}
 		cwp_fx_do_set_defense = yes
 	}
-	else_if = {	# E3b
+	else_if = {	# E3b: off at 0.3, on under 0.25, so that a debt at the line does not switch it month by month
 		limit = {
 			has_variable = cwp_fx_defend
 			OR = {
 				is_at_war = yes
-				scaled_debt >= 0.25
+				scaled_debt >= 0.3
 			}
 		}
 		cwp_fx_do_set_defense = yes

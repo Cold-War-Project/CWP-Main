@@ -199,8 +199,8 @@ def gate_2b(rows, runs):
     print("6  AI: monetary financing in a year without a war month: %s; easy money outside a banking crisis: %s; "
           "over 12 months of easy credit: %s; stance changed outside the January count (an IMF programme start is "
           "allowed): %s; two enactments within five years: %s  %s" %
-          tuple(", ".join(x) or "none" for x in (fin_peace, easy, stock, late, flips)) +
-          (verdict(not (fin_peace or easy or stock or flips)),))
+          (tuple(", ".join(x) or "none" for x in (fin_peace, easy, stock, late, flips)) +
+           (verdict(not (fin_peace or easy or stock or flips)),)))
     # 7
     years = sorted({(r["_file"], pulse(r)) for r in c})
     defaults = [r for r in c if num(r, "default") == 1]
