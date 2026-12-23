@@ -38,6 +38,7 @@ ordered_scope_state = {
 ```
 
 * `limit` goes **inside** the iterator and is evaluated per item.
+* Always give `ordered_` a `position` (one item) or a `max` (several). [VERIFY] Without either, a test on 1.15.2 saw the effects run on every match, so a saved scope or variable ends up with the lowest item. Vanilla writes `position = 0` in nearly all of its loops that pick one (378 of 416 loops in 1.15.3) and uses a loop without either once to reach every match (`08_ip5_communism.txt`).
 * `random_` with no eligible item does nothing, silently. If later script relies on a scope saved inside it,
   guard with `exists = scope:…`.
 * `ordered_` sorts descending by `order_by`. To get the smallest, order by a negated value
