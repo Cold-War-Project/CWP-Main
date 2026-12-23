@@ -12,13 +12,14 @@ Writes:
     common/script_values/cwp_ai_tech_pace_values.txt (how ready a country is for an era's technologies, read by ai_weight)
 
 Does not touch 00_engine_compatibility.txt (engine dummies) or any other file in the folder
-(for example a future cwp_mining_technologies.txt): those keys are read only for prerequisite checks.
+(for example cwp_mining_technologies.txt): those keys are read only for prerequisite checks.
 
 tree.csv columns:
     era, category, key, prereqs (space separated), texture, modifiers ("type = value; type = value"),
     ai_weight (base AI research priority: 1 ordinary, 1.15 important, 1.3 key),
     ai_profile (optional: multiplies the weight by the script value cwp_ai_tech_<profile>, which says which
-    countries want this kind of technology; common/script_values/cwp_ai_tech_values.txt), name, description, pm_to_create (note only: PM family still to author; the tech carries an
+    countries want this kind of technology; common/script_values/cwp_ai_tech_values.txt),
+    name, description, pm_to_create (note only: PM family still to author; the tech carries an
     interim modifier until then)
 Rows are written in file order: by era, then in the order of the CSV.
 """
@@ -188,7 +189,7 @@ def render_pace(rows):
     eras = [era_n(r['era']) for r in rows] + [e for e, _ in other_techs().values()]
     out = ['\ufeff' + HEADER,
            '# How ready a country is for the technologies of an era: its number of technologies over the number in all',
-           '# earlier eras (the divisor), 0.7 or less giving 0.1 and 0.95 or more giving 1 (docs/agents/areas/ai.md item 29).', '']
+           '# earlier eras (the divisor), 0.725 or less giving 0.1 and 0.95 or more giving 1 (docs/agents/areas/ai.md item 29).', '']
     for n in range(2, 13):
         out += [f'cwp_ai_tech_pace_era_{n} = {{', '\tvalue = techs_researched', f'\tdivide = {sum(1 for e in eras if e < n)}',
                 '\tsubtract = 0.7', '\tdivide = 0.25', '\tmin = 0.1', '\tmax = 1', '}', '']
