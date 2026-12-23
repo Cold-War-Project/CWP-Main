@@ -171,31 +171,6 @@ def tank(modern=False, colour=(0.075, 0.085, 0.045), gun_up=3.0, turret=0.0):
     return place
 
 
-def stealth_jet():
-    """Twin-tailed fighter with flat, angular sides; front at -y."""
-    p = Pile()
-    skin, dark, canopy = hazed("skin", (0.135, 0.15, 0.17), 0.38), hazed("intake", (0.012, 0.012, 0.014), 0.6), hazed("canopy", (0.16, 0.10, 0.03), 0.06)
-    seam = hazed("seam", (0.095, 0.108, 0.125), 0.45)
-    rows = [(-8.6, 0.02, 0.02, 0.02, 0.0), (-7.2, 0.50, 0.24, 0.20, 0.0), (-5.6, 0.92, 0.46, 0.36, 0.0), (-4.0, 1.30, 0.66, 0.52, 0.02), (-2.6, 1.95, 0.72, 0.66, 0.04), (0.0, 2.25, 0.70, 0.74, 0.05), (3.0, 2.15, 0.60, 0.66, 0.06), (5.4, 1.75, 0.46, 0.42, 0.08), (6.6, 1.45, 0.30, 0.26, 0.10)]
-    v, f = [], []
-    for y, w, up, down, z in rows:
-        v += [(-w, y, z), (-w * 0.52, y, z + up), (w * 0.52, y, z + up), (w, y, z), (w * 0.58, y, z - down), (-w * 0.58, y, z - down)]
-    for j in range(len(rows) - 1):
-        f += [(j * 6 + i, j * 6 + (i + 1) % 6, j * 6 + 6 + (i + 1) % 6, j * 6 + 6 + i) for i in range(6)]
-    p.add(skin, v, f)
-    p.dome(canopy, 0, -4.4, 0.44, 0.50, 1.65, 0.62, 20, 8, 0.9)
-    for s in (-1, 1):
-        for outline, z, thick in ((((1.9, -1.9), (6.4, 2.5), (6.4, 3.5), (5.9, 3.9), (1.9, 3.4)), 0.04, 0.12), (((1.4, 4.6), (3.9, 6.4), (3.9, 7.1), (3.3, 7.5), (1.4, 6.6)), 0.06, 0.09)):
-            p.prism(skin, [(s * a, b) for a, b in outline], z - thick / 2, z + thick / 2, "z")
-        p.prism(seam, [(s * 2.1, 2.75), (s * 5.9, 3.02), (s * 5.9, 3.06), (s * 2.1, 2.80)], 0.10, 0.112, "z")
-        a, b, c = Vector((s * 1.35, 3.0, 0.45)), Vector((s * 2.35, 4.7, 2.7)), Vector((s * 0.10, 0, 0.03))
-        tail = [a, a + Vector((0, 2.9, 0)), b + Vector((0, 1.55, 0)), b]
-        p.add(skin, [q + c for q in tail] + [q - c for q in tail], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-        p.add(dark, [(s * 1.42, -3.62, 0.02), (s * 2.0, -2.70, 0.06), (s * 1.30, -2.72, -0.63), (s * 0.95, -3.60, -0.52)], [(0, 1, 2, 3)])
-        p.tube(dark, (s * 0.62, 6.0, 0.10), (s * 0.62, 7.3, 0.12), 0.52, 0.40, 14)
-    return p.finish()
-
-
 def flags(places, colours, high=9.0, size=(3.4, 2.0)):
     """Plain coloured flags without a design."""
     pole = hazed("pole", (0.45, 0.45, 0.44), 0.4)
@@ -831,111 +806,11 @@ def map_table():
     return (-1.65, -3.0, 2.35), (0.12, 0.10, 0.86), 30
 
 
-def column_road(x):
-    return 5.5 * math.sin(x / 55)
-
-
-def countdown():
-    """Countdown to war: armour moving up on a winter road at dusk."""
-    MOOD.update(DAY, haze=(0.50, 0.52, 0.56), sun=(0.75, 0.35, 0.16), sun_colour=(1.0, 0.76, 0.52), sun_power=3.0, exposure=0.25, near=50, far=520,
-                sky=[(0.0, (0.90, 0.76, 0.60)), (0.12, (0.62, 0.62, 0.64)), (0.35, (0.34, 0.40, 0.48)), (1.0, (0.18, 0.24, 0.32))])
-    rng = np.random.default_rng(23)
-    snow, mud = hazed("snow", (0.66, 0.69, 0.75), 0.8), hazed("mud", (0.13, 0.11, 0.095), 0.5)
-
-    def land(a, b):
-        side = max(0, abs(a - column_road(b)) - 4.5)
-        return min(side * 0.14, 1.3) + 0.5 * noise.noise((a / 14, b / 14, 0)) * min(1, side / 4) - 0.02
-    ground(snow, (260, 330), (0, 290), 0, 360, land)
-    v = [(column_road(y) + s * (3.4 + 0.6 * noise.noise((y / 5, s, 0))), y, 0.10 + 0.05 * noise.noise((y / 2, s, 4))) for y in range(-50, 500, 2) for s in (-1, -0.45, 0, 0.45, 1)]
-    n = len(v) // 5
-    add("road", shape("road", v, [(j * 5 + i, j * 5 + i + 1, j * 5 + i + 6, j * 5 + i + 5) for j in range(n - 1) for i in range(4)], mud))
-    old = tank(False, (0.085, 0.092, 0.060))
-    for k, y in enumerate((9, 24, 39, 55, 72, 90, 110)):
-        old(column_road(y), y, 0.06, -math.degrees(math.atan(5.5 / 55 * math.cos(y / 55))), aim=(0, 6, -4)[k % 3])
-    for k, y in enumerate((134, 150, 166, 184, 203, 224)):
-        put("cwp_truck_lorry_01", "cwp_vehicle_01", column_road(y), y, 0.1, -math.degrees(math.atan(0.1 * math.cos(y / 55))), LORRY)
-    exhaust = hazed("exhaust", (0.36, 0.35, 0.34), 1.0)
-    for y in (9, 24, 39):
-        smoke((column_road(y) + 1.2, y + 3.4, 1.3), (2.5, 5, 1.6), 8, 0.15, 0.55, exhaust, rng)
-    places = []
-    while len(places) < 420:
-        x, y = rng.uniform(-150, 150), rng.uniform(4, 420)
-        if abs(x - column_road(y)) > 13 + 6 * noise.noise((y / 30, 1, 0)):
-            places.append((x, y, land(x, y) - 0.4))
-    conifers(places, rng, 0.45)
-    post = hazed("post", (0.12, 0.10, 0.085))
-    for y in range(-4, 400, 28):
-        x = column_road(y) + 7.2
-        rod(post, (x, y, 0), (x, y, 7.5), 0.22)
-        rod(post, (x - 0.9, y, 6.9), (x + 0.9, y, 6.9), 0.13)
-        for a in (-0.8, 0.8):
-            rod(post, (x + a, y, 7.0), (column_road(y + 28) + 7.2 + a, y + 28, 7.0), 0.035)
-    return (-9.5, -5.5, 3.6), (1.5, 26, 2.9), 28
-
-
-def ruins(rng, places, mat, dark):
-    for x, y, wide, deep, floors in places:
-        p = Pile()
-        for face in range(4):
-            long = wide if face % 2 == 0 else deep
-            a = math.pi / 2 * face
-            c, s = round(math.cos(a)), round(math.sin(a))
-            bays = int(long / 3.2)
-            step = long / bays
-            for k in range(bays):
-                tops = floors * 3.4 * min(1, 0.45 + 0.75 * abs(noise.noise((x + k * 0.35, y, face * 2.0))) * 1.8)
-                for f in range(floors):
-                    z = f * 3.4
-                    if z > tops:
-                        break
-                    h = min(3.4, tops - z + 0.6)
-                    u = -long / 2 + k * step
-                    d = -(deep if face % 2 == 0 else wide) / 2
-                    for u0, u1, z0, z1 in ((u, u + step * 0.27, z, z + h), (u + step * 0.73, u + step, z, z + h * rng.uniform(0.7, 1)), (u, u + step, z, z + min(h, 0.95)), (u, u + step, z + 2.6, z + h)):
-                        if z1 > z0:
-                            corners = [(p0 * c - q0 * s, p0 * s + q0 * c, w) for w in (z0, z1) for p0, q0 in ((u0, d), (u1, d), (u1, d + 0.45), (u0, d + 0.45))]
-                            p.add(mat, corners, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-        for f in range(1, floors):
-            p.box(dark, -wide / 2 + 0.4, -deep / 2 + 0.4, f * 3.4 - 0.25, wide / 2 * rng.uniform(-0.2, 0.9), deep / 2 - 0.4, f * 3.4)
-        p.finish().place(x, y, 0, rng.uniform(-4, 4))
-        for _ in range(26):
-            q = rng.uniform(0.3, 1.3)
-            box(mat, -q, -q * 0.6, -0.3, q, q * 0.6, q * 0.7, rng.uniform(0, 180), (x + rng.uniform(-0.65, 0.65) * wide, y - deep / 2 - abs(rng.normal(0, 2.0)), 0))
-
-
 def rough_ground(colour, half=(500, 500), centre=(0, 450), power=1.0, flat=0.0):
     def land(a, b):
         return power * (0.35 * noise.noise((a / 7, b / 7, 0)) + 0.9 * noise.noise((a / 28, b / 28, 2)) + 0.12 * noise.noise((a / 1.6, b / 1.6, 5))) - flat
     ground(hazed("earth", colour, 0.95), half, centre, 0, 400, land)
     return land
-
-
-def fronts():
-    MOOD.update(DAY, haze=(0.46, 0.45, 0.44), sun=(-0.65, 0.35, 0.28), sun_colour=(1.0, 0.82, 0.62), sun_power=3.4, exposure=0.35, near=40, far=420, cover=(0.36, 0.60))
-    rng = np.random.default_rng(24)
-    land = rough_ground((0.17, 0.145, 0.115), power=0.8)
-    stone, dark = hazed("ruin", (0.30, 0.27, 0.23)), hazed("ruin floor", (0.10, 0.09, 0.08))
-    ruins(rng, ((-31, 62, 22, 14, 5), (-4, 92, 24, 14, 6), (28, 78, 20, 14, 4), (55, 105, 26, 15, 6), (-62, 100, 24, 16, 5), (-28, 140, 26, 16, 7), (18, 150, 26, 16, 6), (84, 150, 26, 16, 7), (-88, 160, 28, 16, 6)), stone, dark)
-    new, old = tank(True, (0.105, 0.10, 0.075)), tank(False, (0.085, 0.09, 0.06))
-    new(-6.2, 10, land(-6.2, 10) + 0.05, -148, (1.5, 2), 14)
-    new(8.5, 27, land(8.5, 27) + 0.05, -160, (-1, -2), -20)
-    old(-19, 38, land(-19, 38) + 0.05, -170, (0, 2), 18)
-    old(24, 48, land(24, 48) + 0.05, -178, (0, 0), -6)
-    from loading_screen import model
-    black = hazed("smoke", (0.055, 0.052, 0.050), 1.0, 900)
-    smoke((-4, 95, 14), (55, 30, 95), 46, 3.0, 17, black, rng)
-    smoke((55, 108, 12), (60, 30, 80), 40, 2.6, 15, black, rng)
-    fire = glowing("fire", (1.0, 0.36, 0.06), 10)
-    for x, y, z in ((-4, 86, 8), (52, 98, 6)):
-        for _ in range(16):
-            s = rng.uniform(0.5, 1.7)
-            add("fire", ball("fire", fire, 3, 0.5, 2.0, int(rng.integers(4))), (x + rng.normal(0, 2.4), y + rng.normal(0, 0.8), z + rng.uniform(-3, 3)), 0, (s, s, s * 1.5))
-        light((x, y - 3, z), (1.0, 0.45, 0.15), 30000, 2)
-    dust = hazed("dust", (0.34, 0.30, 0.25), 1.0)
-    smoke((-3, 14, 0.4), (3, 8, 1.0), 16, 0.4, 1.3, dust, rng)
-    whirlybird(-15, 46, 22, 150)
-    whirlybird(19, 80, 30, 165)
-    return (-11.5, -6.5, 2.7), (0.6, 30, 6.4), 26
 
 
 def whirlybird(x, y, z, turn, tilt=8, scale=1.0):
@@ -981,32 +856,6 @@ def army():
     return (0, -13, 4.0), (0, 30, 4.4), 27
 
 
-def defeat_at_sea():
-    MOOD.update(DAY, haze=(0.17, 0.20, 0.21), sun=(-0.4, 0.75, 0.25), sun_colour=(1.0, 0.86, 0.62), sun_power=1.7, exposure=0.65, near=160, far=1100, cover=(0.34, 0.56),
-                sky=[(0.0, (0.44, 0.42, 0.34)), (0.12, (0.24, 0.28, 0.27)), (0.35, (0.12, 0.16, 0.17)), (1.0, (0.05, 0.08, 0.09))],
-                clouds=[(0.40, (0.48, 0.46, 0.38)), (0.56, (0.16, 0.19, 0.20)), (0.72, (0.06, 0.08, 0.09))])
-    swell(rng := np.random.default_rng(26), 1.15)
-    fighting_ship("carrier_fleet", 10, 150, -7.5, 48, (-7, 15))
-    fighting_ship("destroyer_gun", -118, 300, 0.4, 60, (1, 2))
-    black = hazed("smoke", (0.045, 0.043, 0.042), 1.0, 2200)
-    smoke((-4, 160, 24), (90, 60, 135), 60, 6, 27, black, rng)
-    smoke((38, 122, 18), (90, 50, 95), 44, 4, 21, black, rng)
-    fire = glowing("fire", (1.0, 0.34, 0.05), 14)
-    for x, y, z in ((-3, 158, 17), (36, 124, 13), (17, 141, 15)):
-        for _ in range(20):
-            s = rng.uniform(1.0, 3.2)
-            add("fire", ball("fire", fire, 3, 0.5, 2.0, int(rng.integers(4))), (x + rng.normal(0, 4), y + rng.normal(0, 4), z + rng.uniform(-1, 6)), 0, (s, s, s * 1.5))
-        light((x, y - 8, z + 8), (1.0, 0.42, 0.12), 5.0e5, 5)
-    foam = hazed("foam", (0.55, 0.60, 0.62), 0.9)
-    drops = [ball("drop", foam, 2, 0.5, 2.0, s) for s in range(3)]
-    a = math.radians(48)
-    for k in range(320):  # broken water along the low side
-        t, s = rng.uniform(-130, 130), rng.uniform(0.3, 1.5)
-        off = -19 + rng.normal(0, 3)
-        add("drop", drops[k % 3], (10 + t * math.sin(a) + off * math.cos(a), 150 - t * math.cos(a) + off * math.sin(a), 1.3), rng.uniform(0, 360), (s * 1.5, s * 1.5, s * 0.5))
-    return (-62, -40, 13), (2, 140, 20), 29
-
-
 def victory():
     MOOD.update(DAY, haze=(0.74, 0.68, 0.58), sun=(-0.6, -0.55, 0.45), sun_colour=(1.0, 0.84, 0.60), sun_power=4.8, exposure=0.25, near=50, far=600)
     rng = np.random.default_rng(27)
@@ -1041,47 +890,5 @@ def victory():
 
 # Unit illustrations, square
 
-def tank_portrait(modern, colour, earth):
-    rng = np.random.default_rng(31 + modern)
-    land = rough_ground(earth, (300, 300), (0, 270), 0.45, 0.05)
-    tank(modern, colour, 4.0)(0, 6, land(0, 6) + 0.02, 74, (1.0, 1.5), -16)
-    dust = hazed("dust", tuple(min(1, c * 1.9) for c in earth), 1.0)
-    a = math.radians(74)
-    smoke((-math.sin(a) * 4, 6 + math.cos(a) * 4, 0.3), (-9, 3, 1.0), 22, 0.3, 1.1, dust, rng)
-    for _ in range(140):  # clods
-        x, y, q = rng.uniform(-9, 9), rng.uniform(-4, 22), rng.uniform(0.03, 0.14)
-        box(bpy.data.materials["earth"], -q, -q, -q, q, q, q * 0.8, rng.uniform(0, 90), (x, y, land(x, y)))
-    return rng
-
-
-def main_battle_tank():
-    MOOD.update(DAY, sun=(0.25, -0.75, 0.50), sun_power=4.6, exposure=0.35, near=60, far=700)
-    rng = tank_portrait(False, (0.095, 0.115, 0.055), (0.20, 0.155, 0.095))
-    conifers([(rng.uniform(-90, 90), rng.uniform(70, 170), 0) for _ in range(260)], rng)
-    return (6.4, -6.0, 2.0), (0.35, 5.7, 1.75), 50
-
-
-def modern_battle_tank():
-    MOOD.update(WARM, sun=(0.25, -0.75, 0.45), near=60, far=800, sky=DAY["sky"], clouds=DAY["clouds"], haze=(0.70, 0.62, 0.52))
-    tank_portrait(True, (0.36, 0.28, 0.17), (0.42, 0.31, 0.185))
-    hills(hazed("mountain", (0.34, 0.26, 0.19)), 700, 150, 1800, 320, 6.0)
-    return (7.0, -6.6, 2.0), (0.35, 5.7, 1.75), 48
-
-
-def stealth_aircraft():
-    MOOD.update(DAY, haze=(0.62, 0.74, 0.86), sun=(-0.50, -0.45, 0.60), sun_power=4.6, exposure=0.20, near=400, far=7000, cover=(0.62, 0.80))
-    rng = np.random.default_rng(33)
-    ground(hazed("sea", (0.030, 0.085, 0.15), 0.4), (20000, 20000), (0, 9000), -1500)
-    stealth_jet().place(0, 24, 0, 38, 1.0, (4, -24))
-    puffs = [ball("puff", hazed("cloud", (0.86, 0.87, 0.90), 1.0), 4, 0.6, 1.7, s) for s in range(6)]
-    for _ in range(70):
-        x, y = rng.uniform(-2600, 2600), rng.uniform(900, 7500)
-        for _ in range(9):
-            s = rng.uniform(60, 190)
-            add("puff", puffs[int(rng.integers(6))], (x + rng.normal(0, 190), y + rng.normal(0, 150), -900 + rng.uniform(0, 90)), rng.uniform(0, 360), (s * 1.3, s * 1.3, s * 0.6))
-    return (9, 0, 7.5), (0.2, 24, 1.2), 50
-
-
 SCENES = dict(urban_african=urban_african, urban_arabic=urban_arabic, urban_asian=urban_asian, urban_european=urban_european, urban_latin_american=urban_latin_american,
-              docks=docks, ocean=ocean, conference=conference, map_table=map_table, countdown=countdown, fronts=fronts, army=army,
-              defeat_at_sea=defeat_at_sea, victory=victory, main_battle_tank=main_battle_tank, modern_battle_tank=modern_battle_tank, stealth_aircraft=stealth_aircraft)
+              docks=docks, ocean=ocean, conference=conference, map_table=map_table, army=army, victory=victory)

@@ -97,16 +97,6 @@ def save(path, img, fmt, mips=True):
     Path(path).write_bytes(header + b"".join(body))
 
 
-def save_plain(path, img):
-    """Uncompressed 32-bit file without mipmaps, for sizes that do not divide by four. img: height x width x 4, 0..255."""
-    img = np.asarray(img, np.uint8)
-    h, w = img.shape[:2]
-    header = struct.pack("<4s7I44x", b"DDS ", 124, 0x2100F, h, w, w * 4, 1, 1)
-    header += struct.pack("<2I4s5I", 32, 0x41, b"", 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
-    header += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
-    Path(path).write_bytes(header + img[..., [2, 1, 0, 3]].tobytes())
-
-
 def load(path):
     """Decode the top level of a DXT1/DXT5 file to height x width x 4 (0..255)."""
     data = Path(path).read_bytes()
