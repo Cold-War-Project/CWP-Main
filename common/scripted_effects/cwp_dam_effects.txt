@@ -1,0 +1,113 @@
+﻿# Cold War Project: great dams (cwp_dam_). See docs/agents/areas/great-dams.md.
+# Country variables on the builder: cwp_dam_state (site), cwp_dam_aid (weekly aid), cwp_dam_ordered, cwp_dam_asking,
+# cwp_dam_patron, cwp_dam_backer_west|east, cwp_dam_refused_west|east, cwp_dam_rushed.
+
+# Builder scope. Orders the dam as a government project (once) and tells the neighbours downstream.
+cwp_dam_order = {
+	set_variable = cwp_dam_ordered
+	remove_variable = cwp_dam_asking
+	save_scope_as = cwp_dam_orderer
+	var:cwp_dam_state ?= {
+		if = {
+			limit = {
+				owner = scope:cwp_dam_orderer
+				NOT = { has_building = building_cwp_great_dam }
+			}
+			start_building_construction = building_cwp_great_dam
+		}
+	}
+	cwp_dam_warn_downstream = yes
+}
+
+# Builder scope, run once per project.
+cwp_dam_warn_downstream = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_dam_warned }
+			exists = var:cwp_dam_state
+		}
+		set_variable = cwp_dam_warned
+		save_scope_as = cwp_dam_builder
+		var:cwp_dam_state = { save_scope_as = cwp_dam_site }
+		every_country = {
+			limit = {
+				NOT = { this = scope:cwp_dam_builder }
+				is_subject = no
+				any_scope_state = { cwp_dam_is_downstream = yes }
+			}
+			trigger_event = { id = cwp_dam.5 days = 14 popup = yes }
+		}
+	}
+}
+
+# Patron scope, scope:cwp_dam_asker is the builder, scope:cwp_dam_pay the weekly sum.
+cwp_dam_finance = {
+	save_scope_as = cwp_dam_giver
+	scope:cwp_dam_asker = {
+		set_variable = { name = cwp_dam_patron value = scope:cwp_dam_giver }
+		if = {
+			limit = { global_var:cwp_cw_east_leader ?= scope:cwp_dam_giver }
+			set_variable = cwp_dam_backer_east
+		}
+		else = { set_variable = cwp_dam_backer_west }
+		add_modifier = { name = cwp_dam_grant months = 60 multiplier = scope:cwp_dam_pay }
+		var:cwp_dam_state ?= { add_modifier = { name = cwp_dam_patron_engineers months = 60 } }
+		cwp_dam_order = yes
+	}
+	add_modifier = { name = cwp_dam_patron_cost months = 60 multiplier = scope:cwp_dam_pay }
+	add_modifier = { name = cwp_dam_patron_standing months = 60 }
+	change_relations = { country = scope:cwp_dam_asker value = 20 }
+	power_bloc ?= { add_leverage = { target = scope:cwp_dam_asker value = 200 } }
+}
+
+# Builder scope. Ends the aid on both sides; safe when there is none.
+cwp_dam_end_aid = {
+	if = {
+		limit = { has_variable = cwp_dam_patron }
+		var:cwp_dam_patron ?= {
+			remove_modifier = cwp_dam_patron_cost
+			remove_modifier = cwp_dam_patron_standing
+		}
+		remove_modifier = cwp_dam_grant
+		var:cwp_dam_state ?= { remove_modifier = cwp_dam_patron_engineers }
+		remove_variable = cwp_dam_patron
+		remove_variable = cwp_dam_backer_west
+		remove_variable = cwp_dam_backer_east
+	}
+}
+
+# Builder scope: the patron stops paying. The former patron cannot be asked again.
+cwp_dam_withdraw = {
+	if = {
+		limit = { has_variable = cwp_dam_patron }
+		var:cwp_dam_patron ?= { save_scope_as = cwp_dam_former }
+		if = {
+			limit = { has_variable = cwp_dam_backer_east }
+			set_variable = cwp_dam_refused_east
+		}
+		else = { set_variable = cwp_dam_refused_west }
+		cwp_dam_end_aid = yes
+		if = {
+			limit = { exists = scope:cwp_dam_former }
+			change_relations = { country = scope:cwp_dam_former value = -20 }
+		}
+		trigger_event = { id = cwp_dam.4 popup = yes }
+	}
+}
+
+# Builder scope: the financing variables and the project's timed help are cleared. Permanent facts (flaw, treaty
+# modifier) stay on the state.
+cwp_dam_cleanup = {
+	cwp_dam_end_aid = yes
+	set_variable = cwp_dam_done
+	remove_variable = cwp_dam_state
+	remove_variable = cwp_dam_aid
+	remove_variable = cwp_dam_ordered
+	remove_variable = cwp_dam_asking
+	remove_variable = cwp_dam_warned
+	remove_variable = cwp_dam_refused_west
+	remove_variable = cwp_dam_refused_east
+	remove_variable = cwp_dam_rushed
+	remove_variable = cwp_dam_abandoned
+	remove_variable = cwp_dam_pause
+}

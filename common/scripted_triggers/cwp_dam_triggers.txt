@@ -1,0 +1,88 @@
+﻿# Cold War Project: great dams (cwp_dam_). See docs/agents/areas/great-dams.md.
+# The site list is a map fact, not a script of history: any owner of a site state may build there.
+# A new site is one line in cwp_dam_site_state and, if it has neighbours downstream, one line in cwp_dam_is_downstream.
+
+# State scope: a great dam can be built here.
+cwp_dam_site_state = {
+	OR = {
+		state_region = s:STATE_UPPER_EGYPT # Nile (Aswan)
+		state_region = s:STATE_PARANA # Parana (Itaipu)
+		state_region = s:STATE_GOLD_COAST # Volta (Akosombo)
+		state_region = s:STATE_DIYARBAKIR # upper Euphrates (Keban, Ataturk)
+		state_region = s:STATE_DEIR_EZ_ZOR # middle Euphrates (Tabqa)
+		state_region = s:STATE_ZAMBEZI # Zambezi (Kariba)
+		state_region = s:STATE_ZAMBEZIA # Zambezi (Cahora Bassa)
+		state_region = s:STATE_WESTERN_HUBEI # Yangtze (Three Gorges)
+		state_region = s:STATE_PASHTUNISTAN # Indus (Tarbela)
+		state_region = s:STATE_TAJIKISTAN # Vakhsh (Nurek)
+	}
+}
+
+# State scope, with scope:cwp_dam_site (the dam's state): this state lies downstream of that dam.
+cwp_dam_is_downstream = {
+	OR = {
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_UPPER_EGYPT } OR = { state_region = s:STATE_MIDDLE_EGYPT state_region = s:STATE_LOWER_EGYPT } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_PARANA } OR = { state_region = s:STATE_BAJO_PARAGUAY state_region = s:STATE_CORRIENTES state_region = s:STATE_SANTA_FE state_region = s:STATE_BUENOS_AIRES } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_DIYARBAKIR } OR = { state_region = s:STATE_ALEPPO state_region = s:STATE_DEIR_EZ_ZOR state_region = s:STATE_BAGHDAD state_region = s:STATE_BASRA } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_DEIR_EZ_ZOR } OR = { state_region = s:STATE_DEIR_EZ_ZOR state_region = s:STATE_BAGHDAD state_region = s:STATE_BASRA } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_ZAMBEZI } state_region = s:STATE_ZAMBEZIA }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_WESTERN_HUBEI } OR = { state_region = s:STATE_EASTERN_HUBEI state_region = s:STATE_NANJING state_region = s:STATE_JIANGSU } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_PASHTUNISTAN } OR = { state_region = s:STATE_PUNJAB state_region = s:STATE_SINDH } }
+		AND = { scope:cwp_dam_site = { state_region = s:STATE_TAJIKISTAN } OR = { state_region = s:STATE_UZBEKIA state_region = s:STATE_TURKMENIA } }
+	}
+}
+
+# State scope: a finished dam stands here.
+cwp_dam_finished_here = {
+	any_scope_building = {
+		is_building_type = building_cwp_great_dam
+		level >= 1
+	}
+}
+
+# State scope: a dam is being built here.
+cwp_dam_building_here = {
+	any_scope_building = {
+		is_building_type = building_cwp_great_dam
+		is_under_construction = yes
+	}
+}
+
+# Country scope: a developing independent country, not a great power.
+cwp_dam_developing = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { country_rank >= rank_value:great_power }
+	gdp_per_capita_ranking > 30
+}
+
+# Country scope: may open the journal entry.
+cwp_dam_can_open = {
+	NOT = { has_variable = cwp_dam_done }
+	has_technology_researched = bucket_wheel_excavators
+	is_at_war = no
+	cwp_dam_developing = yes
+	any_scope_state = { cwp_dam_site_state = yes }
+	NOT = { any_scope_state = { has_building = building_cwp_great_dam } }
+}
+
+# Country scope (ROOT is the builder): the Western camp's leader can be asked.
+cwp_dam_can_ask_west = {
+	NOT = { has_variable = cwp_dam_refused_west }
+	NOT = { has_variable = cwp_cw_east }
+	exists = global_var:cwp_cw_west_leader
+	global_var:cwp_cw_west_leader = {
+		NOT = { this = root }
+		NOT = { has_war_with = root }
+	}
+}
+
+cwp_dam_can_ask_east = {
+	NOT = { has_variable = cwp_dam_refused_east }
+	NOT = { has_variable = cwp_cw_west }
+	exists = global_var:cwp_cw_east_leader
+	global_var:cwp_cw_east_leader = {
+		NOT = { this = root }
+		NOT = { has_war_with = root }
+	}
+}

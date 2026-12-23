@@ -1,0 +1,534 @@
+﻿namespace = cwp_dam
+
+# Cold War Project: great dams. See docs/agents/areas/great-dams.md.
+# Scopes through trigger_event: cwp_dam_asker (the builder), cwp_dam_site (its state), cwp_dam_pay (weekly aid).
+
+# Who pays for the dam? Root = builder.
+cwp_dam.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dam.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dam.1.d_refused
+				trigger = {
+					OR = {
+						has_variable = cwp_dam_refused_west
+						has_variable = cwp_dam_refused_east
+					}
+				}
+			}
+			desc = cwp_dam.1.d
+		}
+	}
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_great_dam
+		NOT = { has_variable = cwp_dam_ordered }
+		exists = var:cwp_dam_state
+	}
+
+	immediate = {
+		save_scope_as = cwp_dam_asker
+		var:cwp_dam_state = { save_scope_as = cwp_dam_site }
+		set_variable = { name = cwp_dam_aid value = cwp_cost_m }
+		if = {
+			limit = { exists = global_var:cwp_cw_west_leader }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_dam_west }
+		}
+		if = {
+			limit = { exists = global_var:cwp_cw_east_leader }
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_dam_east }
+		}
+		# Covers the month until an answer arrives, so the question is not asked twice.
+		set_variable = { name = cwp_dam_asking days = 60 }
+	}
+
+	option = { # Ask the Western leader
+		name = cwp_dam.1.a
+		trigger = {
+			cwp_dam_can_ask_west = yes
+			exists = scope:cwp_dam_west
+		}
+		custom_tooltip = cwp_dam.1.a_tt
+		scope:cwp_dam_west = { trigger_event = { id = cwp_dam.2 days = 14 popup = yes } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_west }
+				add = 20
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_west)" >= relations_threshold:cordial }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Ask the Eastern leader
+		name = cwp_dam.1.b
+		trigger = {
+			cwp_dam_can_ask_east = yes
+			exists = scope:cwp_dam_east
+		}
+		custom_tooltip = cwp_dam.1.b_tt
+		scope:cwp_dam_east = { trigger_event = { id = cwp_dam.2 days = 14 popup = yes } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { has_variable = cwp_cw_east }
+				add = 20
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_east)" >= relations_threshold:cordial }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Our own money
+		name = cwp_dam.1.c
+		default_option = yes
+		custom_tooltip = cwp_dam.1.c_tt
+		add_modifier = { name = cwp_dam_own_effort years = 5 }
+		hidden_effect = { cwp_dam_order = yes }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { cwp_ai_money_factor >= 1 }
+				add = 6
+			}
+		}
+	}
+}
+
+# A request for money. Root = the asked leader.
+cwp_dam.2 = {
+	type = country_event
+	placement = scope:cwp_dam_asker
+
+	title = cwp_dam.2.t
+	desc = cwp_dam.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_dam_asker
+		exists = scope:cwp_dam_site
+		scope:cwp_dam_asker = {
+			has_journal_entry = je_cwp_great_dam
+			has_variable = cwp_dam_aid
+			NOT = { has_variable = cwp_dam_ordered }
+		}
+	}
+
+	immediate = {
+		scope:cwp_dam_asker = {
+			save_scope_value_as = {
+				name = cwp_dam_pay
+				value = var:cwp_dam_aid
+			}
+		}
+	}
+
+	option = { # Finance it
+		name = cwp_dam.2.a
+		default_option = yes
+		custom_tooltip = cwp_dam.2.a_tt
+		hidden_effect = { cwp_dam_finance = yes }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_asker)" >= relations_threshold:cordial }
+				add = 10
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							global_var:cwp_cw_west_leader ?= this
+							scope:cwp_dam_asker = { has_variable = cwp_cw_west }
+						}
+						AND = {
+							global_var:cwp_cw_east_leader ?= this
+							scope:cwp_dam_asker = { has_variable = cwp_cw_east }
+						}
+					}
+				}
+				add = 15
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_asker)" < relations_threshold:neutral }
+				add = -12
+			}
+			modifier = {
+				trigger = { cwp_ai_money_factor <= 0.25 }
+				add = -15
+			}
+		}
+	}
+
+	option = { # Decline
+		name = cwp_dam.2.b
+		custom_tooltip = cwp_dam.2.b_tt
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_cw_east_leader ?= this }
+				scope:cwp_dam_asker = { set_variable = cwp_dam_refused_east }
+			}
+			else = {
+				scope:cwp_dam_asker = { set_variable = cwp_dam_refused_west }
+			}
+			scope:cwp_dam_asker = {
+				remove_variable = cwp_dam_asking
+				trigger_event = { id = cwp_dam.1 days = 7 popup = yes }
+			}
+		}
+		change_relations = { country = scope:cwp_dam_asker value = -5 }
+		ai_chance = {
+			base = 8
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_asker)" < relations_threshold:poor }
+				add = 20
+			}
+		}
+	}
+}
+
+# The builder has drifted away. Root = patron.
+cwp_dam.3 = {
+	type = country_event
+	placement = scope:cwp_dam_asker
+
+	title = cwp_dam.3.t
+	desc = cwp_dam.3.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_dam_asker
+		scope:cwp_dam_asker = { var:cwp_dam_patron ?= root }
+	}
+
+	option = { # Withdraw
+		name = cwp_dam.3.a
+		custom_tooltip = cwp_dam.3.a_tt
+		hidden_effect = { scope:cwp_dam_asker = { cwp_dam_withdraw = yes } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_asker)" < relations_threshold:poor }
+				add = 20
+			}
+		}
+	}
+
+	option = { # Keep paying
+		name = cwp_dam.3.b
+		default_option = yes
+		custom_tooltip = cwp_dam.3.b_tt
+		change_relations = { country = scope:cwp_dam_asker value = 10 }
+		ai_chance = { base = 10 }
+	}
+}
+
+# The money has stopped. Root = builder.
+cwp_dam.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dam.4.t
+	desc = cwp_dam.4.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_journal_entry = je_cwp_great_dam
+		NOT = { has_variable = cwp_dam_patron }
+		exists = var:cwp_dam_state
+	}
+
+	immediate = {
+		save_scope_as = cwp_dam_asker
+		var:cwp_dam_state = { save_scope_as = cwp_dam_site }
+		set_variable = { name = cwp_dam_aid value = cwp_cost_m }
+		if = {
+			limit = { exists = global_var:cwp_cw_west_leader }
+			global_var:cwp_cw_west_leader = { save_scope_as = cwp_dam_west }
+		}
+		if = {
+			limit = { exists = global_var:cwp_cw_east_leader }
+			global_var:cwp_cw_east_leader = { save_scope_as = cwp_dam_east }
+		}
+	}
+
+	option = { # Turn to the West
+		name = cwp_dam.4.a
+		trigger = {
+			cwp_dam_can_ask_west = yes
+			exists = scope:cwp_dam_west
+		}
+		custom_tooltip = cwp_dam.1.a_tt
+		hidden_effect = {
+			remove_variable = cwp_dam_ordered
+			set_variable = { name = cwp_dam_asking days = 60 }
+		}
+		scope:cwp_dam_west = { trigger_event = { id = cwp_dam.2 days = 14 popup = yes } }
+		ai_chance = { base = 20 }
+	}
+
+	option = { # Turn to the East
+		name = cwp_dam.4.b
+		trigger = {
+			cwp_dam_can_ask_east = yes
+			exists = scope:cwp_dam_east
+		}
+		custom_tooltip = cwp_dam.1.b_tt
+		hidden_effect = {
+			remove_variable = cwp_dam_ordered
+			set_variable = { name = cwp_dam_asking days = 60 }
+		}
+		scope:cwp_dam_east = { trigger_event = { id = cwp_dam.2 days = 14 popup = yes } }
+		ai_chance = { base = 20 }
+	}
+
+	option = { # Go on alone
+		name = cwp_dam.4.c
+		default_option = yes
+		custom_tooltip = cwp_dam.4.c_tt
+		ai_chance = { base = 15 }
+	}
+
+	option = { # A special levy
+		name = cwp_dam.4.g
+		custom_tooltip = cwp_dam.4.g_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dam_levy months = 60 multiplier = var:cwp_dam_aid }
+		}
+		add_modifier = { name = cwp_dam_levy_burden years = 5 }
+		ai_chance = { base = 8 }
+	}
+
+	option = { # Abandon
+		name = cwp_dam.4.e
+		custom_tooltip = cwp_dam.4.e_tt
+		hidden_effect = {
+			set_variable = cwp_dam_abandoned
+			var:cwp_dam_state = {
+				if = {
+					limit = { cwp_dam_building_here = yes }
+					remove_building = building_cwp_great_dam
+				}
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_ai_money_factor <= 0.25 }
+				add = 15
+			}
+		}
+	}
+}
+
+# A dam upstream. Root = the downstream country.
+cwp_dam.5 = {
+	type = country_event
+	placement = scope:cwp_dam_site
+
+	title = cwp_dam.5.t
+	desc = cwp_dam.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_dam_builder
+		exists = scope:cwp_dam_site
+	}
+
+	option = { # Object
+		name = cwp_dam.5.a
+		change_relations = { country = scope:cwp_dam_builder value = -30 }
+		save_scope_as = cwp_dam_neighbour
+		scope:cwp_dam_builder = { trigger_event = { id = cwp_dam.6 days = 14 popup = yes } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_builder)" < relations_threshold:neutral }
+				add = 20
+			}
+		}
+	}
+
+	option = { # Accept
+		name = cwp_dam.5.b
+		default_option = yes
+		change_relations = { country = scope:cwp_dam_builder value = 10 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_builder)" >= relations_threshold:cordial }
+				add = 15
+			}
+		}
+	}
+}
+
+# Our neighbour objects. Root = builder.
+cwp_dam.6 = {
+	type = country_event
+	placement = scope:cwp_dam_site
+
+	title = cwp_dam.6.t
+	desc = cwp_dam.6.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_dam_neighbour
+		exists = scope:cwp_dam_site
+		scope:cwp_dam_site = { owner = root }
+	}
+
+	option = { # Sign a water treaty
+		name = cwp_dam.6.a
+		custom_tooltip = cwp_dam.6.a_tt
+		change_relations = { country = scope:cwp_dam_neighbour value = 30 }
+		hidden_effect = {
+			scope:cwp_dam_site = {
+				if = {
+					limit = { NOT = { has_modifier = cwp_dam_water_share } }
+					add_modifier = { name = cwp_dam_water_share }
+					add_modifier = { name = cwp_dam_treaty_slow_filling months = 60 }
+				}
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { "relations(scope:cwp_dam_neighbour)" >= relations_threshold:poor }
+				add = 10
+			}
+		}
+	}
+
+	option = { # Ignore the protest
+		name = cwp_dam.6.b
+		default_option = yes
+		change_relations = { country = scope:cwp_dam_neighbour value = -20 }
+		ai_chance = { base = 10 }
+	}
+}
+
+# A rushed dam fails. Root = owner of the state.
+cwp_dam.7 = {
+	type = country_event
+	placement = scope:cwp_dam_failed_state
+
+	title = cwp_dam.7.t
+	desc = cwp_dam.7.d
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_dam_failed_state
+		scope:cwp_dam_failed_state = {
+			owner = root
+			has_variable = cwp_dam_flaw
+			cwp_dam_finished_here = yes
+		}
+	}
+
+	immediate = {
+		scope:cwp_dam_failed_state = {
+			remove_variable = cwp_dam_flaw
+			remove_building = building_cwp_great_dam
+			add_devastation = 40
+			kill_population_percent_in_state = { percent = 0.005 }
+			add_radicals_in_state = { value = 0.1 }
+		}
+	}
+
+	option = { # Admit it
+		name = cwp_dam.7.a
+		default_option = yes
+		add_modifier = { name = cwp_dam_disaster_admitted years = 2 }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Conceal the toll
+		name = cwp_dam.7.b
+		add_modifier = { name = cwp_dam_disaster_concealed years = 3 }
+		ai_chance = { base = 5 }
+	}
+}
+
+# The dam is finished. Root = builder.
+cwp_dam.8 = {
+	type = country_event
+	placement = root
+
+	title = cwp_dam.8.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_dam.8.d_backed
+				trigger = { exists = scope:cwp_dam_backer }
+			}
+			desc = cwp_dam.8.d
+		}
+	}
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	option = { # A national achievement
+		name = cwp_dam.8.a
+		default_option = yes
+		add_modifier = { name = cwp_dam_national_pride years = 10 }
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Honour our backer
+		name = cwp_dam.8.b
+		trigger = { exists = scope:cwp_dam_backer }
+		change_relations = { country = scope:cwp_dam_backer value = 20 }
+		scope:cwp_dam_backer = { add_modifier = { name = cwp_dam_patron_standing years = 5 } }
+		ai_chance = { base = 10 }
+	}
+}
