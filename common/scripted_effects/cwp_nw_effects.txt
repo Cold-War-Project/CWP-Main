@@ -107,6 +107,7 @@ cwp_nw_ai_review = {
 		# A camp leader facing the other camp's bomb, and any large arsenal facing another large arsenal
 		limit = {
 			cwp_nw_may_seek_superiority = yes
+			cwp_nw_ai_affords_more = yes
 			OR = {
 				AND = {
 					has_global_variable = cwp_cw_active
@@ -132,6 +133,7 @@ cwp_nw_ai_review = {
 		# Another great power with a superpower's economy and a rival at superiority: rarely
 		limit = {
 			cwp_nw_may_seek_superiority = yes
+			cwp_nw_ai_affords_more = yes
 			cwp_nw_economy_share >= 0.6
 			var:cwp_nw_goal < 3
 			var:cwp_nw_rival ?= {
@@ -175,6 +177,28 @@ cwp_nw_ai_review = {
 	}
 }
 
+# Country scope: an AI government in default cuts at once, without waiting for the yearly review. A force of 100 and
+# more stays at sufficiency (half the price of superiority), because minimum deterrence would no longer keep up enough
+# of it to survive an attack; a small one goes down to the minimum. Reviewed again a year after the default at the
+# earliest.
+cwp_nw_ai_retrench = {
+	set_variable = { name = cwp_nw_ai_reviewed months = 12 }
+	if = {
+		limit = {
+			var:cwp_nw_goal > 2
+			var:cwp_nw_warheads >= 100
+		}
+		cwp_nw_set_goal = { GOAL = 2 }
+	}
+	else_if = {
+		limit = {
+			var:cwp_nw_goal > 1
+			var:cwp_nw_warheads < 100
+		}
+		cwp_nw_set_goal = { GOAL = 1 }
+	}
+}
+
 # Country scope, monthly: rival, goal, growth, survival and own level.
 cwp_nw_monthly = {
 	if = {
@@ -191,6 +215,7 @@ cwp_nw_monthly = {
 			cwp_nw_hostile_to = { TARGET = scope:cwp_nw_self }
 		}
 		order_by = var:cwp_nw_warheads
+		position = 0
 		check_range_bounds = no
 		save_temporary_scope_as = cwp_nw_top_rival
 		scope:cwp_nw_self = {
@@ -199,6 +224,13 @@ cwp_nw_monthly = {
 	}
 
 	if = {
+		limit = {
+			is_ai = yes
+			in_default = yes
+		}
+		cwp_nw_ai_retrench = yes
+	}
+	else_if = {
 		limit = {
 			is_ai = yes
 			NOT = { has_variable = cwp_nw_ai_reviewed }
@@ -347,6 +379,8 @@ cwp_nw_world_monthly = {
 	ordered_country = {
 		limit = { country_rank >= rank_value:major_power }
 		order_by = gdp
+		position = 0
+		check_range_bounds = no
 		set_global_variable = { name = cwp_nw_top_gdp value = gdp }
 	}
 	every_country = {
