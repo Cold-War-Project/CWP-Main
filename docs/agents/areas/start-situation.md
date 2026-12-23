@@ -1331,8 +1331,40 @@ to imports (about 640 a week of the ~780 not covered). Only `building_trade_cent
 already make merchant marine, and that treaty file change. The rule supersedes the trade centre sizes of S2 and S5-S8
 (their probes showed capacity full at the cut sizes); explicit locks (ROC, PRC: Chinese Civil War thread) are kept and
 their need is reported. Run after the slices and `shares`, with `--base` the history before it; it is independent of
-`balance` and `companies` (those never touch trade centres). Untested in game: the treaty's effect on hubs rests on
-vanilla's own use of the article.
+`balance` and `companies` (those never touch trade centres). The treaties work: in 17 saves from December 2026 every
+country here had a hub as long as its treaty partner ran its own market.
+
+### Transit rights when a market is merged (2026-12-23)
+
+**Engine fact, read from 17 saves (seven builds).** A `transit_rights` treaty stops working when the granting country
+becomes a junior partner in a customs union, although the treaty stays in force. The landlocked country then has no world
+market hub unless a second treaty gives it one, and its trade centers stop. Seen for Austria (via Italy) after the US bloc
+took Market Unification, Czechoslovakia (via Poland, in the Soviet market) once it left that market, Ethiopia without
+Eritrea (via Djibouti, in the French market) and Fezzan (via France, in the US market). In the Austrian case GDP fell from
+26.9M (March 1950) to 5.9M (January 1956) and all 13 hydroelectric levels, whose upkeep is imported, were gone.
+
+A country that runs its own market can grant a hub on a junior partner's land, even with no border of its own: in 528c902ee
+(May 1956) France held no land next to Fezzan, whose only transit treaty was with France, and Fezzan used the hub in
+Senegal, which belonged to a French subject.
+
+**Rule (every country).** Each month a country that runs its own market, has no world market access and holds transit
+rights from such a junior partner gets the same rights from the country that runs the partner's market, for a binding
+10 years, tried at most once a year. A hostile market leader gives nothing (war, an embargo either way, an antagonistic or
+belligerent attitude), so a Czechoslovakia embargoed by Moscow stays cut off. The member's own treaty stays and works
+again if the markets separate. `cwp_transit_monthly` (`common/on_actions/cwp_transit_on_actions.txt`), with its effect and
+triggers in `cwp_transit_*`. The treaty article also accepts a border with any state in the granter's market, so players
+and the AI can negotiate such a treaty themselves.
+
+**Deliberate.** The market leader is not asked, a human one included: it takes over a promise its partner made when it took
+over the partner's market. After the 10 years it can withdraw, but the rule renews the treaty while the partner's
+own treaty stands and the leader is not hostile (an embargo counts).
+The taker pays the article's influence cost for both treaties.
+
+**Not covered.** A landlocked country that has no transit rights at all (Palestine in 10 of those saves, Laos in 6).
+
+**Check in game.** Untested. The one open engine question: does the hub also work across the land of a power bloc member
+(Italy) rather than a subject? Quickest test: load a save where the US bloc has Market Unification level 2 and Austria is
+outside it, run two months, and see whether Austrian states have world market access again. Also watch Austria's influence.
 
 ## Western Allied relations at the 1946 start (`common/history/diplomacy/00_relations.txt`)
 
