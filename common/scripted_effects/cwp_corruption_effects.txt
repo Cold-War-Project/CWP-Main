@@ -150,3 +150,55 @@ cwp_corruption_scandal_closed_ranks = {
 	add_modifier = { name = cwp_corruption_closed_ranks years = 2 }
 	add_modifier = { name = cwp_corruption_impunity years = 5 }
 }
+
+# ---- Systemic Corruption (je_cwp_corruption) ----
+
+# Once a year: counts the years at 60 or more with no way down in sight, and opens the journal entry after five.
+cwp_corruption_try_open_je = {
+	if = {
+		limit = {
+			var:cwp_corruption >= 60
+			cwp_corruption_target >= 60
+		}
+		if = {
+			limit = { has_variable = cwp_corruption_systemic_years }
+			change_variable = { name = cwp_corruption_systemic_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_corruption_systemic_years value = 1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_corruption_systemic_years }
+		remove_variable = cwp_corruption_systemic_years
+	}
+	if = {
+		limit = {
+			has_variable = cwp_corruption_systemic_years
+			var:cwp_corruption_systemic_years >= 5
+			var:cwp_corruption < 80
+			cwp_tmpl_free = yes
+			NOT = { has_variable = cwp_corruption_je_recent }
+			NOT = { has_journal_entry = je_cwp_corruption }
+			cwp_tmpl_ai_cap = { JE = je_cwp_corruption N = 12 }
+		}
+		add_journal_entry = { type = je_cwp_corruption }
+	}
+}
+
+cwp_corruption_je_cleanup = {
+	set_variable = { name = cwp_corruption_je_recent years = 15 }
+	if = {
+		limit = { has_variable = cwp_corruption_systemic_years }
+		remove_variable = cwp_corruption_systemic_years
+	}
+}
+
+# A coup or a revolution has removed the government of this country.
+cwp_corruption_on_regime_fell = {
+	if = {
+		limit = { cwp_corruption_at_least = { LEVEL = 60 } }
+		set_variable = { name = cwp_corruption_regime_fell months = 3 }
+		trigger_event = { id = cwp_corruption.5 days = 30 popup = yes }
+	}
+}
