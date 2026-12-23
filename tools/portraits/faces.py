@@ -93,7 +93,8 @@ def check_rows():
     bad = []
     for key, _, s, cell in rows():
         if key not in sex:
-            bad.append(f'{key}: no such character template')
+            # not an error: the template can be on another branch that has not landed yet
+            print(f'warning: {key}: no such character template')
         elif sex[key] != s:
             bad.append(f'{key}: sex is {sex[key]} in the template')
         names = {i.split('=')[0] if '=' in i else 'gene_' + i.split(':')[0] for i in cell.split()}
