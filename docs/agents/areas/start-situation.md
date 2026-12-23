@@ -1344,13 +1344,13 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 
 | Found | Fix |
 |---|---|
-| Islands and exclaves with no port and no land route to their market capital lacked every input good (Iceland, Gotland, Faroes, Donegal, Azores, Crete, Surabaya, New Guinea, Micronesia, Fiji, Republican Java and Sumatra; Karachi once Pakistan forms) | ports, `gaps_1946.tsv` |
+| Islands and exclaves with no port and no land route to their market capital lacked every input good (Iceland, Gotland, Faroes, Donegal, Azores, Crete, Surabaya, New Guinea, Micronesia, Fiji, Albania's coast, Republican Java and Sumatra; Karachi once Pakistan forms) | ports, `gaps_1946.tsv` |
 | A transit right granted by a country that sits in someone else's market gives no trade hub: Ethiopia (from Djibouti) never had one, Afghanistan and Tibet (from India) only after India left the British market | grantor is the market's head (`trade_transit.tsv`): France for Ethiopia, Britain for Afghanistan and Tibet, India kept as a second row for when it leaves |
-| North Korea, the Ryukyus, the Fezzan and the French zone each had `grant_own_market` but no trade centre (the French zone's southern half has no land route to its northern half); Brunei had no overlord at all | own-market pacts removed, so they trade in the occupier's market; Brunei is a British protectorate |
+| North Korea, the Ryukyus, the Fezzan and the French zone each had `grant_own_market` but no trade centre (the French zone's southern half has no land route to its northern half); Brunei had no overlord at all | own-market pacts removed, so they trade in the occupier's market; North Korea and the Ryukyus get a trade centre for the day the occupation ends; Brunei is a British protectorate, which also makes it a colony in the Winds of Change entry |
 | Oman, Tibet and Yemen had Isolationism, which bans all foreign trade | Mercantilism: they were closed to visitors, not to trade. Nepal and Bhutan keep it (they sit in the British market, so it cuts nothing off) |
-| Every urban center opened on "No Public Transport"; 126 of 779 states were over their infrastructure | `common/history/production_methods/cwp_city_transit_1946.txt` runs city railways in the 23 countries that had them |
-| Other states over their undamaged infrastructure | 1 to 5 railway levels each: undamaged infrastructure (saved value / (1 - 0.0075 x devastation)) must be 1.1 x use |
-| Social Security at level 5 in the two Western packages paid 14-35% of GDP | level 3 (see `institutions.md`) |
+| Every urban center opened on "No Public Transport"; 126 of 779 states were over their infrastructure | `common/history/production_methods/cwp_city_transit_1946.txt` runs city railways in the 23 countries that start with the technology, except in 26 states with no power station. Hungary, Spain and Greece also had underground lines but lack the technology |
+| Most other states over their undamaged infrastructure | 1 to 5 railway levels each: undamaged infrastructure (saved value / (1 - 0.0075 x devastation)) must be 1.1 x use |
+| Social Security at level 5 in three Western packages paid 14-35% of GDP | level 3 (see `institutions.md`) |
 | Offices far above need in poor countries that opened in deficit; offices in the wrong states (USA: 88 in Maryland, none in Pennsylvania or California, 38% of the people beyond tax capacity) | offices moved to population or cut, same table. Tax capacity a state = (125 + 20 x Administration level + 50 x offices) x law multipliers, in units of 10,000 people |
 | Yugoslavia ran every institution at 3; Macau had a railway and a university, South West Africa three universities | state capacity tier 2; removed |
 
@@ -1368,9 +1368,13 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |
 
-Kept without a source read (common knowledge, check before relying on it): no railway in Lhasa, Urga, Urumqi or inland
-Mauritania and Niger; Easter Island cut off; damage in the western USSR and Java; the Mahabad and Tabriz republics cut off
-from trade until they fall.
+Kept without a source read (common knowledge, check before relying on it): no railway in Lhasa, Urga, Urumqi, inland
+Mauritania and Niger, Santa Cruz (Bolivia) or Urmia, and none yet to Isfahan or Mashhad (their one level is older history
+data); Easter Island cut off; damage in the western USSR, Moravia and Java; the Mahabad and Tabriz republics cut off from
+trade until they fall.
+
+Known gap, a setup fault that is not fixed: Cauca (Colombia) uses 207 infrastructure against 66. It has more industry than
+its 718,000 people can staff (1 of 11 railway levels is manned), so it needs its industry cut, not more track.
 
 Support for the changes: Oman took 5% customs, its main revenue, on trade of 510,120 pounds in 1928-29
 ([Muscat trade report](https://www.qdl.qa/en/archive/81055/vdc_100066080884.0x00001f)); Tibet traded freely through India
@@ -1381,9 +1385,10 @@ February 1946 and Okinawa lived on US supplies ([Asia-Pacific Journal](https://a
 North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 
 **What a launch must check:** treaties FRA-ETH, GBR-AFH and GBR-TIB exist and give a hub (France and Britain do not border
-the other party directly, and `can_ratify` asks for adjacency: does history creation skip it?); city railways are on in
+the other party directly, and `can_ratify` asks for adjacency: does history creation skip it? If not, Ethiopia has no route and Djibouti needs its own market); city railways are on in
 February; the new ports and railways staff up; the French zone joins the French market with no error; input shortages in
-the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now).
+the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
+whether the AI raises Social Security again within the first year; Brunei in the Winds of Change entry.
 
 ## Western Allied relations at the 1946 start (`common/history/diplomacy/00_relations.txt`)
 

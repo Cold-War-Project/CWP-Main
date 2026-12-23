@@ -27,9 +27,9 @@ TIERS = {
     "ITA": 4, "SAF": 4, "URU": 4,
     # tier 3
     "BRZ": 3, "BUL": 3, "CHL": 3, "COS": 3, "CUB": 3, "CYP": 3, "GRE": 3, "HKN": 3, "MEX": 3, "MLT": 3, 
-    "MTB": 3, "NEW": 3, "PHI": 3, "POL": 3, "POR": 3, "ROM": 3, "SGP": 3, "SPA": 3, "SRI": 3, "TUR": 3, "YUG": 3,
+    "MTB": 3, "NEW": 3, "PHI": 3, "POL": 3, "POR": 3, "ROM": 3, "SGP": 3, "SPA": 3, "SRI": 3, "TUR": 3,
     # tier 2
-    "ALB": 2, "AZR": 2, "CLM": 2, "DCR": 2, "ECU": 2, "EGY": 2, "GLC": 2, "HND": 2, "IRQ": 2, "KKY": 2, 
+    "YUG": 2, "ALB": 2, "AZR": 2, "CLM": 2, "DCR": 2, "ECU": 2, "EGY": 2, "GLC": 2, "HND": 2, "IRQ": 2, "KKY": 2, 
     "LEB": 2, "LZO": 2, "MAO": 2, "MGL": 2, "MOR": 2, "MYM": 2, "MYY": 2, "NAM": 2, "NRK": 2, "PAL": 2, "PER": 2, 
     "PEU": 2, "PNM": 2, "PRC": 2, "ROC": 2, "STK": 2, "SYR": 2, "THA": 2, "TUN": 2, "VNZ": 2,
     # tier 1

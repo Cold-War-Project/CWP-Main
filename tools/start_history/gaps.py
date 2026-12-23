@@ -13,8 +13,8 @@ no save. It covers:
 
 Rerunnable: a touched block's tag comment records `start-gaps OLD>NEW`; a block whose level is already NEW is left alone,
 one that another tool has since resized is reported and skipped. A block at 0 levels is removed. Locks: rows of the
-Chinese Civil War tags are refused; the administration, railway and Java locks are area locks this table is agreed
-against (each row states its reason).
+Chinese Civil War tags are refused. The table goes against the area locks on administration, universities and railways
+and the commit locks on the Java and Iceland blocks on purpose; each row states its reason.
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ import re
 
 from . import emit as E
 from . import parse as P
+from .start_admin import MARK as ADMIN_MARK
 
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gaps_1946.tsv")
 MARK = re.compile(r"\s*\|?\s*start-gaps (\d+)>(\d+)")
@@ -59,7 +60,8 @@ def _spec(row, mark):
     old = ""
     if row.tagged:
         s = row.tagged.strip()[len(P.TAG_COMMENT):].strip()
-        old = MARK.sub("", s.split(" ", 1)[1] if " " in s else "").strip()
+        # a start-admin +N mark no longer describes the new size, and that tool would take N levels off again
+        old = ADMIN_MARK.sub("", MARK.sub("", s.split(" ", 1)[1] if " " in s else "")).strip()
     return (old + " | " if old else "") + mark
 
 
