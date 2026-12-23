@@ -32,7 +32,7 @@ Replaced whole (`replace_paths`): `gfx/map/army_dioramas`, `fleet_dioramas`, `fl
 
 ## GUI files (`gui/*.gui`)
 
-The mod has none; if that changes:
+The mod has one window of its own, `gui/cwp_intl_orgs_window.gui` (docs/agents/areas/intl-orgs.md). For another:
 - `.gui` files define widget trees with `types Name { type my_widget = base_widget { ... } }`, `blockoverride "name" { }`, and data bindings in `"[...]"` strings. Same-name files replace vanilla files entirely, which makes every game patch a merge job. Prefer small new files and `scripted_widgets` over editing vanilla windows.
 - `gui/scripted_widgets/*.txt`: lines `gui/my_file.gui = my_widget_name` create that widget at startup without touching vanilla GUI. All mods' files load.
 - Scripted GUIs (`common/scripted_guis`) are the script side of buttons/toggles/dynamic lists: see `journal-and-content.md`.

@@ -23,6 +23,9 @@
 #   global var   cwp_io_$PROP$_result       flag:passed or flag:failed after the vote closes
 #   global var   cwp_io_$PROP$_cooldown     timed; a failed proposal cannot be tabled again yet
 #   country var  cwp_io_vote_$PROP$         flag:yes, flag:no or flag:abstain
+#   global list  cwp_io_$PROP$_list_yes/_no/_abstain/_pending   who voted how, and members yet to vote. Only the
+#                organizations window (gui/cwp_intl_orgs_window.gui) shows them; votes are counted from the country
+#                variables. Filled when a vote is cast, rebuilt monthly by the tally (so an older save fills them too).
 
 # Store an organization's rules. Called once, from the organization JE's immediate.
 # THRESHOLD = percent of yes votes needed, ROTATING_PRESIDENCY = 0 / 1.
@@ -91,6 +94,7 @@ cwp_io_open_proposal = {
 		limit = { has_variable = cwp_io_vote_$PROP$ }
 		remove_variable = cwp_io_vote_$PROP$
 	}
+	cwp_io_clear_vote_lists = { PROP = $PROP$ }
 	# Zero the tally without reading it: this runs from a button, whose tooltip
 	# would otherwise read variables that are not set yet.
 	set_global_variable = { name = cwp_io_$PROP$_yes value = 0 }
@@ -103,6 +107,52 @@ cwp_io_open_proposal = {
 # Country scope: cast this country's vote. VOTE = yes / no / abstain
 cwp_io_cast_vote = {
 	set_variable = { name = cwp_io_vote_$PROP$ value = flag:$VOTE$ }
+	hidden_effect = {
+		cwp_io_add_to_vote_list = { PROP = $PROP$ LIST = $VOTE$ }
+		if = {
+			limit = {
+				is_target_in_global_variable_list = { name = cwp_io_$PROP$_list_pending target = this }
+			}
+			remove_list_global_variable = { name = cwp_io_$PROP$_list_pending target = this }
+		}
+	}
+}
+
+# Country scope: put this country on one of a proposal's display lists. LIST = yes / no / abstain / pending
+cwp_io_add_to_vote_list = {
+	if = {
+		limit = {
+			NOT = { is_target_in_global_variable_list = { name = cwp_io_$PROP$_list_$LIST$ target = this } }
+		}
+		add_to_global_variable_list = { name = cwp_io_$PROP$_list_$LIST$ target = this }
+	}
+}
+
+# No scope: empty a proposal's display lists.
+cwp_io_clear_vote_lists = {
+	clear_global_variable_list = cwp_io_$PROP$_list_yes
+	clear_global_variable_list = cwp_io_$PROP$_list_no
+	clear_global_variable_list = cwp_io_$PROP$_list_abstain
+	clear_global_variable_list = cwp_io_$PROP$_list_pending
+}
+
+# No scope: list the members that have not voted. ORG = the organization whose members vote.
+cwp_io_list_pending = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_$ORG$
+			NOT = { has_variable = cwp_io_vote_$PROP$ }
+		}
+		cwp_io_add_to_vote_list = { PROP = $PROP$ LIST = pending }
+	}
+}
+
+# No scope: the same, only while the vote is open. For organizations whose applications open their own vote.
+cwp_io_list_pending_if_open = {
+	if = {
+		limit = { has_global_variable = cwp_io_$PROP$_open }
+		cwp_io_list_pending = { ORG = $ORG$ PROP = $PROP$ }
+	}
 }
 
 # No scope: count the votes. Abstentions do not count toward the share, as in the UN's
@@ -113,6 +163,8 @@ cwp_io_tally_votes = {
 	set_global_variable = { name = cwp_io_$PROP$_abstain value = 0 }
 	set_global_variable = { name = cwp_io_$PROP$_vetoed value = 0 }
 	set_global_variable = { name = cwp_io_$PROP$_share value = 0 }
+	cwp_io_clear_vote_lists = { PROP = $PROP$ }
+	cwp_io_list_pending = { ORG = $ORG$ PROP = $PROP$ }
 	every_country = {
 		limit = {
 			has_variable = cwp_io_member_$ORG$
@@ -121,13 +173,16 @@ cwp_io_tally_votes = {
 		if = {
 			limit = { var:cwp_io_vote_$PROP$ = flag:yes }
 			change_global_variable = { name = cwp_io_$PROP$_yes add = cwp_io_vote_weight_$ORG$ }
+			cwp_io_add_to_vote_list = { PROP = $PROP$ LIST = yes }
 		}
 		else_if = {
 			limit = { var:cwp_io_vote_$PROP$ = flag:no }
 			change_global_variable = { name = cwp_io_$PROP$_no add = cwp_io_vote_weight_$ORG$ }
+			cwp_io_add_to_vote_list = { PROP = $PROP$ LIST = no }
 		}
 		else = {
 			change_global_variable = { name = cwp_io_$PROP$_abstain add = cwp_io_vote_weight_$ORG$ }
+			cwp_io_add_to_vote_list = { PROP = $PROP$ LIST = abstain }
 		}
 	}
 	# VETO names a scripted effect that sets cwp_io_$PROP$_vetoed: cwp_un_p5_veto_check for
@@ -185,6 +240,7 @@ cwp_io_close_proposal = {
 		limit = { has_variable = cwp_io_vote_$PROP$ }
 		remove_variable = cwp_io_vote_$PROP$
 	}
+	cwp_io_clear_vote_lists = { PROP = $PROP$ }
 }
 
 # Country scope: apply for membership.
@@ -421,4 +477,26 @@ cwp_wp_end_conference = {
 		remove_variable = cwp_io_member_wp_conf
 	}
 	cwp_io_close_proposal = { PROP = wp_conf }
+}
+
+# No scope, monthly from je_cwp_un: applicants that no member opposes join the United Nations without a vote. In the
+# years of decolonization most applications were uncontested, and one six-month vote at a time would leave a long
+# queue. Contested applications, and those of a government that claims China's seat, still go to the vote.
+cwp_un_admit_unopposed = {
+	every_country = {
+		limit = {
+			has_variable = cwp_io_applicant_un
+			NOT = { has_variable = cwp_io_member_un }
+			NOT = { cwp_un_china_seat_claimant = yes }
+			NOT = {
+				AND = {
+					has_global_variable = cwp_io_un_admission_open
+					global_var:cwp_un_admission_target ?= this
+				}
+			}
+			cwp_un_applicant_is_unopposed = yes
+		}
+		cwp_io_add_member = { ORG = un }
+		trigger_event = { id = cwp_intl_org_un.1 popup = yes }
+	}
 }
