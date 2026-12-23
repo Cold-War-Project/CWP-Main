@@ -2,7 +2,7 @@
 """Faces for named historical characters.
 
 faces.tsv holds one row per character template: key | dna | sex | genes
-  key    template key (common/character_templates: cwp_1946_*.txt or cwp_figure_pool.txt)
+  key    template key (common/character_templates); in cwp_crown_claimants.txt the `dna = ...` line is written by hand
   dna    a DNA entry the game already ships (common/dna_data), or empty when the genes column is used
   sex    m or f
   genes  gene=template:value (0-255), or gene=x:y for the three colour genes, separated by spaces;
@@ -81,7 +81,31 @@ def texts():
     return {name: '\n'.join(lines) for name, lines in files.items()}
 
 
+def check_rows():
+    """Keys, sex and gene names against the mod's own files."""
+    sex = {}
+    for path in glob.glob(os.path.join(MOD, 'common', 'character_templates', '*.txt')):
+        text = open(path, encoding='utf-8-sig').read()
+        for m in re.finditer(r'^(\w+) = \{(.*?)^\}', text, re.M | re.S):
+            sex[m[1]] = 'f' if re.search(r'^\tfemale = yes', m[2], re.M) else 'm'
+    stalin = open(os.path.join(OUT, 'cwp_joseph_stalin.txt'), encoding='utf-8-sig').read()
+    genes = set(re.findall(r'(\w+)\s*=\s*\{\s*(?:"|\d)', stalin))
+    bad = []
+    for key, _, s, cell in rows():
+        if key not in sex:
+            bad.append(f'{key}: no such character template')
+        elif sex[key] != s:
+            bad.append(f'{key}: sex is {sex[key]} in the template')
+        names = {i.split('=')[0] if '=' in i else 'gene_' + i.split(':')[0] for i in cell.split()}
+        if names - genes:
+            bad.append(f'{key}: unknown genes {sorted(names - genes)}')
+    return bad
+
+
 def main():
+    bad = check_rows()
+    if bad:
+        sys.exit('\n'.join(bad))
     new = texts()
     old = {os.path.basename(p) for p in glob.glob(os.path.join(OUT, 'cwp_leader_faces*.txt'))}
     if '--check' in sys.argv:
