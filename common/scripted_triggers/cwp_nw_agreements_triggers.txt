@@ -1,0 +1,42 @@
+﻿# Cold War Project: strategic reductions (docs/agents/areas/nuclear-forces.md, "Agreements"). Country scope.
+
+# Each of the two large arsenals is the other's largest counterpart.
+cwp_nw_counterparts = {
+	exists = var:cwp_nw_counterpart
+	var:cwp_nw_counterpart = {
+		exists = var:cwp_nw_counterpart
+		var:cwp_nw_counterpart = prev
+	}
+}
+
+cwp_nw_reductions_relations = {
+	exists = var:cwp_nw_counterpart
+	save_temporary_scope_as = cwp_nw_talker
+	var:cwp_nw_counterpart = {
+		"relations(scope:cwp_nw_talker)" >= relations_threshold:neutral
+		NOT = { has_war_with = scope:cwp_nw_talker }
+	}
+}
+
+cwp_nw_reductions_soured = {
+	save_temporary_scope_as = cwp_nw_talker
+	var:cwp_nw_counterpart ?= {
+		"relations(scope:cwp_nw_talker)" <= relations_threshold:poor
+	}
+}
+
+cwp_nw_reductions_verifiable = {
+	cwp_nw_has_reconnaissance = yes
+	var:cwp_nw_counterpart ?= { cwp_nw_has_reconnaissance = yes }
+}
+
+# A hostile third power with a large arsenal of its own makes both hesitate.
+cwp_nw_faces_third_arsenal = {
+	save_temporary_scope_as = cwp_nw_hesitant
+	any_country = {
+		cwp_nw_has_arsenal = yes
+		var:cwp_nw_warheads >= 1000
+		NOT = { this = scope:cwp_nw_hesitant.var:cwp_nw_counterpart }
+		cwp_nw_hostile_to = { TARGET = scope:cwp_nw_hesitant }
+	}
+}

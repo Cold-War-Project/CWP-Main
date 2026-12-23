@@ -1,0 +1,220 @@
+﻿# Cold War Project: nuclear forces (docs/agents/areas/nuclear-forces.md).
+# je_cwp_nw_forces    every nuclear power: its arsenal, its force goal, what would survive an attack.
+# je_cwp_nw_balance   the world: who has weapons, who is protected by whom (map mode). Its monthly pulse runs the count.
+
+je_cwp_nw_forces = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_nw_has_arsenal = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nuc_monopoly_holder_tt
+			cwp_is_nuclear_power = yes
+		}
+	}
+
+	scripted_button = cwp_nw_goal_1_button
+	scripted_button = cwp_nw_goal_2_button
+	scripted_button = cwp_nw_goal_3_button
+	scripted_button = cwp_nw_notice_button
+	scripted_button = cwp_nw_release_button
+	scripted_button = cwp_nw_strike_button
+	scripted_button = cwp_nw_rescind_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nw_forces_status_wait
+				trigger = { has_variable = cwp_nw_release has_variable = cwp_nw_release_wait }
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_forces_status_released
+				trigger = { has_variable = cwp_nw_release }
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_forces_status_3
+				trigger = { has_variable = cwp_nw_tier var:cwp_nw_tier >= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_forces_status_2
+				trigger = { has_variable = cwp_nw_tier var:cwp_nw_tier >= 2 }
+			}
+			desc = je_cwp_nw_forces_status_1
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_nw_forces_gone_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_no_weapons_tt
+				cwp_is_nuclear_power = no
+			}
+		}
+		effect = {
+			hidden_effect = { cwp_nw_clear = yes }
+		}
+	}
+
+	weight = 1000
+	transferable = no
+	can_revolution_inherit = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_nw_balance = {
+	group = je_group_cwp_international_organizations
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	activation_description = { always = yes }
+
+	should_be_involved = {
+		cwp_is_nuclear_power = yes
+	}
+
+	should_show_when_not_involved = { always = yes }
+
+	should_be_pinned_by_default_involved = no
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	weight = 9000
+	can_revolution_inherit = yes
+
+	immediate = {
+		cwp_nw_world_monthly = yes
+	}
+
+	on_weekly_pulse = {
+		effect = {
+			cwp_nw_crises_weekly = yes
+			cwp_nw_use_weekly = yes
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_nw_world_monthly = yes
+			every_country = {
+				limit = {
+					cwp_nw_has_arsenal = yes
+					NOT = { is_involved_in_journal_entry = je_cwp_nw_balance }
+				}
+				scope:journal_entry ?= { add_involved_country = prev }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nw_balance_status_crisis
+				trigger = {
+					exists = global_var:cwp_nw_crisis_a
+					exists = global_var:cwp_nw_crisis_b
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_balance_status_one
+				trigger = {
+					OR = {
+						NOT = { has_global_variable = cwp_nw_power_count }
+						global_var:cwp_nw_power_count <= 1
+					}
+				}
+			}
+			desc = je_cwp_nw_balance_status
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_nw_has_arsenal = yes } }
+			value = "cwp_nw_map_power"
+		}
+		else_if = {
+			limit = { owner ?= { has_variable = cwp_nw_shield var:cwp_nw_shield >= 3 } }
+			value = "cwp_nw_map_level_3"
+		}
+		else_if = {
+			limit = { owner ?= { has_variable = cwp_nw_shield var:cwp_nw_shield >= 2 } }
+			value = "cwp_nw_map_level_2"
+		}
+		else_if = {
+			limit = { owner ?= { has_variable = cwp_nw_shield } }
+			value = "cwp_nw_map_level_1"
+		}
+		else = {
+			value = "cwp_nw_map_none"
+		}
+	}
+
+	map_color_second = {
+		if = {
+			limit = { has_variable = cwp_nw_fallout_here }
+			value = "cwp_nw_map_fallout"
+		}
+		else_if = {
+			limit = { owner ?= { has_variable = cwp_nw_host } }
+			value = "cwp_nw_map_host"
+		}
+	}
+
+	map_tooltip = {
+		if = {
+			limit = { has_variable = cwp_nw_fallout_here }
+			custom_tooltip_no_bullet = cwp_nw_map_fallout_tt
+		}
+		owner ?= {
+			save_scope_as = cwp_nw_map_country
+			if = {
+				limit = { cwp_nw_has_arsenal = yes }
+				custom_tooltip_no_bullet = cwp_nw_map_power_tt
+			}
+			else_if = {
+				limit = { has_variable = cwp_nw_shield var:cwp_nw_shield >= 3 }
+				custom_tooltip_no_bullet = cwp_nw_map_level_3_tt
+			}
+			else_if = {
+				limit = { has_variable = cwp_nw_shield var:cwp_nw_shield >= 2 }
+				custom_tooltip_no_bullet = cwp_nw_map_level_2_tt
+			}
+			else_if = {
+				limit = { has_variable = cwp_nw_shield }
+				custom_tooltip_no_bullet = cwp_nw_map_level_1_tt
+			}
+			else = {
+				custom_tooltip_no_bullet = cwp_nw_map_none_tt
+			}
+			if = {
+				limit = { has_variable = cwp_nw_shield_doubted }
+				custom_tooltip_no_bullet = cwp_nw_map_doubted_tt
+			}
+			if = {
+				limit = { exists = var:cwp_nw_host }
+				custom_tooltip_no_bullet = cwp_nw_map_host_tt
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_nw_balance_gone_desc
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_no_powers_tt
+				NOT = { any_country = { cwp_is_nuclear_power = yes } }
+			}
+		}
+		effect = {
+			remove_global_variable = cwp_nw_active
+		}
+	}
+}

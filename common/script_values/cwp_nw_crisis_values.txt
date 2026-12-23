@@ -1,0 +1,153 @@
+﻿# Cold War Project: nuclear crises (docs/agents/areas/nuclear-forces.md, "Crises"). Scope = a country in a crisis.
+# The weights decide every AI move; the first tuning lever is cwp_nw_cr_accept.
+
+# How firmly it stands: what it has at stake against the other side, and the balance of forces.
+cwp_nw_cr_nerve = {
+	value = 0
+	if = {
+		limit = { exists = var:cwp_nw_cr_foe has_variable = cwp_nw_cr_stake has_variable = cwp_nw_tier }
+		add = var:cwp_nw_cr_stake
+		subtract = var:cwp_nw_cr_foe.var:cwp_nw_cr_stake
+		multiply = 20
+		add = {
+			value = var:cwp_nw_tier
+			if = {
+				limit = { var:cwp_nw_cr_foe = { has_variable = cwp_nw_tier } }
+				subtract = var:cwp_nw_cr_foe.var:cwp_nw_tier
+			}
+			multiply = 10
+		}
+		if = {
+			limit = { var:cwp_nw_readiness >= 1 }
+			add = 10
+		}
+	}
+}
+
+# What it fears: the weapons that would come back, and how ready they are.
+cwp_nw_cr_dread = {
+	value = 0
+	if = {
+		limit = { var:cwp_nw_cr_foe ?= { has_variable = cwp_nw_tier has_variable = cwp_nw_readiness } }
+		add = var:cwp_nw_cr_foe.var:cwp_nw_readiness
+		divide = 2
+		add = 1
+		multiply = var:cwp_nw_cr_foe.var:cwp_nw_tier
+		multiply = 15
+	}
+}
+
+cwp_nw_cr_late = {
+	value = 1
+	if = {
+		limit = {
+			var:cwp_nw_cr_esc >= 75
+			var:cwp_nw_cr_foe ?= { var:cwp_nw_tier >= 2 }
+		}
+		add = 3
+	}
+}
+
+cwp_nw_cr_w_raise = {
+	value = cwp_nw_cr_dread
+	divide = -4
+	add = 40
+	add = cwp_nw_cr_nerve
+	min = 3
+	if = {
+		limit = { var:cwp_nw_readiness >= 3 }
+		multiply = 0
+	}
+	else_if = {
+		limit = { var:cwp_nw_readiness >= 2 }
+		multiply = 0.3
+	}
+	if = {
+		limit = { cwp_nw_cr_late > 1 }
+		multiply = 0.3
+	}
+}
+
+cwp_nw_cr_w_settle = {
+	value = cwp_nw_cr_dread
+	divide = 2
+	add = 20
+	multiply = var:cwp_nw_cr_esc
+	divide = 60
+	multiply = cwp_nw_cr_late
+}
+
+cwp_nw_cr_w_withdraw = {
+	value = cwp_nw_cr_dread
+	divide = 3
+	add = 5
+	subtract = cwp_nw_cr_nerve
+	min = 0
+	multiply = var:cwp_nw_cr_esc
+	divide = 100
+	if = {
+		limit = { var:cwp_nw_cr_stake >= 3 }
+		multiply = 0.3
+	}
+	multiply = cwp_nw_cr_late
+}
+
+# Chance in percent that it accepts a settlement, and the rest.
+cwp_nw_cr_accept = {
+	value = cwp_nw_cr_w_settle
+	add = cwp_nw_cr_w_withdraw
+	multiply = 100
+	divide = {
+		value = 20
+		add = cwp_nw_cr_w_raise
+		add = cwp_nw_cr_w_settle
+		add = cwp_nw_cr_w_withdraw
+	}
+	max = 100
+}
+cwp_nw_cr_refuse = {
+	value = 100
+	subtract = cwp_nw_cr_accept
+}
+
+# Chance in percent of an incident each week: 1 for every readiness level on both sides, half once the two leaders
+# have a direct line from an earlier scare.
+cwp_nw_cr_incident = {
+	value = var:cwp_nw_readiness
+	if = {
+		limit = { var:cwp_nw_cr_foe ?= { has_variable = cwp_nw_readiness } }
+		add = var:cwp_nw_cr_foe.var:cwp_nw_readiness
+	}
+	if = {
+		limit = { has_variable = cwp_nw_hotline }
+		divide = 2
+	}
+}
+cwp_nw_cr_no_incident = {
+	value = 100
+	subtract = cwp_nw_cr_incident
+}
+
+# The weekly price of a readiness level: 2% of revenue at level 2, 5% at level 3.
+cwp_nw_readiness_price = {
+	value = cwp_cost_s
+	if = {
+		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 3 }
+		multiply = 0
+		add = cwp_cost_m
+	}
+}
+
+# What others believe would be left after a surprise attack.
+cwp_nw_survivors_estimate = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_survivors }
+		add = var:cwp_nw_survivors
+		if = {
+			limit = { has_variable = cwp_nw_estimate_error }
+			multiply = var:cwp_nw_estimate_error
+		}
+	}
+	round = yes
+}

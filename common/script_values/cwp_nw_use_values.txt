@@ -1,0 +1,204 @@
+﻿# Cold War Project: nuclear weapons in war (docs/agents/areas/nuclear-forces.md, "Use in war").
+
+# ---- Damage. State scope; var:cwp_nw_n = arriving weapons, scope:cwp_nw_att = who fired them.
+
+# Percent of the state's people killed: 60x / (1 + x), x = n * d * clamp(P, 1.5, 15) / (0.6 * P), P in millions,
+# d = 0.02, or 0.1 for thermonuclear weapons.
+cwp_nw_state_millions = {
+	value = state_population
+	divide = 1000000
+	min = 0.05
+}
+cwp_nw_hit_x = {
+	value = cwp_nw_state_millions
+	min = 1.5
+	max = 15
+	multiply = var:cwp_nw_n
+	if = {
+		limit = { scope:cwp_nw_att ?= { has_variable = cwp_nw_thermonuclear } }
+		multiply = 0.1
+	}
+	else = { multiply = 0.02 }
+	divide = 0.6
+	divide = cwp_nw_state_millions
+}
+cwp_nw_hit_percent = {
+	value = cwp_nw_hit_x
+	multiply = 60
+	divide = {
+		value = 1
+		add = cwp_nw_hit_x
+	}
+}
+cwp_nw_hit_dead = {
+	value = state_population
+	multiply = cwp_nw_hit_percent
+	divide = 100
+	round = yes
+}
+
+# Fallout is worst where a fifth of the people died.
+cwp_nw_fallout_strength = {
+	value = var:cwp_nw_pct
+	divide = 20
+	min = 0.1
+	if = {
+		limit = { has_variable = cwp_nw_fallout_here }
+		add = var:cwp_nw_fallout_here
+	}
+	max = 1.5
+}
+
+# ---- The order. Country scope = the attacker, scope:cwp_nw_vic = the country struck.
+
+# A general strike: everything up to 25 weapons, otherwise a fifth of the arsenal, 25 to 5,000.
+cwp_nw_general_size = {
+	value = var:cwp_nw_warheads
+	if = {
+		limit = { var:cwp_nw_warheads > 25 }
+		multiply = 0.2
+		min = 25
+	}
+	max = 5000
+	round = yes
+}
+# A reply to a general strike: whatever is left.
+cwp_nw_reply_size = {
+	value = var:cwp_nw_warheads
+	max = 5000
+	round = yes
+}
+cwp_nw_limited_size = {
+	value = var:cwp_nw_warheads
+	max = 5
+	round = yes
+	min = 1
+}
+
+# What gets through. Defenses matter only against small arsenals.
+cwp_nw_arriving = {
+	value = var:cwp_nw_launched
+	if = {
+		limit = {
+			cwp_nw_has_missiles = no
+			cwp_nw_has_submarines = no
+			scope:cwp_nw_vic ?= { has_technology_researched = integrated_air_defense }
+		}
+		divide = 2
+	}
+	if = {
+		limit = {
+			scope:cwp_nw_vic ?= { has_technology_researched = glide_phase_interception }
+		}
+		subtract = 60
+	}
+	else_if = {
+		limit = {
+			NOT = { has_technology_researched = hypersonic_missiles }
+			scope:cwp_nw_vic ?= { has_technology_researched = ballistic_missile_defense }
+		}
+		subtract = 20
+	}
+	min = 0
+	round = yes
+}
+
+# Weapons of a general strike that fall on cities: the first hundred and 7% of the rest.
+cwp_nw_city_weapons = {
+	value = cwp_nw_arriving
+	subtract = 100
+	min = 0
+	multiply = 0.07
+	add = {
+		value = cwp_nw_arriving
+		max = 100
+	}
+}
+
+# Infamy of this order. An answer in kind costs a quarter.
+cwp_nw_infamy_price = {
+	value = 100
+	if = {
+		limit = {
+			OR = {
+				has_variable = cwp_nw_first_user
+				AND = {
+					has_variable = cwp_nw_replying
+					has_variable = cwp_nw_orders
+					var:cwp_nw_orders > 1
+				}
+			}
+		}
+		multiply = 0
+		add = 25
+	}
+	else_if = {
+		limit = { var:cwp_nw_launched > 1 }
+		add = 50
+	}
+	if = {
+		limit = { has_variable = cwp_nw_replying }
+		divide = 4
+	}
+}
+
+# ---- War support, one line of war_support_from_journal_entries. Root = the country, scope:war = the war.
+cwp_nw_war_support = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_nw_dead_recent }
+		add = {
+			value = var:cwp_nw_dead_recent
+			multiply = -0.6
+			subtract = 3
+			desc = "cwp_nw_war_support_struck"
+		}
+	}
+	if = {
+		limit = { has_variable = cwp_nw_first_user has_variable = cwp_nw_orders }
+		add = {
+			value = var:cwp_nw_orders
+			multiply = -2
+			min = -12
+			desc = "cwp_nw_war_support_user"
+		}
+	}
+}
+
+# ---- The AI. Country scope = a government whose homeland is overrun, scope:cwp_nw_vic = the invader. Percent chance
+# each 90 days: 20, times the taboo (0.3 until a weapon has been used, 0.6 for twenty years after), times what the
+# enemy could answer with.
+cwp_nw_first_use_chance = {
+	value = 20
+	if = {
+		limit = { has_global_variable = cwp_nw_taboo_broken }
+		multiply = 0.6
+	}
+	else = { multiply = 0.3 }
+	if = {
+		limit = { scope:cwp_nw_vic ?= { has_variable = cwp_nw_shield var:cwp_nw_shield >= 3 } }
+		multiply = 0.03
+	}
+	else_if = {
+		limit = { scope:cwp_nw_vic ?= { has_variable = cwp_nw_shield var:cwp_nw_shield >= 2 } }
+		multiply = 0.1
+	}
+	else_if = {
+		limit = { scope:cwp_nw_vic ?= { has_variable = cwp_nw_shield var:cwp_nw_shield >= 1 } }
+		multiply = 0.3
+	}
+}
+cwp_nw_no_first_use_chance = {
+	value = 100
+	subtract = cwp_nw_first_use_chance
+}
+
+# ---- Hunger: 1% less farm output for each unit of soot in the air, 50% at most.
+cwp_nw_hunger_strength = {
+	value = 0
+	if = {
+		limit = { has_global_variable = cwp_nw_soot }
+		add = global_var:cwp_nw_soot
+	}
+	max = 50
+}

@@ -116,16 +116,74 @@ cwp_nuc_start_programme_decision = {
 				total_population < 200000000
 				cwp_nuc_under_nuclear_protection = yes
 			}
-			multiply = 0.05
+			# How good the protection is (cwp_nw_shield, nuclear-forces.md): a doubted guarantee holds fewer back
+			if = {
+				limit = { has_variable = cwp_nw_shield var:cwp_nw_shield >= 3 }
+				multiply = 0.05
+			}
+			else_if = {
+				limit = { has_variable = cwp_nw_shield var:cwp_nw_shield >= 2 }
+				multiply = 0.15
+			}
+			else_if = {
+				limit = { has_variable = cwp_nw_shield }
+				multiply = 0.3
+			}
+			# a guarantee worth nothing holds hardly anyone back
+			else = { multiply = 0.6 }
+			if = {
+				limit = { has_variable = cwp_nw_host }
+				multiply = 0.5
+			}
 		}
 		if = {
 			limit = { cwp_nuc_in_nuclear_power_bloc = yes }
 			multiply = 0.3
 		}
+		# A weapon has been used within twenty years: the threatened want one of their own (nuclear-forces.md)
+		if = {
+			limit = { has_global_variable = cwp_nw_taboo_broken }
+			multiply = 2
+		}
 		# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954).
 		if = {
 			limit = { is_at_war = yes }
 			multiply = 0.1
+		}
+	}
+}
+
+# The host's way out of the stationing pact (nuclear-forces.md): it is a one-sided pact, so the host cannot break it in
+# the diplomacy panel.
+cwp_nw_expel_weapons_decision = {
+	is_shown = {
+		exists = var:cwp_nw_host
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nw_expel_free_tt
+			is_subject = no
+		}
+	}
+
+	when_taken = {
+		var:cwp_nw_host ?= { save_scope_as = cwp_nw_owner }
+		custom_tooltip = {
+			text = cwp_nw_expel_tt
+			set_variable = { name = cwp_nw_host_expelled years = 5 }
+			remove_variable = cwp_nw_host
+		}
+		change_relations = { country = scope:cwp_nw_owner value = -30 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				var:cwp_nw_host ?= { "relations(root)" <= relations_threshold:poor }
+			}
+			add = 20
 		}
 	}
 }

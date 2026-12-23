@@ -1,0 +1,107 @@
+﻿# Cold War Project: strategic arms reductions (docs/agents/areas/nuclear-forces.md, "Agreements"). The same entry for
+# the two largest arsenals, whatever became of je_cwp_usa_arms_control: that one closes for good on detente.
+
+je_cwp_nw_reductions = {
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = {
+		cwp_nw_has_arsenal = yes
+		var:cwp_nw_warheads >= 1000
+		cwp_nw_counterparts = yes
+		NOT = { has_variable = cwp_nw_reductions_signed }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nw_reductions_large_tt
+			cwp_nw_counterparts = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_reductions_relations_tt
+			cwp_nw_reductions_relations = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_reductions_verify_tt
+			cwp_nw_reductions_verifiable = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_reductions_recent_tt
+			NOT = { has_variable = cwp_nw_reductions_signed }
+		}
+	}
+
+	scripted_button = cwp_nw_reductions_button
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nw_reductions_status_third
+				trigger = { cwp_nw_faces_third_arsenal = yes }
+			}
+			desc = je_cwp_nw_reductions_status
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_reductions_signed_header
+		effect_header = je_cwp_nw_reductions_signed_effect_header
+		conclusion_desc = je_cwp_nw_reductions_signed_desc
+		color = "gold_positive"
+		flags = { historical }
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_reductions_signed_tt
+				has_variable = cwp_nw_reductions_signed
+			}
+		}
+		effect = {
+			# One record for each treaty, from the country that accepted
+			hidden_effect = {
+				if = {
+					limit = { has_variable = cwp_nw_reductions_recorder }
+					cwp_record_ending = { JE = nw_reductions END = signed }
+					remove_variable = cwp_nw_reductions_recorder
+				}
+			}
+			custom_tooltip = cwp_nw_reductions_effect_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_reductions_lapsed_header
+		effect_header = je_cwp_nw_reductions_lapsed_effect_header
+		conclusion_desc = je_cwp_nw_reductions_lapsed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_reductions_lapsed_tt
+				cwp_nw_reductions_soured = yes
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = nw_reductions END = lapsed }
+			custom_tooltip = cwp_nw_reductions_lapsed_effect_tt
+		}
+	}
+
+	# One of the two arsenals is no longer that large
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_nw_reductions_void_desc
+		trigger = {
+			NOT = { cwp_nw_counterparts = yes }
+			NOT = { has_variable = cwp_nw_reductions_signed }
+		}
+		effect = {
+			cwp_record_ending = { JE = nw_reductions END = void }
+		}
+	}
+
+	weight = 900
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

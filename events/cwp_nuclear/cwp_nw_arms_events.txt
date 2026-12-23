@@ -1,0 +1,60 @@
+﻿namespace = cwp_nw_arms
+
+# The other large arsenal's offer to halve both. Root = the recipient, scope:cwp_nw_proposer = who offers.
+cwp_nw_arms.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_arms.1.t
+	desc = cwp_nw_arms.1.d
+	flavor = cwp_nw_arms.1.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_proposer
+		cwp_nw_has_arsenal = yes
+		NOT = { has_variable = cwp_nw_reductions_signed }
+		NOT = { has_war_with = scope:cwp_nw_proposer }
+	}
+
+	option = {
+		name = cwp_nw_arms.1.a
+		custom_tooltip = {
+			text = cwp_nw_reductions_effect_tt
+			cwp_nw_sign_ceiling = { PARTNER = scope:cwp_nw_proposer SHARE = 0.5 FLOOR = 1500 PRICE = 0.5 }
+			set_variable = { name = cwp_nw_reductions_signed years = 8 }
+			set_variable = { name = cwp_nw_reductions_recorder months = 3 }
+			scope:cwp_nw_proposer = { set_variable = { name = cwp_nw_reductions_signed years = 8 } }
+		}
+		change_relations = { country = scope:cwp_nw_proposer value = 20 }
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { scope:cwp_nw_proposer = { relations:root >= relations_threshold:cordial } }
+				add = 3
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_arms.1.b
+		default_option = yes
+		change_relations = { country = scope:cwp_nw_proposer value = -10 }
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { cwp_nw_faces_third_arsenal = yes }
+				add = 4
+			}
+		}
+	}
+}

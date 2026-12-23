@@ -1,0 +1,128 @@
+﻿# Cold War Project: a nuclear crisis (docs/agents/areas/nuclear-forces.md, "Crises"). Added to both principals by
+# cwp_nw_crisis_enter. The bar is the escalation of the diplomatic play behind it.
+
+je_cwp_nw_crisis = {
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	group = je_group_foreign_affairs
+
+	# No activation block: only cwp_nw_crisis_enter adds it
+	current_value = {
+		value = root.var:cwp_nw_cr_esc
+	}
+	goal_add_value = {
+		value = 100
+		subtract = root.var:cwp_nw_cr_esc
+	}
+	progressbar = yes
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_nw_crisis_status_3
+				trigger = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_crisis_status_2
+				trigger = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_nw_crisis_status_1
+				trigger = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 1 }
+			}
+			desc = je_cwp_nw_crisis_status_0
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_crisis_settled_header
+		effect_header = je_cwp_nw_crisis_settled_effect_header
+		conclusion_desc = je_cwp_nw_crisis_settled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_crisis_settled_tt
+				has_variable = cwp_nw_cr_end
+				var:cwp_nw_cr_end = 1
+			}
+		}
+		effect = {
+			cwp_nw_crisis_record = { END = settled }
+			custom_tooltip = cwp_nw_crisis_settled_effect_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_crisis_prevailed_header
+		effect_header = je_cwp_nw_crisis_prevailed_effect_header
+		conclusion_desc = je_cwp_nw_crisis_prevailed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_crisis_prevailed_tt
+				has_variable = cwp_nw_cr_end
+				var:cwp_nw_cr_end = 3
+			}
+		}
+		effect = {
+			cwp_nw_crisis_record = { END = prevailed }
+			custom_tooltip = cwp_nw_crisis_prevailed_effect_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_crisis_withdrew_header
+		effect_header = je_cwp_nw_crisis_withdrew_effect_header
+		conclusion_desc = je_cwp_nw_crisis_withdrew_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_crisis_withdrew_tt
+				has_variable = cwp_nw_cr_end
+				var:cwp_nw_cr_end = 2
+			}
+		}
+		effect = {
+			cwp_nw_crisis_record = { END = withdrew }
+			custom_tooltip = cwp_nw_crisis_withdrew_effect_tt
+		}
+	}
+
+	outcome = {
+		header = je_cwp_nw_crisis_war_header
+		effect_header = je_cwp_nw_crisis_war_effect_header
+		conclusion_desc = je_cwp_nw_crisis_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_nw_crisis_war_tt
+				has_variable = cwp_nw_cr_end
+				var:cwp_nw_cr_end = 4
+			}
+		}
+		effect = {
+			cwp_nw_crisis_record = { END = war }
+			custom_tooltip = cwp_nw_crisis_war_effect_tt
+		}
+	}
+
+	# A third party ended the play, or one side lost its weapons or fell into revolution
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_nw_crisis_void_desc
+		trigger = {
+			NOT = { has_variable = cwp_nw_cr_foe }
+			OR = {
+				NOT = { has_variable = cwp_nw_cr_end }
+				var:cwp_nw_cr_end = 5
+			}
+		}
+		effect = {
+			cwp_nw_crisis_record = { END = void }
+		}
+	}
+
+	weight = 5000
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}

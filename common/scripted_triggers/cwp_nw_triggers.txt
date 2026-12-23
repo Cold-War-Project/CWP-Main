@@ -1,0 +1,149 @@
+﻿# Cold War Project: nuclear forces and deterrence (docs/agents/areas/nuclear-forces.md). Country scope unless noted.
+# Pass TARGET as a scope: link (scope:x), never this/prev/root: the triggers change scope inside.
+
+# The arsenal has been set up (every nuclear power gets one on its first monthly pulse).
+cwp_nw_has_arsenal = {
+	cwp_is_nuclear_power = yes
+	has_variable = cwp_nw_warheads
+}
+
+# Bad blood: a rivalry declared by either side, a war, or poor relations outside a shared bloc. Read from relations,
+# never from Cold War camps, whose leader variables freeze once je_cwp_cold_war closes.
+cwp_nw_hostile_to = {
+	NOT = { this = $TARGET$ }
+	OR = {
+		has_war_with = $TARGET$
+		has_diplomatic_pact = { who = $TARGET$ type = rivalry }
+		$TARGET$ = { has_diplomatic_pact = { who = prev type = rivalry } }
+		AND = {
+			"relations($TARGET$)" <= relations_threshold:poor
+			NOT = { is_in_same_power_bloc = $TARGET$ }
+		}
+	}
+}
+
+# Land-based missiles: the technology and any munitions plant. Missile production methods are not asked for: in
+# observer runs neither superpower makes missiles before the 1960s.
+cwp_nw_has_missiles = {
+	has_technology_researched = intercontinental_missiles
+	any_scope_building = { is_building_type = building_munitions_plants }
+}
+
+# Four nuclear-powered submarines keep one on patrol at all times.
+cwp_nw_has_submarines = {
+	has_technology_researched = intercontinental_missiles
+	any_scope_ship = {
+		count >= 4
+		OR = {
+			is_ship_type = ship_type:ship_type_nuclear_attack_submarine
+			is_ship_type = ship_type:ship_type_cruise_missile_submarine
+		}
+	}
+}
+
+cwp_nw_has_warning = {
+	cwp_nw_has_missiles = yes
+	has_technology_researched = integrated_air_defense
+}
+
+# Satellites or a limitation agreement tell others what we have. When the space design's
+# cwp_space_has_reconnaissance exists, it replaces the technology test here.
+cwp_nw_has_reconnaissance = {
+	has_technology_researched = satellite_communication
+}
+
+# Can our weapons reach that country? Missiles and submarines reach everything, and so do the heavy bombers of a
+# power that pays for superiority. Otherwise aircraft need a base next to the target: our own land, a subject, a bloc
+# partner or a host of our weapons. (military_reach measures an army's route and is not used.)
+cwp_nw_can_reach = {
+	cwp_nw_has_arsenal = yes
+	OR = {
+		cwp_nw_has_missiles = yes
+		cwp_nw_has_submarines = yes
+		AND = {
+			has_technology_researched = heavy_jet_engines
+			has_variable = cwp_nw_goal
+			var:cwp_nw_goal >= 3
+		}
+		is_adjacent_to_country = $TARGET$
+		any_subject_or_below = { is_adjacent_to_country = $TARGET$ }
+		AND = {
+			save_temporary_scope_as = cwp_nw_reach_power
+			any_country = {
+				is_adjacent_to_country = $TARGET$
+				OR = {
+					is_in_same_power_bloc = scope:cwp_nw_reach_power
+					AND = {
+						has_variable = cwp_nw_host
+						var:cwp_nw_host = scope:cwp_nw_reach_power
+					}
+				}
+			}
+		}
+	}
+}
+
+# scope = a nuclear power; TARGET = the country it may shelter: its subject, its bloc, a host of its weapons, or a
+# partner in an alliance, defensive pact or guarantee of independence.
+cwp_nw_shelters = {
+	NOT = { this = $TARGET$ }
+	OR = {
+		is_in_same_power_bloc = $TARGET$
+		$TARGET$ = { is_subject_of = prev }
+		any_scope_treaty = {
+			binds = $TARGET$
+			any_scope_article = {
+				OR = {
+					has_type = alliance
+					has_type = defensive_pact
+					AND = {
+						has_type = guarantee_independence
+						NOT = { source_country = $TARGET$ }
+					}
+				}
+			}
+		}
+	}
+}
+
+cwp_nw_may_seek_superiority = {
+	OR = {
+		AND = {
+			has_global_variable = cwp_cw_active
+			OR = {
+				cwp_cw_is_west_leader = yes
+				cwp_cw_is_east_leader = yes
+			}
+		}
+		AND = {
+			has_variable = cwp_nw_warheads
+			var:cwp_nw_warheads >= 1000
+		}
+		AND = {
+			country_rank >= rank_value:great_power
+			has_variable = cwp_nw_warheads
+			var:cwp_nw_warheads >= 100
+			exists = var:cwp_nw_rival
+		}
+	}
+}
+
+# ---- What the AI reads. Scope and root = the attacking AI country, TARGET = a scope: link.
+
+# Wars the bomb does not decide: the two halves of a divided nation (Korea), and rebels against their government.
+cwp_nw_deterrence_exempt = {
+	OR = {
+		var:cwp_tmpl_dn_other ?= $TARGET$
+		$TARGET$ = { var:cwp_tmpl_dn_other ?= root }
+		civil_war_origin_country ?= $TARGET$
+		$TARGET$ = { civil_war_origin_country ?= root }
+	}
+}
+
+# Our strongest hostile nuclear power can strike us (display and doctrine).
+cwp_nw_rival_reaches_us = {
+	save_temporary_scope_as = cwp_nw_reached
+	var:cwp_nw_rival ?= {
+		cwp_nw_can_reach = { TARGET = scope:cwp_nw_reached }
+	}
+}

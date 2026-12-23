@@ -1,0 +1,906 @@
+﻿# Cold War Project: nuclear crises (docs/agents/areas/nuclear-forces.md, "Crises"). A crisis is an ordinary diplomatic
+# play with a nuclear power on each side. The two are the principals; je_cwp_nw_balance runs the weekly turn.
+# Country variables: cwp_nw_cr_foe, _cr_side (1 = the side that makes the demand, 2 = the side that receives it),
+# _cr_stake 1-3, _cr_esc 0-100, _cr_turn (on the driver, side 2), _cr_last (own last move), _cr_wait (a player's
+# answer is awaited: 1 turn, 2 offer, 3 last exchange), _cr_kind (1 play, 2 weapons on the doorstep, 3 losing client),
+# _cr_end (1 settled, 2 withdrew, 3 prevailed, 4 war, 5 void), cwp_nw_readiness 0-3.
+
+# No scope, weekly.
+cwp_nw_crises_weekly = {
+	every_diplomatic_play = {
+		limit = {
+			is_war = no
+			any_scope_play_involved = {
+				count >= 2
+				cwp_nw_crisis_ready = yes
+			}
+		}
+		cwp_nw_crisis_open = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_nw_cr_turn }
+		cwp_nw_crisis_week = yes
+	}
+	# Readiness ends with the crisis, or with the war that came of it (another war does not keep it up)
+	every_country = {
+		limit = {
+			has_variable = cwp_nw_readiness
+			NOT = { has_variable = cwp_nw_cr_foe }
+			NOT = { var:cwp_nw_cr_opponent ?= { has_war_with = prev } }
+		}
+		cwp_nw_stand_down = yes
+	}
+}
+
+cwp_nw_stand_down = {
+	remove_variable = cwp_nw_readiness
+	remove_modifier = cwp_nw_readiness_cost
+}
+
+# ---- Opening
+
+# Diplomatic play scope: find a nuclear power on each side; open the crisis if one of them has a real stake.
+cwp_nw_crisis_open = {
+	clear_saved_scope = cwp_nw_x
+	clear_saved_scope = cwp_nw_y
+	save_scope_as = cwp_nw_play
+	initiator = {
+		if = {
+			limit = { cwp_nw_crisis_ready = yes }
+			save_scope_as = cwp_nw_x
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_nw_x } }
+		ordered_scope_initiator_ally = {
+			limit = { cwp_nw_crisis_ready = yes }
+			order_by = var:cwp_nw_warheads
+			check_range_bounds = no
+			save_scope_as = cwp_nw_x
+		}
+	}
+	target = {
+		if = {
+			limit = { cwp_nw_crisis_ready = yes }
+			save_scope_as = cwp_nw_y
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_nw_y } }
+		ordered_scope_target_ally = {
+			limit = { cwp_nw_crisis_ready = yes }
+			order_by = var:cwp_nw_warheads
+			check_range_bounds = no
+			save_scope_as = cwp_nw_y
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_nw_x
+			exists = scope:cwp_nw_y
+			scope:cwp_nw_x = {
+				NOT = { is_in_same_power_bloc = scope:cwp_nw_y }
+				NOT = { has_war_with = scope:cwp_nw_y }
+				cwp_nw_can_reach = { TARGET = scope:cwp_nw_y }
+			}
+			scope:cwp_nw_y = { cwp_nw_can_reach = { TARGET = scope:cwp_nw_x } }
+		}
+		initiator = { save_scope_as = cwp_nw_lead_x }
+		target = { save_scope_as = cwp_nw_lead_y }
+		scope:cwp_nw_x = { cwp_nw_set_stake = { FOE = scope:cwp_nw_y LEAD = scope:cwp_nw_lead_x } }
+		scope:cwp_nw_y = { cwp_nw_set_stake = { FOE = scope:cwp_nw_x LEAD = scope:cwp_nw_lead_y } }
+		# It claims the land it demands
+		if = {
+			limit = {
+				scope:cwp_nw_x = { var:cwp_nw_cr_stake < 2 }
+				scope:cwp_nw_lead_y = { any_scope_state = { has_claim_by = scope:cwp_nw_x } }
+			}
+			scope:cwp_nw_x = { set_variable = { name = cwp_nw_cr_stake value = 2 } }
+		}
+		# Its own land, regime or independence is demanded
+		if = {
+			limit = { target_is = scope:cwp_nw_y }
+			scope:cwp_nw_y = { set_variable = { name = cwp_nw_cr_stake value = 3 } }
+		}
+		scope:cwp_nw_x = { set_variable = { name = cwp_nw_cr_kind value = 1 } }
+		# An ultimatum of our own making has fixed stakes
+		if = {
+			limit = {
+				initiator_is = scope:cwp_nw_x
+				target_is = scope:cwp_nw_y
+				scope:cwp_nw_x = { has_variable = cwp_nw_ultimatum }
+			}
+			scope:cwp_nw_x = {
+				set_variable = { name = cwp_nw_cr_kind value = var:cwp_nw_ultimatum }
+				if = {
+					limit = { var:cwp_nw_ultimatum = 2 }
+					set_variable = { name = cwp_nw_cr_stake value = 3 }
+					scope:cwp_nw_y = { set_variable = { name = cwp_nw_cr_stake value = 2 } }
+				}
+				else = {
+					set_variable = { name = cwp_nw_cr_stake value = 2 }
+					scope:cwp_nw_y = { set_variable = { name = cwp_nw_cr_stake value = 1 } }
+				}
+				remove_variable = cwp_nw_ultimatum
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					scope:cwp_nw_x = { var:cwp_nw_cr_stake >= 2 }
+					scope:cwp_nw_y = { var:cwp_nw_cr_stake >= 2 }
+				}
+			}
+			scope:cwp_nw_x = { cwp_nw_crisis_enter = { FOE = scope:cwp_nw_y SIDE = 1 } }
+			scope:cwp_nw_y = {
+				cwp_nw_crisis_enter = { FOE = scope:cwp_nw_x SIDE = 2 }
+				set_variable = { name = cwp_nw_cr_kind value = scope:cwp_nw_x.var:cwp_nw_cr_kind }
+				# The side that received the demand moves first
+				set_variable = { name = cwp_nw_cr_turn value = 2 }
+			}
+			set_global_variable = { name = cwp_nw_crisis_a value = scope:cwp_nw_x }
+			set_global_variable = { name = cwp_nw_crisis_b value = scope:cwp_nw_y }
+			cwp_nw_measure = yes
+		}
+		else = {
+			scope:cwp_nw_x = {
+				remove_variable = cwp_nw_cr_stake
+				remove_variable = cwp_nw_cr_kind
+			}
+			scope:cwp_nw_y = { remove_variable = cwp_nw_cr_stake }
+		}
+	}
+}
+
+# Country scope: 3 for enemy weapons next to its core, 2 for a sheltered ally or a host of its weapons, otherwise 1.
+cwp_nw_set_stake = {
+	set_variable = { name = cwp_nw_cr_stake value = 1 }
+	if = {
+		limit = { cwp_nw_sees_doorstep_weapons = { OWNER = $FOE$ } }
+		set_variable = { name = cwp_nw_cr_stake value = 3 }
+	}
+	else_if = {
+		limit = { cwp_nw_shelters = { TARGET = $LEAD$ } }
+		set_variable = { name = cwp_nw_cr_stake value = 2 }
+	}
+}
+
+cwp_nw_crisis_enter = {
+	set_variable = { name = cwp_nw_cr_foe value = $FOE$ }
+	# For the entry's text, which can outlive the crisis by a day
+	set_variable = { name = cwp_nw_cr_opponent value = $FOE$ }
+	set_variable = { name = cwp_nw_cr_side value = $SIDE$ }
+	set_variable = { name = cwp_nw_cr_esc value = 0 }
+	set_variable = { name = cwp_nw_cr_last value = 0 }
+	set_variable = { name = cwp_nw_readiness value = 0 }
+	cwp_nw_readiness_refresh = yes
+	if = {
+		limit = { NOT = { has_journal_entry = je_cwp_nw_crisis } }
+		add_journal_entry = { type = je_cwp_nw_crisis }
+	}
+}
+
+# Diplomatic play scope: the play's escalation in steps of five. escalation is documented as a test only, so it is
+# read by testing.
+cwp_nw_measure = {
+	set_local_variable = { name = cwp_nw_cr_measure value = 0 }
+	if = {
+		limit = { escalation >= 5 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 5 }
+	}
+	if = {
+		limit = { escalation >= 10 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 10 }
+	}
+	if = {
+		limit = { escalation >= 15 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 15 }
+	}
+	if = {
+		limit = { escalation >= 20 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 20 }
+	}
+	if = {
+		limit = { escalation >= 25 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 25 }
+	}
+	if = {
+		limit = { escalation >= 30 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 30 }
+	}
+	if = {
+		limit = { escalation >= 35 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 35 }
+	}
+	if = {
+		limit = { escalation >= 40 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 40 }
+	}
+	if = {
+		limit = { escalation >= 45 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 45 }
+	}
+	if = {
+		limit = { escalation >= 50 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 50 }
+	}
+	if = {
+		limit = { escalation >= 55 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 55 }
+	}
+	if = {
+		limit = { escalation >= 60 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 60 }
+	}
+	if = {
+		limit = { escalation >= 65 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 65 }
+	}
+	if = {
+		limit = { escalation >= 70 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 70 }
+	}
+	if = {
+		limit = { escalation >= 75 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 75 }
+	}
+	if = {
+		limit = { escalation >= 80 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 80 }
+	}
+	if = {
+		limit = { escalation >= 85 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 85 }
+	}
+	if = {
+		limit = { escalation >= 90 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 90 }
+	}
+	if = {
+		limit = { escalation >= 95 }
+		set_local_variable = { name = cwp_nw_cr_measure value = 95 }
+	}
+	scope:cwp_nw_x = { set_variable = { name = cwp_nw_cr_esc value = local_var:cwp_nw_cr_measure } }
+	scope:cwp_nw_y = { set_variable = { name = cwp_nw_cr_esc value = local_var:cwp_nw_cr_measure } }
+}
+
+# ---- The weekly turn. Scope = the driver, the principal on the receiving side.
+cwp_nw_crisis_week = {
+	cwp_nw_save_principals = yes
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = var:cwp_nw_cr_foe }
+				cwp_nw_has_arsenal = no
+				has_revolution = yes
+				var:cwp_nw_cr_foe ?= {
+					OR = {
+						cwp_nw_has_arsenal = no
+						has_revolution = yes
+					}
+				}
+			}
+		}
+		cwp_nw_forget_client = yes
+		var:cwp_nw_cr_foe ?= { cwp_nw_forget_client = yes }
+		cwp_nw_crisis_close = { SELF_END = 5 FOE_END = 5 }
+	}
+	else_if = {
+		limit = { has_war_with = var:cwp_nw_cr_foe }
+		cwp_nw_forget_client = yes
+		var:cwp_nw_cr_foe ?= { cwp_nw_forget_client = yes }
+		cwp_nw_crisis_close = { SELF_END = 4 FOE_END = 4 }
+	}
+	else_if = {
+		limit = { NOT = { any_diplomatic_play = { cwp_nw_is_crisis_play = yes } } }
+		cwp_nw_forget_client = yes
+		var:cwp_nw_cr_foe ?= { cwp_nw_forget_client = yes }
+		cwp_nw_crisis_close = { SELF_END = 5 FOE_END = 5 }
+	}
+	else = {
+		# A player who has not answered within the week has held, or let an offer lapse
+		cwp_nw_no_answer = yes
+		var:cwp_nw_cr_foe = { cwp_nw_no_answer = yes }
+		random_diplomatic_play = {
+			limit = { cwp_nw_is_crisis_play = yes }
+			cwp_nw_measure = yes
+		}
+		if = {
+			limit = {
+				var:cwp_nw_cr_esc >= 85
+				NOT = { has_variable = cwp_nw_cr_exchanged }
+			}
+			set_variable = cwp_nw_cr_exchanged
+			cwp_nw_last_exchange = yes
+		}
+		else = {
+			random_list = {
+				0 = {
+					modifier = { add = cwp_nw_cr_incident }
+					random_list = {
+						1 = { cwp_nw_incident = yes }
+						1 = { var:cwp_nw_cr_foe = { cwp_nw_incident = yes } }
+					}
+				}
+				0 = {
+					modifier = { add = cwp_nw_cr_no_incident }
+				}
+			}
+			if = {
+				limit = { var:cwp_nw_cr_turn = 2 }
+				set_variable = { name = cwp_nw_cr_turn value = 1 }
+				cwp_nw_crisis_move = yes
+			}
+			else = {
+				set_variable = { name = cwp_nw_cr_turn value = 2 }
+				var:cwp_nw_cr_foe = { cwp_nw_crisis_move = yes }
+			}
+		}
+	}
+}
+
+# Country scope: scope:cwp_nw_x and scope:cwp_nw_y for cwp_nw_is_crisis_play.
+cwp_nw_save_principals = {
+	save_scope_as = cwp_nw_x
+	clear_saved_scope = cwp_nw_y
+	var:cwp_nw_cr_foe ?= { save_scope_as = cwp_nw_y }
+}
+
+cwp_nw_no_answer = {
+	if = {
+		limit = { has_variable = cwp_nw_cr_wait }
+		if = {
+			limit = { var:cwp_nw_cr_wait = 1 }
+			set_variable = { name = cwp_nw_cr_last value = 2 }
+		}
+		else_if = {
+			limit = { var:cwp_nw_cr_wait = 2 }
+			cwp_nw_escalate = { BY = 5 }
+		}
+		remove_variable = cwp_nw_cr_wait
+	}
+}
+
+# Country scope: this principal's turn.
+cwp_nw_crisis_move = {
+	if = {
+		limit = { is_ai = yes }
+		random_list = {
+			0 = {
+				modifier = { add = cwp_nw_cr_w_raise }
+				cwp_nw_move_raise = yes
+			}
+			20 = { cwp_nw_move_hold = yes }
+			0 = {
+				modifier = { add = cwp_nw_cr_w_settle }
+				cwp_nw_move_offer = yes
+			}
+			0 = {
+				modifier = { add = cwp_nw_cr_w_withdraw }
+				cwp_nw_move_withdraw = yes
+			}
+		}
+	}
+	else = {
+		set_variable = { name = cwp_nw_cr_wait value = 1 }
+		trigger_event = { id = cwp_nw_crisis.1 popup = yes }
+	}
+}
+
+# Country scope: add escalation to the play behind this crisis.
+cwp_nw_escalate = {
+	if = {
+		limit = { exists = var:cwp_nw_cr_foe }
+		cwp_nw_save_principals = yes
+		random_diplomatic_play = {
+			limit = { cwp_nw_is_crisis_play = yes }
+			add_escalation = $BY$
+			cwp_nw_measure = yes
+		}
+	}
+}
+
+cwp_nw_move_raise = {
+	set_variable = { name = cwp_nw_cr_last value = 1 }
+	if = {
+		limit = { var:cwp_nw_readiness < 3 }
+		change_variable = { name = cwp_nw_readiness add = 1 }
+	}
+	cwp_nw_readiness_refresh = yes
+	if = {
+		limit = { var:cwp_nw_readiness >= 2 }
+		set_variable = cwp_nw_cr_scare
+		var:cwp_nw_cr_foe ?= { set_variable = cwp_nw_cr_scare }
+	}
+	cwp_nw_escalate = { BY = 10 }
+}
+
+cwp_nw_readiness_refresh = {
+	remove_modifier = cwp_nw_readiness_cost
+	if = {
+		limit = { has_variable = cwp_nw_readiness var:cwp_nw_readiness >= 2 }
+		add_modifier = {
+			name = cwp_nw_readiness_cost
+			multiplier = cwp_nw_readiness_price
+		}
+	}
+}
+
+cwp_nw_move_hold = {
+	set_variable = { name = cwp_nw_cr_last value = 2 }
+}
+
+cwp_nw_move_offer = {
+	set_variable = { name = cwp_nw_cr_last value = 3 }
+	var:cwp_nw_cr_foe = {
+		if = {
+			limit = { is_ai = yes }
+			random_list = {
+				0 = {
+					modifier = { add = cwp_nw_cr_accept }
+					cwp_nw_crisis_settle = yes
+				}
+				0 = {
+					modifier = { add = cwp_nw_cr_refuse }
+					cwp_nw_escalate = { BY = 5 }
+				}
+			}
+		}
+		else = {
+			set_variable = { name = cwp_nw_cr_wait value = 2 }
+			trigger_event = { id = cwp_nw_crisis.2 popup = yes }
+		}
+	}
+}
+
+# The last exchange: both leaders are asked at the same moment, once.
+cwp_nw_last_exchange = {
+	remove_variable = cwp_nw_cr_yes
+	var:cwp_nw_cr_foe = { remove_variable = cwp_nw_cr_yes }
+	cwp_nw_ask_last = yes
+	var:cwp_nw_cr_foe = { cwp_nw_ask_last = yes }
+	cwp_nw_both_settle = yes
+}
+cwp_nw_ask_last = {
+	if = {
+		limit = { is_ai = yes }
+		random_list = {
+			0 = {
+				modifier = { add = cwp_nw_cr_accept }
+				set_variable = cwp_nw_cr_yes
+			}
+			0 = {
+				modifier = { add = cwp_nw_cr_refuse }
+			}
+		}
+	}
+	else = {
+		set_variable = { name = cwp_nw_cr_wait value = 3 }
+		trigger_event = { id = cwp_nw_crisis.3 popup = yes }
+	}
+}
+cwp_nw_both_settle = {
+	if = {
+		limit = {
+			has_variable = cwp_nw_cr_yes
+			var:cwp_nw_cr_foe ?= { has_variable = cwp_nw_cr_yes }
+		}
+		cwp_nw_crisis_settle = yes
+	}
+}
+
+# Country scope: a false alarm, an aircraft shot down, an exercise misread.
+cwp_nw_incident = {
+	if = {
+		limit = { is_ai = yes }
+		if = {
+			limit = { cwp_nw_cr_nerve > cwp_nw_cr_dread }
+			cwp_nw_escalate = { BY = 10 }
+		}
+	}
+	else = {
+		trigger_event = { id = cwp_nw_crisis.4 popup = yes }
+	}
+}
+
+# ---- Endings
+
+# Country scope, either principal: both agree. A settlement never counts as abandoning an ally.
+cwp_nw_crisis_settle = {
+	if = {
+		limit = { exists = var:cwp_nw_cr_foe }
+		cwp_nw_save_principals = yes
+		cwp_nw_save_play = yes
+		scope:cwp_nw_x = {
+			create_bidirectional_truce = { country = scope:cwp_nw_y months = 60 }
+			change_relations = { country = scope:cwp_nw_y value = 15 }
+		}
+		# Each side takes back weapons from the other's doorstep. The side that gave way less visibly may keep it secret.
+		scope:cwp_nw_x = { cwp_nw_concede_doorstep = { FOE = scope:cwp_nw_y } }
+		scope:cwp_nw_y = { cwp_nw_concede_doorstep = { FOE = scope:cwp_nw_x } }
+		# Closed before the play is touched, so its end cannot count as a back-down
+		scope:cwp_nw_x = { cwp_nw_crisis_close = { SELF_END = 1 FOE_END = 1 } }
+		scope:cwp_nw_play ?= {
+			if = {
+				# One of them made the demand: it is dropped. So is a demand on the life of a country that one of
+				# them only protects.
+				limit = {
+					OR = {
+						initiator_is = scope:cwp_nw_x
+						initiator_is = scope:cwp_nw_y
+						AND = {
+							NOT = { target_is = scope:cwp_nw_x }
+							NOT = { target_is = scope:cwp_nw_y }
+							cwp_nw_survival_play = yes
+						}
+					}
+				}
+				end_play = yes
+			}
+			else = {
+				# Supporters leave; the local quarrel goes on without them
+				scope:cwp_nw_x = { cwp_nw_leave_play = yes }
+				scope:cwp_nw_y = { cwp_nw_leave_play = yes }
+			}
+		}
+		scope:cwp_nw_x = { cwp_nw_client_armistice = yes }
+		scope:cwp_nw_y = { cwp_nw_client_armistice = yes }
+	}
+}
+
+# Country scope, a principal: scope:cwp_nw_play and its two leaders.
+cwp_nw_save_play = {
+	clear_saved_scope = cwp_nw_play
+	random_diplomatic_play = {
+		limit = { cwp_nw_is_crisis_play = yes }
+		save_scope_as = cwp_nw_play
+		initiator = { save_scope_as = cwp_nw_lead_x }
+		target = { save_scope_as = cwp_nw_lead_y }
+	}
+}
+cwp_nw_leave_play = {
+	save_scope_as = cwp_nw_leaver
+	# Remembered for half a year, so an AI does not rejoin the side it has just left
+	if = {
+		limit = { scope:cwp_nw_play = { cwp_nw_on_initiator_side = { WHO = scope:cwp_nw_leaver } } }
+		set_variable = { name = cwp_nw_left_side value = scope:cwp_nw_lead_x months = 6 }
+	}
+	else = {
+		set_variable = { name = cwp_nw_left_side value = scope:cwp_nw_lead_y months = 6 }
+	}
+	leave_plays_supporting = scope:cwp_nw_lead_x
+	leave_plays_supporting = scope:cwp_nw_lead_y
+}
+
+# Country scope: this principal gives way.
+cwp_nw_move_withdraw = {
+	if = {
+		limit = { exists = var:cwp_nw_cr_foe }
+		cwp_nw_save_principals = yes
+		cwp_nw_save_play = yes
+		# Closed before the play is touched, so its end cannot count as a second back-down
+		cwp_nw_gave_way = yes
+		scope:cwp_nw_play ?= {
+			if = {
+				limit = { initiator_is = scope:cwp_nw_x }
+				end_play = yes
+			}
+			else_if = {
+				limit = { target_is = scope:cwp_nw_x }
+				resolve_play_for = initiator
+			}
+			else = {
+				scope:cwp_nw_x = { cwp_nw_leave_play = yes }
+			}
+		}
+	}
+}
+
+# Country scope: the price of giving way, also for the ordinary back-down button and the engine's own back-down.
+cwp_nw_gave_way = {
+	if = {
+		limit = { exists = var:cwp_nw_cr_foe }
+		cwp_nw_save_principals = yes
+		remove_modifier = cwp_nw_withdrew
+		add_modifier = { name = cwp_nw_withdrew years = 5 }
+		set_variable = { name = cwp_nw_broken_word years = 5 }
+		if = {
+			limit = {
+				var:cwp_nw_cr_kind = 2
+				var:cwp_nw_cr_side = 2
+			}
+			cwp_nw_clear_doorstep = { OWNER = scope:cwp_nw_x NEIGHBOR = scope:cwp_nw_y }
+		}
+		scope:cwp_nw_y = {
+			remove_modifier = cwp_nw_prevailed
+			add_modifier = { name = cwp_nw_prevailed years = 5 }
+		}
+		cwp_nw_crisis_close = { SELF_END = 2 FOE_END = 3 }
+		cwp_nw_forget_client = yes
+		# The patron of a losing client got its way
+		scope:cwp_nw_y = { cwp_nw_client_armistice = yes }
+	}
+}
+
+# Country scope: weapons of ours next to FOE go home, if we have any there.
+cwp_nw_concede_doorstep = {
+	save_scope_as = cwp_nw_conceder
+	if = {
+		limit = { $FOE$ = { cwp_nw_sees_doorstep_weapons = { OWNER = scope:cwp_nw_conceder } } }
+		cwp_nw_clear_doorstep = { OWNER = scope:cwp_nw_conceder NEIGHBOR = $FOE$ }
+		if = {
+			# The owner challenged over them gives them up in public; the other side's part is the secret one (1962)
+			limit = {
+				NAND = {
+					var:cwp_nw_cr_kind = 2
+					var:cwp_nw_cr_side = 2
+				}
+			}
+			trigger_event = { id = cwp_nw_crisis.6 popup = yes }
+		}
+	}
+}
+
+# Country scope, either principal: close both entries. Runs the scare.
+cwp_nw_crisis_close = {
+	cwp_nw_save_principals = yes
+	if = {
+		limit = { exists = scope:cwp_nw_y }
+		scope:cwp_nw_y = { cwp_nw_crisis_leave = { END = $FOE_END$ } }
+	}
+	cwp_nw_crisis_leave = { END = $SELF_END$ }
+	remove_global_variable = cwp_nw_crisis_a
+	remove_global_variable = cwp_nw_crisis_b
+}
+
+cwp_nw_crisis_leave = {
+	if = {
+		limit = { has_variable = cwp_nw_cr_scare }
+		remove_modifier = cwp_nw_scare
+		add_modifier = { name = cwp_nw_scare years = 5 }
+		set_variable = cwp_nw_hotline
+	}
+	# One record for each crisis, from the receiving side
+	if = {
+		limit = { var:cwp_nw_cr_side ?= 2 }
+		set_variable = { name = cwp_nw_cr_recorder months = 3 }
+	}
+	set_variable = { name = cwp_nw_cr_rest months = 6 }
+	remove_variable = cwp_nw_cr_scare
+	remove_variable = cwp_nw_cr_side
+	remove_variable = cwp_nw_cr_stake
+	remove_variable = cwp_nw_cr_turn
+	remove_variable = cwp_nw_cr_wait
+	remove_variable = cwp_nw_cr_kind
+	remove_variable = cwp_nw_cr_yes
+	remove_variable = cwp_nw_cr_exchanged
+	remove_variable = cwp_nw_cr_foe
+	# Lapses on its own if the entry never read it, so it can never block the next crisis
+	set_variable = { name = cwp_nw_cr_end value = $END$ months = 3 }
+}
+
+# ---- What starts a crisis
+
+# Country scope: an ultimatum opens a real play for humiliation. No land changes hands. KIND 2 = weapons next to our
+# core, 3 = a losing client.
+cwp_nw_open_ultimatum = {
+	set_variable = { name = cwp_nw_ultimatum value = $KIND$ days = 60 }
+	create_diplomatic_play = {
+		name = cwp_nw_ultimatum_play
+		target_country = $AGAINST$
+		type = dp_humiliation
+		escalation = 30
+	}
+}
+
+# No scope: OWNER has just placed weapons in HOST. The strongest hostile nuclear power next to the host reacts.
+cwp_nw_doorstep_reaction = {
+	ordered_country = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			is_adjacent_to_country = $HOST$
+			cwp_nw_hostile_to = { TARGET = $OWNER$ }
+		}
+		order_by = var:cwp_nw_warheads
+		check_range_bounds = no
+		$OWNER$ = { save_scope_as = cwp_nw_owner }
+		$HOST$ = { save_scope_as = cwp_nw_host_country }
+		trigger_event = { id = cwp_nw_crisis.5 days = 7 popup = yes }
+	}
+}
+
+# No scope, monthly: the patron of a losing warleader may demand a halt from the other side's nuclear backer.
+cwp_nw_clients_monthly = {
+	every_country = {
+		limit = {
+			is_at_war = yes
+			cwp_nw_has_arsenal = no
+			is_revolutionary = no
+			has_variable = cwp_nw_guarantor
+			NOT = { has_variable = cwp_nw_client_checked }
+			var:cwp_nw_guarantor = { cwp_nw_crisis_ready = yes }
+		}
+		save_scope_as = cwp_nw_client
+		var:cwp_nw_guarantor = { save_scope_as = cwp_nw_patron }
+		random_scope_war = {
+			limit = {
+				is_warleader = scope:cwp_nw_client
+				NOT = { is_war_participant = scope:cwp_nw_patron }
+				OR = {
+					scope:cwp_nw_client = { enemy_occupation >= 0.3 }
+					has_war_support = { target = scope:cwp_nw_client value < 25 }
+				}
+			}
+			clear_saved_scope = cwp_nw_winner
+			clear_saved_scope = cwp_nw_backer
+			attacker_warleader = {
+				if = {
+					limit = { NOT = { this = scope:cwp_nw_client } }
+					save_scope_as = cwp_nw_winner
+				}
+			}
+			defender_warleader = {
+				if = {
+					limit = { NOT = { this = scope:cwp_nw_client } }
+					save_scope_as = cwp_nw_winner
+				}
+			}
+			scope:cwp_nw_winner ?= {
+				if = {
+					limit = { cwp_nw_has_arsenal = yes }
+					save_scope_as = cwp_nw_backer
+				}
+				else_if = {
+					limit = { exists = var:cwp_nw_guarantor }
+					var:cwp_nw_guarantor = { save_scope_as = cwp_nw_backer }
+				}
+			}
+			if = {
+				limit = {
+					exists = scope:cwp_nw_backer
+					NOT = { scope:cwp_nw_backer = scope:cwp_nw_patron }
+					scope:cwp_nw_patron = {
+						cwp_nw_hostile_to = { TARGET = scope:cwp_nw_backer }
+						cwp_nw_may_confront = { TARGET = scope:cwp_nw_backer }
+					}
+				}
+				# Once for each war at most
+				scope:cwp_nw_client = { set_variable = { name = cwp_nw_client_checked years = 2 } }
+				scope:cwp_nw_patron = {
+					if = {
+						limit = { is_ai = yes }
+						random = {
+							chance = 20
+							cwp_nw_back_client = yes
+						}
+					}
+					else = {
+						trigger_event = { id = cwp_nw_crisis.8 popup = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope = the patron. scope:cwp_nw_client, scope:cwp_nw_winner, scope:cwp_nw_backer.
+cwp_nw_back_client = {
+	set_variable = { name = cwp_nw_ult_client value = scope:cwp_nw_client years = 1 }
+	set_variable = { name = cwp_nw_ult_winner value = scope:cwp_nw_winner years = 1 }
+	cwp_nw_open_ultimatum = { AGAINST = scope:cwp_nw_backer KIND = 3 }
+}
+
+# Country scope: after a client ultimatum, both sides of the client's war are asked to stop.
+cwp_nw_client_armistice = {
+	if = {
+		limit = {
+			exists = var:cwp_nw_ult_client
+			exists = var:cwp_nw_ult_winner
+		}
+		var:cwp_nw_ult_client = { save_scope_as = cwp_nw_arm_a }
+		var:cwp_nw_ult_winner = { save_scope_as = cwp_nw_arm_b }
+		cwp_nw_offer_armistice = { AI_YES = 75 }
+	}
+	remove_variable = cwp_nw_ult_client
+	remove_variable = cwp_nw_ult_winner
+}
+
+cwp_nw_forget_client = {
+	remove_variable = cwp_nw_ult_client
+	remove_variable = cwp_nw_ult_winner
+}
+
+# ---- An armistice between scope:cwp_nw_arm_a and scope:cwp_nw_arm_b, if both want it. AI_YES = chance for an AI.
+cwp_nw_offer_armistice = {
+	if = {
+		limit = { scope:cwp_nw_arm_a = { has_war_with = scope:cwp_nw_arm_b } }
+		scope:cwp_nw_arm_a = {
+			set_variable = { name = cwp_nw_arm_with value = scope:cwp_nw_arm_b months = 4 }
+			remove_variable = cwp_nw_arm_yes
+		}
+		scope:cwp_nw_arm_b = {
+			set_variable = { name = cwp_nw_arm_with value = scope:cwp_nw_arm_a months = 4 }
+			remove_variable = cwp_nw_arm_yes
+		}
+		scope:cwp_nw_arm_a = { cwp_nw_ask_armistice = { AI_YES = $AI_YES$ } }
+		scope:cwp_nw_arm_b = { cwp_nw_ask_armistice = { AI_YES = $AI_YES$ } }
+	}
+}
+# Country scope asks OF, and has agreed already.
+cwp_nw_request_armistice = {
+	save_scope_as = cwp_nw_arm_a
+	set_variable = { name = cwp_nw_arm_with value = $OF$ months = 4 }
+	set_variable = { name = cwp_nw_arm_yes months = 4 }
+	$OF$ = {
+		set_variable = { name = cwp_nw_arm_with value = scope:cwp_nw_arm_a months = 4 }
+		remove_variable = cwp_nw_arm_yes
+		cwp_nw_ask_armistice = { AI_YES = 100 }
+	}
+}
+cwp_nw_ask_armistice = {
+	if = {
+		limit = { is_ai = yes }
+		random = {
+			chance = $AI_YES$
+			cwp_nw_accept_armistice = yes
+		}
+	}
+	else = {
+		trigger_event = { id = cwp_nw_crisis.9 popup = yes }
+	}
+}
+cwp_nw_accept_armistice = {
+	set_variable = { name = cwp_nw_arm_yes months = 4 }
+	if = {
+		limit = {
+			var:cwp_nw_arm_with ?= {
+				has_variable = cwp_nw_arm_yes
+				var:cwp_nw_arm_with ?= prev
+			}
+		}
+		save_scope_as = cwp_nw_end_a
+		var:cwp_nw_arm_with = { save_scope_as = cwp_nw_end_b }
+		cwp_nw_end_war = yes
+	}
+}
+
+# scope:cwp_nw_end_a and scope:cwp_nw_end_b: every war between the two ends without gains, and a truce follows.
+cwp_nw_end_war = {
+	every_diplomatic_play = {
+		limit = {
+			is_war = yes
+			OR = {
+				AND = {
+					cwp_nw_on_initiator_side = { WHO = scope:cwp_nw_end_a }
+					cwp_nw_on_target_side = { WHO = scope:cwp_nw_end_b }
+				}
+				AND = {
+					cwp_nw_on_initiator_side = { WHO = scope:cwp_nw_end_b }
+					cwp_nw_on_target_side = { WHO = scope:cwp_nw_end_a }
+				}
+			}
+		}
+		end_play = yes
+	}
+	scope:cwp_nw_end_a = {
+		create_bidirectional_truce = { country = scope:cwp_nw_end_b months = 60 }
+		remove_variable = cwp_nw_arm_with
+		remove_variable = cwp_nw_arm_yes
+	}
+	scope:cwp_nw_end_b = {
+		remove_variable = cwp_nw_arm_with
+		remove_variable = cwp_nw_arm_yes
+	}
+}
+
+# Country scope: the ledger, from the receiving side only (prevailed and withdrew are its own view).
+cwp_nw_crisis_record = {
+	hidden_effect = {
+		if = {
+			limit = { has_variable = cwp_nw_cr_recorder }
+			cwp_record_ending = { JE = nw_crisis END = $END$ }
+		}
+		remove_variable = cwp_nw_cr_recorder
+		remove_variable = cwp_nw_cr_end
+	}
+}

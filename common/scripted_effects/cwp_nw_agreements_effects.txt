@@ -1,0 +1,181 @@
+﻿# Cold War Project: arms agreements that bind (docs/agents/areas/nuclear-forces.md, "Agreements"). A signed ceiling sits
+# on both countries, not in the entry that produced it, so it survives detente. It ends in war or a year after notice.
+
+# Country scope. PARTNER = a scope: link, SHARE = the common ceiling as a share of the larger arsenal, FLOOR = its least
+# size, PRICE = what superiority still costs, as a share of its full price. A new ceiling never raises an old one.
+cwp_nw_sign_ceiling = {
+	if = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			$PARTNER$ = { cwp_nw_has_arsenal = yes }
+		}
+		save_temporary_scope_as = cwp_nw_signer
+		set_variable = { name = cwp_nw_cap_new value = var:cwp_nw_warheads }
+		if = {
+			limit = { $PARTNER$.var:cwp_nw_warheads > var:cwp_nw_warheads }
+			set_variable = { name = cwp_nw_cap_new value = $PARTNER$.var:cwp_nw_warheads }
+		}
+		change_variable = { name = cwp_nw_cap_new multiply = $SHARE$ }
+		if = {
+			limit = { var:cwp_nw_cap_new < $FLOOR$ }
+			set_variable = { name = cwp_nw_cap_new value = $FLOOR$ }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_nw_cap
+				var:cwp_nw_cap < var:cwp_nw_cap_new
+			}
+			set_variable = { name = cwp_nw_cap_new value = var:cwp_nw_cap }
+		}
+		$PARTNER$ = {
+			cwp_nw_drop_ceiling = yes
+			set_variable = { name = cwp_nw_cap value = scope:cwp_nw_signer.var:cwp_nw_cap_new }
+			set_variable = { name = cwp_nw_cap_discount value = $PRICE$ }
+			set_variable = { name = cwp_nw_cap_partner value = scope:cwp_nw_signer }
+		}
+		set_variable = { name = cwp_nw_cap_old value = var:cwp_nw_cap_new }
+		cwp_nw_drop_ceiling = yes
+		set_variable = { name = cwp_nw_cap value = var:cwp_nw_cap_old }
+		set_variable = { name = cwp_nw_cap_discount value = $PRICE$ }
+		set_variable = { name = cwp_nw_cap_partner value = $PARTNER$ }
+		remove_variable = cwp_nw_cap_old
+		remove_variable = cwp_nw_cap_new
+	}
+}
+
+# Country scope: this country's half of a ceiling ends.
+cwp_nw_drop_ceiling = {
+	remove_variable = cwp_nw_cap
+	remove_variable = cwp_nw_cap_discount
+	remove_variable = cwp_nw_cap_partner
+	remove_variable = cwp_nw_cap_notice
+	remove_variable = cwp_nw_cap_notice_running
+}
+
+# Country scope: notice of withdrawal. The ceiling holds for another year on both sides.
+cwp_nw_give_notice = {
+	if = {
+		limit = {
+			has_variable = cwp_nw_cap
+			NOT = { has_variable = cwp_nw_cap_notice }
+		}
+		set_variable = cwp_nw_cap_notice
+		set_variable = { name = cwp_nw_cap_notice_running months = 12 }
+		var:cwp_nw_cap_partner ?= {
+			if = {
+				limit = { has_variable = cwp_nw_cap }
+				set_variable = cwp_nw_cap_notice
+				set_variable = { name = cwp_nw_cap_notice_running months = 12 }
+			}
+		}
+	}
+}
+
+# Called by cwp_usa_arms_sign_pending when the camp leaders sign. Root = the signer, scope:cwp_usa_proposer = the other.
+cwp_nw_sign_salt1 = {
+	cwp_nw_sign_ceiling = { PARTNER = scope:cwp_usa_proposer SHARE = 1.2 FLOOR = 100 PRICE = 1 }
+}
+cwp_nw_sign_salt2 = {
+	cwp_nw_sign_ceiling = { PARTNER = scope:cwp_usa_proposer SHARE = 1 FLOOR = 100 PRICE = 0.8 }
+}
+cwp_nw_sign_inf = {
+	cwp_nw_sign_ceiling = { PARTNER = scope:cwp_usa_proposer SHARE = 0.8 FLOOR = 100 PRICE = 0.7 }
+	save_temporary_scope_as = cwp_nw_inf_signer
+	cwp_nw_clear_doorstep = { OWNER = scope:cwp_nw_inf_signer NEIGHBOR = scope:cwp_usa_proposer }
+	cwp_nw_clear_doorstep = { OWNER = scope:cwp_usa_proposer NEIGHBOR = scope:cwp_nw_inf_signer }
+}
+
+# No scope: OWNER's weapons leave every host that borders NEIGHBOR (the stationing pact ends on its own requirement).
+cwp_nw_clear_doorstep = {
+	every_country = {
+		limit = {
+			var:cwp_nw_host ?= $OWNER$
+			is_adjacent_to_country = $NEIGHBOR$
+		}
+		set_variable = { name = cwp_nw_host_expelled years = 5 }
+		remove_variable = cwp_nw_host
+	}
+}
+
+# No scope, monthly, from cwp_nw_world_monthly.
+cwp_nw_agreements_monthly = {
+	# Agreements signed in a save older than this system get their ceiling once
+	if = {
+		limit = { NOT = { has_global_variable = cwp_nw_treaties_checked } }
+		set_global_variable = cwp_nw_treaties_checked
+		if = {
+			limit = {
+				has_global_variable = cwp_usa_salt1_signed
+				has_global_variable = cwp_cw_active
+				exists = global_var:cwp_cw_east_leader
+			}
+			global_var:cwp_cw_east_leader = { save_temporary_scope_as = cwp_nw_old_east }
+			global_var:cwp_cw_west_leader ?= {
+				if = {
+					limit = { has_global_variable = cwp_usa_inf_signed }
+					cwp_nw_sign_ceiling = { PARTNER = scope:cwp_nw_old_east SHARE = 0.8 FLOOR = 100 PRICE = 0.7 }
+				}
+				else_if = {
+					limit = { has_global_variable = cwp_usa_salt2_signed }
+					cwp_nw_sign_ceiling = { PARTNER = scope:cwp_nw_old_east SHARE = 1 FLOOR = 100 PRICE = 0.8 }
+				}
+				else = {
+					cwp_nw_sign_ceiling = { PARTNER = scope:cwp_nw_old_east SHARE = 1.2 FLOOR = 100 PRICE = 1 }
+				}
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_nw_cap
+			OR = {
+				AND = {
+					has_variable = cwp_nw_cap_notice
+					NOT = { has_variable = cwp_nw_cap_notice_running }
+				}
+				NOT = { exists = var:cwp_nw_cap_partner }
+				var:cwp_nw_cap_partner ?= {
+					OR = {
+						cwp_nw_has_arsenal = no
+						has_war_with = prev
+					}
+				}
+			}
+		}
+		cwp_nw_drop_ceiling = yes
+	}
+	# The other large arsenal, friend of a detente or rival, for the reductions entry
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_nw_counterpart
+				AND = {
+					cwp_nw_has_arsenal = yes
+					var:cwp_nw_warheads >= 1000
+				}
+			}
+		}
+		remove_variable = cwp_nw_counterpart
+		if = {
+			limit = {
+				cwp_nw_has_arsenal = yes
+				var:cwp_nw_warheads >= 1000
+			}
+			save_temporary_scope_as = cwp_nw_large
+			ordered_country = {
+				limit = {
+					NOT = { this = scope:cwp_nw_large }
+					cwp_nw_has_arsenal = yes
+					var:cwp_nw_warheads >= 1000
+					NOT = { is_in_same_power_bloc = scope:cwp_nw_large }
+				}
+				order_by = var:cwp_nw_warheads
+				check_range_bounds = no
+				save_temporary_scope_as = cwp_nw_other_large
+				scope:cwp_nw_large = {
+					set_variable = { name = cwp_nw_counterpart value = scope:cwp_nw_other_large }
+				}
+			}
+		}
+	}
+}
