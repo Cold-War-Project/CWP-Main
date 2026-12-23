@@ -34,6 +34,8 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 
 **Hook for a mass campaign.** `cwp_food_campaign_shock` on the country, 0 to 40. This part sets it to 0 when missing and reads it; the campaign must set it, and set it back to 0 at the end. It counts at the next half-yearly check, or at once if the campaign calls `cwp_food_apply = yes` (country scope).
 
+**With the mass campaign (`cwp_camp_`) in the same build.** The campaign lowers food security with its own modifier (`cwp_camp_procurement`) and reports its own famine, so it does not set the hook above: setting both would count one hunger twice. While it runs, and for two years after, `cwp_food.1` stays silent, and while it runs no Food Imports arrive. A drought or a war during a campaign still adds its own shortfall.
+
 **Hunger without a cause.** A state in famine with no shock gets Food Imports (+15% food security a step, up to four) after a year if it has under 2 million people, after three years otherwise. They last ten years; if hunger returns afterwards, the same step returns at the next check.
 
 ## 2. Choices and memory
