@@ -20,6 +20,7 @@ One commit per part, so a part can be left out. Later parts need part 1.
   nobody has checked in game which inputs can be read then. The debt outlives the treaty.
 - **Terms:** 24 monthly pay-outs, then 144 monthly payments of principal plus 2.5% a year. At most 10% of the borrower's
   GDP, 2% of the lender's, 20% of GDP owed abroad, three lenders, one loan per lender.
+- Every share of revenue is measured against `cwp_fd_revenue_week`. Regular income paid with `add_treasury` is added there.
 - **Money** follows the garrison subsidy: `add_treasury` for the receiver, a weekly `country_expenses_add` for the payer.
 - **Stopping payment** is per side: the Eastern camp, or everyone else. The costs (`cwp_fd_suspended`) and the closed door last
   while a slot is stopped. A default at home stops everything. A second stop within twenty years closes both sides.
@@ -29,7 +30,9 @@ One commit per part, so a part can be left out. Later parts need part 1.
 - The articles are `is_one_time`: an AI lender leaves after the five binding years and stops paying influence.
 - **AI:** a major power that can lend makes at most one offer a year (`cwp_fd_ai_offer`); a player gets it as an event.
   Borrowers with a default in the last five years or steady home borrowing are left out.
-- `cwp_in_foreign_debt_crisis` is the trigger for other systems. It does not cover home debt: test `in_default` too.
+- `cwp_in_debt_crisis` is the test for other systems: in default at home, or in a foreign debt crisis (payments at 30% of revenue
+  for six months, or stopped on a debt that would take 15%). It is one term, so the two never count twice. Coup pressure and
+  the coup reason, secession causes and the fragmentation signs read it.
 - **Known gaps:** a claim of an annexed lender lapses instead of passing to the annexer. What happens to the slots when a
   revolution wins is not checked.
 

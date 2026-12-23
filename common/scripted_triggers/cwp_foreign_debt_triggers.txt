@@ -35,15 +35,28 @@ cwp_fd_payments_stopped = {
 	}
 }
 
-# For other systems: this country is in a foreign debt crisis (payments stopped, or at least 30% of revenue for six
-# months). A country that owes only at home is not covered: test in_default as well.
+# For other systems: this country is in a foreign debt crisis (payments at 30% of revenue for six months, or stopped
+# on debt that would take 15%). Debt at home is not covered: other systems should test cwp_in_debt_crisis, below.
 cwp_in_foreign_debt_crisis = {
 	OR = {
-		cwp_fd_payments_stopped = yes
+		# Refusing to pay a small loan is a quarrel, not a crisis
+		AND = {
+			cwp_fd_payments_stopped = yes
+			cwp_fd_stopped_share >= 15
+		}
 		AND = {
 			has_variable = cwp_fd_strain_months
 			var:cwp_fd_strain_months >= 6
 		}
+	}
+}
+
+# In default at home, or in a foreign debt crisis. One test for coups, secession and other systems that ask whether a
+# state is bankrupt, so that the two never count twice.
+cwp_in_debt_crisis = {
+	OR = {
+		in_default = yes
+		cwp_in_foreign_debt_crisis = yes
 	}
 }
 
