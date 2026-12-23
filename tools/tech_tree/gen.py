@@ -9,13 +9,16 @@ Writes:
     common/technology/technologies/10_production.txt, 20_military.txt, 30_society.txt
     localization/english/cwp/technology/cwp_technologies_l_english.yml (names and descriptions), and
     localization/english/replace/technology/cwp_technologies_l_english.yml for keys vanilla loc also defines
+    common/script_values/cwp_ai_tech_pace_values.txt (how ready a country is for an era's technologies, read by ai_weight)
 
 Does not touch 00_engine_compatibility.txt (engine dummies) or any other file in the folder
 (for example a future cwp_mining_technologies.txt): those keys are read only for prerequisite checks.
 
 tree.csv columns:
     era, category, key, prereqs (space separated), texture, modifiers ("type = value; type = value"),
-    ai_weight, name, description, pm_to_create (note only: PM family still to author; the tech carries an
+    ai_weight (base AI research priority: 1 ordinary, 1.15 important, 1.3 key),
+    ai_profile (optional: multiplies the weight by the script value cwp_ai_tech_<profile>, which says which
+    countries want this kind of technology; common/script_values/cwp_ai_tech_values.txt), name, description, pm_to_create (note only: PM family still to author; the tech carries an
     interim modifier until then)
 Rows are written in file order: by era, then in the order of the CSV.
 """
@@ -40,6 +43,7 @@ def vanilla_loc_keys():
     for f in glob.glob(VANILLA + '/localization/english/**/*.yml', recursive=True):
         keys |= set(re.findall(r'^\s+([\w.\-]+):', rd(f), re.M))
     return keys
+PACE = os.path.join(ROOT, 'common', 'script_values', 'cwp_ai_tech_pace_values.txt')
 FILES = {'production': '10_production.txt', 'military': '20_military.txt', 'society': '30_society.txt'}
 CATS = list(FILES)
 
@@ -96,6 +100,7 @@ def defs(folder, pat):
 
 
 INSTITUTIONS = defs('institutions', r'^(institution_\w+)\s*=\s*\{')
+AI_PROFILES = defs('script_values', r'^cwp_ai_tech_(\w+)\s*=\s*\{')
 
 
 def validate(rows):
@@ -130,11 +135,18 @@ def validate(rows):
                     errs.append(f'{k}: prereq {p} is in a later era')
             elif p not in other:
                 errs.append(f'{k}: unknown prereq {p}')
+        if not re.match(r'\d+(\.\d+)?$', r['ai_weight'] or '1'):
+            errs.append(f'{k}: bad ai_weight {r["ai_weight"]}')
+        if r['ai_profile'] and r['ai_profile'] not in AI_PROFILES:
+            errs.append(f'{k}: no script value cwp_ai_tech_{r["ai_profile"]}')
         for m, v in r['mods']:
             if not mod_valid(m, mt, bld, bg, goods):
                 errs.append(f'{k}: modifier type {m} is not defined or names nothing in the mod')
             if v != 'yes' and not re.match(r'-?\d+(\.\d+)?$', v):
                 errs.append(f'{k}: bad value {m} = {v}')
+    for k, (era, body) in other_techs().items():
+        if pace_line(era).strip() not in body:
+            errs.append(f'{k}: ai_weight needs "{pace_line(era).strip()}"')
     # cycles
     state = {}
 
@@ -153,6 +165,36 @@ def validate(rows):
     return errs
 
 
+def other_techs():
+    """Researchable technologies in the folder's hand-written files: key -> (era, body)."""
+    out = {}
+    for f in sorted(glob.glob(TECH_DIR + '/*.txt')):
+        if os.path.basename(f) in FILES.values():
+            continue
+        for m in re.finditer(r'^([\w\-]+)\s*=\s*\{(.*?)^\}', rd(f), re.M | re.S):
+            if not re.search(r'can_research\s*=\s*no', m.group(2)):
+                out[m.group(1)] = (int(re.search(r'era\s*=\s*era_(\d+)', m.group(2)).group(1)), m.group(2))
+    return out
+
+
+def pace_line(era):
+    return f'\t\tmultiply = cwp_ai_tech_pace_era_{era}'
+
+
+def render_pace(rows):
+    # The engine's ahead-of-time penalty counts only the technology's own category, so without this an AI that prefers
+    # one category (the arms race) runs decades ahead in it. 1 once the country holds 95% as many technologies as the
+    # earlier eras have, falling to 0.1 at 72.5% and below.
+    eras = [era_n(r['era']) for r in rows] + [e for e, _ in other_techs().values()]
+    out = ['\ufeff' + HEADER,
+           '# How ready a country is for the technologies of an era: its number of technologies over the number in all',
+           '# earlier eras (the divisor), 0.7 or less giving 0.1 and 0.95 or more giving 1 (docs/agents/areas/ai.md item 29).', '']
+    for n in range(2, 13):
+        out += [f'cwp_ai_tech_pace_era_{n} = {{', '\tvalue = techs_researched', f'\tdivide = {sum(1 for e in eras if e < n)}',
+                '\tsubtract = 0.7', '\tdivide = 0.25', '\tmin = 0.1', '\tmax = 1', '}', '']
+    return '\n'.join(out)
+
+
 def block(r):
     out = [f'{r["key"]} = {{', f'\tera = {r["era"]}', f'\ttexture = "{r["texture"]}"', f'\tcategory = {r["category"]}']
     if r['mods']:
@@ -162,7 +204,12 @@ def block(r):
     out.append('\tunlocking_technologies = {')
     out += [f'\t\t{p}' for p in r['prereqs']]
     out.append('\t}')
-    out += ['\tai_weight = {', f'\t\tvalue = {r["ai_weight"] or 1}', '\t}', '}', '']
+    out += ['\tai_weight = {', f'\t\tvalue = {r["ai_weight"] or 1}']
+    if r['ai_profile']:
+        out.append(f'\t\tmultiply = cwp_ai_tech_{r["ai_profile"]}')
+    if era_n(r['era']) > 1:
+        out.append(pace_line(era_n(r['era'])))
+    out += ['\t}', '}', '']
     return out
 
 
@@ -181,6 +228,7 @@ def render(rows):
                 out += ['#' * 73, f'# {era.upper().replace("_", " ")}', '#' * 73, '']
             out += block(r)
         files[os.path.join(TECH_DIR, fn)] = '\n'.join(out)
+    files[PACE] = render_pace(rows)
     vk = vanilla_loc_keys()
     for path, replace in ((LOC, False), (LOC_REPLACE, True)):
         loc = ['\ufeffl_english:', '  ' + HEADER, ''] + (
