@@ -22,6 +22,7 @@ cwp_fd_update = {
 		cwp_fd_slot_month = { N = 1 }
 		cwp_fd_slot_month = { N = 2 }
 		cwp_fd_slot_month = { N = 3 }
+		cwp_fd_fund_month = yes
 	}
 	cwp_fd_refresh = yes
 	cwp_fd_lender_month = yes
@@ -208,6 +209,10 @@ cwp_fd_clear_slot = {
 		remove_variable = cwp_fd_c$N$
 	}
 	if = {
+		limit = { has_variable = cwp_fd_v$N$ }
+		remove_variable = cwp_fd_v$N$
+	}
+	if = {
 		limit = { has_variable = cwp_fd_y$N$ }
 		cwp_fd_clear_project = { N = $N$ }
 	}
@@ -308,6 +313,24 @@ cwp_fd_slot_month = {
 			}
 		}
 		change_variable = { name = cwp_fd_m$N$ subtract = 1 }
+		if = {
+			# Rationing pays the principal twice over, so the loan ends in half the time.
+			limit = {
+				has_variable = cwp_fd_rationing_on
+				var:cwp_fd_m$N$ > 0
+			}
+			change_variable = {
+				name = cwp_fd_b$N$
+				subtract = {
+					value = var:cwp_fd_b$N$
+					divide = {
+						value = var:cwp_fd_m$N$
+						min = 1
+					}
+				}
+			}
+			change_variable = { name = cwp_fd_m$N$ subtract = 1 }
+		}
 		if = {
 			limit = {
 				OR = {
@@ -1158,6 +1181,201 @@ cwp_fd_ai_food_aid = {
 					}
 				}
 			}
+		}
+	}
+}
+
+# ---- Creditors' terms. The debtor asks for more time or for a cut; every lender answers; after a month the claims that
+# agreed are counted, and two thirds of them by value bind all lenders. The Fund stands outside.
+
+# KIND: time or cut.
+cwp_fd_ask_terms = {
+	set_variable = { name = cwp_fd_asked_terms value = flag:$KIND$ years = 1 }
+	set_variable = { name = cwp_fd_asked_recently months = 18 }
+	save_scope_as = cwp_fd_debtor
+	cwp_fd_ask_slot = { N = 1 KIND = $KIND$ }
+	cwp_fd_ask_slot = { N = 2 KIND = $KIND$ }
+	cwp_fd_ask_slot = { N = 3 KIND = $KIND$ }
+	trigger_event = { id = cwp_foreign_debt.9 days = 30 popup = yes }
+}
+cwp_fd_ask_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		set_variable = { name = cwp_fd_v$N$ value = 0 }
+		if = {
+			limit = { var:cwp_fd_l$N$ ?= { is_player = yes } }
+			var:cwp_fd_l$N$ = { trigger_event = { id = cwp_foreign_debt.8 popup = yes } }
+		}
+		else_if = {
+			limit = { var:cwp_fd_l$N$ ?= { cwp_fd_ai_agrees_$KIND$ = yes } }
+			set_variable = { name = cwp_fd_v$N$ value = 1 }
+		}
+	}
+}
+
+# Debtor scope: LENDER agrees to the terms on the table.
+cwp_fd_lender_agrees = {
+	cwp_fd_agree_slot = { N = 1 LENDER = $LENDER$ }
+	cwp_fd_agree_slot = { N = 2 LENDER = $LENDER$ }
+	cwp_fd_agree_slot = { N = 3 LENDER = $LENDER$ }
+}
+cwp_fd_agree_slot = {
+	if = {
+		limit = {
+			has_variable = cwp_fd_l$N$
+			var:cwp_fd_l$N$ = $LENDER$
+		}
+		set_variable = { name = cwp_fd_v$N$ value = 1 }
+	}
+}
+
+# The agreed terms, on every slot.
+cwp_fd_apply_time = {
+	cwp_fd_term_slot = { N = 1 }
+	cwp_fd_term_slot = { N = 2 }
+	cwp_fd_term_slot = { N = 3 }
+	set_variable = { name = cwp_fd_rescheduled years = 20 }
+	set_variable = { name = cwp_fd_no_new_loans years = 2 }
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_apply_cut = {
+	cwp_fd_cut_debt_slot = { N = 1 }
+	cwp_fd_cut_debt_slot = { N = 2 }
+	cwp_fd_cut_debt_slot = { N = 3 }
+	set_variable = { name = cwp_fd_no_new_loans years = 6 }
+	set_variable = { name = cwp_fd_reduced years = 10 }
+	if = {
+		limit = { has_variable = cwp_fd_rescheduled }
+		remove_variable = cwp_fd_rescheduled
+	}
+	cwp_fd_refresh_stops = yes
+}
+cwp_fd_term_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		change_variable = { name = cwp_fd_m$N$ multiply = 2 }
+		clamp_variable = { name = cwp_fd_m$N$ min = 24 max = 288 }
+		cwp_fd_resume_slot = { N = $N$ }
+	}
+}
+cwp_fd_cut_debt_slot = {
+	if = {
+		limit = { has_variable = cwp_fd_l$N$ }
+		change_variable = { name = cwp_fd_b$N$ multiply = 0.65 }
+		cwp_fd_term_slot = { N = $N$ }
+	}
+}
+
+# ---- The Fund's loan (je_cwp_imf_programme): four half-yearly parts, each after a review, then repaid over five years
+# ahead of everyone. cwp_fd_fund_b owed, cwp_fd_fund_m months left, cwp_fd_fund_parts parts still to come.
+
+# Borrower scope: the arrangement is approved, the first part comes at once.
+cwp_fd_fund_start = {
+	if = {
+		limit = { NOT = { has_variable = cwp_fd_fund_b } }
+		set_variable = { name = cwp_fd_fund_b value = 0 }
+	}
+	set_variable = { name = cwp_fd_fund_size value = cwp_fd_fund_part }
+	set_variable = { name = cwp_fd_fund_parts value = 4 }
+	set_variable = { name = cwp_fd_fund_m value = 60 }
+	set_variable = { name = cwp_fd_fund_clock value = 0 }
+	set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+	set_variable = { name = cwp_fd_fund_missed value = 0 }
+	cwp_fd_fund_pay_part = yes
+	cwp_fd_open_journal = yes
+}
+cwp_fd_fund_pay_part = {
+	add_treasury = var:cwp_fd_fund_size
+	change_variable = { name = cwp_fd_fund_b add = var:cwp_fd_fund_size }
+	change_variable = { name = cwp_fd_fund_parts subtract = 1 }
+	if = {
+		limit = { var:cwp_fd_fund_parts <= 0 }
+		cwp_fd_fund_stop_parts = yes
+	}
+}
+cwp_fd_fund_stop_parts = {
+	if = {
+		limit = { has_variable = cwp_fd_fund_parts }
+		remove_variable = cwp_fd_fund_parts
+		remove_variable = cwp_fd_fund_size
+		remove_variable = cwp_fd_fund_clock
+		remove_variable = cwp_fd_fund_borrowed
+	}
+}
+
+# Monthly pulse of the programme: every six months a review. More than two months of borrowing at home, or a default,
+# withholds the part; a second miss in a row suspends the programme (an ending of its journal entry).
+cwp_fd_fund_review = {
+	if = {
+		limit = { has_variable = cwp_fd_fund_parts }
+		change_variable = { name = cwp_fd_fund_clock add = 1 }
+		if = {
+			limit = {
+				OR = {
+					taking_loans = yes
+					in_default = yes
+				}
+			}
+			change_variable = { name = cwp_fd_fund_borrowed add = 1 }
+		}
+		if = {
+			limit = { var:cwp_fd_fund_clock >= 6 }
+			if = {
+				limit = { var:cwp_fd_fund_borrowed <= 2 }
+				set_variable = { name = cwp_fd_fund_missed value = 0 }
+				set_variable = { name = cwp_fd_fund_clock value = 0 }
+				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+				cwp_fd_fund_pay_part = yes
+			}
+			else = {
+				change_variable = { name = cwp_fd_fund_missed add = 1 }
+				set_variable = { name = cwp_fd_fund_clock value = 0 }
+				set_variable = { name = cwp_fd_fund_borrowed value = 0 }
+			}
+		}
+	}
+}
+
+# Every ending of the programme: no more parts.
+cwp_fd_fund_end = {
+	cwp_fd_fund_stop_parts = yes
+	# The next request waits a year from here, not five from the last approval
+	set_variable = { name = cwp_io_rejected_imf_loan years = 1 }
+	if = {
+		limit = { has_variable = cwp_fd_fund_missed }
+		remove_variable = cwp_fd_fund_missed
+	}
+}
+
+# A month of repayment to the Fund.
+cwp_fd_fund_month = {
+	if = {
+		limit = { cwp_fd_fund_repaying = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_paid } }
+			set_variable = { name = cwp_fd_paid value = 0 }
+		}
+		change_variable = { name = cwp_fd_paid add = cwp_fd_fund_due }
+		change_variable = {
+			name = cwp_fd_fund_b
+			subtract = {
+				value = var:cwp_fd_fund_b
+				divide = {
+					value = var:cwp_fd_fund_m
+					min = 1
+				}
+			}
+		}
+		change_variable = { name = cwp_fd_fund_m subtract = 1 }
+		if = {
+			limit = {
+				OR = {
+					var:cwp_fd_fund_m <= 0
+					var:cwp_fd_fund_b < 1
+				}
+			}
+			remove_variable = cwp_fd_fund_b
+			remove_variable = cwp_fd_fund_m
 		}
 	}
 }

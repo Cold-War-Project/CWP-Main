@@ -22,6 +22,7 @@ cwp_fd_is_debtor = {
 		has_variable = cwp_fd_l1
 		has_variable = cwp_fd_l2
 		has_variable = cwp_fd_l3
+		has_variable = cwp_fd_fund_b
 	}
 }
 
@@ -143,6 +144,10 @@ cwp_fd_can_borrow_from = {
 	custom_tooltip = {
 		text = cwp_fd_payment_limit_tt
 		cwp_fd_running_share < 15
+	}
+	custom_tooltip = {
+		text = cwp_fd_after_terms_tt
+		NOT = { has_variable = cwp_fd_no_new_loans }
 	}
 	custom_tooltip = {
 		text = cwp_fd_camp_open_tt
@@ -314,5 +319,68 @@ cwp_fd_project_needs = {
 	OR = {
 		cwp_fd_has_unfinished_project = no
 		var:cwp_fd_unfinished_levels >= $LEVELS$
+	}
+}
+
+# ---- Creditors and the Fund
+
+# Six months of payments at 30% of revenue, or six months without paying: the debt crisis entry opens.
+cwp_fd_crisis_due = {
+	OR = {
+		AND = {
+			has_variable = cwp_fd_strain_months
+			var:cwp_fd_strain_months >= 6
+		}
+		AND = { cwp_fd_slot_stopped = { N = 1 } var:cwp_fd_u1 >= 6 }
+		AND = { cwp_fd_slot_stopped = { N = 2 } var:cwp_fd_u2 >= 6 }
+		AND = { cwp_fd_slot_stopped = { N = 3 } var:cwp_fd_u3 >= 6 }
+	}
+}
+
+# Owes governments or banks (the Fund does not negotiate).
+cwp_fd_has_creditors = {
+	OR = {
+		has_variable = cwp_fd_l1
+		has_variable = cwp_fd_l2
+		has_variable = cwp_fd_l3
+	}
+}
+
+# Foreign payments run and take less than a fifth of revenue: nothing stands in the way of closing a debt crisis.
+cwp_fd_foreign_debt_settled = {
+	cwp_fd_payments_stopped = no
+	cwp_fd_share < 20
+}
+
+# The Fund's money has stopped coming and is being repaid.
+cwp_fd_fund_repaying = {
+	has_variable = cwp_fd_fund_b
+	NOT = { has_variable = cwp_fd_fund_parts }
+	in_default = no
+}
+
+# A member of the Fund with fewer than five larger members.
+cwp_fd_is_large_fund_member = {
+	cwp_io_is_member = { ORG = imf }
+	NOT = {
+		any_country = {
+			count >= 5
+			cwp_io_is_member = { ORG = imf }
+			gdp > prev.gdp
+		}
+	}
+}
+
+# Lender scope, root = the debtor: an AI lender agrees to more time unless it is hostile, and to a cut only for a debtor
+# that has already tried more time, or one of its own camp.
+cwp_fd_ai_agrees_time = {
+	relations:root > relations_threshold:hostile
+	NOT = { has_war_with = root }
+}
+cwp_fd_ai_agrees_cut = {
+	cwp_fd_ai_agrees_time = yes
+	OR = {
+		root = { has_variable = cwp_fd_rescheduled }
+		cwp_ai_same_cold_war_camp = { TARGET = root }
 	}
 }

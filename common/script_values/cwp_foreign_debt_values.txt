@@ -34,6 +34,7 @@ cwp_fd_due_1 = {
 	if = {
 		limit = { cwp_fd_slot_repaying = { N = 1 } }
 		add = cwp_fd_committed_1
+		add = cwp_fd_principal_1
 	}
 }
 
@@ -66,6 +67,7 @@ cwp_fd_due_2 = {
 	if = {
 		limit = { cwp_fd_slot_repaying = { N = 2 } }
 		add = cwp_fd_committed_2
+		add = cwp_fd_principal_2
 	}
 }
 
@@ -98,6 +100,27 @@ cwp_fd_due_3 = {
 	if = {
 		limit = { cwp_fd_slot_repaying = { N = 3 } }
 		add = cwp_fd_committed_3
+		add = cwp_fd_principal_3
+	}
+}
+
+# This month's payment to the Fund: equal parts plus 3% a year, once its money has stopped coming and not in default.
+cwp_fd_fund_due = {
+	value = 0
+	if = {
+		limit = { cwp_fd_fund_repaying = yes }
+		add = {
+			value = var:cwp_fd_fund_b
+			divide = {
+				value = var:cwp_fd_fund_m
+				min = 1
+			}
+		}
+		add = {
+			value = var:cwp_fd_fund_b
+			multiply = 0.03
+			divide = 12
+		}
 	}
 }
 
@@ -106,6 +129,67 @@ cwp_fd_due = {
 	value = cwp_fd_due_1
 	add = cwp_fd_due_2
 	add = cwp_fd_due_3
+	add = cwp_fd_fund_due
+}
+
+# Owed to governments and banks (not to the Fund), and the part of it whose lenders accept the terms on the table.
+cwp_fd_claims_total = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_l1 }
+		add = var:cwp_fd_b1
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l2 }
+		add = var:cwp_fd_b2
+	}
+	if = {
+		limit = { has_variable = cwp_fd_l3 }
+		add = var:cwp_fd_b3
+	}
+}
+cwp_fd_claims_agreed = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			has_variable = cwp_fd_v1
+			var:cwp_fd_v1 = 1
+		}
+		add = var:cwp_fd_b1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			has_variable = cwp_fd_v2
+			var:cwp_fd_v2 = 1
+		}
+		add = var:cwp_fd_b2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			has_variable = cwp_fd_v3
+			var:cwp_fd_v3 = 1
+		}
+		add = var:cwp_fd_b3
+	}
+}
+# In percent; two thirds bind everyone.
+cwp_fd_agreed_share = {
+	value = cwp_fd_claims_agreed
+	multiply = 100
+	divide = {
+		value = cwp_fd_claims_total
+		min = 1
+	}
+}
+
+# One of the four half-yearly parts of a stand-by arrangement.
+cwp_fd_fund_part = {
+	value = cwp_imf_standby_amount
+	divide = 4
+	round = yes
 }
 
 # The same as a weekly expense.
@@ -116,7 +200,12 @@ cwp_fd_due_week = {
 
 # Payments now, in percent of weekly revenue.
 cwp_fd_share = {
-	value = cwp_fd_due_week
+	value = cwp_fd_due
+	# What a rationing country pays ahead of time is its own choice, not a strain
+	subtract = cwp_fd_principal_1
+	subtract = cwp_fd_principal_2
+	subtract = cwp_fd_principal_3
+	multiply = cwp_fd_month_to_week
 	multiply = 100
 	divide = {
 		value = cwp_revenue_week
@@ -316,4 +405,53 @@ cwp_fd_levels_max = {
 cwp_fd_tenth_of_revenue = {
 	value = cwp_revenue_week
 	multiply = 0.1
+}
+
+# The month's part of the principal, paid a second time while a command economy rations its people to clear its debt.
+cwp_fd_principal_1 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 1 }
+			var:cwp_fd_m1 > 1
+		}
+		add = var:cwp_fd_b1
+		divide = {
+			value = var:cwp_fd_m1
+			min = 1
+		}
+	}
+}
+
+cwp_fd_principal_2 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 2 }
+			var:cwp_fd_m2 > 1
+		}
+		add = var:cwp_fd_b2
+		divide = {
+			value = var:cwp_fd_m2
+			min = 1
+		}
+	}
+}
+
+cwp_fd_principal_3 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_rationing_on
+			cwp_fd_slot_repaying = { N = 3 }
+			var:cwp_fd_m3 > 1
+		}
+		add = var:cwp_fd_b3
+		divide = {
+			value = var:cwp_fd_m3
+			min = 1
+		}
+	}
 }

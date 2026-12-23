@@ -4,7 +4,11 @@
 cwp_fd_stop_other_button = {
 	name = "cwp_fd_stop_other_button"
 	desc = "cwp_fd_stop_other_button_desc"
-	visible = { cwp_fd_owes_other = yes }
+	visible = {
+		cwp_fd_owes_other = yes
+		# In a debt crisis its own moratorium button does this
+		NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
+	}
 	possible = {
 		custom_tooltip = {
 			text = cwp_fd_can_stop_tt
@@ -37,7 +41,11 @@ cwp_fd_stop_other_button = {
 cwp_fd_stop_east_button = {
 	name = "cwp_fd_stop_east_button"
 	desc = "cwp_fd_stop_east_button_desc"
-	visible = { cwp_fd_owes_east = yes }
+	visible = {
+		cwp_fd_owes_east = yes
+		# In a debt crisis its own moratorium button does this
+		NOT = { has_journal_entry = je_cwp_latam_debt_crisis }
+	}
 	possible = {
 		custom_tooltip = {
 			text = cwp_fd_can_stop_tt
@@ -96,6 +104,107 @@ cwp_fd_resume_button = {
 				cwp_fd_committed_share < 20
 			}
 			add = 25
+		}
+	}
+}
+
+# Asking the creditors for terms: on this entry and on the debt crisis entry.
+
+cwp_fd_ask_time_button = {
+	name = "cwp_fd_ask_time_button"
+	desc = "cwp_fd_ask_time_button_desc"
+	visible = {
+		cwp_fd_has_creditors = yes
+		OR = {
+			cwp_fd_crisis_due = yes
+			has_journal_entry = je_cwp_latam_debt_crisis
+		}
+		NOT = { has_variable = cwp_fd_rescheduled }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_fd_not_default_tt
+			in_default = no
+		}
+		custom_tooltip = {
+			text = cwp_fd_programme_tt
+			OR = {
+				has_journal_entry = je_cwp_imf_programme
+				AND = {
+					NOT = { cwp_io_is_member = { ORG = imf } }
+					NOT = { has_variable = cwp_fd_borrow_months }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_fd_not_asked_tt
+			NOT = { has_variable = cwp_fd_asked_recently }
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = cwp_fd_ask_time_je_tt
+			cwp_fd_ask_terms = { KIND = time }
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_fd_crisis_due = yes }
+			add = 30
+		}
+	}
+}
+
+cwp_fd_ask_cut_button = {
+	name = "cwp_fd_ask_cut_button"
+	desc = "cwp_fd_ask_cut_button_desc"
+	visible = {
+		cwp_fd_has_creditors = yes
+		OR = {
+			cwp_fd_crisis_due = yes
+			has_journal_entry = je_cwp_latam_debt_crisis
+		}
+		OR = {
+			has_variable = cwp_fd_rescheduled
+			cwp_fd_payments_stopped = yes
+		}
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_fd_not_default_tt
+			in_default = no
+		}
+		custom_tooltip = {
+			text = cwp_fd_programme_tt
+			OR = {
+				has_journal_entry = je_cwp_imf_programme
+				AND = {
+					NOT = { cwp_io_is_member = { ORG = imf } }
+					NOT = { has_variable = cwp_fd_borrow_months }
+				}
+			}
+		}
+		custom_tooltip = {
+			text = cwp_fd_not_asked_tt
+			NOT = { has_variable = cwp_fd_asked_recently }
+		}
+		custom_tooltip = {
+			text = cwp_fd_not_reduced_tt
+			NOT = { has_variable = cwp_fd_reduced }
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = cwp_fd_ask_cut_je_tt
+			cwp_fd_ask_terms = { KIND = cut }
+		}
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { cwp_fd_crisis_due = yes }
+			add = 20
 		}
 	}
 }

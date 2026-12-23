@@ -3,7 +3,8 @@
 # Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). 
 # .1 a lender offers a player a loan; .2 a debtor has stopped paying us; .3 our lender offers longer terms; .4 our lender
 # offers to exchange part of the debt for investment rights; .5 our lender has cut us off; .6 a lender
-# offers to pay for a dam or a plant, or to finish one.
+# offers to pay for a dam or a plant, or to finish one;
+# .8 a debtor asks us, a lender, for terms; .9 the lenders have answered.
 
 cwp_foreign_debt.1 = {
 	type = country_event
@@ -294,6 +295,125 @@ cwp_foreign_debt.6 = {
 		name = cwp_foreign_debt.6.c
 		default_option = yes
 		change_relations = { country = scope:cwp_fd_offerer value = -10 }
+		ai_chance = { base = 1 }
+	}
+}
+
+cwp_foreign_debt.8 = {
+	type = country_event
+	placement = scope:cwp_fd_debtor
+
+	title = cwp_foreign_debt.8.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_foreign_debt.8.d_cut
+				trigger = {
+					scope:cwp_fd_debtor = {
+						has_variable = cwp_fd_asked_terms
+						var:cwp_fd_asked_terms = flag:cut
+					}
+				}
+			}
+			desc = cwp_foreign_debt.8.d
+		}
+	}
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_debtor
+		scope:cwp_fd_debtor = { cwp_fd_owes_to = { LENDER = root } }
+	}
+
+	option = {
+		name = cwp_foreign_debt.8.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_foreign_debt.8.a.tt
+			scope:cwp_fd_debtor = { cwp_fd_lender_agrees = { LENDER = root } }
+		}
+		change_relations = { country = scope:cwp_fd_debtor value = 10 }
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_foreign_debt.8.b
+		custom_tooltip = cwp_foreign_debt.8.b.tt
+		change_relations = { country = scope:cwp_fd_debtor value = -10 }
+		ai_chance = { base = 1 }
+	}
+}
+
+cwp_foreign_debt.9 = {
+	type = country_event
+	placement = root
+
+	title = cwp_foreign_debt.9.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_foreign_debt.9.d_yes
+				trigger = { cwp_fd_agreed_share >= 66 }
+			}
+			desc = cwp_foreign_debt.9.d_no
+		}
+	}
+
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_fd_asked_terms
+		cwp_fd_has_creditors = yes
+	}
+
+	after = {
+		remove_variable = cwp_fd_asked_terms
+	}
+
+	option = {
+		name = cwp_foreign_debt.9.a
+		default_option = yes
+		trigger = {
+			cwp_fd_agreed_share >= 66
+			var:cwp_fd_asked_terms = flag:time
+		}
+		custom_tooltip = {
+			text = cwp_foreign_debt.9.a.tt
+			cwp_fd_apply_time = yes
+		}
+		ai_chance = { base = 10 }
+	}
+	option = {
+		name = cwp_foreign_debt.9.b
+		trigger = {
+			cwp_fd_agreed_share >= 66
+			var:cwp_fd_asked_terms = flag:cut
+		}
+		custom_tooltip = {
+			text = cwp_foreign_debt.9.b.tt
+			cwp_fd_apply_cut = yes
+		}
+		add_modifier = { name = cwp_fd_haircut months = 12 }
+		ai_chance = { base = 10 }
+	}
+	option = {
+		name = cwp_foreign_debt.9.c
+		trigger = { cwp_fd_agreed_share >= 66 }
+		custom_tooltip = cwp_foreign_debt.9.c.tt
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_foreign_debt.9.e
+		trigger = { cwp_fd_agreed_share < 66 }
+		custom_tooltip = cwp_foreign_debt.9.e.tt
 		ai_chance = { base = 1 }
 	}
 }
