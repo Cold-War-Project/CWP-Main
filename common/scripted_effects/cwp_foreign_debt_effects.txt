@@ -25,6 +25,7 @@ cwp_fd_update = {
 	}
 	cwp_fd_refresh = yes
 	cwp_fd_lender_month = yes
+	cwp_fd_aid_month = yes
 }
 
 # Keeps two facts about the country's credit for the AI: a default within five years, and how many of the last months
@@ -113,31 +114,56 @@ cwp_fd_register_loans = {
 # Borrower scope, scope:cwp_fd_lender and scope:cwp_fd_article: books the loan in the first free slot.
 cwp_fd_open_slot = {
 	add_to_variable_list = { name = cwp_fd_known target = scope:cwp_fd_lender }
-	# The principal: the treaty's percentage of this country's GDP on the day the loan is booked.
-	set_variable = {
-		name = cwp_fd_new
-		value = {
-			value = scope:cwp_fd_article.input_quantity
-			multiply = 0.01
-			multiply = gdp
-			round = yes
-			min = 1000
+	if = {
+		# Project aid: the quantity is a number of building levels at a fixed price.
+		limit = { scope:cwp_fd_article = { has_type = cwp_project_aid } }
+		set_variable = {
+			name = cwp_fd_new
+			value = {
+				value = scope:cwp_fd_article.input_quantity
+				multiply = cwp_fd_level_cost
+			}
+		}
+	}
+	else = {
+		# The principal: the treaty's percentage of this country's GDP on the day the loan is booked.
+		set_variable = {
+			name = cwp_fd_new
+			value = {
+				value = scope:cwp_fd_article.input_quantity
+				multiply = 0.01
+				multiply = gdp
+				round = yes
+				min = 1000
+			}
 		}
 	}
 	if = {
 		limit = { NOT = { has_variable = cwp_fd_l1 } }
-		cwp_fd_fill_slot = { N = 1 KIND = 1 RATE = 0.025 MONTHS = 144 }
+		cwp_fd_book_slot = { N = 1 }
 	}
 	else_if = {
 		limit = { NOT = { has_variable = cwp_fd_l2 } }
-		cwp_fd_fill_slot = { N = 2 KIND = 1 RATE = 0.025 MONTHS = 144 }
+		cwp_fd_book_slot = { N = 2 }
 	}
 	else_if = {
 		limit = { NOT = { has_variable = cwp_fd_l3 } }
-		cwp_fd_fill_slot = { N = 3 KIND = 1 RATE = 0.025 MONTHS = 144 }
+		cwp_fd_book_slot = { N = 3 }
 	}
 	remove_variable = cwp_fd_new
 	cwp_fd_open_journal = yes
+}
+
+# Terms by article.
+cwp_fd_book_slot = {
+	if = {
+		limit = { scope:cwp_fd_article = { has_type = cwp_project_aid } }
+		cwp_fd_fill_slot = { N = $N$ KIND = 3 RATE = 0.025 MONTHS = 144 }
+		cwp_fd_fill_project = { N = $N$ }
+	}
+	else = {
+		cwp_fd_fill_slot = { N = $N$ KIND = 1 RATE = 0.025 MONTHS = 144 }
+	}
 }
 
 cwp_fd_open_journal = {
@@ -181,6 +207,10 @@ cwp_fd_clear_slot = {
 		limit = { has_variable = cwp_fd_c$N$ }
 		remove_variable = cwp_fd_c$N$
 	}
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		cwp_fd_clear_project = { N = $N$ }
+	}
 }
 
 # One month of slot N. Order: a dead lender's claim lapses, then pay-out, then stopped payments, then repayment.
@@ -199,6 +229,7 @@ cwp_fd_slot_month = {
 			# The treaty has ended: the rest of the money is cancelled, what came is owed.
 			limit = { NOT = { cwp_fd_loan_treaty_with = { LENDER = scope:cwp_fd_lender } } }
 			set_variable = { name = cwp_fd_t$N$ value = 0 }
+			cwp_fd_abandon_project = { N = $N$ }
 			if = {
 				limit = { var:cwp_fd_b$N$ < 1 }
 				cwp_fd_clear_slot = { N = $N$ }
@@ -220,6 +251,7 @@ cwp_fd_slot_month = {
 			cwp_fd_take_pay_out = { N = $N$ }
 			change_variable = { name = cwp_fd_b$N$ add = var:cwp_fd_flow }
 			change_variable = { name = cwp_fd_t$N$ subtract = var:cwp_fd_flow }
+			cwp_fd_project_month = { N = $N$ }
 			if = {
 				limit = { var:cwp_fd_t$N$ < 1 }
 				set_variable = { name = cwp_fd_t$N$ value = 0 }
@@ -482,6 +514,7 @@ cwp_fd_stop_slot = {
 			set_variable = { name = cwp_fd_s$N$ value = 1 }
 			set_variable = { name = cwp_fd_t$N$ value = 0 }
 			set_variable = { name = cwp_fd_u$N$ value = 0 }
+			cwp_fd_abandon_project = { N = $N$ }
 			change_relations = { country = var:cwp_fd_l$N$ value = -30 }
 			save_scope_as = cwp_fd_debtor
 			var:cwp_fd_l$N$ = {
@@ -708,6 +741,10 @@ cwp_fd_ai_offer = {
 					trigger_else = { cwp_fd_owes_east = yes }
 				}
 				modifier = {
+					factor = 10
+					cwp_fd_has_unfinished_project = yes
+				}
+				modifier = {
 					factor = 2
 					relations:root >= relations_threshold:cordial
 				}
@@ -718,7 +755,22 @@ cwp_fd_ai_offer = {
 		if = {
 			limit = { exists = scope:cwp_fd_target }
 			save_scope_as = cwp_fd_offerer
+			random = {
+				chance = 35
+				set_variable = { name = cwp_fd_offers_project days = 1 }
+			}
 			if = {
+				# First choice: finish what the other side left half-built; otherwise a project in a third of cases.
+				limit = {
+					OR = {
+						scope:cwp_fd_target = { cwp_fd_has_unfinished_project = yes }
+						has_variable = cwp_fd_offers_project
+					}
+					cwp_fd_levels_raw >= 1
+				}
+				cwp_fd_offer_project = yes
+			}
+			else_if = {
 				limit = {
 					scope:cwp_fd_target = { is_player = yes }
 					cwp_fd_loan_max >= 2
@@ -786,6 +838,326 @@ cwp_fd_cut_slot = {
 				}
 			}
 			trigger_event = { id = cwp_foreign_debt.5 popup = yes }
+		}
+	}
+}
+
+# ---- Project aid (cwp_project_aid). Extra variables of the slot: cwp_fd_y building type, cwp_fd_j state, cwp_fd_q
+# levels not yet begun, cwp_fd_z months since the last one. The pay-out covers one level every six months; each level is
+# queued as a government construction in the borrower's own queue, with foreign engineers to help.
+
+cwp_fd_fill_project = {
+	set_variable = { name = cwp_fd_y$N$ value = scope:cwp_fd_article.input_building_type }
+	set_variable = { name = cwp_fd_j$N$ value = scope:cwp_fd_article.input_state }
+	set_variable = { name = cwp_fd_q$N$ value = scope:cwp_fd_article.input_quantity }
+	set_variable = { name = cwp_fd_z$N$ value = 0 }
+	set_variable = {
+		name = cwp_fd_d$N$
+		value = {
+			value = cwp_fd_level_cost
+			divide = 6
+		}
+	}
+	# A new lender takes over a half-built project.
+	if = {
+		limit = {
+			cwp_fd_has_unfinished_project = yes
+			var:cwp_fd_unfinished_type = var:cwp_fd_y$N$
+		}
+		cwp_fd_forget_unfinished = yes
+	}
+}
+
+cwp_fd_clear_project = {
+	remove_variable = cwp_fd_y$N$
+	remove_variable = cwp_fd_j$N$
+	remove_variable = cwp_fd_q$N$
+	remove_variable = cwp_fd_z$N$
+}
+
+# A month in which money came in: every sixth, starting with the first, a level is begun.
+cwp_fd_project_month = {
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		if = {
+			limit = {
+				var:cwp_fd_z$N$ = 0
+				var:cwp_fd_q$N$ > 0
+			}
+			var:cwp_fd_y$N$ = { save_scope_as = cwp_fd_type }
+			var:cwp_fd_j$N$ ?= {
+				if = {
+					limit = {
+						owner = root
+						cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type }
+					}
+					if = {
+						limit = { scope:cwp_fd_type = bt:building_hydroelectric_power_plant }
+						start_building_construction = building_hydroelectric_power_plant
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_combustion_plant }
+						start_building_construction = building_combustion_plant
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_steelworks }
+						start_building_construction = building_steelworks
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_chemical_plants }
+						start_building_construction = building_chemical_plants
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_cement_plants }
+						start_building_construction = building_cement_plants
+					}
+					else_if = {
+						limit = { scope:cwp_fd_type = bt:building_railway }
+						start_building_construction = building_railway
+					}
+				}
+			}
+			change_variable = { name = cwp_fd_q$N$ subtract = 1 }
+			add_modifier = { name = cwp_fd_foreign_engineers months = 6 }
+		}
+		change_variable = { name = cwp_fd_z$N$ add = 1 }
+		if = {
+			limit = { var:cwp_fd_z$N$ >= 6 }
+			set_variable = { name = cwp_fd_z$N$ value = 0 }
+		}
+	}
+}
+
+# The pay-out has ended early with levels still to begin: for five years another lender can take the project over.
+cwp_fd_abandon_project = {
+	if = {
+		limit = { has_variable = cwp_fd_y$N$ }
+		if = {
+			limit = {
+				var:cwp_fd_q$N$ > 0
+				var:cwp_fd_j$N$ ?= { owner = root }
+			}
+			set_variable = { name = cwp_fd_unfinished_type value = var:cwp_fd_y$N$ years = 5 }
+			set_variable = { name = cwp_fd_unfinished_state value = var:cwp_fd_j$N$ years = 5 }
+			set_variable = { name = cwp_fd_unfinished_levels value = var:cwp_fd_q$N$ years = 5 }
+			add_modifier = { name = cwp_fd_unfinished_project years = 5 }
+		}
+		cwp_fd_clear_project = { N = $N$ }
+	}
+}
+
+cwp_fd_forget_unfinished = {
+	remove_variable = cwp_fd_unfinished_type
+	remove_variable = cwp_fd_unfinished_state
+	remove_variable = cwp_fd_unfinished_levels
+	if = {
+		limit = { has_modifier = cwp_fd_unfinished_project }
+		remove_modifier = cwp_fd_unfinished_project
+	}
+}
+
+# LENDER pays for LEVELS levels of TYPE in STATE. Scope: none.
+cwp_fd_sign_project = {
+	if = {
+		limit = {
+			can_create_treaty = {
+				first_country = $LENDER$
+				second_country = $BORROWER$
+				is_draft = no
+				binding_period = { years = 5 }
+				articles_to_create = {
+					{
+						article = cwp_project_aid
+						source_country = $LENDER$
+						target_country = $BORROWER$
+						inputs = {
+							{ quantity = $LEVELS$ }
+							{ state = $STATE$ }
+							{ building_type = $TYPE$ }
+						}
+					}
+				}
+			}
+		}
+		create_treaty = {
+			first_country = $LENDER$
+			second_country = $BORROWER$
+			is_draft = no
+			binding_period = { years = 5 }
+			articles_to_create = {
+				{
+					article = cwp_project_aid
+					source_country = $LENDER$
+					target_country = $BORROWER$
+					inputs = {
+						{ quantity = $LEVELS$ }
+						{ state = $STATE$ }
+						{ building_type = $TYPE$ }
+					}
+				}
+			}
+		}
+	}
+}
+
+# root = the lender, scope:cwp_fd_target = the borrower: chooses the site. The unfinished project if there is one,
+# otherwise power or heavy industry in the borrower's most populous state that can take it.
+cwp_fd_offer_project = {
+	scope:cwp_fd_target = {
+		if = {
+			limit = { cwp_fd_has_unfinished_project = yes }
+			var:cwp_fd_unfinished_state = { save_scope_as = cwp_fd_site }
+			var:cwp_fd_unfinished_type = { save_scope_as = cwp_fd_type }
+		}
+		else = {
+			random_list = {
+				40 = { bt:building_hydroelectric_power_plant = { save_scope_as = cwp_fd_type } }
+				40 = { bt:building_steelworks = { save_scope_as = cwp_fd_type } }
+				20 = { bt:building_chemical_plants = { save_scope_as = cwp_fd_type } }
+			}
+			ordered_scope_state = {
+				limit = {
+					is_incorporated = yes
+					cwp_fd_can_build_project = { TYPE = scope:cwp_fd_type }
+				}
+				order_by = state_population
+				position = 0
+				check_range_bounds = no
+				save_scope_as = cwp_fd_site
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:cwp_fd_site }
+		if = {
+			limit = { scope:cwp_fd_target = { is_player = yes } }
+			scope:cwp_fd_target = {
+				set_variable = { name = cwp_fd_offer_recent years = 3 }
+				trigger_event = { id = cwp_foreign_debt.6 popup = yes }
+			}
+		}
+		else = {
+			cwp_fd_sign_project_sized_by = { LENDER = root }
+		}
+	}
+}
+
+# Lender scope, scope:other_country = the borrower (for the limits): as many levels as fit, up to four.
+cwp_fd_sign_project_sized_by = {
+	if = {
+		limit = {
+			cwp_fd_levels_raw >= 4
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 4 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 4 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else_if = {
+		limit = {
+			cwp_fd_levels_raw >= 3
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 3 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 3 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else_if = {
+		limit = {
+			cwp_fd_levels_raw >= 2
+			scope:cwp_fd_target = { cwp_fd_project_needs = { LEVELS = 2 } }
+		}
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 2 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+	else = {
+		cwp_fd_sign_project = { LENDER = $LENDER$ BORROWER = scope:cwp_fd_target LEVELS = 1 STATE = scope:cwp_fd_site TYPE = scope:cwp_fd_type }
+	}
+}
+
+# ---- Aid dependence. Five years of foreign money worth a tenth of revenue make a country dependent on it; it feels the
+# end of that money for a year.
+cwp_fd_aid_month = {
+	if = {
+		limit = { cwp_fd_receives_heavy_aid = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_fd_aid_months } }
+			set_variable = { name = cwp_fd_aid_months value = 0 }
+		}
+		change_variable = { name = cwp_fd_aid_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_fd_aid_months >= 60
+				NOT = { has_modifier = cwp_fd_aid_dependent }
+			}
+			add_modifier = cwp_fd_aid_dependent
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_fd_aid_months }
+		if = {
+			limit = { has_modifier = cwp_fd_aid_dependent }
+			remove_modifier = cwp_fd_aid_dependent
+			add_modifier = { name = cwp_fd_aid_withdrawn months = 12 }
+		}
+		remove_variable = cwp_fd_aid_months
+	}
+}
+
+# ---- Food aid. root = an AI country whose grain is cheap: a gift of grain to a friendly country where it is dear,
+# through the game's own goods transfer.
+cwp_fd_ai_food_aid = {
+	random_country = {
+		limit = {
+			NOT = { this = root }
+			is_subject = no
+			is_player = no
+			gdp < root.gdp
+			relations:root >= relations_threshold:neutral
+			NOT = { has_variable = cwp_fd_fed }
+			NOT = { is_in_customs_union_with = root }
+			NOT = {
+				root = { cwp_ai_other_cold_war_camp = { TARGET = prev } }
+			}
+			market ?= {
+				mg:grain ?= { market_goods_pricier > 0.35 }
+			}
+		}
+		save_scope_as = cwp_fd_hungry
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_fd_hungry
+			can_create_treaty = {
+				first_country = root
+				second_country = scope:cwp_fd_hungry
+				is_draft = no
+				binding_period = { years = 3 }
+				articles_to_create = {
+					{
+						article = goods_transfer
+						source_country = root
+						target_country = scope:cwp_fd_hungry
+						inputs = {
+							{ quantity = 100 }
+							{ goods = g:grain }
+						}
+					}
+				}
+			}
+		}
+		scope:cwp_fd_hungry = { set_variable = { name = cwp_fd_fed years = 5 } }
+		create_treaty = {
+			first_country = root
+			second_country = scope:cwp_fd_hungry
+			is_draft = no
+			binding_period = { years = 3 }
+			articles_to_create = {
+				{
+					article = goods_transfer
+					source_country = root
+					target_country = scope:cwp_fd_hungry
+					inputs = {
+						{ quantity = 100 }
+						{ goods = g:grain }
+					}
+				}
+			}
 		}
 	}
 }

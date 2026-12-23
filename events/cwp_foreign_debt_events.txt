@@ -2,7 +2,8 @@
 
 # Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). 
 # .1 a lender offers a player a loan; .2 a debtor has stopped paying us; .3 our lender offers longer terms; .4 our lender
-# offers to exchange part of the debt for investment rights; .5 our lender has cut us off.
+# offers to exchange part of the debt for investment rights; .5 our lender has cut us off; .6 a lender
+# offers to pay for a dam or a plant, or to finish one.
 
 cwp_foreign_debt.1 = {
 	type = country_event
@@ -234,6 +235,65 @@ cwp_foreign_debt.5 = {
 		name = cwp_foreign_debt.5.b
 		custom_tooltip = cwp_foreign_debt.5.a.tt
 		change_relations = { country = scope:cwp_fd_lender value = 10 }
+		ai_chance = { base = 1 }
+	}
+}
+
+cwp_foreign_debt.6 = {
+	type = country_event
+	placement = scope:cwp_fd_site
+
+	title = cwp_foreign_debt.6.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_foreign_debt.6.d_unfinished
+				trigger = { cwp_fd_has_unfinished_project = yes }
+			}
+			desc = cwp_foreign_debt.6.d
+		}
+	}
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_offerer
+		exists = scope:cwp_fd_site
+		scope:cwp_fd_site = { owner = root }
+		cwp_fd_can_borrow_from = { LENDER = scope:cwp_fd_offerer }
+	}
+
+	immediate = {
+		save_scope_as = cwp_fd_target
+		save_scope_as = other_country
+	}
+
+	option = {
+		name = cwp_foreign_debt.6.a
+		trigger = { scope:cwp_fd_offerer = { cwp_fd_levels_raw >= 1 } }
+		custom_tooltip = {
+			text = cwp_foreign_debt.6.a.tt
+			scope:cwp_fd_offerer = { cwp_fd_sign_project_sized_by = { LENDER = scope:cwp_fd_offerer } }
+		}
+		ai_chance = { base = 2 }
+	}
+	option = {
+		name = cwp_foreign_debt.6.b
+		trigger = { scope:cwp_fd_offerer = { cwp_fd_loan_max >= 2 } }
+		custom_tooltip = {
+			text = cwp_foreign_debt.6.b.tt
+			cwp_fd_sign_loan = { LENDER = scope:cwp_fd_offerer BORROWER = root PCT = 2 }
+		}
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_foreign_debt.6.c
+		default_option = yes
+		change_relations = { country = scope:cwp_fd_offerer value = -10 }
 		ai_chance = { base = 1 }
 	}
 }

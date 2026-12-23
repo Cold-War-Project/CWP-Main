@@ -114,6 +114,7 @@ cwp_fd_loan_treaty_with = {
 cwp_fd_is_loan_article = {
 	OR = {
 		has_type = cwp_development_loan
+		has_type = cwp_project_aid
 	}
 }
 
@@ -243,5 +244,75 @@ cwp_fd_can_stop_paying = {
 	OR = {
 		cwp_fd_payments_stopped = yes
 		NOT = { has_variable = cwp_fd_stopped_recently }
+	}
+}
+
+# ---- Project aid
+
+# building_type scope: a kind of building that project aid can pay for. All cost the same to build.
+cwp_fd_is_project_type = {
+	OR = {
+		this = bt:building_hydroelectric_power_plant
+		this = bt:building_combustion_plant
+		this = bt:building_steelworks
+		this = bt:building_chemical_plants
+		this = bt:building_cement_plants
+		this = bt:building_railway
+	}
+}
+
+# State scope: TYPE (a building_type scope) can be built here.
+cwp_fd_can_build_project = {
+	OR = {
+		AND = {
+			$TYPE$ = bt:building_hydroelectric_power_plant
+			can_construct_building = building_hydroelectric_power_plant
+		}
+		AND = {
+			$TYPE$ = bt:building_combustion_plant
+			can_construct_building = building_combustion_plant
+		}
+		AND = {
+			$TYPE$ = bt:building_steelworks
+			can_construct_building = building_steelworks
+		}
+		AND = {
+			$TYPE$ = bt:building_chemical_plants
+			can_construct_building = building_chemical_plants
+		}
+		AND = {
+			$TYPE$ = bt:building_cement_plants
+			can_construct_building = building_cement_plants
+		}
+		AND = {
+			$TYPE$ = bt:building_railway
+			can_construct_building = building_railway
+		}
+	}
+}
+
+# Borrower scope: a project left half-built by a lender that withdrew, within the last five years.
+cwp_fd_has_unfinished_project = {
+	has_variable = cwp_fd_unfinished_state
+	has_variable = cwp_fd_unfinished_type
+	has_variable = cwp_fd_unfinished_levels
+	var:cwp_fd_unfinished_state ?= { owner = prev }
+}
+
+# ---- Aid dependence
+
+# Money transfers from abroad are worth at least a tenth of revenue.
+cwp_fd_receives_heavy_aid = {
+	# A victor drawing reparations is no dependent
+	country_rank < rank_value:great_power
+	transfer_money_net_income > 0
+	transfer_money_net_income >= cwp_fd_tenth_of_revenue
+}
+
+# A project of LEVELS levels is not more than what the last lender left unbuilt.
+cwp_fd_project_needs = {
+	OR = {
+		cwp_fd_has_unfinished_project = no
+		var:cwp_fd_unfinished_levels >= $LEVELS$
 	}
 }
