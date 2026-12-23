@@ -21,11 +21,11 @@ Pictures shown in event windows, and what still needs painting. Sources and cred
 
 | Scene | Events | What to paint | April picture that would fit |
 |---|---|---|---|
-| `parade` | 21 | Military parade or officers after 1945: tanks, missiles, uniforms of the period | `eastbloc_anniversaryparade` |
+| `parade` | 22 | Military parade or officers after 1945: tanks, missiles, uniforms of the period | `eastbloc_anniversaryparade` |
 | `troops` | 20 | Modern troops on the move: trucks, tanks, field radios | `westbloc_conflictfire` |
 | `conference` | 17 | International organization in session: delegates, name plates, microphones | `unspecified_confrence` |
+| `boardroom` | 16 | Businessmen, bankers or officials in a postwar office | `unspecified_confrence` |
 | `front` | 15 | A post-1945 front line: dug-in infantry, artillery, armour | `westbloc_conflictfire` |
-| `boardroom` | 15 | Businessmen, bankers or officials in a postwar office | `unspecified_confrence` |
 | `factory` | 14 | Postwar factory floor or assembly line | `westbloc_carfactory` |
 | `nuclear` | 11 | Atomic test, reactor hall or control room |  |
 | `students` | 11 | Student occupation, sit-in or antiwar march | `westbloc_riotmillitary` |
