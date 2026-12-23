@@ -192,6 +192,8 @@ Open: whether the engine applies `state_birth_rate_mult` to the base rate multip
 
 ## Curve F (11 Dec 2026, default)
 
+> **Mortality terms since the fit (23 Dec 2026, untested in game).** `mass_vaccination` gives -2% deaths instead of -5%; the other 3 points moved into the Village Health Workers decree (-5% in the peasant states that have it). Disease outbreaks now kill. Both raise deaths a little: [economy-overhaul-health.md](economy-overhaul-health.md).
+
 **D-g: vanilla's transition is mis-scaled for the mod's SoL levels. F is the default.** Vanilla finishes the fertility transition at SoL 25. In the mod most of the poor world's peasants sit at SoL 20-26 (India 88% at SoL 25+ in the 1950s), so they got rich-country demography: births 7-12 per 1,000. The control runs end 1991 at -21% to -56% of history for HND, BRZ, MEX, TUR, EGY and IDS (POP-POOR.md). F stops the base curve at SoL 18 and puts the transition into a dynamic modifier. Fertility falls only where a country is both urban against its farmland (or short of land) and past SoL 22. This follows Jack's rules: generic, with no tags, no dates and no technology-gated slowdown.
 
 ### Base curve (`common/defines/cwp_defines.txt`, NPops)

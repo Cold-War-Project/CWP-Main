@@ -14,6 +14,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 | [economy-overhaul-oil.md](economy-overhaul-oil.md) | concessions, field yields, cartel and energy repairs |
 | [economy-overhaul-trade.md](economy-overhaul-trade.md) | tariff rounds, customs unions, foreign ownership |
 | [economy-overhaul-food.md](economy-overhaul-food.md) | food shortfalls, famine, improved seed |
+| [economy-overhaul-health.md](economy-overhaul-health.md) | village health workers, disease outbreaks |
 
 ## A. Births slow where farmland runs out
 
