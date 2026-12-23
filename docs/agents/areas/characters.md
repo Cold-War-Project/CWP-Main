@@ -120,7 +120,7 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
 
   The figure joins the first existing tag with `create_character = { template = ... }`. Nothing sets a leader or a ruler: politicians compete for IG leadership as any member does, agitators and commanders take their roles, and vanilla mortality applies.
 - **Tests:** `tools/scripted_tests/cwp_figure_pool.txt` has three tests: Nasser spawns inside his window, King does not spawn before 1955, and Brandt spawns through a fallback tag. The tests have not been run yet.
-- **Figures:** 1014 in total, in four batches:
+- **Figures:** 1609 in total, in five batches:
   - **1950s seed, 94 figures:** the majors.
   - **1960s-70s, 174 figures:** Africa and North Africa 73, Asia and the Middle East 56, West, Eastern bloc and Americas 45. Windows open mostly 1958-1980. Ten key figures who were missing open earlier: Nyerere, Ben Bella, Mujibur Rahman, Lee Kuan Yew, Ceaușescu, Mandela, Tambo, Marcos, Kim Young-sam and Kasa-Vubu.
   - **1980s-90s, 381 figures:** windows open 1979-1999.
@@ -128,7 +128,7 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
     - Russians after 1991 use RSF with a fallback to RUS; Soviet-era figures use RUS with a fallback to RSF.
     - A second window for someone already in the pool (Havel as president, Bouteflika's return, Rabin as Prime Minister) would need a change to the existing row, because each figure has one window.
 
-  - **Later leaders, 365 figures:** heads of state and government, party leaders and rebel leaders of 1946-2026 whom the first three batches left out (among them Arafat, Mugabe, Nakasone, Waldheim and George H. W. Bush). It includes people still active, whose window ends at 2026.1.1. Seán Lemass and Fidel Velázquez are left out: the 1946 roster has them.
+  - **Later leaders, 365 and 595 figures (two batches):** heads of state and government, party leaders and rebel leaders of 1946-2026 whom the first three batches left out (among them Arafat, Mugabe, Nakasone, Waldheim and George H. W. Bush). It includes people still active, whose window ends at 2026.1.1.
     - A former colony's figure falls back to another tag only where they could have had a career there. A spawn in a fallback tag is permanent, so metropole fallbacks are left out for CVD, SAO, SUR, EQG, FJI, OVM, MKU and GNB, and WSH falls back to MOR only. BRD falls back to RWD, because one tag can hold both at the start.
     - Figures without a fallback whose tag holds no land in 1946 (JAM, TTG, GRD, GUY, CAM, LAO, CVD, SAO and others) wait for it to exist and may never appear.
     - Coup rulers (Saleh, Eyadéma, Bouterse) stay generals until they fall, an exception to the rule below.
@@ -139,7 +139,7 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
   - Vanilla's name keys sometimes carry another language's accents. The `PLAIN` table in `build.py` gives such a name its own `_cwp` key.
   - Pick an IG and ideology that passes the ideology's IG-leader trigger, so the figure is a valid leader if the simulation picks them. Imre Nagy is in Agrarian Communities with `moderate`, because Marxist-Leninist leaders cannot lead that IG.
   - Use a window rather than a forced date.
-  - Keep 1946-roster people out of the pool.
+  - Keep 1946-roster people out of the pool, including people added to the roster on other branches (Lemass and Fidel Velázquez were removed here for that reason).
   - A figure who did not want office (dissidents, clergy) is an agitator, not a politician.
 - **Next:**
   - Add more countries and decades from Wikidata (heads of government, party leaders, union leaders and generals by country and decade, with birth dates and party), mapped with the table above and checked by hand.
@@ -158,7 +158,8 @@ Research agents checked everything against Wikipedia and Wikidata. The bulk APIs
   - 1946 posts: Jovanović was Yugoslav Chief of Staff, so he now leads the armed forces instead of Popović. Baumgartner was CSU in 1946, Oud was PvdA, and Shimomura was a former Army Minister. Covelli, Spaatz, Sturdee, Spoor, Khuang and Chin Peng took their posts later in 1946-47; their notes say so.
 - **Pool, 1980s-90s (381):** dates are from Wikidata, with Wikipedia used where they conflict. Wikidata lists a number of deaths in 2025-26 (for example Khamenei, Jospin, Mladić, Zhu Rongji and Cuauhtémoc Cárdenas). Only six were spot-checked against the news, and the others (Süssmuth, Balladur, Bossi, Jesse Jackson, Zeroual, Cheney, Kim Yong-nam, Murayama) were not. A death date only closes a window, so an error there changes little. Rows marked unverified or approximate: al-Douri's death and Chen Shui-bian's birth are unverified; Kony, Ochoa and Mullah Omar have year-only births and Liu Huaqing a month-only one; the births of Khaleda Zia, Öcalan, Noriega and Hau Pei-tsun are disputed.
 - **1946 roster, batch 5 (92 rows):** dates are checked against Wikidata and Wikipedia. Seven births are year-only (Omurtak, Ülgen, Koraltan, Saka, Sertel, Mohuczy, Than Tun) and six have conflicting sources (Lemonnier, Palacios, Körner, Numan, Shah Mahmud Khan, Regalado). Each such row's note says so.
-- **Pool, later leaders (365, checked 2026-12-23):** each person's Wikipedia page was read for birth, death, offices and party. Notes say where dates differ between sources or only a year is known. Existing rows changed: Kishi, Sato, Ikeda, Takeshita, Thaksin, Lebed and Ante Marković had ideologies that can never lead their IG. About 590 more candidates are written but not checked, so they are not in the pool.
+- **Pool, later leaders, first batch (365, checked 2026-12-23):** each person's Wikipedia page was read for birth, death, offices and party. Notes say where dates differ between sources or only a year is known. Existing rows changed: Kishi, Sato, Ikeda, Takeshita, Thaksin, Lebed and Ante Marković had ideologies that can never lead their IG.
+- **Pool, later leaders, second batch (595, checked 2026-12-23):** each person was matched to their Wikidata entry by name and birth date (or by name where the draft date was wrong), then dates, offices and party were compared. About 70 rows were corrected. Where only the day differs, the row uses one of the two dates and the note says so. End dates for people active in 2026 follow Wikidata and news headlines.
   - Known mismatches, kept: some ideologies carry a `country_trigger` (which only steers new leaders) that the country may not meet at arrival, for example those of Nimeiry, al-Sallal, Abd al-Salam Arif, Mulele, Babu, Pol Pot and Aristides Pereira.
 - **Still unverified:**
   - Sforza's and William Green's birth dates (the sources conflict).
