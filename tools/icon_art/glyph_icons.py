@@ -2,8 +2,9 @@
 import sys,os,glob,re,io,csv
 import numpy as np, cv2, resvg_py
 from PIL import Image
-W=104; S=4
-COL={'base':((206,186,156),(132,98,62)),'automation':((150,182,112),(70,118,48)),'refining':((178,138,176),(122,62,140)),'military':((226,112,108),(170,58,58)),'ownership':((150,196,232),(84,146,204))}
+W=104; S=4  # drawn at W*S pixels, then scaled to the size the game uses for that kind of icon
+SIZE={'mobilization':208,'law':302,'treaty':100}
+COL={'base':((206,186,156),(132,98,62)),'automation':((150,182,112),(70,118,48)),'refining':((178,138,176),(122,62,140)),'military':((226,112,108),(170,58,58)),'ownership':((150,196,232),(84,146,204)),'mobilization':((208,164,138),(160,62,30)),'law':((232,196,160),(140,96,64)),'treaty':((214,206,190),(128,108,88)),'capital':((226,204,84),(140,98,28)),'cruiser':((150,186,240),(58,88,168)),'escort':((226,128,214),(140,50,112)),'support':((190,142,88),(118,76,42))}
 def mask(svg,size):
     t=open(svg,encoding='utf-8').read()
     # drop the black 512x512 background, keep the drawing
@@ -21,9 +22,12 @@ def no_sign(g):
     g=cv2.resize(g,None,fx=.66,fy=.66,interpolation=cv2.INTER_AREA); o=np.zeros((W*S,W*S),np.float32); p=(W*S-g.shape[0])//2; o[p:p+g.shape[0],p:p+g.shape[1]]=g
     return cv2.GaussianBlur(np.maximum(np.where(gap,0,o),(ring|bar).astype(np.float32)),(0,0),1)
 def find(root,n):
-    "'glyph' or 'artist/glyph' (some names exist twice)"
+    "'glyph', 'artist/glyph' (some names exist twice) or 'own/glyph' (drawn for the mod, next to this script)"
+    if n.startswith('own/'): return f'{os.path.dirname(os.path.abspath(__file__))}/{n}.svg'
     return f'{root}/{n}.svg' if '/' in n else sorted(glob.glob(f'{root}/*/{n}.svg'))[0]
-def render(glyph,colour,root,seed=0):
+def render(glyph,colour,root,seed=0,size=None):
+    "size: 104 by default; mobilization options are 208, laws 302, treaty articles 100"
+    size=size or SIZE.get(colour,W)
     ps=glyph.split('+'); f=lambda n: find(root,n)
     m=fit(mask(f(ps[-1]),1024),W*S*.86)
     if len(ps)>1: m=no_sign(m)
@@ -36,7 +40,7 @@ def render(glyph,colour,root,seed=0):
     sh=np.clip(cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.6*S)*1.0,0,1)*.72; sh=np.roll(sh,S,0)
     al=m+sh*(1-m); out=rgb*(m/np.maximum(al,1e-4))[...,None]
     q=np.dstack([out,al*255]); pm=q.copy(); pm[...,:3]*=al[...,None]
-    d=cv2.resize(pm,(W,W),interpolation=cv2.INTER_AREA); d[...,:3]/=np.maximum(d[...,3:]/255,1e-3)
+    d=cv2.resize(pm,(size,size),interpolation=cv2.INTER_AREA); d[...,:3]/=np.maximum(d[...,3:]/255,1e-3)
     return Image.fromarray(np.clip(d,0,255).astype(np.uint8),'RGBA')
 def job(a):
     i,l,root,out=a; n,g,c,*_=l.split('|'); render(g,c,root,i).save(f'{out}/{n}.png')
