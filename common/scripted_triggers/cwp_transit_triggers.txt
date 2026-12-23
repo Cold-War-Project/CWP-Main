@@ -1,0 +1,42 @@
+﻿# Cold War Project: transit rights of landlocked countries when a neighbour's market has been merged into a bigger one.
+# Docs: docs/agents/areas/start-situation.md "Transit rights when a market is merged".
+
+# Country scope (the landlocked country). It borders a state that trades in COUNTRY's market, so goods can cross
+# from that market by land even where COUNTRY itself has no border with it.
+cwp_transit_borders_market_of = {
+	any_scope_state = {
+		any_neighbouring_state = {
+			market ?= { owner ?= $COUNTRY$ }
+		}
+	}
+}
+
+# Treaty article scope. TAKER holds transit rights here from a country that no longer runs its own market, and the
+# country that does run that market could give them instead: it gives TAKER none yet and is not hostile to it (no war,
+# no embargo either way, no antagonistic or belligerent attitude).
+cwp_transit_article_lost_to_merger = {
+	has_type = transit_rights
+	target_country ?= $TAKER$
+	source_country ?= {
+		is_junior_in_customs_union = yes
+		market.owner ?= {
+			is_junior_in_customs_union = no
+			NOT = { this = $TAKER$ }
+			NOT = { has_war_with = $TAKER$ }
+			NOR = {
+				has_diplomatic_pact = { who = $TAKER$ type = embargo }
+				has_attitude = { who = $TAKER$ attitude = antagonistic }
+				has_attitude = { who = $TAKER$ attitude = belligerent }
+			}
+			NOT = {
+				any_scope_treaty = {
+					binds = $TAKER$
+					any_scope_article = {
+						has_type = transit_rights
+						target_country ?= $TAKER$
+					}
+				}
+			}
+		}
+	}
+}
