@@ -34,6 +34,17 @@ je_cwp_base_fishing = {
 		cwp_base_setup = yes
 	}
 
+	# The rival is not known while the entry is only listed as a possibility.
+	reason = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_base_fishing_reason_neutral
+				trigger = { NOT = { has_variable = cwp_base_rival } }
+			}
+			desc = je_cwp_base_fishing_reason
+		}
+	}
+
 	status_desc = {
 		first_valid = {
 			triggered_desc = {
@@ -50,8 +61,19 @@ je_cwp_base_fishing = {
 			if = {
 				limit = { NOT = { has_variable = cwp_base_ready } }
 				random = {
-					chance = 2
+					chance = 3
 					set_variable = cwp_base_ready
+				}
+			}
+			# Clashes at sea sour relations while the dispute is open.
+			if = {
+				limit = {
+					NOT = { has_variable = cwp_base_ultimatum }
+					var:cwp_base_rival ?= { relations:root > -30 }
+				}
+				random = {
+					chance = 6
+					var:cwp_base_rival ?= { change_relations = { country = root value = -10 } }
 				}
 			}
 		}
@@ -155,7 +177,11 @@ je_cwp_base_fishing = {
 		}
 		effect = {
 			cwp_record_ending = { JE = base_fishing END = lapsed }
-			hidden_effect = { cwp_base_cleanup = yes }
+			hidden_effect = {
+				cwp_base_cleanup = yes
+				# A lapsed quarrel can come back soon.
+				set_variable = { name = cwp_base_cooldown years = 2 }
+			}
 		}
 	}
 }

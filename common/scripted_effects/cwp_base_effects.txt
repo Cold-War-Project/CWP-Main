@@ -17,7 +17,7 @@ cwp_base_yearly_effect = {
 		save_scope_as = cwp_base_client
 		if = {
 			limit = { any_country = { cwp_base_rival_fits = yes } }
-			# A country we already quarrel with comes first.
+			# A country we already quarrel with comes first, then the one with the largest fishing industry.
 			if = {
 				limit = {
 					any_country = {
@@ -25,19 +25,21 @@ cwp_base_yearly_effect = {
 						relations:scope:cwp_base_client < 0
 					}
 				}
-				random_country = {
+				ordered_country = {
 					limit = {
 						cwp_base_rival_fits = yes
 						relations:scope:cwp_base_client < 0
 					}
+					order_by = cwp_base_wharf_levels
 					scope:cwp_base_client = {
 						set_variable = { name = cwp_base_cand_rival value = prev }
 					}
 				}
 			}
 			else = {
-				random_country = {
+				ordered_country = {
 					limit = { cwp_base_rival_fits = yes }
+					order_by = cwp_base_wharf_levels
 					scope:cwp_base_client = {
 						set_variable = { name = cwp_base_cand_rival value = prev }
 					}
@@ -68,7 +70,13 @@ cwp_base_yearly_effect = {
 
 # Country scope (the small state): the journal entry has opened.
 cwp_base_setup = {
-	set_variable = cwp_base_running
+	# Nothing left over from an earlier dispute.
+	remove_variable = cwp_base_r_concede
+	remove_variable = cwp_base_r_pay
+	remove_variable = cwp_base_r_backdown
+	remove_variable = cwp_base_r_closed
+	remove_variable = cwp_base_refused
+	set_variable = { name = cwp_base_running months = 72 }
 	set_variable = { name = cwp_base_window months = 60 }
 	set_variable = { name = cwp_base_rival value = var:cwp_base_cand_rival }
 	if = {
@@ -93,8 +101,22 @@ cwp_base_save_scopes = {
 cwp_base_concede = {
 	set_variable = cwp_base_r_concede
 	add_modifier = { name = cwp_base_fishing_won years = 10 is_decaying = no }
+	save_scope_as = cwp_base_client
+	# Only the rival's coasts on the same waters as ours.
 	var:cwp_base_rival ?= {
-		add_modifier = { name = cwp_base_fishing_lost years = 10 }
+		every_scope_state = {
+			limit = {
+				cwp_base_fishing_state = yes
+				save_temporary_scope_as = cwp_base_sea
+				scope:cwp_base_client = {
+					any_scope_state = {
+						cwp_base_fishing_state = yes
+						cwp_base_sea_neighbour = yes
+					}
+				}
+			}
+			add_modifier = { name = cwp_base_fishing_lost years = 10 }
+		}
 	}
 }
 
@@ -134,14 +156,14 @@ cwp_base_close_base = {
 						target_country = scope:cwp_base_lead
 					}
 				}
-				withdraw = { country = scope:cwp_base_me }
+				withdraw = {
+					country = scope:cwp_base_me
+					apply_break_penalties = yes
+				}
 			}
 		}
 		if = {
-			limit = {
-				is_in_same_power_bloc = scope:cwp_base_lead
-				is_power_bloc_leader = no
-			}
+			limit = { cwp_base_leaves_bloc = yes }
 			leave_power_bloc = yes
 		}
 	}
@@ -167,6 +189,7 @@ cwp_base_cleanup = {
 	remove_variable = cwp_base_ultimatum
 	remove_variable = cwp_base_pending
 	remove_variable = cwp_base_ready
+	remove_variable = cwp_base_refused
 	remove_variable = cwp_base_r_concede
 	remove_variable = cwp_base_r_pay
 	remove_variable = cwp_base_r_backdown

@@ -25,16 +25,16 @@ cwp_base.2 = {
 	option = { # Lean on the ally
 		name = cwp_base.2.a
 		default_option = yes
-		custom_tooltip = cwp_base_lean_tt
-		hidden_effect = {
-			scope:cwp_base_rival = { trigger_event = { id = cwp_base.3 days = 7 popup = yes } }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_base_lean_tt
+			hidden_effect = {
+				scope:cwp_base_rival = { trigger_event = { id = cwp_base.3 days = 7 popup = yes } }
+			}
 		}
 		ai_chance = {
-			base = 50
-			modifier = {
-				trigger = { scope:cwp_base_rival = { country_rank >= rank_value:major_power } }
-				add = -15
-			}
+			base = 65
 			modifier = {
 				trigger = { relations:scope:cwp_base_rival >= relations_threshold:cordial }
 				add = -10
@@ -48,12 +48,16 @@ cwp_base.2 = {
 
 	option = { # Pay off the small state
 		name = cwp_base.2.b
-		custom_tooltip = cwp_cost_s_60m_tt
-		custom_tooltip = cwp_base_pay_tt
-		hidden_effect = {
-			scope:cwp_base_client = {
-				cwp_base_pay = yes
-				trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_cost_s_60m_tt
+			custom_tooltip = cwp_base_pay_tt
+			hidden_effect = {
+				scope:cwp_base_client = {
+					cwp_base_pay = yes
+					trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+				}
 			}
 		}
 		ai_chance = {
@@ -71,7 +75,7 @@ cwp_base.2 = {
 						}
 					}
 				}
-				add = 15
+				add = 5
 			}
 			modifier = {
 				trigger = { scope:cwp_base_rival = { country_rank >= rank_value:major_power } }
@@ -91,9 +95,13 @@ cwp_base.2 = {
 
 	option = { # Call the bluff
 		name = cwp_base.2.c
-		custom_tooltip = cwp_base_call_tt
-		hidden_effect = {
-			scope:cwp_base_client = { trigger_event = { id = cwp_base.4 days = 7 popup = yes } }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			custom_tooltip = cwp_base_call_tt
+			hidden_effect = {
+				scope:cwp_base_client = { trigger_event = { id = cwp_base.4 days = 7 popup = yes } }
+			}
 		}
 		ai_chance = {
 			base = 25
@@ -142,11 +150,15 @@ cwp_base.3 = {
 	option = { # Concede the new limit
 		name = cwp_base.3.a
 		default_option = yes
-		scope:cwp_base_client = {
-			custom_tooltip = cwp_base_concede_tt
-			hidden_effect = {
-				cwp_base_concede = yes
-				trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			scope:cwp_base_client = {
+				custom_tooltip = cwp_base_concede_tt
+				hidden_effect = {
+					cwp_base_concede = yes
+					trigger_event = { id = cwp_base.6 days = 3 popup = yes }
+				}
 			}
 		}
 		ai_chance = {
@@ -168,12 +180,16 @@ cwp_base.3 = {
 
 	option = { # Refuse
 		name = cwp_base.3.b
-		change_relations = { country = scope:cwp_base_protector value = -15 }
-		change_relations = { country = scope:cwp_base_client value = -15 }
-		hidden_effect = {
-			scope:cwp_base_client = {
-				set_variable = cwp_base_refused
-				trigger_event = { id = cwp_base.4 days = 7 popup = yes }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { scope:cwp_base_client = { has_variable = cwp_base_pending } }
+			change_relations = { country = scope:cwp_base_protector value = -15 }
+			change_relations = { country = scope:cwp_base_client value = -15 }
+			hidden_effect = {
+				scope:cwp_base_client = {
+					set_variable = cwp_base_refused
+					trigger_event = { id = cwp_base.4 days = 7 popup = yes }
+				}
 			}
 		}
 		ai_chance = { base = 35 }
@@ -209,18 +225,35 @@ cwp_base.4 = {
 	option = { # Back down
 		name = cwp_base.4.a
 		default_option = yes
-		cwp_base_back_down = yes
-		hidden_effect = { remove_variable = cwp_base_refused }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { has_variable = cwp_base_pending }
+			cwp_base_back_down = yes
+			hidden_effect = { remove_variable = cwp_base_refused }
+		}
 		ai_chance = { base = 75 }
 	}
 
 	option = { # Carry it out
 		name = cwp_base.4.b
-		custom_tooltip = cwp_base_close_tt
-		hidden_effect = {
-			remove_variable = cwp_base_refused
-			cwp_base_close_base = yes
-			var:cwp_base_protector ?= { trigger_event = { id = cwp_base.5 days = 3 popup = yes } }
+		# A late answer does nothing once the dispute is closed.
+		if = {
+			limit = { has_variable = cwp_base_pending }
+			if = {
+				limit = {
+					is_in_same_power_bloc = scope:cwp_base_protector
+					NOT = { cwp_base_leaves_bloc = yes }
+				}
+				custom_tooltip = cwp_base_close_stays_tt
+			}
+			else = {
+				custom_tooltip = cwp_base_close_tt
+			}
+			hidden_effect = {
+				remove_variable = cwp_base_refused
+				cwp_base_close_base = yes
+				var:cwp_base_protector ?= { trigger_event = { id = cwp_base.5 days = 3 popup = yes } }
+			}
 		}
 		ai_chance = { base = 25 }
 	}

@@ -6,12 +6,17 @@ cwp_base_fishing_state = {
 	has_building = building_fishing_wharf
 }
 
-# Country scope: an independent minor country in a camp, with a fishing industry.
+# Country scope: an independent minor country in a camp, with a fishing industry large enough to open a dispute.
 cwp_base_small_state = {
+	cwp_base_minor_partner = yes
+	cwp_base_wharf_levels >= 3
+}
+
+# Country scope: an independent minor country in a camp, not its leader.
+cwp_base_minor_partner = {
 	NOT = { is_country_type = decentralized }
 	is_subject = no
 	country_rank < rank_value:unrecognized_major_power
-	cwp_base_wharf_levels >= 3
 	OR = {
 		AND = {
 			cwp_cw_in_west = yes
@@ -205,7 +210,9 @@ cwp_base_room = {
 # Country scope (the small state): the dispute is still live.
 cwp_base_still_live = {
 	save_temporary_scope_as = cwp_base_client
-	cwp_base_small_state = yes
+	# A lower bar than for opening, so losing one wharf level does not end a dispute.
+	cwp_base_minor_partner = yes
+	cwp_base_wharf_levels >= 1
 	cwp_base_useful = yes
 	OR = {
 		AND = {
@@ -218,6 +225,14 @@ cwp_base_still_live = {
 		}
 	}
 	var:cwp_base_rival ?= { cwp_base_rival_stays = yes }
+}
+
+# Country scope (the small state, with cwp_base_protector set): carrying out the threat takes us out of its bloc.
+cwp_base_leaves_bloc = {
+	is_subject = no
+	is_power_bloc_leader = no
+	is_in_same_power_bloc = var:cwp_base_protector
+	can_leave_power_bloc = yes
 }
 
 # Country scope: an ending has been decided by the events.
