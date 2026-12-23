@@ -68,7 +68,7 @@ cwp_nbr.1 = {
 				add = 20
 			}
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_n <= relations_threshold:poor }
+				trigger = { "relations(scope:cwp_nbr_n)" <= relations_threshold:poor }
 				add = 15
 			}
 			modifier = {
@@ -76,7 +76,7 @@ cwp_nbr.1 = {
 				add = 10
 			}
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_n >= relations_threshold:neutral }
+				trigger = { "relations(scope:cwp_nbr_n)" >= relations_threshold:neutral }
 				add = -10
 			}
 		}
@@ -84,10 +84,13 @@ cwp_nbr.1 = {
 	option = {
 		name = cwp_nbr.1.b
 		default_option = yes
-		add_modifier = {
-			name = cwp_nbr_survey_cost
-			months = 24
-			multiplier = cwp_cost_s
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nbr_survey_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
 		}
 		add_modifier = {
 			name = cwp_nbr_titles_granted
@@ -124,10 +127,13 @@ cwp_nbr.1 = {
 	}
 	option = {
 		name = cwp_nbr.1.c
-		add_modifier = {
-			name = cwp_nbr_settler_levy
-			months = 24
-			multiplier = cwp_cost_s
+		custom_tooltip = cwp_save_s_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nbr_settler_levy
+				months = 24
+				multiplier = cwp_cost_s
+			}
 		}
 		change_relations = {
 			country = scope:cwp_nbr_n
@@ -179,7 +185,11 @@ cwp_nbr.2 = {
 	icon = "gfx/interface/icons/event_icons/event_map.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_host ?= { is_country_alive = yes }
+		var:cwp_nbr_host ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
 	}
 	immediate = {
 		cwp_nbr_load_home = yes
@@ -187,13 +197,19 @@ cwp_nbr.2 = {
 	option = {
 		name = cwp_nbr.2.a
 		default_option = yes
-		add_modifier = {
-			name = cwp_nbr_resettlement_cost
-			months = 24
-			multiplier = cwp_cost_s
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = {
+				name = cwp_nbr_resettlement_cost
+				months = 24
+				multiplier = cwp_cost_s
+			}
 		}
 		add_radicals = { value = 0.02 }
-		hidden_effect = { cwp_nbr_end_from_home = yes }
+		hidden_effect = {
+			cwp_nbr_tell_host = { V = 5 }
+			cwp_nbr_end_from_home = yes
+		}
 		ai_chance = {
 			base = 40
 			modifier = {
@@ -201,7 +217,7 @@ cwp_nbr.2 = {
 				add = -20
 			}
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_h >= relations_threshold:neutral }
+				trigger = { "relations(scope:cwp_nbr_h)" >= relations_threshold:neutral }
 				add = 10
 			}
 		}
@@ -223,28 +239,30 @@ cwp_nbr.2 = {
 	}
 	option = {
 		name = cwp_nbr.2.c
+		trigger = {
+			can_create_diplomatic_pact = {
+				target = scope:cwp_nbr_h
+				type = embargo
+			}
+		}
 		add_radicals = { value = 0.02 }
 		change_relations = {
 			country = scope:cwp_nbr_h
 			value = -30
 		}
-		if = {
-			limit = {
-				can_create_diplomatic_pact = {
-					target = scope:cwp_nbr_h
-					type = embargo
-				}
-			}
-			create_diplomatic_pact = {
-				country = scope:cwp_nbr_h
-				type = embargo
-			}
+		create_diplomatic_pact = {
+			country = scope:cwp_nbr_h
+			type = embargo
 		}
-		hidden_effect = { cwp_nbr_end_from_home = yes }
+		custom_tooltip = cwp_nbr_embargo_tt
+		hidden_effect = {
+			cwp_nbr_tell_host = { V = 6 }
+			cwp_nbr_end_from_home = yes
+		}
 		ai_chance = {
 			base = 15
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_h <= relations_threshold:cold }
+				trigger = { "relations(scope:cwp_nbr_h)" <= relations_threshold:cold }
 				add = 10
 			}
 		}
@@ -273,24 +291,32 @@ cwp_nbr.3 = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_home ?= { is_country_alive = yes }
+		var:cwp_nbr_home ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
 		has_variable = cwp_nbr_state
 	}
 	immediate = {
 		cwp_nbr_load_host = yes
+		save_scope_value_as = { name = cwp_nbr_sum value = cwp_nbr_compensation_sum }
 	}
 	option = {
 		name = cwp_nbr.3.a
-		add_modifier = {
-			name = cwp_nbr_compensation_paid
-			months = 24
-			multiplier = cwp_cost_m
-		}
-		scope:cwp_nbr_n = {
+		custom_tooltip = cwp_nbr_pay_tt
+		hidden_effect = {
 			add_modifier = {
-				name = cwp_nbr_compensation_received
+				name = cwp_nbr_compensation_paid
 				months = 24
-				multiplier = cwp_nbr_compensation_sum
+				multiplier = scope:cwp_nbr_sum
+			}
+			scope:cwp_nbr_n = {
+				add_modifier = {
+					name = cwp_nbr_compensation_received
+					months = 24
+					multiplier = scope:cwp_nbr_sum
+				}
 			}
 		}
 		change_relations = {
@@ -310,11 +336,11 @@ cwp_nbr.3 = {
 				add = -30
 			}
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_n <= relations_threshold:cold }
+				trigger = { "relations(scope:cwp_nbr_n)" <= relations_threshold:cold }
 				add = -15
 			}
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_n >= relations_threshold:neutral }
+				trigger = { "relations(scope:cwp_nbr_n)" >= relations_threshold:neutral }
 				add = 20
 			}
 		}
@@ -377,7 +403,11 @@ cwp_nbr.4 = {
 	icon = "gfx/interface/icons/event_icons/event_protest.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_host ?= { is_country_alive = yes }
+		var:cwp_nbr_host ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
 		has_variable = cwp_nbr_incident
 	}
 	immediate = {
@@ -395,7 +425,10 @@ cwp_nbr.4 = {
 			name = cwp_nbr_backed_down
 			months = 24
 		}
-		hidden_effect = { cwp_nbr_end_from_home = yes }
+		hidden_effect = {
+			cwp_nbr_tell_host = { V = 3 }
+			cwp_nbr_end_from_home = yes
+		}
 		ai_chance = {
 			base = 40
 		}
@@ -410,11 +443,14 @@ cwp_nbr.4 = {
 			country = scope:cwp_nbr_h
 			value = -20
 		}
-		hidden_effect = { cwp_nbr_end_from_home = yes }
+		hidden_effect = {
+			cwp_nbr_tell_host = { V = 4 }
+			cwp_nbr_end_from_home = yes
+		}
 		ai_chance = {
 			base = 10
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_h <= relations_threshold:hostile }
+				trigger = { "relations(scope:cwp_nbr_h)" <= relations_threshold:hostile }
 				add = 10
 			}
 		}
@@ -448,7 +484,9 @@ cwp_nbr.5 = {
 	trigger = {
 		var:cwp_nbr_med_for ?= {
 			is_country_alive = yes
+			has_variable = cwp_nbr_quarrel
 			var:cwp_nbr_host ?= { is_country_alive = yes }
+			NOT = { has_war_with = var:cwp_nbr_host }
 		}
 	}
 	immediate = {
@@ -478,7 +516,7 @@ cwp_nbr.5 = {
 		ai_chance = {
 			base = 75
 			modifier = {
-				trigger = { relations:scope:cwp_nbr_n <= relations_threshold:cold }
+				trigger = { "relations(scope:cwp_nbr_n)" <= relations_threshold:cold }
 				add = -40
 			}
 		}
@@ -564,19 +602,114 @@ cwp_nbr.8 = {
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	duration = 3
 	trigger = {
-		var:cwp_nbr_host ?= { is_country_alive = yes }
+		var:cwp_nbr_host ?= {
+			is_country_alive = yes
+			NOT = { has_war_with = root }
+		}
+		has_variable = cwp_nbr_quarrel
 		has_variable = cwp_nbr_result
 	}
 	immediate = {
 		cwp_nbr_load_home = yes
 	}
 	after = {
+		if = {
+			limit = { var:cwp_nbr_result ?= 1 }
+			cwp_nbr_tell_host = { V = 1 }
+		}
+		else_if = {
+			limit = { var:cwp_nbr_result ?= 2 }
+			cwp_nbr_tell_host = { V = 2 }
+		}
 		cwp_nbr_end_from_home = yes
 	}
 	option = {
 		name = cwp_nbr.8.a
 		default_option = yes
 		custom_tooltip = cwp_nbr_closed_tt
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ---- .9 how it ended, to the host (not sent where the host itself closed the quarrel) ----
+cwp_nbr.9 = {
+	type = country_event
+	placement = root
+	title = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.9.t_mediated
+				trigger = { var:cwp_nbr_outcome ?= 1 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.t_declined
+				trigger = { var:cwp_nbr_outcome ?= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.t_dropped
+				trigger = { var:cwp_nbr_outcome ?= 3 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.t_roused
+				trigger = { var:cwp_nbr_outcome ?= 4 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.t_resettled
+				trigger = { var:cwp_nbr_outcome ?= 5 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.t_embargo
+				trigger = { always = yes }
+			}
+		}
+	}
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nbr.9.d_mediated
+				trigger = { var:cwp_nbr_outcome ?= 1 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.d_declined
+				trigger = { var:cwp_nbr_outcome ?= 2 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.d_dropped
+				trigger = { var:cwp_nbr_outcome ?= 3 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.d_roused
+				trigger = { var:cwp_nbr_outcome ?= 4 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.d_resettled
+				trigger = { var:cwp_nbr_outcome ?= 5 }
+			}
+			triggered_desc = {
+				desc = cwp_nbr.9.d_embargo
+				trigger = { always = yes }
+			}
+		}
+	}
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+	trigger = {
+		var:cwp_nbr_home ?= { is_country_alive = yes }
+		has_variable = cwp_nbr_outcome
+	}
+	immediate = {
+		cwp_nbr_load_host = yes
+	}
+	after = {
+		cwp_nbr_rm = { V = cwp_nbr_outcome }
+	}
+	option = {
+		name = cwp_nbr.9.a
+		default_option = yes
 		ai_chance = {
 			base = 1
 		}

@@ -49,8 +49,9 @@ cwp_nbr_state_pressed = {
 	}
 }
 
-# Culture scope (reads scope:cwp_nbr_h): a culture that is not the host's and forms a community in a host state.
-# The thresholds are those of the mass migration system.
+# Culture scope (reads scope:cwp_nbr_h): a culture that is not the host's and forms a community in a host state that
+# is not its homeland (a native minority is not a community of settlers). The thresholds are those of the mass
+# migration system.
 cwp_nbr_culture_fits = {
 	NOT = { is_primary_culture_of = scope:cwp_nbr_h }
 	save_temporary_scope_as = cwp_nbr_cand
@@ -58,6 +59,7 @@ cwp_nbr_culture_fits = {
 		any_scope_state = {
 			cwp_nbr_state_open = yes
 			cwp_nbr_state_pressed = yes
+			state_region = { NOT = { is_homeland = scope:cwp_nbr_cand } }
 			culture_percent_state = {
 				target = scope:cwp_nbr_cand
 				value >= cwp_mig_minority_share
@@ -78,6 +80,7 @@ cwp_nbr_home_basic = {
 	is_at_war = no
 	is_adjacent_to_country = scope:cwp_nbr_h
 	NOT = { has_variable = cwp_nbr_quarrel }
+	NOT = { cwp_is_divided_nation_pair = { TARGET = scope:cwp_nbr_h } }
 	NOT = { has_treaty_alliance_with = { TARGET = scope:cwp_nbr_h } }
 	NOT = { has_treaty_defensive_pact_with = { TARGET = scope:cwp_nbr_h } }
 	NOT = { is_in_same_power_bloc = scope:cwp_nbr_h }
@@ -88,7 +91,7 @@ cwp_nbr_home_full = {
 	cwp_nbr_home_basic = yes
 	total_population <= cwp_nbr_size_limit
 	average_sol < scope:cwp_nbr_h.average_sol
-	relations:scope:cwp_nbr_h < relations_threshold:cordial
+	"relations(scope:cwp_nbr_h)" < relations_threshold:cordial
 }
 
 cwp_nbr_home_has_community = {
@@ -100,7 +103,16 @@ cwp_nbr_home_has_community = {
 cwp_nbr_home_has_settlers = {
 	any_primary_culture = { is_primary_culture_of = scope:cwp_nbr_h }
 	OR = {
-		cwp_nbr_crowding >= cwp_nbr_crowding_limit
+		AND = {
+			cwp_nbr_free_land >= 1
+			scope:cwp_nbr_h = { cwp_nbr_free_land >= 1 }
+			cwp_nbr_crowding >= cwp_nbr_crowding_limit
+		}
+		# No free land at home at all: crowded if the host has land to spare.
+		AND = {
+			cwp_nbr_free_land < 1
+			scope:cwp_nbr_h = { cwp_nbr_free_land >= cwp_nbr_free_land_min }
+		}
 		AND = {
 			any_scope_state = {
 				is_incorporated = yes

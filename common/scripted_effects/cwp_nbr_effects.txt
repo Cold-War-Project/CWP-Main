@@ -71,6 +71,7 @@ cwp_nbr_start_community = {
 			limit = {
 				cwp_nbr_state_open = yes
 				cwp_nbr_state_pressed = yes
+				state_region = { NOT = { is_homeland = scope:cwp_nbr_cu } }
 				culture_percent_state = {
 					target = scope:cwp_nbr_cu
 					value >= cwp_mig_minority_share
@@ -89,13 +90,15 @@ cwp_nbr_start_community = {
 	}
 }
 
-# Country scope (the host). A state next to the home country if there is one, else any open state.
+# Country scope (the host). A state with free land, next to the home country if possible. The states without free
+# land are only reached when a land law is what makes the land disputed.
 cwp_nbr_start_settlers = {
 	clear_saved_scope = cwp_nbr_cu
 	clear_saved_scope = cwp_nbr_s
 	random_scope_state = {
 		limit = {
 			cwp_nbr_state_open = yes
+			free_arable_land >= cwp_nbr_free_land_min
 			scope:cwp_nbr_n = { is_adjacent_to_state = PREV }
 		}
 		save_scope_as = cwp_nbr_s
@@ -103,7 +106,29 @@ cwp_nbr_start_settlers = {
 	if = {
 		limit = { NOT = { exists = scope:cwp_nbr_s } }
 		random_scope_state = {
-			limit = { cwp_nbr_state_open = yes }
+			limit = {
+				cwp_nbr_state_open = yes
+				free_arable_land >= cwp_nbr_free_land_min
+			}
+			save_scope_as = cwp_nbr_s
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_nbr_s } }
+		random_scope_state = {
+			limit = {
+				cwp_nbr_state_open = yes
+				scope:cwp_nbr_n = { is_adjacent_to_state = PREV }
+			}
+			save_scope_as = cwp_nbr_s
+		}
+	}
+	if = {
+		limit = { NOT = { exists = scope:cwp_nbr_s } }
+		random_scope_state = {
+			limit = {
+				cwp_nbr_state_open = yes
+			}
 			save_scope_as = cwp_nbr_s
 		}
 	}
@@ -114,6 +139,7 @@ cwp_nbr_start_settlers = {
 cwp_nbr_start = {
 	if = {
 		limit = { exists = scope:cwp_nbr_s }
+		cwp_nbr_rm = { V = cwp_nbr_outcome }
 		cwp_nbr_rm = { V = cwp_nbr_culture }
 		cwp_nbr_rm = { V = cwp_nbr_settlers }
 		set_variable = { name = cwp_nbr_home value = scope:cwp_nbr_n }
@@ -190,6 +216,7 @@ cwp_nbr_pick_mediator = {
 					NOT = { this = scope:cwp_nbr_h }
 					NOT = { this = scope:cwp_nbr_n }
 					is_country_alive = yes
+					is_at_war = no
 				}
 				save_scope_as = cwp_nbr_med
 			}
@@ -206,6 +233,7 @@ cwp_nbr_pick_mediator = {
 					NOT = { this = scope:cwp_nbr_h }
 					NOT = { this = scope:cwp_nbr_n }
 					is_country_alive = yes
+					is_at_war = no
 				}
 				save_scope_as = cwp_nbr_med
 			}
@@ -275,7 +303,7 @@ cwp_nbr_refusal_run = {
 	if = {
 		limit = {
 			exists = scope:cwp_nbr_n
-			relations:scope:cwp_nbr_n < relations_threshold:cold
+			"relations(scope:cwp_nbr_n)" < relations_threshold:hostile
 		}
 		scope:cwp_nbr_n = {
 			random_list = {
@@ -290,6 +318,47 @@ cwp_nbr_refusal_run = {
 		scope:cwp_nbr_n = {
 			set_variable = { name = cwp_nbr_result value = 4 }
 			trigger_event = { id = cwp_nbr.8 popup = yes }
+		}
+	}
+}
+
+# Country scope (the home country): tells the host how the quarrel ended (cwp_nbr.9). Call before the quarrel's
+# variables are removed. V: 1 mediated, 2 no mediator, 3 let drop, 4 nation roused, 5 families resettled, 6 embargo.
+cwp_nbr_tell_host = {
+	var:cwp_nbr_host ?= {
+		set_variable = { name = cwp_nbr_outcome value = $V$ }
+		trigger_event = { id = cwp_nbr.9 days = 3 }
+	}
+}
+
+# Monthly, no scope: drops a quarrel whose two sides are at war or where one of them is gone.
+cwp_nbr_sweep = {
+	every_country = {
+		limit = { has_variable = cwp_nbr_quarrel }
+		if = {
+			limit = {
+				has_variable = cwp_nbr_host
+				NOT = {
+					var:cwp_nbr_host ?= {
+						is_country_alive = yes
+						NOT = { has_war_with = prev }
+					}
+				}
+			}
+			cwp_nbr_end_from_home = yes
+		}
+		# The host side: no cwp_nbr_host of its own.
+		else_if = {
+			limit = {
+				NOT = { has_variable = cwp_nbr_host }
+				NOT = {
+					var:cwp_nbr_home ?= {
+						is_country_alive = yes
+						NOT = { has_war_with = prev }
+					}
+				}
+			}
+			cwp_nbr_end_from_host = yes
 		}
 	}
 }
