@@ -6,14 +6,49 @@ cwp_unq_kind_is = { global_var:cwp_unq_kind ?= flag:$KIND$ }
 # No scope: the agenda is free.
 cwp_unq_can_table = {
 	NOT = { has_global_variable = cwp_io_un_question_open }
+	NOT = { has_global_variable = cwp_unq_agenda }
 	NOT = { has_global_variable = cwp_unq_cooldown_$KIND$ }
 }
 
-# Country scope: an independent state under minority rule (the same test as je_cwp_afr_minority_rule).
+# Country scope: a self-governing state under minority rule: independent, or a dominion with its own seat in the UN, as
+# South Africa is at the start.
 cwp_unq_is_minority_rule = {
-	is_subject = no
+	OR = {
+		is_subject = no
+		AND = {
+			is_subject_type = subject_type_dominion
+			has_variable = cwp_io_member_un
+		}
+	}
 	is_revolutionary = no
 	cwp_afr_is_minority_rule = yes
+}
+
+# No scope: former colonies are numerous enough in the United Nations to put colonial and minority rule on the agenda.
+cwp_unq_former_colonies_can_press = {
+	any_country = {
+		count >= 12
+		cwp_unq_was_colonized = yes
+		cwp_io_is_member = { ORG = un }
+	}
+}
+
+# No scope: a colony that the declaration would concern still exists.
+cwp_unq_colonies_remain = {
+	any_country = {
+		has_variable = cwp_colony
+		is_subject = yes
+	}
+}
+
+# Country scope: an AI that would not table a measure against the country in the global variable TARGET.
+cwp_unq_is_friend_of = {
+	exists = global_var:$TARGET$
+	OR = {
+		is_in_same_power_bloc = global_var:$TARGET$
+		cwp_ai_has_pact_with = { ALLY = global_var:$TARGET$ }
+		global_var:$TARGET$ ?= { relations:prev >= relations_threshold:cordial }
+	}
 }
 
 # Country scope: could the Assembly recommend an arms embargo against this country?
@@ -54,6 +89,10 @@ cwp_unq_was_colonized = { has_variable = cwp_former_colony }
 cwp_unq_question_is_moot = {
 	OR = {
 		AND = {
+			cwp_unq_kind_is = { KIND = independence }
+			cwp_unq_colonies_remain = no
+		}
+		AND = {
 			OR = {
 				cwp_unq_kind_is = { KIND = embargo }
 				cwp_unq_kind_is = { KIND = sanctions }
@@ -62,7 +101,7 @@ cwp_unq_question_is_moot = {
 		}
 		AND = {
 			cwp_unq_kind_is = { KIND = ceasefire }
-			NOT = { global_var:cwp_unq_target ?= { has_war_with = global_var:cwp_unq_other } }
+			NOT = { global_var:cwp_unq_target ?= { exists = global_var:cwp_unq_other has_war_with = global_var:cwp_unq_other } }
 		}
 	}
 }

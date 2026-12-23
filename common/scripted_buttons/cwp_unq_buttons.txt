@@ -108,6 +108,7 @@ cwp_unq_table_independence_button = {
 			cwp_io_is_member = { ORG = un }
 			NOT = { has_global_variable = cwp_unq_independence_adopted }
 			cwp_unq_is_colonial_power = no
+			cwp_unq_colonies_remain = yes
 		}
 		trigger_else = { always = no }
 	}
@@ -118,11 +119,7 @@ cwp_unq_table_independence_button = {
 		}
 		custom_tooltip = {
 			text = cwp_unq_twelve_former_colonies_tt
-			any_country = {
-				count >= 12
-				cwp_unq_was_colonized = yes
-				cwp_io_is_member = { ORG = un }
-			}
+			cwp_unq_former_colonies_can_press = yes
 		}
 	}
 	effect = {
@@ -151,7 +148,7 @@ cwp_unq_table_embargo_button = {
 		trigger_if = {
 			limit = { exists = root }
 			cwp_io_is_member = { ORG = un }
-			any_country = {
+			global_var:cwp_unq_next_embargo ?= {
 				cwp_unq_embargo_target = yes
 				NOT = { this = root }
 			}
@@ -163,17 +160,15 @@ cwp_unq_table_embargo_button = {
 			text = cwp_unq_can_table_tt
 			cwp_unq_can_table = { KIND = embargo }
 		}
+		custom_tooltip = {
+			text = cwp_unq_twelve_former_colonies_tt
+			cwp_unq_former_colonies_can_press = yes
+		}
 	}
 	effect = {
 		custom_tooltip = cwp_unq_table_embargo_tt
 		hidden_effect = {
-			random_country = {
-				limit = {
-					cwp_unq_embargo_target = yes
-					NOT = { this = root }
-				}
-				set_global_variable = { name = cwp_unq_target value = this }
-			}
+			global_var:cwp_unq_next_embargo ?= { set_global_variable = { name = cwp_unq_target value = this } }
 		}
 		cwp_unq_table = { KIND = embargo }
 	}
@@ -188,6 +183,10 @@ cwp_unq_table_embargo_button = {
 			}
 			add = 2
 		}
+		if = {
+			limit = { cwp_unq_is_friend_of = { TARGET = cwp_unq_next_embargo } }
+			multiply = 0
+		}
 	}
 }
 
@@ -199,7 +198,7 @@ cwp_unq_table_sanctions_button = {
 		trigger_if = {
 			limit = { exists = root }
 			cwp_io_is_member = { ORG = un }
-			any_country = {
+			global_var:cwp_unq_next_sanctions ?= {
 				cwp_unq_sanctions_target = yes
 				NOT = { this = root }
 			}
@@ -215,13 +214,7 @@ cwp_unq_table_sanctions_button = {
 	effect = {
 		custom_tooltip = cwp_unq_table_sanctions_tt
 		hidden_effect = {
-			random_country = {
-				limit = {
-					cwp_unq_sanctions_target = yes
-					NOT = { this = root }
-				}
-				set_global_variable = { name = cwp_unq_target value = this }
-			}
+			global_var:cwp_unq_next_sanctions ?= { set_global_variable = { name = cwp_unq_target value = this } }
 		}
 		cwp_unq_table = { KIND = sanctions }
 	}
@@ -236,6 +229,10 @@ cwp_unq_table_sanctions_button = {
 			}
 			add = 2
 		}
+		if = {
+			limit = { cwp_unq_is_friend_of = { TARGET = cwp_unq_next_sanctions } }
+			multiply = 0
+		}
 	}
 }
 
@@ -247,7 +244,8 @@ cwp_unq_table_ceasefire_button = {
 		trigger_if = {
 			limit = { exists = root }
 			cwp_io_is_member = { ORG = un }
-			any_diplomatic_play = { cwp_unq_war_drags_on = yes }
+			has_global_variable = cwp_unq_next_second
+			global_var:cwp_unq_next_first ?= { has_war_with = global_var:cwp_unq_next_second }
 		}
 		trigger_else = { always = no }
 	}
@@ -264,13 +262,8 @@ cwp_unq_table_ceasefire_button = {
 	effect = {
 		custom_tooltip = cwp_unq_table_ceasefire_tt
 		hidden_effect = {
-			random_diplomatic_play = {
-				limit = { cwp_unq_war_drags_on = yes }
-				war ?= {
-					attacker_warleader ?= { set_global_variable = { name = cwp_unq_target value = this } }
-					defender_warleader ?= { set_global_variable = { name = cwp_unq_other value = this } }
-				}
-			}
+			global_var:cwp_unq_next_first ?= { set_global_variable = { name = cwp_unq_target value = this } }
+			global_var:cwp_unq_next_second ?= { set_global_variable = { name = cwp_unq_other value = this } }
 		}
 		cwp_unq_table = { KIND = ceasefire }
 	}
@@ -295,6 +288,7 @@ cwp_unq_force_button = {
 			cwp_io_is_member = { ORG = un }
 			has_global_variable = cwp_unq_force_open
 			NOT = { has_modifier = cwp_unq_force_modifier }
+			NOT = { has_variable = cwp_unq_force_party }
 		}
 		trigger_else = { always = no }
 	}
@@ -302,7 +296,10 @@ cwp_unq_force_button = {
 		is_at_war = no
 		custom_tooltip = {
 			text = cwp_unq_force_room_tt
-			global_var:cwp_unq_force_size < 8
+			trigger_if = {
+				limit = { has_global_variable = cwp_unq_force_size }
+				global_var:cwp_unq_force_size < 8
+			}
 		}
 	}
 	effect = {

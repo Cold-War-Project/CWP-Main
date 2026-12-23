@@ -6,6 +6,10 @@
 # Global variables
 #   cwp_unq_kind        flag:independence / embargo / sanctions / ceasefire: the question (kept for texts)
 #   cwp_unq_target      the country concerned; for a cease-fire one war leader, and cwp_unq_other the other
+#   cwp_unq_sponsor     who tabled it
+#   cwp_unq_next_embargo / _sanctions / _first / _second   what a member could table now: the state under minority
+#                       rule, or the two sides of a long war; picked monthly so the buttons can name them
+#   cwp_unq_agenda      timed, after every vote: no question is tabled, so notices never mix two questions
 #   cwp_unq_cooldown_<kind>        timed, after a vote of that kind
 #   cwp_unq_independence_adopted   the declaration on colonial independence is in force
 #   cwp_unq_ceasefire_first / _second   the parties the United Nations has called on to stop
@@ -14,6 +18,8 @@
 #   cwp_unq_why         flag: the main reason behind the vote, shown by cwp_unq_reason
 #   cwp_unq_embargoed / _sanctioned     measures in force; cwp_unq_embargo_fresh timed: too early for sanctions
 #   cwp_unq_ceasefire_with              the other party of a cease-fire call
+#   cwp_unq_force_party                 timed, on both parties: they do not join the force between them
+#   cwp_unq_notice                      flag: which result the last notice reports (cwp_unq.2)
 
 # Country scope (the sponsor). KIND as above. cwp_unq_target (and _other) must be set.
 cwp_unq_table = {
@@ -23,6 +29,7 @@ cwp_unq_table = {
 	}
 	hidden_effect = {
 		set_global_variable = { name = cwp_unq_kind value = flag:$KIND$ }
+		set_global_variable = { name = cwp_unq_sponsor value = this }
 		set_global_variable = { name = cwp_unq_cooldown_$KIND$ years = 3 }
 		every_country = {
 			limit = { has_variable = cwp_unq_why }
@@ -46,6 +53,10 @@ cwp_unq_table = {
 cwp_unq_weigh = {
 	save_scope_as = cwp_unq_voter
 	if = {
+		limit = { global_var:cwp_unq_sponsor ?= this }
+		set_variable = { name = cwp_unq_why value = flag:sponsor }
+	}
+	else_if = {
 		limit = { cwp_unq_kind_is = { KIND = independence } }
 		if = {
 			limit = {
@@ -111,8 +122,8 @@ cwp_unq_weigh = {
 		else_if = {
 			limit = {
 				OR = {
-					has_war_with = global_var:cwp_unq_target
-					has_war_with = global_var:cwp_unq_other
+					global_var:cwp_unq_target ?= { has_war_with = prev }
+					global_var:cwp_unq_other ?= { has_war_with = prev }
 				}
 			}
 			set_variable = { name = cwp_unq_why value = flag:at_war }
@@ -152,6 +163,7 @@ cwp_unq_weigh = {
 		}
 		else_if = {
 			limit = {
+				exists = global_var:cwp_unq_target
 				OR = {
 					is_in_same_power_bloc = global_var:cwp_unq_target
 					cwp_ai_has_pact_with = { ALLY = global_var:cwp_unq_target }
@@ -220,6 +232,10 @@ cwp_unq_weigh = {
 # Country scope: vote on that reason.
 cwp_unq_vote_on_reason = {
 	if = {
+		limit = { var:cwp_unq_why = flag:sponsor }
+		cwp_io_cast_vote = { PROP = un_question VOTE = yes }
+	}
+	else_if = {
 		limit = {
 			OR = {
 				var:cwp_unq_why = flag:former_colony
@@ -245,9 +261,7 @@ cwp_unq_vote_on_reason = {
 	}
 	else_if = {
 		limit = {
-			OR = {
-				var:cwp_unq_why = flag:target
-			}
+			var:cwp_unq_why = flag:target
 		}
 		cwp_io_cast_vote = { PROP = un_question VOTE = no }
 	}
@@ -277,9 +291,7 @@ cwp_unq_vote_on_reason = {
 	}
 	else_if = {
 		limit = {
-			OR = {
-				var:cwp_unq_why = flag:good_relations
-			}
+			var:cwp_unq_why = flag:good_relations
 		}
 		random_list = {
 			20 = { cwp_io_cast_vote = { PROP = un_question VOTE = no } }
@@ -334,6 +346,7 @@ cwp_unq_monthly = {
 		if = {
 			limit = { cwp_unq_question_is_moot = yes }
 			cwp_io_close_proposal = { PROP = un_question }
+			set_global_variable = { name = cwp_unq_agenda months = 4 }
 		}
 		else = {
 			change_global_variable = { name = cwp_io_un_question_months add = 1 }
@@ -360,6 +373,14 @@ cwp_unq_monthly = {
 					cwp_unq_ai_votes = yes
 				}
 			}
+			# Players who have not voted read the reasons as they stand now.
+			every_country = {
+				limit = {
+					is_ai = no
+					cwp_io_can_vote = { ORG = un PROP = un_question }
+				}
+				cwp_unq_weigh = yes
+			}
 			cwp_io_tally_votes = { ORG = un PROP = un_question VETO = cwp_unq_veto_check }
 			if = {
 				limit = { global_var:cwp_io_un_question_months >= 4 }
@@ -367,7 +388,17 @@ cwp_unq_monthly = {
 					limit = { cwp_io_proposal_would_pass = { ORG = un PROP = un_question } }
 					cwp_unq_adopt = yes
 				}
+				else_if = {
+					limit = { global_var:cwp_io_un_question_vetoed = 1 }
+					cwp_record_ending_global = { JE = un_question END = vetoed }
+					cwp_unq_notify = { RESULT = vetoed }
+				}
+				else = {
+					cwp_record_ending_global = { JE = un_question END = rejected }
+					cwp_unq_notify = { RESULT = rejected }
+				}
 				cwp_io_close_proposal = { PROP = un_question }
+				set_global_variable = { name = cwp_unq_agenda months = 4 }
 			}
 		}
 	}
@@ -404,20 +435,45 @@ cwp_unq_adopt = {
 		global_var:cwp_unq_target ?= { set_variable = { name = cwp_unq_ceasefire_with value = global_var:cwp_unq_other } }
 		global_var:cwp_unq_other ?= { set_variable = { name = cwp_unq_ceasefire_with value = global_var:cwp_unq_target } }
 	}
+	if = {
+		limit = { cwp_unq_kind_is = { KIND = independence } }
+		cwp_unq_notify = { RESULT = independence }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = embargo } }
+		cwp_unq_notify = { RESULT = embargo }
+	}
+	else_if = {
+		limit = { cwp_unq_kind_is = { KIND = sanctions } }
+		cwp_unq_notify = { RESULT = sanctions }
+	}
+	else = {
+		cwp_unq_notify = { RESULT = ceasefire }
+	}
+}
+
+# No scope: tell players the result. The countries travel with the event as scopes, because the globals may already
+# hold the next question when the player reads it.
+cwp_unq_notify = {
+	global_var:cwp_unq_target ?= { save_scope_as = cwp_unq_subject }
+	global_var:cwp_unq_other ?= { save_scope_as = cwp_unq_second }
 	every_country = {
 		limit = {
 			is_ai = no
 			OR = {
 				cwp_io_is_member = { ORG = un }
 				global_var:cwp_unq_target ?= this
+				global_var:cwp_unq_other ?= this
 			}
 		}
+		set_variable = { name = cwp_unq_notice value = flag:$RESULT$ }
 		trigger_event = { id = cwp_unq.2 popup = yes }
 	}
 }
 
 # No scope: measures follow the facts they answer.
 cwp_unq_keep_measures = {
+	cwp_unq_pick_candidates = yes
 	# The independence declaration: colonies grow restless, and empires lose standing while they keep them.
 	if = {
 		limit = { has_global_variable = cwp_unq_independence_adopted }
@@ -492,7 +548,9 @@ cwp_unq_keep_measures = {
 					country = global_var:cwp_unq_ceasefire_second
 					months = 60
 				}
+				set_variable = { name = cwp_unq_force_party months = 12 }
 			}
+			global_var:cwp_unq_ceasefire_second ?= { set_variable = { name = cwp_unq_force_party months = 12 } }
 			set_global_variable = { name = cwp_unq_force_open months = 12 }
 			set_global_variable = { name = cwp_unq_force_size value = 0 }
 		}
@@ -502,5 +560,46 @@ cwp_unq_keep_measures = {
 		}
 		remove_global_variable = cwp_unq_ceasefire_first
 		remove_global_variable = cwp_unq_ceasefire_second
+	}
+}
+
+# No scope, monthly: what a member could put before the Assembly now, so that the buttons can name it.
+cwp_unq_pick_candidates = {
+	if = {
+		limit = { NOT = { global_var:cwp_unq_next_embargo ?= { cwp_unq_embargo_target = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_unq_next_embargo }
+			remove_global_variable = cwp_unq_next_embargo
+		}
+		random_country = {
+			limit = { cwp_unq_embargo_target = yes }
+			set_global_variable = { name = cwp_unq_next_embargo value = this }
+		}
+	}
+	if = {
+		limit = { NOT = { global_var:cwp_unq_next_sanctions ?= { cwp_unq_sanctions_target = yes } } }
+		if = {
+			limit = { has_global_variable = cwp_unq_next_sanctions }
+			remove_global_variable = cwp_unq_next_sanctions
+		}
+		random_country = {
+			limit = { cwp_unq_sanctions_target = yes }
+			set_global_variable = { name = cwp_unq_next_sanctions value = this }
+		}
+	}
+	if = {
+		limit = { has_global_variable = cwp_unq_next_first }
+		remove_global_variable = cwp_unq_next_first
+	}
+	if = {
+		limit = { has_global_variable = cwp_unq_next_second }
+		remove_global_variable = cwp_unq_next_second
+	}
+	random_diplomatic_play = {
+		limit = { cwp_unq_war_drags_on = yes }
+		war ?= {
+			attacker_warleader ?= { set_global_variable = { name = cwp_unq_next_first value = this } }
+			defender_warleader ?= { set_global_variable = { name = cwp_unq_next_second value = this } }
+		}
 	}
 }

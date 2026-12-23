@@ -32,11 +32,11 @@ Shared files touched: `zz_vanilla_script_values.txt` (one line in `war_support_f
 ## Design notes
 
 - **The Council is an organization of the template** (`ORG = unsc`), so votes, lists and the veto check are shared. A permanent member that stays away loses `cwp_io_member_unsc`, and with it the vote. That is how a case like Korea in 1950 can pass without a script.
-- **The AI votes in script, not through button weights.** `cwp_unsc_weigh` picks one reason, the first rule that fits (party to the war, at war, subject, ally, bloc, bloc leader's vote, aid accepted, relations, outside both camps, the Charter). `cwp_unsc_vote_on_reason` votes on it with some chance. The window shows the same reason on each flag, so the player reads what moved the vote.
-- **One case at a time**, and 30 days between them. A war is noted once per attacker and defender.
+- **The AI votes in script, not through button weights.** `cwp_unsc_weigh` picks one reason, the first rule that fits (party to the war, at war, subject, ally, bloc, bloc leader's vote, same Cold War camp as one side, aid accepted, relations, outside both camps, the Charter). `cwp_unsc_vote_on_reason` votes on it with some chance. The window shows the same reason on each flag, so the player reads what moved the vote.
+- **One case at a time**, and 30 days between them. A war is noted once per attacker and defender until the defender is at peace. Both parties can use the case entry even outside the UN. A player who is attacked has 30 days to answer before friends file the complaint, and can keep the war out of the UN.
 - **Not covered on purpose:** revolutions, secessions, wars between overlord and subject, and `dp_make_dominion` (the Indochina and Indonesia wars at the start). Reunification wars (`dp_cwp_tmpl_reunification`) do count.
-- **Elected seats** run two years; half of the first six run one year. Regions: two each for the Americas and Europe before the rest, candidates first. At 100 UN members the Council grows to 15 seats and nine votes, on the condition, not on a date.
-- **Contingents** are capped at eight, and the AI never sends one against a permanent member.
+- **Elected seats** run two years; half of the first six run one year. Regions: two each for the Americas and Europe before the rest, candidates first. At 100 UN members the Council grows to 15 seats and nine votes, on the condition, not on a date. The nine votes apply once the new seats are filled, and neither the size nor the members change during a case.
+- **Contingents** are capped at eight, and the AI never sends one against a permanent member or into a war that a permanent member fights on the other side. Nobody can send one against its own ally.
 
 ## Starting shares to tune (guesses)
 

@@ -2,14 +2,14 @@
 
 Built 23 December 2026 in Jack's sprint (part of the UN work, un-security-council.md, intl-orgs.md). **Untested in game.** Nothing lands until Jack has seen it.
 
-One question at a time (`je_cwp_un_question`, PROP `un_question`), tabled with a button on the UN entry. The vote takes four months: bloc leaders and permanent members in the first, the others after. Two thirds of those voting decide. Each country's vote has one main reason, shown on its flag (`cwp_unq_weigh`, `cwp_unq_reason`).
+One question at a time (`je_cwp_un_question`, PROP `un_question`), tabled with a button on the UN entry. The vote takes four months: bloc leaders and permanent members in the first, the others after. Two thirds of those voting decide. Each country's vote has one main reason, shown on its flag (`cwp_unq_weigh`, `cwp_unq_reason`). The sponsor always votes for its own question, and after every vote the agenda is closed for four months. The buttons name the country a question would be about; the monthly pulse picks it (`cwp_unq_pick_candidates`). Players are told of every result: adopted, rejected or vetoed.
 
 | Question | What has to be true first | If adopted |
 |---|---|---|
-| Independence for colonies | 12 former colonies in the UN | +0.1 weekly liberty desire in every tracked colony (half a tide tier), -5% prestige for countries that keep colonies. Permanent |
-| Arms embargo | An independent state under minority rule (`cwp_afr_is_minority_rule`) | Its military goods cost 15% more, -5% prestige, until minority rule ends |
+| Independence for colonies | 12 former colonies in the UN, and colonies left to free | +0.1 weekly liberty desire in every tracked colony (half a tide tier), -5% prestige for countries that keep colonies. Permanent |
+| Arms embargo | 12 former colonies in the UN, and a state under minority rule (`cwp_afr_is_minority_rule`) that is independent or a dominion with its own UN seat (South Africa in 1946) | Its military goods cost 15% more, -5% prestige, until minority rule ends |
 | Mandatory sanctions | An embargo ignored for three years | -25% trade advantage, -10% prestige, until minority rule ends. A permanent member can veto |
-| Cease-fire | A war between governments of a year or more, in which the UN has not named an aggressor | Both war leaders lose 0.5 war support a week. When the war ends: a five-year truce, and for a year members can join an emergency force (+5% prestige, +5% military wages, five years, up to eight; permanent members' AI stays out) |
+| Cease-fire | A war between governments of a year or more, in which the UN has not named an aggressor | Both war leaders lose 0.5 war support a week. When the war ends: a five-year truce, and for a year members can join an emergency force (+5% prestige, +5% military wages, five years, up to eight; permanent members' AI and the two parties stay out) |
 
 Nothing here fires on a date. The AI tables questions through buttons (former colonies and council republics for the first three) and votes in script.
 
