@@ -47,6 +47,13 @@ je_cwp_space_program = {
 				}
 			}
 			triggered_desc = {
+				desc = je_cwp_space_program_status_need_station_tech
+				trigger = {
+					var:cwp_space_goal ?= 4
+					NOT = { has_technology_researched = orbital_stations }
+				}
+			}
+			triggered_desc = {
 				desc = je_cwp_space_program_status_need_rocket
 				trigger = {
 					NOT = { has_technology_researched = intercontinental_missiles }
@@ -64,6 +71,10 @@ je_cwp_space_program = {
 			triggered_desc = {
 				desc = je_cwp_space_program_status_3
 				trigger = { var:cwp_space_goal ?= 3 }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_4
+				trigger = { var:cwp_space_goal ?= 4 }
 			}
 			desc = je_cwp_space_program_status_1
 		}
@@ -282,4 +293,105 @@ je_cwp_space_race = {
 		conclusion_desc = je_cwp_space_race_status_none
 		trigger = { always = no }
 	}
+}
+
+# Staying up: five years of a crewed, supplied station, with a guest crew. No bar: a checklist.
+je_cwp_space_station = {
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+	group = je_group_technology
+
+	activation_description = { always = yes }
+
+	immediate = { set_variable = { name = cwp_space_station_years value = 0 } }
+
+	on_yearly_pulse = {
+		effect = {
+			if = {
+				limit = { cwp_space_station_supplied = yes }
+				change_variable = { name = cwp_space_station_years add = 1 }
+				remove_variable = cwp_space_station_empty
+				if = {
+					limit = {
+						NOT = { has_variable = cwp_space_station_guests }
+						NOT = { has_variable = cwp_space_guest_offer_recent }
+					}
+					set_variable = { name = cwp_space_guest_offer_recent years = 2 }
+					trigger_event = { id = cwp_space.31 popup = yes }
+				}
+			}
+			else = {
+				if = {
+					limit = { has_variable = cwp_space_station_empty }
+					set_variable = cwp_space_station_lost
+				}
+				else = { set_variable = cwp_space_station_empty }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_space_station_status_empty
+				trigger = { cwp_space_station_supplied = no }
+			}
+			desc = je_cwp_space_station_status
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		conclusion_desc = je_cwp_space_station_completed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_station_years_tt
+				var:cwp_space_station_years >= 5
+			}
+			custom_tooltip = {
+				text = cwp_space_station_supplied_tt
+				cwp_space_station_supplied = yes
+			}
+			custom_tooltip = {
+				text = cwp_space_station_guests_tt
+				has_variable = cwp_space_station_guests
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_station END = occupied }
+			add_modifier = { name = cwp_space_permanent_crew years = 20 }
+		}
+	}
+
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		conclusion_desc = je_cwp_space_station_failed_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_station_lost_tt
+				has_variable = cwp_space_station_lost
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = space_station END = abandoned }
+			add_modifier = { name = cwp_space_launch_failure years = 2 }
+			hidden_effect = {
+				remove_variable = cwp_space_cap_station
+				remove_variable = cwp_space_station_guests
+				remove_variable = cwp_space_station_lost
+				remove_variable = cwp_space_station_empty
+				if = {
+					limit = { has_modifier = cwp_space_station }
+					remove_modifier = cwp_space_station
+				}
+			}
+		}
+	}
+
+	weight = 90
+	transferable = no
+	can_revolution_inherit = yes
 }

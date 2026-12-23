@@ -276,6 +276,10 @@ cwp_space.4 = {
 				desc = cwp_space.4.d2
 				trigger = { var:cwp_space_goal ?= 3 }
 			}
+			triggered_desc = {
+				desc = cwp_space.4.d3
+				trigger = { var:cwp_space_goal ?= 4 }
+			}
 			desc = cwp_space.4.d6
 		}
 	}
@@ -458,6 +462,10 @@ cwp_space.7 = {
 	title = cwp_space.7.t
 	desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = cwp_space.7.d3
+				trigger = { var:cwp_space_beaten_goal ?= 4 }
+			}
 			triggered_desc = {
 				desc = cwp_space.7.d4
 				trigger = { var:cwp_space_beaten_goal ?= 3 }
@@ -663,6 +671,20 @@ cwp_space.10 = {
 		}
 	}
 	option = {
+		name = cwp_space.10.c
+		trigger = {
+			has_technology_researched = orbital_stations
+			NOT = { has_variable = cwp_space_cap_station }
+		}
+		custom_tooltip = cwp_space.10.c_tt
+		hidden_effect = {
+			cwp_space_take_goal = { GOAL = 4 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+	option = {
 		name = cwp_space.10.e
 		default_option = yes
 		custom_tooltip = cwp_space.10.e_tt
@@ -702,6 +724,20 @@ cwp_space.11 = {
 		has_variable = cwp_space_program
 	}
 
+	option = {
+		name = cwp_space.11.a
+		trigger = {
+			NOT = { has_variable = cwp_space_cap_station }
+			cwp_space_may_plan = { TECH = orbital_stations }
+		}
+		custom_tooltip = cwp_space.11.a_tt
+		hidden_effect = {
+			cwp_space_take_goal = { GOAL = 4 }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
 	option = {
 		name = cwp_space.11.b
 		default_option = yes
@@ -1062,6 +1098,19 @@ cwp_space.17 = {
 		}
 	}
 	option = {
+		name = cwp_space.17.e
+		trigger = {
+			cwp_space_can_aim_station = yes
+		}
+		custom_tooltip = cwp_space.17.e_tt
+		hidden_effect = {
+			cwp_space_take_goal = { GOAL = 4 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
 		name = cwp_space.17.i
 		default_option = yes
 		custom_tooltip = cwp_space.17.i_tt
@@ -1234,6 +1283,227 @@ cwp_space.21 = {
 				trigger = { country_rank >= rank_value:major_power }
 				add = 40
 			}
+		}
+	}
+}
+
+# The station is up.
+cwp_space.30 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.30.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_space.30.d1
+				trigger = { has_variable = cwp_space_was_first }
+			}
+			desc = cwp_space.30.d2
+		}
+	}
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_program
+	}
+
+	option = {
+		name = cwp_space.30.a
+		default_option = yes
+		custom_tooltip = cwp_space.30.a_tt
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			set_variable = cwp_space_done
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
+		name = cwp_space.30.b
+		custom_tooltip = cwp_space.30.b_tt
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			set_variable = cwp_space_done
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+}
+
+# Every second year a supplied station has a seat to give away.
+cwp_space.31 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.31.t
+	desc = cwp_space.31.d
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		has_variable = cwp_space_cap_station
+	}
+
+	immediate = {
+		save_scope_as = cwp_space_host
+		ordered_country = {
+			limit = {
+				NOT = { this = root }
+				NOT = { is_country_type = decentralized }
+				NOT = { has_variable = cwp_space_partner }
+				NOT = { has_war_with = root }
+				country_rank >= rank_value:minor_power
+				OR = {
+					is_in_same_power_bloc = root
+					relations:root >= relations_threshold:friendly
+				}
+			}
+			order_by = gdp
+			position = 0
+			check_range_bounds = no
+			save_scope_as = cwp_space_guest
+		}
+	}
+
+	option = {
+		name = cwp_space.31.a
+		default_option = yes
+		trigger = {
+			exists = scope:cwp_space_guest
+		}
+		custom_tooltip = cwp_space.31.a_tt
+		hidden_effect = {
+			scope:cwp_space_guest = { trigger_event = { id = cwp_space.32 days = 7 popup = yes } }
+		}
+		ai_chance = {
+			base = 70
+		}
+	}
+	option = {
+		name = cwp_space.31.b
+		cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_heeded }
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The guest's answer.
+cwp_space.32 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.32.t
+	desc = {
+		first_valid = {
+			desc = cwp_space.32.d2
+		}
+	}
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_space_host
+	}
+
+	option = {
+		name = cwp_space.32.a
+		default_option = yes
+		custom_tooltip = cwp_space.32.a_tt
+		add_modifier = { name = cwp_space_guest_crew years = 5 is_decaying = yes }
+		hidden_effect = {
+			set_variable = { name = cwp_space_partner value = scope:cwp_space_host }
+			change_relations = { country = scope:cwp_space_host value = 25 }
+			scope:cwp_space_host = {
+				set_variable = cwp_space_station_guests
+			}
+		}
+		ai_chance = {
+			base = 80
+		}
+	}
+	option = {
+		name = cwp_space.32.b
+		custom_tooltip = cwp_space.32.b_tt
+		cwp_rx_ig_mood = { IG = ig_petty_bourgeoisie MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			change_relations = { country = scope:cwp_space_host value = -10 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+}
+
+# The proposal for a joint mission.
+cwp_space.33 = {
+	type = country_event
+	placement = root
+
+	title = cwp_space.33.t
+	desc = cwp_space.33.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_space_proposer
+	}
+
+	option = {
+		name = cwp_space.33.a
+		default_option = yes
+		custom_tooltip = cwp_space.33.a_tt
+		add_modifier = { name = cwp_space_joint_mission years = 5 is_decaying = yes }
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_overruled }
+		hidden_effect = {
+			set_variable = cwp_space_joint_done
+			change_relations = { country = scope:cwp_space_proposer value = 40 }
+			scope:cwp_space_proposer = {
+				set_variable = cwp_space_joint_done
+				add_modifier = { name = cwp_space_joint_mission years = 5 is_decaying = yes }
+			}
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				trigger = { cwp_rx_is_rival_of = { WHO = cwp_space_proposer } }
+				add = -10
+			}
+			modifier = {
+				trigger = { is_at_war = yes }
+				add = -30
+			}
+		}
+	}
+	option = {
+		name = cwp_space.33.b
+		custom_tooltip = cwp_space.33.b_tt
+		cwp_rx_ig_mood = { IG = ig_armed_forces MOD = cwp_rx_ig_heeded }
+		hidden_effect = {
+			change_relations = { country = scope:cwp_space_proposer value = -10 }
+		}
+		ai_chance = {
+			base = 30
 		}
 	}
 }

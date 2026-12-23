@@ -295,6 +295,12 @@ cwp_space_launch_succeeds = {
 		cwp_space_reach = { KEY = moon GOAL = 3 }
 		trigger_event = { id = cwp_space.11 days = 1 popup = yes }
 	}
+	else_if = {
+		limit = { var:cwp_space_goal ?= 4 }
+		cwp_space_reach = { KEY = station GOAL = 4 }
+		add_journal_entry = { type = je_cwp_space_station }
+		trigger_event = { id = cwp_space.30 days = 1 popup = yes }
+	}
 }
 
 # A goal is reached. KEY = orbit | crew | moon | station | base | mars, GOAL = its number.
@@ -407,6 +413,10 @@ cwp_space_check_capabilities = {
 	if = {
 		limit = { has_variable = cwp_space_cap_crew }
 		cwp_space_keep_capability = { LIVE = cwp_space_has_satellites MOD = cwp_space_crews }
+	}
+	if = {
+		limit = { has_variable = cwp_space_cap_station }
+		cwp_space_keep_capability = { LIVE = cwp_space_station_supplied MOD = cwp_space_station }
 	}
 }
 
@@ -556,6 +566,7 @@ cwp_space_ai_yearly = {
 			OR = {
 				cwp_space_can_aim_crew = yes
 				cwp_space_can_aim_moon = yes
+				cwp_space_can_aim_station = yes
 			}
 			scaled_debt < 0.5
 			is_at_war = no
@@ -710,4 +721,39 @@ cwp_space_check_services = {
 	}
 	cwp_space_keep_capability = { LIVE = cwp_space_has_reconnaissance MOD = cwp_space_reconnaissance }
 	cwp_space_keep_capability = { LIVE = cwp_space_has_navigation MOD = cwp_space_navigation }
+}
+
+# Proposes a joint mission to the strongest other country that flies crews and is on speaking terms with us.
+cwp_space_propose_joint = {
+	set_variable = { name = cwp_space_joint_recent years = 5 }
+	save_scope_as = cwp_space_proposer
+	ordered_country = {
+		limit = {
+			NOT = { this = scope:cwp_space_proposer }
+			has_variable = cwp_space_cap_crew
+			cwp_space_has_satellites = yes
+			scope:cwp_space_proposer = { relations:prev >= relations_threshold:neutral }
+		}
+		order_by = country_rank
+		position = 0
+		check_range_bounds = no
+		trigger_event = { id = cwp_space.33 days = 7 popup = yes }
+	}
+}
+
+# AI: a joint mission becomes a thought once relations have thawed.
+cwp_space_joint_yearly = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_variable = cwp_space_cap_crew
+			NOT = { has_variable = cwp_space_joint_done }
+			NOT = { has_variable = cwp_space_joint_recent }
+			is_at_war = no
+		}
+		random_list = {
+			85 = { }
+			15 = { cwp_space_propose_joint = yes }
+		}
+	}
 }
