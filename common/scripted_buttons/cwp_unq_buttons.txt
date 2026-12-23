@@ -1,0 +1,325 @@
+﻿# Cold War Project: buttons for questions before the UN General Assembly. Effects: cwp_unq_effects.txt.
+# The AI's votes are cast by cwp_unq_monthly, for the reason the window shows.
+
+########## On je_cwp_un_question ##########
+
+cwp_unq_vote_yes_button = {
+	name = "cwp_unsc_vote_yes_button"
+	desc = "cwp_unq_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_question_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_question VOTE = yes } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_question }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_yes_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = un_question VOTE = yes }
+			set_variable = { name = cwp_unq_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}
+
+cwp_unq_vote_no_button = {
+	name = "cwp_unsc_vote_no_button"
+	desc = "cwp_unq_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_question_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_question VOTE = no } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_question }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_no_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = un_question VOTE = no }
+			set_variable = { name = cwp_unq_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}
+
+cwp_unq_vote_abstain_button = {
+	name = "cwp_unsc_vote_abstain_button"
+	desc = "cwp_unq_vote_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_io_un_question_open
+		}
+		trigger_else = { always = no }
+	}
+	selected = { cwp_io_voted = { PROP = un_question VOTE = abstain } }
+	possible = {
+		custom_tooltip = {
+			text = cwp_io_can_vote_tt
+			cwp_io_can_vote = { ORG = un PROP = un_question }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unsc_vote_abstain_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = un_question VOTE = abstain }
+			set_variable = { name = cwp_unq_why value = flag:own_choice }
+		}
+	}
+	ai_chance = {
+		value = 0
+	}
+}
+
+########## Tabling a question (on je_cwp_un) ##########
+
+cwp_unq_table_independence_button = {
+	name = "cwp_unq_table_independence_button"
+	desc = "cwp_unq_table_independence_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			NOT = { has_global_variable = cwp_unq_independence_adopted }
+			cwp_unq_is_colonial_power = no
+			cwp_unq_colonies_remain = yes
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unq_can_table_tt
+			cwp_unq_can_table = { KIND = independence }
+		}
+		custom_tooltip = {
+			text = cwp_unq_twelve_former_colonies_tt
+			cwp_unq_former_colonies_can_press = yes
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unq_table_independence_tt
+		cwp_unq_table = { KIND = independence }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					cwp_unq_was_colonized = yes
+					has_law_or_variant = law_type:law_council_republic
+				}
+			}
+			add = 3
+		}
+	}
+}
+
+cwp_unq_table_embargo_button = {
+	name = "cwp_unq_table_embargo_button"
+	desc = "cwp_unq_table_embargo_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			global_var:cwp_unq_next_embargo ?= {
+				cwp_unq_embargo_target = yes
+				NOT = { this = root }
+			}
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unq_can_table_tt
+			cwp_unq_can_table = { KIND = embargo }
+		}
+		custom_tooltip = {
+			text = cwp_unq_twelve_former_colonies_tt
+			cwp_unq_former_colonies_can_press = yes
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unq_table_embargo_tt
+		hidden_effect = {
+			global_var:cwp_unq_next_embargo ?= { set_global_variable = { name = cwp_unq_target value = this } }
+		}
+		cwp_unq_table = { KIND = embargo }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					cwp_unq_was_colonized = yes
+					has_law_or_variant = law_type:law_council_republic
+				}
+			}
+			add = 2
+		}
+		if = {
+			limit = { cwp_unq_is_friend_of = { TARGET = cwp_unq_next_embargo } }
+			multiply = 0
+		}
+	}
+}
+
+cwp_unq_table_sanctions_button = {
+	name = "cwp_unq_table_sanctions_button"
+	desc = "cwp_unq_table_sanctions_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			global_var:cwp_unq_next_sanctions ?= {
+				cwp_unq_sanctions_target = yes
+				NOT = { this = root }
+			}
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unq_can_table_tt
+			cwp_unq_can_table = { KIND = sanctions }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unq_table_sanctions_tt
+		hidden_effect = {
+			global_var:cwp_unq_next_sanctions ?= { set_global_variable = { name = cwp_unq_target value = this } }
+		}
+		cwp_unq_table = { KIND = sanctions }
+	}
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				OR = {
+					cwp_unq_was_colonized = yes
+					has_law_or_variant = law_type:law_council_republic
+				}
+			}
+			add = 2
+		}
+		if = {
+			limit = { cwp_unq_is_friend_of = { TARGET = cwp_unq_next_sanctions } }
+			multiply = 0
+		}
+	}
+}
+
+cwp_unq_table_ceasefire_button = {
+	name = "cwp_unq_table_ceasefire_button"
+	desc = "cwp_unq_table_ceasefire_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_unq_next_second
+			global_var:cwp_unq_next_first ?= { has_war_with = global_var:cwp_unq_next_second }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		custom_tooltip = {
+			text = cwp_unq_can_table_tt
+			cwp_unq_can_table = { KIND = ceasefire }
+		}
+		custom_tooltip = {
+			text = cwp_unq_no_other_ceasefire_tt
+			NOT = { has_global_variable = cwp_unq_ceasefire_first }
+		}
+	}
+	effect = {
+		custom_tooltip = cwp_unq_table_ceasefire_tt
+		hidden_effect = {
+			global_var:cwp_unq_next_first ?= { set_global_variable = { name = cwp_unq_target value = this } }
+			global_var:cwp_unq_next_second ?= { set_global_variable = { name = cwp_unq_other value = this } }
+		}
+		cwp_unq_table = { KIND = ceasefire }
+	}
+	ai_chance = {
+		value = 2
+		if = {
+			limit = { is_at_war = yes }
+			multiply = 0
+		}
+	}
+}
+
+########## The emergency force (on je_cwp_un) ##########
+
+cwp_unq_force_button = {
+	name = "cwp_unq_force_button"
+	desc = "cwp_unq_force_button_desc"
+	visible = {
+		# The UI evaluates this with no country while observing: guard the scope.
+		trigger_if = {
+			limit = { exists = root }
+			cwp_io_is_member = { ORG = un }
+			has_global_variable = cwp_unq_force_open
+			NOT = { has_modifier = cwp_unq_force_modifier }
+			NOT = { has_variable = cwp_unq_force_party }
+		}
+		trigger_else = { always = no }
+	}
+	possible = {
+		is_at_war = no
+		custom_tooltip = {
+			text = cwp_unq_force_room_tt
+			trigger_if = {
+				limit = { has_global_variable = cwp_unq_force_size }
+				global_var:cwp_unq_force_size < 8
+			}
+		}
+	}
+	effect = {
+		add_modifier = {
+			name = cwp_unq_force_modifier
+			months = 60
+		}
+		hidden_effect = { change_global_variable = { name = cwp_unq_force_size add = 1 } }
+	}
+	ai_chance = {
+		value = 5
+		if = {
+			# The great powers stay out of such forces, so that neither camp's troops stand on the line.
+			limit = {
+				OR = {
+					has_variable = cwp_io_veto_un
+					is_power_bloc_leader = yes
+				}
+			}
+			multiply = 0
+		}
+	}
+}

@@ -1,0 +1,82 @@
+﻿# Cold War Project: UN Security Council values.
+
+# One seat, one vote.
+cwp_io_vote_weight_unsc = {
+	value = 1
+}
+
+# Added to vanilla's war_support_from_journal_entries (zz_vanilla_script_values.txt). Root = a war participant,
+# scope:war = the war. A country named as the aggressor by the Council, or by the Assembly after a veto, finds the war
+# harder to defend at home.
+cwp_unsc_war_support = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_unsc_condemned
+			exists = var:cwp_unsc_condemned
+			scope:war = { is_war_participant = root.var:cwp_unsc_condemned }
+		}
+		add = {
+			value = -1
+			if = {
+				limit = { has_variable = cwp_unsc_condemned_by_assembly }
+				multiply = 0.5
+			}
+			desc = "cwp_unsc_war_support_condemned"
+		}
+	}
+	# Both war leaders, once the General Assembly has called for a cease-fire (cwp_unq_effects.txt).
+	if = {
+		limit = {
+			has_variable = cwp_unq_ceasefire_with
+			exists = var:cwp_unq_ceasefire_with
+			scope:war = { is_war_participant = root.var:cwp_unq_ceasefire_with }
+		}
+		add = {
+			value = -0.5
+			desc = "cwp_unq_war_support_ceasefire"
+		}
+	}
+}
+
+# Country scope: what an offer to the undecided elected members costs, 0.5% of GDP, in round numbers.
+cwp_unsc_offer_cost = {
+	value = gdp
+	multiply = 0.005
+	divide = 10000
+	round = yes
+	multiply = 10000
+	min = 10000
+}
+
+# The same as a charge on the treasury.
+cwp_unsc_offer_charge = {
+	value = cwp_unsc_offer_cost
+	multiply = -1
+}
+
+# Country scope: this country's share of the offer made by scope:cwp_unsc_courter (cwp_unsc_make_offer).
+cwp_unsc_offer_share = {
+	value = 0
+	if = {
+		limit = {
+			scope:cwp_unsc_courter ?= {
+				has_variable = cwp_unsc_offer_total
+				has_variable = cwp_unsc_offer_count
+				var:cwp_unsc_offer_count > 0
+			}
+		}
+		add = scope:cwp_unsc_courter.var:cwp_unsc_offer_total
+		divide = scope:cwp_unsc_courter.var:cwp_unsc_offer_count
+	}
+}
+
+# Country scope: an offer sent back, and the same sum taken from this country.
+cwp_unsc_offer_returned = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_unsc_offer_received }
+		add = var:cwp_unsc_offer_received
+		multiply = -1
+	}
+}

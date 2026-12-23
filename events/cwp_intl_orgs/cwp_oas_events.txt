@@ -1,0 +1,146 @@
+﻿# Cold War Project: Organization of American States, events for players.
+namespace = cwp_oas
+
+# The organization is founded. Root = an invited state (a player); scope:cwp_oas_caller = the host.
+cwp_oas.1 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_signed_contract"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_oas.1.t
+	desc = cwp_oas.1.d
+
+	duration = 3
+
+	option = {
+		name = cwp_oas.1.a
+		default_option = yes
+		custom_tooltip = cwp_oas.1.a.tt
+	}
+
+	option = {
+		name = cwp_oas.1.b
+		custom_tooltip = cwp_oas.1.b.tt
+		hidden_effect = {
+			cwp_io_remove_member = { ORG = oas }
+			je:je_cwp_oas ?= { remove_involved_country = ROOT }
+		}
+	}
+}
+
+# A suspension is put to the vote. Root = a member (a player).
+cwp_oas.2 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "southamerica_election"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_oas.2.t
+	desc = cwp_oas.2.d
+
+	duration = 3
+
+	option = {
+		name = cwp_oas.2.a
+		trigger = { cwp_io_can_vote = { ORG = oas PROP = oas_suspend } }
+		custom_tooltip = cwp_unsc_vote_yes_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = yes }
+			set_variable = { name = cwp_oas_why value = flag:own_choice }
+		}
+	}
+
+	option = {
+		name = cwp_oas.2.b
+		trigger = { cwp_io_can_vote = { ORG = oas PROP = oas_suspend } }
+		custom_tooltip = cwp_unsc_vote_no_tt
+		hidden_effect = {
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = no }
+			set_variable = { name = cwp_oas_why value = flag:own_choice }
+		}
+	}
+
+	option = {
+		name = cwp_oas.2.c
+		default_option = yes
+		custom_tooltip = cwp_oas.2.c.tt
+	}
+}
+
+# We have been suspended. Root = the suspended country (a player).
+cwp_oas.3 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "unspecific_politicians_arguing"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_oas.3.t
+	desc = cwp_oas.3.d
+
+	duration = 3
+
+	option = {
+		name = cwp_oas.3.a
+		default_option = yes
+		custom_tooltip = cwp_oas.3.a.tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					has_variable = cwp_io_member_oas
+					cwp_io_in_eastern_camp = no
+					relations:root >= relations_threshold:neutral
+				}
+				change_relations = { country = root value = 5 }
+			}
+		}
+	}
+
+	option = {
+		name = cwp_oas.3.b
+		add_modifier = {
+			name = cwp_oas_defiance_modifier
+			months = 36
+		}
+	}
+}
+
+# The vote on a suspension is over. Root = a member (a player); scope:cwp_oas_accused = the country voted on; country
+# variable cwp_oas_notice = suspended / kept.
+cwp_oas.4 = {
+	type = country_event
+	placement = root
+	event_image = {
+		video = "southamerica_election"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_default.dds"
+
+	title = cwp_oas.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_oas.4.d_suspended
+				trigger = { var:cwp_oas_notice ?= flag:suspended }
+			}
+			desc = cwp_oas.4.d_kept
+		}
+	}
+
+	duration = 3
+
+	option = {
+		name = cwp_oas.4.a
+		default_option = yes
+		custom_tooltip = cwp_oas.4.a.tt
+	}
+}

@@ -1,0 +1,47 @@
+﻿# Cold War Project: a question before the UN General Assembly. Design: docs/agents/areas/un-assembly-questions.md.
+# The vote runs from je_cwp_un's monthly pulse (cwp_unq_monthly); this entry shows it and holds the vote buttons.
+je_cwp_un_question = {
+	icon = "gfx/interface/icons/cwp_icons/united_nations.dds"
+	group = je_group_cwp_international_organizations
+
+	activation_description = { always = yes }
+
+	is_shown_when_inactive = { has_global_variable = cwp_io_un_question_open }
+	possible = { has_global_variable = cwp_io_un_question_open }
+	can_deactivate = yes
+
+	should_be_involved = {
+		cwp_io_is_member = { ORG = un }
+	}
+	should_show_when_not_involved = {
+		global_var:cwp_unq_target ?= this
+	}
+
+	scripted_button = cwp_unq_vote_yes_button
+	scripted_button = cwp_unq_vote_no_button
+	scripted_button = cwp_unq_vote_abstain_button
+	scripted_progress_bar = cwp_io_support_bar
+
+	on_monthly_pulse = {
+		effect = {
+			cwp_io_sync_involved = { ORG = un JE = je_cwp_un_question }
+			scope:journal_entry = {
+				set_bar_progress = { name = cwp_io_support_bar value = global_var:cwp_io_un_question_share }
+			}
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_un_question_status_veto
+				trigger = { cwp_unq_kind_is = { KIND = sanctions } }
+			}
+			desc = je_cwp_un_question_status
+		}
+	}
+
+	weight = 65
+	transferable = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
