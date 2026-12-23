@@ -54,6 +54,6 @@ The seven December paintings are also the loading screens (Jack, 2026-12-23), cr
 - `victoria3_load_0` to `_6` hold the seven. `_7` to `_9` repeat three of them at weight 0 until there are ten paintings: without a file there, vanilla's screen would come back.
 - Files are 2560x1440 DXT1. Six originals are 2336 pixels wide or more; `Lone_Gunman` is only 1600x900 and looks softer, so ask for a larger original.
 - The game's own marks cover the top left corner (status text) and the bottom right corner (logos, 462x185 at 1080p).
-- The menu background is covered by the menu video. It shows on the load game and credits screens.
+- The menu background is covered by the menu video. It shows on the load game and credits screens, and is darkened because the credits are drawn straight over it. The start screen carries the mod logo.
 
 The seven AI-made state pictures (`gfx/state_pictures`) still have no replacement.
