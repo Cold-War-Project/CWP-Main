@@ -6,15 +6,31 @@ New Cold War models for the map and the 3D views, made with Blender and the scri
 
 | Step | How |
 |---|---|
-| Build | One Python script per model in `tools/3d`, run with `blender --background --factory-startup --python tools/3d/<model>.py`. It writes the `.mesh`, `.dds` and `.asset` files, so any change to a model is a change to its script. Tested with Blender 5.3 |
+| Build | One script per family in `tools/3d` (`warships.py`, `docks.py`, ...) paints the shared texture and writes the `.mesh`, `.dds` and `.asset` files. The shape of each model is a file of its own, `tools/3d/models/<model>.py`, with `build(sheet, level)`. Run `blender --background --factory-startup --python tools/3d/<family>.py -- [OUT_DIR] [mesh names]`; mesh names limit the run. Tested with Blender 5.3 |
+| Share | Railings, boats, radars, cranes, trees and the like are in `fittings.py`, `light_fittings.py`, `carrier_fittings.py` (warships), `cargo_fittings.py` (merchant ships) and `town_fittings.py` (offices). Models also import pieces from each other, so rebuild the whole family after changing one |
 | Export | `pdxblender.export_mesh` (static meshes with levels of detail and locators; no skeletons or animation yet) |
 | Textures | `dds.save`: DXT1 diffuse, DXT5 normal and properties. The channel layout is at the top of `dds.py`, read from vanilla's `pdxmesh.shader` |
-| Look | `tools/3d/preview.py` renders the exported files from four sides. A see-through part means a wrong winding |
+| Look | `tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [views]` renders one exported model close up, with a warship's mounts in place; `preview.py` renders a folder from four sides. A see-through part means a wrong winding |
 | Check | `python tools/3d/pdxdata.py roundtrip <folder>`; then a game launch: error.log, and a screenshot of the model |
 
 We wrote the exporter ourselves, so no add-on is needed. `pdxdata.py` reads and re-writes 919 vanilla `.mesh` and `.anim` files (1.15.3, `infrastructure`, `military` and `buildings`) byte for byte.
 
 Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a, c - a)` of a triangle points outwards, the v of a uv counts from the top of the picture, and a tangent's fourth value is the sign of `dot(cross(normal, tangent), dP/dv)`. Every shape name in the `.mesh` must be repeated in the `.asset` file's `meshsettings`.
+
+### Triangle budgets
+
+Every model was rebuilt in more detail on 2026-12-23, within these limits for levels of detail 0, 1 and 2. Level 1 is what a player usually sees on the map.
+
+| Models | Triangles |
+|---|---|
+| Carriers, battleship, battlecruiser | 9000 / 3000 / 700 |
+| Cruisers, arsenal, landing and replenishment ship | 7000 / 2400 / 600 |
+| Destroyers, frigates, merchant ships | 5500 / 1900 / 500 to 600 |
+| Corvettes; submarines | 3500 / 1200 / 350; 2500 / 900 / 300 |
+| Gun and missile mounts | 350, turrets 700 (one level) |
+| Ports; factories, offices, city centres, airport | 5000 / 1800 / 600; 4500 / 1600 / 500 |
+| Flats, houses, old-town blocks | 1600 / 600 / 200 |
+| Locomotives and airliners; coaches, lorries; cars | 3000 / 1200 / 450; 2200 / 900 / 300; 1500 / 500 / 200 |
 
 ## Buildings
 
@@ -27,11 +43,12 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 - `gfx/map/city_data/city_types` says which mesh a building or a house class uses; `city_centerpiece` holds the city centres and the port composition. The post-war centre needs `prefabricated_buildings`, the glass tower replaces vanilla's skyscraper centre.
 - `gfx/map/building_config/cwp_buildings.txt` gives each mesh its grid size, scaffolding and chimney smoke. `tools/3d/building_config.py` writes it; run it after adding a building.
 - Port pieces do not use the terrain define, like vanilla's quays, because the sea bed would pull them down. `ports.txt` is a same-name overwrite: container berths replace cargo docks once the owner has `containerization`.
+- `cwp_town_block_01` and `_02` are old-town blocks with shops, used in `city_types` in place of vanilla's bright turquoise town houses.
 - `cwp_flats_tower_01` is finished but not used yet: it needs a city type for later decades, and nobody has checked whether the game picks a new city type during a campaign.
 
 ## Ships and vehicles
 
-`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart, tractor and army lorry. Marching soldiers keep vanilla's size, so that a mobilised army stays visible. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
+`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart, tractor and army lorry. Marching soldiers keep vanilla's size, so that a mobilised army stays visible. The joint between two rail vehicles depends on `entity_length` in `cwp_railroad_vehicles.txt`: half of each length on either side. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
 
 ## Warships
 
@@ -42,6 +59,7 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 - Mounts sit on locators in the hull's mesh. A fourth value on a locator turns it: 180 faces aft, "up" points a launch cell at the sky. The mount's own locator `gun` is where the shot leaves.
 - Every hull's `.asset` needs a `loc_figurehead` locator, or a flagship logs "has no attach point" each time it is drawn. Ours is tiny and inside the hull, which hides the ornament.
 - The ensign is a shape of its own with vanilla's flag shader (`standard_flag_basic`, `COA_TEXTURE`), so it shows the country's flag. That shader reads a second uv set (0 to 1 across the cloth, starting at the staff); without it the game cannot build the material. `pdxblender.py` writes it for every shape with a flag shader.
+- A launch cell's locator sits on the middle of a hatch drawn on the deck, minus 0.026 in y, so the mount covers the drawing.
 - Left out on purpose: torn plating on damaged hulls (vanilla's `DYNAMIC_SHIP_SHADER` needs a second uv set and its own hull mesh; smoke and fire still show) and signal flags, which would not fit the new masts. Funnel smoke is only on the three gun ships (`SMOKE` in the script).
 
 ## Rules
