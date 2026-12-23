@@ -92,6 +92,7 @@ cwp_px_fill_slot = {
 				has_interest_marker_in_region = scope:cwp_px_region
 			}
 			order_by = prestige
+			position = 0
 			check_range_bounds = no
 			save_scope_as = cwp_px_candidate
 			scope:cwp_px_gov = { set_variable = { name = cwp_px_patron_$SLOT$ value = scope:cwp_px_candidate } }
@@ -212,10 +213,17 @@ cwp_px_clear_record = {
 cwp_px_patron_walks_away = {
 	set_variable = { name = cwp_px_patron_left value = root years = 3 }
 	save_scope_as = cwp_px_client
-	# Its weapons came from that patron: spare parts run short for a year, unless they already do
-	# (docs/agents/areas/arms-and-doctrine.md).
+	# If its weapons came from that patron, spare parts run short for a year, unless they already do. The cut ends if
+	# the patron comes back (cwp_arms_former; docs/agents/areas/arms-and-doctrine.md).
 	if = {
-		limit = { NOT = { has_modifier = cwp_spares_cut } }
+		limit = {
+			NOT = { has_modifier = cwp_spares_cut }
+			OR = {
+				NOT = { has_variable = cwp_arms_main }
+				var:cwp_arms_main ?= root
+			}
+		}
+		set_variable = { name = cwp_arms_former value = root }
 		cwp_arms_apply_cut = { STRENGTH = 0.5 MONTHS = 12 }
 	}
 	root = { save_scope_as = cwp_px_patron }
@@ -449,6 +457,7 @@ cwp_px_ask_neighbour = {
 		ordered_country = {
 			limit = { cwp_px_can_shelter_rebels = yes }
 			order_by = army_power_projection
+			position = 0
 			check_range_bounds = no
 			trigger_event = { id = cwp_px.5 days = 10 popup = yes }
 		}
