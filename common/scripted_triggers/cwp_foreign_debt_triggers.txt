@@ -1,0 +1,247 @@
+﻿# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). Country scope.
+
+# Slot N holds a loan / is still being paid out / is being repaid.
+cwp_fd_slot_paying_out = {
+	has_variable = cwp_fd_l$N$
+	var:cwp_fd_t$N$ > 0
+}
+cwp_fd_slot_repaying = {
+	has_variable = cwp_fd_l$N$
+	var:cwp_fd_t$N$ <= 0
+	var:cwp_fd_s$N$ = 0
+	NOT = { has_war_with = var:cwp_fd_l$N$ }
+}
+cwp_fd_slot_stopped = {
+	has_variable = cwp_fd_l$N$
+	var:cwp_fd_s$N$ = 1
+}
+
+# This country owes money abroad.
+cwp_fd_is_debtor = {
+	OR = {
+		has_variable = cwp_fd_l1
+		has_variable = cwp_fd_l2
+		has_variable = cwp_fd_l3
+	}
+}
+
+# Payments to at least one lender are stopped.
+cwp_fd_payments_stopped = {
+	OR = {
+		cwp_fd_slot_stopped = { N = 1 }
+		cwp_fd_slot_stopped = { N = 2 }
+		cwp_fd_slot_stopped = { N = 3 }
+	}
+}
+
+# For other systems: this country is in a foreign debt crisis (payments stopped, or at least 30% of revenue for six
+# months). A country that owes only at home is not covered: test in_default as well.
+cwp_in_foreign_debt_crisis = {
+	OR = {
+		cwp_fd_payments_stopped = yes
+		AND = {
+			has_variable = cwp_fd_strain_months
+			var:cwp_fd_strain_months >= 6
+		}
+	}
+}
+
+# Lender side of the Cold War: the Eastern camp, or a council republic outside it. Everyone else is "other".
+cwp_fd_is_eastern_lender = {
+	OR = {
+		cwp_cw_in_east = yes
+		has_law_or_variant = law_type:law_council_republic
+	}
+}
+
+# Slot N is owed to an Eastern / another lender and payments on it are not stopped.
+cwp_fd_slot_open_east = {
+	has_variable = cwp_fd_l$N$
+	var:cwp_fd_s$N$ = 0
+	var:cwp_fd_l$N$ ?= { cwp_fd_is_eastern_lender = yes }
+}
+cwp_fd_slot_open_other = {
+	has_variable = cwp_fd_l$N$
+	var:cwp_fd_s$N$ = 0
+	var:cwp_fd_l$N$ ?= { NOT = { cwp_fd_is_eastern_lender = yes } }
+}
+cwp_fd_owes_east = {
+	OR = {
+		cwp_fd_slot_open_east = { N = 1 }
+		cwp_fd_slot_open_east = { N = 2 }
+		cwp_fd_slot_open_east = { N = 3 }
+	}
+}
+cwp_fd_owes_other = {
+	OR = {
+		cwp_fd_slot_open_other = { N = 1 }
+		cwp_fd_slot_open_other = { N = 2 }
+		cwp_fd_slot_open_other = { N = 3 }
+	}
+}
+
+# This borrower already holds a loan of LENDER.
+cwp_fd_owes_to = {
+	OR = {
+		AND = { has_variable = cwp_fd_l1 var:cwp_fd_l1 = $LENDER$ }
+		AND = { has_variable = cwp_fd_l2 var:cwp_fd_l2 = $LENDER$ }
+		AND = { has_variable = cwp_fd_l3 var:cwp_fd_l3 = $LENDER$ }
+	}
+}
+
+# LENDER is still paying out a loan to this borrower.
+cwp_fd_pay_out_from = {
+	OR = {
+		AND = { cwp_fd_slot_paying_out = { N = 1 } var:cwp_fd_l1 = $LENDER$ }
+		AND = { cwp_fd_slot_paying_out = { N = 2 } var:cwp_fd_l2 = $LENDER$ }
+		AND = { cwp_fd_slot_paying_out = { N = 3 } var:cwp_fd_l3 = $LENDER$ }
+	}
+}
+
+# A treaty in force under which LENDER lends to this borrower. Reads the live treaty, so it holds however a treaty
+# began or ended.
+cwp_fd_loan_treaty_with = {
+	any_scope_treaty = {
+		binds = $LENDER$
+		any_scope_article = {
+			cwp_fd_is_loan_article = yes
+			source_country = $LENDER$
+		}
+	}
+}
+
+# Treaty article scope: one of the articles that open a loan.
+cwp_fd_is_loan_article = {
+	OR = {
+		has_type = cwp_development_loan
+	}
+}
+
+# Borrower scope: LENDER may lend to it. Shown in the treaty screen, so every line has a text.
+cwp_fd_can_borrow_from = {
+	custom_tooltip = {
+		text = cwp_fd_not_default_tt
+		in_default = no
+	}
+	custom_tooltip = {
+		text = cwp_fd_free_slot_tt
+		OR = {
+			NOT = { has_variable = cwp_fd_l1 }
+			NOT = { has_variable = cwp_fd_l2 }
+			NOT = { has_variable = cwp_fd_l3 }
+		}
+	}
+	custom_tooltip = {
+		text = cwp_fd_one_loan_tt
+		NOT = { cwp_fd_owes_to = { LENDER = $LENDER$ } }
+	}
+	custom_tooltip = {
+		text = cwp_fd_owed_limit_tt
+		cwp_fd_running_owed_share < 19
+	}
+	custom_tooltip = {
+		text = cwp_fd_payment_limit_tt
+		cwp_fd_running_share < 15
+	}
+	custom_tooltip = {
+		text = cwp_fd_camp_open_tt
+		NOT = { has_variable = cwp_fd_shut }
+		trigger_if = {
+			limit = { $LENDER$ = { cwp_fd_is_eastern_lender = yes } }
+			NOT = { has_variable = cwp_fd_stopped_east }
+		}
+		trigger_else = {
+			NOT = { has_variable = cwp_fd_stopped_other }
+		}
+	}
+}
+
+# Lender scope: able to lend at all.
+cwp_fd_can_lend = {
+	custom_tooltip = {
+		text = cwp_fd_lender_sovereign_tt
+		is_subject = no
+		is_revolutionary = no
+	}
+	custom_tooltip = {
+		text = cwp_fd_not_default_tt
+		in_default = no
+	}
+	custom_tooltip = {
+		text = cwp_fd_lender_payments_tt
+		cwp_fd_running_share < 10
+	}
+	custom_tooltip = {
+		text = cwp_fd_lender_claims_tt
+		cwp_fd_claims_share < 5
+	}
+}
+
+# AI borrower: sound enough to take a loan. The trackers are kept monthly by cwp_fd_track_credit; small states that sit
+# in default for decades never pass.
+cwp_fd_ai_would_borrow = {
+	NOT = { has_variable = cwp_fd_recent_default }
+	OR = {
+		NOT = { has_variable = cwp_fd_borrow_months }
+		var:cwp_fd_borrow_months < 6
+	}
+	OR = {
+		cwp_fd_running_share < 10
+		AND = {
+			cwp_ai_motive_patrimonial = yes
+			cwp_fd_running_share < 15
+		}
+	}
+	country_rank < rank_value:great_power
+	is_at_war = no
+}
+
+# Candidate scope, root = the lender: a country worth an offer. Neutral or in the lender's own camp, poorer than it.
+cwp_fd_ai_offer_target = {
+	NOT = { this = root }
+	is_country_type = recognized
+	is_subject = no
+	is_revolutionary = no
+	country_rank < root.country_rank
+	gdp < root.gdp
+	NOT = { has_war_with = root }
+	relations:root > relations_threshold:poor
+	NOT = {
+		root = { cwp_ai_other_cold_war_camp = { TARGET = prev } }
+	}
+	cwp_fd_can_borrow_from = { LENDER = root }
+	NOT = { cwp_fd_loan_treaty_with = { LENDER = root } }
+	trigger_if = {
+		limit = { is_player = no }
+		cwp_fd_ai_would_borrow = yes
+	}
+	trigger_else = {
+		NOT = { has_variable = cwp_fd_offer_recent }
+	}
+}
+
+# Payments to LENDER are stopped.
+cwp_fd_stopped_to = {
+	OR = {
+		AND = { cwp_fd_slot_stopped = { N = 1 } var:cwp_fd_l1 = $LENDER$ }
+		AND = { cwp_fd_slot_stopped = { N = 2 } var:cwp_fd_l2 = $LENDER$ }
+		AND = { cwp_fd_slot_stopped = { N = 3 } var:cwp_fd_l3 = $LENDER$ }
+	}
+}
+
+# LENDER has already eased the terms of its loan once.
+cwp_fd_had_terms_from = {
+	OR = {
+		AND = { has_variable = cwp_fd_l1 has_variable = cwp_fd_c1 var:cwp_fd_l1 = $LENDER$ }
+		AND = { has_variable = cwp_fd_l2 has_variable = cwp_fd_c2 var:cwp_fd_l2 = $LENDER$ }
+		AND = { has_variable = cwp_fd_l3 has_variable = cwp_fd_c3 var:cwp_fd_l3 = $LENDER$ }
+	}
+}
+
+# Stopping is a decision for years, not a tap: once in two years, except to stop a second side as well.
+cwp_fd_can_stop_paying = {
+	OR = {
+		cwp_fd_payments_stopped = yes
+		NOT = { has_variable = cwp_fd_stopped_recently }
+	}
+}

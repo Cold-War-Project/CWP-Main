@@ -1,0 +1,239 @@
+﻿namespace = cwp_foreign_debt
+
+# Cold War Project: foreign debt (docs/agents/areas/foreign-debt.md). 
+# .1 a lender offers a player a loan; .2 a debtor has stopped paying us; .3 our lender offers longer terms; .4 our lender
+# offers to exchange part of the debt for investment rights; .5 our lender has cut us off.
+
+cwp_foreign_debt.1 = {
+	type = country_event
+	placement = root
+
+	title = cwp_foreign_debt.1.t
+	desc = cwp_foreign_debt.1.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_offerer
+		cwp_fd_can_borrow_from = { LENDER = scope:cwp_fd_offerer }
+	}
+
+	immediate = {
+		save_scope_as = other_country
+	}
+
+	option = {
+		name = cwp_foreign_debt.1.a
+		trigger = { scope:cwp_fd_offerer = { cwp_fd_loan_max >= 5 } }
+		custom_tooltip = {
+			text = cwp_foreign_debt.1.a.tt
+			cwp_fd_sign_loan_for_rights = { LENDER = scope:cwp_fd_offerer BORROWER = root PCT = 5 }
+		}
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_foreign_debt.1.b
+		trigger = { scope:cwp_fd_offerer = { cwp_fd_loan_max >= 2 } }
+		custom_tooltip = {
+			text = cwp_foreign_debt.1.b.tt
+			cwp_fd_sign_loan = { LENDER = scope:cwp_fd_offerer BORROWER = root PCT = 2 }
+		}
+		ai_chance = { base = 1 }
+	}
+	option = {
+		name = cwp_foreign_debt.1.c
+		default_option = yes
+		change_relations = { country = scope:cwp_fd_offerer value = -10 }
+		ai_chance = { base = 1 }
+	}
+}
+cwp_foreign_debt.2 = {
+	type = country_event
+	placement = scope:cwp_fd_debtor
+
+	title = cwp_foreign_debt.2.t
+	desc = cwp_foreign_debt.2.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_debtor
+		scope:cwp_fd_debtor = { cwp_fd_owes_to = { LENDER = root } }
+	}
+
+	option = {
+		name = cwp_foreign_debt.2.a
+		trigger = {
+			scope:cwp_fd_debtor = {
+				in_default = no
+				NOT = { cwp_fd_had_terms_from = { LENDER = root } }
+			}
+		}
+		save_scope_as = cwp_fd_creditor
+		custom_tooltip = cwp_foreign_debt.2.a.tt
+		hidden_effect = {
+			scope:cwp_fd_debtor = { trigger_event = { id = cwp_foreign_debt.3 days = 14 popup = yes } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				trigger = { scope:cwp_fd_debtor = { relations:root >= relations_threshold:neutral } }
+				add = 10
+			}
+		}
+	}
+	option = {
+		name = cwp_foreign_debt.2.b
+		default_option = yes
+		custom_tooltip = cwp_foreign_debt.2.b.tt
+		add_modifier = { name = cwp_choice_diplomatic_protest years = 1 }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { cwp_ai_other_cold_war_camp = { TARGET = scope:cwp_fd_debtor } }
+				add = 30
+			}
+		}
+	}
+	option = {
+		name = cwp_foreign_debt.2.c
+		trigger = {
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			scope:cwp_fd_debtor = {
+				in_default = no
+				NOT = { cwp_fd_had_terms_from = { LENDER = root } }
+			}
+		}
+		save_scope_as = cwp_fd_creditor
+		custom_tooltip = cwp_foreign_debt.2.c.tt
+		hidden_effect = {
+			scope:cwp_fd_debtor = { trigger_event = { id = cwp_foreign_debt.4 days = 14 popup = yes } }
+		}
+		ai_chance = { base = 8 }
+	}
+}
+cwp_foreign_debt.3 = {
+	type = country_event
+	placement = root
+
+	title = cwp_foreign_debt.3.t
+	desc = cwp_foreign_debt.3.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_creditor
+		cwp_fd_stopped_to = { LENDER = scope:cwp_fd_creditor }
+	}
+
+	option = {
+		name = cwp_foreign_debt.3.a
+		default_option = yes
+		trigger = { in_default = no }
+		custom_tooltip = {
+			text = cwp_foreign_debt.3.a.tt
+			cwp_fd_longer_terms = { LENDER = scope:cwp_fd_creditor }
+		}
+		change_relations = { country = scope:cwp_fd_creditor value = 15 }
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { cwp_fd_committed_share >= 40 }
+				add = -15
+			}
+		}
+	}
+	option = {
+		name = cwp_foreign_debt.3.b
+		custom_tooltip = cwp_foreign_debt.3.b.tt
+		add_modifier = { name = cwp_fd_denounced years = 2 }
+		ai_chance = { base = 5 }
+	}
+}
+cwp_foreign_debt.4 = {
+	type = country_event
+	placement = root
+
+	title = cwp_foreign_debt.4.t
+	desc = cwp_foreign_debt.4.d
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_creditor
+		cwp_fd_stopped_to = { LENDER = scope:cwp_fd_creditor }
+	}
+
+	option = {
+		name = cwp_foreign_debt.4.a
+		default_option = yes
+		trigger = { in_default = no }
+		custom_tooltip = {
+			text = cwp_foreign_debt.4.a.tt
+			cwp_fd_quarter_off = { LENDER = scope:cwp_fd_creditor }
+			cwp_fd_sign_rights = { LENDER = scope:cwp_fd_creditor BORROWER = root }
+		}
+		change_relations = { country = scope:cwp_fd_creditor value = 15 }
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_command_economy }
+				add = -15
+			}
+		}
+	}
+	option = {
+		name = cwp_foreign_debt.4.b
+		custom_tooltip = cwp_foreign_debt.3.b.tt
+		add_modifier = { name = cwp_fd_denounced years = 2 }
+		ai_chance = { base = 5 }
+	}
+}
+cwp_foreign_debt.5 = {
+	type = country_event
+	placement = root
+
+	title = cwp_foreign_debt.5.t
+	desc = cwp_foreign_debt.5.d
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_fd_lender
+	}
+
+	option = {
+		name = cwp_foreign_debt.5.a
+		default_option = yes
+		custom_tooltip = cwp_foreign_debt.5.a.tt
+		add_modifier = { name = cwp_fd_denounced years = 2 }
+		change_relations = { country = scope:cwp_fd_lender value = -20 }
+		ai_chance = { base = 2 }
+	}
+	option = {
+		name = cwp_foreign_debt.5.b
+		custom_tooltip = cwp_foreign_debt.5.a.tt
+		change_relations = { country = scope:cwp_fd_lender value = 10 }
+		ai_chance = { base = 1 }
+	}
+}
