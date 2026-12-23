@@ -1,0 +1,217 @@
+﻿# Cold War Project: reactor accidents. EVERY rate of the system stands here or in cwp_rad_roll
+# (common/scripted_effects/cwp_rad_effects.txt); see docs/agents/areas/reactor-accidents.md for the arithmetic.
+
+# State scope with a plant: the faults of the plant. 0-2 sound, 3-4 strained, 5-7 poor, 8 and more critical.
+cwp_rad_faults = {
+	value = 0
+	if = {
+		limit = { cwp_rad_f_first_generation = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_rad_f_light_water = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_old = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_crew = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_no_crew = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_rad_f_supplies = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_schooling = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_no_regulator = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_secrecy = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_unrest = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_f_default = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_rad_f_damage = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_rad_f_ruin = yes }
+		add = 2
+	}
+	if = {
+		limit = { cwp_rad_f_occupied = yes }
+		add = 3
+	}
+	if = {
+		limit = {
+			owner = {
+				institution_investment_level = {
+					institution = institution_workplace_safety
+					value >= 3
+				}
+			}
+		}
+		subtract = 1
+	}
+	if = {
+		limit = { owner = { has_variable = cwp_rad_lesson } }
+		subtract = 1
+	}
+	if = {
+		limit = { has_decree = decree_cwp_rad_inspections }
+		subtract = 2
+	}
+	min = 0
+}
+
+# State scope: the second half of the yearly chance, in percent. cwp_rad_roll first rolls 1 (sound, strained), 2 (poor)
+# or 10 (critical) in 100. Together, for a plant of 3 to 5 levels: 1 in 2000, 600, 160 and 30 a year.
+cwp_rad_inner_chance = {
+	value = 5
+	if = {
+		limit = { var:cwp_rad_grade ?= 1 }
+		value = 17
+	}
+	if = {
+		limit = { var:cwp_rad_grade ?= 2 }
+		value = 31
+	}
+	if = {
+		limit = { var:cwp_rad_grade ?= 3 }
+		value = 33
+	}
+	if = {
+		limit = {
+			state_has_building_type_levels = {
+				target = bt:building_nuclear_power_plant
+				value >= 12
+			}
+		}
+		multiply = 2
+	}
+	else_if = {
+		limit = {
+			state_has_building_type_levels = {
+				target = bt:building_nuclear_power_plant
+				value >= 6
+			}
+		}
+		multiply = 1.4
+	}
+	else_if = {
+		limit = {
+			state_has_building_type_levels = {
+				target = bt:building_nuclear_power_plant
+				value < 3
+			}
+		}
+		multiply = 0.6
+	}
+	round = yes
+}
+
+# State scope: chance in percent that a plant next to uninhabitable land is lost in turn.
+cwp_rad_orphan_chance = {
+	value = 15
+	if = {
+		limit = { var:cwp_rad_grade ?= 1 }
+		value = 35
+	}
+	if = {
+		limit = { var:cwp_rad_grade ?= 2 }
+		value = 35
+	}
+	if = {
+		limit = {
+			OR = {
+				var:cwp_rad_grade ?= 3
+				owner = {
+					OR = {
+						is_at_war = yes
+						in_default = yes
+					}
+				}
+			}
+		}
+		value = 60
+	}
+	if = {
+		limit = { has_variable = cwp_rad_cold }
+		multiply = 0.2
+	}
+	else_if = {
+		limit = { has_variable = cwp_rad_volunteers }
+		multiply = 0.5
+	}
+	round = yes
+}
+
+# Country scope: how many of the four conditions of the emergency are met.
+cwp_rad_em_met = {
+	value = 0
+	if = {
+		limit = { cwp_rad_em_engineers = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_em_paid = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_em_evacuated = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_rad_em_order = yes }
+		add = 1
+	}
+}
+
+# Country scope: chance in percent that the land is lost after the year of the emergency.
+cwp_rad_em_risk = {
+	value = 65
+	if = {
+		limit = { cwp_rad_em_met = 2 }
+		value = 35
+	}
+	if = {
+		limit = { cwp_rad_em_met = 3 }
+		value = 15
+	}
+	if = {
+		limit = { cwp_rad_em_met >= 4 }
+		value = 4
+	}
+}
+
+# State region scope: the arable land of all its states.
+cwp_rad_region_arable = {
+	value = 0
+	every_scope_state = { add = arable_land }
+}
+
+# State scope: weight of a state as a destination.
+cwp_rad_dest_weight = {
+	value = state_population
+	divide = 100000
+	min = 1
+	max = 200
+}

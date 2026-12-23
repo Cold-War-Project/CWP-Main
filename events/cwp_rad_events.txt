@@ -1,0 +1,880 @@
+﻿namespace = cwp_rad
+
+# Reactor accidents (docs/agents/areas/reactor-accidents.md). 1 contained accident, 2 partial meltdown, 3 major release,
+# 4 foreign specialists, 5 the secret comes out, 6 a neighbor is hit, 7 compensation, 8 the land is lost, 9 refugees at
+# the border, 10 our plant next to uninhabitable land, 11 protest against nuclear power, 12 what to do with the zone,
+# 13 four regions uninhabitable.
+
+cwp_rad.1 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.1.t
+	desc = cwp_rad.1.d
+	flavor = cwp_rad.1.f
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.1.a
+		default_option = yes
+		custom_tooltip = cwp_rad_lesson_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_lesson years = 10 }
+		}
+		add_modifier = { name = cwp_rad_admitted years = 2 }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.1.b
+		custom_tooltip = cwp_rad_hide_tt
+		hidden_effect = {
+			random = {
+				chance = 35
+				trigger_event = { id = cwp_rad.5 days = 400 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 3
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_protected_speech }
+				multiply = 0.3
+			}
+		}
+	}
+}
+
+cwp_rad.2 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.2.t
+	desc = cwp_rad.2.d
+	flavor = cwp_rad.2.f
+
+	event_image = { video = "middleeast_engineer_blueprint" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.2.a
+		default_option = yes
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_inquiry_cost months = 24 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_rad_lesson_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_lesson years = 10 }
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_rad.2.b
+		custom_tooltip = cwp_rad_blame_crew_tt
+		ig:ig_trade_unions ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 2
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.2.c
+		custom_tooltip = cwp_rad_moratorium_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_moratorium years = 10 }
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+cwp_rad.3 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.3.t
+	desc = cwp_rad.3.d
+	flavor = cwp_rad.3.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = {
+		has_variable = cwp_rad_em_state
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.3.a
+		default_option = yes
+		custom_tooltip = cwp_cost_l_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_liquidation_cost months = 12 multiplier = cwp_cost_l }
+		}
+		custom_tooltip = cwp_rad_evacuate_tt
+		hidden_effect = { set_variable = cwp_rad_em_money }
+		hidden_effect = { set_variable = cwp_rad_em_evac }
+		hidden_effect = {
+			scope:cwp_rad_site = { kill_population_percent_in_state = { percent = 0.002 } }
+		}
+		hidden_effect = {
+			if = {
+				limit = {
+					any_country = { cwp_rad_can_send_specialists = yes }
+				}
+				trigger_event = { id = cwp_rad.4 days = 30 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { in_default = yes }
+				multiply = 0.1
+			}
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 0.6
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.3.b
+		custom_tooltip = cwp_cost_m_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_liquidation_cost months = 12 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_rad_measure_tt
+		hidden_effect = { set_variable = cwp_rad_em_money }
+		hidden_effect = {
+			scope:cwp_rad_site = { kill_population_percent_in_state = { percent = 0.005 } }
+		}
+		hidden_effect = {
+			if = {
+				limit = {
+					any_country = { cwp_rad_can_send_specialists = yes }
+				}
+				trigger_event = { id = cwp_rad.4 days = 30 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = cwp_rad.3.c
+		custom_tooltip = cwp_rad_deny_tt
+		hidden_effect = {
+			scope:cwp_rad_site = { kill_population_percent_in_state = { percent = 0.02 } }
+			trigger_event = { id = cwp_rad.5 days = 120 popup = yes }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 3
+			}
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_protected_speech }
+				multiply = 0.3
+			}
+			modifier = {
+				trigger = { is_ai = yes in_default = yes }
+				multiply = 3
+			}
+		}
+	}
+}
+
+cwp_rad.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rad.4.t
+	desc = cwp_rad.4.d
+	flavor = cwp_rad.4.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		has_variable = cwp_rad_em_state
+		NOT = { has_variable = cwp_rad_em_result }
+		any_country = { cwp_rad_can_send_specialists = yes }
+	}
+
+	immediate = {
+		random_country = {
+			limit = { cwp_rad_can_send_specialists = yes }
+			save_scope_as = cwp_rad_helper
+		}
+	}
+
+	option = {
+		name = cwp_rad.4.a
+		default_option = yes
+		custom_tooltip = cwp_rad_accept_experts_tt
+		hidden_effect = {
+			set_variable = cwp_rad_experts
+		}
+		change_relations = { country = scope:cwp_rad_helper value = 20 }
+		ai_chance = {
+			base = 8
+		}
+	}
+
+	option = {
+		name = cwp_rad.4.b
+		add_modifier = { name = cwp_choice_rally_effect years = 1 }
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+cwp_rad.5 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.5.t
+	desc = cwp_rad.5.d
+	flavor = cwp_rad.5.f
+
+	event_image = { video = "ep1_printing_press" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.5.a
+		default_option = yes
+		add_modifier = { name = cwp_rad_exposed years = 3 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		hidden_effect = {
+			set_variable = { name = cwp_rad_lesson years = 10 }
+		}
+		custom_tooltip = cwp_rad_lesson_tt
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_rad.5.b
+		add_radicals = { value = 0.05 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		custom_tooltip = {
+			text = cwp_rad_neighbors_angry_tt
+			scope:cwp_rad_site.state_region = {
+				every_neighbouring_state = {
+					limit = {
+						owner ?= {
+							NOT = { this = root }
+							NOT = { has_variable = cwp_rad_annoyed }
+						}
+					}
+					owner = {
+						set_variable = { name = cwp_rad_annoyed days = 2 }
+						change_relations = { country = root value = -20 }
+					}
+				}
+			}
+		}
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { OR = { has_law_or_variant = law_type:law_outlawed_dissent has_law_or_variant = law_type:law_censorship } }
+				multiply = 3
+			}
+		}
+	}
+}
+
+cwp_rad.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rad.6.t
+	desc = cwp_rad.6.d
+	flavor = cwp_rad.6.f
+
+	event_image = { video = "asia_farmers_market" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_culprit
+		scope:cwp_rad_culprit = { is_country_alive = yes }
+		NOT = { this = scope:cwp_rad_culprit }
+	}
+
+	option = {
+		name = cwp_rad.6.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_rad_demand_tt
+			save_scope_as = cwp_rad_claimant
+			scope:cwp_rad_culprit = {
+				trigger_event = { id = cwp_rad.7 days = 7 popup = yes }
+			}
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { is_at_war_with = scope:cwp_rad_culprit }
+				multiply = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.6.b
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_compensation_cost months = 12 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_rad_send_help_tt
+		hidden_effect = {
+			scope:cwp_rad_culprit = {
+				if = {
+					limit = { has_variable = cwp_rad_em_state }
+					set_variable = cwp_rad_experts
+				}
+			}
+		}
+		change_relations = { country = scope:cwp_rad_culprit value = 30 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { in_default = yes }
+				multiply = 0
+			}
+			modifier = {
+				trigger = { is_at_war_with = scope:cwp_rad_culprit }
+				multiply = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.6.c
+		change_relations = { country = scope:cwp_rad_culprit value = -20 }
+		ig:ig_rural_folk ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+}
+
+cwp_rad.7 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rad.7.t
+	desc = cwp_rad.7.d
+	flavor = cwp_rad.7.f
+
+	event_image = { video = "middleeast_courtroom_upheaval" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_claimant
+		scope:cwp_rad_claimant = { is_country_alive = yes }
+	}
+
+	option = {
+		name = cwp_rad.7.a
+		default_option = yes
+		custom_tooltip = cwp_cost_s_60m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_compensation_cost months = 60 multiplier = cwp_cost_s }
+		}
+		change_relations = { country = scope:cwp_rad_claimant value = 20 }
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { in_default = yes }
+				multiply = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.7.b
+		change_relations = { country = scope:cwp_rad_claimant value = -30 }
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+cwp_rad.8 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.8.t
+	desc = cwp_rad.8.d
+	flavor = cwp_rad.8.f
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+		scope:cwp_rad_site.state_region = { var:cwp_rad_level ?= 3 }
+	}
+
+	option = {
+		name = cwp_rad.8.a
+		default_option = yes
+		custom_tooltip = cwp_cost_m_24m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_resettlement_cost months = 24 multiplier = cwp_cost_m }
+		}
+		custom_tooltip = cwp_rad_resettle_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { in_default = yes }
+				multiply = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.8.b
+		custom_tooltip = cwp_rad_go_abroad_tt
+		add_radicals = { value = 0.03 }
+		hidden_effect = {
+			scope:cwp_rad_site.state_region = {
+				random_neighbouring_state = {
+					limit = {
+						owner ?= {
+							NOT = { this = root }
+							NOT = { is_at_war_with = root }
+							capital ?= { cwp_rad_clean = yes }
+						}
+					}
+					owner = { trigger_event = { id = cwp_rad.9 days = 20 popup = yes } }
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = cwp_rad.8.c
+		custom_tooltip = cwp_rad_leave_them_tt
+		add_modifier = { name = cwp_rad_exposed years = 3 }
+		hidden_effect = {
+			scope:cwp_rad_site = {
+				kill_population_percent_in_state = { percent = 0.04 }
+				add_radicals_in_state = { value = 0.3 }
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				trigger = { in_default = yes }
+				add = 3
+			}
+		}
+	}
+}
+
+cwp_rad.9 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.9.t
+	desc = cwp_rad.9.d
+	flavor = cwp_rad.9.f
+
+	event_image = { video = "asia_poor_people_moving" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_culprit
+		scope:cwp_rad_culprit = { is_country_alive = yes }
+		NOT = { this = scope:cwp_rad_culprit }
+		exists = scope:cwp_rad_site
+	}
+
+	option = {
+		name = cwp_rad.9.a
+		default_option = yes
+		custom_tooltip = cwp_rad_admit_tt
+		hidden_effect = {
+			save_scope_as = cwp_rad_host
+			scope:cwp_rad_site.state_region = {
+				set_variable = { name = cwp_rad_abroad value = scope:cwp_rad_host }
+			}
+		}
+		capital ?= {
+			add_modifier = { name = cwp_rad_refugee_housing years = 5 }
+		}
+		change_relations = { country = scope:cwp_rad_culprit value = 20 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_closed_borders }
+				multiply = 0.1
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.9.b
+		custom_tooltip = cwp_rad_turn_back_tt
+		change_relations = { country = scope:cwp_rad_culprit value = -20 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+cwp_rad.10 = {
+	type = country_event
+	placement = scope:cwp_rad_next
+	duration = 3
+
+	title = cwp_rad.10.t
+	desc = cwp_rad.10.d
+	flavor = cwp_rad.10.f
+
+	event_image = { video = "unspecific_factory_closed" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_fire.dds"
+
+	trigger = {
+		any_scope_state = {
+			cwp_rad_running = yes
+			state_region = { has_variable = cwp_rad_orphan }
+		}
+		exists = scope:cwp_rad_next
+	}
+
+	option = {
+		name = cwp_rad.10.a
+		default_option = yes
+		custom_tooltip = cwp_rad_orphan_shut_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = {
+					cwp_rad_running = yes
+					state_region = { has_variable = cwp_rad_orphan }
+				}
+				cwp_rad_shut_down = yes
+			}
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = { is_at_war = yes }
+				multiply = 0.4
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.10.b
+		custom_tooltip = cwp_rad_orphan_crew_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = {
+					cwp_rad_running = yes
+					state_region = { has_variable = cwp_rad_orphan }
+				}
+				set_variable = { name = cwp_rad_volunteers months = 6 }
+				kill_population_percent_in_state = { percent = 0.002 }
+			}
+		}
+		ig:ig_trade_unions ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = cwp_rad.10.c
+		custom_tooltip = cwp_rad_orphan_run_tt
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+cwp_rad.11 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rad.11.t
+	desc = cwp_rad.11.d
+	flavor = cwp_rad.11.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+
+	trigger = {
+		any_scope_state = { cwp_rad_has_plant = yes }
+	}
+
+	option = {
+		name = cwp_rad.11.a
+		default_option = yes
+		custom_tooltip = cwp_rad_moratorium_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_moratorium years = 10 }
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	option = {
+		name = cwp_rad.11.b
+		custom_tooltip = cwp_rad_phase_out_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_moratorium years = 25 }
+			every_scope_state = {
+				limit = {
+					cwp_rad_has_plant = yes
+					OR = {
+						cwp_rad_f_first_generation = yes
+						cwp_rad_f_old = yes
+					}
+				}
+				remove_building = building_nuclear_power_plant
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 10 }
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = cwp_rad.11.c
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		add_radicals = { value = 0.03 }
+		ai_chance = {
+			base = 5
+		}
+	}
+}
+
+cwp_rad.12 = {
+	type = country_event
+	placement = scope:cwp_rad_site
+	duration = 3
+
+	title = cwp_rad.12.t
+	desc = cwp_rad.12.d
+	flavor = cwp_rad.12.f
+
+	event_image = { video = "africa_leader_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_map.dds"
+
+	trigger = {
+		exists = scope:cwp_rad_site
+		scope:cwp_rad_site.state_region = {
+			has_variable = cwp_rad_level
+			var:cwp_rad_level = 2
+		}
+	}
+
+	option = {
+		name = cwp_rad.12.a
+		default_option = yes
+		custom_tooltip = cwp_rad_cost_s_120m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_rad_cleanup_cost months = 120 multiplier = cwp_cost_s }
+		}
+		custom_tooltip = cwp_rad_clean_up_tt
+		hidden_effect = {
+			scope:cwp_rad_site.state_region = { set_variable = cwp_rad_clean_up }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { in_default = yes }
+				multiply = 0
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.12.b
+		custom_tooltip = cwp_rad_nature_tt
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 4
+		}
+	}
+
+	option = {
+		name = cwp_rad.12.c
+		custom_tooltip = cwp_rad_return_tt
+		hidden_effect = {
+			scope:cwp_rad_site = {
+				state_region = {
+					cwp_rad_set_level = { N = 1 }
+					cwp_rad_rm = { V = cwp_rad_out }
+				}
+				add_modifier = { name = cwp_rad_early_return years = 10 }
+			}
+		}
+		ai_chance = {
+			base = 2
+		}
+	}
+}
+
+cwp_rad.13 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_rad.13.t
+	desc = cwp_rad.13.d
+	flavor = cwp_rad.13.f
+
+	event_image = { video = "europenorthamerica_political_extremism" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		any_scope_state = { cwp_rad_running = yes }
+	}
+
+	option = {
+		name = cwp_rad.13.a
+		default_option = yes
+		custom_tooltip = cwp_rad_close_poor_tt
+		hidden_effect = {
+			every_scope_state = {
+				limit = {
+					cwp_rad_running = yes
+					cwp_rad_faults >= 5
+				}
+				cwp_rad_shut_down = yes
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 3 }
+		}
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { is_at_war = yes }
+				multiply = 0.3
+			}
+		}
+	}
+
+	option = {
+		name = cwp_rad.13.b
+		custom_tooltip = cwp_rad_moratorium_tt
+		hidden_effect = {
+			set_variable = { name = cwp_rad_moratorium years = 10 }
+		}
+		ig:ig_industrialists ?= {
+			add_modifier = { name = cwp_choice_grievance years = 3 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+
+	option = {
+		name = cwp_rad.13.c
+		add_radicals = { value = 0.05 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		ai_chance = {
+			base = 3
+		}
+	}
+}
