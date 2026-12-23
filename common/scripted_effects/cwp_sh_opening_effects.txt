@@ -1,0 +1,120 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Reform and opening.
+#
+# VARIABLES (country)
+#   cwp_sh_ro_opened       the button was taken; cwp_sh_ro_base / _months run from then
+#   cwp_sh_ro_base         income per head at the opening
+#   cwp_sh_ro_months       months since the opening
+#   cwp_sh_ro_middle_class the demand for rights has been put (once)
+#   cwp_sh_ro_promise      5 years: rights were promised
+#   cwp_sh_ro_promised     a promise is waiting to be judged
+#   cwp_sh_ro_watch        the surveillance policy is paid for
+#   cwp_sh_ro_done         20 years after the entry ended
+#   global cwp_sh_giant_open   a country with 8% of the world's people has opened (read by the left behind)
+
+cwp_sh_ro_try_offer = {
+	if = {
+		limit = { cwp_sh_ro_candidate = yes }
+		set_variable = { name = cwp_sh_ro_months value = 0 }
+		add_journal_entry = { type = je_cwp_sh_reform_opening }
+	}
+}
+
+cwp_sh_ro_open = {
+	set_variable = cwp_sh_ro_opened
+	set_variable = { name = cwp_sh_ro_base value = country_gdp_per_capita }
+	set_variable = { name = cwp_sh_ro_months value = 0 }
+	cwp_sh_ro_refresh = yes
+	if = {
+		limit = { cwp_sh_ro_world_share >= 8 }
+		set_global_variable = cwp_sh_giant_open
+	}
+}
+
+cwp_sh_ro_refresh = {
+	if = {
+		limit = { has_modifier = cwp_sh_opening_up }
+		remove_modifier = cwp_sh_opening_up
+	}
+	save_scope_value_as = { name = cwp_sh_ro_steps value = cwp_sh_ro_catch_up_steps }
+	add_modifier = { name = cwp_sh_opening_up multiplier = scope:cwp_sh_ro_steps }
+}
+
+cwp_sh_ro_monthly = {
+	if = {
+		limit = { has_variable = cwp_sh_ro_opened }
+		change_variable = { name = cwp_sh_ro_months add = 1 }
+		if = {
+			limit = {
+				NOT = { has_variable = cwp_sh_ro_middle_class }
+				cwp_sh_ro_ratio >= 2
+			}
+			set_variable = cwp_sh_ro_middle_class
+			trigger_event = { id = cwp_sh_ro.1 popup = yes }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_sh_ro_watch
+				in_default = yes
+			}
+			cwp_sh_ro_end_watch = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_sh_ro_watch }
+			cwp_stance_renew_cost = { COST = cwp_sh_ro_watch_cost TIER = cwp_cost_m }
+		}
+		if = {
+			limit = {
+				has_variable = cwp_sh_ro_promised
+				cwp_sh_ro_rights_granted = yes
+			}
+			remove_variable = cwp_sh_ro_promised
+			add_modifier = { name = cwp_sh_ro_rule_of_law years = 10 }
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_sh_ro_promised
+				NOT = { has_variable = cwp_sh_ro_promise }
+			}
+			remove_variable = cwp_sh_ro_promised
+			trigger_event = { id = cwp_sh_ro.2 popup = yes }
+		}
+	}
+}
+
+cwp_sh_ro_end_watch = {
+	if = {
+		limit = { has_variable = cwp_sh_ro_watch }
+		remove_variable = cwp_sh_ro_watch
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ro_watch }
+		remove_modifier = cwp_sh_ro_watch
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_ro_watch_cost }
+		remove_modifier = cwp_sh_ro_watch_cost
+	}
+}
+
+cwp_sh_ro_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_sh_opening_up }
+		remove_modifier = cwp_sh_opening_up
+	}
+	cwp_sh_ro_end_watch = yes
+	if = {
+		limit = { has_variable = cwp_sh_ro_promised }
+		remove_variable = cwp_sh_ro_promised
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ro_opened }
+		remove_variable = cwp_sh_ro_opened
+		remove_variable = cwp_sh_ro_base
+		set_variable = { name = cwp_sh_ro_done years = 20 }
+	}
+	if = {
+		limit = { has_variable = cwp_sh_ro_middle_class }
+		remove_variable = cwp_sh_ro_middle_class
+	}
+	remove_variable = cwp_sh_ro_months
+}

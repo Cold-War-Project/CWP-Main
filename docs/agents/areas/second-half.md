@@ -38,3 +38,12 @@ Files: `cwp_sh_powers*` in journal_entries, scripted_buttons, scripted_effects, 
 - **Power Transition** (`je_cwp_sh_power_transition`, contextless) opens when the second power weighs 70% of the first. Middle powers next to the challenger may hedge. A challenger that asserts itself below 85% faces a counterbalancing coalition penalty.
 - **Peace dividend**: offered to major powers of the winning side when `je_cwp_cold_war` ends (both sides in a settlement). The army must really shrink by a quarter (`army_size`) within five years.
 - `primacy_held` is recorded by the last page of the campaign, not by the entry.
+
+## Reform and opening
+
+Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign country with 1% of the world's people and at most 25% of the first power's income per head (`cwp_sh_ro_candidate`). It is exclusive with the developmental state template.
+
+- The checklist is the button's `possible` block (literacy 60%, a market law, a trade or investment treaty with a country twice as rich, peace, legitimacy 50, solvency). The AI is steered through `cwp_je_ai_wants_law`.
+- The only economic effect is `country_tech_spread_mult`, 5% to 25%, shrinking as the gap closes. There is **no growth bonus**. The best 20 years of any test game gave 2.2 times, so `miracle` will not appear until the economy branch finds what holds poor giants back.
+- Twist: when income per head doubles, the middle class asks for rights. A promise is judged by the laws in force after five years; surveillance is paid for every week.
+- `cwp_sh_giant_open` (global) is read by the left behind.
