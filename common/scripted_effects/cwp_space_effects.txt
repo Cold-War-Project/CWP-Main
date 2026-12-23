@@ -161,6 +161,7 @@ cwp_space_monthly_step = {
 		set_variable = { name = cwp_space_estimate_recent months = 6 }
 		cwp_space_estimate_rival = yes
 	}
+	cwp_space_count_tracking = yes
 
 	# The flight readiness review: from readiness 50, again each time the odds have risen by 20 points, and once a
 	# year when they can rise no further.
@@ -670,6 +671,24 @@ cwp_space_commit_to_moon = {
 	}
 }
 
+# Counts working tracking stations on foreign soil (treaty article cwp_tracking_station; the owner of the state is
+# the source country, we are the target).
+cwp_space_count_tracking = {
+	save_scope_as = cwp_space_tracker
+	set_variable = { name = cwp_space_tracking value = 0 }
+	every_scope_treaty = {
+		every_scope_article = {
+			limit = {
+				has_type = cwp_tracking_station
+				target_country = scope:cwp_space_tracker
+			}
+			scope:cwp_space_tracker = {
+				change_variable = { name = cwp_space_tracking add = 1 }
+			}
+		}
+	}
+}
+
 # Giving up the Moon after promising it.
 cwp_space_drop_commitment = {
 	if = {
@@ -677,4 +696,18 @@ cwp_space_drop_commitment = {
 		remove_variable = cwp_space_committed
 		add_modifier = { name = cwp_space_commitment_lost years = 5 is_decaying = yes }
 	}
+}
+
+# Monthly: spy and navigation satellites, our own or an ally's.
+cwp_space_check_services = {
+	# The promise to build no rocket ends with the agreement.
+	if = {
+		limit = {
+			has_modifier = cwp_space_dependent
+			NOT = { has_variable = cwp_space_served }
+		}
+		remove_modifier = cwp_space_dependent
+	}
+	cwp_space_keep_capability = { LIVE = cwp_space_has_reconnaissance MOD = cwp_space_reconnaissance }
+	cwp_space_keep_capability = { LIVE = cwp_space_has_navigation MOD = cwp_space_navigation }
 }
