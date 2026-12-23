@@ -8,12 +8,12 @@ Built 23 December 2026 on one branch, one commit per part, so the maintainer can
 | 2 | A superpower is asked, war by war, whether to back a side | `cwp_px_` (`cwp_px.1`) | 1 |
 | 2b | AI countries stay out of distant secessions (`dp_secession`) | none | nothing |
 | 3a | A parent state finishes off breakaway scraps nobody recognizes | `cwp_ai_reabsorbable_remnant` | nothing |
-| 3b | Windows of opportunity for claimants; support for a rival's secession | `cwp_rw_` | 1 |
+| 3b | Windows of opportunity for claimants; support for a rival's secession | `cwp_rw_` | 1 and 2 |
 | 3c | Claims at the 1946 start: IRQ on Basra, AFH on Pashtunistan, GUA on Guatemala ([start-situation.md](start-situation.md)) | none | nothing |
 | 4 | `je_cwp_revolutionary_situation` | `cwp_rsit_` | 1 |
 | 5 | Abandoned clients switch sides, neighbours shelter rebels, patrons win or lose credit | `cwp_px_` (`cwp_px.3`, `.5`) | 2 |
 
-Parts 3b and 4 read `cwp_px_patron_left`, which only part 2 sets. Without part 2 the test is simply false.
+Part 4 reads `cwp_px_patron_left`, which part 2 sets; without part 2 that test is false, and the log may note a variable that is read but never set.
 
 ## 1. Grievances (`cwp_rc_values.txt`)
 
@@ -42,7 +42,7 @@ Rump states: a shared camp no longer protects a country that is reabsorbable (ai
 
 ## 4. A Revolutionary Situation
 
-Opens for an independent, unelected, non-communist country of minor power rank or above when one of the four movements has activism 0.65 and support 15%. No bar, no buttons. The entry lists the four supports of the regime (army, streets, treasury, patron). When three are gone, or a revolution is half prepared, it closes into `cwp_rsit.1`: concede the law, order the soldiers to fire (chance from Armed Forces approval), ask the patron (`cwp_rsit.3`), hand power to the generals (`cwp_coup_succeed`, so the coup ledger counts `strike_won` too), or leave (the groups behind the movement govern; a governing monarch goes into exile). If the soldiers or the patron refuse, `cwp_rsit.2`. Endings and shares: `outcome-targets.tsv`.
+Opens for an independent, unelected, non-communist country of minor power rank or above when one of the four movements has activism 0.65 and support 15%. No bar, no buttons. The entry lists the four supports of the regime (army, streets, treasury, patron). When three are gone, or a revolution is half prepared, it closes into `cwp_rsit.1`: concede the law, order the soldiers to fire (chance from Armed Forces approval), ask the patron (`cwp_rsit.3`), hand power to the generals (`cwp_coup_succeed`, so the coup ledger counts `strike_won` too), or leave (the groups behind the movement govern; a governing monarch goes into exile). If the soldiers or the patron refuse, `cwp_rsit.2`. `cwp_rsit_pending` makes sure each crisis records one ending, `civil_war` if a war breaks out before the event is answered. Endings and shares: `outcome-targets.tsv`.
 
 ## 5. Later depth
 
