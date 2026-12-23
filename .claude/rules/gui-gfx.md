@@ -52,7 +52,7 @@ The mod has none; if that changes:
 ## Models (`gfx/models`)
 
 - `.mesh` and `.anim` are binary. `.asset` files are text: `pdxmesh = { name = "x_mesh" file = "x.mesh" meshsettings = { texture_diffuse = "..." shader = "standard" } }` and `entity = { name = "x_entity" pdxmesh = "x_mesh" ... }`. Script and map data refer to **entity** and **mesh names**, not file names.
-- Reusing vanilla meshes under new entity names is possible in a new `.asset` file. Changing geometry is not something Claude can do.
+- Reusing vanilla meshes under new entity names is possible in a new `.asset` file. New static models (no skeletons or animation yet) can be made with Blender and the scripts in `tools/3d`; paths, conventions and licence rules are in `docs/agents/areas/models-3d.md`. Never edit or commit Paradox's own meshes.
 
 ## Portraits (`gfx/portraits`)
 
