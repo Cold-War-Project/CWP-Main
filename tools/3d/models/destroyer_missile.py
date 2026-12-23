@@ -157,6 +157,8 @@ def guidance_dish(p, level, x, y, z, r, turn=0, up=10):
     p.face(bowl if level < 2 else rim, [uv("white", 0.02 * k, 0.7) for k in range(n)])
     if level < 2:
         p.bar(at(0, 0.02 * r, 0, h), at(0, 0.62 * r, 0, h), 0.72 * r, "gun", 0.62 * r, caps=True)  # transmitter behind the dish
+    if level == 1:
+        p.box(-0.30 * r, 0.02 * r, 0.30 * r, 0.50 * r, 0.33 * r, h, "gun")  # yoke
     if level == 0:
         for s in (-1, 1):
             p.box(min(s * 0.40 * r, s * 0.60 * r), -0.08 * r, max(s * 0.40 * r, s * 0.60 * r), 0.50 * r, 0.33 * r, h + 0.30 * r, "gun", "steel")

@@ -438,7 +438,7 @@ def island(p, level, d):
         cowl(p, side * 0.235, 0.215, z[2], 0.024, 0.10)
         tube(p, (side * 0.40, -0.46, z[2]), (side * 0.47, -0.46, z[3] - 0.01), 0.010, "white")  # wing prop
         x0, x1 = sorted((side * 0.478, side * 0.500))  # side lights in their screens
-        p.box(x0, -0.50, x1, -0.43, z[3] + 0.022, z[3] + 0.056, "box_red" if side < 0 else "box_green", "dark")
+        p.box(x0, -0.50, x1, -0.43, z[3] + 0.022, z[3] + 0.056, "box_green" if side < 0 else "box_red", "dark")
         tube(p, (side * 0.43, -0.42, z[3]), (side * 0.43, -0.42, z[3] + 0.055), 0.009, "white", 4)
         p.box(side * 0.43 - 0.018, -0.440, side * 0.43 + 0.018, -0.404, z[3] + 0.055, z[3] + 0.092, "pipe", "dark")  # signal lamp
         for y in (-0.62, -0.32, -0.02, 0.28, 0.565):

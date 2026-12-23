@@ -413,6 +413,8 @@ def point_gun(p, level, x, y, z, turn):
     p.box(-0.055, -0.05, 0.055, 0.055, 0, 0.055, "steel")
     p.cylinder(0, 0.005, 0.105, 0.195, 0.038, 0.036, 6, "white", 0.2)
     p.cylinder(0, 0.005, 0.195, 0.225, 0.036, 0.016, 6, "white", 0.2, cap="white")
+    if level == 1:
+        p.box(-0.030, -0.025, 0.030, 0.035, 0.054, 0.108, "house_plain")
     if level == 0:
         for s in (-1, 1):
             p.box(s * 0.045 - 0.010, -0.03, s * 0.045 + 0.010, 0.04, 0.054, 0.135, "house_plain")
