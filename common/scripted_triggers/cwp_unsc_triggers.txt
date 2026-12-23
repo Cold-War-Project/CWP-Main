@@ -1,10 +1,9 @@
 ﻿# Cold War Project: the United Nations Security Council. Design: docs/agents/areas/un-security-council.md.
 # Machinery and state layout: common/scripted_effects/cwp_unsc_effects.txt.
 
-# Diplomatic play scope: a war of aggression the Council can take up. One government's war on another: no revolutions,
-# secessions or wars between an overlord and its subject, and no colonial reconquests (dp_make_dominion opens the
-# Indochina and Indonesia wars at the 1946 start; those have their own journal entries).
-cwp_unsc_play_is_aggression = {
+# Diplomatic play scope: a war between two governments. No revolutions or secessions, and no colonial reconquests
+# (dp_make_dominion opens the Indochina and Indonesia wars at the 1946 start; those have their own journal entries).
+cwp_unsc_play_is_between_governments = {
 	is_war = yes
 	NOR = {
 		is_diplomatic_play_type = dp_revolution
@@ -27,7 +26,6 @@ cwp_unsc_play_is_aggression = {
 		is_diplomatic_play_type = dp_release_as_subject
 	}
 	war ?= {
-		war_duration_months < 6
 		attacker_warleader ?= {
 			is_revolutionary = no
 			is_secessionist = no
@@ -38,6 +36,17 @@ cwp_unsc_play_is_aggression = {
 			is_secessionist = no
 			NOT = { is_subject_of = scope:cwp_unsc_accused }
 			NOT = { scope:cwp_unsc_accused = { is_subject_of = prev } }
+		}
+	}
+}
+
+# Diplomatic play scope: a new war of aggression that the Council can take up.
+cwp_unsc_play_is_aggression = {
+	cwp_unsc_play_is_between_governments = yes
+	war ?= {
+		war_duration_months < 6
+		attacker_warleader ?= { save_temporary_scope_as = cwp_unsc_accused }
+		defender_warleader ?= {
 			# A government the world already treats as a pariah finds no sponsor.
 			infamy < infamy_threshold:pariah
 			NOT = { var:cwp_unsc_heard ?= scope:cwp_unsc_accused }

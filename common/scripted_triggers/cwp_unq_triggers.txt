@@ -1,0 +1,68 @@
+﻿# Cold War Project: questions before the UN General Assembly. Design: docs/agents/areas/un-assembly-questions.md.
+# State layout: common/scripted_effects/cwp_unq_effects.txt.
+
+cwp_unq_kind_is = { global_var:cwp_unq_kind ?= flag:$KIND$ }
+
+# No scope: the agenda is free.
+cwp_unq_can_table = {
+	NOT = { has_global_variable = cwp_io_un_question_open }
+	NOT = { has_global_variable = cwp_unq_cooldown_$KIND$ }
+}
+
+# Country scope: an independent state under minority rule (the same test as je_cwp_afr_minority_rule).
+cwp_unq_is_minority_rule = {
+	is_subject = no
+	is_revolutionary = no
+	cwp_afr_is_minority_rule = yes
+}
+
+# Country scope: could the Assembly recommend an arms embargo against this country?
+cwp_unq_embargo_target = {
+	cwp_unq_is_minority_rule = yes
+	NOT = { has_variable = cwp_unq_embargoed }
+}
+
+# Country scope: could mandatory sanctions be asked for? An embargo ignored for three years.
+cwp_unq_sanctions_target = {
+	cwp_unq_is_minority_rule = yes
+	has_variable = cwp_unq_embargoed
+	NOT = { has_variable = cwp_unq_embargo_fresh }
+	NOT = { has_variable = cwp_unq_sanctioned }
+}
+
+# Diplomatic play scope: a war of a year or more in which the United Nations has not taken a side.
+cwp_unq_war_drags_on = {
+	cwp_unsc_play_is_between_governments = yes
+	war ?= {
+		war_duration_months >= 12
+		attacker_warleader ?= {
+			NOT = { has_variable = cwp_unsc_condemned }
+			NOT = { has_variable = cwp_unq_ceasefire_with }
+		}
+	}
+}
+
+# Country scope: holds colonies that the Winds of Change entry tracks.
+cwp_unq_is_colonial_power = {
+	any_subject_or_below = { has_variable = cwp_colony }
+}
+
+# Country scope: feels bound to vote against colonial and minority rule.
+cwp_unq_was_colonized = { has_variable = cwp_former_colony }
+
+# No scope: the question has lost its object: the country is gone, minority rule has ended or the war is over.
+cwp_unq_question_is_moot = {
+	OR = {
+		AND = {
+			OR = {
+				cwp_unq_kind_is = { KIND = embargo }
+				cwp_unq_kind_is = { KIND = sanctions }
+			}
+			NOT = { global_var:cwp_unq_target ?= { cwp_unq_is_minority_rule = yes } }
+		}
+		AND = {
+			cwp_unq_kind_is = { KIND = ceasefire }
+			NOT = { global_var:cwp_unq_target ?= { has_war_with = global_var:cwp_unq_other } }
+		}
+	}
+}
