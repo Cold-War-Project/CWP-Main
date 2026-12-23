@@ -1367,14 +1367,42 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | India and the other colonies reach few taxpayers (74% of India's people beyond tax capacity) | taxes stayed at 5-7% of national income ([Encyclopedia of India](https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/fiscal-system-and-policy-1858-1947)) |
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |
+| Same in Bohemia and Moravia | "The most serious damage suffered by Czechoslovakia ... was to its transportation system", few bridges rebuilt by September 1945 ([UNRRA, 5th report to Congress](https://www.govinfo.gov/content/pkg/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf/html/GOVPUB-PR32_5800-06b2fdc21c962fb2d595ba426c877dbf.htm)); some places around Ostrava 80-90% destroyed ([Radio Prague](https://english.radio.cz/80-years-ago-moravia-ostrava-offensive-bloodiest-battles-czech-soil-8844927)) |
+| Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
+| Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
+| No railway in Lhasa | "no mechanical transport", "practically no wheeled traffic" ([The Spectator, 4 May 1951](https://archive.spectator.co.uk/article/4th-may-1951/8/unknown-tibet)) |
+| No railway in Urga | the line from Naushki reached Ulaanbaatar in November 1949 ([Wikipedia](https://en.wikipedia.org/wiki/Trans-Mongolian_Railway)) |
+| No railway in Urumqi | the line from Lanzhou was begun in 1952 and reached it in 1962 ([Wikipedia](https://en.wikipedia.org/wiki/Lanzhou%E2%80%93Xinjiang_railway)) |
+| No railway in inland Mauritania and Niger | first Mauritanian line 1961-63 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Mauritania)); none in Niger in the colonial era ([Wikipedia](https://en.wikipedia.org/wiki/Roads_in_Niger)) |
+| No railway in Santa Cruz (Bolivia) | completed in the 1950s ([Wikipedia](https://en.wikipedia.org/wiki/Rail_transport_in_Bolivia)) |
+| Poor access in Isfahan, Mashhad and Urmia | the Mashhad line opened in 1957, a branch to Isfahan was still a proposal in the early 1960s, the line west of Lake Urmia was being built then ([Farnworth](https://rogerfarnworth.com/2020/03/28/railways-in-iran-part-3-1945-to-the-1960s/)). Isfahan and Khorasan keep the one level older history data gives them, which stands for the truck roads |
+| Easter Island cut off | islanders were confined to Hanga Roa until the 1960s and could leave easily only once the airport was built in 1965 ([Wikipedia](https://en.wikipedia.org/wiki/Easter_Island_History)) |
+| Almost no economy in eastern Colombia (Guaviare) | under 2% of Colombians lived there, see below |
 
-Kept without a source read (common knowledge, check before relying on it): no railway in Lhasa, Urga, Urumqi, inland
-Mauritania and Niger, Santa Cruz (Bolivia) or Urmia, and none yet to Isfahan or Mashhad (their one level is older history
-data); Easter Island cut off; damage in the western USSR, Moravia and Java; the Mahabad and Tabriz republics cut off from
-trade until they fall.
+**Tabriz and Mahabad** had no trade at all: Azerbaijan had no trade centre, and Mahabad's transit right came from Iran,
+with which it is at war from the first day. Both now have a right from the USSR, which bought Mahabad's whole tobacco crop
+([Wikipedia](https://en.wikipedia.org/wiki/Republic_of_Mahabad)), and Tabriz gets the railway to Soviet Julfa, opened in
+1915 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Iran)), and a trade centre.
 
-Known gap, a setup fault that is not fixed: Cauca (Colombia) uses 207 infrastructure against 66. It has more industry than
-its 718,000 people can staff (1 of 11 railway levels is manned), so it needs its industry cut, not more track.
+**Colombia's people were in the wrong places.** Guaviare, the empty eastern plains, held 3.4 million people, 23 railway
+levels and most government offices, while Cauca (the state with Cali, Buenaventura, Popayan, Pasto and Neiva) had 0.7
+million and could not staff its industry (207 infrastructure used against 66). People now follow the 1951 census by
+department ([CEPAL, table 1](https://repositorio.cepal.org/server/api/core/bitstreams/a0c3181a-2847-4c1e-9e3a-6c18066f4db6/content));
+the national total and each culture's total are unchanged:
+
+| State | Departments counted | 1951 census | Share | Before | Now |
+|---|---|---|---|---|---|
+| Antioquia | Antioquia, Atlantico, Bolivar with Cordoba, Magdalena, both Santanders, La Guajira | 4.64m | 40% | 4.36m | 4.36m |
+| Cundinamarca | Bogota, Cundinamarca, Boyaca, Tolima, Caldas | 4.18m | 36% | 2.35m | 3.94m |
+| Cauca | Valle, Cauca, Narino, Huila, Choco | 2.52m | 22% | 0.72m | 2.38m |
+| Guaviare | Meta, Caqueta and the other eastern territories | 0.20m | 2% | 3.44m | 0.19m |
+
+Its buildings moved with them (blocks marked `colombia-1951 census`): offices and universities mostly to Bogota, oil to
+Antioquia (Barrancabermeja), logging, rice and small industry to Cundinamarca and Cauca. Its 23 railway levels are gone.
+Cauca's industry is unchanged: Valle alone had 13% of the country's industrial jobs in 1945
+([Espana and Sanchez](https://economia.uniandes.edu.co/sites/default/files/imagenes/eventos/Industrializacionregional-IrinaEspana-FSanchez.pdf)),
+and by the February save's employment figures its new population can staff all of it. Arable land was split by where the
+peasants were, so it moved too (`arable-land.md`). `specs/CLM.tsv` is the older record and is not rerun.
 
 Support for the changes: Oman took 5% customs, its main revenue, on trade of 510,120 pounds in 1928-29
 ([Muscat trade report](https://www.qdl.qa/en/archive/81055/vdc_100066080884.0x00001f)); Tibet traded freely through India
@@ -1386,7 +1414,8 @@ North Korea's major partner ([KINU](https://repo.kinu.or.kr/retrieve/11682)).
 
 **What a launch must check:** treaties FRA-ETH, GBR-AFH and GBR-TIB exist and give a hub (France and Britain do not border
 the other party directly, and `can_ratify` asks for adjacency: does history creation skip it? If not, Ethiopia has no route and Djibouti needs its own market); city railways are on in
-February; the new ports and railways staff up; the French zone joins the French market with no error; input shortages in
+February; the new ports and railways staff up; Cauca (Colombia) staffs its railways and factories and Bogota its offices;
+the USSR-KUR and USSR-AZR treaties exist and give a hub; the French zone joins the French market with no error; input shortages in
 the states above; budgets of the nine welfare states, POL, ROM, BUL, YUG, TUR; US tax income (more people are taxed now);
 whether the AI raises Social Security again within the first year; Brunei in the Winds of Change entry.
 
