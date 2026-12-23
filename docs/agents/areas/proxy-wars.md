@@ -34,7 +34,7 @@ A patron that leaves, goes bankrupt or withdraws from a defence pact sets `cwp_p
 
 ## 3. Regional wars (`cwp_rw_`)
 
-`cwp_rw_window`: we claim a state the holder keeps, and the holder is in civil war, lost a war, is bankrupt or lost its patron; or our own officers rule with legitimacy under 40. Never against a superpower, a camp's inner ring or a subject. While it is open the AI's `recklessness` rises by 0.75 (1.0 in a civil war), `aggression` by 1.5 (0.3 with a shared camp or two nuclear powers) and the return of the claimed state scores double. Once a year an AI claimant may demand it outright (`cwp_rw_quarrel_chance`, about 8 to 30%, only with at least half the holder's army strength) in an ordinary `dp_return_state` play.
+`cwp_rw_window`: we claim a state the holder keeps, and the holder is in civil war, lost a war, is bankrupt or lost its patron; or our own officers rule with legitimacy under 40. Never against a superpower, a nuclear power (`cwp_is_nuclear_power`), a camp's inner ring or a subject. While it is open the AI's `recklessness` rises by 0.75 (1.0 in a civil war), `aggression` by 1.5 (0.3 with a shared camp) and the return of the claimed state scores double. Once a year an AI claimant may demand it outright (`cwp_rw_quarrel_chance`, about 8 to 30%, only with at least half the holder's army strength) in an ordinary `dp_return_state` play.
 
 Known gap: in the one run read (to 1980), Ethiopia had no army buildings in any save although it starts with one brigade, and Pakistan had about a fifth to a quarter of India's. Weak claimants stay quiet until the AI keeps armies. This belongs to the AI and military work.
 
