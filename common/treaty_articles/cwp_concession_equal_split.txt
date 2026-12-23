@@ -1,0 +1,271 @@
+﻿# Cold War Project: a resource concession on better terms for the host, who takes half of the profit instead of 15%
+# (docs/agents/areas/economy-overhaul-oil.md, part 4). The same article as cwp_resource_concession except for the share, the AI
+# scores and who proposes; keep the three files alike. The host gets here by renegotiating the older concession.
+cwp_concession_equal_split = {
+	kind = directed
+	cost = 10
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 50
+
+	max_target_involvement = 2000
+	target_involvement_applies_to = source_country
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+
+	flags = {
+		is_investment_rights
+		show_in_lens
+		can_be_renegotiated
+		giftable
+		friendly
+	}
+
+	maintenance_paid_by = target_country
+	usage_limit = once_per_side
+
+	mutual_exclusions = {
+		foreign_investment_rights
+		cwp_resource_concession
+		cwp_concession_participation
+	}
+
+	visible = {
+		is_revolutionary = no
+	}
+
+	# root = the host
+	possible = {
+		custom_tooltip = {
+			text = cwp_concession_has_resources_tt
+			cwp_concession_has_resources = yes
+		}
+	}
+
+	can_ratify = {
+		scope:target_country = {
+			in_default = no
+			OR = {
+				scope:source_country = { is_subject_of = scope:target_country }
+				has_strategic_region_interest_tier = {
+					strategic_region = scope:source_country.capital.region
+					value >= interest_tier_effect_can_sign_foreign_investment_rights_min_tier
+				}
+			}
+		}
+		# one set of investment rights per host and investor (vanilla's duplicate guard)
+		custom_tooltip = {
+			text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = { is_renegotiation = no }
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							OR = {
+								cwp_is_concession = yes
+								has_type = foreign_investment_rights
+							}
+							source_country = scope:source_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = "DIPLOMATIC_PACT_REQUIREMENT_DIPLOMATIC_AUTONOMY"
+				scope:source_country = {
+					OR = {
+						aggressive_diplomatic_plays_permitted = yes
+						is_subject_of = scope:target_country
+					}
+				}
+				scope:target_country = { aggressive_diplomatic_plays_permitted = yes }
+			}
+		}
+	}
+
+	on_entry_into_force = {
+		scope:article_options = {
+			source_country = { set_variable = cwp_concession_host_var }
+		}
+	}
+
+	on_withdrawal = {}
+
+	# A host that drops a defaulting investor keeps its good name.
+	on_break = {
+		if = {
+			limit = {
+				scope:non_withdrawing_country = { in_default = no }
+			}
+			scope:withdrawing_country = {
+				change_relations = { country = scope:non_withdrawing_country value = -20 }
+			}
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			economy
+		}
+
+		# The host asks, and only a country that already hosts a concession (cwp_concession_refresh_hosts).
+		evaluation_chance = {
+			value = 0
+			if = {
+				limit = {
+					has_variable = cwp_concession_host_var
+					in_default = no
+				}
+				add = 0.1
+			}
+		}
+
+		article_ai_usage = {
+			offer
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# The host
+			if = {
+				limit = { scope:source_country ?= this }
+				scope:source_country = { save_temporary_scope_as = target }
+				scope:target_country = { save_temporary_scope_as = actor }
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -20
+				}
+				add = {
+					desc = "CWP_CONCESSION_ACCEPT_SHARE"
+					value = 30
+				}
+				if = {
+					limit = { modifier:country_construction_add <= 50 }
+					add = {
+						desc = "CWP_CONCESSION_ACCEPT_NO_CAPITAL"
+						value = 20
+					}
+				}
+				if = {
+					limit = { has_law_or_variant = law_type:law_isolationism }
+					add = {
+						desc = "law_isolationism"
+						value = -300
+					}
+				}
+				if = {
+					limit = { gdp >= 2000000 }
+					subtract = {
+						desc = "DIPLOMATIC_ACCEPTANCE_HIGH_GDP"
+						value = gdp
+						subtract = 1000000
+						divide = 1000000
+						min = 1
+						max = 50
+					}
+				}
+				if = {
+					limit = { scope:target_country = { in_default = yes } }
+					add = {
+						desc = "CWP_CONCESSION_ACCEPT_INVESTOR_DEFAULT"
+						value = -100
+					}
+				}
+				if = {
+					limit = { scope:source_country = { is_subject_of = scope:target_country } }
+					add = {
+						desc = "CWP_CONCESSION_ACCEPT_OVERLORD"
+						value = 20
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_ATTITUDE"
+					if = {
+						limit = {
+							OR = {
+								has_attitude = { who = scope:target_country attitude = antagonistic }
+								has_attitude = { who = scope:target_country attitude = belligerent }
+								has_attitude = { who = scope:target_country attitude = rebellious }
+							}
+						}
+						value = -1000
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INCOMPATIBLE_ECONOMIC_SYSTEMS"
+					if = {
+						limit = { has_radical_leftist_economy = yes }
+						value = -100
+					}
+				}
+			}
+			# The investor
+			else = {
+				scope:source_country = { save_temporary_scope_as = actor }
+				scope:target_country = { save_temporary_scope_as = target }
+
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+					value = -10
+				}
+				add = {
+					desc = "CWP_CONCESSION_ACCEPT_RESOURCES"
+					value = 15
+				}
+				add = {
+					desc = "CWP_CONCESSION_ACCEPT_SHARE"
+					value = -30
+				}
+				add = cwp_concession_bargaining_score
+				if = {
+					limit = { in_default = yes }
+					add = {
+						desc = "CWP_CONCESSION_ACCEPT_CANNOT_AFFORD"
+						value = -200
+					}
+				}
+				if = {
+					limit = { modifier:country_construction_add <= 50 }
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_LOW_CONSTRUCTION"
+						value = modifier:country_construction_add
+						subtract = 50
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_ATTITUDE"
+					if = {
+						limit = {
+							OR = {
+								has_attitude = { who = scope:source_country attitude = antagonistic }
+								has_attitude = { who = scope:source_country attitude = belligerent }
+								has_attitude = { who = scope:source_country attitude = rebellious }
+							}
+						}
+						value = -1000
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INCOMPATIBLE_ECONOMIC_SYSTEMS"
+					if = {
+						limit = { has_radical_leftist_economy = yes }
+						value = -100
+					}
+				}
+			}
+		}
+	}
+}

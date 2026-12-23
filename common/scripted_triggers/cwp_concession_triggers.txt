@@ -1,8 +1,12 @@
-﻿# Cold War Project: resource concessions (treaty article cwp_resource_concession, docs/agents/areas/economy-overhaul-oil.md).
+﻿# Cold War Project: resource concessions (three treaty articles, docs/agents/areas/economy-overhaul-oil.md).
 
 # Treaty article (or article option) scope: the article is a concession.
 cwp_is_concession = {
-	has_type = cwp_resource_concession
+	OR = {
+		has_type = cwp_resource_concession
+		has_type = cwp_concession_equal_split
+		has_type = cwp_concession_participation
+	}
 }
 
 # Building scope: the foreign-owned levels of this building pay the host's share. This is the one place to widen when
@@ -30,13 +34,27 @@ cwp_concession_has_resources = {
 	}
 }
 
-# Country scope (the host): a concession to $INVESTOR$ is in force.
-cwp_concession_in_force_with = {
+# Treaty acceptance only, scope:source_country (the host): it runs mines, wells or platforms of its own (state, companies or private owners).
+cwp_concession_host_has_own_extraction = {
+	any_scope_building = {
+		cwp_concession_covers_building = yes
+		levels_owned_by_country = {
+			target = scope:source_country
+			value > 0
+		}
+	}
+}
+
+# Treaty acceptance only, scope:target_country (the investor): it already pays another host than scope:source_country at least half the profit.
+cwp_concession_pays_more_elsewhere = {
 	any_scope_treaty = {
-		binds = $INVESTOR$
 		any_scope_article = {
-			cwp_is_concession = yes
-			target_country = $INVESTOR$
+			OR = {
+				has_type = cwp_concession_equal_split
+				has_type = cwp_concession_participation
+			}
+			target_country = scope:target_country
+			NOT = { source_country = scope:source_country }
 		}
 	}
 }

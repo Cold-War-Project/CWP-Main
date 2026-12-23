@@ -96,3 +96,33 @@ Source of truth: `tools/state_traits/spec.json`, applied by `gen.py`.
 
 - **Pass:** crude 10% short for a year in some runs after 1965, not in all; the cartel ends in producer power in at least one run of six.
 - **Launch check:** the program's second stage ticks after three wells or hydro levels; its condition text fits; the cartel entry shows the new line; as a cartel member with platforms, a quota lowers platform output.
+
+## 4. Better terms by renegotiation
+
+**What.** Two more articles, *Equal Profit Split* (50%) and *Participation Agreement* (60%). They are copies of the resource concession except for the share, the AI scores and who proposes: keep the three files alike. They are separate articles because the game shows a quantity slider only for money and goods, so one article could not carry the share visibly. A host renegotiates the treaty and swaps one article for the next. No journal entry, no dates.
+
+**What the investor's AI weighs** (`cwp_concession_bargaining_score`, one tooltip line each):
+
+| Reason | Score |
+|---|---|
+| World crude demand 10% over supply, and the host has wells | +20 |
+| Host literacy, from 20% to 60% | 0 to +20 |
+| Host runs mines or wells of its own | +10 |
+| Another host already gets half or more from this investor | +20 |
+| Host is in the producers' cartel | +15 |
+| Investor's market sells more oil abroad than it buys | -15 |
+| Host is the investor's subject | -30 |
+| Host is the investor's ally | -10 |
+
+Before relations and the other general reasons, an equal split beats the royalty from about 30 points and participation from about 50. So literate Venezuela can move first, and its success opens the way for others. The scores are a first guess.
+
+**The binding period.** The game's general acceptance adds -1000 when a treaty signed before the start is renegotiated inside its 25 years *and* the new deal is worse for the AI. By our reading a host with enough bargaining power avoids that line, since its deal no longer counts as worse. If a launch shows the line anyway, exempt concessions in `common/script_values/static_treaty_acceptance.txt` (last block).
+
+**AI hosts.** Only countries that already host a concession propose the better articles. Whether the AI ever proposes them by renegotiation is unknown; if it does not, only a player's host, or a host whose old treaty ended, gets better terms.
+
+### Launch checks
+
+1. As Venezuela, renegotiate the US treaty: the royalty can be removed and the equal split added in one draft, and each reason shows as its own line.
+2. After signing, the monthly payment rises to 50% and relations do not drop (`on_break` must not fire on an amendment).
+3. The treaty tooltip fits with all reasons shown.
+4. Observer run to 1975: count the hosts at 50% and 60%. Aim: some by 1960, not all.
