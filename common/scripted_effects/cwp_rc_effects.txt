@@ -1,0 +1,43 @@
+﻿# Cold War Project: regime change, monthly flags read by cwp_rc_grievances (common/script_values/cwp_rc_values.txt).
+# Design: docs/agents/areas/proxy-wars.md.
+
+# Country scope, monthly. The two tests that walk buildings or treaties are cached here, because the activism terms are
+# read for every movement. Written only when the answer changes.
+cwp_rc_refresh_flags = {
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			"country_has_building_type_levels(bt:building_oil_rig)" >= cwp_rc_oil_rentier_levels
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rc_rentier_var } }
+			set_variable = cwp_rc_rentier_var
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rc_rentier_var }
+		remove_variable = cwp_rc_rentier_var
+	}
+	if = {
+		limit = {
+			OR = {
+				global_var:cwp_cw_west_leader ?= {
+					NOT = { this = root }
+					cwp_ai_has_pact_with = { ALLY = root }
+				}
+				global_var:cwp_cw_east_leader ?= {
+					NOT = { this = root }
+					cwp_ai_has_pact_with = { ALLY = root }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_rc_guaranteed_var } }
+			set_variable = cwp_rc_guaranteed_var
+		}
+	}
+	else_if = {
+		limit = { has_variable = cwp_rc_guaranteed_var }
+		remove_variable = cwp_rc_guaranteed_var
+	}
+}

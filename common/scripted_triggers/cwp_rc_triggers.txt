@@ -1,0 +1,60 @@
+﻿# Cold War Project: regime change, why a government is vulnerable to open revolt.
+# Design and tuning: docs/agents/areas/proxy-wars.md. Every test reads state; no tag or date.
+
+# Country scope: the executive answers to voters. A broad franchise, and no monarch who governs (Egypt and Iraq start
+# with census voting under a ruling king and do not count). A dominion under a governor-general does count: its crown is
+# represented, and the elected cabinet governs (India until it drops the crown).
+cwp_rc_elected_executive = {
+	OR = {
+		has_law_or_variant = law_type:law_universal_suffrage
+		has_law_or_variant = law_type:law_census_voting
+	}
+	OR = {
+		cwp_coup_executive_monarchy = no
+		has_government_type = gov_cwp_dominion_governor_general
+	}
+}
+
+# Country scope: land is held by landlords and worked by tenants or serfs.
+cwp_rc_landlord_agriculture = {
+	OR = {
+		has_law_or_variant = law_type:law_tenant_farmers
+		has_law_or_variant = law_type:law_serfdom
+	}
+}
+
+# Country scope: a shock has hit the government in the last few years. Bankruptcy is not counted for microstates, which
+# are in default for decades at a time.
+cwp_rc_has_shock = {
+	OR = {
+		has_variable = cwp_rc_lost_war_var
+		AND = {
+			in_default = yes
+			total_population >= cwp_rc_default_population
+		}
+		has_famine = yes
+	}
+}
+
+# Country scope: grievances count here at all. Colonies are left to decolonization (most have no vote, and one lost war of
+# the metropole would set off the whole empire), party-states to the Eastern Bloc content.
+cwp_rc_grievances_apply = {
+	is_subject = no
+	is_revolutionary = no
+	cwp_cw_is_communist_state = no
+}
+
+# Country scope: the government is brittle enough for a national populist or Islamist revolution. Never an elected one.
+cwp_rc_regime_is_brittle = {
+	cwp_rc_grievances_apply = yes
+	cwp_rc_elected_executive = no
+	OR = {
+		cwp_rc_has_shock = yes
+		AND = {
+			cwp_rc_landlord_agriculture = yes
+			country_has_voting_franchise = no
+			government_legitimacy < cwp_rc_low_legitimacy
+			total_population >= cwp_rc_default_population # not the small peasant states that used to revolt in every run (cold-war.md)
+		}
+	}
+}
