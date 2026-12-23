@@ -15,7 +15,7 @@ The first yearly pulse on or after 1 January 1950, 1960, ... 2040. This is a dat
 
 ## What is on the page
 
-1. Largest economy (independent countries, by GDP) and whether it changed since the last page; the two camp leaders (dropped once the Cold War has ended).
+1. Largest economy (independent countries, by GDP) and whether it changed since the last page; the two camp leaders (dropped once the Cold War has ended, when paragraph 2 only says it is over).
 2. How many independent countries are in another camp (West, East, neither) than at the start of the decade, naming up to three by GDP. Net change only.
 3. Up to four stories that ended since the last page.
 4. Countries that won or regained independence (count, up to three names), and whether the player's average standard of living rose or fell by 1 or more.
