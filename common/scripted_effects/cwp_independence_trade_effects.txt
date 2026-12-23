@@ -2,8 +2,8 @@
 # Called from common/on_actions/cwp_independence_trade_on_actions.txt. Why, the numbers and the pass marks:
 # docs/agents/areas/economy-overhaul-trade.md, section D.
 #
-# Inside the ruler's market a colony's goods moved without trade capacity. In a market of its own every unit that crosses
-# the border needs it. The new country gets the centers for the trade it already had; nothing is taken from anyone.
+# Inside a shared market a colony's goods move without trade capacity. In a market of its own every unit that crosses
+# the border needs it. The new country gets the centers for that trade; nothing is taken from anyone.
 
 # Country scope. Adds the trade center levels that one good needs, going out or coming in, to local_var:cwp_trade_need.
 # UNITS = the good's traded_quantity in common/goods/00_goods.txt. A level gives 10 trade capacity (pm_trade_center).
@@ -87,75 +87,125 @@ cwp_trade_need_read = {
 	cwp_trade_need_of = { GOOD = wine UNITS = 10 }
 }
 
-# Country scope. Runs once in a country's life. No test on is_subject: the engine may raise on_become_independent before
-# the subject link is gone (cwp_decolonization_on_actions.txt), and there is no second chance here.
+# Country scope: a country that has just come out of another country's market.
 cwp_independence_trade_centers = {
-	if = {
-		limit = {
-			NOT = { has_variable = cwp_independence_trade_done }
-			NOT = { has_law_or_variant = law_type:law_isolationism }
-			total_population > 0
+	cwp_trade_need_read = yes
+	# Less the levels it has. At most 0.8% of the people work in the new centers (500 jobs a level), the limit that
+	# sized the 1946 start (tools/start_history/trade.py).
+	set_local_variable = {
+		name = cwp_trade_need
+		value = {
+			value = local_var:cwp_trade_need
+			every_scope_state = {
+				limit = { has_building = building_trade_center }
+				subtract = b:building_trade_center.level
+			}
+			max = {
+				value = total_population
+				multiply = 0.008
+				divide = 500
+			}
+			round = yes
 		}
-		set_variable = cwp_independence_trade_done
-		cwp_trade_need_read = yes
-		# Less the levels it has. At most 0.8% of the people work in the new centers (500 jobs a level), the limit that
-		# sized the 1946 start (tools/start_history/trade.py).
-		set_local_variable = {
-			name = cwp_trade_need
-			value = {
-				value = local_var:cwp_trade_need
-				every_scope_state = {
-					limit = { has_building = building_trade_center }
-					subtract = b:building_trade_center.level
-				}
-				max = {
-					value = total_population
-					multiply = 0.008
-					divide = 500
+	}
+	# Shared out by people, largest state first; each state takes its part of what is left, rounded up, so the parts add
+	# up to the need.
+	set_local_variable = { name = cwp_trade_people value = total_population }
+	ordered_scope_state = {
+		limit = { state_population > 0 }
+		order_by = state_population
+		max = 999
+		check_range_bounds = no
+		if = {
+			limit = {
+				local_var:cwp_trade_need >= 1
+				local_var:cwp_trade_people > 0
+			}
+			set_local_variable = {
+				name = cwp_trade_add
+				value = {
+					value = state_population
+					divide = local_var:cwp_trade_people
+					multiply = local_var:cwp_trade_need
+					ceiling = yes
+					max = local_var:cwp_trade_need
 				}
 			}
-		}
-		if = {
-			limit = { local_var:cwp_trade_need >= 1 }
-			save_scope_as = cwp_trade_country
-			every_scope_state = {
-				# This state's share, by people. create_building raises a building that exists to the level given.
-				set_local_variable = {
-					name = cwp_trade_add
+			change_local_variable = { name = cwp_trade_need subtract = local_var:cwp_trade_add }
+			change_local_variable = { name = cwp_trade_people subtract = state_population }
+			# create_building raises a building that exists to the level given, and leaves its methods alone.
+			if = {
+				limit = { has_building = building_trade_center }
+				save_temporary_scope_value_as = {
+					name = cwp_trade_level
 					value = {
-						value = local_var:cwp_trade_need
-						multiply = state_population
-						divide = scope:cwp_trade_country.total_population
-						round = yes
+						value = local_var:cwp_trade_add
+						add = b:building_trade_center.level
 					}
 				}
-				# A small country's share can round to nothing in every state; its capital takes at least one level.
-				if = {
-					limit = {
-						is_capital = yes
-						local_var:cwp_trade_add < 1
-					}
-					set_local_variable = { name = cwp_trade_add value = 1 }
+				create_building = {
+					building = building_trade_center
+					level = scope:cwp_trade_level
 				}
-				if = {
-					limit = { local_var:cwp_trade_add >= 1 }
-					save_temporary_scope_value_as = {
-						name = cwp_trade_level
-						value = {
-							value = local_var:cwp_trade_add
-							if = {
-								limit = { has_building = building_trade_center }
-								add = b:building_trade_center.level
-							}
-						}
-					}
-					create_building = {
-						building = building_trade_center
-						level = scope:cwp_trade_level
-						reserves = 1
-					}
+			}
+			# A new one would start on its first method, small-scale trading, which halves the goods each trade moves.
+			else = {
+				save_temporary_scope_value_as = { name = cwp_trade_level value = local_var:cwp_trade_add }
+				create_building = {
+					building = building_trade_center
+					activate_production_methods = { pm_trade_center pm_regular_trading }
+					level = scope:cwp_trade_level
+					reserves = 0.5
 				}
 			}
 		}
 	}
+}
+
+# Scope: none, monthly. Finds the countries that have just left another country's market by becoming independent, by any
+# road. make_independent and a release turn a subject into an independent country. A create_country split (Pakistan,
+# Algeria, Laos) and a won secession make a country that was not there a month ago, and raise no on_become_independent.
+cwp_independence_trade_monthly = {
+	every_country = {
+		limit = {
+			is_revolutionary = no
+			is_secessionist = no
+		}
+		if = {
+			limit = { is_subject = yes }
+			if = {
+				limit = { is_junior_in_customs_union = yes }
+				set_variable = cwp_in_ruler_market
+			}
+			# A subject with a market of its own meets no new border when it goes free.
+			else = { remove_variable = cwp_in_ruler_market }
+		}
+		else_if = {
+			limit = {
+				is_junior_in_customs_union = no
+				OR = {
+					has_variable = cwp_in_ruler_market
+					AND = {
+						has_global_variable = cwp_independence_trade_started
+						NOT = { has_variable = cwp_trade_known }
+					}
+				}
+			}
+			remove_variable = cwp_in_ruler_market
+			# Without a coast there is no world market hub, and trade centers give no capacity. Isolationism forbids them.
+			if = {
+				limit = {
+					is_coastal = yes
+					NOT = { has_law_or_variant = law_type:law_isolationism }
+				}
+				cwp_independence_trade_centers = yes
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = cwp_trade_known } }
+			set_variable = cwp_trade_known
+		}
+	}
+	# The first month only learns which countries exist (also in a save from before this file).
+	set_global_variable = cwp_independence_trade_started
 }
