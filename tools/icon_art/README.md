@@ -4,6 +4,7 @@
 - `ship_silhouettes.py <out dir>`: draws the side view of every ship type and the ship group emblems from scratch, in the vanilla colours per group. A new ship type needs a function there and a line in `MEMBERS`.
 - `photo_icon.py <photo> <isnet.onnx> <out.png> [options]`: cuts the subject out of a photo and gives it the technology icons' look (transparent, soft shadow to the lower right). `photo_options.json`, "cutouts", holds the options used for each icon that needed any; the photo for every icon is in `gfx/interface/icons/icon_sources.csv`.
 - `building_icon.py` (library): `compose(background(photo, crop), object)` makes a building icon: photo scene, brass frame, the building's good in the lower right corner. "buildings" in `photo_options.json` lists the object on each: `goods/x` is `goods_icons/x.dds`, `invention/x` is `invention_icons/x.dds`, `event/x` is `event_icons/x.dds`, null is none.
+- `unit_picture.py <photo> <out.png> [options]`: repaints a photo with brush strokes for the land and air unit pictures (`gfx/unit_illustrations/cwp/`, 512x512). Options per unit are under "unit pictures" in `photo_options.json`.
 - `to_dds.py in.png out.dds`: DXT5 with full mipmaps.
 
 Journal entry icons (`event_icons/cwp_*.dds`) are the cut-outs at 150x150; some reuse a technology's picture. `feature-icons.md` lists which icon belongs to which key of a feature, including features still on their own branches.
