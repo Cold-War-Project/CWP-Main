@@ -1,0 +1,245 @@
+﻿# Cold War Project: development strategies (docs/agents/areas/economy-overhaul-development.md).
+#
+# A strategy is a reading of tariffs, subventions, schools and exports that the country already has. Once a year it is
+# named, and one modifier follows.
+#   country var  cwp_dev_strategy	  flag:export_led, flag:import_substitution or flag:dependence; unset if none
+#   country var  cwp_dev_main_export   the raw good the country depends on; also set under another strategy
+#   country var  cwp_dev_isi_years	 years of import substitution so far; never reset
+
+# Country scope, yearly.
+cwp_dev_strategy_update = {
+	set_local_variable = { name = cwp_dev_exports value = 0 }
+	set_local_variable = { name = cwp_dev_manufactures value = 0 }
+	set_local_variable = { name = cwp_dev_top_value value = 0 }
+	set_local_variable = { name = cwp_dev_subsidized value = 0 }
+	set_local_variable = { name = cwp_dev_subsidized_value value = 0 }
+	set_local_variable = { name = cwp_dev_protected value = 0 }
+	cwp_dev_read_raw = { GOOD = grain }
+	cwp_dev_read_raw = { GOOD = wood }
+	cwp_dev_read_raw = { GOOD = fabric }
+	cwp_dev_read_raw = { GOOD = meat }
+	cwp_dev_read_raw = { GOOD = fruit }
+	cwp_dev_read_raw = { GOOD = sugar }
+	cwp_dev_read_raw = { GOOD = coffee }
+	cwp_dev_read_raw = { GOOD = tea }
+	cwp_dev_read_raw = { GOOD = tobacco }
+	cwp_dev_read_raw = { GOOD = iron }
+	cwp_dev_read_raw = { GOOD = copper }
+	cwp_dev_read_raw = { GOOD = bauxite }
+	cwp_dev_read_raw = { GOOD = lead }
+	cwp_dev_read_raw = { GOOD = sulfur }
+	cwp_dev_read_raw = { GOOD = ferroalloys }
+	cwp_dev_read_raw = { GOOD = rare_earth_elements }
+	cwp_dev_read_raw = { GOOD = uranium }
+	cwp_dev_read_raw = { GOOD = lithium }
+	cwp_dev_read_raw = { GOOD = coal }
+	cwp_dev_read_raw = { GOOD = oil }
+	cwp_dev_read_raw = { GOOD = natural_gas }
+	cwp_dev_read_manufacture = { GOOD = groceries }
+	cwp_dev_read_manufacture = { GOOD = clothes }
+	cwp_dev_read_manufacture = { GOOD = furniture }
+	cwp_dev_read_manufacture = { GOOD = paper }
+	cwp_dev_read_manufacture = { GOOD = glass }
+	cwp_dev_read_manufacture = { GOOD = cement }
+	cwp_dev_read_manufacture = { GOOD = chemicals }
+	cwp_dev_read_manufacture = { GOOD = plastics }
+	cwp_dev_read_manufacture = { GOOD = pharmaceuticals }
+	cwp_dev_read_manufacture = { GOOD = explosives }
+	cwp_dev_read_manufacture = { GOOD = steel }
+	cwp_dev_read_manufacture = { GOOD = aluminum }
+	cwp_dev_read_manufacture = { GOOD = tools }
+	cwp_dev_read_manufacture = { GOOD = engines }
+	cwp_dev_read_manufacture = { GOOD = electronics }
+	cwp_dev_read_manufacture = { GOOD = semiconductors }
+	cwp_dev_read_manufacture = { GOOD = computers }
+	cwp_dev_read_manufacture = { GOOD = consumer_electronics }
+	cwp_dev_read_manufacture = { GOOD = automobiles }
+	cwp_dev_read_manufacture = { GOOD = commercial_aircraft }
+	cwp_dev_read_manufacture = { GOOD = clippers }
+	# Goods that count only in the total: drinks, fuel, services and arms.
+	cwp_dev_read_exports = { GOOD = liquor }
+	cwp_dev_read_exports = { GOOD = wine }
+	cwp_dev_read_exports = { GOOD = refined_fuel }
+	cwp_dev_read_exports = { GOOD = media }
+	cwp_dev_read_exports = { GOOD = merchant_marine }
+	cwp_dev_read_exports = { GOOD = tourism }
+	cwp_dev_read_exports = { GOOD = professional_services }
+	cwp_dev_read_exports = { GOOD = financial_services }
+	cwp_dev_read_exports = { GOOD = small_arms }
+	cwp_dev_read_exports = { GOOD = ammunition }
+	cwp_dev_read_exports = { GOOD = artillery }
+	cwp_dev_read_exports = { GOOD = tanks }
+	cwp_dev_read_exports = { GOOD = military_aircraft }
+	cwp_dev_read_exports = { GOOD = missiles }
+
+	if = {
+		limit = { cwp_dev_is_commodity_dependent = yes }
+		set_variable = { name = cwp_dev_main_export value = local_var:cwp_dev_top_good }
+	}
+	else_if = {
+		limit = { has_variable = cwp_dev_main_export }
+		remove_variable = cwp_dev_main_export
+	}
+
+	if = {
+		limit = { cwp_dev_is_export_led = yes }
+		cwp_dev_name_strategy = { STRATEGY = export_led }
+	}
+	else_if = {
+		limit = { cwp_dev_is_import_substituting = yes }
+		if = {
+			limit = { has_variable = cwp_dev_isi_years }
+			change_variable = { name = cwp_dev_isi_years add = 1 }
+		}
+		else = {
+			set_variable = { name = cwp_dev_isi_years value = 1 }
+		}
+		cwp_dev_name_strategy = { STRATEGY = import_substitution }
+	}
+	else_if = {
+		limit = { has_variable = cwp_dev_main_export }
+		cwp_dev_name_strategy = { STRATEGY = dependence }
+	}
+	else_if = {
+		limit = { has_variable = cwp_dev_strategy }
+		remove_variable = cwp_dev_strategy
+	}
+	cwp_dev_apply_strategy = yes
+}
+
+# Country scope: weekly value at base price of the country's exports of $GOOD$ to the world market, into
+# cwp_dev_value, and added to cwp_dev_exports. In a shared market the country gets its share of the market's output.
+cwp_dev_read_exports = {
+	set_local_variable = {
+		name = cwp_dev_value
+		value = {
+			value = 0
+			market ?= { mg:$GOOD$ ?= { add = market_goods_exports } }
+			multiply = g:$GOOD$.base_price
+		}
+	}
+	if = {
+		limit = {
+			local_var:cwp_dev_value > 0
+			cwp_dev_market_shared = yes
+		}
+		change_local_variable = {
+			name = cwp_dev_value
+			multiply = {
+				value = 0
+				every_scope_state = {
+					sg:$GOOD$ ?= { add = state_goods_production }
+				}
+				divide = {
+					value = 0
+					market ?= { mg:$GOOD$ ?= { add = market_goods_production } }
+					min = 1
+				}
+				max = 1
+			}
+		}
+	}
+	change_local_variable = { name = cwp_dev_exports add = local_var:cwp_dev_value }
+}
+
+cwp_dev_read_raw = {
+	cwp_dev_read_exports = { GOOD = $GOOD$ }
+	if = {
+		limit = { local_var:cwp_dev_value > local_var:cwp_dev_top_value }
+		set_local_variable = { name = cwp_dev_top_value value = local_var:cwp_dev_value }
+		set_local_variable = { name = cwp_dev_top_good value = g:$GOOD$ }
+	}
+}
+
+# A subvention counts only for a good that is exported.
+cwp_dev_read_manufacture = {
+	cwp_dev_read_exports = { GOOD = $GOOD$ }
+	if = {
+		limit = {
+			local_var:cwp_dev_value > 0
+			cwp_dev_subsidizes_exports_of = { GOOD = $GOOD$ }
+		}
+		change_local_variable = { name = cwp_dev_subsidized add = 1 }
+		change_local_variable = { name = cwp_dev_subsidized_value add = local_var:cwp_dev_value }
+	}
+	if = {
+		limit = { cwp_dev_protects = { GOOD = $GOOD$ } }
+		change_local_variable = { name = cwp_dev_protected add = 1 }
+	}
+	change_local_variable = { name = cwp_dev_manufactures add = local_var:cwp_dev_value }
+}
+
+# Tells a player when the reading changes.
+cwp_dev_name_strategy = {
+	if = {
+		limit = { NOT = { var:cwp_dev_strategy ?= flag:$STRATEGY$ } }
+		set_variable = { name = cwp_dev_strategy value = flag:$STRATEGY$ }
+		if = {
+			limit = { is_player = yes }
+			if = {
+				limit = { has_variable = cwp_dev_main_export }
+				var:cwp_dev_main_export = { save_scope_as = cwp_dev_main_good }
+			}
+			post_notification = cwp_dev_$STRATEGY$_adopted
+		}
+	}
+}
+
+cwp_dev_apply_strategy = {
+	cwp_dev_remove = { MODIFIER = cwp_dev_export_led }
+	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_gain }
+	cwp_dev_remove = { MODIFIER = cwp_dev_import_substitution_loss }
+	cwp_dev_apply_dependence = { GOOD = grain }
+	cwp_dev_apply_dependence = { GOOD = wood }
+	cwp_dev_apply_dependence = { GOOD = fabric }
+	cwp_dev_apply_dependence = { GOOD = meat }
+	cwp_dev_apply_dependence = { GOOD = fruit }
+	cwp_dev_apply_dependence = { GOOD = sugar }
+	cwp_dev_apply_dependence = { GOOD = coffee }
+	cwp_dev_apply_dependence = { GOOD = tea }
+	cwp_dev_apply_dependence = { GOOD = tobacco }
+	cwp_dev_apply_dependence = { GOOD = iron }
+	cwp_dev_apply_dependence = { GOOD = copper }
+	cwp_dev_apply_dependence = { GOOD = bauxite }
+	cwp_dev_apply_dependence = { GOOD = lead }
+	cwp_dev_apply_dependence = { GOOD = sulfur }
+	cwp_dev_apply_dependence = { GOOD = ferroalloys }
+	cwp_dev_apply_dependence = { GOOD = rare_earth_elements }
+	cwp_dev_apply_dependence = { GOOD = uranium }
+	cwp_dev_apply_dependence = { GOOD = lithium }
+	cwp_dev_apply_dependence = { GOOD = coal }
+	cwp_dev_apply_dependence = { GOOD = oil }
+	cwp_dev_apply_dependence = { GOOD = natural_gas }
+	if = {
+		limit = { var:cwp_dev_strategy ?= flag:export_led }
+		add_modifier = { name = cwp_dev_export_led }
+	}
+	else_if = {
+		limit = { var:cwp_dev_strategy ?= flag:import_substitution }
+		if = {
+			limit = { cwp_dev_isi_gain > 0 }
+			add_modifier = { name = cwp_dev_import_substitution_gain multiplier = cwp_dev_isi_gain }
+		}
+		else = {
+			add_modifier = { name = cwp_dev_import_substitution_loss multiplier = cwp_dev_isi_loss }
+		}
+	}
+}
+
+cwp_dev_remove = {
+	if = {
+		limit = { has_modifier = $MODIFIER$ }
+		remove_modifier = $MODIFIER$
+	}
+}
+
+cwp_dev_apply_dependence = {
+	cwp_dev_remove = { MODIFIER = cwp_dev_dependence_$GOOD$ }
+	if = {
+		limit = {
+			var:cwp_dev_strategy ?= flag:dependence
+			var:cwp_dev_main_export ?= g:$GOOD$
+		}
+		add_modifier = { name = cwp_dev_dependence_$GOOD$ }
+	}
+}

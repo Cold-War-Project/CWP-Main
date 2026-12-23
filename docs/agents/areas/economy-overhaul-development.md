@@ -1,0 +1,51 @@
+# Economy overhaul: development strategies, land reform, commodity swings
+
+Part of the [economy overhaul](economy-overhaul.md). **Nothing here has run in game.** One commit per section. Section C needs section A for its notifications to dependent countries.
+
+## A. Development strategies
+
+A strategy is a reading of choices a country has already made. Once a year `cwp_dev_strategy_update` reads tariffs, subventions, schools and exports, names the strategy and applies one modifier. There is no button and no journal entry. The first match counts:
+
+| Strategy | Conditions | Effect |
+|---|---|---|
+| **Export-led industrialization** | export subvention on 3 or more manufactures that are exported; those goods at least 30% of manufactured exports; Schools at level 2; no Isolationism; manufactures at least 30% of exports | factory throughput +5%, technology spread +10% |
+| **Import substitution** | import tariff of 20% or more on 3 or more manufactures that are both made at home and imported; some exports; manufactures at most 30% of exports | factory throughput +10% for 10 years, then one point less a year, down to -5% |
+| **Primary-commodity dependence** | one raw good is 50% of exports (45% to stay so); exports at least 5% of GDP | a label with the name of the good, no effect |
+
+- **No restart.** `cwp_dev_isi_years` counts the years of import substitution and is never reset. Years without it do not count.
+- **"20% or more"** follows from the tariff ceiling: "high" counts while agreements have taken at most 40 points off it, "maximum" up to 60 points (`cwp_trade_ceiling_cut_value`). A country that signs six rounds therefore leaves import substitution at "high".
+- **The 30% test on import substitution** is not in the draft. Without it the USA could take +10% factory output for three tariffs. With it the strategy belongs to countries that export raw goods, which is what it was.
+- **Free conditions are closed:** subventions count only on goods that are exported, tariffs only on goods that are produced.
+
+**What script can read** (all documented in the reference; the first two have no use in vanilla script):
+
+| Reading | How |
+|---|---|
+| Tariff and subvention level of a good | `import_tariff_level`, `export_tariff_level` on the state goods of the capital. `has_any_subventions_on` and `has_any_tariffs_on` (country) do not tell import from export. |
+| Exports of a good | `market_goods_exports` of the market. There is no value per country: `state_exports` takes a good only as a comparison. In a shared market a country gets the part that its production is of the market's. |
+| Value | `base_price` of the good, so a price fall does not change the reading. |
+| Exports as a share of GDP | weekly exports x 52 / `gdp` |
+
+The market owner sets the tariffs of the whole market, so only market owners can have the first two strategies. Goods moved by treaty are not counted. Raw goods, manufactures and the goods that count only in the total are the three lists in `cwp_dev_strategy_update`; a new good needs a line there, and a raw one also a `cwp_dev_dependence_<good>` modifier with its text.
+
+**Where a player learns of it:** a notification when the reading changes, the modifier texts, and one paragraph in the Tariffs and Subventions concepts.
+
+**The AI rarely qualifies.** It leaves tariffs on "none" or "low" and does not use export subventions. Needed in the AI's tariff choice, not built:
+
+- "high" import tariffs on 3 to 5 manufactures it makes, for a country under Protectionism or Mercantilism with raw exports, `cwp_dev_isi_years` under 12 and a ceiling cut of at most 40;
+- "low" export subventions on 3 manufactures it exports, for a solvent country with Schools at level 2, manufactures at 30% of exports, or after 12 years of import substitution;
+- back to "low" after 12 years of import substitution.
+
+`common/ai_strategies` has no weight for tariff levels in use here; the effects `set_import_tariff_level` and `set_export_tariff_level` in a yearly AI pulse would do it.
+
+**Files:** `cwp_dev_strategy_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers, messages), `localization/english/cwp/economy/cwp_dev_strategy_l_english.yml`, `localization/english/replace/interface/cwp_dev_concepts_l_english.yml`.
+
+**Pass:** dependence named in 20 to 45 countries at any date to 1990 (22 to 40 of the larger exporters were in the test saves); no country changes its reading more than 5 times in 20 years.
+
+**Launch checks**
+
+1. Set export subventions on three manufactures as a country that exports them, and "high" tariffs on three as Brazil or India. After the next yearly pulse the modifiers appear, with +5% and +10%.
+2. `cwp_dev_exports` in effect: Cuba or Venezuela is named dependent on sugar or oil in 1947. If nobody is, `market_goods_exports` or `base_price` does not give the units assumed here. The section then does nothing.
+3. A satellite in the Soviet market and a colony in the British one get no strategy but may be dependent.
+4. The two concept texts, the three notifications and the empty dependence modifier look right (screenshots).
+5. No slower yearly tick: 56 goods a country, and one pass over its states for each exported good in a shared market.
