@@ -22,7 +22,16 @@ cwp_unsc.1 = {
 		name = cwp_unsc.1.a
 		default_option = yes
 		custom_tooltip = cwp_unsc.1.a.tt
-		hidden_effect = { cwp_unsc_open_case = yes }
+		hidden_effect = {
+			# The war may have ended, and another been noted, while this waited for an answer.
+			if = {
+				limit = {
+					global_var:cwp_unsc_candidate_defender ?= root
+					global_var:cwp_unsc_candidate_attacker ?= scope:cwp_unsc_att
+				}
+				cwp_unsc_open_case = yes
+			}
+		}
 	}
 
 	option = {
@@ -33,8 +42,14 @@ cwp_unsc.1 = {
 		}
 		custom_tooltip = cwp_unsc.1.b.tt
 		hidden_effect = {
-			remove_global_variable = cwp_unsc_candidate_attacker
-			remove_global_variable = cwp_unsc_candidate_defender
+			if = {
+				limit = {
+					global_var:cwp_unsc_candidate_defender ?= root
+					global_var:cwp_unsc_candidate_attacker ?= scope:cwp_unsc_att
+				}
+				remove_global_variable = cwp_unsc_candidate_attacker
+				remove_global_variable = cwp_unsc_candidate_defender
+			}
 		}
 	}
 }
@@ -59,14 +74,24 @@ cwp_unsc.2 = {
 		name = cwp_unsc.2.a
 		trigger = { cwp_unsc_can_vote = yes }
 		custom_tooltip = cwp_unsc_vote_yes_tt
-		hidden_effect = { cwp_unsc_player_votes = { VOTE = yes } }
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_unsc_attacker ?= scope:cwp_unsc_att }
+				cwp_unsc_player_votes = { VOTE = yes }
+			}
+		}
 	}
 
 	option = {
 		name = cwp_unsc.2.b
 		trigger = { cwp_unsc_can_vote = yes }
 		custom_tooltip = cwp_unsc_vote_no_tt
-		hidden_effect = { cwp_unsc_player_votes = { VOTE = no } }
+		hidden_effect = {
+			if = {
+				limit = { global_var:cwp_unsc_attacker ?= scope:cwp_unsc_att }
+				cwp_unsc_player_votes = { VOTE = no }
+			}
+		}
 	}
 
 	option = {
@@ -169,12 +194,16 @@ cwp_unsc.5 = {
 		custom_tooltip = cwp_unsc.5.a.tt
 		hidden_effect = {
 			if = {
-				limit = { cwp_unsc_can_vote = yes }
+				limit = {
+					cwp_unsc_stage_is = { STAGE = council }
+					cwp_unsc_can_vote = yes
+				}
 				if = {
 					limit = { var:cwp_unsc_courted ?= flag:defender }
 					cwp_unsc_player_votes = { VOTE = yes }
 				}
-				else = {
+				else_if = {
+					limit = { var:cwp_unsc_courted ?= flag:attacker }
 					cwp_unsc_player_votes = { VOTE = no }
 				}
 			}
@@ -194,7 +223,10 @@ cwp_unsc.5 = {
 			months = 12
 		}
 		hidden_effect = {
-			remove_variable = cwp_unsc_courted
+			if = {
+				limit = { has_variable = cwp_unsc_courted }
+				remove_variable = cwp_unsc_courted
+			}
 			change_relations = { country = scope:cwp_unsc_courter value = -10 }
 		}
 	}
