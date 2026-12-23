@@ -1,0 +1,282 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Ever closer union, after the plan.
+#
+# VARIABLES
+#   global  cwp_sh_eu_treaty        the stage a treaty before the parliaments would open (3, 4 or 5)
+#   global  cwp_sh_eu_treaty_months months it has been open; settled after three
+#   global  cwp_sh_eu_refused       a parliament rejected it
+#   global  cwp_sh_eu_blocked       5 years: no new treaty
+#   global  cwp_sh_eu_crisis        5 years: a debt crisis has been dealt with
+#   global  cwp_sh_eu_debtor / _creditor   the two sides of that crisis
+#   global  cwp_sh_eu_federated     the federation was proclaimed (ends the entry)
+#   global  cwp_sh_eu_federation_formed  permanent: the Schuman decision is not offered again
+#   country cwp_sh_eu_optout        a member outside the common currency
+#   country cwp_sh_eu_for           voted for the federation
+#   country cwp_sh_eu_asked         10 years: held a referendum on leaving
+#   country cwp_sh_eu_federation    this country is the federation (dynamic names)
+#   country cwp_sh_union_head       the largest economy of the common currency, counted for all (World Order)
+#   country cwp_sh_ap_seen, _months, _way (1 shock therapy, 2 gradualism), _factories (1 vouchers, 2 auctions, 3 insiders)
+
+cwp_sh_eu_send_treaty = {
+	set_global_variable = { name = cwp_sh_eu_treaty value = { value = global_var:cwp_eur_ec_stage add = 1 } }
+	set_global_variable = { name = cwp_sh_eu_treaty_months value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		if = {
+			limit = { global_var:cwp_sh_eu_treaty = 5 }
+			trigger_event = { id = cwp_sh_eu.3 popup = yes }
+		}
+		else_if = {
+			limit = { global_var:cwp_sh_eu_treaty = 4 }
+			trigger_event = { id = cwp_sh_eu.2 popup = yes }
+		}
+		else = {
+			trigger_event = { id = cwp_sh_eu.1 popup = yes }
+		}
+	}
+}
+
+# Called from the monthly pulse of je_cwp_eur_communities.
+cwp_sh_eu_monthly = {
+	if = {
+		limit = { has_global_variable = cwp_sh_eu_treaty }
+		change_global_variable = { name = cwp_sh_eu_treaty_months add = 1 }
+		if = {
+			limit = { global_var:cwp_sh_eu_treaty_months >= 3 }
+			cwp_sh_eu_settle_treaty = yes
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_ec
+			global_var:cwp_eur_ec_stage >= 3
+		}
+		if = {
+			limit = { has_modifier = cwp_sh_eu_single_market }
+			remove_modifier = cwp_sh_eu_single_market
+		}
+		add_modifier = { name = cwp_sh_eu_single_market days = 45 }
+		if = {
+			limit = { has_modifier = cwp_sh_eu_currency }
+			remove_modifier = cwp_sh_eu_currency
+		}
+		if = {
+			limit = { cwp_sh_eu_in_currency = yes }
+			add_modifier = { name = cwp_sh_eu_currency days = 45 }
+		}
+	}
+	# A debt crisis inside the common currency: the largest solvent member decides.
+	if = {
+		limit = {
+			global_var:cwp_eur_ec_stage >= 4
+			NOT = { has_global_variable = cwp_sh_eu_crisis }
+			any_country = {
+				cwp_sh_eu_in_currency = yes
+				in_default = yes
+			}
+			any_country = {
+				cwp_sh_eu_in_currency = yes
+				in_default = no
+				is_subject = no
+			}
+		}
+		set_global_variable = { name = cwp_sh_eu_crisis years = 5 }
+		ordered_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				in_default = yes
+			}
+			order_by = gdp
+			set_global_variable = { name = cwp_sh_eu_debtor value = this }
+		}
+		ordered_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				in_default = no
+				is_subject = no
+			}
+			order_by = gdp
+			set_global_variable = { name = cwp_sh_eu_creditor value = this }
+			trigger_event = { id = cwp_sh_eu.4 popup = yes }
+		}
+	}
+}
+
+cwp_sh_eu_yearly = {
+	random_country = {
+		limit = {
+			cwp_sh_eu_exit_mood = yes
+			NOT = { has_variable = cwp_sh_eu_asked }
+			global_var:cwp_eur_ec_stage >= 3
+		}
+		random = {
+			chance = 20
+			set_variable = { name = cwp_sh_eu_asked years = 10 }
+			trigger_event = { id = cwp_sh_eu.6 popup = yes }
+		}
+	}
+}
+
+cwp_sh_eu_settle_treaty = {
+	if = {
+		limit = { global_var:cwp_sh_eu_treaty = 5 }
+		cwp_sh_eu_settle_federation = yes
+	}
+	else_if = {
+		limit = { has_global_variable = cwp_sh_eu_refused }
+		set_global_variable = { name = cwp_sh_eu_blocked years = 5 }
+		# An opt-out from a rejected currency means nothing.
+		every_country = {
+			limit = { has_variable = cwp_sh_eu_optout }
+			remove_variable = cwp_sh_eu_optout
+		}
+	}
+	else = {
+		set_global_variable = { name = cwp_eur_ec_stage value = global_var:cwp_sh_eu_treaty }
+		set_global_variable = { name = cwp_eur_ec_stage_months value = 0 }
+	}
+	if = {
+		limit = { has_global_variable = cwp_sh_eu_refused }
+		remove_global_variable = cwp_sh_eu_refused
+	}
+	remove_global_variable = cwp_sh_eu_treaty
+	remove_global_variable = cwp_sh_eu_treaty_months
+}
+
+# Two thirds of the members, the largest among them: the willing form one country. The others stay sovereign.
+cwp_sh_eu_settle_federation = {
+	ordered_country = {
+		limit = { has_variable = cwp_io_member_ec }
+		order_by = gdp
+		save_scope_as = cwp_sh_eu_core
+	}
+	if = {
+		limit = {
+			exists = scope:cwp_sh_eu_core
+			scope:cwp_sh_eu_core = { has_variable = cwp_sh_eu_for }
+			cwp_sh_eu_two_thirds_for = yes
+		}
+		scope:cwp_sh_eu_core = {
+			every_country = {
+				limit = {
+					has_variable = cwp_sh_eu_for
+					has_variable = cwp_io_member_ec
+					NOT = { this = scope:cwp_sh_eu_core }
+				}
+				save_scope_as = cwp_sh_eu_joining
+				scope:cwp_sh_eu_core = { annex_with_incorporation = scope:cwp_sh_eu_joining }
+			}
+			set_variable = cwp_sh_eu_federation
+			add_modifier = { name = cwp_sh_eu_new_federation years = 10 is_decaying = yes }
+		}
+		set_global_variable = cwp_sh_eu_federated
+	}
+	else = {
+		set_global_variable = { name = cwp_sh_eu_blocked years = 15 }
+	}
+	every_country = {
+		limit = { has_variable = cwp_sh_eu_for }
+		remove_variable = cwp_sh_eu_for
+	}
+}
+
+# Country scope: leave the union.
+cwp_sh_eu_leave = {
+	cwp_io_remove_member = { ORG = ec }
+	set_variable = { name = cwp_io_rejected_ec years = 15 }
+	if = {
+		limit = { has_variable = cwp_sh_eu_optout }
+		remove_variable = cwp_sh_eu_optout
+	}
+	if = {
+		limit = { has_modifier = cwp_sh_eu_austerity }
+		remove_modifier = cwp_sh_eu_austerity
+	}
+	add_modifier = { name = cwp_sh_eu_left years = 10 is_decaying = yes }
+	cwp_record_ending_global = { JE = sh_union END = member_left }
+}
+
+# Creditor scope: pay the debtor, 2% of the debtor's yearly output.
+cwp_sh_eu_pay_rescue = {
+	global_var:cwp_sh_eu_debtor ?= {
+		save_scope_value_as = {
+			name = cwp_sh_eu_sum
+			value = { value = gdp multiply = 0.02 }
+		}
+		add_treasury = scope:cwp_sh_eu_sum
+	}
+	add_treasury = {
+		value = scope:cwp_sh_eu_sum
+		multiply = -1
+	}
+}
+
+########## After the plan ##########
+
+cwp_sh_ap_try_open = {
+	if = {
+		limit = { cwp_sh_ap_candidate = yes }
+		set_variable = cwp_sh_ap_seen
+		remove_variable = cwp_sh_ap_due
+		set_variable = { name = cwp_sh_ap_months value = 0 }
+		set_variable = { name = cwp_sh_ap_way value = 0 }
+		set_variable = { name = cwp_sh_ap_factories value = 0 }
+		add_journal_entry = { type = je_cwp_sh_after_plan }
+		trigger_event = { id = cwp_sh_ap.1 popup = yes }
+	}
+}
+
+cwp_sh_ap_monthly = {
+	change_variable = { name = cwp_sh_ap_months add = 1 }
+	if = {
+		limit = { var:cwp_sh_ap_months = 12 }
+		trigger_event = { id = cwp_sh_ap.2 popup = yes }
+	}
+}
+
+cwp_sh_ap_cleanup = {
+	if = {
+		limit = { has_modifier = cwp_sh_ap_oligarchs }
+		remove_modifier = cwp_sh_ap_oligarchs
+	}
+	ig:ig_industrialists ?= {
+		if = {
+			limit = { has_modifier = cwp_sh_ap_oligarch_money }
+			remove_modifier = cwp_sh_ap_oligarch_money
+		}
+	}
+	remove_variable = cwp_sh_ap_months
+	remove_variable = cwp_sh_ap_way
+	remove_variable = cwp_sh_ap_factories
+}
+
+cwp_sh_eu_drop_global = {
+	if = {
+		limit = { has_global_variable = $VAR$ }
+		remove_global_variable = $VAR$
+	}
+}
+
+# No scope: the Communities have ended (either ending); nothing of a pending treaty may survive into a new founding.
+cwp_sh_eu_forget = {
+	cwp_sh_eu_drop_global = { VAR = cwp_sh_eu_federated }
+	cwp_sh_eu_drop_global = { VAR = cwp_sh_eu_treaty }
+	cwp_sh_eu_drop_global = { VAR = cwp_sh_eu_treaty_months }
+	cwp_sh_eu_drop_global = { VAR = cwp_sh_eu_refused }
+	cwp_sh_eu_drop_global = { VAR = cwp_sh_eu_blocked }
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_sh_eu_optout
+				has_variable = cwp_sh_eu_for
+			}
+		}
+		if = {
+			limit = { has_variable = cwp_sh_eu_optout }
+			remove_variable = cwp_sh_eu_optout
+		}
+		if = {
+			limit = { has_variable = cwp_sh_eu_for }
+			remove_variable = cwp_sh_eu_for
+		}
+	}
+}

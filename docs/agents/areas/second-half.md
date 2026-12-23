@@ -56,3 +56,14 @@ Files: `cwp_sh_backlash*`, events `cwp_sh_lb` and `cwp_sh_bs`, game rule `cwp_sh
 - Endings read the simulation: workplaces in the marked states, the trade law, tax and welfare laws with social security level 4.
 - **Democratic Backsliding** follows one interest group leader (`cwp_sh_bs_leader`). It opens at 15% radicals with one more grievance. While that person governs, one shortcut a year is offered. Each gives legitimacy, and `cwp_sh_bs_hollow` grows with years in power times shortcuts, so after some years the shortcuts are all that holds the government up.
 - No new political movement was added; the design's `movement_cwp_sovereigntist` can follow if the entry works.
+
+## Ever closer union, after the plan
+
+Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_ap`; hooks in `cwp_eur_integration.txt` and two dynamic country name files.
+
+- `je_cwp_eur_communities` goes on after the common market: `cwp_eur_ec_stage` 3 (single market) and 4 (common currency), each by a treaty every parliament must ratify. A member may keep an opt-out from the currency. A federation needs 20 years of common currency, two thirds of the members and the largest one; only countries that voted for it are annexed. The federation keeps the largest member's tag and gets the name European Federation (Germany, France, Britain, Italy; any other tag keeps its own name).
+- Twist: a member of the currency that defaults is everyone's problem. The largest solvent member pays with conditions, pays without, or lets it leave. The payment is real money (`add_treasury`).
+- Exit: a member with a left-behind region, a nationalist in power or a bitter rescue may hold a referendum (one every ten years).
+- When the banking branch lands, `in_default` in `cwp_sh_eu_monthly` should also read its foreign debt crisis trigger.
+- In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
+- **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_tr_post_communist`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.

@@ -54,6 +54,7 @@ cwp_sh_update_world_order = {
 			is_in_power_bloc = yes
 			is_power_bloc_leader = no
 			has_variable = cwp_sh_weight
+			NOT = { has_variable = cwp_sh_union_head } # The union stands for itself, not for its military bloc
 			power_bloc ?= { power_bloc_leader ?= { has_variable = cwp_sh_weight } }
 		}
 		save_scope_value_as = {
@@ -74,8 +75,8 @@ cwp_sh_update_world_order = {
 		name = cwp_sh_open_share
 		value = {
 			value = global_var:cwp_sh_open_gdp
-			multiply = 100
 			divide = { value = global_var:cwp_sh_world_gdp min = 1 }
+			multiply = 100
 			round = yes
 		}
 	}
@@ -102,6 +103,24 @@ cwp_sh_update_world_order = {
 		cwp_sh_set_side = { N = 3 }
 		cwp_sh_set_side = { N = 2 }
 		cwp_sh_set_side = { N = 1 }
+		# A power is never a follower, even the head of a currency union inside another power's bloc.
+		cwp_sh_set_own_side = { N = 1 }
+		cwp_sh_set_own_side = { N = 2 }
+		cwp_sh_set_own_side = { N = 3 }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_sh_union_head
+			has_variable = cwp_sh_side
+		}
+		save_scope_value_as = { name = cwp_sh_head_side value = var:cwp_sh_side }
+		every_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				NOT = { has_variable = cwp_sh_union_head }
+			}
+			set_variable = { name = cwp_sh_side value = scope:cwp_sh_head_side }
+		}
 	}
 
 	# 4. The order. Exactly one of the three holds; a change must be read three years running.
@@ -189,6 +208,7 @@ cwp_sh_find_pole = {
 			OR = {
 				is_in_power_bloc = no
 				is_power_bloc_leader = yes
+				has_variable = cwp_sh_union_head
 			}
 			NOT = { global_var:cwp_sh_pole_1 ?= this }
 			NOT = { global_var:cwp_sh_pole_2 ?= this }
@@ -243,7 +263,44 @@ cwp_sh_set_side = {
 	}
 }
 
-# Filled by the union slice; empty until a common currency exists.
+# With a common currency (cwp_eur_ec_stage 4) the largest member carries the whole weight of the others.
 cwp_sh_union_weight = {
-	set_global_variable = { name = cwp_sh_union_members value = 0 }
+	every_country = {
+		limit = { has_variable = cwp_sh_union_head }
+		remove_variable = cwp_sh_union_head
+	}
+	if = {
+		limit = { global_var:cwp_eur_ec_stage ?= 4 }
+		ordered_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				is_subject = no
+				has_variable = cwp_sh_weight
+			}
+			order_by = cwp_sh_weight_value
+			set_variable = cwp_sh_union_head
+			save_scope_as = cwp_sh_head
+		}
+		every_country = {
+			limit = {
+				cwp_sh_eu_in_currency = yes
+				is_subject = no
+				has_variable = cwp_sh_weight
+				NOT = { has_variable = cwp_sh_union_head }
+				exists = scope:cwp_sh_head
+			}
+			save_scope_value_as = { name = cwp_sh_member_weight value = var:cwp_sh_weight }
+			scope:cwp_sh_head = {
+				change_variable = { name = cwp_sh_weight add = scope:cwp_sh_member_weight }
+			}
+			set_variable = { name = cwp_sh_weight value = 0 }
+		}
+	}
+}
+
+cwp_sh_set_own_side = {
+	if = {
+		limit = { global_var:cwp_sh_pole_$N$ ?= this }
+		set_variable = { name = cwp_sh_side value = $N$ }
+	}
 }
