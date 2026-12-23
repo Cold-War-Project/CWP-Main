@@ -1,0 +1,45 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Country scope.
+
+# The economy is open to markets, the party-state is intact and neither press nor assembly is free.
+cwp_sh_economy_opened_only = {
+	cwp_ebloc_is_party_state = yes
+	OR = {
+		has_law = law_type:law_cooperative_ownership
+		has_law = law_type:law_interventionism
+	}
+	NOT = { has_law = law_type:law_protected_speech }
+	NOT = { has_law = law_type:law_right_of_assembly }
+	government_legitimacy >= 50
+}
+
+# GDP per head a quarter above its level when the reform course opened.
+cwp_sh_reform_growth_reached = {
+	has_variable = cwp_sh_reform_gdppc_start
+	country_gdp_per_capita >= { value = var:cwp_sh_reform_gdppc_start multiply = 1.25 }
+}
+
+# Press or assembly freed under a party-state whose people do not live better than when the course opened.
+cwp_sh_openness_without_results = {
+	cwp_ebloc_is_party_state = yes
+	OR = {
+		has_law = law_type:law_protected_speech
+		has_law = law_type:law_right_of_assembly
+	}
+	has_variable = cwp_sh_reform_sol_start
+	average_sol < { value = var:cwp_sh_reform_sol_start add = 1 }
+}
+
+# No scope: the two camp leaders are at peace, not rivals and on good terms (the settlement ending of the Cold War).
+cwp_sh_camp_leaders_reconciled = {
+	has_global_variable = cwp_cw_west_leader
+	has_global_variable = cwp_cw_east_leader
+	global_var:cwp_cw_east_leader ?= { save_temporary_scope_as = cwp_sh_east_tmp }
+	global_var:cwp_cw_west_leader ?= {
+		NOT = { has_war_with = global_var:cwp_cw_east_leader }
+		NOT = { has_diplomatic_pact = { who = global_var:cwp_cw_east_leader type = rivalry } }
+		"relations(scope:cwp_sh_east_tmp)" >= relations_threshold:cordial
+	}
+	global_var:cwp_cw_east_leader ?= {
+		NOT = { has_diplomatic_pact = { who = global_var:cwp_cw_west_leader type = rivalry } }
+	}
+}

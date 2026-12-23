@@ -46,6 +46,17 @@ je_cwp_cold_war = {
 	on_monthly_pulse = {
 		effect = {
 			cwp_cw_update_camps = yes
+			# Months in a row that the two camp leaders have been reconciled (the settlement ending).
+			if = {
+				limit = {
+					has_global_variable = cwp_sh_settlement_months
+					cwp_sh_camp_leaders_reconciled = yes
+				}
+				change_global_variable = { name = cwp_sh_settlement_months add = 1 }
+			}
+			else = {
+				set_global_variable = { name = cwp_sh_settlement_months value = 0 }
+			}
 			scope:journal_entry ?= {
 				set_bar_progress = { name = cwp_cw_correlation_bar value = global_var:cwp_cw_correlation }
 			}
@@ -258,6 +269,47 @@ je_cwp_cold_war = {
 					trigger_event = { id = cwp_cold_war.4 }
 				}
 				cwp_cw_dissolve_camps = { EAST_TREATY = no WEST_TREATY = yes }
+			}
+		}
+	}
+
+	# Settlement: the two leaders end the contest themselves. Nobody wins, and both camps and their treaties dissolve.
+	outcome = {
+		header = je_cwp_cold_war_settlement_header
+		effect_header = je_cwp_cold_war_settlement_effect_header
+		conclusion_desc = je_cwp_cold_war_settlement_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_settlement_reconciled_tt
+				cwp_sh_camp_leaders_reconciled = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_settlement_months_tt
+				has_global_variable = cwp_sh_settlement_months
+				global_var:cwp_sh_settlement_months >= 60
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = cold_war END = settlement }
+			set_global_variable = cwp_cw_outcome_settlement
+			remove_global_variable = cwp_cw_active
+			custom_tooltip = je_cwp_cold_war_settlement_effect_tt
+			hidden_effect = {
+				every_country = {
+					limit = { NOT = { is_country_type = decentralized } }
+					if = {
+						limit = {
+							OR = {
+								has_variable = cwp_cw_west
+								has_variable = cwp_cw_east
+							}
+						}
+						add_modifier = { name = cwp_sh_cold_war_settled years = 10 is_decaying = yes }
+					}
+					trigger_event = { id = cwp_cold_war.5 }
+				}
+				cwp_cw_dissolve_camps = { EAST_TREATY = yes WEST_TREATY = yes }
 			}
 		}
 	}

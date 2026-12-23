@@ -17,3 +17,14 @@ Other parts read `cwp_sh_pole_1..3`, `cwp_sh_share_2/3` and `cwp_sh_is_leading_p
 Checked offline on nine observer runs before the build (project files, `sprint-designs/1991-2046/sim/board.py`): 5 bipolar, 3 multipolar and 1 unipolar in 1991.
 
 To check in game: force both endings from a save, then look for frozen camps, the pacts, the two treaties; the map mode and page on screen; whether the page opens on an old save.
+
+## 2. The Soviet question
+
+- **The crisis can come round again.** `cwp_ebloc_stagnation_done_var` and `cwp_ebloc_perestroika_done_var` last 15 years instead of forever, and `cwp_ebloc_stagnation_decay_var` 10 (as long as its modifier). Opening the reform course clears the coup results of an earlier one (`cwp_sh_reform_course_open`), which would otherwise end it at once.
+- **Reform without democracy** (`economy_only`): a party-state with cooperative ownership or interventionism, neither free speech nor assembly, legitimacy 50, GDP per head up 25% since the course opened, all held five years. The Soviet Union already ran cooperative ownership in 3 of 9 test runs, so growth and the holding period do the work.
+- **Openness without results**: while press or assembly is free and living standards have not risen by 1 since the course opened, legitimacy -20 (`cwp_sh_open_criticism`). This is the lever behind the break-up: `je_cwp_frag_nations` needs legitimacy under 40, and no long run had opened it.
+- **Settlement**: a third ending of `je_cwp_cold_war`. The camp leaders are at peace, not rivals and at least cordial for 60 months. Both camps and both treaties dissolve. Expected to be rare: relations were around -60 with a rivalry in the one save read.
+
+Target for a Soviet crisis: break-up about half the time, reform and a forced hold a quarter each (Jack has not ruled on it; default taken).
+
+To check in game: whether the national question now opens for the Soviet Union in a long run; the reform course on a second opening; the settlement outcome forced by console (`set_global_variable cwp_sh_settlement_months`).

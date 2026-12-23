@@ -1,0 +1,64 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The reform course of a party-state
+# (je_cwp_ebloc_perestroika) can come round again, can end in reform without democracy, and openness without rising
+# living standards costs the party its legitimacy, which is what lets the national question open (cwp_frag_).
+#   cwp_sh_reform_gdppc_start   GDP per head when the course opened
+#   cwp_sh_reform_sol_start     standard of living when the course opened
+#   cwp_sh_reform_hold_months   months in a row that the economy was opened and politics was not
+
+cwp_sh_reform_course_open = {
+	# Results of an earlier course: kept, they would end this one at once.
+	if = {
+		limit = { has_variable = cwp_ebloc_putsch_won_var }
+		remove_variable = cwp_ebloc_putsch_won_var
+	}
+	if = {
+		limit = { has_variable = cwp_ebloc_putsch_failed_var }
+		remove_variable = cwp_ebloc_putsch_failed_var
+	}
+	if = {
+		limit = { has_variable = cwp_ebloc_putsch_var }
+		remove_variable = cwp_ebloc_putsch_var
+	}
+	set_variable = { name = cwp_sh_reform_gdppc_start value = country_gdp_per_capita }
+	set_variable = { name = cwp_sh_reform_sol_start value = average_sol }
+	set_variable = { name = cwp_sh_reform_hold_months value = 0 }
+}
+
+cwp_sh_reform_course_pulse = {
+	if = {
+		limit = { cwp_sh_economy_opened_only = yes }
+		if = {
+			limit = { NOT = { has_variable = cwp_sh_reform_hold_months } }
+			set_variable = { name = cwp_sh_reform_hold_months value = 0 }
+		}
+		change_variable = { name = cwp_sh_reform_hold_months add = 1 }
+	}
+	else = {
+		set_variable = { name = cwp_sh_reform_hold_months value = 0 }
+	}
+	# An open press under a party that has nothing to show for its reforms.
+	if = {
+		limit = {
+			cwp_sh_openness_without_results = yes
+			NOT = { has_modifier = cwp_sh_open_criticism }
+		}
+		add_modifier = { name = cwp_sh_open_criticism }
+	}
+	else_if = {
+		limit = {
+			has_modifier = cwp_sh_open_criticism
+			NOT = { cwp_sh_openness_without_results = yes }
+		}
+		remove_modifier = cwp_sh_open_criticism
+	}
+}
+
+cwp_sh_reform_course_close = {
+	if = {
+		limit = { has_modifier = cwp_sh_open_criticism }
+		remove_modifier = cwp_sh_open_criticism
+	}
+	remove_variable = cwp_sh_reform_gdppc_start
+	remove_variable = cwp_sh_reform_sol_start
+	remove_variable = cwp_sh_reform_hold_months
+}
