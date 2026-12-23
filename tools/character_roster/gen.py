@@ -21,6 +21,8 @@ import sys,os,glob,re,unicodedata,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from pdx import *
 import db
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','portraits'))
+import faces
 M=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 V=os.environ.get('VIC3_GAME',os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game'))
 WRITE='--write' in sys.argv
@@ -211,6 +213,7 @@ def block(r):
     L.append("\thistorical = yes")
     L.append(f"\tbirth_date = {r['birth']}")
     L.append(f"\tfemale = {'yes' if r['F'] else 'no'}")
+    if faces.dna_key(r['key']): L.append(f"\tdna = {faces.dna_key(r['key'])}")
     if r['CR']: L.append(f"\trole = {CROWNROLE[r['CR']][0]}")
     if r['R']: L.append("\truler = yes")
     if r['H']: L.append("\their = yes")

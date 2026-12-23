@@ -84,7 +84,7 @@ Points for review:
 ## What is still missing
 
 - **Exact days** for about 30 year-only birth dates (see the `.1.1` dates), and some colonial governors on 1 January 1946 that could not be confirmed. The template notes mark doubtful ones.
-- **No home regions and no DNA** (portraits are out of scope), and generals have no `hq` (they default to the capital).
+- **No home regions**, and generals have no `hq` (they default to the capital).
 - **Minor countries** mostly have only their ruler.
 - **Young future leaders** were left out on purpose: Jimmy Carter and George H. W. Bush, who were in the old file with no data. They belong in the pool below.
 
@@ -135,6 +135,15 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
   - Add more countries and decades from Wikidata (heads of government, party leaders, union leaders and generals by country and decade, with birth dates and party), mapped with the table above and checked by hand.
   - Consider vanilla's `interest_group_leader_usage` blocks on the same templates if the engine should draw them directly when it needs a new leader.
 - **Caution:** regenerate in order: `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Never put the same person in both the 1946 roster and the pool.
+
+## Faces (2026-12-23, untested in game)
+
+`tools/portraits/faces.tsv` gives a character template a face: either a DNA entry the game already ships (Gandhi, Nehru, Jinnah, Ambedkar, Azad, Naidu, Hirohito, Mannerheim, Vargas, Du Bois, plus the mod's Stalin), or a list of slider values. Order of work after a change: `python3 tools/portraits/faces.py`, then `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Deleting `faces.tsv` and rerunning the generators takes the faces out.
+
+- **How the values are made.** Landmarks are measured on a freely available portrait of the person, the average face, head turn and smile are taken out, and the sliders are solved so that the game's own head model shows the same proportions. Hair, beard, moustache, glasses, skin and hair colour are picked by looking at the picture and mapped to pieces the game has. Only slider numbers are in the repo: no pictures, and no game models. The solver needs the vanilla head models, so it is kept outside the repo.
+- **DNA values.** 0 to 255 per gene, 127 neutral for shape genes. Hair, beards, moustaches and glasses choose a piece by its share of the template's weights, so a value always names one piece. Decal genes (stubble, frown, crow's feet) are off at 0. The three colour genes are x, y positions in the palettes under `gfx/portraits`.
+- **Known limits.** The game has no thick-framed modern spectacles and few short modern haircuts, and hair stays the colour in the DNA until the engine's own greying around 70 to 80.
+- `dna_juan_iii_de_borbon` in vanilla is the 19th century Carlist claimant, not the Count of Barcelona.
 
 ## Source check (2026-11-17)
 
