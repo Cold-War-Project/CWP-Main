@@ -1,0 +1,78 @@
+﻿# Cold War Project: changing the holder of the presidency between elections. Presidential government types keep their president through cabinet
+# changes (new_leader_on_reform_government = no, docs/agents/areas/start-governments.md), so content that removes one does it here.
+
+# Country scope. The ruler resigns. The strongest other governing interest group's leader takes office; with none, the engine
+# seats a successor when the ruler retires. For republics only: a monarch abdicates through cwp_crown_effects.txt.
+cwp_president_leaves_office = {
+	custom_tooltip = cwp_president_leaves_office_tt
+	hidden_effect = {
+		ruler ?= { save_scope_as = cwp_outgoing_president }
+		ordered_interest_group = {
+			limit = {
+				is_in_government = yes
+				is_insurrectionary = no
+				leader ?= { is_ruler_of_own_country = no }
+			}
+			order_by = ig_clout
+			leader = { set_character_as_ruler = yes }
+		}
+		scope:cwp_outgoing_president ?= {
+			retire_character = { hidden = yes value = yes }
+		}
+	}
+}
+
+# Country scope. After military rule: the armed forces leave the government to the civilian groups in it, or to the strongest civilian
+# group if they governed alone. Where no election can choose a new head of state, a president from the armed forces gives way to the
+# leader of the strongest governing group.
+cwp_military_returns_power = {
+	if = {
+		limit = {
+			NOT = {
+				any_interest_group = {
+					is_in_government = yes
+					NOT = { is_interest_group_type = ig_armed_forces }
+				}
+			}
+		}
+		ordered_interest_group = {
+			limit = {
+				NOT = { is_interest_group_type = ig_armed_forces }
+				is_marginal = no
+				is_insurrectionary = no
+			}
+			order_by = ig_clout
+			add_ruling_interest_group = yes
+		}
+	}
+	if = {
+		limit = {
+			any_interest_group = {
+				is_in_government = yes
+				NOT = { is_interest_group_type = ig_armed_forces }
+			}
+		}
+		ig:ig_armed_forces ?= { remove_ruling_interest_group = yes }
+		if = {
+			limit = {
+				country_has_voting_franchise = no
+				OR = {
+					has_law_or_variant = law_type:law_presidential_republic
+					has_law_or_variant = law_type:law_parliamentary_republic
+				}
+				ruler ?= {
+					interest_group ?= { is_interest_group_type = ig_armed_forces }
+				}
+			}
+			ordered_interest_group = {
+				limit = {
+					is_in_government = yes
+					NOT = { is_interest_group_type = ig_armed_forces }
+					exists = leader
+				}
+				order_by = ig_clout
+				leader = { set_character_as_ruler = yes }
+			}
+		}
+	}
+}
