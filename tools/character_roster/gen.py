@@ -117,7 +117,7 @@ for p in glob.glob(M+'/map_data/state_regions/*.txt'):
 HOMES={}
 for ln,line in enumerate(open(os.path.dirname(os.path.abspath(__file__))+'/homes.tsv',encoding='utf-8'),1):
     if not line.strip() or line.startswith('#'): continue
-    k,region=line.rstrip('\n').split('\t')[:2]
+    k,region=(line.rstrip('\n').split('\t')+[''])[:2]
     if k not in keys: errs.append(f'homes.tsv:{ln} {k}: no such figure in the roster')
     if region not in REGIONS: errs.append(f'homes.tsv:{ln} {k}: unknown state region {region}')
     if k in HOMES: errs.append(f'homes.tsv:{ln} {k}: listed twice')
