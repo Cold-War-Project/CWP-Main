@@ -20,8 +20,11 @@ def no_sign(g):
     ring=(abs(r-43*S)<4*S); d=abs(xx+yy)/2**.5; bar=(d<3.5*S)&(r<43*S); gap=(d<7*S)
     g=cv2.resize(g,None,fx=.66,fy=.66,interpolation=cv2.INTER_AREA); o=np.zeros((W*S,W*S),np.float32); p=(W*S-g.shape[0])//2; o[p:p+g.shape[0],p:p+g.shape[1]]=g
     return cv2.GaussianBlur(np.maximum(np.where(gap,0,o),(ring|bar).astype(np.float32)),(0,0),1)
+def find(root,n):
+    "'glyph' or 'artist/glyph' (some names exist twice)"
+    return f'{root}/{n}.svg' if '/' in n else sorted(glob.glob(f'{root}/*/{n}.svg'))[0]
 def render(glyph,colour,root,seed=0):
-    ps=glyph.split('+'); f=lambda n: sorted(glob.glob(f'{root}/*/{n}.svg'))[0]
+    ps=glyph.split('+'); f=lambda n: find(root,n)
     m=fit(mask(f(ps[-1]),1024),W*S*.86)
     if len(ps)>1: m=no_sign(m)
     rng=np.random.default_rng(seed); n=cv2.GaussianBlur(rng.normal(0,1,(W*S,W*S)).astype(np.float32),(0,0),3); n/=n.std()
@@ -35,7 +38,9 @@ def render(glyph,colour,root,seed=0):
     q=np.dstack([out,al*255]); pm=q.copy(); pm[...,:3]*=al[...,None]
     d=cv2.resize(pm,(W,W),interpolation=cv2.INTER_AREA); d[...,:3]/=np.maximum(d[...,3:]/255,1e-3)
     return Image.fromarray(np.clip(d,0,255).astype(np.uint8),'RGBA')
+def job(a):
+    i,l,root,out=a; n,g,c,*_=l.split('|'); render(g,c,root,i).save(f'{out}/{n}.png')
 if __name__=='__main__':
     spec,root,out=sys.argv[1:4]; os.makedirs(out,exist_ok=True)
-    for i,l in enumerate(open(spec).read().splitlines()):
-        n,g,c,*_=l.split('|'); render(g,c,root,i).save(f'{out}/{n}.png')
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor() as p: list(p.map(job,[(i,l,root,out) for i,l in enumerate(open(spec).read().splitlines())]))
