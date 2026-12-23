@@ -29,7 +29,7 @@ reworked vanilla decrees, one definition each, no `REPLACE:`); `zz_vanilla_decre
 | Defense Production Priority (`decree_cwp_defense_production`) | Industrial | 100 | none |
 | State of Emergency (`decree_violent_suppression`) | Order | 100 | turmoil mortality; barred under `law_protected_speech` |
 | Hearts and Minds (`decree_cwp_hearts_and_minds`) | Order | 100 | tax -5% |
-| Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%) |
+| Emergency Relief | Recovery | 50 | tax -25% (vanilla -50%); also open in a state with a food shortfall ([economy-overhaul-food.md](economy-overhaul-food.md)) |
 | Reconstruction Program (`decree_cwp_reconstruction`) | Recovery | 100 | none; an occupier carries its authority like relief's |
 | Public Housing Program (`decree_cwp_public_housing`) | Recovery | 100 | tax -5% |
 | Literacy Campaign (`decree_promote_social_mobility`) | Recovery | 100 | none; ends at 75% literacy |

@@ -1,0 +1,129 @@
+﻿# Cold War Project: food shortfall (docs/agents/areas/economy-overhaul-food.md). Every size of the model is in this file.
+#
+#	shortfall = shock x exposure x response, in points; one point is -1% food security in the state.
+#
+# The engine turns low food security into deaths, lost births, radicals and the famine alert: starvation starts below
+# 40% food security, severe starvation below 20%, and a state has a famine when 35% of its people starve (or 15%
+# severely). Nothing here kills anybody.
+# The normal food security of peasants has not been measured in game, so the sizes sit on the mild side.
+# cwp_food_scale is the one knob to turn once it is known (1 = as below, 0 = the model is off).
+cwp_food_scale = 1
+cwp_food_shortfall_min = 10		# below this nothing is applied
+cwp_food_shortfall_max = 60
+cwp_food_shortfall_serious = 20	# from here the AI sends relief
+cwp_food_shortfall_flight = 30	# above this people leave
+
+# --- Shock: the parts add up ---
+cwp_food_shock_harvest = 15		# a failed harvest
+cwp_food_shock_harvest_long = 25	# a second bad year
+cwp_food_shock_war = 10			# fighting in the state
+cwp_food_shock_campaign_max = 40	# most a forced campaign may ask for (cwp_food_campaign_shock on the country)
+cwp_food_shock_max = 60
+
+# A harvest fails when a drought, flood or locust swarm is stronger than this (their intensity runs from 2 to 6).
+cwp_food_harvest_intensity = 4
+# Half-yearly checks in a row with a failed harvest that make a second bad year.
+cwp_food_harvest_long_checks = 3
+# War damage: the owner is at war and devastation (0-1) is above this.
+cwp_food_war_devastation = 0.5
+
+# --- Exposure: how close to the edge people live ---
+cwp_food_exposure_base = 0.5
+cwp_food_exposure_land = 0.5		# x lack of farmland per person (cwp_demog_land_lack, 0-1)
+cwp_food_exposure_peasants = 0.25	# peasants are most of the state
+cwp_food_peasant_share = 0.6
+
+# --- Response: the factors multiply ---
+cwp_food_response_procurement = 1.4	# the state takes a fixed share of the harvest
+cwp_food_response_silence = 1.3		# nobody may report hunger
+cwp_food_response_isolation = 1.2	# closed to foreign grain
+cwp_food_response_roads = 1.3		# grain cannot be moved in
+cwp_food_response_open = 0.5		# elections and a free press force relief
+cwp_food_response_decree = 0.6		# Emergency Relief in the state
+cwp_food_roads_access = 0.5		# market access below this is "poor roads"
+
+# --- Hunger without a cause ---
+# Small, badly connected places can sit in famine for decades because the market does not reach them. After this many
+# half-yearly checks in famine with no shock, food imports are added, one step per further check.
+cwp_food_imports_wait_small = 2
+cwp_food_imports_wait_large = 6
+cwp_food_imports_small_people = 2000000
+cwp_food_imports_steps_max = 4		# x 15% food security (cwp_food_imports)
+
+# State scope, after cwp_food_count_harvest. local_var:cwp_food_camp is set by cwp_food_apply (country).
+cwp_food_shock_value = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_food_bad
+			var:cwp_food_bad >= cwp_food_harvest_long_checks
+		}
+		add = cwp_food_shock_harvest_long
+	}
+	else_if = {
+		limit = { has_variable = cwp_food_bad }
+		add = cwp_food_shock_harvest
+	}
+	if = {
+		limit = { cwp_food_war_damage = yes }
+		add = cwp_food_shock_war
+	}
+	add = local_var:cwp_food_camp
+	max = cwp_food_shock_max
+}
+
+# State scope.
+cwp_food_exposure_value = {
+	value = local_var:cwp_food_land
+	multiply = cwp_food_exposure_land
+	add = cwp_food_exposure_base
+	if = {
+		limit = {
+			pop_type_percent_state = {
+				target = pop_type:peasants
+				value > cwp_food_peasant_share
+			}
+		}
+		add = cwp_food_exposure_peasants
+	}
+}
+
+# Country scope: the part of the response that is the same in every state.
+cwp_food_response_country_value = {
+	value = 1
+	if = {
+		limit = { cwp_food_procures_grain = yes }
+		multiply = cwp_food_response_procurement
+	}
+	if = {
+		limit = { cwp_food_press_silenced = yes }
+		multiply = cwp_food_response_silence
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_isolationism }
+		multiply = cwp_food_response_isolation
+	}
+	if = {
+		limit = { cwp_food_press_free = yes }
+		multiply = cwp_food_response_open
+	}
+}
+
+# State scope: the shortfall in whole points.
+cwp_food_shortfall_value = {
+	value = cwp_food_shock_value
+	multiply = cwp_food_exposure_value
+	multiply = local_var:cwp_food_resp
+	if = {
+		limit = { market_access < cwp_food_roads_access }
+		multiply = cwp_food_response_roads
+	}
+	if = {
+		limit = { has_decree = decree_emergency_relief }
+		multiply = cwp_food_response_decree
+	}
+	multiply = cwp_food_scale
+	round = yes
+	min = 0
+	max = cwp_food_shortfall_max
+}
