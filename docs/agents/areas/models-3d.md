@@ -31,18 +31,18 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 
 ## Ships and vehicles
 
-`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart and tractor. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
+`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart, tractor and army lorry. Marching soldiers keep vanilla's size, so that a mobilised army stays visible. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
 
 ## Warships
 
-`warships.py` builds 26 hulls and seven mounts (three armoured turrets, gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 27 ship types. Battleship, battlecruiser and gun cruiser first kept vanilla's modular ships, but on the map those read as ships of the 1890s: wooden decks and single turrets (first screenshots, 2026-12-23).
+`warships.py` builds 26 hulls and seven mounts (three armoured turrets, gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 27 ship types. Battleship, battlecruiser and gun cruiser first kept vanilla's modular ships, but on the map those read as ships of the 1890s: wooden decks, casemates and single turrets on the cruisers (first screenshots, 2026-12-23).
 
 - Length and width follow the vanilla ship whose foam, damage and sinking effects the type uses, because those effects have fixed sizes.
 - One hull per type: it does not change with the armour or engine modification. Each `attach` still needs one `modification` per level of its slot. Landing, troop and replenishment ships have no weapon slot, so their gun hangs on the armour slot.
 - Mounts sit on locators in the hull's mesh. A fourth value on a locator turns it: 180 faces aft, "up" points a launch cell at the sky. The mount's own locator `gun` is where the shot leaves.
 - Every hull's `.asset` needs a `loc_figurehead` locator, or a flagship logs "has no attach point" each time it is drawn. Ours is tiny and inside the hull, which hides the ornament.
 - The ensign is a shape of its own with vanilla's flag shader (`standard_flag_basic`, `COA_TEXTURE`), so it shows the country's flag. That shader reads a second uv set (0 to 1 across the cloth, starting at the staff); without it the game cannot build the material. `pdxblender.py` writes it for every shape with a flag shader.
-- Left out on purpose: torn plating on damaged hulls (vanilla's `DYNAMIC_SHIP_SHADER` needs a second uv set and its own hull mesh; smoke and fire still show) and signal flags, which would not fit the new masts.
+- Left out on purpose: torn plating on damaged hulls (vanilla's `DYNAMIC_SHIP_SHADER` needs a second uv set and its own hull mesh; smoke and fire still show) and signal flags, which would not fit the new masts. Funnel smoke is only on the three gun ships (`SMOKE` in the script).
 
 ## Rules
 
@@ -63,7 +63,7 @@ The airliners replace `commercial_plane_white`: a propeller one, joined and most
 
 ## What to replace next
 
-Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines, coaches and warships were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines with one old coach, tractors, army lorries and horse carts are still vanilla's models, scaled down. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
