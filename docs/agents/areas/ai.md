@@ -581,6 +581,54 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       communists fighting it now (the target is still picked at random among eligible governments).
     - Not built: the Cold War camp cache counts only communist states as East, so a Soviet client stays
       non-aligned (Cold War thread's call); PRC's late command economy (econ thread).
+29. Technology priorities (branch `claude/project-thread-3si1xz`, 2026-12-23). Every technology had `ai_weight = 1`, so
+    the AI's research order was the engine's dice alone.
+    - Weight = base (1 ordinary, 1.15 important, 1.3 key; column `ai_weight` of `tools/tech_tree/tree.csv`) x at most one
+      preference (column `ai_profile` -> script value `cwp_ai_tech_<profile>`, `cwp_ai_tech_values.txt`) x the pace of its
+      era (`cwp_ai_tech_pace_era_N`, generated). The mining technologies carry the same lines by hand; `gen.py --check`
+      fails if their pace line is missing.
+    - Preferences read regime, strategy, rank and geography, never a date or tag: planned economies lead with heavy
+      industry and mining and put consumer goods, finance and electronics lower; export economies and superpowers lead
+      with electronics and science; oil exporters with oil; agricultural exporters and large poor countries with farming;
+      camp leaders, countries at war and hardline party-states with weapons (missiles most for camp leaders and nuclear
+      powers); pacifist or disarmed countries less, smaller countries slightly less; navies by fleet and port.
+      A country playing to win against a player drops the regime's own handicaps.
+    - Why the pace: the engine divides a weight by the ahead-of-time penalty, but that penalty counts only the
+      technology's own category. The military tree has 4 to 7 technologies an era, so any lasting preference for weapons runs
+      it far ahead while civilian eras stand still. The pace compares the country's technology count with the number
+      of technologies in all earlier eras (0.725 or less: x0.1; 0.95 or more: x1).
+    - Order model (`ai-rp-weights/research/model.py` in project files; it rebuilds the engine's formula from the define
+      comments, with real 1946 starting technologies, a constant 28,000 points a year for the USA, USSR and Japan and
+      18,000 for India, and no technology spread, so read the order and not the years). An early version with
+      preferences of 1.5 to 2 and no pace put the superpowers 17 technologies two or more eras ahead by 1980. As built, against
+      equal weights: total by 1991 USA 166 (165), USSR 162 (163), Japan 163 (165), India 123 (122); none two eras ahead by
+      1980. Transistors: Japan 1954 (1961), USA 1956 (1958), USSR 1956 (1963). Color television: Japan 1961 (1972), USA 1965
+      (1970), USSR 1982 (1971). Green revolution in India 1990 (after 1991). Japan holds 19 military technologies in 1991 (35).
+      The superpowers' military count hardly changes, because with equal weights the small military tree was already
+      researched early; what changes is the civilian order.
+    - A poor country far below the count of era 1 and 2 (India starts with 29 technologies) finishes the cheap era 1 ones first.
+    - Untested in game. Measure at 1960, 1975 and 1991 against a baseline: technologies per category and era for
+      USA RUS JAP HND and an oil exporter; no country two eras ahead in one category; Japan's military technologies with
+      spread; superpower GDP ratios unchanged or better.
+30. Radicals in event choices (same branch). `ai_avoids_radicals` / `ai_wants_radicals` were `always = no`, so about 390
+    options in vanilla events lost their only political weight. This was not only the rebuild: vanilla uses the two
+    triggers for the French monarchist journal entry alone, so its other AI countries ignore them too.
+    - Now (`cwp_ai_event_triggers.txt`) a government conciliates when it is elected, has a liberal or reforming ruler, is
+      shaken (revolution, legitimacy under 25, 15% radicals) or plays to win; it accepts unrest when it is a secure
+      repressive regime (hardline planned party-state; unelected with a secret police or a ban on dissent; a
+      segregationist settler minority); an unelected government with neither stays neutral. A shaken hardliner conciliates.
+      At the 1946 start: USSR, Yugoslavia, Spain, Portugal and South Africa accept unrest; USA, UK, France and Iran
+      conciliate; both Chinas and India are neutral. Poland, Romania and Bulgaria count as elected (broad franchise).
+    - Most hooks add 10 to a base of 1, so they decide about 90% of cases.
+    - Hooks removed where the vanilla meaning was the French republic and not unrest: all 47 of
+      `agitators_election_events` (they describe a party's campaign and mostly move its momentum),
+      `revolution_pulse_events.9` option b and `.10` (conceding enacts the revolution's law), `coup_aftermath_events.1`,
+      `movement_events.13`, `exiles_events.6`, `citizenship_laws.6`, `internal_security_events.6` and the `invite_exile`
+      bonus for republicans. Moved to the crackdown option: `revolution_pulse_events.3`, `revolution_pulse1_events.17`.
+      Added to `cwp_latam_land.2`. The other CWP events that create radicals keep their own weights, several of them
+      tuned to outcome targets.
+    - Untested in game. Measure: radicals and revolutions per decade against a baseline (fewer in democracies is
+      expected; a collapse of revolutions worldwide would mean the conciliating group is too wide).
 
 ## Workshop AI mods
 
