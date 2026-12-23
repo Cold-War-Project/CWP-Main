@@ -5,15 +5,15 @@ Pictures shown in event windows, and what still needs painting. Sources and cred
 ## Rules (Jack, 2026-12-23)
 
 - No photographs in event pictures. Use vanilla's videos where they fit, the team's painted pictures where they fit better, and flag the rest here.
-- The seven painted pictures of December 2026 are in `gfx/event_pictures/cwp/`. The eleven earlier (April) repaints are not shipped for now.
-- Match the picture to what the text says happens. `cwp_flag_lowering` shows the Union Jack and an African guard, so events whose metropole varies ask `cwp_british_african_independence` first. `cwp_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `cwp_night_arrests` shows Soviet-style uniforms: only for the socialist bloc.
+- The seven painted pictures of December 2026 are in `gfx/event_pictures/cwp/`. The eleven earlier (April) repaints are not shipped for now; they are in the project files (`event-art/discord/final/`).
+- Match the picture to what the text says happens. `cwp_flag_lowering` shows the Union Jack and an African guard, so events whose metropole varies ask `cwp_british_african_independence` first. `cwp_coup_announcement` shows Latin American or Southern European officers: `cwp_coup_announcement_picture_fits` limits it. `cwp_diplomatic_signing` shows the American and Soviet flags: only for treaties between those camps. `cwp_night_arrests` shows Soviet-style uniforms: only for the socialist bloc.
 
 ## Format
 
 - `event_image = { texture = "gfx/event_pictures/cwp/<name>.dds" }` shows a still. Vanilla's `gui/eventwindow.gui` has the widget for it (`Event.HasTexture`), and several Workshop mods use it. Not yet seen in our own game.
 - Several `event_image` blocks with a `trigger` each pick a picture by condition; vanilla makes the triggers exclude each other (`ig_petitions.4`).
 - Size: 1700x1200, like vanilla's videos, as DXT1 without mipmaps (1 MB; a video is 15 MB). The text covers the right half, so the subject belongs in the left 45%. `.claude/tools/event_still.py` crops and converts.
-- A video alias also plays its ambience; a still does not. Name the sound with `on_opened_soundeffect = "event:/SFX/Events/..."`. Avoid `SFX/DLC` sounds, which may be missing without the DLC.
+- A video alias also plays its ambience; a still does not. Name the sound with `on_opened_soundeffect = "event:/SFX/Events/..."`. Leave it out when no sound suits the picture. Avoid `SFX/DLC` sounds, which may be missing without the DLC.
 
 ## Events without a fitting picture
 
