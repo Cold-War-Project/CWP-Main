@@ -69,3 +69,7 @@ Nine observer runs to 1991 ("Set C": control, stack1, stack2, three each) are th
 - The new methods reuse existing icons.
 - **Pass:** services under 30% above base in 1990 (55% before); at least half of US shop levels on Corporatized Services or newer by 1970; restaurants in use; US service jobs up; professional services above -35% in 1990, and under +30% in the Soviet market; US and Soviet GDP no more than 5% down.
 - **Watch:** staples got cheaper to supply, so check that services do not fall under -30% in the 1950s (they start 20% under base). If they do, move Chain Stores to 120 services.
+
+## Schooled farming countries build more
+
+`wanted_construction_output`: the cap on budget-funded construction is about 14% of GDP instead of 7% while a market economy is at least half literate, over 40% peasant, solvent, with debt under 15% of its limit and no patrimonial elite. In the test runs that is Korea, Thailand and the Philippines. Expected: about one point of growth a year. **Test after B, not with it. Pass:** Korea's and Thailand's GDP per head grows 0.7 points a year faster by 1970; median debt under 0.2 of the limit.
