@@ -38,6 +38,7 @@ IDEOLOGIES = dict(
     corp='corporatist_leader', jing='jingoist_leader', civr='cwp_civil_rights_reformer',
     agref='cwp_agrarian_reformer', isldem='cwp_islamic_democrat', panaf='cwp_pan_africanist',
     arabsoc='cwp_arab_socialist', dissident='cwp_dissident_democrat', neocomm='cwp_neocommunist',
+    fem='feminist',
 )
 COLS = ['tag', 'fallbacks', 'given', 'family', 'birth', 'death', 'culture', 'religion', 'role', 'ig',
         'ideology', 'traits', 'from', 'to', 'note']
@@ -81,6 +82,7 @@ def loc_keys(roots, exclude):
 
 
 def fold(s):
+    s = s.replace('ł', 'l').replace('Ł', 'L')  # NFKD does not split these
     return unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
 
 
@@ -90,7 +92,53 @@ DISPLAY = {
     'Le_Pen': 'Le Pen', 'Strauss': 'Strauß', 'Turkes': 'Türkeş', 'Joao': 'João', 'Janos': 'János',
     'Kadar': 'Kádár', 'Dubcek': 'Dubček', 'Vaclav': 'Václav', 'Sato': 'Satō', 'Dinh_Diem': 'Đình Diệm',
     'Ngo': 'Ngô', 'Duan': 'Duẩn', 'Le': 'Lê', 'Abdel_Nasser': 'Abdel Nasser', 'Blank_Name': '',
+    # later-leaders batch (some names wait in the unchecked candidate list)
+    'Sean': 'Seán', 'Janio': 'Jânio', 'Hector': 'Héctor', 'Medici': 'Médici', 'Antonio_Ramalho': 'António Ramalho',
+    'Lourenco': 'Lourenço', 'Joao_Bernardo': 'João Bernardo', 'Jose_Eduardo': 'José Eduardo',
+    'Jose_Napoleon': 'José Napoleón', 'Maria_Corina': 'María Corina', 'Carlos_Andres': 'Carlos Andrés',
+    'Pedro_Joaquin': 'Pedro Joaquín', 'Efrain': 'Efraín', 'Gregoire': 'Grégoire', 'Thorbjorn': 'Thorbjörn',
+    'O_Neill': "O'Neill", 'D_Aubuisson': "d'Aubuisson", 'M_ba': "M'ba", 'Yar_Adua': "Yar'Adua",
+    'Lofven': 'Löfven', 'Falldin': 'Fälldin', 'Schussel': 'Schüssel', 'Bourges-Maunoury': 'Bourgès-Maunoury',
+    'Chretien': 'Chrétien', 'Melenchon': 'Mélenchon', 'Lubke': 'Lübke', 'Denktas': 'Denktaş',
+    'Gursel': 'Gürsel', 'Koruturk': 'Korutürk', 'Houphouet-Boigny': 'Houphouët-Boigny', 'Toure': 'Touré',
+    'Keita': 'Keïta', 'Traore': 'Traoré', 'Kerekou': 'Kérékou', 'Eyadema': 'Eyadéma', 'Deby': 'Déby',
+    'Habre': 'Habré', 'Yameogo': 'Yaméogo', 'Um_Nyobe': 'Um Nyobè', 'Moumie': 'Moumié',
+    'Macias_Nguema': 'Macías Nguema', 'Goita': 'Goïta', 'Conde': 'Condé', 'Conte': 'Conté',
+    'Kountche': 'Kountché', 'Bedie': 'Bédié', 'Patasse': 'Patassé', 'Touadera': 'Touadéra',
+    'Massamba-Debat': 'Massamba-Débat', 'Rios_Montt': 'Ríos Montt', 'Diaz_Ordaz': 'Díaz Ordaz',
+    'Lopez_Mateos': 'López Mateos', 'Lopez_Portillo': 'López Portillo', 'Ruiz_Cortines': 'Ruiz Cortines',
+    'Echeverria': 'Echeverría', 'Velazquez': 'Velázquez', 'Calderon': 'Calderón',
+    'Calderon_Guardia': 'Calderón Guardia', 'Pena_Nieto': 'Peña Nieto', 'Pena_Gomez': 'Peña Gómez',
+    'Lopez_Arellano': 'López Arellano', 'Suazo_Cordova': 'Suazo Córdova',
+    'Ydigoras_Fuentes': 'Ydígoras Fuentes', 'Menchu': 'Menchú', 'Remon': 'Remón', 'Diaz-Canel': 'Díaz-Canel',
+    'Caamano': 'Caamaño', 'Munoz_Marin': 'Muñoz Marín', 'Larrazabal': 'Larrazábal', 'Galan': 'Galán',
+    'Rodriguez_Lara': 'Rodríguez Lara', 'Roldos': 'Roldós', 'Morales_Bermudez': 'Morales Bermúdez',
+    'Garcia_Meza': 'García Meza', 'Sanchez_de_Lozada': 'Sánchez de Lozada', 'Pinera': 'Piñera',
+    'Enriquez': 'Enríquez', 'Campora': 'Cámpora', 'de_la_Rua': 'de la Rúa', 'Vazquez': 'Vázquez',
+    'Laino': 'Laíno', 'Medici': 'Médici', 'Camara': 'Câmara', 'Guimaraes': 'Guimarães',
+    'Ceausescu': 'Ceauşescu', 'Basescu': 'Băsescu', 'Dabcevic-Kucar': 'Dabčević-Kučar', 'Drnovsek': 'Drnovšek',
+    'Novotny': 'Novotný', 'Bilak': 'Biľak', 'Smrkovsky': 'Smrkovský', 'Patocka': 'Patočka', 'Babis': 'Babiš',
+    'Strougal': 'Štrougal', 'Gyurcsany': 'Gyurcsány', 'Hegedus': 'Hegedüs', 'Vucic': 'Vučić',
+    'Djukanovic': 'Đukanović', 'Thaci': 'Thaçi', 'Demaci': 'Demaçi', 'Racan': 'Račan', 'Plenkovic': 'Plenković',
+    'Bijedic': 'Bijedić', 'Bakaric': 'Bakarić', 'Mikulic': 'Mikulić', 'Stambolic': 'Stambolić',
+    'Niinisto': 'Niinistö', 'Schluter': 'Schlüter', 'Jorgensen': 'Jørgensen', 'Store': 'Støre',
+    'Vike-Freiberga': 'Vīķe-Freiberga', 'Grybauskaite': 'Grybauskaitė', 'Snieckus': 'Sniečkus',
+    'Goncalves': 'Gonçalves', 'Demirtas': 'Demirtaş', 'Kilicdaroglu': 'Kılıçdaroğlu', 'Imamoglu': 'İmamoğlu',
+    'Gezmis': 'Gezmiş', 'Gul': 'Gül', 'Sosuke': 'Sōsuke', 'Ohira': 'Ōhira', 'Taro': 'Tarō',
+    'da_Costa': 'da Costa', 'Aleman': 'Alemán', 'Leguia': 'Leguía',
 }
+
+# (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
+PLAIN = {('AUS', 'Sebastian'), ('CVD', 'Aristides'), ('ERI', 'Isaias'), ('ECU', 'Rafael'), ('PEU', 'Keiko'),
+         ('MEX', 'Rafael'), ('IRE', 'Sean')}
+
+# IGs a character ideology can never lead (the unconditional part of its interest_group_leader_trigger in
+# common/ideologies and common/scripted_triggers). A figure in such an IG could never come to power.
+CANNOT_LEAD = dict(
+    ml='IN LO', mao='IN LO', dsoc='IN LO', neocomm='IN LO', kem='DV', trad='IN IT BU', mlib='RF TU AF DV BU',
+    prot='DV', roy='LO IN TU BU', integ='IN IT TU BU', land='LO IN AF BU', jing='RF AF', agref='LO', arabsoc='LO',
+    dissident='BU', pac='AF', fem='LO DV AF BU',
+)
 
 
 def main():
@@ -143,6 +191,8 @@ def main():
             err('ig ' + r['ig'])
         if r['ideology'] not in IDEOLOGIES or 'ideology_' + IDEOLOGIES[r['ideology']] not in ideologies:
             err('ideology ' + r['ideology'])
+        if r['ig'] in CANNOT_LEAD.get(r['ideology'], '').split():
+            err(f"ideology {r['ideology']} can never lead {r['ig']}")
         for t in r['traits'].split():
             if vanilla_ok and t not in traits:
                 err('trait ' + t)
@@ -165,10 +215,10 @@ def main():
 
     newloc = {}
 
-    def name_key(tok):
+    def name_key(tag, tok):
         disp = DISPLAY.get(tok, tok.replace('_', ' '))
         if tok in loc:
-            if fold(loc[tok]).lower() == fold(disp).lower():
+            if (tag, tok) not in PLAIN and fold(loc[tok]).lower() == fold(disp).lower():
                 return tok
             tok = tok + '_cwp'
             if tok in loc:
@@ -192,7 +242,7 @@ def main():
         lines = [f"{r['key']} = {{"]
         if r['note']:
             lines.append(f"\t# {r['note']}")
-        lines += [f"\tfirst_name = \"{name_key(r['given'])}\"", f"\tlast_name = \"{name_key(r['family'])}\"",
+        lines += [f"\tfirst_name = \"{name_key(r['tag'], r['given'])}\"", f"\tlast_name = \"{name_key(r['tag'], r['family'])}\"",
                   '\thistorical = yes', f"\tbirth_date = {r['birth']}", f"\tfemale = {'yes' if r['female'] else 'no'}"]
         k = r['kind']
         if k == 'P':
