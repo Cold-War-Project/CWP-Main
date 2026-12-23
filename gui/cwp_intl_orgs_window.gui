@@ -210,6 +210,30 @@ types cwp_intl_orgs_window_types {
 		}
 	}
 
+	### The entry's own countdown (founding conferences)
+	type cwp_io_entry_countdown = container {
+		visible = "[And(JournalEntry.HasProgressBar, JournalEntry.IsActive)]"
+		parentanchor = hcenter
+
+		default_progressbar_horizontal = {
+			size = { 504 30 }
+			blockoverride "values" {
+				value = "[FixedPointToFloat(JournalEntry.GetGoalProgressPercent)]"
+				min = 0
+				max = 1
+			}
+
+			textbox = {
+				visible = "[JournalEntry.ShowProgressbarAsMonths]"
+				text = "JOURNAL_ENTRY_PROGRESSBAR_MONTHS"
+				size = { 504 30 }
+				align = nobaseline
+				margin_left = 10
+				parentanchor = vcenter
+			}
+		}
+	}
+
 	type cwp_io_entry_buttons = dynamicgridbox {
 		visible = "[Not(IsDataModelEmpty(JournalEntry.GetScriptedButtons))]"
 		parentanchor = hcenter
@@ -243,6 +267,7 @@ types cwp_intl_orgs_window_types {
 		cwp_io_entry_header = {}
 		cwp_io_entry_status = {}
 		cwp_io_entry_bars = {}
+		cwp_io_entry_countdown = {}
 
 		block "vote_rows" {}
 
@@ -551,7 +576,7 @@ types cwp_intl_orgs_window_types {
 					spacing = 5
 
 					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_nato_founded').IsSet)]" }
+						blockoverride "note_visible" { visible = "[Not(Or(GetGlobalVariable('cwp_nato_founded').IsSet, GetGlobalVariable('cwp_io_nato_conf_open').IsSet))]" }
 						blockoverride "note_text" { text = "cwp_io_tab_nato_not_founded" }
 					}
 					cwp_io_note = {
@@ -654,7 +679,7 @@ types cwp_intl_orgs_window_types {
 					spacing = 5
 
 					cwp_io_note = {
-						blockoverride "note_visible" { visible = "[Not(GetGlobalVariable('cwp_wp_founded').IsSet)]" }
+						blockoverride "note_visible" { visible = "[Not(Or(GetGlobalVariable('cwp_wp_founded').IsSet, GetGlobalVariable('cwp_io_wp_conf_open').IsSet))]" }
 						blockoverride "note_text" { text = "cwp_io_tab_wp_not_founded" }
 					}
 					cwp_io_note = {
@@ -1003,10 +1028,10 @@ widget = {
 	}
 }
 
-### The round button under the left-hand icons (vanilla's bar starts at y 200 and its last icon ends near y 820)
+### The round button under the left-hand icons (vanilla's bar starts at y 200 and its background ends near y 853)
 widget = {
 	name = "cwp_intl_orgs_button"
-	position = { 2 836 }
+	position = { 2 858 }
 	size = { 44 44 }
 	layer = layer_ingame_hud
 	visible = "[And(And(IsInGame, Not(IsPauseMenuShown)), GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]"
@@ -1038,14 +1063,15 @@ widget = {
 
 	# Open votes we have not answered
 	textbox = {
-		visible = "[GreaterThan_CFixedPoint(GetPlayer.MakeScope.ScriptValue('cwp_io_unanswered_votes'), '(CFixedPoint)0')]"
+		datacontext = "[GetMetaPlayer.GetPlayedOrObservedCountry]"
+		visible = "[GreaterThan_CFixedPoint(Country.MakeScope.ScriptValue('cwp_io_unanswered_votes'), '(CFixedPoint)0')]"
 		parentanchor = right|top
 		position = { 4 -4 }
 		autoresize = yes
 		alwaystransparent = yes
 		align = left|nobaseline
 		using = fontsize_small
-		raw_text = "#bold [GetPlayer.MakeScope.ScriptValue('cwp_io_unanswered_votes')|0]#!"
+		raw_text = "#bold [Country.MakeScope.ScriptValue('cwp_io_unanswered_votes')|0]#!"
 
 		background = {
 			using = default_background
