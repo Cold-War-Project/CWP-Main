@@ -59,3 +59,26 @@ One commit per part, so a part can be left out. Later parts need part 1.
 - **The Fund:** a stand-by is paid in four half-yearly parts (`cwp_fd_fund_review`; more than two months of borrowing or default
   in six withholds the part, two misses in a row suspend the programme), then repaid over five years at 3%. It is granted in the
   third month unless one of the five largest members votes no; then the weighted vote decides after six.
+
+## Part 4: loans from foreign banks
+
+- Article `cwp_foreign_bank_loan` (slot kind 2): up to 20% of the borrower's GDP, 24 monthly pay-outs, then 96 payments. The
+  lender needs banks and no command economy.
+- **Floating rate**, set every month (`cwp_fd_bank_rate`): 6%, 9% while a great power has `je_cwp_usa_stagflation` open, 12% once it
+  has chosen tight money there. A rescheduling takes two points off.
+- Repaid to the lender's investment pool (`add_investment_pool`). No effect takes money out of a pool, so while the money goes
+  out the pool fills more slowly (`cwp_fd_bank_outflow`, at most half). Unpaid bank claims of 0.5% of the lender's GDP cut its
+  banks' output by a tenth (`cwp_fd_bank_losses`).
+- When fuel is 25% over base, AI banks go looking for borrowers (`cwp_fd_ai_bank_offer`, event .7 for a player).
+- `cwp_ebloc.42` option A opens a real bank loan of 5% of GDP, paid at once without a treaty, when a Western lender exists.
+- When the currency branch lands, `cwp_fd_bank_rate` should follow the key currency instead of the stagflation entry.
+
+## To check in game
+
+1. The treaty screen shows quantity, state and building inputs for the three articles, and a subject or a hostile pair is refused.
+2. The month after signing, `je_cwp_foreign_debt` opens with one line per lender, and money in, money out and the text agree.
+3. Stopping, resuming, and the lender events; a default at home stops everything.
+4. Project levels appear in the borrower's queue; a withdrawn lender leaves them unfinished and another can offer them.
+5. A debt crisis opens on foreign debt alone, creditors answer after 30 days, and the Fund pays in parts.
+6. Bank loans: repayments reach the investment pool, and the rate moves when stagflation opens.
+7. A civil war and an annexation of a lender or borrower leave no broken slot.

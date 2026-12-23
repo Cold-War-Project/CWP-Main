@@ -301,82 +301,6 @@ cwp_fd_lent_week = {
 	}
 }
 
-# ---- The limits on new borrowing leave out debt that is not being paid: another side may lend to a country that has stopped
-# paying the first (docs/agents/areas/foreign-debt.md). Payments and debt running now, in percent of revenue and GDP.
-cwp_fd_running_1 = {
-	value = 0
-	if = {
-		limit = {
-			has_variable = cwp_fd_l1
-			var:cwp_fd_s1 = 0
-		}
-		add = cwp_fd_committed_1
-	}
-}
-cwp_fd_running_2 = {
-	value = 0
-	if = {
-		limit = {
-			has_variable = cwp_fd_l2
-			var:cwp_fd_s2 = 0
-		}
-		add = cwp_fd_committed_2
-	}
-}
-cwp_fd_running_3 = {
-	value = 0
-	if = {
-		limit = {
-			has_variable = cwp_fd_l3
-			var:cwp_fd_s3 = 0
-		}
-		add = cwp_fd_committed_3
-	}
-}
-cwp_fd_running_share = {
-	value = cwp_fd_running_1
-	add = cwp_fd_running_2
-	add = cwp_fd_running_3
-	multiply = cwp_fd_month_to_week
-	multiply = 100
-	divide = {
-		value = cwp_revenue_week
-		min = 1
-	}
-	max = 999
-}
-cwp_fd_running_owed_share = {
-	value = 0
-	if = {
-		limit = {
-			has_variable = cwp_fd_l1
-			var:cwp_fd_s1 = 0
-		}
-		add = var:cwp_fd_b1
-		add = var:cwp_fd_t1
-	}
-	if = {
-		limit = {
-			has_variable = cwp_fd_l2
-			var:cwp_fd_s2 = 0
-		}
-		add = var:cwp_fd_b2
-		add = var:cwp_fd_t2
-	}
-	if = {
-		limit = {
-			has_variable = cwp_fd_l3
-			var:cwp_fd_s3 = 0
-		}
-		add = var:cwp_fd_b3
-		add = var:cwp_fd_t3
-	}
-	multiply = 100
-	divide = {
-		value = gdp
-		min = 1
-	}
-	max = 999
 # ---- Project aid
 
 # The price of one level: 800 construction points at about 1,600 each (steel-framed construction at base prices).
@@ -454,4 +378,178 @@ cwp_fd_principal_3 = {
 			min = 1
 		}
 	}
+}
+
+# ---- Foreign bank loans
+
+# Lender scope, scope:other_country = the borrower: percent of the borrower's GDP.
+cwp_fd_bank_loan_max = {
+	value = gdp
+	multiply = 2
+	divide = {
+		value = scope:other_country.gdp
+		min = 1
+	}
+	max = {
+		value = 20
+		scope:other_country = { subtract = cwp_fd_running_owed_share }
+	}
+	floor = yes
+	min = 1
+}
+
+# The floating rate of every foreign bank loan.
+cwp_fd_bank_rate = {
+	value = 0.06
+	if = {
+		limit = { cwp_fd_world_inflation = yes }
+		add = 0.03
+	}
+	if = {
+		limit = { cwp_fd_world_tight_money = yes }
+		add = 0.03
+	}
+}
+
+# Money the lender's banks sent abroad this month, in percent of what its investment pool takes in; at most half.
+cwp_fd_bank_out_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_bank_out }
+		add = var:cwp_fd_bank_out
+		multiply = cwp_fd_month_to_week
+		multiply = 100
+		divide = {
+			value = investment_pool_gross_income
+			min = 1
+		}
+	}
+	max = 50
+}
+
+# Unpaid bank claims in percent of the lender's GDP.
+cwp_fd_bad_loans_share = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_bad_loans }
+		add = var:cwp_fd_bad_loans
+		multiply = 100
+		divide = {
+			value = gdp
+			min = 1
+		}
+	}
+}
+
+# A twentieth of GDP, the size of the loan in cwp_ebloc.42.
+cwp_fd_twentieth_of_gdp = {
+	value = gdp
+	multiply = 0.05
+	round = yes
+}
+
+# Interest a year in percent, for the text of je_cwp_foreign_debt.
+cwp_fd_rate_1 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r1 }
+		add = var:cwp_fd_r1
+		multiply = 100
+	}
+}
+
+cwp_fd_rate_2 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r2 }
+		add = var:cwp_fd_r2
+		multiply = 100
+	}
+}
+
+cwp_fd_rate_3 = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fd_r3 }
+		add = var:cwp_fd_r3
+		multiply = 100
+	}
+}
+
+# ---- The limits on new borrowing leave out debt that is not being paid: another side may lend to a country that has stopped
+# paying the first (docs/agents/areas/foreign-debt.md). Payments and debt running now, in percent of revenue and GDP.
+cwp_fd_running_1 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			var:cwp_fd_s1 = 0
+		}
+		add = cwp_fd_committed_1
+	}
+}
+cwp_fd_running_2 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			var:cwp_fd_s2 = 0
+		}
+		add = cwp_fd_committed_2
+	}
+}
+cwp_fd_running_3 = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			var:cwp_fd_s3 = 0
+		}
+		add = cwp_fd_committed_3
+	}
+}
+cwp_fd_running_share = {
+	value = cwp_fd_running_1
+	add = cwp_fd_running_2
+	add = cwp_fd_running_3
+	multiply = cwp_fd_month_to_week
+	multiply = 100
+	divide = {
+		value = cwp_revenue_week
+		min = 1
+	}
+	max = 999
+}
+cwp_fd_running_owed_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fd_l1
+			var:cwp_fd_s1 = 0
+		}
+		add = var:cwp_fd_b1
+		add = var:cwp_fd_t1
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l2
+			var:cwp_fd_s2 = 0
+		}
+		add = var:cwp_fd_b2
+		add = var:cwp_fd_t2
+	}
+	if = {
+		limit = {
+			has_variable = cwp_fd_l3
+			var:cwp_fd_s3 = 0
+		}
+		add = var:cwp_fd_b3
+		add = var:cwp_fd_t3
+	}
+	multiply = 100
+	divide = {
+		value = gdp
+		min = 1
+	}
+	max = 999
 }
