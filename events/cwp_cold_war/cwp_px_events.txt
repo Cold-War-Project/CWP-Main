@@ -1,0 +1,278 @@
+﻿namespace = cwp_px
+
+# Cold War Project: a civil war abroad, and the question it puts to a patron (docs/agents/areas/proxy-wars.md).
+# Root = the patron, scope:cwp_px_gov = the government, scope:cwp_px_reb = the rebels. Fired by cwp_px_ask
+# (common/scripted_effects/cwp_px_effects.txt) when the war starts and every three years while it lasts.
+
+cwp_px.1 = {
+	type = country_event
+	placement = scope:cwp_px_gov
+	duration = 3
+
+	title = cwp_px.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { cwp_px_backs_government = yes }
+				desc = cwp_px.1.d_backing
+			}
+			triggered_desc = {
+				trigger = { cwp_px_arms_rebels = yes }
+				desc = cwp_px.1.d_arming
+			}
+			triggered_desc = {
+				trigger = { scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes } }
+				desc = cwp_px.1.d_communist
+			}
+			triggered_desc = {
+				trigger = { scope:cwp_px_reb = { is_secessionist = yes } }
+				desc = cwp_px.1.d_secession
+			}
+			triggered_desc = {
+				desc = cwp_px.1.d
+			}
+		}
+	}
+	flavor = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					cwp_px_rival_backs_government = yes
+					cwp_px_rival_arms_rebels = yes
+				}
+				desc = cwp_px.1.f_both
+			}
+			triggered_desc = {
+				trigger = { cwp_px_rival_backs_government = yes }
+				desc = cwp_px.1.f_government
+			}
+			triggered_desc = {
+				trigger = { cwp_px_rival_arms_rebels = yes }
+				desc = cwp_px.1.f_rebels
+			}
+			triggered_desc = {
+				desc = cwp_px.1.f_nobody
+			}
+		}
+	}
+
+	event_image = {
+		video = "africa_diplomats_negotiating"
+	}
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_px_gov
+		exists = scope:cwp_px_reb
+		scope:cwp_px_gov = {
+			is_country_alive = yes
+			cwp_proxy_in_civil_war = yes
+		}
+		scope:cwp_px_reb = { is_country_alive = yes }
+		cwp_px_can_be_asked = yes
+	}
+
+	# Stand by the government.
+	option = {
+		name = cwp_px.1.a
+		trigger = {
+			cwp_px_is_committed = no
+			cwp_px_government_is_theirs = no
+			cwp_px_can_commit = yes
+		}
+		show_as_unavailable = {
+			cwp_px_is_committed = no
+			cwp_px_government_is_theirs = no
+			cwp_px_can_commit = no
+		}
+		custom_tooltip = cwp_px_government_aid_tt
+		custom_tooltip = cwp_cost_m_standing_tt
+		cwp_px_start_government_aid = yes
+		ai_chance = {
+			base = 10
+			# The West guards what it has built; the East commits mainly to its own.
+			modifier = {
+				trigger = { cwp_cw_is_west_leader = yes }
+				add = 25
+			}
+			modifier = {
+				trigger = { cwp_px_government_is_ours = yes }
+				add = 40
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_west_leader = yes
+					scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes }
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_east_leader = yes
+					OR = {
+						scope:cwp_px_gov = { has_variable = cwp_cw_east_client }
+						scope:cwp_px_gov = { cwp_cw_is_communist_state = yes }
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = { cwp_px_rival_arms_rebels = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Arm the rebels.
+	option = {
+		name = cwp_px.1.b
+		trigger = {
+			cwp_px_is_committed = no
+			cwp_px_government_is_ours = no
+			cwp_px_can_commit = yes
+		}
+		show_as_unavailable = {
+			cwp_px_is_committed = no
+			cwp_px_government_is_ours = no
+			cwp_px_can_commit = no
+		}
+		custom_tooltip = cwp_px_rebel_aid_tt
+		custom_tooltip = cwp_cost_s_standing_tt
+		cwp_px_start_rebel_aid = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					cwp_cw_is_west_leader = yes
+					scope:cwp_px_gov = { cwp_cw_is_communist_state = yes }
+				}
+				add = 45
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_east_leader = yes
+					scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes }
+				}
+				add = 50
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_east_leader = yes
+					cwp_px_government_is_theirs = yes
+				}
+				add = 15
+			}
+			modifier = {
+				trigger = {
+					cwp_cw_is_west_leader = no
+					cwp_cw_is_east_leader = no
+					cwp_px_government_is_theirs = yes
+				}
+				add = 35
+			}
+			modifier = {
+				trigger = { cwp_px_rival_backs_government = yes }
+				add = 15
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.5
+			}
+			# The West arms no communists, and nobody provokes the other side's heartland.
+			modifier = {
+				trigger = {
+					OR = {
+						AND = {
+							cwp_cw_is_west_leader = yes
+							scope:cwp_px_reb = { cwp_ai_cw_communist_rebels = yes }
+						}
+						AND = {
+							cwp_px_government_is_theirs = yes
+							scope:cwp_px_gov = { has_variable = cwp_cw_core }
+						}
+					}
+				}
+				factor = 0
+			}
+		}
+	}
+
+	# Keep doing what we do. Patrons stay for years and tire slowly.
+	option = {
+		name = cwp_px.1.c
+		default_option = yes
+		trigger = { cwp_px_is_committed = yes }
+		custom_tooltip = cwp_px_continue_tt
+		scope:cwp_px_gov = {
+			hidden_effect = { change_variable = { name = cwp_px_reviews add = 1 } }
+		}
+		ai_chance = {
+			base = 90
+			modifier = {
+				trigger = { scope:cwp_px_gov = { var:cwp_px_reviews ?= { value >= 1 } } }
+				add = -20
+			}
+			modifier = {
+				trigger = { scope:cwp_px_gov = { var:cwp_px_reviews ?= { value >= 2 } } }
+				add = -20
+			}
+			modifier = {
+				trigger = { scope:cwp_px_gov = { var:cwp_px_reviews ?= { value >= 3 } } }
+				add = -20
+			}
+			modifier = {
+				trigger = { cwp_px_government_is_ours = yes }
+				add = 20
+			}
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				factor = 0.5
+			}
+		}
+	}
+
+	# Bring our people home.
+	option = {
+		name = cwp_px.1.e
+		trigger = { cwp_px_is_committed = yes }
+		custom_tooltip = {
+			text = cwp_px_leave_tt
+			cwp_px_end_aid = yes
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = 40
+			}
+			# Backing a government its own people have given up on.
+			modifier = {
+				trigger = {
+					cwp_px_backs_government = yes
+					scope:cwp_px_gov = { government_legitimacy < 20 }
+				}
+				add = 20
+			}
+		}
+	}
+
+	# Stay out of it.
+	option = {
+		name = cwp_px.1.f
+		default_option = yes
+		trigger = { cwp_px_is_committed = no }
+		custom_tooltip = cwp_px_stay_out_tt
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = { scaled_debt > 0.5 }
+				add = 60
+			}
+		}
+	}
+}

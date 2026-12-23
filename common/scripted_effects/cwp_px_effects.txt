@@ -1,0 +1,326 @@
+﻿# Cold War Project: patrons of civil wars. Design and tuning: docs/agents/areas/proxy-wars.md.
+# Saved scopes: cwp_px_gov = the government, cwp_px_reb = its rebels. Records:
+#   on the patron       variable lists cwp_px_governments and cwp_px_insurgencies (both hold the government at war)
+#   on the government   cwp_px_patron_west/_east (who is asked), cwp_px_asked_west/_east (36 months),
+#                       cwp_proxy_gov_aid_west/_east and cwp_proxy_rebel_aid_west/_east (value = the patron; the record the
+#                       proxy-war entry, the client offer and the AI already read)
+
+# Root = a rebel country at war, monthly. Both patrons are asked, the one nearer the government first.
+cwp_px_war_monthly = {
+	save_scope_as = cwp_px_reb
+	civil_war_origin_country ?= { save_scope_as = cwp_px_gov }
+	scope:cwp_px_gov = {
+		cwp_px_choose_patrons = yes
+		if = {
+			limit = { cwp_cw_in_east = yes }
+			cwp_px_ask = { SLOT = east DAYS = 1 }
+			cwp_px_ask = { SLOT = west DAYS = 30 }
+		}
+		else = {
+			cwp_px_ask = { SLOT = west DAYS = 1 }
+			cwp_px_ask = { SLOT = east DAYS = 30 }
+		}
+	}
+}
+
+# Government scope: who is asked about this war.
+cwp_px_choose_patrons = {
+	if = {
+		limit = { has_global_variable = cwp_cw_active }
+		global_var:cwp_cw_west_leader ?= {
+			save_scope_as = cwp_px_candidate
+			scope:cwp_px_gov = { set_variable = { name = cwp_px_patron_west value = scope:cwp_px_candidate } }
+		}
+		global_var:cwp_cw_east_leader ?= {
+			save_scope_as = cwp_px_candidate
+			scope:cwp_px_gov = { set_variable = { name = cwp_px_patron_east value = scope:cwp_px_candidate } }
+		}
+	}
+	else = {
+		capital ?= { region = { save_scope_as = cwp_px_region } }
+		cwp_px_fill_slot = { SLOT = west OTHER = east }
+		cwp_px_fill_slot = { SLOT = east OTHER = west }
+	}
+}
+
+# Government scope, after the Cold War: a patron keeps its place while it lives; an empty place goes to the great power of
+# highest prestige with an interest in the region that isn't already in the other place.
+cwp_px_fill_slot = {
+	if = {
+		limit = {
+			NOT = {
+				var:cwp_px_patron_$SLOT$ ?= {
+					is_country_alive = yes
+					is_subject = no
+				}
+			}
+			exists = scope:cwp_px_region
+		}
+		if = {
+			limit = { has_variable = cwp_px_patron_$SLOT$ }
+			remove_variable = cwp_px_patron_$SLOT$
+		}
+		ordered_country = {
+			limit = {
+				country_rank >= rank_value:great_power
+				is_subject = no
+				NOT = { this = scope:cwp_px_gov }
+				NOT = { scope:cwp_px_gov = { var:cwp_px_patron_$OTHER$ ?= prev } }
+				has_interest_marker_in_region = scope:cwp_px_region
+			}
+			order_by = prestige
+			save_scope_as = cwp_px_candidate
+			scope:cwp_px_gov = { set_variable = { name = cwp_px_patron_$SLOT$ value = scope:cwp_px_candidate } }
+		}
+	}
+}
+
+# Government scope: put the question to one patron, at most once in cwp_px_review_months.
+cwp_px_ask = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_px_asked_$SLOT$ }
+			var:cwp_px_patron_$SLOT$ ?= { cwp_px_can_be_asked = yes }
+		}
+		set_variable = { name = cwp_px_asked_$SLOT$ value = yes months = cwp_px_review_months }
+		var:cwp_px_patron_$SLOT$ = { trigger_event = { id = cwp_px.1 days = $DAYS$ popup = yes } }
+	}
+}
+
+# Root = the patron. Takes the government's side.
+cwp_px_start_government_aid = {
+	add_to_variable_list = { name = cwp_px_governments target = scope:cwp_px_gov }
+	change_relations = { country = scope:cwp_px_gov value = 20 }
+	hidden_effect = {
+		scope:cwp_px_gov = {
+			if = {
+				limit = { has_variable = cwp_px_patron_left }
+				remove_variable = cwp_px_patron_left
+			}
+			set_variable = { name = cwp_px_reviews value = 0 }
+			save_scope_as = cwp_px_client
+			root = { save_scope_as = cwp_px_patron }
+			post_notification = cwp_px_aid_begins
+		}
+		cwp_px_patron_monthly = yes
+	}
+}
+
+# Root = the patron. Arms the rebels.
+cwp_px_start_rebel_aid = {
+	add_to_variable_list = { name = cwp_px_insurgencies target = scope:cwp_px_gov }
+	change_relations = { country = scope:cwp_px_gov value = -20 }
+	hidden_effect = {
+		scope:cwp_px_gov = { set_variable = { name = cwp_px_reviews value = 0 } }
+		cwp_px_patron_monthly = yes
+	}
+}
+
+# Root = the patron, scope:cwp_px_gov = the government. Ends whatever we do in this war. A government we backed is left
+# without a patron (cwp_px_patron_left: a grievance in cwp_rc_values.txt). The military and arms trade design owns the
+# penalty for cut-off spare parts; when it lands, its effect is called here.
+cwp_px_end_aid = {
+	if = {
+		limit = { cwp_px_backs_government = yes }
+		remove_list_variable = { name = cwp_px_governments target = scope:cwp_px_gov }
+		change_relations = { country = scope:cwp_px_gov value = -20 }
+		cwp_px_clear_record = { RECORD = cwp_proxy_gov_aid }
+		scope:cwp_px_gov = {
+			if = {
+				limit = {
+					cwp_px_government_has_patron = no
+					has_modifier = cwp_px_gov_aid
+				}
+				remove_modifier = cwp_px_gov_aid
+			}
+			if = {
+				limit = { cwp_px_government_has_patron = no }
+				cwp_px_patron_walks_away = yes
+			}
+		}
+	}
+	if = {
+		limit = { cwp_px_arms_rebels = yes }
+		remove_list_variable = { name = cwp_px_insurgencies target = scope:cwp_px_gov }
+		cwp_px_clear_record = { RECORD = cwp_proxy_rebel_aid }
+		every_country = {
+			limit = {
+				civil_war_origin_country ?= scope:cwp_px_gov
+				has_war_with = scope:cwp_px_gov
+			}
+			if = {
+				limit = { var:cwp_cl_backer ?= root }
+				remove_variable = cwp_cl_backer
+			}
+			if = {
+				limit = {
+					scope:cwp_px_gov = { cwp_px_rebels_have_patron = no }
+					has_modifier = cwp_px_rebel_aid
+				}
+				remove_modifier = cwp_px_rebel_aid
+			}
+		}
+	}
+	hidden_effect = { cwp_px_patron_monthly = yes }
+}
+
+# Root = the patron: remove our own entry from the government's record.
+cwp_px_clear_record = {
+	scope:cwp_px_gov = {
+		if = {
+			limit = {
+				var:cwp_px_patron_west ?= root
+				has_variable = $RECORD$_west
+			}
+			remove_variable = $RECORD$_west
+		}
+		if = {
+			limit = {
+				var:cwp_px_patron_east ?= root
+				has_variable = $RECORD$_east
+			}
+			remove_variable = $RECORD$_east
+		}
+	}
+}
+
+# Country scope (the client), root = the patron that ended its aid or its pact.
+cwp_px_patron_walks_away = {
+	set_variable = { name = cwp_px_patron_left value = root years = 3 }
+	save_scope_as = cwp_px_client
+	root = { save_scope_as = cwp_px_patron }
+	post_notification = cwp_px_patron_quits
+}
+
+# Root = a patron, monthly and after every choice. Drops wars that are over, ends everything if we are bankrupt, renews
+# what the aid gives and what it costs.
+cwp_px_patron_monthly = {
+	every_in_list = {
+		variable = cwp_px_governments
+		limit = {
+			is_country_alive = yes
+			cwp_proxy_in_civil_war = yes
+		}
+		add_to_temporary_list = cwp_px_live_governments
+	}
+	every_in_list = {
+		variable = cwp_px_insurgencies
+		limit = {
+			is_country_alive = yes
+			cwp_proxy_in_civil_war = yes
+		}
+		add_to_temporary_list = cwp_px_live_insurgencies
+	}
+	clear_variable_list = cwp_px_governments
+	clear_variable_list = cwp_px_insurgencies
+	set_variable = { name = cwp_px_n_governments value = 0 }
+	set_variable = { name = cwp_px_n_insurgencies value = 0 }
+	set_variable = { name = cwp_px_commitments value = 0 }
+
+	if = {
+		limit = { in_default = yes }
+		# No money, no arms: our clients are on their own.
+		every_in_list = {
+			list = cwp_px_live_governments
+			cwp_px_patron_walks_away = yes
+		}
+	}
+	else = {
+		every_in_list = {
+			list = cwp_px_live_governments
+			save_scope_as = cwp_px_war_of
+			root = {
+				add_to_variable_list = { name = cwp_px_governments target = scope:cwp_px_war_of }
+				change_variable = { name = cwp_px_n_governments add = 1 }
+				change_variable = { name = cwp_px_commitments add = 1 }
+			}
+			cwp_px_refresh_record = { RECORD = cwp_proxy_gov_aid }
+			cwp_px_refresh_modifier = { MODIFIER = cwp_px_gov_aid }
+		}
+		every_in_list = {
+			list = cwp_px_live_insurgencies
+			save_scope_as = cwp_px_war_of
+			root = {
+				add_to_variable_list = { name = cwp_px_insurgencies target = scope:cwp_px_war_of }
+				change_variable = { name = cwp_px_n_insurgencies add = 1 }
+				change_variable = { name = cwp_px_commitments add = 1 }
+			}
+			cwp_px_refresh_record = { RECORD = cwp_proxy_rebel_aid }
+			every_country = {
+				limit = {
+					OR = {
+						is_revolutionary = yes
+						is_secessionist = yes
+					}
+					civil_war_origin_country ?= scope:cwp_px_war_of
+					has_war_with = scope:cwp_px_war_of
+				}
+				cwp_px_refresh_modifier = { MODIFIER = cwp_px_rebel_aid }
+			}
+		}
+	}
+
+	if = {
+		limit = { var:cwp_px_commitments > 0 }
+		cwp_stance_renew_cost = { COST = cwp_px_cost TIER = cwp_px_total_cost }
+		cwp_px_refresh_modifier = { MODIFIER = cwp_px_arms_sent }
+	}
+	else = {
+		if = {
+			limit = { has_modifier = cwp_px_cost }
+			remove_modifier = cwp_px_cost
+		}
+		if = {
+			limit = { has_modifier = cwp_px_arms_sent }
+			remove_modifier = cwp_px_arms_sent
+		}
+	}
+}
+
+# Government scope, root = the patron: our entry in the record, for three months at a time.
+cwp_px_refresh_record = {
+	if = {
+		limit = { var:cwp_px_patron_west ?= root }
+		set_variable = { name = $RECORD$_west value = root months = 3 }
+	}
+	else_if = {
+		limit = { var:cwp_px_patron_east ?= root }
+		set_variable = { name = $RECORD$_east value = root months = 3 }
+	}
+}
+
+# Country scope: two more months. Remove first: a bare re-add is not known to reset the timer (cwp_stance_effects.txt).
+cwp_px_refresh_modifier = {
+	if = {
+		limit = { has_modifier = $MODIFIER$ }
+		remove_modifier = $MODIFIER$
+	}
+	add_modifier = { name = $MODIFIER$ months = 2 }
+}
+
+# Root = a patron that wants to look again: the question comes back for every civil war it is asked about.
+cwp_px_review_all = {
+	every_country = {
+		limit = {
+			cwp_proxy_is_target = yes
+			OR = {
+				var:cwp_px_patron_west ?= root
+				var:cwp_px_patron_east ?= root
+			}
+		}
+		save_scope_as = cwp_px_gov
+		random_country = {
+			limit = {
+				cwp_px_war_counts = yes
+				civil_war_origin_country ?= scope:cwp_px_gov
+			}
+			save_scope_as = cwp_px_reb
+			root = {
+				if = {
+					limit = { cwp_px_can_be_asked = yes }
+					trigger_event = { id = cwp_px.1 popup = yes }
+				}
+			}
+		}
+	}
+}
