@@ -103,7 +103,7 @@ DISPLAY = {
     'Gursel': 'Gürsel', 'Koruturk': 'Korutürk', 'Houphouet-Boigny': 'Houphouët-Boigny', 'Toure': 'Touré',
     'Keita': 'Keïta', 'Traore': 'Traoré', 'Kerekou': 'Kérékou', 'Eyadema': 'Eyadéma', 'Deby': 'Déby',
     'Habre': 'Habré', 'Yameogo': 'Yaméogo', 'Um_Nyobe': 'Um Nyobè', 'Moumie': 'Moumié',
-    'Macias_Nguema': 'Macías Nguema', 'Goita': 'Goïta', 'Conde': 'Condé', 'Conte': 'Conté',
+    'Macias_Nguema': 'Macías Nguema', 'Goita': 'Goïta', 'Conde': 'Condé',
     'Kountche': 'Kountché', 'Bedie': 'Bédié', 'Patasse': 'Patassé', 'Touadera': 'Touadéra',
     'Massamba-Debat': 'Massamba-Débat', 'Rios_Montt': 'Ríos Montt', 'Diaz_Ordaz': 'Díaz Ordaz',
     'Lopez_Mateos': 'López Mateos', 'Lopez_Portillo': 'López Portillo', 'Ruiz_Cortines': 'Ruiz Cortines',
@@ -138,12 +138,22 @@ DISPLAY = {
     'Duc_Thang': 'Đức Thắng', 'Ton': 'Tôn', 'Phu_Trong': 'Phú Trọng', 'Lam': 'Lâm', 'To': 'Tô', 'Tho': 'Thọ',
     'Nguyen_Huu': 'Nguyễn Hữu', 'Thi_Binh': 'Thị Bình', 'Van_Minh': 'Văn Minh', 'Duong': 'Dương',
     'Dinh_Nhu': 'Đình Nhu', 'Khanh': 'Khánh', 'Batmonkh': 'Batmönkh', 'Sanjaasurengiin': 'Sanjaasürengiin',
-    'Ngoc_Thanh': 'Ngọc Thành', 'Gnassingbe': 'Gnassingbé', 'Nicephore': 'Nicéphore', 'Konare': 'Konaré',
+    'Gnassingbe': 'Gnassingbé', 'Nicephore': 'Nicéphore', 'Konare': 'Konaré',
     'Sangoule': 'Sangoulé', 'Barthelemy': 'Barthélemy', 'Ange-Felix': 'Ange-Félix', 'Ramon': 'Ramón',
     'Rafael_Angel': 'Rafael Ángel', 'Jose_Antonio': 'José Antonio', 'Rene': 'René', 'Preval': 'Préval',
     'Guillermo_Leon': 'Guillermo León', 'Lopez_Michelsen': 'López Michelsen', 'Ponce_Enriquez': 'Ponce Enríquez',
     'Chungara': 'Chúngara', 'Fernandez': 'Fernández', 'Liber': 'Líber', 'Raul': 'Raúl', 'Julio_Maria': 'Julio María',
     'Tabare': 'Tabaré', 'Andres': 'Andrés', 'Rodriguez': 'Rodríguez', 'Cafe_Filho': 'Café Filho', 'Helder': 'Hélder',
+}
+
+# Names whose accents depend on the person's language: (tag, name token) -> display name. Wins over DISPLAY.
+DISPLAY_TAG = {
+    ('GIN', 'Conte'): 'Conté', ('ARG', 'Mauricio'): 'Mauricio', ('ECU', 'Leon'): 'León',
+    ('AST', 'Santamaria'): 'Santamaria', ('PHI', 'Garcia'): 'Garcia', ('POR', 'Antonio'): 'António',
+    ('HUN', 'Peter'): 'Péter', ('GIN', 'Conde'): 'Condé', ('MAL', 'Toure'): 'Touré', ('CHL', 'Enriquez'): 'Enríquez',
+    ('TUR', 'Gul'): 'Gül', ('LIT', 'Snieckus'): 'Sniečkus', ('YUG', 'Bijedic'): 'Bijedić', ('VNM', 'Ngo'): 'Ngô',
+    ('ICL', 'Sigurdardottir'): 'Sigurðardóttir', ('ARG', 'Jose_Ignacio'): 'José Ignacio',
+    ('SLV', 'Mikulas'): 'Mikuláš',
 }
 
 # (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
@@ -234,15 +244,19 @@ def main():
     newloc = {}
 
     def name_key(tag, tok):
-        disp = DISPLAY.get(tok, tok.replace('_', ' '))
-        if tok in loc:
-            if (tag, tok) not in PLAIN and fold(loc[tok]).lower() == fold(disp).lower():
+        wanted = DISPLAY_TAG.get((tag, tok), DISPLAY.get(tok))
+        disp = tok.replace('_', ' ') if wanted is None else wanted
+        if (tag, tok) not in PLAIN and (tag, tok) not in DISPLAY_TAG and tok in loc:
+            # an existing key serves unless its text is another name, or has other accents than we asked for
+            if loc[tok] == disp or (not wanted and fold(loc[tok]).lower() == fold(disp).lower()):
                 return tok
-            tok = tok + '_cwp'
-            if tok in loc:
-                return tok
-        newloc[tok] = disp
-        return tok
+        for key in ([tok] if tok not in loc and newloc.get(tok, disp) == disp else []) + \
+                [f'{tok}_cwp', f'{tok}_cwp_{tag}']:
+            if loc.get(key, disp) == disp and newloc.get(key, disp) == disp:
+                if key not in loc:
+                    newloc[key] = disp
+                return key
+        raise SystemExit(f'no free name key for {tag} {tok}')
 
     def ymd(d):
         return tuple(map(int, d.split('.')))
