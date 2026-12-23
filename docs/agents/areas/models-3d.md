@@ -29,6 +29,10 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 - Port pieces do not use the terrain define, like vanilla's quays, because the sea bed would pull them down. `ports.txt` is a same-name overwrite: container berths replace cargo docks once the owner has `containerization`.
 - `cwp_flats_tower_01` is finished but not used yet: it needs a city type for later decades, and nobody has checked whether the game picks a new city type during a campaign.
 
+## Ships and vehicles
+
+`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. High-speed trains run where `pm_high_speed_rail` is active, as complete sets.
+
 ## Rules
 
 - Paradox's meshes and textures, changed or not, never go in the repo. Reuse them by entity name.
@@ -40,19 +44,17 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 | Files | Source | Author | Licence |
 |---|---|---|---|
 | `gfx/models/infrastructure/planes/cwp_airliner_*` | Original, `tools/3d/airliner_prop.py` and `airliner_jet.py` | Cold War Project | the mod's own |
+| `gfx/models/infrastructure/ships/cwp_ship_*`, `gfx/models/infrastructure/vehicles/` | Original, `tools/3d/ships.py`, `vehicles.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 
 The airliners replace `commercial_plane_white`: a propeller one until the country has `jetliners`, a jet after that, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
 
 ## What to replace next
 
-Houses, factories, city centres, ports and the airport were done first (2026-12-23). The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
+Houses, factories, city centres, ports, the airport, merchant ships, cars, lorries, diesel and electric engines and coaches were done first (2026-12-23). Their wheels do not turn, because the exporter has no skeletons yet. Freight wagons, steam engines, tractors and horse carts are still vanilla's. The rest is ranked by how often a player sees it. The order is a judgement from the files, not from play. None of these needs a `replace_paths` change.
 
 | # | Seen as | Now | Replace with | Where to swap | Work |
 |---|---|---|---|---|---|
-| 5 | Road traffic | `european_car_01`, `flatbed_truck_01`, horses | 1950s car, truck, articulated lorry | `route_graphics/cwp_road_vehicles.txt` | Turning wheels need a skeleton |
-| 6 | Trains | Steam locomotives and early diesel and electric | EMD F7, TEM2, Shinkansen series 0 types, modern wagons | `route_graphics/cwp_railroad_vehicles.txt` | Skeleton |
-| 7 | Trade ships | `steam_transport_ship_01_entity` | Liberty ship, then tanker and container ship | `route_graphics/cwp_naval_vehicles.txt` | Static hull is possible |
 | 8 | Front infantry | First World War soldiers | Soldiers with M1, AKM, M16 | `front_entities`, `army_dioramas` | Skeleton, hard |
 | 9 | Warships, on the map and in the ship designer | Dreadnoughts, early destroyers and submarines | Postwar classes, missiles | `fleet_entities/cwp_*_entities.txt` | Modular, hard; submarine is easiest |
 | 10 | Aircraft on carrier decks | Blériot XI | Carrier jets | aviation file in `fleet_entities` | Static, quick |

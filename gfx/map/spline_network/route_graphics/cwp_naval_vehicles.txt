@@ -1,4 +1,6 @@
-﻿steam_boats = {
+﻿# Models: tools/3d/ships.py. Freighters and tankers sail until the state's owner has containerization;
+# container ships and tankers after that.
+steam_boats = {
 	valid_spline_styles = { "naval_route" "coastal_naval_route" }
 
 	speed = 1.5
@@ -9,7 +11,31 @@
 	path_generation_mode = naval
 
 	tags = {
-		steam = {
+		cwp_general_cargo = {
+			trigger = {
+				scope:state = {
+					owner = { NOT = { has_technology_researched = containerization } }
+					market = {
+						mg:clippers = {
+							market_goods_sell_orders > 10 # Let's have a 'significant' amount of sales
+						}
+					}
+				}
+			}
+		}
+		cwp_containers = {
+			trigger = {
+				scope:state = {
+					owner = { has_technology_researched = containerization }
+					market = {
+						mg:clippers = {
+							market_goods_sell_orders > 10 # Let's have a 'significant' amount of sales
+						}
+					}
+				}
+			}
+		}
+		cwp_any_cargo = {
 			trigger = {
 				scope:state = {
 					market = {
@@ -23,12 +49,52 @@
 	}
 
 	route_entities = {
-		steam_transport_ship_01 = {
-			tags = { steam }
-			entity = "steam_transport_ship_01_entity"
+		cwp_ship_freighter_01 = {
+			tags = { cwp_general_cargo }
+			entity = "cwp_ship_freighter_01_entity"
 			position = 0
 			entity_length = 3.0
-			
+
+			count = {
+				value = 0
+				scope:state = {
+					market = {
+						mg:clippers = {
+							add = market_goods_sell_orders # Let's have a 'significant' amount of sales
+						}
+					}
+				}
+				divide = 4000
+				add = 1
+				max = 3
+			}
+		}
+		cwp_ship_container_01 = {
+			tags = { cwp_containers }
+			entity = "cwp_ship_container_01_entity"
+			position = 0
+			entity_length = 3.0
+
+			count = {
+				value = 0
+				scope:state = {
+					market = {
+						mg:clippers = {
+							add = market_goods_sell_orders # Let's have a 'significant' amount of sales
+						}
+					}
+				}
+				divide = 4000
+				add = 1
+				max = 3
+			}
+		}
+		cwp_ship_tanker_01 = {
+			tags = { cwp_any_cargo }
+			entity = "cwp_ship_tanker_01_entity"
+			position = 0
+			entity_length = 3.0
+
 			count = {
 				value = 0
 				scope:state = {

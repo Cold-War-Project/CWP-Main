@@ -775,4 +775,5 @@ def main():
         publish(out, "cwp_port_%s_01" % name, [build(sheet, level) for level in range(3)])
 
 
-main()
+if __name__ == "__main__":
+    main()
