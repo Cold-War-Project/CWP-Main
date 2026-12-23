@@ -78,23 +78,33 @@ def encode(img, fmt):
     return np.concatenate([_alpha_blocks(px[:, :, 3]), colour], 1).tobytes()
 
 
-def save(path, img, fmt):
-    """img: height x width x 3 (DXT1) or 4 (DXT5), 0..255, power-of-two sizes."""
+def save(path, img, fmt, mips=True):
+    """img: height x width x 3 (DXT1) or 4 (DXT5), 0..255; the top level's sides must divide by four."""
     img = np.asarray(img, np.float64)
     h, w = img.shape[:2]
     levels = [img]
-    while max(levels[-1].shape[:2]) > 1:
+    while mips and max(levels[-1].shape[:2]) > 1:
         top = levels[-1]
         if top.shape[0] > 1:
-            top = (top[0::2] + top[1::2]) / 2
+            top = (top[0:-1:2] + top[1::2]) / 2
         if top.shape[1] > 1:
-            top = (top[:, 0::2] + top[:, 1::2]) / 2
+            top = (top[:, 0:-1:2] + top[:, 1::2]) / 2
         levels.append(top)
     body = [encode(level, fmt) for level in levels]
-    header = struct.pack("<4s7I44x", b"DDS ", 124, 0xA1007, h, w, len(body[0]), 0, len(levels))
+    header = struct.pack("<4s7I44x", b"DDS ", 124, 0xA1007 if mips else 0x81007, h, w, len(body[0]), 0, len(levels) if mips else 0)
     header += struct.pack("<2I4s5I", 32, 4, fmt.encode(), 0, 0, 0, 0, 0)
-    header += struct.pack("<5I", 0x401008, 0, 0, 0, 0)
+    header += struct.pack("<5I", 0x401008 if mips else 0x1000, 0, 0, 0, 0)
     Path(path).write_bytes(header + b"".join(body))
+
+
+def save_plain(path, img):
+    """Uncompressed 32-bit file without mipmaps, for sizes that do not divide by four. img: height x width x 4, 0..255."""
+    img = np.asarray(img, np.uint8)
+    h, w = img.shape[:2]
+    header = struct.pack("<4s7I44x", b"DDS ", 124, 0x2100F, h, w, w * 4, 1, 1)
+    header += struct.pack("<2I4s5I", 32, 0x41, b"", 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
+    header += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
+    Path(path).write_bytes(header + img[..., [2, 1, 0, 3]].tobytes())
 
 
 def load(path):

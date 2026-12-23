@@ -1,4 +1,4 @@
-﻿# Agent documentation
+# Agent documentation
 
 Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for your task.
 
@@ -27,6 +27,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/vanilla-events.md` | Vanilla events the mod still runs: the KEEP/REWRITE/DISABLE table (`vanilla-events-table.tsv`), the rules applied, the phase B rewrites and fixes, what is open |
 | `areas/vanilla-updates.md` | Following Paradox patches: the `~/forge/vanilla` snapshot repo, the porting procedure, and what each patch (1.15.2, 1.15.3) needed |
 | `areas/models-3d.md` | 3D models: the Blender scripts in `tools/3d`, engine conventions, sources and licences, and which Victorian models to replace next |
+| `areas/painted-pictures.md` | State pictures and company backgrounds painted from the 3D models, how to make one, and which background a company uses |
 | `areas/ig-ideology-shifts.md` | Interest-group ideology shifts: the 1946 start baseline, law-hook shifts, new IG ideologies, phase plan |
 | `areas/economy-ladders.md` | PM ladder rules and `check_ladders.py`: same-tech rungs, backward rungs, add-on give-ups, decade gates; what the P0 fixes changed and what is still open |
 | `areas/pm-number-rounding.md` | The PM number rounding rule (whole below 10, 5s to 1,000, 100s to 10,000), profit-safe goods rounding, `tools/round_pm.py`, which generators call it, leftover exceptions |
