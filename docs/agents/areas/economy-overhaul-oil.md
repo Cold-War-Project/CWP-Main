@@ -1,0 +1,57 @@
+# Economy overhaul: oil, concessions, nationalization
+
+One commit per part. **Nothing here has run in game.** Rules for the crude-to-fuel chain are in [oil.md](oil.md).
+
+## 1. Foreign owners and the resource concession
+
+**What.** Where a foreign concession was in force on 1 January 1946 and the host could not work the field itself, the foreign country's investors own the wells and the refinery beside them. A treaty article, *Resource Concession*, keeps that ownership safe and pays the host 15% of the profit.
+
+| Host | Rigs | Refineries | Treaty with |
+|---|---|---|---|
+| Saudi Arabia | 3 US | 1 US | US |
+| Kuwait | 1 British | - | Britain (its overlord) |
+| Iraq | 1 British, 1 US | 1 British | Britain, US |
+| Iran | 8 British | 8 British | Britain |
+| Venezuela | 15 US, 7 Dutch | 1 US | US, Netherlands |
+| Colombia | 5 US | 1 US | US |
+| Peru | 3 US, 1 British | 1 US (Talara); Lima's stays Peruvian | US, Britain |
+| Ecuador | 1 British | 1 British | Britain |
+| Indonesia | 2 Dutch, 2 US | 1 Dutch, 1 US | none: the republic confirmed no colonial grant, so it may nationalize |
+
+Mexico and Argentina keep national oil. Bahrain's refinery (American in fact) stays local: it has no wells, and it would need a second treaty.
+
+**The article** (`common/treaty_articles/cwp_resource_concession.txt`): directed, host = source, investor = target. Flag `is_investment_rights`, no DLC check. The rights cover every building in the country, because the engine has no narrower form; the text says so. Influence cost 10 to the investor (vanilla's rights cost 25, but pay the host nothing). It can't stand beside vanilla's article between the same two countries when the concession is signed second. An overlord and its own subject may sign one, which vanilla forbids: that is how Kuwait has a royalty now and keeps the concession after independence.
+
+**The money** (`cwp_concession_monthly_payments`): on the first of the month each host gets share x `weekly_profit` x the fraction the investor's country owns, x 4.33 weeks, for each mine, well and platform in profit. The investor carries the same sum as a weekly expense (`cwp_concession_paid`). Loss-making buildings count as 0; an investor in default pays nothing and can be dropped without a relations penalty. Dividends are private, so script can't take the share from them. Refineries pay no share.
+
+**To widen it** to all foreign investment: `cwp_concession_covers_building` (what pays) and `cwp_concession_has_resources` (who can sign).
+
+### Start data and regeneration
+
+Owners are set by a table, never by hand: `tools/start_history/concessions_1946.tsv`, applied by
+
+```
+python3 -m tools.start_history concessions --write
+```
+
+It moves existing levels and never adds any: whatever a block holds is split over the owners by weight. The sizing slices keep foreign owners in proportion when they rescale a block, so ownership survives; rerun `concessions --write` last, after `companies --write`, to restore the exact split. It is idempotent. A foreign owner holds through a financial district in New York, the Home Counties or Holland, as vanilla's foreign entries do, and the command stops if that country has none there.
+
+The blame rule in `locks.py` treats these 27 blocks as hand-edited after the commit. A slice that must resize them needs an `overrides.tsv` row (building, this commit, slice, reason). Add it with the landed commit id.
+
+Each new owner in the table also needs its treaty in `common/history/treaties/cwp_resource_concessions.txt`.
+
+Sources are in the table; rows marked [mem] were not checked.
+
+### Pass marks
+
+Three runs against three of the same build without the part: seven Gulf producers at 5% or more of world crude in 1970 (0-1% before); Saudi rig levels 5 or more in 1970; Kuwait 3 or more in 1960; Venezuela's GDP in 1955 within 10%; US and British GDP inside the spread; at most two nationalizations in 1946-50.
+
+### Launch checks
+
+1. No new error.log lines from `cwp_resource_concession*`, `cwp_concession_*` or the 27 building blocks.
+2. DLCs off: as the US, the Saudi build menu is open and the treaty is listed with its 25-year term. If the flag needs the DLC, the owners stay but no one can build more.
+3. As Britain: the Kuwait treaty exists. If the engine refuses investment rights towards a subject, that treaty is missing and Kuwait gets no royalty; nothing else changes.
+4. As Venezuela: the levels show US and Dutch owners, nationalize is blocked, and it opens when the treaty ends.
+5. After one month: Venezuela's treasury rises by 4.33 x the weekly sum in the treaty text; the US and Dutch budgets show "Concession Payments" adding up to the same sum. This also tests `"fraction_of_levels_owned_by_country(scope:x)"` as a number, a documented form with no vanilla use.
+6. Observer run to 1955: foreign-owned levels grow. Vanilla's define names its own article type (`TREATY_ARTICLE_INVESTMENT_RIGHTS_ARTICLE_TYPE`), so the AI may ignore ours.
+7. Screens: treaty panel, article tooltip, treaty article lens.

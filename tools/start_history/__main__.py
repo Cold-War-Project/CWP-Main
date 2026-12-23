@@ -35,6 +35,7 @@ Run from the mod root (stdlib only):
             [--s10-probe SUMMARY:REPORT] [--since REV] --out PRED.tsv   # S13 final prediction per tag (resize.py)
   python3 -m tools.start_history s13-set [--set s13.tsv] [--base REF] [--write]   # S13 fixed rows (gold by value)
   python3 -m tools.start_history companies [--set TSV] [--base REF] [--write]   # start companies' levels (companies.py)
+  python3 -m tools.start_history concessions [--set TSV] [--write]   # foreign owners of the 1946 oil (concessions.py)
   python3 -m tools.start_history start-admin --save SAVE [--later SAVE] [--save-has-provision] [--report TSV] [--write]
                                                             # start bureaucracy: offices cover use (start_admin.py)
   python3 -m tools.start_history shares --base REF [--table TSV] [--write] [--report OUT.md]
@@ -621,6 +622,9 @@ def main(argv=None):
     r13.add_argument("--floor-data", help="the integrated probe's data pack, for S4's start-force floor cap")
     r13.add_argument("--write", action="store_true")
     r13.add_argument("--json")
+    cn = sub.add_parser("concessions")
+    cn.add_argument("--set", default=None, help="concessions_1946.tsv: host, state, building, owners, source")
+    cn.add_argument("--write", action="store_true")
     cp = sub.add_parser("companies")
     cp.add_argument("--set", default=None, help="companies.tsv: tag, company, state, building, levels, source")
     cp.add_argument("--base")
@@ -724,6 +728,9 @@ def main(argv=None):
     if args.cmd == "start-admin":
         from . import start_admin
         return start_admin.cmd_start_admin(args)
+    if args.cmd == "concessions":
+        from . import concessions
+        return concessions.cmd_concessions(args)
     if args.cmd == "companies":
         from . import companies
         return companies.cmd_companies(args)
