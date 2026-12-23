@@ -1,0 +1,146 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). The leading power and power transition.
+
+# Country scope, root = the leading power: root protects this country (subject, same bloc, alliance or defensive pact).
+cwp_sh_protected_by_root = {
+	NOT = { this = root }
+	OR = {
+		is_subject_of = root
+		AND = {
+			is_in_power_bloc = yes
+			is_in_same_power_bloc = root
+		}
+		cwp_ai_has_pact_with = { ALLY = root }
+	}
+}
+
+# Country scope: the target of a war opened by a foreign state (not a revolution or a secession).
+cwp_sh_under_foreign_attack = {
+	is_at_war = yes
+	is_diplomatic_play_target = yes
+	is_revolutionary = no
+	is_secessionist = no
+	any_country = {
+		has_war_with = prev
+		is_diplomatic_play_initiator = yes
+		is_revolutionary = no
+		is_secessionist = no
+	}
+}
+
+# root = the leading power, with an attacked ally in cwp_sh_lead_ally: it fights beside it, or pays or arms it by treaty.
+cwp_sh_lead_ally_helped = {
+	has_variable = cwp_sh_lead_ally
+	NOT = { has_war_with = var:cwp_sh_lead_ally }
+	OR = {
+		any_scope_war = { is_war_participant = root.var:cwp_sh_lead_ally }
+		any_scope_treaty = {
+			binds = root.var:cwp_sh_lead_ally
+			any_scope_article = {
+				source_country = root
+				OR = {
+					has_type = money_transfer
+					has_type = goods_transfer
+					has_type = military_assistance
+				}
+			}
+		}
+	}
+}
+
+# No scope: the second power weighs 70% of the first, is a great power, is not bound to it, and the two are not the
+# camp leaders of a Cold War still running (that contest has its own entry).
+cwp_sh_pt_can_open = {
+	has_global_variable = cwp_sh_pole_1
+	has_global_variable = cwp_sh_pole_2
+	NOT = { has_global_variable = cwp_sh_pt_open }
+	NOT = { has_global_variable = cwp_sh_pt_cooldown }
+	global_var:cwp_sh_share_2 >= 70
+	global_var:cwp_sh_pole_2 ?= {
+		country_rank >= rank_value:great_power
+		is_subject = no
+		NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_sh_pole_1 } }
+		# The head of a currency union can be the second power and a member of the first power's bloc.
+		trigger_if = {
+			limit = { is_in_power_bloc = yes }
+			NOT = { is_in_same_power_bloc = global_var:cwp_sh_pole_1 }
+		}
+		NOT = { has_war_with = global_var:cwp_sh_pole_1 }
+	}
+	NOT = {
+		AND = {
+			has_global_variable = cwp_cw_active
+			OR = {
+				AND = {
+					global_var:cwp_sh_pole_1 ?= { cwp_cw_is_west_leader = yes }
+					global_var:cwp_sh_pole_2 ?= { cwp_cw_is_east_leader = yes }
+				}
+				AND = {
+					global_var:cwp_sh_pole_1 ?= { cwp_cw_is_east_leader = yes }
+					global_var:cwp_sh_pole_2 ?= { cwp_cw_is_west_leader = yes }
+				}
+			}
+		}
+	}
+}
+
+cwp_sh_pt_is_leader = { global_var:cwp_sh_pt_leader ?= this }
+cwp_sh_pt_is_challenger = { global_var:cwp_sh_pt_challenger ?= this }
+
+# Country scope: a middle power between the two: a major power or above, sovereign, bound to neither, that borders the
+# challenger or stands with a country that does.
+cwp_sh_pt_in_between = {
+	has_global_variable = cwp_sh_pt_leader
+	has_global_variable = cwp_sh_pt_challenger
+	is_subject = no
+	is_revolutionary = no
+	country_rank >= rank_value:major_power
+	NOT = { cwp_sh_pt_is_leader = yes }
+	NOT = { cwp_sh_pt_is_challenger = yes }
+	NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_sh_pt_leader } }
+	NOT = { cwp_ai_has_pact_with = { ALLY = global_var:cwp_sh_pt_challenger } }
+	trigger_if = {
+		limit = { is_in_power_bloc = yes }
+		NOT = { global_var:cwp_sh_pt_leader ?= { is_in_same_power_bloc = prev } }
+		NOT = { global_var:cwp_sh_pt_challenger ?= { is_in_same_power_bloc = prev } }
+	}
+	has_strategic_land_adjacency = global_var:cwp_sh_pt_challenger
+}
+
+# No scope: no rivalry, a treaty that binds both, and cordial relations.
+cwp_sh_pt_in_accord = {
+	has_global_variable = cwp_sh_pt_leader
+	has_global_variable = cwp_sh_pt_challenger
+	global_var:cwp_sh_pt_challenger ?= { save_temporary_scope_as = cwp_sh_pt_ch }
+	global_var:cwp_sh_pt_leader ?= {
+		NOT = { has_war_with = scope:cwp_sh_pt_ch }
+		NOT = { has_diplomatic_pact = { who = scope:cwp_sh_pt_ch type = rivalry } }
+		scope:cwp_sh_pt_ch = { NOT = { has_diplomatic_pact = { who = prev type = rivalry } } }
+		"relations(scope:cwp_sh_pt_ch)" >= relations_threshold:cordial
+		any_scope_treaty = { binds = scope:cwp_sh_pt_ch }
+	}
+}
+
+# Country scope, root = the leading power: a protected country under foreign attack that root is not yet helping.
+cwp_sh_lead_ally_in_need = {
+	NOT = { is_country_type = decentralized }
+	is_at_war = yes
+	NOT = { has_variable = cwp_sh_lead_recent }
+	NOT = { has_war_with = root }
+	cwp_sh_protected_by_root = yes
+	cwp_sh_under_foreign_attack = yes
+	NOT = { any_scope_war = { is_war_participant = root } }
+	# Aid already flowing from the leader is help already given: no call.
+	NOT = {
+		any_scope_treaty = {
+			binds = root
+			any_scope_article = {
+				source_country = root
+				OR = {
+					has_type = money_transfer
+					has_type = goods_transfer
+					has_type = military_assistance
+				}
+			}
+		}
+	}
+}

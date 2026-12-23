@@ -26,6 +26,7 @@ Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for yo
 | `areas/irregular-war-and-draft.md` | Backed rebels who fight as guerrillas, tank armies tied to the roads, and what the dead of a chosen war cost a country with conscription |
 | `areas/intelligence.md` | The intelligence service: capacity, rivals as targets, results, turned sources |
 | `areas/broadcasting.md` | International broadcasting into countries without a free press |
+| `areas/second-half.md` | The second half of the campaign (`cwp_sh_`): the Balance of Power, the Soviet question, the leading power, reform and opening, the left behind, backsliding, the union after the common market, ageing, climate, the last page |
 | `areas/regime-change.md` | Which laws a regime change imposes: per-group thresholds, the progressiveness changes behind them, and what the 1946 law packages give |
 | `areas/mass-migrations.md` | Scripted mass migrations (`cwp_mig_`): the flow system, the four hooks, the named exceptions with their switches, what to test in game |
 | `areas/start-governments.md` | 1946 start governments: the legitimacy rule (ruling IGs hold at least half the clout), which IGs rule each country, and which IG each head of government leads |

@@ -1,0 +1,117 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md). Ageing, a warming world, the last page.
+
+cwp_sh_cl_adapt_button = {
+	name = "cwp_sh_cl_adapt_button"
+	desc = "cwp_sh_cl_adapt_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_climate
+			NOT = { has_variable = cwp_sh_cl_adapt }
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		in_default = no
+		custom_tooltip = {
+			text = cwp_stance_lockout_tt
+			NOT = { has_variable = cwp_sh_cl_adapt_lockout }
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_cl_adapt_je_tt
+		hidden_effect = {
+			set_variable = cwp_sh_cl_adapt
+			add_modifier = { name = cwp_sh_cl_adapt }
+			cwp_stance_renew_cost = { COST = cwp_sh_cl_adapt_cost TIER = cwp_cost_s }
+		}
+	}
+
+	ai_chance = {
+		value = 5
+		if = {
+			limit = { cwp_sh_heat_steps >= 3 }
+			add = 5
+		}
+	}
+}
+
+cwp_sh_cl_adapt_end_button = {
+	name = "cwp_sh_cl_adapt_end_button"
+	desc = "cwp_sh_cl_adapt_end_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_climate
+			has_variable = cwp_sh_cl_adapt
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	effect = {
+		custom_tooltip = cwp_stance_end_tt
+		hidden_effect = {
+			cwp_sh_cl_end_adapt = yes
+			set_variable = { name = cwp_sh_cl_adapt_lockout years = 1 }
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { scaled_debt > 0.8 }
+			value = 40
+		}
+	}
+}
+
+cwp_sh_cl_accord_button = {
+	name = "cwp_sh_cl_accord_button"
+	desc = "cwp_sh_cl_accord_button_desc"
+
+	visible = {
+		trigger_if = {
+			limit = { exists = root }
+			has_journal_entry = je_cwp_sh_climate
+		}
+		trigger_else = { always = no }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_sh_cl_no_accord_tt
+			NOT = { has_global_variable = cwp_sh_cl_accord_open }
+		}
+		country_rank >= rank_value:major_power
+	}
+
+	effect = {
+		custom_tooltip = cwp_sh_cl_accord_je_tt
+		hidden_effect = {
+			set_global_variable = { name = cwp_sh_cl_accord_open years = 10 }
+			every_country = {
+				limit = {
+					has_journal_entry = je_cwp_sh_climate
+					NOT = { var:cwp_sh_cl_accord ?= 1 }
+				}
+				trigger_event = { id = cwp_sh_cl.2 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 3
+		if = {
+			limit = { cwp_sh_heat_steps >= 4 }
+			add = 7
+		}
+	}
+}

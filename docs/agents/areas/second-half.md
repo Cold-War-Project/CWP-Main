@@ -1,0 +1,92 @@
+# The second half of the game, 1991 to 2046
+
+Design draft: Jack, 23 December 2026 ("just build it, keep it on a separate branch, and I'll tell you what goes in and out"). One commit per part, so each part can be left out. **Nothing here has run in game.** Key prefix `cwp_sh_`, namespaces `cwp_sh_*`.
+
+Rules for every part: no tags, dates or named people in triggers (dates never decide anything); yearly readings cached in variables; no weekly loops and no loops over pops; works without the power bloc and foreign investment content; every ending records itself with `cwp_record_ending`.
+
+## 1. The handover
+
+**Camps are dissolved when the Cold War ends.** `cwp_cw_update_camps` runs only from `je_cwp_cold_war`, so after an ending the last camps used to stay frozen, and about 75 files read them. `cwp_cw_dissolve_camps` (`common/scripted_effects/cwp_cold_war_effects.txt`) now runs last in every ending, after the victory modifiers, which read `cwp_cw_west`. It clears the camp variables and leaders and closes the losing side's military treaty (`cwp_wp_dissolved` / `cwp_nato_dissolved`, read by a new outcome in each treaty's entry). `cwp_cw_has_ended` is the trigger to read.
+
+Readers changed: the three aid pacts end (`requirement_to_maintain`); the non-aligned leader template no longer opens; an open Helsinki conference lapses instead of breaking down. The other readers treat a country with no camp as non-aligned, which is right: coup sponsors back anyone, proxy war decisions close, AI camp motives switch off.
+
+**The Balance of Power** (`je_cwp_sh_world_order`): a page and a map mode, no buttons and no ending. It opens when the Cold War is over or a great power has `economic_globalization`. Once a year `cwp_sh_update_world_order` gives each country a weight: its own economy, its subjects' and half its bloc members'. Unipolar: nobody else above half of the first. Multipolar: the third is at half or more. Bipolar: otherwise. A change must be read three years running, then event `cwp_sh_world.1` reports it to major powers and above. The mood line reads rivalries and wars among the three, and the share of world output in open economies (under 60% = closed blocs).
+
+Other parts read `cwp_sh_pole_1..3`, `cwp_sh_share_2/3` and `cwp_sh_is_leading_power`.
+
+Checked offline on nine observer runs before the build (project files, `sprint-designs/1991-2046/sim/board.py`): 5 bipolar, 3 multipolar and 1 unipolar in 1991.
+
+To check in game: force both endings from a save, then look for frozen camps, the pacts, the two treaties; the map mode and page on screen; whether the page opens on an old save.
+
+## 2. The Soviet question
+
+- **The crisis can come round again.** `cwp_ebloc_stagnation_done_var` and `cwp_ebloc_perestroika_done_var` last 15 years instead of forever, and `cwp_ebloc_stagnation_decay_var` 10 (as long as its modifier). Opening the reform course clears the coup results of an earlier one (`cwp_sh_reform_course_open`), which would otherwise end it at once.
+- **Reform without democracy** (`economy_only`): a party-state with cooperative ownership or interventionism, neither free speech nor assembly, legitimacy 50, GDP per head up 25% since the course opened, all held five years. The Soviet Union already ran cooperative ownership in 3 of 9 test runs, so growth and the holding period do the work.
+- **Openness without results**: while press or assembly is free and living standards have not risen by 1 since the course opened, legitimacy -20 (`cwp_sh_open_criticism`). This is the lever behind the break-up: `je_cwp_frag_nations` needs legitimacy under 40, and no long run had opened it.
+- **Settlement**: a third ending of `je_cwp_cold_war`. The camp leaders are at peace, not rivals and at least cordial for 60 months. Both camps and both treaties dissolve. Expected to be rare: relations were around -60 with a rivalry in the one save read.
+
+Target for a Soviet crisis: break-up about half the time, reform and a forced hold a quarter each (Jack has not ruled on it; default taken).
+
+To check in game: whether the national question now opens for the Soviet Union in a long run; the reform course on a second opening; the settlement outcome forced by console (`set_global_variable cwp_sh_settlement_months`).
+
+## Leading power, power transition, peace dividend
+
+Files: `cwp_sh_powers*` in journal_entries, scripted_buttons, scripted_effects, scripted_triggers; events `cwp_sh_lead`, `cwp_sh_pt`, `cwp_sh_world.2-3`.
+
+- **Primacy** (`je_cwp_sh_leading_power`) opens for the weightiest country when `cwp_sh_is_leading_power` holds (yearly check). Three grand strategies, one at a time, five years between changes. Deep engagement scales with the number of protected countries (subjects, bloc members, defense pacts; capped at 15) and its price grows with the same number.
+- Twist: when a protected country is attacked by a foreign state, the leader has six months to join the war or to send money, goods or military assistance by treaty. The JE only reads the war and treaty screens. A country attacked counts once in five years.
+- **Power Transition** (`je_cwp_sh_power_transition`, contextless) opens when the second power weighs 70% of the first. Middle powers next to the challenger may hedge. A challenger that asserts itself below 85% faces a counterbalancing coalition penalty.
+- **Peace dividend**: offered to major powers of the winning side when `je_cwp_cold_war` ends (both sides in a settlement). The army must really shrink by a quarter (`army_size`) within five years.
+- `primacy_held` is recorded by the last page of the campaign, not by the entry.
+
+## Reform and opening
+
+Files: `cwp_sh_opening*`, events `cwp_sh_ro`. Opens as an offer for a sovereign country with 1% of the world's people and at most 25% of the first power's income per head (`cwp_sh_ro_candidate`). It is exclusive with the developmental state template.
+
+- The checklist is the button's `possible` block (literacy 60%, a market law, a trade or investment treaty with a country twice as rich, peace, legitimacy 50, solvency). The AI is steered through `cwp_je_ai_wants_law`.
+- The only economic effect is `country_tech_spread_mult`, 5% to 25%, shrinking as the gap closes. There is **no growth bonus**. The best 20 years of any test game gave 2.2 times, so `miracle` will not appear until the economy branch finds what holds poor giants back.
+- Twist: when income per head doubles, the middle class asks for rights. A promise is judged by the laws in force after five years; surveillance is paid for every week.
+- `cwp_sh_giant_open` (global) is read by the left behind.
+
+## The left behind, democratic backsliding
+
+Files: `cwp_sh_backlash*`, events `cwp_sh_lb` and `cwp_sh_bs`, game rule `cwp_sh_pressures` (`common/game_rules/cwp_sh_rules.txt`: full, gentle = half the economic penalties, off).
+
+- **The Left Behind** marks the three most industrial states (20 factory levels or more) of a rich major power. Wave 1 needs `cwp_sh_giant_open` and `economic_globalization`; wave 2 needs `autonomous_industrial_robots`. Each wave comes once per country. The -10% throughput is a **push by the mod**: the game doesn't produce this decline itself.
+- Endings read the simulation: workplaces in the marked states, the trade law, tax and welfare laws with social security level 4.
+- **Democratic Backsliding** follows one interest group leader (`cwp_sh_bs_leader`). It opens at 15% radicals with one more grievance, for a leader in opposition. Two years out of power after governing count as voted out. While that person governs, one shortcut a year is offered. Each gives legitimacy, and `cwp_sh_bs_hollow` grows with years in power times shortcuts, so after some years the shortcuts are all that holds the government up.
+- No new political movement was added; the design's `movement_cwp_sovereigntist` can follow if the entry works.
+
+## Ever closer union, after the plan
+
+Files: `cwp_sh_union*`, `cwp_sh_after_plan.txt`, events `cwp_sh_eu` and `cwp_sh_ap`; hooks in `cwp_eur_integration.txt` and two dynamic country name files.
+
+- `je_cwp_eur_communities` goes on after the common market: `cwp_eur_ec_stage` 3 (single market) and 4 (common currency), each by a treaty every parliament must ratify. A member may keep an opt-out from the currency. A federation needs 20 years of common currency, two thirds of the members and the largest one; only countries that voted for it are annexed. The federation keeps the largest member's tag and gets the name European Federation (Germany, France, Britain, Italy; any other tag keeps its own name).
+- Twist: a member of the currency that defaults is everyone's problem. The largest solvent member pays with conditions, pays without, or lets it leave. The payment is real money (`add_treasury`).
+- A federation is formed once: `cwp_sh_eu_federation_formed` hides the Schuman decision afterwards.
+- Exit: a member with a left-behind region, a nationalist in power or a bitter rescue may hold a referendum (one every ten years).
+- When the banking branch lands, `in_default` in `cwp_sh_eu_monthly` should also read its foreign debt crisis trigger.
+- In the Balance of Power, the largest currency member carries the weight of all of them, and no longer counts for its military bloc.
+- **After the Plan** (`je_cwp_sh_after_plan`) opens for a country whose communist state has fallen (`cwp_sh_ap_due`, set with `cwp_tr_fell`). It is about ownership; the political side is `je_cwp_eur_transition`. Cash auctions strengthen the Industrialists and make every law harder to pass, which is how partial reform gets stuck.
+
+## Ageing, a warming world, the last page
+
+Files: `cwp_sh_slow*`, events `cwp_sh_ag`, `cwp_sh_cl`, `cwp_sh_world.4`; six harvest conditions in `common/harvest_condition_types/00_harvest_condition_types.txt`.
+
+- **The Ageing Society.** The game has no ages. `cwp_sh_age` is an index read from smoothed yearly population growth (step 0.5 less a fifth of the growth in percent, 0 to 0.6), kept for every country over two million from 1946. The entry opens at 32 with 10 million people. Yearly jumps beyond 6% are taken for annexations and ignored.
+- Exits: ten years of an open migration law, two thirds of factory levels on programmable robots or better (`cwp_sh_ag_robot_factory` lists the methods: extend it when a robot method is added), or ten solvent years without pensions or with graduated taxation.
+- **A Warming World.** `cwp_sh_heat` starts at 0.6 degrees when a great power knows `economic_globalization` and rises by 0.021 a year times world pollution over its first reading. The heat stays on a country after its entry ends. Steps at 1.0 and 1.5 raise the chance of droughts, floods, heatwaves, wildfires, storms and torrential rains by a quarter each. Farms lose 1% for every 0.1 degree above 0.8, 10% at most.
+- The accord is an event for all countries with the entry, proposed by a button once in ten years. When the UN voting design is built, move it there.
+- **The last page** (`cwp_sh_world.4`) shows to human players from June 2045. It names the order left behind and records the endings of entries still open. It decides nothing.
+
+## What a test launch must check
+
+1. Load log: `add = pollution_generation` and `game_date >= 2045.6.1` have little or no vanilla precedent in this form.
+2. From a late save, in the console: `effect cwp_sh_ro_try_offer = yes`, `effect cwp_sh_lb_try_open = yes`, `effect cwp_sh_bs_try_open = yes`, `effect cwp_sh_lead_try_open = yes`, `effect cwp_sh_show_last_page = yes`; check the entry, the status lines, the buttons and the map colors.
+3. Whether the state penalty of the left behind reads as state modifiers in the state panel.
+4. An observer run past 1991, with the time per year measured: the yearly pass loops over every state once (`cwp_sh_world_pollution`).
+
+5. Whether `is_diplomatic_play_initiator` and `is_diplomatic_play_target` stay true during the war itself: the attacked ally and the end of biding one's time depend on it.
+6. The World Order page and the map with a currency union inside a military bloc.
+
+An independent review read the whole branch once and its findings were fixed. Nothing here has been run in the game yet.

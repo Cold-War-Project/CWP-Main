@@ -222,3 +222,57 @@ cwp_cw_record_departure = {
 	scope:cw_west ?= { trigger_event = { id = cwp_cold_war.2 } }
 	scope:cw_east ?= { trigger_event = { id = cwp_cold_war.2 } }
 }
+
+# No scope. Called last in every ending of je_cwp_cold_war, after the victory modifiers, which read cwp_cw_west: the
+# camps no longer exist, so no country belongs to one and nobody leads one. Without this the last monthly camps would
+# stay frozen, and aid, coups, reactions and the AI would read them for the rest of the campaign. Readers treat a
+# missing camp as non-aligned; those that need the Cold War itself test cwp_cw_has_ended or cwp_cw_active.
+# EAST_TREATY / WEST_TREATY = yes|no: the camp's military treaty is dissolved with it.
+cwp_cw_dissolve_camps = {
+	every_country = {
+		limit = {
+			OR = {
+				has_variable = cwp_cw_east
+				has_variable = cwp_cw_west
+				has_variable = cwp_cw_core
+				has_variable = cwp_cw_was_east
+			}
+		}
+		remove_variable = cwp_cw_east
+		remove_variable = cwp_cw_west
+		remove_variable = cwp_cw_core
+		remove_variable = cwp_cw_was_east
+	}
+	if = {
+		limit = { has_global_variable = cwp_cw_west_leader }
+		remove_global_variable = cwp_cw_west_leader
+	}
+	if = {
+		limit = { has_global_variable = cwp_cw_east_leader }
+		remove_global_variable = cwp_cw_east_leader
+	}
+	if = {
+		limit = {
+			always = $EAST_TREATY$
+			has_global_variable = cwp_wp_founded
+		}
+		remove_global_variable = cwp_wp_founded
+		set_global_variable = cwp_wp_dissolved
+		every_country = {
+			limit = { cwp_io_is_member = { ORG = wp } }
+			cwp_io_remove_member = { ORG = wp }
+		}
+	}
+	if = {
+		limit = {
+			always = $WEST_TREATY$
+			has_global_variable = cwp_nato_founded
+		}
+		remove_global_variable = cwp_nato_founded
+		set_global_variable = cwp_nato_dissolved
+		every_country = {
+			limit = { cwp_io_is_member = { ORG = nato } }
+			cwp_io_remove_member = { ORG = nato }
+		}
+	}
+}

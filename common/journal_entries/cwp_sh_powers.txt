@@ -1,0 +1,319 @@
+﻿# Cold War Project: the second half of the game (docs/agents/areas/second-half.md).
+# je_cwp_sh_leading_power      Primacy: the weightiest country on the World Order page holds one of three grand strategies.
+#                              Twist: protection is judged when a protected country is attacked.
+# je_cwp_sh_power_transition   the first and second power, with the middle powers between them (contextless).
+
+je_cwp_sh_leading_power = {
+	icon = "gfx/interface/icons/event_icons/event_imperial_eagle.dds"
+	group = je_group_foreign_affairs
+
+	activation_description = { always = yes }
+
+	# Added by cwp_sh_lead_try_open only (see cwp_tmpl_blocs.txt on why there is no is_shown_when_inactive).
+
+	scripted_button = cwp_sh_lead_engage_button
+	scripted_button = cwp_sh_lead_multilateral_button
+	scripted_button = cwp_sh_lead_offshore_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_lead_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_lead_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_leading_power_status_ally
+				trigger = { has_variable = cwp_sh_lead_ally }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_leading_power_status_1
+				trigger = { var:cwp_sh_lead_stance ?= 1 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_leading_power_status_2
+				trigger = { var:cwp_sh_lead_stance ?= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_leading_power_status_3
+				trigger = { var:cwp_sh_lead_stance ?= 3 }
+			}
+			desc = je_cwp_sh_leading_power_status_0
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_leading_power_overtaken_header
+		effect_header = je_cwp_sh_leading_power_overtaken_effect_header
+		conclusion_desc = je_cwp_sh_leading_power_overtaken_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lead_second_tt
+				has_variable = cwp_sh_lead_second_years
+				var:cwp_sh_lead_second_years >= 5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_leading_power END = overtaken }
+			add_modifier = { name = cwp_sh_relative_decline years = 10 is_decaying = yes }
+			hidden_effect = { cwp_sh_lead_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_leading_power_overstretch_header
+		effect_header = je_cwp_sh_leading_power_overstretch_effect_header
+		conclusion_desc = je_cwp_sh_leading_power_overstretch_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lead_fatigue_tt
+				has_variable = cwp_sh_lead_fatigue
+				var:cwp_sh_lead_fatigue >= 36
+			}
+			OR = {
+				government_legitimacy < 40
+				scaled_debt > 0.5
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_leading_power END = overstretch }
+			add_modifier = { name = cwp_sh_imperial_overstretch years = 10 is_decaying = yes }
+			hidden_effect = { cwp_sh_lead_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_leading_power_retrenchment_header
+		effect_header = je_cwp_sh_leading_power_retrenchment_effect_header
+		conclusion_desc = je_cwp_sh_leading_power_retrenchment_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_lead_offshore_tt
+				has_variable = cwp_sh_lead_offshore_years
+				var:cwp_sh_lead_offshore_years >= 10
+			}
+			custom_tooltip = {
+				text = cwp_sh_not_unipolar_tt
+				NOT = { global_var:cwp_sh_order ?= 1 }
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_leading_power END = retrenchment }
+			add_modifier = { name = cwp_sh_retrenchment years = 10 }
+			hidden_effect = { cwp_sh_lead_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_sh_leading_power_void_desc
+		trigger = {
+			OR = {
+				is_subject = yes
+				country_rank < rank_value:major_power
+			}
+		}
+		effect = {
+			cwp_record_ending = { JE = sh_leading_power END = void }
+			hidden_effect = { cwp_sh_lead_cleanup = yes }
+		}
+	}
+
+	weight = 200
+	transferable = no
+	can_revolution_inherit = no
+	should_be_pinned_by_default_uninvolved_or_context = yes
+}
+
+je_cwp_sh_power_transition = {
+	group = je_group_foreign_affairs
+	context = none
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	activation_description = { always = yes }
+
+	should_be_involved = {
+		OR = {
+			cwp_sh_pt_is_leader = yes
+			cwp_sh_pt_is_challenger = yes
+			cwp_sh_pt_in_between = yes
+		}
+	}
+	should_show_when_not_involved = { always = yes }
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	scripted_button = cwp_sh_pt_engage_button
+	scripted_button = cwp_sh_pt_contain_button
+	scripted_button = cwp_sh_pt_bide_button
+	scripted_button = cwp_sh_pt_assert_button
+	scripted_button = cwp_sh_pt_hedge_button
+
+	on_monthly_pulse = {
+		effect = { cwp_sh_pt_monthly = yes }
+	}
+
+	on_yearly_pulse = {
+		effect = { cwp_sh_pt_yearly = yes }
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_sh_power_transition_status_war
+				trigger = { global_var:cwp_sh_pt_leader ?= { has_war_with = global_var:cwp_sh_pt_challenger } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_power_transition_status_accord
+				trigger = { cwp_sh_pt_in_accord = yes }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_power_transition_status_contain
+				trigger = { global_var:cwp_sh_pt_leader ?= { var:cwp_sh_pt_stance ?= 2 } }
+			}
+			triggered_desc = {
+				desc = je_cwp_sh_power_transition_status_assert
+				trigger = { global_var:cwp_sh_pt_challenger ?= { var:cwp_sh_pt_stance ?= 4 } }
+			}
+			desc = je_cwp_sh_power_transition_status_calm
+		}
+	}
+
+	map_color = {
+		if = {
+			limit = { owner ?= { cwp_sh_pt_is_leader = yes } }
+			value = "cwp_sh_pole_1"
+		}
+		else_if = {
+			limit = { owner ?= { cwp_sh_pt_is_challenger = yes } }
+			value = "cwp_sh_pole_2"
+		}
+		else_if = {
+			limit = { owner ?= { var:cwp_sh_pt_stance ?= 5 } }
+			value = "cwp_sh_side_3"
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_power_transition_war_header
+		effect_header = je_cwp_sh_power_transition_war_effect_header
+		conclusion_desc = je_cwp_sh_power_transition_war_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_pt_war_tt
+				global_var:cwp_sh_pt_leader ?= { has_war_with = global_var:cwp_sh_pt_challenger }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = war }
+			custom_tooltip = cwp_sh_pt_over_tt
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_power_transition_passed_header
+		effect_header = je_cwp_sh_power_transition_passed_effect_header
+		conclusion_desc = je_cwp_sh_power_transition_passed_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_pt_passed_tt
+				has_global_variable = cwp_sh_pole_1
+				global_var:cwp_sh_pole_1 = global_var:cwp_sh_pt_challenger
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = passed }
+			global_var:cwp_sh_pt_challenger ?= { add_modifier = { name = cwp_sh_new_leader years = 10 } }
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_power_transition_accommodation_header
+		effect_header = je_cwp_sh_power_transition_accommodation_effect_header
+		conclusion_desc = je_cwp_sh_power_transition_accommodation_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_pt_accord_tt
+				cwp_sh_pt_in_accord = yes
+			}
+			custom_tooltip = {
+				text = cwp_sh_pt_accord_months_tt
+				has_global_variable = cwp_sh_pt_accord_months
+				global_var:cwp_sh_pt_accord_months >= 120
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = accommodation }
+			global_var:cwp_sh_pt_leader ?= { add_modifier = { name = cwp_sh_accommodation years = 10 } }
+			global_var:cwp_sh_pt_challenger ?= { add_modifier = { name = cwp_sh_accommodation years = 10 } }
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_power_transition_stalled_header
+		effect_header = je_cwp_sh_power_transition_stalled_effect_header
+		conclusion_desc = je_cwp_sh_power_transition_stalled_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_pt_stalled_tt
+				has_global_variable = cwp_sh_share_2
+				global_var:cwp_sh_share_2 < 55
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = stalled }
+			custom_tooltip = cwp_sh_pt_over_tt
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		header = je_cwp_sh_power_transition_standoff_header
+		effect_header = je_cwp_sh_power_transition_standoff_effect_header
+		conclusion_desc = je_cwp_sh_power_transition_standoff_desc
+		color = "blue_negative"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_sh_pt_standoff_tt
+				has_global_variable = cwp_sh_pt_months
+				global_var:cwp_sh_pt_months >= 180
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = standoff }
+			custom_tooltip = cwp_sh_pt_over_tt
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_cwp_sh_power_transition_void_desc
+		trigger = {
+			OR = {
+				NOT = { global_var:cwp_sh_pt_leader ?= { is_country_alive = yes } }
+				NOT = { global_var:cwp_sh_pt_challenger ?= { is_country_alive = yes } }
+			}
+		}
+		effect = {
+			cwp_record_ending_global = { JE = sh_power_transition END = void }
+			hidden_effect = { cwp_sh_pt_cleanup = yes }
+		}
+	}
+
+	weight = 210
+	transferable = no
+}
