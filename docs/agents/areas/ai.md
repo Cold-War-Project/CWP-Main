@@ -642,6 +642,16 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       automobiles or steel, from abroad, and Saudi trade capacity was full in the 1946 shortage games.
     - It cannot make them rich alone. A well needs 4,000 workers and Kuwait has about 36,000 (economy sprint draft 4), so
       expect a second or third well, not a boom. Foreign workers, concessions and output per worker are that draft's.
+    - Branch `claude/project-thread-ipanep`: `TRADE_CENTER_MINIMUM_GDP_MARKET_CAPITAL` 100,000 -> 1,000, for every AI
+      country. In three 1991 runs (da73, 9d95, 6b31) Kuwait, Bahrain, Qatar and the Trucial States had no trade centre in any
+      yearly save, and after leaving the British market their GDP was far below the vanilla limit (Kuwait 210-400 thousand
+      before, 10-60 thousand in the years after; Qatar 1.5-4 thousand), so protectionism alone may not get them one. The runs' isolationism
+      would also explain it; which of the two mattered is not separated. Vanilla warns that lower limits cost
+      performance; 14 to 21 countries a save sat under 2 million GDP without a trade centre.
+    - Same branch: a tiny oil state no longer counts as a patrimonial elite (item 26). Qatar and the Trucial States start
+      with landowner and clergy governments and no well, so at independence they would have built at x0.8.
+    - Not solved here: about 30 of 52 released countries a run lost more than half their GDP within about two years of
+      leaving their overlord, many of them with trade centres.
     - Untested in game. Measure wells, trade centres, trade capacity and population for KUW BHN QAT ABU NEJ against a
       baseline, whether all four hold the strategy at the start (if not, `has_potential_resource` may wait for the offshore
       technology), and that they have enough food.
