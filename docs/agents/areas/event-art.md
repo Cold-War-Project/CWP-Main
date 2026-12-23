@@ -1,6 +1,6 @@
 # Event art
 
-Pictures shown in event windows, and what still needs painting. Sources and credits: `credits.txt`, "Event Pictures".
+Pictures shown in event windows and on loading screens, and what still needs painting. Sources and credits: `credits.txt`, "Event Pictures".
 
 ## Rules (Jack, 2026-12-23)
 
@@ -47,4 +47,13 @@ Pictures shown in event windows, and what still needs painting. Sources and cred
 | `airlift` | 3 | Transport aircraft landing or unloading |  |
 | `kidnapping` | 1 | Political kidnapping or terrorism of the 1970s | `westbloc_euroterrorism` |
 
-Other placeholder art (the ten loading screens and the images copied from them, seven state pictures) has no replacement yet either.
+## Loading screens and backgrounds
+
+The seven December paintings are also the loading screens (Jack, 2026-12-23), cropped to 16:9 by `.claude/tools/loading_screens.py`. The same script writes the 18 fallback files with DLC names, the start screen, the menu and pause backgrounds, and the grey picture in the politics panels.
+
+- `victoria3_load_0` to `_6` hold the seven. `_7` to `_9` repeat three of them at weight 0 until there are ten paintings: without a file there, vanilla's screen would come back.
+- Files are 2560x1440 DXT1. Six originals are 2336 pixels wide or more; `Lone_Gunman` is only 1600x900 and looks softer, so ask for a larger original.
+- The game's own marks cover the top left corner (status text) and the bottom right corner (logos, 462x185 at 1080p).
+- The menu background is covered by the menu video. It shows on the load game and credits screens.
+
+The seven AI-made state pictures (`gfx/state_pictures`) still have no replacement.
