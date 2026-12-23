@@ -10,19 +10,19 @@ cwp_dis.1 = {
 		first_valid = {
 			triggered_desc = {
 				desc = cwp_dis.1.t_quake
-				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = earthquake } }
+				trigger = { var:cwp_dis_type ?= flag:earthquake }
 			}
 			triggered_desc = {
 				desc = cwp_dis.1.t_tsunami
-				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = tsunami } }
+				trigger = { var:cwp_dis_type ?= flag:tsunami }
 			}
 			triggered_desc = {
 				desc = cwp_dis.1.t_flood
-				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = flood } }
+				trigger = { var:cwp_dis_type ?= flag:flood }
 			}
 			triggered_desc = {
 				desc = cwp_dis.1.t_cyclone
-				trigger = { scope:cwp_dis_state.state_region = { has_harvest_condition = extreme_winds } }
+				trigger = { var:cwp_dis_type ?= flag:extreme_winds }
 			}
 			desc = cwp_dis.1.t_other
 		}
@@ -105,11 +105,11 @@ cwp_dis.1 = {
 			position = 0
 			check_range_bounds = no
 			add_modifier = { name = cwp_dis_favoured years = 2 }
-			root = { set_variable = { name = cwp_dis_ig value = prev } }
+			root = { set_variable = { name = cwp_dis_ig value = prev days = 400 } }
 		}
 		custom_tooltip = cwp_dis.1.c_tt
 		hidden_effect = {
-			set_variable = cwp_dis_graft
+			set_variable = { name = cwp_dis_graft days = 400 }
 			trigger_event = { id = cwp_dis.6 days = 365 }
 		}
 		ai_chance = {
@@ -151,17 +151,21 @@ cwp_dis.2 = {
 	option = {
 		name = cwp_dis.2.a
 		custom_tooltip = cwp_dis.2.a_tt
+		custom_tooltip = cwp_cost_s_12m_tt
 		hidden_effect = {
 			if = {
-				limit = { global_var:cwp_cw_west_leader ?= this }
-				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_w value = root days = 120 } }
-			}
-			else_if = {
-				limit = { global_var:cwp_cw_east_leader ?= this }
-				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_e value = root days = 120 } }
-			}
-			else = {
-				scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_n value = root days = 120 } }
+				limit = { scope:cwp_dis_victim ?= { has_variable = cwp_dis_waiting } }
+				if = {
+					limit = { global_var:cwp_cw_west_leader ?= this }
+					scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_w value = root days = 120 } }
+				}
+				else_if = {
+					limit = { global_var:cwp_cw_east_leader ?= this }
+					scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_e value = root days = 120 } }
+				}
+				else = {
+					scope:cwp_dis_victim = { set_variable = { name = cwp_dis_offer_n value = root days = 120 } }
+				}
 			}
 		}
 		ai_chance = {
@@ -211,6 +215,25 @@ cwp_dis.3 = {
 				desc = cwp_dis.3.d_offers
 				trigger = {
 					OR = {
+						AND = {
+							has_variable = cwp_dis_offer_w
+							has_variable = cwp_dis_offer_e
+						}
+						AND = {
+							has_variable = cwp_dis_offer_w
+							has_variable = cwp_dis_offer_n
+						}
+						AND = {
+							has_variable = cwp_dis_offer_e
+							has_variable = cwp_dis_offer_n
+						}
+					}
+				}
+			}
+			triggered_desc = {
+				desc = cwp_dis.3.d_offer_one
+				trigger = {
+					OR = {
 						has_variable = cwp_dis_offer_w
 						has_variable = cwp_dis_offer_e
 						has_variable = cwp_dis_offer_n
@@ -227,11 +250,36 @@ cwp_dis.3 = {
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 	icon = "gfx/interface/icons/event_icons/event_trade.dds"
 
-	trigger = { has_variable = cwp_dis_waiting }
+	trigger = {
+		has_variable = cwp_dis_waiting
+		var:cwp_dis_state ?= { owner = root }
+	}
 
 	immediate = {
 		save_scope_as = cwp_dis_victim
 		var:cwp_dis_state ?= { save_scope_as = cwp_dis_state }
+		# An offer lapses if the donor is gone, at war with us or now our subject.
+		if = {
+			limit = {
+				has_variable = cwp_dis_offer_w
+				NOT = { var:cwp_dis_offer_w ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+			}
+			remove_variable = cwp_dis_offer_w
+		}
+		if = {
+			limit = {
+				has_variable = cwp_dis_offer_e
+				NOT = { var:cwp_dis_offer_e ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+			}
+			remove_variable = cwp_dis_offer_e
+		}
+		if = {
+			limit = {
+				has_variable = cwp_dis_offer_n
+				NOT = { var:cwp_dis_offer_n ?= { is_country_alive = yes cwp_dis_can_donate = yes } }
+			}
+			remove_variable = cwp_dis_offer_n
+		}
 		var:cwp_dis_offer_w ?= { save_scope_as = cwp_dis_donor_w }
 		var:cwp_dis_offer_e ?= { save_scope_as = cwp_dis_donor_e }
 		var:cwp_dis_offer_n ?= { save_scope_as = cwp_dis_donor_n }
@@ -470,7 +518,7 @@ cwp_dis.6 = {
 
 	trigger = {
 		has_variable = cwp_dis_graft
-		exists = var:cwp_dis_state
+		var:cwp_dis_state ?= { owner = root }
 	}
 
 	immediate = {
@@ -544,7 +592,8 @@ cwp_dis.92 = {
 	orphan = yes
 
 	immediate = {
-		set_variable = { name = cwp_dis_state value = capital }
+		remove_variable = cwp_dis_type
+		set_variable = { name = cwp_dis_state value = capital years = 3 }
 		trigger_event = { id = cwp_dis.1 popup = yes }
 	}
 }

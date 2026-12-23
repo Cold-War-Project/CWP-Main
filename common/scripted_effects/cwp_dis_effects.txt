@@ -18,7 +18,7 @@ cwp_dis_check = {
 				scope:intensity >= 3.5
 			}
 			random = {
-				chance = 70
+				chance = 25
 				cwp_dis_start = { TYPE = earthquake }
 			}
 			if = {
@@ -32,7 +32,7 @@ cwp_dis_check = {
 				scope:intensity >= 5
 			}
 			random = {
-				chance = 25
+				chance = 9
 				cwp_dis_start = { TYPE = flood }
 			}
 			if = {
@@ -47,7 +47,7 @@ cwp_dis_check = {
 				scope:state = { is_coastal = yes }
 			}
 			random = {
-				chance = 20
+				chance = 8
 				cwp_dis_start = { TYPE = extreme_winds }
 			}
 			if = {
@@ -67,7 +67,8 @@ cwp_dis_check = {
 # generic natural disaster events leave it alone.
 cwp_dis_start = {
 	set_variable = { name = cwp_dis_cooldown years = 10 }
-	set_variable = { name = cwp_dis_state value = scope:state }
+	set_variable = { name = cwp_dis_state value = scope:state years = 3 }
+	set_variable = { name = cwp_dis_type value = flag:$TYPE$ years = 3 }
 	every_scope_state = {
 		limit = { state_region = { has_harvest_condition = $TYPE$ } }
 		state_region = { set_variable = { name = cwp_dis_story years = 3 } }
@@ -105,6 +106,19 @@ cwp_dis_accept_aid = {
 			power_bloc = {
 				add_leverage = { target = scope:cwp_dis_victim value = 150 }
 			}
+		}
+	}
+	# Without leverage to give, the country pays a share of the work instead.
+	if = {
+		limit = {
+			OR = {
+				is_in_power_bloc = yes
+				NOT = { $DONOR$ ?= { is_power_bloc_leader = yes } }
+			}
+		}
+		custom_tooltip = cwp_cost_s_12m_tt
+		hidden_effect = {
+			add_modifier = { name = cwp_dis_share_cost months = 12 multiplier = cwp_cost_s }
 		}
 	}
 	scope:cwp_dis_state ?= {
