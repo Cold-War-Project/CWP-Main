@@ -49,3 +49,23 @@ The market owner sets the tariffs of the whole market, so only market owners can
 3. A satellite in the Soviet market and a colony in the British one get no strategy but may be dependent.
 4. The two concept texts, the three notifications and the empty dependence modifier look right (screenshots).
 5. No slower yearly tick: 56 goods a country, and one pass over its states for each exported good in a shared market.
+
+## B. The payoff of land reform
+
+When Peasant Proprietorship or Homesteading replaces serfdom, manorialism, tenant farming or latifundia:
+
+| Land Reform institution | Years 1-5 | Years 6-15 |
+|---|---|---|
+| none | farm throughput -10% | nothing |
+| level 1 | -5% | nothing |
+| level 2 | nothing | nothing |
+| level 3 or more | +5% | +5% |
+
+- **Once a country.** `cwp_land_reform_years` counts the years of owner farming after the first reform and is never reset, so switching laws back and forth neither repeats the loss nor restarts the gain. Countries that start with owner farming, and a move from commercial or collective farming, are not touched.
+- **No double count with improved seed** ([food](economy-overhaul-food.md), section 3). The draft gave +5% for each level from the third. Here it is +5% in all, because the seed's +25% already stands for chemicals and advice. Together they reach +30% on peasant grain farms.
+- `building_group_bg_agriculture_throughput_add` covers farms, peasant farms, ranches and logging camps, and not plantations. Peasant farms are included on purpose: the new owners are peasants.
+- The old law is recorded in `cwp_land_had_estates` when an enactment starts and once a year, as in `cwp_ig_ideology_on_actions.txt`.
+- The rule stands in the text of the Land Reform institution, so a player can read it before the law passes.
+- **Files:** `cwp_land_reform_*` in `common/` (on_actions, scripted_effects, scripted_triggers, script_values, static_modifiers), `localization/english/cwp/economy/cwp_land_reform_l_english.yml`; one text in `cwp_institutions_l_english.yml`.
+- **Pass:** no famine within five years of a reform that has no other cause; at least a third of AI reforms reach level 2 within five years. If fewer do, the AI needs weight on the institution after a reform.
+- **Launch checks:** enact Peasant Proprietorship from Tenant Farmers with the institution at 0, then set it to 1, 2 and 3 and read the modifier after each yearly pulse. Enact Latifundias again: the modifier goes at once.
