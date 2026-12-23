@@ -1338,7 +1338,8 @@ vanilla's own use of the article.
 ## Start gaps: cut-off states, railways and offices (`python3 -m tools.start_history gaps`, Dec 2026)
 
 Rule (Jack): no shortage, missing market access or other problem a player would want to fix on day one, unless history
-supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of the 0.3.0 files. **Untested in game.**
+supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of the 0.3.0 files. **A test game ran
+on 9496ff678 (results below); everything marked as later there is untested in game.**
 
 **What was wrong, and the fix**
 
@@ -1366,7 +1367,7 @@ supports it. Measured on the 1946.2.1, 4.1 and 7.1 saves of an observer run of t
 | Same in the western USSR | 65,000 km of track, 13,000 railway bridges and about 4,100 stations destroyed ([Rosstat](https://rosstat.gov.ru/storage/mediabank/VOV_ENG(1).pdf)) |
 | Same in Java | the Japanese took up track (6,811 km in 1939, 5,910 km in 1950) and shipped locomotives away; the network was split between the Republic and the Dutch until 1949 ([Wikipedia](https://en.wikipedia.org/wiki/History_of_rail_transport_in_Indonesia)) |
 | Chinese states cut off and short of goods (owned by the Chinese Civil War thread, not touched) | Tientsin-Pukow line cut and repair blocked in 1946 ([FRUS 1946 IX, 215](https://history.state.gov/historicaldocuments/frus1946v09/d215)); traffic on the Peiping-Mukden line stopped by sabotage ([Press, 14 Jan 1947](https://paperspast.natlib.govt.nz/newspapers/CHP19470114.2.15)) |
-| No railway in Kabul | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)). Goods came by lorry over the Khyber, by which most foreign trade went ([Wikipedia](https://en.wikipedia.org/wiki/1948_in_Afghanistan)), so Kabul has the state trait Khyber Pass (+25 infrastructure); before it 3 infrastructure served a use of 16 |
+| No railway in Kabul | the only line, the Kabul tramway, closed and was dismantled in the 1940s ([Wikipedia](https://en.wikipedia.org/wiki/Afghan_railway_history)). Goods came by lorry over the Khyber, by which most foreign trade went ([Wikipedia](https://en.wikipedia.org/wiki/1948_in_Afghanistan)), so Kabul has the state trait Khyber Road (+25 infrastructure; it takes the slot of Mes Aynak, whose copper bonus only came with a late technology) and 3 trade centre levels instead of 1; before that 3 infrastructure served a use of 16. Lhasa also has 3 trade centre levels |
 | India and the other colonies reach few taxpayers (74% of India's people beyond tax capacity) | taxes stayed at 5-7% of national income ([Encyclopedia of India](https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/fiscal-system-and-policy-1858-1947)) |
 | Philippine deficit | revenue 30-40 million pesos against about 270 million of spending expected ([FRUS 1946 VIII, 664](https://history.state.gov/historicaldocuments/frus1946v08/d664)) |
 | Romanian and Hungarian deficits, if any remain | reparations and occupation costs: about 35% of Hungary's national income in the first year, by a US estimate ([Cliff 1952](https://www.marxists.org/archive/cliff/works/1952/stalsats/pt1-ch04.htm)) |

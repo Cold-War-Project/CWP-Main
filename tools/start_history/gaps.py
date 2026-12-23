@@ -6,7 +6,7 @@ no save. It covers:
 - ports for coastal states with no port and no land route to their market capital (every input good was missing there);
 - railways for states whose use is above their undamaged infrastructure;
 - government offices, moved to the states that lack tax capacity or taken off where they are far above need;
-- a first trade centre for a trading country without one;
+- trade centres for a trading country without one, or with too few to buy what it lacks;
 - the two paper mills of Java, whose lack left the Republic's offices without paper;
 - universities and railways taken off colonies that had none and could not pay for them.
 
