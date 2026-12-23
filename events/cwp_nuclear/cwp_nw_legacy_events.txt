@@ -1,0 +1,257 @@
+﻿namespace = cwp_nw_legacy
+
+# Stranded weapons (docs/agents/areas/nuclear-forces.md). 1 the holder decides, 2 the old state is offered them back,
+# 3 the holder has taken control. 4 a country gives up weapons of its own.
+
+cwp_nw_legacy.1 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_legacy.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_nw_legacy.1.d
+				trigger = { cwp_nw_old_state_wants_them = yes }
+			}
+			desc = cwp_nw_legacy.1.d_gone
+		}
+	}
+	flavor = cwp_nw_legacy.1.f
+
+	event_image = { video = "unspecific_military_parade" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		has_variable = cwp_nw_stranded
+		cwp_is_nuclear_power = no
+	}
+
+	immediate = {
+		var:cwp_nw_stranded_owner ?= { save_scope_as = cwp_nw_old_state }
+	}
+
+	option = {
+		name = cwp_nw_legacy.1.a
+		default_option = yes
+		trigger = { cwp_nw_old_state_wants_them = yes }
+		custom_tooltip = cwp_nw_legacy_offer_tt
+		hidden_effect = {
+			save_scope_as = cwp_nw_holder
+			scope:cwp_nw_old_state ?= {
+				trigger_event = { id = cwp_nw_legacy.2 days = 5 popup = yes }
+			}
+		}
+		ai_chance = { base = 85 }
+	}
+	option = {
+		name = cwp_nw_legacy.1.e
+		trigger = { cwp_nw_old_state_wants_them = no }
+		custom_tooltip = {
+			text = cwp_nw_legacy_scrap_tt
+			cwp_nw_forget_stranded = yes
+		}
+		add_modifier = { name = cwp_nw_gave_up multiplier = 0.5 years = 5 }
+		cwp_record_ending = { JE = nw_stranded END = returned }
+		ai_chance = { base = 85 }
+	}
+	option = {
+		name = cwp_nw_legacy.1.b
+		trigger = { cwp_nuc_has_minimal_capacity = yes }
+		if = {
+			limit = { cwp_nw_old_state_wants_them = yes }
+			custom_tooltip = cwp_nw_legacy_control_tt
+		}
+		else = { custom_tooltip = cwp_nw_legacy_control_gone_tt }
+		if = {
+			limit = { cwp_nw_old_state_wants_them = yes }
+			change_relations = { country = scope:cwp_nw_old_state value = -40 }
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = cwp_nw_stranded }
+				cwp_nw_take_control = yes
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					exists = scope:cwp_nw_old_state
+					"relations(scope:cwp_nw_old_state)" <= relations_threshold:poor
+					NOT = { has_variable = cwp_nw_shield }
+				}
+				add = 15
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_legacy.1.c
+		custom_tooltip = {
+			text = cwp_nw_legacy_wait_tt
+			set_variable = { name = cwp_nw_stranded_wait years = 2 }
+			set_variable = cwp_nw_held_out
+		}
+		if = {
+			limit = { cwp_nw_old_state_wants_them = yes }
+			change_relations = { country = scope:cwp_nw_old_state value = -10 }
+		}
+		ai_chance = {
+			base = 10
+			# An AI government bargains once
+			modifier = {
+				trigger = { has_variable = cwp_nw_held_out }
+				add = -10
+			}
+		}
+	}
+}
+
+cwp_nw_legacy.2 = {
+	type = country_event
+	placement = scope:cwp_nw_holder
+	duration = 3
+
+	title = cwp_nw_legacy.2.t
+	desc = cwp_nw_legacy.2.d
+	flavor = cwp_nw_legacy.2.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_holder ?= {
+			has_variable = cwp_nw_stranded
+			var:cwp_nw_stranded_owner ?= root
+		}
+	}
+
+	option = {
+		name = cwp_nw_legacy.2.a
+		default_option = yes
+		custom_tooltip = cwp_nw_legacy_accept_tt
+		hidden_effect = {
+			save_scope_as = cwp_nw_old_state
+			scope:cwp_nw_holder ?= {
+				if = {
+					limit = { has_variable = cwp_nw_stranded }
+					cwp_nw_return_price = { FROM = scope:cwp_nw_old_state }
+					cwp_nw_return_stranded = yes
+					cwp_record_ending = { JE = nw_stranded END = returned }
+				}
+			}
+		}
+		ai_chance = { base = 9 }
+	}
+	option = {
+		name = cwp_nw_legacy.2.b
+		custom_tooltip = {
+			text = cwp_nw_legacy_refuse_tt
+			scope:cwp_nw_holder ?= {
+				set_variable = { name = cwp_nw_stranded_wait years = 2 }
+			}
+		}
+		change_relations = { country = scope:cwp_nw_holder value = -10 }
+		ai_chance = { base = 1 }
+	}
+}
+
+cwp_nw_legacy.3 = {
+	type = country_event
+	placement = scope:cwp_nw_taker
+	duration = 3
+
+	title = cwp_nw_legacy.3.t
+	desc = cwp_nw_legacy.3.d
+	flavor = cwp_nw_legacy.3.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_taker ?= { cwp_nw_has_arsenal = yes }
+	}
+
+	option = {
+		name = cwp_nw_legacy.3.a
+		# Reach both ways, as cwp_nw_crisis_open asks: only a crisis can bring the warheads back
+		trigger = {
+			cwp_nw_may_confront = { TARGET = scope:cwp_nw_taker }
+			NOT = { has_variable = cwp_nw_ultimatum }
+			save_temporary_scope_as = cwp_nw_demanding
+			scope:cwp_nw_taker = { cwp_nw_can_reach = { TARGET = scope:cwp_nw_demanding } }
+		}
+		custom_tooltip = {
+			text = cwp_nw_legacy_ultimatum_tt
+			cwp_nw_open_ultimatum = { AGAINST = scope:cwp_nw_taker KIND = 4 }
+		}
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = cwp_nw_legacy.3.b
+		default_option = yes
+		custom_tooltip = cwp_nw_legacy_let_be_tt
+		change_relations = { country = scope:cwp_nw_taker value = -20 }
+		ai_chance = { base = 30 }
+	}
+	option = {
+		name = cwp_nw_legacy.3.c
+		custom_tooltip = cwp_nw_legacy_recognize_tt
+		change_relations = { country = scope:cwp_nw_taker value = 30 }
+		add_modifier = { name = cwp_nw_doorstep_accepted years = 2 }
+		ai_chance = { base = 5 }
+	}
+}
+
+cwp_nw_legacy.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_legacy.4.t
+	desc = cwp_nw_legacy.4.d
+	flavor = cwp_nw_legacy.4.f
+
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		cwp_nw_has_arsenal = yes
+		NOT = { has_variable = cwp_nw_cr_foe }
+	}
+
+	option = {
+		name = cwp_nw_legacy.4.a
+		# The answer can come late: not in a war or a crisis that has begun since
+		if = {
+			limit = {
+				cwp_nw_has_arsenal = yes
+				is_at_war = no
+				NOT = { has_variable = cwp_nw_cr_foe }
+			}
+			add_modifier = { name = cwp_nw_gave_up years = 10 }
+			custom_tooltip = {
+				text = cwp_nw_give_up_tt
+				cwp_nw_give_up = yes
+			}
+			ig:ig_armed_forces ?= {
+				add_modifier = { name = cwp_choice_grievance years = 5 }
+			}
+		}
+		else = { custom_tooltip = cwp_nw_give_up_no_tt }
+		ai_chance = { base = 9 }
+	}
+	option = {
+		name = cwp_nw_legacy.4.b
+		default_option = yes
+		custom_tooltip = cwp_nw_give_up_no_tt
+		ai_chance = { base = 1 }
+	}
+}

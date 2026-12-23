@@ -1,0 +1,241 @@
+﻿namespace = cwp_nw_accident
+
+# Nuclear accidents (docs/agents/areas/nuclear-forces.md, "Accidents"). 1 a weapon is lost over a host country, 2 the
+# host hears of it, 3 the secret comes out, 4 the waste explodes at home, 5 that secret comes out.
+
+cwp_nw_accident.1 = {
+	type = country_event
+	placement = scope:cwp_nw_crash_host
+	duration = 3
+
+	title = cwp_nw_accident.1.t
+	desc = cwp_nw_accident.1.d
+	flavor = cwp_nw_accident.1.f
+
+	event_image = { video = "unspecific_airplane" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_crash_host ?= { var:cwp_nw_host ?= root }
+	}
+
+	option = {
+		name = cwp_nw_accident.1.a
+		default_option = yes
+		add_modifier = { name = cwp_nw_acc_admitted years = 2 }
+		custom_tooltip = {
+			text = cwp_nw_acc_tell_tt
+			save_scope_as = cwp_nw_flyer
+			scope:cwp_nw_crash_host = {
+				trigger_event = { id = cwp_nw_accident.2 days = 3 popup = yes }
+			}
+		}
+		ai_chance = { base = 4 }
+	}
+	option = {
+		name = cwp_nw_accident.1.b
+		custom_tooltip = cwp_nw_acc_hide_tt
+		hidden_effect = {
+			save_scope_as = cwp_nw_flyer
+			random_list = {
+				60 = { }
+				20 = { trigger_event = { id = cwp_nw_accident.3 days = 200 popup = yes } }
+				20 = { trigger_event = { id = cwp_nw_accident.3 days = 900 popup = yes } }
+			}
+		}
+		ai_chance = { base = 6 }
+	}
+}
+
+cwp_nw_accident.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_accident.2.t
+	desc = cwp_nw_accident.2.d
+	flavor = cwp_nw_accident.2.f
+
+	event_image = { video = "africa_public_protest" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_flyer
+		var:cwp_nw_host ?= scope:cwp_nw_flyer
+	}
+
+	option = {
+		name = cwp_nw_accident.2.a
+		default_option = yes
+		custom_tooltip = cwp_nw_acc_cleanup_tt
+		hidden_effect = {
+			# a longer cleanup at home goes on in its own right
+			scope:cwp_nw_flyer = {
+				remove_modifier = cwp_nw_acc_cleanup_abroad
+				add_modifier = { name = cwp_nw_acc_cleanup_abroad multiplier = cwp_cost_s years = 1 }
+			}
+		}
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_grievance years = 2 }
+		}
+		ai_chance = { base = 7 }
+	}
+	option = {
+		name = cwp_nw_accident.2.b
+		custom_tooltip = {
+			text = cwp_nw_expel_tt
+			set_variable = { name = cwp_nw_host_expelled years = 5 }
+			remove_variable = cwp_nw_host
+		}
+		change_relations = { country = scope:cwp_nw_flyer value = -20 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				trigger = {
+					ig:ig_intelligentsia ?= { is_in_government = yes }
+				}
+				add = 3
+			}
+		}
+	}
+}
+
+cwp_nw_accident.3 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_accident.3.t
+	desc = cwp_nw_accident.3.d
+	flavor = cwp_nw_accident.3.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_crash_host ?= { is_country_alive = yes }
+	}
+
+	option = {
+		name = cwp_nw_accident.3.a
+		default_option = yes
+		add_modifier = { name = cwp_nw_acc_exposed years = 2 }
+		change_relations = { country = scope:cwp_nw_crash_host value = -20 }
+		if = {
+			limit = { scope:cwp_nw_crash_host = { var:cwp_nw_host ?= root } }
+			custom_tooltip = {
+				text = cwp_nw_acc_tell_tt
+				save_scope_as = cwp_nw_flyer
+				scope:cwp_nw_crash_host = {
+					trigger_event = { id = cwp_nw_accident.2 days = 3 popup = yes }
+				}
+			}
+		}
+		ai_chance = { base = 6 }
+	}
+	option = {
+		name = cwp_nw_accident.3.b
+		add_modifier = { name = cwp_nw_acc_exposed years = 1 }
+		change_relations = { country = scope:cwp_nw_crash_host value = -40 }
+		ai_chance = { base = 4 }
+	}
+}
+
+cwp_nw_accident.4 = {
+	type = country_event
+	placement = scope:cwp_nw_waste_state
+	duration = 3
+
+	title = cwp_nw_accident.4.t
+	desc = cwp_nw_accident.4.d
+	flavor = cwp_nw_accident.4.f
+
+	event_image = { video = "unspecific_devastation" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		scope:cwp_nw_waste_state ?= { owner = root }
+	}
+
+	option = {
+		name = cwp_nw_accident.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nw_acc_evacuate_tt
+			scope:cwp_nw_waste_state = { cwp_nw_add_fallout = { AMOUNT = 0.15 } }
+		}
+		add_modifier = { name = cwp_nw_acc_admitted years = 2 }
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			remove_modifier = cwp_nw_acc_cleanup
+			add_modifier = { name = cwp_nw_acc_cleanup multiplier = cwp_cost_s years = 2 }
+		}
+		ai_chance = {
+			base = 3
+			# Where the press is free it comes out anyway
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_protected_speech }
+				add = 5
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_accident.4.b
+		custom_tooltip = {
+			text = cwp_nw_acc_silence_tt
+			scope:cwp_nw_waste_state = { cwp_nw_add_fallout = { AMOUNT = 0.4 } }
+		}
+		hidden_effect = {
+			random_list = {
+				65 = { }
+				15 = { trigger_event = { id = cwp_nw_accident.5 days = 300 popup = yes } }
+				20 = { trigger_event = { id = cwp_nw_accident.5 days = 1500 popup = yes } }
+			}
+		}
+		ai_chance = { base = 7 }
+	}
+}
+
+cwp_nw_accident.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_accident.5.t
+	desc = cwp_nw_accident.5.d
+	flavor = cwp_nw_accident.5.f
+
+	event_image = { video = "votp_agitator_speaking" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		scope:cwp_nw_waste_state ?= { owner = root }
+	}
+
+	option = {
+		name = cwp_nw_accident.5.a
+		default_option = yes
+		add_modifier = { name = cwp_nw_acc_exposed years = 2 }
+		custom_tooltip = cwp_cost_s_24m_tt
+		hidden_effect = {
+			remove_modifier = cwp_nw_acc_cleanup
+			add_modifier = { name = cwp_nw_acc_cleanup multiplier = cwp_cost_s years = 2 }
+		}
+		ai_chance = { base = 5 }
+	}
+	option = {
+		name = cwp_nw_accident.5.b
+		add_modifier = { name = cwp_nw_acc_exposed years = 4 }
+		ai_chance = { base = 5 }
+	}
+}

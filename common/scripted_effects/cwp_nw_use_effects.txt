@@ -195,15 +195,7 @@ cwp_nw_hit_state = {
 	cwp_nw_kill_step = { SHARE = 0.0006 LEFT = 0.9994 DEVASTATION = 0 }
 	remove_variable = cwp_nw_goal_alive
 	remove_variable = cwp_nw_alive
-	# Fallout from an earlier strike stays and the new one adds to it
-	set_variable = { name = cwp_nw_fallout_here value = cwp_nw_fallout_strength years = 10 }
-	remove_modifier = cwp_nw_fallout
-	add_modifier = {
-		name = cwp_nw_fallout
-		multiplier = var:cwp_nw_fallout_here
-		years = 10
-		is_decaying = yes
-	}
+	cwp_nw_add_fallout = { AMOUNT = cwp_nw_fallout_strength }
 	remove_variable = cwp_nw_pct
 	remove_variable = cwp_nw_n
 }
@@ -547,4 +539,47 @@ cwp_nw_expect_general_strike = {
 		remove_variable = cwp_nw_people
 	}
 	remove_variable = cwp_nw_city
+}
+
+# ---- Fallout
+
+# State scope: what is left of earlier fallout stays, and AMOUNT adds to it. Ten years, fading evenly. The modifier
+# cannot be read back, so cwp_nw_fallout_here follows it: cwp_nw_fallout_monthly takes the same step off each month.
+cwp_nw_add_fallout = {
+	if = {
+		limit = { NOT = { has_variable = cwp_nw_fallout_here } }
+		set_variable = { name = cwp_nw_fallout_here value = 0 }
+	}
+	change_variable = { name = cwp_nw_fallout_here add = $AMOUNT$ }
+	if = {
+		limit = { var:cwp_nw_fallout_here > 1.5 }
+		set_variable = { name = cwp_nw_fallout_here value = 1.5 }
+	}
+	set_variable = { name = cwp_nw_fallout_step value = var:cwp_nw_fallout_here }
+	change_variable = { name = cwp_nw_fallout_step divide = 120 }
+	remove_modifier = cwp_nw_fallout
+	add_modifier = {
+		name = cwp_nw_fallout
+		multiplier = var:cwp_nw_fallout_here
+		years = 10
+		is_decaying = yes
+	}
+}
+
+# No scope, monthly, from cwp_nw_world_monthly.
+cwp_nw_fallout_monthly = {
+	every_state = {
+		limit = { has_variable = cwp_nw_fallout_here }
+		if = {
+			limit = {
+				has_variable = cwp_nw_fallout_step
+				var:cwp_nw_fallout_here > var:cwp_nw_fallout_step
+			}
+			change_variable = { name = cwp_nw_fallout_here subtract = var:cwp_nw_fallout_step }
+		}
+		else = {
+			remove_variable = cwp_nw_fallout_here
+			remove_variable = cwp_nw_fallout_step
+		}
+	}
 }

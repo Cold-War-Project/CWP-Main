@@ -1,0 +1,206 @@
+﻿# Cold War Project: the test ban and the non-proliferation treaty (docs/agents/areas/nuclear-forces.md, "Treaties").
+# Global: cwp_nw_test_ban, cwp_nw_npt (each in force), cwp_nw_tb_count, cwp_nw_npt_count (members, for the text).
+# Country: cwp_nw_tb_member; cwp_nw_npt_power (had weapons when the treaty was signed), cwp_nw_npt_member (promised to
+# do without), cwp_nw_npt_hiding (builds all the same), cwp_nw_partner (the largest arsenal but our own).
+
+# No scope, monthly, from cwp_nw_world_monthly.
+cwp_nw_treaties_monthly = {
+	set_global_variable = { name = cwp_nw_tb_count value = 0 }
+	set_global_variable = { name = cwp_nw_npt_count value = 0 }
+	every_country = {
+		limit = { cwp_nw_has_arsenal = yes }
+		save_temporary_scope_as = cwp_nw_seeker
+		remove_variable = cwp_nw_partner
+		ordered_country = {
+			limit = {
+				NOT = { this = scope:cwp_nw_seeker }
+				cwp_nw_has_arsenal = yes
+			}
+			order_by = var:cwp_nw_warheads
+			check_range_bounds = no
+			save_temporary_scope_as = cwp_nw_found
+			scope:cwp_nw_seeker = {
+				set_variable = { name = cwp_nw_partner value = scope:cwp_nw_found }
+			}
+		}
+		cwp_nw_testing_monthly = yes
+		# Promised to do without, and has tested one
+		if = {
+			limit = { has_variable = cwp_nw_npt_member }
+			cwp_nw_npt_break = { RELATIONS = -40 }
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_nw_tb_member }
+		if = {
+			limit = { cwp_nw_has_arsenal = yes }
+			change_global_variable = { name = cwp_nw_tb_count add = 1 }
+		}
+		else = { cwp_nw_leave_test_ban = yes }
+	}
+	if = {
+		limit = { has_global_variable = cwp_nw_npt }
+		cwp_nw_npt_monthly = yes
+	}
+}
+
+# ---- Testing
+
+# Country scope: an arsenal that grows is tested in the open air, and the people downwind pay for it, until a ban.
+cwp_nw_testing_monthly = {
+	if = {
+		limit = { cwp_nw_is_testing = yes }
+		if = {
+			limit = {
+				NOT = {
+					var:cwp_nw_test_site ?= {
+						owner = prev
+					}
+				}
+			}
+			remove_variable = cwp_nw_test_site
+			ordered_scope_state = {
+				limit = { is_incorporated = yes is_capital = no }
+				order_by = {
+					value = 0
+					subtract = state_population
+				}
+				check_range_bounds = no
+				save_scope_as = cwp_nw_chosen_site
+				owner = { set_variable = { name = cwp_nw_test_site value = scope:cwp_nw_chosen_site } }
+			}
+		}
+		var:cwp_nw_test_site ?= {
+			remove_modifier = cwp_nw_test_fallout
+			add_modifier = { name = cwp_nw_test_fallout months = 2 }
+		}
+	}
+	else = {
+		var:cwp_nw_test_site ?= { remove_modifier = cwp_nw_test_fallout }
+	}
+}
+
+# ---- The test ban
+
+# Country scope.
+cwp_nw_join_test_ban = {
+	set_variable = cwp_nw_tb_member
+	remove_modifier = cwp_nw_tb_standing
+	add_modifier = { name = cwp_nw_tb_standing }
+	var:cwp_nw_test_site ?= { remove_modifier = cwp_nw_test_fallout }
+}
+cwp_nw_leave_test_ban = {
+	remove_variable = cwp_nw_tb_member
+	remove_modifier = cwp_nw_tb_standing
+}
+
+# Country scope = the one that accepted; PARTNER = a scope: link to the one that proposed.
+cwp_nw_sign_test_ban = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_nw_test_ban } }
+		set_global_variable = cwp_nw_test_ban
+		cwp_record_ending_global_first = { JE = nw_test_ban END = signed }
+		cwp_nw_join_test_ban = yes
+		$PARTNER$ = { cwp_nw_join_test_ban = yes }
+		every_country = {
+			limit = {
+				cwp_nw_has_arsenal = yes
+				NOT = { has_variable = cwp_nw_tb_member }
+			}
+			trigger_event = { id = cwp_nw_treaty.2 days = 10 popup = yes }
+		}
+	}
+}
+
+# ---- Non-proliferation
+
+# Country scope = the one that accepted. Every nuclear power of the day is accepted as one; the others are asked to do
+# without, players at once and AI governments through the monthly count.
+cwp_nw_sign_npt = {
+	if = {
+		limit = { NOT = { has_global_variable = cwp_nw_npt } }
+		set_global_variable = cwp_nw_npt
+		cwp_record_ending_global_first = { JE = nw_npt END = signed }
+		every_country = {
+			limit = { cwp_nw_has_arsenal = yes }
+			set_variable = cwp_nw_npt_power
+		}
+		every_country = {
+			limit = {
+				is_player = yes
+				cwp_nw_npt_may_join = yes
+			}
+			trigger_event = { id = cwp_nw_treaty.4 days = 10 popup = yes }
+		}
+	}
+}
+
+# Country scope: the promise, with inspectors in the civil program.
+cwp_nw_join_npt = {
+	set_variable = cwp_nw_npt_member
+	set_variable = cwp_civnuc_safeguards_var
+	remove_variable = cwp_civnuc_unsafeguarded_var
+	remove_modifier = cwp_nw_npt_standing
+	add_modifier = { name = cwp_nw_npt_standing }
+}
+
+# Country scope: out of the treaty, announced or found out.
+cwp_nw_npt_break = {
+	remove_variable = cwp_nw_npt_member
+	remove_variable = cwp_nw_npt_hiding
+	remove_variable = cwp_nw_npt_undetected
+	remove_variable = cwp_civnuc_safeguards_var
+	remove_modifier = cwp_nw_npt_standing
+	set_variable = { name = cwp_nw_npt_asked years = 10 }
+	save_scope_as = cwp_nw_npt_breaker
+	every_country = {
+		limit = {
+			has_variable = cwp_nw_npt_power
+			cwp_nw_has_arsenal = yes
+			NOT = { this = scope:cwp_nw_npt_breaker }
+		}
+		change_relations = { country = scope:cwp_nw_npt_breaker value = $RELATIONS$ }
+	}
+}
+
+cwp_nw_npt_monthly = {
+	every_country = {
+		limit = {
+			is_ai = yes
+			cwp_nw_npt_may_join = yes
+			NOT = { has_variable = cwp_nw_npt_asked }
+		}
+		set_variable = { name = cwp_nw_npt_asked years = 5 }
+		random_list = {
+			0 = {
+				modifier = { add = cwp_nw_npt_join_chance }
+				cwp_nw_join_npt = yes
+			}
+			0 = { modifier = { add = cwp_nw_npt_refuse_chance } }
+		}
+	}
+	every_country = {
+		limit = { has_variable = cwp_nw_npt_member }
+		change_global_variable = { name = cwp_nw_npt_count add = 1 }
+		if = {
+			limit = {
+				has_variable = cwp_nw_npt_hiding
+				NOT = { has_variable = cwp_nuc_programme_var }
+			}
+			remove_variable = cwp_nw_npt_hiding
+			remove_variable = cwp_nw_npt_undetected
+		}
+		# Inspectors, satellites, a defector: once a year of hiding
+		else_if = {
+			limit = {
+				has_variable = cwp_nw_npt_hiding
+				NOT = { has_variable = cwp_nw_npt_undetected }
+			}
+			set_variable = { name = cwp_nw_npt_undetected months = 12 }
+			random = {
+				chance = 15
+				trigger_event = { id = cwp_nw_treaty.6 popup = yes }
+			}
+		}
+	}
+}

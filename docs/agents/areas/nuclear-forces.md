@@ -38,6 +38,27 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - War support: `cwp_nw_war_support`, one line in `war_support_from_journal_entries`.
 - Thermonuclear weapons: event `cwp_nw_use.11`, once, with `guided_missiles`, five years of the bomb and a goal above minimum.
 
+## Stranded weapons
+
+- `cwp_frag_successor_setup` marks each new state (`cwp_nw_mark_successor`); the next monthly count shares the old state's warheads by population (`cwp_nw_share_arsenal`), at least 5% of the people. Only the break-up system does this: a freed colony or a won secession gets nothing.
+- The holder has `cwp_nw_stranded` and `cwp_nw_stranded_owner` and is **not** a nuclear power. Event `cwp_nw_legacy.1`: return them (event 2 asks the old state, which pays aid and guarantees), take control (needs `cwp_nuc_has_minimal_capacity`), or bargain for two years and twice the aid.
+- Control taken: the old state may send an ultimatum (`cwp_nw_open_ultimatum` with `KIND = 4`). If the taker gives way or settles, `cwp_nw_yield_arsenal` hands the warheads back. If the ultimatum becomes a war, the war alone does not return them.
+
+## Treaties
+
+- Both are offered by one of the two largest arsenals to the other from `je_cwp_nw_forces`, and are self-contained: the UN branch can set or read `cwp_nw_test_ban` and `cwp_nw_npt` (global) and `cwp_nw_tb_member`, `cwp_nw_npt_member`, `cwp_nw_npt_power` (country).
+- Test ban: needs thermonuclear weapons on both sides or a shared scare. Until a power joins, its growing arsenal puts `cwp_nw_test_fallout` on its test site. Members lose that and build a quarter more slowly under superiority.
+- Non-proliferation: needs four nuclear powers, or three once a test ban is in force. AI countries are asked every five years (`cwp_nw_npt_join_chance`), players by event and later by decision. Members have safeguards on civil reactors, and the AI weight of the weapons decision is multiplied by 0.02 (0.2 in the design; measured button weights show that 1 still fires within a few years). A member that builds leaves openly or hides it (15% a year to be found out; a test always gives it away).
+
+## Giving weapons up
+
+- `cwp_nw_give_up_button`, under minimum deterrence only: peace, no hostile nuclear neighbor, and a protector at level 2 or a new government within five years (`cwp_nw_new_government`: coup, revolution, or a new law on the form of government or the basis of power). `cwp_nw_disarm` is the one way out of being a nuclear power.
+
+## Accidents
+
+- `cwp_nw_accidents_monthly`: a weapon lost over a host country, an explosion of waste at home; each at most once in ten years for a country. Both ask whether to admit it.
+- `cwp_nw_add_fallout` is the only way to put fallout on a state. `cwp_nw_fallout_here` fades with the modifier, so a second strike adds to what is really left.
+
 ## Check in game
 
 1. After a month: both entries exist for the USA, numbers show, the map mode colors and its tooltip read well.
@@ -47,3 +68,7 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 5. Crises (needs a player as one side, `debug_mode`): does an ultimatum open a humiliation play at escalation 30; do `end_play`, `resolve_play_for` and `add_escalation` work on a running play; does `leave_plays_supporting` also pull the country out of an unrelated war beside the same ally?
 6. Strikes: do the dead shown match the fall in the state's population; does `percent = 0.0006` work; how long does a general strike on about 100 states take?
 7. Screens: both entries, the crisis bar, every event window with four or more options, the war support tooltip, the two game rules.
+8. A break-up (console: the fragmentation test events) of a nuclear state: the warhead shares add up, event `cwp_nw_legacy.1` appears within three months, the guarantee treaty is created without a log line, and aid paid to two countries at once costs twice (or once, if equal modifiers do not add).
+9. Treaties: AI signs a test ban in most runs, but not before both sides have tested for some years; how many countries join non-proliferation; the four buttons do not crowd the forces entry; the two new lines fit in the world entry.
+10. Giving up: the entry closes, the modifier `cwp_nuclear_power` is gone, hosts lose the weapons.
+11. Accidents: about one of either kind in ten years for a superpower.

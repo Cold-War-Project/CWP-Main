@@ -1,0 +1,49 @@
+﻿# Cold War Project: nuclear accidents (docs/agents/areas/nuclear-forces.md, "Accidents"). Each kind at most once in ten
+# years for a country. Odds per month: a weapon lost abroad 1 in 120 for a power with weapons in other countries, an
+# explosion in the waste 1 in 180 for one that makes warheads or has at least 200.
+cwp_nw_accidents_monthly = {
+	every_country = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			NOT = { has_variable = cwp_nw_acc_lost }
+			save_temporary_scope_as = cwp_nw_flyer
+			any_country = { var:cwp_nw_host ?= scope:cwp_nw_flyer }
+		}
+		random_list = {
+			1 = {
+				set_variable = { name = cwp_nw_acc_lost years = 10 }
+				save_scope_as = cwp_nw_flyer
+				random_country = {
+					limit = { var:cwp_nw_host ?= scope:cwp_nw_flyer }
+					save_scope_as = cwp_nw_crash_host
+				}
+				trigger_event = { id = cwp_nw_accident.1 popup = yes }
+			}
+			119 = { }
+		}
+	}
+	every_country = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			NOT = { has_variable = cwp_nw_acc_waste }
+			OR = {
+				var:cwp_nw_warheads >= 200
+				var:cwp_nw_warheads < cwp_nw_ceiling
+			}
+		}
+		random_list = {
+			1 = {
+				set_variable = { name = cwp_nw_acc_waste years = 10 }
+				random_scope_state = {
+					limit = { is_incorporated = yes is_capital = no }
+					save_scope_as = cwp_nw_waste_state
+				}
+				if = {
+					limit = { exists = scope:cwp_nw_waste_state }
+					trigger_event = { id = cwp_nw_accident.4 popup = yes }
+				}
+			}
+			179 = { }
+		}
+	}
+}
