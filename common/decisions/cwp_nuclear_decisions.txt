@@ -27,6 +27,12 @@ cwp_nuc_start_programme_decision = {
 			set_variable = cwp_nuc_wartime_work_var
 		}
 		add_journal_entry = { type = je_cwp_nuclear_programme }
+		# A promise not to: leave the treaty openly or hide the program (nuclear-forces.md, "Treaties")
+		if = {
+			limit = { has_variable = cwp_nw_npt_member }
+			custom_tooltip = cwp_nw_npt_breach_tt
+			trigger_event = { id = cwp_nw_treaty.5 days = 10 popup = yes }
+		}
 	}
 
 	ai_chance = {
@@ -145,6 +151,11 @@ cwp_nuc_start_programme_decision = {
 			limit = { has_global_variable = cwp_nw_taboo_broken }
 			multiply = 2
 		}
+		# A promise not to build: most keep it. A weight of 1 still fires within a few years, so the brake is hard.
+		if = {
+			limit = { has_variable = cwp_nw_npt_member }
+			multiply = 0.02
+		}
 		# A country at war spends on the war it has, not the one it fears (France in Indochina until 1954).
 		if = {
 			limit = { is_at_war = yes }
@@ -186,4 +197,32 @@ cwp_nw_expel_weapons_decision = {
 			add = 20
 		}
 	}
+}
+
+# A country that stayed outside the non-proliferation treaty can join later. AI governments are asked every five years
+# (cwp_nw_npt_monthly).
+cwp_nw_join_npt_decision = {
+	is_shown = {
+		has_global_variable = cwp_nw_npt
+		cwp_is_nuclear_power = no
+		is_subject = no
+		NOT = { has_variable = cwp_nw_npt_member }
+		NOT = { has_variable = cwp_nw_stranded }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nw_npt_no_program_tt
+			NOT = { has_variable = cwp_nuc_programme_var }
+		}
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = cwp_nw_npt_join_tt
+			cwp_nw_join_npt = yes
+		}
+	}
+
+	ai_chance = { value = 0 }
 }

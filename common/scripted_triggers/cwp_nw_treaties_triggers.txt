@@ -1,0 +1,85 @@
+﻿# Cold War Project: the test ban and the non-proliferation treaty (docs/agents/areas/nuclear-forces.md). Country scope.
+
+# The two largest arsenals: a treaty needs both.
+cwp_nw_two_largest = {
+	cwp_nw_has_arsenal = yes
+	exists = var:cwp_nw_partner
+	var:cwp_nw_partner = {
+		exists = var:cwp_nw_partner
+		var:cwp_nw_partner = prev
+	}
+}
+
+# Better than cold, or a scare both have just lived through (the test ban came nine months after Cuba).
+cwp_nw_treaty_climate = {
+	NOT = { has_variable = cwp_nw_cr_foe }
+	save_temporary_scope_as = cwp_nw_talker
+	var:cwp_nw_partner ?= {
+		NOT = { has_war_with = scope:cwp_nw_talker }
+		OR = {
+			"relations(scope:cwp_nw_talker)" > relations_threshold:cold
+			AND = {
+				has_modifier = cwp_nw_scare
+				scope:cwp_nw_talker = { has_modifier = cwp_nw_scare }
+			}
+		}
+	}
+}
+
+# Tests in the open air: the arsenal grows and nothing forbids it.
+cwp_nw_is_testing = {
+	NOT = { has_variable = cwp_nw_tb_member }
+	in_default = no
+	var:cwp_nw_warheads < cwp_nw_ceiling
+}
+
+cwp_nw_npt_may_join = {
+	is_subject = no
+	is_revolutionary = no
+	NOT = { is_country_type = decentralized }
+	cwp_is_nuclear_power = no
+	NOT = { has_variable = cwp_nw_npt_member }
+	NOT = { has_variable = cwp_nw_stranded }
+	NOT = { has_variable = cwp_nuc_programme_var }
+}
+
+# A hostile nuclear power can strike us, and nobody would answer for us.
+cwp_nw_exposed = {
+	NAND = {
+		has_variable = cwp_nw_shield
+		var:cwp_nw_shield >= 2
+	}
+	save_temporary_scope_as = cwp_nw_exposed_country
+	any_country = {
+		cwp_nw_has_arsenal = yes
+		cwp_nw_hostile_to = { TARGET = scope:cwp_nw_exposed_country }
+		cwp_nw_can_reach = { TARGET = scope:cwp_nw_exposed_country }
+	}
+}
+
+# What a test ban costs the two that write it: little, once both have their thermonuclear weapons. A shared scare
+# brings them to it sooner.
+cwp_nw_tests_done = {
+	OR = {
+		AND = {
+			has_variable = cwp_nw_thermonuclear
+			var:cwp_nw_partner ?= { has_variable = cwp_nw_thermonuclear }
+		}
+		AND = {
+			has_modifier = cwp_nw_scare
+			var:cwp_nw_partner ?= { has_modifier = cwp_nw_scare }
+		}
+	}
+}
+
+# Enough others have built it to worry both.
+cwp_nw_weapons_spread = {
+	has_global_variable = cwp_nw_power_count
+	OR = {
+		global_var:cwp_nw_power_count >= 4
+		AND = {
+			global_var:cwp_nw_power_count >= 3
+			has_global_variable = cwp_nw_test_ban
+		}
+	}
+}

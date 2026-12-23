@@ -1,0 +1,288 @@
+﻿namespace = cwp_nw_treaty
+
+# Test ban and non-proliferation (docs/agents/areas/nuclear-forces.md, "Treaties"). 1 the test ban is proposed, 2 the
+# other nuclear powers are asked to join, 3 non-proliferation is proposed, 4 a player's country is asked to do without,
+# 5 a member starts a weapons program, 6 it is found out.
+
+cwp_nw_treaty.1 = {
+	type = country_event
+	placement = scope:cwp_nw_proposer
+	duration = 3
+
+	title = cwp_nw_treaty.1.t
+	desc = cwp_nw_treaty.1.d
+	flavor = cwp_nw_treaty.1.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_proposer
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_proposer = { cwp_nw_has_arsenal = yes }
+		NOT = { has_global_variable = cwp_nw_test_ban }
+		NOT = { has_war_with = scope:cwp_nw_proposer }
+	}
+
+	option = {
+		name = cwp_nw_treaty.1.a
+		custom_tooltip = {
+			text = cwp_nw_tb_effect_tt
+			cwp_nw_sign_test_ban = { PARTNER = scope:cwp_nw_proposer }
+		}
+		change_relations = { country = scope:cwp_nw_proposer value = 15 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				trigger = { has_modifier = cwp_nw_scare }
+				add = 5
+			}
+			modifier = {
+				trigger = { "relations(scope:cwp_nw_proposer)" >= relations_threshold:neutral }
+				add = 3
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_treaty.1.b
+		default_option = yes
+		change_relations = { country = scope:cwp_nw_proposer value = -5 }
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { var:cwp_nw_warheads < 100 }
+				add = 6
+			}
+		}
+	}
+}
+
+cwp_nw_treaty.2 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_treaty.2.t
+	desc = cwp_nw_treaty.2.d
+	flavor = cwp_nw_treaty.2.f
+
+	event_image = { video = "unspecific_signed_contract" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		has_global_variable = cwp_nw_test_ban
+		cwp_nw_has_arsenal = yes
+		NOT = { has_variable = cwp_nw_tb_member }
+	}
+
+	option = {
+		name = cwp_nw_treaty.2.a
+		custom_tooltip = {
+			text = cwp_nw_tb_effect_tt
+			cwp_nw_join_test_ban = yes
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				trigger = { cwp_nw_is_testing = no }
+				add = 6
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_treaty.2.b
+		default_option = yes
+		custom_tooltip = cwp_nw_tb_outside_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = {
+			base = 3
+			# Still building a first real force (France and China in 1963)
+			modifier = {
+				trigger = { var:cwp_nw_warheads < 60 }
+				add = 7
+			}
+		}
+	}
+}
+
+cwp_nw_treaty.3 = {
+	type = country_event
+	placement = scope:cwp_nw_proposer
+	duration = 3
+
+	title = cwp_nw_treaty.3.t
+	desc = cwp_nw_treaty.3.d
+	flavor = cwp_nw_treaty.3.f
+
+	event_image = { video = "africa_diplomats_negotiating" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		exists = scope:cwp_nw_proposer
+		cwp_nw_has_arsenal = yes
+		scope:cwp_nw_proposer = { cwp_nw_has_arsenal = yes }
+		NOT = { has_global_variable = cwp_nw_npt }
+		NOT = { has_war_with = scope:cwp_nw_proposer }
+	}
+
+	option = {
+		name = cwp_nw_treaty.3.a
+		custom_tooltip = {
+			text = cwp_nw_npt_open_tt
+			cwp_nw_sign_npt = yes
+		}
+		change_relations = { country = scope:cwp_nw_proposer value = 15 }
+		ai_chance = {
+			base = 6
+			modifier = {
+				trigger = { has_global_variable = cwp_nw_test_ban }
+				add = 4
+			}
+		}
+	}
+	option = {
+		name = cwp_nw_treaty.3.b
+		default_option = yes
+		custom_tooltip = cwp_nw_npt_none_tt
+		change_relations = { country = scope:cwp_nw_proposer value = -5 }
+		ai_chance = { base = 3 }
+	}
+}
+
+cwp_nw_treaty.4 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_treaty.4.t
+	desc = cwp_nw_treaty.4.d
+	flavor = cwp_nw_treaty.4.f
+
+	event_image = { video = "asia_politician_parliament_motion" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	trigger = {
+		has_global_variable = cwp_nw_npt
+		cwp_nw_npt_may_join = yes
+	}
+
+	option = {
+		name = cwp_nw_treaty.4.a
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nw_npt_join_tt
+			if = {
+				limit = { cwp_nw_npt_may_join = yes }
+				cwp_nw_join_npt = yes
+			}
+		}
+		ai_chance = { base = 8 }
+	}
+	option = {
+		name = cwp_nw_treaty.4.b
+		custom_tooltip = cwp_nw_npt_outside_tt
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_concession years = 2 }
+		}
+		ai_chance = { base = 2 }
+	}
+}
+
+cwp_nw_treaty.5 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_treaty.5.t
+	desc = cwp_nw_treaty.5.d
+	flavor = cwp_nw_treaty.5.f
+
+	event_image = { video = "votp_conspiring" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_variable = cwp_nw_npt_member
+		has_variable = cwp_nuc_programme_var
+	}
+
+	option = {
+		name = cwp_nw_treaty.5.a
+		custom_tooltip = {
+			text = cwp_nw_npt_withdraw_tt
+			cwp_nw_npt_break = { RELATIONS = -20 }
+		}
+		ai_chance = { base = 3 }
+	}
+	option = {
+		name = cwp_nw_treaty.5.b
+		default_option = yes
+		custom_tooltip = {
+			text = cwp_nw_npt_hide_tt
+			set_variable = cwp_nw_npt_hiding
+			set_variable = { name = cwp_nw_npt_undetected months = 12 }
+		}
+		ai_chance = { base = 7 }
+	}
+}
+
+cwp_nw_treaty.6 = {
+	type = country_event
+	placement = root
+	duration = 3
+
+	title = cwp_nw_treaty.6.t
+	desc = cwp_nw_treaty.6.d
+	flavor = cwp_nw_treaty.6.f
+
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+
+	trigger = {
+		has_variable = cwp_nw_npt_member
+		has_variable = cwp_nw_npt_hiding
+		cwp_is_nuclear_power = no
+	}
+
+	option = {
+		name = cwp_nw_treaty.6.a
+		add_modifier = { name = cwp_nw_npt_caught years = 5 }
+		custom_tooltip = {
+			text = cwp_nw_npt_defy_tt
+			cwp_nw_npt_break = { RELATIONS = -40 }
+		}
+		ai_chance = { base = 5 }
+	}
+	option = {
+		name = cwp_nw_treaty.6.b
+		default_option = yes
+		add_modifier = { name = cwp_nw_npt_caught years = 2 }
+		custom_tooltip = {
+			text = cwp_nw_npt_stop_tt
+			if = {
+				limit = {
+					cwp_is_nuclear_power = no
+					has_journal_entry = je_cwp_nuclear_programme
+				}
+				set_variable = cwp_nuc_abandoned_var
+			}
+			set_variable = { name = cwp_nw_disarmed years = 10 }
+			remove_variable = cwp_nw_npt_hiding
+			remove_variable = cwp_nw_npt_undetected
+		}
+		ig:ig_armed_forces ?= {
+			add_modifier = { name = cwp_choice_grievance years = 5 }
+		}
+		ai_chance = { base = 5 }
+	}
+}

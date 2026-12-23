@@ -1,0 +1,156 @@
+﻿# Cold War Project: the treaty buttons of je_cwp_nw_forces (docs/agents/areas/nuclear-forces.md, "Treaties").
+
+cwp_nw_test_ban_button = {
+	# cwp-grind-ok: an offer is out once in two years at most and a signature ends the button
+	name = "cwp_nw_test_ban_button"
+	desc = "cwp_nw_test_ban_button_desc"
+
+	visible = {
+		NOT = { has_global_variable = cwp_nw_test_ban }
+		cwp_nw_two_largest = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_nw_treaty_cd }
+		}
+		custom_tooltip = {
+			text = cwp_nw_treaty_climate_tt
+			cwp_nw_treaty_climate = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_tests_done_tt
+			cwp_nw_tests_done = yes
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = { name = cwp_nw_treaty_cd months = 24 }
+		}
+		add_modifier = { name = cwp_usa_influence_cost months = 12 }
+		custom_tooltip = {
+			text = cwp_nw_treaty_offer_tt
+			save_scope_as = cwp_nw_proposer
+			var:cwp_nw_partner ?= {
+				trigger_event = { id = cwp_nw_treaty.1 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = { value = 10 }
+}
+
+cwp_nw_join_ban_button = {
+	name = "cwp_nw_join_ban_button"
+	desc = "cwp_nw_join_ban_button_desc"
+
+	visible = {
+		has_global_variable = cwp_nw_test_ban
+		NOT = { has_variable = cwp_nw_tb_member }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nw_tb_left_tt
+			NOT = { has_variable = cwp_nw_tb_left }
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_nw_tb_effect_tt
+			cwp_nw_join_test_ban = yes
+		}
+	}
+
+	# A government with a grown arsenal has little left to test in the open air
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				var:cwp_nw_warheads >= {
+					value = cwp_nw_goal_ceiling
+					multiply = 0.8
+				}
+			}
+			add = 10
+		}
+	}
+}
+
+cwp_nw_leave_ban_button = {
+	name = "cwp_nw_leave_ban_button"
+	desc = "cwp_nw_leave_ban_button_desc"
+
+	visible = { has_variable = cwp_nw_tb_member }
+
+	possible = { always = yes }
+
+	effect = {
+		custom_tooltip = {
+			text = cwp_nw_tb_leave_tt
+			set_variable = { name = cwp_nw_tb_left years = 5 }
+			cwp_nw_leave_test_ban = yes
+			save_scope_as = cwp_nw_tb_leaver
+			every_country = {
+				limit = { has_variable = cwp_nw_tb_member }
+				change_relations = { country = scope:cwp_nw_tb_leaver value = -20 }
+			}
+		}
+	}
+
+	ai_chance = { value = 0 }
+}
+
+cwp_nw_npt_button = {
+	# cwp-grind-ok: an offer is out once in two years at most and a signature ends the button
+	name = "cwp_nw_npt_button"
+	desc = "cwp_nw_npt_button_desc"
+
+	visible = {
+		NOT = { has_global_variable = cwp_nw_npt }
+		has_global_variable = cwp_nw_power_count
+		global_var:cwp_nw_power_count >= 3
+		cwp_nw_two_largest = yes
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_button_cooldown_tt
+			NOT = { has_variable = cwp_nw_treaty_cd }
+		}
+		custom_tooltip = {
+			text = cwp_nw_treaty_climate_tt
+			cwp_nw_treaty_climate = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_weapons_spread_tt
+			cwp_nw_weapons_spread = yes
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			set_variable = { name = cwp_nw_treaty_cd months = 24 }
+		}
+		add_modifier = { name = cwp_usa_influence_cost months = 12 }
+		custom_tooltip = {
+			text = cwp_nw_treaty_offer_tt
+			save_scope_as = cwp_nw_proposer
+			var:cwp_nw_partner ?= {
+				trigger_event = { id = cwp_nw_treaty.3 popup = yes }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 10
+		# A camp that has just seen another country build one
+		if = {
+			limit = { global_var:cwp_nw_power_count >= 5 }
+			add = 5
+		}
+	}
+}
