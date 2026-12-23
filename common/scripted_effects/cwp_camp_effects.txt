@@ -17,11 +17,11 @@ cwp_camp_start = {
 cwp_camp_check_farms = {
 	if = {
 		limit = { cwp_camp_farms_ready = yes }
-		set_variable = cwp_camp_mechanised
+		set_variable = cwp_camp_mechanized
 	}
 	else_if = {
-		limit = { has_variable = cwp_camp_mechanised }
-		remove_variable = cwp_camp_mechanised
+		limit = { has_variable = cwp_camp_mechanized }
+		remove_variable = cwp_camp_mechanized
 	}
 }
 
@@ -131,7 +131,8 @@ cwp_camp_month = {
 	}
 }
 
-# Passes at hunger 4, 10, 16, 22, 28 and 34, never after. Arithmetic in the area doc.
+# Passes at hunger 4, 10, 16, 22, 28 and 34, never after. Grain relief, inspectors or easing (all of which suspend
+# procurement) cut a pass to 0.2%. Arithmetic in the area doc.
 cwp_camp_deaths = {
 	hidden_effect = {
 		if = {
@@ -147,12 +148,19 @@ cwp_camp_deaths = {
 			}
 			set_variable = cwp_camp_had_deaths
 			if = {
-				limit = { has_modifier = cwp_camp_relief }
+				limit = {
+					OR = {
+						has_modifier = cwp_camp_relief
+						has_variable = cwp_camp_inspected
+						has_variable = cwp_camp_eased
+					}
+				}
 				kill_population_percent = { pop_type = peasants percent = 0.002 }
 			}
 			else_if = {
 				limit = {
 					var:cwp_camp_stage >= 3
+					var:cwp_camp_hunger < 34
 					has_famine = no
 				}
 				kill_population_percent = { pop_type = peasants percent = 0.008 }
@@ -296,7 +304,7 @@ cwp_camp_cleanup = {
 	remove_variable = cwp_camp_stage
 	remove_variable = cwp_camp_official
 	remove_variable = cwp_camp_real
-	remove_variable = cwp_camp_mechanised
+	remove_variable = cwp_camp_mechanized
 	remove_variable = cwp_camp_drive_want
 	remove_variable = cwp_camp_drive_applied
 	remove_variable = cwp_camp_quota
