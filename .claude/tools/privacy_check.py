@@ -27,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 # Content of added lines and commit messages.
 LINE_PATTERNS = [
@@ -50,10 +51,10 @@ LINE_PATTERNS = [
 # Only in commit messages: trailers that agent harnesses may add.
 MESSAGE_PATTERNS = [("session trailer", re.compile(r"^Claude-Session\S*:", re.M | re.I))]
 OK_EMAIL = re.compile(r"(?:^git@github\.com|noreply@anthropic\.com|@users\.noreply\.github\.com|^noreply@github\.com|@example\.(?:com|org)|@paradoxplaza\.com|\.(?:png|jpe?g|gif|svg|dds|webp|tga))$", re.I)
-SKIP_FILES = re.compile(r"\.(?:dds|png|tga|jpg|jpeg|gif|webp|ttf|otf|fnt|mesh|anim|wav|ogg|bank|pyc)$", re.I)
+SKIP_FILES = re.compile(r"\.(?:dds|png|tga|jpg|jpeg|gif|webp|ttf|otf|fnt|mesh|anim|wav|ogg|bank|bk2|pyc)$", re.I)
 # Not generated as text at all (big binaries, no paths inside); SKIP_FILES drops any that slip by.
 MEDIA_EXCLUDE = [f":(top,exclude,glob)**/*.{e}" for e in ("dds", "png", "tga", "jpg", "jpeg", "gif", "webp", "ttf", "otf",
-                                                       "fnt", "mesh", "anim", "wav", "ogg", "bank", "bin", "bmp", "pyc")]
+                                                       "fnt", "mesh", "anim", "wav", "ogg", "bank", "bk2", "bin", "bmp", "pyc")]
 ALLOW_MARK = "privacy-ok"
 ZERO = "0" * 40
 ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "privacy_allow.txt")
@@ -121,13 +122,25 @@ ID_EMAILS = {e for _, e in IDENTITIES}
 LINE_PATTERNS += load_extra()
 
 
+# Fixed diff/path settings so a user's git config cannot hide paths from the parser.
+GIT = ["git", "-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "log.showSignature=false"]
+
+
 def git(*args, check=True):
-    # Fixed diff/path settings so a user's git config cannot hide paths from the parser.
-    cfg = ["-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "log.showSignature=false"]
-    r = subprocess.run(["git", *cfg, *args], capture_output=True, text=True, errors="replace")
+    r = subprocess.run([*GIT, *args], capture_output=True, text=True, errors="replace")
     if check and r.returncode:
         sys.exit(f"privacy_check: git {' '.join(args)} failed: {r.stderr.strip()}")
     return r.stdout
+
+
+def git_lines(*args):
+    """Yield git's output one raw line at a time: one commit's diff can be over 1 GB, too big to hold in memory."""
+    with tempfile.TemporaryFile() as err:
+        with subprocess.Popen([*GIT, *args], stdout=subprocess.PIPE, stderr=err) as p:
+            yield from p.stdout
+        if p.returncode:
+            err.seek(0)
+            sys.exit(f"privacy_check: git {' '.join(args)} failed: {err.read().decode('utf-8', 'replace').strip()}")
 
 
 def line_hits(text):
@@ -150,10 +163,14 @@ def known_emails():
     return {e.lower() for e in git("log", known or "--remotes=origin", "--format=%ae%n%ce").split()}
 
 
-def scan_diff(diff, short):
+def scan_diff(lines, short):
+    """Findings in the added lines of a diff, given as an iterable of raw (bytes) lines."""
     findings = []
     path, header = None, False
-    for ln in diff.splitlines():
+    for raw in lines:
+        if not header and not raw.startswith((b"+", b"diff --")):
+            continue  # removed lines and hunk headers: nothing to scan, so don't decode them
+        ln = raw.decode("utf-8", "replace").rstrip("\r\n")
         if ln.startswith("diff --git ") or ln.startswith("diff --cc ") or ln.startswith("diff --combined "):
             path, header = None, True
             continue
@@ -168,14 +185,15 @@ def scan_diff(diff, short):
             continue
         if path is None or not ln.startswith("+") or SKIP_FILES.search(path):
             continue
-        for name, hit in line_hits(ln[1:]):
-            findings.append((short, path, name, hit))
+        for part in ln[1:].splitlines():  # other line breaks (\r, \u2028): a privacy-ok covers only its own line
+            for name, hit in line_hits(part):
+                findings.append((short, path, name, hit))
     return findings
 
 
 def scan_staged():
-    diff = git("diff", "--cached", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "-U0",
-               "--src-prefix=a/", "--dst-prefix=b/", "--", ":/", *MEDIA_EXCLUDE)
+    diff = git_lines("diff", "--cached", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "-U0",
+                     "--src-prefix=a/", "--dst-prefix=b/", "--", ":/", *MEDIA_EXCLUDE)
     return scan_diff(diff, "staged")
 
 
@@ -231,8 +249,9 @@ def scan_commits(rev_args):
         if parents > 2:
             findings.append((short, "<octopus merge>", "not checked", "split it into two-parent merges"))
             continue
-        diff = git("show", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "--no-relative", "-U0",
-                   "--src-prefix=a/", "--dst-prefix=b/", *(["--remerge-diff"] if parents > 1 else []), sha, "--", ":/", *MEDIA_EXCLUDE)
+        diff = git_lines("show", "--format=", "--no-color", "--no-ext-diff", "--text", "--no-textconv", "--no-relative", "-U0",
+                         "--irreversible-delete", "--src-prefix=a/", "--dst-prefix=b/",
+                         *(["--remerge-diff"] if parents > 1 else []), sha, "--", ":/", *MEDIA_EXCLUDE)
         findings += scan_diff(diff, short)
     return findings
 
