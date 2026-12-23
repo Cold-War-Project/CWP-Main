@@ -50,3 +50,19 @@ GDP per head of the USA, Japan, Germany, India and Brazil within 5% of the basel
 - Changing to Free Trade removes the modifier, and Isolationism ends membership.
 - Whether the AI changes its tariff levels when the ceiling moves.
 - Poor countries in the late 1940s: the higher ceiling makes imports at "low" dearer (20% against 12.5%).
+
+## B. Customs unions
+
+The common market (`cwp_eur_ec_stage` 2) gave its members +5% factory and farm output, and no tariff was involved. Now:
+
+- **-20 points on the import tariff ceiling**, on top of the rounds and never below zero. A founder that signed two rounds has a ceiling of 44%.
+- **+5% export advantage** stays, as the stand-in for the members' preference for each other. Rural folk approval stays, for the common farm policy.
+- The +5% factory and farm output are gone.
+- The coal and steel stage is unchanged: a pool of two industries, not a customs union.
+
+`cwp_trade_in_customs_union` holds the rule. Another union needs one more line there. Entering applies with the Communities' monthly pulse; after leaving, the cut ends at the country's next yearly pulse.
+
+**Not built: the preference between members.** The engine weighs a trade-agreement partner's trade far more heavily (`TRADE_CENTER_PREFERENCE_TRADE_AGREEMENT_MULTIPLIER` 4.0). A free, hidden treaty article with the flag `is_trade_privilege` between each pair of members would use that. Test first, by console: create the article by script between two countries, wait a month and compare their mutual trade. If it works, it replaces the +5% export advantage.
+
+- **Pass:** mutual trade of the members as a share of all their trade above the baseline by 1970; GDP per head of the founders within 5% of the baseline.
+- **Launch check:** as a member after the Treaties of Rome, "Trade Agreements" shows the 20 points; the tooltip of `cwp_eur_int.2` fits the event window.
