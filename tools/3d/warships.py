@@ -28,78 +28,494 @@ BLUFFER = (tuple(BLUFF), tuple(BLUFF[i] for i in (0, 2, 3, 5, 7)), tuple(BLUFF[i
 
 
 def paint():
-    sheet = kit.Sheet(1024, seed=1947)
-    rng = sheet.rng
+    """The trim sheet of all warships and mounts, 2048 x 2048. px is a strip's height; t runs from 0 (top) to 1 (bottom).
 
-    def plates(name, colour, pixels, rough=150, runs=16):
-        s = sheet.strip(name, pixels, colour, rough=rough)
-        for i in range(4):
-            for k in range(16):
-                s.shade(k / 16, i / 4, (k + 1) / 16, (i + 1) / 4, rng.uniform(0.95, 1.04))
-            s.shade(0, i / 4, 1, i / 4 + 0.015, 0.88)
-        for _ in range(runs):
-            x, long = rng.random() * 0.99, rng.uniform(0.15, 0.6)
-            s.shade(x, 0.03, x + rng.uniform(0.002, 0.005), long, 0.82)
+    Ship         side        176  hull above the water: plates, two rows of portholes, scuppers, rust; t > 0.93 black boot line
+                 side_plain   64  the same without portholes, for modern hulls
+                 boot         40  below the water: t < 0.22 black, then worn dark red with weed
+                 antifoul     12  clean dark red bottom paint
+                 waterline     8  plain white stripe
+                 deck        112  steel deck: seams every 1/16, darker non-skid lanes, small fittings
+                 teak         48  twelve planks with caulking, along s
+                 flight      208  flight deck: tie-down points, tyre marks along s, patches (slab() lays it once across the ship)
+                 nonskid      32  flight deck coating without any marks, for lifts, landing pads, walkways
+    Houses       house       144  20 bays: door in 2, 7, 12, 17; louvre in 4, 9, 14, 19; ladder in 0, 10; hose in 6, 16; pipes in 8, 18; else window
+                 house_plain  80  welded plate with a few small fittings
+                 bridge       80  24 windows (t 0.22 to 0.58) with wipers, lit at night
+                 funnel       96  t < 0.22 black, soot below it, ribs every 1/32, ladder every 1/4
+                 gun          44  gun house plate: rivets along the edges, seam every 1/16, hatch every 1/8
+                 composite    24  smooth radar-absorbing skin with faint tiles, for ships after 2000
+                 grille       24  dark ventilation slats, framed every 1/32
+    Sensors      array        96  8 flat radar faces, the middle of each at s = 1/16 + k/8
+                 radar        40  16 framed panels of small aerial elements
+                 lattice      80  crossed girders over a dark gap, 32 bays (masts, rotating aerials, catapults)
+                 mast         16  steel with a rung every 1/128, for poles
+                 steel, dark, glass, white, yellow   20, 20, 12, 20, 12  worn plain colours
+                 lamp          8  signal lamp glass, bright at night
+    Weapons      cells        80  32 x 2 launcher hatches
+                 missile      12  pale body with a dark and a brown band every 1/32
+    Boats, gear  raft, canister   32, 20  liferaft drums: raft one every 1/32, canister one every 1/64 with straps and dark gaps
+                 orange, red   8,  8  safety equipment
+                 crane, hazard 12, 12  crane yellow with chipped edges; yellow and black slanted stripes
+                 net          16  rope net over a dark ground
+                 solar        20  dark blue cells in thin frames
+    Aircraft     jet, navy    80, 20  plain grey skin with panel lines, belly from t = 0.8; dark blue
+                 plane, canopy 40, 12  finer grey skin with rivets and hatches; tinted glass with a frame every 1/32
+                 helo         32  each 1/8: cabin door and two windows in the first half, plain tail skin in the second
+    Submarines   sub         128  t = 0 is the top: walked deck to 0.22, limber holes at 0.25, then rubber tiles, some lost
+    """
+    class Trim(kit.Sheet):
+        def save(self, folder, name):  # gloss needs no fine detail: half size keeps the three files at 10 MB
+            p = self.props
+            self.props = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+            super().save(folder, name)
+            self.props = p
+
+    wide = 2048
+    sheet = Trim(wide, seed=1947)
+    rng = sheet.rng
+    rust, salt, black = (104, 66, 44), (168, 170, 166), (30, 31, 34)
+
+    # Tools. All sizes are in pixels; what runs over the right edge comes back in on the left.
+    def cloud(h, sx, sy):
+        """Soft noise around 0 that tiles, in blots of about sx by sy."""
+        fx, fy = np.fft.fftfreq(wide)[None] * sx, np.fft.fftfreq(h)[:, None] * sy
+        field = np.fft.ifft2(np.fft.fft2(rng.normal(size=(h, wide))) * np.exp(-20 * (fx ** 2 + fy ** 2))).real
+        return field / field.std()
+
+    def put(s, x, y, w, h, colour=None, tone=None, up=None, light=None, rough=None, mask=1.0):
+        """Blend a box into the strip where mask (0..1) says so."""
+        x, y, w, h = (int(round(v)) for v in (x, y, w, h))
+        a, b = max(y, 0), min(y + h, s.pixels)
+        if b <= a:
+            return
+        box = np.ix_(np.arange(a, b), np.arange(x, x + w) % wide)
+        mask = np.broadcast_to(mask, (h, w))[a - y:b - y]
+        if colour is not None:
+            s.colour[box] += (np.array(colour, float) - s.colour[box]) * mask[..., None]
+        if tone is not None:
+            s.colour[box] *= (1 + (tone - 1) * mask)[..., None]
+        for layer, value in ((s.height, up), (s.light, light), (s.props[..., 3], rough)):
+            if value is not None:
+                layer[box] += (value - layer[box]) * mask
+
+    def disc(s, x, y, r, **look):
+        v = np.arange(-math.ceil(r), math.ceil(r) + 1)
+        put(s, x + v[0], y + v[0], len(v), len(v), mask=np.clip(r + 0.5 - np.hypot(v[None], v[:, None]), 0, 1), **look)
+
+    def drip(s, x, y, long, w, colour=rust, much=0.5):
+        """Streak that fades downwards."""
+        long, w = max(int(long), 2), max(int(w), 1)
+        put(s, x - w // 2, y, w, long, colour, mask=much * np.linspace(1, 0, long)[:, None] ** 1.3 * np.sin(np.pi * (np.arange(w) + 0.5) / w)[None])
+
+    def drips(s, count, top, long, colour=rust, much=0.4, w=5):
+        for _ in range(count):
+            drip(s, rng.integers(wide), rng.uniform(*top) * s.pixels, rng.uniform(*long) * s.pixels, rng.integers(2, w + 1), colour, rng.uniform(0.4, 1) * much)
+
+    def strip(name, pixels, colour, rough=165, grain=0.025, wear=0.045, **more):
+        s = sheet.strip(name, pixels, colour, rough=rough, grain=grain, **dict(dict(spec=92), **more))
+        s.colour *= (1 + wear * cloud(pixels, 40, 12) + wear * 0.6 * cloud(pixels, 7, 5))[..., None]
+        s.props[..., 3] += 7 * cloud(pixels, 24, 10)
         return s
 
-    s = plates("side", (128, 137, 143), 88)
-    s.rect(0, 0.93, 1, 1, (32, 33, 36))
-    s = sheet.strip("boot", 32, (112, 44, 38), rough=170, grain=0.05)
-    s.rect(0, 0, 1, 0.22, (32, 33, 36))
-    s = sheet.strip("deck", 56, (88, 94, 98), rough=200, grain=0.05)
+    def across(s, y, tone=0.82, up=0.6):
+        put(s, 0, y, wide, 2, tone=tone, up=up)
+        put(s, 0, y + 2, wide, 1, tone=1.07)
+
+    def down(s, x, y, h, tone=0.84, up=0.6):
+        put(s, x, y, 2, h, tone=tone, up=up)
+        put(s, x + 2, y, 1, h, tone=1.07)
+
+    def plates(s, rows, step, spread=0.055):
+        """Welded plates, the joints of each row halfway along those of the last."""
+        for i in range(rows):
+            y, h = s.pixels * i / rows, s.pixels / rows
+            for k in range(wide // step):
+                x = k * step + i % 2 * step // 2
+                put(s, x, y, step, h, tone=1 + rng.uniform(-spread, spread))
+                down(s, x, y, h)
+            if i:
+                across(s, y)
+
+    def frames(s, step, deep):
+        """Plating dished in between the frames that carry it."""
+        s.height -= deep * np.sin(np.pi * np.arange(wide) / step) ** 2 * np.sin(np.pi * np.linspace(0.04, 0.96, s.pixels))[:, None]
+
+    def pipe(s, y, x=0, long=wide):
+        put(s, x, y + 4, long, 2, tone=0.72)
+        for i, (tone, up) in enumerate(((1.10, 1), (1.16, 2), (0.96, 2), (0.80, 1))):
+            put(s, x, y + i, long, 1, tone=tone, up=up)
+
+    def ladder(s, x, y, h, w=22):
+        for a in (x, x + w - 3):
+            put(s, a, y, 3, h, tone=1.18, up=2)
+            put(s, a + 3, y, 2, h, tone=0.75)
+        for v in np.arange(y + 4, y + h - 2, 8):
+            put(s, x + 3, v, w - 6, 2, tone=1.18, up=2)
+            put(s, x + 3, v + 2, w - 6, 2, tone=0.72)
+
+    def louvre(s, x, y, w, h, body, slat=6):
+        put(s, x - 2, y - 2, w + 4, h + 4, body, tone=1.10, up=1)
+        put(s, x, y, w, h, body, tone=0.42, up=-2)
+        for v in range(int(y) + 1, int(y + h) - 2, slat):
+            put(s, x, v, w, slat // 2, body, tone=0.92, up=0)
+
+    def window(s, x, y, w, h, frame, lit, rim=3):
+        put(s, x - rim, y - rim, w + 2 * rim, h + 2 * rim, frame, up=1)
+        on = 170 if rng.random() < lit else 0
+        put(s, x, y, w, h, np.array((38, 46, 53)) * rng.uniform(0.75, 1.2), up=-1, light=on, rough=50)
+        put(s, x, y, w, h * 0.3, tone=1.35)  # sky in the glass
+        put(s, x - rim, y + h + rim, w + 2 * rim, 3, tone=0.70)
+
+    # Hull
+    for name, pixels, rows in (("side", 176, 4), ("side_plain", 64, 2)):
+        s = strip(name, pixels, (108, 114, 116))
+        k = pixels / 176
+        plates(s, rows, 128)
+        for x in range(32, wide, 64):
+            put(s, x, 0, 1, pixels, tone=0.90)
+        drips(s, 90, (0.0, 0.7), (0.10, 0.45), much=0.34)
+        drips(s, 60, (0.0, 0.5), (0.2, 0.6), salt, 0.20, 7)
+        drips(s, 40, (0.0, 0.4), (0.2, 0.5), black, 0.22, 9)
+        for x in range(40, wide, 128):  # scuppers
+            put(s, x, 10 * k, 12, 5 * k + 1, black, up=-2)
+            drip(s, x + 6, 15 * k, rng.uniform(40, 110) * k, 11, salt if rng.random() < 0.4 else rust, 0.55)
+        if name == "side":
+            for i in range(32):
+                for y, there in ((60, i % 8 != 7), (104, i % 8 in (0, 1, 4))):
+                    if there:
+                        x = i * 64 + 32
+                        drip(s, x, y + 6, rng.uniform(12, 44), 6, much=0.6)
+                        disc(s, x, y, 7, tone=0.74)
+                        disc(s, x, y, 6, colour=(134, 140, 142), up=1)
+                        disc(s, x, y, 4, colour=(32, 38, 44), up=-1, rough=60, light=165 if rng.random() < 0.4 else 0)
+            for x in rng.integers(0, wide, 7):  # outfalls
+                drip(s, x, 128, 38, 12, salt, 0.6)
+                disc(s, x, 127, 4, colour=black, up=-2)
+        low = np.linspace(0, 1, pixels)[:, None]
+        put(s, 0, 0, wide, pixels, salt, mask=np.clip((low - 0.72) * 1.6, 0, 0.35) * np.clip(0.7 + 0.5 * cloud(pixels, 16, 10), 0, 1))
+        put(s, 0, 0, wide, pixels, (92, 74, 56), mask=np.clip((low - 0.84) * 4, 0, 0.36) * np.clip(0.5 + 0.6 * cloud(pixels, 26, 6), 0, 1))
+        put(s, 0, 0, wide, 3 * k + 1, tone=1.18, up=2)
+        frames(s, 64, 2.6)
+        put(s, 0, pixels * 0.93, wide, pixels, black)
+    s = strip("boot", 40, (98, 40, 35), 175, 0.05, 0.10)
+    put(s, 0, 9, wide, 31, (62, 66, 46), mask=np.clip(0.45 * cloud(31, 14, 9) - 0.15, 0, 0.5))
+    drips(s, 60, (0.2, 0.5), (0.3, 0.8), (66, 60, 48), 0.5, 8)
+    put(s, 0, 0, wide, 9, black)
+    s = strip("antifoul", 12, (92, 32, 30), 170, 0.035, 0.06)
+    for x in range(0, wide, 128):
+        down(s, x, 0, 16, 0.8)
+
+    # Decks
+    s = strip("deck", 112, (77, 81, 83), 205, 0.045, 0.06)
+    plates(s, 4, 256, 0.05)
+    for y in (18, 74):  # non-skid lanes
+        for x in range(0, wide, 128):
+            put(s, x + 5, y, 118, 20, (58, 61, 63), rough=225, mask=0.80)
     for k in range(16):
-        s.shade(k / 16, 0, k / 16 + 0.002, 1, 0.8)
-    s = sheet.strip("flight", 120, (66, 69, 72), rough=215, grain=0.06)
-    for _ in range(26):  # tyre marks and patches
-        x, y = rng.random(), rng.random()
-        s.shade(x, y, min(1, x + rng.uniform(0.05, 0.25)), min(1, y + rng.uniform(0.01, 0.05)), rng.uniform(0.74, 0.92))
-    for name, colour, pixels in (("house", (140, 149, 154), 72), ("house_plain", (142, 151, 156), 40)):
-        s = plates(name, colour, pixels, runs=6)
-        s.shade(0, 0.95, 1, 1, 0.75)
-        if name == "house":
-            for k in range(20):
-                if k % 5 == 2:
-                    s.rect(k / 20 + 0.012, 0.36, k / 20 + 0.030, 0.94, (112, 120, 126), height=-1)
-                elif k % 5 == 4:
-                    s.rect(k / 20 + 0.004, 0.25, k / 20 + 0.036, 0.55, (84, 90, 95), height=-1)
-                    for j in range(4):
-                        s.rect(k / 20 + 0.004, 0.28 + j * 0.07, k / 20 + 0.036, 0.30 + j * 0.07, (120, 128, 133))
-                elif k % 2:
-                    s.window(k / 20 + 0.014, 0.42, k / 20 + 0.024, 0.58, frame=(120, 128, 133), panes=1, lit=0.6, edge=0.002)
-    s = sheet.strip("bridge", 40, (140, 149, 154), rough=140)
+        down(s, k * 128, 0, 112, 0.66)
+    put(s, 0, 0, wide, 112, (96, 82, 68), mask=np.clip(0.32 * cloud(112, 22, 12) - 0.28, 0, 0.45))
+    for k in range(64):  # pad eyes, valve covers, mushroom vents
+        x, y = k * 32 + rng.integers(6, 26), rng.choice([8, 46, 64, 102])
+        r = rng.choice([2, 2, 3, 4])
+        disc(s, x + 1, y + 2, r + 1, tone=0.62)
+        disc(s, x, y, r, colour=(98, 103, 105), up=2)
+    for x in (300, 812, 1324, 1836):  # flush hatches
+        put(s, x, 44, 34, 24, tone=0.60, up=0)
+        put(s, x + 2, 46, 30, 20, (88, 93, 95), up=2)
+        put(s, x + 6, 55, 22, 2, tone=0.75, up=1)
+    s = strip("teak", 48, (136, 114, 86), 205, 0.05, 0.06, spec=70)
+    for i in range(12):
+        at = rng.integers(0, 128)
+        for k in range(16):
+            x = at + k * 128
+            put(s, x, i * 4, 128, 4, tone=rng.uniform(0.84, 1.12))
+            put(s, x, i * 4, 2, 4, (48, 42, 36), up=-1)
+        put(s, 0, i * 4, wide, 1, (58, 50, 42), up=-1, mask=0.85)
+    s = strip("flight", 208, (57, 59, 61), 220, 0.06, 0.07, spec=80)
+    for k in range(32):  # sheets of coating, laid at different times
+        for i in range(8):
+            put(s, k * 64, i * 26, 64, 26, tone=rng.uniform(0.92, 1.08))
+    for _ in range(26):
+        x, y, w, h = rng.integers(wide), rng.integers(8, 184), rng.integers(30, 150), rng.integers(8, 26)
+        put(s, x, y, w, h, tone=rng.choice([0.80, 0.87, 1.08, 1.14]))
+    for k in range(16):
+        put(s, k * 128, 0, 1, 208, tone=0.70, up=-1)
+    for i in range(1, 8):
+        put(s, 0, i * 26, wide, 1, tone=0.76, up=-1)
+    for _ in range(150):  # tyre marks, thickest along the middle
+        w, h = int(rng.integers(60, 520)), int(rng.integers(1, 4))
+        put(s, rng.integers(wide), np.clip(rng.normal(104, 38), 4, 202), w, h, (24, 24, 26), mask=rng.uniform(0.25, 0.65) * np.sin(np.linspace(0.05, 3.09, w))[None])
+    put(s, 0, 0, wide, 208, (40, 38, 36), mask=np.clip(0.35 * cloud(208, 20, 9) - 0.42, 0, 0.6))  # oil
+    for i in range(17):  # tie-down points
+        for k in range(128):
+            put(s, k * 16 + i % 2 * 8, 6 + i * 12, 3, 2, (22, 23, 24), up=-1, mask=0.7)
+    s = strip("nonskid", 32, (60, 62, 64), 228, 0.09, 0.05, spec=75)
+    s.height += np.abs(cloud(32, 2, 2)) * 0.5
+    for x in range(0, wide, 256):
+        put(s, x, 0, 2, 32, tone=0.72)
+
+    # Houses
+    grey = (118, 124, 125)
+    s = strip("house", 144, grey)
+    plates(s, 2, 256, 0.05)
+    drips(s, 46, (0.05, 0.6), (0.1, 0.35), much=0.36)
+    drips(s, 30, (0.0, 0.3), (0.2, 0.6), black, 0.20, 9)
+    pipe(s, 12)
+    pipe(s, 21, 200, 1300)
+    for k in range(32):
+        put(s, k * 64 + 20, 10, 4, 16, tone=0.86, up=2)
+    frames(s, 128, 1.6)
+    for k in range(20):
+        x = k * wide / 20
+        if k % 5 == 2:  # door with clips, port and lamp
+            put(s, x + 21, 48, 45, 90, tone=0.70)
+            put(s, x + 22, 49, 41, 87, (136, 142, 143), up=2)
+            put(s, x + 25, 52, 35, 81, (104, 110, 113), up=-1)
+            put(s, x + 28, 55, 29, 75, (114, 120, 122), up=1)
+            for y in (64, 92, 120):
+                put(s, x + 26, y, 6, 3, (66, 70, 72), up=2)
+                put(s, x + 53, y, 6, 3, (66, 70, 72), up=2)
+            window(s, x + 38, 66, 9, 10, (90, 96, 98), 0.6, 2)
+            put(s, x + 38, 36, 9, 6, (226, 214, 176), up=2, light=215)
+        elif k % 5 == 4:
+            louvre(s, x + 8, 36, 66, 44, grey)
+            drip(s, x + 40, 83, 40, 40, black, 0.30)
+        elif k % 2:
+            window(s, x + 27, 62, 22, 20, (138, 144, 145), 0.6)
+            drip(s, x + 28, 88, 26, 4, much=0.5)
+        elif k % 10 == 0:
+            ladder(s, x + 30, 0, 137)
+        elif k % 5 == 1:  # hose on its rack, extinguisher
+            disc(s, x + 40, 78, 13, tone=0.68)
+            for r, tone in ((12, (124, 44, 36)), (9, (150, 60, 46)), (6, (110, 40, 34)), (3, (70, 74, 76))):
+                disc(s, x + 40, 76, r, colour=tone, up=2)
+            put(s, x + 66, 72, 8, 24, (138, 38, 32), up=3)
+            put(s, x + 74, 74, 3, 24, tone=0.70)
+        else:  # risers and a junction box
+            for a in (24, 32, 40):
+                put(s, x + a, 24, 4, 112, tone=1.12, up=2)
+                put(s, x + a + 4, 24, 2, 112, tone=0.72)
+            put(s, x + 56, 60, 22, 28, (106, 112, 114), up=3)
+            put(s, x + 56, 88, 22, 3, tone=0.65)
+    put(s, 0, 0, wide, 144, (84, 76, 66), mask=np.clip(np.linspace(-2.6, 0.45, 144), 0, 0.4)[:, None] * np.clip(0.6 + 0.5 * cloud(144, 18, 10), 0, 1))
+    put(s, 0, 137, wide, 7, tone=0.70, up=1)
+    s = strip("house_plain", 80, (119, 125, 126))
+    plates(s, 2, 256, 0.045)
+    drips(s, 40, (0.0, 0.6), (0.15, 0.5), much=0.30)
+    drips(s, 24, (0.0, 0.2), (0.3, 0.8), black, 0.18, 9)
+    for k in range(16):
+        x, y = k * 128 + rng.integers(20, 90), rng.integers(14, 58)
+        put(s, x + 1, y + 2, 10, 8, tone=0.68)
+        put(s, x, y, 10, 8, (112, 118, 120), up=2)
+    frames(s, 128, 1.3)
+    put(s, 0, 0, wide, 2, tone=1.14)
+    put(s, 0, 76, wide, 4, tone=0.74)
+    s = strip("bridge", 80, grey, 155)
+    drips(s, 40, (0.62, 0.75), (0.1, 0.35), much=0.35)
+    across(s, 10)
+    across(s, 66)
+    put(s, 0, 12, wide, 3, tone=0.70)
     for k in range(24):
-        s.window(k / 24 + 0.002, 0.22, k / 24 + 0.040, 0.58, frame=(104, 111, 116), panes=1, lit=0.7, edge=0.002)
-    s = sheet.strip("array", 48, (140, 149, 154), rough=150)
-    for k in range(8):  # flat radar faces, one each eighth of the strip
-        for grow, tone in ((0.0, (104, 111, 114)), (0.006, (170, 172, 160))):
-            s.rect(k / 8 + 0.036 + grow, 0.12 + grow * 9, k / 8 + 0.089 - grow, 0.88 - grow * 9, tone, height=1)
-    s = sheet.strip("cells", 40, (98, 105, 109), rough=170)
-    for k in range(32):  # launcher hatches
-        for j in range(2):
-            s.rect(k / 32 + 0.004, j / 2 + 0.09, k / 32 + 0.027, j / 2 + 0.41, (122, 130, 134), height=1)
-            s.rect(k / 32 + 0.004, j / 2 + 0.24, k / 32 + 0.027, j / 2 + 0.26, (70, 75, 78), height=-1)
-    sheet.strip("white", 24, (206, 207, 200), rough=150)
-    sheet.strip("yellow", 16, (200, 164, 60), rough=180)
-    sheet.strip("dark", 20, (46, 48, 51), rough=190)
-    sheet.strip("steel", 20, (112, 119, 124), rough=130, metal=50)
-    s = sheet.strip("lattice", 40, (74, 79, 83), rough=170)
+        x = k * wide / 24
+        window(s, x + 9, 20, 69, 24, (92, 98, 101), 0.7, 3)
+        for i in range(13):  # wiper
+            put(s, x + 34 + i, 41 - i, 2, 2, (16, 17, 18), light=0)
+        put(s, x + 3, 16, 2, 33, tone=0.70, up=1)
+    pipe(s, 55)
+    s = strip("funnel", 96, (120, 126, 128))
+    drips(s, 30, (0.2, 0.6), (0.2, 0.5), much=0.40)
+    for x in range(0, wide, 64):
+        put(s, x, 0, 4, 96, tone=1.12, up=2)
+        put(s, x + 4, 0, 2, 96, tone=0.72)
+    for y in (34, 64, 90):
+        put(s, 0, y, wide, 3, tone=1.08, up=1)
+        put(s, 0, y + 3, wide, 2, tone=0.80)
+    for x in range(148, wide, 512):
+        ladder(s, x, 21, 75)
+    for x in range(338, wide, 512):
+        louvre(s, x, 42, 34, 18, (120, 126, 128))
+    put(s, 0, 0, wide, 96, (34, 34, 36), mask=np.clip(1.05 - np.linspace(0, 2.3, 96)[:, None] + 0.12 * cloud(96, 10, 20), 0, 0.8))
+    put(s, 0, 0, wide, 21, (36, 37, 39), mask=0.92)
+    s = strip("gun", 44, (118, 124, 126), 155)
+    drips(s, 40, (0.0, 0.5), (0.2, 0.6), much=0.32)
+    for x in range(0, wide, 128):
+        put(s, x, 0, 128, 44, tone=rng.uniform(0.94, 1.05))
+        down(s, x, 0, 44)
+    for x in range(4, wide, 8):
+        for y in (3, 38):
+            put(s, x, y, 2, 2, tone=1.22, up=2)
+            put(s, x, y + 2, 2, 1, tone=0.70)
+    for x in range(48, wide, 256):  # hatch with hinges and handle
+        put(s, x - 1, 9, 32, 27, tone=0.62)
+        put(s, x, 10, 28, 24, (128, 134, 136), up=2)
+        put(s, x + 3, 13, 22, 18, (112, 118, 120), up=1)
+        for y in (13, 27):
+            put(s, x - 4, y, 7, 4, (84, 89, 91), up=3)
+        put(s, x + 20, 20, 3, 6, (60, 63, 65), up=3)
+    s = strip("composite", 24, (98, 104, 107), 185, 0.015, 0.025, spec=70)
+    for x in range(0, wide, 64):
+        put(s, x, 0, 64, 24, tone=rng.uniform(0.96, 1.03))
+        put(s, x, 0, 1, 24, tone=0.84)
+    put(s, 0, 12, wide, 1, tone=0.86)
+    s = strip("grille", 24, (30, 32, 34), 190)
+    for y in range(1, 24, 4):
+        put(s, 0, y, wide, 2, (78, 83, 86), up=1)
+    for x in range(0, wide, 64):
+        put(s, x, 0, 5, 24, (100, 106, 108), up=2)
+
+    # Sensors and fittings
+    s = strip("array", 96, grey)
+    drips(s, 30, (0.0, 0.5), (0.2, 0.5), much=0.28)
+    for x in range(0, wide, 256):
+        down(s, x, 0, 96)
+    gx, gy = np.meshgrid(np.arange(124) - 61.5, np.arange(82) - 40.5)
+    far = np.maximum(np.maximum(abs(gx) / 60, abs(gy) / 39), (abs(gx) / 60 + abs(gy) / 39) / 1.55)  # cut corners
+    for k in range(8):
+        x = k * 256 + 66
+        put(s, x + 2, 10, 124, 82, tone=0.62, mask=far < 1)
+        put(s, x, 7, 124, 82, (92, 97, 99), up=3, mask=far < 1)
+        put(s, x, 7, 124, 82, (146, 147, 138), up=2, mask=far < 0.88)
+        put(s, x, 7, 124, 82, tone=0.88, up=1, mask=(far < 0.84) & ((gx.astype(int) % 6 == 0) | (gy.astype(int) % 6 == 0)))
+        for y in (30, 58):
+            put(s, x - 22, y, 10, 14, (106, 112, 114), up=2)
+    s = strip("radar", 40, (54, 58, 60))
+    for x in range(0, wide, 8):
+        for y in range(3, 36, 7):
+            put(s, x + 2, y, 5, 5, (128, 134, 134), up=2)
+            put(s, x + 3, y + 2, 3, 1, (70, 74, 76), up=1)
+    for x in range(0, wide, 128):
+        put(s, x, 0, 6, 40, (112, 118, 120), up=3)
+    for y in (0, 37):
+        put(s, 0, y, wide, 3, (112, 118, 120), up=3)
+    s = strip("lattice", 80, (36, 39, 42), 175)
+    u, v = np.meshgrid(np.arange(wide) % 64 / 64, np.linspace(0, 1, 80))
+    cross = np.minimum(abs(u - v), abs(u - 1 + v)) < 0.055
+    put(s, 0, 0, wide, 80, (98, 104, 107), up=1, mask=cross)
+    put(s, 0, 0, wide, 80, (118, 124, 126), up=2, mask=(u < 0.10) | (v < 0.09) | (v > 0.91) | (abs(v - 0.5) < 0.035))
+    drips(s, 40, (0.0, 0.6), (0.1, 0.4), much=0.35)
+    s = strip("mast", 16, (100, 105, 108), 140, metal=40)
+    for x in range(0, wide, 16):
+        put(s, x, 4, 3, 8, tone=1.30, up=2)
+        put(s, x + 3, 4, 2, 8, tone=0.62)
+    s = strip("steel", 20, (97, 102, 105), 140, metal=50)
+    drips(s, 40, (0.0, 0.5), (0.3, 0.8), much=0.30)
+    s = strip("dark", 20, (42, 44, 46), 190, wear=0.08)
+    strip("glass", 12, (32, 41, 49), 60, wear=0.10, spec=115)
+    s = strip("white", 20, (184, 185, 178), 155)
+    drips(s, 50, (0.0, 0.5), (0.3, 0.8), much=0.26)
+    strip("waterline", 8, (186, 186, 178), 165, wear=0.06)
+    s = strip("canister", 20, (180, 177, 164), 150)
+    for x in range(0, wide, 32):
+        put(s, x, 0, 32, 20, tone=rng.uniform(0.92, 1.04))
+        for a in (9, 21):
+            put(s, x + a, 0, 2, 20, (74, 77, 78), up=2)
+        put(s, x + 15, 0, 1, 20, tone=0.78, up=-1)
+        put(s, x, 0, 3, 20, (44, 46, 48), up=-2)
+        put(s, x + 29, 0, 3, 20, tone=0.80)
+    put(s, 0, 15, wide, 5, tone=0.78)
+    s = strip("raft", 32, (178, 175, 162), 155)
+    for x in range(0, wide, 64):
+        put(s, x, 0, 64, 32, tone=rng.uniform(0.93, 1.04))
+        put(s, x, 0, 8, 32, (92, 95, 94), up=-1)
+        for a in (22, 46):
+            put(s, x + a, 0, 3, 32, (120, 121, 114), up=1)
+        put(s, x + 35, 0, 1, 32, tone=0.76)
+    put(s, 0, 25, wide, 7, tone=0.80)
+    strip("orange", 8, (188, 84, 34), 160, wear=0.06)
+    strip("red", 8, (138, 36, 30), 150, wear=0.06)
+    s = strip("yellow", 12, (178, 145, 54), 180, wear=0.06)
+    strip("lamp", 8, (222, 214, 184), 70, wear=0.02).light[:] = 235
+    s = strip("crane", 12, (172, 132, 44), 165, wear=0.07)
+    put(s, 0, 0, wide, 12, (92, 68, 48), mask=np.clip(0.9 * cloud(12, 5, 3) - 1.2, 0, 0.8))
+    s = strip("hazard", 12, (176, 142, 50), 175)
+    x, y = np.meshgrid(np.arange(wide), np.arange(12))
+    put(s, 0, 0, wide, 12, (30, 31, 32), mask=(x + y) % 32 < 16)
+    s = strip("net", 16, (40, 41, 40), 220)
+    x, y = np.meshgrid(np.arange(wide), np.arange(16))
+    put(s, 0, 0, wide, 16, (132, 124, 104), up=2, mask=((x + y) % 8 < 2) | ((x - y) % 8 < 2))
+    s = strip("solar", 20, (24, 32, 52), 70, wear=0.05, spec=120)
+    for x in range(0, wide, 8):
+        put(s, x, 0, 1, 20, (62, 72, 92))
+    put(s, 0, 10, wide, 1, (62, 72, 92))
+    for x in range(0, wide, 64):
+        put(s, x, 0, 3, 20, (132, 136, 138), up=2)
+    put(s, 0, 0, wide, 2, (132, 136, 138), up=2)
+
+    # Weapons
+    s = strip("cells", 80, (84, 89, 92), 175)
     for k in range(32):
-        s.rect(k / 32 + 0.005, 0.18, k / 32 + 0.027, 0.82, (118, 126, 131), height=1)
-    s = sheet.strip("raft", 16, (204, 200, 186), rough=150)
-    for k in range(32):
-        s.rect(k / 32, 0, k / 32 + 0.004, 1, (110, 112, 110))
-    s = sheet.strip("sub", 88, (38, 41, 45), rough=165, grain=0.05)
-    for k in range(48):
-        s.shade(k / 48, 0, k / 48 + 0.0015, 1, 0.75)
-    for i in range(6):
-        s.shade(0, i / 6, 1, i / 6 + 0.012, 0.8)
-    s.shade(0, 0, 1, 0.22, 1.25)
-    s = sheet.strip("jet", 40, (150, 158, 164), rough=130)
-    s.shade(0, 0.8, 1, 1, 0.8)
-    s = sheet.strip("navy", 24, (52, 66, 92), rough=130)
-    sheet.strip("glass", 16, (34, 44, 54), rough=60)
-    s = sheet.strip("funnel", 48, (138, 147, 152), rough=160)
-    s.rect(0, 0, 1, 0.22, (40, 41, 44))
+        x = k * 64
+        put(s, x + 30, 0, 2, 80, tone=0.9)
+        put(s, x + 58, 2, 3, 76, (48, 51, 53), up=-1)  # gas outlet
+        for y in (7, 47):
+            put(s, x + 7, y, 50, 28, tone=0.55, up=-1)
+            put(s, x + 8, y + 1, 46, 24, np.array((112, 118, 120)) * rng.uniform(0.92, 1.05), up=2)
+            put(s, x + 11, y + 4, 40, 18, tone=0.93, up=1)
+            put(s, x + 8, y + 12, 46, 2, (62, 66, 68), up=-1)
+            for a in (14, 42):
+                put(s, x + a, y - 2, 6, 5, (70, 74, 76), up=3)
+    s = strip("missile", 12, (186, 187, 180), 130)
+    for x in range(0, wide, 64):
+        put(s, x + 8, 0, 4, 12, (54, 56, 58))
+        put(s, x + 40, 0, 5, 12, (112, 74, 42))
+        put(s, x + 26, 0, 1, 12, tone=0.70)
+    put(s, 0, 9, wide, 3, tone=0.84)
+
+    # Aircraft
+    for name, pixels, colour, step in (("jet", 80, (134, 139, 142), 64), ("plane", 40, (136, 141, 143), 32), ("navy", 20, (46, 57, 78), 32)):
+        s = strip(name, pixels, colour, 135, 0.015, 0.035)
+        for i in range(3):
+            y, h = pixels * i / 3, pixels / 3
+            for k in range(wide // step):
+                x = k * step + i * step // 3
+                put(s, x, y, step, h, tone=rng.uniform(0.95, 1.04))
+                put(s, x, y, 1, h, tone=0.66, up=-1)
+                if name == "plane":
+                    for a in range(4, step, 4):
+                        put(s, x + a, y + 2, 1, 1, tone=0.80)
+                    if k % 5 == i:
+                        put(s, x + 8, y + 4, 14, 7, tone=0.72, up=-1)
+                        put(s, x + 9, y + 5, 12, 5, tone=1.36, up=0)
+            if i:
+                put(s, 0, y, wide, 1, tone=0.68, up=-1)
+        drips(s, 30, (0.0, 0.7), (0.1, 0.3), black, 0.25, 7)
+        put(s, 0, pixels * 0.8, wide, pixels, tone=0.80)
+    s = strip("canopy", 12, (30, 42, 50), 45, wear=0.06, spec=130)
+    put(s, 0, 2, wide, 3, tone=1.6)
+    for x in range(0, wide, 64):
+        put(s, x, 0, 4, 12, (96, 101, 104), up=1)
+    s = strip("helo", 32, (118, 124, 126), 145, 0.015)
+    for x in range(0, wide, 32):
+        put(s, x, 0, 1, 32, tone=0.72, up=-1)
+    for x in range(0, wide, 256):
+        put(s, x + 40, 4, 38, 24, tone=0.60, up=-1)
+        put(s, x + 41, 5, 36, 22, (124, 130, 132), up=1)
+        for a in (12, 52, 92):
+            window(s, x + a, 8, 16, 9, (80, 85, 88), 0.3, 1)
+        put(s, x + 34, 3, 56, 1, tone=0.55)
+        put(s, x + 160, 12, 18, 8, tone=0.72)
+    put(s, 0, 27, wide, 5, tone=0.80)
+
+    # Submarines. body() stretches this strip to a quarter along the hull, so its details are drawn long
+    s = strip("sub", 128, (37, 40, 43), 175, 0.045, 0.10)
+    for i in range(8):
+        for x in range(0, wide, 32):
+            put(s, x, i * 16, 32, 16, tone=rng.uniform(0.90, 1.10))
+            put(s, x, i * 16, 1, 16, tone=0.72, up=-0.5)
+            if i > 2 and rng.random() < 0.03:  # tile gone
+                put(s, x + 1, i * 16 + 1, 31, 15, (47, 45, 43), up=-1)
+        put(s, 0, i * 16, wide, 1, tone=0.72, up=-0.5)
+    put(s, 0, 0, wide, 128, (74, 78, 74), mask=np.clip(0.26 * cloud(128, 50, 8) - 0.12, 0, 0.4))
+    drips(s, 60, (0.25, 0.6), (0.1, 0.4), (84, 86, 80), 0.35, 14)
+    put(s, 0, 0, wide, 28, tone=1.25)
+    for x in range(20, wide, 128):  # limber holes in groups of three
+        for a in (0, 28, 56):
+            put(s, x + a, 31, 18, 4, (12, 13, 14), up=-2)
+            drip(s, x + a + 9, 35, 26, 16, (84, 86, 80), 0.4)
+    for x in range(96, wide, 256):  # deck hatches and cleats
+        disc(s, x, 9, 6, tone=0.66, up=1)
+        put(s, x + 90, 18, 16, 3, tone=1.5, up=2)
     return sheet
 
 
