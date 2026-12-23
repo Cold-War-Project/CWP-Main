@@ -80,7 +80,9 @@ Only the government (the civil war's origin country) qualifies; the rebel countr
 | `cwp_proxy_east_arm_insurgents_decision` | East camp | not in the East camp | `cwp_proxy_rebel_aid_east` 24 months, legitimacy -5, radicals +10%, -20 relations | 2% of weekly revenue for 24 months, military goods +10% | Defense Establishment approval +1 |
 | `cwp_proxy_west_arm_insurgents_decision` | West camp | not in the West camp | `cwp_proxy_rebel_aid_west`, as above | as above | as above |
 
-AI weights: camp leaders only; arming insurgents weighs more when a government of the opposite camp is at war.
+**Since 23 Dec 2026 the two camp leaders no longer see these decisions.** They are asked war by war in `cwp_px.1` ([proxy-wars.md](proxy-wars.md)), which writes the same `cwp_proxy_*_aid_*` variables. The decisions remain for the other members of a camp, and the AI no longer takes them.
+
+Before that: AI weights: camp leaders only; arming insurgents weighs more when a government of the opposite camp is at war.
 
 **Flavor contract.** No tag may gate the entry; regions only set a variable and write loc, as in `cold-war-templates.md`.
 
