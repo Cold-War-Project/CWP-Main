@@ -1,7 +1,7 @@
 ﻿# Cold War Project: transit rights for landlocked countries. Docs: docs/agents/areas/economy-overhaul-trade.md, section E.
 
-# Country scope; SEEKER = the same country. It runs its own market, its capital can't reach the world market, and nobody has promised it transit
-# rights. A country whose treaty has stopped working is not covered here: that needs its own rule.
+# Country scope; SEEKER = the same country. It runs its own market, its capital can't reach the world market, and it holds no transit
+# rights that could still work. Rights lost because the granter's market was merged belong to cwp_transit_triggers.txt.
 cwp_transit_needs_route = {
 	is_junior_in_customs_union = no
 	is_revolutionary = no
@@ -14,6 +14,18 @@ cwp_transit_needs_route = {
 			any_scope_article = {
 				has_type = transit_rights
 				target_country ?= $SEEKER$
+				OR = {
+					# The leader of the merged market takes these over.
+					cwp_transit_article_lost_to_merger = { TAKER = $SEEKER$ }
+					# The granter still trades by itself, and the seeker still borders its market. If not (France after
+					# Djibouti is independent), the treaty is dead and the seeker may turn to someone else.
+					source_country ?= {
+						is_junior_in_customs_union = no
+						capital ?= { world_market_access > 0 }
+						save_temporary_scope_as = cwp_transit_source
+						$SEEKER$ = { cwp_transit_borders_market_of = { COUNTRY = scope:cwp_transit_source } }
+					}
+				}
 			}
 		}
 	}
@@ -31,6 +43,16 @@ cwp_transit_can_offer = {
 	capital ?= { world_market_access > 0 }
 	NOT = { has_war_with = $SEEKER$ }
 	"relations($SEEKER$)" > relations_threshold:cold
+	# It has not given the seeker transit rights already.
+	NOT = {
+		any_scope_treaty = {
+			binds = $SEEKER$
+			any_scope_article = {
+				has_type = transit_rights
+				target_country ?= $SEEKER$
+			}
+		}
+	}
 	NOT = { is_target_in_variable_list = { name = cwp_transit_refused target = $SEEKER$ } }
 	NOR = {
 		has_diplomatic_pact = { who = $SEEKER$ type = embargo }

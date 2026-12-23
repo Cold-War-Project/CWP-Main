@@ -1360,7 +1360,8 @@ over the partner's market. After the 10 years it can withdraw, but the rule rene
 own treaty stands and the leader is not hostile (an embargo counts).
 The taker pays the article's influence cost for both treaties.
 
-**Not covered.** A landlocked country that has no transit rights at all (Palestine in 10 of those saves, Laos in 6).
+**Not covered here.** A landlocked country that has no transit rights at all (Palestine in 10 of those saves, Laos in 6):
+see [economy-overhaul-trade.md](economy-overhaul-trade.md), section E, where it asks its friendliest neighbor for them.
 
 **Check in game.** Untested. The one open engine question: does the hub also work across the land of a power bloc member
 (Italy) rather than a subject? Quickest test: load a save where the US bloc has Market Unification level 2 and Austria is
