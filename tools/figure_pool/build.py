@@ -126,6 +126,24 @@ DISPLAY = {
     'Goncalves': 'Gonçalves', 'Demirtas': 'Demirtaş', 'Kilicdaroglu': 'Kılıçdaroğlu', 'Imamoglu': 'İmamoğlu',
     'Gezmis': 'Gezmiş', 'Gul': 'Gül', 'Sosuke': 'Sōsuke', 'Ohira': 'Ōhira', 'Taro': 'Tarō',
     'da_Costa': 'da Costa', 'Aleman': 'Alemán', 'Leguia': 'Leguía',
+    # second later-leaders batch
+    'Micheal': 'Micheál', 'Francois': 'François', 'Gunter': 'Günter', 'Jose_Luis_Rodriguez': 'José Luis Rodríguez',
+    'Sanchez': 'Sánchez', 'Jose_Manuel': 'José Manuel', 'Jose': 'José', 'Socrates': 'Sócrates', 'Kare': 'Kåre',
+    'Vaino': 'Väinö', 'Asgeir': 'Ásgeir', 'Asgeirsson': 'Ásgeirsson', 'Olafur': 'Ólafur',
+    'Johannesson': 'Jóhannesson', 'Vigdis': 'Vigdís', 'Finnbogadottir': 'Finnbogadóttir',
+    'Steingrimur': 'Steingrímur', 'Johanna': 'Jóhanna', 'Mieczyslaw': 'Mieczysław', 'Czeslaw': 'Czesław',
+    'Kuron': 'Kuroń', 'Andras': 'András', 'Jeno': 'Jenő', 'Gyorgy': 'György', 'Rezso': 'Rezső', 'Bela': 'Béla',
+    'Oldrich': 'Oldřich', 'Cernik': 'Černík', 'Sik': 'Šik', 'Milos': 'Miloš', 'Mikulas': 'Mikuláš',
+    'Dzemal': 'Džemal', 'Jansa': 'Janša', 'Gusmao': 'Gusmão', 'Van_Linh': 'Văn Linh', 'Nguyen': 'Nguyễn',
+    'Duc_Thang': 'Đức Thắng', 'Ton': 'Tôn', 'Phu_Trong': 'Phú Trọng', 'Lam': 'Lâm', 'To': 'Tô', 'Tho': 'Thọ',
+    'Nguyen_Huu': 'Nguyễn Hữu', 'Thi_Binh': 'Thị Bình', 'Van_Minh': 'Văn Minh', 'Duong': 'Dương',
+    'Dinh_Nhu': 'Đình Nhu', 'Khanh': 'Khánh', 'Batmonkh': 'Batmönkh', 'Sanjaasurengiin': 'Sanjaasürengiin',
+    'Ngoc_Thanh': 'Ngọc Thành', 'Gnassingbe': 'Gnassingbé', 'Nicephore': 'Nicéphore', 'Konare': 'Konaré',
+    'Sangoule': 'Sangoulé', 'Barthelemy': 'Barthélemy', 'Ange-Felix': 'Ange-Félix', 'Ramon': 'Ramón',
+    'Rafael_Angel': 'Rafael Ángel', 'Jose_Antonio': 'José Antonio', 'Rene': 'René', 'Preval': 'Préval',
+    'Guillermo_Leon': 'Guillermo León', 'Lopez_Michelsen': 'López Michelsen', 'Ponce_Enriquez': 'Ponce Enríquez',
+    'Chungara': 'Chúngara', 'Fernandez': 'Fernández', 'Liber': 'Líber', 'Raul': 'Raúl', 'Julio_Maria': 'Julio María',
+    'Tabare': 'Tabaré', 'Andres': 'Andrés', 'Rodriguez': 'Rodríguez', 'Cafe_Filho': 'Café Filho', 'Helder': 'Hélder',
 }
 
 # (tag, name token) whose vanilla name key carries another language's accent: they get their own _cwp key.
