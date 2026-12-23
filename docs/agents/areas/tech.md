@@ -170,5 +170,5 @@ Use the table in `git show 083fd12af:_proposed_fixes/_notes/00_mapping.md` (sect
 - The reusable-launch and carbon-capture questions above, and late military unit types.
 - `modern_multinational_structure` only gives company slots; `terrestrial_broadcasting` keeps its PM only because start history uses it.
 - Era 12 has 6 techs; a grounded 2040s society tech could be added.
-- Icons: 80 techs have their own icon; the rest use the placeholder.
+- Icons: every tech has its own icon; the ones added in December 2026 are cut-outs of openly licensed photos (`tools/icon_art/README.md`).
 - AI research priorities (2026-12-23, [ai.md](ai.md) item 29) are untested in observer runs.
