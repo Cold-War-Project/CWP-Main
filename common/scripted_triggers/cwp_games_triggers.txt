@@ -1,0 +1,88 @@
+﻿# Cold War Project: the Games. Country scope unless noted. See docs/agents/areas/games.md.
+
+# At war with a major or great power.
+cwp_games_in_major_war = {
+	save_temporary_scope_as = cwp_games_mw
+	any_country = {
+		country_rank >= rank_value:major_power
+		has_war_with = scope:cwp_games_mw
+	}
+}
+
+# Fit to stage the Games (used to drop a chosen host).
+cwp_games_host_able = {
+	exists = this
+	is_subject = no
+	is_revolutionary = no
+	has_revolution = no
+	NOT = { any_civil_war = { is_civil_war_type = secession } }
+	country_rank >= rank_value:minor_power
+	cwp_games_in_major_war = no
+}
+
+# Fit to bid.
+cwp_games_can_bid = {
+	NOT = { is_country_type = decentralized }
+	cwp_games_host_able = yes
+	is_at_war = no
+	in_default = no
+	gdp >= 5000000
+	literacy_rate >= 0.4
+	NOT = { has_variable = cwp_games_hosted }
+}
+
+# Sends athletes: independent countries, and subjects of minor rank or more.
+cwp_games_participant = {
+	NOT = { is_country_type = decentralized }
+	is_revolutionary = no
+	OR = {
+		is_subject = no
+		country_rank >= rank_value:minor_power
+	}
+	NOT = { has_variable = cwp_games_boycott }
+	NOT = { top_overlord ?= { has_variable = cwp_games_boycott } }
+}
+
+# Peaceful enough: low unrest, or a ban that keeps a middling level off the streets, or troops in the streets.
+cwp_games_capital_calm = {
+	OR = {
+		capital ?= { turmoil < 0.2 }
+		AND = {
+			has_variable = cwp_games_protests_banned
+			capital ?= { turmoil < 0.3 }
+		}
+		has_variable = cwp_games_order
+	}
+}
+
+# Grounds for a boycott of the host.
+cwp_games_boycott_grounds = {
+	OR = {
+		has_variable = cwp_games_aggressor
+		cwp_afr_is_minority_rule = yes
+		has_law_or_variant = law_type:law_racial_segregation
+		AND = {
+			save_temporary_scope_as = cwp_games_bg
+			OR = {
+				AND = {
+					cwp_cw_is_west_leader = yes
+					global_var:cwp_cw_east_leader ?= {
+						OR = {
+							has_war_with = scope:cwp_games_bg
+							relations:prev <= -30
+						}
+					}
+				}
+				AND = {
+					cwp_cw_is_east_leader = yes
+					global_var:cwp_cw_west_leader ?= {
+						OR = {
+							has_war_with = scope:cwp_games_bg
+							relations:prev <= -30
+						}
+					}
+				}
+			}
+		}
+	}
+}

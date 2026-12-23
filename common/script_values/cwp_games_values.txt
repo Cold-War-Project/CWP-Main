@@ -1,0 +1,90 @@
+﻿# Cold War Project: the Games. See docs/agents/areas/games.md.
+
+# First year, from this one, that divides by four.
+cwp_games_next_year = {
+	value = year
+	modulo = 4
+	multiply = -1
+	add = 4
+	modulo = 4
+	add = year
+}
+
+# Years until the next Games open (needs global_var:cwp_games_year).
+cwp_games_years_left = {
+	value = global_var:cwp_games_year
+	subtract = year
+}
+
+# Country scope: how strong a bid looks. cwp_games_luck is set just before.
+cwp_games_bid_value = {
+	value = var:cwp_games_luck
+	if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = 20
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		add = 14
+	}
+	else = {
+		add = 8
+	}
+	add = {
+		value = literacy_rate
+		multiply = 10
+	}
+	if = {
+		limit = { NOT = { has_variable = cwp_games_has_hosted } }
+		add = 10
+	}
+	subtract = {
+		value = country_turmoil
+		multiply = 50
+	}
+	if = {
+		limit = {
+			global_var:cwp_cw_west_leader ?= { relations:prev >= relations_threshold:cordial }
+		}
+		add = 5
+	}
+	if = {
+		limit = {
+			global_var:cwp_cw_east_leader ?= { relations:prev >= relations_threshold:cordial }
+		}
+		add = 5
+	}
+}
+
+# Country scope: the medal table score. cwp_games_luck is set just before.
+cwp_games_medal_score = {
+	value = total_population
+	divide = 10000000
+	max = 20
+	add = {
+		value = literacy_rate
+		multiply = 15
+	}
+	add = {
+		value = average_sol
+		multiply = 2
+		max = 40
+	}
+	if = {
+		limit = { has_variable = cwp_stance_games_sport }
+		add = 15
+	}
+	if = {
+		limit = { global_var:cwp_games_host ?= this }
+		add = 10
+	}
+	add = var:cwp_games_luck
+}
+
+# The host's gain from a successful Games falls by 5% for every country that stays away, to no less than 30%.
+cwp_games_host_share = {
+	value = global_var:cwp_games_absent
+	multiply = -0.05
+	add = 1
+	min = 0.3
+}

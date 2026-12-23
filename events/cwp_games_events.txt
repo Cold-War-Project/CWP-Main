@@ -1,0 +1,260 @@
+﻿# Cold War Project: the Games. See docs/agents/areas/games.md.
+namespace = cwp_games
+
+# Bid for the Games? (a candidate, human only: the AI rolls in cwp_games_ai_bid)
+cwp_games.1 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.1.t
+	desc = cwp_games.1.d
+	event_image = { video = "unspecific_ruler_speaking_to_people" }
+	icon = "gfx/interface/icons/event_icons/event_portrait.dds"
+	duration = 3
+
+	option = {
+		name = cwp_games.1.a
+		custom_tooltip = cwp_games_bid_win_tt
+		custom_tooltip = cwp_cost_s_36m_tt
+		set_variable = cwp_games_bidder
+		add_modifier = { name = cwp_games_bid_office months = 12 }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_games.1.b
+		default_option = yes
+		set_variable = cwp_games_declined
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_games.1.c
+		set_variable = cwp_games_no_bid
+		set_variable = cwp_games_declined
+		ai_chance = { base = 0 }
+	}
+}
+
+# Protests in the host city the year before the Games.
+cwp_games.5 = {
+	type = country_event
+	placement = ROOT.capital
+	title = cwp_games.5.t
+	desc = cwp_games.5.d
+	event_image = { video = "africa_public_protest" }
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	duration = 3
+
+	trigger = { has_variable = cwp_games_hosting }
+
+	option = {
+		name = cwp_games.5.a
+		default_option = yes
+		add_modifier = { name = cwp_games_meeting months = 12 }
+		add_loyalists = { value = 0.03 }
+		ai_chance = {
+			base = 50
+			modifier = {
+				add = 30
+				country_has_voting_franchise = yes
+			}
+		}
+	}
+	option = {
+		name = cwp_games.5.b
+		custom_tooltip = cwp_games_ban_tt
+		add_modifier = { name = cwp_games_ban months = 12 }
+		add_radicals = { value = 0.02 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_games_ig_offended years = 2 }
+		}
+		hidden_effect = { set_variable = { name = cwp_games_protests_banned months = 24 } }
+		ai_chance = { base = 30 }
+	}
+	option = {
+		name = cwp_games.5.c
+		custom_tooltip = cwp_games_troops_tt
+		add_radicals = { value = 0.05 }
+		ig:ig_intelligentsia ?= {
+			add_modifier = { name = cwp_games_ig_offended years = 4 }
+		}
+		custom_tooltip = cwp_games_democracies_tt
+		hidden_effect = {
+			set_variable = { name = cwp_games_order months = 24 }
+			save_scope_as = cwp_games_troops
+			every_country = {
+				limit = {
+					NOT = { this = scope:cwp_games_troops }
+					cwp_country_is_established_democracy = yes
+				}
+				change_relations = { country = scope:cwp_games_troops value = -10 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				factor = 0
+				country_has_voting_franchise = yes
+			}
+		}
+	}
+}
+
+# A camp leader may call a boycott.
+cwp_games.6 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.6.t
+	desc = cwp_games.6.d
+	event_image = { video = "africa_diplomats_negotiating" }
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+
+	trigger = { exists = scope:cwp_games_host_c }
+
+	option = {
+		name = cwp_games.6.a
+		custom_tooltip = cwp_games_call_tt
+		hidden_effect = { cwp_games_call_boycott = yes }
+		ai_chance = {
+			base = 40
+			modifier = {
+				add = 40
+				relations:scope:cwp_games_host_c <= -30
+			}
+			modifier = {
+				factor = 0.3
+				relations:scope:cwp_games_host_c >= relations_threshold:cordial
+			}
+		}
+	}
+	option = {
+		name = cwp_games.6.b
+		default_option = yes
+		ai_chance = { base = 60 }
+	}
+}
+
+# A camp member decides whether to stay away (humans only: the AI rolls in cwp_games_ai_decide_boycott).
+cwp_games.7 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.7.t
+	desc = cwp_games.7.d
+	event_image = { video = "unspecific_politicians_arguing" }
+	icon = "gfx/interface/icons/event_icons/event_scales.dds"
+	duration = 3
+
+	trigger = {
+		exists = scope:cwp_games_host_c
+		exists = scope:cwp_games_caller
+	}
+
+	option = {
+		name = cwp_games.7.a
+		custom_tooltip = cwp_games_absent_tt
+		cwp_games_join_boycott = yes
+		change_relations = { country = scope:cwp_games_caller value = 5 }
+		ai_chance = { base = 50 }
+	}
+	option = {
+		name = cwp_games.7.b
+		default_option = yes
+		change_relations = { country = scope:cwp_games_caller value = -5 }
+		ai_chance = { base = 50 }
+	}
+}
+
+# The medal table (players only).
+cwp_games.10 = {
+	type = country_event
+	placement = ROOT
+	title = cwp_games.10.t
+	desc = {
+		desc = cwp_games.10.d
+		first_valid = {
+			triggered_desc = {
+				desc = cwp_games.10.absent
+				trigger = { NOT = { has_variable = cwp_games_place } }
+			}
+			triggered_desc = {
+				desc = cwp_games.10.top
+				trigger = { var:cwp_games_place <= 5 }
+			}
+			triggered_desc = {
+				desc = cwp_games.10.ten
+				trigger = { var:cwp_games_place <= 10 }
+			}
+			triggered_desc = {
+				desc = cwp_games.10.quarter
+				trigger = { var:cwp_games_place <= 25 }
+			}
+			desc = cwp_games.10.rest
+		}
+	}
+	event_image = { video = "unspecific_military_parade" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	duration = 3
+
+	immediate = {
+		global_var:cwp_games_prev_host ?= { save_scope_as = cwp_games_at }
+		global_var:cwp_games_p1 ?= { save_scope_as = cwp_games_first }
+		global_var:cwp_games_p2 ?= { save_scope_as = cwp_games_second }
+		global_var:cwp_games_p3 ?= { save_scope_as = cwp_games_third }
+		global_var:cwp_games_p4 ?= { save_scope_as = cwp_games_fourth }
+		global_var:cwp_games_p5 ?= { save_scope_as = cwp_games_fifth }
+	}
+
+	option = {
+		name = cwp_games.10.a
+		default_option = yes
+		ai_chance = { base = 100 }
+	}
+	option = {
+		name = cwp_games.10.b
+		set_variable = cwp_games_no_report
+		ai_chance = { base = 0 }
+	}
+}
+
+# Debug (console only): `event cwp_games.90` moves the next Games to next year and runs the year-before step;
+# `event cwp_games.91` opens them now; `event cwp_games.92` judges the pending bids now.
+cwp_games.90 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_games_year } }
+			cwp_games_yearly_step = yes
+		}
+		set_global_variable = { name = cwp_games_year value = year }
+		change_global_variable = { name = cwp_games_year add = 1 }
+		cwp_games_yearly_step = yes
+	}
+}
+
+cwp_games.91 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { NOT = { has_global_variable = cwp_games_year } }
+			cwp_games_yearly_step = yes
+		}
+		set_global_variable = { name = cwp_games_year value = year }
+		cwp_games_yearly_step = yes
+	}
+}
+
+cwp_games.92 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+	immediate = {
+		if = {
+			limit = { has_global_variable = cwp_games_bid_months }
+			remove_global_variable = cwp_games_bid_months
+			cwp_games_select_host = yes
+		}
+	}
+}
