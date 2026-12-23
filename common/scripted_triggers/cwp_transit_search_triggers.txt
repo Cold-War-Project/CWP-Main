@@ -1,31 +1,28 @@
 ﻿# Cold War Project: transit rights for landlocked countries. Docs: docs/agents/areas/economy-overhaul-trade.md, section E.
 
+# Country scope. It owns the market it trades in. This holds whatever joined the markets (a subject's pact, a power bloc's
+# common market); whether is_junior_in_customs_union counts power bloc members is not proven.
+cwp_transit_runs_own_market = {
+	save_temporary_scope_as = cwp_transit_market_self
+	market.owner ?= { this = scope:cwp_transit_market_self }
+}
+
 # Country scope; SEEKER = the same country. It runs its own market, its capital can't reach the world market, and it holds no transit
 # rights that could still work. Rights lost because the granter's market was merged belong to cwp_transit_triggers.txt.
 cwp_transit_needs_route = {
-	is_junior_in_customs_union = no
-	is_revolutionary = no
-	is_secessionist = no
-	# Isolationism forbids the trade centers that would use the route.
-	NOT = { has_law_or_variant = law_type:law_isolationism }
-	capital ?= { world_market_access <= 0 }
+	cwp_transit_route_closed = yes
 	NOT = {
 		any_scope_treaty = {
 			any_scope_article = {
 				has_type = transit_rights
 				target_country ?= $SEEKER$
 				OR = {
-					# The leader of the merged market takes these over, if a route through its market could work.
-					AND = {
-						cwp_transit_article_lost_to_merger = { TAKER = $SEEKER$ }
-						source_country ?= {
-							market.owner ?= { cwp_transit_route_could_work = { SEEKER = $SEEKER$ } }
-						}
-					}
+					# The owner of the merged market takes these over.
+					cwp_transit_article_lost_to_merger = { TAKER = $SEEKER$ }
 					# The granter still trades by itself, and the seeker still borders its market. If not (France after
 					# Djibouti is independent), the treaty is dead and the seeker may turn to someone else.
 					source_country ?= {
-						is_junior_in_customs_union = no
+						cwp_transit_runs_own_market = yes
 						cwp_transit_route_could_work = { SEEKER = $SEEKER$ }
 					}
 				}
@@ -47,6 +44,7 @@ cwp_transit_can_offer = {
 	NOT = { this = $SEEKER$ }
 	is_coastal = yes
 	is_junior_in_customs_union = no
+	cwp_transit_runs_own_market = yes
 	is_revolutionary = no
 	is_secessionist = no
 	# The article asks for the first. It also passes on military access or a war goal, so the border is checked too.
