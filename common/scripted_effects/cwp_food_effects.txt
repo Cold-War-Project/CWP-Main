@@ -187,7 +187,7 @@ cwp_food_imports_update = {
 	if = {
 		limit = {
 			has_famine = yes
-			NOT = { has_variable = cwp_food_short }
+			cwp_food_in_shortfall = no
 		}
 		if = {
 			limit = { has_variable = cwp_food_hungry }
@@ -229,8 +229,11 @@ cwp_food_imports_update = {
 			}
 		}
 	}
-	else_if = {
-		limit = { has_variable = cwp_food_hungry }
+	else_if = { # a real shortfall only pauses the count
+		limit = {
+			has_famine = no
+			has_variable = cwp_food_hungry
+		}
 		remove_variable = cwp_food_hungry
 	}
 }
@@ -248,8 +251,9 @@ cwp_food_rebound_update = {
 }
 
 # Country scope. SIZE = approval lost at first; it fades over ten years. A later famine replaces the older memory.
+# cwp_food_memory_size lasts five years: after that less than half is left, and a new ruler changes nothing.
 cwp_food_remember = {
-	set_variable = { name = cwp_food_memory_size value = $SIZE$ }
+	set_variable = { name = cwp_food_memory_size value = $SIZE$ years = 5 }
 	cwp_food_remember_ig = { IG = ig_rural_folk SIZE = $SIZE$ }
 	cwp_food_remember_ig = { IG = ig_intelligentsia SIZE = $SIZE$ }
 }
@@ -288,6 +292,59 @@ cwp_food_memory_halve_ig = {
 			limit = { has_modifier = cwp_food_memory }
 			remove_modifier = cwp_food_memory
 			add_modifier = { name = cwp_food_memory_inherited years = 5 multiplier = local_var:cwp_food_half is_decaying = yes }
+		}
+	}
+}
+
+# Country scope, yearly, only for owners of green_revolution: improved seed spreads on the peasant farms of each state.
+# The modifier is one of four with the same effect; its name tells the player what holds the state back.
+cwp_food_seed_country = {
+	every_scope_state = {
+		limit = { cwp_food_seed_has_farms = yes }
+		cwp_food_seed_update = yes
+	}
+}
+
+# State scope.
+cwp_food_seed_update = {
+	if = {
+		limit = { NOT = { has_variable = cwp_food_seed } }
+		set_variable = { name = cwp_food_seed value = 0 }
+	}
+	change_variable = { name = cwp_food_seed add = cwp_food_seed_change }
+	clamp_variable = { name = cwp_food_seed min = 0 max = 100 }
+	if = {
+		limit = { has_modifier = cwp_food_seed_spreading }
+		remove_modifier = cwp_food_seed_spreading
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_water }
+		remove_modifier = cwp_food_seed_no_water
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_roads }
+		remove_modifier = cwp_food_seed_no_roads
+	}
+	if = {
+		limit = { has_modifier = cwp_food_seed_no_fertilizer }
+		remove_modifier = cwp_food_seed_no_fertilizer
+	}
+	if = {
+		limit = { var:cwp_food_seed > 0 }
+		if = {
+			limit = { cwp_food_seed_has_roads = no }
+			add_modifier = { name = cwp_food_seed_no_roads multiplier = var:cwp_food_seed }
+		}
+		else_if = {
+			limit = { cwp_food_seed_has_fertilizer = no }
+			add_modifier = { name = cwp_food_seed_no_fertilizer multiplier = var:cwp_food_seed }
+		}
+		else_if = {
+			limit = { cwp_food_seed_has_water = no }
+			add_modifier = { name = cwp_food_seed_no_water multiplier = var:cwp_food_seed }
+		}
+		else = {
+			add_modifier = { name = cwp_food_seed_spreading multiplier = var:cwp_food_seed }
 		}
 	}
 }

@@ -43,6 +43,7 @@ cwp_food_response_decree = 0.6		# Emergency Relief in the state
 cwp_food_response_rations = 0.7		# the government buys and rations food (event choice, two years)
 cwp_food_response_aid = 0.6		# foreign food aid (two years)
 cwp_food_response_denied = 1.2		# the government denies the famine (two years)
+cwp_food_response_seed = 0.6		# improved seed on all peasant farms of the state; in proportion below that
 cwp_food_roads_access = 0.5		# market access below this is "poor roads"
 
 # --- Hunger without a cause ---
@@ -70,7 +71,7 @@ cwp_food_hungry_people = {
 	every_scope_state = {
 		limit = {
 			has_famine = yes
-			has_variable = cwp_food_short
+			cwp_food_in_shortfall = yes
 		}
 		add = state_population
 	}
@@ -100,6 +101,58 @@ cwp_food_donor_order = {
 	if = {
 		limit = { is_in_same_power_bloc = root }
 		multiply = 3
+	}
+}
+
+# --- Improved seed on peasant farms (cwp_food_seed_update, yearly) ---
+# cwp_food_seed on a state: percent of its peasant farms on improved seed. The output it gives is in the modifiers
+# cwp_food_seed_* (+0.25% a point, +25% at 100).
+cwp_food_seed_fast = 5			# points a year with water, roads and fertilizer
+cwp_food_seed_slow = 2			# with one of them missing
+cwp_food_seed_war = -5			# the owner is at war and the state is damaged
+cwp_food_seed_access = 0.75		# market access that counts as good roads
+cwp_food_seed_fertilizer = 0.25		# chemicals may cost this much over base price
+
+# State scope: 1 without improved seed, cwp_food_response_seed with all of it.
+cwp_food_seed_response_value = {
+	value = cwp_food_response_seed
+	subtract = 1
+	multiply = var:cwp_food_seed
+	divide = 100
+	add = 1
+}
+
+# State scope: how many of the three conditions hold.
+cwp_food_seed_conditions = {
+	value = 0
+	if = {
+		limit = { cwp_food_seed_has_water = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_food_seed_has_roads = yes }
+		add = 1
+	}
+	if = {
+		limit = { cwp_food_seed_has_fertilizer = yes }
+		add = 1
+	}
+}
+
+# State scope: points this year.
+cwp_food_seed_change = {
+	value = 0
+	if = {
+		limit = { cwp_food_war_damage = yes }
+		value = cwp_food_seed_war
+	}
+	else_if = {
+		limit = { cwp_food_seed_conditions >= 3 }
+		value = cwp_food_seed_fast
+	}
+	else_if = {
+		limit = { cwp_food_seed_conditions >= 2 }
+		value = cwp_food_seed_slow
 	}
 }
 
@@ -189,6 +242,10 @@ cwp_food_shortfall_value = {
 	if = {
 		limit = { has_decree = decree_emergency_relief }
 		multiply = cwp_food_response_decree
+	}
+	if = {
+		limit = { has_variable = cwp_food_seed }
+		multiply = cwp_food_seed_response_value
 	}
 	multiply = cwp_food_scale
 	round = yes

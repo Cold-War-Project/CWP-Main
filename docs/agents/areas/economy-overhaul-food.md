@@ -56,9 +56,30 @@ Four modifiers, one at a time, carry the cause in their name ("Food Shortfall: F
 
 **Vanilla's seven famine events** are hidden stubs (`events/famine_political_events.txt`, `events/major_famine_events.txt`).
 
+## 3. Improved seed for peasant farms
+
+Commercial farms have a high-yield method; peasant farms had none, and in nine runs China and India never put one farm level on improved seed.
+
+Once the country has `green_revolution`, each state with peasant grain or rice farms gets `cwp_food_seed`, 0 to 100% of those farms, updated once a year:
+
+| Situation | Points a year |
+|---|---|
+| water, market access of 75% or more, and chemicals neither short nor over 25% above base price | +5 |
+| one of the three missing | +2 |
+| two missing | 0 |
+| at war with devastation over 50% | -5 |
+
+At 100%: farm throughput +25%, food shortfall x 0.6, in proportion below that. Good conditions give 40% in eight years, about Asia's rice by 1980. "Water" is a river, delta or irrigated plain among the state traits (`cwp_food_seed_has_water`). The modifier's name says what is missing: "Improved Seed: Poor Market Access".
+
+**Why +25% and not the draft's +50%.** Depeasantization-v2 is not coming, so freed labour has nowhere to go, and world grain already sells 25 to 36% under base price. The farms do not buy the chemicals; the price is only a condition.
+
+**The modifier.** `building_subsistence_farm_throughput_add` is defined and used by vanilla. `building_subsistence_rice_farm_throughput_add` is on the engine's list of valid types but vanilla never defines it, so `common/modifier_type_definitions/cwp_food_modifier_types.txt` does. Orchards, pastures and fishing villages get nothing.
+
+**Pass:** 30 to 50% of the peasant farms of India and South-East Asia on improved seed ten years after the technology; world grain no lower than 45% under base; no jump in peasant radicals.
+
 ## Files
 
-`cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`, `customizable_localization`, `messages`; `events/cwp_food_events.txt`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
+`cwp_food_*` in `common/script_values`, `scripted_triggers`, `scripted_effects`, `on_actions`, `static_modifiers`, `modifier_type_definitions`, `customizable_localization`, `messages`; `events/cwp_food_events.txt`; `localization/english/cwp/economy/cwp_food_l_english.yml`; `localization/english/replace/interface/cwp_food_concepts_l_english.yml` (the vanilla Food Security concept plus a paragraph). Edited: `common/script_values/cwp_ai_decree_values.txt` (relief weight), `common/decrees/00_decree.txt` (relief may be enacted in a shortfall).
 
 ## Pass marks (observer runs, 1946-91)
 
@@ -81,3 +102,4 @@ Too many famines: lower `cwp_food_scale` first.
 5. Brunei, Bahrain and Qatar leave famine within three years.
 6. `event cwp_food.1` in a country with a famine: the text names a cause and a donor, no option overflows, and the title fits. Then the donor's `cwp_food.2` and the two notifications.
 7. `cwp_food_aid_received` and `cwp_food_famine_denied` have no effects of their own; check that their tooltips do not look broken.
+8. No "unknown modifier type" line for `building_subsistence_rice_farm_throughput_add`. With `cwp_food_seed` at 100 in one wheat and one rice state, the grain output of the peasant farms rises by a quarter.
