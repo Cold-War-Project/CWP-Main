@@ -203,8 +203,18 @@ cwp_fx_refresh_country = {
 			}
 			cwp_fx_init_dynamics = yes
 		}
-		# The law code is stored again each January: whether on_activate sees the new law is unverified.
-		cwp_fx_store_law_code = yes
+			# The law code is stored again each January. Whether on_activate sees the new law is unverified, so an
+			# enactment whose rules have not run yet (the stored code differs from the law held) gets them here.
+			if = {
+				limit = {
+					cwp_fx_is_live = yes
+					has_variable = cwp_fx_mis
+					has_variable = cwp_fx_stance
+					cwp_fx_law_code_current = no
+				}
+				cwp_fx_law_change_rules = yes
+			}
+			cwp_fx_store_law_code = yes
 		# C1.3 A subject inside its overlord's market follows the owner of that market.
 		if = {
 			limit = { cwp_fx_is_authority = no }
@@ -213,15 +223,16 @@ cwp_fx_refresh_country = {
 		# C1.5 A lost anchor (2.10). Live, for an authority with a parity: the government is asked (event
 		# cwp_fx.2). Otherwise it is replaced silently, as in stage 1 (an inconvertible currency's anchor is
 		# display only).
-		else_if = {
-			limit = {
-				cwp_fx_is_live = yes
-				cwp_fx_has_parity = yes
-				cwp_fx_is_key = no
-				cwp_fx_anchor_lost = yes
+			else_if = {	# not on the day of a law change: a new peg without an anchor is asked at the January count
+				limit = {
+					cwp_fx_is_live = yes
+					cwp_fx_has_parity = yes
+					cwp_fx_is_key = no
+					cwp_fx_anchor_lost = yes
+					NOT = { has_variable = cwp_fx_in_law_change }
+				}
+				cwp_fx_anchor_loss_rule = yes
 			}
-			cwp_fx_anchor_loss_rule = yes
-		}
 		else_if = {
 			limit = {
 				has_variable = cwp_fx_anchor
@@ -241,9 +252,10 @@ cwp_fx_refresh_country = {
 					}
 				}
 			}
-			set_variable = { name = cwp_fx_stance value = 0 }
-		}
-		# C1.6 Income term and system terms.
+				set_variable = { name = cwp_fx_stance value = 0 }
+				set_variable = { name = cwp_fx_stance_month value = 0 }
+			}
+			# C1.6 Income term and system terms.
 		cwp_fx_apply_income_term = yes
 		cwp_fx_apply_system_terms = yes
 	}
@@ -419,7 +431,9 @@ cwp_fx_after_law_change = {
 	if = {
 		limit = { has_global_variable = cwp_fx_started }
 		cwp_fx_set_default_anchor = yes
+		set_variable = cwp_fx_in_law_change
 		cwp_fx_refresh_country = yes
+		remove_variable = cwp_fx_in_law_change
 	}
 	if = {
 		limit = {

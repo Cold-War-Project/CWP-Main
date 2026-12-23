@@ -219,7 +219,7 @@ cwp_fx_target = {
 		limit = {
 			var:cwp_fx_press >= 6
 			OR = {
-				var:cwp_fx_m_fin >= 1
+				var:cwp_fx_fin_counted >= 1
 				has_revolution = yes
 			}
 		}
@@ -248,7 +248,7 @@ cwp_fx_cap = {
 				has_law_or_variant = law_type:law_cwp_adjustable_peg
 				AND = {
 					has_law_or_variant = law_type:law_cwp_managed_float
-					var:cwp_fx_m_fin < 1
+					var:cwp_fx_fin_counted < 1
 				}
 			}
 		}
@@ -743,6 +743,34 @@ cwp_fx_loose_year_months = 3
 cwp_fx_tight_year_months = 9
 cwp_fx_par_point_months = 4	# stance months that move the parity one point
 cwp_fx_dry_months_max = 24	# counted months of a run before the forced exit
+cwp_fx_new_low_share = 0.98	# a month of a run is spared only when the debt is 2% under the lowest debt stored
+
+# The government's debt as an amount. The forced-exit count compares amounts, not shares of the credit limit:
+# a growing economy raises its limit, so the share falls every month with no repayment at all.
+# VERIFY in game: the value link principal (engine reference, country scope) in a script value.
+cwp_fx_principal = {
+	value = principal
+}
+
+cwp_fx_debt_low_line = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_debt_low }
+		value = var:cwp_fx_debt_low
+		multiply = cwp_fx_new_low_share
+	}
+}
+
+# The AI's test for a defense (7.2, C1): the figure a year from now at the present drift, which the six points
+# a year of defense earns must bring back under the strongly overvalued line.
+cwp_fx_ai_defense_reach_max = 30
+cwp_fx_ai_defense_reach = {
+	value = cwp_fx_eff
+	if = {
+		limit = { has_variable = cwp_fx_drift }
+		add = var:cwp_fx_drift
+	}
+}
 cwp_fx_pt_max = 3
 cwp_fx_mem_max = 3
 

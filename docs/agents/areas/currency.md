@@ -196,8 +196,9 @@ Spec sections 2, 3, 4.1, 5, 7 and 9.2. Banking beyond the measured readings (fra
 Everything of 2b acts only while the global flag `cwp_fx_live` exists (trigger `cwp_fx_is_live`). The spec names live flags for the cover and for funding and none for 2b; this one was added because the 2a gate is a hard gate and has not been run. Without the flag: every wanted modifier code is 0, no run opens, no control or alert exists, the AI chooses nothing, no event fires, a lost anchor is replaced silently, and the law guards and AI law weights are stage 1's. The month record and the 2b pressure terms are computed either way; they stay at zero because the stance cannot leave neutral.
 
 - `cwp_fx_live_default` (`cwp_fx_values.txt`) is 0. Set it to 1 when the 2a gate has passed; new games then start live.
-- Console, with a country selected: `effect cwp_fx_live_on = yes` (applies the modifiers at once), `effect cwp_fx_live_off = yes` (closes runs and defenses and removes every 2b term).
-- **Not behind the flag:** the Adjustable Peg's `country_bureaucracy_mult = -0.05`, which the spec puts in the law block. 2a control runs on this commit carry it.
+- Console, with a country selected: `effect cwp_fx_live_on = yes` (applies the modifiers at once), `effect cwp_fx_live_off = yes`.
+- `cwp_fx_live_off` ends open runs and defenses without the ten-year mark, sets every stance and its month record to neutral, removes `cwp_fx_supported`, removes the nine timed modifiers of the controls and events (`cwp_fx_remove_timed_terms`), and removes every swap and state modifier (all wanted codes are 0). It keeps the measured record: the stocks, the devaluation memory, `cwp_fx_had_crisis` marks from before the switch, `cwp_fx_law_new`. None of these has an effect while the switch is off, and the stocks stop moving because the stance is neutral.
+- Nothing of 2b is outside the flag. The Adjustable Peg's bureaucracy -5% is the modifier `cwp_fx_exchange_control_admin`, which `cwp_fx_sync_amounts` holds while the rules are live and the law is held (spec errata, line 3). With the flag off the six laws are as in stage 1.
 
 ### Placeholders that the 2a log must replace
 
@@ -258,6 +259,8 @@ Yearly at C8 (`cwp_fx_ai_yearly`): the roll `cwp_fx_ai_roll`; group A (A0 IMF pr
 4. 5 to 15 devaluations a decade worldwide.
 5. Under 10 runs open at once; none longer than 48 months; at least half end by a choice; no country supported twice in one run.
 6. No AI authority uses monetary financing at peace, holds easy money, changes its stance outside C8, or changes regime by enactment twice in five years.
+
+`tools/econ_bench/fx_log.py` computes criteria 1 to 7 from the log (the C lines' `stance`, `open`, `ai` and month fields, and the event lines `CWPFX;E`, one for every control used, run opened or ended, support given and regime enacted, with `p=1` when it happened inside step C8). It prints the numbers of the rest: 8, 9 and 12 are read against the control run with `tools/econ_bench`, 10 and 11 are shots and a hands-on session, 13 is two console arms compared by the `dry=` field.
 7. Defaults: mean not above control plus 2; no great-power default that control lacks; the median defaulted AI state at stable or moderate prices.
 8. Bureaucracy deficits: mean not more than 10% above control.
 9. World-market trade volume within 10% of control in 1956 and 1966.
@@ -273,25 +276,45 @@ Plus the measured arm for the inconvertible currency's trade term (-25% against 
 - The live flag and its default of off (above).
 - `cwp_fx_recompute` (the country and every country anchored to it) is used by controls, law changes and events. The monthly step uses `cwp_fx_recompute_self`: a point of parity credited to an anchor would otherwise loop over all countries once per authority each month. Followers read their anchor's new figure at the next January count.
 - Leaving a parity at +10 or more by an ordinary enactment adds to the devaluation memory; the scripted routes (float control, forced exit, event) do not. The spec's variable table says "leaving a parity law at +10 or more"; section 2.11 says ordinary enactment. The narrower rule was taken. The route is marked by the transient `cwp_fx_route_scripted`.
-- Variables beyond the spec's table: `cwp_fx_par_moved`, the counted terms `cwp_fx_p23_counted`, `_p4_`, `_p9_`, `cwp_fx_p7_counted`, `cwp_fx_p8_counted`, `cwp_fx_credit_applied`, `cwp_fx_defend_half`, `cwp_fx_borrowing_seen`, `cwp_fx_anchor_cand`, `cwp_fx_forced_mark` (30 days, so the display entry can show the forced ending), `cwp_fx_val_wanted` on authorities as well as subjects (a subject copies a stored code; a script value read through a scope link is unverified).
+- Variables beyond the spec's table: `cwp_fx_par_moved`, the counted terms `cwp_fx_p23_counted`, `_p4_`, `_p9_`, `cwp_fx_p7_counted`, `cwp_fx_p8_counted`, `cwp_fx_fin_counted` (the financing months of the last counted year, so the cap and the target the tab shows do not move between January counts), `cwp_fx_credit_applied`, `cwp_fx_defend_earn`, `cwp_fx_run_loose`, `cwp_fx_borrowing_seen`, `cwp_fx_anchor_cand`, `cwp_fx_forced_mark` (30 days, so the display entry can show the forced ending), `cwp_fx_val_wanted` on authorities as well as subjects (a subject copies a stored code; a script value read through a scope link is unverified), the transient `cwp_fx_in_law_change` and `cwp_fx_log_ev`, and the globals `cwp_fx_in_pulse` and `cwp_fx_recompute_due` (step C8).
+- Order differences that change no result: the log line is written before C8b; `cwp_fx_reprice` runs at the end of the monthly step, not in M0; C3 first sets the figure of an authority without a parity to 0; `cwp_fx_par_moved` is removed at C8b; the start values run C1b before `cwp_fx_apply_modifiers`; W7 runs inside `cwp_fx_refresh_world`, before W3; inside C8 a control recomputes its own country and one pass over all countries follows the AI's choices (`cwp_fx_recompute_due`), in place of one loop per choice.
+- Rules that differ from the spec are listed in `docs/agents/areas/currency-spec-errata.md`: the defense's earning rule, the new-low rule of the forced exit, the Adjustable Peg's bureaucracy term, three AI rules, the day of the lost-anchor event after a law change, and the record the anchor's AI reads for its support.
+- A save made on the 2a commit lacks the 2b variables (C1.2 re-initializes only when `cwp_fx_law_code` or `cwp_fx_inf` is missing). No such save exists; start a new game on this branch.
 - Three effects where the file plan has one `cwp_fx_do_realign`: the AI table names them separately.
 - `cwp_fx.2` is titled "The Anchor of Our Currency Is Lost": the old anchor may no longer exist, so it cannot be named. With no candidate the event's single option carries out the float.
 - The display entry's condition lines are wrapped around `cwp_fx_run`, so the entry ends exactly when the run does and no second copy of the rule exists.
 - Cost phrases show the weekly amount as a whole number, not rounded to two significant figures (no rounding format is confirmed).
 - The law descriptions already end with what each law locks; they were not changed.
 
+### The defense, as built (review finding E1)
+
+The cost (`cwp_fx_defense_cost`, 5% or 10% of normal weekly revenue) runs by the day while the switch is on, and switching off gives nothing back. Earnings are counted at the monthly step. A month is earned only if the defense was already on at the step before it, so every earned month was paid for in full. An earned month is spared from the forced-exit count; two earned months are one point off the figure (`cwp_fx_defend_earn`, `cwp_fx_defense_point`). The step that first finds the defense on earns nothing, and switching off sets both counts to 0.
+
+| Schedule | Paid days | Earned |
+|---|---|---|
+| Held from the day after a monthly step | 30 to the first step (nothing), then 30 a month | A spared month for every 30 days from the second step; a point for every 60 days from the third step |
+| The 60-day rhythm of the review: on the day before step N, off the day after step N+1 | 32 in every 60 | Step N: nothing, and the month counts toward the forced exit. Step N+1: one spared month. No point, ever: the second earned month is never reached |
+| On the day before step N, off the day after step N+2 | 62 | Two spared months and one point, for two days more than the 60 that holding pays for the same |
+
+So a spared month never costs less than 30 paid days and a point never less than 60; a rhythm only adds the unearned days before its first step. The great power of spec walk 8(g)3 (+27, defense on from 1 January): nothing on 1 February (that month counts), a spared month from 1 March, points on 1 April, 1 June and 1 August, when the run ends at +24: seven months of 5%, 2.9% of a year's revenue, where the spec's walk has six months and 2.5%.
+
+### The forced exit's new low (review finding E2)
+
+`cwp_fx_debt_low` stores the debt as an amount (`cwp_fx_principal`, the engine's value link `principal`), not as a share of the credit limit, so a growing credit limit cannot make a new low. A month is spared only when the principal is at least 2% under the lowest principal stored since the run opened (`cwp_fx_new_low_share = 0.98`, `cwp_fx_debt_low_line`). Sparing every month takes a repayment of 2% of the debt a month, which is 38% of it over the 24 months.
+
 ### Not built
 
-- The fourteen game concepts of spec 5.6: the mod has no `common/game_concepts` file and the spec leaves the location unverified.
-- The interest-terms block of the tab does not yet list the 2b terms line by line; the engine's interest tooltip lists every modifier by name.
-- The per-stance tooltips state the range of the construction term, not this country's figure.
+- The fourteen game concepts of spec 5.6: the mod has no `common/game_concepts` folder and no concept of its own in `localization/english/cwp`, so none was added (the review rates this "can wait for the gate").
 - Own icons for the alerts and the entry.
+- Rounded copies of the weekly money amounts in the cost phrases (they print as whole numbers).
+
+The prototype block of the tab is still in the files and is shown only while the debug switch `cwp_fx_debug` is set (`cwp_fx_show_p0_sgui`), so it is absent from any shot taken without it.
 
 ### Unverified in 2b (each has a `# VERIFY in game:` comment, or is listed here)
 
 1. `multiplier` scales the `state_construction_mult` line of the two credit modifiers, and `country_expenses_add = 1` or `country_minting_add = 1` times a money amount (`cwp_fx_apply_modifiers`).
 2. `gdp` times `cwp_fx_revenue_share` is a weekly amount in the unit of `country_expenses_add` (`cwp_fx_values.txt`).
-3. `on_activate` sees the new law as the active one. If it does not, `cwp_fx_law_change_rules` compares the old code with the old law and skips; the explicit call after each scripted `activate_law` then does the work, but an ordinary enactment would be missed until the January count.
+3. `on_activate` sees the new law as the active one. If it does not, `cwp_fx_law_change_rules` compares the old code with the old law and skips; the explicit call after each scripted `activate_law` then does the work, and an ordinary enactment gets its rules at the next January count (C1 calls them when the stored code differs from the law held), a year late at most.
 4. The AI does not execute a scripted GUI without AI fields (`cwp_fx_sguis.txt`).
 5. `confirm_title` and `confirm_text` as bare keys (four controls).
 6. The outcome lists of `je_cwp_fx_crisis` and the month count in its status line (`ROOT.GetCountry.MakeScope.ScriptValue` in journal entry text).
@@ -300,6 +323,9 @@ Plus the measured arm for the inconvertible currency's trade term (-25% against 
 9. An effect parameter that is a variable (`cwp_fx_add_pt = { POINTS = var:cwp_fx_parity_mem }`) or a scope link (`WHO = power_bloc.power_bloc_leader`).
 10. `weeks_until_bankruptcy` for a country with a surplus (AI rule A1 expects it not to be under 52).
 11. A stance selector position hidden by its own `IsShown` leaves no gap (prototype question 4).
+12. The value link `principal` in a script value (`cwp_fx_principal`), and that it falls only by repayment.
+13. A script value printed in a `debug_log` string from a variable set on the line before (`cwp_fx_log_event`).
+14. A timed modifier removed by `remove_modifier` before it expires (`cwp_fx_remove_timed_terms`).
 
 ## Later stages
 

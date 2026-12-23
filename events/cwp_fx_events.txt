@@ -28,6 +28,14 @@ cwp_fx.1 = {
 	option = {
 		name = cwp_fx.1.a
 		default_option = yes
+		trigger = {	# tested again on the day: two followers may ask in one January, and a run may have ended
+			in_default = no
+			NOT = { has_modifier = cwp_fx_support_cost }
+			scope:cwp_fx_follower = {
+				has_variable = cwp_fx_run
+				NOT = { has_variable = cwp_fx_supported }
+			}
+		}
 		custom_tooltip = cwp_fx.1.a.tt
 		add_modifier = { name = cwp_fx_support_cost months = 12 multiplier = cwp_fx_cost_m }
 		change_relations = { country = scope:cwp_fx_follower value = 20 }
@@ -36,7 +44,10 @@ cwp_fx.1 = {
 				limit = { has_variable = cwp_fx_run }
 				set_variable = { name = cwp_fx_supported value = yes months = 12 }
 				set_variable = { name = cwp_fx_dry_months value = 0 }
-				hidden_effect = { cwp_fx_sync_amounts = yes }	# the run's drain is suspended
+				hidden_effect = {
+					cwp_fx_sync_amounts = yes	# the run's drain is suspended
+					cwp_fx_log_event = { CODE = 10 }
+				}
 			}
 		}
 		ai_chance = {
@@ -45,8 +56,7 @@ cwp_fx.1 = {
 				trigger = {
 					cwp_fx_is_borrowing = no
 					scope:cwp_fx_follower = {
-						var:cwp_fx_m_easy = 0
-						var:cwp_fx_m_fin = 0
+						NOT = { has_variable = cwp_fx_run_loose }	# no loose month in the year the run opened
 						var:cwp_fx_easy_stock = 0
 						OR = {
 							is_subject_of = root
