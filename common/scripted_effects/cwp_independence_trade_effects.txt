@@ -167,42 +167,51 @@ cwp_independence_trade_centers = {
 # Algeria, Laos) and a won secession make a country that was not there a month ago, and raise no on_become_independent.
 cwp_independence_trade_monthly = {
 	every_country = {
-		limit = {
-			is_revolutionary = no
-			is_secessionist = no
-		}
+		# Rebels own part of a country that had its own market: not a new country, also once they have won.
 		if = {
-			limit = { is_subject = yes }
+			limit = { is_revolutionary = yes }
+			set_variable = cwp_trade_known
+		}
+		# Secessionists count as new once they have won.
+		else_if = {
+			limit = { is_secessionist = yes }
+			remove_variable = cwp_trade_known
+			remove_variable = cwp_in_ruler_market
+		}
+		else = {
 			if = {
-				limit = { is_junior_in_customs_union = yes }
+				limit = { is_subject = yes }
+				if = {
+					limit = { is_junior_in_customs_union = yes }
+					set_variable = cwp_in_ruler_market
+				}
+				# A subject with a market of its own meets no new border when it goes free.
+				else = { remove_variable = cwp_in_ruler_market }
+			}
+			# In a common market no border has gone up yet; the mark waits until the country leaves it.
+			else_if = {
+				limit = {
+					has_variable = cwp_in_ruler_market
+					is_junior_in_customs_union = no
+				}
+				remove_variable = cwp_in_ruler_market
+				# Without a coast there is no world market hub, and trade centers give no capacity. Isolationism forbids them.
+				if = {
+					limit = {
+						is_coastal = yes
+						NOT = { has_law_or_variant = law_type:law_isolationism }
+					}
+					cwp_independence_trade_centers = yes
+				}
+			}
+			# Not here a month ago: marked now, served next month, when its goods have been counted.
+			else_if = {
+				limit = {
+					has_global_variable = cwp_independence_trade_started
+					NOT = { has_variable = cwp_trade_known }
+				}
 				set_variable = cwp_in_ruler_market
 			}
-			# A subject with a market of its own meets no new border when it goes free.
-			else = { remove_variable = cwp_in_ruler_market }
-		}
-		else_if = {
-			limit = {
-				is_junior_in_customs_union = no
-				OR = {
-					has_variable = cwp_in_ruler_market
-					AND = {
-						has_global_variable = cwp_independence_trade_started
-						NOT = { has_variable = cwp_trade_known }
-					}
-				}
-			}
-			remove_variable = cwp_in_ruler_market
-			# Without a coast there is no world market hub, and trade centers give no capacity. Isolationism forbids them.
-			if = {
-				limit = {
-					is_coastal = yes
-					NOT = { has_law_or_variant = law_type:law_isolationism }
-				}
-				cwp_independence_trade_centers = yes
-			}
-		}
-		if = {
-			limit = { NOT = { has_variable = cwp_trade_known } }
 			set_variable = cwp_trade_known
 		}
 	}
