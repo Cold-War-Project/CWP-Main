@@ -334,7 +334,7 @@ VEHICLE = """		shader = "standard"
 ROAD = (0.0, 1.5, 0.5)  # vanilla's car changes at the same sizes
 
 
-def publish(folder, name, build, sheet, sound=None, particle=None, spot=None, percent=(0.0, 6.0, 3.0)):
+def publish(folder, name, build, sheet, sound=None, particle=None, spot=None, percent=(0.0, 6.0, 3.0), scale=None):
     shapes, settings = [], []
     files = ["%s_%s.dds" % (TEXTURE, end) for end in ("diffuse", "normal", "properties")]
     for level in range(3):
@@ -351,7 +351,7 @@ def publish(folder, name, build, sheet, sound=None, particle=None, spot=None, pe
         text += "\n\t\tstart_event = { time = 0 %sparticle = \"%s\" trigger_once = yes }\n" % (node, particle)
     if sound:
         text += "\t\tstart_event = { sound = { soundeffect = \"event:/SFX/Vehicles/%s\" } keep_sound = yes }\n" % sound
-    (folder / (name + ".asset")).write_bytes((text + "\t}\n}\n").encode("utf-8"))
+    (folder / (name + ".asset")).write_bytes((text + "\t}\n" + ("\n\tscale = %s\n" % scale if scale else "") + "}\n").encode("utf-8"))
 
 
 def main():
@@ -362,9 +362,9 @@ def main():
     sheet = paint()
     sheet.save(out, TEXTURE)
     for i, colour in enumerate(PAINTS, 1):
-        publish(out, "cwp_car_saloon_%02d" % i, saloon(colour), sheet, "car", percent=ROAD)
-    publish(out, "cwp_truck_lorry_01", lorry, sheet, "flatbed_truck", percent=ROAD)
-    publish(out, "cwp_truck_artic_01", artic, sheet, "flatbed_truck", percent=ROAD)
+        publish(out, "cwp_car_saloon_%02d" % i, saloon(colour), sheet, "car", percent=ROAD, scale=0.4)
+    publish(out, "cwp_truck_lorry_01", lorry, sheet, "flatbed_truck", percent=ROAD, scale=0.45)
+    publish(out, "cwp_truck_artic_01", artic, sheet, "flatbed_truck", percent=ROAD, scale=0.45)
     publish(out, "cwp_train_diesel_01", diesel, sheet, "train/diesel", "trains/diesel_lights", (0, -1.03, 0.33))
     publish(out, "cwp_train_electric_01", electric, sheet, "train/electric", "trains/electric_lights_01", (0, -0.92, 0.22))
     publish(out, "cwp_train_fast_01", fast, sheet, "train/electric", "trains/electric_lights_01", (0, -1.0, 0.18))

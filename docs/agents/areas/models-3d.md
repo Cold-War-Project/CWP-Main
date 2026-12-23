@@ -31,11 +31,11 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 
 ## Ships and vehicles
 
-`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
+`ships.py` and `vehicles.py` model in map units, front at -y, with the waterline or the wheels on z = 0. The files in `spline_network/route_graphics` choose them by tags; an entity needs all of its tags. Containerization switches freighters to container ships and adds articulated lorries. Vanilla's cars are as long as two of our houses, so road vehicles carry a `scale` in their entity: 0.4 for cars, 0.45 for lorries. `cwp_road_vehicles_small.asset` does the same for vanilla's horses, cart and tractor. Trains keep the gauge of vanilla's rails. High-speed trains run where `pm_high_speed_rail` or `pm_maglev_trains` is active, as complete sets.
 
 ## Warships
 
-`warships.py` builds 23 hulls and four mounts (gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 24 ship types. Battleship, battlecruiser and gun cruiser keep vanilla's modular ships, which still suit 1946.
+`warships.py` builds 26 hulls and seven mounts (three armoured turrets, gun, twin gun, twin-arm missile launcher, vertical launch cell) into `gfx/models/military/cwp_navy`. `gfx/map/fleet_entities/cwp_*_entities.txt` ties them to 27 ship types. Battleship, battlecruiser and gun cruiser first kept vanilla's modular ships, but on the map those read as ships of the 1890s: wooden decks and single turrets (first screenshots, 2026-12-23).
 
 - Length and width follow the vanilla ship whose foam, damage and sinking effects the type uses, because those effects have fixed sizes.
 - One hull per type: it does not change with the armour or engine modification. Each `attach` still needs one `modification` per level of its slot. Landing, troop and replenishment ships have no weapon slot, so their gun hangs on the armour slot.
