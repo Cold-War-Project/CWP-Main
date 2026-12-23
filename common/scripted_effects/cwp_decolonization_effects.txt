@@ -673,6 +673,7 @@ cwp_indonesia_transfer_sovereignty = {
 
 # Scope: none. Closes the Indonesian revolution once no Dutch rule remains (by war or by the Round Table).
 cwp_indonesia_independence_effects = {
+	set_global_variable = cwp_indonesia_settled
 	remove_global_variable = cwp_indonesia_active
 	cwp_indonesia_stances_end_all = yes
 	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
@@ -798,3 +799,151 @@ cwp_decolonization_cleanup = {
 	}
 }
 
+### Colonial victories and voids (scope: none, called last in each entry's monthly pulse, scope:journal_entry = the entry)
+# These close the entry without concluding it: clearing cwp_<x>_active makes it go quiet, and it opens again when
+# cwp_<x>_can_open holds after the cooldown. A concluded contextless entry can never open again (probe P1).
+
+cwp_indonesia_close_check = {
+	# The Republic is broken: made a Dutch dominion by the war, or destroyed.
+	if = {
+		limit = {
+			exists = c:NET
+			OR = {
+				NOT = { exists = c:IDS }
+				c:IDS ?= { is_subject_of = c:NET }
+			}
+		}
+		cwp_record_ending_global_first = { JE = indonesian_revolution END = restoration }
+		cwp_indonesia_go_quiet = yes
+		set_global_variable = {
+			name = cwp_indonesia_je_cooldown
+			years = 10
+		}
+		c:NET = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_indonesia.11 popup = yes }
+		}
+		c:IDS ?= { trigger_event = { id = cwp_indonesia.11 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				NOT = { exists = c:NET }
+				c:IDS ?= {
+					is_subject = yes
+					NOT = { is_subject_of = c:NET }
+				}
+			}
+		}
+		cwp_record_ending_global_first = { JE = indonesian_revolution END = void }
+		cwp_indonesia_go_quiet = yes
+	}
+}
+
+# A revolution that returns has its own war, its own pressure and its own peace to make.
+cwp_indonesia_go_quiet = {
+	remove_global_variable = cwp_indonesia_active
+	cwp_indonesia_stances_end_all = yes
+	c:IDS ?= { remove_modifier = cwp_guerrilla_war }
+	if = {
+		limit = { has_global_variable = cwp_indonesia_war_months }
+		remove_global_variable = cwp_indonesia_war_months
+	}
+	if = {
+		limit = { has_global_variable = cwp_indonesia_dutch_war_weary }
+		remove_global_variable = cwp_indonesia_dutch_war_weary
+	}
+	if = {
+		limit = { has_global_variable = cwp_indonesia_us_pressure_applied }
+		remove_global_variable = cwp_indonesia_us_pressure_applied
+	}
+	c:NET ?= {
+		if = {
+			limit = { has_variable = cwp_indonesia_police_action_taken }
+			remove_variable = cwp_indonesia_police_action_taken
+		}
+	}
+}
+
+cwp_indochina_close_check = {
+	# The Viet Minh are broken: the war was fought and ended with the DRV still under France, or destroyed.
+	if = {
+		limit = {
+			exists = c:FRA
+			OR = {
+				NOT = { exists = c:DAI }
+				AND = {
+					has_global_variable = cwp_indochina_war_fought
+					c:DAI ?= {
+						is_subject_of = c:FRA
+						liberty_desire < 25
+					}
+					NOT = { c:FRA ?= { has_war_with = c:DAI } }
+				}
+			}
+			NOT = { c:FRA ?= { has_variable = cwp_indochina_negotiations } }
+		}
+		cwp_record_ending_global_first = { JE = indochina_war END = french_union }
+		remove_global_variable = cwp_indochina_active
+		set_global_variable = {
+			name = cwp_indochina_je_cooldown
+			years = 10
+		}
+		cwp_indochina_cleanup = yes
+		c:FRA = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_indochina.12 popup = yes }
+		}
+		c:DAI ?= { trigger_event = { id = cwp_indochina.12 popup = yes } }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				NOT = { exists = c:FRA }
+				c:DAI ?= {
+					is_subject = yes
+					NOT = { is_subject_of = c:FRA }
+				}
+			}
+		}
+		cwp_record_ending_global_first = { JE = indochina_war END = void }
+		remove_global_variable = cwp_indochina_active
+		cwp_indochina_cleanup = yes
+	}
+}
+
+cwp_algeria_close_check = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = c:FRA }
+				NOT = { exists = s:STATE_ALGIERS.region_state:FRA }
+			}
+		}
+		cwp_record_ending_global_first = { JE = algerian_question END = void }
+		remove_global_variable = cwp_algeria_active
+		cwp_algeria_stances_end_all = yes
+	}
+	# Algerie francaise: the insurgency is crushed.
+	else_if = {
+		limit = {
+			scope:journal_entry = { "scripted_bar_progress(cwp_algeria_insurgency_bar)" <= 0 }
+			NOT = { c:FRA ?= { has_variable = cwp_algeria_self_determination } }
+		}
+		cwp_record_ending_global_first = { JE = algerian_question END = french_held }
+		remove_global_variable = cwp_algeria_active
+		cwp_algeria_stances_end_all = yes
+		set_global_variable = {
+			name = cwp_algeria_je_cooldown
+			years = 10
+		}
+		if = {
+			limit = { has_global_variable = cwp_algeria_crisis_fired }
+			remove_global_variable = cwp_algeria_crisis_fired
+		}
+		c:FRA = {
+			cwp_decolonization_add_setback = yes
+			trigger_event = { id = cwp_algeria.13 popup = yes }
+		}
+	}
+}
