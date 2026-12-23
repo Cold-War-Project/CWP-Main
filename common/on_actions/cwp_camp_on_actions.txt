@@ -1,0 +1,102 @@
+﻿# Cold War Project: the mass campaign (cwp_camp). Chained into code on_actions, so no shared file changes (the one
+# exception is the gate on famine_yearly_events in 00_on_actions_yearly.txt). Root = country.
+
+on_yearly_pulse_country = {
+	on_actions = {
+		cwp_camp_yearly
+		cwp_camp_famine_yearly
+	}
+}
+
+on_revolution_start = {
+	on_actions = { cwp_camp_revolution_start }
+}
+
+cwp_camp_yearly = {
+	effect = {
+		# Orphans: campaign variables or modifiers left without the journal entry (after a civil war).
+		if = {
+			limit = {
+				NOT = { has_journal_entry = je_cwp_mass_campaign }
+				OR = {
+					has_variable = cwp_camp_active
+					has_modifier = cwp_camp_drive_1
+					has_modifier = cwp_camp_drive_2
+					has_modifier = cwp_camp_drive_3
+					has_modifier = cwp_camp_drive_ready
+					has_modifier = cwp_camp_drive_eased
+					has_modifier = cwp_camp_procurement
+				}
+			}
+			cwp_camp_cleanup = yes
+		}
+		# Years in a row the country has been able to start a campaign.
+		if = {
+			limit = { cwp_camp_eligible = yes }
+			if = {
+				limit = { NOT = { has_variable = cwp_camp_ready_years } }
+				set_variable = { name = cwp_camp_ready_years value = 0 }
+			}
+			change_variable = { name = cwp_camp_ready_years add = 1 }
+			# The AI starts one from the third year: 10% a year, 25% under a vanguardist ruler.
+			if = {
+				limit = {
+					is_ai = yes
+					var:cwp_camp_ready_years >= 3
+					scaled_debt <= 0.5
+					has_famine = no
+					average_sol >= 8
+				}
+				if = {
+					limit = { ruler ?= { has_ideology = ideology:ideology_vanguardist } }
+					random = {
+						chance = 25
+						cwp_camp_start = yes
+					}
+				}
+				else = {
+					random = {
+						chance = 10
+						cwp_camp_start = yes
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { has_variable = cwp_camp_ready_years }
+			remove_variable = cwp_camp_ready_years
+		}
+	}
+}
+
+# The generic famine events that stay wanted during a campaign (migration, donations). The political ones are
+# gated off by the trigger on famine_yearly_events.
+cwp_camp_famine_yearly = {
+	trigger = {
+		OR = {
+			has_variable = cwp_camp_active
+			has_variable = cwp_camp_recent
+		}
+	}
+	random_events = {
+		chance_to_happen = 10
+		1 = famine_events.3
+		1 = famine_events.4
+	}
+}
+
+# Root = the country, scope:target = the revolutionary country. The campaign ends with the old government's
+# journal entry, and the revolutionaries never start their own.
+cwp_camp_revolution_start = {
+	effect = {
+		if = {
+			limit = { has_variable = cwp_camp_active }
+			set_variable = cwp_camp_overtaken
+			scope:target ?= { cwp_camp_cleanup = yes }
+		}
+		else_if = {
+			limit = { has_variable = cwp_camp_done }
+			scope:target ?= { set_variable = cwp_camp_done }
+		}
+	}
+}
