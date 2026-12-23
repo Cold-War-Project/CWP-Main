@@ -41,6 +41,15 @@ cwp_space_ai_can_afford = {
 	}
 }
 
+# TECH = what a goal needs. Players and camp leaders may take up a goal before they know it; other AI countries wait.
+cwp_space_may_plan = {
+	OR = {
+		is_ai = no
+		cwp_space_is_camp_leader = yes
+		has_technology_researched = $TECH$
+	}
+}
+
 # What a first program needs.
 cwp_space_within_reach = {
 	in_default = no
@@ -106,6 +115,7 @@ cwp_space_orbital_running = {
 			cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_converted_missile }
 		}
 		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_civilian_launcher }
+		cwp_space_site_runs = { LEVEL = $LEVEL$ PM = pm_space_heavy_lift }
 	}
 }
 
@@ -115,6 +125,18 @@ cwp_space_goal_running = {
 		AND = {
 			var:cwp_space_goal ?= 1
 			cwp_space_orbital_running = { LEVEL = 1 }
+		}
+		AND = {
+			var:cwp_space_goal ?= 2
+			has_technology_researched = crewed_spaceflight
+			cwp_space_orbital_running = { LEVEL = 3 }
+		}
+		AND = {
+			var:cwp_space_goal ?= 3
+			has_technology_researched = heavy_lift_rockets
+			OR = {
+				cwp_space_site_runs = { LEVEL = 5 PM = pm_space_heavy_lift }
+			}
 		}
 	}
 }
@@ -151,6 +173,8 @@ cwp_space_is_racing = {
 cwp_space_goal_open = {
 	OR = {
 		AND = { var:cwp_space_goal ?= 1 NOT = { has_global_variable = cwp_space_first_orbit } }
+		AND = { var:cwp_space_goal ?= 2 NOT = { has_global_variable = cwp_space_first_crew } }
+		AND = { var:cwp_space_goal ?= 3 NOT = { has_global_variable = cwp_space_first_moon } }
 	}
 }
 
@@ -187,4 +211,17 @@ cwp_space_program_invalid = {
 			NOT = { cwp_space_holds_site = yes }
 		}
 	}
+}
+
+# A goal the program could take up next.
+cwp_space_can_aim_crew = {
+	has_variable = cwp_space_cap_orbit
+	cwp_space_may_plan = { TECH = crewed_spaceflight }
+	NOT = { has_variable = cwp_space_cap_crew }
+}
+
+cwp_space_can_aim_moon = {
+	has_variable = cwp_space_cap_crew
+	cwp_space_may_plan = { TECH = heavy_lift_rockets }
+	NOT = { has_variable = cwp_space_cap_moon }
 }

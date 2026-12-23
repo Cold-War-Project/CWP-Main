@@ -33,6 +33,20 @@ je_cwp_space_program = {
 				trigger = { has_variable = cwp_space_pads_closed }
 			}
 			triggered_desc = {
+				desc = je_cwp_space_program_status_need_crew_tech
+				trigger = {
+					var:cwp_space_goal ?= 2
+					NOT = { has_technology_researched = crewed_spaceflight }
+				}
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_need_heavy_tech
+				trigger = {
+					var:cwp_space_goal ?= 3
+					NOT = { has_technology_researched = heavy_lift_rockets }
+				}
+			}
+			triggered_desc = {
 				desc = je_cwp_space_program_status_need_rocket
 				trigger = {
 					NOT = { has_technology_researched = intercontinental_missiles }
@@ -43,7 +57,47 @@ je_cwp_space_program = {
 				desc = je_cwp_space_program_status_idle
 				trigger = { cwp_space_goal_running = no }
 			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_2
+				trigger = { var:cwp_space_goal ?= 2 }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_program_status_3
+				trigger = { var:cwp_space_goal ?= 3 }
+			}
 			desc = je_cwp_space_program_status_1
+		}
+	}
+
+	outcome = {
+		header = je_cwp_space_program_moon_header
+		effect_header = je_cwp_space_program_moon_effect_header
+		conclusion_desc = je_cwp_space_program_moon_desc
+		color = "gold_positive"
+		trigger = {
+			custom_tooltip = {
+				text = cwp_space_landed_tt
+				has_variable = cwp_space_cap_moon
+			}
+			custom_tooltip = {
+				text = cwp_space_settled_tt
+				has_variable = cwp_space_done
+			}
+			hidden_trigger = {
+				var:cwp_space_goal ?= 3
+				NOT = { has_variable = cwp_space_end }
+			}
+		}
+		effect = {
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_variable = cwp_space_told_moon_landing } }
+					set_variable = cwp_space_told_moon_landing
+					cwp_record_ending = { JE = space_program END = moon_landing }
+				}
+			}
+			custom_tooltip = cwp_space_capability_kept_tt
+			hidden_effect = { cwp_space_close_program = yes }
 		}
 	}
 
@@ -62,6 +116,14 @@ je_cwp_space_program = {
 				has_variable = cwp_space_done
 			}
 			hidden_trigger = { NOT = { has_variable = cwp_space_end } }
+			hidden_trigger = {
+				NOT = {
+					AND = {
+						var:cwp_space_goal ?= 3
+						has_variable = cwp_space_cap_moon
+					}
+				}
+			}
 		}
 		effect = {
 			# Each ending is counted once per country, however often a program settles.
@@ -96,6 +158,10 @@ je_cwp_space_program = {
 				cwp_rx_ig_mood = { IG = ig_intelligentsia MOD = cwp_rx_ig_overruled }
 				change_variable = { name = cwp_space_flights multiply = 0.5 }
 				change_variable = { name = cwp_space_readiness multiply = 0.5 }
+				if = {
+					limit = { has_variable = cwp_space_committed }
+					add_modifier = { name = cwp_space_commitment_lost years = 5 is_decaying = yes }
+				}
 				set_variable = { name = cwp_space_refound_cd years = 5 }
 				cwp_space_close_program = yes
 			}
@@ -163,6 +229,14 @@ je_cwp_space_race = {
 
 	status_desc = {
 		first_valid = {
+			triggered_desc = {
+				desc = je_cwp_space_race_status_moon
+				trigger = { has_global_variable = cwp_space_first_moon }
+			}
+			triggered_desc = {
+				desc = je_cwp_space_race_status_crew
+				trigger = { has_global_variable = cwp_space_first_crew }
+			}
 			triggered_desc = {
 				desc = je_cwp_space_race_status_orbit
 				trigger = { has_global_variable = cwp_space_first_orbit }
