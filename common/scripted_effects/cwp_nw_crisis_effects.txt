@@ -2,7 +2,7 @@
 # play with a nuclear power on each side. The two are the principals; je_cwp_nw_balance runs the weekly turn.
 # Country variables: cwp_nw_cr_foe, _cr_side (1 = the side that makes the demand, 2 = the side that receives it),
 # _cr_stake 1-3, _cr_esc 0-100, _cr_turn (on the driver, side 2), _cr_last (own last move), _cr_wait (a player's
-# answer is awaited: 1 turn, 2 offer, 3 last exchange), _cr_kind (1 play, 2 weapons on the doorstep, 3 losing client),
+# answer is awaited: 1 turn, 2 offer, 3 last exchange), _cr_kind (1 play, 2 weapons on the doorstep, 3 losing client, 4 warheads left behind),
 # _cr_end (1 settled, 2 withdrew, 3 prevailed, 4 war, 5 void), cwp_nw_readiness 0-3.
 
 # No scope, weekly.
@@ -113,7 +113,12 @@ cwp_nw_crisis_open = {
 			scope:cwp_nw_x = {
 				set_variable = { name = cwp_nw_cr_kind value = var:cwp_nw_ultimatum }
 				if = {
-					limit = { var:cwp_nw_ultimatum = 2 }
+					limit = {
+						OR = {
+							var:cwp_nw_ultimatum = 2
+							var:cwp_nw_ultimatum = 4
+						}
+					}
 					set_variable = { name = cwp_nw_cr_stake value = 3 }
 					scope:cwp_nw_y = { set_variable = { name = cwp_nw_cr_stake value = 2 } }
 				}
@@ -511,6 +516,7 @@ cwp_nw_crisis_settle = {
 		limit = { exists = var:cwp_nw_cr_foe }
 		cwp_nw_save_principals = yes
 		cwp_nw_save_play = yes
+		cwp_nw_save_yielder = yes
 		scope:cwp_nw_x = {
 			create_bidirectional_truce = { country = scope:cwp_nw_y months = 60 }
 			change_relations = { country = scope:cwp_nw_y value = 15 }
@@ -545,6 +551,21 @@ cwp_nw_crisis_settle = {
 		}
 		scope:cwp_nw_x = { cwp_nw_client_armistice = yes }
 		scope:cwp_nw_y = { cwp_nw_client_armistice = yes }
+		scope:cwp_nw_yielder ?= { cwp_nw_yield_arsenal = { SETTLED = yes } }
+	}
+}
+
+# Country scope, a principal, before the crisis closes: scope:cwp_nw_yielder = the holder of warheads left behind, if
+# they are what the crisis is about.
+cwp_nw_save_yielder = {
+	clear_saved_scope = cwp_nw_yielder
+	if = {
+		limit = { var:cwp_nw_cr_kind ?= 4 }
+		if = {
+			limit = { var:cwp_nw_cr_side = 2 }
+			save_scope_as = cwp_nw_yielder
+		}
+		else = { scope:cwp_nw_y ?= { save_scope_as = cwp_nw_yielder } }
 	}
 }
 
@@ -601,6 +622,7 @@ cwp_nw_gave_way = {
 	if = {
 		limit = { exists = var:cwp_nw_cr_foe }
 		cwp_nw_save_principals = yes
+		cwp_nw_save_yielder = yes
 		remove_modifier = cwp_nw_withdrew
 		add_modifier = { name = cwp_nw_withdrew years = 5 }
 		set_variable = { name = cwp_nw_broken_word years = 5 }
@@ -619,6 +641,10 @@ cwp_nw_gave_way = {
 		cwp_nw_forget_client = yes
 		# The patron of a losing client got its way
 		scope:cwp_nw_y = { cwp_nw_client_armistice = yes }
+		if = {
+			limit = { scope:cwp_nw_yielder ?= this }
+			cwp_nw_yield_arsenal = { SETTLED = no }
+		}
 	}
 }
 
@@ -682,7 +708,7 @@ cwp_nw_crisis_leave = {
 # ---- What starts a crisis
 
 # Country scope: an ultimatum opens a real play for humiliation. No land changes hands. KIND 2 = weapons next to our
-# core, 3 = a losing client.
+# core, 3 = a losing client, 4 = warheads left behind in a new state that has taken control of them.
 cwp_nw_open_ultimatum = {
 	set_variable = { name = cwp_nw_ultimatum value = $KIND$ days = 60 }
 	create_diplomatic_play = {

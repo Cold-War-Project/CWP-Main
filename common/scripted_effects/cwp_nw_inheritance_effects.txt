@@ -1,0 +1,213 @@
+﻿# Cold War Project: the arsenal of a state that breaks up (docs/agents/areas/nuclear-forces.md, "Stranded weapons").
+# Each successor with a twentieth of the people holds its share of the warheads. They stand on its soil but it cannot
+# use them, and they protect nobody, until it returns them or takes control. Annexation destroys them.
+# Country variables: cwp_nw_heir_of (the old state, until shared out), cwp_nw_stranded (warheads), cwp_nw_stranded_owner,
+# cwp_nw_stranded_wait (no decision is due), cwp_nw_held_out (bargained once), cwp_nw_taken_from (control was taken).
+
+# Country scope: a new state; scope:cwp_frag_rump = the state it left. Called by cwp_frag_successor_setup. The sharing
+# waits for the monthly count, when every successor of the same collapse exists.
+cwp_nw_mark_successor = {
+	# In case a new country copies the variables of its origin: it starts without weapons
+	if = {
+		limit = { cwp_is_nuclear_power = yes }
+		cwp_nw_disarm = yes
+		remove_variable = cwp_nw_disarmed
+	}
+	if = {
+		limit = { scope:cwp_frag_rump ?= { cwp_nw_has_arsenal = yes } }
+		set_variable = { name = cwp_nw_heir_of value = scope:cwp_frag_rump months = 3 }
+	}
+}
+
+# No scope, monthly, from cwp_nw_world_monthly.
+cwp_nw_inheritance_monthly = {
+	every_country = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			save_temporary_scope_as = cwp_nw_old_state
+			any_country = { var:cwp_nw_heir_of ?= scope:cwp_nw_old_state }
+		}
+		cwp_nw_share_arsenal = yes
+	}
+	every_country = {
+		limit = { has_variable = cwp_nw_stranded }
+		if = {
+			# Its own programme has succeeded in the meantime
+			limit = { cwp_nw_has_arsenal = yes }
+			change_variable = { name = cwp_nw_warheads add = var:cwp_nw_stranded }
+			cwp_nw_forget_stranded = yes
+			cwp_record_ending = { JE = nw_stranded END = kept }
+		}
+		else_if = {
+			# Back under the old state's control
+			limit = {
+				save_temporary_scope_as = cwp_nw_holding
+				var:cwp_nw_stranded_owner ?= {
+					is_country_alive = yes
+					cwp_nw_has_arsenal = yes
+					scope:cwp_nw_holding = { is_subject_of = prev }
+				}
+			}
+			cwp_nw_return_stranded = yes
+			cwp_record_ending = { JE = nw_stranded END = returned }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = cwp_nw_stranded_wait } }
+			set_variable = { name = cwp_nw_stranded_wait months = 6 }
+			trigger_event = { id = cwp_nw_legacy.1 popup = yes }
+		}
+	}
+}
+
+# Country scope: the state that broke up.
+cwp_nw_share_arsenal = {
+	save_scope_as = cwp_nw_old_state
+	set_variable = { name = cwp_nw_share_people value = total_population }
+	set_variable = { name = cwp_nw_share_stock value = var:cwp_nw_warheads }
+	every_country = {
+		limit = { var:cwp_nw_heir_of ?= scope:cwp_nw_old_state }
+		scope:cwp_nw_old_state = {
+			change_variable = { name = cwp_nw_share_people add = prev.total_population }
+		}
+	}
+	every_country = {
+		limit = { var:cwp_nw_heir_of ?= scope:cwp_nw_old_state }
+		remove_variable = cwp_nw_heir_of
+		set_variable = { name = cwp_nw_share value = total_population }
+		change_variable = { name = cwp_nw_share divide = scope:cwp_nw_old_state.var:cwp_nw_share_people }
+		if = {
+			limit = {
+				var:cwp_nw_share >= 0.05
+				cwp_is_nuclear_power = no
+			}
+			change_variable = { name = cwp_nw_share multiply = scope:cwp_nw_old_state.var:cwp_nw_share_stock }
+			if = {
+				limit = { var:cwp_nw_share >= 1 }
+				set_variable = { name = cwp_nw_stranded value = var:cwp_nw_share }
+				set_variable = { name = cwp_nw_stranded_owner value = scope:cwp_nw_old_state }
+				set_variable = { name = cwp_nw_stranded_wait months = 2 }
+				scope:cwp_nw_old_state = {
+					change_variable = { name = cwp_nw_warheads subtract = prev.var:cwp_nw_share }
+				}
+			}
+		}
+		remove_variable = cwp_nw_share
+	}
+	remove_variable = cwp_nw_share_people
+	remove_variable = cwp_nw_share_stock
+}
+
+cwp_nw_forget_stranded = {
+	remove_variable = cwp_nw_stranded
+	remove_variable = cwp_nw_stranded_owner
+	remove_variable = cwp_nw_stranded_wait
+	remove_variable = cwp_nw_held_out
+}
+
+# Country scope = the holder: the warheads go back to the old state.
+cwp_nw_return_stranded = {
+	save_scope_as = cwp_nw_returning
+	var:cwp_nw_stranded_owner ?= {
+		if = {
+			limit = { is_country_alive = yes cwp_nw_has_arsenal = yes }
+			change_variable = { name = cwp_nw_warheads add = scope:cwp_nw_returning.var:cwp_nw_stranded }
+		}
+	}
+	cwp_nw_forget_stranded = yes
+}
+
+# Country scope = the holder, FROM = a scope: link to the old state: five years of aid at its expense, and its
+# guarantee of our independence where the game allows one. Twice the aid for a holder that bargained.
+cwp_nw_return_price = {
+	save_scope_as = cwp_nw_paid
+	set_variable = { name = cwp_nw_price value = cwp_cost_s }
+	if = {
+		limit = { has_variable = cwp_nw_held_out }
+		set_variable = { name = cwp_nw_price value = cwp_cost_m }
+	}
+	add_modifier = { name = cwp_nw_return_aid multiplier = var:cwp_nw_price years = 5 }
+	$FROM$ = {
+		set_variable = { name = cwp_nw_price value = scope:cwp_nw_paid.var:cwp_nw_price }
+		add_modifier = { name = cwp_nw_return_aid_cost multiplier = var:cwp_nw_price years = 5 }
+		remove_variable = cwp_nw_price
+	}
+	remove_variable = cwp_nw_price
+	change_relations = { country = $FROM$ value = 20 }
+	if = {
+		limit = { $FROM$ = { cwp_nw_may_guarantee = { TARGET = scope:cwp_nw_paid } } }
+		create_treaty = {
+			first_country = $FROM$
+			second_country = scope:cwp_nw_paid
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = guarantee_independence
+					source_country = $FROM$
+					target_country = scope:cwp_nw_paid
+				}
+			}
+		}
+	}
+}
+
+# Country scope = the holder: the weapons become its own.
+cwp_nw_take_control = {
+	set_variable = cwp_nuclear_power_var
+	add_modifier = { name = cwp_nuclear_power multiplier = 0.5 }
+	set_variable = { name = cwp_nw_warheads value = var:cwp_nw_stranded }
+	set_variable = { name = cwp_nw_goal value = 1 }
+	set_variable = { name = cwp_nw_goal_locked months = 12 }
+	set_variable = { name = cwp_nw_new_power years = 5 }
+	if = {
+		limit = { cwp_nuc_has_uranium = yes }
+		set_variable = cwp_nw_ore
+	}
+	if = {
+		limit = { exists = var:cwp_nw_stranded_owner }
+		set_variable = { name = cwp_nw_taken_from value = var:cwp_nw_stranded_owner }
+		save_scope_as = cwp_nw_taker
+		var:cwp_nw_stranded_owner = {
+			if = {
+				limit = { is_country_alive = yes cwp_nw_has_arsenal = yes }
+				trigger_event = { id = cwp_nw_legacy.3 days = 5 popup = yes }
+			}
+		}
+	}
+	cwp_nw_forget_stranded = yes
+	cwp_record_ending = { JE = nw_stranded END = kept }
+}
+
+# Country scope: a holder that took control gives the weapons up after a crisis (cwp_nw_crisis_effects.txt, kind 4).
+# SETTLED = yes: by a settlement, so it gets the aid and the guarantee after all.
+cwp_nw_yield_arsenal = {
+	save_scope_as = cwp_nw_yielding
+	if = {
+		limit = {
+			cwp_nw_has_arsenal = yes
+			var:cwp_nw_taken_from ?= { is_country_alive = yes cwp_nw_has_arsenal = yes }
+		}
+		var:cwp_nw_taken_from = {
+			save_scope_as = cwp_nw_old_state
+			change_variable = { name = cwp_nw_warheads add = scope:cwp_nw_yielding.var:cwp_nw_warheads }
+		}
+		if = {
+			limit = { always = $SETTLED$ }
+			cwp_nw_return_price = { FROM = scope:cwp_nw_old_state }
+		}
+		cwp_nw_disarm = yes
+	}
+}
+
+# Country scope: no longer a nuclear power. A new programme is out of the question for ten years.
+cwp_nw_disarm = {
+	remove_variable = cwp_nuclear_power_var
+	remove_modifier = cwp_nuclear_power
+	remove_variable = cwp_nuc_programme_var
+	remove_variable = cwp_nw_taken_from
+	remove_variable = cwp_nw_thermonuclear
+	remove_variable = cwp_nw_new_power
+	set_variable = { name = cwp_nw_disarmed years = 10 }
+	cwp_nw_stand_down = yes
+	cwp_nw_clear = yes
+}
