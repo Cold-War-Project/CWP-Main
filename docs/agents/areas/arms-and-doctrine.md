@@ -1,0 +1,39 @@
+﻿# Army laws, doctrines and foreign arms suppliers
+
+Built 2026-12-23 for the next patch; **not launched yet**. Nothing here lands until Jack has seen it. Each part is its own commit and can be left out.
+
+## Army law prices (`common/laws/00_army_model.txt`)
+
+| Law | Added |
+|---|---|
+| `law_mass_conscription` | `country_war_support_casualties_mult` +0.25 (more war support lost to casualties) |
+| `law_professional_army` | the same -0.15, and `country_military_wages_mult` +0.10 |
+| `law_national_militia` | `unit_army_offense_mult` -0.15, `unit_army_defense_mult` +0.10 |
+
+The USA and Britain start with a professional army, so they pay the wages from 1946. The +10% is our choice, not vanilla's.
+
+## One doctrine per army (`common/mobilization_options/cwp_doctrine_options.txt`)
+
+The group `cwp_doctrine` holds Deep Operations, Territorial Defense and Clear and Hold. Each `possible` excludes the other two. Switching while mobilized halves organization. AI weight is 0, except Territorial Defense for a militia country on the defending side of a war (a flat weight would put a defensive doctrine on attacking armies), and Clear and Hold for an armored army of a country that fights guerrillas ([irregular-war-and-draft.md](irregular-war-and-draft.md)). SAM Belt is an ordinary `air_defense` option at `guided_missiles`.
+
+## Foreign suppliers (`cwp_arms_*`)
+
+- **No sale article.** A supplier is the source of a `military_assistance` article, or of a voluntary `goods_transfer` of small arms, artillery, ammunition, missiles, military aircraft or tanks of at least `cwp_arms_min_quantity` (a quarter of the regular battalions, 10 or more). An equal or lower-ranked supplier does not count for a weapon the client makes itself.
+- **Pulse:** `cwp_arms_update`, monthly per country, compares this month's treaties with last month's, because a treaty can end without a withdrawal on_action. It keeps the main and a second supplier with their months.
+- **Levels:** Foreign Equipment at 12 months, Reliance on Foreign Equipment at 60. Neither has an effect; the description states what losing the supplier costs. Two suppliers from opposite camps hold a country at the first level for +5% military goods cost.
+- **Cut:** `cwp_spares_cut`, 36 months, half strength below 60 months, 18 months at half strength with two camps, a quarter off with two kinds of arms plant. None when the client outranks or out-arms the supplier, or has simply outgrown a treaty that still delivers (`cwp_arms_still_delivers`). A second supplier of major power rank takes over at once, unless the two stand in opposite camps, which gives Mixed Inventory instead of the cut. The old supplier ends it at once by signing again; a new one of major power rank or higher turns it into `cwp_arms_conversion` for 18 months.
+- **War:** the main supplier gets `cwp_arms.1` once per war of the client: ship, suspend, or suspend to both sides. A suspension is a cut with no end date, held in `cwp_arms_suspended`; it ends with the war, with `cwp_arms.3` after a year, or by a new supplier. Civil wars and co-belligerents are left out.
+- **AI:** it also offers military assistance now (`cwp_arms_ai_would_offer`): own camp, friends outside the rival camp, and non-aligned countries whose enemy the rival camp arms; four pacts, a camp leader eight. A client dropped by the rival camp gets +40 acceptance, and the countries the AI would offer to get +30.
+- **One spare-parts penalty.** Content in which a backer leaves a client calls `cwp_arms_apply_cut` or `cwp_arms_apply_open_cut`; it never adds a second penalty of its own.
+
+## Test in game
+
+| # | Question | If it fails |
+|---|---|---|
+| T1 | Do Korea, Indochina, Algeria and China stay inside their target shares with the law prices? | Lower the law values |
+| T2 | What do +10% wages do to AI budgets, army sizes and the 1946 force floor? | Drop them |
+| T3 | Do the doctrines switch cleanly, and does the AI use only Territorial Defense? | AI weight 0 |
+| T6 | Is a supplier gone from the pulse the month after its treaty ends? Do `input_quantity` and `is_enforced` read correctly? Does a frozen article still count? | Use a fixed list of article types |
+| T7 | How many assistance offers does the AI make from 1946 to 1960, and do they use up its influence? | Remove `offer` |
+| T8 | Do both `target_modifier` blocks of military assistance apply (vanilla has two as well)? | Merge them |
+| T13 | Screens: the three laws, the mobilization options of an army, the five modifiers, events `cwp_arms.1` to `.3`, the notifications | Shorten the text |

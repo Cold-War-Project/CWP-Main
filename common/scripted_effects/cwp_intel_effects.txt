@@ -1,0 +1,431 @@
+﻿# Cold War Project: the intelligence service (docs/agents/areas/intelligence.md). Root = the spying country unless said.
+# Variables on the spying country:
+#   cwp_intel_cd            no new result for seven months, so that a delivery never overlaps the next report
+#   cwp_intel_blocked       list of rivals that yield nothing for two years
+#   cwp_intel_tech          flag of the design in the current report; _share full or part of its progress
+#   cwp_intel_turned_by     the rival that runs our source against us, with _months, _false_tech, _missed_warning
+#   cwp_intel_confidence    1 low, 2 moderate, 3 high, as the report states it
+#   cwp_intel_last_report   flag for the journal entry's last line
+
+# Monthly, from the journal entry.
+cwp_intel_monthly = {
+	cwp_intel_check_policies = yes
+	cwp_intel_check_turned = yes
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_intel_cd }
+			any_rival_country = { exists = this }
+		}
+		random_rival_country = {
+			save_scope_as = cwp_intel_rival
+		}
+		if = {
+			limit = {
+				NOT = {
+					is_target_in_variable_list = {
+						name = cwp_intel_blocked
+						target = scope:cwp_intel_rival
+					}
+				}
+			}
+			random = {
+				chance = cwp_intel_result_chance
+				cwp_intel_result = yes
+			}
+		}
+	}
+}
+
+# One result from scope:cwp_intel_rival. A turned source can only bring a design, and a false one.
+cwp_intel_result = {
+	cwp_intel_set_confidence = yes
+	if = {
+		limit = {
+			cwp_intel_is_turned_by_rival = yes
+			cwp_intel_rival_is_hostile = yes
+		}
+		set_variable = cwp_intel_turned_missed_warning
+	}
+	random_list = {
+		45 = {
+			trigger = { cwp_intel_can_steal_any = yes }
+			cwp_intel_pick_design = yes
+			# Kept with the report: the source may be exposed before we answer
+			if = {
+				limit = { cwp_intel_is_turned_by_rival = yes }
+				set_variable = cwp_intel_report_false
+			}
+			else_if = {
+				limit = { has_variable = cwp_intel_report_false }
+				remove_variable = cwp_intel_report_false
+			}
+			set_variable = { name = cwp_intel_cd months = 7 }
+			set_variable = { name = cwp_intel_last_report value = flag:design }
+			trigger_event = { id = cwp_intel.1 popup = yes }
+		}
+		30 = {
+			trigger = {
+				cwp_intel_is_turned_by_rival = no
+				cwp_intel_rival_is_hostile = yes
+			}
+			set_variable = { name = cwp_intel_cd months = 7 }
+			set_variable = { name = cwp_intel_last_report value = flag:warning }
+			trigger_event = { id = cwp_intel.2 popup = yes }
+		}
+		15 = {
+			trigger = { cwp_intel_is_turned_by_rival = no }
+			set_variable = { name = cwp_intel_cd months = 7 }
+			set_variable = { name = cwp_intel_last_report value = flag:defector }
+			trigger_event = { id = cwp_intel.3 popup = yes }
+		}
+		10 = {
+			trigger = {
+				cwp_intel_is_turned_by_rival = no
+				cwp_intel_can_steal_aircraft = yes
+			}
+			cwp_intel_pick_aircraft = yes
+			if = {
+				limit = { has_variable = cwp_intel_report_false }
+				remove_variable = cwp_intel_report_false
+			}
+			set_variable = { name = cwp_intel_cd months = 7 }
+			set_variable = { name = cwp_intel_last_report value = flag:defector }
+			trigger_event = { id = cwp_intel.4 popup = yes }
+		}
+	}
+}
+
+cwp_intel_pick_design = {
+	random_list = {
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = jet_engine } }
+			set_variable = { name = cwp_intel_tech value = flag:jet_engine }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = rocketry } }
+			set_variable = { name = cwp_intel_tech value = flag:rocketry }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = armored_warfare } }
+			set_variable = { name = cwp_intel_tech value = flag:armored_warfare }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = heavy_jet_engines } }
+			set_variable = { name = cwp_intel_tech value = flag:heavy_jet_engines }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = main_battle_tanks } }
+			set_variable = { name = cwp_intel_tech value = flag:main_battle_tanks }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = assault_rifle } }
+			set_variable = { name = cwp_intel_tech value = flag:assault_rifle }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = guided_missiles } }
+			set_variable = { name = cwp_intel_tech value = flag:guided_missiles }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = guided_anti_tank_weapons } }
+			set_variable = { name = cwp_intel_tech value = flag:guided_anti_tank_weapons }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = integrated_air_defense } }
+			set_variable = { name = cwp_intel_tech value = flag:integrated_air_defense }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = anti_ship_missile } }
+			set_variable = { name = cwp_intel_tech value = flag:anti_ship_missile }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = multi_role_jets } }
+			set_variable = { name = cwp_intel_tech value = flag:multi_role_jets }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = portable_anti_air_systems } }
+			set_variable = { name = cwp_intel_tech value = flag:portable_anti_air_systems }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = cruise_missiles } }
+			set_variable = { name = cwp_intel_tech value = flag:cruise_missiles }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = stealth_aircraft } }
+			set_variable = { name = cwp_intel_tech value = flag:stealth_aircraft }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = satellite_navigation } }
+			set_variable = { name = cwp_intel_tech value = flag:satellite_navigation }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = fifth_generation_fighters } }
+			set_variable = { name = cwp_intel_tech value = flag:fifth_generation_fighters }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = active_protection_systems } }
+			set_variable = { name = cwp_intel_tech value = flag:active_protection_systems }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = hypersonic_missiles } }
+			set_variable = { name = cwp_intel_tech value = flag:hypersonic_missiles }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = sixth_generation_fighters } }
+			set_variable = { name = cwp_intel_tech value = flag:sixth_generation_fighters }
+		}
+	}
+}
+
+cwp_intel_pick_aircraft = {
+	random_list = {
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = jet_engine } }
+			set_variable = { name = cwp_intel_tech value = flag:jet_engine }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = heavy_jet_engines } }
+			set_variable = { name = cwp_intel_tech value = flag:heavy_jet_engines }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = multi_role_jets } }
+			set_variable = { name = cwp_intel_tech value = flag:multi_role_jets }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = stealth_aircraft } }
+			set_variable = { name = cwp_intel_tech value = flag:stealth_aircraft }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = fifth_generation_fighters } }
+			set_variable = { name = cwp_intel_tech value = flag:fifth_generation_fighters }
+		}
+		10 = {
+			trigger = { cwp_intel_can_steal = { TECH = sixth_generation_fighters } }
+			set_variable = { name = cwp_intel_tech value = flag:sixth_generation_fighters }
+		}
+	}
+}
+
+# A false report never claims more than moderate confidence, which is the one hint it gives.
+cwp_intel_set_confidence = {
+	set_variable = { name = cwp_intel_confidence value = 1 }
+	if = {
+		limit = {
+			cwp_intel_margin >= 3
+			cwp_intel_is_turned_by_rival = no
+		}
+		set_variable = { name = cwp_intel_confidence value = 3 }
+	}
+	else_if = {
+		limit = { cwp_intel_margin >= 0 }
+		set_variable = { name = cwp_intel_confidence value = 2 }
+	}
+}
+
+# The design reaches our factories in six months, or nothing does. SHARE = full or part.
+cwp_intel_send_design = {
+	set_variable = { name = cwp_intel_share value = flag:$SHARE$ }
+	if = {
+		limit = { has_variable = cwp_intel_report_false }
+		remove_variable = cwp_intel_report_false
+		set_variable = { name = cwp_intel_design_false months = 7 }
+		if = {
+			limit = { cwp_intel_is_turned_by_rival = yes }
+			set_variable = { name = cwp_intel_turned_false_tech value = var:cwp_intel_tech }
+			save_scope_as = cwp_intel_sponsor
+			scope:cwp_intel_rival = { post_notification = cwp_intel_false_report_swallowed }
+		}
+	}
+	# Counted again from the answer, so that the next report never overlaps this delivery
+	set_variable = { name = cwp_intel_cd months = 7 }
+	trigger_event = { id = cwp_intel.11 months = 6 }
+}
+
+cwp_intel_deliver = {
+	save_scope_as = cwp_intel_sponsor
+	cwp_intel_deliver_one = { TECH = jet_engine FULL = 1100 PART = 500 }
+	cwp_intel_deliver_one = { TECH = rocketry FULL = 1100 PART = 500 }
+	cwp_intel_deliver_one = { TECH = armored_warfare FULL = 1100 PART = 500 }
+	cwp_intel_deliver_one = { TECH = heavy_jet_engines FULL = 1500 PART = 700 }
+	cwp_intel_deliver_one = { TECH = main_battle_tanks FULL = 1500 PART = 700 }
+	cwp_intel_deliver_one = { TECH = assault_rifle FULL = 1500 PART = 700 }
+	cwp_intel_deliver_one = { TECH = guided_missiles FULL = 1500 PART = 700 }
+	cwp_intel_deliver_one = { TECH = guided_anti_tank_weapons FULL = 1800 PART = 850 }
+	cwp_intel_deliver_one = { TECH = integrated_air_defense FULL = 1800 PART = 850 }
+	cwp_intel_deliver_one = { TECH = anti_ship_missile FULL = 1800 PART = 850 }
+	cwp_intel_deliver_one = { TECH = multi_role_jets FULL = 2250 PART = 1050 }
+	cwp_intel_deliver_one = { TECH = portable_anti_air_systems FULL = 2250 PART = 1050 }
+	cwp_intel_deliver_one = { TECH = cruise_missiles FULL = 2800 PART = 1300 }
+	cwp_intel_deliver_one = { TECH = stealth_aircraft FULL = 3300 PART = 1550 }
+	cwp_intel_deliver_one = { TECH = satellite_navigation FULL = 3300 PART = 1550 }
+	cwp_intel_deliver_one = { TECH = fifth_generation_fighters FULL = 4100 PART = 1950 }
+	cwp_intel_deliver_one = { TECH = active_protection_systems FULL = 4100 PART = 1950 }
+	cwp_intel_deliver_one = { TECH = hypersonic_missiles FULL = 5100 PART = 2400 }
+	cwp_intel_deliver_one = { TECH = sixth_generation_fighters FULL = 9750 PART = 4550 }
+}
+
+cwp_intel_deliver_one = {
+	if = {
+		limit = {
+			var:cwp_intel_tech ?= flag:$TECH$
+			NOT = { has_technology_researched = $TECH$ }
+			can_research = $TECH$
+		}
+		if = {
+			limit = { var:cwp_intel_share ?= flag:full }
+			add_technology_progress = { progress = $FULL$ technology = $TECH$ }
+		}
+		else = {
+			add_technology_progress = { progress = $PART$ technology = $TECH$ }
+		}
+		post_notification = cwp_intel_design_delivered
+	}
+}
+
+# After a report: does the rival notice the source? EXTRA = points added by what we did with it. A turned source is
+# not lost, because the rival wants it in place.
+cwp_intel_roll_noticed = {
+	if = {
+		limit = { cwp_intel_is_turned_by_rival = no }
+		random = {
+			chance = {
+				value = cwp_intel_noticed_chance
+				add = $EXTRA$
+				if = {
+					limit = { has_variable = cwp_stance_intel_active_measures }
+					add = 5
+				}
+			}
+			save_scope_as = cwp_intel_sponsor
+			scope:cwp_intel_rival = {
+				trigger_event = { id = cwp_intel.5 popup = yes }
+			}
+		}
+	}
+}
+
+# Root = the spying country: this rival yields nothing for two years.
+cwp_intel_block_rival = {
+	add_to_variable_list = {
+		name = cwp_intel_blocked
+		target = $RIVAL$
+		months = 24
+	}
+}
+
+# A turned source lasts until war with the rival, 36 months, or the day the mole hunt finds it.
+cwp_intel_check_turned = {
+	if = {
+		limit = {
+			has_variable = cwp_intel_turned_by
+			NOT = { exists = var:cwp_intel_turned_by }
+		}
+		cwp_intel_clear_turned = yes
+	}
+	else_if = {
+		limit = { has_variable = cwp_intel_turned_by }
+		change_variable = { name = cwp_intel_turned_months add = 1 }
+		if = {
+			limit = {
+				OR = {
+					var:cwp_intel_turned_months >= 36
+					has_war_with = var:cwp_intel_turned_by
+				}
+			}
+			cwp_intel_expose_turned = yes
+		}
+		else_if = {
+			limit = { has_variable = cwp_stance_intel_mole_hunt }
+			random = {
+				chance = 10
+				cwp_intel_expose_turned = yes
+			}
+		}
+	}
+}
+
+cwp_intel_expose_turned = {
+	var:cwp_intel_turned_by = { save_scope_as = cwp_intel_rival }
+	save_scope_as = cwp_intel_sponsor
+	scope:cwp_intel_rival = { post_notification = cwp_intel_turned_source_lost }
+	# The AI answers an exposed source with a mole hunt
+	set_variable = { name = cwp_intel_shaken months = 24 }
+	remove_variable = cwp_intel_turned_by
+	remove_variable = cwp_intel_turned_months
+	trigger_event = { id = cwp_intel.9 popup = yes }
+}
+
+cwp_intel_clear_turned = {
+	remove_variable = cwp_intel_turned_by
+	remove_variable = cwp_intel_turned_months
+	cwp_intel_clear_turned_record = yes
+}
+
+cwp_intel_clear_turned_record = {
+	if = {
+		limit = { has_variable = cwp_intel_turned_false_tech }
+		remove_variable = cwp_intel_turned_false_tech
+	}
+	if = {
+		limit = { has_variable = cwp_intel_turned_missed_warning }
+		remove_variable = cwp_intel_turned_missed_warning
+	}
+}
+
+# The two standing policies (docs/agents/je-design-patterns.md, "A standing stance").
+cwp_intel_check_policies = {
+	if = {
+		limit = { has_variable = cwp_stance_intel_active_measures }
+		if = {
+			limit = { in_default = no }
+			cwp_stance_renew_cost = { COST = cwp_intel_active_measures_cost TIER = cwp_cost_s }
+		}
+		else = { cwp_intel_active_measures_end = yes }
+	}
+	if = {
+		limit = { has_variable = cwp_stance_intel_mole_hunt }
+		change_variable = { name = cwp_intel_hunt_months add = 1 }
+		if = {
+			limit = {
+				var:cwp_intel_hunt_months >= 36
+				NOT = { has_variable = cwp_intel_wilderness_asked }
+			}
+			random = {
+				chance = 10
+				set_variable = cwp_intel_wilderness_asked
+				trigger_event = { id = cwp_intel.8 popup = yes }
+			}
+		}
+	}
+}
+
+cwp_intel_active_measures_end = {
+	cwp_stance_close = { X = intel_active_measures COST = cwp_intel_active_measures_cost }
+}
+
+cwp_intel_mole_hunt_end = {
+	cwp_stance_close = { X = intel_mole_hunt COST = cwp_intel_mole_hunt }
+	if = {
+		limit = { has_variable = cwp_intel_hunt_months }
+		remove_variable = cwp_intel_hunt_months
+	}
+	if = {
+		limit = { has_variable = cwp_intel_wilderness_asked }
+		remove_variable = cwp_intel_wilderness_asked
+	}
+}
+
+# The service is closed down: the country is too weak to keep one.
+cwp_intel_close_service = {
+	if = {
+		limit = { has_variable = cwp_stance_intel_active_measures }
+		cwp_intel_active_measures_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_stance_intel_mole_hunt }
+		cwp_intel_mole_hunt_end = yes
+	}
+	if = {
+		limit = { has_variable = cwp_intel_turned_by }
+		cwp_intel_clear_turned = yes
+	}
+}

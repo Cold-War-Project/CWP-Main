@@ -1,0 +1,143 @@
+﻿# Cold War Project: the intelligence service (docs/agents/areas/intelligence.md). Country scope.
+
+# What the country already has: rank, the internal security law, the home affairs institution, late technology, a
+# great-power patron. Nothing is bought here.
+cwp_intel_capacity = {
+	value = 0
+	if = {
+		limit = { country_rank >= rank_value:superpower }
+		add = 3
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:great_power }
+		add = 2
+	}
+	else_if = {
+		limit = { country_rank >= rank_value:major_power }
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_domestic_intelligence_agency
+				has_law_or_variant = law_type:law_secret_police
+			}
+		}
+		add = 2
+	}
+	if = {
+		limit = { has_institution = institution_home_affairs }
+		add = "institution_investment_level(institution_home_affairs)"
+	}
+	if = {
+		limit = { has_technology_researched = satellite_navigation }
+		add = 1
+	}
+	if = {
+		limit = { has_technology_researched = space_based_sensor_networks }
+		add = 1
+	}
+	if = {
+		limit = { has_technology_researched = cyber_warfare }
+		add = 1
+	}
+	# A great power that trains the army trains the service too
+	if = {
+		limit = {
+			save_temporary_scope_as = cwp_intel_self
+			any_scope_treaty = {
+				any_scope_article = {
+					has_type = military_assistance
+					target_country = scope:cwp_intel_self
+					source_country = { country_rank >= rank_value:great_power }
+				}
+			}
+		}
+		add = 1
+	}
+	# An inquiry after a disproved denial
+	if = {
+		limit = { has_modifier = cwp_intel_inquiry }
+		subtract = 2
+	}
+	min = 0
+}
+
+cwp_intel_attack = {
+	value = cwp_intel_capacity
+	if = {
+		limit = { has_variable = cwp_stance_intel_active_measures }
+		add = 2
+	}
+	if = {
+		limit = { has_variable = cwp_stance_intel_mole_hunt }
+		subtract = 2
+	}
+	min = 0
+}
+
+cwp_intel_defense = {
+	value = cwp_intel_capacity
+	if = {
+		limit = { has_law_or_variant = law_type:law_secret_police }
+		add = 2
+	}
+	if = {
+		limit = { has_variable = cwp_stance_intel_mole_hunt }
+		add = 3
+	}
+}
+
+# Root = spying country, scope:cwp_intel_rival = the rival. Our attack minus its defense.
+cwp_intel_margin = {
+	value = cwp_intel_attack
+	subtract = scope:cwp_intel_rival.cwp_intel_defense
+	# A defector quietly debriefed (cwp_intel.3)
+	if = {
+		limit = {
+			has_variable = cwp_intel_debriefed
+			var:cwp_intel_debriefed ?= scope:cwp_intel_rival
+		}
+		add = 2
+	}
+	# The rival believes a source that we have turned
+	if = {
+		limit = { scope:cwp_intel_rival = { var:cwp_intel_turned_by ?= root } }
+		add = 2
+	}
+}
+
+# Percent a month: 6, one more or less for each point of margin, between 2 and 10.
+cwp_intel_result_chance = {
+	value = 6
+	add = cwp_intel_margin
+	min = 2
+	max = 10
+}
+
+# Percent for each result: 10, three more for each point the rival's defense exceeds our attack, between 2 and 35.
+cwp_intel_noticed_chance = {
+	value = cwp_intel_margin
+	multiply = -3
+	add = 10
+	min = 2
+	max = 35
+}
+
+# For the journal entry's status line.
+
+cwp_intel_num_rivals = {
+	value = 0
+	every_rival_country = {
+		limit = { always = yes }
+		add = 1
+	}
+}
+
+cwp_intel_num_weaker = {
+	value = 0
+	every_rival_country = {
+		limit = { cwp_intel_defense < root.cwp_intel_attack }
+		add = 1
+	}
+}
