@@ -426,7 +426,7 @@ def urban_arabic():
     put(SALOONS[2], "cwp_vehicle_01", -2.4, 42, 0.14, 0, CAR)
     wood = hazed("crate", (0.26, 0.17, 0.09))
     for x, y, h in ((-5.6, 8.5, 1.1), (-5.5, 10, 0.8), (6.0, 15, 1.0), (5.8, 32, 1.2)):
-        box(wood, x - 0.55, y - 0.55, 0.1, x + 0.55, y + 0.55, h, 12)
+        box(wood, -0.55, -0.55, 0.1, 0.55, 0.55, h, 12, (x, y, 0))
     for y, c in ((13, (0.50, 0.10, 0.06)), (33, (0.62, 0.50, 0.30))):  # cloth shades across the street
         v = [(-7.4 + 14.8 * a / 10, y + b * 5, 9.6 - 1.4 * math.sin(math.pi * a / 10)) for a in range(11) for b in (0, 1)]
         add("shade", shape("shade", v, [(2 * a, 2 * a + 2, 2 * a + 3, 2 * a + 1) for a in range(10)], hazed("shade %d" % y, c), True))
@@ -566,7 +566,7 @@ def urban_latin_american():
     p.tube(wall, (0, 24, 29), (0, 24, 31.5), 1.0)
     p.finish().place(1, 121, 0, 0)
     bark, frond = hazed("palm", (0.22, 0.17, 0.12)), hazed("frond", (0.055, 0.12, 0.030))
-    for x, y, hgt in ((-6.3, 21, 9), (6.3, 14, 10), (6.4, 38, 11), (-6.3, 50, 10), (6.2, 66, 9), (-6.2, 78, 11)):
+    for x, y, hgt in ((-6.3, 21, 9), (6.4, 38, 11), (-6.3, 50, 10), (6.2, 66, 9), (-6.2, 78, 11)):
         palm(x, y, 0, hgt, rng.uniform(-1, 1), rng, bark, frond)
     for x, y, turn, name in ((2.5, 12, 176, 0), (-2.5, 24, 0, 2), (3.7, 33, 180, 1), (-2.5, 52, 0, 0)):
         put(SALOONS[name], "cwp_vehicle_01", x, y, 0.14, turn, CAR)
@@ -587,7 +587,7 @@ def docks():
     put("cwp_ship_container_01", "cwp_ship_01", -14, 215, 0, 180, 17)
     put("cwp_ship_tanker_01", "cwp_ship_01", -125, 250, 0, 60, 15)
     steel, yellow, cab = hazed("crane", (0.13, 0.24, 0.27), 0.5), hazed("crane jib", (0.60, 0.40, 0.06), 0.5), hazed("cab", (0.07, 0.10, 0.11), 0.3)
-    for y, turn in ((22, 118), (58, 78), (98, 100), (140, 70)):  # luffing cranes on rails
+    for y, turn in ((22, 62), (58, 78), (98, 100), (140, 70)):  # luffing cranes on rails
         p = Pile()
         for a in (-3, 3):
             for b in (-3, 3):
@@ -665,11 +665,11 @@ def spray(mat, at, turn, rng, power=1.0):
     drops = [ball("drop", mat, 2, 0.5, 2.0, s) for s in range(4)]
     a = math.radians(turn)
     ahead, side = Vector((math.sin(a), -math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
-    for k in range(420):
+    for k in range(2600):
         s, t = rng.choice((-1, 1)), rng.random()
         out = 1.0 + 15 * t * rng.uniform(0.6, 1.1)
         p = at - ahead * (t * 34 * rng.uniform(0.8, 1.1)) + side * s * out + Vector((0, 0, power * rng.uniform(0, 6.5) * (1 - t) ** 1.5))
-        size = rng.uniform(0.2, 0.75) * (1.1 - 0.5 * t)
+        size = rng.uniform(0.06, 0.30) * (1.1 - 0.5 * t)
         add("drop", drops[k % 4], p, rng.uniform(0, 360), (size, size * 1.4, size * 0.55))
 
 

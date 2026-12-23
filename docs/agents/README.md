@@ -1,4 +1,4 @@
-# Agent documentation
+﻿# Agent documentation
 
 Start with [`AGENTS.md`](../../AGENTS.md) at the repo root, then the file for your task.
 

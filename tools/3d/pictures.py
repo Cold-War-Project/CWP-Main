@@ -70,7 +70,7 @@ def behind_text(picture, h, w):
         t = np.clip(t, 0, 1)
         return t * t * (3 - 2 * t)
     show = ease((x / w - 0.24) / 0.34) * (0.55 + 0.45 * ease((w - x) / 90)) * (0.55 + 0.45 * ease(y / 60)) * (0.5 + 0.5 * ease((h - y) / 90))
-    empty = np.float32((0.145, 0.155, 0.158))
+    empty = np.float32((0.157, 0.159, 0.161))  # a grey that DXT5 can hold without a tint
     return empty * (1 - show[..., None]) + (full * 0.9 + empty * 0.22) * show[..., None]
 
 
@@ -92,11 +92,11 @@ def main():
     alpha = np.ones((h, w, 1), np.float32)
     if company:
         done = behind_text(done, h, w)
+        done = done + np.random.default_rng(1).uniform(-3 / 255, 3 / 255, (h, w, 1))  # grain: hides the steps of DXT5 in the dark fade
     if "torn" in look:
         alpha = torn(h, w)
     elif look == "faint":  # lies behind the text of the army panel
-        done = done @ np.float32((0.30, 0.59, 0.11))[:, None] * np.float32((1.0, 0.86, 0.66))
-        alpha *= 0.40
+        done = done @ np.float32((0.30, 0.59, 0.11))[:, None] * np.float32((1.0, 0.90, 0.76)) * 0.42 + 0.065
     if draft:
         loading_screen.save(done * alpha + 0.12 * (1 - alpha), out)
         return

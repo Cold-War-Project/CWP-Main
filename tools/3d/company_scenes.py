@@ -493,6 +493,8 @@ def textiles():
     cloth = [hazed("cloth %d" % i, c, 0.95) for i, c in enumerate(((0.55, 0.52, 0.44), (0.42, 0.08, 0.06), (0.07, 0.17, 0.32), (0.52, 0.36, 0.09)))]
     thread, p = hazed("thread", (0.60, 0.57, 0.50)), Pile()
     p.box(wall, -26, 90, 0, 26, 91, 8)
+    for x in (-26.3, 26):
+        p.box(wall, x, -12, 0, x + 0.3, 90, 8)
     for k in range(-2, 16):  # saw-tooth roof
         y = k * 6
         p.add(pane, [(-26, y, 4.8), (26, y, 4.8), (26, y + 1.6, 7.4), (-26, y + 1.6, 7.4)], [(0, 1, 2, 3)])
@@ -608,6 +610,7 @@ def livestock():
         return 1.8 * noise.noise((x / 45, y / 45, 0)) + max(0, y - 60) * 0.03
     ground(hazed("pasture", (0.10, 0.17, 0.045)), (420, 420), (0, 380), 0, 200, land)
     hides = [(hazed("hide %d" % i, c, 0.8), hazed("patch %d" % i, d, 0.8)) for i, (c, d) in enumerate((((0.22, 0.085, 0.040), (0.60, 0.56, 0.50)), ((0.60, 0.57, 0.52), (0.03, 0.028, 0.026)), ((0.035, 0.030, 0.028), (0.60, 0.57, 0.52))))]
+    horn, dark, udder = hazed("horn", (0.50, 0.44, 0.33), 0.5), hazed("muzzle", (0.030, 0.024, 0.022), 0.4), hazed("udder", (0.50, 0.29, 0.24), 0.7)
     kinds = []
     for main, patch in hides:
         for down in (0, 1):  # grazing or looking up; side-on along x
@@ -623,6 +626,11 @@ def livestock():
                 for x in (-0.82, 0.74):
                     p.tube(main, (x, s * 0.22, 0.95), (x + 0.04, s * 0.22, 0.45), 0.13, 0.07, 8)
                     p.tube(patch, (x + 0.04, s * 0.22, 0.45), (x, s * 0.22, 0.0), 0.06, 0.07, 8)
+            for s in (-1, 1):
+                p.tube(horn, (head[0] - 0.20, s * 0.08, head[1] + 0.24), (head[0] - 0.14, s * 0.24, head[1] + 0.42), 0.035, 0.012, 6)
+                p.tube(dark, (head[0] - 0.04, s * 0.10, head[1] + 0.06), (head[0] - 0.04, s * 0.150, head[1] + 0.07), 0.028, sides=8)
+            p.tube(dark, (head[0] + 0.16, 0, head[1] - 0.09), (head[0] + 0.235, 0, head[1] - 0.13), 0.105, 0.085, 10)  # muzzle
+            p.dome(udder, -0.55, 0, 0.62, 0.20, 0.17, -0.18, 10, 4)
             p.tube(main, (-1.02, 0, 1.38), (-1.15, 0, 0.55), 0.035, sides=5)
             kinds.append(p.finish())
     for x, y, turn, kind in ((1.8, 5, 195, 1), (6.2, 9, 20, 0), (-3, 12, 170, 4), (11, 15, 200, 1), (3.5, 17, 10, 3)):
@@ -756,9 +764,9 @@ def forestry():
 
 def media():
     """A television studio before the broadcast."""
-    MOOD.update(NIGHT, exposure=0.95, sun_power=0.0, near=20, far=70, haze=(0.03, 0.035, 0.045))
+    MOOD.update(NIGHT, exposure=1.5, sun_power=0.0, near=14, far=60, haze=(0.06, 0.07, 0.09))
     rng = np.random.default_rng(20)
-    ground(hazed("studio floor", (0.10, 0.10, 0.105), 0.12), (30, 40), (0, 20))
+    ground(hazed("studio floor", (0.10, 0.10, 0.105), 0.45), (30, 40), (0, 20))
     dark, grey, metal, curtain = hazed("black", (0.018, 0.018, 0.020), 0.4), hazed("camera", (0.20, 0.23, 0.23), 0.4), hazed("metal", (0.35, 0.35, 0.35), 0.3), hazed("curtain", (0.05, 0.10, 0.17))
     p = Pile()
     p.box(dark, -20, 16, 0, 26, 16.2, 9)
@@ -790,7 +798,7 @@ def media():
         q.finish().place(x, y, 5.2, 180)
         add("lens", ball("lens", hot, 2), (x, y + 0.05, 5.18), 0, (0.16, 0.05, 0.16))
         beam((x, y + 0.1, 5.15), (3.6, 10.5, 0.9), (1.0, 0.90, 0.74), 700, 42, 0.5)
-    for x, y, turn in ((0.6, 2.6, 168), (6.4, 3.6, 205)):  # cameras facing the desk
+    for x, y, turn in ((3.0, 3.4, 178), (6.4, 3.6, 205)):  # cameras facing the desk
         q = Pile()
         q.box(grey, -0.24, -0.55, 1.35, 0.24, 0.55, 1.92)
         q.box(dark, -0.2, 0.55, 1.55, 0.2, 0.85, 1.90)
@@ -804,8 +812,8 @@ def media():
         q.tube(metal, (0.2, 0.5, 1.45), (0.45, 1.05, 1.25), 0.025)
         q.finish().place(x, y, 0, turn)
         add("tally", ball("tally", glowing("tally", (1.0, 0.04, 0.02), 10), 2), (x, y, 1.97), 0, (0.045,) * 3)
-    light((-3, -1, 4), (0.55, 0.70, 1.0), 260, 1)
-    light((4, 12.5, 4.5), (0.45, 0.65, 1.0), 220, 1)
+    light((-3, -1, 4), (0.55, 0.70, 1.0), 900, 2)
+    light((4, 12.5, 4.5), (0.45, 0.65, 1.0), 700, 2)
     return (-1.7, -2.2, 1.9), (2.7, 8, 1.75), 26
 
 
