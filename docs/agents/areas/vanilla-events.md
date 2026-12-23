@@ -53,8 +53,7 @@ vanilla for key swaps that changed meaning.
 
 ## Open
 
-- `ai_avoids_radicals` / `ai_wants_radicals` are `always = no` mod-wide (rebuild): 347 `ai_chance` uses in live events
-  no longer steer the AI toward or away from radicalizing options. For the AI thread.
+- `ai_avoids_radicals` / `ai_wants_radicals` steer the AI again since 2026-12-23 ([ai.md](ai.md) item 30).
 - `single_party_state.5` option b applies `modifier_fascist_repressed` to socialist IGs; no socialist counterpart exists.
 - `lobby_events.13` (vanilla bug): its leader block needs three ideologies at once and never passes.
 - About 15-25 KEEP events have small dated flavor lines (reviewer's estimate); not rewritten.

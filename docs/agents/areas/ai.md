@@ -581,6 +581,46 @@ Evidence is from the shared 1946-1990 observer run f30e83cd6 unless stated.
       communists fighting it now (the target is still picked at random among eligible governments).
     - Not built: the Cold War camp cache counts only communist states as East, so a Soviet client stays
       non-aligned (Cold War thread's call); PRC's late command economy (econ thread).
+29. Technology priorities (branch `claude/project-thread-3si1xz`, 2026-12-23). Every technology had `ai_weight = 1`, so
+    the AI's research order was the engine's dice alone.
+    - Weight = base (1 ordinary, 1.15 important, 1.3 key; column `ai_weight` of `tools/tech_tree/tree.csv`) x at most one
+      preference (column `ai_profile` -> script value `cwp_ai_tech_<profile>`, `cwp_ai_tech_values.txt`) x the pace of its
+      era (`cwp_ai_tech_pace_era_N`, generated). The mining technologies carry the same lines by hand; `gen.py --check`
+      fails if their pace line is missing.
+    - Preferences read regime, strategy, rank and geography, never a date or tag: planned economies lead with heavy
+      industry and mining and put consumer goods, finance and electronics lower; export economies and superpowers lead
+      with electronics and science; oil exporters with oil; agricultural exporters and large poor countries with farming;
+      camp leaders, countries at war and hardline party-states with weapons (missiles most for camp leaders and nuclear
+      powers); pacifist or disarmed countries less, smaller countries slightly less; navies by fleet and port.
+      A country playing to win against a player drops the regime's own handicaps.
+    - Why the pace: the engine divides a weight by the ahead-of-time penalty, but that penalty counts only the
+      technology's own category. The military tree has 4 to 7 technologies an era, so any lasting preference for weapons runs
+      it far ahead while civilian eras stand still. The pace compares the country's technology count with the number
+      of technologies in all earlier eras (0.7 or less: x0.1; 0.95 or more: x1).
+    - Order model (scripts in project files, `ai-rp-weights/research/`; it rebuilds the engine's formula from the define
+      comments and assumes a constant 28,000 points a year for the superpowers and Japan, 18,000 for India and the oil
+      exporter, spread not modelled, so read the order and not the years). Preferences of 1.5 to 2 without the pace: the
+      superpowers hold 17 technologies two or more eras ahead by 1980 and are 76 to 78 behind. As built: none ahead and
+      157 (USA) and 156 (USSR) technologies by 1991, against 158 with equal weights. Guided missiles come in 1953-54 for the
+      superpowers against 1964 with equal weights, transistors in 1953 for Japan, 1959 for the USA and 1962 for the USSR,
+      color television in 1965, 1969 and 1977.
+    - Untested in game. Measure at 1960, 1975 and 1991 against a baseline: technologies per category and era for
+      USA RUS JAP IND and an oil exporter; no country two eras ahead in one category; Japan's military technologies
+      (the model gives it about half the baseline before spread); superpower GDP ratios unchanged or better.
+30. Radicals in event choices (same branch). `ai_avoids_radicals` / `ai_wants_radicals` were `always = no`, so about 390
+    options in vanilla events lost their only political weight. This was not only the rebuild: vanilla uses the two
+    triggers for the French monarchist journal entry alone, so its other AI countries ignore them too.
+    - Now (`cwp_ai_event_triggers.txt`) a government conciliates when it is elected, reform-minded, shaken (revolution,
+      legitimacy under 25, 15% radicals) or playing to win; it accepts unrest when it is a secure repressive regime
+      (hardline planned party-state; unelected with a secret police or a ban on dissent; a segregationist settler
+      minority); an unelected government with neither stays neutral. A shaken hardliner conciliates.
+    - Each hook is worth 10 on a base of 1 to 25, so where the base is 1 it decides about 90% of cases.
+    - Removed where the vanilla meaning was the French republic: the conciliatory hooks of `revolution_pulse_events.10`
+      (they judged the revolution's demand by whether it was a republic, and conceding enacts the revolution's law) and the
+      `invite_exile` bonus for republicans. Added to `cwp_latam_land.2`. The other CWP events that create radicals keep
+      their own weights, several of them tuned to outcome targets.
+    - Untested in game. Measure: radicals and revolutions per decade against a baseline (fewer in democracies is
+      expected; a collapse of revolutions worldwide would mean the conciliating group is too wide).
 
 ## Workshop AI mods
 
