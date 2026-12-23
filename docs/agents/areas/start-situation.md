@@ -1349,20 +1349,30 @@ A country that runs its own market can grant a hub on a junior partner's land, e
 Senegal, which belonged to a French subject.
 
 **Rule (every country).** Each month a country that runs its own market, has no world market access and holds transit
-rights from such a junior partner gets the same rights from the country that runs the partner's market, for a binding
-10 years, tried at most once a year. A hostile market leader gives nothing (war, an embargo either way, an antagonistic or
-belligerent attitude), so a Czechoslovakia embargoed by Moscow stays cut off. The member's own treaty stays and works
-again if the markets separate. `cwp_transit_monthly` (`common/on_actions/cwp_transit_on_actions.txt`), with its effect and
-triggers in `cwp_transit_*`. The treaty article also accepts a border with any state in the granter's market, so players
-and the AI can negotiate such a treaty themselves.
+rights from a country that now trades in someone else's market gets the same rights from the owner of that market, for a
+binding 10 years, tried at most once a year. The route has to be able to work: the market's owner reaches the world market
+itself, and the landlocked country borders a state in that market. A hostile owner gives nothing (war, an embargo either
+way, an antagonistic or belligerent attitude), so a Czechoslovakia embargoed by Moscow
+gets nothing from Moscow; it may then ask a coastal neighbor
+([economy-overhaul-trade.md](economy-overhaul-trade.md), section E). Isolationist
+countries and rebels are left out. A landlocked player is asked first (`cwp_transit_market.1`); refusing closes the matter
+for five years. The member's own treaty stays and works again if the markets separate. `cwp_transit_monthly`
+(`common/on_actions/cwp_transit_on_actions.txt`), with its effects and triggers in `cwp_transit_*`. The treaty article also
+accepts a border with any state in the granter's market, so players and the AI can negotiate such a treaty themselves.
 
-**Deliberate.** The market leader is not asked, a human one included: it takes over a promise its partner made when it took
-over the partner's market. After the 10 years it can withdraw, but the rule renews the treaty while the partner's
-own treaty stands and the leader is not hostile (an embargo counts).
+**Deliberate.** The market's owner is not asked, a human one included: it takes over a promise its partner made when it
+took over the partner's market. After the 10 years it can withdraw, but the rule renews the treaty while the partner's
+own treaty stands and the owner is not hostile (an embargo counts).
 The taker pays the article's influence cost for both treaties.
+
+**Is a power bloc member a junior partner?** Vanilla's text says so: a customs union is "usually enforced via" a power bloc
+principle, and Market Unification's modifier is described as putting all members in the same customs union. No script or
+save proves that `is_junior_in_customs_union` reads it, so the rule compares each country with the owner of its market.
 
 **Not covered here.** A landlocked country that has no transit rights at all (Palestine in 10 of those saves, Laos in 6):
 see [economy-overhaul-trade.md](economy-overhaul-trade.md), section E, where it asks its friendliest neighbor for them.
+The two rules land together. That one reads `cwp_transit_article_lost_to_merger` and `cwp_transit_borders_market_of` from
+`cwp_transit_triggers.txt`, so keep their names and parameters.
 
 **Check in game.** Untested. The one open engine question: does the hub also work across the land of a power bloc member
 (Italy) rather than a subject? Quickest test: load a save where the US bloc has Market Unification level 2 and Austria is

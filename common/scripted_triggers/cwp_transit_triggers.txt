@@ -11,17 +11,47 @@ cwp_transit_borders_market_of = {
 	}
 }
 
+# Country scope (the landlocked country). It could use a new route: it runs its own market and has no way to the world
+# market. Isolationism forbids the trade centers that would use the route.
+cwp_transit_route_closed = {
+	is_junior_in_customs_union = no
+	save_temporary_scope_as = cwp_transit_self
+	market.owner ?= { this = scope:cwp_transit_self }
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	capital ?= { world_market_access <= 0 }
+}
+
+# Country scope; TAKER = the same country, GIVER = the country that would take the transit rights over.
+cwp_transit_can_take_over_from = {
+	cwp_transit_route_closed = yes
+	any_scope_treaty = {
+		any_scope_article = {
+			cwp_transit_article_lost_to_merger = { TAKER = $TAKER$ }
+			source_country ?= {
+				market ?= { owner ?= $GIVER$ }
+			}
+		}
+	}
+}
+
 # Treaty article scope. TAKER holds transit rights here from a country that no longer runs its own market, and the
 # country that does run that market could give them instead: it gives TAKER none yet and is not hostile to it (no war,
-# no embargo either way, no antagonistic or belligerent attitude).
+# no embargo either way, no antagonistic or belligerent attitude). A route through its market could work: it reaches the
+# world market itself, and TAKER borders a state in its market.
 cwp_transit_article_lost_to_merger = {
 	has_type = transit_rights
 	target_country ?= $TAKER$
 	source_country ?= {
-		is_junior_in_customs_union = yes
+		save_temporary_scope_as = cwp_transit_partner
 		market.owner ?= {
-			is_junior_in_customs_union = no
+			# The partner trades in someone else's market, whatever put it there (a power bloc's common market, an overlord).
+			NOT = { this = scope:cwp_transit_partner }
 			NOT = { this = $TAKER$ }
+			capital ?= { world_market_access > 0 }
+			save_temporary_scope_as = cwp_transit_leader
+			$TAKER$ = { cwp_transit_borders_market_of = { COUNTRY = scope:cwp_transit_leader } }
 			NOT = { has_war_with = $TAKER$ }
 			NOR = {
 				has_diplomatic_pact = { who = $TAKER$ type = embargo }
