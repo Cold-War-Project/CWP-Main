@@ -19,6 +19,9 @@ import re
 import sys
 import unicodedata
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'portraits'))
+import faces  # noqa: E402  (tools/portraits: which figures have a face of their own)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.normpath(os.path.join(HERE, '..', '..'))
 VANILLA = os.path.expanduser('~/.steam/steam/steamapps/common/Victoria 3/game')
@@ -294,6 +297,8 @@ def main():
         lines += [f"\tfirst_name = \"{name_key(r['tag'], r['given'])}\"", f"\tlast_name = \"{name_key(r['tag'], r['family'])}\"",
                   *([f"\thome_region = {homes[r['key']]}"] if r['key'] in homes else []),
                   '\thistorical = yes', f"\tbirth_date = {r['birth']}", f"\tfemale = {'yes' if r['female'] else 'no'}"]
+        if faces.dna_key(r['key']):
+            lines.append(f"\tdna = {faces.dna_key(r['key'])}")
         k = r['kind']
         if k == 'P':
             lines.append('\trole = politician')
