@@ -26,8 +26,17 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 - AI moves are a `random_list` over `cwp_nw_crisis_values.txt`; events 1 to 4 are for players, whose silence for a week is a hold.
 - Two things open a play of their own (`cwp_nw_open_ultimatum`, `dp_humiliation` at escalation 30): weapons stationed next to a rival (`cwp_nw_crisis.5`) and a protected ally losing a war (`cwp_nw_clients_monthly`).
 - `escalation` is documented as a test, so `cwp_nw_measure` reads it by testing steps of five.
-- Giving way (own move, vanilla back-down, the engine's AI back-down through `on_diplo_play_back_down`) sets `cwp_nw_broken_word`: one level less protection for every ally for five years.
+- Giving way (own move, vanilla back-down, the engine's AI back-down, or leaving the side one supports, through `on_diplo_play_back_down` and `on_diplo_play_abandon_side`) sets `cwp_nw_broken_word`: one level less protection for every ally for five years (none, if there was only one). Six months of rest follow every crisis.
 - "Armistice" ends a war with `end_play` on it: no land changes hands. The game has no known way to end a war on the present front line.
+
+## Use in war
+
+- Two acts: **release** (`cwp_nw_release_button`, public, 5% of revenue, two weeks, at once from readiness 3), then an **order** (`cwp_nw_strike_button`: country, state, size in events `cwp_nw_use.2` to `.4`; one a month; a general strike once a year). Release ends when no foreign enemy is left in reach, and for an AI when its homeland is no longer overrun. The target is picked in events because it is not known whether a diplomatic action with a target state is offered against a country at war with us.
+- Damage: `cwp_nw_hit_percent` in `cwp_nw_use_values.txt`. The dead are taken in fixed steps (`cwp_nw_hit_state`), because `kill_population_percent_in_state` is documented with a plain decimal only.
+- Answers after 3, 6 and 9 days (`cwp_nw_use.5` to `.7`), three rounds at most.
+- AI first use only when a foreign enemy holds a quarter of the country, by `cwp_nw_ai_war_monthly`; game rules `cwp_nw_ai_first_use` and `cwp_nw_hunger`.
+- War support: `cwp_nw_war_support`, one line in `war_support_from_journal_entries`.
+- Thermonuclear weapons: event `cwp_nw_use.11`, once, with `guided_missiles`, five years of the bomb and a goal above minimum.
 
 ## Check in game
 
@@ -35,3 +44,6 @@ Design: project files `sprint-designs/nuclear-weapons/design.md`. Prefix `cwp_nw
 2. A long observer run: arsenal sizes against the table in the design, and `cwp_nw_peak_arsenal`, `cwp_nw_power_count` in saves.
 3. Do the dampers stop an AI from opening plays, and from adding the same goal later in one?
 4. The Korean war still happens at its target rate.
+5. Crises (needs a player as one side, `debug_mode`): does an ultimatum open a humiliation play at escalation 30; do `end_play`, `resolve_play_for` and `add_escalation` work on a running play; does `leave_plays_supporting` also pull the country out of an unrelated war beside the same ally?
+6. Strikes: do the dead shown match the fall in the state's population; does `percent = 0.0006` work; how long does a general strike on about 100 states take?
+7. Screens: both entries, the crisis bar, every event window with four or more options, the war support tooltip, the two game rules.

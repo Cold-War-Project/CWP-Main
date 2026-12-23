@@ -1,0 +1,54 @@
+﻿# Cold War Project: nuclear weapons in war (docs/agents/areas/nuclear-forces.md, "Use in war"). Country scope.
+
+# TARGET is an enemy these weapons may be used on: a foreign war, within reach. Never in a civil war.
+cwp_nw_valid_enemy = {
+	NOT = { this = $TARGET$ }
+	has_war_with = $TARGET$
+	is_revolutionary = no
+	$TARGET$ = {
+		is_revolutionary = no
+		NOT = { civil_war_origin_country ?= prev }
+	}
+	NOT = { civil_war_origin_country ?= $TARGET$ }
+	cwp_nw_can_reach = { TARGET = $TARGET$ }
+}
+
+cwp_nw_has_valid_enemy = {
+	is_at_war = yes
+	cwp_nw_has_arsenal = yes
+	save_temporary_scope_as = cwp_nw_armed
+	any_country = {
+		has_war_with = scope:cwp_nw_armed
+		save_temporary_scope_as = cwp_nw_enemy
+		scope:cwp_nw_armed = { cwp_nw_valid_enemy = { TARGET = scope:cwp_nw_enemy } }
+	}
+}
+
+# Weapons may be ordered now: released, and the two weeks of notice are over.
+cwp_nw_release_in_force = {
+	has_variable = cwp_nw_release
+	NOT = { has_variable = cwp_nw_release_wait }
+}
+
+# An AI government thinks of first use only when a foreign enemy holds a quarter of the country.
+cwp_nw_homeland_overrun = {
+	is_at_war = yes
+	enemy_occupation >= 0.25
+}
+
+# The last strike on this country was a general one.
+cwp_nw_was_hit_by_general = {
+	has_variable = cwp_nw_hit_kind
+	var:cwp_nw_hit_kind >= 3
+}
+
+# A strike on TARGET would be an answer: TARGET struck us or began the nuclear war, or we act for a struck ally
+# (cwp_nw_answer). Never for a country that used the weapon first in the last year.
+cwp_nw_is_answering = {
+	NOT = { has_variable = cwp_nw_first_user }
+	OR = {
+		has_variable = cwp_nw_replying
+		var:cwp_nw_struck ?= $TARGET$
+		$TARGET$ = { has_variable = cwp_nw_first_user }
+	}
+}
