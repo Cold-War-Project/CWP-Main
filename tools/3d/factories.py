@@ -810,4 +810,5 @@ def main():
                     locators=spots, attach={key: SMOKE for key in spots} if spots else None, source="factories.py")
 
 
-main()
+if __name__ == "__main__":
+    main()

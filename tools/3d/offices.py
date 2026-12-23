@@ -14,6 +14,8 @@ sys.path.insert(0, str(HERE))
 
 import numpy as np
 
+from mathutils import Matrix
+
 import kit
 
 TEXTURE = "cwp_offices_01"
@@ -579,7 +581,8 @@ def ministry(sheet, level):
     p.cylinder(0, 0, 0.525, 0.74, 0.006, 0.004, 4 if L < 2 else 3, "metal", 0.05)
     flag = [(0.004, 0, 0.655), (0.105, 0.012, 0.648), (0.105, 0.012, 0.718), (0.004, 0, 0.725)]
     p.quad(flag, "water", 0.1)
-    p.quad([flag[1], flag[0], flag[3], flag[2]], "water", 0.1)
+    back = [(x, y + 0.002, z) for x, y, z in flag]  # apart from the front, or the exporter merges them
+    p.quad([back[1], back[0], back[3], back[2]], "water", 0.1)
     for side in (-1, 1):
         a, b = sorted((side * 0.185, side * 0.42))
         p.lawn(a, -0.42, b, -0.26)
@@ -656,6 +659,9 @@ def campus(sheet, level):
     return [p.finish("campus%d" % level)]
 
 
+MINISTRY_SCALE = 1.8
+
+
 def main():
     extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = Path(extra[0]) if extra else HERE.parent.parent / "gfx/models/buildings/cwp_offices"
@@ -668,14 +674,20 @@ def main():
         "cwp_centre_01": (centre, 1.4, {}),
         "cwp_centre_tower_01": (skyscraper, 1.4, beacon),
         "cwp_office_slab_01": (bank, 1.4, {}),
-        "cwp_office_government_01": (ministry, 0.75, {}),
+        "cwp_office_government_01": (ministry, 1.2, {}),
         "cwp_office_campus_01": (campus, 1.4, {}),
     }
     usual = kit.BUILDING
     for name, (build, world, more) in models.items():
         # Like vanilla's, a city centre is never wholly dark at night.
         kit.BUILDING = usual.replace(' "EMISSIVE_NIGHT_RANDOM"', '') if "centre" in name else usual
-        kit.publish(out, name, TEXTURE, [build(sheet, i) for i in range(3)], world_half=world, source="offices.py", **more)
+        lods = [build(sheet, i) for i in range(3)]
+        if build is ministry:  # drawn on one cell, shown on two like vanilla's
+            for obj in lods[0] + lods[1] + lods[2]:
+                obj.data.transform(Matrix.Scale(MINISTRY_SCALE, 4))
+                kit.split_ground(obj.data, lift=0)
+        kit.publish(out, name, TEXTURE, lods, world_half=world, source="offices.py", **more)
 
 
-main()
+if __name__ == "__main__":
+    main()

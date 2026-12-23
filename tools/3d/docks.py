@@ -441,7 +441,7 @@ def yard_crane(p, level, x, y, wide, colour):
         else:
             p.bar((side * wide / 2, 0, QUAY), (side * wide / 2, 0, top), 0.024, colour)
     for k in (-0.045, 0.045) if level < 2 else (0,):
-        p.bar((-wide / 2 - 0.012, k, top), (wide / 2 + 0.012, k, top), 0.022 if level < 2 else 0.05, colour, 0.028, caps=level < 2)
+        p.bar((-wide / 2 - 0.012, k, top), (wide / 2 + 0.012, k, top), 0.022 if level < 2 else 0.05, colour, 0.028, caps=True)
     if level == 0:
         p.box(-0.04, -0.05, 0.02, 0.05, top + 0.014, top + 0.045, "house", "steel")
     p.at()
@@ -543,7 +543,7 @@ def hammerhead(p, level, x, y, turn, high=0.60):
         p.bar((0, 0, QUAY), (0, 0, z), 0.080, "lattice" if level == 1 else "ochre", width_b=0.060)
     p.box(-half, -half, half, half, z, z + 0.022, "ochre")
     z += 0.045
-    p.bar((0, 0.20, z), (0, -0.46, z), 0.046, "lattice" if level < 2 else "ochre", 0.050, caps=level < 2)
+    p.bar((0, 0.20, z), (0, -0.46, z), 0.046, "lattice" if level < 2 else "ochre", 0.050, caps=True)
     p.box(-0.035, 0.12, 0.035, 0.205, z - 0.055, z + 0.030, "dark")
     if level < 2:
         p.bar((0, 0, z + 0.02), (0, 0, z + 0.10), 0.018, "ochre")

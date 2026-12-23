@@ -113,7 +113,7 @@ def close(sheet, level):
         if level < 2:
             gx = cx + 0.125
             p.block(gx - 0.04, cy - 0.05, gx + 0.04, cy + 0.06, -0.12, 0.07, "garage", "trim", "trim", top="path", front_repeat=0.2, side_repeat=0.2)
-            p.block(gx - 0.03, min(cy, 0) - 0.02 if side > 0 else cy + 0.06, gx + 0.03, cy - 0.05 if side > 0 else max(cy, 0) + 0.02, 0.0, 0.010, "path", top="path")
+            p.block(gx - 0.03, 0 if side > 0 else cy + 0.06, gx + 0.03, cy - 0.05 if side > 0 else 0, 0.0, 0.010, "path", top="path")
         shrub(p, cx - 0.17, cy + 0.13, 0.055, level)
         shrub(p, cx + 0.05, cy - 0.15, 0.045, level)
     return [p.finish("close%d" % level)]

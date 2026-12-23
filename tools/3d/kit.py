@@ -199,10 +199,11 @@ class Part:
 
 
 GROUND_STEP = 0.25
+GROUND_LIFT = 0.018  # the ground decals are drawn at 0.01 (world) and 0.02 (local); paving must clear both
 
 
-def split_ground(mesh, step=GROUND_STEP, height=0.08):
-    """Cut low, flat faces along a common grid.
+def split_ground(mesh, step=GROUND_STEP, height=0.08, lift=GROUND_LIFT):
+    """Raise all that stands above ground by lift, then cut low, flat faces along a common grid.
 
     PDX_MESH_SNAP_VERTICES_TO_TERRAIN lifts every vertex to the terrain below it, so a large flat
     face only follows the ground at its corners: hills poke through it, and paving laid over it
@@ -210,6 +211,10 @@ def split_ground(mesh, step=GROUND_STEP, height=0.08):
     """
     bm = bmesh.new()
     bm.from_mesh(mesh)
+    for v in bm.verts:
+        if v.co.z > -0.02:
+            v.co.z += lift
+    bm.normal_update()
     for axis in (0, 1):
         normal = tuple(1.0 if i == axis else 0.0 for i in range(3))
         values = [v.co[axis] for v in bm.verts]

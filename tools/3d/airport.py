@@ -4,6 +4,7 @@
 
 Original model and textures, on a 2 x 2 plot of the city grid.
 """
+import math
 import sys
 from pathlib import Path
 
@@ -62,7 +63,6 @@ def plane(p, x, y, turn, level):
         p.block(x - long, y - r, x + long, y + r, 0.02, 0.05, "aircraft", top="aircraft")
     else:
         sides = 8 if level == 0 else 5
-        import math
         rings = [(-1.0, 0.25, 0.008), (-0.8, 0.8, 0.002), (-0.6, 1.0, 0), (0.45, 1.0, 0), (0.8, 0.6, 0.004), (1.0, 0.15, 0.010)]
         for (a, ra, la), (b, rb, lb) in zip(rings, rings[1:]):
             for k in range(sides):
@@ -71,7 +71,7 @@ def plane(p, x, y, turn, level):
                 def at(share, radius, lift, t):
                     return (x + turn * share * long, y + r * radius * math.cos(t) * turn, z + lift + r * radius * math.sin(t))
                 rows = (abs(k / sides - 0.5) * 2, abs((k + 1) / sides - 0.5) * 2)
-                p.quad([at(a, ra, la, t1), at(a, ra, la, t0), at(b, rb, lb, t0), at(b, rb, lb, t1)], "aircraft", 0.2, rows=(0.15, 0.85) if rows[0] < 0.6 else (0.0, 0.3))
+                p.quad([at(a, ra, la, t0), at(a, ra, la, t1), at(b, rb, lb, t1), at(b, rb, lb, t0)], "aircraft", 0.2, rows=(0.15, 0.85) if rows[0] < 0.6 else (0.0, 0.3))
 
     def slab(points, low, high):
         top = [(x + turn * px, y + py, high) for px, py in points]

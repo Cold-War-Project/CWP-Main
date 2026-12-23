@@ -21,7 +21,7 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 `tools/3d/kit.py` holds what the building scripts share: `Sheet` paints a trim-sheet texture made of strips that tile sideways, `Part` builds walls, blocks, cylinders and beams mapped to those strips, and `publish` writes the mesh and its `.asset`. `airport.py` is a complete example.
 
 - One grid cell is 1 x 1. Houses fill one cell; factories, offices and centrepieces reach about 0.95 either way.
-- `PDX_MESH_SNAP_VERTICES_TO_TERRAIN` puts every vertex at the terrain height below it plus its own height. So walls start at z -0.12, no ground is modelled beyond paving, and `Part.finish` cuts low flat faces along a 0.25 grid. Without that cut, hills poke through a large flat face and paving sinks into it.
+- `PDX_MESH_SNAP_VERTICES_TO_TERRAIN` puts every vertex at the terrain height below it plus its own height. So walls start at z -0.12, no ground is modelled beyond paving, and `Part.finish` lifts everything by 0.018, above the ground decals, and cuts low flat faces along a 0.25 grid. Without that cut, hills poke through a large flat face and paving sinks into it.
 - The diffuse, normal and property textures are shared by all models of one script, and vanilla ground decals are used by file name.
 - Night light is the blue channel of the normal map. `EMISSIVE_NIGHT_RANDOM` is on, as in vanilla.
 - `gfx/map/city_data/city_types` says which mesh a building or a house class uses; `city_centerpiece` holds the city centres and the port composition. The post-war centre needs `prefabricated_buildings`, the glass tower replaces vanilla's skyscraper centre.
@@ -47,7 +47,7 @@ Conventions measured on vanilla meshes: y is up, vehicles face -z, `cross(b - a,
 | `gfx/models/infrastructure/ships/cwp_ship_*`, `gfx/models/infrastructure/vehicles/` | Original, `tools/3d/ships.py`, `vehicles.py` | Cold War Project | the mod's own |
 | `gfx/models/buildings/cwp_housing/`, `cwp_airport/`, `cwp_industry/`, `cwp_offices/`, `cwp_port/` | Original, `tools/3d/flats.py`, `houses.py`, `airport.py`, `factories.py`, `offices.py`, `docks.py` | Cold War Project | the mod's own |
 
-The airliners replace `commercial_plane_white`: a propeller one until the country has `jetliners`, a jet after that, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
+The airliners replace `commercial_plane_white`: a propeller one, joined and mostly replaced by a jet once the country has `jetliners`, in three liveries each. That mesh named `PolyPackPlanes.png` as its texture, which points to a third-party model pack, and the repo recorded no source or licence for it. It also had no levels of detail.
 
 ## What to replace next
 
