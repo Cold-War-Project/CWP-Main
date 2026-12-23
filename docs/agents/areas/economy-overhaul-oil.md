@@ -81,3 +81,18 @@ Source of truth: `tools/state_traits/spec.json`, applied by `gen.py`.
 - **Pass:** crude in Iran and Venezuela no more than 0.1 of base below the control in 1947-55; Venezuela's GDP within 10% in 1955.
 - **If Venezuela suffers:** put Lake Maracaibo back to +20% first.
 - **Launch check:** the trait tooltip reads +100% and fits.
+
+## 3. Cartel and energy crisis repairs
+
+**Producers' cartel** (`je_cwp_mena_cartel`)
+
+- Success reads the world: crude demand at least 10% over supply for 12 months in a row (`cwp_mena_cartel_oil_short`). It used to read the founder's home price, the lowest in the world, so it could not succeed.
+- Quotas (-10%) and embargoes (-25%) also cut offshore platforms, and platforms count towards the 12 levels.
+- An exporter's market must sell more oil abroad than it buys. Net importers drop out.
+- The AI likes a quota when the world has too much oil, not when its own price is low.
+- Open: a level on a supergiant field now counts as one of the 12 although it yields twice as much. Below 9 the cartel could open in 1946 (Iran has 8), so leave it until rig counts are measured.
+
+**Energy independence** (`je_cwp_energy_crisis`): the refinery stage asked for a building that *raises* crude demand. It is now met by three new levels of our own energy, or by a tenth less fuel used in our market, counted from the day the program starts.
+
+- **Pass:** crude 10% short for a year in some runs after 1965, not in all; the cartel ends in producer power in at least one run of six.
+- **Launch check:** the program's second stage ticks after three wells or hydro levels; its condition text fits; the cartel entry shows the new line; as a cartel member with platforms, a quota lowers platform output.

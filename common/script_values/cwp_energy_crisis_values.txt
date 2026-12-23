@@ -1,1 +1,51 @@
 ﻿# Cold War Project: the energy crisis. Money costs use cwp_cost_values.txt (timed weekly expenses).
+
+# Country scope. Levels that give energy without buying fuel abroad. A nuclear level costs about as much to build as three
+# hydro levels, so it counts as three.
+cwp_ec_energy_levels = {
+	value = 0
+	every_scope_building = {
+		limit = {
+			OR = {
+				is_building_group = bg_fossil_fuels
+				is_building_group = bg_renewable_power
+			}
+		}
+		add = this.level
+	}
+	every_scope_building = {
+		limit = { is_building_type = building_nuclear_power_plant }
+		add = {
+			value = this.level
+			multiply = 3
+		}
+	}
+}
+
+# Country scope. New levels since the programme began.
+cwp_ec_new_energy_levels = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ec_start_energy_var }
+		add = cwp_ec_energy_levels
+		subtract = var:cwp_ec_start_energy_var
+	}
+}
+
+# Country scope. Refined fuel used in our market each week.
+cwp_ec_fuel_use = {
+	value = 0
+	market ?= {
+		mg:refined_fuel ?= { add = market_goods_consumption }
+	}
+}
+
+# Country scope. A tenth below the use on the day the programme began.
+cwp_ec_fuel_use_target = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_ec_start_fuel_var }
+		add = var:cwp_ec_start_fuel_var
+		multiply = 0.9
+	}
+}

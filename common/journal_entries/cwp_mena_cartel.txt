@@ -1,10 +1,11 @@
 ﻿# Cold War Project: the producers' cartel. A contextless journal entry for any major oil exporters anywhere.
 # Pattern: mission, then a button (four exporters exist, one convenes the conference and founds the cartel),
-# then tracking (native bar on the months the oil price stays high in the founder's market).
+# then tracking (native bar on the months in a row that the world market is short of crude).
 # Opened by cwp_mena_cartel_monthly_pulse (common/on_actions/cwp_mena_cartel_on_actions.txt).
 # Membership is a choice (cwp_mena_cartel.1). Buttons only cut the members' own output; the price moves through
 # the market, and consumers' fuel crises (je_cwp_energy_crisis) open by themselves if it does.
-# Outcomes read the game: the oil price in the founder's market, and how many independent members remain.
+# Outcomes read the game: world crude demand against supply, and how many independent members remain. The founder's own
+# market is no guide: an exporter's crude is cheapest at home.
 
 je_cwp_mena_cartel = {
 	group = je_group_cwp_mena
@@ -34,7 +35,7 @@ je_cwp_mena_cartel = {
 	scripted_button = cwp_mena_cartel_quotas_button
 	scripted_button = cwp_mena_cartel_embargo_button
 
-	# Months in a row that oil has sold at 50% or more above its base price in the founder's market.
+	# Months in a row that world crude demand has run 10% or more over supply.
 	current_value = {
 		value = 0
 		if = {
@@ -79,7 +80,7 @@ je_cwp_mena_cartel = {
 			}
 			if = {
 				limit = { has_global_variable = cwp_mena_cartel_founded }
-				# If the founder is gone or has left, another member's market is read.
+				# If the founder is gone or has left, another member speaks for the cartel (event text).
 				if = {
 					limit = {
 						NOT = { global_var:cwp_mena_cartel_founder ?= { cwp_mena_cartel_member = yes } }
@@ -107,11 +108,9 @@ je_cwp_mena_cartel = {
 					}
 					trigger_event = { id = cwp_mena_cartel.1 popup = yes }
 				}
-				# The price counter.
+				# The shortage counter.
 				if = {
-					limit = {
-						global_var:cwp_mena_cartel_founder ?= { cwp_mena_cartel_oil_pricier = { PCT = 0.5 } }
-					}
+					limit = { cwp_mena_cartel_oil_short = yes }
 					change_global_variable = {
 						name = cwp_mena_cartel_high_months
 						add = 1
@@ -138,7 +137,7 @@ je_cwp_mena_cartel = {
 		}
 	}
 
-	# Gold: the members' restraint keeps oil dear for a year.
+	# Gold: the members' restraint keeps oil short for a year.
 	outcome = {
 		header = je_cwp_mena_cartel_power_header
 		effect_header = je_cwp_mena_cartel_power_effect_header
