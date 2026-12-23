@@ -138,11 +138,14 @@ The 1946 roster covers the start state. Later figures come from a pool, and the 
 
 ## Faces (2026-12-23, untested in game)
 
-`tools/portraits/faces.tsv` gives a character template a face: either a DNA entry the game already ships (Gandhi, Nehru, Jinnah, Ambedkar, Azad, Naidu, Hirohito, Mannerheim, Vargas, Du Bois, plus the mod's Stalin), or a list of slider values. Order of work after a change: `python3 tools/portraits/faces.py`, then `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Deleting `faces.tsv` and rerunning the generators takes the faces out.
+`tools/portraits/faces.tsv` gives a character template a face: either a DNA entry the game already ships (Gandhi, Nehru, Jinnah, Ambedkar, Azad, Naidu, Hirohito, Mannerheim, Vargas, Du Bois), or a list of slider values. Order of work after a change: `python3 tools/portraits/faces.py`, then `tools/character_roster/gen.py --write`, then `tools/figure_pool/build.py`. Deleting `faces.tsv` and rerunning the generators takes the faces out.
 
 - **How the values are made.** Landmarks are measured on a freely available portrait of the person, the average face, head turn and smile are taken out, and the sliders are solved so that the game's own head model shows the same proportions. Hair, beard, moustache, glasses, skin and hair colour are picked by looking at the picture and mapped to pieces the game has. Only slider numbers are in the repo: no pictures, and no game models. The solver needs the vanilla head models, so it is kept outside the repo.
 - **DNA values.** 0 to 255 per gene, 127 neutral for shape genes. Hair, beards, moustaches and glasses choose a piece by its share of the template's weights, so a value always names one piece. Decal genes (stubble, frown, crow's feet) are off at 0. The three colour genes are x, y positions in the palettes under `gfx/portraits`.
-- **Known limits.** The game has no thick-framed modern spectacles and few short modern haircuts, and hair stays the colour in the DNA until the engine's own greying around 70 to 80.
+- **Known limits.** Hair stays the colour in the DNA: the solved faces use `gene_age = no_aging`, because the standard `old_1` bleaches hair from about 50 on (Vargas and Stalin came out white at 63 and 67 in the first test), while wrinkles have their own genes. The game has no thick-framed modern spectacles and few short modern haircuts.
+- **Skin looks lighter in the game than in the palette.** Roughly the square root of it, so dark skin needs a `skin_color` y of 190 or more.
+- **The hairstyle fallback.** `cwp_hairstyles.txt` used to overwrite the hair of every historical character, because its fallback was a `replace` entry. It is now an `add` entry like vanilla's. Historical characters without a row in `faces.tsv` get the hair of their ethnicity, which can look Victorian, so that change should land together with faces for everyone.
+- **Names.** Han, Min, Cantonese, Yi, Manchu, Korean, Japanese and Vietnamese cultures have `name_format = last_first`, as in vanilla: write given name and family name in their own columns. Someone known by a fixed order (Bao Dai, Alberto Fujimori, Martin Lee) has `Blank_Name` as given name and the whole name in the family column.
 - `dna_juan_iii_de_borbon` in vanilla is the 19th century Carlist claimant, not the Count of Barcelona.
 
 ## Source check (2026-11-17)
