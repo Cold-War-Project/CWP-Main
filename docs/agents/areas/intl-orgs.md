@@ -29,7 +29,7 @@ A **proposal** is its own contextless JE, active only while its vote is open (`p
 
 ## The organizations window (23 December 2026, untested in game)
 
-A round button under the left-hand icons, with the number of votes we can still cast, opens a window with a tab for the UN, NATO, the Warsaw Pact, the IMF and Europe. Each organization's journal entry has an "Open the organizations window" button too.
+A round button under the left-hand icons, with the number of votes we can still cast, opens a window with a tab for the UN, NATO, the Warsaw Pact, the IMF, the Americas and Europe. Each organization's journal entry has an "Open the organizations window" button too.
 
 | File | Holds |
 |---|---|
@@ -92,6 +92,15 @@ Each organization's founding has its own shape (Jack's team, 2026-11-18: not eve
 
 Not yet: repayment of stand-by loans; quota reviews; the World Bank.
 
+## The OAS (23 December 2026, untested in game)
+
+| JE | What |
+|---|---|
+| `je_cwp_oas` | Founded by decision (`cwp_oas_found_decision`: a major power in the Americas, at peace, with ten independent American states above poor relations). Membership is open to every independent American state (`cwp_oas_join_decision`); the AI stays out while its bloc is led from outside the hemisphere, as Canada did. Members get +3 prestige and +5% trade advantage. |
+| `je_cwp_oas_suspension` | The OAS's own mechanic: a member that has become a council republic can be suspended by two thirds in a three-month vote (Cuba, 1962). It loses its seat, 15% trade advantage and 5% prestige, and returns when it is no longer a council republic. Endings `oas_suspension`: `suspended`, `kept`. |
+
+The AI votes in script with a visible reason (`cwp_oas_weigh`, `cwp_oas_reason`), as in the Security Council. Files: `cwp_oas_*` in scripted_effects, scripted_triggers, scripted_buttons, decisions, customizable_localization, events and loc; `common/journal_entries/cwp_intl_org_oas.txt`. Check: founded by the late 1940s in most runs, a council-republic member is suspended in most but not all cases, and it returns after a change of government.
+
 ## Not ported from master, and why
 
 - The GUI panels (`gui/international_panel.gui`, `un_panel.gui`, the `information_panel_bar.gui` overwrite) and the scripted GUIs that rebuilt lists while open: 1.5 GUI overwrites, forbidden by R9. The 2026 window is new files only.
@@ -101,6 +110,9 @@ Not yet: repayment of stand-by loans; quota reviews; the World Bank.
 - Korea resolution: waits for the Korea work (#775).
 
 ## Next slices
+
+Built in December 2026: the window, the Security Council (un-security-council.md), Assembly questions (un-assembly-questions.md), the OAS. Still open from the design: bloc discipline and package deals on admissions, the Secretary-General, World Bank, GATT, Organization of African Unity, Arab League, Comecon, and France's half-way status in NATO.
+
 
 1. UN: decolonization resolution (1514), request for UN intervention as a Security Council decision with elected seats. (The China seat: done, above.)
 2. NATO and the Warsaw Pact: done in `feat/intl-orgs-nato` (above).

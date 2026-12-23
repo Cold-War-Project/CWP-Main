@@ -1,0 +1,245 @@
+﻿# Cold War Project: the Organization of American States, on the organization template (cwp_intl_org_effects.txt,
+# ORG = oas). Its own mechanic is the suspension of a member by two thirds (PROP = oas_suspend).
+#
+#   global cwp_oas_founded, cwp_oas_target (the member whose suspension is voted on), cwp_oas_cooldown (timed)
+#   country cwp_oas_suspended, cwp_oas_why (flag: main reason for the vote, shown by cwp_oas_reason)
+
+# Country scope (the caller): found the organization with every American state on speaking terms with it.
+cwp_oas_found = {
+	save_scope_as = cwp_oas_caller
+	set_global_variable = cwp_oas_founded
+	cwp_io_add_member = { ORG = oas }
+	every_country = {
+		limit = {
+			cwp_oas_eligible = yes
+			NOT = { this = scope:cwp_oas_caller }
+			scope:cwp_oas_caller = { relations:prev > relations_threshold:poor }
+		}
+		cwp_io_add_member = { ORG = oas }
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = cwp_oas.1 popup = yes }
+		}
+	}
+}
+
+# Country scope (the sponsor): put the suspension of a member to the vote.
+cwp_oas_table_suspension = {
+	save_scope_as = cwp_oas_sponsor
+	random_country = {
+		limit = {
+			cwp_oas_may_be_suspended = yes
+			NOT = { this = scope:cwp_oas_sponsor }
+		}
+		set_global_variable = { name = cwp_oas_target value = this }
+		save_scope_as = cwp_oas_accused
+	}
+	set_global_variable = { name = cwp_oas_cooldown years = 3 }
+	every_country = {
+		limit = { has_variable = cwp_oas_why }
+		remove_variable = cwp_oas_why
+	}
+	cwp_io_open_proposal = { PROP = oas_suspend }
+	cwp_io_list_pending = { ORG = oas PROP = oas_suspend }
+	every_country = {
+		limit = {
+			is_ai = no
+			has_variable = cwp_io_member_oas
+		}
+		cwp_oas_weigh = yes
+		trigger_event = { id = cwp_oas.2 popup = yes }
+	}
+}
+
+# Country scope: the main reason for this country's vote; the first rule that fits decides.
+cwp_oas_weigh = {
+	save_scope_as = cwp_oas_voter
+	if = {
+		limit = {
+			global_var:cwp_oas_target ?= this
+		}
+		set_variable = { name = cwp_oas_why value = flag:target }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_in_same_power_bloc = global_var:cwp_oas_target
+				cwp_ai_has_pact_with = { ALLY = global_var:cwp_oas_target }
+				has_law_or_variant = law_type:law_council_republic
+			}
+		}
+		set_variable = { name = cwp_oas_why value = flag:friend_target }
+	}
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				power_bloc_leader ?= {
+					NOT = { this = scope:cwp_oas_voter }
+					cwp_io_voted = { PROP = oas_suspend VOTE = yes }
+				}
+			}
+		}
+		set_variable = { name = cwp_oas_why value = flag:leader_yes }
+	}
+	else_if = {
+		limit = {
+			cwp_cw_in_west = yes
+		}
+		set_variable = { name = cwp_oas_why value = flag:camp }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_oas_target ?= { relations:prev <= relations_threshold:poor }
+		}
+		set_variable = { name = cwp_oas_why value = flag:hostile }
+	}
+	else_if = {
+		limit = {
+			global_var:cwp_oas_target ?= { relations:prev >= relations_threshold:cordial }
+		}
+		set_variable = { name = cwp_oas_why value = flag:good_relations }
+	}
+	else = {
+		set_variable = { name = cwp_oas_why value = flag:nonintervention }
+	}
+}
+
+# Country scope, AI
+cwp_oas_ai_votes = {
+	if = {
+		limit = { cwp_io_can_vote = { ORG = oas PROP = oas_suspend } }
+		cwp_oas_weigh = yes
+		if = {
+			limit = {
+				OR = {
+					var:cwp_oas_why = flag:target
+				}
+			}
+			cwp_io_cast_vote = { PROP = oas_suspend VOTE = no }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_oas_why = flag:friend_target
+				}
+			}
+			random_list = {
+				60 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = no } }
+				40 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_oas_why = flag:leader_yes
+					var:cwp_oas_why = flag:camp
+					var:cwp_oas_why = flag:hostile
+				}
+			}
+			random_list = {
+				85 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = yes } }
+				15 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = abstain } }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:cwp_oas_why = flag:good_relations
+				}
+			}
+			random_list = {
+				50 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = no } }
+				50 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = abstain } }
+			}
+		}
+		else = {
+			random_list = {
+				35 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = yes } }
+				20 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = no } }
+				45 = { cwp_io_cast_vote = { PROP = oas_suspend VOTE = abstain } }
+			}
+		}
+	}
+}
+
+# No scope, monthly from je_cwp_oas. Bloc leaders vote in the first month, the others in the second, and the vote
+# closes in the third.
+cwp_oas_monthly = {
+	# A member that is no longer eligible leaves; one whose government changed course returns.
+	every_country = {
+		limit = {
+			has_variable = cwp_io_member_oas
+			is_subject = yes
+		}
+		cwp_io_remove_member = { ORG = oas }
+	}
+	every_country = {
+		limit = {
+			has_variable = cwp_oas_suspended
+			NOT = { has_law_or_variant = law_type:law_council_republic }
+		}
+		remove_variable = cwp_oas_suspended
+		if = {
+			limit = { has_modifier = cwp_oas_suspended_modifier }
+			remove_modifier = cwp_oas_suspended_modifier
+		}
+		if = {
+			limit = { cwp_oas_eligible = yes }
+			cwp_io_add_member = { ORG = oas }
+		}
+	}
+	cwp_io_count_members = { ORG = oas }
+	cwp_io_sync_involved = { ORG = oas JE = je_cwp_oas }
+	if = {
+		limit = { has_global_variable = cwp_io_oas_suspend_open }
+		if = {
+			limit = { NOT = { global_var:cwp_oas_target ?= { cwp_oas_may_be_suspended = yes } } }
+			cwp_io_close_proposal = { PROP = oas_suspend }
+		}
+		else = {
+			change_global_variable = { name = cwp_io_oas_suspend_months add = 1 }
+			if = {
+				limit = { global_var:cwp_io_oas_suspend_months = 1 }
+				every_country = {
+					limit = {
+						is_ai = yes
+						has_variable = cwp_io_member_oas
+						is_power_bloc_leader = yes
+					}
+					cwp_oas_ai_votes = yes
+				}
+			}
+			else = {
+				every_country = {
+					limit = {
+						is_ai = yes
+						has_variable = cwp_io_member_oas
+					}
+					cwp_oas_ai_votes = yes
+				}
+			}
+			cwp_io_tally_votes = { ORG = oas PROP = oas_suspend VETO = cwp_io_no_veto_check }
+			if = {
+				limit = { global_var:cwp_io_oas_suspend_months >= 3 }
+				global_var:cwp_oas_target ?= { save_scope_as = cwp_oas_accused }
+				if = {
+					limit = { cwp_io_proposal_would_pass = { ORG = oas PROP = oas_suspend } }
+					cwp_record_ending_global = { JE = oas_suspension END = suspended }
+					global_var:cwp_oas_target ?= {
+						cwp_io_remove_member = { ORG = oas }
+						set_variable = cwp_oas_suspended
+						add_modifier = { name = cwp_oas_suspended_modifier }
+						if = {
+							limit = { is_ai = no }
+							trigger_event = { id = cwp_oas.3 popup = yes }
+						}
+					}
+				}
+				else = {
+					cwp_record_ending_global = { JE = oas_suspension END = kept }
+				}
+				cwp_io_close_proposal = { PROP = oas_suspend }
+			}
+		}
+	}
+}
