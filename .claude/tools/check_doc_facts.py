@@ -99,6 +99,9 @@ FACTS = [
          lambda: [re.search(r"^decree_emergency_relief = \{.*?state_mortality_mult = (-?[\d.]+)",
                             open(mod("common/decrees/00_decree.txt"), encoding="utf-8-sig").read(), re.S | re.M).group(1)],
          kind="str"),
+    # Currency tab: the lines the override tool adds to the vanilla budget panel (header, 7 + 2, 1 + 2).
+    Fact("docs/agents/areas/currency.md", r"adds (\d+) lines to the vanilla file",
+         lambda: [open(mod(".claude/tools/make_budget_tab_override.py")).read().count("'blockoverride \"fourth_button") + 6]),
 ]
 
 
@@ -152,6 +155,23 @@ for f in FACTS:
             problems[-1] += "  (fixed)"
 
 problems += check_claude_md_replace_paths()
+
+
+def check_budget_tab_override():
+    """The generated gui/budget_panel.gui must equal vanilla outside its two marked blocks."""
+    if not os.path.exists(mod("gui", "budget_panel.gui")):
+        return []        # not generated yet (it is made on the test machine)
+    if not V:
+        return ["gui/budget_panel.gui: cannot be compared with vanilla (game not found; pass --game)"]
+    import subprocess
+    r = subprocess.run([sys.executable, mod(".claude", "tools", "make_budget_tab_override.py"), "--check",
+                        os.path.join(V, "gui", "budget_panel.gui")], capture_output=True, text=True)
+    if r.returncode:
+        return ["gui/budget_panel.gui: " + (r.stdout + r.stderr).strip().splitlines()[-1]]
+    return []
+
+
+problems += check_budget_tab_override()
 
 for p in problems:
     print(p)

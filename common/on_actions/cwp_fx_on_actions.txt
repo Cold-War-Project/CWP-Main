@@ -1,5 +1,7 @@
 ﻿# Cold War Project: monetary regimes (docs/agents/areas/currency.md). Chained into the code on_actions.
-# Yearly, apart from the start: the monthly hook stops doing anything once the start rule has run twice.
+# The start hooks stop doing anything once the start rule has run twice. After that: one yearly entry point
+# (the world step, then every country phase in a fixed order: spec 2.1) and one monthly step per authority.
+# on_yearly_pulse_country is no longer hooked: its order against on_yearly_pulse is not documented.
 
 on_game_started = {
 	on_actions = { cwp_fx_game_start }
@@ -13,8 +15,8 @@ on_yearly_pulse = {
 	on_actions = { cwp_fx_yearly_global }
 }
 
-on_yearly_pulse_country = {
-	on_actions = { cwp_fx_yearly_country }
+on_monthly_pulse_country = {
+	on_actions = { cwp_fx_monthly_country }
 }
 
 cwp_fx_game_start = {
@@ -44,15 +46,19 @@ cwp_fx_yearly_global = {
 		has_global_variable = cwp_fx_started
 	}
 	effect = {
-		cwp_fx_refresh_world = yes
+		cwp_fx_yearly_pulse = yes
 	}
 }
 
-cwp_fx_yearly_country = {
+# Country scope. In January the yearly entry point may come first: it runs the monthly step itself and leaves
+# the mark, and this hook then skips.
+cwp_fx_monthly_country = {
 	trigger = {
 		has_global_variable = cwp_fx_started
+		cwp_fx_runs_monthly = yes
+		NOT = { has_variable = cwp_fx_month_done }
 	}
 	effect = {
-		cwp_fx_refresh_country = yes
+		cwp_fx_monthly = yes
 	}
 }

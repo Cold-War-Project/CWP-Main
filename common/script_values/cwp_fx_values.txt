@@ -41,3 +41,577 @@ cwp_fx_income_code = {
 		add = 10
 	}
 }
+
+# ---- Stage 2a: measured dynamics (spec sections 2, 6 and 6A) -----------------------------------------------
+# Stage 2a measures and stores. Nothing below changes a modifier, a law or a cost: the values are read by the
+# yearly pulse (cwp_fx_dynamics_effects.txt), by the Currency tab and by the observer log.
+
+# Dear staples (2.4): a staple counts when its price in the country's own market is this far above base.
+cwp_fx_staple_dear = 0.25
+cwp_fx_staples_some = 3		# pressure +1 from this many dear staples
+cwp_fx_staples_most = 5		# pressure +2 from this many
+
+# Representative yearly price rise of the four inflation steps, used only by the parity rule (2.5).
+cwp_fx_rate_0 = 2
+cwp_fx_rate_1 = 6
+cwp_fx_rate_2 = 15
+cwp_fx_rate_3 = 40
+
+# Parity figure (2.5, 2.6): range, and the edges of the valuation ladder.
+cwp_fx_mis_min = -40
+cwp_fx_mis_max = 60
+cwp_fx_val_m2_max = -25
+cwp_fx_val_m1_max = -10
+cwp_fx_val_0_max = 9
+cwp_fx_val_p1_max = 24
+cwp_fx_run_any_min = 40		# a run opens at this effective figure whatever the debt (5.2; logged only in 2a)
+
+# Start figure (2.9).
+cwp_fx_start_mis = 15
+cwp_fx_start_debt = 0.5
+cwp_fx_start_devastation = 0.1
+
+# Borrowing (2.1): scaled_debt at or above this, or above the level stored at the last January count.
+cwp_fx_borrowing_debt = 0.25
+
+# Gold cover (6.1), a shadow in 2a: computed, stored and logged, with no effect.
+cwp_fx_cover_start = 100
+cwp_fx_cover_max = 150
+cwp_fx_cover_off_gold_max = 75
+cwp_fx_cover_debt_1 = 0.1
+cwp_fx_cover_debt_2 = 0.25
+cwp_fx_cover_debt_3 = 0.5
+cwp_fx_cover_big_follower = 0.05	# c7: a follower with this share of the key currency's GDP
+
+# Financial depth (6A.2). PLACEHOLDERS: the three thresholds are the 25th, 60th and 90th percentile of the
+# 1946 ratio of bank levels to GDP in millions, read from the 2a log and then frozen. Until then these numbers
+# only let the depth step and the shadow fragility be computed at all.
+cwp_fx_depth_t1 = 0.3
+cwp_fx_depth_t2 = 1.0
+cwp_fx_depth_t3 = 2.5
+
+cwp_fx_gdp_millions = {
+	value = gdp
+	divide = 1000000
+}
+
+# Country scope. How many of the six staples are dear in the country's own market (0-6).
+# VERIFY in game: market = { mg:<good> = { } } resolves from country scope for all six goods and is false, not
+# an error, when the good is absent from the market. Fallback: mg:<good> ?= { }.
+cwp_fx_staple_count = {
+	value = 0
+	if = {
+		limit = { market = { mg:grain = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:groceries = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:clothes = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:furniture = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:electricity = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+	if = {
+		limit = { market = { mg:refined_fuel = { market_goods_pricier >= cwp_fx_staple_dear } } }
+		add = 1
+	}
+}
+
+# Country scope (an authority). Inflation pressure (2.4). Reads var:cwp_fx_staples, stored just before it.
+# Stage 2a has three live terms: p5 war, p6 dear staples, p7 imported inflation. p1 to p4, p8 and p9 need the
+# stance record of stage 2b; p11 stage 3; p12 stage 2c.
+cwp_fx_pressure = {
+	value = 0
+	if = {	# p5
+		limit = { cwp_fx_war_year = yes }
+		add = 1
+	}
+	if = {	# p6
+		limit = { var:cwp_fx_staples >= cwp_fx_staples_most }
+		add = 2
+	}
+	else_if = {
+		limit = { var:cwp_fx_staples >= cwp_fx_staples_some }
+		add = 1
+	}
+	if = {	# p7: the valuation step as stored before this pulse's C4
+		limit = {
+			cwp_fx_has_parity = yes
+			var:cwp_fx_val = -2
+		}
+		add = 2
+	}
+}
+
+# Country scope. The step the stored pressure points to, before the law's cap.
+# Hyperinflation needs a financing month (stage 2b) or a revolution.
+# VERIFY in game: has_revolution is the right test for "in a civil war". Fallback: drop the clause.
+cwp_fx_target = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_fx_press >= 6
+			has_revolution = yes
+		}
+		value = 3
+	}
+	else_if = {
+		limit = { var:cwp_fx_press >= 4 }
+		value = 2
+	}
+	else_if = {
+		limit = { var:cwp_fx_press >= 2 }
+		value = 1
+	}
+}
+
+# Country scope. The highest step the law held allows. (Managed Float rises to 3 with a financing month: 2b.)
+cwp_fx_cap = {
+	value = 3
+	if = {
+		limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+		value = 1
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_cwp_adjustable_peg
+				has_law_or_variant = law_type:law_cwp_managed_float
+			}
+		}
+		value = 2
+	}
+	else_if = {	# Hard Peg: the anchor's step + 1, at most 3
+		limit = {
+			has_law_or_variant = law_type:law_cwp_hard_peg
+			cwp_fx_anchor_inf_is = { STEP = 0 }
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_cwp_hard_peg
+			cwp_fx_anchor_inf_is = { STEP = 1 }
+		}
+		value = 2
+	}
+}
+
+cwp_fx_target_capped = {
+	value = cwp_fx_target
+	max = cwp_fx_cap
+}
+
+# Country scope. Own yearly price rise for the parity rule. On non-key gold with the cap binding the law holds
+# prices down and gold leaves instead, so the parity moves as it would at high inflation (2.5).
+cwp_fx_rate = {
+	value = cwp_fx_rate_0
+	if = {
+		limit = { has_variable = cwp_fx_cap_binds }
+		value = cwp_fx_rate_2
+	}
+	else_if = {
+		limit = { var:cwp_fx_inf = 1 }
+		value = cwp_fx_rate_1
+	}
+	else_if = {
+		limit = { var:cwp_fx_inf = 2 }
+		value = cwp_fx_rate_2
+	}
+	else_if = {
+		limit = { var:cwp_fx_inf = 3 }
+		value = cwp_fx_rate_3
+	}
+}
+
+# Country scope. The anchor's yearly price rise; gold's for the key currency on gold.
+cwp_fx_rate_anchor = {
+	value = cwp_fx_rate_0
+	if = {
+		limit = { cwp_fx_is_key_on_gold = yes }
+		value = cwp_fx_rate_0
+	}
+	else_if = {
+		limit = { cwp_fx_anchor_inf_is = { STEP = 1 } }
+		value = cwp_fx_rate_1
+	}
+	else_if = {
+		limit = { cwp_fx_anchor_inf_is = { STEP = 2 } }
+		value = cwp_fx_rate_2
+	}
+	else_if = {
+		limit = { cwp_fx_anchor_inf_is = { STEP = 3 } }
+		value = cwp_fx_rate_3
+	}
+}
+
+cwp_fx_parity_d = {
+	value = cwp_fx_rate
+	subtract = cwp_fx_rate_anchor
+}
+
+# The yearly change of the parity figure before clamping: the inflation difference, or one point back toward
+# par when there is none. (The stance moves the parity by the month from stage 2b.)
+cwp_fx_parity_step = {
+	value = cwp_fx_parity_d
+	if = {
+		limit = {
+			cwp_fx_parity_d = 0
+			var:cwp_fx_mis > 0
+		}
+		subtract = 1
+	}
+	else_if = {
+		limit = {
+			cwp_fx_parity_d = 0
+			var:cwp_fx_mis < 0
+		}
+		add = 1
+	}
+}
+
+# Country scope. Effective figure (2.6): own figure plus the anchor's, one level only. The key currency's own
+# figure is against gold and is never added to a follower's. Computed where needed, not stored.
+# VERIFY in game: a variable read through a var: link (var:cwp_fx_anchor.var:cwp_fx_mis). The mod already
+# reads scope:x.var:y in script values.
+cwp_fx_eff = {
+	value = 0
+	if = {
+		limit = { has_variable = cwp_fx_mis }
+		value = var:cwp_fx_mis
+	}
+	if = {
+		limit = {
+			exists = var:cwp_fx_anchor
+			var:cwp_fx_anchor = {
+				cwp_fx_is_key = no
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_mis
+			}
+		}
+		add = var:cwp_fx_anchor.var:cwp_fx_mis
+	}
+}
+
+# Country scope (an authority). Valuation step, -2 to +2 (2.6).
+cwp_fx_val_step = {
+	value = 0
+	if = {
+		limit = { cwp_fx_has_parity = yes }
+		if = {
+			limit = { cwp_fx_eff <= cwp_fx_val_m2_max }
+			value = -2
+		}
+		else_if = {
+			limit = { cwp_fx_eff <= cwp_fx_val_m1_max }
+			value = -1
+		}
+		else_if = {
+			limit = { cwp_fx_eff <= cwp_fx_val_0_max }
+			value = 0
+		}
+		else_if = {
+			limit = { cwp_fx_eff <= cwp_fx_val_p1_max }
+			value = 1
+		}
+		else = {
+			value = 2
+		}
+	}
+	else_if = {	# a float: the central bank's stance sets the step (always neutral in 2a)
+		limit = {
+			cwp_fx_is_inconvertible = no
+			var:cwp_fx_stance = -1
+		}
+		value = -1
+	}
+	else_if = {
+		limit = {
+			cwp_fx_is_inconvertible = no
+			var:cwp_fx_stance = 1
+		}
+		value = 1
+	}
+}
+
+# Country scope. Levels of the country's bank buildings, unweighted.
+# VERIFY in game: level and is_building_group in a building iterator from country scope (the mod already reads
+# this.level this way); whether a production-method rung is readable there, for the weighted sum of 6A.2.
+cwp_fx_bank_level_sum = {
+	value = 0
+	every_scope_building = {
+		limit = { is_building_group = bg_financial_services }
+		add = this.level
+	}
+}
+
+# Country scope. Bank levels per million of GDP. Reads var:cwp_fx_bank_levels.
+cwp_fx_bank_ratio = {
+	value = 0
+	if = {
+		limit = { gdp > 0 }
+		value = var:cwp_fx_bank_levels
+		divide = {
+			value = cwp_fx_gdp_millions
+			min = 0.001
+		}
+	}
+}
+
+# The second measure the 2a log records beside it: bank levels as a share of all building levels.
+cwp_fx_bank_share = {
+	value = 0
+	if = {
+		limit = { building_levels > 0 }
+		value = var:cwp_fx_bank_levels
+		divide = building_levels
+	}
+}
+
+# The depth step the ratio points to: 0 rudimentary, 1 shallow, 2 developed, 3 deep.
+cwp_fx_depth_pointed = {
+	value = 0
+	if = {
+		limit = {
+			var:cwp_fx_bank_levels > 0
+			cwp_fx_bank_ratio >= cwp_fx_depth_t3
+		}
+		value = 3
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_bank_levels > 0
+			cwp_fx_bank_ratio >= cwp_fx_depth_t2
+		}
+		value = 2
+	}
+	else_if = {
+		limit = {
+			var:cwp_fx_bank_levels > 0
+			cwp_fx_bank_ratio >= cwp_fx_depth_t1
+		}
+		value = 1
+	}
+}
+
+# Country scope. Yearly change of the shadow fragility (6A.4). Stage 2a can see two of the six terms:
+# f2 borrowing behind a fixed rate (+1) and f6 a quiet year (-1). f1 and f5 need the stance record (2b), f3 a
+# bank rescue (2c), f4 floating deposits.
+cwp_fx_fragility_step = {
+	value = 0
+	if = {	# f2: the valuation step as stored before this pulse's C4
+		limit = {
+			cwp_fx_has_parity = yes
+			var:cwp_fx_val >= 1
+			var:cwp_fx_depth >= 2
+		}
+		add = 1
+	}
+	else_if = {	# f6
+		limit = { var:cwp_fx_inf = 0 }
+		subtract = 1
+	}
+}
+
+# ---- Gold cover terms (6.1), key currency country scope. c4 and c7 need a loop and are stored by W5.
+cwp_fx_cover_c1_value = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_inf = 1 }
+		value = -5
+	}
+}
+
+cwp_fx_cover_c2_value = {
+	value = 0
+	if = {
+		limit = { cwp_fx_war_year = yes }
+		value = -5
+	}
+}
+
+cwp_fx_cover_c3_value = {
+	value = 0
+	if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_3 }
+		value = -6
+	}
+	else_if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_2 }
+		value = -3
+	}
+	else_if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_1 }
+		value = -1
+	}
+}
+
+cwp_fx_cover_c6_value = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_war_year = no
+			var:cwp_fx_inf = 0
+			scaled_debt < cwp_fx_cover_debt_2
+		}
+		value = 2
+	}
+}
+
+# c4, read only after W5 has checked that both stored levels are above zero.
+cwp_fx_fol_growth = {
+	value = global_var:cwp_fx_fol_gdp_now
+	divide = global_var:cwp_fx_fol_gdp_prev
+}
+
+# Key currency country scope.
+cwp_fx_key_growth = {
+	value = cwp_fx_gdp_millions
+	divide = global_var:cwp_fx_key_gdp_prev
+}
+
+# No scope. The yearly sum on gold, from the terms W5 has just stored. c5 (tight money) arrives by the month
+# from stage 3.
+cwp_fx_cover_sum = {
+	value = global_var:cwp_fx_cover_c1
+	add = global_var:cwp_fx_cover_c2
+	add = global_var:cwp_fx_cover_c3
+	add = global_var:cwp_fx_cover_c4
+	add = global_var:cwp_fx_cover_c6
+	add = global_var:cwp_fx_cover_c7
+}
+
+# Country scope (the key currency). Share of eligible GDP pegged to it, 0-100 (6.6).
+cwp_fx_peg_share_value = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = cwp_fx_claims
+			global_var:cwp_fx_elig_gdp > 0
+		}
+		value = var:cwp_fx_claims
+		divide = global_var:cwp_fx_elig_gdp
+		multiply = 100
+		round = yes
+		min = 0
+		max = 100
+	}
+}
+
+# ---- Log fields (9.1). Each is a 0/1 or a small number the debug_log line prints. Country scope.
+cwp_fx_log_authority = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_authority = yes }
+		value = 1
+	}
+}
+
+cwp_fx_log_at_war = {
+	value = 0
+	if = {
+		limit = { is_at_war = yes }
+		value = 1
+	}
+}
+
+cwp_fx_log_in_default = {
+	value = 0
+	if = {
+		limit = { in_default = yes }
+		value = 1
+	}
+}
+
+cwp_fx_log_borrowing = {
+	value = 0
+	if = {
+		limit = { cwp_fx_is_borrowing = yes }
+		value = 1
+	}
+}
+
+cwp_fx_log_debt = {
+	value = scaled_debt
+}
+
+# 0 under 0.1, 1 under 0.25, 2 under 0.5, 3 above.
+cwp_fx_log_debt_band = {
+	value = 0
+	if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_3 }
+		value = 3
+	}
+	else_if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_2 }
+		value = 2
+	}
+	else_if = {
+		limit = { scaled_debt >= cwp_fx_cover_debt_1 }
+		value = 1
+	}
+}
+
+cwp_fx_log_rank = {
+	value = country_rank
+}
+
+# Weekly revenue over GDP, times 1000 so that five decimals are enough. The median becomes
+# cwp_fx_revenue_share after the gate (2.8).
+# VERIFY in game: income and gdp are in the same script units (income weekly, gdp yearly).
+cwp_fx_log_revenue_share = {
+	value = 0
+	if = {
+		limit = { gdp > 0 }
+		value = income
+		multiply = 1000
+		divide = gdp
+	}
+}
+
+# Would a run open (5.2)? 0 no, 1 strongly overvalued and borrowing, 2 effective figure of 40 or more, 3 both.
+cwp_fx_log_run = {
+	value = 0
+	if = {
+		limit = {
+			cwp_fx_has_parity = yes
+			cwp_fx_is_key = no
+		}
+		if = {
+			limit = {
+				var:cwp_fx_val = 2
+				cwp_fx_is_borrowing = yes
+			}
+			add = 1
+		}
+		if = {
+			limit = { cwp_fx_eff >= cwp_fx_run_any_min }
+			add = 2
+		}
+	}
+}
+
+cwp_fx_log_f2 = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_frag_step > 0 }
+		value = 1
+	}
+}
+
+cwp_fx_log_f6 = {
+	value = 0
+	if = {
+		limit = { var:cwp_fx_frag_step < 0 }
+		value = -1
+	}
+}

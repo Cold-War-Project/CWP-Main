@@ -86,3 +86,77 @@ cwp_fx_qualifies_as_par_value_member = {
 	exists = var:cwp_fx_anchor
 	var:cwp_fx_anchor = { cwp_fx_is_key = yes }
 }
+
+# ---- Stage 2a (measured dynamics) ---------------------------------------------------------------------------
+
+# "Borrowing", defined once (spec 2.1): in default, heavily indebted, or more indebted than at the last January
+# count. Compares two stored levels a year apart; the budget of the day is never read.
+# VERIFY in game: scaled_debt is higher after a year of deficit. The engine reference says it is debt against
+# the debt ceiling, not against GDP: re-read the 0.25 line from the 2a log.
+cwp_fx_is_borrowing = {
+	OR = {
+		in_default = yes
+		scaled_debt >= cwp_fx_borrowing_debt
+		AND = {
+			has_variable = cwp_fx_debt_review
+			scaled_debt > var:cwp_fx_debt_review
+		}
+	}
+}
+
+# Pegs to the key currency directly or through one anchor.
+cwp_fx_pegs_to_key = {
+	cwp_fx_has_parity = yes
+	cwp_fx_is_key = no
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = {
+		OR = {
+			cwp_fx_is_key = yes
+			AND = {
+				cwp_fx_has_parity = yes
+				exists = var:cwp_fx_anchor
+				var:cwp_fx_anchor = { cwp_fx_is_key = yes }
+			}
+		}
+	}
+}
+
+# An authority whose central bank sets a stance of its own (not under a Hard Peg).
+cwp_fx_has_own_stance = {
+	NOT = { is_country_type = decentralized }
+	cwp_fx_is_authority = yes
+	NOT = { has_law_or_variant = law_type:law_cwp_hard_peg }
+}
+
+# A follower (spec W3): holds a parity against an anchor that exists.
+cwp_fx_is_follower = {
+	NOT = { is_country_type = decentralized }
+	cwp_fx_has_parity = yes
+	exists = var:cwp_fx_anchor
+}
+
+cwp_fx_is_key_on_gold = {
+	cwp_fx_is_key = yes
+	has_law_or_variant = law_type:law_cwp_gold_convertibility
+}
+
+# The anchor exists and stands at inflation step $STEP$.
+cwp_fx_anchor_inf_is = {
+	exists = var:cwp_fx_anchor
+	var:cwp_fx_anchor = {
+		has_variable = cwp_fx_inf
+		var:cwp_fx_inf = $STEP$
+	}
+}
+
+# A war year. Stage 2a reads the day of the January count; stage 2b replaces this with the months record
+# (cwp_fx_m_war >= 6), so that a peace signed in December does not erase a year of war.
+cwp_fx_war_year = {
+	is_at_war = yes
+}
+
+# The monthly step runs for this country.
+cwp_fx_runs_monthly = {
+	NOT = { is_country_type = decentralized }
+	cwp_fx_is_authority = yes
+}

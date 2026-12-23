@@ -14,7 +14,8 @@
 #
 # Pulses (common/on_actions/cwp_fx_on_actions.txt): game start and, until it succeeds, monthly: cwp_fx_try_start;
 # one month after it succeeds: cwp_fx_settle.
-# Yearly: cwp_fx_refresh_world, then cwp_fx_refresh_country for every country.
+# Yearly: cwp_fx_yearly_pulse (cwp_fx_dynamics_effects.txt) runs cwp_fx_refresh_world, then cwp_fx_refresh_country
+# for every country (phase C1), then the measured phases of stage 2a. That file lists the state stage 2a adds.
 
 # ---- Start --------------------------------------------------------------------------------------------------
 
@@ -55,6 +56,8 @@ cwp_fx_settle = {
 	every_country = {
 		cwp_fx_refresh_country = yes
 	}
+	# Stage 2a: the measured start values (spec 2.9). Nothing in them is read by play.
+	cwp_fx_start_values = yes
 }
 
 # No scope. Overlords first: a subject's regime depends on the regime of the country it follows.
@@ -73,12 +76,14 @@ cwp_fx_assign_all_by_rule = {
 	}
 }
 
-# Country scope. Enacts $LAW$ unless the country already holds it.
+# Country scope. Enacts $LAW$ unless the country already holds it. The law code is stored here as well as in
+# cwp_fx_after_law_change, because whether on_activate runs for a scripted activate_law is unverified.
 cwp_fx_set_law = {
 	if = {
 		limit = { NOT = { has_law_or_variant = law_type:$LAW$ } }
 		activate_law = law_type:$LAW$
 	}
+	cwp_fx_store_law_code = yes
 }
 
 # Country scope. The start rule, also used for a country that appears later without a regime. First match wins:
@@ -172,27 +177,52 @@ cwp_fx_pick_key = {
 			}
 			activate_law = law_type:law_cwp_gold_convertibility
 		}
+		cwp_fx_store_law_code = yes
 	}
 }
 
 # ---- Yearly, country ----------------------------------------------------------------------------------------
 
-# Country scope.
+# Country scope. Phase C1 of the yearly pulse (spec 2.3).
 cwp_fx_refresh_country = {
 	if = {
 		limit = { NOT = { is_country_type = decentralized } }
-		# A country that appeared without a regime gets one by the start rule.
+		# C1.1 A country that appeared without a regime gets one by the start rule.
 		if = {
 			limit = { cwp_fx_has_regime = no }
 			cwp_fx_assign_regime_by_rule = yes
 			cwp_fx_set_default_anchor = yes
 		}
-		# A subject inside its overlord's market follows the owner of that market.
+		# C1.2 A country released or created mid-game starts at stable prices, at par, neutral (stage 2a, measured).
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = cwp_fx_law_code }
+					NOT = { has_variable = cwp_fx_inf }
+				}
+			}
+			cwp_fx_init_dynamics = yes
+		}
+		# C1.4 Stance legality. The stance is 0 everywhere until stage 2b gives it a control.
+		if = {
+			limit = {
+				NOT = { var:cwp_fx_stance = 0 }
+				OR = {
+					cwp_fx_has_own_stance = no
+					AND = {
+						has_law_or_variant = law_type:law_cwp_gold_convertibility
+						var:cwp_fx_stance < 0
+					}
+				}
+			}
+			set_variable = { name = cwp_fx_stance value = 0 }
+		}
+		# C1.3 A subject inside its overlord's market follows the owner of that market.
 		if = {
 			limit = { cwp_fx_is_authority = no }
 			cwp_fx_follow_market_owner = yes
 		}
-		# An anchor that no longer exists or no longer fits is replaced.
+		# C1.5 An anchor that no longer exists or no longer fits is replaced, silently until stage 2b.
 		else_if = {
 			limit = {
 				has_variable = cwp_fx_anchor
@@ -200,6 +230,7 @@ cwp_fx_refresh_country = {
 			}
 			cwp_fx_set_default_anchor = yes
 		}
+		# C1.6 Income term and system terms.
 		cwp_fx_apply_income_term = yes
 		cwp_fx_apply_system_terms = yes
 	}
@@ -347,6 +378,7 @@ cwp_fx_set_default_anchor = {
 
 # Country scope. Called from every regime law's on_activate. Nothing happens before the start rule has run.
 cwp_fx_after_law_change = {
+	cwp_fx_store_law_code = yes	# stage 2a stores the code only; stage 2b adds the rules of spec 2.11
 	if = {
 		limit = { has_global_variable = cwp_fx_started }
 		cwp_fx_set_default_anchor = yes

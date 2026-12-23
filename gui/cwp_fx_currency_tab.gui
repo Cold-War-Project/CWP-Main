@@ -1,0 +1,554 @@
+﻿# Cold War Project: the Currency tab of the budget panel (docs/agents/areas/currency.md; design spec 5.1).
+# A new file. It defines only cwp_fx_ types. The tab is put into the budget panel by two marked blocks in the
+# mod's gui/budget_panel.gui, which .claude/tools/make_budget_tab_override.py generates from the vanilla file.
+# Stage P0 and 2a: the tab reads and shows; its only control is the prototype's harmless test control.
+# Vanilla types used, as read from the 1.15.3 files: default_header, default_header_2texts,
+# gold_progressbar_horizontal, bad_progressbar_horizontal, button_icon_round_action, divider_clean, and the
+# templates default_content_fade, default_list_position, default_button, default_button_primary_action,
+# elide_fontsize_min.
+# VERIFY in game (spec 11.4, 29): the four own types draw as designed. Each has a fallback in spec 5.1.4.
+# VERIFY in game: a hidden row or selector position leaves no gap in its flowcontainer.
+
+@cwp_fx_width = 530		# vanilla @panel_width_minus_10
+@cwp_fx_text_width = 510
+
+types cwp_fx_types
+{
+	# 530 x 40: a label and a right-aligned value that carries the tooltip. Label and value widths are the
+	# blocks "label_size" and "value_size".
+	type cwp_fx_row = widget {
+		size = { @cwp_fx_width 40 }
+
+		textbox = {
+			parentanchor = left|vcenter
+			position = { 10 0 }
+			align = left|nobaseline
+			using = elide_fontsize_min
+
+			block "label_size" {
+				size = { 300 30 }
+			}
+			block "label" {
+				text = ""
+			}
+		}
+
+		textbox = {
+			parentanchor = right|vcenter
+			position = { -10 0 }
+			align = right|nobaseline
+			using = elide_fontsize_min
+
+			block "value_size" {
+				size = { 200 30 }
+			}
+			block "value" {
+				text = ""
+			}
+		}
+
+		divider_clean = {
+			parentanchor = bottom
+		}
+	}
+
+	# A full-width sentence that wraps.
+	type cwp_fx_text_row = flowcontainer {
+		margin = { 10 4 }
+
+		textbox = {
+			minimumsize = { @cwp_fx_text_width -1 }
+			maximumsize = { @cwp_fx_text_width -1 }
+			align = left|nobaseline
+			autoresize = yes
+			multiline = yes
+
+			block "text" {
+				text = ""
+			}
+		}
+	}
+
+	# A row with one round button at the right edge. The block "button" takes onclick, enabled and tooltip.
+	type cwp_fx_action_row = widget {
+		size = { @cwp_fx_width 40 }
+
+		textbox = {
+			parentanchor = left|vcenter
+			position = { 10 0 }
+			size = { 450 30 }
+			align = left|nobaseline
+			using = elide_fontsize_min
+
+			block "label" {
+				text = ""
+			}
+		}
+
+		button_icon_round_action = {
+			size = { 34 34 }
+			parentanchor = right|vcenter
+			position = { -10 0 }
+
+			block "button" {}
+
+			blockoverride "icon_size" {
+				size = { 65% 65% }
+			}
+			blockoverride "icon" {
+				texture = "gfx/interface/buttons/button_icons/plus.dds"
+			}
+		}
+
+		divider_clean = {
+			parentanchor = bottom
+		}
+	}
+
+	# A label and four text buttons in one row. Each position N takes the blocks "posN_text" (text, tooltip),
+	# "posN_click" (onclick, enabled), "posN_visibility" (hides the position), and for its selected mark
+	# "posN_held_visibility" and "posN_idle_visibility": the held position is drawn as a primary button.
+	type cwp_fx_stance_selector = widget {
+		size = { @cwp_fx_width 40 }
+
+		flowcontainer = {
+			parentanchor = left|vcenter
+			position = { 10 0 }
+			direction = horizontal
+			spacing = 4
+
+			textbox = {
+				size = { 66 30 }
+				align = left|nobaseline
+				using = elide_fontsize_min
+
+				block "label" {
+					text = ""
+				}
+			}
+
+			flowcontainer = {
+				block "pos1_visibility" {}
+
+				button = {
+					using = default_button
+					size = { 108 30 }
+					block "pos1_idle_visibility" {}
+					block "pos1_text" {}
+					block "pos1_click" {}
+				}
+				button = {
+					using = default_button_primary_action
+					size = { 108 30 }
+					block "pos1_held_visibility" { visible = no }
+					block "pos1_text" {}
+				}
+			}
+
+			flowcontainer = {
+				block "pos2_visibility" {}
+
+				button = {
+					using = default_button
+					size = { 108 30 }
+					block "pos2_idle_visibility" {}
+					block "pos2_text" {}
+					block "pos2_click" {}
+				}
+				button = {
+					using = default_button_primary_action
+					size = { 108 30 }
+					block "pos2_held_visibility" { visible = no }
+					block "pos2_text" {}
+				}
+			}
+
+			flowcontainer = {
+				block "pos3_visibility" {}
+
+				button = {
+					using = default_button
+					size = { 108 30 }
+					block "pos3_idle_visibility" {}
+					block "pos3_text" {}
+					block "pos3_click" {}
+				}
+				button = {
+					using = default_button_primary_action
+					size = { 108 30 }
+					block "pos3_held_visibility" { visible = no }
+					block "pos3_text" {}
+				}
+			}
+
+			flowcontainer = {
+				block "pos4_visibility" {}
+
+				button = {
+					using = default_button
+					size = { 108 30 }
+					block "pos4_idle_visibility" {}
+					block "pos4_text" {}
+					block "pos4_click" {}
+				}
+				button = {
+					using = default_button_primary_action
+					size = { 108 30 }
+					block "pos4_held_visibility" { visible = no }
+					block "pos4_text" {}
+				}
+			}
+		}
+
+		divider_clean = {
+			parentanchor = bottom
+		}
+	}
+
+	# The tab itself, built like the vanilla "assets" container of the budget panel.
+	type cwp_fx_currency_tab = flowcontainer {
+		visible = "[InformationPanel.IsTabSelected('cwp_currency')]"
+		using = default_content_fade
+		direction = vertical
+		using = default_list_position
+		spacing = 10
+
+		# VERIFY in game: with no player (observer) the content is hidden and nothing is evaluated.
+		# Fallback: an extra visible guard on the tab button.
+		flowcontainer = {
+			visible = "[GetScriptedGui('cwp_fx_tab_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+			direction = vertical
+			spacing = 5
+
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_tab_header" }
+			}
+
+			### P0 TEST: remove this block when prototype P0 passes (spec 9.0)
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_p0_header" }
+			}
+
+			cwp_fx_stance_selector = {
+				blockoverride "label" { text = "cwp_fx_p0_label" }
+				blockoverride "pos1_text" {
+					text = "cwp_fx_p0_on"
+					tooltip = "cwp_fx_p0_on_tt"
+				}
+				blockoverride "pos1_click" {
+					onclick = "[GetScriptedGui('cwp_fx_p0_set_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_p0_set_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos1_held_visibility" { visible = "[GetScriptedGui('cwp_fx_p0_is_on_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos1_idle_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_p0_is_on_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos2_text" {
+					text = "cwp_fx_p0_off"
+					tooltip = "cwp_fx_p0_off_tt"
+				}
+				blockoverride "pos2_click" {
+					onclick = "[GetScriptedGui('cwp_fx_p0_clear_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_p0_clear_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos2_held_visibility" { visible = "[Not( GetScriptedGui('cwp_fx_p0_is_on_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ) )]" }
+				blockoverride "pos2_idle_visibility" { visible = "[GetScriptedGui('cwp_fx_p0_is_on_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+				blockoverride "pos3_text" {
+					text = "cwp_fx_p0_blocked"
+					tooltip = "cwp_fx_p0_blocked_tt"
+				}
+				blockoverride "pos3_click" {
+					onclick = "[GetScriptedGui('cwp_fx_p0_blocked_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_p0_blocked_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos4_text" {
+					text = "cwp_fx_p0_hidden"
+					tooltip = "cwp_fx_p0_blocked_tt"
+				}
+				blockoverride "pos4_click" {
+					onclick = "[GetScriptedGui('cwp_fx_p0_blocked_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_p0_blocked_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				}
+				blockoverride "pos4_visibility" { visible = "[GetScriptedGui('cwp_fx_p0_hidden_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]" }
+			}
+
+			cwp_fx_action_row = {
+				blockoverride "label" { text = "cwp_fx_p0_clear" }
+				blockoverride "button" {
+					onclick = "[GetScriptedGui('cwp_fx_p0_clear_sgui').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					enabled = "[GetScriptedGui('cwp_fx_p0_clear_sgui').IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_p0_off_tt"
+				}
+			}
+
+			cwp_fx_text_row = {
+				blockoverride "text" { text = "cwp_fx_p0_sentence" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_p0_breakdown" }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_p0_breakdown_tt"
+				}
+			}
+			### end of the P0 TEST block
+
+			### Regime (stage 1 state, in force)
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_tab_regime_header" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_regime" }
+				blockoverride "label_size" { size = { 250 30 } }
+				blockoverride "value_size" { size = { 250 30 } }
+				blockoverride "value" { text = "cwp_fx_tab_regime_hint" }
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_anchor_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_anchor" }
+				blockoverride "label_size" { size = { 500 30 } }
+				blockoverride "value_size" { size = { 5 30 } }
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_locked_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_locked" }
+				blockoverride "label_size" { size = { 440 30 } }
+				blockoverride "value_size" { size = { 60 30 } }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_tab_locked_tt"
+				}
+			}
+
+			cwp_fx_text_row = {
+				blockoverride "text" { text = "cwp_fx_tab_key_line" }
+			}
+
+			# The gold cover is a shadow until stage 3: bad_ under 50, which is a third of the 0 to 150 range.
+			widget = {
+				size = { @cwp_fx_width 45 }
+				visible = "[And( GetScriptedGui('cwp_fx_show_cover_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ), Not( LessThan_CFixedPoint( GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_cover'), '(CFixedPoint)50' ) ) )]"
+				tooltip = "cwp_fx_tab_cover_tt"
+				gold_progressbar_horizontal = {
+					size = { 100% 100% }
+					blockoverride "values" {
+						value = "[GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_cover_share')]"
+						min = 0
+						max = 1
+					}
+				}
+				textbox = {
+					parentanchor = center
+					autoresize = yes
+					align = hcenter|nobaseline
+					text = "cwp_fx_tab_cover"
+				}
+			}
+
+			widget = {
+				size = { @cwp_fx_width 45 }
+				visible = "[And( GetScriptedGui('cwp_fx_show_cover_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End ), LessThan_CFixedPoint( GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_cover'), '(CFixedPoint)50' ) )]"
+				tooltip = "cwp_fx_tab_cover_tt"
+				bad_progressbar_horizontal = {
+					size = { 100% 100% }
+					blockoverride "values" {
+						value = "[GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_cover_share')]"
+						min = 0
+						max = 1
+					}
+				}
+				textbox = {
+					parentanchor = center
+					autoresize = yes
+					align = hcenter|nobaseline
+					text = "cwp_fx_tab_cover"
+				}
+			}
+
+			cwp_fx_text_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_cover_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "text" { text = "cwp_fx_tab_peg_share" }
+			}
+
+			### Prices (measured)
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_tab_prices_header" }
+			}
+
+			cwp_fx_text_row = {
+				blockoverride "text" { text = "cwp_fx_tab_measured" }
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_authority_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_inflation" }
+				blockoverride "value" {
+					text = "cwp_fx_tab_pressure"
+					tooltip = "cwp_fx_tab_pressure_tt"
+				}
+			}
+
+			cwp_fx_row = {
+				visible = "[GetScriptedGui('cwp_fx_show_locked_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				blockoverride "label" { text = "cwp_fx_tab_inflation" }
+				blockoverride "label_size" { size = { 200 30 } }
+				blockoverride "value_size" { size = { 300 30 } }
+				blockoverride "value" { text = "cwp_fx_tab_inflation_locked" }
+			}
+
+			### Exchange rate (measured). A subject inside its overlord's market has none of its own.
+			flowcontainer = {
+				visible = "[GetScriptedGui('cwp_fx_show_authority_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+				direction = vertical
+				spacing = 5
+
+				default_header = {
+					blockoverride "text" { text = "cwp_fx_tab_rate_header" }
+				}
+
+				cwp_fx_text_row = {
+					blockoverride "text" { text = "cwp_fx_tab_measured" }
+				}
+
+				cwp_fx_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_parity_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_tab_valuation" }
+					blockoverride "value" { text = "cwp_fx_tab_valuation_word" }
+				}
+
+				widget = {
+					size = { @cwp_fx_width 45 }
+					visible = "[GetScriptedGui('cwp_fx_show_parity_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					tooltip = "cwp_fx_tab_mis_tt"
+					bad_progressbar_horizontal = {
+						size = { 100% 100% }
+						blockoverride "values" {
+							value = "[GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_mis_share')]"
+							min = 0
+							max = 1
+						}
+					}
+					textbox = {
+						parentanchor = center
+						autoresize = yes
+						align = hcenter|nobaseline
+						text = "cwp_fx_tab_mis_mid"
+					}
+					textbox = {
+						parentanchor = left|vcenter
+						position = { 10 0 }
+						autoresize = yes
+						align = left|nobaseline
+						text = "cwp_fx_tab_mis_low"
+					}
+					textbox = {
+						parentanchor = right|vcenter
+						position = { -10 0 }
+						autoresize = yes
+						align = right|nobaseline
+						text = "cwp_fx_tab_mis_high"
+					}
+				}
+
+				cwp_fx_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_parity_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "label" { text = "cwp_fx_tab_drift" }
+					blockoverride "value" {
+						text = "cwp_fx_tab_info"
+						tooltip = "cwp_fx_tab_drift_tt"
+					}
+				}
+
+				cwp_fx_text_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_float_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "text" { text = "cwp_fx_tab_float" }
+				}
+
+				cwp_fx_text_row = {
+					visible = "[GetScriptedGui('cwp_fx_show_inconvertible_sgui').IsShown( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+					blockoverride "text" { text = "cwp_fx_tab_inconvertible" }
+				}
+			}
+
+			### Central bank. The stance is neutral everywhere until stage 2b brings the selector.
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_tab_bank_header" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_stance" }
+				blockoverride "value" {
+					text = "cwp_fx_tab_stance_word"
+					tooltip = "cwp_fx_tab_stance_tt"
+				}
+			}
+
+			### Banks and credit (measured)
+			default_header = {
+				blockoverride "text" { text = "cwp_fx_tab_credit_header" }
+			}
+
+			cwp_fx_text_row = {
+				blockoverride "text" { text = "cwp_fx_tab_measured" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_depth" }
+				blockoverride "value" {
+					text = "cwp_fx_tab_bank_levels"
+					tooltip = "cwp_fx_tab_depth_tt"
+				}
+			}
+
+			widget = {
+				size = { @cwp_fx_width 45 }
+				tooltip = "cwp_fx_tab_fragility_tt"
+				bad_progressbar_horizontal = {
+					size = { 100% 100% }
+					blockoverride "values" {
+						value = "[GetPlayer.MakeScope.ScriptValue('cwp_fx_gui_fragility_share')]"
+						min = 0
+						max = 1
+					}
+				}
+				textbox = {
+					parentanchor = center
+					autoresize = yes
+					align = hcenter|nobaseline
+					text = "cwp_fx_tab_fragility"
+				}
+			}
+
+			### Interest terms (stage 1, in force). The total stays in the engine's own interest tooltip.
+			default_header_2texts = {
+				blockoverride "text1" { text = "cwp_fx_tab_interest_header" }
+				blockoverride "text2" { text = "cwp_fx_tab_interest_header_2" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_tier" }
+				blockoverride "label_size" { size = { 200 30 } }
+				blockoverride "value_size" { size = { 300 30 } }
+				blockoverride "value" {
+					text = "cwp_fx_tab_tier_value"
+					tooltip = "cwp_fx_tab_tier_tt"
+				}
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_income_term" }
+				blockoverride "value" { text = "cwp_fx_tab_income_term_value" }
+			}
+
+			cwp_fx_row = {
+				blockoverride "label" { text = "cwp_fx_tab_terms" }
+				blockoverride "value" {
+					text = "cwp_fx_tab_info"
+					tooltip = "cwp_fx_tab_terms_tt"
+				}
+			}
+		}
+	}
+}

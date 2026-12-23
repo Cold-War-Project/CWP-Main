@@ -1,0 +1,330 @@
+﻿# Cold War Project: scripted GUIs of the Currency tab in the budget panel (gui/cwp_fx_currency_tab.gui;
+# docs/agents/areas/currency.md). All scope = country, root = the player's country. Every is_shown starts with
+# exists = root. is_shown and is_valid read stored variables and at most one anchor; nothing iterates a list.
+# The breakdown lists are effects that ExecuteTooltip displays and nothing executes: custom_tooltip lines only.
+# No scripted GUI has AI fields.
+# VERIFY in game: the AI does not execute a scripted GUI without AI fields. Fallback: ai_is_valid = { always = no }.
+
+# ---- Visibility ---------------------------------------------------------------------------------------------
+
+# The whole tab. Hidden for a decentralized country and when there is no player (observer).
+cwp_fx_tab_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		NOT = { is_country_type = decentralized }
+	}
+}
+
+cwp_fx_show_authority_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = yes
+	}
+}
+
+# A subject inside its overlord's market: the read-only variant.
+cwp_fx_show_locked_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = no
+		exists = var:cwp_fx_anchor
+	}
+}
+
+cwp_fx_show_anchor_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+		exists = var:cwp_fx_anchor
+	}
+}
+
+cwp_fx_show_parity_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = yes
+		cwp_fx_has_parity = yes
+	}
+}
+
+cwp_fx_show_float_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = yes
+		OR = {
+			has_law_or_variant = law_type:law_cwp_managed_float
+			has_law_or_variant = law_type:law_cwp_free_float
+		}
+	}
+}
+
+cwp_fx_show_inconvertible_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		cwp_fx_is_authority = yes
+		cwp_fx_is_inconvertible = yes
+	}
+}
+
+cwp_fx_show_cover_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_global_variable = cwp_fx_cover
+	}
+}
+
+# ---- Breakdown lists ----------------------------------------------------------------------------------------
+
+# The named terms of loan interest that stage 1 sets. The total stays in the engine's own interest tooltip.
+cwp_fx_interest_terms_sgui = {
+	scope = country
+	effect = {
+		custom_tooltip = cwp_fx_it_base
+		if = {
+			limit = { has_modifier = cwp_fx_income_a }
+			custom_tooltip = cwp_fx_it_income_a
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_b }
+			custom_tooltip = cwp_fx_it_income_b
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_c }
+			custom_tooltip = cwp_fx_it_income_c
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_d }
+			custom_tooltip = cwp_fx_it_income_d
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_a_administered }
+			custom_tooltip = cwp_fx_it_income_a_administered
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_b_administered }
+			custom_tooltip = cwp_fx_it_income_b_administered
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_c_administered }
+			custom_tooltip = cwp_fx_it_income_c_administered
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_income_d_administered }
+			custom_tooltip = cwp_fx_it_income_d_administered
+		}
+		if = {
+			limit = { country_rank = rank_value:superpower }
+			custom_tooltip = cwp_fx_it_rank_superpower
+		}
+		if = {
+			limit = { country_rank = rank_value:great_power }
+			custom_tooltip = cwp_fx_it_rank_great_power
+		}
+		if = {
+			limit = { country_rank = rank_value:insignificant_power }
+			custom_tooltip = cwp_fx_it_rank_insignificant
+		}
+		if = {
+			limit = { is_country_type = unrecognized }
+			custom_tooltip = cwp_fx_it_rank_unrecognized
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+			custom_tooltip = cwp_fx_it_gold
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_cwp_hard_peg }
+			custom_tooltip = cwp_fx_it_hard_peg
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_cwp_managed_float }
+			custom_tooltip = cwp_fx_it_managed_float
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_key_currency }
+			custom_tooltip = cwp_fx_it_key
+		}
+		if = {
+			limit = { has_modifier = cwp_fx_par_value_member }
+			custom_tooltip = cwp_fx_it_member
+		}
+	}
+}
+
+# Why the pressure on prices stands where it does (spec 2.4). Stage 2a measures three terms.
+cwp_fx_pressure_terms_sgui = {
+	scope = country
+	effect = {
+		if = {
+			limit = { cwp_fx_war_year = yes }
+			custom_tooltip = cwp_fx_pt_war
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_staples
+				var:cwp_fx_staples >= cwp_fx_staples_most
+			}
+			custom_tooltip = cwp_fx_pt_staples_most
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_fx_staples
+				var:cwp_fx_staples >= cwp_fx_staples_some
+			}
+			custom_tooltip = cwp_fx_pt_staples_some
+		}
+		if = {
+			limit = {
+				cwp_fx_has_parity = yes
+				has_variable = cwp_fx_val
+				var:cwp_fx_val = -2
+			}
+			custom_tooltip = cwp_fx_pt_imported
+		}
+		if = {
+			limit = {
+				has_variable = cwp_fx_press
+				var:cwp_fx_press = 0
+			}
+			custom_tooltip = cwp_fx_pt_none
+		}
+		custom_tooltip = cwp_fx_pt_sum
+		custom_tooltip = cwp_fx_pt_one_step
+		if = {
+			limit = { has_law_or_variant = law_type:law_cwp_gold_convertibility }
+			custom_tooltip = cwp_fx_pt_cap_gold
+		}
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_cwp_adjustable_peg
+					has_law_or_variant = law_type:law_cwp_managed_float
+				}
+			}
+			custom_tooltip = cwp_fx_pt_cap_high
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_cwp_hard_peg }
+			custom_tooltip = cwp_fx_pt_cap_hard_peg
+		}
+	}
+}
+
+# Why the parity figure moves (spec 2.5).
+cwp_fx_drift_terms_sgui = {
+	scope = country
+	effect = {
+		if = {
+			limit = { has_variable = cwp_fx_cap_binds }
+			custom_tooltip = cwp_fx_dt_gold_rule
+		}
+		else_if = {
+			limit = { cwp_fx_parity_d > 0 }
+			custom_tooltip = cwp_fx_dt_faster
+		}
+		else_if = {
+			limit = { cwp_fx_parity_d < 0 }
+			custom_tooltip = cwp_fx_dt_slower
+		}
+		else_if = {
+			limit = {
+				has_variable = cwp_fx_mis
+				NOT = { var:cwp_fx_mis = 0 }
+			}
+			custom_tooltip = cwp_fx_dt_decay
+		}
+		else = {
+			custom_tooltip = cwp_fx_dt_none
+		}
+	}
+}
+
+# ---- P0 TEST: remove this whole section when prototype P0 passes (spec 9.0) ---------------------------------
+# One harmless control: it sets and clears the country variable cwp_fx_p0_test and nothing else.
+
+cwp_fx_p0_set_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+	}
+	is_valid = {
+		NOT = { has_variable = cwp_fx_p0_test }
+	}
+	effect = {
+		set_variable = cwp_fx_p0_test
+	}
+	# VERIFY in game: confirm_title and confirm_text open a confirmation window. Fallback: a second click on a
+	# "confirm" row.
+	confirm_title = cwp_fx_p0_confirm_title
+	confirm_text = cwp_fx_p0_confirm_text
+}
+
+cwp_fx_p0_clear_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+	}
+	is_valid = {
+		has_variable = cwp_fx_p0_test
+	}
+	effect = {
+		remove_variable = cwp_fx_p0_test
+	}
+}
+
+# A position that is never valid: the button is drawn greyed out.
+cwp_fx_p0_blocked_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+	}
+	is_valid = {
+		always = no
+	}
+	effect = {
+		custom_tooltip = cwp_fx_p0_line_false
+	}
+}
+
+# A position that is never shown.
+cwp_fx_p0_hidden_sgui = {
+	scope = country
+	is_shown = {
+		always = no
+	}
+}
+
+# The selected mark: shown while the test mark is set.
+cwp_fx_p0_is_on_sgui = {
+	scope = country
+	is_shown = {
+		exists = root
+		has_variable = cwp_fx_p0_test
+	}
+}
+
+# A breakdown with two conditional lines: the first must show, the second must not.
+# VERIFY in game: a conditional custom_tooltip inside an effect that ExecuteTooltip shows appears only when its
+# if holds. Fallback: one display scripted GUI per line, shown by IsShown.
+cwp_fx_p0_terms_sgui = {
+	scope = country
+	effect = {
+		if = {
+			limit = { always = yes }
+			custom_tooltip = cwp_fx_p0_line_true
+		}
+		if = {
+			limit = { always = no }
+			custom_tooltip = cwp_fx_p0_line_false
+		}
+	}
+}
