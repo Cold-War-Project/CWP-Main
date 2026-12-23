@@ -40,7 +40,7 @@ A save made before a later commit of this branch lacks variables the later code 
 
 ### First steps on the test machine
 
-1. Get the branch: `git fetch origin design/currency-exchange` if it has been pushed; otherwise apply the patches made with `git format-patch f34652773..design/currency-exchange` in order (`git am`).
+1. Get the branch. It was built off the test machine and has not been pushed. The patches (made with `git format-patch f34652773..design/currency-exchange`) and a git bundle of the same commits are in the project's shared files under `reports/currency-design/branch-patches/`. On a worktree at `f34652773` or later `CWP2`, apply the patches in order with `git am`, or `git fetch <bundle> design/currency-exchange`. The commits carry a placeholder author; re-author them with the test machine's own identity before anything is pushed (docs/agents/privacy.md). `<game>` below is the vanilla game folder given under "Paths" in `CLAUDE.md`; `cwp-vic` is described in docs/agents/forge-testing.md.
 2. Baseline before anything else: launch `CWP2` once, keep its `error.log` and `gui.log`, and shoot the three vanilla budget tabs (shot G1).
 3. Generate the panel overwrite. It is not in the repository because the vanilla file was not on the build machine: `python3 .claude/tools/make_budget_tab_override.py "<game>/gui/budget_panel.gui"`, then the same with `--check` (must print OK). The file has no BOM. Commit it. Without it the tab exists and nothing shows it.
 4. Static checks: `python3 .claude/tools/check_mod.py gui common/scripted_guis common/alert_types common/scripted_effects common/scripted_triggers common/script_values common/static_modifiers events localization/english/cwp`, `python3 .claude/tools/check_doc_facts.py`, `python3 .claude/tools/tests/test_make_budget_tab_override.py`, `python3 .claude/tools/tests/test_fx_log.py`.
@@ -111,6 +111,9 @@ Every assumption about the engine that no run has confirmed. "Comment" in the se
 | 36 | `GetGlobalVariable('cwp_fx_key').GetCountry` in event text | events `.3`, `.4` loc | the two events | save the key as an event scope |
 | 37 | A custom loc of type country whose triggers read only global variables | `cwp_fx_cover_word` | the cover row of the tab | a scripted GUI per word |
 | 38 | The generated `gui/budget_panel.gui` loads and the three vanilla tabs are unchanged | the tool | G1 against the baseline; `--check` | none: the tab cannot be reached without it |
+| 39 | `has_revolution` as a country trigger | `common/script_values/cwp_fx_values.txt` (revolution pressure term) | a country in revolution shows the term in the pressure list | `is_revolutionary` on the civil war country only |
+| 40 | `income` and `gdp` are in the same units | `common/script_values/cwp_fx_values.txt` (normal revenue) | console: print both for one country and compare with the budget panel | one calibration factor, frozen from the 2a log |
+| 41 | GDP sums reach the pegged-share test in millions without overflow | `common/scripted_effects/cwp_fx_dynamics_effects.txt` (world step) | the W line of the log: the share is between 0 and 100 | divide each term by 1,000 before summing |
 
 ### Known placeholders
 
