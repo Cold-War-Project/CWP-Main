@@ -2,9 +2,9 @@
 
     blender --background --factory-startup --python tools/3d/look.py -- FOLDER NAME OUT.png [LEVEL] [VIEWS]
 
-FOLDER holds NAME.mesh, NAME.asset and the textures. VIEWS is a list of x,y,z[,zoom[,shift]] directions
+FOLDER holds NAME.mesh, NAME.asset and the textures. VIEWS is a list of x,y,z[,zoom[,shift[,height]]] directions
 separated by semicolons, seen from outside; zoom 3 shows a third of the model, shift (-0.5 to 0.5) moves
-along it, -0.5 being the bow or front. Warships stand on the sea with their guns in place.
+along it, -0.5 being the bow or front; height 0 aims at the foot, 1 at the top of the masts. Warships stand on the sea with their guns in place.
 """
 import math
 import re
@@ -107,6 +107,8 @@ def main():
         if len(more) > 1:
             centre.y = (low.y + high.y) / 2 + more[1] * (high.y - low.y)
             centre.x = (low.x + high.x) / 2
+        if len(more) > 2:
+            centre.z = max(low.z, 0) + more[2] * (high.z - max(low.z, 0))
         wide, tall = b.x - a.x, b.y - a.y
         floor.hide_render = z < 0
         scene.render.resolution_x = 1400
