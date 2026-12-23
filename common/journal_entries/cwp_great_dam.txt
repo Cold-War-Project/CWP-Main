@@ -11,7 +11,7 @@ je_cwp_great_dam = {
 	is_shown_when_inactive = {
 		NOT = { has_variable = cwp_dam_done }
 		cwp_dam_developing = yes
-		any_scope_state = { cwp_dam_site_state = yes }
+		any_scope_state = { cwp_dam_site_open = yes }
 	}
 
 	possible = {
@@ -23,7 +23,7 @@ je_cwp_great_dam = {
 
 	immediate = {
 		ordered_scope_state = {
-			limit = { cwp_dam_site_state = yes }
+			limit = { cwp_dam_site_open = yes }
 			order_by = state_population
 			save_scope_as = cwp_dam_site
 		}
@@ -35,11 +35,17 @@ je_cwp_great_dam = {
 
 	on_monthly_pulse = {
 		effect = {
-			# The chosen site is no longer ours: pick another.
+			# The chosen site is no longer ours, or another owner dammed its region: pick another.
 			if = {
 				limit = {
-					NOT = { var:cwp_dam_state ?= { owner = root } }
-					any_scope_state = { cwp_dam_site_state = yes }
+					OR = {
+						NOT = { var:cwp_dam_state ?= { owner = root } }
+						var:cwp_dam_state ?= {
+							cwp_dam_region_taken = yes
+							NOT = { cwp_dam_finished_here = yes }
+						}
+					}
+					any_scope_state = { cwp_dam_site_open = yes }
 				}
 				var:cwp_dam_state ?= {
 					if = {
@@ -48,11 +54,13 @@ je_cwp_great_dam = {
 					}
 				}
 				ordered_scope_state = {
-					limit = { cwp_dam_site_state = yes }
+					limit = { cwp_dam_site_open = yes }
 					order_by = state_population
 					save_scope_as = cwp_dam_new_site
 				}
 				set_variable = { name = cwp_dam_state value = scope:cwp_dam_new_site }
+				# The new site has its own downstream neighbours.
+				remove_variable = cwp_dam_warned
 			}
 			# The dam may be started in another of our site states.
 			if = {
@@ -70,10 +78,12 @@ je_cwp_great_dam = {
 				cwp_dam_warn_downstream = yes
 			}
 			# The order was cancelled: no dam is queued, being built or standing (a queued building
-			# already exists with no levels). The aid ends and the question is open again.
+			# already exists with no levels). The aid and levy end, the backer will not pay again and the
+			# question is open again. A second failed order closes the entry.
 			if = {
 				limit = {
 					has_variable = cwp_dam_ordered
+					NOT = { has_variable = cwp_dam_grace }
 					NOT = { has_variable = cwp_dam_abandoned }
 					NOT = {
 						any_scope_state = {
@@ -82,19 +92,38 @@ je_cwp_great_dam = {
 					}
 				}
 				remove_variable = cwp_dam_ordered
+				if = {
+					limit = { has_variable = cwp_dam_patron }
+					if = {
+						limit = { has_variable = cwp_dam_backer_east }
+						set_variable = cwp_dam_refused_east
+					}
+					else = { set_variable = cwp_dam_refused_west }
+				}
 				cwp_dam_end_aid = yes
+				cwp_dam_end_levy = yes
 				cwp_dam_clear_rush = yes
+				if = {
+					limit = { has_variable = cwp_dam_failed_order }
+					set_variable = cwp_dam_given_up
+				}
+				else = { set_variable = cwp_dam_failed_order }
 			}
 			# No order and no open request (also after an unanswered one): ask.
 			if = {
 				limit = {
 					NOT = { has_variable = cwp_dam_ordered }
 					NOT = { has_variable = cwp_dam_asking }
+					NOT = { has_variable = cwp_dam_given_up }
 				}
 				trigger_event = { id = cwp_dam.1 popup = yes }
 			}
 			if = {
-				limit = { has_variable = cwp_dam_patron }
+				# Once the grant has run out the backer has nothing left to withdraw.
+				limit = {
+					has_variable = cwp_dam_patron
+					has_modifier = cwp_dam_grant
+				}
 				if = {
 					limit = {
 						OR = {
@@ -224,30 +253,41 @@ je_cwp_great_dam = {
 		}
 	}
 
-	# Silent close: no site left, or we are no longer independent.
+	# Silent close: no site left, we are no longer independent, or two orders failed.
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
 			OR = {
 				is_subject = yes
+				has_variable = cwp_dam_given_up
 				NOT = { any_scope_state = { cwp_dam_site_state = yes } }
 			}
 		}
 		effect = {
-			cwp_record_ending = { JE = great_dam END = lost }
-			cwp_dam_end_aid = yes
-			cwp_dam_end_levy = yes
-			remove_variable = cwp_dam_state
-			remove_variable = cwp_dam_aid
-			remove_variable = cwp_dam_rushed
-			remove_variable = cwp_dam_refused_west
-			remove_variable = cwp_dam_refused_east
-			remove_variable = cwp_dam_pause
-			remove_variable = cwp_dam_abandoned
-			remove_variable = cwp_dam_ordered
-			remove_variable = cwp_dam_asking
-			remove_variable = cwp_dam_warned
+			# Given up after failed orders: closed for good, or it would open again at once.
+			if = {
+				limit = { has_variable = cwp_dam_given_up }
+				cwp_record_ending = { JE = great_dam END = abandoned }
+				cwp_dam_cleanup = yes
+			}
+			else = {
+				cwp_record_ending = { JE = great_dam END = lost }
+				cwp_dam_end_aid = yes
+				cwp_dam_end_levy = yes
+				remove_variable = cwp_dam_state
+				remove_variable = cwp_dam_aid
+				remove_variable = cwp_dam_rushed
+				remove_variable = cwp_dam_refused_west
+				remove_variable = cwp_dam_refused_east
+				remove_variable = cwp_dam_pause
+				remove_variable = cwp_dam_abandoned
+				remove_variable = cwp_dam_ordered
+				remove_variable = cwp_dam_asking
+				remove_variable = cwp_dam_warned
+				remove_variable = cwp_dam_grace
+				remove_variable = cwp_dam_failed_order
+			}
 		}
 	}
 
