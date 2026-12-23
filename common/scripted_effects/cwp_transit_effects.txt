@@ -2,8 +2,9 @@
 
 # Country scope (the landlocked country, also root). The country that runs the merged market takes over the transit
 # rights one of its members had promised. The member's own treaty stays, and works again if the markets separate.
+# A landlocked player is asked first (cwp_transit_market.1).
 cwp_transit_take_over = {
-	# Retry at most once a year.
+	# Try at most once a year.
 	set_variable = { name = cwp_transit_cd years = 1 }
 	random_scope_treaty = {
 		limit = {
@@ -12,23 +13,33 @@ cwp_transit_take_over = {
 		random_scope_article = {
 			limit = { cwp_transit_article_lost_to_merger = { TAKER = root } }
 			source_country = {
+				save_scope_as = cwp_transit_member
 				market.owner = { save_scope_as = cwp_transit_giver }
 			}
 		}
 	}
 	if = {
 		limit = { exists = scope:cwp_transit_giver }
-		create_treaty = {
-			first_country = root
-			second_country = scope:cwp_transit_giver
-			is_draft = no
-			binding_period = { years = 10 }
-			articles_to_create = {
-				{
-					article = transit_rights
-					source_country = scope:cwp_transit_giver
-					target_country = root
-				}
+		if = {
+			limit = { is_player = yes }
+			trigger_event = { id = cwp_transit_market.1 popup = yes }
+		}
+		else = { cwp_transit_sign_take_over = yes }
+	}
+}
+
+# Country scope (the landlocked country, also root), saved scope cwp_transit_giver = the country that runs the market.
+cwp_transit_sign_take_over = {
+	create_treaty = {
+		first_country = root
+		second_country = scope:cwp_transit_giver
+		is_draft = no
+		binding_period = { years = 10 }
+		articles_to_create = {
+			{
+				article = transit_rights
+				source_country = scope:cwp_transit_giver
+				target_country = root
 			}
 		}
 	}

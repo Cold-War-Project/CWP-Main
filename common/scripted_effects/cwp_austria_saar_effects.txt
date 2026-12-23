@@ -41,3 +41,79 @@ cwp_at_stances_end = {
 		cwp_at_usia_stance_end = yes
 	}
 }
+
+# Austria's scope, at game start and monthly while occupied. The limits of the Allied Council, and truces with the
+# four powers and every neighbour: no country can make demands of a country all four powers garrison. A truce that
+# runs out is renewed the next month; after the treaty the last ones simply run out.
+cwp_at_protect = {
+	if = {
+		limit = { NOT = { has_modifier = cwp_at_allied_council } }
+		add_modifier = { name = cwp_at_allied_council }
+	}
+	every_country = {
+		limit = {
+			NOT = { c:AUS ?= this }
+			NOT = { is_country_type = decentralized }
+			OR = {
+				c:USA ?= this
+				c:GBR ?= this
+				c:FRA ?= this
+				c:RUS ?= this
+				is_adjacent_to_country = c:AUS
+			}
+			NOT = { has_truce_with = c:AUS }
+			NOT = { has_war_with = c:AUS }
+		}
+		create_bidirectional_truce = { country = c:AUS months = 60 }
+	}
+}
+
+# Austria's scope, at game start and monthly while occupied. The occupying powers carry the authority cost of the
+# relief and reconstruction decrees, as an occupier does elsewhere (cwp_occupation_relief_effects.txt), but no single
+# power is charged for it.
+cwp_at_relief_update = {
+	if = {
+		limit = { has_modifier = cwp_at_allied_relief }
+		remove_modifier = cwp_at_allied_relief
+	}
+	if = {
+		limit = { cwp_occupation_relief_cost > 0 }
+		add_modifier = {
+			name = cwp_at_allied_relief
+			multiplier = cwp_occupation_relief_cost
+		}
+	}
+}
+
+# Country scope: Austria gives up its permanent neutrality (its own decision, or a new regime that takes sides).
+cwp_at_drop_neutrality = {
+	if = {
+		limit = { has_modifier = cwp_at_neutrality }
+		remove_modifier = cwp_at_neutrality
+	}
+	hidden_effect = {
+		if = {
+			limit = {
+				c:AUS ?= this
+				has_variable = cwp_occ_neutrality_var
+			}
+			remove_variable = cwp_occ_neutrality_var
+		}
+	}
+}
+
+# Any scope. The Austrian question is settled, whatever the ending: the occupation's limits and stances end.
+cwp_at_occupation_ends = {
+	set_global_variable = cwp_at_concluded
+	cwp_at_stances_end = yes
+	c:AUS ?= {
+		if = {
+			limit = { has_modifier = cwp_at_allied_council }
+			remove_modifier = cwp_at_allied_council
+		}
+		if = {
+			limit = { has_modifier = cwp_at_allied_relief }
+			remove_modifier = cwp_at_allied_relief
+		}
+	}
+}

@@ -2,7 +2,7 @@
 # Journal entries: common/journal_entries/cwp_austria_saar.txt
 # Prices, benefits and stages follow the JE costs rule (docs/agents/je-design-patterns.md); consent is free.
 
-# Stage: reconstruction begun. Ticks once for Austria; nothing is gated on it.
+# Stage: reconstruction begun. Ticks once for Austria. The treaty needs the same condition (cwp_recovery_begun), not the button.
 cwp_at_stage_recovery_begun_button = {
 	name = "cwp_at_stage_recovery_begun_button"
 	desc = "cwp_at_stage_recovery_begun_button_desc"
@@ -91,8 +91,7 @@ cwp_at_neutrality_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_at_occupied_tt
-			exists = c:RUS
-			is_subject_of = c:RUS
+			cwp_at_occupied = yes
 		}
 	}
 
@@ -102,7 +101,7 @@ cwp_at_neutrality_button = {
 			name = cwp_at_neutrality_pledge
 			months = 12
 		}
-		c:RUS = { change_relations = { country = root value = 20 } }
+		c:RUS ?= { change_relations = { country = root value = 20 } }
 		custom_tooltip = cwp_at_neutrality_je_tt
 		hidden_effect = { set_global_variable = cwp_at_neutrality_pledged }
 	}
@@ -110,8 +109,18 @@ cwp_at_neutrality_button = {
 	ai_chance = {
 		value = 1
 		if = {
-			limit = { has_global_variable = cwp_gq_frg_proclaimed }
+			limit = {
+				OR = {
+					has_global_variable = cwp_gq_frg_proclaimed
+					has_global_variable = cwp_gq_neutral_unification
+				}
+			}
 			add = 5
+		}
+		# Moscow has already consented without a pledge
+		if = {
+			limit = { c:RUS ?= { has_variable = cwp_at_consent } }
+			value = 0
 		}
 	}
 }
@@ -124,6 +133,8 @@ cwp_at_consent_button = {
 	visible = {
 		OR = {
 			c:USA ?= this
+			c:GBR ?= this
+			c:FRA ?= this
 			c:RUS ?= this
 		}
 		NOT = { has_variable = cwp_at_consent }
@@ -132,8 +143,7 @@ cwp_at_consent_button = {
 	possible = {
 		custom_tooltip = {
 			text = cwp_at_occupied_tt
-			exists = c:RUS
-			c:AUS ?= { is_subject_of = c:RUS }
+			c:AUS ?= { cwp_at_occupied = yes }
 		}
 	}
 
@@ -142,11 +152,18 @@ cwp_at_consent_button = {
 	}
 
 	# Moscow's consent follows the German settlement: it accepted a neutral Austria once the Federal
-	# Republic was sovereign and bound to the West (1955). Washington consents readily.
+	# Republic was sovereign and bound to the West (1955). The Western powers consent readily. Moscow's rarer routes
+	# (détente, or before Germany is divided) are in the journal entry's monthly pulse.
 	ai_chance = {
 		value = 0
 		if = {
-			limit = { c:USA ?= this }
+			limit = {
+				OR = {
+					c:USA ?= this
+					c:GBR ?= this
+					c:FRA ?= this
+				}
+			}
 			add = 15
 		}
 		if = {
@@ -284,8 +301,11 @@ cwp_at_buy_back_button = {
 	possible = {
 		exists = c:RUS
 		custom_tooltip = {
-			text = cwp_at_buy_back_needs_neutrality_tt
-			has_global_variable = cwp_at_neutrality_pledged
+			text = cwp_at_buy_back_ready_tt
+			OR = {
+				has_global_variable = cwp_at_neutrality_pledged
+				c:RUS ?= { has_variable = cwp_at_consent }
+			}
 		}
 	}
 
