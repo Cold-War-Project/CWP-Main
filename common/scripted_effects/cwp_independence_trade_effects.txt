@@ -1,0 +1,161 @@
+﻿# Cold War Project: the trade centers a newly independent country needs.
+# Called from common/on_actions/cwp_independence_trade_on_actions.txt. Why, the numbers and the pass marks:
+# docs/agents/areas/economy-overhaul-trade.md, section D.
+#
+# Inside the ruler's market a colony's goods moved without trade capacity. In a market of its own every unit that crosses
+# the border needs it. The new country gets the centers for the trade it already had; nothing is taken from anyone.
+
+# Country scope. Adds the trade center levels that one good needs, going out or coming in, to local_var:cwp_trade_need.
+# UNITS = the good's traded_quantity in common/goods/00_goods.txt. A level gives 10 trade capacity (pm_trade_center).
+cwp_trade_need_of = {
+	set_local_variable = {
+		name = cwp_trade_net
+		value = {
+			value = 0
+			every_scope_state = {
+				sg:$GOOD$ ?= {
+					add = state_goods_production
+					subtract = state_goods_consumption
+				}
+			}
+			abs = yes
+			divide = $UNITS$
+			divide = 10
+		}
+	}
+	change_local_variable = { name = cwp_trade_need add = local_var:cwp_trade_net }
+}
+
+# Country scope. Every good that has a traded_quantity; keep the list and the numbers equal to common/goods/00_goods.txt.
+cwp_trade_need_read = {
+	set_local_variable = { name = cwp_trade_need value = 0 }
+	cwp_trade_need_of = { GOOD = ammunition UNITS = 10 }
+	cwp_trade_need_of = { GOOD = artillery UNITS = 7 }
+	cwp_trade_need_of = { GOOD = military_aircraft UNITS = 4 }
+	cwp_trade_need_of = { GOOD = missiles UNITS = 4 }
+	cwp_trade_need_of = { GOOD = small_arms UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tanks UNITS = 4 }
+	cwp_trade_need_of = { GOOD = clothes UNITS = 17 }
+	cwp_trade_need_of = { GOOD = fabric UNITS = 20 }
+	cwp_trade_need_of = { GOOD = furniture UNITS = 17 }
+	cwp_trade_need_of = { GOOD = grain UNITS = 20 }
+	cwp_trade_need_of = { GOOD = groceries UNITS = 17 }
+	cwp_trade_need_of = { GOOD = merchant_marine UNITS = 10 }
+	cwp_trade_need_of = { GOOD = paper UNITS = 17 }
+	cwp_trade_need_of = { GOOD = wood UNITS = 20 }
+	cwp_trade_need_of = { GOOD = aluminum UNITS = 10 }
+	cwp_trade_need_of = { GOOD = bauxite UNITS = 10 }
+	cwp_trade_need_of = { GOOD = cement UNITS = 17 }
+	cwp_trade_need_of = { GOOD = chemicals UNITS = 17 }
+	cwp_trade_need_of = { GOOD = clippers UNITS = 8 }
+	cwp_trade_need_of = { GOOD = coal UNITS = 13 }
+	cwp_trade_need_of = { GOOD = commercial_aircraft UNITS = 4 }
+	cwp_trade_need_of = { GOOD = computers UNITS = 8 }
+	cwp_trade_need_of = { GOOD = copper UNITS = 10 }
+	cwp_trade_need_of = { GOOD = electronics UNITS = 12 }
+	cwp_trade_need_of = { GOOD = semiconductors UNITS = 6 }
+	cwp_trade_need_of = { GOOD = engines UNITS = 12 }
+	cwp_trade_need_of = { GOOD = explosives UNITS = 10 }
+	cwp_trade_need_of = { GOOD = glass UNITS = 13 }
+	cwp_trade_need_of = { GOOD = iron UNITS = 10 }
+	cwp_trade_need_of = { GOOD = lead UNITS = 10 }
+	cwp_trade_need_of = { GOOD = natural_gas UNITS = 10 }
+	cwp_trade_need_of = { GOOD = oil UNITS = 10 }
+	cwp_trade_need_of = { GOOD = plastics UNITS = 10 }
+	cwp_trade_need_of = { GOOD = professional_services UNITS = 11 }
+	cwp_trade_need_of = { GOOD = rare_earth_elements UNITS = 10 }
+	cwp_trade_need_of = { GOOD = refined_fuel UNITS = 10 }
+	cwp_trade_need_of = { GOOD = steel UNITS = 10 }
+	cwp_trade_need_of = { GOOD = sulfur UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tools UNITS = 13 }
+	cwp_trade_need_of = { GOOD = uranium UNITS = 10 }
+	cwp_trade_need_of = { GOOD = ferroalloys UNITS = 8 }
+	cwp_trade_need_of = { GOOD = lithium UNITS = 8 }
+	cwp_trade_need_of = { GOOD = automobiles UNITS = 7 }
+	cwp_trade_need_of = { GOOD = coffee UNITS = 8 }
+	cwp_trade_need_of = { GOOD = consumer_electronics UNITS = 9 }
+	cwp_trade_need_of = { GOOD = financial_services UNITS = 2 }
+	cwp_trade_need_of = { GOOD = tourism UNITS = 17 }
+	cwp_trade_need_of = { GOOD = fruit UNITS = 13 }
+	cwp_trade_need_of = { GOOD = liquor UNITS = 17 }
+	cwp_trade_need_of = { GOOD = meat UNITS = 13 }
+	cwp_trade_need_of = { GOOD = media UNITS = 3 }
+	cwp_trade_need_of = { GOOD = pharmaceuticals UNITS = 12 }
+	cwp_trade_need_of = { GOOD = sugar UNITS = 13 }
+	cwp_trade_need_of = { GOOD = tea UNITS = 8 }
+	cwp_trade_need_of = { GOOD = tobacco UNITS = 10 }
+	cwp_trade_need_of = { GOOD = wine UNITS = 10 }
+}
+
+# Country scope. Runs once in a country's life. No test on is_subject: the engine may raise on_become_independent before
+# the subject link is gone (cwp_decolonization_on_actions.txt), and there is no second chance here.
+cwp_independence_trade_centers = {
+	if = {
+		limit = {
+			NOT = { has_variable = cwp_independence_trade_done }
+			NOT = { has_law_or_variant = law_type:law_isolationism }
+			total_population > 0
+		}
+		set_variable = cwp_independence_trade_done
+		cwp_trade_need_read = yes
+		# Less the levels it has. At most 0.8% of the people work in the new centers (500 jobs a level), the limit that
+		# sized the 1946 start (tools/start_history/trade.py).
+		set_local_variable = {
+			name = cwp_trade_need
+			value = {
+				value = local_var:cwp_trade_need
+				every_scope_state = {
+					limit = { has_building = building_trade_center }
+					subtract = b:building_trade_center.level
+				}
+				max = {
+					value = total_population
+					multiply = 0.008
+					divide = 500
+				}
+			}
+		}
+		if = {
+			limit = { local_var:cwp_trade_need >= 1 }
+			save_scope_as = cwp_trade_country
+			every_scope_state = {
+				# This state's share, by people. create_building raises a building that exists to the level given.
+				set_local_variable = {
+					name = cwp_trade_add
+					value = {
+						value = local_var:cwp_trade_need
+						multiply = state_population
+						divide = scope:cwp_trade_country.total_population
+						round = yes
+					}
+				}
+				# A small country's share can round to nothing in every state; its capital takes at least one level.
+				if = {
+					limit = {
+						is_capital = yes
+						local_var:cwp_trade_add < 1
+					}
+					set_local_variable = { name = cwp_trade_add value = 1 }
+				}
+				if = {
+					limit = { local_var:cwp_trade_add >= 1 }
+					save_temporary_scope_value_as = {
+						name = cwp_trade_level
+						value = {
+							value = local_var:cwp_trade_add
+							if = {
+								limit = { has_building = building_trade_center }
+								add = b:building_trade_center.level
+							}
+						}
+					}
+					create_building = {
+						building = building_trade_center
+						level = scope:cwp_trade_level
+						reserves = 1
+					}
+				}
+			}
+		}
+	}
+}
