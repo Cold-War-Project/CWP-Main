@@ -225,3 +225,23 @@ The ruling party slot follows the interest group the head of government leads, s
 - **Also to check:** legitimacy where the cabinet leaves out the president's own group; the USA scandal entry (a cabinet change no longer ends it) and `je_cwp_latam_populism` (a Trade Unions president now comes mainly by election).
 - **Follow-up:** the coup event's "hand power back" option (`events/cwp_coup/cwp_coup_events.txt`) only takes the Armed Forces out of government where there is no franchise; in an oligarchic or technocratic republic the general now stays president.
 - **Names on day 0.** Parties re-sort only at the first monthly updates, so the corrected 1946 party names in CHL, CUB, CLM, PEU and GUA appear by about March.
+
+## First update after 0.3.0 (23 December 2026, untested in game)
+
+- **Likely second cause.** In the 1 April 1946 save (gov-apr.md in the project files) all eight presidents who held had their own group in government. The five who were replaced are those whose group is known or suspected to have been outside it on day 0: CHL, CUB and CLM (seen missing on the day-0 screens), ARG (only Trade Unions were in) and MEX (legitimacy 3, Rural Folk out). So a reform seems to replace a president whose group does not govern at that moment, although the type says `no`. CUB and CLM only look like exceptions in April because the reform had already put the group back. BRZ does fit: the Armed Forces, which Dutra leads, govern. Inferred, not documented.
+- **Why the 22 December weights did not help on day 0.** Parties are sorted before the governments are seated and again only in the first months. `cwp_1946_ig_joins_party` (common/scripted_effects/cwp_1946_party_effects.txt) now moves the groups in the governments block itself, before the ruling party is set; the `join_weight` lines keep them there. It uses `add_ig_to_party` and `remove_ig_from_party`, which vanilla defines but never calls, so check them first in game. The weights also hold on 1 January before the leaders are seated.
+- **Coalitions.** One party is one government entity, so this also removes the extra parties and their legitimacy cost:
+
+| Tag | Party slot (name) | Groups | Notes |
+|---|---|---|---|
+| MEX | agrarian (PRI) | Rural Folk, Trade Unions, Petty Bourgeoisie | The party's peasant, labour and popular sectors. Fidel Velazquez (CTM secretary-general since 1941) leads Trade Unions instead of Lombardo Toledano, who is still in the country; no Communist Party in government |
+| URU | social democratic (Colorado Party) | Petty Bourgeoisie, Trade Unions, Educated Professionals | Batlle Berres moved to Trade Unions as a reformer, instead of a generated communist |
+| IRE | social democratic (Fianna Fail) | Trade Unions, Petty Bourgeoisie | Lemass leads Petty Bourgeoisie; Fine Gael goes into opposition |
+| GRE | religious (Liberal Party) | Devout, Petty Bourgeoisie | Only while Sofoulis is Prime Minister; Landowners (People's Party) kept out |
+| GBR | social democratic (Labour) | Trade Unions, Educated Professionals | While Attlee leads Trade Unions |
+| ARG | social democratic (Peronist Party) | Trade Unions, Armed Forces | Only while Farrell is president; the February 1946 election still chooses his successor |
+| CHL, CUB, CLM, PEU | as on 22 December | as on 22 December, CUB Rural Folk added | Now also on day 0 |
+
+- **When the leader goes** the ordinary weights apply and the party may split (MEX after Avila Camacho in particular). Watch whether the PRI survives the July 1946 election.
+- **To check in game (day 0, 1 April and 1 July 1946):** no new error.log lines from the party effects; parties, governing groups and legitimacy of the ten tags; the rulers of ARG, CLM, CUB, CHL and MEX. Rios has the `cancer` trait and may still go by himself.
+- **Removing a president by script** (`common/scripted_effects/cwp_presidency_effects.txt`): `cwp_president_leaves_office` (the abuse-of-power scandal's new option to resign, cwp_usa.42) and `cwp_military_returns_power` (cwp_coup.5: a civilian leader replaces the general in a republic without elections, and civilians join a government the officers held alone).
