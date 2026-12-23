@@ -1,4 +1,4 @@
-# The worldwide coup system (`cwp_coup.*`, `je_cwp_coup`)
+﻿# The worldwide coup system (`cwp_coup.*`, `je_cwp_coup`)
 
 Prefix `cwp_coup_`. Built 2 December 2026 on vanilla's revived coup pipeline (branch `feat/cold-war-coups`); **rebuilt 3 December 2026 as a DLC-free system** of its own (branch `feat/coups-no-dlc`, worktree `~/forge/worktrees/coups-nodlc`) from a judged plan (two plans, one judge). Jack (3 Dec 2026): "Coups are too important to leave to DLC content ... take what vanilla does, add our own spin ... make it meaningfully transformative enough that we can ship it without the DLC requirement." Jack's earlier decisions (2 Dec 2026): coups work globally, and the player's own country can be couped, as in vanilla.
 
@@ -54,6 +54,7 @@ je_cwp_coup (two bars, five buttons; monthly beats cwp_coup.14-.17, rival tip-of
 | Discredit | legitimacy below 40 / below 20 | +1 / +1 more |
 | Discredit | default, else debt at 75% of the ceiling | +2, else +1 |
 | Discredit | a lost war (`recently_lost_war`, 5 years) | +2 |
+| Discredit | corruption 60 or more (`corruption.md`; not yet measured) | +1 |
 | Discredit | radicals 15% of the population or more | +1 |
 | Other | the left in power (does not open Channel 2; not in a long-established democracy) | +2 |
 | Other | the army opposes the bill being enacted | +1 |
