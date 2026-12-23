@@ -1,0 +1,65 @@
+﻿# Cold War Project: giving nuclear weapons up (docs/agents/areas/nuclear-forces.md). Offered under minimum deterrence.
+cwp_nw_give_up_button = {
+	name = "cwp_nw_give_up_button"
+	desc = "cwp_nw_give_up_button_desc"
+
+	visible = {
+		has_variable = cwp_nw_goal
+		var:cwp_nw_goal = 1
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = cwp_nw_give_up_asked_tt
+			NOT = { has_variable = cwp_nw_give_up_asked }
+		}
+		custom_tooltip = {
+			text = cwp_nw_give_up_peace_tt
+			is_at_war = no
+			NOT = { has_variable = cwp_nw_cr_foe }
+		}
+		custom_tooltip = {
+			text = cwp_nw_give_up_neighbors_tt
+			cwp_nw_nuclear_neighbors_calm = yes
+		}
+		custom_tooltip = {
+			text = cwp_nw_give_up_reason_tt
+			OR = {
+				cwp_nw_has_protector = yes
+				cwp_nw_new_government = yes
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = cwp_nw_give_up_tt
+		hidden_effect = {
+			set_variable = { name = cwp_nw_give_up_asked months = 6 }
+		}
+		trigger_event = { id = cwp_nw_legacy.4 popup = yes }
+	}
+
+	# South Africa: a new government, the old threat gone, nobody hostile next door
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				cwp_nw_new_government = yes
+				NOT = { exists = var:cwp_nw_rival }
+				is_power_bloc_leader = no
+				country_rank < rank_value:great_power
+				save_temporary_scope_as = cwp_nw_calm
+				NOT = {
+					any_country = {
+						is_adjacent_to_country = scope:cwp_nw_calm
+						OR = {
+							has_diplomatic_pact = { who = scope:cwp_nw_calm type = rivalry }
+							scope:cwp_nw_calm = { has_diplomatic_pact = { who = prev type = rivalry } }
+						}
+					}
+				}
+			}
+			add = 10
+		}
+	}
+}

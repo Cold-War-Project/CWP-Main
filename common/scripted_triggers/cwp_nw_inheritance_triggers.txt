@@ -18,3 +18,51 @@ cwp_nw_old_state_wants_them = {
 		cwp_nw_has_arsenal = yes
 	}
 }
+
+# ---- Giving weapons of one's own up
+
+# A coup or revolution (vanilla's counter, in years), or a new form of government or basis of power, within five years.
+cwp_nw_new_government = {
+	OR = {
+		has_variable = cwp_nw_new_regime
+		AND = {
+			has_variable = recent_coup_or_revolution_var
+			var:recent_coup_or_revolution_var <= 5
+		}
+	}
+}
+
+# Another nuclear power with weapons that would survive an attack stands behind us. (cwp_nw_shield is our own level
+# as long as we have weapons.)
+cwp_nw_has_protector = {
+	save_temporary_scope_as = cwp_nw_protected
+	any_country = {
+		cwp_nw_has_arsenal = yes
+		has_variable = cwp_nw_tier
+		var:cwp_nw_tier >= 2
+		# one level less when a rival could strike the protector (cwp_nw_extend_protection)
+		OR = {
+			var:cwp_nw_tier >= 3
+			NOT = { has_variable = cwp_nw_vulnerable }
+		}
+		NOT = { has_variable = cwp_nw_broken_word }
+		cwp_nw_shelters = { TARGET = scope:cwp_nw_protected }
+	}
+}
+
+# No nuclear neighbor in a rivalry with us or on less than neutral terms.
+cwp_nw_nuclear_neighbors_calm = {
+	save_temporary_scope_as = cwp_nw_calm
+	NOT = {
+		any_country = {
+			NOT = { this = scope:cwp_nw_calm }
+			cwp_nw_has_arsenal = yes
+			is_adjacent_to_country = scope:cwp_nw_calm
+			OR = {
+				has_diplomatic_pact = { who = scope:cwp_nw_calm type = rivalry }
+				scope:cwp_nw_calm = { has_diplomatic_pact = { who = prev type = rivalry } }
+				"relations(scope:cwp_nw_calm)" < relations_threshold:neutral
+			}
+		}
+	}
+}
